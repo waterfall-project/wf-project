@@ -7,16 +7,17 @@ away from zero as ``Money`` of the contract says (#2618), the ratios and the ind
 decimals, half to even.
 """
 
-from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_EVEN, Decimal
+
+from waterfall.core.estimate.interface import round_to_cent
 
 NOUGHT = Decimal(0)
-CENT = Decimal("0.01")
 RATIO_STEP = Decimal("0.0001")
 
 
 def round_amount(amount: Decimal) -> Decimal:
     """Round an amount to the cent, half away from zero."""
-    return amount.quantize(CENT, rounding=ROUND_HALF_UP)
+    return round_to_cent(amount)
 
 
 def round_ratio(ratio: Decimal) -> Decimal:

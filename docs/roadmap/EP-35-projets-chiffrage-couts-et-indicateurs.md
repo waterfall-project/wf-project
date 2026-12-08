@@ -962,7 +962,7 @@ indicateurs : `named.get(history)` ignore la révision affichée, que `nameOf` s
 
 ## US-4140 — Le noyau n'écrit chaque calcul qu'une fois, et un montant ne s'arrondit que par `round_to_cent`
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ARC-0010-A`, `WF-DAT-0100-A`
 - **opérations** : aucune ne change de forme ; `listNodes` et `compareRevisions` pour le test de
   l'arrondi
@@ -1009,4 +1009,4 @@ conception. Reporté d'EP-11 le 2026-11-21 (US-2780/L4, #4494, retiré).
 
 **Hors périmètre.** Les autres `CENT` du dépôt (`core/costs/extraction.py`,
 `core/estimate/subtracting.py`), que #4373 ne nomme pas : `make implementations` les dit s'ils sont
-des doublons. `money_of` et son zéro négatif (#5527, EP-30).
+des doublons.

@@ -28,12 +28,15 @@ from waterfall.core.cost_settings.interface import (
     set_hourly_rate,
 )
 from waterfall.core.cost_settings.tables import CostCategory, CostType
+from waterfall.core.estimate.interface import ProvisionEntry
 from waterfall.core.estimate.tables import EstimateLine
+from waterfall.core.planning.interface import Place, Writer, create_borne_line
 from waterfall.core.planning.tables import Node
 from waterfall.core.resource_settings.tables import ResourceRole
 from waterfall.core.revisions.tables import CostStructure
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
+from waterfall.platform.errors import ConflictError
 
 if TYPE_CHECKING:
     from realm import TestRealm
@@ -697,6 +700,30 @@ def test_a_line_of_a_marked_revision_or_of_a_terminal_project_is_not_written(
     put_in_state(stage.owner, stage.project["project_id"], "completed")
     terminal = (409, STATE_FORBIDS, {"missing_condition": "project_not_terminal"})
     assert refusal(lines.change(node, quantity="2")) == terminal
+
+
+@pytest.mark.requirement("WF-REV-0030-A")
+@pytest.mark.story("US-4140")
+def test_the_lines_of_a_provision_are_not_written_in_a_marked_revision_either(
+    stage: Scene, tree: Tree, lines: Lines, costs: Costing
+) -> None:
+    # #5788: ``basis_of`` reads the rate a marked revision kept, so that a write that reached a
+    # marked revision would price at it; the lines (``writing``) and the provisions
+    # (``provisioning``) are written under the frame of the tree, which refuses a marked revision.
+    task = tree.made("Câblage")
+    lines.made(task, **labour(costs))
+    mark(stage, tree.revision)
+    entry = ProvisionEntry("Panne", costs.provision, None, Decimal("100.00"))
+    place = Place(
+        UUID(stage.project["project_id"]),
+        UUID(tree.revision["revision_id"]),
+        UUID(tree.structure_id),
+    )
+    with pytest.raises(ConflictError) as refused, stage.database.transaction() as session:
+        create_borne_line(
+            session, place, UUID(task["node_id"]), entry, Writer(Act(None, utc_now()), None)
+        )
+    assert refused.value.params == {"missing_condition": "revision_draft"}
 
 
 @pytest.mark.requirement("WF-IHM-0090-A")

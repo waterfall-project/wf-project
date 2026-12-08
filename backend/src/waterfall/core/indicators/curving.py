@@ -42,7 +42,14 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from waterfall.core.costs.interface import PROJECT, actual_cost_dates
-from waterfall.core.estimate.interface import lines_for_indicators, remaining_of_lines
+from waterfall.core.estimate.interface import (
+    end_of,
+    lines_for_indicators,
+    month_before,
+    month_of,
+    months_between,
+    remaining_of_lines,
+)
 from waterfall.core.indicators.computing import Basis, completions, in_scope, read_lines
 from waterfall.core.indicators.series import (
     CashOutMonth,
@@ -53,11 +60,7 @@ from waterfall.core.indicators.series import (
     cumulative,
     cumulative_from,
     cumulative_until,
-    end_of,
     events_by_month,
-    month_before,
-    month_of,
-    months_between,
     spread_lines,
 )
 from waterfall.core.indicators.shaping import context_document, money

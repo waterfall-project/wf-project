@@ -541,8 +541,9 @@ from waterfall.core.estimate.severities import (
     risk_base as risk_base,
 )
 
-# ``spreading`` (US-1520/L1; US-2040/L2): the line the planned value is computed on, which EP-10
-# reads; the rounding of the hours and of the amounts, once, from the exact value.
+# ``spreading`` (US-1520/L1; US-2040/L2; US-4140): the line the planned value is computed on, which
+# EP-10 reads; the rounding of the hours and of the amounts, once, from the exact value; the
+# calendar of the months, the only one of the back.
 from waterfall.core.estimate.spreading import (
     HOURS as HOURS,
 )
@@ -560,6 +561,21 @@ from waterfall.core.estimate.spreading import (
 )
 from waterfall.core.estimate.spreading import (
     Rounding as Rounding,
+)
+from waterfall.core.estimate.spreading import (
+    end_of as end_of,
+)
+from waterfall.core.estimate.spreading import (
+    month_before as month_before,
+)
+from waterfall.core.estimate.spreading import (
+    month_of as month_of,
+)
+from waterfall.core.estimate.spreading import (
+    month_shifted as month_shifted,
+)
+from waterfall.core.estimate.spreading import (
+    months_between as months_between,
 )
 from waterfall.core.estimate.spreading import (
     spread_by_month as spread_by_month,

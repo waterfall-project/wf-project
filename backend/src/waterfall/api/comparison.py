@@ -36,7 +36,6 @@ from waterfall.api.authentication import Transaction
 from waterfall.api.contract.models import NodeListMeta
 from waterfall.api.evaluation import RequiresProject
 from waterfall.api.nodes import (
-    CENT,
     kept_body,
     node_body,
     node_reading,
@@ -57,6 +56,7 @@ from waterfall.core.estimate.interface import (
     compare_revisions,
     compare_united,
     compared_places,
+    round_to_cent,
 )
 from waterfall.core.planning.interface import NodeFilters, list_records
 
@@ -126,8 +126,8 @@ def _delta(each: AmountDelta) -> dict[str, Any]:
         "dimension": each.dimension,
         "key": each.key,
         "label": each.label,
-        "budgeted_delta": format(each.budgeted.quantize(CENT), "f"),
-        "reestimated_delta": format(each.reestimated.quantize(CENT), "f"),
+        "budgeted_delta": format(round_to_cent(each.budgeted), "f"),
+        "reestimated_delta": format(round_to_cent(each.reestimated), "f"),
     }
 
 

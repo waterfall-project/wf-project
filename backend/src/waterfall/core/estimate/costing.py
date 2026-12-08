@@ -36,7 +36,7 @@ from waterfall.core.estimate.tables import EstimateLine, RevisionRate
 from waterfall.core.planning.interface import lines_of, weekly_calendar
 from waterfall.core.projects.interface import project_facts
 from waterfall.core.resource_settings.interface import read_calendar, read_roles, role_calendars
-from waterfall.core.revisions.interface import reference_year_of
+from waterfall.core.revisions.interface import inflation_rate_kept, reference_year_of
 from waterfall.platform.errors import UnprocessableError
 
 if TYPE_CHECKING:
@@ -91,13 +91,15 @@ class Figures:
 def basis_of(session: Session, project_id: UUID, revision_id: UUID) -> Basis:
     """Read what a revision of a project prices its lines on.
 
-    The inflation of the project, which a current revision follows; a marked one writes none.
+    The inflation rate is the one a marked revision kept at its marking (WF-REV-0030), and the
+    project's for a current revision, which follows it until then (#5788).
     """
     facts = project_facts(session, project_id)
+    kept = inflation_rate_kept(session, revision_id)
     return Basis(
         revision_id,
         reference_year_of(session, revision_id),
-        facts.inflation_rate,
+        facts.inflation_rate if kept is None else kept,
         facts.reference_revision_id is not None,
     )
 

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from waterfall.core.estimate.interface import Month
+from waterfall.core.estimate.interface import Month, end_of
 from waterfall.core.indicators.interface import Computable
 from waterfall.core.portfolio.aggregation import (
     ALERT,
@@ -20,7 +20,6 @@ from waterfall.core.portfolio.aggregation import (
     aggregate,
     conversion_rate,
     count_by_key,
-    last_day_of,
     load_ratio,
     load_zone,
     month_label,
@@ -259,6 +258,6 @@ def test_of_two_points_at_one_date_the_later_stands() -> None:
 
 
 def test_the_last_day_of_a_month_is_civil() -> None:
-    assert last_day_of(Month(2026, 2)) == date(2026, 2, 28)
-    assert last_day_of(Month(2028, 2)) == date(2028, 2, 29)
-    assert last_day_of(Month(2026, 12)) == date(2026, 12, 31)
+    assert end_of(Month(2026, 2)) == date(2026, 2, 28)
+    assert end_of(Month(2028, 2)) == date(2028, 2, 29)
+    assert end_of(Month(2026, 12)) == date(2026, 12, 31)

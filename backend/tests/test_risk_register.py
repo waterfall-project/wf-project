@@ -629,11 +629,23 @@ def test_a_parameter_repeated_answers_the_same_whichever_way_it_is_read(
 
 
 @pytest.mark.requirement("WF-RIS-0040-A")
+@pytest.mark.parametrize("scenario", ["occurred", "referenced"])
 def test_the_register_costs_the_same_statements_whatever_the_number_of_its_risks(
-    api: ContractClient, project: Costed
+    api: ContractClient, project: Costed, scenario: str
 ) -> None:
-    # The context is read once for all the risks: five risks or fifteen, the same statements.
+    # The context is read once for all the risks: five risks or fifteen, the same statements. Once
+    # with a risk in five occurred and no reference; once with a reference designated and no risk
+    # occurred, whose structure the base of every severity reads (#5872).
     risks = Risks(api, project)
+    revision_id = project.revision_id
+    if scenario == "referenced":
+        mark(project.stage, {"revision_id": str(project.revision_id)})
+        marked = api.get(
+            f"{PROJECTS}/{project.project_id}/revisions/{project.revision_id}",
+            headers=risks.headers,
+        )
+        designate(api, project.stage, marked.json())
+        revision_id = UUID(risks.revision()["revision_id"])
     path = f"{PROJECTS}/{project.project_id}/risks"
     engine = project.stage.database.engine
     counts: list[int] = []
@@ -641,11 +653,11 @@ def test_the_register_costs_the_same_statements_whatever_the_number_of_its_risks
     def declare(count: int, offset: int) -> None:
         for index in range(count):
             risk = risks.declared("0.30", f"Risque {offset + index:02d}")
-            risks.costed_at(risk, project.revision_id, "100.00")
-            if (offset + index) % 5 == 0:
+            risks.costed_at(risk, revision_id, "100.00")
+            if scenario == "occurred" and (offset + index) % 5 == 0:
                 _occur(project, risk, Decimal("50.00"), None)
 
-    def measure() -> int:
+    def measure() -> list[str]:
         sent: list[str] = []
 
         def heard(*arguments: Any) -> None:
@@ -658,16 +670,16 @@ def test_the_register_costs_the_same_statements_whatever_the_number_of_its_risks
             event.remove(engine, "before_cursor_execute", heard)
         assert answer.status_code == 200, answer.text
         counts.append(answer.json()["meta"]["total"])
-        return len(sent)
+        return sent
 
     declare(5, 0)
     few = measure()
     declare(10, 5)
     many = measure()
     assert counts == [5, 15]
-    # A count of nought would hold the equality for nothing; the bound is the reading's own.
-    assert 0 < few <= MOST_STATEMENTS_OF_REGISTER
-    assert many == few
+    # The count is the reading's own, exact: a statement more is a read more.
+    assert len(few) == MOST_STATEMENTS_OF_REGISTER[scenario]
+    assert len(many) == len(few)
 
 
 # --- The revision read ----------------------------------------------------------------------------

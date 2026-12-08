@@ -8,6 +8,8 @@ whatever the route.
 
 from typing import TYPE_CHECKING, Any
 
+from waterfall.core.estimate.interface import round_to_cent
+
 if TYPE_CHECKING:
     from decimal import Decimal
 
@@ -20,8 +22,13 @@ def text_of(value: Decimal) -> str:
 
 
 def money_of(value: Decimal) -> str:
-    """Give an amount as the contract writes it: to the cent."""
-    return f"{value:.2f}"
+    """Give an amount as the contract writes it: to the cent, by ``round_to_cent``.
+
+    A half goes away from zero, as ``Money`` says (#4373), and a nought has no sign: an amount
+    that rounds to nought is ``0.00``, never ``-0.00`` (#5527).
+    """
+    cents = round_to_cent(value)
+    return format(abs(cents) if cents == 0 else cents, "f")
 
 
 def instant_of(instant: WorkInstant) -> dict[str, Any]:

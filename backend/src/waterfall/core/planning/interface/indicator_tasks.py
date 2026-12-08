@@ -21,6 +21,7 @@ from waterfall.core.planning.writing import Place
 from waterfall.core.revisions.interface import aimed_structure
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from datetime import date
     from decimal import Decimal
     from uuid import UUID
@@ -52,15 +53,25 @@ class IndicatorTask:
 
 
 def tasks_for_indicators(
-    session: Session, project_id: UUID, revision_id: UUID
+    session: Session,
+    project_id: UUID,
+    revision_id: UUID,
+    structures: Mapping[UUID, UUID | None] | None = None,
 ) -> tuple[IndicatorTask, ...]:
     """Give the tasks of the main structure of a revision, depth first; none without one.
+
+    ``structures`` gives the main structure of the revisions the caller has read already, so that a
+    reading that needs it twice reads it once (#5872): a revision it maps to ``None`` has none, and
+    has no task; one it does not name is read here, as when no mapping is given.
 
     The tasks alone, with what their lines count (``tasks_tallied``): the state of a summary is
     derived as ``listNodes`` derives it, without the links, the tracking, the physical progress or
     the views a reading of the grid adds, which the indicators do not read (#3902).
     """
-    structure_id = aimed_structure(session, project_id, revision_id, None)
+    if structures is not None and revision_id in structures:
+        structure_id = structures[revision_id]
+    else:
+        structure_id = aimed_structure(session, project_id, revision_id, None)
     if structure_id is None:
         return ()
     tallied = tasks_tallied(session, Place(project_id, revision_id, structure_id))

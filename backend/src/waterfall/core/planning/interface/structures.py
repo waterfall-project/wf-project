@@ -158,7 +158,9 @@ def update_cost_structure(
 
     Refused at another version (412); on a day without hours of the default calendar or beyond
     the horizon, or for a start sent on the own estimate of a risk, which has none of its own
-    (``FIELD_READ_ONLY``), 422; nothing is written then.
+    (``FIELD_READ_ONLY``), 422; nothing is written then. A start that redates the tasks so that a
+    line is consumed in a year outside 2000-2100 is refused too, 422 ``VALIDATION_FAILED`` at
+    ``/planning_start_on``, ``params.tasks`` naming the tasks (US-4050).
     """
     with writing(session, place, writer, ("structure_update", ())) as write:
         facts = write.facts

@@ -30,10 +30,10 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from waterfall.core.costs.interface import PROJECT
+from waterfall.core.estimate.interface import end_of
 from waterfall.core.indicators.interface import IndicatorKind, IndicatorsReading, cost_curve
 from waterfall.core.portfolio.aggregation import (
     ZERO_AMOUNT,
-    last_day_of,
     month_label,
     months_window,
     sum_by_key,
@@ -169,7 +169,7 @@ def read_portfolio_cost_curve(
     resolved = resolve_scope(session, asked, reading.at, counted=COUNTED, period=PeriodRule())
     day = resolved.scope.as_of
     window = months_window(day, before=MONTHS_BEFORE, horizon=horizon_months)
-    ends = [last_day_of(month) for month in window]
+    ends = [end_of(month) for month in window]
     kind: IndicatorKind = "cost_curve_payment_delays" if payment_delays else "cost_curve"
     curves = _curves(session, resolved, reading, kind)
     return {

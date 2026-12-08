@@ -39,7 +39,7 @@ from waterfall.core.estimate.interface import (
     round_to_cent,
     share_of,
 )
-from waterfall.core.planning.interface import bearing_of
+from waterfall.core.planning.interface import bearing_of, tasks_for_indicators
 from waterfall.core.projects.interface import (
     NOBODY,
     contributor_kind,
@@ -47,6 +47,7 @@ from waterfall.core.projects.interface import (
     subproject_labels,
 )
 from waterfall.core.revisions.interface import (
+    aimed_structure,
     marked_revisions_at,
     own_estimate_missing,
     own_estimate_states,
@@ -65,7 +66,7 @@ from waterfall.core.risks.views import ProvisionTask, RiskMatrixCell, RiskTrend,
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Sequence
+    from collections.abc import Collection, Mapping, Sequence
     from datetime import date, datetime
     from uuid import UUID
 
@@ -355,7 +356,12 @@ def trend_of(
     return "up" if now > then else "down" if now < then else "stable"
 
 
-def occurred_amounts(session: Session, project_id: UUID, revision_id: UUID) -> dict[UUID, Decimal]:
+def occurred_amounts(
+    session: Session,
+    project_id: UUID,
+    revision_id: UUID,
+    structures: Mapping[UUID, UUID | None] | None = None,
+) -> dict[UUID, Decimal]:
     """Give what each risk occurred in a revision costs today: its frozen share and its added lines.
 
     The share the occurrence froze (``occurrence_frozen_cost``: its cost at occurrence less the
@@ -365,6 +371,7 @@ def occurred_amounts(session: Session, project_id: UUID, revision_id: UUID) -> d
     re-estimation of the lines it only modified changes nothing. Every occurred evaluation froze
     its share: the only writer (``applying._frozen``) writes it with the state, and the migration
     ``0062`` refuses any base that holds a structure of risk, so none written before it exists.
+    ``structures`` gives the main structure of the revisions the caller has read (#5872).
     """
     amounts: dict[UUID, Decimal] = {}
     frozen = session.execute(
@@ -379,7 +386,8 @@ def occurred_amounts(session: Session, project_id: UUID, revision_id: UUID) -> d
             msg = "an occurred risk froze its share of the cost at its occurrence"
             raise ValueError(msg)
         amounts[risk] = cost
-    for line in lines_for_indicators(session, project_id, revision_id):
+    tasks = tasks_for_indicators(session, project_id, revision_id, structures)
+    for line in lines_for_indicators(session, project_id, revision_id, tasks):
         origin = line.task_origin_risk_id
         if origin is not None:
             amounts[origin] = amounts.get(origin, NOUGHT) + line.reestimated_amount
@@ -415,6 +423,12 @@ def read_context(
     lines = [each.provision_node_id for each in evaluations if each.provision_node_id is not None]
     cited = cited_among(session, project_id, risk_ids, marked)
     occurred = {each.revision_id for each in evaluations if each.state == OCCURRED}
+    # The main structure of each revision read, once, for the base of the severity and the lines an
+    # occurrence added, which both start from it: those of the occurred revisions here, and the
+    # one of the reference as the base reads it, whichever revision asks (#5872).
+    structures: dict[UUID, UUID | None] = {
+        each: aimed_structure(session, project_id, each, None) for each in occurred
+    }
     return ReadContext(
         facts=facts,
         matrix=read_reference_settings(session).risk_matrix,
@@ -430,8 +444,10 @@ def read_context(
         categories=category_labels(session, categories),
         subprojects=subproject_labels(session, project_id, subprojects),
         tasks=bearing_of(session, project_id, lines),
-        bases={each: risk_base(session, project_id, each) for each in revisions},
-        reestimated={each: occurred_amounts(session, project_id, each) for each in occurred},
+        bases={each: risk_base(session, project_id, each, structures) for each in revisions},
+        reestimated={
+            each: occurred_amounts(session, project_id, each, structures) for each in occurred
+        },
         reviews=_reviews(session, project_id, marked, founds),
         own_estimates=own_estimates_lacking(session, project_id, evaluations),
         earlier=_earlier(session, project_id, marked, founds) if trended else {},

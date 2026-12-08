@@ -36,7 +36,8 @@ from waterfall.core.projects.interface.attachments import (
     share_items,
 )
 
-# ``contributors`` (US-0930; the kind and the existence, US-0910/L2): a project's contributors.
+# ``contributors`` (US-0930; the kind and the existence, US-0910/L2): a project's contributors, and
+# the quality a caller lacks for a command, which the revisions name too (US-4140).
 from waterfall.core.projects.interface.contributors import (
     ContributorCandidates,
     ContributorColumn,
@@ -55,6 +56,7 @@ from waterfall.core.projects.interface.contributors import (
     list_contributors,
     load_contributors,
     project_exists,
+    quality_conditions,
     require_project_manager,
     search_contributor_candidates,
     set_contributors,
@@ -330,6 +332,7 @@ __all__ = [
     "projects_in_states_on",
     "projects_named",
     "projects_present",
+    "quality_conditions",
     "read_next_state",
     "read_project",
     "read_work_breakdown",

@@ -3254,6 +3254,19 @@
               later_change: { $ref: ../../../fixtures/api/redo_later_change.json }
               history_empty: { $ref: ../../../fixtures/api/redo_history_empty.json }
               background_task_running: { $ref: ../../../fixtures/api/redo_background_running.json }
+      '422':
+        description: >-
+          The redo would recreate the provision line of a risk — it redoes its creation or the
+          review that made it identified; a change of the category of the provision keeps its
+          line, which is not judged again — under a
+          task that has been dated since so as to carry the consumption year of the line out of
+          2000 to 2100, the years it is kept in: `VALIDATION_FAILED`, without `fields`,
+          `params.tasks` naming the task by its project, its node and its label, like the undo
+          (`undoLastChange`; WF-DAT-0100; US-4050, #5888); nothing is redone, and the entry stays
+          in the history, to be redone once the task is dated again.
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 

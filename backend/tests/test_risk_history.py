@@ -863,6 +863,29 @@ def test_a_task_brought_back_is_written_before_the_line_that_goes_under_it(
 # --- The year of consumption of a provision line brought back (US-4050) --------------------------
 
 
+def redated(stage: Scene, task_id: str, days: tuple[date, date]) -> tuple[date, date]:
+    """Put the dates of a task around the service, as a write the history does not hold; give them.
+
+    The dates the task had, so that a test gives them back.
+    """
+    with stage.owner.begin() as connection:
+        before = connection.execute(
+            select(Task.start_date, Task.finish_date).where(Task.node_id == UUID(task_id))
+        ).one()
+        connection.execute(
+            update(Task)
+            .where(Task.node_id == UUID(task_id))
+            .values(start_date=days[0], finish_date=days[1])
+        )
+    return before[0], before[1]
+
+
+def named_task(project: Costed, task_id: str) -> dict[str, Any]:
+    """Give the ``params`` a refusal names a task by: its project, its node and its label."""
+    label = project.tree.node(task_id)["task"]["label"]
+    return {"tasks": [{"project_id": str(project.project_id), "node_id": task_id, "label": label}]}
+
+
 @pytest.mark.story("US-4050")
 @pytest.mark.requirement("WF-DAT-0100-A")
 def test_the_undoing_of_a_deletion_onto_a_task_redated_in_2101_is_refused_naming_the_task(
@@ -871,20 +894,61 @@ def test_the_undoing_of_a_deletion_onto_a_task_redated_in_2101_is_refused_naming
     # #5849: the line a deletion undone creates again is a line like any other, dated by its task;
     # the task, bearing none since the deletion, was redated in 2101 by a write the history of the
     # user does not hold: the undoing is refused 422 `VALIDATION_FAILED`, `params.tasks` naming it,
-    # and nothing is brought back.
+    # and nothing is brought back. #5889: the stack is intact, the task given a valid date again,
+    # the undoing played again is done and the risk is read.
     risk = risks.declared_costed()
     held = risks.risk(risk)
     task_id = held["provision_task"]["node_id"]
     removed = risks.remove(held, who)
     assert removed.status_code == 204, removed.text
-    with stage.owner.begin() as connection:
-        connection.execute(
-            update(Task)
-            .where(Task.node_id == UUID(task_id))
-            .values(start_date=date(2101, 1, 4), finish_date=date(2101, 1, 5))
-        )
+    valid = redated(stage, task_id, (date(2101, 1, 4), date(2101, 1, 5)))
     refused = turned(risks, who, "undo")
-    label = project.tree.node(task_id)["task"]["label"]
-    named = {"tasks": [{"project_id": str(project.project_id), "node_id": task_id, "label": label}]}
-    assert refusal(refused) == (422, "VALIDATION_FAILED", named)
+    assert refusal(refused) == (422, "VALIDATION_FAILED", named_task(project, task_id))
     assert risks.read(risk).status_code == 404
+    redated(stage, task_id, valid)
+    undone(risks, who)
+    assert risks.read(risk).status_code == 200
+
+
+@pytest.mark.story("US-4140")
+@pytest.mark.requirement("WF-DAT-0100-A")
+def test_the_redoing_of_a_declaration_onto_a_task_redated_in_2101_is_refused_naming_the_task(
+    risks: Risks, project: Costed, stage: Scene, who: Person
+) -> None:
+    # #5888: the redoing of a declaration creates the provision line again, as the undoing of a
+    # deletion does: the task, redated in 2101 since the declaration was undone, refuses it 422
+    # `VALIDATION_FAILED`, `params.tasks` naming it, and nothing is brought back. The stack is
+    # intact: the task given a valid date again, the redoing played again is done.
+    risk = declared_by(risks, who)
+    task_id = risk["provision_task"]["node_id"]
+    risk_undone(undone(risks, who), "risk_create", risk)
+    valid = redated(stage, task_id, (date(2101, 1, 4), date(2101, 1, 5)))
+    refused = turned(risks, who, "redo")
+    assert refusal(refused) == (422, "VALIDATION_FAILED", named_task(project, task_id))
+    assert risks.read(risk).status_code == 404
+    redated(stage, task_id, valid)
+    risk_undone(undone(risks, who, "redo"), "risk_create", risk)
+    assert risks.read(risk).status_code == 200
+
+
+@pytest.mark.story("US-4140")
+@pytest.mark.requirement("WF-DAT-0100-A")
+def test_the_redoing_of_a_review_to_identified_onto_a_task_redated_in_2101_is_refused(
+    risks: Risks, project: Costed, stage: Scene, who: Person
+) -> None:
+    # #5888: the redoing of the review that made a risk identified recreates its line as the
+    # declaration does: the task, redated in 2101 since the review was undone, refuses it 422
+    # `VALIDATION_FAILED`, `params.tasks` naming it, and nothing is brought back; the stack is
+    # intact. A change of the category of the provision keeps its line, so its redoing recreates
+    # none and has no such refusal to give (the contract says so).
+    risk = risks.declared_costed()
+    held = risks.risk(risk)
+    task_id = held["provision_task"]["node_id"]
+    dismissed = entered(risks.review(held, who, state="dismissed"))
+    entered(risks.review(dismissed, who, state="identified"))
+    undone(risks, who)
+    valid = redated(stage, task_id, (date(2101, 1, 4), date(2101, 1, 5)))
+    refused = turned(risks, who, "redo")
+    assert refusal(refused) == (422, "VALIDATION_FAILED", named_task(project, task_id))
+    redated(stage, task_id, valid)
+    undone(risks, who, "redo")
