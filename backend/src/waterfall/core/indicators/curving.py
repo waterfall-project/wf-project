@@ -322,8 +322,12 @@ def _budget(reading: CurveReading, *, delayed: bool) -> tuple[dict[Month, Decima
 
 
 def _total_at(shares: Mapping[Month, Decimal], month: Month) -> Decimal:
-    """Add up the parts of a reference up to a month, that month included."""
-    return sum((part for each, part in shares.items() if each <= month), Decimal(0))
+    """Add up the parts of a reference up to a month, that month included, to the cent.
+
+    From ``0.00``: a month before the first part, which a step of an amendment may draw, is nought
+    to the cent, as ``Money`` writes it (#4814).
+    """
+    return sum((part for each, part in shares.items() if each <= month), Decimal("0.00"))
 
 
 def _in_force(since: Sequence[date], day: date) -> int:
@@ -339,8 +343,12 @@ def _budget_with_amendments(
     Each month-end reads the reference then in force: each stands from the marking of the revision
     it designates to the next's.
     The step of a month where the reference changed is the gap of the two cumulated at that
-    month-end, on the point of that month (WF-IND-0100-A). Without an earlier reference, the series
-    of the reference now alone, and no step.
+    month-end, on the point of that month (WF-IND-0100-A), drawn even when that gap is nought, as
+    when neither reference plans anything by then: « les avenants y apparaissent comme des
+    marches » (#4814). A designation corrected is no earlier reference, and draws none (US-4080/L1).
+    The series runs on, flat, to the month of a change merged after the last amount of both, the
+    step on its point, the series at the budget of the new reference there (#5917).
+    Without an earlier reference, the series of the reference now alone, and no step.
     """
     if not reading.earlier or reading.since is None:
         shares, points = _budget(reading, delayed=delayed)
@@ -350,18 +358,23 @@ def _budget_with_amendments(
     shared = [shares for shares, _ in spread if shares]
     if not shared:
         return None, [], []
-    first = min(min(shares) for shares in shared)
-    ends = [month_of(end) for _, end in spread if end is not None]
-    last = max([*ends, *(max(shares) for shares in shared)])
     since = [each.since for each in versions]
+    changes = [month_of(day) for day in since[1:]]
+    # The series starts at the month before the first amount, or before the month of the first
+    # change of reference if it is earlier: the step stands on the point of that month.
+    first = min([*(min(shares) for shares in shared), *changes])
+    # It runs on, flat, to the month of a change of reference merged after the last amount of
+    # either: the step stands on that point, and the series reaches the new budget there (#5917).
+    ends = [month_of(end) for _, end in spread if end is not None]
+    last = max([*ends, *(max(shares) for shares in shared), *changes])
     points = [Point(end_of(month_before(first)), Decimal("0.00"))]
     steps: list[Step] = []
     before = _in_force(since, points[0].day)
     for month in months_between(first, last):
         here = _in_force(since, end_of(month))
         points.append(Point(end_of(month), _total_at(spread[here][0], month)))
-        gap = _total_at(spread[here][0], month) - _total_at(spread[before][0], month)
-        if here != before and gap != 0:
+        if here != before:
+            gap = _total_at(spread[here][0], month) - _total_at(spread[before][0], month)
             steps.append(Step(end_of(month), gap))
         before = here
     return first, points, steps

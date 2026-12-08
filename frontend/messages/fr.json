@@ -1183,8 +1183,6 @@
       "series": "Courbe",
       "date": "Date",
       "amount": "Montant",
-      "beforeStep": "{series}, avant la marche",
-      "afterStep": "{series}, après la marche",
       "steps": "Marches du budget de référence",
       "cause": "Motif",
       "earnedSteps": "Marches de la valeur acquise",

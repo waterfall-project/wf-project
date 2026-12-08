@@ -699,6 +699,8 @@ est verticale** (WF-IND-0100 : « la courbe du budget présente une marche à sa
 du budget de référence porte deux points à la date de la marche, la valeur d'avant puis celle
 d'après, dans cet ordre, et non la seule valeur d'après, que le tracé relierait au point précédent
 par une pente (relevé par la revue de la PR #289) ; le front trace les points tels quels.
+*Remplacé par « La marche d'un avenant au point de son mois » (US-4080/L2, #4814) : la marche se
+tient au point du mois de l'avenant, sans point au jour de la fusion.*
 `earned_value_curves` (`getEarnedValueCurves`) prolonge la valeur planifiée jusqu'à la fin de la
 référence. Les exemples du plan de charge sont venus avec son écran (US-0240/L4, ci-dessous).
 
@@ -9323,10 +9325,12 @@ sont réécrites : #247 et #365 (EP-02/L18, EP-02/L35), EP-02/L24 deux fois.
   première valeur à la fin du mois qui précède le premier montant, nulle ; la date de calcul, un
   point de plus sur les séries qui s'y arrêtent ou en partent (`actual_cost`, `earned_value`,
   `project_manager_projection`) ; une marche d'avenant, deux points à sa date, avant et après, comme
-  le voulait EP-02/L24. Une tâche terminée fait sa marche dans la valeur acquise au point du mois de
-  sa terminaison. La courbe en S du portefeuille, déjà au pas du mois, raconte désormais la même
-  histoire que celle du projet (WF-PTF-0100). Écarté : garder le point par jour pour la maquette,
-  contraire aux trois exigences, et un changement de nature des points après le gel.
+  le voulait EP-02/L24 (*remplacé par « La marche d'un avenant au point de son mois », US-4080/L2 :
+  la marche au point du mois de l'avenant, sans point de plus*). Une tâche terminée fait sa marche
+  dans la valeur acquise au point du mois de sa terminaison. La courbe en S du portefeuille, déjà
+  au pas du mois, raconte désormais la même histoire que celle du projet (WF-PTF-0100).
+  Écarté : garder le point par jour pour la maquette, contraire aux trois exigences, et un
+  changement de nature des points après le gel.
 - **Les courbes d'une révision marquée sont conservées** (M-02). WF-IND-0010 : « Pour une révision
   marquée, ce sont les lignes connues à son marquage, telles qu'elles étaient alors […]. Les courbes
   d'une révision marquée sont conservées avec ses indicateurs ». `IndicatorsRevision`, `getCostCurve`
@@ -14230,6 +14234,51 @@ la révision 102 abandonnée ce matin ; le dernier point, au jour courant, porte
 comme le point de son marquage, et `version_name` nul. Le schéma ne change pas : `IndexHistoryPoint`
 disait déjà ce dernier point ; c'est à l'écran de ne plus prendre `revision_id` pour clé d'une
 rangée (US-4130).
+
+### La marche d'un avenant au point de son mois (US-4080/L2, #4814)
+
+Le service et les exemples dessinaient la marche d'un avenant selon deux règles : le service, au
+point du mois de l'avenant, de l'écart des deux cumulés à cette date — et aucune quand cet écart
+était nul —, les exemples, au jour de la fusion, de l'écart des budgets totaux, sur deux points à
+ce jour, avant et après. Le témoin, dont l'offre 100 et la référence 101 ne prévoient rien avant
+mars 2026, n'avait donc aucune marche au service, et une de 2 830,95 entre deux points nuls dans
+`cost_curve` (23 958 109,83 dans `cost_curve_subproject`). Décision de l'auteur du 2026-12-07
+(option B, réponse sur #5733) : **le service suit WF-IND-0100-A**, « au passage d'une référence à
+la suivante, la courbe saute de la différence des deux cumulés à la date de l'avenant » ; ce sont
+les exemples qui se corrigent.
+
+- **La date** : la fin du mois de la fusion, le point de la série où la marche se tient ; la série
+  ne porte plus deux points au jour de la fusion. Elle part de la fin du mois qui précède le premier
+  montant, ou le mois d'un avenant s'il est plus ancien, comme `CurveSeries` le disait déjà.
+- **Le montant** : l'écart des cumulés des deux références à cette fin de mois, et non celui des
+  budgets totaux.
+- **Une marche nulle est une marche** : « les avenants y apparaissent comme des marches, datées »
+  (WF-IND-0100). Le service la dessine même quand l'écart est nul ; une désignation corrigée n'est
+  pas une référence antérieure et n'en dessine aucune (US-4080/L1). Restreinte à une maille, la
+  marche est l'écart des cumulés de ses lignes ; une maille qu'aucune référence ne budgète n'en a
+  aucune.
+
+`CurveSeries` le dit, dans sa description, celle de `steps` et celles de la date et du montant
+d'une marche ; aucune forme ne change, d'où `info.version` à `1.2.1`. Exemples engendrés de nouveau
+(`wftools.mockcurves`, `make mock-data`) : la marche de l'avenant 1 vaut 0,00 au 28 février 2026
+dans `cost_curve`, `cost_curve_payment_delays` et `cost_curve_subproject` ; celle de l'avenant
+contrefactuel de `cost_curve_amendment`, du 10 mars, 11 000,00 au 31 mars, ce que la nouvelle
+référence prévoyait de plus à la fin du mois, le budget de référence y valant 86 533,33 (les
+15 000 d'US-4060/L2 étaient l'écart des budgets totaux, règle écartée ici : la marche vaut ce
+que la nouvelle référence avait prévu de plus à la fin du mois, non le montant de l'avenant).
+Écartés :
+l'écart des budgets totaux au jour de la fusion (option A), qui contredisait le Vérif ; le mélange
+de la date et des deux points des exemples avec le montant de la spécification (option C). Le tracé
+d'une marche n'est plus vertical : le front relie le point du mois de l'avenant au précédent.
+
+**Un avenant fusionné après la dernière dépense prolonge la série** (#5917). La série du budget
+s'arrêtait au dernier mois de dépense des deux références : un avenant fusionné plus tard n'avait
+pas de point où se tenir, et sa marche manquait. Décision de l'auteur du 2026-12-08 (option A,
+réponse sur #5917) : la série du budget de référence se prolonge, à plat, jusqu'au mois de cet
+avenant, symétrique de son départ au mois d'un avenant plus ancien que le premier montant ; la
+marche, l'écart des cumulés à cette fin de mois, même nul, se tient sur ce point, et la courbe y
+atteint le budget de la nouvelle référence. Seule la série du budget se prolonge : le coût réel
+et la projection n'en changent pas. `CurveSeries` le dit ; aucune forme ne change.
 
 ## Collage et annulation
 

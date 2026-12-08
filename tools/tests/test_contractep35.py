@@ -81,9 +81,10 @@ def _named(roles: list[Entry]) -> list[Entry]:
 
 
 @pytest.mark.story("US-4060")
-def test_the_version_is_1_2_0_and_each_modification_has_its_entry() -> None:
+def test_the_version_is_1_2_1_and_each_modification_has_its_entry() -> None:
+    # 1.2.0 for the contract of EP-35, 1.2.1 for the step of an amendment (US-4080/L2, #4814).
     contract = yaml.safe_load((API / "openapi.yaml").read_text(encoding="utf-8"))
-    assert contract["info"]["version"] == "1.2.0"
+    assert contract["info"]["version"] == "1.2.1"
     for title, issue in (
         ("La version 1.2.0 : le contrat d'EP-35", "#5730"),
         ("Les grandeurs d'une ligne gardées", "#5737"),
@@ -93,6 +94,7 @@ def test_the_version_is_1_2_0_and_each_modification_has_its_entry() -> None:
         ("`updateProject` : le code d'un projet En cours", "#5740"),
         ("`WRITE_INTERRUPTED`", "#5741"),
         ("L'évolution des indices d'un projet sans révision en cours", "#5742"),
+        ("La marche d'un avenant au point de son mois", "#4814"),
     ):
         assert issue in _decision(title), title
 

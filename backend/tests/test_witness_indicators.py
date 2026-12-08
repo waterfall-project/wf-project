@@ -17,9 +17,9 @@ named with its cause where the test stands:
 - since EP-08 (US-2650/L1) the reference is the 101 the merge of the amendment 1 marks and the
   risks bear their provisions: the indicators, the index histories and the earned value curves are
   the examples', without reserve; what stays apart is #4278's — the two lines the occurrence of 752
-  grafted, of tasks completed, which the examples count to the remaining and the service does not,
-  and the step of the amendment the cost curves of the examples draw from an offer marked in
-  pricing —, each to the cent;
+  grafted, of tasks completed, which the examples count to the remaining and the service does not
+  —, to the cent; the reference budget of the cost curves and the step of the amendment 1 are the
+  examples' since US-4080/L2 (#4814);
 - the contexts, ``is_stored``, the actual cost, the earned value, the dates of the milestones and
   the shapes and steps of the series are the examples'.
 
@@ -46,6 +46,7 @@ from witness_support import PRJ_001, READ_AT, example, read
 
 from waterfall.core.indicators import interface as indicators_interface
 from waterfall.core.indicators.tables import RevisionIndicator
+from waterfall.core.revisions import interface as revisions_interface
 from waterfall.witness import loader, revisions
 
 if TYPE_CHECKING:
@@ -122,13 +123,6 @@ CENT = D("0.01")
 RATIO_STEP = D("0.0001")
 
 
-def step() -> Decimal:
-    """Give the step of the amendment 1 the cost curve of the example draws (#4278)."""
-    steps = example("cost_curve")["steps"]
-    assert [each["cause"] for each in steps] == ["amendment"]
-    return D(steps[0]["amount"])
-
-
 def occurred() -> Decimal:
     """Give the re-estimate of the lines the occurrence of 752 grafted, which the examples count."""
     items = example("volume/nodes_thousand")["items"]
@@ -161,18 +155,6 @@ def zone_of(value: Decimal, watch: Decimal, alert: Decimal) -> str:
 def provisions_marked() -> Decimal:
     """Give the reserve for risks of the reference 101, the provisions it bore at its marking."""
     return D(example("remaining_indicators")["coverage"]["reserve"])
-
-
-def same_origin(ours: dict[str, Decimal], theirs: dict[str, Decimal]) -> None:
-    """Require the points of a series to be the example's, but for the zero points before them.
-
-    The example draws the origin of the series where the amendment 1 steps the budget, the end of
-    January; the witness, measured to the offer 100, starts where its first point is.
-    """
-    assert {day: ours[day] for day in ours} == {day: theirs[day] for day in ours}
-    missing = {day: amount for day, amount in theirs.items() if day not in ours}
-    assert set(missing.values()) <= {D(0)}
-    assert all(day < min(ours) for day in missing)
 
 
 def gaps_of_the_projection(ours: dict[str, Decimal], theirs: dict[str, Decimal]) -> dict[str, Any]:
@@ -425,24 +407,20 @@ def test_the_time_time_diagram_is_the_example_its_points_those_of_the_revisions_
         ("cost_curve_payment_delays", "/indicators/cost-curve?payment_delays=true"),
     ],
 )
-def test_the_cost_curve_is_the_example_but_for_the_step_and_the_lines_of_the_occurrence(
+def test_the_cost_curve_is_the_example_but_for_the_lines_of_the_occurrence(
     api: ContractClient, witness: Database, realm: TestRealm, name: str, path: str
 ) -> None:
     # « La courbe de coûts … le coût réel s'arrête à la date de calcul, et la projection part de ce
-    # point » : the context, the names, the reference budget and the actual cost are the
-    # example's, but for the step of the amendment and its points before (#4278); the projection
-    # less the lines of the occurrence, from the day on (#4278).
+    # point » : the context, the names, the reference budget, its step and the actual cost are the
+    # example's; the projection less the lines of the occurrence, from the day on (#4278).
     body = read(api, witness, realm, f"{BASE}{path}")
     expected = example(name)
     assert body["context"] == expected["context"]
     assert body["context"]["is_stored"] is False
     assert names_of(body) == names_of(expected)
-    assert body["steps"] == []
-    assert [(each["cause"], D(each["amount"])) for each in expected["steps"]] == [
-        ("amendment", step())
-    ]
-    same_origin(series_of(body, "reference_budget"), series_of(expected, "reference_budget"))
-    same_origin(series_of(body, "actual_cost"), series_of(expected, "actual_cost"))
+    assert body["steps"] == expected["steps"]
+    for series in ("reference_budget", "actual_cost"):
+        assert series_of(body, series) == series_of(expected, series)
     gaps = gaps_of_the_projection(
         series_of(body, "project_manager_projection"),
         series_of(expected, "project_manager_projection"),
@@ -481,24 +459,57 @@ def test_the_cash_out_is_the_example_but_for_the_lines_of_the_occurrence_and_sum
 
 
 @QUA
-def test_the_cost_curve_of_a_subproject_is_the_example_but_for_the_step(
+def test_the_cost_curve_of_a_subproject_is_the_example(
     api: ContractClient, witness: Database, realm: TestRealm, the_day: None
 ) -> None:
     # « le budget de référence de ses seules lignes » : the 101 declares the budget of the
-    # subproject (EP-08); its curve is the example's but for the step of the amendment and its
-    # points before (#4278).
+    # subproject (EP-08); its curve is the example's, the step of the amendment 1 included.
     del the_day
     body = read(api, witness, realm, f"{INDICATORS}/cost-curve?scope={COMMAND_POST}")
-    expected = example("cost_curve_subproject")
-    assert body["context"] == expected["context"]
-    assert names_of(body) == names_of(expected)
-    assert body["steps"] == []
-    assert [each["cause"] for each in expected["steps"]] == ["amendment"]
-    for name in ("reference_budget", "actual_cost"):
-        same_origin(series_of(body, name), series_of(expected, name))
-    assert series_of(body, "project_manager_projection") == series_of(
-        expected, "project_manager_projection"
-    )
+    assert body == example("cost_curve_subproject")
+
+
+@pytest.mark.requirement("WF-IND-0100-A")
+@pytest.mark.story("US-4080")
+def test_the_references_of_the_witness_are_the_offer_100_then_the_101_from_its_merge(
+    witness: Database,
+) -> None:
+    # Precondition of the step of the budget curve (#4814): the journal the loader writes holds the
+    # designation of the offer 100, on 15 January, and that of the 101 its merge marks, on
+    # 1 February 2026 at 9:00; the history counts both, the 101 from its marking.
+    with witness.transaction() as session:
+        history = revisions_interface.reference_history(session, PRJ_001)
+    assert [revision_id for revision_id, _ in history] == [REVISION_100, REVISION_101]
+    assert zulu(history[-1][1]) == MARKED_AT
+
+
+@pytest.mark.requirement("WF-IND-0100-A")
+@pytest.mark.story("US-4080")
+@pytest.mark.usefixtures("the_day")
+@pytest.mark.parametrize(
+    ("name", "query"),
+    [
+        ("cost_curve", ""),
+        ("cost_curve_payment_delays", "?payment_delays=true"),
+        ("cost_curve_subproject", f"?scope={COMMAND_POST}"),
+    ],
+)
+def test_the_cost_curve_of_the_witness_bears_the_step_of_the_amendment_1_of_the_examples(
+    api: ContractClient, witness: Database, realm: TestRealm, name: str, query: str
+) -> None:
+    # « Après contractualisation d'un avenant qui porte le budget de 1 000 à 1 200, la courbe du
+    # budget présente, au point du mois de l'avenant, une marche égale à l'écart des deux cumulés
+    # à cette date » : the offer 100, the reference in force from In progress, 15 January, to the
+    # merge of the amendment 1, 1 February 2026, gives way to the 101 (#4814); a step stands on
+    # the point of February, the same as the example's, and its series bears no other point there.
+    body = read(api, witness, realm, f"{INDICATORS}/cost-curve{query}")
+    expected = example(name)
+    assert [each["cause"] for each in body["steps"]] == ["amendment"]
+    assert body["steps"] == expected["steps"]
+    (step,) = body["steps"]
+    budget = series_of(body, "reference_budget")
+    assert step["date"] in budget
+    assert budget == series_of(expected, "reference_budget")
 
 
 @QUA

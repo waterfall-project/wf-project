@@ -64,20 +64,19 @@ def test_each_point_of_a_curve_is_the_cumulative_amount_at_the_end_of_its_month(
 ) -> None:
     # « Les courbes se calculent et se présentent au pas du mois, chaque point portant le cumul à
     # la fin du mois » : every point is the end of a month, but the day of the calculation on the
-    # series that stop or start there, and the two points of an amendment at its day.
+    # series that stop or start there; a step stands on the point of its month, and adds none.
     curve = today[name]
-    steps = {step["date"] for step in curve["steps"]}
     for series in curve["series"]:
         dates = [point["date"] for point in series["points"]]
         assert dates == sorted(dates), (name, series["name"])
         for each in dates:
             day = date.fromisoformat(each)
-            if _is_month_end(day) or each in steps:
+            if _is_month_end(day):
                 continue
             assert series["name"] in STOPPING, (name, series["name"], each)
             assert day == TODAY.date(), (name, series["name"], each)
-        # Each month once: twice only at the day of a step, before and after it.
-        assert all(dates.count(each) == 1 or each in steps for each in dates), name
+        assert len(set(dates)) == len(dates), name
+    assert all(_is_month_end(date.fromisoformat(step["date"])) for step in curve["steps"]), name
 
 
 @pytest.mark.requirement("WF-IND-0110-A")
@@ -205,8 +204,9 @@ def test_the_origin_of_the_reference_budget_is_that_of_the_amendment_step_when_i
     today: dict[str, Any],
 ) -> None:
     # « la première, à la fin du mois qui précède le premier montant — ou celui de la marche
-    # d'avenant, si elle est plus ancienne » : the amendment steps the budget on 1 February 2026,
-    # before the first amount of the reference in force, which the planned value starts from.
+    # d'avenant, si elle est plus ancienne » : the amendment merged on 1 February 2026 steps the
+    # budget at the point of February, before the first amount of the reference in force, which
+    # the planned value starts from.
     budget = _points_of(today["cost_curve"], "reference_budget")
     planned = _points_of(today["earned_value_curves"], "planned_value")
     steps = [step["date"] for step in today["cost_curve"]["steps"]]
@@ -214,7 +214,7 @@ def test_the_origin_of_the_reference_budget_is_that_of_the_amendment_step_when_i
     assert planned[0]["date"] == "2026-02-28"
     assert budget[0]["date"] < planned[0]["date"]
     assert budget[0]["amount"] == planned[0]["amount"] == "0.00"
-    assert steps
+    assert steps == ["2026-02-28"]
     assert mockcurves.month_before(date.fromisoformat(min(steps))).isoformat() == budget[0]["date"]
 
 

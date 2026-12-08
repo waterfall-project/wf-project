@@ -586,21 +586,21 @@ def test_the_curves_reach_the_budget_and_the_projection_of_the_project_manager(
     assert earned[-1] == {"date": "2026-06-03", "amount": project["earned_value"]}
 
 
-def test_an_amendment_steps_the_budget_by_two_points_at_its_date(today: dict[str, Any]) -> None:
-    curve = today["cost_curve_amendment"]
-    budget = _series(curve, "reference_budget")
-    for step in curve["steps"]:
-        before, after = (point["amount"] for point in budget if point["date"] == step["date"])
-        assert step["cause"] == "amendment"
-        if step["date"] == "2026-03-10":
-            # During the studies: what the new reference had planned more by that day.
-            assert (before, after) == ("24033.33", "27533.33")
-        else:
-            assert before == after == "0.00"
-    # The amendment 1, and the counterfactual one, which budgets the studies at their amount of
-    # 2026, 118,000, in place of the 103,000 the offer fixed (#1628, US-4060).
-    assert [step["amount"] for step in curve["steps"]] == ["2830.95", "15000.00"]
-    assert budget[-1]["amount"] == "70331396.56"
+@pytest.mark.requirement("WF-IND-0100-A")
+def test_an_amendment_steps_the_budget_at_the_point_of_its_month_by_the_gap_of_the_cumulated(
+    today: dict[str, Any],
+) -> None:
+    # « au point du mois de l'avenant, une marche égale à l'écart des deux cumulés à cette date »
+    # (#4814) : the amendment 1, before either reference plans anything, nought at the end of
+    # February; the counterfactual one of 10 March, 86,533.33 less 75,533.33 at the end of March.
+    curve, plain = today["cost_curve_amendment"], today["cost_curve"]
+    budget = {each["date"]: each["amount"] for each in _series(curve, "reference_budget")}
+    before = {each["date"]: each["amount"] for each in _series(plain, "reference_budget")}
+    steps = [(step["date"], step["amount"], step["cause"]) for step in curve["steps"]]
+    assert steps == [("2026-02-28", "0.00", "amendment"), ("2026-03-31", "11000.00", "amendment")]
+    assert (budget["2026-02-28"], budget["2026-03-31"]) == ("0.00", "86533.33")
+    assert before["2026-03-31"] == "75533.33"
+    assert _series(curve, "reference_budget")[-1]["amount"] == "70331396.56"
 
 
 def test_the_amendment_of_the_curve_is_another_than_the_amendment_2_of_the_witness(
@@ -894,9 +894,9 @@ def test_the_curve_of_a_subproject_counts_its_lines_alone(today: dict[str, Any])
         _series(curve, "project_manager_projection")[-1]["amount"]
         == project["projections"]["project_manager"]
     )
-    # The offer declared no subproject: the amendment 1 gave the control station its whole budget.
-    assert [step["amount"] for step in curve["steps"]] == [project["reference_budget"]]
-    assert today["cost_curve"]["steps"][0]["amount"] != curve["steps"][0]["amount"]
+    # The offer had no subproject; the 101 planned nothing of it by February, its step's (#4814).
+    assert [(step["date"], step["amount"]) for step in curve["steps"]] == [("2026-02-28", "0.00")]
+    assert {"date": "2026-02-28", "amount": "0.00"} in _series(curve, "reference_budget")
 
 
 def test_the_evolution_of_the_indices_of_a_scope_is_its_entry_alone(today: dict[str, Any]) -> None:

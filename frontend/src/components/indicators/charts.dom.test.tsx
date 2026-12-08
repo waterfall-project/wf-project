@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChartOption, ChartPalette } from "@/components/chart/chart";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { CurrencyProvider } from "@/currency/context";
-import { formatTimestamp } from "@/i18n/format";
+import { formatMoney, formatPlanningDate, formatTimestamp } from "@/i18n/format";
 import { expectAccessible } from "@/test/axe";
 import { example } from "@/test/fixtures";
 
@@ -462,42 +462,56 @@ describe("the cumulative curves", () => {
   });
 
   it("marks a step of the reference budget at its date, named by its cause, and lists it [WF-IND-0100-A]", () => {
-    // The points of the budget up to and around the step of 10 March 2026, and the first ones of
-    // the other series: a window of the 1 500 rows the example makes, on which a row is found by
-    // its name (docs/dev/typescript.md, defect 23).
-    curves("cost_curve_amendment", (data) => ({
-      ...data,
-      series: data.series.map((series) => ({
-        ...series,
-        points: series.points.slice(0, series.name === "reference_budget" ? 8 : 2),
-      })),
-    }));
+    // The points of the budget up to the last step, which hold the dates of the steps, and the
+    // first of the other series: a window of the 1 500 rows the example makes, on which a row is
+    // found by its name (docs/dev/typescript.md, defect 23).
+    const { data } = curves("cost_curve_amendment", (data) => {
+      const lastStep =
+        data.steps
+          .map((step) => step.date)
+          .sort()
+          .at(-1) ?? "";
+      return {
+        ...data,
+        series: data.series.map((series) => ({
+          ...series,
+          points:
+            series.name === "reference_budget"
+              ? series.points.filter((point) => point.date <= lastStep)
+              : series.points.slice(0, 2),
+        })),
+      };
+    });
     const steps = lastSeries().at(-1);
     expect(steps?.data).toEqual([]);
     const marks = steps?.markLine?.data as { xAxis: string; name: string }[] | undefined;
-    expect(marks?.map(({ xAxis, name }) => [name, xAxis])).toEqual([
-      ["Amendment", "2026-02-01T00:00:00Z"],
-      ["Amendment", "2026-03-10T00:00:00Z"],
-    ]);
-    // The step is vertical: the curve bears the budget before and after it at its date.
-    expect(lastSeries()[0]?.data?.slice(4, 6)).toEqual([
-      ["2026-03-10T00:00:00Z", "24033.33"],
-      ["2026-03-10T00:00:00Z", "27533.33"],
-    ]);
-    // Its two rows in the table of the values are told apart by their heading (#290).
-    expect(
-      screen.getByRole("row", { name: "Reference budget, before the step 10 Mar 2026 24,033.33" }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("row", { name: "Reference budget, after the step 10 Mar 2026 27,533.33" }),
-    ).toBeVisible();
-    expect(screen.queryAllByRole("row", { name: /^Reference budget 10 Mar 2026/ })).toHaveLength(0);
+    // One mark by step of the example, at its date, the null one included (WF-IND-0100-A).
+    expect(data.steps.length).toBeGreaterThan(1);
+    expect(marks?.map(({ xAxis, name }) => [name, xAxis])).toEqual(
+      data.steps.map((step) => ["Amendment", `${step.date}T00:00:00Z`]),
+    );
+    // The step is a point of the series, at the end of its month: the curve bears no second point
+    // at the date of the step.
+    const budget = data.series.find((series) => series.name === "reference_budget");
+    for (const step of data.steps) {
+      expect(budget?.points.filter((point) => point.date === step.date)).toHaveLength(1);
+      // Nor does the table of the values: the budget is listed once at the date of the step.
+      expect(
+        screen.getAllByRole("row", {
+          name: new RegExp(`^Reference budget ${formatPlanningDate(step.date, "en")}`),
+        }),
+      ).toHaveLength(1);
+    }
     const table = screen.getByRole("table", { name: "Steps of the reference budget" });
-    // The amount of the step, not the budget after it (27,533.33).
+    // The amount of the step, not the budget after it.
     expect(within(table).getByRole("columnheader", { name: "Amount of the step" })).toBeVisible();
-    expect(
-      within(table).getByRole("row", { name: "10 Mar 2026 Amendment 15,000.00" }),
-    ).toBeVisible();
+    const stepRows = within(table).getAllByRole("row").slice(1);
+    expect(stepRows.map((row) => row.textContent)).toEqual(
+      data.steps.map(
+        (step) =>
+          `${formatPlanningDate(step.date, "en")}Amendment${formatMoney(step.amount, "en")}`,
+      ),
+    );
   });
 
   it("lists the cash out by month the API gives with the payment delays, the shifted points as given [WF-IND-0100-A]", () => {

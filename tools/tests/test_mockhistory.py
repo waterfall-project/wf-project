@@ -650,7 +650,7 @@ def test_the_offer_dates_what_follows_the_factory_acceptance_after_the_wiring() 
     # The amendment 1 added the factory acceptance: in the offer, what follows it today — the
     # mounting on site, the lots of the control station drawn about the core — followed the wiring
     # it ends, and is dated the same (EP-14/L45a). The whole structure is dated, none of its tasks
-    # left without a predecessor; and the step of the amendment on the reference budget of the
+    # left without a predecessor; and what the amendment changes of the reference budget of the
     # whole structure is the core's alone, 2,830.95, no drawn line being designated (#467).
     offer = {row.number: row for row in mockhistory.offer_rows()}
     reference = {row.number: row for row in mockhistory.reference_rows()}
