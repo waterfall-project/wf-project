@@ -13,7 +13,13 @@ from typing import Any
 
 import pytest
 
-from waterfall.core.estimate.interface import MONEY, Month, Placement, rounded_parts
+from waterfall.core.estimate.interface import (
+    MONEY,
+    Month,
+    Placement,
+    month_before,
+    rounded_parts,
+)
 from waterfall.core.indicators.series import (
     Point,
     Spreader,
@@ -24,7 +30,6 @@ from waterfall.core.indicators.series import (
     cumulative_until,
     events_by_month,
     line_shares,
-    month_before,
     month_end,
     month_ends,
     shifted,

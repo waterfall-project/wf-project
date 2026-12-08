@@ -11,7 +11,7 @@ planned value of a line at a day (``planned``) round the same cumulated the same
 
 from dataclasses import dataclass
 from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from waterfall.core.estimate.pricing import CENT
 
@@ -21,13 +21,14 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class Rounding:
-    """How a magnitude is rounded: to the nearest quantum, a half in a mode of ``decimal``.
+    """How a magnitude is rounded: to the nearest quantum, a half in one of two modes.
 
-    ``mode`` is ``ROUND_HALF_EVEN`` or ``ROUND_HALF_UP``: it decides a half only.
+    ``mode`` is ``ROUND_HALF_EVEN`` or ``ROUND_HALF_UP``, the two this class rounds in: it decides a
+    half only, and the type refuses any other mode (#3951).
     """
 
     quantum: Decimal
-    mode: str
+    mode: Literal["ROUND_HALF_EVEN", "ROUND_HALF_UP"]
 
     def of(self, value: Decimal | Fraction) -> Decimal:
         """Round an exact value to the nearest quantum, a half in the mode.

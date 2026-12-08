@@ -962,7 +962,7 @@ indicateurs : `named.get(history)` ignore la révision affichée, que `nameOf` s
 
 ## US-4140 — Le noyau n'écrit chaque calcul qu'une fois, et un montant ne s'arrondit que par `round_to_cent`
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ARC-0010-A`, `WF-DAT-0100-A`
 - **opérations** : aucune ne change de forme ; `listNodes` et `compareRevisions` pour le test de
   l'arrondi

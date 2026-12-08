@@ -76,11 +76,12 @@ COSTED = ((STUDY, "Plans", "600.00"), (MAKING, "Fabrication", "400.00"))
 # --- The rows, around the service ----------------------------------------------------------------
 
 # The statements a reading of the risks sends at most, whatever the number of its risks (#4013): the
-# cost measured of each, 34, 23 and 24, and two of margin; 37 for the first once epic/EP-35 took
-# back main (the same 37 for five risks or fifteen), and two of margin. Counted on each side: 36 on
-# main, 36 on epic/EP-35 (not the same statements), 37 on the merge — main's 36 plus the read of the
-# calendars in use (``SELECT DISTINCT resource_role.calendar_id``), which epic/EP-35 sends.
-MOST_STATEMENTS_OF_REGISTER = 39
+# cost measured of each, 34, 23 and 24, and two of margin for the matrix and the detail. The
+# register's is the exact count, without a margin, 36: main's 36 less the read of the main structure
+# the base of the severity and the lines of an occurrence share (#5872), plus the read of the
+# calendars in use (``SELECT DISTINCT resource_role.calendar_id``), which epic/EP-35 sends. A
+# statement more is a read more: it is found, not allowed.
+MOST_STATEMENTS_OF_REGISTER = 36
 MOST_STATEMENTS_OF_MATRIX = 25
 MOST_STATEMENTS_OF_DETAIL = 26
 

@@ -16,6 +16,7 @@ from decimal import ROUND_HALF_EVEN, Context, Decimal
 from fractions import Fraction
 from typing import TYPE_CHECKING
 
+from waterfall.core.estimate.spreading.months import Month, month_of
 from waterfall.core.planning.interface import WorkInstant
 
 if TYPE_CHECKING:
@@ -26,14 +27,6 @@ if TYPE_CHECKING:
 MONTHS_PER_YEAR = 12
 EXACT = Context(prec=34, rounding=ROUND_HALF_EVEN)
 """The context the parts are divided in: wide enough for an amount to the cent, and a few hours."""
-
-
-@dataclass(frozen=True, slots=True, order=True)
-class Month:
-    """A civil month."""
-
-    year: int
-    month: int
 
 
 # The months a task works in, in their order, each with its share of the hours, exact: what does not
@@ -66,7 +59,7 @@ def spread_by_month(
     The parts are not rounded to the cent: they keep ten decimals and the projection takes them
     as they are; the rounding to the cent is done once, after the projection.
     """
-    return _spread(placement, amount, as_of, _month_of, _months)
+    return _spread(placement, amount, as_of, month_of, _months)
 
 
 def exact_by_month(
@@ -86,7 +79,7 @@ def month_weights(placement: Placement, *, as_of: date | None = None) -> MonthWe
     What ``exact_by_month`` shares an amount by, whatever the amount: a caller that spreads many
     lines of one task weighs it once, and gives the weights to ``exact_of``.
     """
-    return tuple(_weights(placement, as_of, _month_of, _months))
+    return tuple(_weights(placement, as_of, month_of, _months))
 
 
 def exact_of(amount: Decimal, weights: MonthWeights) -> dict[Month, Fraction]:
@@ -103,10 +96,6 @@ def spread_by_year(
     as they are; the rounding to the cent is done once, after the projection.
     """
     return _spread(placement, amount, as_of, _year_of, _years)
-
-
-def _month_of(day: date) -> Month:
-    return Month(day.year, day.month)
 
 
 def _year_of(day: date) -> int:

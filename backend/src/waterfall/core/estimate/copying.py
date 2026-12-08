@@ -106,7 +106,8 @@ def _project_disbursements(copy: RevisionCopy, copied: TableValuedAlias) -> None
     —, a provision line left out; projected as a rate kept is (``projected_rate``), by the rate of
     inflation of the project, from the year of the source to that of the revision. At an equal
     year, the disbursement is taken as it is. Each disbursement is projected once, and the lines
-    written by one statement joined to the values projected: they never leave the database (#4912).
+    written by one statement joined to the two arrays unnested: they never leave the database
+    (#4912).
 
     A disbursement projected past the digits its column keeps is refused as an amount that crosses
     its column (``AmountOverflowError``, 422 ``VALIDATION_FAILED``), without a field: the opening

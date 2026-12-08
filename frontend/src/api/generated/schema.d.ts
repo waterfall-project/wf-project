@@ -12978,6 +12978,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description The redo would recreate the provision line of a risk — it redoes its creation, the review that made it identified or the change of the category of its provision — under a task that has been dated since so as to carry the consumption year of the line out of 2000 to 2100, the years it is kept in: `VALIDATION_FAILED`, without `fields`, `params.tasks` naming the task by its project, its node and its label, like the undo (`undoLastChange`; WF-DAT-0100; US-4050, #5888); nothing is redone, and the entry stays in the history, to be redone once the task is dated again. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

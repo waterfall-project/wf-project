@@ -124,7 +124,6 @@ VALUE_OUT_OF_RANGE = "VALUE_OUT_OF_RANGE"
 VALUE_REQUIRED = "VALUE_REQUIRED"
 FIELD_NOT_ACCEPTED = "FIELD_NOT_ACCEPTED"
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
-CENT = Decimal("0.01")
 UNASSIGNED = "unassigned"
 # The forms of a bound of the query: a decimal, an amount, a whole number, a date (README). Their
 # digits are 0 to 9, as the patterns of the contract say them: another digit malforms the bound.

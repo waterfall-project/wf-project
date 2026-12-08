@@ -34,25 +34,13 @@ from waterfall.core.indicators.series.cumulation import (
 
 # ``months``: the month-ends, and the dated amounts that fall in them.
 from waterfall.core.indicators.series.months import (
-    end_of as end_of,
-)
-from waterfall.core.indicators.series.months import (
     events_by_month as events_by_month,
-)
-from waterfall.core.indicators.series.months import (
-    month_before as month_before,
 )
 from waterfall.core.indicators.series.months import (
     month_end as month_end,
 )
 from waterfall.core.indicators.series.months import (
     month_ends as month_ends,
-)
-from waterfall.core.indicators.series.months import (
-    month_of as month_of,
-)
-from waterfall.core.indicators.series.months import (
-    months_between as months_between,
 )
 
 # ``shares``: the monthly parts of lines.

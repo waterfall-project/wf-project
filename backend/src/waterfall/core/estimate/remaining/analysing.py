@@ -66,7 +66,7 @@ too (``VALUE_OUT_OF_RANGE``, ``params.minimum`` the start), the completion never
 The report is the contract's (``ImportReport``): nothing is written by the analysis.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Context, Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
@@ -89,7 +89,7 @@ from waterfall.core.estimate.remaining.reviewing import provisions_of
 from waterfall.core.estimate.spreading import Placement, spread_by_year
 from waterfall.core.estimate.tables import DISBURSEMENT_SCALE, HOURS_SCALE
 from waterfall.core.planning.interface import weekly_calendar
-from waterfall.core.projects.interface import compared_code
+from waterfall.core.projects.interface import compared_code, project_facts
 from waterfall.core.resource_settings.interface import get_duration_units
 from waterfall.platform.decimals import rounded_to
 from waterfall.platform.errors import STATE_FORBIDS_OPERATION
@@ -206,9 +206,15 @@ def scale_of(
     code, compared as the projects compare a code, whatever its name.
     """
     hours = get_duration_units(session).units.hours_per_day
-    basis = (
-        None if held.revision_id is None else basis_of(session, held.project_id, held.revision_id)
-    )
+    basis = None
+    if held.revision_id is not None:
+        # The import writes in the current revision it creates, which follows the inflation of the
+        # project: so does the scale, when the structure aimed at is the last marked revision for
+        # want of a current one, whose own rate is the one it kept at its marking (#5788).
+        basis = replace(
+            basis_of(session, held.project_id, held.revision_id),
+            inflation_rate=project_facts(session, held.project_id).inflation_rate,
+        )
     codes = {subproject: code for code, subproject in reference.subprojects.items()}
     by_code = {compared_code(each): found for each, found in reference.subprojects.items()}
     return Scale(hours, basis, tab_subprojects(heads, by_code), codes)

@@ -15,14 +15,14 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from waterfall.core.estimate.interface import round_to_cent
-from waterfall.core.indicators.series.months import (
+from waterfall.core.estimate.interface import (
     end_of,
-    events_by_month,
     month_before,
     month_of,
     months_between,
+    round_to_cent,
 )
+from waterfall.core.indicators.series.months import events_by_month
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping

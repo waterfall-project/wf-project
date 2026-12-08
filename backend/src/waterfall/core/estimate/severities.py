@@ -24,6 +24,7 @@ from waterfall.core.revisions.interface import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from decimal import Decimal
     from uuid import UUID
 
@@ -54,20 +55,30 @@ def own_estimate_gap(session: Session, project_id: UUID, structure_id: UUID) -> 
     return totals.get(structure_id, NOUGHT) - totals.get(base_id, NOUGHT)
 
 
-def risk_base(session: Session, project_id: UUID, revision_id: UUID) -> Decimal:
+def risk_base(
+    session: Session,
+    project_id: UUID,
+    revision_id: UUID,
+    structures: Mapping[UUID, UUID | None] | None = None,
+) -> Decimal:
     """Give the base the severity of a risk is related to, in the matrix (WF-REF-0160).
 
     The budget of the reference of the project, the budgeted amounts of the lines of its main
     structure, provisions left out; before a reference, the total of the main structure of the
     revision read, provisions left out. A revision a merge marks and designates at once is the
     reference from that instant (``designated_at_marking``): what its marking keeps is related to
-    its own budget (US-2680/L3).
+    its own budget (US-2680/L3). ``structures`` gives the main structure of the revisions the
+    caller has read already, so that a reading of many reads each once (#5872).
     """
     reference = reference_at_marking(
         session, revision_id, project_facts(session, project_id).reference_revision_id
     )
     read = revision_id if reference is None else reference
-    structure_id = aimed_structure(session, project_id, read, None)
+    structure_id = (
+        structures[read]
+        if structures is not None and read in structures
+        else aimed_structure(session, project_id, read, None)
+    )
     if structure_id is None:
         return NOUGHT
     lines = rows_of(session, project_id, lines_of_structure(session, project_id, structure_id))

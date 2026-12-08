@@ -9,6 +9,26 @@ consumption of a line, the workload and the planned value share this module. The
 from here, never from the file that defines them.
 """
 
+# ``months``: the civil month and its calendar.
+from waterfall.core.estimate.spreading.months import (
+    Month as Month,
+)
+from waterfall.core.estimate.spreading.months import (
+    end_of as end_of,
+)
+from waterfall.core.estimate.spreading.months import (
+    month_before as month_before,
+)
+from waterfall.core.estimate.spreading.months import (
+    month_of as month_of,
+)
+from waterfall.core.estimate.spreading.months import (
+    month_shifted as month_shifted,
+)
+from waterfall.core.estimate.spreading.months import (
+    months_between as months_between,
+)
+
 # ``planned``: the planned value on given lines and dates.
 from waterfall.core.estimate.spreading.planned import (
     PlannedLine as PlannedLine,
@@ -29,9 +49,6 @@ from waterfall.core.estimate.spreading.rounding import (
 )
 
 # ``spread``: the shares of a load or an amount by month and by year.
-from waterfall.core.estimate.spreading.spread import (
-    Month as Month,
-)
 from waterfall.core.estimate.spreading.spread import (
     MonthWeights as MonthWeights,
 )

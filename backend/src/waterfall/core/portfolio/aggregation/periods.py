@@ -13,37 +13,17 @@ from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING
 
-from waterfall.core.estimate.interface import Month
+from waterfall.core.estimate.interface import Month, month_of, month_shifted, months_between
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-MONTHS_PER_YEAR = 12
 MONTHS_PER_QUARTER = 3
-
-
-def month_of(day: date) -> Month:
-    """Give the civil month of a day."""
-    return Month(day.year, day.month)
 
 
 def month_label(month: Month) -> str:
     """Name a month as the contract does: ``2026-03``."""
     return f"{month.year:04d}-{month.month:02d}"
-
-
-def last_day_of(month: Month) -> date:
-    """Give the last day of a civil month: 28 February 2026, 29 February 2028."""
-    return date(month.year, month.month, monthrange(month.year, month.month)[1])
-
-
-def _index_of(month: Month) -> int:
-    return month.year * MONTHS_PER_YEAR + month.month - 1
-
-
-def _month_at(index: int) -> Month:
-    year, rest = divmod(index, MONTHS_PER_YEAR)
-    return Month(year, rest + 1)
 
 
 def months_window(as_of: date, *, before: int = 0, horizon: int) -> Sequence[Month]:
@@ -54,8 +34,8 @@ def months_window(as_of: date, *, before: int = 0, horizon: int) -> Sequence[Mon
     ``horizon`` from it (WF-PTF-0100): June 2026, twelve and six, runs
     from June 2025 to November 2026.
     """
-    first = _index_of(month_of(as_of)) - before
-    return [_month_at(index) for index in range(first, first + before + horizon)]
+    first = month_shifted(month_of(as_of), -before)
+    return months_between(first, month_shifted(first, before + horizon - 1))
 
 
 @dataclass(frozen=True, slots=True, order=True)

@@ -316,6 +316,14 @@ def reference_year_of(session: Session, revision_id: UUID) -> int:
     return year
 
 
+def inflation_rate_kept(session: Session, revision_id: UUID) -> Decimal | None:
+    """Give the inflation rate a revision kept at its marking, none for one not marked (#5788).
+
+    A current revision follows the rate of its project until its marking writes it.
+    """
+    return session.scalar(select(Revision.inflation_rate).where(Revision.id == revision_id))
+
+
 def revisions_present(session: Session, revision_ids: Collection[UUID]) -> frozenset[UUID]:
     """Keep, of the identifiers given, those of the revisions that exist: the witness's question."""
     if not revision_ids:

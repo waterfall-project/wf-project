@@ -22,8 +22,8 @@ from typing import Any, cast
 import pytest
 
 from wftools import mockcore, mockcurves, mockdata, mockhistory, mockindicators, mocktoday
-from wftools.mockcalendar import Instant
-from wftools.mockindicators import END_OF_DAY, Cost
+from wftools.mockcalendar import Calendar, Instant
+from wftools.mockindicators import END_OF_DAY, Cost, Flow
 from wftools.mockstructure import CENT
 from wftools.mockwitness import PROVISIONS, SUBCONTRACTING, SUBPROJECT_CONTROL, TODAY, Line, Task
 
@@ -216,6 +216,33 @@ def test_the_origin_of_the_reference_budget_is_that_of_the_amendment_step_when_i
     assert budget[0]["amount"] == planned[0]["amount"] == "0.00"
     assert steps == ["2026-02-28"]
     assert mockcurves.month_before(date.fromisoformat(min(steps))).isoformat() == budget[0]["date"]
+
+
+@pytest.mark.requirement("WF-IND-0100-A")
+@pytest.mark.story("US-4140")
+def test_the_days_of_a_curve_run_on_to_the_month_of_an_amendment_merged_after_the_last_flow() -> (
+    None
+):
+    # #5985: « jusqu'à la fin du mois où le dernier est entièrement dépensé — ou d'un jour plus
+    # tardif donné, un avenant fusionné après lui » : the one flow is spent whole on 14 December
+    # 2026, the amendment merged on 10 March 2027; the curve is read from the end of November to
+    # the end of March, and not to the end of December.
+    week = Calendar("week", (Decimal(8),) * 5 + (Decimal(0),) * 2)
+    flow = Flow(
+        Decimal(1000),
+        week,
+        Instant(date(2026, 12, 7), Decimal(0)),
+        Instant(date(2026, 12, 14), Decimal(8)),
+    )
+    since_tardif = date(2027, 3, 10)
+    assert mockcurves.days_of([flow], [since_tardif]) == [
+        date(2026, 11, 30),
+        date(2026, 12, 31),
+        date(2027, 1, 31),
+        date(2027, 2, 28),
+        date(2027, 3, 31),
+    ]
+    assert mockcurves.days_of([flow])[-1] == date(2026, 12, 31)
 
 
 @pytest.mark.requirement("WF-IND-0100-A")

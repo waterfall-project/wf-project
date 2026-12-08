@@ -159,6 +159,11 @@ names = ["HOURS"]
 
 [[implementation]]
 calculation = "estimate"
+file = "core/estimate/spreading/months.py"
+names = ["month_of", "end_of", "month_shifted", "month_before", "months_between"]
+
+[[implementation]]
+calculation = "estimate"
 file = "core/estimate/remaining/balancing.py"
 names = ["margin", "balances", "delta_to_reference", "delta_to_previous", "distributed"]
 
@@ -214,15 +219,7 @@ names = ["line_shares", "spread_lines", "spread_delayed"]
 [[implementation]]
 calculation = "indicators"
 file = "core/indicators/series/months.py"
-names = [
-    "month_of",
-    "end_of",
-    "month_end",
-    "month_before",
-    "months_between",
-    "month_ends",
-    "events_by_month",
-]
+names = ["month_end", "month_ends", "events_by_month"]
 
 # --- Le portefeuille applique les formules d'EP-10 à des sommes ---------------------------------
 #
@@ -261,28 +258,6 @@ reason = """la zone de la case d'une probabilité et d'une gravité dans la matr
 # s'importe de son module, ou du paquet qui le réexporte, jusqu'au module du noyau. `reason` dit ce
 # qui est copié ; une entrée ne s'ajoute que pour un doublon trouvé, jamais pour
 # faire passer un calcul nouveau.
-
-[[duplicate]]
-name = "month_of"
-file = "core/portfolio/aggregation/periods.py"
-reason = """le mois civil d'un jour, copie de `month_of` des courbes d'EP-10 (constat #4372)"""
-
-[[duplicate]]
-name = "last_day_of"
-of = "end_of"
-file = "core/portfolio/aggregation/periods.py"
-reason = """le dernier jour d'un mois, copie de `end_of` des courbes d'EP-10 (constat #4372)"""
-
-[[duplicate]]
-name = "_index_of"
-of = "_index"
-of_file = "core/indicators/series/months.py"
-file = "core/portfolio/aggregation/periods.py"
-reason = """le rang d'un mois, copie de `_index` des courbes d'EP-10 (constat #4372)"""
-
-[[duplicate]]
-name = "_month_at"
-of = "_from_index"
-of_file = "core/indicators/series/months.py"
-file = "core/portfolio/aggregation/periods.py"
-reason = """le mois d'un rang, copie de `_from_index` des courbes d'EP-10 (constat #4372)"""
+#
+# Aucune aujourd'hui : les quatre du calendrier des mois du portefeuille (constat #4372) sont retirées
+# avec leur copie (US-4140).

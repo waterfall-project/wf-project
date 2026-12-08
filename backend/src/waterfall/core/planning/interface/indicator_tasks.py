@@ -52,15 +52,19 @@ class IndicatorTask:
 
 
 def tasks_for_indicators(
-    session: Session, project_id: UUID, revision_id: UUID
+    session: Session, project_id: UUID, revision_id: UUID, structure_id: UUID | None = None
 ) -> tuple[IndicatorTask, ...]:
     """Give the tasks of the main structure of a revision, depth first; none without one.
+
+    ``structure_id`` is that main structure when the caller has read it already, so that a reading
+    that needs it twice reads it once (#5872); it is read here when not given.
 
     The tasks alone, with what their lines count (``tasks_tallied``): the state of a summary is
     derived as ``listNodes`` derives it, without the links, the tracking, the physical progress or
     the views a reading of the grid adds, which the indicators do not read (#3902).
     """
-    structure_id = aimed_structure(session, project_id, revision_id, None)
+    if structure_id is None:
+        structure_id = aimed_structure(session, project_id, revision_id, None)
     if structure_id is None:
         return ()
     tallied = tasks_tallied(session, Place(project_id, revision_id, structure_id))
