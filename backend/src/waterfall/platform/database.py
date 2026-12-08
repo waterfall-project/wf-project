@@ -210,7 +210,8 @@ POOL_TIMEOUT = CONNECT_TIMEOUT
 
 # The SQLSTATE of a server that does not answer: a connection exception (class 08) and the shutdown
 # or the start of the server (57P01 to 57P03). A statement the server judged — a lock refused, a
-# deadlock, a statement cancelled — has another, and is not the database out of reach. 53300 (too
+# deadlock (``is_deadlock``), a statement cancelled — has another, and is not the database out of
+# reach. 53300 (too
 # many connections) is another of them: the server answers and refuses, it is full, not out of
 # reach.
 UNREACHABLE_STATES = frozenset({"57P01", "57P02", "57P03"})
@@ -236,6 +237,27 @@ def is_unreachable(error: BaseException) -> bool:
                 state = driver.sqlstate
                 return state is None or state.startswith("08") or state in UNREACHABLE_STATES
             return False
+        seen = seen.__cause__
+    return False
+
+
+# The SQLSTATE of a statement PostgreSQL aborted to resolve a deadlock: two transactions that each
+# waited for a lock the other held, one of which it rolls back.
+DEADLOCK_STATE = "40P01"
+
+
+def is_deadlock(error: BaseException) -> bool:
+    """Tell whether an error is the database aborting a write to resolve a deadlock (US-4120).
+
+    The write lost nothing but its transaction, which is rolled back; the same write, sent again,
+    meets the other no more. The error is looked for through the causes, as ``is_unreachable`` does,
+    so that a refusal a module raised from it still says so.
+    """
+    seen: BaseException | None = error
+    while seen is not None:
+        if isinstance(seen, DBAPIError):
+            driver = seen.orig
+            return isinstance(driver, DriverOperationalError) and driver.sqlstate == DEADLOCK_STATE
         seen = seen.__cause__
     return False
 

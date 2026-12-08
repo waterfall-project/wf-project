@@ -20,6 +20,7 @@ from starlette.exceptions import HTTPException
 from waterfall.api.contract.base import PLACED_FAULTS
 from waterfall.api.contract.models import ErrorCode, FieldProblem, Problem, ProblemParams
 from waterfall.platform.correlation import HEADER, SCOPE_KEY
+from waterfall.platform.database import is_deadlock
 from waterfall.platform.errors import FieldError, ServiceError, json_pointer
 from waterfall.platform.logs import get_logger
 
@@ -107,12 +108,18 @@ def _on_service_error(request: Request, error: Exception) -> JSONResponse:
 
 
 def _on_database_error(request: Request, error: Exception) -> JSONResponse:
-    """Answer a lock the database did not give in the time a transaction bounds it to (503).
+    """Answer a write the database did not let through: a lock not given in time, a deadlock (503).
 
     The wait of a write of the administration is bounded (#924): beyond, the database does not
-    let the operation through, which is not presented as done. Any other error of the database is
-    the error nobody expected it was, left to the 500 of the middleware.
+    let the operation through, which is not presented as done. A write PostgreSQL aborted to
+    resolve a deadlock is refused by its name, ``WRITE_INTERRUPTED``: no component is down, its
+    transaction is rolled back, and nothing replays it here — the same request, sent again, goes
+    through (US-4120, #4442). Any other error of the database is the error nobody expected it was,
+    left to the 500 of the middleware.
     """
+    if is_deadlock(error):
+        logger.warning("request.write_interrupted")
+        return problem_response(request, 503, ErrorCode.WRITE_INTERRUPTED)
     if not isinstance(cast("OperationalError", error).orig, LockNotAvailable):
         raise error
     logger.warning("request.lock_not_obtained")

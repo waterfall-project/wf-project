@@ -51,7 +51,6 @@ from waterfall.core.projects.interface import (
     lock_project,
     no_background_task_running,
     project_facts,
-    require_project_manager,
     set_current_revision,
 )
 from waterfall.core.resource_settings.interface import share_reference
@@ -63,6 +62,7 @@ from waterfall.core.revisions.interface.reference import reference_correctable
 from waterfall.core.revisions.interface.shared import (
     found_revision,
     inscribe_revision,
+    lock_draft,
     refuse,
 )
 from waterfall.core.revisions.interface.structures import (
@@ -76,9 +76,7 @@ from waterfall.core.revisions.tables import Revision
 from waterfall.platform.database import contains, unique_violated
 from waterfall.platform.errors import (
     NOT_FOUND,
-    STALE_LOCK_VERSION,
     NotFoundError,
-    PreconditionFailedError,
 )
 from waterfall.platform.identifiers import new_id
 
@@ -701,23 +699,16 @@ def abandon_revision(
     Under the lock of the revision, read under it, then the lock of the project: refused if
     unknown (404), if the writer is no project manager of the project any more (403, 404), at
     another version (412), once marked (409 ``revision_draft``), or while a background task writes
-    in it (409 ``no_background_task_running``). The modules registered close it
+    in it (409 ``no_background_task_running``). A marked revision is refused before any lock, its
+    status read first (``lock_draft``, US-4120). The modules registered close it
     (``register_closing``), the project names no current revision any more, then the structures and
     the revision are deleted, and the abandonment is inscribed in the journal. A terminal project's
     revisions are all marked: ``revision_draft`` refuses there too.
     """
     revision_id, lock_version = abandoned.revision_id, abandoned.lock_version
-    revision = found_revision(session, revision_id, project_id, lock=True)
-    # The revision is locked first, the project next, as everywhere; the writer is judged under the
-    # lock of the project, before any other refusal: he may be no project manager any more.
-    lock_project(session, project_id)
-    require_project_manager(session, project_id, viewer)
-    if revision.lock_version != lock_version:
-        raise PreconditionFailedError(
-            STALE_LOCK_VERSION, {"expected_lock_version": revision.lock_version}
-        )
-    if revision.status != "draft":
-        raise refuse(REVISION_DRAFT)
+    # A draft is locked first, the project next, as everywhere; the writer is judged under the lock
+    # of the project, before any other refusal: he may be no project manager any more.
+    revision = lock_draft(session, project_id, revision_id, lock_version, viewer)
     if not no_background_task_running(session, project_id):
         raise refuse(NO_BACKGROUND_TASK_RUNNING)
     close_revision(session, project_id, revision_id, "abandoned")

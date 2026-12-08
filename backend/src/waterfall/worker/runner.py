@@ -10,7 +10,8 @@ whose attempts are spent fails without running. A task of a kind no handler runs
 unacknowledged and without an attempt counted, so that a newer worker, which knows the kind, claims
 it during a rolling update (WF-EXP-0030); it fails only once it has waited ``unknown_kind_wait``
 since it was submitted (#809). A handler that stalls on a failure that may pass (``RetriedError``)
-is undone and left pending, to run again, until its last attempt, which fails it. A handler that
+is undone and left pending, to run again, until its last attempt, which fails it; so is a handler
+that PostgreSQL aborted to resolve a deadlock, whatever its kind (US-4120). A handler that
 fails is undone; one whose failure leaves a trace on its own rows — an import passed ``failed`` or
 ``refused`` (EP-06) — raises ``UndoneError``, and the trace is written with the end of the task.
 
@@ -35,8 +36,8 @@ from pydantic_core import to_jsonable_python
 from redis.exceptions import ResponseError
 from sqlalchemy import ColumnElement, Integer, cast, func, select, update
 
-from waterfall.platform.database import Database, utc_now
-from waterfall.platform.errors import FieldError, ServiceError
+from waterfall.platform.database import Database, is_deadlock, utc_now
+from waterfall.platform.errors import FieldError, ServiceError, UnavailableError
 from waterfall.platform.logs import PLATFORM, get_logger, logging_context
 from waterfall.platform.maintenance import (
     Maintenance,
@@ -66,6 +67,8 @@ if TYPE_CHECKING:
     from waterfall.platform.metrics import WorkerMetrics
 
 INTERNAL_ERROR = "INTERNAL_ERROR"
+# The code a task fails with once a deadlock aborted its last attempt, as the API refuses a request.
+WRITE_INTERRUPTED = "WRITE_INTERRUPTED"
 # A task fails once that many attempts have been started and none ended it.
 MAX_ATTEMPTS = 3
 # The first key of the advisory locks of the runs, the second being drawn from the task.
@@ -108,6 +111,10 @@ def field_problem(field: FieldError) -> dict[str, Any]:
 def _code_of(error: Exception) -> str | None:
     """Give the code of a refusal, ``None`` for any other error."""
     return error.code if isinstance(error, ServiceError) else None
+
+
+def _untraced(_session: Session) -> None:
+    """Leave nothing in place of an attempt a deadlock aborted: its work is undone, nothing else."""
 
 
 def _run_key(task_id: UUID) -> tuple[ColumnElement[int], ColumnElement[int]]:
@@ -349,8 +356,7 @@ class Worker:
         has it written once its work is undone.
         """
         try:
-            with session.begin_nested():
-                result = self.handlers[task.kind](session, task)
+            result = self.attempted(session, task)
         except RetriedError as stalled:
             if task.attempt < MAX_ATTEMPTS:
                 # The trace is the stall's, chained to the failure it came from: a defect of the
@@ -377,6 +383,24 @@ class Worker:
             logger.info("task.succeeded")
             return True
         return False
+
+    def attempted(self, session: Session, task: Task) -> Mapping[str, Any] | None:
+        """Run a task's handler in a savepoint; a deadlock that aborts it is a ``RetriedError``.
+
+        PostgreSQL rolls back one of two transactions that each wait for the other (US-4120): the
+        savepoint is rolled back, its locks released, and the task taken again, as a failure that
+        may pass, whatever its kind — a marking, a merge, an import. A handler that made a trace of
+        the failure (``UndoneError``) keeps it for the last attempt, which fails the task
+        ``WRITE_INTERRUPTED``, as a request so interrupted is refused.
+        """
+        try:
+            with session.begin_nested():
+                return self.handlers[task.kind](session, task)
+        except Exception as error:
+            if isinstance(error, RetriedError) or not is_deadlock(error):
+                raise
+            trace = error.trace if isinstance(error, UndoneError) else _untraced
+            raise RetriedError(UnavailableError(WRITE_INTERRUPTED), trace) from error
 
     def fail(self, session: Session, task: Task, error: Exception) -> None:
         """End a task that failed: a refusal with its code, anything else as an internal error."""

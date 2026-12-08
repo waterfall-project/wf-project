@@ -5885,8 +5885,11 @@ its parameters, never a sentence.
   connection fails or is lost, the server stops or starts, or the pool stays taken past
   `POOL_TIMEOUT`, is refused by the 503 `COMPONENT_UNAVAILABLE` that names `database`, not by a 500
   (`is_unreachable` of `waterfall.platform.database`, read by the correlation middleware,
-  US-2860); a statement the server judged — a lock refused, a deadlock — stays what it was. The
-  other components are named where they are reached (`platform/storage.py`,
+  US-2860); a statement the server judged is no component down: a lock refused stays the 503
+  `COMPONENT_UNAVAILABLE` of `_on_database_error` (#924), and a deadlock (`40P01`, `is_deadlock`)
+  is the 503 `WRITE_INTERRUPTED`, without parameter, nothing written nor replayed, the same request
+  sent again going through; a background task deadlocked is taken again by the worker, as a
+  `RetriedError` (US-4120). The other components are named where they are reached (`platform/storage.py`,
   `platform/keycloak.py`); the trials of one component stopped at a time, behind a gate the test
   closes and opens again (`backend/tests/degraded_platform.py`), are in `test_degraded_mode.py`.
 
