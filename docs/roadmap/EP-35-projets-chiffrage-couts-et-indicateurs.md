@@ -324,6 +324,22 @@ Seconde question du livreur d'US-4060/L2 #5731, tranchée par l'auteur le 2026-1
   dont l'écart est en main-d'œuvre ; le générateur des exemples applique la projection
   lui-même. Le lot dépasse son estimation, sans découpe.
 
+Relevé du pilote du 2026-12-08 après la fusion d'US-4060/L2, tranché par l'auteur le même jour
+(aucun lot ajouté) :
+
+- le témoin en dépassement (-356 948,27 au 3 juin 2026) est accepté tel quel : sa marge d'avant
+  venait de l'écart d'une année d'inflation sur les lignes hors main-d'œuvre de la 101, non du
+  scénario. Les débours projetés sont portés dans la 101, l'offre et les budgets ne changent pas ;
+- #5917 — un avenant fusionné après la dernière dépense ne dessine aucune marche, et la courbe
+  n'atteint pas le budget de la nouvelle référence : la série se prolonge à plat jusqu'au mois de
+  l'avenant, la marche à ce point. US-4080/L2 #5733, dans sa PR ; US-4140 si elle est déjà en
+  file ;
+- #5920 — la docstring de `_project_disbursements` : US-4140 #5729 ;
+- #5921 — un test lit les zones par une expression rationnelle sur le HTML : reporté à EP-36 ;
+- #5918 (EP-31) — `tools / check` annulé à son délai de 20 min sur `epic/EP-35` aussi : US-4120
+  #5724 le porte à 30, comme la PR d'US-4010/L1 sur `epic/EP-31` ;
+- #5919 — un test de restauration en échec une fois, en local sous charge : suivi.
+
 ## Conception
 
 Écrite le 2026-12-04, contre `main` (f9ef219b8) et `epic/EP-30` (d8d84208e), dont EP-35 part une
