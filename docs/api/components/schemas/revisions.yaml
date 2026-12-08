@@ -2697,12 +2697,11 @@ PastePreview:
     each cell, and, for a row that would complete its task, the remaining pasted to nought on its
     last open line, `COMPLETION_DATE_REQUIRED` for each cell, even if a line that the block
     creates would keep the task open, a line created by the block not counting (US-4010). In
-    replacing, a
-    cell that says what its node already holds, to the precision the grid shows it, is skipped,
-    neither written nor refused, whatever its column, computed for its row or entered: rows copied
-    from a grid and pasted back on the same rows change nothing, the dates of a manual task that
-    ends within its day and the duration `0` of a milestone included (US-3980, #5750, #5764,
-    #5756). A column computed for every row — the physical progress, the total float, the critical
+    replacing, a cell that says what its node already holds, to the precision the grid shows it, is
+    skipped, neither written nor refused, whatever its column, computed for its row or entered:
+    rows copied from a grid and pasted back on the same rows change nothing, the dates of a manual
+    task that ends within its day and the duration `0` of a milestone included (US-3980, #5750,
+    #5764, #5756). A column computed for every row — the physical progress, the total float, the critical
     path, the amounts and the year of consumption of an estimate line — is set aside and named,
     with headers or without, refusing no row (`PasteColumn`, `ignored` at `computed`, #5755). A
     block without headers wider than the columns of `shown_columns` from the targeted column

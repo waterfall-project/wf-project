@@ -288,6 +288,7 @@ def test_a_line_the_block_creates_does_not_keep_the_task_open_for_the_line_set_t
     ]
     assert (plan["created"], _refused(plan)) == (1, closing)
     assert _refused(applied(tree, plan)) == closing
+    assert _task_of(tree, "Recette")["node_id"] == tests["node_id"]
     assert _facet(tree, "Recette")["reestimated_amount"] == "300.00"
     assert _facet(tree, "Banc")["reestimated_amount"] == "50.00"
     assert _task_of(tree, "Banc")["task"]["progress"] == "not_started"

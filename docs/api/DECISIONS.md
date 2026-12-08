@@ -14229,7 +14229,7 @@ comme à la confirmation (403 `PERMISSION_MISSING`), les colonnes `previous_*` e
 écartées comme calculées (`ignored` à `computed`), la réestimation d'une ligne par les règles de
 `setLineRemaining`, et le refus par cellule, `COMPLETION_DATE_REQUIRED`, d'un collage qui terminerait
 la tâche, même si une ligne que le bloc crée la garderait ouverte (#5914 ; une ligne créée par le
-bloc ne compte pas). Aucun schéma ni exemple ne change : `info.version` passe de `1.2.0` à `1.2.1`,
+bloc ne compte pas) : cette phrase s'ajoute aux deux descriptions, `previewPaste` et `PastePreview`. Aucun schéma ni exemple ne change : `info.version` passe de `1.2.0` à `1.2.1`,
 correctif.
 
 Les mêmes descriptions de `previewPaste` et d'`applyPaste` (`paths/revisions.yaml`) changent encore
