@@ -30,6 +30,12 @@ class Rounding:
     quantum: Decimal
     mode: Literal["ROUND_HALF_EVEN", "ROUND_HALF_UP"]
 
+    def __post_init__(self) -> None:
+        """Refuse any other mode than the two this class rounds in, whatever the type says."""
+        if self.mode not in {ROUND_HALF_EVEN, ROUND_HALF_UP}:
+            msg = f"a rounding is half even or half up, not {self.mode!r}"
+            raise ValueError(msg)
+
     def of(self, value: Decimal | Fraction) -> Decimal:
         """Round an exact value to the nearest quantum, a half in the mode.
 

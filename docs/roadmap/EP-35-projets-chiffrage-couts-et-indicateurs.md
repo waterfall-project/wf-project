@@ -1009,4 +1009,4 @@ conception. Reporté d'EP-11 le 2026-11-21 (US-2780/L4, #4494, retiré).
 
 **Hors périmètre.** Les autres `CENT` du dépôt (`core/costs/extraction.py`,
 `core/estimate/subtracting.py`), que #4373 ne nomme pas : `make implementations` les dit s'ils sont
-des doublons. `money_of` et son zéro négatif (#5527, EP-30).
+des doublons.

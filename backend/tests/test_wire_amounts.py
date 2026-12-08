@@ -4,8 +4,10 @@
 
 ``listNodes`` writes its amounts by ``money_of`` and ``compareRevisions`` its differences by the
 cent; both rounded to the nearest even by default, where ``round_to_cent`` rounds a half away from
-zero (#4373). The first tests say whether a value served changes; the last two say what the answer
-is now, a half away from zero and a nought without a sign (#5527).
+zero (#4373). The first test says that a value served is held to the cent, so that no route serves
+a half to round: a test of a route cannot reach one, and ``money_of`` is the one function both
+routes write by, which the next ones call for what the answer is now, a half away from zero and a
+nought without a sign (#5527).
 """
 
 from decimal import ROUND_HALF_EVEN, Decimal
@@ -22,8 +24,9 @@ SERVED_COLUMNS = (
     "budgeted_amount",
     "reestimated_amount",
     "previous_reestimated_amount",
+    "unit_disbursement",
+    "previous_unit_disbursement",
 )
-CENTS_AROUND_NOUGHT = 50_000
 
 
 @pytest.mark.requirement("WF-DAT-0100-A")
@@ -37,13 +40,12 @@ def test_every_amount_the_nodes_and_the_comparison_serve_is_held_to_the_cent(col
 
 @pytest.mark.requirement("WF-DAT-0100-A")
 @pytest.mark.story("US-4140")
-def test_the_two_roundings_agree_on_every_value_held_to_the_cent() -> None:
-    # On a value of two decimals, which is all a served amount is, the two roundings are the
-    # identity: no value the nodes or the comparison serve changes with ``round_to_cent``.
-    for cents in range(-CENTS_AROUND_NOUGHT, CENTS_AROUND_NOUGHT):
-        value = D(cents).scaleb(-2)
-        assert value.quantize(D("0.01"), rounding=ROUND_HALF_EVEN) == round_to_cent(value)
-        assert f"{value:.2f}" == format(round_to_cent(value), "f")
+def test_money_of_serves_a_half_cent_as_round_to_cent_rounds_it_not_to_the_nearest_even() -> None:
+    # 75.705 is a half the nearest even rounds down, as ``f"{x:.2f}"`` served it before.
+    half = D("75.705")
+    assert half.quantize(D("0.01"), rounding=ROUND_HALF_EVEN) == D("75.70")
+    assert round_to_cent(half) == D("75.71")
+    assert money_of(half) == "75.71"
 
 
 @pytest.mark.requirement("WF-DAT-0100-A")

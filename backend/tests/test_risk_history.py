@@ -929,3 +929,26 @@ def test_the_redoing_of_a_declaration_onto_a_task_redated_in_2101_is_refused_nam
     redated(stage, task_id, valid)
     risk_undone(undone(risks, who, "redo"), "risk_create", risk)
     assert risks.read(risk).status_code == 200
+
+
+@pytest.mark.story("US-4140")
+@pytest.mark.requirement("WF-DAT-0100-A")
+def test_the_redoing_of_a_review_to_identified_onto_a_task_redated_in_2101_is_refused(
+    risks: Risks, project: Costed, stage: Scene, who: Person
+) -> None:
+    # #5888: the redoing of the review that made a risk identified recreates its line as the
+    # declaration does: the task, redated in 2101 since the review was undone, refuses it 422
+    # `VALIDATION_FAILED`, `params.tasks` naming it, and nothing is brought back; the stack is
+    # intact. A change of the category of the provision keeps its line, so its redoing recreates
+    # none and has no such refusal to give (the contract says so).
+    risk = risks.declared_costed()
+    held = risks.risk(risk)
+    task_id = held["provision_task"]["node_id"]
+    dismissed = entered(risks.review(held, who, state="dismissed"))
+    entered(risks.review(dismissed, who, state="identified"))
+    undone(risks, who)
+    valid = redated(stage, task_id, (date(2101, 1, 4), date(2101, 1, 5)))
+    refused = turned(risks, who, "redo")
+    assert refusal(refused) == (422, "VALIDATION_FAILED", named_task(project, task_id))
+    redated(stage, task_id, valid)
+    undone(risks, who, "redo")

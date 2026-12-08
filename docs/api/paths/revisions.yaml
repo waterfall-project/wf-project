@@ -3256,8 +3256,9 @@
               background_task_running: { $ref: ../../../fixtures/api/redo_background_running.json }
       '422':
         description: >-
-          The redo would recreate the provision line of a risk — it redoes its creation, the
-          review that made it identified or the change of the category of its provision — under a
+          The redo would recreate the provision line of a risk — it redoes its creation or the
+          review that made it identified; a change of the category of the provision keeps its
+          line, which is not judged again — under a
           task that has been dated since so as to carry the consumption year of the line out of
           2000 to 2100, the years it is kept in: `VALIDATION_FAILED`, without `fields`,
           `params.tasks` naming the task by its project, its node and its label, like the undo

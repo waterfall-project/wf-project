@@ -77,11 +77,12 @@ COSTED = ((STUDY, "Plans", "600.00"), (MAKING, "Fabrication", "400.00"))
 
 # The statements a reading of the risks sends at most, whatever the number of its risks (#4013): the
 # cost measured of each, 34, 23 and 24, and two of margin for the matrix and the detail. The
-# register's is the exact count, without a margin, 36: main's 36 less the read of the main structure
-# the base of the severity and the lines of an occurrence share (#5872), plus the read of the
-# calendars in use (``SELECT DISTINCT resource_role.calendar_id``), which epic/EP-35 sends. A
-# statement more is a read more: it is found, not allowed.
-MOST_STATEMENTS_OF_REGISTER = 36
+# register's are the exact counts, without a margin, of the two scenarios its test names: one risk
+# in five occurred and no reference, 36 (the epic's 37 less the read of the main structure that the
+# base of the severity and the lines of an occurrence share, #5872); a reference designated and no
+# risk occurred, 29, where the base reads the structure of the reference once. A statement more is
+# a read more: it is found, not allowed.
+MOST_STATEMENTS_OF_REGISTER = {"occurred": 36, "referenced": 29}
 MOST_STATEMENTS_OF_MATRIX = 25
 MOST_STATEMENTS_OF_DETAIL = 26
 
