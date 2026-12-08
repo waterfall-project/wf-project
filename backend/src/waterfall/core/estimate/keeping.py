@@ -25,6 +25,10 @@ proposes nothing: it keeps the rates it was priced at (WF-REF-0130).
 
 A rate projected is rounded to the cent, a half going away from zero, as the contract rounds every
 amount the server computes, a projected amount included (``Money``).
+
+The unit disbursement of a line is projected as a rate kept is (``projected_rate``), when the
+revision opened moves the year of reference: with the copy of the lines, which knows them
+(``copying``, US-4060).
 """
 
 from dataclasses import dataclass
@@ -245,8 +249,8 @@ def keep_rates(copy: RevisionCopy) -> None:
     """Keep in the revision opened the rates its source was priced at, projected if the year moves.
 
     Written with the copy of the lines (``copy_lines``), before the planning redates the copy and
-    prices every line of it at these rates, the disbursements projected with the year whether or
-    not the source has labour rates (``redate_copy``, US-3070/L6).
+    prices every line of it at these rates (``redate_copy``, US-3070/L6); the unit disbursements are
+    projected apart, whether or not the source has labour rates (``copying``, US-4060).
     """
     session, project_id = copy.session, copy.project_id
     categories = labour_categories(session, project_id, copy.source)

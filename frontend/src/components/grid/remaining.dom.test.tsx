@@ -234,7 +234,7 @@ describe("the grid of the remaining to commit", () => {
     expect(cell(LABOUR, "previous_quantity")).toHaveTextContent(/^1$/);
     expect(cell(LABOUR, "previous_hours")).toHaveTextContent(/^12,5$/);
     expect(cell(LABOUR, "previous_unit_disbursement")).toHaveTextContent(/^$/);
-    expect(cell(DISBURSEMENT, "previous_unit_disbursement")).toHaveTextContent(/^1\s234,56$/);
+    expect(cell(DISBURSEMENT, "previous_unit_disbursement")).toHaveTextContent(/^1\s271,60$/);
     expect(cell(PROVISION, "previous_unit_disbursement")).toHaveTextContent(/^250\s000,00$/);
     expect(cell(PROVISION, "unit_disbursement")).toHaveTextContent(/^500\s000,00$/);
     // A line merged by the occurrence of a risk after that review has none.
@@ -253,7 +253,7 @@ describe("the grid of the remaining to commit", () => {
     );
     expect(cell(LABOUR, "previous_reestimated_amount")).toHaveTextContent(/^1\s000,00$/);
     expect(cell(LABOUR, "hours")).toHaveTextContent(/^12,5$/);
-    expect(cell(DISBURSEMENT, "unit_disbursement")).toHaveTextContent(/^1\s234,56$/);
+    expect(cell(DISBURSEMENT, "unit_disbursement")).toHaveTextContent(/^1\s271,60$/);
     // A task: its progress named, its finish shown; no figure of a line.
     expect(within(cell(WIRING, "progress")).getByRole("img", { name: "Démarrée" })).toBeVisible();
     expect(cell(WIRING, "finish")).toHaveTextContent("30/06/2026");
@@ -262,7 +262,7 @@ describe("the grid of the remaining to commit", () => {
     );
     // The totals of the answer, never a sum of the rows.
     expect(within(table).getAllByRole("row").at(-1)).toHaveTextContent(
-      /^Total — 6 tâches, 5 lignes.*252\s271,60.*12,5.*502\s434,56$/,
+      /^Total — 6 tâches, 5 lignes.*252\s271,60.*12,5.*502\s471,60$/,
     );
     await expectAccessible(container);
   });
@@ -292,7 +292,7 @@ describe("the grid of the remaining to commit", () => {
     // (WF-RAE-0040).
     expect(cell(LABOUR, "previous_hours")).toHaveTextContent(/^12,5$/);
     expect(cell(LABOUR, "previous_reestimated_amount")).toHaveTextContent(/^1\s000,00$/);
-    expect(cell(WIRING, "reestimated_amount")).toHaveTextContent(/502\s034,56$/);
+    expect(cell(WIRING, "reestimated_amount")).toHaveTextContent(/502\s071,60$/);
     // The totals of the reading, narrowed to the tasks started, read anew by the same request —
     // never those of the whole structure the write answered.
     await vi.waitFor(() => {

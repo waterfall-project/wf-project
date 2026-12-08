@@ -250,7 +250,7 @@ def test_the_curves_of_the_witness_are_the_example_but_for_the_reference(
     # value, by step at the month of each completion, and the actual cost are the example's, point
     # for point; the planned value, measured to the offer 100, the reference until the amendment 1
     # (EP-08), has the days of the example's and only grows. The gap of the two curves at the day
-    # is the example's, 1 493 354.19 less 1 412 970.20.
+    # is the example's, 1 493 354.19 less 1 446 508.58.
     monkeypatch.setattr("waterfall.api.indicator_curves.utc_now", lambda: READ_AT)
     body = read(api, witness, realm, f"{PROJECTS}/{PRJ_001}/indicators/{EARNED_VALUE_CURVES}")
     expected = example("earned_value_curves")
@@ -260,5 +260,5 @@ def test_the_curves_of_the_witness_are_the_example_but_for_the_reference(
     assert list(planned) == list(wanted)
     assert list(planned.values()) == sorted(planned.values())
     assert D(series(body, "earned_value")[-1][1]) - D(series(body, "actual_cost")[-1][1]) == D(
-        "80383.99"
+        "46845.61"
     )

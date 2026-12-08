@@ -150,8 +150,8 @@ Constatée sur `epic/EP-35`, avant sa fusion dans `main` :
 - après l'application d'un import de coûts réels, `designateReferenceRevision` répond 409,
   `reference_correctable` manquante ;
 - v2 désignée puis corrigée en v3 avant tout coût réel : la courbe du budget est celle de v3, sans
-  marche ; la courbe du témoin chargé porte la marche de l'avenant 1 des exemples, et les tests du
-  témoin ne nomment plus cet écart ;
+  marche ; la courbe du témoin chargé porte la marche de l'avenant 1, de 0,00 par la règle de la
+  spécification, les exemples la suivent, et les tests du témoin ne nomment plus cet écart ;
 - le plan de charge « référence » d'un projet dont un calendrier de rôle a changé depuis le marquage
   est celui d'avant le changement ; l'export du reste à engager d'une révision marquée porte le
   coefficient d'inflation du taux qu'elle conserve ;
@@ -290,6 +290,39 @@ ajouté, US-4050b #5879, sonnet) :
   EP-38 ;
 - #5859 — `entry.spec.ts:141` (EP-34) laisse la ligne suivante hors du viewport, vu une fois
   dans la file : suivi, sans lot.
+
+Relevé du pilote du 2026-12-07 au soir, tranché par l'auteur le même jour (aucun lot ajouté) :
+
+- US-4060/L2 #5731 — le témoin est rechargé par les règles d'ouverture : sa révision 101, ouverte
+  en 2026 sur l'offre de 2025, porte les débours projetés. Les exemples, les empreintes et les
+  valeurs attendues sont régénérés dans le lot, et la phrase « Aucun exemple ne change » de
+  `docs/api/DECISIONS.md` est corrigée ; la cause de l'échec de `test_revision_copy_witness`
+  s'établit avant d'en changer la valeur attendue ;
+- US-4080/L2 #5733, #4814 — le service suit WF-IND-0100-A : la marche d'un avenant est l'écart
+  des deux cumulés au point de son mois, 0,00 pour l'avenant 1 du témoin, et elle est émise même
+  nulle. Les exemples portaient l'écart des budgets totaux (2 830,95) entre deux points nuls :
+  `mockcurves.py` et la description de `CurveSeries` se corrigent dans le lot ;
+- #5888 — `redoLastUndo`, qui rétablit la création d'un risque, n'a pas de 422 pour l'année hors
+  de 2000-2100 ; #5889 — le test du refus de l'annulation ne prouve pas que la pile est intacte.
+  US-4140 #5729 ;
+- #5886 — un test importe `refer_after_merge` hors de l'interface de `core/revisions` : l'import
+  reste, exporter la fonction élargirait l'interface pour un test. Sans suite.
+
+Reçu d'EP-30 à sa livraison, le 2026-12-07 (décision de l'auteur) — il y était reporté « au
+prochain lot qui touche `api/wire.py` », sans EPIC receveur :
+
+- #5527 — back : `money_of` formate un zéro négatif « -0.00 » ; il le normalise avant le
+  formatage, avec un test. US-4140 #5729.
+
+Seconde question du livreur d'US-4060/L2 #5731, tranchée par l'auteur le 2026-12-07 au soir :
+
+- ouvrir une révision d'une autre année puis la rechiffrer ne donnait pas l'état de l'ouverture
+  seule : le rechiffrage réécrivait les provisions des risques à devis propre, de l'inflation.
+  L'ouverture enregistre la gravité et la provision recalculées, par le mécanisme du
+  rechiffrage ; la ligne de provision n'est pas projetée, elle suit sa gravité, et le budgété
+  ne bouge pas. Un test rouge d'abord, par chaque voie d'ouverture, et un test du devis propre
+  dont l'écart est en main-d'œuvre ; le générateur des exemples applique la projection
+  lui-même. Le lot dépasse son estimation, sans découpe.
 
 ## Conception
 
@@ -607,7 +640,7 @@ conception dit ce qu'elle devient.
 
 ## US-4060 — Le débours unitaire d'une ligne hors main-d'œuvre est projeté au changement d'année de référence, et l'année de référence est celle du jour de l'installation
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-REV-0060-A`, `WF-REV-0080-A`
 - **opérations** : `createRevision`, `applyImport`, `mergeCostStructure`, `listNodes`,
   `compareRevisions`
@@ -699,7 +732,7 @@ date (#4815, spécification 1.0.10 ; #4814).
 **Critères d'acceptation.**
 
 - `WF-IND-0100-A` — « Un projet dont l'offre v2, désignée par erreur, est remplacée par v3 avant tout coût réel présente la courbe du budget de v3 seule, sans marche. » : la référence désignée par l'utilisateur, ou celle qui la corrige, vaut sur toute la courbe jusqu'au premier avenant, même marquée avant sa désignation ; une désignation corrigée n'est pas une référence antérieure (#4815).
-- `WF-IND-0100-A` — « Après contractualisation d'un avenant qui porte le budget de 1 000 à 1 200, la courbe du budget présente, au point du mois de l'avenant, une marche égale à l'écart des deux cumulés à cette date, et atteint 1 200 à la date de fin de la nouvelle référence. » : la courbe du témoin chargé porte la marche `amendment` de l'avenant 1 que portent les exemples `cost_curve`, `cost_curve_payment_delays` et `cost_curve_subproject`, l'offre 100 étant la référence en vigueur du passage En cours à la fusion ; les tests du témoin comparent la courbe aux exemples sans nommer cet écart (#4814).
+- `WF-IND-0100-A` — « Après contractualisation d'un avenant qui porte le budget de 1 000 à 1 200, la courbe du budget présente, au point du mois de l'avenant, une marche égale à l'écart des deux cumulés à cette date, et atteint 1 200 à la date de fin de la nouvelle référence. » : la courbe du témoin chargé porte la marche `amendment` de l'avenant 1, l'offre 100 étant la référence en vigueur du passage En cours à la fusion ; elle vaut 0,00, les deux références ne dépensant qu'à partir de mars, et une marche nulle est émise ; les exemples `cost_curve`, `cost_curve_payment_delays` et `cost_curve_subproject` et la description de `CurveSeries` suivent cette règle, et les tests du témoin comparent la courbe aux exemples sans nommer d'écart (#4814, décision de l'auteur du 2026-12-07).
 - écart : `WF-IND-0100-A` — « La courbe du budget de référence atteint le budget de référence à la date de fin de la référence. » : constaté par EP-10 (US-1690), inchangé.
 - écart : `WF-IND-0100-A` — « Celle du coût réel s'arrête à la date de calcul, et la projection part de ce point pour atteindre la projection du chef de projet. » : constaté par EP-10 (US-1690), inchangé ; l'origine de la courbe du coût réel du témoin, que l'exemple place à la fin de janvier, suit la marche.
 - écart : `WF-IND-0100-A` — « Avec un délai de paiement de 60 jours saisi sur toutes les lignes, main-d'œuvre comprise, chaque montant de la courbe du budget de référence est compté au mois de sa date décalée de 60 jours ; ceux de la projection le sont aussi, hormis les lignes de provision, qui restent à leur date ; le coût réel n'est pas décalé. » : réécrit par la spécification 1.0.7 (#3378), tenu par EP-10 (#3564), inchangé.

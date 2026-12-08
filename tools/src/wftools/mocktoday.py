@@ -80,8 +80,9 @@ OTHER_AMENDMENT = Decimal("15000.00")
 OTHER_AMENDMENT_ON = date(2026, 3, 10)
 """The counterfactual amendment of ``cost_curve_amendment``: the rework of the detailed studies,
 15,000 more on their line of subcontracting, as if contracted on 10 March 2026, which it budgets at
-its amount of 2026: its budget steps by 12,000, the 103,000 the offer fixed, of 2025 projected on
-2026, giving way to 115,000 (WF-REV-0050, #1628). Another amendment than the amendment 2 the
+its amount of 2026: its budget steps by 15,000, the 103,000 the offer fixed, of 2025 projected on
+2026, giving way to 118,000, the disbursement of the offer the 101 projected onto 2026 and the
+rework (WF-REV-0050, #1628, US-4060). Another amendment than the amendment 2 the
 current revision bears, not merged (``mockamendment``, #791): it is named by no number."""
 
 UNBORNE_LOT = WorkPackage(universe(718), "Lot 2")

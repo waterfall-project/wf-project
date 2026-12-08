@@ -389,11 +389,11 @@ describe("the cumulative curves", () => {
       "Steps of the reference budget",
     ]);
     expect(series[1]?.data?.slice(-2)).toEqual([
-      ["2026-05-31T00:00:00Z", "1285933.73"],
-      ["2026-06-03T00:00:00Z", "1412970.20"],
+      ["2026-05-31T00:00:00Z", "1316334.96"],
+      ["2026-06-03T00:00:00Z", "1446508.58"],
     ]);
-    expect(series[2]?.data?.[0]).toEqual(["2026-06-03T00:00:00Z", "1412970.20"]);
-    expect(series[2]?.data?.at(-1)).toEqual(["2029-08-31T00:00:00Z", "68910061.17"]);
+    expect(series[2]?.data?.[0]).toEqual(["2026-06-03T00:00:00Z", "1446508.58"]);
+    expect(series[2]?.data?.at(-1)).toEqual(["2029-08-31T00:00:00Z", "70673344.83"]);
     expect(series[0]?.data?.at(-1)).toEqual(["2029-08-31T00:00:00Z", "70316396.56"]);
     // The actual cost cumulates dated documents: by steps; the budget and the projection, spread
     // over durations, by lines.
@@ -534,8 +534,8 @@ describe("the cumulative curves", () => {
       "MonthPaid outTo pay out",
       "March 20261,400.000.00",
       "April 2026101,600.000.00",
-      "May 20261,182,933.730.00",
-      "June 2026127,036.47675,512.56",
+      "May 20261,213,334.960.00",
+      "June 2026130,173.62675,512.56",
     ]);
     expect(data.cash_out_by_month).toHaveLength(43);
   });

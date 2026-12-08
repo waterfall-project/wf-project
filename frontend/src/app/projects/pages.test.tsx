@@ -375,7 +375,7 @@ describe("the witness path", () => {
       [NODES_READ]: "nodes_estimate",
     });
     // The hours, the amount at the rates of the year of reference, the amount re-estimated.
-    expect(text(html)).toMatch(/Total — 6 tasks, 5 lines 12\.5 502,434\.56 502,434\.56$/);
+    expect(text(html)).toMatch(/Total — 6 tasks, 5 lines 12\.5 502,471\.60 502,471\.60$/);
   });
 
   it("reads the session, the structures and the reading context together, and waits for the session only to read the nodes", async () => {
@@ -712,7 +712,7 @@ describe("the indicators and the missing rates of the estimate", () => {
     const html = await streamed(inEnglish(await EstimatePage({ params, searchParams: NO_SEARCH })));
     // « Help »: the button the address of the mock, a project's page, puts in each header (#1439).
     expect(text(html)).toMatch(
-      /Costing and estimate Help Structure principale · 6 tasks, 1 line Workload Spending projection Imports and exports Key figures Estimate indicators Computed on Estimate total €68,950,649.05 .*No\. Label/,
+      /Costing and estimate Help Structure principale · 6 tasks, 1 line Workload Spending projection Imports and exports Key figures Estimate indicators Computed on Estimate total €70,718,198.69 .*No\. Label/,
     );
     // Its head leads to the workload of the project, a leaf of the estimate, in the same context,
     // on the reference budget of a project in progress (#1069).

@@ -159,7 +159,7 @@ describe("the screen of the actual costs", () => {
   it("presents the three totals and the date of the last import the server gives [WF-CRE-0040-A] [WF-CRE-0050-A]", async () => {
     const page = await costsAt();
     expect(text(page)).toContain(
-      "Tracked scope 1,412,970.20 Excluded from the tracked scope 650.00 General total 1,413,620.20 Last import",
+      "Tracked scope 1,446,508.58 Excluded from the tracked scope 650.00 General total 1,447,158.58 Last import",
     );
     expect(page).toContain('<time dateTime="2026-06-03T08:30:00Z">');
   });
@@ -196,9 +196,9 @@ describe("the screen of the actual costs", () => {
       "passthrough",
     ]);
     expect(handed?.costs.totals).toEqual({
-      tracked: "1412970.20",
+      tracked: "1446508.58",
       excluded: "650.00",
-      overall: "1413620.20",
+      overall: "1447158.58",
     });
   });
 
@@ -400,14 +400,14 @@ describe("the screen of the actual costs", () => {
     const cables = "01926f3a-7c00-7000-8000-000000000c01";
     const before = text(await costsAt({ line: cables }));
     expect(before).toContain(
-      "Tracked scope 1,412,970.20 Excluded from the tracked scope 650.00 General total 1,413,620.20",
+      "Tracked scope 1,446,508.58 Excluded from the tracked scope 650.00 General total 1,447,158.58",
     );
     // The exclusion written, the page rendered again reads the consultation the server gives now:
     // 1,800.00 of cables move from one total to the other, the general total unchanged.
     server.answers = { ...server.answers, [COSTS]: "actual_costs_after_exclusion" };
     const after = text(await costsAt({ line: cables }));
     expect(after).toContain(
-      "Tracked scope 1,411,170.20 Excluded from the tracked scope 2,450.00 General total 1,413,620.20",
+      "Tracked scope 1,444,708.58 Excluded from the tracked scope 2,450.00 General total 1,447,158.58",
     );
     expect(after).toContain(
       "Excluded from the tracked scope: Câbles d'un autre projet, à réimputer",

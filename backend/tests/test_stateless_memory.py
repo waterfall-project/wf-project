@@ -65,6 +65,7 @@ DECLARED = {
     "core/revisions/interface/reference.py:_MAIN_TASK": REGISTRY,
     "core/revisions/interface/reference.py:_TASKS_AND_LINES": REGISTRY,
     "core/revisions/interface/revisions.py:_COPIES": REGISTRY,
+    "core/revisions/interface/revisions.py:_COPY_ENDS": REGISTRY,
     "core/revisions/interface/structures.py:_OWN_ESTIMATES": REGISTRY,
     "platform/cache.py:_reported": "the causes already logged, to write one record per cause: it "
     "changes the logs, and a read of the cache that fails is answered as a miss, whoever logged",

@@ -173,7 +173,7 @@ describe("the screen of the indicators of a project", () => {
     // chart below: the milestones, the cumulative costs, the earned value.
     expect(page.match(/Computed on/g)).toHaveLength(5 + 2 + 3);
     expect(page).toContain(
-      "Financial progress Computed on Financial progress 2.05% Budget consumption 2.01% Actual cost",
+      "Financial progress Computed on Financial progress 2.05% Budget consumption 2.06% Actual cost",
     );
     expect(page).toContain("Evolution of the cost index Computed on");
     expect(page).toContain("Evolution of the schedule index Computed on");
@@ -182,10 +182,10 @@ describe("the screen of the indicators of a project", () => {
   it("shows the amounts as the API gives them, nothing summed nor divided", async () => {
     const page = text(html(await IndicatorsPage(at())));
     expect(page).toContain(
-      "Actual cost €1,412,970.20 Remaining to commit €67,497,090.97 Reference budget €70,316,396.56",
+      "Actual cost €1,446,508.58 Remaining to commit €69,226,836.25 Reference budget €70,316,396.56",
     );
     expect(page).toContain(
-      "At budget €70,236,012.57 -€80,383.99 Project manager’s €68,910,061.17 -€1,406,335.39",
+      "At budget €70,269,550.95 -€46,845.61 Project manager’s €70,673,344.83 €356,948.27",
     );
     expect(page).toContain(
       "Schedule variance -€228,231.40 Earned value €1,493,354.19 Planned value €1,721,585.59",

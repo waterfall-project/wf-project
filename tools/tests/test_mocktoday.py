@@ -228,8 +228,8 @@ def test_the_estimate_today_sums_the_lines_of_the_whole_structure(today: dict[st
     whole: Any = mockcore.whole(mockcore.current())["totals"]
     core: Any = mockcore.whole(mockcore.alone())["totals"]
     total = _amount(estimate["total"])
-    assert total == Decimal(whole["reestimated_amount"]) == Decimal("68950649.05")
-    assert Decimal(core["reestimated_amount"]) == Decimal("621052.56")
+    assert total == Decimal(whole["reestimated_amount"]) == Decimal("70718198.69")
+    assert Decimal(core["reestimated_amount"]) == Decimal("624089.60")
     for parts in (estimate["by_cost_type"], estimate["by_subproject"]):
         assert sum(_amount(part["amount"]) for part in parts) == total
         assert sum(_amount(part["share"]) for part in parts) == 1
@@ -242,7 +242,7 @@ def test_the_estimate_today_sums_the_lines_of_the_whole_structure(today: dict[st
     # subtree, which no drawn task is under.
     [lot] = estimate["by_work_package"]
     station: Any = mockcore.subtree(mockcore.current(), 551)["totals"]
-    assert _amount(lot["amount"]) == Decimal(station["reestimated_amount"]) == Decimal("502434.56")
+    assert _amount(lot["amount"]) == Decimal(station["reestimated_amount"]) == Decimal("502471.60")
     assert estimate["provisions_identified"] == "500000.00"
     # The previous marked revision is the reference: its estimate held 850,060 of provisions, and
     # the same drawn lines at the same rates — one scale, the structure's (EP-14/L45b).
@@ -260,7 +260,7 @@ def test_a_lot_no_task_bears_is_presented_without_a_total() -> None:
         reading, frozenset(), (*mockwitness.WORK_BREAKDOWN, other)
     )
     assert borne == mockindicators.by_work_package(reading, frozenset())[0]
-    assert _amount(cast("Node", borne)["amount"]) == Decimal("502434.56")
+    assert _amount(cast("Node", borne)["amount"]) == Decimal("502471.60")
     reason = {"is_computable": False, "value": None, "reason": "work_package_without_task"}
     assert without == {"key": universe(749), "label": "Lot 2", "amount": reason, "share": reason}
     # A post borne is no total of a lot: the total by level is that of the lots (WF-DEV-0060).
@@ -294,7 +294,7 @@ def test_an_example_presents_a_lot_no_task_bears_without_a_total(today: dict[str
     witness = today["estimate_indicators"]
     borne, without = variant["by_work_package"]
     assert [borne] == witness["by_work_package"]
-    assert _amount(borne["amount"]) == Decimal("502434.56")
+    assert _amount(borne["amount"]) == Decimal("502471.60")
     reason = {"is_computable": False, "value": None, "reason": "work_package_without_task"}
     assert without == {"key": universe(718), "label": "Lot 2", "amount": reason, "share": reason}
     assert {name: value for name, value in variant.items() if name != "by_work_package"} == {
@@ -384,10 +384,10 @@ def test_the_remaining_counts_each_line_by_the_state_of_its_task(today: dict[str
         by_state[key] = by_state.get(key, Decimal(0)) + mockindicators.remaining_of(witness, line)
     assert by_state == {
         "completed": Decimal(0),
-        "started": Decimal("416710.83"),
+        "started": Decimal("427427.52"),
         "provision": Decimal("500000.00"),
         "merged": Decimal("200.00"),
-        "not_started": Decimal("66580180.14"),
+        "not_started": Decimal("68299208.73"),
     }
     # The core alone counts as it did before the structure was summed (EP-02/L24).
     core = mockindicators.today(CORE)
@@ -395,7 +395,7 @@ def test_the_remaining_counts_each_line_by_the_state_of_its_task(today: dict[str
         mockindicators.remaining_of(core, line)
         for line in core.lines
         if core.progress(line) == "started" and not mockhistory.is_provision(line)
-    ) == Decimal("2234.56")
+    ) == Decimal("2271.60")
     left = today["remaining_indicators"]
     assert Decimal(left["total"]) == sum(by_state.values())
     assert sum(Decimal(part["amount"]) for part in left["by_cost_type"]) == Decimal(left["total"])
@@ -414,16 +414,15 @@ def test_the_balances_sum_to_the_project_and_signal_a_scope_by_the_sign_of_its_m
         assert Decimal(entry["variance"]) == variance - Decimal(entry["remaining"])
         assert entry["is_over_budget"] is (Decimal(entry["variance"]) < 0)
         assert entry["zone"] == ("alert" if entry["is_over_budget"] else "nominal")
-    # The invoice of the screens is the one cost of the control station, whose drawn lots follow
-    # the factory acceptance and have not started; its budget is not overrun: its drawn lines keep
-    # the budget of the offer, projected from 2025, and its labour is counted at the rates of 2026
-    # the revision keeps, projected from 2026, below those of 2025 projected a year (WF-DEV-0020,
-    # WF-RAE-0010, #1628).
+    # The invoice of the screens is the one cost of the control station, whose drawn lots have not
+    # started; its labour counted at the rates of 2026, below those of 2025 projected a year, keeps
+    # it under the budget of the offer (#1628, US-4060). Outside the subprojects, the provisions of
+    # the risks, which no budget counts, overrun that margin: the set is in alert (WF-RIS-0050).
     assert (balances[CONTROL]["actual_cost"], balances[CONTROL]["variance"]) == (
         "2400.00",
-        "632968.59",
+        "31253.56",
     )
-    assert [entry["zone"] for entry in balances.values()] == ["nominal"] * 3
+    assert [entry["zone"] for entry in balances.values()] == ["nominal", "nominal", "alert"]
     assert Decimal(balances[TESTS]["actual_cost"]) == sum(
         line.amount for line in mockcosts.drawn() if line.code == "PRJ-001/SP-ESS"
     )
@@ -440,8 +439,8 @@ def test_the_variant_over_budget_signals_the_scope_its_worsened_risk_overruns_th
     # signalé par la couleur, les autres non. » The variant is a counterfactual of its own: the
     # risk of rework re-examined today at 60 % instead of 40 %, its severity of 1,250,000 kept.
     # Its provision, which no subproject bears, goes from 500,000 to 750,000 (WF-RIS-0010): 250,000
-    # more to commit outside the subprojects, beyond their margin of 161,110.91, which is overrun
-    # by 88,889.09. The subprojects, whose budgets and costs are untouched, keep their margins.
+    # more to commit outside the subprojects, whose overrun of 442,911.02 grows to 692,911.02
+    # (US-4060). The subprojects, whose budgets and costs are untouched, keep their margins.
     witness = {entry["key"]: entry for entry in today["remaining_indicators"]["by_subproject"]}
     over = today["remaining_indicators_over_budget"]
     balances = {entry["key"]: entry for entry in over["by_subproject"]}
@@ -451,14 +450,14 @@ def test_the_variant_over_budget_signals_the_scope_its_worsened_risk_overruns_th
         assert balances[key] == witness[key]
     outside = balances["unassigned"]
     assert Decimal(outside["remaining"]) - Decimal(witness["unassigned"]["remaining"]) == 250000
-    assert (witness["unassigned"]["variance"], outside["variance"]) == ("161305.32", "-88694.68")
+    assert (witness["unassigned"]["variance"], outside["variance"]) == ("-442911.02", "-692911.02")
     assert over["coverage"]["remaining_provisions"] == "750000.00"
     assert Decimal(over["total"]) == Decimal(today["remaining_indicators"]["total"]) + 250000
     # Declared a counterfactual, and saying the overrun it signals.
     summary = str(examples["remaining_indicators_over_budget.json"]["summary"])
     assert summary.startswith("Variante contrefactuelle : ")
     assert "60 % au lieu de 40 %" in summary
-    overrun = mocktext.amount(Decimal("88694.68"))
+    overrun = mocktext.amount(Decimal("692911.02"))
     assert f"l'ensemble hors sous-projet, en alerte, dépasse son budget de {overrun}" in summary
 
 
@@ -467,8 +466,9 @@ def test_the_gaps_of_the_remaining_to_the_budget_have_one_sense(
 ) -> None:
     # #466: the gap to the reference budget is the budget less the actual cost and the
     # remaining, as each balance of a subproject is: the balances sum to it, negative once the
-    # budget is overrun. The witness is not: its lines keep the budget of the offer, projected
-    # from 2025, and are counted at the rates of 2026 projected from 2026 (#1628).
+    # budget is overrun. The witness is, by 356,948.27: a line of disbursement is re-estimated at
+    # its budget but for the rounding of its disbursement projected (US-4060), labour below it
+    # (#1628), and the provisions of the risks, which no budget counts, overrun that margin.
     for name in ("remaining_indicators", "remaining_indicators_over_budget"):
         left = today[name]
         balances = left["by_subproject"]
@@ -478,9 +478,9 @@ def test_the_gaps_of_the_remaining_to_the_budget_have_one_sense(
             Decimal(entry["budget"]) - Decimal(entry["actual_cost"]) - Decimal(entry["remaining"])
             for entry in balances
         )
-        assert gap > 0
+        assert gap < 0
     # The risk worsened in the variant commits 250,000 more: the margin shrinks by as much, and
-    # stays positive, the subprojects' margins covering the overrun outside them.
+    # overrun grows by as much.
     gaps = [
         Decimal(today[name]["delta_to_reference"])
         for name in ("remaining_indicators", "remaining_indicators_over_budget")
@@ -513,7 +513,7 @@ def test_the_indicators_of_the_scopes_sum_to_those_of_the_project() -> None:
     # The studies, completed on 10 April, earn their budget, and each drawn task completed its
     # own; the occurrence earns nothing. The actual cost is the invoices of the tracked scope.
     assert project["earned_value"] == "1493354.19"
-    assert project["actual_cost"] == "1412970.20"
+    assert project["actual_cost"] == "1446508.58"
     assert project["reference_budget"] == "70316396.56"
     drawn = sum(
         line.amounts.budgeted
@@ -540,7 +540,7 @@ def test_the_marked_reference_keeps_its_indicators_at_its_marking(today: dict[st
     reestimated = sum(line.amounts.reestimated for line in mockindicators.budgeted(base))
     reserve = mockhistory.reserve(mockhistory.reference_rows())
     assert reserve == Decimal("850060.00")
-    assert Decimal(marked["remaining"]) == reestimated + reserve == Decimal("69300509.05")
+    assert Decimal(marked["remaining"]) == reestimated + reserve == Decimal("71068058.69")
     # Under the budget: the lines keep the budget of the offer, projected from 2025, and count
     # the rates of 2026 projected from 2026 (#1628).
     assert Decimal(marked["remaining"]) < Decimal(marked["reference_budget"]) + reserve
@@ -561,7 +561,7 @@ def test_the_marks_the_review_journey_reads(today: dict[str, Any]) -> None:
         project["schedule_variance"],
         project["schedule_index"]["value"]["value"],
         project["cost_index"]["value"]["value"],
-    ) == ("67497090.97", "70316396.56", "1721585.59", "-228231.40", "0.8674", "1.0569")
+    ) == ("69226836.25", "70316396.56", "1721585.59", "-228231.40", "0.8674", "1.0324")
     assert (project["schedule_index"]["zone"], project["cost_index"]["zone"]) == (
         "watch",
         "nominal",
@@ -580,7 +580,7 @@ def test_the_curves_reach_the_budget_and_the_projection_of_the_project_manager(
     )
     actual = _series(curve, "actual_cost")
     projection = _series(curve, "project_manager_projection")
-    assert actual[-1] == projection[0] == {"date": "2026-06-03", "amount": "1412970.20"}
+    assert actual[-1] == projection[0] == {"date": "2026-06-03", "amount": "1446508.58"}
     assert projection[-1]["amount"] == project["projections"]["project_manager"]
     earned = _series(today["earned_value_curves"], "earned_value")
     assert earned[-1] == {"date": "2026-06-03", "amount": project["earned_value"]}
@@ -592,15 +592,15 @@ def test_an_amendment_steps_the_budget_at_the_point_of_its_month_by_the_gap_of_t
 ) -> None:
     # « au point du mois de l'avenant, une marche égale à l'écart des deux cumulés à cette date »
     # (#4814) : the amendment 1, before either reference plans anything, nought at the end of
-    # February; the counterfactual one of 10 March, 84,333.33 less 75,533.33 at the end of March.
+    # February; the counterfactual one of 10 March, 86,533.33 less 75,533.33 at the end of March.
     curve, plain = today["cost_curve_amendment"], today["cost_curve"]
     budget = {each["date"]: each["amount"] for each in _series(curve, "reference_budget")}
     before = {each["date"]: each["amount"] for each in _series(plain, "reference_budget")}
     steps = [(step["date"], step["amount"], step["cause"]) for step in curve["steps"]]
-    assert steps == [("2026-02-28", "0.00", "amendment"), ("2026-03-31", "8800.00", "amendment")]
-    assert (budget["2026-02-28"], budget["2026-03-31"]) == ("0.00", "84333.33")
+    assert steps == [("2026-02-28", "0.00", "amendment"), ("2026-03-31", "11000.00", "amendment")]
+    assert (budget["2026-02-28"], budget["2026-03-31"]) == ("0.00", "86533.33")
     assert before["2026-03-31"] == "75533.33"
-    assert _series(curve, "reference_budget")[-1]["amount"] == "70328396.56"
+    assert _series(curve, "reference_budget")[-1]["amount"] == "70331396.56"
 
 
 def test_the_amendment_of_the_curve_is_another_than_the_amendment_2_of_the_witness(

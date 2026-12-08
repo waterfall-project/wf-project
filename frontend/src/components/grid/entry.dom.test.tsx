@@ -561,7 +561,7 @@ describe("the keyboard of a grid", () => {
     render(grid("en"));
     cell(DISBURSEMENT, "unit_disbursement").focus();
     await userEvent.keyboard("{F2}");
-    expect(screen.getByRole("textbox", { name: "Unit disbursement" })).toHaveValue("1234.56");
+    expect(screen.getByRole("textbox", { name: "Unit disbursement" })).toHaveValue("1271.60");
     await userEvent.keyboard("{Control>}a{/Control}1,250.5{Enter}");
     await vi.waitFor(() => {
       expect(written(client)).toHaveLength(1);

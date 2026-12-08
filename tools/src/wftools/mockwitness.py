@@ -17,7 +17,7 @@ hand (``resource_roles``, ``calendars``): this module names what the witness emp
 import json
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING, Any
 
 from wftools import REPOSITORY
@@ -345,7 +345,8 @@ class Line:
     amendment 1 did not designate (#467). Its payment delay, nought unless said (WF-IND-0100).
     ``origin_risk``, the risk whose occurrence merged it (`Node.origin_risk_id`, #1761).
     ``reason``, the reason sent with its last re-estimate (`EstimateLineFacet.remaining_reason`,
-    #2420), none unless said.
+    #2420), none unless said. ``offer_unit``, the unit disbursement the offer gave a line the
+    revisions of 2026 took up from it, projected onto 2026 (``from_offer``, US-4060).
     """
 
     number: int
@@ -361,6 +362,32 @@ class Line:
     quantity: Decimal = Decimal(1)
     origin_risk: int | None = None
     reason: str | None = None
+    offer_unit: Decimal | None = None
+
+
+INFLATION_RATE = Decimal("0.03")
+"""The inflation rate of the witness project (project.json), which projects an amount on the
+year its line is consumed (WF-DEV-0040), and the disbursements of the offer onto 2026."""
+
+
+def from_offer(line: Line) -> Line:
+    """Return a line of the offer as the revisions of 2026 take it up (WF-REV-0060, US-4060).
+
+    The revision 101, opened in 2026 on the offer 100 of 2025, projects the unit disbursement of
+    every line it copies but labour and provision, by the inflation rate of the project, one year,
+    rounded to the cent as a rate kept is (``projected_rate``); the 102, opened the same year on
+    the 101, takes it up as it is. The unit of the offer is kept (``offer_unit``), which the offer
+    reads (``mockhistory.offer``); the budget the offer fixed does not move.
+    """
+    if line.unit is None or line.hours is not None or line.is_provision:
+        return line
+    return replace(line, unit=projected_unit(line.unit), offer_unit=line.unit)
+
+
+def projected_unit(unit: Decimal) -> Decimal:
+    """Return a unit disbursement of the offer projected onto 2026, rounded to the cent."""
+    projected = unit * (1 + INFLATION_RATE) ** (RISKS_IDENTIFIED.on.year - OFFER_YEAR)
+    return projected.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 @dataclass(frozen=True, slots=True)
@@ -552,6 +579,11 @@ revisions that keep them, they are the offer's budgeted amounts to the cent, the
 from its own reference year, 2025 (#1628). They keep them, the merge changing the budgets of the
 lines it designates alone (WF-REV-0050, #467), their amounts at the rates of 2026 (WF-DEV-0020)."""
 
+BLOCKS_OFFER_UNIT = Decimal("1234.56")
+BLOCKS_UNIT = projected_unit(BLOCKS_OFFER_UNIT)
+"""The unit disbursement of the terminal blocks in the offer, 1,234.56, and in the revisions of
+2026, which projected it, 1,271.60 (``from_offer``, US-4060)."""
+
 STUDIES = Task(
     N.STUDIES,
     "Études",
@@ -561,13 +593,15 @@ STUDIES = Task(
             "Études de détail",
             days=30,
             lines=(
-                Line(
-                    N.STUDIES_LINE,
-                    "Ingénierie de détail",
-                    SUBCONTRACTING,
-                    unit=Decimal("100000.00"),
-                    payment_delay_days=PAYMENT_DELAY,
-                    budgeted=OFFER_BUDGETS[N.STUDIES_LINE],
+                from_offer(
+                    Line(
+                        N.STUDIES_LINE,
+                        "Ingénierie de détail",
+                        SUBCONTRACTING,
+                        unit=Decimal("100000.00"),
+                        payment_delay_days=PAYMENT_DELAY,
+                        budgeted=OFFER_BUDGETS[N.STUDIES_LINE],
+                    )
                 ),
             ),
         ),
@@ -619,14 +653,16 @@ CONTROL_STATION = Task(
                     role=ENGINEER,
                     subproject=SUBPROJECT_CONTROL,
                 ),
-                Line(
-                    N.BLOCKS,
-                    "Borniers",
-                    EQUIPMENT,
-                    unit=Decimal("1234.56"),
-                    subproject=SUBPROJECT_CONTROL,
-                    payment_delay_days=PAYMENT_DELAY,
-                    budgeted=OFFER_BUDGETS[N.BLOCKS],
+                from_offer(
+                    Line(
+                        N.BLOCKS,
+                        "Borniers",
+                        EQUIPMENT,
+                        unit=BLOCKS_OFFER_UNIT,
+                        subproject=SUBPROJECT_CONTROL,
+                        payment_delay_days=PAYMENT_DELAY,
+                        budgeted=OFFER_BUDGETS[N.BLOCKS],
+                    )
                 ),
                 Line(
                     N.PROVISION,
@@ -683,14 +719,15 @@ CONTROL_STATION = Task(
     ),
 )
 """The summary of the control station, which bears the lot 1: the wiring of the cabinets a week
-after the reception of the studies, 12.5 hours at 80.00 — 1,000.00 —, terminal blocks at 1,234.56
-and the provision of 500,000 of the risk 751, at the scale of the structure, budgeted at the
-250,000 the reference knew; the own estimate of the risk 752, whose provision the control station
-bore, merged into the current revision by its occurrence: its one root, the delay of the cabinets,
-placed with its subordinates last under the task that bore the provision, after the factory
-acceptance, which stands at the end of the wiring — its lines of 120 and 80 budgeted nothing, the
-reminder, without a predecessor in the own estimate, in manual mode at the dates it had there —,
-each of its nodes bearing the risk it comes from (WF-RIS-0060; H-03, #1788, #1761)."""
+after the reception of the studies, 12.5 hours at 80.00 — 1,000.00 —, terminal blocks at 1,271.60
+— the 1,234.56 of the offer projected onto 2026 (``from_offer``) — and the provision of 500,000 of
+the risk 751, at the scale of the structure, budgeted at the 250,000 the reference knew; the own
+estimate of the risk 752, whose provision the control station bore, merged into the current
+revision by its occurrence: its one root, the delay of the cabinets, placed with its subordinates
+last under the task that bore the provision, after the factory acceptance, which stands at the end
+of the wiring — its lines of 120 and 80 budgeted nothing, the reminder, without a predecessor in the
+own estimate, in manual mode at the dates it had there —, each of its nodes bearing the risk it
+comes from (WF-RIS-0060; H-03, #1788, #1761)."""
 
 INSTALLATION = Task(
     N.INSTALLATION,

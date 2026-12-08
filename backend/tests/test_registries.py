@@ -81,6 +81,7 @@ BY_KIND = {"exchanges.formats", "exchanges.exporters"}
 # declare.
 DECLARED = {
     "revisions.copy",
+    "revisions.copy_end",
     "revisions.tasks_and_lines",
     "revisions.main_task",
     "revisions.indicators",
@@ -125,13 +126,13 @@ DECLARED = {
 }
 PLANNING = "waterfall.core.planning.interface"
 # What EP-06 registers (US-1380/L1, US-1390/L2), the copy of the nodes after the structures', and
-# their redating after them.
+# their redating once every table is copied (US-4060).
 REGISTERED = {
     "revisions.copy": [
         "waterfall.core.revisions.interface.structures.copy_structures",
         f"{PLANNING}.copying.copy_nodes",
-        f"{PLANNING}.reference.redate_copy",
     ],
+    "revisions.copy_end": [f"{PLANNING}.reference.redate_copy"],
     "revisions.main_task": [f"{PLANNING}.borne_lines.structures_have_task"],
     "revisions.tasks_and_lines": [f"tasks:{PLANNING}.nodes.revision_has_tasks"],
     "resource_settings.idle_task_guard": [f"{PLANNING}.reference.tasks_left_idle"],
@@ -349,10 +350,11 @@ def test_every_registry_holds_what_the_socle_of_ep09_registers_after_the_estimat
         held = [entry for entry in everything[name] if entry not in others.get(name, set())]
         assert held == entries, name
     # The rates of a revision opened are kept with the copy of its lines, which the redating of the
-    # copy prices: no copy of their own (US-3070/L6).
+    # copy prices: no copy of their own (US-3070/L6). The redating ends the copy, the evaluations of
+    # the risks taken up before it (US-4060).
     copies = everything["revisions.copy"]
-    redating = f"{PLANNING}.reference.redate_copy"
-    assert copies[copies.index(f"{RISKS}.copy_evaluations") - 1] == redating
+    assert copies[copies.index(f"{RISKS}.copy_evaluations") - 1] == f"{PLANNING}.copying.copy_nodes"
+    assert everything["revisions.copy_end"] == [f"{PLANNING}.reference.redate_copy"]
 
 
 def test_every_registry_holds_what_the_socle_of_ep10_registers_after_the_others(

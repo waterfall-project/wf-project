@@ -354,8 +354,13 @@ def test_the_provision_line_keeps_its_amount_when_the_reference_year_changes_at_
     carried = on(project.tree, main_of(api, project, second["revision_id"]))
     base = revision_path(project, second["revision_id"])
     carried.path = f"{base}/structures/{carried.structure_id}"
-    # The line of material is projected again, the provision line is not.
-    assert node_of(carried, "Plans")["estimate_line"]["reestimated_amount"] != plans
+    # The disbursement of the line of material is projected, and its amount kept (US-4060); the
+    # provision line is not projected.
+    carried_plans = node_of(carried, "Plans")["estimate_line"]
+    assert (carried_plans["unit_disbursement"], carried_plans["reestimated_amount"]) == (
+        "618.00",
+        plans,
+    )
     provisions = [
         each["estimate_line"]
         for each in carried.items()

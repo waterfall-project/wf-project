@@ -81,9 +81,9 @@ describe("the cards of the indicators rendered by the server action", () => {
     expect(queryOf(REMAINING)).toEqual({ revision_id: REVISION });
     // The figures of the example, never computed here: the total, the margin, and the whole out of
     // any sub-project over its budget.
-    expect(text).toMatch(/Reste à engager 67\s747\s090,97/);
-    expect(text).toMatch(/Marge sur le budget de référence 1\s156\s335,39/);
-    expect(text).toMatch(/marge -88\s694,68\s€/);
+    expect(text).toMatch(/Reste à engager 69\s476\s836,25/);
+    expect(text).toMatch(/Marge sur le budget de référence -606\s948,27/);
+    expect(text).toMatch(/marge -692\s911,02\s€/);
   });
 
   it("says the cards of the remaining to commit unavailable when the API does not find them [US-3920]", async () => {
