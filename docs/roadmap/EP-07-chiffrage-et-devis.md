@@ -1352,6 +1352,10 @@ ne réécrive une offre remise.
 - `WF-REV-0070-A` — « L’année de référence, le taux d’inflation et la probabilité de gain affichés
   pour une révision marquée sont ceux conservés à son marquage, même après modification de ceux du
   projet. » : `listRevisions` et `getRevision` ;
+- écart : `WF-REV-0070-A` — « Un différentiel créé dans une révision, repris par la suivante puis
+  fusionné figure à l'historique de chacune de ces révisions, avec la révision de sa création et
+  celle de sa fusion ; un différentiel abandonné y figure jusqu'à la dernière révision marquée qui
+  le portait. » : ajouté par la spécification 1.0.13 (#5678) ; EP-42 le réalise (#5676) ;
 - `WF-REF-0020-A` — « On désactive un rôle de ressource et une catégorie de coût employés par une
   révision en cours. »
 - `WF-REF-0020-A` — « La révision reste calculable et peut être marquée sans que ses lignes soient
@@ -1398,7 +1402,7 @@ ne réécrive une offre remise.
   révisions marquées. » : `updateProject` écrit le taux, les révisions marquées gardent le leur ;
 - `WF-PRJ-0040-A` — « Dans la révision en cours, les lignes de main-d’œuvre et hors main-d’œuvre dont l’année de consommation suit l’année de référence sont rechiffrées, les autres non. » :
   les lignes de main-d'œuvre et hors main-d'œuvre, ici ;
-- écart : `WF-PRJ-0040-A` — « Le devis propre d’un risque n’est pas rechiffré : la modification le met en retard, comme une réestimation (WF-RIS-0070), et sa mise à jour le rechiffre. » :
+- écart : `WF-PRJ-0040-A` — « Le devis propre d'un risque n'est pas rechiffré : la modification le rend à actualiser, comme une réestimation (WF-RIS-0070), et sa mise à jour le rechiffre. » :
   ajouté par la spécification 1.0.11 (#5083), à la place de « une ligne de provision ne
   change que par son devis propre » ; EP-30 le réalise (US-3090/L4) ;
 - propre à l'US : au marquage, le crochet que `core/estimate` enregistre dans `core/revisions`
@@ -1581,12 +1585,13 @@ changé d'une offre à la suivante.
   il change l’année de consommation ; une ligne existante dont le différentiel ne modifie que le
   montant budgété ne présente aucun écart de montant réestimé. » : EP-08, qui clôt ; ici,
   `reestimated_delta` ne vient que des lignes dont le réestimé change ;
-- écart : `WF-REV-0080-A` — « Entre deux révisions d’années de référence différentes, les montants
-  réestimés diffèrent en outre sur chaque ligne dont le taux a été mis à jour ou projeté jusqu’à la
+- écart : `WF-REV-0080-A` — « Entre deux révisions d'années de référence différentes, les montants
+  réestimés diffèrent en outre sur chaque ligne dont le taux a été mis à jour ou projeté jusqu'à la
   nouvelle année de référence (WF-REV-0060) ; une ligne de débours, dont le débours unitaire est
-  projeté de même, n’y présente aucun écart de montant réestimé ; les tâches et les montants
-  budgétés restent ceux du différentiel. » : réécrit par la spécification 1.0.7 (#3366) ; une ligne
-  de débours ne présente plus d'écart, son débours étant projeté ; #3983 l'éprouve ;
+  projeté de même et arrondi au centime, n'y présente aucun écart de montant réestimé au-delà de cet
+  arrondi ; les tâches et les montants budgétés restent ceux du différentiel. » : réécrit par la
+  spécification 1.0.7 (#3366) ; une ligne de débours ne présente plus d'écart, son débours étant
+  projeté ; #3983 l'éprouve ;
 - `WF-REV-0080-A` — « Une tâche déplacée sous une autre récapitulative est présentée modifiée. » :
   `difference` à `modified`, `parent` dans `changes`, l'ancienne et la nouvelle récapitulative
   modifiées par leur contenu ;
@@ -1780,11 +1785,18 @@ connaissent et de revenir sans écart.
 - écart : `WF-INTF-0100-A` — « Un fichier qui recopie une ligne avec sa lignée voit les deux
   lignes rejetées, et la ligne existante inchangée. » : `DUPLICATE_LINEAGE` (spécification 1.0.4,
   #2847), réalisé pour les deux imports par EP-09 (US-1630/L5, #2738) ;
+- écart : `WF-INTF-0100-A` — « Un fichier dont une charge vaut 7,333 heures donne une ligne de 7,33
+  heures, dont le montant est celui de 7,33 heures. » : ajouté par la spécification 1.0.13 (#5743) ;
+  EP-35 le réalise (US-4040) ;
 - `WF-INTF-0110-A` — « On exporte un devis, puis on le réimporte sans modification dans la révision
   en cours. »
 - `WF-INTF-0110-A` — « Le compte rendu (WF-INTF-0080) ne signale aucun écart, et les lignes
   obtenues sont identiques. » : `differences` et `rejected` vides, `unchanged_count` égal à
   `read_count`, les lignes relues identiques ;
+- écart : `WF-INTF-0110-A` — « Le devis exporté d'un projet de l'activité A porte, à sa
+  présentation, le code et le libellé de l'activité A ; celui d'une révision marquée porte
+  l'activité qu'elle conserve ; celui d'un projet sans activité ne porte aucune ligne
+  d'activité. » : ajouté par la spécification 1.0.13 (#5795) ; EP-43 le réalise (US-4190) ;
 - `WF-INTF-0180-A` — « Un devis exporté par un utilisateur en français et réimporté par un
   utilisateur en anglais donne un devis identique, sans avertissement de format. »
 - `WF-INTF-0180-A` — « Le même montant s'affiche « 1 234,56 » en français et « 1,234.56 » en

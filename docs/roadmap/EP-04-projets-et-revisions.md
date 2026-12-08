@@ -691,6 +691,9 @@ projet qu'on ne peut pas consulter n'existe pas pour l'appelant (#754).
   chef de projet, il modifie les paramètres ;
 - écart : `WF-ADM-0110-A` — « Un utilisateur connaît la liste de ses permissions effectives, et
   elle change immédiatement lorsqu'un de ses rôles est modifié. » : constaté par EP-03 (US-0390) ;
+- écart : `WF-ADM-0110-A` — « Un contributeur retiré du projet après avoir demandé un export n'en
+  télécharge pas le fichier. » : ajouté par la spécification 1.0.13 (#5408) ; aucun EPIC ne le
+  réalise encore : le code relève d'un EPIC à cadrer (décision de l'auteur du 2026-12-02) ;
 - `WF-DAT-0060-A` — « La modification du code d'un projet ou de l'adresse d'un compte n'affecte
   aucune ligne qui les référence. » : le code d'un projet est une contrainte d'unicité, jamais
   une clé — ses révisions, ses contributeurs et ses sous-projets le référencent par
@@ -914,8 +917,15 @@ saisisse ce qu'il doit, et qu'un projet garde toujours un chef.
 - écart : `WF-ADM-0070-A` — « Un compte anonymisé dont la personne figure encore dans l'annuaire
   reste anonymisé après synchronisation, et aucun compte n'est créé à son nom. » : constaté par
   EP-03 ;
-- écart : `WF-ADM-0070-A` — « Un compte que l’annuaire désactive est désactivé à la synchronisation
-  suivante. » : ajouté par la spécification 1.0.7 (#3358) ; #3986 l'éprouve ;
+- écart : `WF-ADM-0070-A` — « Un compte que le fournisseur d'identité tient pour désactivé — parce
+  que l'annuaire le désactive (Active Directory), ou que sa console le désactive quand la fédération
+  n'est pas en lecture seule — est désactivé à la synchronisation suivante. » : ajouté par la
+  spécification 1.0.7 (#3358) ; #3986 l'éprouve ;
+- écart : `WF-ADM-0070-A` — « Avec un annuaire qui ne porte pas l'état d'un compte, la personne est
+  retirée du filtre de la fédération, et son compte désactivé comme celui d'une personne
+  retirée. » : ajouté par la spécification 1.0.13 (#5431) ; aucun code ne change : la lecture suit
+  l'état que rend le fournisseur d'identité, et le guide d'exploitation dit cette voie (EP-29,
+  US-3570) ;
 - propre à l'US : `setContributors` écrit la liste entière avec son compteur propre
   (`ContributorList.lock_version`, 412 s'il est périmé, 422 s'il est nul) ; un compte que
   l'installation n'a pas est refusé par `UNKNOWN_USER`, un compte désactivé inscrit ou changé de
@@ -1092,6 +1102,10 @@ version du projet soit une révision, et une seule à la fois.
   affichés pour une révision marquée sont ceux conservés à son marquage, même après modification
   de ceux du projet. » : `reference_year` est conservé ici ; le taux et la probabilité conservés
   sont d'EP-07, qui clôt ;
+- écart : `WF-REV-0070-A` — « Un différentiel créé dans une révision, repris par la suivante puis
+  fusionné figure à l'historique de chacune de ces révisions, avec la révision de sa création et
+  celle de sa fusion ; un différentiel abandonné y figure jusqu'à la dernière révision marquée qui
+  le portait. » : ajouté par la spécification 1.0.13 (#5678) ; EP-42 le réalise (#5676) ;
 - `WF-REV-0090-A` — « Chacun de ces attributs est présent dans l'historique des révisions. » :
   nom de version, description, état, date de marquage, année de référence, caractère de
   référence ;

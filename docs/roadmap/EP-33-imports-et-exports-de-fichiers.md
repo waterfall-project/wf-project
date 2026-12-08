@@ -844,6 +844,9 @@ de rejeux du moteur (#4422).
 - écart : `WF-INTF-0100-A` — « Un fichier d'où une ligne de provision a été retirée laisse cette ligne en place ; une ligne de catégorie de provision sans identifiant est rejetée au compte rendu. » : constaté par EP-08 (US-2580), inchangé.
 - écart : `WF-INTF-0100-A` — « Sur un projet En cours, l'import d'un devis sur la structure principale est refusé et nomme la condition ; sur une structure différentielle, il aboutit. » : constaté par EP-07 et EP-08, inchangé.
 - écart : `WF-INTF-0100-A` — « Un fichier qui recopie une ligne avec sa lignée voit les deux lignes rejetées, et la ligne existante inchangée. » : constaté par EP-07, inchangé.
+- écart : `WF-INTF-0100-A` — « Un fichier dont une charge vaut 7,333 heures donne une ligne de 7,33
+  heures, dont le montant est celui de 7,33 heures. » : ajouté par la spécification 1.0.13 (#5743) ;
+  EP-35 le réalise (US-4040).
 
 **Notes de réalisation.** La proposition de #4422 fait foi : les lignes retirées entrent dans
 l'écriture de `write_lines`, un seul rejeu. Décision de l'auteur du 2026-11-21 : corriger sans mesure
@@ -1200,7 +1203,14 @@ chercher mes heures parmi cent cinquante colonnes vides (#4317, #4319).
   code comptable, suit le même domaine si elle a le même défaut.
 - écart : `WF-INTF-0110-A` — « On exporte un devis, puis on le réimporte sans modification dans la révision en cours. Le compte rendu (WF-INTF-0080) ne signale aucun écart, et les lignes obtenues sont identiques. » : constaté par EP-07 ; le test d'aller-retour
   existant reste au vert avec les valeurs écrites et les colonnes réduites.
+- écart : `WF-INTF-0110-A` — « Le devis exporté d'un projet de l'activité A porte, à sa
+  présentation, le code et le libellé de l'activité A ; celui d'une révision marquée porte
+  l'activité qu'elle conserve ; celui d'un projet sans activité ne porte aucune ligne
+  d'activité. » : ajouté par la spécification 1.0.13 (#5795) ; EP-43 le réalise (US-4190).
 - écart : `WF-INTF-0130-A` — « Même critère d'aller-retour que WF-INTF-0110. » : constaté par EP-09 ; idem.
+- écart : `WF-INTF-0130-A` — « Le reste à engager exporté d'un projet de l'activité A porte, à sa
+  synthèse, le code et le libellé de l'activité A ; celui d'un projet sans activité ne porte aucune
+  ligne d'activité. » : ajouté par la spécification 1.0.13 (#5795) ; EP-43 le réalise (US-4190).
 
 **Notes de réalisation.** Les propositions de #4317 et de #4319, retenues par l'utilisateur le
 2026-11-20, font foi : écrire avec chaque formule la valeur que Waterfall connaît déjà

@@ -1119,6 +1119,11 @@ montrés.
   des risques portent de même le périmètre et la date de calcul ;
 - `WF-IHM-0130-A` — « La table des calendriers ne propose aucun filtre sur les heures de ses jours ;
   elle se filtre sur ses autres colonnes. » : tenu par EP-15 (US-0570), non touché ici ;
+- écart : `WF-IHM-0130-A` — « Le détail d'une projection de dépenses exporté est un fichier Excel
+  dont les montants sont des nombres, dont le total de chaque mois égale celui de l'écran, et qui
+  porte le nom du projet, la révision, la base et la date de calcul ; le détail du plan de charge
+  agrégé exporté porte le périmètre et la date de calcul. » : ajouté par la spécification 1.0.13
+  (#5687) ; EP-42 le réalise (#5686) ;
 - `WF-IHM-0140-A` — « Chaque écran ouvre une aide qui le concerne. » : tenu par EP-16 (US-0670) ;
   ici, constaté contre le service sur chaque écran de la table des fonctions, les sept du
   portefeuille compris ;

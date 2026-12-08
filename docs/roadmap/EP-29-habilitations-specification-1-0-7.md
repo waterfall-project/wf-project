@@ -685,6 +685,9 @@ que** l'adresse tapée ne montre pas ce que le menu cache, et qu'un rôle compos
 - écart : `WF-ADM-0110-A` — « Un utilisateur sans la permission de consultation ne voit pas le projet, même contributeur ; un contributeur sans « consulter tous les projets » ne voit que ses projets. » : constaté par EP-06 (US-1470), inchangé.
 - `WF-ADM-0110-A` — « Une adresse d'objet inexistant et une adresse d'objet non consultable mènent au même écran. » : `/reference/risks`, `/reference/indicators`, `/reference/resources` et `/reference/costs`, ouvertes par leur adresse sans la permission de consulter leur fonction, présentent l'écran « introuvable », le même que pour une adresse inconnue.
 - écart : `WF-ADM-0110-A` — « Un utilisateur connaît la liste de ses permissions effectives, et elle change immédiatement lorsqu'un de ses rôles est modifié. » : constaté par EP-06 (US-1470), inchangé.
+- écart : `WF-ADM-0110-A` — « Un contributeur retiré du projet après avoir demandé un export n'en
+  télécharge pas le fichier. » : ajouté par la spécification 1.0.13 (#5408) ; aucun EPIC ne le
+  réalise encore : le code relève d'un EPIC à cadrer (décision de l'auteur du 2026-12-02).
 - propre à l'US : une session qui porte `risk_settings.read` sans `risk_settings.write` lit l'écran
   des risques sans commande ; de même pour les trois autres écrans.
 - propre à l'US : les écrans d'un projet — planning, devis, reste à engager, plan de charge, risques
@@ -721,6 +724,9 @@ paramétrage (#3974 ; spécification 1.0.7, WF-ADM-0110).
 - `WF-ADM-0110-A` — « Un utilisateur sans la permission de consultation ne voit pas le projet, même contributeur ; un contributeur sans « consulter tous les projets » ne voit que ses projets. » : sa forme pour un rôle composé : un rôle qui ne porte que `planning.read` et `planning.write` liste les projets dont son porteur est contributeur (`listProjects`), les ouvre (`getProject`) et lit leur planning ; il reçoit 404 sur leur devis ; un compte qui ne porte aucune des neuf permissions de consulter une fonction d'un projet reçoit 404 sur `listProjects` et sur `getProject`, même contributeur.
 - écart : `WF-ADM-0110-A` — « Une adresse d'objet inexistant et une adresse d'objet non consultable mènent au même écran. » : constaté par EP-06 (US-1470), inchangé.
 - écart : `WF-ADM-0110-A` — « Un utilisateur connaît la liste de ses permissions effectives, et elle change immédiatement lorsqu'un de ses rôles est modifié. » : constaté par EP-06 (US-1470), inchangé.
+- écart : `WF-ADM-0110-A` — « Un contributeur retiré du projet après avoir demandé un export n'en
+  télécharge pas le fichier. » : ajouté par la spécification 1.0.13 (#5408) ; aucun EPIC ne le
+  réalise encore : le code relève d'un EPIC à cadrer (décision de l'auteur du 2026-12-02).
 - `WF-ADM-0020-A` — « Un rôle d'habilitation composé sur mesure permet à un utilisateur de cumuler des permissions relevant de deux acteurs différents. » : sa forme ici : le rôle « planning seul », que rien n'interdit de composer, ouvre un projet sans porter `project_settings.read`.
 - écart : `WF-ADM-0020-A` — « Réciproquement, un rôle privé d'une permission empêche l'action correspondante, quel que soit l'acteur auquel l'utilisateur ressemble. » : constaté par EP-05 (US-0900), inchangé.
 - propre à l'US : les neuf permissions sont celles de consulter FBS-4.1 à FBS-4.9 :
@@ -949,7 +955,12 @@ contributeur ni compté comme administrateur (#3986 ; spécification 1.0.7, WF-A
 - écart : `WF-ADM-0070-A` — « Un compte local créé depuis Waterfall existe dans le fournisseur d'identité, sans rôle. » : constaté par EP-04 (US-0930), inchangé.
 - écart : `WF-ADM-0070-A` — « Une personne ajoutée à l'annuaire a un compte dans Waterfall au terme de la périodicité choisie, sans intervention. » : constaté par EP-04 (US-0930), inchangé.
 - écart : `WF-ADM-0070-A` — « Un compte anonymisé dont la personne figure encore dans l'annuaire reste anonymisé après synchronisation, et aucun compte n'est créé à son nom. » : constaté par EP-04 (US-0930), inchangé.
-- `WF-ADM-0070-A` — « Un compte que l'annuaire désactive est désactivé à la synchronisation suivante. » : un compte fédéré que le fournisseur d'identité rend `enabled: false` est désactivé par la lecture suivante, à la demande comme à sa périodicité, et compté parmi les comptes désactivés de son compte rendu.
+- `WF-ADM-0070-A` — « Un compte que le fournisseur d'identité tient pour désactivé — parce que l'annuaire le désactive (Active Directory), ou que sa console le désactive quand la fédération n'est pas en lecture seule — est désactivé à la synchronisation suivante. » : un compte fédéré que le fournisseur d'identité rend `enabled: false` est désactivé par la lecture suivante, à la demande comme à sa périodicité, et compté parmi les comptes désactivés de son compte rendu.
+- `WF-ADM-0070-A` — « Avec un annuaire qui ne porte pas l'état d'un compte, la personne est retirée
+  du filtre de la fédération, et son compte désactivé comme celui d'une personne retirée. » : ajouté
+  par la spécification 1.0.13 (#5431) ; aucun code ne change : la lecture suit l'état que rend le
+  fournisseur d'identité, et `docs/exploitation/desactiver-une-personne-de-l-annuaire.md` dit cette
+  voie.
 - propre à l'US : le dernier administrateur, désactivé dans l'annuaire, reste actif et la lecture le
   signale, comme pour un compte retiré.
 - propre à l'US : un compte que l'annuaire réactive n'est pas réactivé par la lecture : il se
@@ -1104,6 +1115,9 @@ pas (#4490, BAC-03).
 - écart : `WF-ADM-0110-A` — « Un utilisateur sans la permission de consultation ne voit pas le projet, même contributeur ; un contributeur sans « consulter tous les projets » ne voit que ses projets. » : constaté par EP-06 (US-1470), inchangé.
 - `WF-ADM-0110-A` — « Une adresse d'objet inexistant et une adresse d'objet non consultable mènent au même écran. » : sa forme pour l'API : `undoLastChange` et `redoLastUndo`, appelées sous un projet avec l'identifiant d'une révision d'un autre projet, répondent 404 quel que soit l'état de cette révision, comme pour une révision inconnue.
 - écart : `WF-ADM-0110-A` — « Un utilisateur connaît la liste de ses permissions effectives, et elle change immédiatement lorsqu'un de ses rôles est modifié. » : constaté par EP-06 (US-1470), inchangé.
+- écart : `WF-ADM-0110-A` — « Un contributeur retiré du projet après avoir demandé un export n'en
+  télécharge pas le fichier. » : ajouté par la spécification 1.0.13 (#5408) ; aucun EPIC ne le
+  réalise encore : le code relève d'un EPIC à cadrer (décision de l'auteur du 2026-12-02).
 - propre à l'US : aucun verrou n'est pris sur la révision d'un projet que le chemin ne nomme pas.
 - propre à l'US : sur une révision du projet nommé, les deux opérations répondent comme aujourd'hui.
 
