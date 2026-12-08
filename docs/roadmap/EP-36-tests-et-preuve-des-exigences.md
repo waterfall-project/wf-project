@@ -345,6 +345,38 @@ Reçu d'EP-30 le 2026-12-02 (décision de l'auteur), à rattacher à un lot au d
   dépend de l'heure : la correction fixe le jour du test (horloge tenue, ou intervalle pris avant
   les revues), sans élargir l'intervalle. L'entrée de `tools/queue-known.toml` reste jusque-là.
 
+Reportés d'EP-30 le 2026-12-07 (décision de l'auteur), relevés aux revues de ses trois derniers
+lots, rattachés à #4596, à placer :
+
+- #5853 — test : le parcours du risque préparé (`frontend/e2e/risks-prepared-service.spec.ts`) lit
+  la charge de la ligne modifiée par une sous-chaîne, `toContainText("20")` ;
+- #5861 — test : le même parcours recopie la marge basse du nuage de points (44 px) de
+  `risk-bubble-chart.tsx` ;
+- #5857 — front : des tests du devis propre (`own-estimate-gestures.dom.test.tsx`,
+  `own-estimate-planning.dom.test.tsx`) lisent encore l'exemple par chaînage optionnel ;
+- #5858 — back : `test_witness_risks.py` n'échoue pas sur un écart déclaré que la comparaison ne
+  constate plus ;
+- #5863 — outil : `in_plan_order` (`tools/src/wftools/mockcore.py`) écarte en silence un
+  prédécesseur sans rang, et `test_mockpredecessors.py` ne le voit pas.
+
+Reçu d'EP-31 le 2026-12-07 (décision de l'auteur), relevé à la décision sur #5902 :
+
+- #5909 — outil : un lot de front qui ajoute un parcours de service sans son entrée dans
+  `tools/e2e-service-durations.json` passe la file, la famille `tools` de `tools/paths.toml` ne
+  comptant pas `frontend/e2e/` parmi ses chemins ; la branche d'intégration reste rouge à
+  `tools / check` pour la PR suivante qui touche aux outils.
+
+Reçu d'EP-31 le 2026-12-08 (décision de l'auteur), relevé à la décision sur #5918 :
+
+- #5924 — outil : la suite des outils tient en un seul job ; `tools / check` dure de 12 à
+  19 min selon la charge et a été annulé deux fois à son délai de 20 min, porté à 30 par EP-31.
+  La partager en plusieurs jobs, comme `back / tests`.
+
+Reçu d'EP-35 le 2026-12-08 (décision de l'auteur), relevé à la revue d'US-4060/L2 :
+
+- #5921 — test : `remaining-summary.test.tsx` lit les zones par une expression rationnelle sur
+  le HTML rendu, qui suppose l'ordre des attributs ; les lire par les rôles accessibles.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
