@@ -184,7 +184,7 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-40](EP-40-lectures-et-performance.md) | Lectures et performance | à planifier | EP-13 |
 | [EP-31](EP-31-copier-et-coller-dans-les-grilles.md) | Copier-coller et exports de l'annexe B | en cours | EP-08 |
 | [EP-41](EP-41-recette-d-exploitation.md) | Recette d'exploitation : exercice de reprise, test de restauration, réseau isolé, navigateurs | à planifier | EP-13 |
-| [EP-42](EP-42-ergonomie-et-supervision.md) | Améliorations d'ergonomie et de supervision, d'après les essais manuels de décembre | à planifier | EP-13, EP-37 |
+| [EP-42](EP-42-ergonomie-et-supervision.md) | Améliorations d'ergonomie et de supervision, d'après les essais manuels de décembre | en cours | EP-13, EP-37, EP-31, EP-35 |
 | [EP-43](EP-43-activites-et-taux-horaires.md) | Activités et taux horaires par activité | en cours | EP-35 |
 
 La ventilation du 2026-11-14, à la livraison d'EP-24, a réparti le reste à faire par thème — celui du
