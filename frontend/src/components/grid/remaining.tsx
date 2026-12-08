@@ -17,6 +17,12 @@
  * `setLineRemaining`: where the node accepts the field (`editable_fields`) and does not compute it
  * (`computed_fields`), and where the line says it takes a re-estimation (`remaining_entry`) — the
  * lines of a task completed do not —, never deduced here from the progress of its task.
+ *
+ * A block pasted from a spreadsheet re-estimates the figures of the lines shown, by the rules and
+ * the refusals of the same entry, in two steps by the structure (`previewPaste`, `applyPaste`,
+ * WF-IHM-0050, US-4010): the budget and the previous review, computed, are set aside by the
+ * server and named in the preview, which also reads the headers of the export of the remaining to
+ * commit. The rows are copied with the columns shown, and a line is duplicated (WF-IHM-0180).
  */
 import { CalendarX2, Contrast, ListTodo, ToggleLeft } from "lucide-react";
 
@@ -28,6 +34,7 @@ import {
   type EntryKind,
   type GridColumn,
   type GridConfig,
+  type GridPaste,
   type RowsWritten,
   sortColumns,
 } from "./columns";
@@ -318,6 +325,8 @@ export type RemainingBasis = components["schemas"]["RemainingUpdate"]["reestimat
  */
 export interface RemainingWrites {
   readonly line: (node: RemainingNode, basis: RemainingBasis) => Promise<Outcome<RemainingWritten>>;
+  /** How a block pasted from a spreadsheet is written, in two steps (WF-IHM-0050, US-4010). */
+  readonly paste: GridPaste<RemainingNode, NodeSortColumn, NodeTotals>;
   readonly totals?: (() => Promise<Outcome<NodeTotals>>) | undefined;
 }
 
@@ -385,8 +394,8 @@ function entered(
 }
 
 /**
- * The grid of the remaining to commit: its figures re-estimated through `writes`; none, and the
- * grid is read only. It takes no paste: the contract pastes in the estimate alone.
+ * The grid of the remaining to commit: its figures re-estimated and a block pasted through
+ * `writes`; none, and the grid is read only, taking neither entry nor paste.
  */
 export function remainingGrid(
   writes?: RemainingWrites,
@@ -396,6 +405,7 @@ export function remainingGrid(
   }
   return {
     ...REMAINING_GRID,
+    paste: writes.paste,
     retotal: writes.totals,
     columns: REMAINING_GRID.columns.map((column) => entered(column, writes)),
   };
