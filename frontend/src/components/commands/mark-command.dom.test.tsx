@@ -30,7 +30,10 @@ import { holdReading, Reading, releaseReading } from "@/test/held-reading";
 import { closeTasks, tasksRegion } from "@/test/task-panel";
 
 import { RevisionCommands } from "./object-commands";
+
 import type { ProjectContext } from "@/navigation/context";
+
+type Problem = components["schemas"]["Problem"];
 
 // The server of Next, as far as the marking needs it: the fake back behind serverClient.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
@@ -573,6 +576,31 @@ describe("the marking of a revision", () => {
       releaseReading();
       await Promise.resolve();
     });
+  });
+
+  it("tells a marking the database interrupted as the refusal to try again it is, never a component down, and marks once sent again [US-4120]", async () => {
+    const interrupted = { ...(example("write_interrupted") as Problem), status: 503 as const };
+    const client = serve({
+      [MARK]: [{ problem: interrupted }, { example: "task_mark_queued", status: 202 }],
+      [TASK]: ["task_running"],
+    });
+    open();
+    await mark("V2");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(CATALOGUES.fr.errors.WRITE_INTERRUPTED);
+    expect(alert).not.toHaveTextContent(CATALOGUES.fr.errors.COMPONENT_UNAVAILABLE);
+    expect(alert).not.toHaveTextContent(CATALOGUES.fr.errors.INTERNAL_ERROR);
+    expect(alert).not.toHaveTextContent("injoignable");
+    // Nothing was written: the entry stays, with the version name typed, to send it again.
+    expect(screen.getByRole("textbox", { name: "Nom de version" })).toHaveValue("V2");
+    expect(markCommand()).not.toHaveAttribute("aria-disabled");
+
+    await userEvent.click(screen.getByRole("button", { name: /^Marquer$/ }));
+    await waitFor(() => {
+      expect(screen.queryByRole("form")).toBeNull();
+    });
+    const [first, second] = marks(client);
+    expect(second).toEqual(first);
   });
 
   it("opens nothing on a marked revision, where the marking is unavailable", async () => {

@@ -19,7 +19,10 @@
  * - `unreachable`, the API did not answer at all — `fetch` rejected, or a gateway answered
  *   502, 503 or 504 without the envelope — a result of its own, never a `Problem` the API did
  *   not send, and never a blank screen; `sent` when a write had left and its connection was lost,
- *   which the API may have done (US-2240).
+ *   which the API may have done (US-2240). A 503 in the envelope is a refusal of the API, never
+ *   out of reach: a component of the platform unavailable (`COMPONENT_UNAVAILABLE`), or a write
+ *   the database interrupted to resolve a deadlock (`WRITE_INTERRUPTED`), nothing written, to try
+ *   again (US-4120).
  *
  * A code the catalogue does not know is decoded as `INTERNAL_ERROR`, the unexpected error of
  * the service, with the correlation identifier its envelope carries (WF-OBS-0020): the screen

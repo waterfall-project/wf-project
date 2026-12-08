@@ -47,8 +47,10 @@ from risk_own_estimate_support import (
     reestimated,
 )
 from risk_own_estimate_support import rebased as updated
-from risks_support import MAKING, STUDY, Costed, Risks, costed, occur
+from risks_support import MAKING, STUDY, Costed, Risks, costed, material, occur
 from sqlalchemy import select, text, update
+from test_consumption_year import far
+from test_consumption_year_redating import changing, sixteen_hours_a_day
 
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.revisions.interface import own_estimate_state
@@ -77,6 +79,8 @@ OUT_OF_DATE = "OWN_ESTIMATES_OUT_OF_DATE"
 # nothing of what they designate.
 RECETTE = "Recette"
 MAIN_AFTER_UPDATE = 4
+# The last year a line may be consumed in (WF-DAT-0100).
+LAST_YEAR = 2100
 
 
 @pytest.fixture
@@ -279,6 +283,48 @@ def test_the_own_estimate_of_an_occurred_risk_does_not_count(
     task = marked(api, project, worker)
     assert task["status"] == "succeeded", task
     assert structure_row(project, risk.structure_id).lock_version == counter
+
+
+@pytest.mark.story("US-4120")
+@pytest.mark.requirement("WF-DAT-0100-A")
+def test_the_marking_fails_naming_the_risk_whose_update_dates_a_line_in_2101_nothing_written(
+    api: ContractClient, project: Costed, worker: Worker, realm: TestRealm
+) -> None:
+    # « une tâche d'un devis propre non consommé datée au-delà de 2100, puis la révision marquée :
+    # le marquage est refusé, OWN_ESTIMATES_OUT_OF_DATE, le risque nommé, rien d'écrit » (#5869).
+    # The project starts on Monday the 27th of December 2100; the own estimate adds ``Essais``, of
+    # four days, then ``Mise en service`` after it, with a line, on Friday the 31st. Sixteen hours a
+    # day redate the main structure, which bears no line past 2100, and leave the own estimate out
+    # of date (#5083): its update before the marking would carry its line into 2101, refused (422,
+    # US-4050), and names the risk.
+    far(project.tree)
+    project.tree.made(RECETTE)
+    risk = declared(api, project, "Mise en service tardive")
+    trials = risk.own.made("Essais", task={"duration": {"value": "4", "unit": "d"}})
+    commissioning = risk.own.made("Mise en service")
+    Lines(risk.own).made(commissioning, **material(project.costs, "Raccordement", "100.00"))
+    linked = link(risk.own, risk.own.node(commissioning["node_id"]), project.stage.manager, trials)
+    assert linked.status_code == 200, linked.text
+    assert year_of(risk.own, "Raccordement") == LAST_YEAR
+    assert sixteen_hours_a_day(api, changing(project.stage, realm)).status_code == 200
+    assert state_of(project, risk.structure_id).up_to_date is False
+    counter = structure_row(project, risk.structure_id).lock_version
+    failed_naming(marked(api, project, worker), risk)
+    assert revision_of(api, project, project.revision_id)["status"] == "draft"
+    state = state_of(project, risk.structure_id)
+    assert (state.whole, state.up_to_date) == (True, False)
+    assert structure_row(project, risk.structure_id).lock_version == counter
+    assert year_of(risk.own, "Raccordement") == LAST_YEAR
+
+
+def year_of(tree: Tree, label: str) -> int:
+    """Read the year of consumption of the line of a structure that bears a label."""
+    lines = tree.items("?kinds=estimate_line")
+    return next(
+        each["estimate_line"]["consumption_year"]
+        for each in lines
+        if each["estimate_line"]["label"] == label
+    )
 
 
 def opened_after_marking(
