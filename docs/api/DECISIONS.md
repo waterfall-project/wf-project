@@ -14228,7 +14228,9 @@ Décision de l'auteur : les descriptions de `previewPaste`, `applyPaste`, `Paste
 comme à la confirmation (403 `PERMISSION_MISSING`), les colonnes `previous_*` et celles du budget
 écartées comme calculées (`ignored` à `computed`), la réestimation d'une ligne par les règles de
 `setLineRemaining`, et le refus par cellule, `COMPLETION_DATE_REQUIRED`, d'un collage qui terminerait
-la tâche. Aucun schéma ni exemple ne change : `info.version` passe de `1.2.0` à `1.2.1`, correctif.
+la tâche, même si une ligne que le bloc crée la garderait ouverte (#5914 ; une ligne créée par le
+bloc ne compte pas). Aucun schéma ni exemple ne change : `info.version` passe de `1.2.0` à `1.2.1`,
+correctif.
 
 Les mêmes descriptions de `previewPaste` et d'`applyPaste` (`paths/revisions.yaml`) changent encore
 par US-3980/L2 (#5901 ; constats #5818, #5819), sans schéma ni exemple, la version restant `1.2.1` :

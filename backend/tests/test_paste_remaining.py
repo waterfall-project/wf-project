@@ -265,6 +265,35 @@ def test_a_paste_never_completes_a_task_and_refuses_the_row_that_would_leave_it_
 
 
 @pytest.mark.story("US-4010")
+def test_a_line_the_block_creates_does_not_keep_the_task_open_for_the_line_set_to_nought(
+    review: Review,
+) -> None:
+    # Borne le refus d'un collage qui terminerait la tâche (#5914) : une ligne que le bloc crée
+    # sous la même tâche ne la garde pas ouverte, car seules les lignes existantes comptent. En
+    # remplaçant, la dernière ligne ouverte de la tâche des essais remise à zéro est refusée en
+    # COMPLETION_DATE_REQUIRED, la tâche nommée, alors que la ligne neuve, sous la même tâche,
+    # la laisserait ouverte : le refus reste du côté sûr, rien n'est écrit pour cette cellule.
+    tree = review.tree
+    bench = line_named(tree, "Banc")
+    tests = _task_of(tree, "Banc")
+    rows = [
+        ["Rôle ou catégorie", "Désignation", "Débours restant"],
+        ["", "Banc", "0"],
+        ["Matériel électrique (606001)", "Recette", "300"],
+    ]
+    plan = planned(tree, bench, "label", rows, **REMAINING)
+    named = {"task_node_id": tests["node_id"]}
+    closing = [
+        (1, column, "COMPLETION_DATE_REQUIRED", named) for column in ("label", "unit_disbursement")
+    ]
+    assert (plan["created"], _refused(plan)) == (1, closing)
+    assert _refused(applied(tree, plan)) == closing
+    assert _facet(tree, "Recette")["reestimated_amount"] == "300.00"
+    assert _facet(tree, "Banc")["reestimated_amount"] == "50.00"
+    assert _task_of(tree, "Banc")["task"]["progress"] == "not_started"
+
+
+@pytest.mark.story("US-4010")
 def test_a_line_set_to_nought_beside_a_line_that_keeps_a_remaining_is_written(
     review: Review,
 ) -> None:

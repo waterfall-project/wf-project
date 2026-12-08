@@ -2895,7 +2895,9 @@
       its cells; « Jours restants » and « Débours restant » of the export « Reste à engager »
       are read as days, by the hours of a day, and as an amount. A row that would complete its
       task, the remaining pasted to nought on its last open line, is refused for every one of
-      its cells with `COMPLETION_DATE_REQUIRED`, `params.task_node_id` naming the task, as
+      its cells with `COMPLETION_DATE_REQUIRED`, even if a line that the block creates would keep
+      the task open (a line created by the block does not count), `params.task_node_id` naming
+      the task, as
       `setLineRemaining` refuses that entry without a date, and is not written: a paste
       completes no task (US-4010).
     parameters:
