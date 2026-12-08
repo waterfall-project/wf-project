@@ -24,7 +24,7 @@ from waterfall.api.contract.models import Risk, RiskReview, RiskReviewWrite
 from waterfall.api.evaluation import RequiresProject
 from waterfall.api.risk_provisions import Entering
 from waterfall.api.risks import CHANGE, CONSULT, described, id_of
-from waterfall.api.wire import text_of
+from waterfall.api.wire import money_of, text_of
 from waterfall.core.risks.interface import (
     RiskDeletion,
     RiskReviewEntry,
@@ -59,7 +59,7 @@ def get_risk_reviews(
             {
                 "reviewed_on": each.reviewed_on,
                 "probability": text_of(each.probability),
-                "severity": f"{each.severity:.2f}",
+                "severity": money_of(each.severity),
                 "state": each.state,
                 "actor": actor_ref(None if each.actor is None else authors.get(each.actor)),
             }

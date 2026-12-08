@@ -31,6 +31,7 @@ from waterfall.api.contract.models import (
 from waterfall.api.cost_types import kept_states, page_of
 from waterfall.api.evaluation import Requires, RequiresForInactive
 from waterfall.api.queries import Search, refuse_query
+from waterfall.api.wire import money_of
 from waterfall.core.cost_settings.interface import (
     GridColumn,
     HourlyRateFilters,
@@ -68,7 +69,7 @@ def hourly_rate(view: HourlyRateView) -> HourlyRate:
         {
             "cost_category_id": view.cost_category_id,
             "year": view.year,
-            "amount": f"{view.amount:.2f}",
+            "amount": money_of(view.amount),
             "audit": {
                 "created_at": view.audit.created_at,
                 "created_by": actor_ref(view.audit.created_by),

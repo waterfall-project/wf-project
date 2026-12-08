@@ -37,6 +37,8 @@ from waterfall.core.access_roles.tables import (
     UserAccessRole,
 )
 from waterfall.core.projects.interface import (
+    IS_CONTRIBUTOR,
+    IS_PROJECT_MANAGER,
     ContributorKind,
     Viewer,
     contributor_kind,
@@ -53,9 +55,6 @@ if TYPE_CHECKING:
 PERMISSION_MISSING = "PERMISSION_MISSING"
 NOT_CONTRIBUTOR = "NOT_CONTRIBUTOR"
 NOT_PROJECT_MANAGER = "NOT_PROJECT_MANAGER"
-# The qualities a refusal names, as the contract says them (``CommandCondition``).
-IS_CONTRIBUTOR = "is_contributor"
-IS_PROJECT_MANAGER = "is_project_manager"
 
 
 @dataclass(frozen=True, slots=True)

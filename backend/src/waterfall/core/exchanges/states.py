@@ -13,6 +13,8 @@ name the same condition (WF-IHM-0090; I-01, I-02, #1789).
 
 from typing import TYPE_CHECKING, Any
 
+from waterfall.core.projects.interface import IS_CONTRIBUTOR
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from datetime import datetime
@@ -24,7 +26,6 @@ FILE_ACCEPTED = "import_file_accepted"
 NOT_APPLIED = "import_not_applied"
 # Stated by the refusal of an application only, never by its command (#4420, US-3210).
 STRUCTURE_UNCHANGED = "import_structure_unchanged"
-IS_CONTRIBUTOR = "is_contributor"
 # The states of an import whose task runs; those in which it has written or writes.
 RUNNING = ("analysing", "applying")
 WRITING = ("applying", "applied")

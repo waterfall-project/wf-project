@@ -26,7 +26,11 @@ their 409 by it.
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from waterfall.core.projects.interface import TERMINAL, CommandAvailability
+from waterfall.core.projects.interface import (
+    TERMINAL,
+    CommandAvailability,
+    quality_conditions,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -40,8 +44,6 @@ RISK_NOT_OCCURRED = "risk_not_occurred"
 RISK_IDENTIFIED = "risk_identified"
 RISK_NOT_CITED = "risk_not_cited"
 MAY_CREATE_REVISION = "may_create_revision"
-IS_CONTRIBUTOR = "is_contributor"
-IS_PROJECT_MANAGER = "is_project_manager"
 PROJECT_MANAGER = "project_manager"
 IDENTIFIED, OCCURRED, DISMISSED = "identified", "occurred", "dismissed"
 
@@ -96,7 +98,7 @@ def risk_conditions(
     occurred = standing.state == OCCURRED
     missing: list[str] = []
     if command == "declare_occurrence" and standing.kind != PROJECT_MANAGER:
-        missing += [IS_PROJECT_MANAGER] if standing.kind else [IS_CONTRIBUTOR, IS_PROJECT_MANAGER]
+        missing += quality_conditions(standing.kind, manager=True)
     if command in {"update", "review", "delete"} and occurred:
         missing.append(RISK_NOT_OCCURRED)
     if command in {"update_provision", "declare_occurrence"} and standing.state != IDENTIFIED:

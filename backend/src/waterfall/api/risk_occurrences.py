@@ -21,6 +21,7 @@ from waterfall.api.evaluation import Acting, RequiresProject
 from waterfall.api.projects import viewer_of
 from waterfall.api.risks import CONSULT
 from waterfall.api.tasks import task_ref
+from waterfall.api.wire import money_of
 from waterfall.core.risks.interface import OccurrenceRequest, occurrence_report, submit_occurrence
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
@@ -51,11 +52,11 @@ def get_risk_occurrence_report(
             "risk_lock_version": report.risk_lock_version,
             "creates_current_revision": report.creates_current_revision,
             "differences": [dict(each) for each in report.differences],
-            "provision_amount": f"{report.provision_amount:.2f}",
+            "provision_amount": money_of(report.provision_amount),
             "completed_tasks": [dict(each) for each in report.completed_tasks],
             "reopened_tasks": [dict(each) for each in report.reopened_tasks],
-            "earned_value_added": f"{report.earned_value_added:.2f}",
-            "earned_value_removed": f"{report.earned_value_removed:.2f}",
+            "earned_value_added": money_of(report.earned_value_added),
+            "earned_value_removed": money_of(report.earned_value_removed),
             "refusals": [dict(each) for each in report.refusals],
             "completed_provision_task": (
                 None

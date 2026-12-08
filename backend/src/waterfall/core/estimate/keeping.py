@@ -32,14 +32,14 @@ revision opened moves the year of reference: with the copy of the lines, which k
 """
 
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal, localcontext
+from decimal import Decimal, localcontext
 from typing import TYPE_CHECKING
 
 from sqlalchemy import delete, insert, select
 
 from waterfall.core.cost_settings.interface import category_labels
 from waterfall.core.estimate.costing import held_rates, reference_rates
-from waterfall.core.estimate.pricing import CENT, inflation_factor
+from waterfall.core.estimate.pricing import inflation_factor, round_to_cent
 from waterfall.core.estimate.tables import EstimateLine, RevisionRate
 from waterfall.core.planning.interface import (
     Holding,
@@ -125,7 +125,7 @@ def projected_rate(amount: Decimal, inflation_rate: Decimal, years: tuple[int, i
     with localcontext() as context:
         context.prec = PRECISION
         projected = amount * inflation_factor(inflation_rate, *years)
-        return projected.quantize(CENT, rounding=ROUND_HALF_UP)
+        return round_to_cent(projected)
 
 
 def labour_categories(session: Session, project_id: UUID, revision_id: UUID) -> frozenset[UUID]:
