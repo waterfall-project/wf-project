@@ -144,8 +144,9 @@ def _regrant(stage: Scene, who: Person, *permissions: str) -> None:
 def test_a_block_pasted_in_replacing_re_estimates_the_lines_shown_and_marks_them(
     review: Review, stage: Scene
 ) -> None:
-    # « Un bloc collé en remplaçant écrit les valeurs des lignes à partir de la ligne active, et
-    # n'en crée aucune » : dans la grille du reste à engager, les restes réestimés des lignes
+    # « Un bloc collé en remplaçant qui tient dans les lignes sous la ligne active écrit leurs
+    # valeurs, et n'en crée aucune ; s'il dépasse la dernière ligne, il crée une ligne pour chaque
+    # ligne en trop » : dans la grille du reste à engager, les restes réestimés des lignes
     # montrées, par les règles de leur saisie (``setLineRemaining``) — le budget laissé, la ligne
     # marquée réestimée.
     tree = review.tree
