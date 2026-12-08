@@ -871,7 +871,7 @@ l'auteur du 2026-12-04, écrite dans la conception). Test jumeau de
 
 ## US-4120 — Un interblocage entre un marquage, un abandon et une désignation est un refus nommé, à rejouer, et non une erreur inattendue
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — des critères propres à l'US ; ses tests citent `[US-4120]`
 - **opérations** : `markRevision`, `abandonRevision`, `designateReferenceRevision`,
   `createRevision`, `updateProject`
