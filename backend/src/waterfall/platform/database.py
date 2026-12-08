@@ -251,7 +251,10 @@ def is_deadlock(error: BaseException) -> bool:
 
     The write lost nothing but its transaction, which is rolled back; the same write, sent again,
     meets the other no more. The error is looked for through the causes, as ``is_unreachable`` does,
-    so that a refusal a module raised from it still says so.
+    so that a refusal a module raised from it still says so — which serves the worker. The API
+    handler (``api/problems.py``) is hooked on the raw ``OperationalError`` only: an error raised
+    "from" a deadlock stays a 500 there, by design; only the database's own deadlock is the named
+    refusal.
     """
     seen: BaseException | None = error
     while seen is not None:

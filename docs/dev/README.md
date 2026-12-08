@@ -5889,9 +5889,10 @@ its parameters, never a sentence.
   `COMPONENT_UNAVAILABLE` of `_on_database_error` (#924), and a deadlock (`40P01`, `is_deadlock`)
   is the 503 `WRITE_INTERRUPTED`, without parameter, nothing written nor replayed, the same request
   sent again going through; a background task deadlocked is taken again by the worker, as a
-  `RetriedError` (US-4120). The other components are named where they are reached (`platform/storage.py`,
-  `platform/keycloak.py`); the trials of one component stopped at a time, behind a gate the test
-  closes and opens again (`backend/tests/degraded_platform.py`), are in `test_degraded_mode.py`.
+  `RetriedError` (US-4120). The other components are named where they are reached
+  (`platform/storage.py`, `platform/keycloak.py`); the trials of one component stopped at a time,
+  behind a gate the test closes and opens again (`backend/tests/degraded_platform.py`), are in
+  `test_degraded_mode.py`.
 
 - **Adding a code on the front side** — a new code is first a change to the contract
   (`ErrorCode`, `docs/api/components/common.yaml`), followed by `make generate-client`. The

@@ -4,11 +4,11 @@
 
 ``markRevision`` asks for it: under the lock of the revision, read under it, refused if unknown
 (404), at another counter (412), once marked (409 ``revision_draft``, read before the lock,
-US-4120), while a background task
-writes in its project (409 ``no_background_task_running``), or under a name of version a marked
-revision of the project bears (409 ``ALREADY_EXISTS`` on ``/version_name``); otherwise its task is
-submitted in the transaction of the request (``submit_marking``), and while it is queued or runs,
-the commands that would write in the revision name ``no_background_task_running``.
+US-4120), while a background task writes in its project (409 ``no_background_task_running``), or
+under a name of version a marked revision of the project bears (409 ``ALREADY_EXISTS`` on
+``/version_name``); otherwise its task is submitted in the transaction of the request
+(``submit_marking``), and while it is queued or runs, the commands that would write in the
+revision name ``no_background_task_running``.
 
 The worker marks (``run_marking``), in the one transaction of the task, under the lock of the
 revision taken ``FOR UPDATE`` (#2104): the guard of the revised tables reads the revision under

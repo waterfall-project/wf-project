@@ -392,6 +392,10 @@ class Worker:
         may pass, whatever its kind — a marking, a merge, an import. A handler that made a trace of
         the failure (``UndoneError``) keeps it for the last attempt, which fails the task
         ``WRITE_INTERRUPTED``, as a request so interrupted is refused.
+
+        The savepoint undoes the database only: a handler that writes outside it (object storage, a
+        file) undoes that itself, or writes it so that doing it again changes nothing (the dumps of
+        a backup are written over, by name).
         """
         try:
             with session.begin_nested():

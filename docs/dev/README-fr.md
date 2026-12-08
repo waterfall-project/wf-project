@@ -6022,9 +6022,10 @@ ses paramètres, jamais une phrase.
   reste le 503 `COMPONENT_UNAVAILABLE` de `_on_database_error` (#924), et un interblocage (`40P01`,
   `is_deadlock`) est le 503 `WRITE_INTERRUPTED`, sans paramètre, rien d'écrit ni rejoué, la même
   requête renvoyée aboutissant ; une tâche de fond interbloquée est reprise par le worker, comme une
-  `RetriedError` (US-4120). Les autres composants se nomment là où ils sont atteints (`platform/storage.py`,
-  `platform/keycloak.py`) ; les essais d'un composant arrêté à la fois, derrière une porte que le test
-  ferme et rouvre (`backend/tests/degraded_platform.py`), sont dans `test_degraded_mode.py`.
+  `RetriedError` (US-4120). Les autres composants se nomment là où ils sont atteints
+  (`platform/storage.py`, `platform/keycloak.py`) ; les essais d'un composant arrêté à la fois,
+  derrière une porte que le test ferme et rouvre (`backend/tests/degraded_platform.py`), sont dans
+  `test_degraded_mode.py`.
 
 - **Ajouter un code côté front** — un code nouveau est d'abord une modification du contrat
   (`ErrorCode`, `docs/api/components/common.yaml`), suivie de `make generate-client`. Le
