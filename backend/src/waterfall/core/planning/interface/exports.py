@@ -240,6 +240,28 @@ from waterfall.core.planning.interface.paste_judging import (
     settled as settled,
 )
 
+# ``paste_shown`` (US-4010/L1): each grid that pastes, by its name, which the hooks of the kinds
+# compare the grid of a paste to.
+from waterfall.core.planning.interface.paste_shown import (
+    ESTIMATE_GRID as ESTIMATE_GRID,
+)
+from waterfall.core.planning.interface.paste_shown import (
+    PLANNING_GRID as PLANNING_GRID,
+)
+from waterfall.core.planning.interface.paste_shown import (
+    REMAINING_GRID as REMAINING_GRID,
+)
+
+# ``progress`` (US-4010/L1): the rules of the phase of an entry of the remaining to commit and of
+# the completion of a task by it, shared by ``setLineRemaining`` and the paste in its grid, offered
+# with the interface.
+from waterfall.core.planning.interface.progress import (
+    completes_at_nought as completes_at_nought,
+)
+from waterfall.core.planning.interface.progress import (
+    remaining_phase as remaining_phase,
+)
+
 # Beside the interface (US-2580/L1): what names the risk of a provision line and follows its report.
 from waterfall.core.planning.provisioning import (
     ProvisionOwner as ProvisionOwner,
@@ -337,6 +359,9 @@ from waterfall.core.planning.writing import (
 
 __all__ = [
     "ENTRIES",
+    "ESTIMATE_GRID",
+    "PLANNING_GRID",
+    "REMAINING_GRID",
     "Amounts",
     "Applicable",
     "BearingTask",
@@ -389,6 +414,7 @@ __all__ = [
     "apply_cell",
     "calendar_of",
     "calendars_of",
+    "completes_at_nought",
     "computed_value_dependencies",
     "constants_of",
     "create_node",
@@ -419,6 +445,7 @@ __all__ = [
     "refused_at",
     "register_facet",
     "register_provision_owners",
+    "remaining_phase",
     "resolve_row_number",
     "revision_bears",
     "revision_line_nodes",

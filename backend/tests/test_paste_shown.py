@@ -2,12 +2,13 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """What the grid of a paste shows, and what its plan tells of the columns (US-3950/L1).
 
-The request of a block says what its grid shows (``PastePreview``): the service keeps it in the
-JSON of its plan, without a table (EP-31, decision 10), and answers which column of the grid each
-column of the block fills (``PastePlan``). A paste in inserting in the remaining to commit is
-refused until US-4010; rows copied from a grid are pasted in replacing as a block of a spreadsheet,
-and whole in inserting, which is ``test_paste_copying``'s (US-3990); the headers and the insertion
-are ``test_paste_inserting``'s (US-3970).
+The request of a block says what its grid shows (``PastePreview``): the service keeps it in the JSON
+of its plan, without a table (EP-31, decision 10), and answers which column of the grid each column
+of the block fills (``PastePlan``). A paste in the grid of the remaining to commit asks for
+``remaining.write``, and sets its previous figures aside (US-4010); rows copied from a grid are
+pasted in replacing as a block of a spreadsheet, and whole in inserting, which is
+``test_paste_copying``'s (US-3990); the headers and the insertion are ``test_paste_inserting``'s
+(US-3970).
 """
 
 from typing import TYPE_CHECKING, Any
@@ -20,8 +21,9 @@ from nodes_support import faults
 from paste_support import apply, block, planned
 
 from waterfall.core.planning.interface import CopiedRows, MatchedColumn, PasteShown, ShownColumn
-from waterfall.core.planning.paste_matching import matched, refuse_unserved, told
-from waterfall.platform.errors import UnprocessableError
+from waterfall.core.planning.paste_columns import refuse_grid
+from waterfall.core.planning.paste_matching import matched, told
+from waterfall.platform.errors import ForbiddenError
 
 if TYPE_CHECKING:
     from nodes_support import Tree
@@ -98,21 +100,6 @@ def _copied(tree: Tree, task: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-@pytest.mark.requirement("WF-IHM-0050-A")
-@pytest.mark.parametrize("copied", [False, True])
-def test_a_paste_in_inserting_in_the_remaining_is_refused_until_served(
-    tree: Tree, stage: Scene, *, copied: bool
-) -> None:
-    task = tree.made("Étude")
-    source = {"source": _copied(tree, task)} if copied else {}
-    shown = {"mode": "insert", "grid": "remaining", **source}
-    answer = _preview(tree, block(tree, task["node_id"], "label", [["Étude amont"]], **shown))
-    assert answer.json()["code"] == "VALIDATION_FAILED"
-    assert faults(answer) == [("/mode", "FIELD_NOT_ACCEPTED", {})]
-    assert plans(stage) == []
-    assert tree.node(task["node_id"])["task"]["label"] == "Étude"
-
-
 @pytest.mark.story("US-3990")
 def test_rows_copied_from_a_grid_pasted_in_replacing_are_a_block_of_a_spreadsheet(
     tree: Tree, stage: Scene
@@ -169,13 +156,29 @@ def test_what_the_plan_keeps_names_the_rows_copied() -> None:
     assert (kept["mode"], kept["grid"], kept["language"]) == ("insert", "planning", "fr")
 
 
-@pytest.mark.requirement("WF-IHM-0050-A")
-def test_every_paste_is_served_but_inserting_in_the_remaining() -> None:
-    copied = CopiedRows(uuid4(), uuid4(), (uuid4(),))
-    refuse_unserved(SHOWN)
-    refuse_unserved(PasteShown("replace", "estimate", "fr", SHOWN.columns, source=copied))
-    refuse_unserved(PasteShown("insert", "estimate", "fr", SHOWN.columns))
-    refuse_unserved(PasteShown("insert", "planning", "fr", SHOWN.columns, source=copied))
-    with pytest.raises(UnprocessableError) as refused:
-        refuse_unserved(PasteShown("insert", "remaining", "fr", SHOWN.columns))
-    assert [each.pointer for each in refused.value.fields] == ["/mode"]
+@pytest.mark.story("US-4010")
+def test_a_paste_in_the_remaining_to_commit_asks_for_its_write_and_no_other_grid_does() -> None:
+    refuse_grid("remaining", ("remaining.write",))
+    refuse_grid("estimate", ())
+    refuse_grid("planning", ())
+    with pytest.raises(ForbiddenError) as refused:
+        refuse_grid("remaining", ("planning.write", "estimate.write"))
+    assert refused.value.code == "PERMISSION_MISSING"
+    assert refused.value.params == {"missing_permission": "remaining.write"}
+
+
+@pytest.mark.story("US-4010")
+def test_the_previous_figures_are_set_aside_as_computed_in_the_remaining_to_commit_alone() -> None:
+    columns = (
+        ShownColumn("previous_hours", "Heures précédentes"),
+        ShownColumn("hours", "Heures"),
+    )
+    remaining = PasteShown("replace", "remaining", "fr", columns)
+    spread = matched(remaining, "previous_hours", ("previous_hours", "hours"), (("1", "2"),))
+    assert spread.columns == (
+        MatchedColumn("previous_hours", ignored="computed"),
+        MatchedColumn("hours"),
+    )
+    estimate = PasteShown("replace", "estimate", "fr", columns)
+    kept = matched(estimate, "previous_hours", ("previous_hours", "hours"), (("1", "2"),))
+    assert kept.columns[0] == MatchedColumn("previous_hours")

@@ -2,20 +2,21 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """How the columns of a pasted block match those of its grid, and what the plan keeps of them.
 
-Private to the planning: the paste reads what its grid shows (``PasteShown``) and tells which
-column each column of the block fills (``PasteMatching``, WF-IHM-0050). A first row is read as
-headers when one of its cells at least is a known header — one the grid shows, in the language of
-the user, or one of the export of the grid (``FacetHooks.export_headers``: the export of the
-estimate for the grid ``estimate``, fixed and in French) — and none reads as a number or a date in
-that language; the comparison ignores the case and the spaces (EP-31, decision 3). Its columns are
-then matched by their headers, in any order, a header shown before one of the export: a header the
-grid does not know — that of a hidden column included — is set aside as ``unknown``, a computed
-column as ``computed``, one no write of a paste carries as ``not_carried``, each named; a header of
-the export fills the column its import fills, its cells handed to the kind under the name the export
-says (``cell``: « Rôle ou catégorie », a role or a category). The first row is then neither written
-nor counted, the other rows keeping their place in the block; a block with headers has no width to
-refuse. Two headers that name the same column fill it once, by the first, the second set aside as
-``duplicate`` (``_single``). The headers hold in replacing as in inserting.
+Private to the planning: the paste reads what its grid shows (``PasteShown``) and tells which column
+each column of the block fills (``PasteMatching``, WF-IHM-0050). A first row is read as headers when
+one of its cells at least is a known header — one the grid shows, in the language of the user, or
+one of the export of the grid (``FacetHooks.export_headers``: the export of the estimate for the
+grid ``estimate``, « Reste à engager » for ``remaining``, fixed and in French) — and none reads as a
+number or a date in that language; the comparison ignores the case and the spaces (EP-31, decision
+3). Its columns are then matched by their headers, in any order, a header shown before one of the
+export: a header the grid does not know — that of a hidden column included — is set aside as
+``unknown``, a computed column as ``computed``, one no write of a paste carries as ``not_carried``,
+each named; a header of the export fills the column its import fills, its cells handed to the kind
+under the name the export says (``cell``: « Rôle ou catégorie », a role or a category). The first
+row is then neither written nor counted, the other rows keeping their place in the block; a block
+with headers has no width to refuse. Two headers that name the same column fill it once, by the
+first, the second set aside as ``duplicate`` (``_single``). The headers hold in replacing as in
+inserting.
 
 Without headers, the block fills, from the active cell, the columns the grid shows, in their order
 on the screen (``shown_columns``): a column the grid hides is never filled, and the order of
@@ -24,10 +25,10 @@ the dates of actual start and completion — is set aside and named (``not_carri
 written nowhere and refusing no row (US-3950/L2); a column computed for every row — the physical
 progress, the total float, the critical path, the amounts and the year of consumption of a line —
 as well (``computed``), as with headers (#5755): a cell copied alone by Ctrl+C, or a block of a
-spreadsheet, refuses no row for it. A paste in inserting in the remaining to commit is refused (422
-``VALIDATION_FAILED``, ``FIELD_NOT_ACCEPTED`` on ``/mode``) until US-4010 serves it. Rows copied
-from a grid are pasted whole in inserting (``duplicating``, US-3990), and as a block of a
-spreadsheet in replacing, by their text.
+spreadsheet, refuses no row for it. In the grid of the remaining to commit, the figures at the
+previous remaining to commit are computed too (``PREVIOUS_COLUMNS``), and the headers of its export
+« Reste à engager » are known (US-4010). Rows copied from a grid are pasted whole in inserting
+(``duplicating``, US-3990), and as a block of a spreadsheet in replacing, by their text.
 
 The plan keeps what its grid showed in its JSON (``told``, EP-31, decision 10). A plan lives an
 hour: one kept before the contract 1.2.0, without those keys, is refused at its confirmation as a
@@ -35,7 +36,7 @@ plan past its hour, without conversion (``refuse_untold``, #5614); one judged on
 its structure, or confirmed at another, is stale (``refuse_stale``, 412).
 
 Declared by US-3950/L1; the columns shown by US-3950/L2; the headers by US-3970/L1; the rows copied
-and the stale plan by US-3990/L1.
+and the stale plan by US-3990/L1; the grid of the remaining to commit by US-4010/L1.
 """
 
 import re
@@ -45,8 +46,14 @@ from uuid import UUID
 from waterfall.core.planning.cell_reading import SPACES, Unread, read_date, read_decimal
 from waterfall.core.planning.entries import FIELD_NOT_ACCEPTED
 from waterfall.core.planning.interface.facets import facets
-from waterfall.core.planning.interface.paste_shown import CopiedRows, MatchedColumn, PasteMatching
-from waterfall.core.planning.paste_columns import COMPUTED_COLUMNS
+from waterfall.core.planning.interface.paste_shown import (
+    ESTIMATE_GRID,
+    REMAINING_GRID,
+    CopiedRows,
+    MatchedColumn,
+    PasteMatching,
+)
+from waterfall.core.planning.paste_columns import COMPUTED_COLUMNS, PREVIOUS_COLUMNS
 from waterfall.core.planning.tree import LINE
 from waterfall.platform.errors import (
     NOT_FOUND,
@@ -90,16 +97,9 @@ TOLD = (
     "rejected",
 )
 # The grids whose export has headers a block is matched by, and the kind whose hooks give them:
-# the estimate's (US-3970); the remaining to commit's come with US-4010.
-EXPORTED_BY: dict[str, str] = {"estimate": LINE}
+# the estimate's (US-3970), the remaining to commit's (US-4010).
+EXPORTED_BY: dict[str, str] = {ESTIMATE_GRID: LINE, REMAINING_GRID: LINE}
 _SPACE = re.compile(f"[{re.escape(SPACES)}]")
-
-
-def refuse_unserved(shown: PasteShown) -> None:
-    """Refuse a paste in inserting in the remaining to commit until US-4010 serves it (422)."""
-    if shown.mode == "insert" and shown.grid == "remaining":
-        fault = FieldError("/mode", FIELD_NOT_ACCEPTED)
-        raise UnprocessableError(VALIDATION_FAILED, fields=(fault,))
 
 
 def header_key(text: str) -> str:
@@ -113,11 +113,15 @@ def _reads_as_value(text: str, language: str) -> bool:
     return not isinstance(number, Unread) or not isinstance(read_date(text), Unread)
 
 
-def _set_aside(column: str) -> IgnoredColumn | None:
-    """Give why a block sets a column of the grid aside, with headers or not; none if filled."""
+def _set_aside(column: str, grid: str) -> IgnoredColumn | None:
+    """Give why a block sets a column of the grid aside, with headers or not; none if filled.
+
+    The figures at the previous remaining to commit are computed in the grid of the remaining to
+    commit, which shows them (US-4010).
+    """
     if column in NOT_CARRIED:
         return "not_carried"
-    if column in COMPUTED_COLUMNS:
+    if column in COMPUTED_COLUMNS or (grid == REMAINING_GRID and column in PREVIOUS_COLUMNS):
         return "computed"
     return None
 
@@ -128,24 +132,24 @@ def _exported(grid: str) -> dict[str, ExportHeader]:
     hooks = None if kind is None else facets().get(kind)
     if hooks is None:
         return {}
-    return {header_key(header): each for header, each in hooks.export_headers().items()}
+    return {header_key(header): each for header, each in hooks.export_headers(grid).items()}
 
 
 def _header(
-    text: str, shown: Mapping[str, NodeColumn], exported: Mapping[str, ExportHeader]
+    text: str, shown: Mapping[str, NodeColumn], exported: Mapping[str, ExportHeader], grid: str
 ) -> MatchedColumn:
     """Give the column of the grid a header names: shown first, then of the export; or unknown."""
     key = header_key(text)
     if key in shown:
         column = shown[key]
-        return MatchedColumn(column, text, _set_aside(column))
+        return MatchedColumn(column, text, _set_aside(column, grid))
     found = exported.get(key)
     if found is None:
         return MatchedColumn(None, text, "unknown")
     column = cast("NodeColumn | None", found.column)
     ignored = cast("IgnoredColumn | None", found.ignored)
     if ignored is None and column is not None:
-        ignored = _set_aside(column)
+        ignored = _set_aside(column, grid)
     return MatchedColumn(column, text, ignored, found.cell)
 
 
@@ -164,7 +168,8 @@ def _headed(shown: PasteShown, first: Sequence[str]) -> PasteMatching | None:
     exported = _exported(shown.grid)
     if not any(header_key(text) in known or header_key(text) in exported for text in texts):
         return None
-    return PasteMatching(headers=True, columns=_single(_header(t, known, exported) for t in first))
+    headed = (_header(text, known, exported, shown.grid) for text in first)
+    return PasteMatching(headers=True, columns=_single(headed))
 
 
 def _single(headed: Iterable[MatchedColumn]) -> tuple[MatchedColumn, ...]:
@@ -212,7 +217,9 @@ def matched(
     width = max(map(len, rows))
     if width > len(spanned):
         raise UnprocessableError(PASTE_TOO_WIDE, {"max_columns": len(spanned)})
-    spread = tuple(MatchedColumn(column, ignored=_set_aside(column)) for column in spanned[:width])
+    spread = tuple(
+        MatchedColumn(column, ignored=_set_aside(column, shown.grid)) for column in spanned[:width]
+    )
     return PasteMatching(headers=False, columns=spread)
 
 
@@ -240,15 +247,14 @@ def data_rows(
     return [(index, filled(matching, cells)) for index, cells in enumerate(rows) if index >= first]
 
 
-def aliases() -> dict[str, NodeColumn]:
-    """Give the column of the grid that each name a cell of an export is handed under stands for.
+def aliases(grid: str) -> dict[str, NodeColumn]:
+    """Give the column of the grid that each name a cell of its export is handed under stands for.
 
     A refusal of such a cell is named by that column: the plan names no other (``PasteRejection``).
     """
     return {
         each.cell: cast("NodeColumn", each.column)
-        for hooks in facets().values()
-        for each in hooks.export_headers().values()
+        for each in _exported(grid).values()
         if each.cell is not None and each.column is not None
     }
 

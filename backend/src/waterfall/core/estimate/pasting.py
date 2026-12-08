@@ -32,6 +32,13 @@ refused as ``updateEstimateLine`` refuses them (``COMPUTED_VALUE``, ``FIELD_NOT_
 The write is that of ``updateEstimateLine``, or the creation of ``createNode`` for a line created.
 The catalogues are read only for the columns of names the row gives (#5663), and once for the whole
 block, the first row that gives one reading them for the rows after it (``CellsPasted.cache``).
+
+In the grid of the remaining to commit (``CellsPasted.grid``, US-4010), the figures of a line are
+its re-estimated remaining: a row on a line gives its figures alone, any other cell refused
+(``FIELD_NOT_ACCEPTED``), judged as ``setLineRemaining`` judges them and written by its function
+(``Reestimated``, ``reviewing.reestimate``); a row that creates a line creates it as above. The
+headers of the export « Reste à engager » are known there (``layout.HEADERS``), « Jours restants »
+and « Débours restant » read as days and as an amount (``remaining.pasted``).
 """
 
 from dataclasses import dataclass, field
@@ -51,10 +58,21 @@ from waterfall.core.estimate.entries import (
 from waterfall.core.estimate.excel import reader
 from waterfall.core.estimate.excel.writer import LINE_HEADERS
 from waterfall.core.estimate.importing import reference_of
+from waterfall.core.estimate.remaining.excel import layout
+from waterfall.core.estimate.remaining.excel.reader import DAYS_HEADER, DISBURSEMENT_HEADER
+from waterfall.core.estimate.remaining.pasted import (
+    FIGURES,
+    REMAINING_DAYS,
+    REMAINING_DISBURSEMENT,
+    Reestimated,
+    from_export,
+)
+from waterfall.core.estimate.remaining.reviewing import reestimate
 from waterfall.core.estimate.tables import LABEL_LENGTH
 from waterfall.core.estimate.writing import change_line, judged_priced, read_line
 from waterfall.core.planning.interface import (
     LINE_COMPUTED,
+    REMAINING_GRID,
     CellRefusal,
     CellsJudged,
     ExportHeader,
@@ -156,13 +174,34 @@ _EXPORT_COMPUTED = {
 }
 
 
-def export_headers() -> dict[str, ExportHeader]:
-    """Give the headers of a tab of lines of the export of the estimate, and what each fills.
+# The headers of a tab of lines of the export « Reste à engager » a paste fills, and the column each
+# fills (US-4010): the import reads the same (``remaining.excel.reader``). « Budget », « Reste
+# précédent » and « Reste à engager » are the columns of the grid they stand for, computed.
+_REMAINING_FILLS = {
+    reader.ROLE_OR_CATEGORY_HEADER: ExportHeader("resource_role", cell=ROLE_OR_CATEGORY),
+    reader.LABEL_HEADER: ExportHeader("label"),
+    DAYS_HEADER: ExportHeader("hours", cell=REMAINING_DAYS),
+    DISBURSEMENT_HEADER: ExportHeader("unit_disbursement", cell=REMAINING_DISBURSEMENT),
+    "Budget": ExportHeader("budgeted_amount", "computed"),
+    "Reste précédent": ExportHeader("previous_reestimated_amount", "computed"),
+    "Reste à engager": ExportHeader("reestimated_amount", "computed"),
+}
+
+
+def export_headers(grid: str) -> dict[str, ExportHeader]:
+    """Give the headers of a tab of lines of the export of a grid, and what each fills.
 
     The export writes them fixed and in French (WF-INTF-0180, annex B); a block copied from one is
     pasted as it is (US-3970): the columns the import reads fill their column, « Tâche » and « ID
-    ligne » are not carried, the others are computed.
+    ligne » are not carried, the others are computed. The grid of the remaining to commit has the
+    headers of « Reste à engager » (US-4010), the estimate's those of the export of the estimate.
     """
+    if grid == REMAINING_GRID:
+        return {
+            header: _REMAINING_FILLS.get(header)
+            or ExportHeader(None, "not_carried" if header in _EXPORT_UNCARRIED else "computed")
+            for header in layout.HEADERS
+        }
     return {
         header: _EXPORT_FILLS.get(header)
         or _EXPORT_COMPUTED.get(header)
@@ -299,10 +338,25 @@ def _named(column: str, text: str, lookups: _Lookups) -> UUID | None:
     return coded
 
 
+def _exported_figure(column: str, text: str, language: str) -> dict[str, Any] | CellRefusal:
+    """Read a cell of « Jours restants » or « Débours restant »: days, or an amount (US-4010).
+
+    Read as the same text typed in the column it fills, and refused by that column.
+    """
+    money = column == REMAINING_DISBURSEMENT
+    number = read_decimal(text, language, money=money)
+    if isinstance(number, Unread):
+        filled = "unit_disbursement" if money else "hours"
+        return CellRefusal(filled, number.code, number.params)
+    return {column: number}
+
+
 def _read(column: str, text: str, language: str, lookups: _Lookups) -> dict[str, Any] | CellRefusal:
     """Read the cell of a column into the field it writes, or say why it is refused."""
     if column == ROLE_OR_CATEGORY:
         return _role_or_category(text, lookups)
+    if column in (REMAINING_DAYS, REMAINING_DISBURSEMENT):
+        return _exported_figure(column, text, language)
     if column not in FIELDS:
         return CellRefusal(column, COMPUTED_VALUE if column in COMPUTED else FIELD_NOT_ACCEPTED, {})
     field = FIELDS[column]
@@ -348,37 +402,86 @@ def _mapped(refused: UnprocessableError, columns: frozenset[str]) -> list[CellRe
     return [CellRefusal(column, refused.code, refused.params)]
 
 
-def judge_line_cell(pasted: CellsPasted) -> CellsJudged:
-    """Judge the cells a paste gives a line, or a line to create, every refusal at once (422).
+def _same(held: object, value: object) -> bool:
+    """Tell a value read of a cell that the line already holds: a text without its outer spaces."""
+    if isinstance(held, str) and isinstance(value, str):
+        return held.strip() == value.strip()
+    return held == value
 
-    Read cell by cell, then judged as the entry of a line is, written or created, down to its
-    price; nothing is written. The entry judged is what ``write_line_cell`` writes, and what
-    ``create_line`` creates the line from.
+
+def _reestimates(pasted: CellsPasted, current: EstimateLine | None) -> bool:
+    """Tell a row that re-estimates its line: on a line, in the grid of the remaining to commit."""
+    return pasted.grid == REMAINING_GRID and current is not None
+
+
+def _cells_read(
+    pasted: CellsPasted, current: EstimateLine | None
+) -> tuple[dict[str, Any], list[CellRefusal]]:
+    """Read each cell of a row into the fields it writes; give them, and the cells refused.
+
+    A row that re-estimates its line gives its figures alone (US-4010): a cell of another column is
+    refused as ``setLineRemaining`` refuses a field it does not know (``FIELD_NOT_ACCEPTED``), by
+    its column, « Rôle ou catégorie » by the role's — unless it says what the line holds, skipped
+    then, so that the lines copied from the grid are pasted back as they are. The days and the
+    amount of the export are turned into figures (``from_export``).
     """
-    current = (
-        None
-        if pasted.node_id is None
-        else read_line(pasted.session, pasted.project_id, pasted.node_id)
-    )
     lookups = _Lookups(pasted, current)
+    reestimates = _reestimates(pasted, current)
     fields: dict[str, Any] = {}
     refusals: list[CellRefusal] = []
     for column, text in pasted.cells:
         read = _read(column, text, pasted.language, lookups)
         if isinstance(read, CellRefusal):
             refusals.append(read)
-        else:
+        elif not reestimates or column in FIGURES:
             fields.update(read)
-    if current is not None:
+        elif not all(_same(getattr(current, field), value) for field, value in read.items()):
+            named = "resource_role" if column == ROLE_OR_CATEGORY else column
+            refusals.append(CellRefusal(named, FIELD_NOT_ACCEPTED, {}))
+    refused = {each.column for each in refusals}
+    refusals += [
+        each for each in from_export(pasted, current, fields) if each.column not in refused
+    ]
+    return fields, refusals
+
+
+def judge_line_cell(pasted: CellsPasted) -> CellsJudged:
+    """Judge the cells a paste gives a line, or a line to create, every refusal at once (422).
+
+    Read cell by cell, then judged as the entry of a line is, written or created, down to its
+    price; nothing is written. The entry judged is what ``write_line_cell`` writes, and what
+    ``create_line`` creates the line from. In the grid of the remaining to commit, a line written
+    is re-estimated (``Reestimated``), by the figures that change it alone: a row whose figures all
+    say what the line holds writes nothing, and gives no entry; one that writes tells whether the
+    line keeps a remaining to commit once written (``CellsJudged.keeps_open``), which the planning
+    judges the completion of its task on (US-4010). Elsewhere, a provision line leaves aside the
+    cells that say what it holds (``without_held``, #5818).
+    """
+    current = (
+        None
+        if pasted.node_id is None
+        else read_line(pasted.session, pasted.project_id, pasted.node_id)
+    )
+    fields, refusals = _cells_read(pasted, current)
+    if _reestimates(pasted, current):
+        fields = {
+            field: value
+            for field, value in fields.items()
+            if not _same(getattr(current, field), value)
+        }
+        if not fields and not refusals:
+            return CellsJudged(())
+    elif current is not None:
         changed = without_held(pasted.session, current, fields)
         if not refusals and not changed and fields:
             return CellsJudged(())
         fields = changed
     entry = LineEntry(**fields, sent=frozenset(fields))
+    amounts = None
     if fields:
         try:
             held = (pasted.project_id, pasted.bearer)
-            judged_priced(pasted.session, held, entry, current, _roles(pasted))
+            amounts = judged_priced(pasted.session, held, entry, current, _roles(pasted))
         except UnprocessableError as refused:
             refused_columns = {each.column for each in refusals}
             refusals += [
@@ -388,11 +491,21 @@ def judge_line_cell(pasted: CellsPasted) -> CellsJudged:
             ]
     if refusals:
         return CellsJudged(tuple(sorted(refusals, key=_order)))
+    if _reestimates(pasted, current):
+        keeps_open = amounts is not None and amounts.reestimated != 0
+        return CellsJudged((), Reestimated(entry), keeps_open=keeps_open)
     return CellsJudged((), entry)
 
 
 def write_line_cell(write: FacetWrite, entry: object) -> None:
-    """Write the entry judged on a line, priced again (``updateEstimateLine``)."""
+    """Write the entry judged on a line, priced again (``updateEstimateLine``).
+
+    A line re-estimated in the grid of the remaining to commit is written by the function of
+    ``setLineRemaining``, marked, without a reason (``reestimate``, US-4010).
+    """
+    if isinstance(entry, Reestimated):
+        reestimate(write, entry.figures, None)
+        return
     if not isinstance(entry, LineEntry):
         msg = "a line is written from what the judgement of its cells gave"
         raise TypeError(msg)

@@ -32,7 +32,10 @@ write that prices lines again the refusal at the fields that carry its change (`
 #3401). US-2620/L1 added the nodes of the kind a graft copied from a structure into another, which
 US-3100/L3 withdrew with the graft: the occurrence of a risk is a merge (EP-30, "La survenance").
 US-3990/L1 adds the nodes of the kind a paste copies from a grid of the project, judged then
-written under the tasks that bear their copies (``duplicate``; EP-31, decision 8).
+written under the tasks that bear their copies (``duplicate``; EP-31, decision 8). US-4010/L1 gives
+the hooks of a paste the grid that pastes (``CellsPasted.grid``, ``export_headers``), takes from
+them whether a line re-estimated keeps a remaining (``CellsJudged.keeps_open``), and whether a write
+re-estimated a node (``reestimated``, #5894).
 """
 
 from contextlib import contextmanager
@@ -198,7 +201,9 @@ class CellsPasted:
     gave (``CellsJudged.entry``), opaque to the planning. ``cache`` is the same dictionary for every
     row of a block, at its preview and at its confirmation: the hook keeps in it, under a key of its
     own, what it reads once for the whole block, the catalogues its cells name; the planning never
-    reads it.
+    reads it. ``grid`` is the grid that pastes (``PastePreview.grid``): in ``remaining``, the
+    figures of a line are its re-estimated remaining, written as ``setLineRemaining`` writes them
+    (US-4010).
     """
 
     session: Session
@@ -209,6 +214,7 @@ class CellsPasted:
     language: str
     earlier: tuple[tuple[UUID, object], ...] = ()
     cache: dict[str, object] = field(default_factory=dict[str, object], compare=False)
+    grid: str = field(kw_only=True)
 
 
 @dataclass(frozen=True, slots=True)
@@ -226,10 +232,14 @@ class CellsJudged:
 
     ``entry`` is opaque to the planning, which hands it back to ``write_cell`` for a node written,
     to ``create`` (``FacetCreation.entry``) for a node created; none when a cell is refused.
+    ``keeps_open`` tells, of a node the paste re-estimates in the grid of the remaining to commit,
+    whether it keeps a remaining to commit once written — a provision never —, by which the
+    planning refuses the row that would leave its task none (US-4010); none for any other entry.
     """
 
     refusals: tuple[CellRefusal, ...]
     entry: object = None
+    keeps_open: bool | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -303,16 +313,17 @@ class FacetHooks:
     placed under it already, in the order of the plan, and refuses what it does not accept (422);
     ``judge_cell`` judges the cells a paste gives a node, by the very functions of the entry of a
     cell, naming every refusal at once; ``write_cell`` writes the entry it judged;
-    ``export_headers`` gives the headers of the export of the grid that enters the kind, by header,
+    ``export_headers`` gives the headers of the export of a grid that enters the kind, by header,
     and what each fills (``ExportHeader``), which a block pasted with headers is matched by
-    (US-3970); ``before_lock`` takes what a write of the tree must hold before the lock of its
-    structure — the estimate shares the lock of the natures (#2615) —, called first by every write
-    of the tree. ``columns`` reads the nodes named once as rows, for a reading that writes nothing
-    (``listNodes``, ``compareRevisions``): their figures and their facets, which ``totals`` and
-    ``read`` give a write from its objects (US-2220). ``tally`` gives, by task, what its nodes of
-    the kind count (``Tally``), read in one statement grouped by task from the nodes of the
-    structure the planning names — a subquery of their ``node_id`` and the ``task_id`` bearing
-    them —, for a reading of the tasks alone, which reads none of these nodes (US-2280).
+    (US-3970), the grid given (US-4010); ``before_lock`` takes what a write of the tree must hold
+    before the lock of its structure — the estimate shares the lock of the natures (#2615) —,
+    called first by every write of the tree. ``columns`` reads the nodes named once as rows, for a
+    reading that writes nothing (``listNodes``, ``compareRevisions``): their figures and their
+    facets, which ``totals`` and ``read`` give a write from its objects (US-2220). ``tally`` gives,
+    by task, what its nodes of the kind count (``Tally``), read in one statement grouped by task
+    from the nodes of the structure the planning names — a subquery of their ``node_id`` and the
+    ``task_id`` bearing them —, for a reading of the tasks alone, which reads none of these nodes
+    (US-2280).
     ``provisions`` gives, of the nodes the planning names as ``tally`` does, those that are lines of
     provision, whatever their amount (WF-IND-0060, US-1680): what the planning asks of a line, never
     judging it by the risk it came from (EP-08, "Ce qui reconnaît une ligne de provision").
@@ -322,6 +333,9 @@ class FacetHooks:
     a node at once, on what the nodes accepted before it under the same task leave, and gives them
     by node, none for a node accepted; given the act, it writes the facets of the copies — those it
     accepted, their nodes written already — and refuses what it no longer accepts (422).
+    ``reestimated`` tells, of the facet of a node as the history keeps it before and after a
+    write, whether the write re-estimated it, as ``setLineRemaining`` does: the undoing and the
+    redoing of a paste that did ask for ``remaining.write``, as the write did (#5894).
     ``inert`` names, as ``FacetRead.editable_fields`` does, the fields of a node of the kind that
     neither the calendars the kind names (``calendars``) nor any amount of the kind (``reinflate``,
     ``totals``) read: a write that sends none but these can move no date nor change an amount, and
@@ -344,7 +358,7 @@ class FacetHooks:
     moved: Callable[[Session, UUID, Mapping[UUID, BearingTask]], None]
     judge_cell: Callable[[CellsPasted], CellsJudged]
     write_cell: Callable[[FacetWrite, object], None]
-    export_headers: Callable[[], Mapping[str, ExportHeader]]
+    export_headers: Callable[[str], Mapping[str, ExportHeader]]
     before_lock: Callable[[Session], None]
     columns: Callable[[Session, UUID, Collection[UUID]], FacetColumns]
     tally: Callable[[Session, UUID, Subquery], Mapping[UUID, Tally]]
@@ -353,6 +367,7 @@ class FacetHooks:
         [Session, UUID, Mapping[UUID, tuple[UUID, BearingTask]], Act | None],
         Mapping[UUID, tuple[CellRefusal, ...]],
     ]
+    reestimated: Callable[[JsonValue, JsonValue], bool]
     inert: tuple[str, ...]
 
 

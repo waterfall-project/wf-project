@@ -7,8 +7,9 @@ dizaines d'opérations : c'est pourquoi elles sont écrites ici plutôt que déc
 ## La règle d'après le gel
 
 Le contrat est figé : `info.version` vaut `1.0.0` depuis la livraison d'EP-16 (US-0640/L5, #1333),
-`1.1.0` depuis le contrat d'EP-29 (US-3630, « La version 1.1.0 : le contrat d'EP-29 ») et `1.2.0`
-depuis celui du collage d'EP-31 (US-3950/L1, « Le collage suit ce que la grille montre »).
+`1.1.0` depuis le contrat d'EP-29 (US-3630, « La version 1.1.0 : le contrat d'EP-29 »), `1.2.0`
+depuis celui du collage d'EP-31 (US-3950/L1, « Le collage suit ce que la grille montre ») et `1.2.1`
+depuis les descriptions du collage de la grille du reste à engager (US-4010/L1, #5893).
 Désormais, **toute modification du contrat par un EPIC de domaine passe par une issue
 « contrat »** (« Interface contract issue », label `contract`) **que l'auteur tranche, et s'inscrit
 dans ce fichier** : une entrée qui cite l'issue et la décision, avec ses exemples, comme les
@@ -14219,6 +14220,25 @@ d'EP-31, que le front et le service livrent ensemble.
   dans `PasteDropped`, qui dit ce qu'une copie de nœuds ne reporte pas.
 - **La phrase de `PastePreview` sur le refus d'une colonne calculée** est réécrite avec la règle
   étendue, l'incise d'US-3980 sortie de la phrase (#5768).
+
+### Le collage dans la grille du reste à engager : les descriptions disent ce que le service fait (US-4010/L1, #5893)
+
+Décision de l'auteur : les descriptions de `previewPaste`, `applyPaste`, `PastePreview` et
+`PastePreview.grid` disent, sous `grid` à `remaining`, la permission `remaining.write` à l'aperçu
+comme à la confirmation (403 `PERMISSION_MISSING`), les colonnes `previous_*` et celles du budget
+écartées comme calculées (`ignored` à `computed`), la réestimation d'une ligne par les règles de
+`setLineRemaining`, et le refus par cellule, `COMPLETION_DATE_REQUIRED`, d'un collage qui terminerait
+la tâche, même si une ligne que le bloc crée la garderait ouverte (#5914 ; une ligne créée par le
+bloc ne compte pas). Aucun schéma ni exemple ne change : `info.version` passe de `1.2.0` à `1.2.1`,
+correctif.
+
+Les mêmes descriptions de `previewPaste` et d'`applyPaste` (`paths/revisions.yaml`) changent encore
+par US-3980/L2 (#5901 ; constats #5818, #5819), sans schéma ni exemple, la version restant `1.2.1` :
+une ligne de provision du devis est sautée, comme toute ligne, pour les cellules qui disent ce
+qu'elle porte, et refuse comme avant une cellule qui change (#5818) ; les colonnes d'une tâche se
+lisent sur les cellules qui restent une fois les inchangées sautées, si bien qu'un bloc qui n'écrit
+aucune colonne d'une tâche ne demande pas `planning.write`, à l'aperçu comme à la confirmation
+(#5819).
 
 ### Les risques du portefeuille servis (US-2730, #3865)
 

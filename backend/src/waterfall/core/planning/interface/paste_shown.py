@@ -31,6 +31,11 @@ if TYPE_CHECKING:
 # The modes of a paste, and the grids that paste (``PasteMode``, ``PasteGrid``).
 type PasteMode = Literal["replace", "insert"]
 type PasteGrid = Literal["planning", "estimate", "remaining"]
+# Each grid that pastes, by its name: the planning and the hooks of the kinds compare the grid of a
+# paste to these alone, never to a text of their own (US-4010).
+PLANNING_GRID: PasteGrid = "planning"
+ESTIMATE_GRID: PasteGrid = "estimate"
+REMAINING_GRID: PasteGrid = "remaining"
 # Why a column of a block is set aside (``PasteIgnoredColumn``).
 type IgnoredColumn = Literal["unknown", "computed", "not_carried", "duplicate"]
 # The columns the server computes, by kind: a block sets the column aside and names it

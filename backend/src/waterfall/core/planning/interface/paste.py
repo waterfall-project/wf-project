@@ -68,18 +68,32 @@ label, as ``createNode`` does from the three grids, is refused whole to whoever 
 judged, and again at its confirmation; nothing is kept nor written then. The columns of the
 execution of a task — its physical progress and the days it started and completed on, the
 remaining to commit's (#2805, EP-09) — are set aside by the block, the progress computed (#5755),
-the days not carried: none of them is written, and the block never asks for ``remaining.write``.
+the days not carried: none of them is written.
+
+In the grid of the remaining to commit (``grid`` at ``remaining``, US-4010), the block asks for
+``remaining.write``, as the entry of the grid: refused whole otherwise, by 403
+``PERMISSION_MISSING`` naming it, at its preview before anything is judged and again at its
+confirmation (``refuse_grid``). Its figures are the re-estimated remaining of the lines: a row on a
+line re-estimates it as ``setLineRemaining`` does — refused, every cell, on a line of provision
+(``line_not_provision``) or when the phase of the project lacks (``remaining_phase``), and a column
+other than the figures refused (``FIELD_NOT_ACCEPTED``) by the hooks of the line —; a row that
+creates a line creates it as the « Insérer une ligne » of the grid does, a line not anticipated, of
+budgeted amount nought (WF-RAE-0050), refused under a completed task. A paste never completes a
+task, which is left to the Kanban and to the import (EP-31, US-4010, out of scope): a row that would
+leave a task none of its lines keeping a remaining to commit is refused, every cell, as
+``setLineRemaining`` refuses that entry without a date (``COMPLETION_DATE_REQUIRED``, the task
+named), and is not written.
 
 The plan keeps what the grid showed in its JSON and tells the columns the block fills
-(``PasteMatching``); a plan kept before it did is refused at its confirmation (404, #5614). A paste
-in inserting in the remaining to commit is refused until its lot (``paste_matching``). Rows copied
-from a grid (``PasteShown.source``) are pasted whole in inserting, the nodes copied and not their
-text, their plan kept and confirmed by ``paste_copying`` (WF-IHM-0180, US-3990); in replacing,
+(``PasteMatching``); a plan kept before it did is refused at its confirmation (404, #5614). Rows
+copied from a grid (``PasteShown.source``) are pasted whole in inserting, the nodes copied and not
+their text, their plan kept and confirmed by ``paste_copying`` (WF-IHM-0180, US-3990); in replacing,
 they are a block of a spreadsheet, their text pasted by their columns.
 
 Declared by US-1380/L1; filled by US-1450/L2, L5; the lines by US-1560/L1; the permission of the
 columns of a task by US-1570/L7; what the grid shows by US-3950/L1, L2; the headers and the
-insertion by US-3970/L1; the rows copied by US-3990/L1.
+insertion by US-3970/L1; the rows copied by US-3990/L1; the grid of the remaining to commit by
+US-4010/L1.
 """
 
 from typing import TYPE_CHECKING, Any, cast
@@ -104,10 +118,13 @@ from waterfall.core.planning.interface.paste_judging import (
     settled,
 )
 from waterfall.core.planning.interface.paste_shown import (
+    PLANNING_GRID,
+    REMAINING_GRID,
     PasteApplied,
     PastePlanned,
     PasteRefusal,
 )
+from waterfall.core.planning.interface.progress import remaining_phase
 from waterfall.core.planning.paste_cells import (
     changed_columns,
     items_by_label,
@@ -115,6 +132,7 @@ from waterfall.core.planning.paste_cells import (
 from waterfall.core.planning.paste_columns import (
     COLUMNS_OF,
     own_columns,
+    refuse_grid,
     refuse_written,
 )
 from waterfall.core.planning.paste_copying import apply_copy, preview_copy
@@ -128,7 +146,6 @@ from waterfall.core.planning.paste_matching import (
     kept_source,
     matched,
     refuse_stale,
-    refuse_unserved,
     refuse_untold,
     told,
 )
@@ -223,10 +240,20 @@ def _shown_rows(tree: Tree, block: PasteBlock) -> list[UUID]:
             continue
         if each not in tree.nodes:
             raise NotFoundError(NOT_FOUND)
-        if block.shown.grid == "planning" and tree.nodes[each].kind != TASK:
+        if block.shown.grid == PLANNING_GRID and tree.nodes[each].kind != TASK:
             continue
         rows.append(each)
     return rows
+
+
+def _lacking(session: Session, place: Place, grid: str, *, main: bool) -> str | None:
+    """Give the condition of the phase an entry of the remaining to commit lacks, in its grid only.
+
+    Read once for a block: none in another grid, whose rows re-estimate nothing (US-4010).
+    """
+    if grid != REMAINING_GRID:
+        return None
+    return remaining_phase(session, place.project_id, main=main)
 
 
 def _placed(
@@ -275,7 +302,7 @@ def _anchored(tree: Tree, target: UUID, told_mode: tuple[str, str]) -> Anchor:
         last = tree.order[-1]
         return Anchor(node.kind, tree.nodes[last].parent_id, last, last_task(tree))
     task = target if target in tree.tasks else node.parent_id
-    if grid == "planning":
+    if grid == PLANNING_GRID:
         return Anchor(TASK, None, None, task or target, inserting=True)
     if task is None:
         # A line no task bears — the service writes none, a row of the table by hand — places none:
@@ -312,8 +339,9 @@ def _refuse_task_columns(
     """Refuse a block that writes the columns of a task to whoever may not write them.
 
     ``planning.write`` is asked for the columns of a task's own (#2775); the progress, computed
-    (#5755), and the days of execution being set aside, no block asks for ``remaining.write``.
-    ``asking`` is those ``permissions`` and what the cells are read with (``changed_columns``).
+    (#5755), and the days of execution being set aside, ``remaining.write`` is asked by the grid
+    alone (``refuse_grid``), whatever cells remain. ``asking`` is those ``permissions`` and what
+    the cells are read with (``changed_columns``).
     """
     permissions, reading = asking
     written: set[str] = set()
@@ -331,20 +359,20 @@ def preview_paste(
 ) -> PastePlanned:
     """Judge a block of cells, and keep its plan (``previewPaste``).
 
-    Refused first in inserting in the remaining to commit (422 ``FIELD_NOT_ACCEPTED`` on
-    ``/mode``), then if the structure, the target node or a row shown is unknown (404), the column
-    is none of the columns shown or of those of the node — of what the block creates, in
-    inserting — (422 ``FIELD_NOT_ACCEPTED`` on ``/target_column``), or a block without headers is
-    wider than the columns shown from the targeted one (422 ``PASTE_TOO_WIDE``, ``max_columns``);
-    nothing is kept then. The plan keeps what the grid showed and the columns the block fills, by
-    its headers or from the active cell (``matched``, ``told``). The counter of the structure is
-    read before its tree: a write between the two makes the plan stale, never the counter newer than
-    the tree it judged. Each row is judged on the tree the rows accepted before it leave — written
-    on a copy, never in the session —, as the confirmation judges it. In replacing, a row past the
-    rows shown creates a node at the end of the structure, or is refused under a partial reading; in
-    inserting, every row creates a node below the active
-    row (``_placed``, ``_anchored``), by the rules and refusals of ``createNode``. A block that
-    writes the columns of a task is refused first to whoever does not hold ``permissions``
+    Refused first in the grid of the remaining to commit to whoever does not hold
+    ``remaining.write`` (403, ``refuse_grid``), then if the structure, the target node or a row
+    shown is unknown (404), the column is none of the columns shown or of those of the node — of
+    what the block creates, in inserting — (422 ``FIELD_NOT_ACCEPTED`` on ``/target_column``), or a
+    block without headers is wider than the columns shown from the targeted one (422
+    ``PASTE_TOO_WIDE``, ``max_columns``); nothing is kept then. The plan keeps what the grid showed
+    and the columns the block fills, by its headers or from the active cell (``matched``, ``told``).
+    The counter of the structure is read before its tree: a write between the two makes the plan
+    stale, never the counter newer than the tree it judged. Each row is judged on the tree the rows
+    accepted before it leave — written on a copy, never in the session —, as the confirmation judges
+    it. In replacing, a row past the rows shown creates a node at the end of the structure, or is
+    refused under a partial reading; in inserting, every row creates a node below the active row
+    (``_placed``, ``_anchored``), by the rules and refusals of ``createNode``. A block that writes
+    the columns of a task is refused first to whoever does not hold ``permissions``
     ``planning.write`` (403, #2775).
 
     A block aimed at a node ``block.removed`` names, one a differential removes and returns in its
@@ -353,7 +381,7 @@ def preview_paste(
     is not carried over to the next node (#1361). A block that covers one without being aimed at it
     never writes it: the row shown after it takes its place (#1278).
     """
-    refuse_unserved(block.shown)
+    refuse_grid(block.shown.grid, permissions)
     if block.shown.mode == "insert" and block.shown.source is not None:
         return preview_copy(session, place, block, writer, permissions)
     facts = facts_of(session, place, lock=False)
@@ -379,7 +407,9 @@ def preview_paste(
         defaults=read_defaults(session),
         columns=tuple(each.column for each in matching.columns if each.column is not None),
         language=block.shown.language,
-        aliases=aliases(),
+        aliases=aliases(block.shown.grid),
+        grid=block.shown.grid,
+        lacking=_lacking(session, place, block.shown.grid, main=facts.is_main),
     )
     accepted: list[PastedRow] = []
     written: list[PastedRow] = []
@@ -423,7 +453,8 @@ def _refused_whole(
 
     The request is judged first, as for any node (#4016): the node, as the main structure holds
     it (404), the column and the width (422), the permission of a task's columns (403, by the
-    columns ``own_columns`` gives, as a block on any task); no plan. In inserting, the column is
+    columns ``own_columns`` gives, as a block on any task); no plan, the permission of the grid of
+    the remaining to commit judged before (``refuse_grid``). In inserting, the column is
     judged on the kind the rows would create, as ``_anchored`` places it, whatever the node removed
     is, and the permission on the columns the rows create it with. A line asks for no permission
     here, nor at an ordinary paste: whoever may write a grid pastes on it (#2601).
@@ -439,7 +470,7 @@ def _refused_whole(
     inserted = block.shown.mode == "insert"
     if inserted:
         # The kind the rows would create, as ``_anchored`` says, whatever the node removed is.
-        kind = TASK if block.shown.grid == "planning" else LINE
+        kind = TASK if block.shown.grid == PLANNING_GRID else LINE
     matching = matched(block.shown, block.target_column, COLUMNS_OF.get(kind, ()), block.rows)
     written: set[str] = set()
     for _, cells in data_rows(matching, block.rows):
@@ -500,7 +531,8 @@ def apply_paste(
     Judged as a write of the tree: the revision (409), the plan (404 if unknown, of another
     structure or account, abandoned, past its hour, or kept before it said what its grid showed,
     #5614), the counter of the structure, the one sent
-    and the one the plan was judged on (412), its rows judged again under the lock — a row refused
+    and the one the plan was judged on (412), ``remaining.write`` asked again in the grid of the
+    remaining to commit (403, ``refuse_grid``), its rows judged again under the lock — a row refused
     now is added to the refusals of the preview, and not written —, the others written, the nodes
     of the rows that create created where the plan's mode places them (``_anchored``), in one
     operation, redated once, and one entry of the history, ``paste``, which names them all and holds
@@ -520,6 +552,7 @@ def apply_paste(
     if kept is None:
         raise NotFoundError(NOT_FOUND)
     refuse_untold(kept.plan.rows)
+    refuse_grid(kept_shown(kept.plan.rows)[1], permissions)
     if kept_shown(kept.plan.rows)[0] == "insert" and kept_source(kept.plan.rows) is not None:
         held = (confirmation, kept, facts.lock_version)
         return apply_copy(session, place, held, writer, permissions)
@@ -545,7 +578,9 @@ def apply_paste(
                 defaults=defaults,
                 columns=columns,
                 language=language,
-                aliases=aliases(),
+                aliases=aliases(grid),
+                grid=grid,
+                lacking=_lacking(session, place, grid, main=write.facts.is_main),
             )
             judged = [each for each in _rejudged(board, rows, refused) if each[1].writes]
             _some(judged, refused)

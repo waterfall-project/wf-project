@@ -33,7 +33,10 @@ the planning start date — for ``planning.write``. It is read from the entry as
 (``Restoring.written``): a task among the nodes it names, present before it, or created without
 the values a creation by its label alone gives it (WF-DEV-0050). A paste that wrote the execution
 of a task alone — the days it started and completed on — asks for ``remaining.write``, as the paste
-asked for it, and one that wrote both kinds of column asks for both (#2805, #2905).
+asked for it, and one that wrote both kinds of column asks for both (#2805, #2905). A paste that
+re-estimated a line, in the grid of the remaining to commit, asks for ``remaining.write`` too, as
+that paste and ``setLineRemaining`` did: the facet of the line tells it (``FacetHooks.reestimated``,
+US-4010, #5894).
 
 An entry of a kind another module registers (``history.undoables``: the four of the risks, EP-08)
 is locked and read by that module in the frame of the history, judged on the permission it says,
@@ -58,6 +61,7 @@ from waterfall.core.planning.entries import (
     PLANNING_WRITE,
     REMAINING_WRITE,
 )
+from waterfall.core.planning.interface.facets import facets
 from waterfall.core.planning.paste_columns import EXECUTION_COLUMNS
 from waterfall.core.planning.restoring import bring_back, read_objects, structure_of
 from waterfall.core.planning.snapshotting import taken
@@ -177,6 +181,19 @@ def _task_row(state: ObjectState | None) -> dict[str, JsonValue] | None:
     return task if isinstance(task, dict) else None
 
 
+def _reestimated(before: ObjectState, after: ObjectState | None) -> bool:
+    """Tell whether a write re-estimated a node of a kind, as the hooks of its kind read its facet.
+
+    A node deleted, of no kind with hooks, or without a facet, was not (US-4010, #5894).
+    """
+    node = before.rows.get("node")
+    kind = node.get("kind") if isinstance(node, dict) else None
+    hooks = None if not isinstance(kind, str) else facets().get(kind)
+    if hooks is None or after is None:
+        return False
+    return hooks.reestimated(before.rows.get("facet"), after.rows.get("facet"))
+
+
 def _pasted(before: ObjectState, after: ObjectState | None) -> set[str]:
     """Give the permissions a paste asked for a node that existed, by the columns it wrote.
 
@@ -184,11 +201,14 @@ def _pasted(before: ObjectState, after: ObjectState | None) -> set[str]:
     they give it, its physical progress being computed from them — are the remaining to commit's,
     the others of the task the planning's, as the paste asks (#2805, #2905); the dates the engine
     computed again after it are not what it wrote. A task written of which nothing tells the
-    columns is the planning's; a line, none.
+    columns is the planning's; a line, none, unless the paste re-estimated it in the grid of the
+    remaining to commit: the remaining to commit's then (US-4010, #5894).
     """
     held, written = _task_row(before), _task_row(after)
     if held is None or written is None:
-        return {PLANNING_WRITE} if _writes_task(held or written, existed=True) else set()
+        if _writes_task(held or written, existed=True):
+            return {PLANNING_WRITE}
+        return {REMAINING_WRITE} if _reestimated(before, after) else set()
     changed = {name for name, value in written.items() if value != held.get(name)}
     entered = changed - SCHEDULED_TASK_COLUMNS
     asked: set[str] = {REMAINING_WRITE} if entered & EXECUTION_TASK_COLUMNS else set()
@@ -204,7 +224,8 @@ def _asked(restoring: Restoring) -> tuple[tuple[str, ...], ...]:
     as the write kept them: a task written asks for the planning, a cell of a line for the
     estimate, a line created or pasted for one of the three grids. A paste asks, for a task whose
     execution alone it wrote, for the remaining to commit instead, and for both when its rows
-    write both kinds of column, the planning's first, as the paste itself does (#2905).
+    write both kinds of column, the planning's first, as the paste itself does (#2905); for a line
+    it re-estimated, for the remaining to commit (#5894).
     """
     kind = restoring.kind
     if kind not in BY_NODES:
