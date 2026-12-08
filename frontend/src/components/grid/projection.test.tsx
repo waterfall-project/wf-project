@@ -291,7 +291,7 @@ holdsWhatTheGridReads("planning", PLANNING_GRID, PLANNING_FIELDS, 0.51);
 // review.
 holdsWhatTheGridReads(
   "remaining to commit",
-  remainingGrid({ line: unwritten }),
+  remainingGrid({ line: unwritten, paste: { preview: unwritten, apply: unwritten } }),
   REMAINING_FIELDS,
   0.71,
 );
