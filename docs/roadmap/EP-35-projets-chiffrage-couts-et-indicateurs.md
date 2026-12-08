@@ -336,8 +336,9 @@ Relevé du pilote du 2026-12-08 après la fusion d'US-4060/L2, tranché par l'au
   file ;
 - #5920 — la docstring de `_project_disbursements` : US-4140 #5729 ;
 - #5921 — un test lit les zones par une expression rationnelle sur le HTML : reporté à EP-36 ;
-- #5918 (EP-31) — `tools / check` annulé à son délai de 20 min sur `epic/EP-35` aussi : US-4120
-  #5724 le porte à 30, comme la PR d'US-4010/L1 sur `epic/EP-31` ;
+- #5918 (EP-31) — `tools / check` annulé à son délai de 20 min sur `epic/EP-35` aussi : la PR
+  d'US-4080/L2 #5733 (#5923), qu'il bloque, le porte à 30, comme la PR d'US-4010/L1 sur
+  `epic/EP-31` ; US-4120 #5724 le reçoit par la branche (décision de l'auteur du 2026-12-08) ;
 - #5919 — un test de restauration en échec une fois, en local sous charge : suivi.
 
 ## Conception
