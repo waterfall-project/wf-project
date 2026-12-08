@@ -248,6 +248,20 @@ describe("the decoder of an answer of the API", () => {
     expect(outcome).toEqual({ kind: "refused", problem: unavailable, conflictingObjectId: null });
   });
 
+  it("keeps a write the database interrupted as the refusal it names, to try again: a 503 in its envelope, neither out of reach nor a component down [US-4120]", async () => {
+    const interrupted = example("write_interrupted") as Problem;
+    const client = answering(() =>
+      Promise.resolve(
+        Response.json(interrupted, {
+          status: 503,
+          headers: { "content-type": "application/problem+json" },
+        }),
+      ),
+    );
+    const outcome = await decode(() => client.PATCH("/me/preferences", { body: {} }));
+    expect(outcome).toEqual({ kind: "refused", problem: interrupted, conflictingObjectId: null });
+  });
+
   it("takes a code the catalogue does not know for the unexpected error of the service", async () => {
     const client = answering(() =>
       Promise.resolve(
