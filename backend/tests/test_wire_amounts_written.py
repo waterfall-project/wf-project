@@ -30,12 +30,6 @@ from waterfall.core.risks.tables import RiskReferenceShare, RiskReview
 
 D = Decimal
 API = Path(__file__).resolve().parents[1] / "src" / "waterfall" / "api"
-WRITTEN_BY_MONEY = (
-    "risk_reviews.py",
-    "risk_occurrences.py",
-    "hourly_rates.py",
-    "revisions.py",
-)
 
 
 @pytest.mark.requirement("WF-DAT-0100-A")
@@ -90,18 +84,29 @@ def test_a_projected_rate_is_rounded_by_round_to_cent(amount: str, inflation: st
 
 @pytest.mark.requirement("WF-DAT-0100-A")
 @pytest.mark.story("US-4140")
-@pytest.mark.parametrize("name", WRITTEN_BY_MONEY)
-def test_no_amount_is_written_by_a_format_of_two_decimals(name: str) -> None:
+def test_a_projected_rate_falling_on_a_half_goes_away_from_zero() -> None:
+    # 1.00 * 1.005 = 1.005 exactly: a rounding to the nearest even would give 1.00.
+    assert projected_rate(D("1.00"), D("0.005"), (2026, 2027)) == D("1.01")
+
+
+@pytest.mark.requirement("WF-DAT-0100-A")
+@pytest.mark.story("US-4140")
+@pytest.mark.parametrize("path", sorted(API.glob("*.py")), ids=lambda path: path.name)
+def test_no_amount_is_written_by_a_format_of_two_decimals(path: Path) -> None:
     # ``f"{x:.2f}"`` rounds to the nearest even and writes ``-0.00``: ``money_of`` does the job.
-    assert ":.2f}" not in (API / name).read_text(encoding="utf-8")
+    assert ":.2f}" not in path.read_text(encoding="utf-8")
 
 
 @pytest.mark.requirement("WF-ARC-0010-A")
 @pytest.mark.story("US-4140")
 @pytest.mark.parametrize("quality", ["is_contributor", "is_project_manager"])
-def test_a_quality_of_the_project_is_defined_once_in_the_core(quality: str) -> None:
+def test_a_quality_of_the_project_is_assigned_once_in_the_core(quality: str) -> None:
     # ``projects`` is below the roles, the risks and the exchanges, which import it: the one
-    # definition is there, offered by its interface (#5991).
+    # assignment of the constant is there, offered by its interface (#5991). The test sees no
+    # other use of the literal: the ``ENTRY_CONDITIONS`` dict of
+    # ``core/estimate/remaining/kanban.py`` and the ``Literal`` of
+    # ``core/planning/interface/progress.py``, which cannot import a constant, spell it out and
+    # are out of its reach.
     core = API.parent / "core"
     defined = [
         path.relative_to(core).as_posix()
