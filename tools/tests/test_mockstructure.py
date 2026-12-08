@@ -187,6 +187,12 @@ def test_positions_count_the_siblings_of_one_parent_from_one(items: list[Node]) 
 
 def test_a_line_drawn_is_priced_exactly_and_paid_by_its_nature(items: list[Node]) -> None:
     nodes = by_id(items)
+    offered = {
+        row.number: Decimal(str(mockhistory.estimate_line(row)["unit_disbursement"]))
+        for row in mockhistory.offer_rows()
+        if row.kind == mockcore.ESTIMATE_LINE and row.number >= GENERATED
+        if mockhistory.estimate_line(row)["unit_disbursement"] is not None
+    }
     for node in drawn(lines(items)):
         line = node["estimate_line"]
         assert MONEY.match(line["base_amount"])
@@ -200,19 +206,24 @@ def test_a_line_drawn_is_priced_exactly_and_paid_by_its_nature(items: list[Node]
         if len(years) == 1:
             assert line["reestimated_amount"] == mockstructure.money(low)
         if line["hours"] is None:
+            unit = offered[GENERATED + node["row_number"]]
             expected = Decimal(line["quantity"]) * Decimal(line["unit_disbursement"])
+            offered_amount = Decimal(line["quantity"]) * unit
             # The other lines are paid a month after their work, labour as it is worked; their
             # budget is the offer's, their amount projected from 2025, the offer's reference year,
-            # on the year the reference consumed them, theirs (#467, #1628).
+            # on the year the reference consumed them, theirs (#467, #1628). Their disbursement is
+            # the offer's projected onto 2026 by the opening of the 101 (WF-REV-0060, US-4060).
+            assert Decimal(line["unit_disbursement"]) == mockwitness.projected_unit(unit)
             assert line["payment_delay_days"] == mockwitness.PAYMENT_DELAY
             offer = mockstructure.OFFER_PROJECTION
             assert (
-                offer(expected, years[0])
+                offer(offered_amount, years[0])
                 <= Decimal(line["budgeted_amount"])
-                <= offer(expected, years[-1])
+                <= offer(offered_amount, years[-1])
             )
             if len(years) == 1:
-                assert line["budgeted_amount"] == mockstructure.money(offer(expected, years[0]))
+                budgeted = offer(offered_amount, years[0])
+                assert line["budgeted_amount"] == mockstructure.money(budgeted)
         else:
             assert line["resource_role_id"] is not None
             rate = mockstructure.LABOUR_RATES[line["cost_category_id"]]
@@ -254,7 +265,7 @@ def test_a_drawn_labour_line_keeps_the_budget_the_offer_fixed_at_the_rates_of_20
         if len(years) == 1:
             assert Decimal(line["budgeted_amount"]) == projection(budgeted, years[0])
         assert Decimal(line["budgeted_amount"]) > Decimal(line["reestimated_amount"])
-        assert offered[GENERATED + int(node["node_id"].removeprefix(PREFIX + "0001"))] == budgeted
+        assert offered[GENERATED + node["row_number"]] == budgeted
     # Ten hours at 78.50, 785.00 of 2025, carried to 2026: 808.55.
     assert mockstructure.offer_budget(Decimal(10), mockwitness.ELECTRICAL_ENGINEERING) == Decimal(
         "808.55"
@@ -461,9 +472,9 @@ def test_the_marks_the_journeys_read(answer: dict[str, Any], items: list[Node]) 
         "task_count": 1_000,
         "estimate_line_count": 5_000,
         "hours": "116270",
-        "base_amount": "66105223.89",
+        "base_amount": "67799440.33",
         "budgeted_amount": "70566396.56",
-        "reestimated_amount": "68950649.05",
+        "reestimated_amount": "70718198.69",
     }
 
     def row(number: int) -> Node:

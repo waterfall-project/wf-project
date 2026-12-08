@@ -24,8 +24,8 @@ planning never locks the reference, and locks its one structure: no lock is awai
 keeps no entry of the history: no one wrote the tasks it redates. Beyond fifteen years, the change
 is refused naming the projects, by their label and their code, as the guard does.
 
-A revision opened from a marked one is redated likewise at its opening, once its nodes are copied
-(``redate_copy``, registered by ``register_copy``): the marked revision kept the dates of the
+A revision opened from a marked one is redated likewise at its opening, once every table is copied
+(``redate_copy``, registered by ``register_copy_end``): the marked revision kept the dates of the
 reference of its time. The same replay prices every task again, at the rates the opening keeps,
 which the facets wrote with the copy of their nodes (US-3070/L6). The opening shares the lock of
 the reference (``share_reference``), which the change takes: the change sees the revision opened,
@@ -178,14 +178,19 @@ def _by_label(named: tuple[str | None, str]) -> tuple[str, str]:
 def redate_copy(copy: RevisionCopy) -> None:
     """Redate the structures a revision copied from a marked one, at the instant of its opening.
 
-    Registered after the copy of the nodes (``copy_nodes``): the marked revision kept the dates
+    Registered as the end of the copy (``register_copy_end``), after the copy of every table — the
+    nodes, the lines, the evaluations of the risks —: the marked revision kept the dates
     the units of duration and the calendars of its time computed; the copy is dated with those of
     its opening, as the change of the reference dates the current revisions (WF-PLA-0160). Each
     structure that holds a node is replayed in the order of its identifier, its dates' instant
     moved on to the opening, every task of it priced again, moved or not (``repriced_whole``), at
     the rates and the year of the revision opened: the rates it keeps are written with the copy of
     the lines (``RevisionCopy.opening``). One replay: a second, that priced the lines again after
-    the dates, cost the opening of the witness a third of its time (US-3070/L6, #4693).
+    the dates, cost the opening of the witness a third of its time (US-3070/L6, #4693). An own
+    estimate replayed, or its base, tells its risk, whose evaluation is taken up already: its
+    severity follows the gap the replay priced, and its provision line its severity
+    (``follow_own_estimate``), as a pricing of the revision does — the disbursements projected to
+    another year move it (US-4060).
     """
     structures = copy.session.scalars(
         select(Node.structure_id)

@@ -41,6 +41,7 @@ from wftools.mockwitness import (
     ENGINEER,
     EQUIPMENT,
     GENERATED,
+    INFLATION_RATE,
     OFFER_YEAR,
     PAYMENT_DELAY,
     PROVISIONS,
@@ -51,6 +52,7 @@ from wftools.mockwitness import (
     N,
     Task,
     fixture,
+    from_offer,
 )
 
 if TYPE_CHECKING:
@@ -78,10 +80,6 @@ LABOUR_RATES = {ELECTRICAL_ENGINEERING: ELECTRICAL_RATE, COMMISSIONING: COMMISSI
 CENT = Decimal("0.01")
 SHARE = Decimal("0.0001")
 """The places a share, a progress or a rate is given to: four, a hundredth of a percent (#694)."""
-
-INFLATION_RATE = Decimal("0.03")
-"""The inflation rate of the witness project (project.json), which projects an amount on the
-year its line is consumed (WF-DEV-0040)."""
 
 REFERENCE_YEAR = 2026
 """The reference year of the witness estimate: an amount of that year is not projected."""
@@ -392,7 +390,8 @@ def _line(number: int, kind: LineKind, key: str, subproject: str | None) -> Line
     and as the offer projected it, from 2025: the amendment 1 did not designate it (WF-REV-0050,
     #467, #1628). The other lines are paid a month after
     their work, as the subcontracting of the core; the labour as it is worked (WF-DEV-0020,
-    WF-IND-0100).
+    WF-IND-0100). Their disbursement drawn is the offer's, which the revisions of 2026 take up
+    projected onto their year (``from_offer``, US-4060).
     """
     if kind.role is not None:
         hours = Decimal(draw(f"hours/{key}", 8, 160)) / 2
@@ -407,15 +406,17 @@ def _line(number: int, kind: LineKind, key: str, subproject: str | None) -> Line
         )
     unit = Decimal(draw(f"unit/{key}", 1_000, 500_000)) / 100
     quantity = Decimal(draw(f"quantity/{key}", 1, 20))
-    return Line(
-        number,
-        kind.label,
-        kind.category,
-        unit=unit,
-        subproject=subproject,
-        payment_delay_days=PAYMENT_DELAY,
-        quantity=quantity,
-        budgeted=carried(quantity * unit),
+    return from_offer(
+        Line(
+            number,
+            kind.label,
+            kind.category,
+            unit=unit,
+            subproject=subproject,
+            payment_delay_days=PAYMENT_DELAY,
+            quantity=quantity,
+            budgeted=carried(quantity * unit),
+        )
     )
 
 

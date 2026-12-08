@@ -948,6 +948,7 @@ from waterfall.core.revisions.interface import (
     register_closing,
     register_compose,
     register_copy,
+    register_copy_end,
     register_main_task_question,
     register_merge,
     register_merge_end,
@@ -958,12 +959,13 @@ from waterfall.core.revisions.interface import (
 )
 
 # Registered once, at the import: the copy of the nodes after the structures' (imported first),
-# then their redating; the nodes deleted after the history, by their stage; its part of a merge
+# then their redating once every table is copied, the evaluations of the risks included (US-4060);
+# the nodes deleted after the history, by their stage; its part of a merge
 # before the estimate's, then the end, judged on what all the parts leave (US-2560/L1), as for the
 # update of a differential (US-3050/L3), the pruning of an own estimate, what it keeps then what no
 # part kept (US-3070/L4), and its recomposition, the copy and the tasks first (US-3070/L5).
 register_copy(copy_nodes)
-register_copy(redate_copy)
+register_copy_end(redate_copy)
 register_tasks_and_lines("tasks", revision_has_tasks)
 register_closing("content", delete_nodes)
 register_idle_task_guard(tasks_left_idle)

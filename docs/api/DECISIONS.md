@@ -14130,10 +14130,29 @@ l'auteur du 2026-12-04, et de la conception :
   cours (`mergeCostStructure`, `StructureMergeReport.creates_current_revision`,
   `RiskOccurrenceReport.creates_current_revision`).
 
-Aucun exemple ne change : la seule révision du témoin ouverte sur une autre année que celle
-qu'elle copie, la référence de 2026 ouverte sur l'offre de 2025, est marquée, et une révision
-marquée garde ses valeurs, sans reprise (conception d'EP-35, « Tables et migrations ») ; la
-révision en cours, ouverte en 2026 sur la référence, reprend ses débours tels quels.
+- **La gravité et la provision** (décision de l'auteur du 2026-12-07, #5731) : l'ouverture d'une
+  révision d'une autre année enregistre la gravité et la provision recalculées des risques à devis
+  propre, comme un rechiffrage les recalculerait. La gravité est l'écart du devis propre à sa base,
+  dont les débours, et les taux de main-d'œuvre conservés, sont portés dans l'année de la révision ;
+  la provision vaut cette gravité pondérée par la probabilité. La ligne de provision n'est pas
+  projetée elle-même : elle suit sa gravité. Son montant budgété ne bouge pas. Ouverte puis
+  rechiffrée, la révision ne change plus. La provision d'un risque sans devis propre, que rien ne
+  projette, garde sa valeur.
+
+Le témoin est rechargé par les règles d'ouverture, non repris : sa référence 101, ouverte en 2026
+sur l'offre 100 de 2025, porte les débours projetés de l'offre ; la révision en cours, ouverte en
+2026 sur la référence, reprend ses débours tels quels. Le générateur des exemples projette de même
+toute ligne hors main-d'œuvre que la 101 reprend de l'offre (`mockwitness.from_offer`), bases et
+devis propres compris : l'avenant 1, qui porte la 101 saisie entière, ne désigne aucune de ces
+lignes, et le budget de référence ne bouge pas. Une ligne de débours n'y est plus réestimée que de
+l'arrondi de son débours ; la marge du témoin sur son budget de référence, que l'écart d'une année
+d'inflation faisait, devient un dépassement (-356 948,27 au 3 juin 2026), l'ensemble hors
+sous-projet en alerte ; les factures tirées, au montant de leur tâche, suivent (US-4060/L2).
+La marche de l'avenant de `cost_curve_amendment` passe de 12 000 à 15 000 parce que la ligne des
+études, que la 101 reprend à son débours projeté (103 000 et non 100 000), reçoit les 15 000 de
+l'avenant par-dessus : la marche est le budget de l'avenant moins celui de l'offre (103 000), et
+l'inflation d'une année (3 000) n'en est plus retranchée ; le coût réel monte avec les factures
+tirées, au montant de leur tâche, que les débours projetés relèvent.
 
 ### La désactivation refusée tant que des rôles actifs l'emploient (US-4100, #3985)
 

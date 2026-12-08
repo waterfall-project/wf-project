@@ -419,7 +419,7 @@ def test_at_a_past_date_the_actual_cost_and_the_projection_need_not_meet_at_the_
     curve = {series["name"]: series["points"] for series in found}
     actual, projection = curve["actual_cost"][-1], curve["project_manager_projection"][0]
     assert actual["date"] == projection["date"] == AS_OF.isoformat()
-    assert (actual["amount"], projection["amount"]) == ("114000.00", "1712191.39")
+    assert (actual["amount"], projection["amount"]) == ("114000.00", "1750695.09")
 
 
 @pytest.mark.requirement("WF-PTF-0110-A")

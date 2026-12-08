@@ -6,7 +6,8 @@ A project bears at most one current revision (WF-REV-0010). It is opened under t
 project, refused while another is current (409 ``no_current_revision``, #1797) — the unique
 partial index on ``draft`` is the second rampart, which decides between two openings the lock
 would not have kept apart —, and on a terminal project (``project_not_terminal``). It retains the
-current year for its reference year, and is the copy of the last marked revision of the project
+current year for its reference year — the year of the current day of the installation, in its time
+zone (``current_day``, US-4060) —, and is the copy of the last marked revision of the project
 (``copy_revision(session, source, target)``), which each epic extends table by table by
 ``register_copy``: the structures here, EP-06 the tasks, EP-07 the lines and the images, EP-08 the
 structures it adds; the first revision of a project copies nothing, and is born with its main
@@ -46,6 +47,7 @@ from waterfall.core.projects.interface import (
     CommandAvailability,
     advance,
     contributor_kind,
+    current_day,
     lock_project,
     no_background_task_running,
     project_facts,
@@ -270,6 +272,18 @@ def register_copy(copier: Callable[[RevisionCopy], None]) -> Callable[[], None]:
 
 
 register_copy(copy_structures)
+
+
+# What acts once every table is copied, in the order of registration: the redating of the copy,
+# which prices the structures again in the revision opened (EP-06; ``redate_copy``). After the
+# copies, the evaluations of the risks among them: an own estimate replayed follows its gap into the
+# severity and the provision of its risk, in a revision of another year as a pricing does (US-4060).
+_COPY_ENDS: Registry[Callable[[RevisionCopy], None]] = Registry("revisions.copy_end")
+
+
+def register_copy_end(end: Callable[[RevisionCopy], None]) -> Callable[[], None]:
+    """Add what acts once every table of a revision opened is copied; give its withdrawal."""
+    return _COPY_ENDS.register(end)
 
 
 # The key of the advisory lock of the transaction under which the function of the database creates
@@ -554,7 +568,10 @@ def _open(session: Session, project_id: UUID, act: Act, opening: _Opening) -> Re
     The lock of the reference is shared first, and held until the commit: a change of the units
     of duration or of a calendar, which redates the structures of the current revisions, waits for
     the opening, and sees the revision it opens, or is waited for, and the copy is dated with what
-    it wrote (WF-PLA-0160). No holder of the reference waits for the lock of a project.
+    it wrote (WF-PLA-0160). No holder of the reference waits for the lock of a project. Its year of
+    reference is that of the current day of the installation (``current_day``): at 23:30 in
+    universal time on the 31st of December, an installation in Paris opens it on the next year
+    (WF-REV-0060, US-4060).
     """
     revision_id, description = opening.revision_id, opening.description
     share_reference(session)
@@ -566,7 +583,7 @@ def _open(session: Session, project_id: UUID, act: Act, opening: _Opening) -> Re
         project_id=project_id,
         status="draft",
         description=description,
-        reference_year=act.at.year,
+        reference_year=current_day(act.at).year,
         is_reference=False,
         lineage_id=revision_id,
         source_revision_id=source,
@@ -647,8 +664,10 @@ def copy_revision(
 
     The structures here, but the merged ones, each under an identifier of its own and the lineage
     of the one it copies (#1759); the copies bear the stamp of the creation of ``target``, which is
-    written already. Each epic adds its tables by ``register_copy``; ``apply_rate_update`` tells the
-    copy of the rates whether the update is accepted (EP-07). Once every table is copied, each
+    written already. Each epic adds its tables by ``register_copy``, then what acts on the copy
+    whole by ``register_copy_end`` — the redating of the copy, once the evaluations of the risks are
+    taken up (US-4060) —; ``apply_rate_update`` tells the copy of the rates whether the update is
+    accepted (EP-07). Once every table is copied, each
     differential taken up is given the state it had, up to date or out of date (US-3050), and so is
     each own estimate, with what it abandons (EP-30). ``imposed`` the identifiers the witness
     imposes on the copies, none for the service.
@@ -668,6 +687,8 @@ def copy_revision(
     )
     for copier in _COPIES.entries():
         copier(copy)
+    for end in _COPY_ENDS.entries():
+        end(copy)
     copy_abandonments(copy)
     keep_differential_states(copy)
 

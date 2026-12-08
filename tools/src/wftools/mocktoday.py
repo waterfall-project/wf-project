@@ -80,8 +80,9 @@ OTHER_AMENDMENT = Decimal("15000.00")
 OTHER_AMENDMENT_ON = date(2026, 3, 10)
 """The counterfactual amendment of ``cost_curve_amendment``: the rework of the detailed studies,
 15,000 more on their line of subcontracting, as if contracted on 10 March 2026, which it budgets at
-its amount of 2026: its budget steps by 12,000, the 103,000 the offer fixed, of 2025 projected on
-2026, giving way to 115,000 (WF-REV-0050, #1628). Another amendment than the amendment 2 the
+its amount of 2026: its budget steps by 15,000, the 103,000 the offer fixed, of 2025 projected on
+2026, giving way to 118,000, the disbursement of the offer the 101 projected onto 2026 and the
+rework (WF-REV-0050, #1628, US-4060). Another amendment than the amendment 2 the
 current revision bears, not merged (``mockamendment``, #791): it is named by no number."""
 
 UNBORNE_LOT = WorkPackage(universe(718), "Lot 2")
@@ -655,7 +656,8 @@ def _curve_summaries(found: dict[str, JsonValue], read_once: Witness) -> dict[st
             f"l'avenant budgète à son montant — avait été contractualisé le "
             f"{_day(OTHER_AMENDMENT_ON)} : une seconde marche, de {_money(second['amount'])} — "
             f"le budget que l'offre avait fixé, de 2025 projeté sur 2026, cédant la place au "
-            f"montant de 2026 —, le budget de référence portant deux points à cette date, avant "
+            f"montant de 2026, reprise comprise —, le budget de référence portant deux points à "
+            f"cette date, avant "
             f"et après — {_money(before)} puis {_money(after)} —, puis cumulé sur la nouvelle "
             f"référence, jusqu'à {_money(_series(amended, 'reference_budget')[-1]['amount'])} ; "
             f"les études étant terminées, le reste à engager et la projection ne changent pas "

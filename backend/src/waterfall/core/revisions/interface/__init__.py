@@ -9,9 +9,10 @@ few the design leaves silent. A name a story adds besides joins the import of it
 comment that names it, in the order Ruff keeps. Another module imports them from here, never from
 the file.
 
-The later epics extend the revisions through fourteen ordered registries, without this module
+The later epics extend the revisions through fifteen ordered registries, without this module
 importing theirs: ``register_copy`` the copy of a revision opened from a marked one (EP-06 the
 tasks and their links, EP-07 the lines and the rates, EP-08 the structures it adds),
+``register_copy_end`` what acts on the copy whole, after them (the redating of the copy, US-4060),
 ``register_tasks_and_lines`` the questions the designation asks, the tasks (EP-06) and the lines
 (EP-07), ``register_marking`` what a module keeps of a revision being marked (EP-07, the images
 and the rates), ``register_indicators`` the indicators kept at the marking (EP-10),
@@ -238,6 +239,7 @@ from waterfall.core.revisions.interface.revisions import (
     read_revision_for,
     reference_year_of,
     register_copy,
+    register_copy_end,
     revision_draft,
     revision_marked_at,
     revision_project,
@@ -426,6 +428,7 @@ __all__ = [
     "register_closing",
     "register_compose",
     "register_copy",
+    "register_copy_end",
     "register_designation",
     "register_indicators",
     "register_main_task_question",

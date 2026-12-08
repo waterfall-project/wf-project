@@ -166,6 +166,9 @@ def offer(roots: Iterable[Task] | None = None) -> tuple[Task, ...]:
                 line,
                 subproject=None,
                 hours=OFFER_LABOUR_HOURS if line.number == LABOUR else line.hours,
+                # The disbursement the offer gave it, which the 101 projected (US-4060).
+                unit=line.unit if line.offer_unit is None else line.offer_unit,
+                offer_unit=None,
                 # Its own budget is its amount: it is the offer that fixes it.
                 budgeted=None,
             )

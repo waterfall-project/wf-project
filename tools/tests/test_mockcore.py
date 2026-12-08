@@ -106,17 +106,17 @@ def test_a_task_sums_its_lines_and_its_subordinates_and_the_totals_sum_the_lines
 ) -> None:
     estimate = nodes(readings["nodes_estimate.json"])
     wiring, lot = facet(estimate[WIRING]), facet(estimate[CONTROL_STATION])
-    assert wiring["base_amount"] == "502234.56"
+    assert wiring["base_amount"] == "502271.60"
     # The terminal blocks keep the budget the offer fixed, 1,234.56 of 2025 projected on 2026,
     # 1,271.60 (#467, #1628): the lot is budgeted 252,271.60.
-    assert (lot["base_amount"], lot["budgeted_amount"]) == ("502434.56", "252271.60")
+    assert (lot["base_amount"], lot["budgeted_amount"]) == ("502471.60", "252271.60")
     assert readings["nodes_estimate.json"]["totals"] == {
         "task_count": 6,
         "estimate_line_count": 5,
         "hours": "12.5",
-        "base_amount": "502434.56",
+        "base_amount": "502471.60",
         "budgeted_amount": "252271.60",
-        "reestimated_amount": "502434.56",
+        "reestimated_amount": "502471.60",
     }
     # Read in the reference year, a line is not projected: its amounts agree (WF-DEV-0030).
     for node in estimate.values():

@@ -132,10 +132,10 @@ TASKS = {
 }
 TASKS_DIGESTS = {
     "kinds=task, filtered by a task": (
-        "c9442c6ca05a9e9c98b7244d3029c4b4a4042de7478d7726c397fdd668e95b53"
+        "99717cd861ea9bf305930887845a8d49599f60878ded01af5457b697a7369ee8"
     ),
     "kinds=task, by level, sorted by a line": (
-        "90fc0d8dbdc66ddc3c5167f5a3a6bdd63203195cbb60e0b751be8f1c167020fb"
+        "157ad3c28d90e50ac3ba2c93e968b3f0a66c59d56eeaa7678536e102f311c2d7"
     ),
     "kinds=task of a marked revision": (
         "a5a54050ee30477cac09b5d00462809b2c5c5bd09ed185d57a834816f83eab26"
@@ -152,16 +152,20 @@ COMPARISONS = {
 # after US-1680 but the fields of the estimate grid, which ask no physical progress, and after
 # US-3060/L6 but those filtered by a task (#4274). Those that read the lines, and the marked
 # revision, were taken again at US-4050: the year of a line on a task across two years is that of
-# the start of the task, not of its largest share (#3976).
+# the start of the task, not of its largest share (#3976). Those of the revision in progress and of
+# the comparison again at US-4060/L2: the witness is reloaded by the rules of the opening, and its
+# 101, opened in 2026 on the offer of 2025, projects the disbursements of the lines it copies — the
+# disbursements, the amounts and the sums of the tasks move, the tests of the witness reading them
+# as the examples, regenerated so, say; the offer, marked, reads as before (``MARKED_DIGEST``).
 DIGESTS = {
-    "whole": "20ecea8a442f13ecac15b2ffd3b14dfbac83de531eea19574404e759ee65676f",
-    "kinds=task": "d9dcefc43e9076da91accb04a790b34814447107cc12c739819bb5c96faf4c8e",
-    "fields": "63eedbe65f6a5d6ae0a7e0d130844d9fc791500e399b2bcbd8edc002a0ddd017",
-    "filtered by a task": "92e5d68b705aaaa0f967ba957b42552e34fafe8bd95257bd2d07b0b4b7debc40",
+    "whole": "911020c57d2341ba5ef7e6318116b4c05f75bd763712f60f7af7cd374fab910e",
+    "kinds=task": "e5336752aa897336cb012a7bcc2a221d78c7ed5c9ea6d9e2d49967859ca462d8",
+    "fields": "33d076e53fc9c1fc9af1891e8146c2f8c68e52810bcbfb705beb67a33e16f333",
+    "filtered by a task": "07d76761f0209b9ae2c07ee02d80f6bb0461556ff9792adbaf049e078b94f86f",
     "filtered by a line, sorted": (
-        "78644763e85543d851b338d7bfda7cf2c06938b4fe77e6a1a749ee6a8a63c269"
+        "dfe2943c1edd24a55609e1d611bdf746e37816760f94e2a7ee9bb1217af0c5a9"
     ),
-    "whole comparison": "001b4f02ba7305e16b42c33d6bf95db492d708e169858db936b7d8117522f800",
+    "whole comparison": "fefba0297be25b44d0bc1af8aef37a1edf1ad262949974f6a093cba7f468fa8e",
     "comparison filtered and sorted": (
         "908485770a32aeba12ade836c31fd12d034ff77e4446d27b7297a3e8f40b0c03"
     ),
@@ -183,10 +187,11 @@ DIGESTS = {
 # epic/EP-35 and on the merge, field by field: against main, 46 estimate lines (``items[737]`` to
 # ``items[4889]``) carry ``consumption_year`` 2026 instead of 2027, nothing else; against
 # epic/EP-35, four ``predecessors[].predecessor_node_id`` are the identifier of the merged witness
-# (…012166 for …0061d2), nothing else.
+# (…012166 for …0061d2), nothing else. Taken again at US-4060/L2, the disbursements of the 101
+# projected onto 2026 at its opening (see ``DIGESTS``).
 COMPARED_DIGESTS = {
     "comparison filtered and sorted": (
-        "92ff9bdd8c61f075e4e34dbe628237b057114508bf2df0198c57702d20fbcaa8"
+        "f32b5a68e87bd32880a59c92f3a4532fe75239e257aa531ae3866408a4f75a38"
     ),
 }
 

@@ -197,7 +197,7 @@ describe("the screen of the spending projection of a project", () => {
       expect(page).toContain(type.label.replaceAll("'", "&#x27;"));
     }
     expect(text(page)).toContain("Total of the projection");
-    expect(page).toContain("66,997,090.97");
+    expect(page).toContain("68,726,836.25");
     expect(page.slice(grid)).not.toContain("<select");
   });
 
