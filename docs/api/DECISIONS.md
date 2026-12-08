@@ -14055,8 +14055,8 @@ de planning. Les pointeurs :
 - `undoLastChange`, de la suppression d'un risque dont la tâche a été datée hors de 2000-2100
   depuis (par un autre utilisateur : sa pile ne la porte pas) : la ligne de provision recréée est
   une ligne comme une autre, le refus est celui de `createRisk`, rien n'est annulé (#5849) ;
-- `redoLastUndo`, du rétablissement de la création d'un risque (ou de ce qui recrée sa ligne de
-  provision) sur une tâche datée hors de 2000-2100 depuis l'annulation : le même 422, `params.tasks`
+- `redoLastUndo`, du rétablissement de la création d'un risque (ou de la revue qui rend le risque
+  identifié) sur une tâche datée hors de 2000-2100 depuis l'annulation : le même 422, `params.tasks`
   nommant la tâche, rien n'est rétabli et l'entrée reste dans l'historique (#5888, décision de
   l'auteur du 2026-12-07) ;
 - `updateEstimateLine` : `/resource_role_id`, quand la requête l'envoie — le calendrier du rôle

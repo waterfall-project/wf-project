@@ -42,6 +42,7 @@ from waterfall.api.contract.models import (
 from waterfall.api.evaluation import Acting, RequiresProject
 from waterfall.api.queries import Offset, Search, listed
 from waterfall.api.tasks import task_ref
+from waterfall.api.wire import money_of
 from waterfall.core.estimate.interface import KeptReference, Stamp, kept_reference
 from waterfall.core.projects.interface import CommandAvailability, Viewer
 from waterfall.core.revisions.interface import (
@@ -200,7 +201,7 @@ def snapshot(session: Session, kept: KeptReference) -> dict[str, Any]:
         {
             "cost_category_id": rate.cost_category_id,
             "year": rate.year,
-            "amount": f"{rate.amount:.2f}",
+            "amount": money_of(rate.amount),
         }
         for rate in kept.hourly_rates
     ]
