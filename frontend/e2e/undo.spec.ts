@@ -62,9 +62,9 @@ async function openFromKeyboard(page: Page, cell: Locator, menu: Locator): Promi
  * each Escape is seen closing what it closes, whatever the time between.
  */
 async function escapeMenu(page: Page, cell: Locator, menu: Locator): Promise<void> {
-  await expect(menu.getByRole("menuitem", { name: "Insérer une ligne" })).toBeFocused();
+  await expect(menu.getByRole("menuitem", { name: "Copier" })).toBeFocused();
   const tooltip = page.locator("[data-slot=tooltip-content]");
-  await expect(tooltip).toContainText("Insérer une ligne");
+  await expect(tooltip).toContainText("Copier");
   await page.keyboard.press("Escape");
   await expect(tooltip).toHaveCount(0);
   await expect(menu).toBeVisible();
