@@ -14230,6 +14230,14 @@ comme à la confirmation (403 `PERMISSION_MISSING`), les colonnes `previous_*` e
 `setLineRemaining`, et le refus par cellule, `COMPLETION_DATE_REQUIRED`, d'un collage qui terminerait
 la tâche. Aucun schéma ni exemple ne change : `info.version` passe de `1.2.0` à `1.2.1`, correctif.
 
+Les mêmes descriptions de `previewPaste` et d'`applyPaste` (`paths/revisions.yaml`) changent encore
+par US-3980/L2 (#5901 ; constats #5818, #5819), sans schéma ni exemple, la version restant `1.2.1` :
+une ligne de provision du devis est sautée, comme toute ligne, pour les cellules qui disent ce
+qu'elle porte, et refuse comme avant une cellule qui change (#5818) ; les colonnes d'une tâche se
+lisent sur les cellules qui restent une fois les inchangées sautées, si bien qu'un bloc qui n'écrit
+aucune colonne d'une tâche ne demande pas `planning.write`, à l'aperçu comme à la confirmation
+(#5819).
+
 ### Les risques du portefeuille servis (US-2730, #3865)
 
 Ce que le service fait là où le contrat laissait un choix ; aucune forme du contrat ne change.
