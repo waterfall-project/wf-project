@@ -62,6 +62,7 @@ class TabFigures:
 
     lines: tuple[dict[str, Any], ...]
     totals: dict[str, float]
+    entries: tuple[str, ...]  # the role or category each line names, as typed in the list
 
     def remaining_of(self, nature: str) -> float:
         """Give the remaining of the lines of a nature (``SUMIFS``)."""
@@ -69,10 +70,15 @@ class TabFigures:
             float(line["Reste à engager"]) for line in self.lines if line["Nature"] == nature
         )
 
-    def days_of(self, code: str) -> float:
-        """Give the days of the lines of an accounting code (``SUMIFS``)."""
+    def days_of_entry(self, entry: str) -> float:
+        """Give the days of the lines that name a role or a category (``SUMIFS``, « Jours »).
+
+        Raises ``ValueError`` when a line has no entry or an entry no line: the days would drift.
+        """
         return sum(
-            float(line["Jours restants"]) for line in self.lines if line["Code comptable"] == code
+            float(line["Jours restants"])
+            for line, named in zip(self.lines, self.entries, strict=True)
+            if named == entry
         )
 
 
@@ -139,6 +145,7 @@ def tab_figures(
 ) -> TabFigures:
     """Give the figures of a tab from its lines, each with its task and its entry in the list."""
     lines: list[dict[str, Any]] = []
+    entries: list[str] = []
     totals: dict[str, float] = dict.fromkeys(TOTALS, 0.0)
     for task_entry, entry, line in rows:
         days = (
@@ -150,6 +157,7 @@ def tab_figures(
             looked_up(reference, entry), facts.get(task_entry), line, days, float(hours_per_day)
         )
         lines.append(figures)
+        entries.append(entry)
         totals["Budget"] += float(line.budget)
         totals["Reste précédent"] += float(line.previous or 0)
         totals["Jours restants"] += days
@@ -157,4 +165,4 @@ def tab_figures(
             totals["Débours restant"] += float(line.reestimated_amount)
         for header in ("Main-d’œuvre", "Débours", "Reste à engager"):
             totals[header] += figures[header]
-    return TabFigures(tuple(lines), totals)
+    return TabFigures(tuple(lines), totals, tuple(entries))

@@ -251,13 +251,17 @@ describe("the selection of rows by their handles", () => {
     await expectAccessible(container);
   });
 
-  it("offers no handle and selects nothing where the grid moves nothing", () => {
+  it("selects in a grid read only, which copies its rows, by handles that drag nothing [US-3980]", () => {
     serve();
     render(planningGrid(planning, false));
-    expect(screen.getByRole("treegrid")).not.toHaveAttribute("aria-multiselectable");
+    expect(screen.getByRole("treegrid")).toHaveAttribute("aria-multiselectable", "true");
     fireEvent.click(handleAt(DESKS));
-    expect(rowAt(DESKS)).not.toHaveAttribute("aria-selected");
-    expect(handleAt(DESKS)).not.toHaveAttribute("draggable");
+    fireEvent.click(handleAt(MILESTONE), { shiftKey: true });
+    expect(selectedRows()).toEqual([DESKS, REVIEW, MILESTONE]);
+    expect(handleAt(DESKS)).not.toHaveAttribute("draggable", "true");
+    // The hint says how they select and copy, never how they move.
+    expect(handleAt(DESKS)).toHaveAccessibleDescription(/copie la sélection/);
+    expect(handleAt(DESKS)).not.toHaveAccessibleDescription(/Alt\+Maj/);
   });
 
   it("keeps the active cell on its row, selected, when a reading anew moves it", async () => {

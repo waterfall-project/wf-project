@@ -194,30 +194,30 @@ def judged_priced(
     entry: LineEntry,
     current: EstimateLine | None,
     earlier: Mapping[UUID, UUID | None] | None = None,
-) -> Draft:
+) -> Priced | None:
     """Judge what is sent of a line, created or changed, as far as its price; nothing is written.
 
     What ``create_line`` and ``change_line`` refuse before they write: the entry (``entries``), the
     hours of the task when the role is new, the rate of the category; a provision line, whose label
-    alone is written, is not priced. A paste judges its cells so, at its preview and again at its
-    confirmation. ``earlier`` is the role the lines of the task that the cells before it were
-    accepted with leave them: the hours of the task are judged on them.
+    alone is written, is not priced, and gives no amounts. A paste judges its cells so, at its
+    preview and again at its confirmation, and reads in the amounts whether a line re-estimated
+    keeps a remaining (US-4010). ``earlier`` is the role the lines of the task that the cells before
+    it were accepted with leave them: the hours of the task are judged on them.
     """
     project_id, bearer = held
     draft = judged_line(session, held, entry, current)
     if draft.provision:
-        return draft
+        return None
     basis = basis_of(session, project_id, bearer.revision_id)
     line = None if current is None else current.node_id
     new_role = current is None or draft.resource_role_id != current.resource_role_id
-    _priced_draft(
+    return _priced_draft(
         session,
         (project_id, bearer, line),
         draft,
         basis,
         Judging(role_changes=new_role, earlier=earlier),
     )
-    return draft
 
 
 def create_line(creation: FacetCreation) -> None:

@@ -179,7 +179,21 @@ export interface GestureTools<Row, After = Row> {
   readonly close: () => void;
   /** Count a new opening of a dialog of the adapter's own: its answer closes only it. */
   readonly opening: () => number;
+  /**
+   * Duplicate rows by the paste of the grid (US-4000): from the menu of a cell and from the keys,
+   * where the grid gives it; none elsewhere.
+   */
+  readonly duplicate?: Duplicate<Row> | undefined;
 }
+
+/**
+ * How the grid duplicates the rows acted on: the paste it owns writes them. Told busy where another
+ * paste, a write or a reading anew is under way.
+ */
+export type Duplicate<Row> = (
+  rows: readonly Row[],
+  cell: HTMLElement | undefined,
+) => "busy" | undefined;
 
 /** The cell a menu opened on, how a command tells it took the focus, the rows acted on. */
 export interface MenuPlace<Row> {
@@ -232,7 +246,12 @@ export interface GestureAdapter<Row, G extends string, After = Row, Payload = un
    */
   readonly rowOf: (written: After) => Row;
   readonly look: (gesture: G) => GestureLook;
-  readonly menu: (row: Row | undefined, acted: readonly Row[]) => GestureMenu<G>;
+  /** `duplicates`: whether the grid can duplicate rows (a paste writes them, a source is named). */
+  readonly menu: (
+    row: Row | undefined,
+    acted: readonly Row[],
+    duplicates: boolean,
+  ) => GestureMenu<G>;
   /** The gesture the main button of the bar asks, on the row of the active cell or on none. */
   readonly bar: (row: Row | undefined) => G | undefined;
   /** The gesture a key asks, if it asks one. */
@@ -240,6 +259,7 @@ export interface GestureAdapter<Row, G extends string, After = Row, Payload = un
     row: Row | undefined,
     event: KeyboardEvent<HTMLElement>,
     acted: readonly Row[],
+    duplicates: boolean,
   ) => KeyAsked<G> | undefined;
   /** Do a gesture asked — a write sent by `tools` —, or say that it opens a dialog. */
   readonly act: (
@@ -556,11 +576,21 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
    */
   const lend = (
     applied: ((written: RowsApplied<Row>) => void) | undefined,
+    duplicate?: Duplicate<Row>,
   ): GestureTools<Row, After> => ({
     ...tools,
     send: (write, opening, cell) => {
       send(write, opening, cell, applied);
     },
+    duplicate:
+      duplicate &&
+      ((rows, cell) => {
+        const told = duplicate(rows, cell);
+        if (told === "busy") {
+          say(t("busy"), { noted: false });
+        }
+        return told;
+      }),
   });
   /**
    * Open the dialog an answer asks for, whether to a gesture or to a drop: for the gesture and the
@@ -599,12 +629,13 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
     acted: readonly Row[],
     trigger: HTMLElement | undefined,
     applied?: (written: RowsApplied<Row>) => void,
+    duplicate?: Duplicate<Row>,
   ): "dialog" | "sent" | undefined => {
     if (busy) {
       say(t("busy"), { noted: false });
       return undefined;
     }
-    const asked = adapter.act(gesture, row, acted, trigger, lend(applied));
+    const asked = adapter.act(gesture, row, acted, trigger, lend(applied, duplicate));
     return open(asked, gesture, row, trigger) ? "dialog" : asked === "sent" ? "sent" : undefined;
   };
   const { drag } = adapter;
@@ -639,8 +670,8 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
         </CommandTooltip>
       );
     },
-    menu: (row, { cell, took, rows, applied }) => {
-      const { body, submenu, refused } = adapter.menu(row, rows);
+    menu: (row, { cell, took, rows, applied, duplicate }) => {
+      const { body, submenu, refused } = adapter.menu(row, rows, duplicate !== undefined);
       const grouped = submenu?.gestures ?? [];
       const entry = (gesture: G) => {
         const look = adapter.look(gesture);
@@ -663,7 +694,7 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
                 return;
               }
               // A dialog takes the focus; a write sent at once leaves it to the cell.
-              if (start(gesture, row, rows, cell, applied) === "dialog") {
+              if (start(gesture, row, rows, cell, applied, duplicate) === "dialog") {
                 took();
               }
             }}
@@ -695,8 +726,8 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
         </>
       );
     },
-    keys: (row, event, rows, applied) => {
-      const asked = adapter.key(row, event, rows);
+    keys: (row, event, rows, applied, duplicate) => {
+      const asked = adapter.key(row, event, rows, duplicate !== undefined);
       // The keys wait while a dialog is open, the engine's or the adapter's own.
       if (
         asked === undefined ||
@@ -715,6 +746,7 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
         rows,
         event.target instanceof HTMLElement ? event.target : undefined,
         applied,
+        duplicate,
       );
       return true;
     },

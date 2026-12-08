@@ -91,6 +91,7 @@ def paste_plan_creating() -> JsonObject:
         len(CREATING_BLOCK) - len(rejected),
         rejected,
         created=len(created_numbers()),
+        columns=("label", "description"),
     )
 
 
@@ -125,7 +126,11 @@ def paste_plan_creating_lines() -> JsonObject:
     """Return what previewPaste answers to the block of lines pasted on the last line."""
     rejected = creating_lines_refusals()
     return mocktext.paste_plan_of(
-        CREATING_LINES_PASTE, len(CREATING_LINES_BLOCK) - len(rejected), rejected, created=2
+        CREATING_LINES_PASTE,
+        len(CREATING_LINES_BLOCK) - len(rejected),
+        rejected,
+        created=2,
+        columns=("label", "cost_category"),
     )
 
 

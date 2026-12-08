@@ -15,7 +15,7 @@ from typing import Any, cast
 import pytest
 import yaml
 
-from wftools import REPOSITORY, mockrefusals, mockwitness, mockwrites
+from wftools import REPOSITORY, mockrefusals, mocktext, mockwitness, mockwrites
 from wftools.mockids import universe
 from wftools.mockwitness import CABLE_FITTER, ENGINEER, fixture
 
@@ -513,6 +513,10 @@ def test_a_pasted_row_leaving_its_task_without_hours_is_refused_naming_roles_and
                 },
             }
         ],
+        "headers": False,
+        "columns": [{"column": column} for column in mocktext.LINE_BLOCK],
+        "dropped": {"links": 0, "provision_lines": 0},
+        "ignored_dates": 0,
     }
     answer = _operations()["previewPaste"]["responses"]["200"]
     cited = answer["content"]["application/json"]["examples"]["without_hours"]["$ref"]

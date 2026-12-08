@@ -151,15 +151,22 @@ def test_a_reestimate_of_too_many_decimals_is_refused_at_its_field_and_writes_no
 
 @pytest.mark.requirement("WF-DEV-0020-A")
 @pytest.mark.story("US-4040")
-@pytest.mark.parametrize("pasted", [("hours", "7,333"), ("unit_disbursement", "350,005")])
+@pytest.mark.parametrize(
+    "pasted",
+    [
+        ("hours", "7,333", PRECISION),
+        # An amount is read before it is judged (US-3960): « twoDecimals », told by NUMBER_INVALID.
+        ("unit_disbursement", "350,005", "NUMBER_INVALID"),
+    ],
+)
 def test_a_paste_of_too_many_decimals_is_rejected_at_its_cell_and_writes_nothing(
-    tree: Tree, lines: Lines, costs: Costing, who: Person, pasted: tuple[str, str]
+    tree: Tree, lines: Lines, costs: Costing, who: Person, pasted: tuple[str, str, str]
 ) -> None:
-    column, text = pasted
+    column, text, code = pasted
     task = tree.made("Étude", who=who)
     line = lines.made(task, who, **sent_line(costs, column, "5"))["nodes"][0]
     plan = pasting.planned(tree, line, column, [[text]], who)
-    assert (plan["accepted"], pasting.reasons(plan)) == (0, [(0, column, PRECISION)])
+    assert (plan["accepted"], pasting.reasons(plan)) == (0, [(0, column, code)])
     kept = tree.items("?kinds=estimate_line")[0]["estimate_line"]
     assert Decimal(kept[column]) == 5
 

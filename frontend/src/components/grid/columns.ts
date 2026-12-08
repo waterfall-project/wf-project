@@ -163,6 +163,12 @@ export interface GridColumn<Row, Sort extends string, Totals> {
    */
   readonly render?: (row: Row) => ReactNode;
   /**
+   * The text a copy writes of its cell where `render` shows more than its value — the name of a
+   * mode, the unit of a duration, the links of a task —, as the cell shows it, in the language of
+   * the interface (US-3980); none, and the copy writes its value formatted (`copy.ts`).
+   */
+  readonly text?: (row: Row) => string;
+  /**
    * What its cell draws in the row that stands for a run of rows folded away (`FoldedRunRow`),
    * given the index of the row shown just after it — the stretch of the links of the Gantt that
    * cross it —; none, and the cell is blank. Read of a column pinned at the end alone.
@@ -309,6 +315,28 @@ export type EntryKind =
       readonly picker?: EntryPick | undefined;
     };
 
+/**
+ * The columns of a line whose entry is a number, and the kind of each: the entry reads it, and the
+ * report of a paste takes from it the example of a number not read (`numberTypeOf`, #5694).
+ */
+export const NUMBER_KINDS = {
+  quantity: { type: "decimal", nullable: false },
+  hours: { type: "decimal", nullable: true },
+  unit_disbursement: { type: "money", nullable: true },
+  // A whole number of days, which the entry validates as such: the contract takes an integer.
+  payment_delay_days: { type: "integer", nullable: true },
+} as const satisfies Readonly<Record<string, EntryKind>>;
+
+/** Whether a column of a line is entered as a number. */
+function isNumberColumn(column: string): column is keyof typeof NUMBER_KINDS {
+  return Object.hasOwn(NUMBER_KINDS, column);
+}
+
+/** The type of the entry of a column of a line that takes a number; none for any other column. */
+export function numberTypeOf(column: string): EntryKind["type"] | undefined {
+  return isNumberColumn(column) ? NUMBER_KINDS[column].type : undefined;
+}
+
 /** What the search of a role or of a category in a cell is given. */
 export interface EntryPick {
   readonly kind: "role" | "category";
@@ -385,6 +413,12 @@ export interface CellEntry<Row, Totals = unknown> {
 /** A block of cells pasted from a spreadsheet: its rows, each the texts of its cells, as copied. */
 export type PastedBlock = readonly (readonly string[])[];
 
+/** How a block is pasted: replacing what the grid shows from the active row, or inserting rows. */
+export type PasteMode = components["schemas"]["PasteMode"];
+
+/** The rows copied from a grid, which a paste in inserting copies whole (WF-IHM-0180). */
+export type PasteSource = components["schemas"]["PasteSource"];
+
 /** What the server would write and refuse of a block pasted (WF-IHM-0050). */
 export type PastePlan = components["schemas"]["PastePlan"];
 
@@ -402,26 +436,47 @@ export interface PasteWritten<Row, Totals> {
 }
 
 /**
+ * What the grid shows a block is pasted against, which the server judges it on (`PastePreview`,
+ * #3339): the columns shown that the contract names, in their order on the screen, each with its
+ * header as displayed; the rows shown from that of the active cell, it first, as many as the block
+ * has rows at most; whether the reading is partial — a sort, a search, a filter —, its end not on
+ * the screen.
+ */
+export interface PasteShown<Row, Sort extends string> {
+  readonly columns: readonly { readonly column: Sort; readonly header: string }[];
+  readonly rows: readonly Row[];
+  readonly partial: boolean;
+}
+
+/**
  * How a block pasted from a spreadsheet is written in a grid, in two steps (WF-IHM-0050): the
  * server says what it would write and refuse — nothing is written yet —, then applies the plan
  * once the user confirmed it, in one operation, the valid rows written and the refused ones not.
  * The grid judges nothing of what is pasted.
  */
 export interface GridPaste<Row, Sort extends string = string, Totals = unknown> {
-  /** Ask the plan of a block pasted from the cell of a row, in a column, named by the contract. */
-  readonly preview: (row: Row, column: Sort, block: PastedBlock) => Promise<Outcome<PastePlan>>;
+  /**
+   * Ask the plan of a block pasted from the cell of a row, in a column, named by the contract,
+   * with what the grid shows; and, for rows copied from a grid of the same project, what was
+   * copied (US-3990).
+   */
+  readonly preview: (
+    row: Row,
+    column: Sort,
+    block: PastedBlock,
+    shown: PasteShown<Row, Sort>,
+    mode: PasteMode,
+    source?: PasteSource,
+  ) => Promise<Outcome<PastePlan>>;
   /** Apply a plan confirmed: what the server wrote, as the grid reads it, and what it refused. */
   readonly apply: (plan: PastePlan) => Promise<Outcome<PasteWritten<Row, Totals>>>;
-  /**
-   * The columns a block pasted on the cell of a row fills, from its column, in the order the
-   * server fills them — those of the contract, whether the grid shows them or not (#223) —; none
-   * when the contract does not say, and the server alone judges the block.
-   */
-  readonly span: (row: Row, column: Sort) => readonly Sort[] | undefined;
-  /**
-   * The name of a column of the contract the grid has none for, in the language of the interface.
-   */
-  readonly name: (column: Sort) => string;
+}
+
+/** The structure rows are copied from: its project, its revision, the structure itself. */
+export interface CopiedFrom {
+  readonly project_id: string;
+  readonly revision_id: string;
+  readonly structure_id: string;
 }
 
 /** The tree of a grid: the depth of a row, the icon of its nature, how its label stands out. */
@@ -518,6 +573,12 @@ export interface GridConfig<Row, Sort extends string, Totals> {
   /** How a block pasted from a spreadsheet is written; none, and the grid takes no paste. */
   readonly paste?: GridPaste<Row, Sort, Totals> | undefined;
   /**
+   * The structure its rows are the nodes of, which rows copied name for a paste in a grid (US-3980,
+   * `copy.ts`): given, its rows are selected and copied, read only or not; none, and Ctrl+C is the
+   * browser's.
+   */
+  readonly copied?: CopiedFrom | undefined;
+  /**
    * How the totals of the reading are read anew once its writes answered, for a reading whose
    * totals the writes do not answer — narrowed by a search or a filter (#218); none, and the
    * totals are those the writes answer.
@@ -605,6 +666,26 @@ export function headingOf(column: ColumnName, translate: (label: ColumnLabel) =>
 /** Where a column aligns. */
 export function alignment(column: { readonly format: CellFormat; readonly align?: CellAlign }) {
   return column.align ?? (column.format === "text" ? "start" : "end");
+}
+
+/**
+ * The example of a number the entry of a cell did not read, in the format of the interface: an
+ * amount for an amount, a whole number for a whole number, a decimal otherwise. It takes the type
+ * of the entry of the column (`EntryKind.type`), which the entry of a cell holds and which the
+ * report of a paste reads from the column refused (`numberTypeOf`, #5694).
+ */
+export function notANumberExample(
+  kind: string | undefined,
+  locale: Locale,
+  currency?: string,
+): string {
+  if (kind === "money") {
+    return formatCell("money", "1234.56", locale, currency);
+  }
+  if (kind === "integer") {
+    return formatCell("decimal", "30", locale);
+  }
+  return formatCell("decimal", "1234.5", locale);
 }
 
 /**

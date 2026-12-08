@@ -3,26 +3,23 @@
 /**
  * A block of cells pasted from a spreadsheet into a grid, in two steps (WF-IHM-0050). The block
  * is read where the browser hands it, at the event `paste`, heard on the document — the browser
- * aims it at the node the caret was left in — never by `navigator.clipboard`, which asks a
- * permission —, as the tab-separated values a spreadsheet copies (`readBlock`). The cell pasted
- * on is the one that holds the focus in this grid; an entry under way holds it in its field,
- * which takes what is pasted as a field does.
+ * aims it at the node the caret was left in —, as the tab-separated values a spreadsheet copies
+ * (`readBlock`). The cell pasted on is the one that holds the focus in this grid; an entry under
+ * way holds it in its field, which takes what is pasted as a field does. The menu of a cell reads
+ * the clipboard by `navigator.clipboard` (« Coller en insérant », « Coller en remplaçant »,
+ * US-3970; `MenuPaste`), which only a secure context gives and the user may refuse: the block
+ * then lands from the cell the menu opened on, in the mode the entry names; without it, or
+ * refused once, the entry says so and names Ctrl+V, which pastes all the same.
  *
- * The block lands from that cell, named by its column of the contract, and the server fills the
- * columns of the facet of its node in the order of the contract (`NodeColumn`), without knowing
- * which ones the grid shows (#200). The front therefore measures the block on those columns
- * (`GridPaste.span`, #223), and refuses at once, asking nothing, a block wider than them from the
- * cell — as the server would refuse it (`PASTE_TOO_WIDE`) — and a block whose span, from the column
- * of the cell to the last one filled in that order, reaches a column the grid does not show —
- * hidden, or that the grid does not present at all —, which would write what the user cannot see
- * (`hidden`), named; and a block whose rows would fill a row of the plan the grid does not show at
- * the same distance under the cell — folded away, left out by a search or a filter, or moved by a
- * sort —: the server fills the rows of the plan under the cell's, which the grid knows by their
- * numbers in the whole structure (`row_number`), not the rows shown after it (`unshownRows`, L40,
- * #527). A block taller than the rows shown is no longer refused: the lines past the last node of
- * the structure create tasks, which the server says in the plan (`created`, #2559). Otherwise the
- * server says what it would write, create and refuse, with the reason of each refusal, and writes
- * nothing (`GridPaste.preview`);
+ * The block lands from that cell, named by its column of the contract. The grid judges nothing of
+ * it: it tells the server what it shows — its columns in their order on the screen with their
+ * headers, the nodes shown from the cell in their order, whether a sort, a search, a filter or a
+ * fold that hides the end of the structure makes the reading partial — a fold above the end leaves
+ * it on the screen, and the reading whole (`pasteShown`, #3339, #5633, #5695) —, and the server
+ * fills the columns shown from the cell, writes the node shown at the same distance of each row of
+ * the block, refuses a block too wide (`PASTE_TOO_WIDE`) and says what it would write, create and
+ * refuse, with the reason of each refusal, and which column of the grid each column of the block
+ * fills (`GridPaste.preview`); it writes nothing;
  * the grid shows that plan, and applies it once confirmed, in one operation (`GridPaste.apply`),
  * what the server wrote taking the place of what was read (`CellWrites.applied`) and the tasks it
  * created entering the grid, which is read anew for them (`GridPaste.apply`), the navigations of
@@ -38,6 +35,13 @@
  * that arrives after it is dropped. The grid judges nothing of what is pasted: the server reads the
  * cells, and says why.
  *
+ * Rows copied from a grid (`copy.ts`) come with their source in the table of HTML of the
+ * clipboard (`readSource`): of the same project, the paste opens on inserting and tells the service
+ * what was copied, which copies the nodes whole — subordinates, lines and links among them — and
+ * says what the copy leaves behind (`PastePlan.dropped`, US-3990); the text they carry is what
+ * replacing reads, as a block of a spreadsheet, by their headers. Of another project, they are
+ * pasted as a block of a spreadsheet, the preview saying so (`Pasting.foreign`).
+ *
  * A grid without `paste` in its configuration — read only — takes no paste: the browser does what
  * it does with one, and nothing is asked.
  */
@@ -50,16 +54,22 @@ import type { Outcome } from "@/api/problem";
 import { useHeldCommand } from "@/components/commands/held";
 import { useReadAnew } from "@/components/commands/outcome-notice";
 import { rejectedRead } from "@/components/commands/rejection";
+import type { Locale } from "@/i18n/locale";
 
 import type { CellWrites } from "./cell-writes";
+import { type CopiedSource, copiedBlock, readSource } from "./copy";
+import type { Duplicate } from "./gesture-engine";
 import {
   type ColumnName,
   type GridColumn,
   type GridConfig,
   labelColumn,
   type PastedBlock,
+  type PasteMode,
   type PastePlan,
   type PasteRejection,
+  type PasteShown,
+  type PasteSource,
 } from "./columns";
 import { type CellPosition, positionOf } from "./grid-keyboard";
 
@@ -109,16 +119,58 @@ export interface PasteTarget {
   readonly column: ColumnName;
 }
 
+/** Whether rows were copied from a grid of the project this grid shows. */
+export function fromProject(
+  copied: CopiedSource | undefined,
+  project: string | undefined,
+): boolean {
+  return copied !== undefined && copied.project === project;
+}
+
 /**
- * A paste under way: the block, its width, where it is pasted from; the plan the server answered,
- * none until it does; whether it is being applied.
+ * The mode a paste opens on. A block of cells that comes from a spreadsheet opens on replacing, as
+ * MS Project does; rows copied from a grid of the project open on inserting (US-3990). The user
+ * changes it in the preview (`choose`).
+ */
+export function openingMode(copied: boolean): PasteMode {
+  return copied ? "insert" : "replace";
+}
+
+/** What the clipboard holds of a paste: its text, and the table of HTML a grid copies. */
+interface ClipboardRows {
+  readonly text: string;
+  readonly html: string;
+}
+
+/**
+ * A paste under way: the block, its width, the mode it is judged in, where it is pasted from; the
+ * columns the grid showed the server, each with its header on the screen, which the preview names
+ * the columns of the block by; the plan the server answered, none until it does; whether it is
+ * being applied.
  */
 export interface Pasting {
   readonly block: PastedBlock;
+  readonly mode: PasteMode;
   readonly width: number;
   readonly target: PasteTarget;
+  readonly shown: PasteShown<unknown, string>["columns"];
+  /** What was copied, for rows copied from a grid of the project; the service copies the nodes. */
+  readonly source: PasteSource | undefined;
+  /** Rows copied from a grid of another project, pasted as a block of a spreadsheet. */
+  readonly foreign: boolean;
   readonly plan: PastePlan | undefined;
   readonly applying: boolean;
+  /**
+   * Whether the paste is a duplication (US-4000): confirmed with no preview where the plan refuses
+   * nothing, shown as any paste otherwise.
+   */
+  readonly duplicating?: boolean | undefined;
+  /**
+   * Whether the focus goes to the copy once the grid shows it: a duplication's, whether it was
+   * confirmed with no preview or went through the preview (held or refused), which `duplicating`
+   * does not say, being the preview's display.
+   */
+  readonly focusCopy?: boolean | undefined;
 }
 
 /**
@@ -131,15 +183,6 @@ export interface PasteReport {
   readonly written: number;
   readonly rejected: readonly PasteRejection[];
   readonly block: PastedBlock;
-}
-
-/** The refusal of a block wider than the grid from its cell, as the server says it. */
-function tooWide(room: number): Outcome<never> {
-  return {
-    kind: "refused",
-    problem: { code: "PASTE_TOO_WIDE", status: 422, params: { max_columns: room } },
-    conflictingObjectId: null,
-  };
 }
 
 /**
@@ -164,13 +207,12 @@ interface Landed<Row, Sort extends string, Totals> {
   readonly named: Sort;
 }
 
-/** The cell a paste landed on, among the rows shown; none when the focus holds no cell. */
+/** The cell a paste landed on, among the rows shown; none when it holds no row or no column. */
 function landedAt<Row extends RowData, Sort extends string, Totals>(
   config: GridConfig<Row, Sort, Totals>,
   rows: readonly Row[],
-  focused: Element | null,
+  at: CellPosition | undefined,
 ): Landed<Row, Sort, Totals> | undefined {
-  const at = positionOf(focused);
   const row = at === undefined ? undefined : rows[at.row];
   const column = at === undefined ? undefined : landing(config, at);
   // A column the contract does not name — a drawing, a mark — takes no paste.
@@ -181,179 +223,132 @@ function landedAt<Row extends RowData, Sort extends string, Totals>(
 }
 
 /**
- * A column a block would fill that the grid does not show: hidden, named by its heading; or one
- * the grid does not present, named by the contract (`GridPaste.name`).
+ * A block that landed, before any question: where it landed and the block. What a paste asks the
+ * plan of, in any mode.
  */
-export type UnshownColumn =
-  | { readonly shown: "hidden"; readonly column: ColumnName }
-  | { readonly shown: "absent"; readonly name: string };
+type Landing<Row extends RowData, Sort extends string, Totals> = Landed<Row, Sort, Totals> & {
+  readonly block: PastedBlock;
+  /** The source the clipboard carries, if rows were copied from a grid. */
+  readonly copied?: CopiedSource | undefined;
+};
 
 /**
- * Why the rows of the plan a refused block would fill are not those the grid shows under the cell,
- * by the cause the user may lift first: a row folded away (`folded`), the sort (`sorted`), the
- * search or a filter (`unretained`). A block that reaches past the rows shown is not refused: it
- * creates tasks (#2559).
+ * A block that landed and was asked once: what the grid showed when it was pasted, kept to ask the
+ * plan again in another mode — the rows shown at that moment, not those of a later reading: a grid
+ * read anew meanwhile may have reordered or inserted rows, and an index kept would name another row
+ * than the one pasted on. `row`, like `shown`, is the row of that moment, not of a later reading:
+ * the row pasted on does not change its meaning, and the target is worked out on it again.
  */
-export type UnshownRows = "folded" | "sorted" | "unretained";
+type Questioned<Row extends RowData, Sort extends string, Totals> = Landing<Row, Sort, Totals> & {
+  readonly shown: PasteShown<Row, Sort>;
+};
 
-/** What a refused block would fill that the grid does not show: a column, or rows. */
-export type Unshown = UnshownColumn | { readonly shown: UnshownRows };
-
-/** The refusal the front opposes itself, before asking anything (#200, #223). */
-interface LocalRefusal {
-  readonly outcome: Outcome<never> | undefined;
-  readonly hidden: UnshownColumn | undefined;
-}
-
-/**
- * Whether a block is refused here, before the server is asked: wider than the columns of the
- * facet of its node from the cell, in the order of the contract, or reaching one among them the
- * grid does not show — absent from its configuration, or hidden (WF-IHM-0060). A column the grid
- * does not configure refuses the block only if a cell of it, in the block, is not empty: an empty
- * cell writes nothing, and the server judges the rest (`is_critical`, between the float and the
- * start of the planning, #1699). Nothing when the contract does not range the column of the cell:
- * the server alone judges.
- */
-export function localRefusal<Row extends RowData, Sort extends string, Totals>(
-  config: GridConfig<Row, Sort, Totals>,
-  paste: NonNullable<GridConfig<Row, Sort, Totals>["paste"]>,
-  landed: Landed<Row, Sort, Totals>,
-  block: PastedBlock,
-  shown: readonly string[],
-): LocalRefusal | undefined {
-  const span = paste.span(landed.row, landed.named);
-  if (span === undefined) {
-    return undefined;
-  }
-  const width = widest(block);
-  if (width > span.length) {
-    return { outcome: tooWide(span.length), hidden: undefined };
-  }
-  const set = new Set(shown);
-  for (const [index, filled] of span.slice(0, width).entries()) {
-    const column = config.columns.find((configured) => configured.contract === filled);
-    if (column === undefined) {
-      if (block.every((cells) => (cells[index] ?? "").trim() === "")) {
-        continue;
-      }
-      return { outcome: undefined, hidden: { shown: "absent", name: paste.name(filled) } };
-    }
-    if (!set.has(column.key)) {
-      return { outcome: undefined, hidden: { shown: "hidden", column } };
-    }
-  }
-  return undefined;
-}
-
-/** What a grid reads, as a paste judges the rows a block would fill. */
-interface ReadRows<Row> {
+/** What a grid shows, as a paste tells it the server. */
+interface ShownGrid<Row extends RowData, Sort extends string, Totals> {
+  readonly config: GridConfig<Row, Sort, Totals>;
+  /** The keys of the columns shown, in their order on the screen. */
+  readonly columns: readonly string[];
+  readonly heading: (column: GridColumn<Row, Sort, Totals>) => string;
   /** The rows shown, in their order. */
-  readonly shown: readonly Row[];
-  /** The rows of the answer, those folded away among them. */
-  readonly answered: readonly Row[];
-  readonly narrowed: boolean;
-}
-
-/** Where a block pasted lands in the plan, as the server fills it. */
-interface PlanWalk {
-  /** The numbers of the rows the differential removes, which the server skips. */
-  readonly removed: ReadonlySet<number>;
-  /** The number of the row of the plan the first row out of place should have shown. */
-  readonly expected: number;
-  /** The number of the row of the plan the last line of the block lands on. */
-  readonly end: number;
+  readonly rows: readonly Row[];
+  /** Whether a sort, a search, a filter or a fold shows a part of the structure, or reorders it. */
+  readonly partial: boolean;
 }
 
 /**
- * Walk the rows of the plan under a cell, line by line of the block. The server skips the nodes a
- * differential removes and writes the next ones (#1278): they hold no line of the block, nor a rank
- * of it, so a row removed counts for nothing, shown or not. Nothing when each line lands on the row
- * shown below it.
+ * What the grid shows a block pasted on the row shown at an index is judged against (#3339): the
+ * columns shown that the contract names — not a drawing, a mark —, in their order on the screen,
+ * each with its header as displayed; the rows shown from that row, it first, in the order shown,
+ * until they are as many as the block has rows, the rows a differential removes — shown read only,
+ * which the server skips — listed but not counted (#5633); whether the reading is partial.
  */
-function walkPlan<Row extends RowData, Sort extends string, Totals>(
-  config: GridConfig<Row, Sort, Totals>,
-  numberOf: (row: Row) => number,
-  read: ReadRows<Row>,
+export function pasteShown<Row extends RowData, Sort extends string, Totals>(
+  grid: ShownGrid<Row, Sort, Totals>,
   at: number,
-  count: number,
-  first: number,
-): PlanWalk | undefined {
-  const removedRow = (each: Row) => config.difference?.(each) === "removed";
-  const removed = new Set(read.answered.filter(removedRow).map(numberOf));
-  const after = (number: number) => {
-    let next = number + 1;
-    while (removed.has(next)) {
-      next += 1;
+  height: number,
+): PasteShown<Row, Sort> {
+  const columns = grid.columns.flatMap((key) => {
+    const column = grid.config.columns.find((configured) => configured.key === key);
+    const named = column?.contract;
+    return column === undefined || named === undefined
+      ? []
+      : [{ column: named, header: grid.heading(column) }];
+  });
+  const removed = (row: Row) => grid.config.difference?.(row) === "removed";
+  const rows: Row[] = [];
+  let counted = 0;
+  for (let index = at; index < grid.rows.length && counted < height; index += 1) {
+    const row = grid.rows[index];
+    if (row !== undefined) {
+      rows.push(row);
+      counted += removed(row) ? 0 : 1;
     }
-    return next;
-  };
-  const alive = read.shown.slice(at + 1).filter((each) => !removedRow(each));
-  let below = 1;
-  let expected = after(first);
-  while (below < count) {
-    const under = alive[below - 1];
-    if (under === undefined || numberOf(under) !== expected) {
-      break;
-    }
-    below += 1;
-    expected = after(expected);
   }
-  if (below >= count) {
-    return undefined;
-  }
-  let end = first;
-  for (let line = 1; line < count; line += 1) {
-    end = after(end);
-  }
-  return { removed, expected, end };
+  return { columns, rows, partial: grid.partial };
 }
 
 /**
- * Why a block of rows pasted on the row shown at an index would fill a row of the plan the grid
- * does not show at the same distance under it (L40, #527); nothing when each row of the block lands
- * on the row shown below. The server fills the rows at the same distance under the row in the order
- * of the plan, which the grid knows by their numbers in the whole structure (`row_number`): a grid
- * that pastes reads every kind of node — the estimate, its tasks and its lines —, so that its
- * numbers follow one another, and the row of the plan `k` rows under the cell is the one numbered
- * `k` more. The cause told is the one the user may lift first, judged by the number of the row of
- * the plan the first row out of place should have shown: a row of the span folded away, sought
- * first over the whole span; that row shown elsewhere, moved by the sort; that row past the last
- * one the answer holds — the end of the plan, or rows the reading left out after it, which the grid
- * cannot tell apart —; that row left out by a search or a filter. Past the last row of the answer,
- * a reading that is not narrowed refuses nothing, the lines past the last node creating tasks, and
- * a narrowed one is refused as left out by the search or the filter, which may hide rows after it.
- * Nothing for a grid that does not number its rows.
+ * How many block rows a confirmation wrote: those the plan accepted, less the rows the confirmation
+ * refused in turn by judging them again (`PasteApplied.rejected`, `PasteRejection`). The nodes of
+ * the answer are not counted: an insertion returns, with the nodes it creates, the neighbours it
+ * shifts by a rank (`NodesWritten.nodes`), which it did not write.
  */
-function unshownRows<Row extends RowData, Sort extends string, Totals>(
-  config: GridConfig<Row, Sort, Totals>,
-  read: ReadRows<Row>,
-  at: number,
-  count: number,
-): UnshownRows | undefined {
-  const numberOf = config.rowNumber;
-  const row = read.shown[at];
-  if (numberOf === undefined || row === undefined) {
-    return undefined;
-  }
-  const first = numberOf(row);
-  const walk = walkPlan(config, numberOf, read, at, count, first);
-  if (walk === undefined) {
-    return undefined;
-  }
-  const { removed, expected, end } = walk;
-  const shown = new Set(read.shown.map(numberOf));
-  const answered = read.answered.map(numberOf);
-  const held = new Set(answered);
-  for (let number = first + 1; number <= end; number += 1) {
-    if (held.has(number) && !shown.has(number) && !removed.has(number)) {
-      return "folded";
+function rowsWritten(plan: PastePlan, refused: readonly PasteRejection[]): number {
+  const rowsOf = (rejections: readonly PasteRejection[]) =>
+    new Set(rejections.map((rejection) => rejection.row));
+  const before = rowsOf(plan.rejected);
+  const added = [...rowsOf(refused)].filter((row) => !before.has(row)).length;
+  return Math.max(0, plan.accepted - added);
+}
+
+/**
+ * Whether a fold hides the end of the structure: the last row of the answer is not among the rows
+ * shown. A fold above it leaves the end on screen, and the reading whole (US-3950, decision 5).
+ */
+function endHidden<Row>(answered: readonly Row[] | undefined, rows: readonly Row[]): boolean {
+  const last = answered?.at(-1);
+  return last !== undefined && !rows.includes(last);
+}
+
+/** Whether the browser gives the clipboard to a script to read: in a secure context alone. */
+function clipboardReadable(): boolean {
+  const { clipboard } = navigator as { readonly clipboard?: Clipboard };
+  return typeof clipboard?.readText === "function";
+}
+
+/**
+ * What the clipboard holds, read from the browser: its text and its table of HTML where the
+ * browser gives both, its text alone where it does not.
+ */
+async function readClipboard(): Promise<ClipboardRows> {
+  const { clipboard } = navigator;
+  if (typeof (clipboard as { read?: unknown }).read === "function") {
+    try {
+      for (const item of await clipboard.read()) {
+        if (item.types.includes("text/html") && item.types.includes("text/plain")) {
+          const [text, html] = await Promise.all([
+            item.getType("text/plain").then((blob) => blob.text()),
+            item.getType("text/html").then((blob) => blob.text()),
+          ]);
+          return { text, html };
+        }
+      }
+    } catch {
+      // Refused, or unreadable: the text alone may still be given, or the refusal is told by it.
     }
   }
-  if (shown.has(expected)) {
-    return "sorted";
-  }
-  // Past the last row of the plan the lines create tasks; a search or a filter may hide rows there.
-  return read.narrowed ? "unretained" : undefined;
+  return { text: await clipboard.readText(), html: "" };
+}
+
+/** What the menu of a cell pastes: the block of the clipboard, from the cell it opened on. */
+export interface MenuPaste {
+  /** Whether the browser does not give the clipboard to the menu, which then names Ctrl+V. */
+  readonly unavailable: boolean;
+  /**
+   * Read the clipboard and ask the plan of its block, in a mode, from the cell the menu opened on,
+   * which has the focus back once the report closes; nothing is written.
+   */
+  readonly paste: (at: CellPosition, mode: PasteMode, cell: HTMLElement | undefined) => void;
 }
 
 /** What a paste works on. */
@@ -366,12 +361,19 @@ export interface GridPasteOptions<Row extends RowData, Sort extends string, Tota
   readonly writes: CellWrites<Row, Totals>;
   /** The element the grid scrolls in: a paste is taken only when the focus is within it. */
   readonly scroller: RefObject<HTMLElement | null>;
-  /** The rows of the answer, those the tree folds away among them; the rows shown when none. */
+  /**
+   * The rows of the answer, those the tree folds away among them; the rows shown when none: a
+   * fold that hides the last of them makes the reading partial, one above it does not.
+   */
   readonly answered?: readonly Row[] | undefined;
   /**
    * Whether the reading is narrowed by a search or a filter, which may leave rows of the plan out.
    */
   readonly narrowed?: boolean | undefined;
+  /** Whether the reading is sorted, its rows in another order than the plan's. */
+  readonly sorted?: boolean | undefined;
+  /** The header of a column as the grid displays it, which the server is told (#3339). */
+  readonly heading: (column: GridColumn<Row, Sort, Totals>) => string;
   /** Tell the screen a paste applied is under way, whose gestures wait for it (#1224). */
   readonly writing?: ((write: Promise<unknown>) => void) | undefined;
   /**
@@ -380,6 +382,18 @@ export interface GridPasteOptions<Row extends RowData, Sort extends string, Tota
    * structure that write's answer is about to move on, and would be refused (412, #1224).
    */
   readonly busy?: boolean | undefined;
+  /** The language of the user, which the rows duplicated are told in (`copiedBlock`). */
+  readonly locale: Locale;
+  /** Make a cell the active one and focus it: the copy a duplication wrote, once shown. */
+  readonly moveTo: (at: CellPosition) => void;
+}
+
+/** The row a duplication wrote, by its key, and the column its cell is focused in. */
+export interface CopyAt {
+  readonly key: string;
+  readonly column: string;
+  /** The page shown when the answer was first seen, by its keys: another page is a new reading. */
+  shown?: string;
 }
 
 /** Paste a block into a grid: read it, show its plan, apply it once confirmed, or abandon it. */
@@ -391,53 +405,173 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   scroller,
   answered,
   narrowed,
+  sorted,
+  heading,
   writing,
   busy = false,
+  locale,
+  moveTo,
 }: GridPasteOptions<Row, Sort, Totals>) {
   const [pasting, setPasting] = useState<Pasting>();
   const [outcome, setOutcome] = useState<Outcome<unknown>>();
   // A paste lost once sent: the grid is read anew, and takes no other until it is back (US-2240).
   const reading = useReadAnew(outcome);
-  // The column the grid does not show a refused block would reach, named to the user (#200).
-  const [hidden, setHidden] = useState<Unshown>();
   // What the last paste applied wrote and did not write, kept until the next one.
   const [applied, setApplied] = useState<PasteReport>();
+  // The menu found the clipboard refused once: it says so from then on, and names the shortcut.
+  const [refused, setRefused] = useState(false);
   // The paste an answer belongs to: one abandoned, or another started, drops the answer.
   const current = useRef(0);
   const held = useHeldCommand();
   // The cell the block was pasted on, which has the focus back once the report closes.
   const origin = useRef<HTMLElement>(undefined);
+  // The copy a duplication wrote, which the active cell goes to once the grid shows it.
+  const copied = useRef<CopyAt>(undefined);
   const { paste } = config;
-
-  /** Refuse a block here, asking nothing: too wide, or reaching a column the grid does not show. */
-  const refuse = (told: Outcome<never> | undefined, masked: Unshown | undefined) => {
-    setOutcome(told);
-    setHidden(masked);
+  // What the callbacks of an answer read: the state of the grid when it arrives, not when asked.
+  const live = useRef({ busy, reading });
+  useEffect(() => {
+    live.current = { busy, reading };
+  });
+  // The copy a duplication wrote is the active cell, once the rows shown hold it. A copy the grid
+  // does not show — a task folded, a filter — is dropped at the first page read anew that lacks it,
+  // so that it does not take the focus later.
+  useEffect(() => {
+    const copy = copied.current;
+    if (copy === undefined) {
+      return;
+    }
+    const row = rows.findIndex((each) => config.rowKey(each) === copy.key);
+    const page = rows.map(config.rowKey).join();
+    if (row >= 0) {
+      copied.current = undefined;
+      moveTo({ row, column: copy.column });
+    } else if (copy.shown === undefined) {
+      copy.shown = page;
+    } else if (copy.shown !== page && !busy && !reading) {
+      copied.current = undefined;
+    }
+  });
+  /** Forget what was told, before a paste is asked or the report closed. */
+  const forget = () => {
+    copied.current = undefined;
+    setOutcome(undefined);
     setApplied(undefined);
   };
-  /** Ask the server the plan of a block, from a row and the first column it fills. */
+  /**
+   * Confirm the plan of a paste under way — the one the dialog shows, or a duplication's, which
+   * shows none —: what the server wrote takes the place of what was read, the rows it did not
+   * write are told, and a refusal is told.
+   */
+  const confirm = (under: Pasting, plan: PastePlan) => {
+    if (paste === undefined) {
+      return;
+    }
+    setPasting({ ...under, applying: true });
+    const applying = paste.apply(plan);
+    writing?.(applying);
+    void held(applying).then((answer) => {
+      if (answer.kind === "done") {
+        const { written, rejected: refused } = answer.data;
+        writes.applied(written);
+        if (under.focusCopy) {
+          // The copy, once the grid shows it: the first row the answer wrote that was not shown.
+          const shown = new Set(rows.map(config.rowKey));
+          const made = written.rows.map(config.rowKey).find((key) => !shown.has(key));
+          const quantity = columns.includes("quantity") ? "quantity" : labelColumn(config)?.key;
+          copied.current =
+            made === undefined || quantity === undefined
+              ? undefined
+              : { key: made, column: quantity };
+        }
+        // Told on the grid when rows were refused; noted in the history of the messages either way.
+        setApplied({
+          target: under.target,
+          written: rowsWritten(plan, refused),
+          rejected: refused,
+          block: under.block,
+        });
+      }
+      current.current += 1;
+      setPasting(undefined);
+      setOutcome(answer);
+    });
+  };
+  // What the paste under way was asked from, kept to ask it again in another mode.
+  const landing = useRef<Questioned<Row, Sort, Totals>>(undefined);
+  /** Ask the server the plan of a block in a mode, from a row and the first column it fills. */
   const ask = (
     asking: NonNullable<typeof paste>,
-    row: Row,
-    at: CellPosition,
-    column: GridColumn<Row, Sort, Totals>,
-    named: Sort,
-    block: PastedBlock,
+    from: Landing<Row, Sort, Totals> | Questioned<Row, Sort, Totals>,
+    mode: PasteMode,
+    duplicating = false,
+    focusCopy = duplicating,
   ) => {
+    const { row, at, column, named, block, copied } = from;
+    // Rows copied from a grid of this project are copied by the service; those of another project
+    // are a block of a spreadsheet, and the preview says so.
+    const own = fromProject(copied, config.copied?.project_id);
+    const source = copied !== undefined && own ? copied.source : undefined;
+    const foreign = copied !== undefined && !own;
     current.current += 1;
     const asked = current.current;
     const target = { row: config.rowNumber?.(row) ?? at.row + 1, column };
-    refuse(undefined, undefined);
-    setPasting({ block, width: widest(block), target, plan: undefined, applying: false });
+    forget();
+    const partial = narrowed === true || sorted === true || endHidden(answered, rows);
+    const shown =
+      "shown" in from
+        ? from.shown
+        : pasteShown({ config, columns, heading, rows, partial }, at.row, block.length);
+    landing.current = { ...from, shown };
+    setPasting({
+      block,
+      mode,
+      width: widest(block),
+      target,
+      shown: shown.columns,
+      source,
+      foreign,
+      plan: undefined,
+      applying: false,
+      duplicating,
+      focusCopy,
+    });
     void asking
-      .preview(row, named, block)
+      .preview(row, named, block, shown, mode, source)
       .catch(rejectedRead)
       .then((answer) => {
         if (current.current !== asked) {
           return;
         }
-        if (answer.kind === "done") {
-          setPasting((before) => before && { ...before, plan: answer.data });
+        // A write of the grid begun since, or a reading anew, holds the confirmation: the preview
+        // then shows, and waits as any paste does (`waiting`).
+        const unsettled = live.current.busy || live.current.reading;
+        if (
+          answer.kind === "done" &&
+          duplicating &&
+          answer.data.rejected.length === 0 &&
+          !unsettled
+        ) {
+          // Nothing is refused: the duplication is confirmed with no preview.
+          confirm(
+            {
+              block,
+              mode,
+              width: widest(block),
+              target,
+              shown: shown.columns,
+              source,
+              foreign,
+              plan: answer.data,
+              applying: false,
+              duplicating,
+              focusCopy,
+            },
+            answer.data,
+          );
+        } else if (answer.kind === "done") {
+          // A refusal opens the preview of the paste, as any paste shows it.
+          setPasting((before) => before && { ...before, plan: answer.data, duplicating: false });
         } else {
           setPasting(undefined);
           setOutcome(answer);
@@ -449,7 +583,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   const onPaste = (event: ClipboardEvent) => {
     const focused = scroller.current?.ownerDocument.activeElement ?? null;
     const within = scroller.current?.contains(focused) === true;
-    const landed = within ? landedAt(config, rows, focused) : undefined;
+    const landed = within ? landedAt(config, rows, positionOf(focused)) : undefined;
     if (paste === undefined || landed === undefined) {
       return;
     }
@@ -459,23 +593,40 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
       return;
     }
     const block = readBlock(text);
-    const refused = localRefusal(config, paste, landed, block, columns);
-    if (refused !== undefined) {
-      refuse(refused.outcome, refused.hidden);
-      return;
-    }
-    const read = {
-      shown: rows,
-      answered: answered ?? rows,
-      narrowed: narrowed === true,
-    };
-    const unshown = unshownRows(config, read, landed.at.row, block.length);
-    if (unshown !== undefined) {
-      refuse(undefined, { shown: unshown });
-      return;
-    }
+    const copied = readSource(event.clipboardData?.getData("text/html") ?? "");
     origin.current = focused instanceof HTMLElement ? focused : undefined;
-    ask(paste, landed.row, landed.at, landed.column, landed.named, block);
+    ask(
+      paste,
+      { ...landed, block, copied },
+      openingMode(fromProject(copied, config.copied?.project_id)),
+    );
+  };
+
+  /** « Coller en insérant » and « Coller en remplaçant »: the clipboard read, the mode named. */
+  const fromMenu = (at: CellPosition, mode: PasteMode, cell: HTMLElement | undefined) => {
+    const landed = landedAt(config, rows, at);
+    if (paste === undefined || landed === undefined || reading) {
+      return;
+    }
+    // A paste started while the clipboard is read — another preview opened, applied or closed —
+    // makes the lines captured above old: the answer is dropped, as those of the server are.
+    const asked = current.current;
+    readClipboard().then(
+      ({ text, html }) => {
+        // An empty clipboard has nothing to preview: nothing opens, nothing is written, and the
+        // menu, closed by the choice, says nothing (the criterion asks for no message).
+        if (text !== "" && current.current === asked) {
+          origin.current = cell;
+          ask(paste, { ...landed, block: readBlock(text), copied: readSource(html) }, mode);
+        }
+      },
+      () => {
+        // Whatever the reason of the rejection — permission denied, no focus, no secure context —
+        // the entries are greyed for the life of the grid, as « Copier » is (`useGridCopy`): the
+        // menu then names Ctrl+V, which the browser never refuses.
+        setRefused(true);
+      },
+    );
   };
 
   // The event is heard on the document, where the browser lets it bubble whatever node the
@@ -505,49 +656,83 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
    */
   const apply = () => {
     const plan = pasting?.plan;
-    if (
-      paste === undefined ||
-      pasting === undefined ||
-      plan === undefined ||
-      pasting.applying ||
-      reading ||
-      busy
-    ) {
+    if (pasting === undefined || plan === undefined || pasting.applying || reading || busy) {
       return;
     }
-    setPasting({ ...pasting, applying: true });
-    const applying = paste.apply(plan);
-    writing?.(applying);
-    void held(applying).then((answer) => {
-      if (answer.kind === "done") {
-        const { written, rejected: refused } = answer.data;
-        writes.applied(written);
-        // Told on the grid when rows were refused; noted in the history of the messages either way.
-        setApplied({
-          target: pasting.target,
-          written: written.rows.length,
-          rejected: refused,
-          block: pasting.block,
-        });
-      }
-      current.current += 1;
-      setPasting(undefined);
-      setOutcome(answer);
-    });
+    confirm(pasting, plan);
+  };
+
+  /**
+   * Duplicate rows (US-4000): they are the source of a paste in inserting, its target the last of
+   * them, and the clipboard is not touched. The plan is confirmed with no preview where it refuses
+   * nothing; otherwise the preview of the paste opens. The copy takes the active cell, in the
+   * quantity where the grid shows it.
+   */
+  const duplicate: Duplicate<Row> = (acted, cell) => {
+    // Another paste, a write of the grid or a reading anew under way: the gesture is told busy.
+    if (reading || pasting !== undefined || busy) {
+      return "busy";
+    }
+    const last = acted.at(-1);
+    const from = config.copied;
+    const index =
+      last === undefined
+        ? -1
+        : rows.findIndex((each) => config.rowKey(each) === config.rowKey(last));
+    const label = labelColumn(config);
+    const landed =
+      label === undefined || index < 0
+        ? undefined
+        : landedAt(config, rows, { row: index, column: label.key });
+    if (paste === undefined || landed === undefined || from === undefined) {
+      return undefined;
+    }
+    const copied: CopiedSource = {
+      project: from.project_id,
+      source: {
+        revision_id: from.revision_id,
+        structure_id: from.structure_id,
+        node_ids: acted.map(config.rowKey),
+      },
+    };
+    origin.current = cell;
+    ask(
+      paste,
+      { ...landed, block: copiedBlock({ config, columns, heading, locale }, acted), copied },
+      "insert",
+      true,
+    );
+    return undefined;
   };
 
   return {
-    pasting,
+    /** Duplicate rows by a paste in inserting; none for a grid that cannot paste or copy. */
+    duplicate: paste === undefined || config.copied === undefined ? undefined : duplicate,
+    /** The paste of the menu of a cell; none for a grid that takes no paste. */
+    menu:
+      paste === undefined
+        ? undefined
+        : ({ unavailable: refused || !clipboardReadable(), paste: fromMenu } satisfies MenuPaste),
+    // A duplication confirmed with no preview shows none.
+    pasting: pasting?.duplicating === true ? undefined : pasting,
     /** Whether the paste shown waits for another write of the grid before it may be applied. */
     waiting: (busy || reading) && pasting?.applying !== true,
     outcome,
     /** Whether the grid is read anew after a paste lost once sent (US-2240). */
     reading,
-    /** The column the grid does not show a refused block would reach, if one was refused for it. */
-    hidden,
     /** What the last paste applied wrote and did not write. */
     applied,
     apply,
+    /**
+     * Judge the block anew in another mode: the preview is asked again, from the same cell, and
+     * nothing is written. Not while the plan is being applied.
+     */
+    choose: (mode: PasteMode) => {
+      const from = landing.current;
+      if (paste !== undefined && from !== undefined && pasting?.applying === false) {
+        ask(paste, from, mode, false, pasting.focusCopy);
+      }
+    },
     /** Abandon the paste shown, before it is applied: nothing more is asked, nothing written. */
     abandon: () => {
       if (pasting?.applying !== true) {
@@ -561,7 +746,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     },
     /** Forget what was told: the refusal of a paste, or the rows one applied did not write. */
     clear: () => {
-      refuse(undefined, undefined);
+      forget();
     },
   };
 }

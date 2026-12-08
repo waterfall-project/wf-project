@@ -230,7 +230,7 @@ describe("the grid of the estimate, entered as the structure lists it", () => {
     const entered = estimateGrid(estimateReference(), {
       line: unwritten,
       task: unwritten,
-      paste: { preview: unwritten, apply: unwritten, span: () => [], name: () => "" },
+      paste: { preview: unwritten, apply: unwritten },
     });
     const keys: string[] = entered.columns.map((column) => column.key);
     expect(keys).not.toContain("duration");

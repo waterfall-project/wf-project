@@ -18,7 +18,6 @@ import { DenseGrid } from "./dense-grid";
 import { ESTIMATE_GRID } from "./estimate";
 import { EstimateGrid } from "./estimate-grid";
 import type { NodeList, NodeSortColumn } from "./nodes";
-import { pasteSpan } from "./nodes";
 import { PLANNING_GRID, PLANNING_SORT_COLUMNS } from "./planning";
 import { PlanningGrid } from "./planning-grid";
 import type { GridQuery } from "./query";
@@ -477,22 +476,10 @@ describe("the grid of the planning", () => {
     ).toEqual(["13/04/2026", "24/04/2026"]);
   });
 
-  it("has a column for each of started_on, completed_on and predecessors, which a block pasted from the float fills [WF-PLA-0080-A]", () => {
+  it("has a column for each of started_on, completed_on and predecessors, which a block pasted from the float reaches [WF-PLA-0080-A]", () => {
     // Un collage de quatre colonnes et plus depuis la marge ne bute plus sur « démarrée le » ni sur
     // « terminée le » (#1649) : il va, dans l'ordre du contrat, jusqu'aux prédécesseurs.
-    const task = planning.items[0];
-    if (task === undefined) {
-      throw new Error("the example of the planning lacks its first row");
-    }
     const contracts = new Set(PLANNING_GRID.columns.map((column) => column.contract));
-    const span = pasteSpan(task, "total_float");
-    expect(span?.slice(0, 5)).toEqual([
-      "total_float",
-      "is_critical",
-      "started_on",
-      "completed_on",
-      "predecessors",
-    ]);
     expect(
       (["started_on", "completed_on", "predecessors"] as const).filter(
         (column) => !contracts.has(column),

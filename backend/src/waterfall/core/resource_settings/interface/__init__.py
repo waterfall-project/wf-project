@@ -246,7 +246,7 @@ from waterfall.core.resource_settings.interface.resource_roles import (
     role_categories as role_categories,
 )
 from waterfall.core.resource_settings.interface.resource_roles import (
-    roles_named as roles_named,
+    roles_labelled as roles_labelled,
 )
 from waterfall.core.resource_settings.interface.resource_roles import (
     roles_of_calendar as roles_of_calendar,

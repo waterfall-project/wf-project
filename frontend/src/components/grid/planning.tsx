@@ -615,21 +615,56 @@ function timelinesColumn(
 }
 
 /**
+ * What a copy writes of the cells of a task that show more than their value (US-3980): its mode by
+ * its name, its duration and its total float with the suffix of their unit, its links as they are
+ * typed — in the language of the interface, whether the grid is entered or read only.
+ */
+export interface PlanningTexts {
+  readonly mode: (mode: SchedulingMode) => string;
+  readonly duration: (duration: NonNullable<PlanningTask["total_float"]>) => string;
+  readonly predecessors: (value: string) => string;
+}
+
+/** What a copy writes of the cell of a task in a column, where it writes more than its value. */
+function textOf(
+  key: string,
+  texts: PlanningTexts | undefined,
+): ((node: PlanningNode) => string) | undefined {
+  if (texts === undefined) {
+    return undefined;
+  }
+  const of: Readonly<Partial<Record<string, (node: PlanningNode) => string>>> = {
+    scheduling_mode: (node) => (node.task == null ? "" : texts.mode(node.task.scheduling_mode)),
+    duration: (node) => (node.task == null ? "" : texts.duration(node.task.duration)),
+    total_float: (node) =>
+      node.task?.total_float == null ? "" : texts.duration(node.task.total_float),
+    predecessors: (node) => {
+      const value = predecessorsValue(node.predecessors);
+      return value === undefined ? "" : texts.predecessors(value);
+    },
+  };
+  return of[key];
+}
+
+/**
  * The grid of the planning: the cells of its tasks entered through `writes` — a structure whose
  * planning may be entered (`edit_planning`) —, its label, its description, its mode, its duration
  * with its unit, the dates of a manual task, and the attachment where the work breakdown was read
  * whole; none, and the grid is read only. The timelines of the project name the inscriptions of its
- * tasks.
+ * tasks. A copy writes its cells as they show, by `texts` (US-3980).
  */
 export function planningGrid(
   writes?: PlanningWrites,
   timelines: readonly ChoiceOption[] = [],
+  texts?: PlanningTexts,
 ): GridConfig<PlanningNode, NodeSortColumn, NodeTotals> {
   const specs = writes === undefined ? {} : taskColumns(writes);
   return {
     ...PLANNING_GRID,
     paste: writes?.paste,
-    columns: PLANNING_GRID.columns.map((column) => {
+    columns: PLANNING_GRID.columns.map((plain) => {
+      const text = textOf(plain.key, texts);
+      const column = text === undefined ? plain : { ...plain, text };
       if (column.key === "timelines") {
         return timelinesColumn(column, timelines);
       }

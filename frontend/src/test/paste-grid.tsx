@@ -9,6 +9,7 @@
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
+import { expect } from "vitest";
 
 import { EstimateGrid } from "@/components/grid/estimate-grid";
 import type { NodeList, NodeSortColumn, NodesWritten } from "@/components/grid/nodes";
@@ -69,6 +70,8 @@ export function copied(block: readonly (readonly string[])[]): string {
 export interface Reading {
   readonly nodes: NodeList;
   readonly search?: string;
+  /** A filter alone, without a search. */
+  readonly subproject?: string;
   readonly sort?: GridSort<NodeSortColumn>;
 }
 
@@ -77,11 +80,19 @@ export interface Reading {
  * the rows a reading answered, searched or sorted.
  */
 export function renderGrid(editable = true, preferences?: GridPreferences, reading?: Reading) {
+  return render(gridOf(editable, preferences, reading));
+}
+
+/** The element of that grid, to render again with another reading: the page read anew. */
+export function gridOf(editable = true, preferences?: GridPreferences, reading?: Reading) {
   const search = reading?.search;
-  return render(
+  return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
       <EstimateGrid
-        filters={search === undefined ? {} : { search }}
+        filters={{
+          ...(search === undefined ? {} : { search }),
+          ...(reading?.subproject === undefined ? {} : { subproject_id: reading.subproject }),
+        }}
         nodes={reading?.nodes ?? nodes}
         structure={STRUCTURE}
         structureVersion={STRUCTURE_VERSION}
@@ -91,7 +102,7 @@ export function renderGrid(editable = true, preferences?: GridPreferences, readi
         query={{ sort: reading?.sort, search, size: undefined }}
         preferences={preferences ?? SHOWN}
       />
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
 }
 
@@ -120,4 +131,17 @@ export async function pasteOn(target: HTMLElement, text: string): Promise<void> 
 /** The bodies a route was called with. */
 export function bodies(client: FakeClient, route: string): unknown[] {
   return client.calls.filter((call) => call.route === route).map((call) => call.body);
+}
+
+/**
+ * The request of a preview asked from the node and the column of a cell, for a block: what the
+ * grid shows besides (`PastePreview`) left to the tests that say it, or to `more`.
+ */
+export function asked(
+  node: string | undefined,
+  column: string,
+  rows: readonly (readonly string[])[],
+  more: Readonly<Record<string, unknown>> = {},
+): unknown {
+  return expect.objectContaining({ target_node_id: node, target_column: column, rows, ...more });
 }

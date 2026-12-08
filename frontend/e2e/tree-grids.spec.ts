@@ -61,11 +61,11 @@ test("the remaining to commit, its filter in the bar, keeps its keyboard, its en
   const menu = page.getByRole("menu", { name: "Menu de la cellule" });
   await page.getByRole("heading", { level: 1 }).hover();
   await page.keyboard.press("Shift+F10");
-  await expect(menu.getByRole("menuitem", { name: "Insérer une ligne" })).toBeFocused();
+  await expect(menu.getByRole("menuitem", { name: "Copier" })).toBeFocused();
   await expect(menu.getByRole("menuitem", { name: /^Annuler/ })).toContainText("Ctrl+Z");
   // Escape closes the tooltip of the item first, once it opened, then the menu (#1541).
   const tooltip = page.locator("[data-slot=tooltip-content]");
-  await expect(tooltip).toContainText("Insérer une ligne");
+  await expect(tooltip).toContainText("Copier");
   await page.keyboard.press("Escape");
   await expect(tooltip).toHaveCount(0);
   await page.keyboard.press("Escape");

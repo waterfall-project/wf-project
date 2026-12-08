@@ -64,6 +64,8 @@ ELEMENT = SUBPROJECT
 # The elements the project of the examples knows: its code, and that of its subproject.
 KNOWN = Known(CODE, {SUBPROJECT: UUID(int=10001)})
 OUTSIDE = "WBS_ELEMENT_OUTSIDE_PROJECT"
+# 2026-12-31 in Arabic-Indic digits, which ``\\d`` of ``re`` matches (#4363, US-3960).
+ARABIC_DAY = "".join(chr(0x0660 + int(each)) if each != "-" else each for each in "2026-12-31")
 
 
 def lines_of(*rows: Sequence[Any]) -> list[tuple[Any, ...]]:
@@ -253,6 +255,11 @@ def test_the_document_its_item_and_the_columns_kept_are_read_as_texts() -> None:
             {"on": "2026-02-30"},
             ("DATE_INVALID", {"column": "document_date", "value": "2026-02-30"}),
             id="no-such-day",
+        ),
+        pytest.param(
+            {"on": ARABIC_DAY},
+            ("DATE_INVALID", {"column": "document_date", "value": ARABIC_DAY}),
+            id="digits-that-are-not-0-to-9",
         ),
         pytest.param(
             {"on": 46114},

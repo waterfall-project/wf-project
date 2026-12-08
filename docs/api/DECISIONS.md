@@ -7,7 +7,11 @@ dizaines d'opérations : c'est pourquoi elles sont écrites ici plutôt que déc
 ## La règle d'après le gel
 
 Le contrat est figé : `info.version` vaut `1.0.0` depuis la livraison d'EP-16 (US-0640/L5, #1333),
-et `1.1.0` depuis le contrat d'EP-29 (US-3630, « La version 1.1.0 : le contrat d'EP-29 »).
+`1.1.0` depuis le contrat d'EP-29 (US-3630, « La version 1.1.0 : le contrat d'EP-29 »), `1.2.0`
+depuis celui du collage d'EP-31 (US-3950/L1, « Le collage suit ce que la grille montre ») et `1.2.1`
+depuis les descriptions du collage de la grille du reste à engager (US-4010/L1, #5893).
+`1.3.0` depuis la reprise de main dans EP-35, qui réunit le contrat d'EP-35 (« La version 1.2.0 : le
+contrat d'EP-35 ») et celui du collage d'EP-31 (« La version 1.3.0 : la reprise d'EP-31 dans EP-35 »).
 Désormais, **toute modification du contrat par un EPIC de domaine passe par une issue
 « contrat »** (« Interface contract issue », label `contract`) **que l'auteur tranche, et s'inscrit
 dans ce fichier** : une entrée qui cite l'issue et la décision, avec ses exemples, comme les
@@ -490,6 +494,9 @@ WF-IHM-0050 veut éviter. La garde locale du front — un bloc trop large ou qui
 masquée, refusé avant de rien demander — reste à aligner sur cet ordre : elle mesure encore la
 portée d'un bloc sur les colonnes de la configuration de la grille, non sur celles de la facette
 dans l'ordre de `NodeColumn` (#223).
+*Abandonnée pour le collage par le contrat 1.2.0 (#5588, « Le collage suit ce que la grille
+montre ») : le bloc suit les colonnes affichées (`PastePreview.shown_columns`) ; `NodeColumn` reste
+l'énumération des colonnes, celle du tri.*
 
 **La liste des contributeurs a son compteur** (`ContributorList`, #186). `setContributors` exigeait
 un `lock_version` sans dire de quel objet, et `listContributors` rendait un tableau nu : le
@@ -3338,7 +3345,9 @@ usine, de montant nul, que le tri des frères aurait mis en tête, reste le dern
 trié par heures, décroissant — le débours et la provision, sans heures, d'abord, dans l'ordre du
 plan, puis la main-d'œuvre. Sous un tri, le
 collage d'un bloc qui écrirait dans une ligne du plan autre que celle affichée à la suite est
-refusé par le front, la garde de L41a, quelle que soit la colonne.
+refusé par le front, la garde de L41a, quelle que soit la colonne. *Devenue la règle du contrat
+1.2.0 (#3339, #5588) : la requête dit les lignes montrées et la lecture partielle, et le service
+n'écrit que les lignes montrées (« Le collage suit ce que la grille montre »).*
 
 ## Le dernier administrateur, les nœuds désactivés, le journal trié et ses facettes (EP-02/L42d)
 
@@ -14297,7 +14306,9 @@ forme.
 ne les déclare : WF-IHM-0050 veut que ce refus se dise, avant que rien ne soit écrit. Le serveur
 ne connaît ni les colonnes affichées ni leur ordre : `max_columns` compte les colonnes de la facette
 du nœud visé à partir de la colonne visée, dans l'ordre de `NodeColumn` (EP-02/L8, #200), et le
-front garde une garde locale sur ce qu'il montre.
+front garde une garde locale sur ce qu'il montre. *Depuis le contrat 1.2.0, `max_columns` compte
+les colonnes affichées à partir de la cellule active (#5587, « Le collage suit ce que la grille
+montre »).*
 
 **L'annulation est une opération de la révision**, `POST .../undo` et `POST .../redo`, pas
 un état du client. C'est ce qui rend vraie la phrase de WF-IHM-0110 : une annulation est
@@ -14392,6 +14403,140 @@ dialogue ; `row` nul hors d'un collage, qui l'aurait ajouté à tous les refus d
 exemples pour ne rien dire ; nommer la tâche créée par un identifiant provisoire, qu'aucune lecture
 ne connaît.
 
+### Le collage suit ce que la grille montre (US-3950/L1, #5585, #5586, #5587, #5588)
+
+Décisions de l'auteur du 2026-12-03, à la validation de la conception d'EP-31 (« Contrat »,
+« Décisions » 1 à 10) : quatre issues « contrat », dont le lot a proposé les noms dans chacune avant
+de les écrire. `info.version` passe de `1.1.0` à `1.2.0` : quatre propriétés exigées s'ajoutent à
+une requête, ce qu'un client extérieur ne suivrait pas, mais le front et le service se livrent
+ensemble, comme pour `1.1.0`. Aucune opération nouvelle.
+
+- **`PastePreview` dit ce que la grille montre** (#5585 ; décision 1, contre les deux voies de
+  #3339). Exigés : `mode` (`PasteMode` : `replace`, `insert`), `grid` (`PasteGrid` : `planning`,
+  `estimate`, `remaining`), `language` (`Language`) et `shown_columns`, au moins une
+  `PasteShownColumn` (`column`, `header`), dans l'ordre de l'écran. Facultatifs : `target_rows`,
+  en remplaçant, les nœuds montrés à partir de la ligne active, elle en tête ; `partial_reading`,
+  `false` par défaut ; `source` (`PasteSource` : `revision_id`, `structure_id`, `node_ids`).
+  `target_node_id` et `target_column` restent la cellule active. Exigés, les quatre premiers : sans
+  eux, l'ordre d'un collage retomberait sur `NodeColumn`. `language` tranche contre « l'API ne
+  localise rien » pour la seule lecture d'un collage (décision 4, #4435).
+- **`NodeColumn` ne dit plus l'ordre d'un collage** (#5588, #200) : il reste l'énumération des
+  colonnes, celle du tri ; l'ordre d'un collage est celui de `shown_columns`. L'entrée « La colonne
+  visée d'un collage est une colonne de `listNodes` » est abandonnée pour le collage.
+- **La règle du front devient celle du contrat** (#3339) : un bloc n'écrit que les lignes
+  montrées, à la même distance de la ligne active, dans l'ordre montré ; la garde de L41a
+  (« Le tri des grilles arborescentes ») disparaît du front avec ce qu'elle compensait.
+- **En remplaçant, un bloc plus haut que les lignes montrées crée à la fin de la structure**, du
+  genre de la ligne visée (#2559, maintenue par l'auteur le 2026-12-03, comme MS Project), **sauf
+  sous une lecture partielle** : la fin de la structure n'est pas à l'écran, et chaque ligne en
+  trop est refusée seule. **En insérant, le genre créé est celui que la grille saisit** — des
+  tâches dans le planning, des lignes dans le devis et le reste à engager —, ce qui revient sur
+  #2559 pour l'insertion.
+- **`PastePlan` rend le rapprochement** (#5586), trois champs exigés : `headers`, booléen ;
+  `columns`, une `PasteColumn` par colonne du bloc — `column`, `header`, `ignored`
+  (`PasteIgnoredColumn` : `unknown`, `computed`, `not_carried`, `duplicate`) —, vide pour des
+  lignes copiées collées en insérant, qui copient les nœuds et non leur texte ;
+  `dropped` (`PasteDropped` : `links`, `provision_lines`). Une colonne écartée ne refuse aucune
+  ligne : elle est nommée. `accepted`, `created` et `rejected` gardent leur sens, `PasteApply` et
+  `PasteApplied` leur forme.
+- **Trois codes** (#5587), chacun avec son exemple : `PASTE_ROW_NOT_SHOWN`, une ligne au-delà des
+  lignes montrées d'une lecture partielle (`paste_plan_partial_reading`) ; `PASTE_KIND_NOT_SHOWN`,
+  une ligne copiée d'un genre que la grille ne montre pas (`paste_plan_kind_not_shown`) ;
+  `PASTE_SOURCE_UNKNOWN`, une source qui n'est pas ou plus du projet, 422 de `previewPaste`
+  (`paste_source_unknown`), ou le refus d'une ligne dont le nœud copié n'est plus dans la source.
+  Les deux premiers et le refus de ligne du troisième sont des `PasteRejection` sans `column`.
+  **`PASTE_TOO_WIDE` compte les colonnes affichées** à partir de la cellule active ; un bloc lu
+  avec en-têtes n'est jamais trop large.
+- **Le plan gardé ne change pas de table** (décision 10) : le mode, la grille, la langue, le
+  rapprochement et la source entrent dans son JSON (`paste_plan.rows`), sans migration.
+- **Le service suit par ses lots.** US-3950/L1 accepte la requête nouvelle sans changer de
+  comportement : il rend `headers` à `false`, `columns` aux colonnes de la facette à partir de la
+  colonne visée, autant que le bloc est large, sans `ignored`, `dropped` à zéro, et compte encore
+  `max_columns` sur la facette ; il refuse `mode` à `insert` et `source` par 422
+  `VALIDATION_FAILED`, `FIELD_NOT_ACCEPTED` sur `/mode` ou `/source`, jusqu'à leurs lots. La suite
+  d'US-3950 sert les colonnes affichées, les lignes montrées et la lecture partielle. US-3970/L1
+  sert `insert` dans le planning et le devis, et les en-têtes ; il refuse encore `insert` dans le
+  reste à engager (`/mode`, jusqu'à US-4010) et `source` (jusqu'à US-3990).
+- **Ce que le service décide pour les en-têtes et l'insertion** (US-3970/L1, #5578), là où le
+  contrat laissait un choix :
+  - « Rôle ou catégorie », l'en-tête de l'export, se rapporte `resource_role` : la cellule nomme un
+    rôle ou une catégorie, comme l'import la lit (le code entre les dernières parenthèses, ou le
+    code seul) ; refusée, elle l'est sur la colonne du rôle (`UNKNOWN_RESOURCE_ROLE`). Les en-têtes
+    de l'export que la grille n'a pas en colonne n'ont pas de `column`, `ignored` dit pourquoi ;
+    « Montant » et « Montant Waterfall » nomment `base_amount` et `reestimated_amount`, calculés.
+  - **La ligne d'en-têtes est la ligne 0 de `rows`** : `PasteRejection.row` est l'indice dans
+    `rows`, elle comprise (la première ligne de valeurs est la ligne 1), et elle n'est ni écrite
+    ni comptée dans `accepted`.
+  - Une ligne de devis créée en insérant sans libellé prend celui que `createNode` compose, de sa
+    tâche et de son rôle (« Étude — Ingénieur »), ce que l'import donne à une « Désignation » vide.
+  - Un sous-projet se lit par son libellé, puis par son code, comme l'export l'écrit ; un texte qui
+    est le libellé de l'un et le code d'un autre n'en désigne aucun (`UNKNOWN_SUBPROJECT`).
+  - Deux en-têtes qui nomment la même colonne la remplissent une fois, par la première : la
+    seconde est `ignored` à `duplicate`, nommée, ses cellules écrites nulle part. `not_carried`,
+    « aucun collage ne la porte », ne dit pas « doublon » : l'auteur a ajouté la valeur
+    `duplicate` à `PasteIgnoredColumn` le 2026-12-06 (#5701).
+  - Un repli ne compte pour une lecture partielle (`PastePreview.partial_reading`) que s'il cache
+    la fin de la structure (#5695).
+  - `target_rows` n'est pas lu en insérant (« absent en insérant »), même envoyé.
+- **Le faux back** rend les champs nouveaux dans les neuf plans d'exemple
+  (`wftools.mocktext.paste_plan_of`), à la forme que le service rend aujourd'hui, et engendre les
+  trois exemples nouveaux (`wftools.mockpasting`) ; les dix autres exemples du collage ne changent
+  pas.
+
+Écartés : les genres lus portés par le collage, le service sautant les autres, et les rangs écrits
+rendus à l'aperçu (les deux voies de #3339) ; garder les gardes du front ; une opération
+`duplicateNodes` (décision 9) ; des colonnes de `paste_plan` (décision 10) ; des champs nouveaux
+facultatifs dans `PastePreview`, dont l'absence aurait gardé à `NodeColumn` l'ordre du collage.
+
+### L'aller-retour d'une copie : cellules inchangées sautées, dates ignorées comptées (US-3980b, #5764, #5756, #5755, #5754, #5768)
+
+Décisions de l'auteur du 2026-12-06 sur les constats d'US-3980, qui autorisent l'ajout au contrat
+figé sans issue « contrat » de plus ; `info.version` reste `1.2.0`, celle du contrat du collage
+d'EP-31, que le front et le service livrent ensemble.
+
+- **En remplaçant, toute cellule inchangée est sautée** (#5764, #5756 ; étend #5750) : une cellule
+  dont la valeur relue, à la précision de ce que la grille affiche, est celle que le nœud porte
+  n'est ni écrite ni refusée, qu'elle soit calculée pour sa ligne ou saisie. Une tâche manuelle qui
+  finit en cours de journée, recollée inchangée, garde ses heures et ne déplace pas la tâche qui la
+  suit ; la durée `0` d'un jalon est sautée, une autre reste refusée `FIELD_NOT_ACCEPTED`. Dans la
+  couche du collage seulement : la saisie d'une cellule refuse toujours une valeur calculée, même
+  inchangée. Les lignes de devis n'ont pas eu à suivre : la copie écrit leurs nombres avec tous les
+  chiffres que l'API rend, et recollés ils ne se réécrivent pas arrondis (un test le fixe).
+- **Une colonne calculée pour toute ligne est écartée et nommée, avec ou sans en-têtes** (#5755) :
+  `PasteColumn.ignored` à `computed` pour l'avancement physique, la marge totale, le chemin critique,
+  les montants et l'année de consommation d'une ligne, au lieu du refus `COMPUTED_VALUE` d'un bloc
+  sans en-têtes. `COMPUTED_VALUE` reste le refus d'une valeur calculée pour sa ligne qui change.
+- **En insérant dans le planning, les dates d'une tâche automatique sont ignorées et comptées**
+  (#5754) : une ligne dont le mode n'est pas `manual` crée une tâche automatique, ses cellules
+  `start` et `finish` ne sont ni écrites ni refusées ; une ligne `manual` écrit ses dates ; une date
+  ne change jamais un mode. `PastePlan` gagne **`ignored_dates`**, entier exigé, au moins `0` : le
+  nombre de lignes acceptées dont les dates sont ainsi ignorées, `0` en remplaçant ; l'aperçu le
+  dit. Exemple : `paste_plan_inserting_dates_ignored`, deux tâches insérées, la première
+  automatique (`ignored_dates` à `1`), la seconde manuelle. Écartés : un champ par ligne ou une
+  `PasteRejection` d'un code nouveau, qui aurait fait d'une cellule ignorée un refus ; un compteur
+  dans `PasteDropped`, qui dit ce qu'une copie de nœuds ne reporte pas.
+- **La phrase de `PastePreview` sur le refus d'une colonne calculée** est réécrite avec la règle
+  étendue, l'incise d'US-3980 sortie de la phrase (#5768).
+
+### Le collage dans la grille du reste à engager : les descriptions disent ce que le service fait (US-4010/L1, #5893)
+
+Décision de l'auteur : les descriptions de `previewPaste`, `applyPaste`, `PastePreview` et
+`PastePreview.grid` disent, sous `grid` à `remaining`, la permission `remaining.write` à l'aperçu
+comme à la confirmation (403 `PERMISSION_MISSING`), les colonnes `previous_*` et celles du budget
+écartées comme calculées (`ignored` à `computed`), la réestimation d'une ligne par les règles de
+`setLineRemaining`, et le refus par cellule, `COMPLETION_DATE_REQUIRED`, d'un collage qui terminerait
+la tâche, même si une ligne que le bloc crée la garderait ouverte (#5914 ; une ligne créée par le
+bloc ne compte pas) : cette phrase s'ajoute aux deux descriptions, `previewPaste` et `PastePreview`. Aucun schéma ni exemple ne change : `info.version` passe de `1.2.0` à `1.2.1`,
+correctif.
+
+Les mêmes descriptions de `previewPaste` et d'`applyPaste` (`paths/revisions.yaml`) changent encore
+par US-3980/L2 (#5901 ; constats #5818, #5819), sans schéma ni exemple, la version restant `1.2.1` :
+une ligne de provision du devis est sautée, comme toute ligne, pour les cellules qui disent ce
+qu'elle porte, et refuse comme avant une cellule qui change (#5818) ; les colonnes d'une tâche se
+lisent sur les cellules qui restent une fois les inchangées sautées, si bien qu'un bloc qui n'écrit
+aucune colonne d'une tâche ne demande pas `planning.write`, à l'aperçu comme à la confirmation
+(#5819).
+
 ### Les risques du portefeuille servis (US-2730, #3865)
 
 Ce que le service fait là où le contrat laissait un choix ; aucune forme du contrat ne change.
@@ -14471,6 +14616,21 @@ Ce que le service fait là où le contrat laissait un choix ; seule la descripti
   corrigé change la clé (WF-DAT-0130-A), et le document `estimate` d'une offre, qui en dépend aussi,
   n'est plus servi périmé. Un taux n'est jamais supprimé ; ceux qu'une révision garde s'écrivent à son
   ouverture et à son marquage, que l'empreinte voit déjà. La forme de l'entrée passe à « 4 ».
+
+### La version 1.3.0 : la reprise d'EP-31 dans EP-35 (synchronisation, #5718)
+
+Les deux branches avaient monté le contrat chacune de son côté, de `1.1.0` à `1.2.0` puis `1.2.1` :
+`main`, avec le collage d'EP-31 (US-3950/L1) puis les descriptions du collage du reste à engager
+(US-4010/L1, #5893) ; `epic/EP-35`, avec son contrat (US-4060/L1, « La version 1.2.0 : le contrat
+d'EP-35 ») puis le pas d'un avenant (US-4080/L2). La fusion des textes laissait `1.2.1`, un même
+numéro pour deux contrats différents.
+
+Décision du livreur, à valider par l'auteur avant la fusion dans `main` : le contrat fusionné vaut
+`1.3.0`. Les ajouts d'EP-35 (une valeur d'`ErrorCode`, trois de `CommandCondition`, des refus
+déclarés) sont mineurs par rapport au `1.2.1` de `main`. Aucune forme n'est modifiée ni retirée par
+la reprise ; les exemples ne changent pas. Écartées : garder `1.2.1`, deux contrats sous le même
+numéro ; `2.0.0`, puisque rien n'est retiré. Les entrées historiques d'EP-31 et d'EP-35 gardent les
+numéros qu'elles disaient.
 
 ## Organisation des fichiers
 

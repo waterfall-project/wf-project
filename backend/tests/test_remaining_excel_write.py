@@ -8,9 +8,11 @@ is run on it as the specification gives it. The export that fills the model is U
 round trip is proved there.
 """
 
+import re
 import subprocess
 import sys
 import zipfile
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from io import BytesIO
@@ -18,11 +20,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pytest
+from estimate_workbook_support import workbook_problems
 from openpyxl import Workbook, load_workbook
 
-from waterfall.core.estimate.remaining.excel.figures import EMPTY, TOTALS
+from waterfall.core.estimate.remaining.excel.figures import EMPTY, TOTALS, tab_figures
 from waterfall.core.estimate.remaining.excel.layout import TOTALS as LAYOUT_TOTALS
 from waterfall.core.estimate.remaining.excel.layout import line_formulas
+from waterfall.core.estimate.remaining.excel.layout import tab_names as layout_tab_names
 from waterfall.core.estimate.remaining.excel.model import (
     Category,
     Nature,
@@ -33,6 +37,7 @@ from waterfall.core.estimate.remaining.excel.model import (
     Role,
     remaining_days,
 )
+from waterfall.core.estimate.remaining.excel.reader import read_remaining_workbook
 from waterfall.core.estimate.remaining.excel.writer import write_workbook
 
 if TYPE_CHECKING:
@@ -47,6 +52,7 @@ HEADER_ROW = 15  # the row (from 1) of the header of the table of lines
 LITERAL = "=1+1 reste une désignation"
 ARCH = "Architecte logiciel (ARCH-LOG)"
 PURCHASE = "Appareillage (fo-APPA)"
+MAX_FORMULA = 8192  # the longest formula Excel opens without repair
 
 
 def _labour(lineage: str, role: str, **fields: Any) -> RemainingLine:
@@ -199,6 +205,7 @@ def test_the_tabs_are_the_summary_the_subprojects_the_outside_tab_the_tasks_and_
 ) -> None:
     assert _open(content).sheetnames == [
         "Synthèse",
+        "Jours",
         "SP-PRE",
         "sp-pre (2)",
         "Hors sous-projet",
@@ -247,8 +254,7 @@ def test_the_summary_breaks_down_each_subproject_and_the_project_by_formulas(
         "Reste — Main-d’œuvre",
         "Reste — Fournitures",
         "Reste — Provisions pour risques",
-        "Jours I329",
-        "Jours I810",
+        "Jours de main-d’œuvre",
     ]
     assert [sheet.cell(16 + i, 1).value for i in range(4)] == [
         "SP-PRE Prestations",
@@ -263,9 +269,7 @@ def test_the_summary_breaks_down_each_subproject_and_the_project_by_formulas(
     assert sheet["H16"].value == (
         '=SUMIFS(RAE_SP_PRE[[Reste à engager]],RAE_SP_PRE[[Nature]],"Main-d’œuvre")'
     )
-    assert sheet["L16"].value == (
-        '=SUMIFS(RAE_SP_PRE[[Jours restants]],RAE_SP_PRE[[Code comptable]],"I810")'
-    )
+    assert sheet["K16"].value == "=SUM(RAE_SP_PRE[[Jours restants]])"
     assert sheet["B19"].value == "=SUM(B16:B18)"
     assert sheet["G19"].value == '=IF(E19=0,"non calculable",C19/E19)'
 
@@ -478,6 +482,7 @@ def test_the_tasks_and_the_parameters_are_protected_and_the_others_are_not(
     book = _open(content)
     assert {name: book[name].protection.sheet for name in book.sheetnames} == {
         "Synthèse": False,
+        "Jours": False,
         "SP-PRE": False,
         "sp-pre (2)": False,
         "Hors sous-projet": False,
@@ -515,7 +520,7 @@ def test_the_same_revision_gives_the_same_workbook_whoever_exports_it() -> None:
 @pytest.mark.requirement("WF-INTF-0130-A")
 def test_a_revision_without_a_tab_gives_the_blank_model() -> None:
     blank = _open(write_workbook(_book(subprojects=(), outside=None)))
-    assert blank.sheetnames == ["Synthèse", "Hors sous-projet", "Tâches", "Paramètres"]
+    assert blank.sheetnames == ["Synthèse", "Jours", "Hors sous-projet", "Tâches", "Paramètres"]
     sheet = blank["Hors sous-projet"]
     assert sheet.tables["RAE_hors_sous_projet"].ref == "A15:S26"
     assert blank["Tâches"]["A5"].value is None
@@ -564,7 +569,7 @@ def test_the_hours_per_day_is_a_defined_name_the_formulas_use(content: bytes) ->
 def test_the_bands_are_merged_across_their_columns(content: bytes) -> None:
     book = _open(content)
     assert {str(r) for r in book["SP-PRE"].merged_cells.ranges} == {"H14:I14"}
-    assert {str(r) for r in book["Synthèse"].merged_cells.ranges} == {"H14:L14"}
+    assert {str(r) for r in book["Synthèse"].merged_cells.ranges} == {"H14:K14"}
 
 
 def _cached(content: bytes, name: str) -> Worksheet:
@@ -658,12 +663,11 @@ def test_the_totals_the_header_and_the_summary_carry_their_values_without_a_reca
         pytest.approx(46840 - 92735.6),
         pytest.approx(29500 / 46840),
     ]
-    assert [summary.cell(19, column).value for column in range(8, 13)] == [
+    assert [summary.cell(19, column).value for column in range(8, 12)] == [
         pytest.approx(13440),
         pytest.approx(2400),
         pytest.approx(1500),  # the provisions of the risks, from the header of the tab
-        pytest.approx(6),
-        pytest.approx(12),
+        pytest.approx(18),  # one column: 6 of the services, 12 outside any subproject
     ]
     assert summary["G18"].value == pytest.approx(4200 / 15300)
 
@@ -678,7 +682,82 @@ def test_the_formulas_stay_beside_the_values_they_cache(content: bytes) -> None:
 
 
 @pytest.mark.story("US-3640")
-def test_the_summary_breaks_the_days_down_by_the_codes_of_the_roles_only() -> None:
+def test_a_prepared_row_holds_a_value_for_each_formula_and_the_totals_are_the_layouts() -> None:
+    assert set(EMPTY) >= set(line_formulas("T"))
+    assert TOTALS is LAYOUT_TOTALS
+
+
+def _days(content: bytes) -> list[list[Any]]:
+    """Read « Jours » from its header row down, as a viewer that does not recalculate shows it."""
+    sheet = load_workbook(BytesIO(content), data_only=True)["Jours"]
+    rows = [[cell.value for cell in row] for row in sheet.iter_rows(min_row=4)]
+    # The columns after « Part » are the hidden ones, a column of days per tab of lines.
+    shown = rows[0].index("Part") + 1
+    return [row[:shown] for row in rows]
+
+
+def _alone(code: str, label: str, *lines: RemainingLine) -> RemainingTab:
+    """Give a subproject with a task holding the lines."""
+    task = _task("1", "Tâche", "started", *lines)
+    return RemainingTab(code, label, D(0), D(0), D(0), (task,))
+
+
+@pytest.mark.story("US-4030")
+@pytest.mark.requirement("WF-INTF-0130-A")
+def test_jours_follows_synthese_and_holds_a_row_per_role_under_its_code(content: bytes) -> None:
+    assert _open(content).sheetnames[:3] == ["Synthèse", "Jours", "SP-PRE"]
+    rows = _days(content)
+    assert rows[0][:2] == ["Code comptable ou rôle", "Libellé"]
+    # Every role of « Paramètres », its code above it, then the row of totals.
+    assert [row[0] for row in rows[1:]] == [
+        "I329",
+        ARCH,
+        "Développeur (DEV)",
+        "I810",
+        "Responsable d’affaire A1 (RA-A1)",
+        "Total",
+    ]
+    assert rows[1][1] == "Ingénierie logicielle"
+    assert [row[2] for row in rows[1:6]] == ["code", "rôle", "rôle", "code", "rôle"]
+
+
+@pytest.mark.story("US-4030")
+@pytest.mark.requirement("WF-INTF-0130-A")
+def test_jours_columns_are_the_subprojects_and_outside_then_the_total_and_the_share(
+    content: bytes,
+) -> None:
+    assert _days(content)[0][4:] == [
+        "SP-PRE Prestations",
+        "sp-pre Matériel",
+        "Hors sous-projet",
+        "Total",
+        "Part",
+    ]
+
+
+@pytest.mark.story("US-4030")
+@pytest.mark.requirement("WF-INTF-0130-A")
+def test_jours_carries_its_days_without_a_recalculation(content: bytes) -> None:
+    # ARCH-LOG 3 days and DEV 3 days in SP-PRE, RA-A1 12 days outside any subproject: 18 in all.
+    by_name = {row[0]: row[4:] for row in _days(content)[1:]}
+    assert by_name[ARCH] == [3, 0, 0, 3, pytest.approx(3 / 18)]
+    assert by_name["Développeur (DEV)"] == [3, 0, 0, 3, pytest.approx(3 / 18)]
+    assert by_name["I329"] == [6, 0, 0, 6, pytest.approx(6 / 18)]
+    assert by_name["Responsable d’affaire A1 (RA-A1)"] == [0, 0, 12, 12, pytest.approx(12 / 18)]
+    assert by_name["I810"] == by_name["Responsable d’affaire A1 (RA-A1)"]
+    assert by_name["Total"] == [6, 0, 12, 18, 1]
+
+
+@pytest.mark.story("US-4030")
+@pytest.mark.requirement("WF-INTF-0130-A")
+def test_jours_shows_the_same_total_as_the_summary(content: bytes) -> None:
+    assert _cached(content, "Synthèse")["K19"].value == pytest.approx(18)
+    assert _days(content)[-1][7] == pytest.approx(18)
+
+
+@pytest.mark.story("US-4030")
+@pytest.mark.requirement("WF-INTF-0130-A")
+def test_the_summary_holds_the_days_in_one_column_whatever_the_referential() -> None:
     labour = [
         Category(f"641{number:03d}", f"Catégorie {number}", "Main-d’œuvre", D(50))
         for number in range(1, 151)
@@ -698,17 +777,177 @@ def test_the_summary_breaks_the_days_down_by_the_codes_of_the_roles_only() -> No
         )
     )
     content = write_workbook(_book(categories=(*labour, *others), roles=roles))
-    sheet = _open(content)["Synthèse"]
-    headers = [str(cell.value) for cell in sheet[15] if cell.value is not None]
-    assert [header for header in headers if header.startswith("Jours")] == [
-        "Jours 641001",
-        "Jours 641002",
-    ]
-    assert len(headers) == 7 + 3 + 2
-    assert _cached(content, "Synthèse")["K19"].value == pytest.approx(6)
+    headers = [str(cell.value) for cell in _open(content)["Synthèse"][15] if cell.value]
+    assert len(headers) == 7 + 3 + 1
+    assert headers[-1] == "Jours de main-d’œuvre"
+    assert _cached(content, "Synthèse")["K19"].value == pytest.approx(18)
+    # « Jours » holds the roles, under the two codes that carry them.
+    assert [row[0] for row in _days(content)[1:] if row[2] == "code"] == ["641001", "641002"]
 
 
-@pytest.mark.story("US-3640")
-def test_a_prepared_row_holds_a_value_for_each_formula_and_the_totals_are_the_layouts() -> None:
-    assert set(EMPTY) >= set(line_formulas("T"))
-    assert TOTALS is LAYOUT_TOTALS
+@pytest.mark.story("US-4030")
+@pytest.mark.requirement("WF-INTF-0130-A")
+def test_jours_formulas_read_the_tables_of_the_tabs_of_lines(content: bytes) -> None:
+    sheet = _open(content)["Jours"]
+    # The first role row is ARCH-LOG (row 6): a column per subproject sums the hidden columns of its
+    # tab (after « Part »), which read each its table by the entry of the role, in column D.
+    assert sheet["E6"].value == "=SUM(J6:J6)"
+    assert sheet["F6"].value == "=SUM(K6:K6)"
+    assert sheet["G6"].value == "=SUM(L6:L6)"
+    assert sheet["J6"].value == (
+        "=SUMIFS(RAE_SP_PRE[[Jours restants]],RAE_SP_PRE[[Rôle ou catégorie]],$D6)"
+    )
+    assert sheet["L6"].value == (
+        "=SUMIFS(RAE_hors_sous_projet[[Jours restants]],"
+        "RAE_hors_sous_projet[[Rôle ou catégorie]],$D6)"
+    )
+    assert sheet["D6"].value == "=" + ARCH
+    assert sheet["E5"].value == "=SUM(E6:E7)"
+    assert sheet["E10"].value == '=SUMIFS(E5:E9,$C$5:$C$9,"rôle")'
+    assert sheet["H6"].value == "=SUM(E6:G6)"
+    assert sheet["I6"].value == "=IF($H$10=0,0,H6/$H$10)"
+    assert sheet.column_dimensions["J"].hidden
+    assert not sheet.column_dimensions["I"].hidden
+    # Every figure of a role, of a code and of the total is a formula: nothing is a constant.
+    for row in range(5, 11):
+        for column in range(5, 10):
+            assert sheet.cell(row, column).data_type == "f"
+
+
+@pytest.mark.story("US-4030")
+@pytest.mark.requirement("WF-INTF-0130-A")
+def test_jours_uses_only_the_functions_of_the_annex_and_opens_without_repair(
+    content: bytes,
+) -> None:
+    sheet = _open(content)["Jours"]
+    used = {
+        name
+        for row in sheet.iter_rows()
+        for cell in row
+        if cell.data_type == "f"
+        for name in re.findall(r"([A-Z]+)\(", str(cell.value))
+    }
+    assert used == {"SUM", "SUMIFS", "IF"}
+    assert workbook_problems(content) == []
+
+
+@pytest.mark.story("US-4030")
+@pytest.mark.requirement("WF-INTF-0130-A")
+def test_roles_and_codes_without_days_are_hidden_by_a_filter_the_user_lifts() -> None:
+    roles = (
+        *_book().roles,
+        Role("IDLE", "Rôle sans jours", "Ingénierie", "I555"),
+        Role("OTHER", "Autre", "Ingénierie", "I329"),
+    )
+    categories = (*_book().categories, Category("I555", "Sans jours", "Main-d’œuvre", D(70)))
+    sheet = _open(write_workbook(_book(roles=roles, categories=categories)))["Jours"]
+    names = {str(sheet.cell(row, 1).value): row for row in range(5, sheet.max_row + 1)}
+    assert {"Rôle sans jours (IDLE)", "Autre (OTHER)", "I555", "Total"} <= set(names)
+    hidden = {name for name, row in names.items() if sheet.row_dimensions[row].hidden}
+    assert hidden == {"Rôle sans jours (IDLE)", "Autre (OTHER)", "I555"}
+    assert sheet.auto_filter.ref == "A4:I12"
+    assert sheet.auto_filter.filterColumn[0].colId == 7
+    assert not sheet.row_dimensions[names["Total"]].hidden
+
+
+@pytest.mark.story("US-4030")
+@pytest.mark.requirement("WF-INTF-0130-A")
+def test_every_role_of_parameters_has_a_row_even_without_a_line_of_labour() -> None:
+    purchase = _alone("SP-X", "Achats", _purchase("l-9"))
+    content = write_workbook(_book(subprojects=(purchase,), outside=None))
+    rows = _days(content)
+    assert [row[0] for row in rows[1:]][:3] == ["I329", ARCH, "Développeur (DEV)"]
+    assert [row[4:] for row in rows[1:]] == [[0, 0, 0, 0]] * 6
+    assert workbook_problems(content) == []
+
+
+@pytest.mark.story("US-4030")
+@pytest.mark.requirement("WF-INTF-0130-A")
+def test_outside_holds_no_day_when_the_lines_of_no_subproject_have_no_tab() -> None:
+    # #5601: a group without a member is written « =0 », and tested.
+    content = write_workbook(_book(outside=None))
+    sheet = _open(content)["Jours"]
+    assert sheet["G6"].value == "=0"
+    assert sheet["E6"].value == "=SUM(J6:J6)"
+    assert _days(content)[0][4:7] == ["SP-PRE Prestations", "sp-pre Matériel", "Hors sous-projet"]
+    assert _days(content)[-1][4:] == [6, 0, 0, 6, 1]
+    assert workbook_problems(content) == []
+
+
+@pytest.mark.story("US-4030")
+@pytest.mark.requirement("WF-INTF-0130-A")
+def test_a_blank_revision_gives_a_jours_tab_with_its_total_only() -> None:
+    content = write_workbook(_book(roles=(), subprojects=(), outside=None))
+    assert [row[0] for row in _days(content)[1:]] == ["Total"]
+    assert workbook_problems(content) == []
+
+
+@pytest.mark.story("US-4030")
+def test_the_criterion_of_a_role_is_compared_as_typed_in_jours() -> None:
+    roles = (Role("A", "Qui? *", "Service", "I810"), Role("B", "Qui? 2", "Service", "I810"))
+    both = _alone(
+        "SP-X",
+        "Lot",
+        _labour("l-1", "A", quantity=D(2), hours=D(8)),
+        _labour("l-2", "B", quantity=D(1), hours=D(8)),
+    )
+    content = write_workbook(_book(roles=roles, subprojects=(both,), outside=None))
+    by_name = {row[0]: row[4:] for row in _days(content)[1:]}
+    assert by_name["Qui? * (A)"] == [2, 0, 2, pytest.approx(2 / 3)]
+    assert by_name["Qui? 2 (B)"] == [1, 0, 1, pytest.approx(1 / 3)]
+    assert _open(content)["Jours"]["D6"].value == "=Qui~? ~* (A)"
+
+
+@pytest.mark.story("US-4030")
+@pytest.mark.requirement("WF-INTF-0130-A")
+def test_a_subproject_named_jours_takes_a_number() -> None:
+    named = _alone("Jours", "Les jours", _labour("l-1", "DEV"))
+    content = write_workbook(_book(subprojects=(named,), outside=None))
+    assert _open(content).sheetnames[:3] == ["Synthèse", "Jours", "Jours (2)"]
+    sheet = _open(content)["Jours (2)"]
+    assert (sheet["A1"].value, sheet["B1"].value) == ("Code du sous-projet", "Jours")
+    assert _days(content)[0][4] == "Jours Les jours"
+    assert layout_tab_names(["Jours"])["Jours"] == "Jours (2)"
+
+
+@pytest.mark.story("US-4030")
+@pytest.mark.requirement("WF-INTF-0130-A")
+def test_the_format_version_stays_one_and_the_import_does_not_read_jours(content: bytes) -> None:
+    summary = _open(content)["Synthèse"]
+    assert (summary["B1"].value, summary["B2"].value) == ("Reste à engager", 1)
+    read = read_remaining_workbook(content)
+    assert "Jours" not in {line.sheet for line in read.lines}
+    assert "Jours" not in read.heads
+    assert "Jours" not in read.unread_sheets
+    assert read.rejected == ()
+
+
+@pytest.mark.story("US-4030")
+@pytest.mark.requirement("WF-INTF-0130-A")
+def test_no_formula_exceeds_the_limit_of_excel_whatever_the_number_of_subprojects() -> None:
+    tabs = tuple(
+        _alone(f"SP-{number}", f"Sous-projet {number}", _labour(f"l-{number}", "DEV"))
+        for number in range(1, 101)
+    )
+    content = write_workbook(_book(subprojects=tabs, outside=None))
+    book = _open(content)
+    longest = max(
+        len(str(cell.value))
+        for sheet in book.worksheets
+        for row in sheet.iter_rows()
+        for cell in row
+        if cell.data_type == "f"
+    )
+    assert longest < MAX_FORMULA
+    assert _days(content)[-1][-2] == pytest.approx(100)
+
+
+@pytest.mark.story("US-4030")
+def test_the_days_of_an_entry_refuse_lines_and_entries_of_different_lengths() -> None:
+    line = _labour("l-1", "DEV")
+    figures = tab_figures({}, {}, [("", "Développeur (DEV)", line)], D(8))
+    assert figures.days_of_entry("Développeur (DEV)") == 1
+    assert figures.days_of_entry("Autre (X)") == 0
+    drifted = replace(figures, entries=())
+    with pytest.raises(ValueError, match="zip"):
+        drifted.days_of_entry("Développeur (DEV)")

@@ -1,0 +1,20 @@
+{
+  "summary": "Deux lignes d'un onglet de lignes de l'export du devis, « Heures de câblage et repérage » et « Heures d'essais », copiées avec leur ligne d'en-têtes (Rôle ou catégorie, Désignation, Quantité, Montant, ID ligne) et collées en insérant dans la grille du devis : « Rôle ou catégorie » remplit le rôle, « Désignation » le libellé, « Quantité » la quantité ; « Montant », calculé, et « ID ligne », qu'aucun collage ne porte, sont nommés et ignorés. Les deux lignes sont créées après la ligne active ; rien n'est encore écrit (WF-IHM-0050, US-3970).",
+  "description": "Exemple engendré par `make mock-data` (`wftools.mockdata`) : il ne se retouche pas.",
+  "value": {
+    "paste_id": "01926f3a-7c00-7000-8000-000000001005",
+    "accepted": 2,
+    "created": 2,
+    "rejected": [],
+    "headers": true,
+    "columns": [
+      {"column":"resource_role","header":"Rôle ou catégorie"},
+      {"column":"label","header":"Désignation"},
+      {"column":"quantity","header":"Quantité"},
+      {"column":"base_amount","header":"Montant","ignored":"computed"},
+      {"header":"ID ligne","ignored":"not_carried"}
+    ],
+    "dropped": {"links":0,"provision_lines":0},
+    "ignored_dates": 0
+  }
+}

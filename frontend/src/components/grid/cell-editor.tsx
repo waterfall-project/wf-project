@@ -26,7 +26,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { typePadDecimal } from "@/i18n/format";
 
 import { type EntryProblem, firstChoice, takesPadDecimal } from "./cell-values";
-import { type Choice, type EntryKind, formatCell } from "./columns";
+import { type Choice, type EntryKind, formatCell, notANumberExample } from "./columns";
 import type { CellDraft } from "./grid-keyboard";
 import { PickerEditor } from "./picker-editor";
 
@@ -116,12 +116,7 @@ export function useProblemText(): (problem: EntryProblem, kind: EntryKind) => st
       rowGone: () => t("rowGone"),
       gridClosed: () => t("gridClosed"),
       notANumber: () =>
-        t("notANumber", {
-          example:
-            kind.type === "money"
-              ? amount
-              : formatCell("decimal", kind.type === "integer" ? "30" : "1234.5", locale),
-        }),
+        t("notANumber", { example: notANumberExample(kind.type, locale, currency) }),
       twoDecimals: () => t("twoDecimals", { example: amount }),
     };
     return texts[problem]();

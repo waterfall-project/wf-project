@@ -5,6 +5,7 @@ import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiClient } from "@/api/client";
+import { forgetMessages, readMessages } from "@/components/notices/message-history";
 import { useNavigationHold } from "@/components/shell/navigation-hold";
 import { formatMoney } from "@/i18n/format";
 import { expectAccessible } from "@/test/axe";
@@ -20,6 +21,7 @@ import {
 } from "@/test/fixtures";
 import {
   APPLY,
+  asked,
   BLOCK,
   bodies,
   cell,
@@ -30,6 +32,7 @@ import {
   labels,
   NODES,
   nodes,
+  gridOf,
   pasteOn,
   PREVIEW,
   READ,
@@ -37,6 +40,7 @@ import {
   ROW,
   UNKNOWN,
 } from "@/test/paste-grid";
+import { SHOWN } from "@/test/grid-preferences";
 import { browserOffline } from "@/test/offline";
 
 import { ROW_NUMBER_KEY } from "./columns";
@@ -96,16 +100,6 @@ const retained: NodeList = {
   ...nodes,
   items: nodes.items.filter((node) => node.estimate_line?.label.includes(SEARCH) ?? true),
 };
-/** The refusals of a block whose rows the grid does not show under its cell, by their cause. */
-const UNSHOWN_ROWS = {
-  folded:
-    "Le bloc collé s’étendrait sur des lignes pliées : dépliez-les avant de coller, ou collez un bloc moins haut.",
-  sorted:
-    "Le bloc collé écrirait les lignes qui suivent la cellule dans l’ordre du plan, que le tri a déplacées : levez le tri avant de coller, ou collez un bloc moins haut.",
-  unretained:
-    "Le bloc collé écrirait dans des lignes du plan que la recherche ou le filtre cache : levez la recherche ou le filtre avant de coller, ou collez un bloc moins haut.",
-};
-
 /**
  * The estimate of the control station sorted by amount, descending, as the server answers it:
  * the lines reordered under each task, the tasks in the order of the tree (#526).
@@ -125,14 +119,6 @@ function hoursLine(label: string): number {
   return estimateHours.items.findIndex((node) => node.estimate_line?.label === label);
 }
 
-/** Paste a block on a cell, and expect it refused, saying why, nothing asked. */
-async function expectRefused(client: FakeClient, target: HTMLElement, text: string, why: string) {
-  await pasteOn(target, text);
-  expect(await screen.findByRole("alert")).toHaveTextContent(why);
-  expect(screen.queryByRole("dialog")).toBeNull();
-  expect(bodies(client, PREVIEW)).toEqual([]);
-}
-
 beforeEach(browserOffline);
 
 describe("a block pasted from a spreadsheet", () => {
@@ -143,9 +129,7 @@ describe("a block pasted from a spreadsheet", () => {
 
     // The server is asked the plan of the block as copied, from the node and column of the cell.
     const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
-    expect(bodies(client, PREVIEW)).toEqual([
-      { target_node_id: LINE_4, target_column: "label", rows: BLOCK },
-    ]);
+    expect(bodies(client, PREVIEW)).toEqual([asked(LINE_4, "label", BLOCK)]);
     expect(client.calls[0]?.path).toBe(`${NODES}/paste-preview`);
     // The report says what was pasted, from where, and what the server would write and refuse.
     expect(dialog).toHaveAccessibleDescription(
@@ -190,15 +174,228 @@ describe("a block pasted from a spreadsheet", () => {
     });
   });
 
+  it("tells the server what the grid shows: the columns in their order with their headers, the rows shown from the cell, a reading whole [US-3950]", async () => {
+    const client = serve();
+    // The role hidden: the server is not told of it.
+    renderGrid(true, { ...SHOWN, hidden_columns: ["resource_role"] });
+    await pasteOn(cell(FIRST, "label"), copied([["a"], ["b"]]));
+    await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    expect(bodies(client, PREVIEW)).toEqual([
+      {
+        mode: "replace",
+        grid: "estimate",
+        language: "fr",
+        shown_columns: [
+          { column: "label", header: "Libellé" },
+          { column: "cost_category", header: "Catégorie" },
+          { column: "quantity", header: "Qté" },
+          { column: "hours", header: "Charge (h)" },
+          { column: "unit_disbursement", header: "Débours unit." },
+          { column: "subproject", header: "Sous-projet" },
+          { column: "payment_delay_days", header: "Délai de paiement (j)" },
+          { column: "base_amount", header: "Montant (année de réf.)" },
+          { column: "reestimated_amount", header: "Montant réestimé" },
+        ],
+        // The rows shown from the cell, as many as the block has rows.
+        target_rows: [LINE_4, nodes.items[FIRST + 1]?.node_id],
+        partial_reading: false,
+        target_node_id: LINE_4,
+        target_column: "label",
+        rows: [["a"], ["b"]],
+      },
+    ]);
+  });
+
+  it("opens on replacing, like MS Project, and offers both modes [WF-IHM-0050-A] [US-3970]", async () => {
+    serve();
+    renderGrid();
+    await pasteOn(cell(FIRST, "label"), copied(BLOCK));
+    const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    const modes = within(dialog).getByRole("radiogroup", { name: "Mode du collage" });
+    expect(
+      within(modes)
+        .getAllByRole("radio")
+        .map((radio) => radio.getAttribute("aria-checked")),
+    ).toEqual(["true", "false"]);
+    expect(within(modes).getByRole("radio", { name: /Remplacer/ })).toBeChecked();
+    expect(within(modes).getByRole("radio", { name: /Insérer/ })).not.toBeChecked();
+  });
+
+  it("is judged again when the mode changes, from the same cell, and writes nothing [WF-IHM-0050-A] [US-3970]", async () => {
+    const client = serve({ [PREVIEW]: "paste_plan_inserting_reordered" });
+    renderGrid();
+    await pasteOn(cell(FIRST, "label"), copied(BLOCK));
+    const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    await within(dialog).findByText("2 lignes seront écrites.");
+    await userEvent.click(within(dialog).getByRole("radio", { name: /Insérer/ }));
+    await within(dialog).findByText(/2 lignes seront créées après la ligne active/);
+    // Inserting says its creation once: no sentence of the rows written beside it.
+    expect(within(dialog).queryByText("2 lignes seront écrites.")).toBeNull();
+    const asks = bodies(client, PREVIEW) as {
+      mode: string;
+      rows: unknown;
+      target_node_id: string;
+    }[];
+    expect(asks.map((ask) => ask.mode)).toEqual(["replace", "insert"]);
+    // The same block, from the same cell; inserting reads no row shown.
+    expect(asks[1]).toEqual(
+      asked(LINE_4, "label", BLOCK, { mode: "insert", partial_reading: false }),
+    );
+    expect(asks[1]).not.toHaveProperty("target_rows");
+    expect(within(dialog).getByRole("radio", { name: /Insérer/ })).toBeChecked();
+    // Nothing is written by choosing: no confirmation was sent, the rows are as they were.
+    expect(client.calls.some((call) => call.route === APPLY)).toBe(false);
+    expect(labels()).toEqual(READ);
+  });
+
+  it("keeps the rows it was pasted on when the mode changes after the grid was read anew, never the row an index kept now names [WF-IHM-0050-A] [US-3970]", async () => {
+    const client = serve({
+      [PREVIEW]: ["paste_plan", "paste_plan_inserting_reordered", "paste_plan"],
+    });
+    const view = renderGrid();
+    await pasteOn(cell(FIRST, "label"), copied(BLOCK));
+    const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    await within(dialog).findByText("3 lignes seront écrites.");
+    const pasted = (bodies(client, PREVIEW)[0] as { target_rows: string[] }).target_rows;
+    expect(pasted[0]).toBe(LINE_4);
+
+    // The page is read anew with a row inserted above: the row of the paste is now one further.
+    const [above] = nodes.items;
+    if (above === undefined) {
+      throw new Error("no row above");
+    }
+    const inserted = {
+      ...above,
+      node_id: "01926f3a-7c00-7000-8000-00000000ffff",
+      lineage_id: "01926f3a-7c00-7000-8000-00000000fffe",
+    };
+    view.rerender(
+      gridOf(true, undefined, {
+        nodes: { ...nodes, items: [inserted, ...nodes.items.slice(0, 11)] },
+      }),
+    );
+    await userEvent.click(within(dialog).getByRole("radio", { name: /Insérer/ }));
+    await within(dialog).findByText(/2 lignes seront créées après la ligne active/);
+    await userEvent.click(within(dialog).getByRole("radio", { name: /Remplacer/ }));
+    await within(dialog).findByText("3 lignes seront écrites.");
+
+    // Judged again in replacing, the request names the node of the paste and the rows shown then,
+    // not the rows an index kept would name in the page read since.
+    const asks = bodies(client, PREVIEW) as { target_node_id: string; target_rows: string[] }[];
+    expect(asks).toHaveLength(3);
+    expect(asks[2]?.target_node_id).toBe(LINE_4);
+    expect(asks[2]?.target_rows).toEqual(pasted);
+  });
+
+  it("shows the plan of the mode chosen last, whichever answer comes last, and holds the modes while it is applied [WF-IHM-0050-A] [US-3970]", async () => {
+    const first = held();
+    const apply = held();
+    const client = fakeClient(
+      {
+        [PREVIEW]: ["paste_plan", "paste_plan_inserting_reordered", "paste_plan"],
+        [APPLY]: "paste_applied",
+      },
+      {
+        hold: (route, index) =>
+          route === PREVIEW && index === 1
+            ? first.until
+            : route === APPLY
+              ? apply.until
+              : undefined,
+      },
+    );
+    server.client = client;
+    renderGrid();
+    await pasteOn(cell(FIRST, "label"), copied(BLOCK));
+    const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    await within(dialog).findByText("3 lignes seront écrites.");
+    // Inserting is asked, its answer held; replacing is chosen again before it comes.
+    await userEvent.click(within(dialog).getByRole("radio", { name: /Insérer/ }));
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Lecture du compte rendu…");
+    await userEvent.click(within(dialog).getByRole("radio", { name: /Remplacer/ }));
+    await within(dialog).findByText("3 lignes seront écrites.");
+    await act(async () => {
+      first.release();
+      await first.until;
+    });
+    // The answer of inserting, late, is dropped: the plan shown is the current mode's.
+    expect(within(dialog).getByText("3 lignes seront écrites.")).toBeVisible();
+    expect(within(dialog).queryByText(/seront créées après la ligne active/)).toBeNull();
+    expect(within(dialog).getByRole("radio", { name: /Remplacer/ })).toBeChecked();
+
+    // Applied, the modes are held until the server answers.
+    await userEvent.click(within(dialog).getByRole("button", { name: "Appliquer le collage" }));
+    await vi.waitFor(() => {
+      expect(bodies(client, APPLY)).toHaveLength(1);
+    });
+    for (const radio of within(dialog).getAllByRole("radio")) {
+      expect(radio).toBeDisabled();
+    }
+    await act(async () => {
+      apply.release();
+      await apply.until;
+    });
+    await vi.waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+  });
+
+  it("tells the rows the paste wrote when inserting, not the neighbours the server shifted a rank [WF-IHM-0050-A] [US-3970]", async () => {
+    forgetMessages();
+    // Two nodes created at their first version, and two neighbours shifted by a rank, which
+    // `NodesWritten.nodes` returns alike: the example of the contract, as it is.
+    const client = serve({
+      [PREVIEW]: "paste_plan_inserting_reordered",
+      [APPLY]: "paste_applied_inserting",
+    });
+    renderGrid();
+    await pasteOn(cell(FIRST, "label"), copied(BLOCK));
+    const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    await within(dialog).findByText("2 lignes seront écrites.");
+    await userEvent.click(within(dialog).getByRole("radio", { name: /Insérer/ }));
+    // Inserting says its creation once, not that and the rows written.
+    await within(dialog).findByText(/2 lignes seront créées après la ligne active/);
+    expect(within(dialog).queryByText("2 lignes seront écrites.")).toBeNull();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Appliquer le collage" }));
+    await vi.waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(bodies(client, APPLY)).toHaveLength(1);
+    const [said, ...others] = readMessages().messages;
+    expect(others).toEqual([]);
+    expect(said?.sentence).toMatch(/2 lignes ont été écrites\.$/);
+  });
+
+  it("says that the first row was read as headers, which column of the grid each fills, and names the column it ignores [WF-IHM-0050-A] [US-3970]", async () => {
+    // « Quantité », « Couleur », « Désignation », « Rôle ou catégorie »: not the order of the grid.
+    serve({ [PREVIEW]: "paste_plan_inserting_reordered" });
+    renderGrid();
+    await pasteOn(
+      cell(FIRST, "label"),
+      copied([
+        ["Quantité", "Couleur", "Désignation", "Rôle ou catégorie"],
+        ["2", "bleu", "Heures d'essais", "Technicien de mise en service"],
+      ]),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    const columns = await within(dialog).findByRole("region", {
+      name: "Où vont les colonnes du bloc",
+    });
+    expect(columns).toHaveTextContent("La première ligne est lue comme des en-têtes");
+    expect(within(columns).getByText(/Colonne 1 du bloc → colonne « Qté »/)).toBeVisible();
+    expect(
+      within(columns).getByText("Colonne 2 du bloc, « Couleur » : ignorée — Colonne inconnue"),
+    ).toBeVisible();
+    expect(within(columns).getByText(/Colonne 3 du bloc → colonne « Libellé »/)).toBeVisible();
+  });
+
   it("whose cell names an unknown category signals that row, and modifies no row once abandoned [WF-IHM-0050-A]", async () => {
     const client = serve({ [PREVIEW]: "paste_plan_unknown_category" });
     renderGrid();
     await pasteOn(cell(FIRST, "label"), copied(UNKNOWN));
 
     const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
-    expect(bodies(client, PREVIEW)).toEqual([
-      { target_node_id: LINE_4, target_column: "label", rows: UNKNOWN },
-    ]);
+    expect(bodies(client, PREVIEW)).toEqual([asked(LINE_4, "label", UNKNOWN)]);
     // The row refused, by its place in the block, its reason, and its cells as copied; the other
     // two to be written, the confirmation writing them alone (EP-14/L42q).
     expect(await within(dialog).findByText("2 lignes seront écrites.")).toBeVisible();
@@ -246,27 +443,6 @@ describe("a block pasted from a spreadsheet", () => {
     expect(labels()).toEqual(READ);
   });
 
-  it("wider than the grid from its cell is refused, saying so, and nothing is asked [WF-IHM-0050-A]", async () => {
-    const client = serve();
-    renderGrid();
-    // Eighteen columns from the label, where a line has seventeen in the contract (#223, #424). The
-    // browser aims the event at the text of the cell a click left the caret in, the cell keeping
-    // the focus.
-    const wide = BLOCK.map((row) => [...row, ...Array.from({ length: 14 }, () => "")]);
-    const label = cell(FIRST, "label");
-    label.focus();
-    const text = label.querySelector(".truncate") ?? label;
-    fireEvent.paste(text, { clipboardData: { getData: () => copied(wide) } });
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Les données collées ont plus de colonnes que la grille.");
-    expect(alert).toHaveTextContent(
-      "La grille accepte au plus 16 colonnes à partir de cette cellule.",
-    );
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(client.calls).toEqual([]);
-    expect(labels()).toEqual(READ);
-  });
-
   it("wider than the grid as the server sees it is refused, saying so [WF-IHM-0050-A]", async () => {
     const tooWide = example("paste_too_wide") as Problem & { readonly status: 422 };
     const client = serve({ [PREVIEW]: { problem: tooWide } });
@@ -275,9 +451,7 @@ describe("a block pasted from a spreadsheet", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Les données collées ont plus de colonnes que la grille.");
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(bodies(client, PREVIEW)).toEqual([
-      { target_node_id: LINE_4, target_column: "quantity", rows: [["2", "33"]] },
-    ]);
+    expect(bodies(client, PREVIEW)).toEqual([asked(LINE_4, "quantity", [["2", "33"]])]);
     expect(bodies(client, APPLY)).toEqual([]);
   });
 
@@ -417,135 +591,97 @@ describe("a block pasted from a spreadsheet", () => {
     ).toEqual([written, pasted]);
   });
 
-  it("whose span reaches a column of the contract the grid does not present is refused, naming it, and nothing is asked [WF-IHM-0050-A]", async () => {
+  it("whose block reaches past the columns the grid presents is asked all the same: the server fills the columns shown, the grid refuses nothing [WF-IHM-0050-A]", async () => {
     const client = serve();
     renderGrid();
-    // After the payment delay, the server fills the year of consumption, which the grid of the
-    // estimate does not present: where the user saw the amount (#223).
+    // After the payment delay, the grid shows the amounts, not the year of consumption: the old
+    // guard refused this block, which the server now places on the columns shown (#3339).
     await pasteOn(cell(FIRST, "payment_delay_days"), copied([["12", "3"]]));
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(
-      "Le bloc collé s’étendrait sur la colonne « Année de consommation », que cette grille ne présente pas : collez un bloc plus étroit.",
-    );
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(client.calls).toEqual([]);
-    // The block of one column is asked.
-    await pasteOn(cell(FIRST, "payment_delay_days"), copied([["12"]]));
     await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
-    expect(bodies(client, PREVIEW)).toEqual([
-      { target_node_id: LINE_4, target_column: "payment_delay_days", rows: [["12"]] },
-    ]);
+    expect(bodies(client, PREVIEW)).toEqual([asked(LINE_4, "payment_delay_days", [["12", "3"]])]);
   });
 
-  it("whose span crosses a hidden column is refused, naming it, and nothing is asked", async () => {
+  it("whose cell is followed by a hidden column does not tell it: the server fills the columns shown and never the hidden one [WF-IHM-0050-A]", async () => {
     const client = serve();
-    // The role hidden: the server would fill it where the user saw the quantity (#200).
-    renderGrid(true, { hidden_columns: ["resource_role"] });
+    renderGrid(true, { ...SHOWN, hidden_columns: ["resource_role"] });
     await pasteOn(cell(FIRST, "label"), copied(BLOCK));
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(
-      "Le bloc collé s’étendrait sous la colonne « Rôle », qui est masquée : affichez-la avant de coller, ou collez un bloc plus étroit.",
-    );
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(client.calls).toEqual([]);
+    await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    const [body] = bodies(client, PREVIEW) as {
+      readonly shown_columns: readonly { readonly column: string }[];
+    }[];
+    expect(body?.shown_columns.map(({ column }) => column)).not.toContain("resource_role");
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(labels()).toEqual(READ);
   });
 
-  it("reaching a row of the plan the search hides is refused, saying so, and no preview is asked (#527)", async () => {
+  it("under a search tells the rows it shows from the cell, the reading partial, and is not refused by the grid [US-3950]", async () => {
     const client = serve();
     const commissioning = retained.items.findIndex((node) => node.row_number === ROW + 1);
     expect(retained.items[commissioning + 1]?.row_number).toBeGreaterThan(ROW + 2);
     renderGrid(true, undefined, { search: SEARCH, nodes: retained });
-    await expectRefused(client, cell(commissioning, "label"), "a\nb", UNSHOWN_ROWS.unretained);
-    // A block of one row writes the line pasted on alone; a block of two rows from the line above,
-    // the next row of the plan shown, writes the two lines the grid shows: both asked.
-    await pasteOn(cell(commissioning, "label"), "a");
+    // Two rows from the hours of commissioning: the next row shown is not the next of the plan, and
+    // the service writes the rows shown, the material the search hides never.
+    await pasteOn(cell(commissioning, "label"), "a\nb");
     await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
-    await userEvent.keyboard("{Escape}");
-    await pasteOn(cell(commissioning - 1, "label"), "a\nb");
-    await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(bodies(client, PREVIEW)).toEqual([
-      {
-        target_node_id: retained.items[commissioning]?.node_id,
-        target_column: "label",
-        rows: [["a"]],
-      },
-      { target_node_id: LINE_4, target_column: "label", rows: [["a"], ["b"]] },
+      asked(retained.items[commissioning]?.node_id, "label", [["a"], ["b"]], {
+        target_rows: retained.items.slice(commissioning, commissioning + 2).map((n) => n.node_id),
+        partial_reading: true,
+      }),
     ]);
   });
 
-  it("reaching a row of the plan the sort moved is refused, saying so, and no preview is asked (#527)", async () => {
+  it("under a filter alone, without a search, tells the reading partial [US-3950] [WF-IHM-0050-A]", async () => {
     const client = serve();
-    // Sorted by amount, the lines of the first task come back reordered under it: the material
-    // first, then the hours of engineering and of commissioning. Under the material, the grid shows
-    // the hours of engineering, where the server would write the subcontracting, next in the plan.
-    const lines = nodes.items.slice(FIRST, FIRST + 3);
-    const [engineering, commissioning, material] = lines;
-    const sorted: NodeList = {
-      ...nodes,
-      items: [
-        ...nodes.items.slice(0, FIRST),
-        ...(material === undefined ? [] : [material]),
-        ...(engineering === undefined ? [] : [engineering]),
-        ...(commissioning === undefined ? [] : [commissioning]),
-        ...nodes.items.slice(FIRST + 3),
-      ],
-    };
-    const sort = { column: "base_amount", order: "asc" } as const;
-    renderGrid(true, undefined, { nodes: sorted, sort });
-    expect(cell(FIRST, "label")).toHaveTextContent("Matériel");
-    await expectRefused(client, cell(FIRST, "label"), "a\nb", UNSHOWN_ROWS.sorted);
-    // From the hours of engineering, the hours of commissioning follow in the plan as on the
-    // screen: asked.
-    await pasteOn(cell(FIRST + 1, "label"), "a\nb");
+    renderGrid(true, undefined, {
+      nodes: retained,
+      subproject: "01926f3a-7c00-7000-8000-000000000802",
+    });
+    await pasteOn(cell(0, "label"), "a\nb");
     await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
     expect(bodies(client, PREVIEW)).toEqual([
-      { target_node_id: LINE_4, target_column: "label", rows: [["a"], ["b"]] },
+      expect.objectContaining({ partial_reading: true, rows: [["a"], ["b"]] }),
     ]);
   });
 
-  it("asks the plan of a block taller than the rows shown, which creates, unless a search narrows the rows [WF-IHM-0050-A]", async () => {
-    // Without a search, from the last row of the answer: the lines past it create tasks (#2559).
+  it("from the last row a search shows asks the plan, the reading partial: the service refuses the lines past it, one by one [US-3950]", async () => {
     const client = serve();
-    const { unmount } = renderGrid();
+    renderGrid(true, undefined, { search: SEARCH, nodes: retained });
+    await pasteOn(cell(retained.items.length - 1, "label"), "a\nb");
+    await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    expect(bodies(client, PREVIEW)).toEqual([
+      expect.objectContaining({ partial_reading: true, rows: [["a"], ["b"]] }),
+    ]);
+  });
+
+  it("taller than the rows shown, on a reading whole, is asked with the rows it shows, which the service creates after [WF-IHM-0050-A]", async () => {
+    const client = serve();
+    renderGrid();
     await pasteOn(cell(nodes.items.length - 1, "label"), "a\nb");
     await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
-    expect(bodies(client, PREVIEW)).toHaveLength(1);
-    unmount();
-    // Under the search, from the last row it retains: the search may have left rows out after it.
-    renderGrid(true, undefined, { search: SEARCH, nodes: retained });
-    await expectRefused(
-      serve(),
-      cell(retained.items.length - 1, "label"),
-      "a\nb",
-      UNSHOWN_ROWS.unretained,
-    );
+    const last = nodes.items[nodes.items.length - 1]?.node_id;
+    expect(bodies(client, PREVIEW)).toEqual([
+      asked(last, "label", [["a"], ["b"]], { target_rows: [last], partial_reading: false }),
+    ]);
   });
 
-  it("tells a row folded away before the search that leaves out others in the same span", async () => {
+  it("over a folded row above the end of the structure tells the rows shown only, the reading whole [US-3950]", async () => {
     const client = serve();
-    renderGrid(true, undefined, { search: SEARCH, nodes: retained });
-    // The first task folded over its lines: from the task above it, a block of five rows would
-    // fill the task, its hours of engineering and of commissioning, folded away, then the material
-    // the search hides.
-    const task = retained.items.findIndex((node) => node.row_number === ROW - 1);
-    expect(retained.items.some((node) => node.row_number === ROW + 2)).toBe(false);
+    renderGrid();
+    // The first task folded over its lines: from it, a block of two rows is told the task and the
+    // row shown after its folded lines, never a line folded away.
+    const task = nodes.items.findIndex((node) => node.row_number === ROW - 1);
     await userEvent.click(within(cell(task, "label")).getByRole("button"));
-    await expectRefused(client, cell(task - 1, "label"), "a\nb\nc\nd\ne", UNSHOWN_ROWS.folded);
-  });
-
-  it("tells the sort of a row of the plan shown above the cell, the cell the last row shown", async () => {
-    const client = serve();
-    // Sorted, the lines of the last task come back with its first line, the highest in the plan,
-    // last of all: the next row of the plan is shown, above it.
-    const at = nodes.items.length - 3;
-    const [first, ...others] = nodes.items.slice(at);
-    const sorted: NodeList = {
-      ...nodes,
-      items: [...nodes.items.slice(0, at), ...others, ...(first === undefined ? [] : [first])],
-    };
-    renderGrid(true, undefined, { nodes: sorted, sort: { column: "base_amount", order: "asc" } });
-    await expectRefused(client, cell(nodes.items.length - 1, "label"), "a\nb", UNSHOWN_ROWS.sorted);
+    await pasteOn(cell(task, "label"), "a\nb");
+    await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    const [body] = bodies(client, PREVIEW) as {
+      readonly target_rows: readonly string[];
+      readonly partial_reading: boolean;
+    }[];
+    expect(body?.partial_reading).toBe(false);
+    expect(body?.target_rows).toHaveLength(2);
+    expect(body?.target_rows).not.toContain(LINE_4);
   });
 
   it("shows the estimate sorted by amount in the order of the answer, the lines reordered under each task and the tasks in place [WF-IHM-0060-A]", () => {
@@ -565,36 +701,22 @@ describe("a block pasted from a spreadsheet", () => {
     expect(cell(5, "label")).toHaveTextContent("Réception usine");
   });
 
-  it("refuses a block from the line the sort of the estimate moved under its task, saying so, and takes one whose rows follow in the plan (#526)", async () => {
+  it("under a sort tells the rows in the order shown, the reading partial, and is not refused by the grid [US-3950]", async () => {
     const client = serve();
     renderGrid(true, undefined, { nodes: estimateHours, sort: BY_HOURS });
-    // From the provision, moved before the labour, a block of two rows would write the row after
-    // it in the plan, the next task, where the grid shows the labour: refused (L41a).
+    // From the provision, moved before the labour, the block writes the rows shown at the same
+    // distance, in the order shown.
     const provision = hoursLine("Provision — Risque de reprise du câblage");
-    await expectRefused(client, cell(provision, "label"), "a\nb", UNSHOWN_ROWS.sorted);
-    // From the terminal blocks, the provision follows in the plan as on the screen: asked.
-    const blocks = hoursLine("Borniers");
-    await pasteOn(cell(blocks, "label"), "a\nb");
+    await pasteOn(cell(provision, "label"), "a\nb");
     await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    expect(screen.queryByRole("alert")).toBeNull();
+    const shown = estimateHours.items.slice(provision, provision + 2).map((node) => node.node_id);
     expect(bodies(client, PREVIEW)).toEqual([
-      {
-        target_node_id: estimateHours.items[blocks]?.node_id,
-        target_column: "label",
-        rows: [["a"], ["b"]],
-      },
+      asked(estimateHours.items[provision]?.node_id, "label", [["a"], ["b"]], {
+        target_rows: shown,
+        partial_reading: true,
+      }),
     ]);
-  });
-
-  it("tells the search that leaves out the next row of the plan, under a sort that moves nothing", async () => {
-    const client = serve();
-    const commissioning = retained.items.findIndex((node) => node.row_number === ROW + 1);
-    renderGrid(true, undefined, {
-      search: SEARCH,
-      nodes: retained,
-      sort: { column: "base_amount", order: "asc" },
-    });
-    expect(cell(commissioning, "label")).toHaveTextContent("Heures de mise en service");
-    await expectRefused(client, cell(commissioning, "label"), "a\nb", UNSHOWN_ROWS.unretained);
   });
 
   it("from the column of the row numbers lands on the first column, the label", async () => {
@@ -602,9 +724,7 @@ describe("a block pasted from a spreadsheet", () => {
     renderGrid();
     await pasteOn(cell(FIRST, "row_number"), copied(BLOCK));
     await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
-    expect(bodies(client, PREVIEW)).toEqual([
-      { target_node_id: LINE_4, target_column: "label", rows: BLOCK },
-    ]);
+    expect(bodies(client, PREVIEW)).toEqual([asked(LINE_4, "label", BLOCK)]);
   });
 
   it("is taken at the document, wherever the browser aims the event, the cell told by the focus", async () => {
@@ -614,9 +734,7 @@ describe("a block pasted from a spreadsheet", () => {
     const header = screen.getByRole("columnheader", { name: "Libellé" });
     fireEvent.paste(header, { clipboardData: { getData: () => copied(BLOCK) } });
     await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
-    expect(bodies(client, PREVIEW)).toEqual([
-      { target_node_id: LINE_4, target_column: "label", rows: BLOCK },
-    ]);
+    expect(bodies(client, PREVIEW)).toEqual([asked(LINE_4, "label", BLOCK)]);
   });
 
   it("tells the API out of reach at the confirmation, the grid left as it was", async () => {

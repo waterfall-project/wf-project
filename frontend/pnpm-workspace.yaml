@@ -23,11 +23,12 @@ overrides:
   # GHSA-4w7w-5xrc-9h26, fixed in 8.12.2; pulled by jsdom, under vitest. Caret: stays in the
   # major version jsdom asks for.
   undici: "^8.12.2"
-  # GHSA-g3hv-75wg-m249, fixed in 11.0.1 and in no 10.x; pulled by ESLint (@eslint/config-array,
+  # GHSA-g3hv-75wg-m249, fixed in 11.0.1 and in no 10.x, GHSA-cf2h-pxjq-68xw, fixed in 11.0.7,
+  # and GHSA-c859-jr93-m5j4, fixed in 11.0.8; pulled by ESLint (@eslint/config-array,
   # typescript-eslint), which asks for ^10.2.4 and reads with it only the globs of its own
   # configuration. They call only Minimatch, its match and pattern, and minimatch(), which 11
   # keeps; it drops makeRe, matchOne and AST, which none of them calls.
-  "minimatch@>=10.0.0 <11.0.1": "^11.0.1"
+  "minimatch@>=10.0.0 <11.0.8": "^11.0.8"
   # GHSA-xxjr-mmjv-4gpg, fixed in 4.17.23, and GHSA-r5fr-rjxr-66jc, fixed in 4.18.0; pulled by
   # postman-collection, under Prism (the fake back), which pins 4.17.21 (4.18.1 in its last
   # version). Caret: stays in the major version.

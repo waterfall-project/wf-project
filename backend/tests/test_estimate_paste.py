@@ -20,11 +20,14 @@ import pytest
 from estimate_support import Costing, Lines, add_role, costing
 from history_support import counter, plans, redone, undone
 from nodes_support import Tree, entries, opened, set_progress, signed_in
+from paste_support import block
 from projects_support import PROJECTS
 from projects_support import scene as make_scene
 from sqlalchemy import select, update
 
 from waterfall.core.cost_settings.tables import CostCategory
+from waterfall.core.projects.tables import Subproject
+from waterfall.core.resource_settings.tables import ResourceRole
 
 if TYPE_CHECKING:
     from projects_support import Person, Scene
@@ -88,18 +91,28 @@ def material(costs: Costing, **line: Any) -> dict[str, Any]:
 
 
 def preview(
-    tree: Tree, target: dict[str, Any], column: str, rows: list[list[str]], who: Person
+    tree: Tree,
+    target: dict[str, Any],
+    column: str,
+    rows: list[list[str]],
+    who: Person,
+    **shown: Any,
 ) -> Any:
     """Preview a block pasted on a cell of a node; give the answer."""
-    sent = {"target_node_id": target["node_id"], "target_column": column, "rows": rows}
+    sent = block(tree, target["node_id"], column, rows, **shown)
     return tree.api.post(f"{tree.path}/nodes/paste-preview", headers=who.headers, json=sent)
 
 
 def planned(
-    tree: Tree, target: dict[str, Any], column: str, rows: list[list[str]], who: Person
+    tree: Tree,
+    target: dict[str, Any],
+    column: str,
+    rows: list[list[str]],
+    who: Person,
+    **shown: Any,
 ) -> dict[str, Any]:
     """Preview a block that must be previewed; give the plan."""
-    answer = preview(tree, target, column, rows, who)
+    answer = preview(tree, target, column, rows, who, **shown)
     assert answer.status_code == 200, answer.text
     return answer.json()
 
@@ -185,6 +198,62 @@ def test_a_block_pasted_from_a_column_of_a_line_fills_the_columns_that_follow_it
 
 
 @pytest.mark.requirement("WF-IHM-0050-A")
+def test_the_estimate_that_shows_its_lines_has_a_row_of_the_estimate_written(
+    tree: Tree, lines: Lines, costs: Costing, who: Person
+) -> None:
+    # #3339: le même bloc que sous `planning` (test_paste.py), sous `estimate` qui montre tâches et
+    # lignes : les trois lignes du bloc sont écrites, la ligne de devis comprise.
+    first = tree.made("Étude", who=who)
+    line = lines.made(first, who, **material(costs, label="Câble"))["nodes"][0]
+    second = tree.made("Pose", who=who)
+    named = [first["node_id"], line["node_id"], second["node_id"]]
+    sent = block(
+        tree,
+        first["node_id"],
+        "label",
+        [["Études"], ["Ligne"], ["Poses"]],
+        grid="estimate",
+        target_rows=named,
+    )
+    answer = tree.api.post(f"{tree.path}/nodes/paste-preview", headers=who.headers, json=sent)
+    assert answer.status_code == 200, answer.text
+    plan = answer.json()
+    assert (plan["accepted"], plan["created"], plan["rejected"]) == (3, 0, [])
+    applied(tree, plan, who)
+    assert line_labels(tree) == ["Ligne"]
+    labels = [each["task"]["label"] for each in tree.items() if each["kind"] == "task"]
+    assert labels == ["Études", "Poses"]
+
+
+@pytest.mark.requirement("WF-IHM-0050-A")
+def test_an_active_cell_on_a_line_under_the_planning_is_written_as_the_grid_named_it(
+    tree: Tree, lines: Lines, costs: Costing, who: Person
+) -> None:
+    # #3339: la grille du planning ne vise jamais une ligne ; si la requête la nomme pourtant, la
+    # cellule active est écrite d'abord (`PastePreview.target_node_id` ne dit rien d'autre), puis
+    # les tâches montrées.
+    first = tree.made("Étude", who=who)
+    line = lines.made(first, who, **material(costs, label="Câble"))["nodes"][0]
+    second = tree.made("Pose", who=who)
+    sent = block(
+        tree,
+        line["node_id"],
+        "label",
+        [["Ligne"], ["Poses"]],
+        grid="planning",
+        target_rows=[second["node_id"]],
+    )
+    answer = tree.api.post(f"{tree.path}/nodes/paste-preview", headers=who.headers, json=sent)
+    assert answer.status_code == 200, answer.text
+    plan = answer.json()
+    assert (plan["accepted"], plan["created"], plan["rejected"]) == (2, 0, [])
+    applied(tree, plan, who)
+    assert line_labels(tree) == ["Ligne"]
+    labels = [each["task"]["label"] for each in tree.items() if each["kind"] == "task"]
+    assert labels == ["Étude", "Poses"]
+
+
+@pytest.mark.requirement("WF-IHM-0050-A")
 def test_the_columns_a_line_bears_are_its_label_then_those_of_the_estimate(
     tree: Tree, lines: Lines, costs: Costing, who: Person
 ) -> None:
@@ -211,8 +280,6 @@ def test_the_columns_a_line_bears_are_its_label_then_those_of_the_estimate(
 REFUSED = [
     ("labour", "cost_category", MATERIAL, "COMPUTED_VALUE"),
     ("labour", "unit_disbursement", "10", "FIELD_NOT_ACCEPTED"),
-    ("labour", "base_amount", "1", "COMPUTED_VALUE"),
-    ("labour", "consumption_year", "2026", "COMPUTED_VALUE"),
     ("labour", "previous_quantity", "1", "FIELD_NOT_ACCEPTED"),
     ("labour", "resource_role", "Fantôme", "UNKNOWN_RESOURCE_ROLE"),
     ("material", "hours", "5", "FIELD_NOT_ACCEPTED"),
@@ -222,7 +289,7 @@ REFUSED = [
     ("material", "quantity", "abc", "NUMBER_INVALID"),
     ("material", "quantity", "-1", "VALUE_OUT_OF_RANGE"),
     ("material", "payment_delay_days", "1,5", "NUMBER_INVALID"),
-    ("material", "payment_delay_days", "-3", "VALUE_OUT_OF_RANGE"),
+    ("material", "payment_delay_days", "-3", "NUMBER_INVALID"),
     ("material", "label", "x" * 301, "VALUE_TOO_LONG"),
 ]
 
@@ -338,6 +405,78 @@ def test_a_subproject_is_named_by_its_label(
     body = applied(tree, plan, who)
     written = body["nodes"][0]["estimate_line"]
     assert written["subproject_id"] == created.json()["subproject_id"]
+
+
+@pytest.fixture
+def command_post(api: ContractClient, stage: Scene) -> None:
+    """Give the project a subproject, « Poste de commande »."""
+    created = api.post(
+        f"{PROJECTS}/{stage.project['project_id']}/subprojects",
+        headers=stage.manager.headers,
+        json={"code": "SP-CMD", "label": "Poste de commande"},
+    )
+    assert created.status_code == 201, created.text
+
+
+@pytest.mark.story("US-3960")
+@pytest.mark.usefixtures("command_post")
+@pytest.mark.parametrize(
+    "case",
+    [
+        ("material", "cost_category", f" {MATERIAL.upper()}\u00a0"),
+        ("labour", "resource_role", f"{ROLE.lower()} \t"),
+        ("material", "subproject", "\u00a0poste DE commande "),
+    ],
+)
+def test_a_choice_is_named_by_its_label_without_its_edge_spaces_and_its_case(
+    tree: Tree, lines: Lines, costs: Costing, who: Person, case: tuple[str, str, str]
+) -> None:
+    # A cell out of a spreadsheet may end with a space; the mode is read so, and so are the three
+    # choices a label names (category, role, subproject).
+    kind, column, text = case
+    task = tree.made("Étude", who=who)
+    held = labour(costs) if kind == "labour" else material(costs)
+    target = lines.made(task, who, **held)["nodes"][0]
+    plan = planned(tree, target, column, [[text]], who)
+    assert (plan["accepted"], plan["rejected"]) == (1, [])
+
+
+def _styled(label: str, style: str) -> str:
+    """Give a label as a cell may bear it: in lower case, in upper case, or with edge spaces."""
+    return {"lower": label.lower(), "upper": label.upper(), "padded": f"{label} \u00a0 "}[style]
+
+
+@pytest.mark.story("US-3960")
+@pytest.mark.usefixtures("command_post")
+@pytest.mark.parametrize("style", ["lower", "upper", "padded"])
+def test_a_label_of_an_accented_capital_is_named_whatever_the_case_of_its_cell(
+    tree: Tree, lines: Lines, costs: Costing, who: Person, style: str
+) -> None:
+    # [US-3960] « lower() » of the database folds the ASCII alone under the collation "C": the
+    # labels are compared in Python, by the key the cell is read by, for the three choices.
+    with tree.stage.database.transaction() as session:
+        session.execute(
+            update(ResourceRole).where(ResourceRole.id == costs.role).values(label="Électricien")
+        )
+        session.execute(
+            update(CostCategory).where(CostCategory.id == costs.material).values(label="Étude")
+        )
+        session.execute(update(Subproject).values(label="Étude de poste\u00a0"))
+    names = {
+        "cost_category": _styled("Étude", style),
+        "resource_role": _styled("Électricien", style),
+        "subproject": _styled("Étude de poste", style),
+    }
+    task = tree.made("Étude", who=who)
+    for kind, column in (
+        ("material", "cost_category"),
+        ("labour", "resource_role"),
+        ("material", "subproject"),
+    ):
+        held = labour(costs) if kind == "labour" else material(costs)
+        target = lines.made(task, who, **held)["nodes"][0]
+        plan = planned(tree, target, column, [[names[column]]], who)
+        assert (column, plan["accepted"], plan["rejected"]) == (column, 1, [])
 
 
 @pytest.mark.requirement("WF-PLA-0010-A")
@@ -602,7 +741,9 @@ def test_a_cell_on_a_column_the_node_under_it_does_not_bear_is_refused(
         1,
         [(1, "cost_category", "FIELD_NOT_ACCEPTED")],
     )
-    from_task = planned(tree, study, "label", [["Étude 2", "x"], ["Câble 3", "x"]], who)
+    from_task = planned(
+        tree, study, "label", [["Étude 2", "x"], ["Câble 3", "x"]], who, grid="estimate"
+    )
     assert (from_task["accepted"], reasons(from_task)) == (
         1,
         [(1, "description", "FIELD_NOT_ACCEPTED")],
@@ -677,3 +818,75 @@ def test_a_block_whose_labour_product_crosses_the_base_amount_is_refused_at_the_
     body = applied(tree, plan, who)
     assert (body["nodes"], reasons(body)) == ([], reasons(plan))
     assert estimate_lines(tree) == before
+
+
+# The columns the estimate shows by default, in their order on the screen, with their headers.
+SHOWN_LINE = [
+    ("label", "Libellé"),
+    ("cost_category", "Catégorie"),
+    ("resource_role", "Rôle"),
+    ("quantity", "Quantité"),
+    ("hours", "Heures"),
+    ("unit_disbursement", "Débours unitaire"),
+    ("payment_delay_days", "Délai de paiement"),
+    ("base_amount", "Montant"),
+    ("reestimated_amount", "Montant réestimé"),
+]
+
+
+def shown_text(value: object) -> str:
+    """Give a figure as a copy writes it in French: every digit the API gives, a comma for point."""
+    return "" if value is None else str(value).replace(".", ",")
+
+
+@pytest.mark.story("US-3980")
+@pytest.mark.requirement("WF-IHM-0050-A")
+@pytest.mark.parametrize("headed", [True, False])
+def test_lines_copied_from_the_estimate_and_pasted_back_change_no_value(
+    tree: Tree, lines: Lines, costs: Costing, who: Person, *, headed: bool
+) -> None:
+    # « recollées telles quelles en remplaçant sur les mêmes lignes, les lignes copiées ne changent
+    # aucune valeur et ne refusent aucune ligne » : the copy writes the figures with every digit the
+    # API gives (``editableDecimal``), so a quantity, the hours or a disbursement is not written
+    # back rounded; the amounts, computed, are set aside, with headers or without (#5755).
+    # The text is built here, with the digits the API gives: that the grid copies them whole rests
+    # on the front's copy (``frontend/src/components/grid/copy.ts``, ``editableDecimal``), which
+    # this test does not exercise.
+    task = tree.made("Étude", who=who)
+    lines.made(task, who, **labour(costs, quantity="1.5", hours="7.25"))
+    lines.made(task, who, **material(costs, quantity="2.333", unit_disbursement="12.34"))
+    targets = [each for each in tree.items() if each["kind"] == "estimate_line"]
+    before = estimate_lines(tree)
+    rows = [
+        [
+            line["label"],
+            line.get("cost_category_label") or "",
+            line.get("resource_role_label") or "",
+            *(shown_text(line.get(column)) for column, _ in SHOWN_LINE[3:]),
+        ]
+        for line in before
+    ]
+    assert rows[1][3] == "2,333"
+    head = [[header for _, header in SHOWN_LINE]] if headed else []
+    shown = [{"column": column, "header": header} for column, header in SHOWN_LINE]
+    plan = planned(tree, targets[0], "label", [*head, *rows], who, shown_columns=shown)
+    assert (plan["headers"], plan["rejected"]) == (headed, [])
+    assert [each.get("ignored") for each in plan["columns"][-2:]] == ["computed", "computed"]
+    applied(tree, plan, who)
+    assert estimate_lines(tree) == before
+
+
+@pytest.mark.story("US-3980")
+@pytest.mark.requirement("WF-IHM-0050-A")
+@pytest.mark.parametrize("column", ["base_amount", "consumption_year"])
+def test_a_computed_cell_of_a_line_without_headers_is_set_aside_and_named(
+    tree: Tree, lines: Lines, costs: Costing, who: Person, column: str
+) -> None:
+    # A cell copied alone, without its header, on a column computed for every line: set aside and
+    # named, as with headers, refusing no row (#5755), where it was refused ``COMPUTED_VALUE``.
+    task = tree.made("Étude", who=who)
+    target = lines.made(task, who, **labour(costs))["nodes"][0]
+    shown = [{"column": column, "header": column}]
+    plan = planned(tree, target, column, [["1"]], who, shown_columns=shown)
+    assert (plan["accepted"], plan["rejected"]) == (0, [])
+    assert plan["columns"] == [{"column": column, "ignored": "computed"}]
