@@ -9328,8 +9328,9 @@ sont réécrites : #247 et #365 (EP-02/L18, EP-02/L35), EP-02/L24 deux fois.
   le voulait EP-02/L24 (*remplacé par « La marche d'un avenant au point de son mois », US-4080/L2 :
   la marche au point du mois de l'avenant, sans point de plus*). Une tâche terminée fait sa marche
   dans la valeur acquise au point du mois de sa terminaison. La courbe en S du portefeuille, déjà
-  au pas du mois, raconte désormais la même histoire que celle du projet (WF-PTF-0100). Écarté : garder le point par jour pour la maquette,
-  contraire aux trois exigences, et un changement de nature des points après le gel.
+  au pas du mois, raconte désormais la même histoire que celle du projet (WF-PTF-0100).
+  Écarté : garder le point par jour pour la maquette, contraire aux trois exigences, et un
+  changement de nature des points après le gel.
 - **Les courbes d'une révision marquée sont conservées** (M-02). WF-IND-0010 : « Pour une révision
   marquée, ce sont les lignes connues à son marquage, telles qu'elles étaient alors […]. Les courbes
   d'une révision marquée sont conservées avec ses indicateurs ». `IndicatorsRevision`, `getCostCurve`
