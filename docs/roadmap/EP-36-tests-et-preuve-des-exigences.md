@@ -366,6 +366,12 @@ Reçu d'EP-31 le 2026-12-07 (décision de l'auteur), relevé à la décision sur
   comptant pas `frontend/e2e/` parmi ses chemins ; la branche d'intégration reste rouge à
   `tools / check` pour la PR suivante qui touche aux outils.
 
+Reçu d'EP-31 le 2026-12-08 (décision de l'auteur), relevé à la décision sur #5918 :
+
+- #5924 — outil : la suite des outils tient en un seul job ; `tools / check` dure de 12 à
+  19 min selon la charge et a été annulé deux fois à son délai de 20 min, porté à 30 par EP-31.
+  La partager en plusieurs jobs, comme `back / tests`.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
