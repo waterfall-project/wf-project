@@ -54,9 +54,11 @@ import type { Outcome } from "@/api/problem";
 import { useHeldCommand } from "@/components/commands/held";
 import { useReadAnew } from "@/components/commands/outcome-notice";
 import { rejectedRead } from "@/components/commands/rejection";
+import type { Locale } from "@/i18n/locale";
 
 import type { CellWrites } from "./cell-writes";
-import { type CopiedSource, readSource } from "./copy";
+import { type CopiedSource, copiedBlock, readSource } from "./copy";
+import type { Duplicate } from "./gesture-engine";
 import {
   type ColumnName,
   type GridColumn,
@@ -121,7 +123,7 @@ export interface PasteTarget {
 export function fromProject(
   copied: CopiedSource | undefined,
   project: string | undefined,
-): copied is CopiedSource {
+): boolean {
   return copied !== undefined && copied.project === project;
 }
 
@@ -158,6 +160,17 @@ export interface Pasting {
   readonly foreign: boolean;
   readonly plan: PastePlan | undefined;
   readonly applying: boolean;
+  /**
+   * Whether the paste is a duplication (US-4000): confirmed with no preview where the plan refuses
+   * nothing, shown as any paste otherwise.
+   */
+  readonly duplicating?: boolean | undefined;
+  /**
+   * Whether the focus goes to the copy once the grid shows it: a duplication's, whether it was
+   * confirmed with no preview or went through the preview (held or refused), which `duplicating`
+   * does not say, being the preview's display.
+   */
+  readonly focusCopy?: boolean | undefined;
 }
 
 /**
@@ -369,6 +382,18 @@ export interface GridPasteOptions<Row extends RowData, Sort extends string, Tota
    * structure that write's answer is about to move on, and would be refused (412, #1224).
    */
   readonly busy?: boolean | undefined;
+  /** The language of the user, which the rows duplicated are told in (`copiedBlock`). */
+  readonly locale: Locale;
+  /** Make a cell the active one and focus it: the copy a duplication wrote, once shown. */
+  readonly moveTo: (at: CellPosition) => void;
+}
+
+/** The row a duplication wrote, by its key, and the column its cell is focused in. */
+export interface CopyAt {
+  readonly key: string;
+  readonly column: string;
+  /** The page shown when the answer was first seen, by its keys: another page is a new reading. */
+  shown?: string;
 }
 
 /** Paste a block into a grid: read it, show its plan, apply it once confirmed, or abandon it. */
@@ -384,6 +409,8 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   heading,
   writing,
   busy = false,
+  locale,
+  moveTo,
 }: GridPasteOptions<Row, Sort, Totals>) {
   const [pasting, setPasting] = useState<Pasting>();
   const [outcome, setOutcome] = useState<Outcome<unknown>>();
@@ -398,11 +425,77 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   const held = useHeldCommand();
   // The cell the block was pasted on, which has the focus back once the report closes.
   const origin = useRef<HTMLElement>(undefined);
+  // The copy a duplication wrote, which the active cell goes to once the grid shows it.
+  const copied = useRef<CopyAt>(undefined);
   const { paste } = config;
+  // What the callbacks of an answer read: the state of the grid when it arrives, not when asked.
+  const live = useRef({ busy, reading });
+  useEffect(() => {
+    live.current = { busy, reading };
+  });
+  // The copy a duplication wrote is the active cell, once the rows shown hold it. A copy the grid
+  // does not show — a task folded, a filter — is dropped at the first page read anew that lacks it,
+  // so that it does not take the focus later.
+  useEffect(() => {
+    const copy = copied.current;
+    if (copy === undefined) {
+      return;
+    }
+    const row = rows.findIndex((each) => config.rowKey(each) === copy.key);
+    const page = rows.map(config.rowKey).join();
+    if (row >= 0) {
+      copied.current = undefined;
+      moveTo({ row, column: copy.column });
+    } else if (copy.shown === undefined) {
+      copy.shown = page;
+    } else if (copy.shown !== page && !busy && !reading) {
+      copied.current = undefined;
+    }
+  });
   /** Forget what was told, before a paste is asked or the report closed. */
   const forget = () => {
+    copied.current = undefined;
     setOutcome(undefined);
     setApplied(undefined);
+  };
+  /**
+   * Confirm the plan of a paste under way — the one the dialog shows, or a duplication's, which
+   * shows none —: what the server wrote takes the place of what was read, the rows it did not
+   * write are told, and a refusal is told.
+   */
+  const confirm = (under: Pasting, plan: PastePlan) => {
+    if (paste === undefined) {
+      return;
+    }
+    setPasting({ ...under, applying: true });
+    const applying = paste.apply(plan);
+    writing?.(applying);
+    void held(applying).then((answer) => {
+      if (answer.kind === "done") {
+        const { written, rejected: refused } = answer.data;
+        writes.applied(written);
+        if (under.focusCopy) {
+          // The copy, once the grid shows it: the first row the answer wrote that was not shown.
+          const shown = new Set(rows.map(config.rowKey));
+          const made = written.rows.map(config.rowKey).find((key) => !shown.has(key));
+          const quantity = columns.includes("quantity") ? "quantity" : labelColumn(config)?.key;
+          copied.current =
+            made === undefined || quantity === undefined
+              ? undefined
+              : { key: made, column: quantity };
+        }
+        // Told on the grid when rows were refused; noted in the history of the messages either way.
+        setApplied({
+          target: under.target,
+          written: rowsWritten(plan, refused),
+          rejected: refused,
+          block: under.block,
+        });
+      }
+      current.current += 1;
+      setPasting(undefined);
+      setOutcome(answer);
+    });
   };
   // What the paste under way was asked from, kept to ask it again in another mode.
   const landing = useRef<Questioned<Row, Sort, Totals>>(undefined);
@@ -411,12 +504,14 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     asking: NonNullable<typeof paste>,
     from: Landing<Row, Sort, Totals> | Questioned<Row, Sort, Totals>,
     mode: PasteMode,
+    duplicating = false,
+    focusCopy = duplicating,
   ) => {
     const { row, at, column, named, block, copied } = from;
     // Rows copied from a grid of this project are copied by the service; those of another project
     // are a block of a spreadsheet, and the preview says so.
     const own = fromProject(copied, config.copied?.project_id);
-    const source = own ? copied.source : undefined;
+    const source = copied !== undefined && own ? copied.source : undefined;
     const foreign = copied !== undefined && !own;
     current.current += 1;
     const asked = current.current;
@@ -438,6 +533,8 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
       foreign,
       plan: undefined,
       applying: false,
+      duplicating,
+      focusCopy,
     });
     void asking
       .preview(row, named, block, shown, mode, source)
@@ -446,8 +543,35 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
         if (current.current !== asked) {
           return;
         }
-        if (answer.kind === "done") {
-          setPasting((before) => before && { ...before, plan: answer.data });
+        // A write of the grid begun since, or a reading anew, holds the confirmation: the preview
+        // then shows, and waits as any paste does (`waiting`).
+        const unsettled = live.current.busy || live.current.reading;
+        if (
+          answer.kind === "done" &&
+          duplicating &&
+          answer.data.rejected.length === 0 &&
+          !unsettled
+        ) {
+          // Nothing is refused: the duplication is confirmed with no preview.
+          confirm(
+            {
+              block,
+              mode,
+              width: widest(block),
+              target,
+              shown: shown.columns,
+              source,
+              foreign,
+              plan: answer.data,
+              applying: false,
+              duplicating,
+              focusCopy,
+            },
+            answer.data,
+          );
+        } else if (answer.kind === "done") {
+          // A refusal opens the preview of the paste, as any paste shows it.
+          setPasting((before) => before && { ...before, plan: answer.data, duplicating: false });
         } else {
           setPasting(undefined);
           setOutcome(answer);
@@ -532,44 +656,65 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
    */
   const apply = () => {
     const plan = pasting?.plan;
-    if (
-      paste === undefined ||
-      pasting === undefined ||
-      plan === undefined ||
-      pasting.applying ||
-      reading ||
-      busy
-    ) {
+    if (pasting === undefined || plan === undefined || pasting.applying || reading || busy) {
       return;
     }
-    setPasting({ ...pasting, applying: true });
-    const applying = paste.apply(plan);
-    writing?.(applying);
-    void held(applying).then((answer) => {
-      if (answer.kind === "done") {
-        const { written, rejected: refused } = answer.data;
-        writes.applied(written);
-        // Told on the grid when rows were refused; noted in the history of the messages either way.
-        setApplied({
-          target: pasting.target,
-          written: rowsWritten(plan, refused),
-          rejected: refused,
-          block: pasting.block,
-        });
-      }
-      current.current += 1;
-      setPasting(undefined);
-      setOutcome(answer);
-    });
+    confirm(pasting, plan);
+  };
+
+  /**
+   * Duplicate rows (US-4000): they are the source of a paste in inserting, its target the last of
+   * them, and the clipboard is not touched. The plan is confirmed with no preview where it refuses
+   * nothing; otherwise the preview of the paste opens. The copy takes the active cell, in the
+   * quantity where the grid shows it.
+   */
+  const duplicate: Duplicate<Row> = (acted, cell) => {
+    // Another paste, a write of the grid or a reading anew under way: the gesture is told busy.
+    if (reading || pasting !== undefined || busy) {
+      return "busy";
+    }
+    const last = acted.at(-1);
+    const from = config.copied;
+    const index =
+      last === undefined
+        ? -1
+        : rows.findIndex((each) => config.rowKey(each) === config.rowKey(last));
+    const label = labelColumn(config);
+    const landed =
+      label === undefined || index < 0
+        ? undefined
+        : landedAt(config, rows, { row: index, column: label.key });
+    if (paste === undefined || landed === undefined || from === undefined) {
+      return undefined;
+    }
+    const copied: CopiedSource = {
+      project: from.project_id,
+      source: {
+        revision_id: from.revision_id,
+        structure_id: from.structure_id,
+        node_ids: acted.map(config.rowKey),
+      },
+    };
+    origin.current = cell;
+    ask(
+      paste,
+      { ...landed, block: copiedBlock({ config, columns, heading, locale }, acted), copied },
+      "insert",
+      true,
+    );
+    return undefined;
   };
 
   return {
+    /** Duplicate rows by a paste in inserting; none for a grid that cannot paste or copy. */
+    duplicate: paste === undefined || config.copied === undefined ? undefined : duplicate,
     /** The paste of the menu of a cell; none for a grid that takes no paste. */
     menu:
       paste === undefined
         ? undefined
         : ({ unavailable: refused || !clipboardReadable(), paste: fromMenu } satisfies MenuPaste),
-    pasting,
+    // A duplication confirmed with no preview shows none.
+    pasting: pasting?.duplicating === true ? undefined : pasting,
     /** Whether the paste shown waits for another write of the grid before it may be applied. */
     waiting: (busy || reading) && pasting?.applying !== true,
     outcome,
@@ -585,7 +730,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     choose: (mode: PasteMode) => {
       const from = landing.current;
       if (paste !== undefined && from !== undefined && pasting?.applying === false) {
-        ask(paste, from, mode);
+        ask(paste, from, mode, false, pasting.focusCopy);
       }
     },
     /** Abandon the paste shown, before it is applied: nothing more is asked, nothing written. */

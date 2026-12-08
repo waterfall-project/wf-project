@@ -266,6 +266,19 @@ Relevé du pilote du 2026-12-07 à la nuit, tranché par l'auteur le même jour 
   copie : critère d'US-4000. US-4000 #5573 ;
 - le test de #5819 n'avait pas été vu rouge : US-3980/L2 le constate avant sa fusion.
 
+Relevé du pilote du 2026-12-08, tranché par l'auteur le même jour (aucun lot ajouté) :
+
+- #5918 — `tools / check` annulé à son délai de 20 min, sans test en échec : la PR d'US-4010/L1
+  #5583 le porte à 30 min ; le partage de la suite des outils va à EP-36 (#5924) ;
+- #5916 — les phrases de #5818 et #5819 sans entrée à `DECISIONS.md` ; #5913 — une phrase de
+  `PastePreview` mal close ; #5914 — le refus d'une tâche que le bloc garderait ouverte par une
+  ligne qu'il crée, borné par un test et dit au contrat. US-4010/L1 #5583, dans sa PR ;
+- un reste collé à zéro est refusé en `COMPLETION_DATE_REQUIRED`, comme `setLineRemaining` :
+  choix du livreur d'US-4010/L1, validé ;
+- #5903 — la garde `gated()` sans test : US-4010/L2 #5584 ;
+- #5905 — l'abandon du focus de la copie sur l'ordre des clés, non reproduit : sans suite ;
+- #5887 — instabilité de `test_slots.py`, vue une fois : suivi.
+
 ## Conception
 
 **Ce que l'EPIC ne change pas.** Aucune table, aucune migration. Le collage reste en deux temps,
@@ -729,7 +742,7 @@ demande `planning.write`, comme le collage livré (#2775).
 
 ## US-4000 — « Dupliquer » une ligne ou une sélection en un geste
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune (WF-IHM-0180, que cette US compose, en renvoi ; #4953)
 - **opérations** : `previewPaste`, `applyPaste`
 - **issue** : 5573

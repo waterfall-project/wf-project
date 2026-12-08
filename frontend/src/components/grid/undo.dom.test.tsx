@@ -297,6 +297,7 @@ describe("undo and redo, placed in the grids", () => {
       "Coller en insérantCtrl+V",
       "Coller en remplaçantCtrl+V",
       "Insérer une ligneInser",
+      "Dupliquer la ligneCtrl+D",
       "DescendreAlt+Maj+↓",
       "SupprimerCtrl+Suppr",
       "Structure des tâches",

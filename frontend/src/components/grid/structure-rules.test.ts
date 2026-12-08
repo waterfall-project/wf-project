@@ -641,3 +641,43 @@ describe("the layout a grid gives its gestures [US-3670]", () => {
     expect(keysOf("line", TASKS_FIRST)).toBe("Control+Insert");
   });
 });
+
+describe("the duplication of rows [US-4000]", () => {
+  it("is offered on a task, a line or a selection where the grid duplicates, and nowhere else [US-4000]", () => {
+    const grid = offered({ duplicates: true });
+    expect(gesturesOn(LEAF, grid)).toContain("duplicate");
+    expect(gesturesOn(LINE, grid)).toContain("duplicate");
+    expect(gesturesOn(LEAF, grid, [LEAF, LINE])).toContain("duplicate");
+    expect(gesturesOn(LEAF, offered())).not.toContain("duplicate");
+    expect(gesturesOn(undefined, grid)).not.toContain("duplicate");
+  });
+
+  it("takes only the kinds the grid lists: no line in the planning, no task where none is listed [US-4000]", () => {
+    const planning = offered({ duplicates: true, lines: false });
+    expect(gesturesOn(LEAF, planning, [LEAF, LINE])).not.toContain("duplicate");
+    expect(gesturesOn(LEAF, planning)).toContain("duplicate");
+    const lines = offered({ duplicates: true, tasks: false });
+    expect(gesturesOn(LINE, lines)).toContain("duplicate");
+    expect(gesturesOn(LEAF, lines)).not.toContain("duplicate");
+  });
+
+  it("comes just after the line, in the estimate and in the planning [US-4000]", () => {
+    for (const layout of [LINES_FIRST, TASKS_FIRST]) {
+      const { body } = menuOn(LEAF, offered({ duplicates: true, layout }));
+      expect(body.indexOf("duplicate")).toBe(body.indexOf("line") + 1);
+    }
+  });
+
+  it("is asked on Ctrl+D or Cmd+D, and by no other combination of D [US-4000]", () => {
+    const d = { key: "d", ctrlKey: true, altKey: false, shiftKey: false };
+    expect(gestureOfKey(LEAF, d, TASKS_FIRST)).toBe("duplicate");
+    expect(gestureOfKey(LEAF, { ...d, key: "D" }, LINES_FIRST)).toBe("duplicate");
+    expect(gestureOfKey(LEAF, { ...d, ctrlKey: false, metaKey: true }, LINES_FIRST)).toBe(
+      "duplicate",
+    );
+    expect(gestureOfKey(LEAF, { ...d, ctrlKey: false }, LINES_FIRST)).toBeUndefined();
+    expect(gestureOfKey(LEAF, { ...d, altKey: true }, LINES_FIRST)).toBeUndefined();
+    expect(gestureOfKey(LEAF, { ...d, shiftKey: true }, LINES_FIRST)).toBeUndefined();
+    expect(keysOf("duplicate", LINES_FIRST)).toBe("Control+D Meta+D");
+  });
+});

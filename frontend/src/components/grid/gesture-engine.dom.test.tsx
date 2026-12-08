@@ -291,6 +291,24 @@ afterEach(() => {
 });
 
 describe("the engine of the gestures", () => {
+  it("tells its adapter the grid cannot duplicate where it is lent no duplication, for the menu and the keys [US-4000]", () => {
+    const adapter = typedLevels(vi.fn(done));
+    const menu = vi.spyOn(adapter, "menu");
+    const key = vi.spyOn(adapter, "key");
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <Harness adapter={adapter} row={SECOND_ITEM} />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.keyDown(screen.getByRole("button", { name: "Poste 1.2" }), {
+      key: "d",
+      ctrlKey: true,
+    });
+    expect(menu.mock.calls.length).toBeGreaterThan(0);
+    expect(menu.mock.calls.every(([, , duplicates]) => !duplicates)).toBe(true);
+    expect(key).toHaveBeenCalledWith(SECOND_ITEM, expect.anything(), [SECOND_ITEM], false);
+  });
+
   it("offers the gestures its adapter gives a row, in its order, one unavailable with its condition [US-3700]", async () => {
     show(vi.fn(done), FIRST_ITEM);
     const menu = await openMenu(FIRST_ITEM);

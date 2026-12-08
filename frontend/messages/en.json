@@ -379,6 +379,8 @@
       "insertBelow": "Insert below",
       "insertChild": "Insert a sub-task",
       "insertLine": "Insert a line",
+      "duplicate": "Duplicate",
+      "duplicateLine": "Duplicate the line",
       "taskStructure": "Task structure",
       "indent": "Indent",
       "outdent": "Outdent",
@@ -1319,6 +1321,9 @@
     },
     "insertLine": {
       "help": "Creates an estimate line on the task, or below the line."
+    },
+    "duplicate": {
+      "help": "Copies the row, or the selection, right after it, without going through the clipboard."
     },
     "indent": {
       "help": "Makes the row a subordinate of the one before it."
