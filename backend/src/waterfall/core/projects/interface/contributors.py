@@ -38,7 +38,6 @@ from waterfall.core.projects.commands import (
     PROJECT_NOT_TERMINAL,
     TERMINAL,
 )
-from waterfall.core.projects.commands import quality_conditions as commanded_quality
 from waterfall.core.projects.interface.estimate_facts import roles_employed
 from waterfall.core.projects.tables import Contributor, Project
 from waterfall.core.resource_settings.interface import read_roles
@@ -178,15 +177,6 @@ class _Row:
     view: ContributorView
     last_name: str | None
     first_name: str | None
-
-
-def quality_conditions(kind: str | None, *, manager: bool, rescue: bool = False) -> list[str]:
-    """Name the quality on the project that the caller lacks for a command, if it does.
-
-    The one the commands of the projects judge by (``commands``), offered to the revisions, whose
-    commands name the same conditions: written once, never copied (#4373).
-    """
-    return commanded_quality(kind, manager=manager, rescue=rescue)
 
 
 def contributor_kind(session: Session, project_id: UUID, user_id: UUID) -> ContributorKind | None:

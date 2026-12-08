@@ -14,7 +14,8 @@ the file.
 # life and those before In progress, the condition a terminal project lacks and the one a running
 # background task takes away, which the other modules judge by these names, never a copy (#2555);
 # the entries of the risks and the two conditions a declaration lacks, written here once for the
-# revisions and the risks, which would else drift apart (#3996).
+# revisions and the risks, which would else drift apart (#3996); and the quality a caller lacks for
+# a command, which the revisions name too, written once (#4373, US-4140).
 from waterfall.core.projects.commands import (
     ACTIVE_PROVISION_CATEGORY,
     AT_LEAST_ONE_TASK,
@@ -24,6 +25,7 @@ from waterfall.core.projects.commands import (
     PROJECT_NOT_TERMINAL,
     RISK_ENTRIES,
     TERMINAL,
+    quality_conditions,
 )
 
 # ``attachments`` (US-1380/L1, filled by US-1380/L3): the tasks attached to the work breakdown.
@@ -36,8 +38,7 @@ from waterfall.core.projects.interface.attachments import (
     share_items,
 )
 
-# ``contributors`` (US-0930; the kind and the existence, US-0910/L2): a project's contributors, and
-# the quality a caller lacks for a command, which the revisions name too (US-4140).
+# ``contributors`` (US-0930; the kind and the existence, US-0910/L2): a project's contributors.
 from waterfall.core.projects.interface.contributors import (
     ContributorCandidates,
     ContributorColumn,
@@ -56,7 +57,6 @@ from waterfall.core.projects.interface.contributors import (
     list_contributors,
     load_contributors,
     project_exists,
-    quality_conditions,
     require_project_manager,
     search_contributor_candidates,
     set_contributors,
