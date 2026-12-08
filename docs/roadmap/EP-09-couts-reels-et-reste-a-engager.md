@@ -501,6 +501,8 @@ l'option écartée :
   permission ; par US-1650/L3 #2416, après la reprise d'`epic/EP-07` dans `epic/EP-09` (décision de
   l'auteur du 2026-11-11, qui le retire à US-1640/L1 #2412), dans `core/planning/interface/paste.py`.
   Écarté : ces colonnes retirées du collage sous `remaining.write` seul.
+  Remplacée depuis par EP-31 (#5755, US-3980b) : l'avancement, calculé, est écarté du collage, qui
+  ne demande plus que `planning.write` ; l'annulation d'un collage garde `remaining.write`.
 
 ### Les décisions du 2026-11-11
 
@@ -1642,6 +1644,9 @@ périodique avec l'outil que mes interlocuteurs connaissent.
   `unchanged_count` égal à `read_count`, les lignes relues identiques ; un export de la révision en
   cours ou d'une révision marquée, de la structure principale par défaut, sur un projet terminal
   aussi ;
+- écart : `WF-INTF-0130-A` — « Le reste à engager exporté d'un projet de l'activité A porte, à sa
+  synthèse, le code et le libellé de l'activité A ; celui d'un projet sans activité ne porte aucune
+  ligne d'activité. » : ajouté par la spécification 1.0.13 (#5795) ; EP-43 le réalise (US-4190) ;
 - `WF-INTF-0070-A` — « Un fichier conforme à chacun des formats de ANNEXE B: Formats d’échanges
   Excel est accepté. » : le format « Reste à engager », ici ; le devis, constaté par EP-07 ; les
   coûts réels, par US-1610 ;

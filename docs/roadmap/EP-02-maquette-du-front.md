@@ -914,9 +914,10 @@ reprendre un chiffrage préparé ailleurs sans le ressaisir et sans risquer d'ab
   spécification 1.0.8 (#4329) ; US-3970 d'EP-31, qui clôt l'exigence, l'éprouve
 - écart : `WF-IHM-0050-A` — « Un bloc sans en-têtes suit les colonnes affichées. » : ajouté par la
   spécification 1.0.8 (#4329) ; US-3950 d'EP-31 l'éprouve
-- écart : `WF-IHM-0050-A` — « Un bloc collé en remplaçant écrit les valeurs des lignes à partir de
-  la ligne active, et n'en crée aucune. » : ajouté par la spécification 1.0.8 (#4329) : c'est le
-  collage livré, que US-3950 d'EP-31 éprouve à côté de l'insertion
+- écart : `WF-IHM-0050-A` — « Un bloc collé en remplaçant qui tient dans les lignes sous la ligne
+  active écrit leurs valeurs, et n'en crée aucune ; s'il dépasse la dernière ligne, il crée une
+  ligne pour chaque ligne en trop. » : ajouté par la spécification 1.0.8 (#4329) : c'est le collage
+  livré, que US-3950 d'EP-31 éprouve à côté de l'insertion
 
 **Notes de réalisation.** Le contrat sépare déjà les deux temps, `previewPaste` puis
 `applyPaste` : le front ne juge rien du contenu collé, il présente le compte rendu que le
@@ -1377,6 +1378,11 @@ par l'utilisateur le 2026-10-04.
   Ici, la liste des projets offre les filtres que le contrat porte — l'état d'abord —, les
   envoie à `getPortfolioProjects` et affiche le nombre de projets retenus (`meta.total`),
   sans rien sommer ; la phrase revient à EP-11, qui clôt l'exigence sur le portefeuille réel.
+- écart : `WF-IHM-0130-A` — « Le détail d'une projection de dépenses exporté est un fichier Excel
+  dont les montants sont des nombres, dont le total de chaque mois égale celui de l'écran, et qui
+  porte le nom du projet, la révision, la base et la date de calcul ; le détail du plan de charge
+  agrégé exporté porte le périmètre et la date de calcul. » : ajouté par la spécification 1.0.13
+  (#5687) ; EP-42 le réalise (#5686).
 
 ## US-0250 — Écrans du référentiel et de l'administration
 

@@ -983,12 +983,13 @@ travaille, sans table à plat.
   différentiel ajoute ou retire, par celles des tâches démarrées qu’il termine et par celles dont il
   change l’année de consommation ; une ligne existante dont le différentiel ne modifie que le
   montant budgété ne présente aucun écart de montant réestimé. » : EP-07.
-- écart : `WF-REV-0080-A` — « Entre deux révisions d’années de référence différentes, les montants
-  réestimés diffèrent en outre sur chaque ligne dont le taux a été mis à jour ou projeté jusqu’à la
+- écart : `WF-REV-0080-A` — « Entre deux révisions d'années de référence différentes, les montants
+  réestimés diffèrent en outre sur chaque ligne dont le taux a été mis à jour ou projeté jusqu'à la
   nouvelle année de référence (WF-REV-0060) ; une ligne de débours, dont le débours unitaire est
-  projeté de même, n’y présente aucun écart de montant réestimé ; les tâches et les montants
-  budgétés restent ceux du différentiel. » : réécrit par la spécification 1.0.7 (#3366) ; une ligne
-  de débours ne présente plus d'écart, son débours étant projeté ; #3983 l'éprouve ;
+  projeté de même et arrondi au centime, n'y présente aucun écart de montant réestimé au-delà de cet
+  arrondi ; les tâches et les montants budgétés restent ceux du différentiel. » : réécrit par la
+  spécification 1.0.7 (#3366) ; une ligne de débours ne présente plus d'écart, son débours étant
+  projeté ; #3983 l'éprouve ;
 - écart : `WF-REV-0080-A` — « La révision en cours se compare à la révision marquée dont elle est
   issue : une tâche dont la fin y est repoussée de cinq jours est présentée modifiée, avec la date
   de fin de la base ; la date ramenée à celle de la base, la tâche n'est plus présentée modifiée. »
@@ -1081,7 +1082,7 @@ référence se déplace, et qu'EP-08 serve ce parcours tel qu'il est validé.
 - écart : `WF-REV-0050-A` — « De deux différentiels créés le même jour, la fusion du second laisse
   dans la structure principale tout ce que la fusion du premier y a apporté. » : ajouté par la
   spécification 1.0.8 (#4132) ; EP-08 (US-2560).
-- écart : `WF-REV-0050-A` — « La fusion d'un différentiel en retard est refusée et nomme la
+- écart : `WF-REV-0050-A` — « La fusion d'un différentiel à actualiser est refusée et nomme la
   condition ; mis à jour, il se fusionne. » : ajouté par la spécification 1.0.8 (#4132) ; EP-08
   (US-2560, US-3050).
 - écart : `WF-REV-0050-A` — « Une ligne réestimée à dix heures, dont le différentiel change le rôle
@@ -1251,6 +1252,13 @@ de plusieurs années comme une tâche de quelques jours, et présenter une chron
 - `WF-PLA-0140-A` — « La disposition en couloirs qu’un utilisateur a donnée à une chronologie se
   retrouve d’une session à l’autre. » : `DisplayPreferences.timelines`, réalisé par US-0570/L1 ;
   spécification 1.0.4, #2871.
+- écart : `WF-PLA-0140-A` — « La couleur donnée à une tâche d'une chronologie se retrouve d'une
+  session à l'autre, ne change pas celle de la même tâche dans une autre chronologie ni dans la vue
+  d'un autre utilisateur, et figure dans le fichier PNG exporté. » : ajouté par la spécification
+  1.0.13 (#5652) ; EP-42 le réalise (#5650).
+- écart : `WF-PLA-0140-A` — « Une tâche d'une couleur sombre et une d'une couleur claire gardent
+  toutes deux un libellé lisible. » : ajouté par la spécification 1.0.13 (#5652) ; EP-42 le réalise
+  (#5650).
 - propre à l'US : la colonne du Gantt est épinglée à droite, une poignée de séparation sur son bord
   gauche règle sa largeur — à la souris et au clavier, Maj et les flèches — entre un minimum et la
   largeur du cadre moins les colonnes épinglées en tête et la plus large colonne affichée entre
@@ -1433,6 +1441,11 @@ pour un projet et pour le portefeuille, et atteindre le plan de charge depuis le
   cet état dans ses totaux. » : EP-11.
 - écart : `WF-IHM-0130-A` — « La table des calendriers ne propose aucun filtre sur les heures de ses
   jours ; elle se filtre sur ses autres colonnes. » : US-0570.
+- écart : `WF-IHM-0130-A` — « Le détail d'une projection de dépenses exporté est un fichier Excel
+  dont les montants sont des nombres, dont le total de chaque mois égale celui de l'écran, et qui
+  porte le nom du projet, la révision, la base et la date de calcul ; le détail du plan de charge
+  agrégé exporté porte le périmètre et la date de calcul. » : ajouté par la spécification 1.0.13
+  (#5687) ; EP-42 le réalise (#5686).
 - propre à l'US : chaque série du plan de charge est empilée (une barre par mois, divisée par rôle,
   les motifs gardés pour distinguer sans la couleur, WF-IHM-0100), l'infobulle d'un mois liste les
   rôles et leurs heures, le total de chaque mois étiquette le sommet de la barre ;
@@ -1564,6 +1577,11 @@ sans quitter l'écran qui la montre.
 - écart : `WF-IHM-0130-A` — « Le plan de charge d’un projet exporté est une image PNG qui porte le
   nom du projet, la révision et la date de calcul ; le plan de charge agrégé exporté porte le
   périmètre et la date de calcul. » : US-0550.
+- écart : `WF-IHM-0130-A` — « Le détail d'une projection de dépenses exporté est un fichier Excel
+  dont les montants sont des nombres, dont le total de chaque mois égale celui de l'écran, et qui
+  porte le nom du projet, la révision, la base et la date de calcul ; le détail du plan de charge
+  agrégé exporté porte le périmètre et la date de calcul. » : ajouté par la spécification 1.0.13
+  (#5687) ; EP-42 le réalise (#5686).
 - propre à l'US : `/reference/costs` empile ses grilles comme `/reference/resources` — natures,
   catégories, puis paramètres de coûts avec leurs filtres —, dans une page qui défile, chaque grille
   plafonnée à la fenêtre ; l'ordre des sections est tenu par le test de la page et l'e2e

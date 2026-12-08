@@ -1,7 +1,7 @@
 ---
 id: EP-30
 titre: Un risque se prépare comme un différentiel — il ajoute, reprend ou abandonne du travail, et sa survenance fusionne sans déplacer la référence
-statut: en cours
+statut: livré
 depend_de: EP-08, EP-11
 famille: front, back
 issue: 4573
@@ -1310,18 +1310,19 @@ gravité d'un projet qui n'existe plus.
 **Critères d'acceptation.**
 
 - `WF-RIS-0070-A` — « Après une réestimation dans la structure principale, le devis propre d'un
-  risque identifié est en retard, et sa gravité et sa provision sont inchangées ; ouvert, il est mis
-  à jour sans confirmation, et sa grille présente la réestimation. » : `CostStructure` dit un devis
-  propre à jour à la déclaration du risque et après sa mise à jour, en retard dès qu'une écriture
-  change la structure principale, qu'elle touche ou non ce qu'il désigne, hors l'écriture d'une
-  ligne de provision ;
-- `WF-RIS-0070-A` — « La mise à jour du devis propre d'un risque ne met pas en retard celui d'un
+  risque identifié est à actualiser, et sa gravité et sa provision sont inchangées ; ouvert, il est
+  mis à jour sans confirmation, et sa grille présente la réestimation. » : `CostStructure` dit un
+  devis propre à jour à la déclaration du risque et après sa mise à jour, en retard dès qu'une
+  écriture change la structure principale, qu'elle touche ou non ce qu'il désigne, hors l'écriture
+  d'une ligne de provision ;
+- `WF-RIS-0070-A` — « La mise à jour du devis propre d'un risque ne rend pas à actualiser celui d'un
   autre. » : elle réécrit sa ligne de provision dans la structure principale, et l'écriture d'une
   ligne de provision — son montant, sa catégorie, son sous-projet, sa tâche — ne met aucun devis
   propre en retard ;
-- `WF-RIS-0070-A` — « Sur un devis propre en retard, une saisie, la confirmation du risque et la
-  déclaration de sa survenance n'aboutissent qu'une fois le devis propre mis à jour. » : les
-  écritures de l'arbre et l'application d'un import sur le devis propre, `reviewRisk`,
+- `WF-RIS-0070-A` — « Sur un devis propre à actualiser, une saisie, la confirmation du risque et la
+  déclaration de sa survenance n'aboutissent qu'une fois le devis propre mis à jour ; le retrait
+  d'une liaison ou d'une tâche du devis propre aboutit, pour lever ce qui fait refuser sa mise à
+  jour. » : les écritures de l'arbre et l'application d'un import sur le devis propre, `reviewRisk`,
   `getRiskOccurrenceReport` et `declareRiskOccurrence` répondent 409 `STATE_FORBIDS_OPERATION`, par
   une condition que le lot du contrat nomme, et rien n'est écrit ; l'écran enchaîne la mise à jour
   (US-3140) ;
@@ -1341,23 +1342,23 @@ gravité d'un projet qui n'existe plus.
   WF-REV-0110 ; une tâche ou une ligne qu'il ajoute sous une tâche que le projet n'a plus passe sous
   l'ancêtre le plus proche qui reste, et une liaison qu'il ajoute vers une tâche que le projet n'a
   plus est retirée, l'une et l'autre nommées (règles 3 et 4) ;
-- `WF-RIS-0070-A` — « Un risque dont le devis propre est en retard est écarté sans mise à jour ; son
-  retour à l'état identifié l'exige. » : `reviewRisk` qui écarte n'est pas refusé ; celui qui laisse
-  ou rend le risque identifié l'est tant que le devis propre est en retard ;
+- `WF-RIS-0070-A` — « Un risque dont le devis propre est à actualiser est écarté sans mise à jour ;
+  son retour à l'état identifié l'exige. » : `reviewRisk` qui écarte n'est pas refusé ; celui qui
+  laisse ou rend le risque identifié l'est tant que le devis propre est en retard ;
 - `WF-RIS-0070-A` — « Lorsque deux risques modifient la même ligne et que l'un survient, la mise à
   jour de l'autre garde la valeur qu'il désigne et la nomme. » ;
-- `WF-RIS-0070-A` — « Au marquage d'une révision, le devis propre en retard d'un risque identifié
+- `WF-RIS-0070-A` — « Au marquage d'une révision, le devis propre à actualiser d'un risque identifié
   est mis à jour sans confirmation quand sa mise à jour ne signale rien ; lorsqu'elle garde une
   valeur ou qu'elle est refusée, le marquage n'aboutit pas et nomme le risque. » : la tâche de fond
   du marquage recompose et met à jour, avant toute autre écriture, le devis propre de chaque risque
   identifié ; elle échoue en nommant les risques dont la mise à jour garde une valeur ou est
   refusée, rien n'étant écrit ; le devis propre entier d'un risque écarté est mis à jour d'office,
   sans que ce qu'il garde soit présenté, et celui d'un risque survenu ne compte pas ;
-- `WF-RIS-0070-A` — « La contractualisation d'un avenant met à jour de même les devis propres en
-  retard, et n'aboutit pas lorsque l'une de ces mises à jour garde une valeur ou est refusée. » : la
-  tâche de fond de la fusion fait de même avant d'écrire la structure principale, et échoue de même
-  ; la fusion n'écrit aucun devis propre, et la révision qu'elle marque les garde entiers, en retard
-  ;
+- `WF-RIS-0070-A` — « La contractualisation d'un avenant met à jour de même les devis propres à
+  actualiser, et n'aboutit pas lorsque l'une de ces mises à jour garde une valeur ou est
+  refusée. » : la tâche de fond de la fusion fait de même avant d'écrire la structure principale, et
+  échoue de même ; la fusion n'écrit aucun devis propre, et la révision qu'elle marque les garde
+  entiers, en retard ;
 - propre à l'US : la gravité qu'une révision marquée fige est ainsi calculée sur sa structure
   principale ; la révision qu'un avenant marque fige celle du projet d'avant l'avenant, sa fusion
   écrivant la structure principale et marquant dans la même opération, et la mise à jour la
