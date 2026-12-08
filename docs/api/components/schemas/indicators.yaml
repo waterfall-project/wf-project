@@ -760,6 +760,10 @@ CurveSeries:
     `project_manager_projection`). An amendment steps the reference budget at the point of the
     month it is contracted in, without a point of its own: from one reference to the next, the
     series jumps by the gap of their two cumulated at that month-end (`steps`; WF-IND-0100-A).
+    The reference budget runs to the month of the end of the last task — shifted by its payment
+    delay with the cash-out —, reaches the budget there and does not move after; an amendment
+    merged after that month draws it on, flat, to the month of the amendment, where the step
+    stands and the series reaches the budget of the new reference (#5917).
     The changes of the reference budget appear in them as dated steps. The
     curves of a marked revision are stored with its indicators and presented at the same step
     (WF-DAT-0040). Requested with the payment delays, the cumulative cost curve carries the

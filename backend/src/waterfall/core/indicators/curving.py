@@ -346,6 +346,8 @@ def _budget_with_amendments(
     month-end, on the point of that month (WF-IND-0100-A), drawn even when that gap is nought, as
     when neither reference plans anything by then: « les avenants y apparaissent comme des
     marches » (#4814). A designation corrected is no earlier reference, and draws none (US-4080/L1).
+    The series runs on, flat, to the month of a change merged after the last amount of both, the
+    step on its point, the series at the budget of the new reference there (#5917).
     Without an earlier reference, the series of the reference now alone, and no step.
     """
     if not reading.earlier or reading.since is None:
@@ -357,11 +359,14 @@ def _budget_with_amendments(
     if not shared:
         return None, [], []
     since = [each.since for each in versions]
+    changes = [month_of(day) for day in since[1:]]
     # The series starts at the month before the first amount, or before the month of the first
     # change of reference if it is earlier: the step stands on the point of that month.
-    first = min([*(min(shares) for shares in shared), *(month_of(day) for day in since[1:])])
+    first = min([*(min(shares) for shares in shared), *changes])
+    # It runs on, flat, to the month of a change of reference merged after the last amount of
+    # either: the step stands on that point, and the series reaches the new budget there (#5917).
     ends = [month_of(end) for _, end in spread if end is not None]
-    last = max([*ends, *(max(shares) for shares in shared)])
+    last = max([*ends, *(max(shares) for shares in shared), *changes])
     points = [Point(end_of(month_before(first)), Decimal("0.00"))]
     steps: list[Step] = []
     before = _in_force(since, points[0].day)

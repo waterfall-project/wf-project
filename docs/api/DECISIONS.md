@@ -14271,6 +14271,15 @@ l'écart des budgets totaux au jour de la fusion (option A), qui contredisait le
 de la date et des deux points des exemples avec le montant de la spécification (option C). Le tracé
 d'une marche n'est plus vertical : le front relie le point du mois de l'avenant au précédent.
 
+**Un avenant fusionné après la dernière dépense prolonge la série** (#5917). La série du budget
+s'arrêtait au dernier mois de dépense des deux références : un avenant fusionné plus tard n'avait
+pas de point où se tenir, et sa marche manquait. Décision de l'auteur du 2026-12-08 (option A,
+réponse sur #5917) : la série du budget de référence se prolonge, à plat, jusqu'au mois de cet
+avenant, symétrique de son départ au mois d'un avenant plus ancien que le premier montant ; la
+marche, l'écart des cumulés à cette fin de mois, même nul, se tient sur ce point, et la courbe y
+atteint le budget de la nouvelle référence. Seule la série du budget se prolonge : le coût réel
+et la projection n'en changent pas. `CurveSeries` le dit ; aucune forme ne change.
+
 ## Collage et annulation
 
 **Le collage depuis un tableur suit exactement la forme d'un import** : `paste-preview`

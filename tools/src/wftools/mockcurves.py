@@ -215,10 +215,12 @@ def days_of(flows: Sequence[Flow], since: Iterable[date] = ()) -> list[date]:
 
     From the end of the month before the first flow begins — or before an earlier day given, the
     step of an amendment —, where the curve starts at nought, to the end of the month the last is
-    spent whole, each point the cumulative amount at the end of its month.
+    spent whole — or of a later day given, an amendment merged after it, the curve flat to its
+    step (#5917) —, each point the cumulative amount at the end of its month.
     """
-    first = month_before(min([*(flow.first for flow in flows), *since]))
-    return month_ends(first, max(flow.last for flow in flows))
+    held = list(since)
+    first = month_before(min([*(flow.first for flow in flows), *held]))
+    return month_ends(first, max([*(flow.last for flow in flows), *held]))
 
 
 def up_to(origin: date, day: date) -> list[date]:
@@ -252,7 +254,8 @@ def budget_series(
     """Return the cumulative reference budget of a scope, by the reference in force, and its steps.
 
     At the end of each month, each point the cumulated of the reference in force then; from the
-    end of the month before the first amount, or before the month of an amendment if it is earlier.
+    end of the month before the first amount, or before the month of an amendment if it is earlier,
+    to the month the last is spent, or that of an amendment if it is later (#5917).
     At the point of the month of an amendment, a step: the gap of the two references cumulated at
     that month-end, nought when neither plans anything by then — an amendment is a step all the
     same (WF-IND-0100-A, #4814; DECISIONS, « La marche d'un avenant au point de son mois »). No
