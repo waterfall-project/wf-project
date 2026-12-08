@@ -372,6 +372,11 @@ Reçu d'EP-31 le 2026-12-08 (décision de l'auteur), relevé à la décision sur
   19 min selon la charge et a été annulé deux fois à son délai de 20 min, porté à 30 par EP-31.
   La partager en plusieurs jobs, comme `back / tests`.
 
+Reçu d'EP-35 le 2026-12-08 (décision de l'auteur), relevé à la revue d'US-4060/L2 :
+
+- #5921 — test : `remaining-summary.test.tsx` lit les zones par une expression rationnelle sur
+  le HTML rendu, qui suppose l'ordre des attributs ; les lire par les rôles accessibles.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
