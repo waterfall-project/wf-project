@@ -2685,18 +2685,17 @@ PastePreview:
     named (`PastePlan.rejected`), unless it is empty, which writes nothing: a value computed for its
     row — the dates of a task scheduled automatically, the mode, the duration and the dates of a
     summary — with `COMPUTED_VALUE`; a field that its kind refuses or a column that no write
-    carries, like the `previous_*` columns of a line, with `FIELD_NOT_ACCEPTED` (EP-14/L42s) —
-    under `grid` at `remaining`, those columns and those of the budget are computed, set aside and
-    named (`PasteColumn`, `ignored` at `computed`) and refuse no row, and a row is re-estimated by
-    the rules of `setLineRemaining`: its quantities alone, `FIELD_NOT_ACCEPTED` for another
-    column, a cell that says what the line holds skipped, `line_not_provision` and
-    `project_in_progress` for each cell, and, for a row that would complete its task, the
-    remaining pasted to nought on its last open line, `COMPLETION_DATE_REQUIRED` for each cell
-    (US-4010) —; the
+    carries, like the `previous_*` columns of a line, with `FIELD_NOT_ACCEPTED` (EP-14/L42s); the
     subproject of a line that cannot leave it, with `SUBPROJECT_HAS_ACTUAL_COSTS`
     (`PasteRejection`); any column of a line of the main structure whose task is completed, which
     accepts none, with `STATE_FORBIDS_OPERATION`, `params.missing_condition` at
-    `task_not_completed`, the line not being written (WF-RAE-0040; F-01, #1766). In replacing, a
+    `task_not_completed`, the line not being written (WF-RAE-0040; F-01, #1766). Under `grid` at
+    `remaining`, those columns and those of the budget are computed, set aside and named
+    (`PasteColumn`, `ignored` at `computed`) and refuse no row, and a row is re-estimated by the
+    rules of `setLineRemaining`: its quantities alone, `FIELD_NOT_ACCEPTED` for another column, a
+    cell that says what the line holds skipped, `line_not_provision` and `project_in_progress` for
+    each cell, and, for a row that would complete its task, the remaining pasted to nought on its
+    last open line, `COMPLETION_DATE_REQUIRED` for each cell (US-4010). In replacing, a
     cell that says what its node already holds, to the precision the grid shows it, is skipped,
     neither written nor refused, whatever its column, computed for its row or entered: rows copied
     from a grid and pasted back on the same rows change nothing, the dates of a manual task that
