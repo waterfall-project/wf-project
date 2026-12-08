@@ -341,6 +341,21 @@ Relevé du pilote du 2026-12-08 après la fusion d'US-4060/L2, tranché par l'au
   `epic/EP-31` ; US-4120 #5724 le reçoit par la branche (décision de l'auteur du 2026-12-08) ;
 - #5919 — un test de restauration en échec une fois, en local sous charge : suivi.
 
+Trois constats de la revue d'US-4140, tranchés par l'auteur le 2026-12-08 (un lot ajouté,
+US-4140b #5999, sonnet) :
+
+- #5990 — `keeping.py` arrondit un montant sans `round_to_cent`, et cinq routes l'écrivent par
+  `f"{x:.2f}"`, qui arrondit au pair et peut écrire « -0.00 » (WF-DAT-0100-A) : US-4140b, le test
+  d'abord, puis `round_to_cent` et `money_of` ; une valeur servie qui change ouvre un constat de
+  contrat ;
+- #5991 — `IS_CONTRIBUTOR` et `IS_PROJECT_MANAGER` redéfinis dans quatre modules du noyau
+  (WF-ARC-0010-A) : une définition dans `core/access_roles`, US-4140b ; un cycle d'import garde
+  une enveloppe qui délègue ;
+- #5993 — la description du 422 de `redoLastUndo` et son entrée de `DECISIONS.md` se lisent mal :
+  US-4140b, sans changer la version du contrat ;
+- `quality_conditions` offert par l'interface des projets par une enveloppe qui délègue, comme
+  `sheet_name` : choix du livreur d'US-4140, validé.
+
 ## Conception
 
 Écrite le 2026-12-04, contre `main` (f9ef219b8) et `epic/EP-30` (d8d84208e), dont EP-35 part une
@@ -1001,6 +1016,9 @@ WF-ARC-0010 sans exemption et qu'un arrondi de montant ne dépende pas de l'endr
 - propre à l'US : le registre des risques lit une seule fois les structures propres du projet, et
   la borne de ses instructions (`MOST_STATEMENTS_OF_REGISTER`) est leur décompte exact (#5872) ;
   la docstring d'`update_cost_structure` dit le refus de l'année de consommation (#5870).
+- propre à l'US : les montants des réponses des risques, des taux horaires et des révisions, et
+  celui de `keeping.py`, s'arrondissent par `round_to_cent` ; `IS_CONTRIBUTOR` et
+  `IS_PROJECT_MANAGER` n'ont qu'une définition (#5990, #5991, US-4140b).
 
 **Notes de réalisation.** `periods.py` copie `month_of`, `end_of`, `_index` et `_from_index` de
 `core/indicators/series/months.py`, que l'interface des indicateurs n'exporte pas ; `Month`
