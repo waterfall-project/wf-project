@@ -135,6 +135,19 @@ Reportés de la revue d'US-3710 (EP-37), le 2026-11-30 :
 - #5352 — front : le message `reference.orgMoves.hint` à un autre nœud (branche `one`) n'est pas
   éprouvé
 
+Reporté d'EP-35 le 2026-12-07 (décision de l'auteur), relevé à la revue d'US-4100/L2 :
+
+- #5839 — contrat : la description de `lock_version` dit que ce que le serveur recalcule sans
+  écriture de l'utilisateur n'avance le compteur d'aucun nœud, sans rien dire de la structure. La
+  règle est tranchée : un tel recalcul — le rechiffrage après un changement du référentiel
+  (US-3320, US-4100) — avance le compteur de la structure, et d'aucun nœud ; il reste à l'écrire
+
+Reçu d'EP-30 à sa livraison, le 2026-12-07 (décision de l'auteur) — il y était reporté depuis le
+2026-12-02 sans EPIC receveur :
+
+- #5526 — contrat : le compte rendu de mise à jour nomme « kept » une liaison que la règle 4 de
+  WF-REV-0110 retire ; contrat d'EP-08.
+
 ## Conception
 
 À écrire au cadrage.

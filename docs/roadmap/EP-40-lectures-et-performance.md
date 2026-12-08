@@ -158,6 +158,24 @@ Reporté d'EP-30 le 2026-12-06 (décision de l'auteur), rouvert par US-3150/L2 #
   d'US-3150/L1 n'a pas montré de gain (médiane 155 s avant, 168 s après, bruit de ± 15 s), les
   délais tiennent ; à mesurer poste entier, avec #5714
 
+Reporté d'EP-30 le 2026-12-07 (décision de l'auteur), relevé par US-3150/L2 #4617 :
+
+- #5851 — outil : la grille d'un devis propre entier sur un projet de mille tâches, et la
+  recomposition, la mise à jour et le marquage d'un projet à vingt risques, que la définition de
+  fini d'EP-30 demandait de relever, ne sont mesurés par aucun outil ; EP-30 est livré avec cet
+  écart nommé. Un projet de mille tâches à vingt risques, préparé par les interfaces, et les
+  quatre mesures
+
+Reçu d'EP-30 à sa livraison, le 2026-12-07 (décision de l'auteur) — il y était reporté depuis le
+2026-12-03 sans EPIC receveur :
+
+- #5626 — outil : trois mineurs des étapes de `make measure` (`e2e/measure/steps.ts`,
+  `scroll.ts`), avec les finitions des outils de mesure.
+- #5629 — instabilité : le test du témoin chargé sur deux plateformes au bord de son délai dans
+  la file. US-3090/L2b l'a ramené à un seul test, au délai de 1 000 s, mais le chargement du
+  gabarit y prend encore de 342 à 686 s selon le morceau (passages du 2026-12-07) ; avec #4859,
+  même cause. L'entrée de `tools/queue-known.toml` reste jusque-là.
+
 ## Conception
 
 À écrire au cadrage.

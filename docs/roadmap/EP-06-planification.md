@@ -1360,6 +1360,13 @@ frise, **afin de** présenter à chaque public les jalons qui le concernent.
   (`DisplayPreferences.timelines`), réalisée par EP-15 (US-0530, US-0570/L1) et enregistrée puis relue après
   rechargement par le parcours des couloirs de `timelines.spec.ts`, qui cite `WF-PLA-0140-A` en plus de
   `WF-IHM-0100-A` (US-2010) ; spécification 1.0.4, #2871 ;
+- écart : `WF-PLA-0140-A` — « La couleur donnée à une tâche d'une chronologie se retrouve d'une
+  session à l'autre, ne change pas celle de la même tâche dans une autre chronologie ni dans la vue
+  d'un autre utilisateur, et figure dans le fichier PNG exporté. » : ajouté par la spécification
+  1.0.13 (#5652) ; EP-42 le réalise (#5650) ;
+- écart : `WF-PLA-0140-A` — « Une tâche d'une couleur sombre et une d'une couleur claire gardent
+  toutes deux un libellé lisible. » : ajouté par la spécification 1.0.13 (#5652) ; EP-42 le réalise
+  (#5650) ;
 - `WF-PLA-0060-A` — « Une tâche inscrite apparaît dans la chronologie et disparaît lorsqu’elle
   est retirée. » : `setNodeTracking` remplace les inscriptions de la tâche, et `listNodes` avec
   `timeline_id` la rend puis ne la rend plus ;
@@ -1913,6 +1920,9 @@ back.
   de ligne ;
 - `WF-ADM-0110-A` — « Un utilisateur connaît la liste de ses permissions effectives, et elle
   change immédiatement lorsqu'un de ses rôles est modifié. » : constaté par EP-03 ;
+- écart : `WF-ADM-0110-A` — « Un contributeur retiré du projet après avoir demandé un export n'en
+  télécharge pas le fichier. » : ajouté par la spécification 1.0.13 (#5408) ; aucun EPIC ne le
+  réalise encore : le code relève d'un EPIC à cadrer (décision de l'auteur du 2026-12-02) ;
 - `WF-INTF-0010-A` — « Un utilisateur porteur du rôle prédéfini « chef de projet » crée un projet
   et atteint, sur un projet où il est habilité, les fonctions de gestion des révisions (FBS-4.1),
   de paramétrage du projet, contributeurs compris (FBS-4.2), de planification (FBS-4.3), de

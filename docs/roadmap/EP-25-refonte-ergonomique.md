@@ -617,6 +617,11 @@ créer, où filtrer, où l'on est dans les pages —, **afin de** ne pas réappr
   périmètre et la date de calcul. » : les graphiques sont à US-2160 ;
 - écart : `WF-IHM-0130-A` — « La table des calendriers ne propose aucun filtre sur les heures de ses
   jours ; elle se filtre sur ses autres colonnes. » : non touché ; constaté par EP-15 (US-0570) ;
+- écart : `WF-IHM-0130-A` — « Le détail d'une projection de dépenses exporté est un fichier Excel
+  dont les montants sont des nombres, dont le total de chaque mois égale celui de l'écran, et qui
+  porte le nom du projet, la révision, la base et la date de calcul ; le détail du plan de charge
+  agrégé exporté porte le périmètre et la date de calcul. » : ajouté par la spécification 1.0.13
+  (#5687) ; EP-42 le réalise (#5686) ;
 - propre à l'US : le bouton de création d'une liste est plein, seul de son espèce, à droite du titre
   de sa carte ; une liste vide le garde (#3071) ;
 - propre à l'US : la barre d'une table porte la recherche, « Filtres » et « Colonnes », à gauche, et
@@ -1002,6 +1007,11 @@ l'écran comme je les préfère, et de les exporter tels que je les lis.
   cet état dans ses totaux. » : les tables sont à US-2080 ;
 - écart : `WF-IHM-0130-A` — « La table des calendriers ne propose aucun filtre sur les heures de ses
   jours ; elle se filtre sur ses autres colonnes. » : non touché ; constaté par EP-15 (US-0570) ;
+- écart : `WF-IHM-0130-A` — « Le détail d'une projection de dépenses exporté est un fichier Excel
+  dont les montants sont des nombres, dont le total de chaque mois égale celui de l'écran, et qui
+  porte le nom du projet, la révision, la base et la date de calcul ; le détail du plan de charge
+  agrégé exporté porte le périmètre et la date de calcul. » : ajouté par la spécification 1.0.13
+  (#5687) ; EP-42 le réalise (#5686) ;
 - propre à l'US : tous les graphiques — plans de charge, courbes et indices des indicateurs, suivi
   des jalons, graphiques du portefeuille, matrice des risques, Gantt et chronologies — prennent la
   présentation validée sur le plan de charge : couleurs pleines, palette adoucie, barres moins

@@ -226,8 +226,9 @@ def test_the_refusals_of_a_row_follow_the_columns_of_the_block_not_those_of_the_
 def test_a_block_that_holds_in_the_rows_shown_writes_from_the_active_row_and_creates_none(
     tree: Tree,
 ) -> None:
-    # Vérif : « Un bloc collé en remplaçant écrit les valeurs des lignes à partir de la ligne
-    # active, et n'en crée aucune. » : for a block that holds in the rows shown under it.
+    # Vérif : « Un bloc collé en remplaçant qui tient dans les lignes sous la ligne active écrit
+    # leurs valeurs, et n'en crée aucune ; s'il dépasse la dernière ligne, il crée une ligne pour
+    # chaque ligne en trop. » : here, a block that holds in the rows shown under it.
     first, second, third = tasks(tree, "Étude", "Travaux", "Essais")
     plan = shown_plan(
         tree, second, "label", [["Travaux 2"], ["Essais 2"]], Shown(["label"], [second, third])
