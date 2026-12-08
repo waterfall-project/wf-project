@@ -1,19 +1,28 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiClient } from "@/api/client";
 import { CATALOGUES } from "@/i18n/catalogues";
-import { example, type FakeClient, fakeClient } from "@/test/fixtures";
+import {
+  example,
+  type FakeAnswers,
+  type FakeClient,
+  fakeClient,
+  type FakeTiming,
+  held,
+  type Problem,
+} from "@/test/fixtures";
+import { holdReading, Reading, releaseReading } from "@/test/held-reading";
 import { menuItemIn, queryMenuItemIn } from "@/test/menu";
 import { browserOffline } from "@/test/offline";
 import { APPLY, bodies, PREVIEW } from "@/test/paste-grid";
 import { entryReference } from "@/test/reference";
 
-import type { NodeList, NodeSortColumn } from "./nodes";
+import type { NodeList, NodeSortColumn, NodesWritten } from "./nodes";
 import type { GridQuery } from "./query";
 import { RemainingGrid } from "./remaining-grid";
 
@@ -42,30 +51,49 @@ const estimate = example("nodes_estimate") as NodeList;
 const LABOUR = 2;
 
 /** Serve the fake back, and give it back to read its calls. */
-function serve(): FakeClient {
-  const client = fakeClient({
-    [PREVIEW]: "paste_plan_inserting_reordered",
-    [APPLY]: "paste_applied",
-  });
+function serve(answers: FakeAnswers = {}, timing: FakeTiming = {}): FakeClient {
+  const client = fakeClient(
+    { [PREVIEW]: "paste_plan_inserting_reordered", [APPLY]: "paste_applied", ...answers },
+    timing,
+  );
   server.client = client;
   return client;
 }
 
-/** The grid of the remaining to commit, entered or read only, in French. */
-function renderRemaining(editable = true) {
-  return render(
-    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
-      <RemainingGrid
-        nodes={estimate}
-        structure={STRUCTURE}
-        structureVersion={7}
-        filters={{ progress: ["started"] }}
-        editable={editable}
-        entry={entryReference()}
-        query={NO_QUERY}
-        preferences={undefined}
-      />
-    </NextIntlClientProvider>,
+/** The grid of the remaining to commit, on a structure, entered or read only. */
+function remaining(editable = true, nodes = estimate, structure = STRUCTURE) {
+  return (
+    <RemainingGrid
+      nodes={nodes}
+      structure={structure}
+      structureVersion={7}
+      filters={{ progress: ["started"] }}
+      editable={editable}
+      entry={entryReference()}
+      query={NO_QUERY}
+      preferences={undefined}
+    />
+  );
+}
+
+/** The grid of the remaining to commit, in French, its reading anew held as Next holds it. */
+function renderRemaining(editable = true, nodes = estimate) {
+  return render(remaining(editable, nodes), {
+    wrapper: ({ children }) => (
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <Reading>{children}</Reading>
+      </NextIntlClientProvider>
+    ),
+  });
+}
+
+/** Paste a figure on the hours of the line of labour, and confirm the plan the server answered. */
+async function pasteAndApply(): Promise<void> {
+  cell(LABOUR, "hours").focus();
+  await userEvent.paste("16,5\n");
+  const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+  await userEvent.click(
+    await within(dialog).findByRole("button", { name: "Appliquer le collage" }),
   );
 }
 
@@ -89,14 +117,29 @@ beforeEach(browserOffline);
 afterEach(() => {
   vi.restoreAllMocks();
   window.sessionStorage.clear();
+  router.refresh.mockReset();
 });
 
 describe("a block pasted in the grid of the remaining to commit", () => {
-  it("asks its plan of the service as the remaining to commit, with the columns shown under their headers, and applies it with the version of the structure [WF-IHM-0050-A] [US-4010]", async () => {
-    const client = serve();
-    renderRemaining();
+  it("asks its plan of the service as the remaining to commit, with the columns shown under their headers, applies it with the version of the structure, and shows the figure written [WF-IHM-0050-A] [US-4010]", async () => {
+    // The service writes the lines of `paste_applied`: the grid reads the first of them, with its
+    // identifier, in the row of labour, and its hours become the 74,5 the service answers.
+    const written = (example("paste_applied") as NodesWritten).nodes[0];
+    const labour = estimate.items[LABOUR];
+    if (written === undefined || labour === undefined) {
+      throw new Error("no line of labour");
+    }
+    const read: NodeList = {
+      ...estimate,
+      items: estimate.items.map((item) =>
+        item === labour ? { ...labour, node_id: written.node_id } : item,
+      ),
+    };
+    const client = serve({ [PREVIEW]: "paste_plan", [APPLY]: "paste_applied" });
+    renderRemaining(true, read);
     cell(LABOUR, "hours").focus();
-    await userEvent.paste("12\t3\n");
+    expect(cell(LABOUR, "hours")).not.toHaveTextContent(/^74,5$/);
+    await userEvent.paste("16,5\n");
     const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
     const [preview] = bodies(client, PREVIEW) as {
       shown_columns: { column: string; header: string }[];
@@ -104,7 +147,7 @@ describe("a block pasted in the grid of the remaining to commit", () => {
     expect(preview).toMatchObject({
       grid: "remaining",
       mode: "replace",
-      target_node_id: estimate.items[LABOUR]?.node_id,
+      target_node_id: written.node_id,
       target_column: "hours",
     });
     expect(preview?.shown_columns).toEqual(
@@ -119,6 +162,33 @@ describe("a block pasted in the grid of the remaining to commit", () => {
       expect(bodies(client, APPLY)).toHaveLength(1);
     });
     expect(bodies(client, APPLY)[0]).toMatchObject({ confirmed: true, lock_version: 7 });
+    await waitFor(() => {
+      expect(cell(LABOUR, "hours")).toHaveTextContent(/^74,5$/);
+    });
+  });
+
+  it("tells the cells the service refuses, with their motive, in the dialog of the plan [WF-IHM-0050-A] [US-4010]", async () => {
+    // `paste_plan_refused_motive`: a quantity that is not a number, an amount of three decimals.
+    serve({ [PREVIEW]: "paste_plan_refused_motive" });
+    renderRemaining();
+    cell(LABOUR, "hours").focus();
+    await userEvent.paste("abc\n");
+    const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    const items = within(dialog).getAllByRole("listitem");
+    expect(items[0]?.textContent.toLowerCase()).toContain("pas un nombre");
+    expect(items[1]?.textContent.toLowerCase()).toContain("deux décimales au plus");
+  });
+
+  it("told stale by the service leaves the grid as it was and tells it [WF-IHM-0050-A] [WF-IHM-0110-A] [US-4010]", async () => {
+    serve({
+      [PREVIEW]: "paste_plan",
+      [APPLY]: { problem: example("paste_stale") as Problem & { status: 412 } },
+    });
+    renderRemaining();
+    const before = cell(LABOUR, "hours").textContent;
+    await pasteAndApply();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/modifié cette donnée/);
+    expect(cell(LABOUR, "hours").textContent).toBe(before);
   });
 
   it("is taken by no grid read only, which asks the service nothing [US-4010]", async () => {
@@ -128,6 +198,66 @@ describe("a block pasted in the grid of the remaining to commit", () => {
     await userEvent.paste("12\n");
     expect(screen.queryByRole("dialog", { name: "Coller depuis un tableur" })).toBeNull();
     expect(bodies(client, PREVIEW)).toHaveLength(0);
+  });
+});
+
+describe("the reading anew that follows a block pasted on the remaining to commit", () => {
+  it("is asked once when the plan applied creates rows, and keeps the grid busy until it arrives [WF-DEV-0050-A] [US-4010]", async () => {
+    serve({ [PREVIEW]: "paste_plan_creating", [APPLY]: "paste_applied_creating" });
+    holdReading(router.refresh);
+    renderRemaining();
+    await pasteAndApply();
+    await waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.getByRole("treegrid", { hidden: true })).toHaveAttribute("aria-busy", "true");
+    act(() => {
+      releaseReading();
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("treegrid", { hidden: true })).not.toHaveAttribute(
+        "aria-busy",
+        "true",
+      );
+    });
+    expect(router.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not asked when the plan applied creates no row [WF-DEV-0050-A] [US-4010]", async () => {
+    const client = serve({ [PREVIEW]: "paste_plan", [APPLY]: "paste_applied" });
+    renderRemaining();
+    await pasteAndApply();
+    await waitFor(() => {
+      expect(bodies(client, APPLY)).toHaveLength(1);
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Coller depuis un tableur" })).toBeNull();
+    });
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
+
+  it("is not asked when the grid shows another structure by the time the answer comes [WF-DEV-0050-A] [US-4010]", async () => {
+    const hold = held();
+    const client = serve(
+      { [PREVIEW]: "paste_plan_creating", [APPLY]: "paste_applied_creating" },
+      { hold: (route) => (route === APPLY ? hold.until : undefined) },
+    );
+    const view = renderRemaining();
+    await pasteAndApply();
+    await waitFor(() => {
+      expect(bodies(client, APPLY)).toHaveLength(1);
+    });
+    view.rerender(
+      remaining(true, estimate, {
+        ...STRUCTURE,
+        structure_id: "01926f3a-7c00-7000-8000-000000000203",
+      }),
+    );
+    hold.release();
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Coller depuis un tableur" })).toBeNull();
+    });
+    expect(router.refresh).not.toHaveBeenCalled();
   });
 });
 
