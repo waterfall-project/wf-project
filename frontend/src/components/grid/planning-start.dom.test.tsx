@@ -86,20 +86,20 @@ async function openMenu(locale: Locale = "fr") {
       name: locale === "fr" ? "Réglages du planning" : "Planning settings",
     }),
   );
-  return screen.getByRole("dialog");
+  return screen.getByRole("dialog", { name: locale === "fr" ? "Réglages du planning" : "Planning settings" });
 }
 
 /** Open the form of the date, type a date in it and confirm. */
 async function change(date: string) {
-  if (screen.queryByRole("dialog") === null) {
+  if (screen.queryByRole("dialog", { name: "Réglages du planning" }) === null) {
     await openMenu();
   }
-  if (screen.queryByRole("form", { name: "Modifier la date de début de planning" }) === null) {
+  if (screen.queryByRole("form", { name: "Modifier…" }) === null) {
     await userEvent.click(
-      screen.getByRole("button", { name: "Modifier la date de début de planning" }),
+      screen.getByRole("button", { name: "Modifier…" }),
     );
   }
-  const form = screen.getByRole("form", { name: "Modifier la date de début de planning" });
+  const form = screen.getByRole("form", { name: "Modifier…" });
   fireEvent.change(within(form).getByLabelText("Date de début de planning"), {
     target: { value: date },
   });
@@ -164,6 +164,21 @@ describe("the planning start date of the grid of the planning", () => {
     expect(mark).toHaveTextContent("Début");
   });
 
+  it("names the command of the menu « Modifier… », its form too [US-4280]", async () => {
+    serve({});
+    render(grid());
+    const menu = await openMenu();
+    await userEvent.click(within(menu).getByRole("button", { name: "Modifier…" }));
+    expect(within(menu).getByRole("form", { name: "Modifier…" })).toBeInTheDocument();
+  });
+
+  it("names the command « Change… » in English [US-4280]", async () => {
+    serve({});
+    render(grid({ locale: "en" }));
+    const menu = await openMenu("en");
+    expect(within(menu).getByRole("button", { name: "Change…" })).toBeInTheDocument();
+  });
+
   it("writes the date with the version of the structure read, and shows the date the server answered [WF-PLA-0020-A]", async () => {
     const client = serve({ [STRUCTURE_ROUTE]: ADVANCED });
     render(grid());
@@ -175,7 +190,7 @@ describe("the planning start date of the grid of the planning", () => {
     expect(written(client)).toEqual([{ planning_start_on: "2026-02-23", lock_version: 1 }]);
     // The page is read anew, for the tasks the server redates; meanwhile the date answered shows.
     expect(refresh).toHaveBeenCalledTimes(1);
-    expect(within(screen.getByRole("dialog")).getByText("23/02/2026")).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog", { name: "Réglages du planning" })).getByText("23/02/2026")).toBeInTheDocument();
   });
 
   it("sends nothing for the date it already bears, and none that is not a date [US-4280] [WF-PLA-0020-A]", async () => {
@@ -205,7 +220,7 @@ describe("the planning start date of the grid of the planning", () => {
     expect(form).toContainElement(alert);
     expect(written(client)).toEqual([{ planning_start_on: "2026-12-19", lock_version: 1 }]);
     // Nothing is applied: the date read stays, and the page is not read anew.
-    expect(within(screen.getByRole("dialog")).getByText("02/03/2026")).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog", { name: "Réglages du planning" })).getByText("02/03/2026")).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
   });
 });

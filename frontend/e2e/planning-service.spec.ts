@@ -334,13 +334,15 @@ test("searches the labels on the server, keeping the tasks that match and their 
   await expect(grid.getByRole("row", { name: new RegExp(SEEDED[6]) })).toHaveCount(0);
 
   // The start date of the plan, changed against `updateCostStructure`: the date answered is shown.
-  const start = page.getByRole("region", { name: "Date de début de planning" });
-  await start.getByRole("button", { name: "Modifier la date de début de planning" }).click();
-  const form = start.getByRole("form", { name: "Modifier la date de début de planning" });
+  await page.getByRole("button", { name: "Réglages du planning" }).click();
+  const start = page.getByRole("dialog", { name: "Réglages du planning" });
+  await start.getByRole("button", { name: "Modifier…" }).click();
+  const form = start.getByRole("form", { name: "Modifier…" });
   await form.getByLabel("Date de début de planning").fill("2030-02-04");
   await form.getByRole("button", { name: "Confirmer la date" }).click();
   await expect(start).toContainText("04/02/2030", { timeout: WORKING });
   await page.reload();
+  await page.getByRole("button", { name: "Réglages du planning" }).click();
   await expect(start).toContainText("04/02/2030", { timeout: WORKING });
 });
 

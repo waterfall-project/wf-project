@@ -105,7 +105,10 @@ export function PlanningStart({
           </Button>
         </PopoverTrigger>
       </CommandTooltip>
-      <PopoverContent align="end" className="w-96 max-w-[calc(100vw-2rem)] space-y-2 text-sm">
+      <PopoverContent
+        align="end"
+        aria-label={t("menu")}
+        className="w-96 max-w-[calc(100vw-2rem)] space-y-2 text-sm">
         <p className="font-medium">{t("menu")}</p>
         <p>
           {t.rich("shown", {

@@ -560,7 +560,7 @@
       "tip": "Date de début de planning : {date}",
       "shown": "<label>Date de début de planning</label> : <time>{date}</time>",
       "label": "Date de début de planning",
-      "change": "Modifier la date de début de planning",
+      "change": "Modifier…",
       "statement": "Les tâches automatiques sans prédécesseur commencent à cette date, au premier jour travaillé du calendrier par défaut ; le serveur redate celles qui en dépendent.",
       "submit": "Confirmer la date",
       "done": "La date de début de planning est le {date}."
