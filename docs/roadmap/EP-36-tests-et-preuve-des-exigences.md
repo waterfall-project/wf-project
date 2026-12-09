@@ -399,7 +399,12 @@ Reçu d'EP-42 le 2026-12-09 (décision de l'auteur), relevé à la file de fusio
   et les entrées du guide qui disent « jusqu'aux volumes d'EP-13 ») citent EP-13, livré sans les
   lever ; vérifier ce que le témoin chargé au service sert (US-3150/L1), lever la garde et rendre
   `@shared` pour ce qui l'est, écrire la raison qui tient pour le reste, remettre le guide à jour,
-  dont l'entrée périmée de `revisions.spec.ts` (#2696, sans objet).
+  dont l'entrée périmée de `revisions.spec.ts` (#2696, sans objet) ;
+- #6024 — back : les statuts `draft`, `failed` et les origines des sauvegardes (`scheduled`,
+  `manual`) sont écrits en littéral hors de leur définition unique (`core/estimate/workloading.py`,
+  `revisions/states.py`, `revisions/interface/rates.py`, `api/risk_coverage.py`,
+  `remaining_indicators.py`, `core/backups/interface.py`) ; les brancher sur la définition de leur
+  module, par l'interface hors du module.
 
 ## Conception
 
