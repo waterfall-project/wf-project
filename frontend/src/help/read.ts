@@ -38,6 +38,7 @@ import {
   CONTRIBUTOR_GRID,
   subprojectGrid,
 } from "@/components/projects/settings-grids";
+import { activityGrid } from "@/components/reference/activity-grids";
 import { costCategoryGrid, costTypeGrid } from "@/components/reference/cost-grids";
 import { RATE_HEADINGS } from "@/components/reference/rate-columns";
 import { calendarGrid, orgNodeGrid, resourceRoleGrid } from "@/components/reference/resource-grids";
@@ -94,6 +95,7 @@ function distinct(...grids: readonly (readonly AnyColumn[])[]): HelpColumn[] {
 /** The tables of the reference data, as a session that may modify them sees them. */
 const COST_TYPES = costTypeGrid(true).columns;
 const COST_CATEGORIES = costCategoryGrid(true).columns;
+const ACTIVITIES = activityGrid(true).columns;
 const HOURLY_RATES: readonly AnyColumn[] = Object.values(RATE_HEADINGS);
 const ORG_NODES = orgNodeGrid(true).columns;
 const RESOURCE_ROLES = resourceRoleGrid(true).columns;
@@ -118,8 +120,8 @@ const COLUMNS: Readonly<Record<string, readonly HelpColumn[]>> = {
   "FBS-1.4": defined(backupGrid({ marks: true, downloads: true, restores: true }).columns),
   "FBS-1.5": defined(auditGrid({ functions: [], revision: false }).columns),
   "FBS-2.1": defined(PROJECT_GRID.columns),
-  "FBS-3.1": distinct(COST_TYPES, COST_CATEGORIES, HOURLY_RATES),
-  "FBS-3.1.1": distinct(COST_TYPES, COST_CATEGORIES),
+  "FBS-3.1": distinct(COST_TYPES, COST_CATEGORIES, ACTIVITIES, HOURLY_RATES),
+  "FBS-3.1.1": distinct(COST_TYPES, COST_CATEGORIES, ACTIVITIES),
   "FBS-3.1.2": defined(HOURLY_RATES),
   "FBS-3.2": distinct(ORG_NODES, RESOURCE_ROLES, CALENDARS),
   "FBS-3.2.1": defined(ORG_NODES),

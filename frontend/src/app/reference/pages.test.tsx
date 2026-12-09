@@ -179,6 +179,7 @@ beforeEach(() => {
     "GET /reference/settings": "reference_settings",
     "GET /reference/cost-types": "cost_types",
     "GET /reference/cost-categories": "volume/cost_categories",
+    "GET /reference/activities": "activities",
     [RATES]: "volume/hourly_rate_grid",
     "GET /reference/org-nodes": "org_nodes",
     "GET /reference/resource-roles": "resource_roles",
@@ -276,6 +277,37 @@ describe("the settings of the costs", () => {
     }
   });
 
+  it("present on the witness, which declares no activity, the block « Activités » empty with its command of creation, and nothing else of activity [WF-REF-0200-A]", async () => {
+    // [US-4150] The witness answers an empty list: no row, no column, no filter of activity.
+    const page = await costsAt();
+    expect(queriesOf("GET /reference/activities")).toEqual([{ is_active: "true" }]);
+    expect(text(page)).toContain("Activités");
+    expect(text(page)).toContain("Nouvelle activité");
+    expect(rows(page, "Activités").filter((row) => row.includes("Actif"))).toEqual([]);
+    expect(text(page)).toContain("0 activité");
+    expect(text(page)).not.toContain("Activité du projet");
+  });
+
+  it("say the block « Activités » empty to a session that may only read the cost settings, with no command of creation [WF-IHM-0090-A]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /me": "me_estimator",
+      "GET /reference/cost-types": "cost_types_reader",
+      "GET /reference/cost-categories": "volume/cost_categories_reader",
+    };
+    const page = await costsAt({ activity_is_active: "all" });
+    expect(text(page)).toContain("Aucune activité.");
+    expect(text(page)).not.toContain("Nouvelle activité");
+    expect(queriesOf("GET /reference/activities")).toEqual([{}]);
+  });
+
+  it("read the activities by the names of their own grid, every state for a session that may modify the cost settings [WF-REF-0150-A]", async () => {
+    await costsAt({ activity_is_active: "all", activity_limit: "25", activity_offset: "25" });
+    expect(queriesOf("GET /reference/activities")).toEqual([
+      { include_inactive: "true", limit: "25", offset: "25" },
+    ]);
+  });
+
   it("offer no command that deletes a nature or a category, which are deactivated [WF-REF-0010-A]", async () => {
     const page = await costsAt({ type_is_active: "all", category_is_active: "all" });
     // Aucun écran ne propose de supprimer un objet du référentiel — « Effacer les filtres » lifts
@@ -368,8 +400,9 @@ describe("the settings of the costs", () => {
     ]);
     expect(queriesOf("GET /reference/cost-categories")).toEqual([{ is_active: "true" }]);
     expect(queriesOf(RATES)).toEqual([{ is_active: "true" }]);
-    // Each of the three grids says its state, a chip whose lifting asks every state.
-    expect(text(shown).match(/État\s:\sActifs \(par défaut\)/g)).toHaveLength(3);
+    expect(queriesOf("GET /reference/activities")).toEqual([{ is_active: "true" }]);
+    // Each of the four grids says its state, a chip whose lifting asks every state.
+    expect(text(shown).match(/État\s:\sActifs \(par défaut\)/g)).toHaveLength(4);
     expect(shown).not.toContain("Afficher aussi les désactivés");
     server.clients = [];
     await costsAt({ type_is_active: "false", category_is_active: "all", is_active: "all" });

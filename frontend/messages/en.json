@@ -116,6 +116,7 @@
       "calendars": "Calendars",
       "costTypes": "Cost types",
       "costCategories": "Cost categories",
+      "activities": "Activities",
       "subprojects": "Subprojects",
       "contributors": "Contributors",
       "workBreakdown": "Work breakdown",
@@ -1932,6 +1933,14 @@
         "help": "Kind of the cost type: labour, non-labour or risk provision; it no longer changes once one of its categories is used, bears a rate or is attached to a role."
       }
     },
+    "activities": {
+      "code": {
+        "help": "Code of the activity, unique, deactivated ones included."
+      },
+      "label": {
+        "help": "Label of the activity."
+      }
+    },
     "costCategories": {
       "code": {
         "help": "Code of the category, unique."
@@ -2741,7 +2750,7 @@
       "choose": "Choose…",
       "deactivatedChoice": "{choice} ({kind, select, other {deactivated}})",
       "takenBy": "Already held by “{name}”.",
-      "takenByAnother": "{kind, select, cost_type {Already held by another cost type.} cost_category {Already held by another category.} org_node {Already held by another node.} resource_role {Already held by another role.} calendar {Already held by another calendar.} project {Already held by another project.} subproject {Already held by another sub-project.} other {Already held by another object.}}",
+      "takenByAnother": "{kind, select, cost_type {Already held by another cost type.} cost_category {Already held by another category.} activity {Already held by another activity.} org_node {Already held by another node.} resource_role {Already held by another role.} calendar {Already held by another calendar.} project {Already held by another project.} subproject {Already held by another sub-project.} other {Already held by another object.}}",
       "create": "Create",
       "save": "Save",
       "sending": "Sending…",
@@ -2827,6 +2836,16 @@
       "everyKind": "Every kind",
       "count": "{count, plural, one {# cost type} other {# cost types}}",
       "create": "New cost type"
+    },
+    "activities": {
+      "title": "Activities",
+      "none": "No activity.",
+      "count": "{count, plural, one {# activity} other {# activities}}",
+      "create": "New activity"
+    },
+    "activityForm": {
+      "create": "New activity",
+      "hint": "The code, unique, and the label are required."
     },
     "costCategories": {
       "title": "Cost categories",
