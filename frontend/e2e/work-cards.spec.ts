@@ -56,7 +56,7 @@ interface Fit {
   readonly table: number;
   readonly row: number;
   /**
-   * Whether the menu of the planning start date is in the card, and the heading of the screen is not.
+   * Whether the menu of the planning start date is in the card, not the heading of the screen.
    */
   readonly start: boolean | undefined;
 }

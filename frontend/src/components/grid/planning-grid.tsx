@@ -675,17 +675,21 @@ export function PlanningGrid({
             undo={undo}
             commands={zoomed}
             treeFilters={treeFilters}
-            planningMenu={
-              planningStart === undefined ? undefined : (
-                <PlanningStart
-                  structure={structure}
-                  planningStart={planningStart.on}
-                  read={structureVersion}
-                  label={planningStart.label}
-                  account={account}
-                  editable={planningStart.editable}
-                />
-              )
+            ending={
+              planningStart === undefined
+                ? undefined
+                : {
+                    inline: (
+                      <PlanningStart
+                        structure={structure}
+                        planningStart={planningStart.on}
+                        read={structureVersion}
+                        label={planningStart.label}
+                        account={account}
+                        editable={planningStart.editable}
+                      />
+                    ),
+                  }
             }
             details={(view) => (
               <DetailsPanel
