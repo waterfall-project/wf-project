@@ -81,11 +81,11 @@ function noop(): void {
  */
 export type GridEnding = ReactNode | { readonly inline: ReactNode };
 
-/** Whether the ending stays in the line of the bar. */
-function isInline(ending: GridEnding): ending is { readonly inline: ReactNode } {
-  return (
-    typeof ending === "object" && ending !== null && !isValidElement(ending) && "inline" in ending
-  );
+/** The ending split in what stays in the line of the bar and what takes the rest of it. */
+function endingParts(ending: GridEnding): { inline: ReactNode; end: ReactNode } {
+  const inline =
+    typeof ending === "object" && ending !== null && !isValidElement(ending) && "inline" in ending;
+  return inline ? { inline: ending.inline, end: undefined } : { inline: null, end: ending };
 }
 
 /** A column the user may show or hide. */
@@ -373,6 +373,7 @@ export function GridToolbar({
   const panel = usePanelId();
   const toggle = useRef<HTMLButtonElement>(null);
   const folded = filters !== undefined;
+  const { inline, end } = endingParts(ending);
   const sized = width === undefined ? undefined : { width };
   const bar = (
     <div
@@ -380,7 +381,7 @@ export function GridToolbar({
       inert={covered}
       className={cn(
         barClass(treeFilters !== undefined, folded),
-        ending === undefined || isInline(ending) ? null : "flex-wrap",
+        end === undefined ? null : "flex-wrap",
         covered ? "invisible" : null,
       )}
       style={folded ? undefined : sized}
@@ -439,18 +440,18 @@ export function GridToolbar({
       </DropdownMenu>
       {outline === undefined ? null : <OutlineMenu outline={outline} />}
       <DetailsButton details={details} />
-      {ending !== undefined && isInline(ending) ? ending.inline : null}
+      {inline}
       {/* What the screen puts at the end takes the rest of the line, its content at the right
           edge; the bar wraps it whole under the rest when the line is too short for its widest
           piece, rather than crush the search or overflow the frame. */}
-      {ending === undefined || isInline(ending) ? (
+      {end === undefined ? (
         <div className="flex-1" />
       ) : (
         <div
           data-slot="bar-ending"
           className="flex flex-1 flex-wrap items-center justify-end gap-2"
         >
-          {ending}
+          {end}
         </div>
       )}
       {undoable === true ? <UndoCommands control={undo} /> : null}
