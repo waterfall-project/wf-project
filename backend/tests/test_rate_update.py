@@ -31,6 +31,7 @@ from sqlalchemy import insert, select, update
 
 from waterfall.core.cost_settings.interface import (
     CostCategoryDraft,
+    RateKey,
     create_cost_category,
     set_hourly_rate,
 )
@@ -93,14 +94,16 @@ def commissioning(database: Database) -> tuple[UUID, UUID]:
         nature = session.scalars(select(CostType.id).where(CostType.code == "MO")).one()
         draft = CostCategoryDraft("MO-002", "Mise en service", "641002", nature)
         category = create_cost_category(session, draft, act).cost_category_id
-        set_hourly_rate(session, (category, YEAR), Decimal("60.00"), None, act)
+        set_hourly_rate(session, RateKey(category, YEAR), Decimal("60.00"), None, act)
     return category, add_role(database, "MES", (8, 8, 8, 8, 8, 0, 0), category)
 
 
 def rate_next_year(database: Database, category: UUID, amount: str) -> None:
     """Rate a category for the next year in the reference."""
     with database.transaction() as session:
-        set_hourly_rate(session, (category, NEXT), Decimal(amount), None, Act(None, utc_now()))
+        set_hourly_rate(
+            session, RateKey(category, NEXT), Decimal(amount), None, Act(None, utc_now())
+        )
 
 
 @pytest.fixture

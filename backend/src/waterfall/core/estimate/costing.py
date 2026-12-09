@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import select
 
-from waterfall.core.cost_settings.interface import list_hourly_rates
+from waterfall.core.cost_settings.interface import resolved_rates
 from waterfall.core.estimate.pricing import (
     Share,
     projected_amount,
@@ -120,8 +120,9 @@ def held_rates(
 ) -> dict[UUID, Decimal]:
     """Give the rate each category named is priced at in a revision, of its year of reference.
 
-    ``revision`` is its project, itself and its year: the rate it keeps (``revision_rate``), that
-    of the reference for the year otherwise (EP-07, "Le calcul des montants").
+    ``revision`` is its project, itself and its year: the rate it keeps (``revision_rate``), the
+    one the reference resolves for the year otherwise (``resolved_rates``; EP-07, "Le calcul des
+    montants"), the rates kept and the others read in two statements.
     """
     project_id, revision_id, year = revision
     if not category_ids:
@@ -135,19 +136,9 @@ def held_rates(
             )
         ).all()
     )
-    return {**reference_rates(session, set(category_ids) - kept.keys(), year), **kept}
-
-
-def reference_rates(
-    session: Session, category_ids: Collection[UUID], year: int
-) -> dict[UUID, Decimal]:
-    """Give the hourly rate of the reference for a year of each category named that has one."""
-    found: dict[UUID, Decimal] = {}
-    for category_id in category_ids:
-        for rate in list_hourly_rates(session, category_id):
-            if rate.year == year:
-                found[category_id] = rate.amount
-    return found
+    # TODO(#5806): the activity of the project, which US-4170/L1 gives the basis of a revision.
+    reference = resolved_rates(session, set(category_ids) - kept.keys(), year, activity_id=None)
+    return {**reference, **kept}
 
 
 def refuse_missing_rate(category: tuple[UUID, str], basis: Basis) -> UnprocessableError:

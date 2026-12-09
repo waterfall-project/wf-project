@@ -567,7 +567,8 @@ def test_no_operation_of_the_contract_deletes_an_object_of_the_reference(
     assert [each for each in declared if each[0] == "DELETE"] == [
         ("DELETE", f"{CATEGORIES}/{{cost_category_id}}/hourly-rates/{{year}}")
     ]
-    # And the service serves none: a deletion of an object, or of a rate, is an unknown address.
+    # And the service serves none: a deletion of an object is an unknown address, and the removal of
+    # a rate without an activity, which would remove the default rate, is refused.
     made = {kind.name: kind.make(api, world, f"D{n}")[kind.key] for n, kind in enumerate(KINDS)}
     for kind in KINDS:
         response = api.client.delete(
@@ -576,8 +577,8 @@ def test_no_operation_of_the_contract_deletes_an_object_of_the_reference(
         assert (response.status_code, response.json()["code"]) == (404, "NOT_FOUND")
         assert find(api, world, kind, made[kind.name])["is_active"] is True
     rate = f"{CATEGORIES}/{made['cost_category']}/hourly-rates/2026"
-    removed = api.client.delete(rate, headers=world["cost_settings"].changing)
-    assert removed.status_code == 404, (
-        "the service still answers 404 to the DELETE of the declared rate: US-4160 serves it, and "
-        "removes this expectation"
-    )
+    removed = api.client.delete(f"{rate}?lock_version=0", headers=world["cost_settings"].changing)
+    assert removed.status_code == 422
+    assert [(f["pointer"], f["code"]) for f in removed.json()["fields"]] == [
+        ("/query/activity_id", "VALUE_REQUIRED")
+    ]

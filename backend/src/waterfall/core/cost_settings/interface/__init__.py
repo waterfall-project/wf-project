@@ -187,13 +187,23 @@ from waterfall.core.cost_settings.interface.hourly_rates import (
     HourlyRateView as HourlyRateView,
 )
 from waterfall.core.cost_settings.interface.hourly_rates import (
+    RateKey as RateKey,
+)
+from waterfall.core.cost_settings.interface.hourly_rates import (
     RatesStamp as RatesStamp,
 )
 
-# ``hourly_rates`` (US-0830; US-2720 for ``rates_stamp``): the hourly rates of the categories of
-# labour, by year.
+# ``hourly_rates`` (US-0830; US-2720 for ``rates_stamp``; US-4160 for the own rates of the
+# activities, their removal and the rate resolved): the hourly rates of the categories of labour,
+# by year.
+from waterfall.core.cost_settings.interface.hourly_rates import (
+    activities_rated as activities_rated,
+)
 from waterfall.core.cost_settings.interface.hourly_rates import (
     category_is_rated as category_is_rated,
+)
+from waterfall.core.cost_settings.interface.hourly_rates import (
+    delete_hourly_rate as delete_hourly_rate,
 )
 from waterfall.core.cost_settings.interface.hourly_rates import (
     list_hourly_rates as list_hourly_rates,
@@ -203,6 +213,9 @@ from waterfall.core.cost_settings.interface.hourly_rates import (
 )
 from waterfall.core.cost_settings.interface.hourly_rates import (
     read_hourly_rate_grid as read_hourly_rate_grid,
+)
+from waterfall.core.cost_settings.interface.hourly_rates import (
+    resolved_rates as resolved_rates,
 )
 from waterfall.core.cost_settings.interface.hourly_rates import (
     set_hourly_rate as set_hourly_rate,

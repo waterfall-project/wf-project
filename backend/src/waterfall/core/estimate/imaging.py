@@ -33,8 +33,8 @@ from waterfall.core.cost_settings.interface import (
     CategoryLabel,
     category_labels,
     read_cost_categories,
+    resolved_rates,
 )
-from waterfall.core.estimate.costing import reference_rates
 from waterfall.core.estimate.keeping import REFERENCE, labour_categories
 from waterfall.core.estimate.tables import (
     EstimateLine,
@@ -324,7 +324,8 @@ def _keep_rates(session: Session, marking: RevisionMarking) -> None:
         )
     )
     year = reference_year_of(session, revision_id)
-    rates = reference_rates(session, employed - held, year)
+    # TODO(#5806): the rates of the activity of the project (US-4170/L1).
+    rates = resolved_rates(session, employed - held, year, activity_id=None)
     if not rates:
         return
     session.execute(

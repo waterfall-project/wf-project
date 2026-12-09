@@ -30,7 +30,7 @@ from sqlalchemy.orm import Session
 from measure.figures import summarise
 from measure.report import Measure
 from measure.target import MeasureError
-from waterfall.core.cost_settings.interface import list_hourly_rates, set_hourly_rate
+from waterfall.core.cost_settings.interface import RateKey, list_hourly_rates, set_hourly_rate
 from waterfall.core.cost_settings.tables import HourlyRate
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.planning.interface import revision_line_nodes
@@ -135,7 +135,9 @@ def _rate(session: Session, *, target: Target, category: UUID) -> float:
     rate = next(each for each in list_hourly_rates(session, category) if each.year == year)
     act = Act(target.manager_id, utc_now())
     started = perf_counter()
-    set_hourly_rate(session, (category, year), rate.amount + _CENT, rate.audit.lock_version, act)
+    set_hourly_rate(
+        session, RateKey(category, year), rate.amount + _CENT, rate.audit.lock_version, act
+    )
     session.flush()
     return perf_counter() - started
 
