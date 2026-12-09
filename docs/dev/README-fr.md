@@ -5447,6 +5447,12 @@ chaque entrée nommant l'EPIC qui la lève ; cet EPIC retire la garde et son ent
   lit, restent gardés par `inService` ; les gestes sur le Kanban du faux
   back, qui ne garde rien, et le sous-menu « Sous-projet » (`FAKE_BACK_KEEPS_NOTHING`) ne se rejouent
   qu'en faux back, leur équivalent contre le service étant le parcours qui écrit.
+- `header-views.spec.ts` — la barre des commandes de l'en-tête et ses liens vers les vues, sur
+  l'estimation et sur le reste à engager de la révision (US-4320) : ses parcours sont sautés en service
+  par `inService` (`NO_VOLUME_IN_SERVICE`), parce que le reste à engager du témoin, avec ses quatre
+  vues, n'existe qu'au faux back. L'étiquette `@shared` leur est retirée pour cette raison (US-4320b) :
+  un parcours sauté n'a pas de secondes, et les durées du service ne connaîtraient jamais le fichier.
+  **EP-36** lève la garde (#6084) ; qui la lève remet l'étiquette, puis lance `make e2e-durations`.
 - `timelines.spec.ts` — la frise et le focus (WF-IHM-0100-A) se jouent contre le service depuis
   US-1570/L3 : les lignes du témoin donnent leurs calendriers de rôles aux tâches (#2594). Restent
   sans étiquette trois parcours qui écrivent sur le témoin de PRJ-001, dont le compte de la course
