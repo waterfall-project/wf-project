@@ -471,6 +471,19 @@ message = '''Failed to fetch https?://(?:deb\.debian\.org|apt\.postgresql\.org)/
 frequency = "aucun passage relevé du 2026-11-05 au 2026-11-12 ; source nommée par #3015"
 cause = "hypothèse : la construction d'une image tire apt faute de cache de couches, et la source ne répond pas ; dépendance absente de l'inventaire d'US-1900"
 
+# Le miroir de sécurité d'Ubuntu en cours de synchronisation (#6062) : `make e2e-browsers` lance
+# `apt-get update` dans le conteneur de l'e2e, et apt refuse l'index dont la taille ne suit pas.
+[[known]]
+class = "infrastructure"
+family = "apt, security.ubuntu.com en synchronisation"
+issue = "#6062"
+job = '^e2e / browsers$'
+step = 'e2e-browsers'
+message = 'security\.ubuntu\.com/\S+\s+File has unexpected size .*Mirror sync in progress'
+runs = [48361154037]
+frequency = "1 passage le 2026-12-09 (48361154037, file d'`epic/EP-42`, pr-6059, e2e / browsers, `make e2e-browsers`, apt-get update)"
+cause = "hypothèse : le miroir de sécurité d'Ubuntu est en cours de synchronisation (`File has unexpected size`), et `apt-get update` échoue sans reprise"
+
 # Le préchauffage de Maven de `make build-keycloak` (#5145), couche `[extension 4/6]` du job
 # `keycloak-image`, et du job `production / trial`, dont `make check-production` construit la même
 # image par `make images` (la première entrée suit la cause, établie, de #5240 : la couche de
