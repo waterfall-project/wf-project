@@ -108,7 +108,8 @@ export function PlanningStart({
       <PopoverContent
         align="end"
         aria-label={t("menu")}
-        className="w-96 max-w-[calc(100vw-2rem)] space-y-2 text-sm">
+        className="w-96 max-w-[calc(100vw-2rem)] space-y-2 text-sm"
+      >
         <p className="font-medium">{t("menu")}</p>
         <p>
           {t.rich("shown", {

@@ -264,8 +264,7 @@ export function ganttLayout(rows: readonly GanttRow[], start?: string): GanttLay
   return {
     ticks,
     at,
-    start:
-      marked !== undefined && ticks.length > 1 ? marked : undefined,
+    start: marked !== undefined && ticks.length > 1 ? marked : undefined,
     bar: ({ task }) => {
       const [start, finish] = [anchor(task, false), anchor(task, true)];
       if (task === null || task === undefined || start === undefined || finish === undefined) {

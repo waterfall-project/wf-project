@@ -499,7 +499,9 @@ test("shows the planning start date of the structure and the dates its tasks sta
   // The date is in the menu of the bar, not in a line above the grid [US-4280].
   await expect(page.getByRole("region", { name: "Date de début de planning" })).toHaveCount(0);
   await page.getByRole("button", { name: "Réglages du planning" }).click();
-  await expect(page.getByRole("dialog", { name: "Réglages du planning" })).toContainText("02/03/2026");
+  await expect(page.getByRole("dialog", { name: "Réglages du planning" })).toContainText(
+    "02/03/2026",
+  );
 });
 
 test("changes the planning start date, the server answering the week before, from the menu of the bar [US-4280] [WF-PLA-0020-A] [WF-PLA-0080-A]", async ({
