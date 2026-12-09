@@ -206,6 +206,14 @@ que celle du 2026-12-09 lève — EP-42 la réalise (US-4450) :
 - #4328 — discussion : grille de planning : saisir une suite de tâches dans une ligne vide en bas,
   comme MS Project
 
+Relevés à la revue locale d'US-4200/L3, le 2026-12-09 ; un lot ajouté, US-4200b #6068, sonnet,
+« Pas avec » US-4320 (décision de l'auteur du 2026-12-09) :
+
+- #6057 — front : la boîte d'« Écarts seulement » du bandeau se règle sur les entrailles de
+  `DifferencesButton` : une prop de taille, et plus de sélecteurs descendants dans `FoldSlot` ;
+- #6058 — front : les tests `.dom` d'« Écarts seulement » ne prouvent ni `DenseGrid` ni le `dd` de
+  `FoldSlot` : compter les `dd`, et rendre `DenseGrid` ou renvoyer à l'e2e en le disant.
+
 ## Conception
 
 Écrite le 2026-12-08, contre `main` à b16ccc7c0 — EP-30 livré, la spécification 1.0.13 fusionnée —,
@@ -586,7 +594,7 @@ trouver sans le chercher comment lire un avenant, un devis de risque ou une comp
 - `WF-IHM-0020-A` — « Depuis la même grille, il ouvre une autre révision du projet sans passer par l'historique. » : par le bouton-sélecteur de la révision, dont la liste donne pour chaque révision son nom, son état et, pour la révision en cours, le nom de version dont elle est issue.
 - propre à l'US : le bandeau tient en une ligne de 32 px, sans carte, à 1366 px de large ; il passe à deux lignes sur un écran étroit, et aucune commande n'y devient inatteignable à 150 % d'agrandissement (WF-IHM-0100).
 - propre à l'US : pour la révision en cours, le bouton porte en clair sa mention et le nom de version de la révision marquée dont elle est issue (« En cours · issue de v1.2 »), et non à la seule info-bulle (décision de l'auteur du 2026-12-08, pour tenir la lettre de WF-IHM-0020).
-- propre à l'US : « Structure » devient trois onglets — « Projet », « Avenants », « Risques » —, chacun des deux derniers avec le nombre de ses structures ; un onglet sans structure n'est pas offert, et un projet sans avenant ni risque n'a pas d'onglets. Le mot « structure » ne figure plus à l'écran. Un avenant fusionné ou un devis propre consommé est dit tel dans la liste de son sélecteur.
+- propre à l'US : « Structure » devient trois onglets — « Projet », « Avenants », « Risques » —, chacun des deux derniers avec le nombre de ses structures ; un onglet sans structure n'est pas offert, et un projet sans avenant ni risque n'a pas d'onglets. Le mot « structure » ne figure plus dans le bandeau (décision de l'auteur du 2026-12-09, #6041 : « Structure principale » est une donnée, et les messages des grilles et des dialogues restent). Un avenant fusionné ou un devis propre consommé est dit tel dans la liste de son sélecteur.
 - propre à l'US : la description de la révision quitte le bandeau (décision de l'auteur du 2026-12-08, qui revient sur US-3750 pour le bandeau seul) : la liste du sélecteur de révision offre, pour la révision lue, un lien « Description » qui l'ouvre mise en forme ; elle reste à l'historique des révisions (WF-REV-0090).
 - propre à l'US : la révision du calcul d'un indicateur lu à une date (#363) garde sa mention dans le bandeau.
 - propre à l'US : le sélecteur de révision, les onglets, le sélecteur voisin et « Comparer à… » s'atteignent et s'emploient au clavier, les onglets suivent le motif des onglets (flèches, un seul arrêt de tabulation), chacun a un nom accessible qui dit ce qu'il lit, et leur cible fait au moins 24 px de haut.
