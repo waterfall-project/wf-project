@@ -5387,6 +5387,13 @@ the epic that lifts it; that epic removes the guard and its entry:
   reads included, stay guarded by `inService`; the gestures on the Kanban of
   the fake back, which keeps nothing, and the « Sub-project » submenu (`FAKE_BACK_KEEPS_NOTHING`) play
   against the fake back alone, their equivalent against the service being the path that writes.
+- `header-views.spec.ts` — the command bar of the header and its links to the views, on the estimate
+  and on the remaining to commit of the revision (US-4320): its paths are skipped against the service
+  by `inService` (`NO_VOLUME_IN_SERVICE`), because the remaining to commit of the witness, with its
+  four views, exists only in the fake back. The `@shared` tag is taken off them for that reason
+  (US-4320b): a skipped path has no seconds, and the durations of the service would never know the
+  file. **EP-36** lifts the guard (#6084); whoever lifts it puts the tag back, then runs
+  `make e2e-durations`.
 - `timelines.spec.ts` — the frieze and the focus (WF-IHM-0100-A) play against the service from
   US-1570/L3: the lines of the witness give their role calendars to the tasks (#2594). Three paths
   that write to the witness of PRJ-001, whose account of the run is no contributor (#2193), stay
