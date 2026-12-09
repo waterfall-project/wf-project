@@ -81,12 +81,8 @@ def _named(roles: list[Entry]) -> list[Entry]:
 
 
 @pytest.mark.story("US-4060")
-def test_the_version_is_1_3_0_and_each_modification_has_its_entry() -> None:
-    # 1.2.0 for the contract of EP-35, 1.2.1 for the step of an amendment (US-4080/L2, #4814),
-    # 1.3.0 for the reprise of main, which gathers it with the paste of EP-31 (#5718), then 1.4.0
-    # for the contract of EP-43 (US-4150/L1, #5801).
-    contract = yaml.safe_load((API / "openapi.yaml").read_text(encoding="utf-8"))
-    assert contract["info"]["version"] == "1.4.0"
+def test_each_modification_of_the_contract_of_ep_35_has_its_entry() -> None:
+    # The current version is held by the test of the contract of EP-43, not here.
     for title, issue in (
         ("La version 1.2.0 : le contrat d'EP-35", "#5730"),
         ("Les grandeurs d'une ligne gardées", "#5737"),

@@ -172,7 +172,7 @@ Le contrat cite **203 des 227 exigences** de la spécification.
 | POST | `/projects/{project_id}/revisions/{revision_id}/mark` | Mark the revision | WF-ARC-0090, WF-DAT-0040, WF-DEV-0010, WF-IHM-0080, WF-REV-0020, WF-RIS-0030, WF-RIS-0070, WF-SEC-0030 |
 | PUT | `/projects/{project_id}/reference-revision` | Designate the reference revision | WF-CYC-0030, WF-IHM-0110, WF-REV-0040, WF-SEC-0030 |
 | GET | `/projects/{project_id}/revisions/{revision_id}/rate-update` | Proposed rate difference, category by category | WF-PRJ-0100, WF-REF-0210, WF-REV-0060 |
-| POST | `/projects/{project_id}/revisions/{revision_id}/rate-update` | Apply the rate update | WF-DAT-0020, WF-REF-0130, WF-REV-0060 |
+| POST | `/projects/{project_id}/revisions/{revision_id}/rate-update` | Apply the rate update | WF-DAT-0020, WF-PRJ-0100, WF-REF-0130, WF-REV-0060 |
 | GET | `/projects/{project_id}/revisions/comparison` | Compare the revision read with a marked base revision | WF-DAT-0030, WF-IHM-0130, WF-IHM-0150, WF-IHM-0160, WF-IHM-0170, WF-REV-0060, WF-REV-0080 |
 | GET | `/projects/{project_id}/revisions/{revision_id}/structures` | Cost structures of the revision | WF-DEV-0050, WF-IHM-0090, WF-RAE-0040, WF-REV-0100, WF-RIS-0030, WF-RIS-0070 |
 | POST | `/projects/{project_id}/revisions/{revision_id}/structures` | Open a differential | WF-REV-0050, WF-REV-0100, WF-RIS-0030 |

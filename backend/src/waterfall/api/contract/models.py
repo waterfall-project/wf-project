@@ -2597,7 +2597,7 @@ class Activity(ContractModel):
     code: Annotated[
         str,
         Field(
-            description="Code of the activity, unique among activities, deactivated ones included (WF-REF-0200, WF-DAT-0090): a code already in use is refused with 409, `ALREADY_EXISTS` on `/code`, on creation as on modification.",
+            description="Code of the activity, unique among activities, deactivated ones included (WF-REF-0200, WF-DAT-0090): a code already in use is refused with 409, `ALREADY_EXISTS` on `/code`, on creation as on modification. Codes are compared as those of the cost types and categories are: character by character, in the order of the Unicode code points, so that case, accents and blanks count — `nuc`, `NUC` and `NUC ` are three codes — and the code stored is the one sent.",
             max_length=20,
             min_length=1,
             pattern="\\S",
@@ -3432,7 +3432,7 @@ class RevisionCreate(ContractModel):
     apply_rate_update: Annotated[
         bool | None,
         Field(
-            description="Applies the rate update proposed by WF-REV-0060. False or absent, the revision is priced at the source revision's rates projected by the project's inflation rate up to its reference year (WF-REV-0060, WF-REV-0010, WF-DEV-0030), the unit disbursements of its non-labour lines projected alike whatever this flag (`EstimateLineFacet.unit_disbursement`; US-4060), the update remaining offered (`getRateUpdateProposal`). True, each category that the proposal would present at the year's reference data rate (`reference_rate`) is priced at that rate, like `applyRateUpdate` on all of them; the others keep their projected rate. Never imposed (#1764)."
+            description="Applies the rate update proposed by WF-REV-0060, that of the year and that of the project's activity (WF-PRJ-0100). False or absent, the revision is priced at the source revision's rates projected by the project's inflation rate up to its reference year (WF-REV-0060, WF-REV-0010, WF-DEV-0030), the unit disbursements of its non-labour lines projected alike whatever this flag (`EstimateLineFacet.unit_disbursement`; US-4060), the update remaining offered (`getRateUpdateProposal`). True, each category that the proposal would present at the year's reference data rate (`reference_rate`) is priced at that rate, like `applyRateUpdate` on all of them; the others keep their projected rate. Never imposed (#1764)."
         ),
     ] = False
 
@@ -3503,7 +3503,7 @@ class RateUpdateProposal(ContractModel):
     target_year: Annotated[
         Year | None,
         Field(
-            description="The reference year of the created revision (`Revision.reference_year`), for which the rates are proposed; the previous rates are those of the reference year of the revision of which it is the copy (WF-REV-0060)."
+            description="The reference year of the created revision (`Revision.reference_year`), for which the rates are proposed; the previous rates are those of the reference year of the revision of which it is the copy (WF-REV-0060). Under a change of the project's activity alone, the year does not change: it is the reference year of the current revision. A category that keeps its rate, with neither a rate of the year nor one of the activity to propose, is not listed."
         ),
     ] = None
     categories: list[Category]

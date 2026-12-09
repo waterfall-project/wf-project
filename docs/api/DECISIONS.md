@@ -14689,6 +14689,12 @@ pas, est celui de tout objet du référentiel, et la table le porte (`Audited`).
   nature ; la version périmée, 412.
 - **Les bornes.** Le code à vingt caractères, le libellé à deux cents, ceux d'une nature et d'une
   catégorie (WF-DAT-0090).
+- **La comparaison du code.** Celle des codes des natures et des catégories de coût, la règle du
+  référentiel : caractère par caractère, dans l'ordre des points de code Unicode (collation `C`),
+  casse, accents et blancs comptés, sans rognage — `nuc`, `NUC` et `NUC ` sont trois codes —, le code
+  stocké étant celui envoyé. Écartée : la comparaison rognée des codes de projet et de sous-projet
+  (`compared_code`), qui tient à l'élément OTP d'un fichier de coûts réels, que l'activité n'a pas
+  (revue du premier tour d'US-4150/L1).
 
 Exemples : `activities` (le témoin, vide), `activities_declared`, `activities_chooser`,
 `activities_with_inactive`, `activity_created`, `activity_updated`, `activity_deactivated` et les

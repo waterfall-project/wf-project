@@ -1232,7 +1232,7 @@ export interface paths {
         put?: never;
         /**
          * Create an activity
-         * @description Activity of the installation, with a code and a label (WF-REF-0200), born active. Its code is unique: a code already held by another activity, active or deactivated, is refused with 409, `ALREADY_EXISTS` (WF-DAT-0090). Falls under the permission to modify the cost settings (`cost_settings.write`, WF-ADM-0100): without it, 403 `PERMISSION_MISSING`.
+         * @description Activity of the installation, with a code and a label (WF-REF-0200), born active. Its code is unique: a code already held by another activity, active or deactivated, is refused with 409, `ALREADY_EXISTS` (WF-DAT-0090); codes are compared character by character, case, accents and blanks included, as those of the categories of cost are (`Activity.code`). Falls under the permission to modify the cost settings (`cost_settings.write`, WF-ADM-0100): without it, 403 `PERMISSION_MISSING`.
          */
         post: operations["createActivity"];
         delete?: never;
@@ -1256,7 +1256,7 @@ export interface paths {
         head?: never;
         /**
          * Modify an activity
-         * @description The code and the label of an activity can be modified (WF-REF-0200), without retroactive effect on the marked revisions, which keep the code and the label of their marking (`Revision.activity`, WF-REF-0130, WF-REV-0030); the projects that carry it read it under its new code and label. The code remains unique among the activities, active or deactivated: a code already held by another one is refused with 409, `ALREADY_EXISTS`. A deactivated activity can be modified. Falls under the permission to modify the cost settings (`cost_settings.write`, WF-ADM-0100).
+         * @description The code and the label of an activity can be modified (WF-REF-0200), without retroactive effect on the marked revisions, which keep the code and the label of their marking (`Revision.activity`, WF-REF-0130, WF-REV-0030); the projects that carry it read it under its new code and label. The code remains unique among the activities, active or deactivated: a code already held by another one — compared character by character, case, accents and blanks included — is refused with 409, `ALREADY_EXISTS`. A deactivated activity can be modified. Falls under the permission to modify the cost settings (`cost_settings.write`, WF-ADM-0100).
          */
         patch: operations["updateActivity"];
         trace?: never;
@@ -1696,7 +1696,7 @@ export interface paths {
         put?: never;
         /**
          * Apply the rate update
-         * @description Carries the rates of the year over to the lines of the current revision, for the categories retained (WF-REV-0060). An update declined at the creation of the revision can be accepted later from the current revision, as long as it is not marked, and reprices it at the rate of its reference year for each accepted category (C-362); a marked revision keeps the rates and the amounts it has computed (WF-REF-0130, WF-DAT-0020). Refused with 403 for whoever lacks the `revisions.write` permission, that of revision management (see `RevisionCommand`, command `apply_rate_update`).
+         * @description Carries the rates of the year, and of the project's activity (WF-PRJ-0100), over to the lines of the current revision, for the categories retained (WF-REV-0060). An update declined at the creation of the revision can be accepted later from the current revision, as long as it is not marked, and reprices it at the rate of its reference year for each accepted category (C-362); a marked revision keeps the rates and the amounts it has computed (WF-REF-0130, WF-DAT-0020). Refused with 403 for whoever lacks the `revisions.write` permission, that of revision management (see `RevisionCommand`, command `apply_rate_update`).
          */
         post: operations["applyRateUpdate"];
         delete?: never;
@@ -4108,7 +4108,7 @@ export interface components {
         /** @description Activity of the installation (WF-REF-0200): who consumes the work — a product line, a market, a business unit —, distinct from the organisation tree (WF-REF-0070), which classes who supplies it; it carries no resource role, no user and no access right. A flat list, empty at installation: an installation that declares none sees no activity field, column or filter anywhere (WF-REF-0200). Like any reference data object, an activity is not deleted: it is deactivated, which is never refused (WF-REF-0010), and a project that carries it keeps it and is still priced at its rates (WF-REF-0200, WF-PRJ-0100). It may carry, for a labour category and a year, an hourly rate of its own (`HourlyRate.activity_id`, WF-REF-0210). */
         Activity: {
             activity_id: components["schemas"]["Uuid"];
-            /** @description Code of the activity, unique among activities, deactivated ones included (WF-REF-0200, WF-DAT-0090): a code already in use is refused with 409, `ALREADY_EXISTS` on `/code`, on creation as on modification. */
+            /** @description Code of the activity, unique among activities, deactivated ones included (WF-REF-0200, WF-DAT-0090): a code already in use is refused with 409, `ALREADY_EXISTS` on `/code`, on creation as on modification. Codes are compared as those of the cost types and categories are: character by character, in the order of the Unicode code points, so that case, accents and blanks count — `nuc`, `NUC` and `NUC ` are three codes — and the code stored is the one sent. */
             code: string;
             label: string;
             /** @description False for a deactivated activity, which is no longer offered for entry — neither to a project (`ProjectCreate.activity_id`) nor in the selector of the rate grid —, and which the projects that carry it keep (WF-REF-0200). */
@@ -4556,7 +4556,7 @@ export interface components {
             /** @description The revision's description, optional (WF-REV-0090): kept on the current revision, which `getRevision` and `listRevisions` return with it (`Revision.description`), and taken over at its marking (`markRevision`). Absent or null, the current revision has none (#2171). */
             description?: string | null;
             /**
-             * @description Applies the rate update proposed by WF-REV-0060. False or absent, the revision is priced at the source revision's rates projected by the project's inflation rate up to its reference year (WF-REV-0060, WF-REV-0010, WF-DEV-0030), the unit disbursements of its non-labour lines projected alike whatever this flag (`EstimateLineFacet.unit_disbursement`; US-4060), the update remaining offered (`getRateUpdateProposal`). True, each category that the proposal would present at the year's reference data rate (`reference_rate`) is priced at that rate, like `applyRateUpdate` on all of them; the others keep their projected rate. Never imposed (#1764).
+             * @description Applies the rate update proposed by WF-REV-0060, that of the year and that of the project's activity (WF-PRJ-0100). False or absent, the revision is priced at the source revision's rates projected by the project's inflation rate up to its reference year (WF-REV-0060, WF-REV-0010, WF-DEV-0030), the unit disbursements of its non-labour lines projected alike whatever this flag (`EstimateLineFacet.unit_disbursement`; US-4060), the update remaining offered (`getRateUpdateProposal`). True, each category that the proposal would present at the year's reference data rate (`reference_rate`) is priced at that rate, like `applyRateUpdate` on all of them; the others keep their projected rate. Never imposed (#1764).
              * @default false
              */
             apply_rate_update: boolean;
@@ -4578,7 +4578,7 @@ export interface components {
         };
         /** @description Rate difference proposed category by category at the creation of a revision, when its reference year differs from that of the previous revision. A category without a rate for the selected year keeps its previous rate, projected by the inflation rate (WF-REV-0060). The change or the withdrawal of the project's activity is presented the same way (WF-PRJ-0100, WF-REV-0060): the rate the revision keeps, in regard of the rate of the project's activity for its reference year — its own rate, failing it the default rate (WF-REF-0210) —, a category with neither keeping its rate; when the year and the activity change together, a single presentation, against the rates of the new activity for the new year (author's decision of 2026-12-06). */
         RateUpdateProposal: {
-            /** @description The reference year of the created revision (`Revision.reference_year`), for which the rates are proposed; the previous rates are those of the reference year of the revision of which it is the copy (WF-REV-0060). */
+            /** @description The reference year of the created revision (`Revision.reference_year`), for which the rates are proposed; the previous rates are those of the reference year of the revision of which it is the copy (WF-REV-0060). Under a change of the project's activity alone, the year does not change: it is the reference year of the current revision. A category that keeps its rate, with neither a rate of the year nor one of the activity to propose, is not listed. */
             target_year?: components["schemas"]["Year"];
             categories: {
                 cost_category_id: components["schemas"]["Uuid"];
@@ -10494,7 +10494,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            /** @description A code already held by another activity, active or deactivated (WF-REF-0200, WF-DAT-0090): `ALREADY_EXISTS`, `fields` designating `/code` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the activity that holds it; nothing is written. */
+            /** @description A code already held by another activity, active or deactivated (WF-REF-0200, WF-DAT-0090), compared character by character, case, accents and blanks included: `ALREADY_EXISTS`, `fields` designating `/code` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the activity that holds it; nothing is written. */
             409: {
                 headers: {
                     [name: string]: unknown;

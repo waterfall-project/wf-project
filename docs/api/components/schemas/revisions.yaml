@@ -322,7 +322,8 @@ RevisionCreate:
       type: boolean
       default: false
       description: >-
-        Applies the rate update proposed by WF-REV-0060. False or absent, the revision is
+        Applies the rate update proposed by WF-REV-0060, that of the year and that of the
+        project's activity (WF-PRJ-0100). False or absent, the revision is
         priced at the source revision's rates projected by the project's inflation rate up to
         its reference year (WF-REV-0060, WF-REV-0010, WF-DEV-0030), the unit disbursements of its
         non-labour lines projected alike whatever this flag (`EstimateLineFacet.unit_disbursement`;
@@ -391,7 +392,10 @@ RateUpdateProposal:
       description: >-
         The reference year of the created revision (`Revision.reference_year`), for which
         the rates are proposed; the previous rates are those of the reference year of the
-        revision of which it is the copy (WF-REV-0060).
+        revision of which it is the copy (WF-REV-0060). Under a change of the project's activity
+        alone, the year does not change: it is the reference year of the current revision. A
+        category that keeps its rate, with neither a rate of the year nor one of the activity to
+        propose, is not listed.
     categories:
       type: array
       items:

@@ -832,7 +832,10 @@ Activity:
       description: >-
         Code of the activity, unique among activities, deactivated ones included (WF-REF-0200,
         WF-DAT-0090): a code already in use is refused with 409, `ALREADY_EXISTS` on `/code`, on
-        creation as on modification.
+        creation as on modification. Codes are compared as those of the cost types and categories
+        are: character by character, in the order of the Unicode code points, so that case, accents
+        and blanks count — `nuc`, `NUC` and `NUC ` are three codes — and the code stored is the one
+        sent.
     label: { type: string, minLength: 1, pattern: '\S', maxLength: 200 }
     is_active:
       type: boolean

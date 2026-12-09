@@ -8,6 +8,10 @@ activity and its removal (#5811), the activity of a project (#5812), and the act
 revision with the rate update at a change of activity (#5813). Nothing is required and nothing is
 present without an activity: the witness, which declares none, keeps its examples; those of the
 activities describe the set apart, read as the fake back serves them.
+
+These tests prove the contract and close no criterion: the code that serves it is the work of the
+stories US-4150 to US-4180, whose criteria they do not carry (the marks `story` only name the story
+whose modification each one holds).
 """
 
 from pathlib import Path

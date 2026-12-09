@@ -576,4 +576,8 @@ def test_no_operation_of_the_contract_deletes_an_object_of_the_reference(
         assert (response.status_code, response.json()["code"]) == (404, "NOT_FOUND")
         assert find(api, world, kind, made[kind.name])["is_active"] is True
     rate = f"{CATEGORIES}/{made['cost_category']}/hourly-rates/2026"
-    assert api.client.delete(rate, headers=world["cost_settings"].changing).status_code == 404
+    removed = api.client.delete(rate, headers=world["cost_settings"].changing)
+    assert removed.status_code == 404, (
+        "the service still answers 404 to the DELETE of the declared rate: US-4160 serves it, and "
+        "removes this expectation"
+    )

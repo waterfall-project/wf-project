@@ -2396,7 +2396,8 @@
     description: >-
       Activity of the installation, with a code and a label (WF-REF-0200), born active. Its code
       is unique: a code already held by another activity, active or deactivated, is refused with
-      409, `ALREADY_EXISTS` (WF-DAT-0090). Falls under the permission to modify the cost settings
+      409, `ALREADY_EXISTS` (WF-DAT-0090); codes are compared character by character, case,
+      accents and blanks included, as those of the categories of cost are (`Activity.code`). Falls under the permission to modify the cost settings
       (`cost_settings.write`, WF-ADM-0100): without it, 403 `PERMISSION_MISSING`.
     requestBody:
       required: true
@@ -2417,7 +2418,8 @@
       '409':
         description: >-
           A code already held by another activity, active or deactivated (WF-REF-0200,
-          WF-DAT-0090): `ALREADY_EXISTS`, `fields` designating `/code` with `ALREADY_EXISTS`,
+          WF-DAT-0090), compared character by character, case, accents and blanks included:
+          `ALREADY_EXISTS`, `fields` designating `/code` with `ALREADY_EXISTS`,
           `fields[].params.conflicting_object_id` the activity that holds it; nothing is written.
         content:
           application/problem+json:
@@ -2449,7 +2451,8 @@
       effect on the marked revisions, which keep the code and the label of their marking
       (`Revision.activity`, WF-REF-0130, WF-REV-0030); the projects that carry it read it under
       its new code and label. The code remains unique among the activities, active or
-      deactivated: a code already held by another one is refused with 409, `ALREADY_EXISTS`. A
+      deactivated: a code already held by another one — compared character by character, case,
+      accents and blanks included — is refused with 409, `ALREADY_EXISTS`. A
       deactivated activity can be modified. Falls under the permission to modify the cost
       settings (`cost_settings.write`, WF-ADM-0100).
     parameters:
