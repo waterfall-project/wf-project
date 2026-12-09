@@ -169,7 +169,13 @@ function measureGrids(page: Page): Promise<Measure[]> {
                 left: rect.left,
                 right: rect.right,
                 width: rect.width,
-                filter: child.querySelector("[aria-haspopup='dialog'], [aria-pressed]") !== null,
+                // The reason undo and redo wait (`data-reason`) opens a popover too, but it is no
+                // filter: it is cut to the room the bar leaves, down to 60 points by design
+                // (`UndoCommands`), which the filter of the tasks not started (US-4320) now asks.
+                filter:
+                  child.querySelector(
+                    "[aria-haspopup='dialog']:not([data-reason]), [aria-pressed]",
+                  ) !== null,
               },
             ];
       });
