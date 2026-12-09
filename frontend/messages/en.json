@@ -2465,6 +2465,7 @@
     "noActivity": "No activity",
     "activityChoice": "{code} — {label}",
     "activityNote": "Changing the activity reprices nothing: the revision in progress keeps its rates, and those of the new activity are offered to it as a rate update.",
+    "activityNoteWithoutRevision": "Changing the activity reprices nothing: the project has no revision in progress, and the next revision presents the rate update when it is created.",
     "orderReceivedOn": "Order received on",
     "inflationRate": "Annual inflation rate (%)",
     "winProbability": "Probability of winning (%)",

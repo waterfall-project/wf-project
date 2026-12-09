@@ -133,6 +133,8 @@ describe("the home, rendered", () => {
     await renderHome();
     expect(screen.getByText("Filter by state")).toBeInTheDocument();
     expect(screen.queryByLabelText(/activity/i)).toBeNull();
+    // Ni un champ étiqueté, ni un texte : le dialogue de création n'est pas encore ouvert.
+    expect(screen.queryByText(/activity/i)).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Create a project" }));
     expect(within(screen.getByRole("dialog")).getByLabelText("Activity")).toBeInTheDocument();
   });

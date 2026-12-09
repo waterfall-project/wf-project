@@ -346,7 +346,10 @@ function UpdateForm({
   const t = useTranslations("projectForm");
   const locale = useLocale();
   const identity = useIdentityFields(!BEFORE_IN_PROGRESS.has(project.state));
-  const activity = useActivityFields(activities, t("activityNote"));
+  const activity = useActivityFields(
+    activities,
+    t(project.current_revision_id === null ? "activityNoteWithoutRevision" : "activityNote"),
+  );
   const probability = useWinProbabilityField();
   const offer = findOffer(project.available_commands, "update_win_probability");
   const open = offer?.is_available === true;

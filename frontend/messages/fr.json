@@ -2465,6 +2465,7 @@
     "noActivity": "Aucune activité",
     "activityChoice": "{code} — {label}",
     "activityNote": "Changer l’activité ne rechiffre rien : la révision en cours garde ses taux, et ceux de la nouvelle activité lui sont proposés comme une mise à jour des taux.",
+    "activityNoteWithoutRevision": "Changer l’activité ne rechiffre rien : le projet n’a pas de révision en cours, et la prochaine révision présentera la mise à jour des taux à sa création.",
     "orderReceivedOn": "Commande reçue le",
     "inflationRate": "Taux d’inflation annuel (%)",
     "winProbability": "Probabilité de gain (%)",
