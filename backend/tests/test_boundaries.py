@@ -70,6 +70,7 @@ REFERENCE_INTERFACES: dict[str, set[str]] = {
         "readiness",
         "cost_types",
         "cost_categories",
+        "activities",
         "hourly_rates",
         "actual_cost_mapping",
     },
