@@ -35,11 +35,13 @@ import { PurgedImport } from "@/components/exchanges/import-list";
 import { readEntry, readShownImport } from "@/components/exchanges/shown-import";
 import { PendingAddress } from "@/components/grid/pending-address";
 import type { Project } from "@/components/context/reading";
+import { lastMarkedOf } from "@/components/revisions/last-marked";
 import { RevisionHistory, revisionCreation } from "@/components/revisions/revision-history";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";
 import { contextAddress, pageSearch, type ProjectContext } from "@/navigation/context";
 import { requestSession } from "@/session/request";
+import type { components } from "@/api/generated/schema";
 
 import { screenMetadata } from "../../../title";
 import {
@@ -49,6 +51,8 @@ import {
   projectAddress,
   readProjectScreen,
 } from "../screen";
+
+type PermissionCode = components["schemas"]["PermissionCode"];
 
 /** Title the tab with the revisions, and the project. */
 export async function generateMetadata({
@@ -66,11 +70,13 @@ function RevisionsHeader({
   project,
   context,
   lastMarked,
+  permissions,
 }: {
   readonly revision: Revision | undefined;
   readonly project: Project;
   readonly context: ProjectContext;
   readonly lastMarked: LastMarked | undefined;
+  readonly permissions: readonly PermissionCode[];
 }) {
   const t = useTranslations();
   return (
@@ -83,21 +89,11 @@ function RevisionsHeader({
           project={project}
           context={context}
           lastMarked={lastMarked}
+          permissions={permissions}
         />
       }
     />
   );
-}
-
-/** The last revision marked of the project, by its instant of marking (US-4220). */
-function lastMarkedOf(revisions: readonly Revision[]): LastMarked | undefined {
-  const last = revisions
-    .filter((one) => one.status === "marked" && one.marked_at != null && one.version_name != null)
-    .sort((a, b) => (a.marked_at ?? "").localeCompare(b.marked_at ?? ""))
-    .at(-1);
-  return last?.version_name == null
-    ? undefined
-    : { revisionId: last.revision_id, versionName: last.version_name };
 }
 
 /** Render the revisions of a project: their history, and the commands of the one read. */
@@ -121,6 +117,7 @@ export default async function RevisionsPage(props: ProjectPageProps) {
           project={read.project}
           context={read.context}
           lastMarked={lastMarkedOf(revisions)}
+          permissions={session?.permissions ?? []}
         />
         {shown === undefined ? null : (
           <ImportReport

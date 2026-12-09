@@ -118,6 +118,9 @@ test("a project created, a revision opened, marked by the worker, the designatio
   const description = marking.getByRole("textbox", { name: "Description (facultative)" });
   await expect(description).toBeVisible({ timeout: WORKING });
   await description.click();
+  // The editor starts on the template of the description (US-4220): all selected, what is typed
+  // replaces it, and the shortcuts of Markdown form as in an empty document.
+  await page.keyboard.press("ControlOrMeta+a");
   // The first "- " opens the list, and Enter in it opens the next item: a second "- " would nest
   // one.
   await page.keyboard.type("# Reprise des taux\n- taux 2026\nindice 2025");

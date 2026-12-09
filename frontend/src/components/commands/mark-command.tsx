@@ -29,8 +29,10 @@ import { useTranslations } from "next-intl";
 import { type SubmitEvent, useEffect, useId, useRef, useState } from "react";
 
 import { markRevision } from "@/api/actions/revisions";
+import type { components } from "@/api/generated/schema";
 import type { Outcome } from "@/api/problem";
 import type { Revision } from "@/components/context/read-only";
+import { comparisonTargets } from "@/components/revisions/comparison-grids";
 import { OwnEstimatesOutOfDate } from "@/components/revisions/own-estimates-out-of-date";
 import { useRunningTask, useTaskRunning, useTrackTask } from "@/components/tasks/task-tracker";
 import { taskAim } from "@/components/tasks/tracking";
@@ -39,7 +41,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 import type { ProjectContext } from "@/navigation/context";
-import { functionHref, functionOf } from "@/navigation/functions";
 
 import { Command } from "./command";
 import { answerTo, askedBy, closeForm, NO_FORM, openForm } from "./form-answer";
@@ -58,7 +59,11 @@ export interface MarkCommandProps {
   readonly lastMarked?: LastMarked | undefined;
   /** The reading context, from which the comparison with the last marked revision is addressed. */
   readonly context?: ProjectContext | undefined;
+  /** The permissions of the session: the comparison is offered in a grid it may read. */
+  readonly permissions?: readonly PermissionCode[] | undefined;
 }
+
+type PermissionCode = components["schemas"]["PermissionCode"];
 
 /** The last marked revision of a project: where it is, and the version name it was marked with. */
 export interface LastMarked {
@@ -75,6 +80,7 @@ interface MarkFormProps {
   readonly revision: Revision;
   readonly lastMarked?: LastMarked | undefined;
   readonly context?: ProjectContext | undefined;
+  readonly permissions: readonly PermissionCode[];
   readonly onClose: () => void;
   /** The marking asked, which the command writes; the answer comes back to it, not to the form. */
   readonly onSend: (mark: Marking, track: ReturnType<typeof useTrackTask>) => void;
@@ -127,6 +133,7 @@ function MarkForm({
   revision,
   lastMarked,
   context,
+  permissions,
   onClose,
   onSend,
   busy,
@@ -143,12 +150,17 @@ function MarkForm({
   const kept = revision.description ?? "";
   // Without one, the editor starts on the template of the description (US-4220), which the
   // catalogue holds, by language.
-  const template = t("markRevision.template");
+  // The template is read once, at the opening: the editor holds it in the language of that moment,
+  // and a language changed while the form is open must not make it differ from itself, which would
+  // save it as a description.
+  const [template] = useState(() => t("markRevision.template"));
   const [description, setDescription] = useState(kept === "" ? template : kept);
+  // The comparison reads in the first grid of the planning, the estimate and the remaining the
+  // session may consult (WF-REV-0080): none readable, no link.
   const comparison =
     lastMarked === undefined || context === undefined
       ? undefined
-      : functionHref(functionOf("planning"), { ...context, base: lastMarked.revisionId });
+      : comparisonTargets(context, lastMarked.revisionId, permissions)[0]?.href;
   const [missing, setMissing] = useState(false);
   const waiting = busy || reading;
   const input = useRef<HTMLInputElement>(null);
@@ -263,7 +275,14 @@ function MarkForm({
 }
 
 /** Offer the marking of a revision, and open the entry of its version name when pressed. */
-export function MarkCommand({ offer, revision, names, lastMarked, context }: MarkCommandProps) {
+export function MarkCommand({
+  offer,
+  revision,
+  names,
+  lastMarked,
+  context,
+  permissions = [],
+}: MarkCommandProps) {
   const t = useTranslations("enums.RevisionCommand");
   const helps = useTranslations("commands");
   const form = useId();
@@ -359,6 +378,7 @@ export function MarkCommand({ offer, revision, names, lastMarked, context }: Mar
           revision={revision}
           lastMarked={lastMarked}
           context={context}
+          permissions={permissions}
           onClose={close}
           onSend={send}
           busy={busy}

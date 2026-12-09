@@ -34,6 +34,7 @@ import { RevisionCommands } from "./object-commands";
 import type { ProjectContext } from "@/navigation/context";
 
 type Problem = components["schemas"]["Problem"];
+type PermissionCode = components["schemas"]["PermissionCode"];
 
 // The server of Next, as far as the marking needs it: the fake back behind serverClient.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
@@ -83,9 +84,11 @@ function revisionCommands(
   beside?: ReactNode,
   description?: string,
   lastMarked?: { revisionId: string; versionName: string },
+  permissions?: PermissionCode[],
+  locale: "fr" | "en" = "fr",
 ) {
   return (
-    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+    <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]}>
       <TaskTracker>
         <TasksButton />
         <TaskPanel />
@@ -98,6 +101,7 @@ function revisionCommands(
             }}
             context={CONTEXT}
             lastMarked={lastMarked}
+            permissions={permissions}
           />
         </main>
       </TaskTracker>
@@ -334,7 +338,9 @@ describe("the marking of a revision", () => {
     expect(screen.getByRole("toolbar", { name: "Mise en forme" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /^Marquer$/ }));
     const [body] = marks(client) as { description?: string }[];
-    expect(body?.description).toContain("Taux 2026");
+    // Written after the template, which the editor started on.
+    expect(body?.description).toMatch(/^## Objet de la version/);
+    expect(body?.description?.trimEnd().endsWith("Taux 2026")).toBe(true);
   });
 
   it("opens the editor on a template of five paragraphs, by language [US-4220]", async () => {
@@ -349,7 +355,19 @@ describe("the marking of a revision", () => {
       "Risques et avenants",
       "Points ouverts",
     ]);
-    expect(CATALOGUES.en.markRevision.template).toContain("## Open points");
+    expect(
+      CATALOGUES.en.markRevision.template
+        .split("\n")
+        .filter((line) => line !== "")
+        .map((line) => line.replace(/^## /, "")),
+    ).toEqual([
+      "Purpose of the version",
+      "Planning",
+      "Costing",
+      "Risks and amendments",
+      "Open points",
+    ]);
+    expect(CATALOGUES.en.markRevision.template.match(/^## /gm)).toHaveLength(5);
   });
 
   it("does not save a template left intact: the revision is marked without description [US-4220]", async () => {
@@ -370,22 +388,97 @@ describe("the marking of a revision", () => {
     expect(field).not.toHaveTextContent("Objet de la version");
   });
 
-  it("offers, with a marked revision, a link to compare with its version in another tab, and says what changed since [US-4220] [WF-REV-0080]", async () => {
-    render(
+  it("marks a description kept without sending it again [US-4220] [WF-REV-0090]", async () => {
+    const client = serve({
+      [MARK]: { example: "task_mark_queued", status: 202 },
+      [TASK]: "task_running",
+    });
+    render(<Reading>{revisionCommands("revision", undefined, "Reprise des taux")}</Reading>);
+    await mark("V2");
+    expect(marks(client)).toEqual([{ version_name: "V2", lock_version: 4 }]);
+  });
+
+  it("sends null for a description kept and erased [US-4220] [WF-REV-0090]", async () => {
+    const erased = serve({
+      [MARK]: { example: "task_mark_queued", status: 202 },
+      [TASK]: "task_running",
+    });
+    render(<Reading>{revisionCommands("revision", undefined, "Reprise des taux")}</Reading>);
+    await userEvent.click(markCommand());
+    await userEvent.type(screen.getByRole("textbox", { name: "Nom de version" }), "V2");
+    const field = await screen.findByRole("textbox", { name: "Description (facultative)" });
+    const { editor } = field as unknown as { editor: Editor };
+    act(() => {
+      editor.commands.clearContent(true);
+    });
+    await userEvent.click(screen.getByRole("button", { name: /^Marquer$/ }));
+    expect(marks(erased)).toEqual([{ version_name: "V2", lock_version: 4, description: null }]);
+  });
+
+  it("freezes the template at the opening: a language changed meanwhile does not save it [US-4220]", async () => {
+    const client = serve({
+      [MARK]: { example: "task_mark_queued", status: 202 },
+      [TASK]: "task_running",
+    });
+    const view = render(<Reading>{revisionCommands("revision")}</Reading>);
+    await userEvent.click(markCommand());
+    await userEvent.type(screen.getByRole("textbox", { name: "Nom de version" }), "V2");
+    await screen.findByRole("textbox", { name: "Description (facultative)" });
+    view.rerender(
       <Reading>
-        {revisionCommands("revision", undefined, undefined, {
-          revisionId: "01926f3a-7c00-7000-8000-000000000101",
-          versionName: "V1",
-        })}
+        {revisionCommands("revision", undefined, undefined, undefined, undefined, "en")}
       </Reading>,
     );
-    await userEvent.click(markCommand());
-    const link = screen.getByRole("link", { name: "Comparer avec la version V1" });
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link.getAttribute("href")).toContain(
-      "base_revision_id=01926f3a-7c00-7000-8000-000000000101",
-    );
-    expect(screen.getByText("Ce qui a changé depuis la version V1.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /^Mark$/ }));
+    expect(marks(client)).toEqual([{ version_name: "V2", lock_version: 4 }]);
+  });
+
+  describe("the link to compare, in the first grid the session may read [US-4220] [WF-REV-0080]", () => {
+    const BASE = "01926f3a-7c00-7000-8000-000000000101";
+
+    async function linkWith(permissions: PermissionCode[]) {
+      render(
+        <Reading>
+          {revisionCommands(
+            "revision",
+            undefined,
+            undefined,
+            { revisionId: BASE, versionName: "V1" },
+            permissions,
+          )}
+        </Reading>,
+      );
+      await userEvent.click(markCommand());
+      return screen.queryByRole("link", { name: "Comparer avec la version V1" });
+    }
+
+    it("leads to the planning, in another tab, the revision as base, and says what changed since", async () => {
+      const link = await linkWith(["planning.read", "estimate.read", "remaining.read"]);
+      expect(link).toHaveAttribute("target", "_blank");
+      const href = link?.getAttribute("href") ?? "";
+      expect(href).toContain("/planning");
+      expect(href).toContain(`base_revision_id=${BASE}`);
+      expect(screen.getByText("Ce qui a changé depuis la version V1.")).toBeInTheDocument();
+    });
+
+    it("leads to the estimate without the permission of the planning", async () => {
+      const href = (await linkWith(["estimate.read", "remaining.read"]))?.getAttribute("href");
+      expect(href).toContain("/estimate");
+      expect(href).toContain(`base_revision_id=${BASE}`);
+    });
+
+    it("leads to the remaining to commit when it is the only grid readable", async () => {
+      const href = (await linkWith(["remaining.read"]))?.getAttribute("href");
+      expect(href).toContain("/remaining");
+    });
+
+    it("is absent when no grid that compares is readable", async () => {
+      expect(await linkWith(["risks.read"])).toBeNull();
+    });
+
+    it("is absent without any permission", async () => {
+      expect(await linkWith([])).toBeNull();
+    });
   });
 
   it("offers no link without a marked revision, and says what the first version holds [US-4220]", async () => {
