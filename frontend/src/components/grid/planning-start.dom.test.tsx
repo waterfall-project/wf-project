@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -210,10 +210,14 @@ describe("the planning start date of the grid of the planning", () => {
     render(grid());
     await change("2026-02-23");
     await screen.findByText("La date de début de planning est le 23/02/2026.");
-    const button = screen.getByRole("button", { name: "Réglages du planning" });
-    await userEvent.click(button);
+    // The menu is modal: while it is open, it hides the rest of the page from the tree of access.
+    const button = screen.getByRole("button", { name: "Réglages du planning", hidden: true });
+    // Escape closes the form first, the menu then.
+    await userEvent.keyboard("{Escape}{Escape}");
     // Radix unmounts the content: the status goes, the date written stays where the menu says it.
-    expect(screen.queryByRole("dialog", { name: "Réglages du planning" })).toBeNull();
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Réglages du planning" })).toBeNull();
+    });
     expect(screen.queryByText("La date de début de planning est le 23/02/2026.")).toBeNull();
     await userEvent.unhover(button);
     await userEvent.hover(button);
