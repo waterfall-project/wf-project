@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 import yaml
-from test_alerts import by_compose, promtool
+from test_alerts import by_compose, checked_configuration, promtool
 
 from wftools import REPOSITORY, chart
 from wftools.chart import ChartError
@@ -89,16 +89,18 @@ def test_the_chart_runs_prometheus_on_a_configuration_promtool_accepts(
     assert "--config.file=/etc/prometheus/prometheus.yml" in prometheus["args"]
     assert "--storage.tsdb.path=/prometheus" in prometheus["args"]
     mounts = {mount["name"]: mount["mountPath"] for mount in prometheus["volumeMounts"]}
-    # In TLS alone, with the certificate its container of initialisation issues (US-2840).
+    # In TLS alone, with the certificate its container of initialisation issues (US-2840); the
+    # token of the metrics of Garage, which it collects (US-4410).
     assert mounts == {
         "data": "/prometheus",
         "configuration": "/etc/prometheus",
         "certificates": "/tls",
+        "storage-metrics-token": "/run/secrets/storage-metrics-token",
     }
     assert "--web.config.file=/etc/prometheus/web.yml" in prometheus["args"]
     for name, content in configuration(objects).items():
         (tmp_path / name).write_text(content, encoding="utf-8")
-    checked = promtool("check", "config", str(tmp_path / "prometheus.yml"))
+    checked = checked_configuration(tmp_path / "prometheus.yml")
     assert checked.returncode == 0, checked.stdout + checked.stderr
     assert "12 rules found" in checked.stdout
 
@@ -118,6 +120,7 @@ def test_the_chart_collects_the_front_the_api_and_the_worker_as_the_compose_does
                 job["dns_sd_configs"][0]["names"][0],
             )
             for job in yaml.safe_load(text)["scrape_configs"]
+            if "dns_sd_configs" in job
         }
 
     by_chart = jobs(configuration(objects)["prometheus.yml"])

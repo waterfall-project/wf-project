@@ -44,6 +44,7 @@ SECRET_KEYS = (
     "WATERFALL_SERVER_ACTIONS_KEY",
     "WATERFALL_STORAGE_SECRET",
     "WATERFALL_STORAGE_RPC_SECRET",
+    "WATERFALL_STORAGE_METRICS_TOKEN",
     "WATERFALL_GRAFANA_ADMIN_PASSWORD",
 )
 """The keys of the Secret of the platform: the names of production.env.example."""

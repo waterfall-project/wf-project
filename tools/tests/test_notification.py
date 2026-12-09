@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 import yaml
-from test_alerts import by_compose, promtool
+from test_alerts import by_compose, checked_configuration, promtool
 from test_supervision import COMPOSE, PRODUCTION, SERVICE, TEMPLATE, environment, services
 
 from wftools import kubetools
@@ -252,7 +252,7 @@ def test_prometheus_configuration_with_its_alertmanager_is_accepted_by_promtool(
     tmp_path: Path,
 ) -> None:
     by_compose(tmp_path)
-    checked = promtool("check", "config", str(tmp_path / "prometheus.yml"))
+    checked = checked_configuration(tmp_path / "prometheus.yml")
     assert checked.returncode == 0, checked.stdout + checked.stderr
 
 

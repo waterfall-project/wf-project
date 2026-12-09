@@ -840,3 +840,29 @@ message = 'e2e/own-project\.ts:186\b'
 runs = [47375200842]
 frequency = "1 passage, le 2026-12-04 (47375200842, file d'`epic/EP-31`, pr-5702)"
 cause = "hypothèse : sous la charge de la file, la navigation vers la révision ouverte (« Ouvrir la révision ») dépasse les 15 s de l'attente de `openRevision`"
+
+# Le choix « Remplacer les valeurs » du dialogue « Coller depuis un tableur » ne prend pas le clic (#6033).
+[[known]]
+class = "known flakiness"
+family = "le choix du dialogue de collage cliqué avant que le dialogue ait fini de se rendre"
+issue = "#6033"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+step = 'e2e-service'
+test = 'e2e/copy-service\.spec\.ts:27\b'
+message = 'locator\.check: Clicking the checkbox did not change its state'
+runs = [48269464266]
+frequency = "1 passage (48269464266, file d'`epic/EP-42`, pr-6027, `service / paths (3/4)`, `copy-service.spec.ts:27` à la ligne 152)"
+cause = "hypothèse : le dialogue se rend encore quand le choix `getByRole('radio', { name: /Remplacer les valeurs/ })` est cliqué, et le clic ne change pas son état"
+
+# Le clic sur « Créer » ne soumet pas le formulaire du premier parcours d'un worker froid (#6034).
+[[known]]
+class = "known flakiness"
+family = "le clic sur « Créer » d'un compte ne soumet pas le formulaire, premier parcours d'un worker froid"
+issue = "#6034"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+step = 'e2e-service'
+test = 'e2e/service/administrator-path\.spec\.ts:44\b'
+message = 'toHaveText\(expected\) failed'
+runs = [48269464266]
+frequency = "1 passage (48269464266, file d'`epic/EP-42`, pr-6027, `service / paths (3/4)`, `administrator-path.spec.ts:44` à la ligne 69, `Commandes des comptes` vide en 15000 ms)"
+cause = "hypothèse : le clic sur « Créer » ne soumet pas le formulaire, premier test d'un worker froid : aucun POST /users de ce compte n'a atteint l'API"

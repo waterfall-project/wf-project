@@ -201,7 +201,7 @@ def test_the_chart_describes_the_services_the_ingress_the_secrets_and_the_volume
         "keycloak": {"https": 8443, "management": 9000},
         "postgres": {"postgres": 5432},
         "redis": {"redis": 6379},
-        "storage": {"s3": 3900},
+        "storage": {"s3": 3900, "metrics": 3903},
         "prometheus": {"https": 9090},
         "alertmanager": {"https": 9093},
         "grafana": {"https": 3000},

@@ -49,7 +49,8 @@ secrets:
   # WATERFALL_KEYCLOAK_DATABASE_PASSWORD, WATERFALL_REDIS_PASSWORD,
   # WATERFALL_KEYCLOAK_ADMIN_PASSWORD, WATERFALL_FRONT_CLIENT_SECRET,
   # WATERFALL_SERVICE_CLIENT_SECRET, WATERFALL_INSTALLATION_CLIENT_SECRET,
-  # WATERFALL_SERVER_ACTIONS_KEY, WATERFALL_STORAGE_SECRET, WATERFALL_STORAGE_RPC_SECRET
+  # WATERFALL_SERVER_ACTIONS_KEY, WATERFALL_STORAGE_SECRET, WATERFALL_STORAGE_RPC_SECRET,
+  # WATERFALL_STORAGE_METRICS_TOKEN
 
 # The only door: the routes of the front at the root and under /auth, those of the realm waterfall
 # under /auth. The console of Keycloak and its realm master are not routed: the front answers 404.
@@ -139,6 +140,12 @@ keycloak:
   resources: {}
   realm:
     resources: {}
+  # The Prometheus of the operator (prometheus.enabled false), as the peers of a NetworkPolicy — a
+  # namespaceSelector and a podSelector of its pods —: the only pods, besides the kubelet, that reach
+  # the interface of management of Keycloak, 9000, and collect its metrics there (US-4410). Empty,
+  # no pod reaches it. With the Prometheus of the chart, its pods alone reach it, and this is not
+  # read.
+  metricsFrom: []
 
 # PostgreSQL, with Waterfall's database and Keycloak's. `enabled: false` leaves it to the operator's,
 # at `host` and `port`: the chart then makes no PostgreSQL, and runs the steps of the database and the

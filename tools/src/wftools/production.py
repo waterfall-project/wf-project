@@ -32,6 +32,9 @@ gives them; no file holds them. Then it holds that:
 - the first administrator sets their password by the link, signs in through the front, at the root
   of the domain, and Keycloak under ``/auth``, and the front opens the session: its cookie set, a
   page of the front that names them;
+- Keycloak counts the sign-ins, a refused one — a wrong password tried first — and the successful
+  one, in the metrics of the events of the users, ``keycloak_user_events_total`` of the realm
+  waterfall, which Prometheus reads on its interface of management (US-4410);
 - asked for by ``WATERFALL_TRIAL_RESTORATION=1``, as the chain does, a backup and its restoration by
   the API, which the service of the restoration runs, followed by the liveness probe to its end
   (``wftools.restoration_trial``, US-0440, #948), and the test of a restoration under Compose
@@ -189,10 +192,20 @@ HIDDEN = ("/auth/admin/", "/auth/realms/master/")
 METRICS = ("/metrics", "/api/v1/metrics")
 """The point of metrics of the front, and `getMetrics` under the prefix of the API: the public door
 answers 404 to both, the metrics being served on a port of their own inside the network (TFX-09)."""
+WRONG_GUESS = "not-the-password-of-the-trial"
+"""The password a refused sign-in tries: Keycloak counts it as an event login in error."""
+USER_EVENTS = "keycloak_user_events_total"
+"""The counter of the events of the users of Keycloak, by realm, event and error (US-4410)."""
+REFUSED_ERROR = "invalid_user_credentials"
+"""The label error of a sign-in refused for its password, read on Keycloak 26.8.2."""
+EVENTS_ADDRESS = "http://keycloak-management:9000/auth/metrics"
+"""Where Prometheus collects the metrics of Keycloak, on the network they alone join."""
 TIMEOUT = 30.0
 _LINK = re.compile(r"^https://\S+$", re.MULTILINE)
 _FORM_ACTION = re.compile(r'<form[^>]*\baction="([^"]*)"')
 _CONFIRMATION = re.compile(r'href="([^"]*login-actions/action-token[^"]*)"')
+_SAMPLE = re.compile(r"^(\w+)\{([^}]*)\} (\S+)$", re.MULTILINE)
+_LABEL = re.compile(r'(\w+)="([^"]*)"')
 
 Read = Callable[[list[str]], tuple[int, str]]
 
@@ -429,6 +442,40 @@ def sign_in(browser: Browser, platform: Platform, email: str, password: str) -> 
     return landed
 
 
+def refuse_sign_in(browser: Browser, platform: Platform, email: str) -> None:
+    """Try to sign in with a wrong password: Keycloak keeps the form, the front opens no session."""
+    page, url = browser.open(f"{platform.address}/login")
+    landed, url = browser.submit(page, url, {"username": email, "password": WRONG_GUESS})
+    path = urlsplit(url).path
+    if landed.status != OK or not path.startswith("/auth/") or SESSION_COOKIE in browser.cookies:
+        message = f"a wrong password is not refused: {path} answered {landed.status}"
+        raise ProductionError(message)
+
+
+def check_sign_in_events(metrics: str) -> None:
+    """Hold that Keycloak counted a successful sign-in and a refused one, in the realm waterfall."""
+    counted: dict[str, float] = {}
+    for name, labels, value in _SAMPLE.findall(metrics):
+        read = dict(_LABEL.findall(labels))
+        login = (read.get("realm"), read.get("event")) == ("waterfall", "login")
+        if name == USER_EVENTS and login:
+            counted[read.get("error", "")] = float(value)
+    missing = [
+        said
+        for error, said in (("", "successful"), (REFUSED_ERROR, "refused"))
+        if counted.get(error, 0) < 1
+    ]
+    if missing:
+        counts = f"{USER_EVENTS} counts no {' and no '.join(missing)}"
+        message = f"{counts} sign-in of the realm waterfall"
+        raise ProductionError(message)
+
+
+def events_command(compose: list[str]) -> list[str]:
+    """Return the command that reads the metrics of Keycloak where Prometheus collects them."""
+    return [*compose, "exec", "-T", "prometheus", "wget", "-qO-", EVENTS_ADDRESS]
+
+
 def check_signed_in(browser: Browser, platform: Platform, email: str) -> None:
     """Hold that the front names the first administrator on their own account."""
     account, url = browser.open(f"{platform.address}/account")
@@ -527,9 +574,13 @@ def trial(
         password = f"Trial-{secrets.token_urlsafe(18)}"
         set_password(browser, link, password)
         print("  the first administrator sets their password by the link")
+        refuse_sign_in(Browser(sent), platform, email)
+        print("  a wrong password is refused")
         sign_in(browser, platform, email, password)
         check_signed_in(browser, platform, email)
         print(f"  the first administrator signs in at {platform.address}, and the front names them")
+        check_sign_in_events(_output(read, events_command(compose)))
+        print(f"  Keycloak counts the sign-in and the refusal ({USER_EVENTS}) for Prometheus")
 
     def signed_in() -> Browser:
         again = Browser(sent)

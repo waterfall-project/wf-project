@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 import yaml
-from test_alerts import by_compose, promtool
+from test_alerts import by_compose, checked_configuration
 from test_chartprometheus import PRODUCTION, configuration, container, environment, named, rendered
 from test_notification import DASHBOARD, accepted
 
@@ -76,7 +76,7 @@ def test_prometheus_sends_its_alerts_to_the_alertmanager_of_the_chart(
     assert manager["static_configs"] == [{"targets": [f"{name}:9093"]}]
     for file, content in configuration(objects).items():
         (tmp_path / file).write_text(content, encoding="utf-8")
-    checked = promtool("check", "config", str(tmp_path / "prometheus.yml"))
+    checked = checked_configuration(tmp_path / "prometheus.yml")
     assert checked.returncode == 0, checked.stdout + checked.stderr
     # The Compose's, which the chart's is written from, names its own service.
     by_compose(tmp_path / "compose")

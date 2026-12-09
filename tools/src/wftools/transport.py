@@ -8,9 +8,10 @@ API, on the network of the platform, ``PROBE`` speaks in the clear to each serve
 Redis, the API, Keycloak, the object storage, Prometheus, Alertmanager, Grafana and the front
 (#4508) — and says how it answered; it also reaches each in TLS, its certificate checked against
 the root of the platform, so that a server out of reach is not taken for one that refuses. The
-listeners that must not be reached at all — Keycloak in HTTP, the ports of its cluster, Garage
-behind its proxy, the server of Next behind the proxy of the front — are tried too, and the port of
-the metrics of the API, which serves them in HTTP, must answer nothing else.
+listeners that must not be reached at all — Keycloak in HTTP, its interface of management, which
+Prometheus alone reaches, the ports of its cluster, Garage behind its proxy, its API of
+administration included, the server of Next behind the proxy of the front — are tried too, and the
+port of the metrics of the API, which serves them in HTTP, must answer nothing else.
 
 Where it reaches each listener is a ``Plan``, given to the probe as its argument: ``COMPOSE`` for
 the production Compose, which ``wftools.production`` tries on the started platform; the plan of the
@@ -93,6 +94,7 @@ COMPOSE = Plan(
         "api": ("api", 8443),
         "keycloak": ("keycloak", 8443),
         "storage": ("storage", 3900),
+        "storage-metrics": ("storage", 3903),
         "prometheus": ("prometheus", 9090),
         "alertmanager": ("alertmanager", 9093),
         "grafana": ("grafana", 3000),
@@ -104,6 +106,7 @@ COMPOSE = Plan(
         "keycloak-cluster": ("keycloak", 7800),
         "keycloak-cluster-detection": ("keycloak", 57800),
         "garage": ("garage", 3900),
+        "garage-admin": ("garage", 3903),
         "front-http": ("front", 3000),
         "front-next": ("front-next", 3000),
     },
@@ -114,7 +117,11 @@ COMPOSE = Plan(
 Keycloak's cluster is closed: alone, with caches of its own, it opens neither the port of its
 cluster, 7800, nor the one where JGroups detects the failure of a peer in the clear, 57800. The
 server of Next listens on the network it shares with its proxy alone, at front-next: neither its
-name in the network of the platform, front, nor that one reaches it there.
+name in the network of the platform, front, nor that one reaches it there. The metrics of Garage are
+served by its proxy, in TLS (US-4410); Garage itself is not reached, neither its S3 nor its API of
+administration. The interface of management of Keycloak, 9000, serves its health and its metrics in
+HTTP on the network keycloak-management alone, which Prometheus alone joins besides it (US-4410,
+TFX-09): the API, on the network of the platform, does not reach it.
 """
 
 SERVED = COMPOSE.servers()

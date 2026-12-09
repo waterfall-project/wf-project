@@ -38,9 +38,14 @@ same through all, none replaced nor restarted:
 The sessions live in Redis, whose restart would sign everyone out: no data component is restarted
 by an upgrade (the author's decision of 2026-11-26, #4089, option C) — the chart's own changes,
 that is: a data component whose image a version changes is replaced by that change, which no chart
-could spare it, and it is the one pod the trial does not hold. The supervision is not held
-so: a version that changes its rules or its dashboards restarts it, by design, and no request of a
-user goes through it.
+could spare it, and it is the one pod the trial does not hold. The storage has a second exception:
+Garage reads its configuration at its start only, so a passage that changes the configuration of
+Garage or of its proxy — the ``checksum/configuration`` of the pod of the storage — replaces that
+pod, and the trial admits it (the author's decision of 2026-12-09, #5967). The reason is the one of
+the rule: #4089 protects the sessions, which Redis keeps, and the storage keeps none. PostgreSQL and
+Redis have no such exception: their pods are held even if their own checksum changed. The
+supervision is not held so: a version that changes its rules or its dashboards restarts it, by
+design, and no request of a user goes through it.
 
 The cluster is deleted at the end, whatever the outcome; what the pods said is printed first when
 the trial fails.
@@ -98,6 +103,8 @@ INSTALLED = 1
 """The revision of the release the installation of N is, which the rollback goes back to."""
 DATA = ("postgres", "redis", "storage")
 """The data components of the chart, which no passage may replace or restart."""
+STORAGE = "storage"
+"""The data component whose pod a change of its configuration may replace."""
 DATA_PODS = f"{charttrial.INSTANCE},app.kubernetes.io/component in ({','.join(DATA)})"
 SERVING = ("front", "api", "keycloak")
 """The components that serve the requests of a user, whose logs say why one failed."""
@@ -456,6 +463,16 @@ def check_migrated_anew(before: Job, after: Job, passage: str) -> None:
 
 
 @dataclass(frozen=True, slots=True)
+class Seen:
+    """The pods of the data components at a moment: what a passage is held against."""
+
+    pods: Mapping[str, tuple[str, int]]
+    images: Mapping[str, frozenset[str]]
+    configurations: Mapping[str, str]
+    """The ``checksum/configuration`` of the pods of the storage alone, by pod name."""
+
+
+@dataclass(frozen=True, slots=True)
 class Upgrade:
     """The cluster of the trial, and what it upgrades: the chart of N and that of N+1."""
 
@@ -544,37 +561,59 @@ class Upgrade:
 
     def data_images(self) -> dict[str, frozenset[str]]:
         """Return the images the pods of the data components run, by pod name."""
-        listing = self.output(
-            [*self.trial.kubectl, "get", "pods", "--selector", DATA_PODS, "-o", "json"],
-            "list the images of the data components",
-        )
-        return chartload.images_of(json.loads(listing))
+        return chartload.images_of(self.data_listing("list the images of the data components"))
 
-    def check_data_untouched(
-        self,
-        data: Mapping[str, tuple[str, int]],
-        images: Mapping[str, frozenset[str]],
-        passage: str,
-    ) -> tuple[dict[str, tuple[str, int]], dict[str, frozenset[str]]]:
+    def storage_configurations(self) -> dict[str, str]:
+        """Return the ``checksum/configuration`` of the pods of the storage, by pod name."""
+        listing = self.data_listing("read the configuration of the storage")
+        return chartload.configurations_of(listing, STORAGE)
+
+    def data_listing(self, what: str) -> dict[str, Any]:
+        """Return the listing of the pods of the data components, as kubectl gives it."""
+        listing = self.output(
+            [*self.trial.kubectl, "get", "pods", "--selector", DATA_PODS, "-o", "json"], what
+        )
+        return json.loads(listing)
+
+    def seen(self) -> Seen:
+        """Return the pods of the data components as they are now."""
+        return Seen(self.data(), self.data_images(), self.storage_configurations())
+
+    def check_data_untouched(self, was: Seen, passage: str) -> Seen:
         """Hold that the pods of the data components are those there were, none restarted.
 
-        A pod whose image the passage changed is the one exception: the chart cannot change an
-        image without replacing its pod, and it is the change of the image that does. The chart
-        itself — its rules, its certificates, its values — restarts none. Return the pods and the
-        images as they are now, from which the next passage is held.
+        A pod whose image the passage changed is an exception: the chart cannot change an image
+        without replacing its pod, and it is the change of the image that does. A pod of the
+        storage whose ``checksum/configuration`` changed is the other: Garage reads its
+        configuration at its start only, so the passage that changes it replaces the pod (the
+        author's decision of 2026-12-09, #5967). Nothing else is spared: #4089 protects the
+        sessions, which Redis keeps, so Redis and PostgreSQL have no exception, whatever their own
+        checksum. The chart itself — its rules, its certificates, its values — restarts none.
+        Return the pods as they are now, from which the next passage is held.
         """
-        now, now_images = self.data(), self.data_images()
-        renewed = frozenset(name for name, was in images.items() if now_images.get(name) != was)
-        chartload.check_untouched(data, now, renewed)
-        if renewed:
+        now = self.seen()
+        imaged = frozenset(
+            name for name, image in was.images.items() if now.images.get(name) != image
+        )
+        configured = frozenset(
+            name
+            for name, checksum in was.configurations.items()
+            if now.configurations.get(name) != checksum
+        )
+        chartload.check_untouched(was.pods, now.pods, imaged | configured)
+        reasons = [f"{name}, whose image it changed" for name in sorted(imaged)]
+        reasons += [
+            f"{name}, whose configuration it changed" for name in sorted(configured - imaged)
+        ]
+        if reasons:
             print(
-                f"  {passage} replaced {', '.join(sorted(renewed))}, whose image it changed, "
+                f"  {passage} replaced {'; '.join(reasons)}, "
                 f"and restarted no other pod of {', '.join(DATA)}",
                 flush=True,
             )
         else:
             print(f"  {passage} replaced and restarted no pod of {', '.join(DATA)}", flush=True)
-        return now, now_images
+        return now
 
     def stamps(self) -> list[str]:
         """Return the writes to the stamp of Alembic since the last read, and clear them."""
@@ -666,7 +705,7 @@ class Upgrade:
         if not (data := self.data()):
             message = f"no pod of {', '.join(DATA)} runs"
             raise UpgradeError(message)
-        images = self.data_images()
+        seen = Seen(data, self.data_images(), self.storage_configurations())
         self.sql(RECORD, "record the writes to the stamp of the migrations")
         installed = self.job()
         before = self.sql(SCHEMA, "read the schema of N")
@@ -682,7 +721,7 @@ class Upgrade:
         upgraded = self.job()
         check_migrated_anew(installed, upgraded, "the upgrade")
         check_serving(self.pods(), self.images, "the branch", upgraded.completed)
-        data, images = self.check_data_untouched(data, images, "the upgrade")
+        seen = self.check_data_untouched(seen, "the upgrade")
         applied = self.stamps()
         head = self.sql(SCHEMA, "read the schema of N+1")
         print(
@@ -696,7 +735,7 @@ class Upgrade:
 
         self.under_load(browser, rollback, f"the rollback to {self.version.name}")
         check_serving(self.pods(), self.images_n, self.version.name, tag=self.version.tag)
-        data, images = self.check_data_untouched(data, images, "the rollback")
+        seen = self.check_data_untouched(seen, "the rollback")
         check_none_stamped(self.stamps(), "the rollback")
         check_schema(self.sql(SCHEMA, "read the schema"), head, "the rollback")
         print(f"  {self.version.name} runs again on the schema of the branch, {head}", flush=True)
@@ -704,7 +743,7 @@ class Upgrade:
         again = self.job()
         check_migrated_anew(upgraded, again, "the second upgrade")
         check_serving(self.pods(), self.images, "the branch", again.completed)
-        data, images = self.check_data_untouched(data, images, "the second upgrade")
+        seen = self.check_data_untouched(seen, "the second upgrade")
         check_none_stamped(self.stamps(), "the second upgrade")
         check_schema(self.sql(SCHEMA, "read the schema"), head, "the second upgrade")
         print(

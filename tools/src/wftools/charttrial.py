@@ -249,8 +249,9 @@ def chart_plan(pods: Mapping[str, str]) -> Plan:
     The servers by the names of their Services, which their certificates name; what must not be
     reached at all by the addresses of the pods, as a pod of the cluster reaches another — the
     Services do not route these ports, the addresses do. ``pods`` gives the address of a pod of
-    each of ``PODS``. The management of Keycloak, closed under Compose, answers the probes of the
-    kubelet here: it serves in TLS.
+    each of ``PODS``. The management of Keycloak, which serves in TLS and which its Service routes,
+    for Prometheus, is closed to every other pod by its NetworkPolicy (US-4410), as under Compose:
+    it is tried at its Service, where Prometheus reaches it, and the API must not.
     """
 
     def service(component: str) -> str:
@@ -262,8 +263,8 @@ def chart_plan(pods: Mapping[str, str]) -> Plan:
         served={
             "api": (service("api"), 8443),
             "keycloak": (service("keycloak"), 8443),
-            "keycloak-management": (service("keycloak"), 9000),
             "storage": (service("storage"), 3900),
+            "storage-metrics": (service("storage"), 3903),
             "prometheus": (service("prometheus"), 9090),
             "alertmanager": (service("alertmanager"), 9093),
             "grafana": (service("grafana"), 3000),
@@ -271,10 +272,12 @@ def chart_plan(pods: Mapping[str, str]) -> Plan:
         },
         closed={
             "keycloak-http": (pods["keycloak"], 8080),
+            "keycloak-management": (service("keycloak"), 9000),
             "keycloak-cluster": (pods["keycloak"], 7800),
             "keycloak-cluster-detection": (pods["keycloak"], 57800),
             "garage": (pods["storage"], 3902),
             "garage-rpc": (pods["storage"], 3901),
+            "garage-admin": (pods["storage"], 3904),
             "front-http": (pods["front"], 3000),
         },
         metrics=(pods["api"], 8000),

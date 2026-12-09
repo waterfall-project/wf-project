@@ -110,7 +110,15 @@ COPY themes/ /opt/keycloak/themes/
 ENV LIQUIBASE_ANALYTICS_ENABLED=false
 # The options Keycloak fixes at build time: started with --optimized, it does not rebuild. Under
 # /auth, where the front end of the platform serves it (EP-03, "Déploiement de démonstration").
-RUN /opt/keycloak/bin/kc.sh build --db=postgres --health-enabled=true --http-relative-path=/auth
+# Its metrics, and those of the events of the users (US-4410), on its interface of management, at
+# /auth/metrics, which Prometheus collects: the sign-ins, counted by keycloak_user_events_total
+# under event="login", a refused one with the reason in its label error, a successful one with
+# error="". The events counted are a setting of the start, not of the build: login alone, given
+# here so that it holds wherever the image runs. Keycloak 26.8 knows no event login_error: the
+# refusals of a sign-in are the events login in error (read on this image, 2026-12-09).
+ENV KC_EVENT_METRICS_USER_EVENTS=login
+RUN /opt/keycloak/bin/kc.sh build --db=postgres --health-enabled=true --http-relative-path=/auth \
+    --metrics-enabled=true --event-metrics-user-enabled=true
 COPY --from=realm-applier /app/keycloak-config-cli.jar /opt/keycloak-config-cli/keycloak-config-cli.jar
 COPY realm/ /opt/keycloak/realm/
 COPY apply-realm.sh /opt/keycloak/bin/apply-realm
