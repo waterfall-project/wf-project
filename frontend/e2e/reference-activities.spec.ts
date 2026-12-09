@@ -10,14 +10,17 @@
  * activity by the screen and reads what the fake back answers: it leaves no state behind, and the
  * paths of before the EPIC — which read this screen with no activity — play unchanged.
  *
- * The fake back keeps nothing: the steps that read the row a service keeps (its modification, its
- * deactivation, the filter of the deactivated, its reactivation), and the tags `@shared` and
- * `@serial`, wait for the back of the activities — the path at the service is tracked by #6043.
+ * The fake back keeps nothing: the path that reads the row a service keeps — the modification of
+ * the code and of the label, the deactivation, the filter of the deactivated, the reactivation — is
+ * tagged `@shared @serial` and plays against the service alone (#6043). `@serial`: the paths of the
+ * file create and change activities no path beside may read as they change, and the path leaves the
+ * activity it made deactivated, the block of the active ones as it found it.
  */
 import { expect } from "@playwright/test";
 
 import { WORKING } from "./bounds";
-import { test } from "./mode";
+import { inService, test } from "./mode";
+import { answerOf, isDeactivation, isReactivation, pressOnce } from "./server-action";
 
 test("shows the block « Activités » empty on the witness, which declares none, and creates an activity by the screen [WF-REF-0200-A]", async ({
   page,
@@ -66,4 +69,86 @@ test("shows the block « Activités » empty on the witness, which declares none
   await expect(activities.getByRole("status").filter({ hasText: "créée" })).toHaveText(
     "«\u00a0Rail\u00a0» créée.",
   );
+});
+
+test("modifies the code and the label of an activity, deactivates it, shows the deactivated and reactivates it, the service keeping each [WF-REF-0200-A] [WF-REF-0150-A] @shared @serial", async ({
+  page,
+}) => {
+  test.skip(!inService, "The fake back keeps nothing: only the service holds what was written.");
+  test.slow();
+  const stamp = String(Date.now() % 1_000_000);
+  const code = `ACT-${stamp}`;
+  const label = `Activité d’essai ${stamp}`;
+  const newCode = `ACN-${stamp}`;
+  const newLabel = `Activité modifiée ${stamp}`;
+  const quoted = (text: string) => `«\u00a0${text}\u00a0»`;
+  const activities = page.getByRole("region", { name: "Activités", exact: true });
+  const rowOf = (text: string) => activities.getByRole("row", { name: new RegExp(text) });
+  const form = page.getByRole("dialog");
+  // The state chosen is kept for the session (WF-REF-0150): the active ones are asked by name.
+  const ACTIVE = "/reference/costs?activity_is_active=true";
+
+  // The state of a fresh read: the active activities alone, the creation of the manager offered.
+  await page.goto("/reference/costs");
+  await expect(activities).toBeVisible({ timeout: WORKING });
+  const openForm = async (command: () => ReturnType<typeof activities.getByRole>) => {
+    await expect(async () => {
+      if (!(await form.isVisible())) {
+        await command().click({ timeout: 1_000 });
+      }
+      await expect(form).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: WORKING });
+  };
+
+  // Creation: the row the service keeps, read anew.
+  await openForm(() => activities.getByRole("button", { name: "Nouvelle activité" }));
+  await form.getByRole("textbox", { name: "Code", exact: true }).fill(code);
+  await form.getByRole("textbox", { name: "Libellé" }).fill(label);
+  await form.getByRole("button", { name: "Créer" }).click();
+  await expect(form).toBeHidden({ timeout: WORKING });
+  await expect(rowOf(code)).toHaveCount(1, { timeout: WORKING });
+
+  // Modification: the code and the label, both, read anew from the service.
+  await openForm(() => rowOf(code).getByRole("button", { name: /^Modifier/ }));
+  await form.getByRole("textbox", { name: "Code", exact: true }).fill(newCode);
+  await form.getByRole("textbox", { name: "Libellé" }).fill(newLabel);
+  await form.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(form).toBeHidden({ timeout: WORKING });
+  await page.goto("/reference/costs");
+  await expect(rowOf(newCode)).toContainText(newLabel, { timeout: WORKING });
+  await expect(rowOf(code)).toHaveCount(0);
+
+  // Deactivation: the active list leaves it out once read anew.
+  await pressOnce(
+    page,
+    activities.getByRole("button", { name: `Désactiver ${quoted(newLabel)}` }),
+    isDeactivation,
+  ).then(answerOf);
+  await page.goto("/reference/costs");
+  await expect(activities).toBeVisible({ timeout: WORKING });
+  await expect(rowOf(newCode)).toHaveCount(0);
+
+  // The deactivated shown by the filter of the state, where it offers its reactivation.
+  await page.goto("/reference/costs?activity_is_active=all");
+  await expect(rowOf(newCode)).toContainText("Désactivé", { timeout: WORKING });
+  await pressOnce(
+    page,
+    activities.getByRole("button", { name: `Réactiver ${quoted(newLabel)}` }),
+    isReactivation,
+  ).then(answerOf);
+  await expect(
+    activities.getByRole("button", { name: `Désactiver ${quoted(newLabel)}` }),
+  ).toBeVisible({ timeout: WORKING });
+
+  // Reactivated, it is listed among the active ones again; then left deactivated, as found.
+  await page.goto(ACTIVE);
+  await expect(rowOf(newCode)).toHaveCount(1, { timeout: WORKING });
+  await pressOnce(
+    page,
+    activities.getByRole("button", { name: `Désactiver ${quoted(newLabel)}` }),
+    isDeactivation,
+  ).then(answerOf);
+  await page.goto(ACTIVE);
+  await expect(rowOf(newCode)).toHaveCount(0, { timeout: WORKING });
+  await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
 });
