@@ -23,6 +23,7 @@ from support import bearer, raw_account
 
 from waterfall.core.access_roles.tables import UserAccessRole
 from waterfall.core.cost_settings.tables import Activity
+from waterfall.core.projects.tables import Contributor, Project
 from waterfall.core.users.tables import UserAccount
 
 if TYPE_CHECKING:
@@ -382,17 +383,25 @@ def test_every_write_of_an_activity_asks_for_the_permission_to_change_the_cost_s
     ids=["project_create", "project_settings.write", "both"],
 )
 def test_the_code_and_the_label_of_the_active_activities_are_read_by_who_chooses_a_project_activity(
-    api: ContractClient, sessions: PartSessions, holding: Any, permissions: tuple[str, ...]
+    api: ContractClient,
+    database: Database,
+    sessions: PartSessions,
+    holding: Any,
+    permissions: tuple[str, ...],
 ) -> None:
     # « … le code et le libellé des activités actives se lisent par toute session qui peut créer
     # un projet ou modifier ses paramètres, sans la permission de lire les paramètres de coût » :
-    # the permission of the settings of a project is the one of #6029, held for a single project
-    # at least, the list being no project's. The active activities alone, with no command, and
-    # the deactivated ones stay reserved to who changes the cost settings.
+    # the permission of the settings of a project is the one of #6029, granted by a role of the
+    # account, the list being no project's: no quality on a project is asked. The active
+    # activities alone, with no command, and the deactivated ones stay reserved to who changes the
+    # cost settings.
     off = new_activity(api, sessions.changing, "OLD", "Ancienne")
     new_activity(api, sessions.changing, "FER", "Ferroviaire")
     activation(api, sessions.changing, off, is_active=False)
     chooser = holding(*permissions)
+    with database.transaction() as session:
+        assert session.scalars(select(Project.id)).first() is None
+        assert session.scalars(select(Contributor.project_id)).first() is None
     read = listed(api, chooser)
     assert [(each["code"], each["label"], each["is_active"]) for each in read["items"]] == [
         ("FER", "Ferroviaire", True)

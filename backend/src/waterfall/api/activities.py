@@ -8,12 +8,13 @@ The active activities are read by whoever consults the cost settings (``cost_set
 creates a project (``project_create``), or modifies the settings of a project
 (``project_settings.write``): whoever chooses the activity of a project reads its code and its label
 without reading any rate (decision of the author of 2026-12-06, #1745). The list is not that of a
-project: ``project_settings.write`` is read as held, through the roles of the caller, for any
-project (#6029). A caller who holds none of the three is refused by 404, as for a list that does not
-exist. The deactivated activities — ``include_inactive``, ``is_active`` false — and every write ask
-for the permission to change the cost settings (``cost_settings.write``, WF-REF-0150, WF-ADM-0100):
-a list so asked, without it, is refused by 403 before it reads. The commands of an activity are
-those of a caller who may change the cost settings; the others have none.
+project: ``project_settings.write`` opens it for any account one of whose roles grants it, and no
+quality on a project is asked (#6029). A caller who holds none of the three is refused by 404, as
+for a list that does not exist. The deactivated activities — ``include_inactive``, ``is_active``
+false — and every write ask for the permission to change the cost settings
+(``cost_settings.write``, WF-REF-0150, WF-ADM-0100): a list so asked, without it, is refused by 403
+before it reads. The commands of an activity are those of a caller who may change the cost
+settings; the others have none.
 """
 
 from typing import Annotated, Literal
