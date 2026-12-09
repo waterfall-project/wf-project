@@ -125,6 +125,31 @@ describe("the grid of the list of projects", () => {
     );
   });
 
+  it("makes of the activity of a project neither a column nor a word of the list [US-4170]", () => {
+    // Ni la liste des projets ni le portefeuille n'en font une colonne ou un filtre.
+    const carrying = LIST.items.map((project) => ({
+      ...project,
+      activity: {
+        activity_id: "01926f3a-7c00-7000-8000-000000003100",
+        code: "NUC",
+        label: "Nucléaire",
+        is_active: true,
+      },
+    }));
+    render(
+      inFrench(
+        <ProjectListGrid
+          projects={carrying.map(listedProject)}
+          page={LIST.meta}
+          query={{ sort: undefined, search: undefined, size: undefined }}
+          preferences={undefined}
+        />,
+      ),
+    );
+    expect(screen.queryByRole("columnheader", { name: /activité/i })).toBeNull();
+    expect(document.body).not.toHaveTextContent("Nucléaire");
+  });
+
   it("opens each project from its label", () => {
     render(listGrid());
     expect(

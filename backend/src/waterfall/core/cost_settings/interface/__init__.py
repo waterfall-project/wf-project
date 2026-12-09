@@ -17,6 +17,35 @@ from waterfall.core.cost_settings.employment import (
     register_employment as register_employment,
 )
 
+# ``activities`` (US-4150/L2): the activities of the installation.
+from waterfall.core.cost_settings.interface.activities import (
+    ActivityDraft as ActivityDraft,
+)
+from waterfall.core.cost_settings.interface.activities import (
+    ActivityFilters as ActivityFilters,
+)
+from waterfall.core.cost_settings.interface.activities import (
+    ActivityPage as ActivityPage,
+)
+from waterfall.core.cost_settings.interface.activities import (
+    ActivitySort as ActivitySort,
+)
+from waterfall.core.cost_settings.interface.activities import (
+    ActivityView as ActivityView,
+)
+from waterfall.core.cost_settings.interface.activities import (
+    create_activity as create_activity,
+)
+from waterfall.core.cost_settings.interface.activities import (
+    list_activities as list_activities,
+)
+from waterfall.core.cost_settings.interface.activities import (
+    set_activity_activation as set_activity_activation,
+)
+from waterfall.core.cost_settings.interface.activities import (
+    update_activity as update_activity,
+)
+
 # ``actual_cost_mapping`` (US-0870): the mapping of the extraction of the actual costs.
 from waterfall.core.cost_settings.interface.actual_cost_mapping import (
     DUPLICATE_COLUMN_LABEL as DUPLICATE_COLUMN_LABEL,

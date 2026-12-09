@@ -422,7 +422,7 @@ fournit — piste A de #4939, écartée.
 
 ## US-4170 — Un projet porte une activité, choisie à sa création, et se chiffre à ses taux
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-PRJ-0100-A`, `WF-DEV-0010-A`
 - **opérations** : `createProject`, `getProject`, `listProjects`, `listNodes`, `getEstimateIndicators`, et `listActivities` — à créer
 - **issue** : 5798
@@ -458,7 +458,7 @@ par différentiel — écartée (décision du 2026-12-04). Un filtre du portefeu
 
 ## US-4180 — Changer l'activité d'un projet se présente comme une mise à jour des taux, et une révision marquée garde son activité
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-PRJ-0100-A`, `WF-REV-0060-A`, `WF-REV-0030-A`
 - **opérations** : `updateProject`, `getProject`, `getRateUpdateProposal`, `applyRateUpdate`, `createRevision`, `listRevisions`, `getRevision`
 - **issue** : 5799

@@ -2403,6 +2403,9 @@
     "state": "État",
     "orderReceivedOn": "Commande reçue le",
     "description": "Description",
+    "activity": "Activité",
+    "activityValue": "{code} — {label}",
+    "activityInactiveValue": "{code} — {label} (désactivée)",
     "missing": "Non renseigné",
     "inflationRate": "Taux d’inflation annuel",
     "winProbability": "Probabilité de gain"
@@ -2467,6 +2470,11 @@
     "code": "Code projet",
     "client": "Client",
     "description": "Description",
+    "activity": "Activité",
+    "noActivity": "Aucune activité",
+    "activityChoice": "{code} — {label}",
+    "activityNote": "Changer l’activité ne rechiffre rien : la révision en cours garde ses taux, et ceux de la nouvelle activité lui sont proposés comme une mise à jour des taux.",
+    "activityNoteWithoutRevision": "Changer l’activité ne rechiffre rien : le projet n’a pas de révision en cours, et la prochaine révision présentera la mise à jour des taux à sa création.",
     "orderReceivedOn": "Commande reçue le",
     "inflationRate": "Taux d’inflation annuel (%)",
     "winProbability": "Probabilité de gain (%)",
@@ -2601,6 +2609,8 @@
       "noSource": "Aucune",
       "inflationRate": "Taux d’inflation",
       "winProbability": "Probabilité de gain",
+      "activity": "Activité",
+      "activityValue": "{code} — {label}",
       "description": "Description",
       "consult": "Consultation",
       "reference": "Référence",
@@ -2620,7 +2630,12 @@
       "previous": "Taux précédent",
       "proposed": "Taux proposé",
       "source": "Origine",
-      "retained": "Retenue"
+      "retained": "Retenue",
+      "kept": "Taux conservé",
+      "activityChanged": "L’activité du projet est passée de {previous} à {current}.",
+      "activityTaken": "Le projet, sans activité jusque-là, porte l’activité {current}.",
+      "activityLeft": "Le projet a quitté l’activité {previous} : les taux par défaut sont proposés.",
+      "activityImage": "{code} — {label}"
     }
   },
   "exitProject": {

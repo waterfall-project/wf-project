@@ -52,7 +52,7 @@ import type { GridPreferences } from "@/components/grid/settings";
 import { platformOffer } from "@/components/commands/offer";
 import { NoOpenableProject } from "@/components/projects/no-openable-project";
 import { homeQuery } from "@/components/projects/home-list";
-import { CreateProject } from "@/components/projects/project-form";
+import { type ActivityChoice, CreateProject } from "@/components/projects/project-form";
 import { ProjectList, ProjectsRefused } from "@/components/projects/project-list";
 import {
   listedProject,
@@ -79,6 +79,7 @@ import { consultsAProject } from "@/navigation/functions";
 import { OFFSET_PARAMETER, offsetOf } from "@/navigation/pages";
 import { requestSession } from "@/session/request";
 
+import { readActiveActivities } from "../read-activities";
 import { screenMetadata } from "../title";
 
 /** Title the tab with the list of projects. */
@@ -109,6 +110,7 @@ function ProjectsCard({
   creates,
   ready,
   configures,
+  activities,
   mayLift,
   children,
 }: {
@@ -117,6 +119,8 @@ function ProjectsCard({
   readonly ready: boolean;
   /** Whether the session reads the settings of a project, where its creation leads (US-3760). */
   readonly configures: boolean;
+  /** The active activities a project is created under, if the installation declares any. */
+  readonly activities: readonly ActivityChoice[];
   readonly mayLift: boolean;
   readonly children: ReactNode;
 }) {
@@ -131,7 +135,12 @@ function ProjectsCard({
           ? {
               does: "create",
               command: (variant) => (
-                <CreateProject ready={ready} configures={configures} variant={variant} />
+                <CreateProject
+                  ready={ready}
+                  configures={configures}
+                  activities={activities}
+                  variant={variant}
+                />
               ),
             }
           : undefined
@@ -151,6 +160,11 @@ function readReadiness(client: ApiClient) {
   return readUnlessRefused("getReferenceReadiness", OPTIONAL_READ_REFUSALS, () =>
     client.GET("/reference/readiness"),
   );
+}
+
+/** The activities a project is created under: only the creation chooses one, others read none. */
+async function readActivitiesToChoose(client: ApiClient, creates: boolean) {
+  return creates ? readActiveActivities(client) : [];
 }
 
 /** Whether the creation of a project may be offered: nothing says the reference is incomplete. */
@@ -271,9 +285,10 @@ export default async function HomePage({
     ),
     offset: offsetOf(search.get(OFFSET_PARAMETER)),
   };
-  const [projects, readiness] = await Promise.all([
+  const [projects, readiness, activities] = await Promise.all([
     readProjects(client, asked),
     readReadiness(client),
+    readActivitiesToChoose(client, creates),
   ]);
   return (
     // The filters, the grid and its pages compose the changes they make to the address.
@@ -285,6 +300,7 @@ export default async function HomePage({
           creates={creates}
           ready={isReady(readiness)}
           configures={permissions.includes("project_settings.read")}
+          activities={activities}
           mayLift={mayLift}
         >
           <ProjectsShown projects={projects} asked={asked} mayLift={mayLift} preferences={kept} />

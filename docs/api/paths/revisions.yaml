@@ -456,13 +456,13 @@
     tags: [revisions]
     summary: Apply the rate update
     description: >-
-      Carries the rates of the year, and of the project's activity (WF-PRJ-0100), over to the lines of the current revision, for the
-      categories retained (WF-REV-0060). An update declined at the creation of the revision
-      can be accepted later from the current revision, as long as it is not marked, and
-      reprices it at the rate of its reference year for each accepted category (C-362); a
-      marked revision keeps the rates and the amounts it has computed (WF-REF-0130,
-      WF-DAT-0020). Refused with 403 for whoever lacks the `revisions.write` permission, that
-      of revision management (see `RevisionCommand`, command `apply_rate_update`).
+      Carries the rates of the year, and of the project's activity (WF-PRJ-0100), over to the lines
+      of the current revision, for the categories retained (WF-REV-0060). An update declined at
+      the creation of the revision can be accepted later from the current revision, as long as it
+      is not marked, and reprices it at the rate of its reference year for each accepted category
+      (C-362); a marked revision keeps the rates and the amounts it has computed (WF-REF-0130,
+      WF-DAT-0020). Refused with 403 for whoever lacks the `revisions.write` permission, that of
+      revision management (see `RevisionCommand`, command `apply_rate_update`).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/RevisionId
