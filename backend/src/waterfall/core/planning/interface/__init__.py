@@ -130,6 +130,11 @@ from waterfall.core.planning.interface.indicator_tasks import (
     tasks_for_indicators as tasks_for_indicators,
 )
 
+# ``inventory`` (US-4420/L1): the size of the largest current revision, for the business metrics.
+from waterfall.core.planning.interface.inventory import (
+    largest_current_revision_nodes as largest_current_revision_nodes,
+)
+
 # ``kept_readings`` (US-2270/L1): the reading of a structure of a marked revision, kept.
 from waterfall.core.planning.interface.kept_readings import (
     KeptReading as KeptReading,

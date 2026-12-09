@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import delete, select
 
 from waterfall.core.backups.listing import BackupView, view_of
-from waterfall.core.backups.tables import Backup
+from waterfall.core.backups.tables import PASSED, Backup
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
 
 if TYPE_CHECKING:
@@ -40,7 +40,7 @@ def rotate(session: Session, retained_count: int) -> list[str]:
     backup, the last restorable one stays.
     """
     unmarked = ~Backup.is_retained
-    passed = Backup.verification == "passed"
+    passed = Backup.verification == PASSED
     failed = session.execute(
         select(Backup.id, Backup.object_key)
         .where(unmarked, ~passed)

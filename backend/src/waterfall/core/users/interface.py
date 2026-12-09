@@ -17,12 +17,12 @@ roles it holds, which notes the change (``states``); a deactivated account anony
 every account of a copy of the production anonymised at once, before it is opened, its
 administrators but kept active under an identity that designates nobody (US-2960);
 the moment its sessions were last closed — by its holder, or by its
-deactivation —, which refuses a token whose sign-in comes before it (#668, #835); the moment it
-first signed in, and the active accounts that did, among which the administrators are counted
-(WF-ADM-0120, US-3550); the active accounts found by their displayed name (US-3590); what its holder
-sets alone, its preferences and its avatar (``personal``, WF-ADM-0040, WF-ADM-0080); the schedule of
-the readings of the accounts, read and written whole, and when a reading is due (``sync_schedule``,
-WF-ADM-0070, US-3040); and the
+deactivation —, which refuses a token whose sign-in comes before it (#668, #835); how many accounts
+are active (US-4420); the moment it first signed in, and the active accounts that did, among which
+the administrators are counted (WF-ADM-0120, US-3550); the active accounts found by their
+displayed name (US-3590); what its holder sets alone, its preferences and its avatar
+(``personal``, WF-ADM-0040, WF-ADM-0080); the schedule of the readings of the accounts, read and
+written whole, and when a reading is due (``sync_schedule``, WF-ADM-0070, US-3040); and the
 administrator the bootstrap created (WF-EXP-0020). An anonymised account has no name nor address:
 what names it is ``None``, which the front shows as the neutral label of its catalogue.
 """
@@ -30,7 +30,7 @@ what names it is ``None``, which the front shows as the neutral label of its cat
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from waterfall.core.resource_settings.interface import node_labels
 from waterfall.core.users.accounts import (
@@ -120,6 +120,7 @@ from waterfall.core.users.provider import (
     unheld_accounts,
 )
 from waterfall.core.users.states import (
+    ACTIVE,
     CopyAnonymized,
     KeptAdministrator,
     anonymize,
@@ -206,6 +207,7 @@ __all__ = [
     "changes_local_address",
     "check_account_anonymization",
     "check_account_change",
+    "count_active_accounts",
     "create_local_account",
     "deactivate_all_unheld",
     "deactivate_unheld",
@@ -401,6 +403,12 @@ def read_installation_administrator(session: Session, installed_at: datetime) ->
 def active_accounts(session: Session, user_ids: Collection[UUID]) -> frozenset[UUID]:
     """Keep, of the accounts given, those that are active."""
     return frozenset(find_active_accounts(session, user_ids)) if user_ids else frozenset()
+
+
+def count_active_accounts(session: Session) -> int:
+    """Give the number of the active accounts, for the business metrics (US-4420)."""
+    active = select(func.count()).select_from(UserAccount).where(UserAccount.state == ACTIVE)
+    return session.scalar(active) or 0
 
 
 def active_signed_in_accounts(session: Session, user_ids: Collection[UUID]) -> frozenset[UUID]:

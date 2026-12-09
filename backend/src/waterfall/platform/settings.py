@@ -631,9 +631,13 @@ class ScheduleSettings(Settings, ReserveSettings):
     mounts: under Kubernetes the schedule makes it in its namespace every ``restore_test_interval``
     seconds, thirty days; none, the default, plans no test: under Compose a planned task of the
     host runs it (US-2930).
+    ``business_metrics_interval`` is how long, in seconds, the business metrics the schedule reads
+    are kept before it reads them again, five minutes by default (US-4420): no oftener than the
+    planner calls the schedule.
     """
 
     purge_interval: int = Field(default=600, ge=1)
+    business_metrics_interval: int = Field(default=300, ge=1)
     restore_test_job: str | None = Field(default=None, min_length=1)
     restore_test_interval: int = Field(default=2_592_000, ge=1)
 

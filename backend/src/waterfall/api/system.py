@@ -31,6 +31,7 @@ from waterfall.platform.installation import read_settings
 from waterfall.platform.metrics import (
     CONTENT_TYPE,
     ApiMetrics,
+    BusinessGauges,
     Capacities,
     Health,
     MetricsRegistry,
@@ -85,7 +86,8 @@ def observed(services: Services, capacities: Capacities, sources: StatusSources)
 
     The database is probed and read on a connection of its own, on the same database as the
     requests: saturated, their pool does not make the database look down. The process announces
-    its own version beside those its probes find (WF-CMP-0020).
+    its own version beside those its probes find (WF-CMP-0020), and serves the business metrics
+    Redis keeps, which it reads in Redis alone (US-4420).
     """
     registry = MetricsRegistry()
     database = Database(create_observation_engine(services.database.engine.url))
@@ -95,6 +97,7 @@ def observed(services: Services, capacities: Capacities, sources: StatusSources)
     state = PlatformState(database, probes, services.backups, OUTCOMES, capacities)
     state.announced = {"api": __version__}
     registry.read_at_collection.append(state)
+    registry.read_at_collection.append(BusinessGauges(services.queue.client))
     return Observed(registry, ApiMetrics(registry), state, database, sources)
 
 

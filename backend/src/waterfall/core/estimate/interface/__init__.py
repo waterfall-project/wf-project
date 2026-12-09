@@ -266,6 +266,11 @@ from waterfall.core.estimate.interface.indicators import (
     shown as shown,
 )
 
+# ``inventory`` (US-4420/L1): the estimate lines, as the statistics say them, for the metrics.
+from waterfall.core.estimate.interface.inventory import (
+    estimated_estimate_lines as estimated_estimate_lines,
+)
+
 # ``kanban`` (US-1580/L1; US-1590/L1, US-1590/L2): the lines that hold a task open, and the board
 # of the tasks, which ``remaining/kanban.py`` computes and this module re-exports.
 from waterfall.core.estimate.interface.kanban import (

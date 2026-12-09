@@ -74,8 +74,9 @@ from waterfall.core.projects.interface.estimate_facts import (
     register_estimate_facts,
 )
 
-# ``inventory`` (US-2930/L1): how many projects a backup counts, which its test compares.
-from waterfall.core.projects.interface.inventory import count_projects
+# ``inventory`` (US-2930/L1): how many projects a backup counts, which its test compares; by
+# state, for the business metrics (US-4420/L1).
+from waterfall.core.projects.interface.inventory import count_projects, count_projects_by_state
 
 # ``lifecycle`` (US-0980): the cycle of life of a project.
 from waterfall.core.projects.interface.lifecycle import (
@@ -297,6 +298,7 @@ __all__ = [
     "contributor_kind",
     "contributors_present",
     "count_projects",
+    "count_projects_by_state",
     "create_project",
     "create_subproject",
     "current_day",

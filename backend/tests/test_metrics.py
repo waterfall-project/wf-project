@@ -476,8 +476,9 @@ def test_the_metrics_expose_no_project_data_identity_nor_secret(
     for secret in PLATFORM_SECRETS.values():
         assert secret not in response.text
     labels = {name for _, labelled in samples(response.text) for name, _ in labelled}
-    # The version a component announces is no datum of a project, no identity, no secret.
-    assert labels <= {"operation", "status", "le", "component", "run", "version"}
+    # The version a component announces is no datum of a project, no identity, no secret; nor the
+    # state of the projects counted, the one label of the business metrics (US-4420).
+    assert labels <= {"operation", "status", "le", "component", "run", "version", "state"}
 
 
 @pytest.mark.requirement("WF-CMP-0020-A")

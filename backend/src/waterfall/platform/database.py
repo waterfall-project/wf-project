@@ -34,6 +34,7 @@ from sqlalchemy import (
     func,
     literal,
     select,
+    text,
     true,
 )
 from sqlalchemy.engine import URL, make_url
@@ -285,6 +286,36 @@ def bound_lock_waits(session: Session, waited: timedelta) -> None:
     """
     milliseconds = max(1, round(waited.total_seconds() * 1000))
     session.execute(select(func.set_config("lock_timeout", f"{milliseconds}ms", true())))
+
+
+# What the statistics of PostgreSQL say of the rows of a table, its partitions summed, without
+# reading one (US-4420): the leaves of its tree, or the table itself when it has no partition
+# (``pg_partition_tree`` gives no row for it). A leaf never analysed nor vacuumed has ``reltuples``
+# at -1; it is counted by the live rows the cumulative statistics keep of it — inserted less
+# deleted —, which no reading of the table updates either.
+ESTIMATED_ROWS = text(
+    "WITH relation AS (SELECT CAST(:relation AS regclass) AS oid) "
+    "SELECT coalesce(sum(CASE WHEN class.reltuples >= 0 THEN class.reltuples "
+    "ELSE pg_stat_get_live_tuples(class.oid) END), 0) "
+    "FROM pg_catalog.pg_class AS class "
+    "WHERE class.relkind = 'r' AND class.oid IN ("
+    "SELECT tree.relid FROM relation, pg_partition_tree(relation.oid) AS tree WHERE tree.isleaf "
+    "UNION SELECT relation.oid FROM relation)"
+)
+
+
+def estimated_rows(session: Session, table: str) -> int:
+    """Give the rows of a table, its partitions summed, as the statistics of PostgreSQL say them.
+
+    An approximation, as fresh as the latest analysis of each partition, never a ``count(*)`` that
+    would read them all (EP-42, "Décisions"). The module that owns the table names it.
+
+    A partition never analysed is counted by ``pg_stat_get_live_tuples``, which rests on the
+    cumulative statistics: PostgreSQL resets them after a crash, so that the volume is then
+    approximate, under-estimated until the next analysis or the next writes.
+    """
+    estimated = session.scalar(ESTIMATED_ROWS, {"relation": table})
+    return max(round(float(estimated or 0)), 0)
 
 
 def engine_url(address: str) -> URL:

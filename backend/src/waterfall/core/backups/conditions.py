@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import func, select
 
+from waterfall.core.backups.tables import PASSED
 from waterfall.platform.errors import STATE_FORBIDS_OPERATION, ConflictError
 from waterfall.platform.locks import BACKUP_LOCK, RESTORE_LOCK
 from waterfall.platform.tasks import pending_task
@@ -49,7 +50,7 @@ def marking_lacks(platform: Platform) -> list[str]:
 
 def download_lacks(verification: str) -> list[str]:
     """Give what the download of a backup lacks: a verification passed."""
-    return [] if verification == "passed" else [VERIFIED]
+    return [] if verification == PASSED else [VERIFIED]
 
 
 def deposit_restoration_lacks(platform: Platform) -> list[str]:

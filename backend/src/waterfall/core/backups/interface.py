@@ -16,7 +16,8 @@ whole (``waterfall.core.backups.schedule``, US-2910), is offered here, with when
 the list filtered and sorted (``listing``), the mark of a backup and the rotation (``rotation``).
 The test of a restoration reads here the backup it restores, and inscribes its outcome; the
 status screen and the schedule read the latest test and what holds one back (``restore_tests``,
-US-2930).
+US-2930). The business metrics read the latest backup verified and the number of restorations
+(US-4420).
 """
 
 import io
@@ -27,7 +28,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import Connection, delete, exists, insert, select
+from sqlalchemy import Connection, delete, exists, func, insert, select
 from sqlalchemy.orm import Session
 
 from waterfall.core.backups.conditions import (
@@ -85,7 +86,7 @@ from waterfall.core.backups.schedule import (
     read_backup_schedule,
     write_backup_schedule,
 )
-from waterfall.core.backups.tables import Backup, BackupSchedule
+from waterfall.core.backups.tables import PASSED, Backup, BackupSchedule
 from waterfall.core.users.interface import anonymize_again, inscribed_actor
 from waterfall.platform.audit import (
     Act,
@@ -156,6 +157,7 @@ __all__ = [
     "confirmed_taken_at",
     "copies_beyond",
     "copy_to_make",
+    "count_restorations",
     "deposit_copy",
     "deposit_restoration_lacks",
     "download_lacks",
@@ -167,6 +169,7 @@ __all__ = [
     "last_copy_outcome",
     "last_scheduled_outcome",
     "latest_restore_test",
+    "latest_verified_backup",
     "list_backups",
     "lock_backup_deposit",
     "mark_backup",
@@ -194,6 +197,8 @@ MANIFEST_HEAD = 64 * 1024
 AUTHORS = frozenset({"created_by", "updated_by"})
 # The kind of the task of a backup.
 BACKUP = "backup"
+# The action of the journal of audit that inscribes a restoration.
+RESTORE = "restore"
 
 
 @dataclass(frozen=True, slots=True)
@@ -244,6 +249,34 @@ def last_scheduled_outcome(session: Session) -> Outcome | None:
     return None if ended is None else Outcome(ended.at, succeeded=ended.succeeded)
 
 
+def latest_verified_backup(session: Session) -> tuple[datetime, int] | None:
+    """Give when the latest backup verified was taken, and its size in bytes; ``None`` if none is.
+
+    A backup whose archive did not read back whole is no success: the latest that did is given.
+    Whatever its origin, manual or scheduled: a manual backup verified, later than a scheduled one,
+    is the latest (US-4420, "la dernière sauvegarde réussie").
+    """
+    latest = (
+        select(Backup.taken_at, Backup.size_bytes)
+        .where(Backup.verification == PASSED)
+        .order_by(Backup.taken_at.desc())
+        .limit(1)
+    )
+    found = session.execute(latest).first()
+    return None if found is None else (found[0], found[1])
+
+
+def count_restorations(session: Session) -> int:
+    """Give the number of the restorations done, as the journal of audit inscribes them.
+
+    The journal is kept across a restoration (#894): a restoration counts the earlier ones. The
+    count never decreases, as the journal of audit is never purged: it is a counter, which
+    ``waterfall_restorations_total`` serves.
+    """
+    restorations = select(func.count()).select_from(AuditEntry).where(AuditEntry.action == RESTORE)
+    return session.scalar(restorations) or 0
+
+
 def add_backup(session: Session, taken: TakenBackup, act: Act) -> UUID:
     """Record a backup taken, and inscribe it at its date by whom asked for it, or the platform.
 
@@ -252,7 +285,7 @@ def add_backup(session: Session, taken: TakenBackup, act: Act) -> UUID:
     EPIC that realises its data, the row keeping its verification and its origin.
     """
     backup_id = new_id()
-    verification = "passed" if taken.is_verified else "failed"
+    verification = PASSED if taken.is_verified else "failed"
     origin = "scheduled" if act.author is None else "manual"
     session.execute(
         insert(Backup).values(
@@ -321,7 +354,7 @@ def inscribe_restoration(
     for it, named as they were when they asked: the restored database may not hold their account.
     The inscription carries no parameter, as that of a backup.
     """
-    record(session, Inscription("restore", actor, restored, at))
+    record(session, Inscription(RESTORE, actor, restored, at))
 
 
 def keep_for_restoration(connection: Connection, restoration: UUID) -> None:

@@ -153,6 +153,8 @@ PLANNING_INTERFACES: dict[str, set[str]] = {
         # What the indicators read of the planning, laid by US-1660/L3 (EP-10, "Modules").
         "indicator_stamps",
         "indicator_tasks",
+        # The size of the largest current revision, for the business metrics (US-4420/L1).
+        "inventory",
         "kept_readings",
         "lines",
         "loading",

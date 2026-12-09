@@ -72,7 +72,7 @@ from waterfall.core.revisions.interface.structures import (
 )
 from waterfall.core.revisions.registry import Registry
 from waterfall.core.revisions.states import ProjectStanding, last_marked, opening_of, state_of
-from waterfall.core.revisions.tables import Revision
+from waterfall.core.revisions.tables import DRAFT, Revision
 from waterfall.platform.database import contains, unique_violated
 from waterfall.platform.errors import (
     NOT_FOUND,
@@ -302,7 +302,7 @@ def create_project_partitions(session: Session, project_id: UUID) -> None:
 def current_revision(session: Session, project_id: UUID) -> UUID | None:
     """Give the current revision of a project, ``None`` if it has none (WF-REV-0010)."""
     return session.scalar(
-        select(Revision.id).where(Revision.project_id == project_id, Revision.status == "draft")
+        select(Revision.id).where(Revision.project_id == project_id, Revision.status == DRAFT)
     )
 
 

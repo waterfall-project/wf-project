@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import func, insert, select
 
-from waterfall.core.backups.tables import RESTORE_TEST_FAILURE_LENGTH, Backup, RestoreTest
+from waterfall.core.backups.tables import PASSED, RESTORE_TEST_FAILURE_LENGTH, Backup, RestoreTest
 from waterfall.platform.identifiers import new_id
 
 if TYPE_CHECKING:
@@ -72,7 +72,7 @@ def backup_to_test(session: Session) -> BackupToTest | None:
     """
     latest = session.execute(
         select(Backup.id, Backup.taken_at, Backup.object_key)
-        .where(Backup.origin == "scheduled", Backup.verification == "passed")
+        .where(Backup.origin == "scheduled", Backup.verification == PASSED)
         .order_by(Backup.taken_at.desc(), Backup.id.desc())
         .limit(1)
     ).first()
@@ -157,7 +157,7 @@ def first_test_missed(session: Session, now: datetime) -> RestoreTestResult | No
     """
     oldest = session.scalar(
         select(func.min(Backup.taken_at)).where(
-            Backup.origin == "scheduled", Backup.verification == "passed"
+            Backup.origin == "scheduled", Backup.verification == PASSED
         )
     )
     if oldest is None or now < oldest + RESTORE_TEST_PERIOD:
