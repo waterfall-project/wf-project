@@ -3,9 +3,11 @@
 import { act, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { startTransition } from "react";
+import { type ReactNode, startTransition } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { InFoldSlot } from "@/components/grid/fold-slot";
+import { withFoldToggle } from "@/components/grid/folded-runs";
 import { PendingAddress } from "@/components/grid/pending-address";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { BASE_PARAMETER, readContext } from "@/navigation/context";
@@ -47,7 +49,11 @@ const REVISIONS = (example("revisions") as { items: Revision[] }).items.map(list
  * The banner of the estimate of the current revision of the witness, in French, at the address
  * given, under the address the screen shares, the bases offered as the grid gives them.
  */
-function banner(search = "", listed: readonly ListedRevision[] | "unread" = REVISIONS) {
+function banner(
+  search = "",
+  listed: readonly ListedRevision[] | "unread" = REVISIONS,
+  grid?: ReactNode,
+) {
   const revisions = listed === "unread" ? undefined : listed;
   page.search = search;
   const context = readContext(ESTIMATE, new URLSearchParams(search));
@@ -70,6 +76,7 @@ function banner(search = "", listed: readonly ListedRevision[] | "unread" = REVI
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
       <PendingAddress>
         <ContextBanner reading={reading} base={base} />
+        {grid}
       </PendingAddress>
     </NextIntlClientProvider>,
   );
@@ -92,8 +99,8 @@ function button(name: string) {
   return within(region()).getByRole("button", { name });
 }
 
-const CHOOSE = "Choisir une base de comparaison";
-const CHANGE_REFERENCE = `Changer de base, «${NB}Référence${NB}» comparée`;
+const CHOOSE = "Comparer à…";
+const CHANGE_REFERENCE = `Comparée à «${NB}Référence${NB}», changer de base`;
 
 beforeEach(() => {
   router.push.mockClear();
@@ -198,6 +205,29 @@ describe("the base the banner offers", () => {
   });
 });
 
+describe("the button « Comparer à… »", () => {
+  it("says « Comparer à… » on the right of the banner, and names the base with its cross once one is chosen, « Écarts seulement » beside it [US-4200] [WF-IHM-0020-A]", () => {
+    const unchosen = banner("", REVISIONS, <InFoldSlot>Écarts seulement</InFoldSlot>);
+    expect(button(CHOOSE)).toHaveTextContent("Comparer à…");
+    expect(button(CHOOSE).closest("div.ml-auto")).not.toBeNull();
+    // No comparison: nothing to fold, the grid keeps its own place for it.
+    expect(within(region()).queryByText("Écarts seulement")).toBeNull();
+    unchosen.unmount();
+    banner(`${BASE_PARAMETER}=${REFERENCE}`, REVISIONS, <InFoldSlot>Écarts seulement</InFoldSlot>);
+    expect(button(CHANGE_REFERENCE)).toHaveTextContent(/^Comparée à .+Référence.+$/);
+    // The name accessible begins with the text shown (WCAG 2.5.3).
+    expect(button(CHANGE_REFERENCE).getAttribute("aria-label")).toMatch(
+      new RegExp(`^Comparée à «${NB}Référence${NB}»`),
+    );
+    expect(
+      within(region()).getByRole("link", {
+        name: `Lever la comparaison avec «${NB}Référence${NB}»`,
+      }),
+    ).toBeVisible();
+    expect(within(region()).getByText("Écarts seulement")).toBeVisible();
+  });
+});
+
 describe("the revision read chosen in a comparison", () => {
   it("keeps the base for any other revision, and lifts the comparison for the base itself [WF-IHM-0020-A]", async () => {
     // Choisir pour révision lue la base d'une comparaison active lève la comparaison ; toute autre
@@ -221,5 +251,44 @@ describe("the revision read chosen in a comparison", () => {
     expect(router.push).toHaveBeenLastCalledWith(`${IN_PROJECT}/${REFERENCE}/estimate`, {
       scroll: false,
     });
+  });
+});
+
+describe("« Écarts seulement » of the grid that reads a comparison", () => {
+  /** The bar of a grid, with the button as the grid draws it, whatever the banner. */
+  const grid = (
+    <div role="group" aria-label="Barre de la grille">
+      {withFoldToggle(null, { pressed: false, press: vi.fn() })}
+    </div>
+  );
+  const FOLD = { name: "Écarts seulement" };
+
+  it("stands in the banner after « Comparer à… », and no longer in the bar of the grid [US-4200] [WF-IHM-0020-A]", () => {
+    banner(`${BASE_PARAMETER}=${REFERENCE}`, REVISIONS, grid);
+    const fold = within(region()).getByRole("button", FOLD);
+    expect(fold).toBeVisible();
+    const choose = button(CHANGE_REFERENCE);
+    expect(choose.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    const bar = screen.getByRole("group", { name: "Barre de la grille" });
+    expect(within(bar).queryByRole("button", FOLD)).toBeNull();
+    // Its box is a fact of the banner, not an empty one left behind.
+    expect(fold.closest("dd")).not.toBeNull();
+  });
+
+  it("stays in the bar of the grid without a base, so without a place in the banner [US-4200] [WF-IHM-0020-A]", () => {
+    banner("", REVISIONS, grid);
+    const bar = screen.getByRole("group", { name: "Barre de la grille" });
+    expect(within(bar).getByRole("button", FOLD)).toBeVisible();
+    expect(within(region()).queryByRole("button", FOLD)).toBeNull();
+  });
+
+  it("stays in the bar of the grid when the screen has no banner [US-4200] [WF-IHM-0020-A]", () => {
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <PendingAddress>{grid}</PendingAddress>
+      </NextIntlClientProvider>,
+    );
+    const bar = screen.getByRole("group", { name: "Barre de la grille" });
+    expect(within(bar).getByRole("button", FOLD)).toBeVisible();
   });
 });

@@ -49,6 +49,7 @@ import {
 
 import { heldClick } from "@/navigation/held-writes";
 
+import { FoldSlotProvider } from "./fold-slot";
 import { type KeptReading, spokenHref } from "./kept-address";
 
 /**
@@ -138,7 +139,9 @@ export function PendingAddress({
 }) {
   const around = useContext(AskedContext);
   const own = useOwnShared(around === undefined);
-  const shared = <AskedContext value={around ?? own}>{children}</AskedContext>;
+  const asked = <AskedContext value={around ?? own}>{children}</AskedContext>;
+  // The place the banner keeps for « Écarts seulement » is the screen's: one provider, the outer.
+  const shared = around === undefined ? <FoldSlotProvider>{asked}</FoldSlotProvider> : asked;
   return kept === undefined ? shared : <KeptContext value={kept}>{shared}</KeptContext>;
 }
 

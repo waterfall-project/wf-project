@@ -46,6 +46,7 @@ import {
   NOT_FOLDED,
   openedWith,
 } from "./difference-fold";
+import { InFoldSlot } from "./fold-slot";
 import { foldShortcutHere, type GridFold, rowAfterFold, unfoldKeys, useFoldReach } from "./fold";
 import { type CellPosition, type Cursor, HEADER_ROW, moved, positionOf } from "./grid-keyboard";
 import type { Pinning } from "./pinning";
@@ -371,7 +372,9 @@ export function withFoldToggle(filters: ReactNode, toggle: RunCommands["toggle"]
 }
 
 /**
- * « Écarts seulement » in the bar of a grid that reads a comparison: it folds, it filters nothing.
+ * « Écarts seulement » of a grid that reads a comparison: it folds, it filters nothing. It stands
+ * beside « Comparer à… » in the banner when the screen has one (`InFoldSlot`), in the bar
+ * otherwise.
  */
 function DifferencesFoldToggle({
   toggle,
@@ -380,11 +383,13 @@ function DifferencesFoldToggle({
 }) {
   const t = useTranslations("grid");
   return (
-    <DifferencesButton
-      label={t("differenceFilter.label")}
-      help={t("differenceFold.help")}
-      pressed={toggle.pressed}
-      onPress={toggle.press}
-    />
+    <InFoldSlot>
+      <DifferencesButton
+        label={t("differenceFilter.label")}
+        help={t("differenceFold.help")}
+        pressed={toggle.pressed}
+        onPress={toggle.press}
+      />
+    </InFoldSlot>
   );
 }

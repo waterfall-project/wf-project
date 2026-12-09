@@ -514,7 +514,7 @@ describe("the screen of the remaining to commit", () => {
     const banner = text(page.slice(0, page.indexOf("</section>")));
     expect(banner).toContain("Compared to “Référence”");
     expect(page).toContain('aria-label="Lift the comparison with “Référence”"');
-    expect(page).toContain('aria-label="Change the base, “Référence” compared"');
+    expect(page).toContain('aria-label="Compared to “Référence”, change the base"');
   });
 
   it("shows unasked, compared, a line in difference of a task not started, and the values at the previous remaining to commit as the revision read carries them, whatever the base [WF-IHM-0150-A]", async () => {

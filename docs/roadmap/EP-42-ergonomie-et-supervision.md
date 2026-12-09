@@ -419,8 +419,8 @@ garde ses props (`reading`, `computedOn`, `restricts`, `breakdown`, `difference`
   de la structure principale, du premier avenant ou du premier devis propre), et
   `structure-choice.tsx` réduit à la nature de l'onglet actif ;
 - `BaseFacts` devient le bouton « Comparer à… », poussé à droite (`ml-auto`), `BaseChoice` gardé ;
-  « Écarts seulement » (`grid/difference-filter-toggle.tsx`) vient à côté quand une base est
-  choisie ;
+  « Écarts seulement », le bouton de repli de la grille comparante (`grid/folded-runs.tsx`),
+  vient à côté quand une base est choisie, dessiné dans le bandeau par `grid/fold-slot.tsx` ;
 - les pastilles de filtres passent sur une seconde ligne, présente seulement quand il y en a.
 
 Les clés `contextBanner.*` du catalogue changent ; les parcours qui lisent le bandeau
@@ -567,7 +567,7 @@ relative (WCAG).
 
 ## US-4200 — Le bandeau du contexte tient en une ligne : la révision, la structure en onglets, « Comparer à… »
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-IHM-0020-A`
 - **opérations** : `getProject`, `getRevision`, `listRevisions`, `listCostStructures`
 - **issue** : 5937

@@ -57,9 +57,7 @@ test("the remaining to commit of a project names the project by the breadcrumb, 
   await expect(revisionButton(page, BANNER_TEXT.underWay)).toContainText(BANNER_TEXT.underWay);
   // The choice of a base, a button alone while the grid compares nothing, named for a screen reader
   // (US-2330).
-  await expect(
-    banner(page).getByRole("button", { name: "Choisir une base de comparaison" }),
-  ).toBeVisible();
+  await expect(banner(page).getByRole("button", { name: "Comparer à…" })).toBeVisible();
 });
 
 test("from one function of the revision to the next, the banner names the same project and revision @shared [WF-IHM-0020-A]", async ({
@@ -322,8 +320,8 @@ test("the estimate of a project created names the project and the revision in pr
 // reference and the offer v1.0 —, and answers any comparison by its first example (`comparison`).
 const REFERENCE = "01926f3a-7c00-7000-8000-000000000101";
 const COMPARED = `base_revision_id=${REFERENCE}`;
-const CHOOSE_BASE = "Choisir une base de comparaison";
-const CHANGE_BASE = "Changer de base, «\u00a0Référence\u00a0» comparée";
+const CHOOSE_BASE = "Comparer à…";
+const CHANGE_BASE = "Comparée à «\u00a0Référence\u00a0», changer de base";
 const COMPARED_TO = "Comparée à «\u00a0Référence\u00a0»";
 
 test("from the estimate of the revision under way, a marked revision is chosen for base without leaving the screen, which names it, and the comparison is lifted without opening any panel [WF-IHM-0020-A]", async ({
@@ -362,10 +360,18 @@ async function bannerHeight(page: Page): Promise<number> {
 
 /**
  * Every command of the banner — the button of the revision, the choices, the links that lift a
- * filter or the comparison — lies in the window and takes the focus; each choice is a target of 24
- * points high at least.
+ * filter or the comparison — lies in the window and takes the focus, and is a target of 24 points
+ * at least.
  */
-async function expectCommandsReached(page: Page, width: string): Promise<void> {
+async function expectCommandsReached(page: Page, width: string, folding = false): Promise<void> {
+  if (folding) {
+    // « Écarts seulement » joins the banner as the page hydrates: wait for it, so that the commands
+    // are counted whole and none is detached while it takes the focus.
+    await expect(
+      banner(page).getByRole("button", { name: "Écarts seulement" }),
+      `${width}: « Écarts seulement » beside « Comparer à… »`,
+    ).toBeVisible({ timeout: WORKING });
+  }
   const commands = banner(page).locator("button, a");
   const count = await commands.count();
   expect(count, `${width}: the banner offers commands`).toBeGreaterThan(0);
@@ -373,12 +379,11 @@ async function expectCommandsReached(page: Page, width: string): Promise<void> {
     const command = commands.nth(at);
     const said = `${width}: « ${(await command.getAttribute("aria-label")) ?? ""} »`;
     await expect.soft(command, `${said} in the window`).toBeInViewport();
-    // The choices — the revision, the structure, the base — are targets of 24 points at least; the
-    // crosses that lift a filter or the comparison are links of their chips, which US-4200/L3 sets.
-    if ((await command.evaluate((element) => element.tagName)) === "BUTTON") {
-      const box = await command.boundingBox();
-      expect.soft(box?.height ?? 0, `${said} 24 points high at least`).toBeGreaterThanOrEqual(24);
-    }
+    // Every command — the choices, the crosses that lift a filter or the comparison — is a target
+    // of 24 points at least (#6032).
+    const box = await command.boundingBox();
+    expect.soft(box?.height ?? 0, `${said} 24 points high at least`).toBeGreaterThanOrEqual(24);
+    expect.soft(box?.width ?? 0, `${said} 24 points wide at least`).toBeGreaterThanOrEqual(24);
     await command.focus();
     await expect.soft(command, `${said} takes the focus`).toBeFocused();
   }
@@ -403,13 +408,13 @@ test("the banner holds in one row of 32 points at 1366 points, without a card, a
     return { radius: style.borderTopLeftRadius, shadow: style.boxShadow };
   });
   expect(card).toEqual({ radius: "0px", shadow: "none" });
-  await expectCommandsReached(page, "1366 points");
+  await expectCommandsReached(page, "1366 points", true);
 
   // 150 % of 1366 points: 911. Two rows at most, every command reached.
   await page.setViewportSize({ width: 911, height: 512 });
   await openHydrated(page, address);
   expect(await bannerHeight(page), "the banner at 911 points").toBeLessThanOrEqual(64);
-  await expectCommandsReached(page, "911 points");
+  await expectCommandsReached(page, "911 points", true);
 
   // A narrow window: two rows, the name of the revision wrapped within its button, never cut.
   await page.setViewportSize({ width: 360, height: 800 });
@@ -418,6 +423,14 @@ test("the banner holds in one row of 32 points at 1366 points, without a card, a
   expect(height, "the banner at 360 points").toBeGreaterThan(32);
   expect(height, "the banner at 360 points").toBeLessThanOrEqual(64);
   await expectCommandsReached(page, "360 points");
+  // Below 640 points « Comparer à… » is not shown, the icon and the arrow keeping the row, and the
+  // button keeps its name accessible [US-4200] [WF-IHM-0020-A].
+  const choose = banner(page).getByRole("button", { name: CHOOSE_BASE });
+  await expect(choose).toBeVisible();
+  const shown = await choose
+    .getByText(CHOOSE_BASE)
+    .evaluate((text) => text.getBoundingClientRect().width);
+  expect(shown, "« Comparer à… » drawn at 360 points").toBeLessThanOrEqual(1);
   // The mention « En cours · issue de … » is read whole on the button, not cut by an ellipsis.
   const named = revisionButton(page);
   await expect(named).toContainText("En cours · issue de");
@@ -445,6 +458,35 @@ test("a comparison active on the planning is still active on the estimate, then 
   await expect(page.getByRole("treegrid", { name: "Grille de reste à engager" })).toBeVisible({
     timeout: WORKING,
   });
+});
+
+test("the active filters stand on a second row, each chip with a cross of 24 points that lifts it, its restriction kept in words; no row when there is none [US-4200] [WF-IHM-0020-A]", async ({
+  page,
+}) => {
+  // Un filtre actif est visible sans avoir à ouvrir le panneau de filtres : les filtres actifs
+  // restent en pastilles, chacune avec sa croix, sur une ligne à part quand il y en a ; les
+  // restrictions d'un filtre à une part de l'écran gardent leur texte (#459).
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await openHydrated(page, `${IN_REVISION}/remaining`);
+  await expect(filterChips(page)).toHaveCount(0);
+  expect(await bannerHeight(page), "the banner without a filter").toBeLessThanOrEqual(32);
+  await openHydrated(page, `${IN_REVISION}/remaining?subproject_id=${SUBPROJECT}`);
+  const chips = filterChips(page);
+  await expect(chips).toHaveCount(1);
+  await expect(chips.first()).toContainText("sur la grille seulement");
+  const height = await bannerHeight(page);
+  expect(height, "the banner with a filter").toBeGreaterThan(32);
+  expect(height, "the banner with a filter").toBeLessThanOrEqual(64);
+  const first = (await banner(page).getByRole("button").first().boundingBox())?.y ?? 0;
+  const chip = (await chips.first().boundingBox())?.y ?? 0;
+  expect(chip, "the chips under the row of the commands").toBeGreaterThan(first + 20);
+  const lift = chips.first().getByRole("link", { name: /^Lever le filtre/ });
+  const box = await lift.boundingBox();
+  expect(box?.width ?? 0).toBeGreaterThanOrEqual(24);
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(24);
+  await lift.click();
+  await expect(page).toHaveURL(`${IN_REVISION}/remaining`, { timeout: WORKING });
+  await expect(filterChips(page)).toHaveCount(0);
 });
 
 // The windows and the modes of the harness of the screens (`accessibility.spec.ts`): 1366 points

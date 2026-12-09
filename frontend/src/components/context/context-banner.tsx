@@ -23,9 +23,11 @@
  * the others of its kind (`StructureChoice`); a filter of the context lifted leaves the grid on it.
  * The three grids that compare — the planning, the estimate, the remaining to commit —, read on the
  * main structure, give the bases they may be compared to, and the banner offers them
- * (`BaseChoice`), names the base chosen and offers to lift the comparison (US-2330). An icon
- * before each fact, whose name the list of definitions gives to a screen reader; the states in
- * badges, in words.
+ * (`BaseChoice`) at the right of the row, as the button « Comparer à… », which names the base
+ * chosen and carries the cross that lifts the comparison, « Écarts seulement » beside it
+ * (US-2330, US-4200). The chips of the active filters stand on a row of their own, present only
+ * when there are some. An icon before each fact, whose name the list of definitions gives to a
+ * screen reader; the states in badges, in words.
  *
  * A server component: what it shows is the reading of the page, and a filter is lifted by
  * following a link, not by a state of the browser. It hands the project on to the shell, which
@@ -36,7 +38,7 @@
  * screen whose other parts change the address does, the banner under it: a filter lifted, then a
  * revision chosen before the first navigation arrived, goes on from the address asked.
  */
-import { Calculator, Filter, GitCompareArrows, X } from "lucide-react";
+import { Calculator, Filter, X } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import {
@@ -49,6 +51,7 @@ import {
   type DifferenceValue,
   isDifferencesOnly,
 } from "@/components/grid/difference-filter";
+import { FoldSlot } from "@/components/grid/fold-slot";
 import { PendingAddress } from "@/components/grid/pending-address";
 import { ShowProject } from "@/components/shell/shown-project";
 import { Badge } from "@/components/ui/badge";
@@ -253,10 +256,11 @@ function useRevisionOptions(): (revisions: readonly ListedRevision[]) => Revisio
 }
 
 /**
- * The base of a comparison, on a grid that compares: the base chosen named — by its version name,
- * or as unnamed when the project does not list it —, with a link that lifts the comparison; and the
- * choice of a base among those offered, when there are some, whose button says the base chosen to a
- * screen reader.
+ * « Comparer à… », on a grid that compares (US-4200, US-2330): the button that offers the bases
+ * the grid may be compared to, which names the base chosen once there is one — « Comparée à
+ * "v1.0" » — and, beside it, the cross that lifts the comparison; « Écarts seulement » of the grid
+ * comes next to it while the grid compares (`FoldSlot`). A base the project does not list is named
+ * as unnamed, and lifted all the same.
  */
 function BaseFacts({
   base,
@@ -274,29 +278,28 @@ function BaseFacts({
   }
   const listed = revisions.find((revision) => revision.revision_id === chosen);
   const name = listed === undefined ? t("unnamedRevision") : nameOf(listed);
+  const text = chosen === undefined ? t("chooseBase") : t("comparedTo", { base: name });
   return (
-    <div className={FACT}>
-      <dt>
-        <GitCompareArrows aria-hidden="true" className={ICON} />
-        <span className="sr-only">{t("base")}</span>
-      </dt>
-      {chosen === undefined ? null : (
-        <dd className={FACT}>
-          {t("comparedTo", { base: name })}
-          <ChipLift lifts={[BASE_PARAMETER]} label={t("liftBase", { base: name })}>
-            <X aria-hidden="true" className="size-3" />
-          </ChipLift>
-        </dd>
-      )}
-      {options.length === 0 ? null : (
-        <dd>
+    <div className={`${FACT} ml-auto`}>
+      <dt className="sr-only">{t("base")}</dt>
+      <dd className="flex items-center rounded-md border bg-background">
+        {options.length === 0 ? (
+          <span className="px-2">{text}</span>
+        ) : (
           <BaseChoice
-            label={chosen === undefined ? t("chooseBase") : t("changeBase", { base: name })}
+            label={chosen === undefined ? text : t("changeBase", { base: name })}
+            text={text}
             options={options}
             chosen={chosen}
           />
-        </dd>
-      )}
+        )}
+        {chosen === undefined ? null : (
+          <ChipLift lifts={[BASE_PARAMETER]} label={t("liftBase", { base: name })}>
+            <X aria-hidden="true" className="size-3" />
+          </ChipLift>
+        )}
+      </dd>
+      {chosen === undefined ? null : <FoldSlot />}
     </div>
   );
 }
@@ -483,22 +486,22 @@ export function ContextBanner({
             state: project.state,
           }}
         />
-        <dl className="flex max-w-full min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+        <dl className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
           {revision === undefined ? null : (
             <RevisionFacts revision={revision} revisions={revisions} readOnly={readOnly} />
           )}
           {structure === undefined ? null : <StructureFacts structure={structure} />}
-          {base === undefined ? null : <BaseFacts base={base} revisions={revisions} />}
           {computedOn === undefined || computedOn.revisionId === revision?.revision_id ? null : (
             <ComputedOnFacts computedOn={computedOn} />
           )}
+          {base === undefined ? null : <BaseFacts base={base} revisions={revisions} />}
         </dl>
         {chips.length === 0 ? null : (
-          <ul aria-label={t("contextBanner.filters")} className="ml-auto flex flex-wrap gap-1.5">
+          <ul aria-label={t("contextBanner.filters")} className="flex basis-full flex-wrap gap-1.5">
             {chips.map(({ name, text, lifts }) => (
               <li
                 key={name}
-                className="flex h-6 items-center gap-1.5 rounded-full border bg-background pr-1 pl-2"
+                className="flex h-6 items-center gap-1.5 rounded-full border bg-background pl-2"
               >
                 <Filter aria-hidden="true" className={ICON} />
                 {text}
