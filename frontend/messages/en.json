@@ -2464,6 +2464,7 @@
     "activity": "Activity",
     "noActivity": "No activity",
     "activityChoice": "{code} — {label}",
+    "activityNote": "Changing the activity reprices nothing: the revision in progress keeps its rates, and those of the new activity are offered to it as a rate update.",
     "orderReceivedOn": "Order received on",
     "inflationRate": "Annual inflation rate (%)",
     "winProbability": "Probability of winning (%)",
@@ -2598,6 +2599,8 @@
       "noSource": "None",
       "inflationRate": "Inflation rate",
       "winProbability": "Win probability",
+      "activity": "Activity",
+      "activityValue": "{code} — {label}",
       "description": "Description",
       "consult": "Consultation",
       "reference": "Reference",
@@ -2617,7 +2620,12 @@
       "previous": "Previous rate",
       "proposed": "Proposed rate",
       "source": "Source",
-      "retained": "Kept"
+      "retained": "Kept",
+      "kept": "Rate kept",
+      "activityChanged": "The activity of the project changed from {previous} to {current}.",
+      "activityTaken": "The project, which had no activity, now carries the activity {current}.",
+      "activityLeft": "The project left the activity {previous}: the default rates are proposed.",
+      "activityImage": "{code} — {label}"
     }
   },
   "exitProject": {

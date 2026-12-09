@@ -35,7 +35,12 @@
  *
  * The creation also takes the activity of the project, optional, chosen among the active
  * activities (WF-PRJ-0100, WF-REF-0200); one refused (422, `UNKNOWN_ACTIVITY`) is said at its
- * field. The settings only read it (`SettingsFacts`): changing it is another command (US-4180).
+ * field. The settings read it (`SettingsFacts`) and, to a session that holds
+ * `project_settings.write`, change it or withdraw it in the form of the modification (US-4180):
+ * sent when it differs from the project's — a deactivated activity the project carries is kept in
+ * the choice, and none withdraws it (`null`) —, never to a session without the permission, to
+ * which the field is not offered; the change rechiffres nothing, the revision in progress being
+ * offered the rates of the new activity as a rate update (WF-PRJ-0100, WF-REV-0060).
  *
  * A refusal by field is said at its field — a code another project bears (409), named by the label
  * the refusal gives it, the screen not showing the other projects; a rate out of its bounds (422),
@@ -128,7 +133,7 @@ function useIdentityFields(codeKept = false): FormField[] {
  * activities the reference data holds, each by its code and its label. None while it holds none
  * (WF-REF-0200): an installation that declares no activity sees no field.
  */
-function useActivityFields(activities: readonly ActivityChoice[]): FormField[] {
+function useActivityFields(activities: readonly ActivityChoice[], note?: string): FormField[] {
   const t = useTranslations("projectForm");
   if (activities.length === 0) {
     return [];
@@ -143,8 +148,33 @@ function useActivityFields(activities: readonly ActivityChoice[]): FormField[] {
         id,
         t("activityChoice", { code, label }),
       ]),
+      ...(note === undefined ? {} : { note }),
     },
   ];
+}
+
+/**
+ * What the modification of a project chooses its activity among: the active activities, and the one
+ * the project carries even deactivated, which it keeps (WF-REF-0200). None for a session that may
+ * not modify the settings of the project (`project_settings.write`), and none while the
+ * installation declares no activity and the project carries none.
+ */
+function activityChoices(
+  project: Project,
+  activities: readonly ActivityChoice[],
+  mayChange: boolean,
+): readonly ActivityChoice[] {
+  if (!mayChange) {
+    return [];
+  }
+  const carried = project.activity;
+  if (
+    carried === undefined ||
+    activities.some(({ activity_id: id }) => id === carried.activity_id)
+  ) {
+    return activities;
+  }
+  return [carried, ...activities];
 }
 
 /**
@@ -286,6 +316,7 @@ function draftOf(project: Project, locale: ReturnType<typeof useLocale>): Draft 
     client: project.client ?? "",
     description: project.description ?? "",
     order_received_on: project.order_received_on ?? "",
+    activity_id: project.activity?.activity_id ?? "",
     inflation_rate:
       project.inflation_rate === undefined ? "" : editablePercent(project.inflation_rate, locale),
     win_probability:
@@ -298,12 +329,15 @@ function draftOf(project: Project, locale: ReturnType<typeof useLocale>): Draft 
  */
 function UpdateForm({
   project,
+  activities,
   onDone,
   onWriting,
   onClose,
   onClosed,
 }: {
   readonly project: Project;
+  /** What the activity is chosen among; none, and the form has no field for it. */
+  readonly activities: readonly ActivityChoice[];
   readonly onDone: (answer: Project) => void;
   readonly onWriting: (writing: boolean) => void;
   readonly onClose: () => void;
@@ -312,11 +346,13 @@ function UpdateForm({
   const t = useTranslations("projectForm");
   const locale = useLocale();
   const identity = useIdentityFields(!BEFORE_IN_PROGRESS.has(project.state));
+  const activity = useActivityFields(activities, t("activityNote"));
   const probability = useWinProbabilityField();
   const offer = findOffer(project.available_commands, "update_win_probability");
   const open = offer?.is_available === true;
   const fields: FormField[] = [
     ...identity,
+    ...activity,
     { name: "order_received_on", label: t("orderReceivedOn"), control: "date" },
     { name: "inflation_rate", label: t("inflationRate"), control: "number", required: true },
     probability(offer),
@@ -327,6 +363,7 @@ function UpdateForm({
     client,
     description,
     order_received_on: received,
+    activity_id: chosen,
     inflation_rate: inflation = "0",
     win_probability: winProbability = "0",
   }: Draft): Promise<Outcome<Project>> =>
@@ -336,6 +373,10 @@ function UpdateForm({
       client: orNull(client),
       description: orNull(description),
       order_received_on: orNull(received),
+      // Only a change is sent, and only when the field is offered: none withdraws the activity.
+      ...(activities.length === 0 || (chosen ?? "") === (project.activity?.activity_id ?? "")
+        ? {}
+        : { activity_id: orNull(chosen) }),
       inflation_rate: percentRatio(inflation),
       // Frozen as its command says: not sent, the server would refuse it.
       ...(open ? { win_probability: percentRatio(winProbability) } : {}),
@@ -380,11 +421,14 @@ interface Editing {
  */
 export function ProjectIdentity({
   project,
-  hasActivities,
+  activities,
+  changesActivity,
 }: {
   readonly project: Project;
-  /** Whether the reference data holds an active activity: the settings then say the project's. */
-  readonly hasActivities: boolean;
+  /** The active activities of the reference data: the settings say the project's while any. */
+  readonly activities: readonly ActivityChoice[];
+  /** Whether the session holds `project_settings.write`: only then is the activity entered. */
+  readonly changesActivity: boolean;
 }) {
   const t = useTranslations("projectForm");
   const command = useTranslations("enums.ProjectCommand");
@@ -468,13 +512,14 @@ export function ProjectIdentity({
           >
             {said === undefined ? null : <span key={said.count}>{said.text}</span>}
           </p>
-          <SettingsFacts project={shown} hasActivities={hasActivities} />
+          <SettingsFacts project={shown} hasActivities={activities.length > 0} />
         </div>
       </SectionCard>
       {editing === undefined ? null : (
         <UpdateForm
           key={editing.opening}
           project={editing.project}
+          activities={activityChoices(editing.project, activities, changesActivity)}
           onDone={(answer) => {
             setAnswered((before) =>
               before === undefined || before.lock_version < answer.lock_version ? answer : before,

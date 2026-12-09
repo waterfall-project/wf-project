@@ -122,6 +122,21 @@ describe("the home, rendered", () => {
     expect(within(screen.getByRole("dialog")).queryByLabelText("Activity")).toBeNull();
   });
 
+  it("makes of the activity of a project no field of the filter panel, though the installation declares activities [US-4170] [US-4180]", async () => {
+    // Le référentiel porte des activités (le sondage du constat #6045) : le panneau de filtres de
+    // l'accueil n'en fait aucun champ. Le contrat ne sert aucune liste de projets qui porte une
+    // activité : la sonde est le référentiel, qui fait offrir le champ à la création.
+    server.answers = {
+      ...server.answers,
+      "GET /reference/activities": "activities/activities_chooser",
+    };
+    await renderHome();
+    expect(screen.getByText("Filter by state")).toBeInTheDocument();
+    expect(screen.queryByLabelText(/activity/i)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Create a project" }));
+    expect(within(screen.getByRole("dialog")).getByLabelText("Activity")).toBeInTheDocument();
+  });
+
   it("does not read the activities for a session that cannot create a project [US-4170] [WF-REF-0200-A]", async () => {
     server.answers = { ...server.answers, "GET /me": "me_auditor" };
     await renderHome();

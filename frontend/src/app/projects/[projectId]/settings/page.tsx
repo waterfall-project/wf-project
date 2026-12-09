@@ -228,6 +228,11 @@ function refuseWithoutSettings(session: Awaited<ReturnType<typeof requestSession
   }
 }
 
+/** Whether the session may modify the settings of a project, its activity included (US-4180). */
+function mayWriteSettings(session: Awaited<ReturnType<typeof requestSession>>): boolean {
+  return session?.permissions.includes("project_settings.write") === true;
+}
+
 /** Render the settings of a project, its work breakdown, its sub-projects and its contributors. */
 export default async function SettingsPage(props: ProjectPageProps) {
   // An address that names no project is not found before anything is asked.
@@ -312,7 +317,8 @@ export default async function SettingsPage(props: ProjectPageProps) {
         <ProjectIdentity
           key={read.project.project_id}
           project={read.project}
-          hasActivities={activities.length > 0}
+          activities={activities}
+          changesActivity={mayWriteSettings(session)}
         />
         <WorkBreakdownList
           breakdown={breakdown}
