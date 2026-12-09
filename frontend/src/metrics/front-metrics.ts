@@ -50,15 +50,21 @@ export function requestKind(path: string, isAction: boolean, agent = ""): Reques
   return isAction ? "action" : "page";
 }
 
-/** How long a count of the sessions is kept, in milliseconds: scrapes close together share it. */
+/**
+ * How long the outcome of a count of the sessions is kept, in milliseconds, a failure as well as a
+ * success: scrapes close together share it.
+ */
 const SESSIONS_CACHE_MS = 5000;
-/** How long a count may take, in milliseconds: past it the store is taken as unreachable. */
+/**
+ * How long a count may take, in milliseconds. Past it the gauge is absent and the front writes the
+ * defect to its log; the walk is told to stop, and is never started again while it runs.
+ */
 const SESSIONS_TIMEOUT_MS = 3000;
 
 /** What a test sets of the count of the sessions. */
 export interface FrontMetricsOptions {
   /** How the open sessions are counted: the store's, or a test's. */
-  countSessions?: () => Promise<number>;
+  countSessions?: (signal: AbortSignal) => Promise<number>;
   cacheMs?: number;
   timeoutMs?: number;
 }
@@ -69,6 +75,11 @@ class CountTimedOut extends Error {
     super("the open sessions are not counted in time");
     this.name = "CountTimedOut";
   }
+}
+
+/** What was thrown, as an error. */
+function asError(thrown: unknown): Error {
+  return thrown instanceof Error ? thrown : new Error(String(thrown));
 }
 
 /** The registry of the front and the series it holds. */
@@ -111,13 +122,16 @@ export class FrontMetrics {
     },
   });
 
-  private readonly countSessions: () => Promise<number>;
+  private readonly countSessions: (signal: AbortSignal) => Promise<number>;
   private readonly cacheMs: number;
   private readonly timeoutMs: number;
-  /** The count under way: every collection that comes meanwhile waits for it. */
+  /**
+   * The count under way: every collection that comes meanwhile takes its outcome. It is kept until
+   * the walk itself has ended, not until the delay: a walk given up on is not doubled by another.
+   */
   private counting: Promise<number> | undefined;
-  /** The last count that succeeded, and when. */
-  private counted: { value: number; at: number } | undefined;
+  /** The last outcome of a count, a figure or a failure, and when. */
+  private counted: { result: { value: number } | { error: Error }; at: number } | undefined;
 
   /** @param options how the sessions are counted, kept and bounded in time: a test's, or none. */
   constructor(options: FrontMetricsOptions = {}) {
@@ -127,36 +141,55 @@ export class FrontMetrics {
   }
 
   /**
-   * The open sessions: the last count if it is recent, else one count, shared by the collections
-   * that ask meanwhile and bounded in time. A failure is not kept.
+   * The open sessions: the last outcome if it is recent (a failure too, so a count that cannot end
+   * is not started again at each scrape), else the count under way, else one new count, bounded in
+   * time.
    */
   private sessionCount(): Promise<number> {
     if (this.counted !== undefined && Date.now() - this.counted.at < this.cacheMs) {
-      return Promise.resolve(this.counted.value);
+      const { result } = this.counted;
+      return "error" in result ? Promise.reject(result.error) : Promise.resolve(result.value);
     }
-    this.counting ??= this.countOnce().finally(() => {
-      this.counting = undefined;
-    });
+    this.counting ??= this.countOnce();
     return this.counting;
   }
 
-  /** One count of the store, given up on after `timeoutMs`; a success is kept for `cacheMs`. */
-  private async countOnce(): Promise<number> {
-    let timer: NodeJS.Timeout | undefined;
-    try {
-      const value = await Promise.race([
-        this.countSessions(),
-        new Promise<never>((_, reject) => {
-          timer = setTimeout(() => {
-            reject(new CountTimedOut());
-          }, this.timeoutMs);
-        }),
-      ]);
-      this.counted = { value, at: Date.now() };
-      return value;
-    } finally {
-      clearTimeout(timer);
-    }
+  /**
+   * One count of the store. Its outcome is settled at `timeoutMs` at the latest — for the callers;
+   * the walk is aborted then, and `counting` is released only when it has ended.
+   */
+  private countOnce(): Promise<number> {
+    const controller = new AbortController();
+    const work = (async () => this.countSessions(controller.signal))();
+    const outcome = new Promise<number>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        controller.abort();
+        reject(new CountTimedOut());
+      }, this.timeoutMs);
+      work.then(
+        (value) => {
+          clearTimeout(timer);
+          resolve(value);
+        },
+        (error: unknown) => {
+          clearTimeout(timer);
+          reject(asError(error));
+        },
+      );
+    });
+    outcome.then(
+      (value) => {
+        this.counted = { result: { value }, at: Date.now() };
+      },
+      (error: unknown) => {
+        this.counted = { result: { error: asError(error) }, at: Date.now() };
+      },
+    );
+    const release = (): void => {
+      this.counting = undefined;
+    };
+    work.then(release, release);
+    return outcome;
   }
 
   /** Count a request answered under its kind and status, and how long it took. */

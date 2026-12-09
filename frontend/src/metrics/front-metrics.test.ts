@@ -135,6 +135,83 @@ describe("waterfall_front_open_sessions", () => {
     }
   });
 
+  it("starts no second count while one given up on still walks [US-4420]", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      let calls = 0;
+      const metrics = new FrontMetrics({
+        countSessions: () => {
+          calls += 1;
+          return new Promise<number>(() => undefined);
+        },
+        timeoutMs: 20,
+        cacheMs: 0,
+      });
+      expect(line(await metrics.expose())).toBeUndefined();
+      expect(line(await metrics.expose())).toBeUndefined();
+      expect(calls).toBe(1);
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  it("keeps a failure for the time of the cache, and counts once [US-4420]", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      let calls = 0;
+      const metrics = new FrontMetrics({
+        countSessions: () => {
+          calls += 1;
+          return Promise.reject(new CountTooLong());
+        },
+      });
+      expect(line(await metrics.expose())).toBeUndefined();
+      expect(line(await metrics.expose())).toBeUndefined();
+      expect(calls).toBe(1);
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  it("aborts the walk at the delay [US-4420]", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      let aborted = false;
+      const metrics = new FrontMetrics({
+        countSessions: (signal) =>
+          new Promise<number>((_, reject) => {
+            signal.addEventListener("abort", () => {
+              aborted = true;
+              reject(new Error("aborted"));
+            });
+          }),
+        timeoutMs: 20,
+      });
+      await metrics.expose();
+      expect(aborted).toBe(true);
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  it("stops a scan at the signal [US-4420]", async () => {
+    const controller = new AbortController();
+    let steps = 0;
+    const endless = {
+      scan: () => {
+        steps += 1;
+        if (steps === 3) {
+          controller.abort();
+        }
+        return Promise.resolve({ cursor: "17", keys: [] });
+      },
+    };
+    await expect(
+      scanSessions(endless, OPEN_SESSIONS_MAX_STEPS, controller.signal),
+    ).rejects.toThrow();
+    expect(steps).toBe(3);
+  });
+
   it("is absent, not zero, while the store cannot be reached, and the collection goes on [US-4420]", async () => {
     const free = createServer();
     await new Promise<void>((resolve) => free.listen(0, "127.0.0.1", resolve));

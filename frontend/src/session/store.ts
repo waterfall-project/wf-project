@@ -351,15 +351,18 @@ export interface Scanner {
  * Count the keys of the sessions by a scan in steps (never `KEYS`, which stops Redis while it walks
  * them all), bounded twice: up to `OPEN_SESSIONS_LIMIT` keys, and `maxSteps` steps — past which it
  * fails (`CountTooLong`) rather than give a figure that is not one. A key the scan meets twice
- * counts once.
+ * counts once. The `signal`, checked at each step, stops the walk: it is how a count given up on
+ * stops loading the store.
  */
 export async function scanSessions(
   client: Scanner,
   maxSteps = OPEN_SESSIONS_MAX_STEPS,
+  signal?: AbortSignal,
 ): Promise<number> {
   const found = new Set<string>();
   let cursor = "0";
   for (let steps = 0; ; steps += 1) {
+    signal?.throwIfAborted();
     if (steps >= maxSteps) {
       throw new CountTooLong();
     }
@@ -375,8 +378,8 @@ export async function scanSessions(
 }
 
 /** How many sessions are open: `scanSessions` on the store. Every front gives the same figure. */
-export async function countOpenSessions(): Promise<number> {
-  return reaching((client) => scanSessions(client));
+export async function countOpenSessions(signal?: AbortSignal): Promise<number> {
+  return reaching((client) => scanSessions(client, OPEN_SESSIONS_MAX_STEPS, signal));
 }
 
 /** Close a session. */
