@@ -396,8 +396,13 @@ ne sont pas des métriques de Waterfall : elles viennent de Keycloak (US-4410).
   NetworkPolicy ne l'ouvre qu'à Prometheus dans le chart. La version de Garage v2.6.0 se lit de
   `garage_build_info{version}`, que Prometheus collecte par le mandataire TLS du stockage
   (`storage:3903`, seul `/metrics` servi), sans règle d'alerte ; dans le chart, où Garage et son
-  mandataire partagent le réseau du pod, Garage sert son administration sur 127.0.0.1:3904. Garage ne relisant sa configuration qu'au démarrage, la montée de L1 remplace le pod du stockage : l'essai de montée (`make chart-upgrade`) admet ce remplacement quand l'empreinte `checksum/configuration` du pod du stockage change, comme il admet un changement d'image, et seulement pour lui — Redis et PostgreSQL restent tenus, #4089 protégeant les sessions que Redis garde (décision de l'auteur du 2026-12-09, #5967). L1 ajoute les jobs `storage` et
-  `keycloak`, L2 ceux des deux exportateurs.
+  mandataire partagent le réseau du pod, Garage sert son administration sur 127.0.0.1:3904. Garage
+  ne relisant sa configuration qu'au démarrage, la montée de L1 remplace le pod du stockage :
+  l'essai de montée (`make chart-upgrade`) admet ce remplacement quand l'empreinte
+  `checksum/configuration` du pod du stockage change, comme il admet un changement d'image, et
+  seulement pour lui — Redis et PostgreSQL restent tenus, #4089 protégeant les sessions que Redis
+  garde (décision de l'auteur du 2026-12-09, #5967). L1 ajoute les jobs `storage` et `keycloak`, L2
+  ceux des deux exportateurs.
 - **Images** : épinglées par empreinte, ajoutées à la liste que `wftools.images` et le miroir du
   réseau isolé recopient, et à l'inventaire des licences (Apache-2.0 pour les deux exportateurs).
 - **Mémoire** : mesurée comme en US-2810 (`make` de mesure exclusif), bornes posées dans le Compose

@@ -552,6 +552,7 @@ class Cluster:
     renews: str = ""
     """The data component whose pod each passage replaces, with a configuration changed or not."""
     renews_configuration: bool = False
+    renews_image: bool = False
     renewals: int = 0
     digests: Mapping[str, str] = field(default_factory=dict[str, str])
     restarted: int = 0
@@ -630,6 +631,8 @@ class Cluster:
             uid=f"uid-{self.renews}-{self.renewals}",
         )
         checksum = f"sum-{self.renewals}" if self.renews_configuration else "sum"
+        if self.renews_image:
+            pod["spec"]["containers"] = [{"image": f"mirror/{self.renews}:{self.renewals}"}]
         pod["metadata"]["labels"] = {chartload.COMPONENT: self.renews}
         pod["metadata"]["annotations"] = {chartload.CONFIGURATION: checksum}
         return [pod]
@@ -697,6 +700,54 @@ def test_a_passage_that_restarts_a_data_component_fails(tmp_path: Path, passage:
     cluster = Cluster(restarts_data=passage)
     with pytest.raises(ProductionError, match="waterfall-postgres-0 was restarted by the passage"):
         upgrade_on(cluster, tmp_path).hold({})
+
+
+@pytest.mark.requirement("WF-EXP-0030-A")
+def test_a_storage_pod_whose_configuration_changed_is_replaced_by_the_three_passages(
+    tmp_path: Path, loaded: list[int], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """US-2850, US-4410: Garage reads its configuration at its start only (decision #5967)."""
+    cluster = Cluster(renews="storage", renews_configuration=True)
+    upgrade_on(cluster, tmp_path).hold({"images": {"digests": OF_BRANCH}})
+    assert cluster.verbs == ["install", "upgrade", "rollback", "upgrade"]
+    assert len(loaded) == 3
+    said = capsys.readouterr().out
+    assert said.count("replaced waterfall-storage-0, whose configuration it changed") == 3
+    assert "and restarted no other pod of postgres, redis, storage" in said
+
+
+@pytest.mark.requirement("WF-EXP-0030-A")
+@pytest.mark.usefixtures("loaded")
+def test_a_storage_pod_replaced_with_its_configuration_unchanged_fails(tmp_path: Path) -> None:
+    """US-4410: a pod made anew with the same checksum and image is a restart nothing explains."""
+    cluster = Cluster(renews="storage")
+    with pytest.raises(ProductionError, match="waterfall-storage-0 was restarted by the passage"):
+        upgrade_on(cluster, tmp_path).hold({})
+
+
+@pytest.mark.requirement("WF-EXP-0030-A")
+@pytest.mark.usefixtures("loaded")
+@pytest.mark.parametrize("component", ["redis", "postgres"])
+def test_only_the_storage_is_spared_when_its_configuration_changes(
+    tmp_path: Path, component: str
+) -> None:
+    """US-4410, #4089: Redis and PostgreSQL stay held, whatever their checksum."""
+    cluster = Cluster(renews=component, renews_configuration=True)
+    with pytest.raises(ProductionError, match=f"waterfall-{component}-0 was restarted"):
+        upgrade_on(cluster, tmp_path).hold({})
+
+
+@pytest.mark.requirement("WF-EXP-0030-A")
+def test_a_storage_pod_whose_image_and_configuration_changed_is_named_once_for_its_image(
+    tmp_path: Path, loaded: list[int], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """US-4410: the image comes first; the configuration is not named again for the same pod."""
+    cluster = Cluster(renews="storage", renews_configuration=True, renews_image=True)
+    upgrade_on(cluster, tmp_path).hold({})
+    assert len(loaded) == 3
+    said = capsys.readouterr().out
+    assert said.count("replaced waterfall-storage-0, whose image it changed,") == 3
+    assert "whose configuration it changed" not in said
 
 
 @pytest.mark.usefixtures("loaded")
