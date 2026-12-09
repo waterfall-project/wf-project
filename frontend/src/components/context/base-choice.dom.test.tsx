@@ -287,7 +287,7 @@ describe("« Écarts seulement » of the grid that reads a comparison", () => {
     banner(`${BASE_PARAMETER}=${REFERENCE}`, REVISIONS);
     const block = within(region()).getByText("Base de comparaison").parentElement;
     const boxes = block === null ? [] : Array.from(block.querySelectorAll("dd"));
-    // The box is the target of the portal, so it exists; it holds nothing and `empty:hidden` hides it.
+    // The box is the portal target, so it exists; it holds nothing and `empty:hidden` hides it.
     expect(boxes).toHaveLength(2);
     expect(boxes[1]).toBeEmptyDOMElement();
     expect(boxes[1]).toHaveClass("empty:hidden");
