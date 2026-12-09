@@ -9,7 +9,9 @@
  * `import_remaining`, `import_actual_costs` —, offered with or without a current revision, which
  * the import writes into or creates (WF-INTF-0090); an export, a command of the revision it reads
  * — `export_planning`, `export_estimate`, `export_remaining`, `export_task_tree_image`. The front
- * deduces nothing from a permission, nor from the entry of the revision.
+ * deduces nothing from a permission, nor from the entry of the revision. The three monthly
+ * breakdown tables (`spending_detail`, `workload_detail`, `portfolio_workload_detail`) are not
+ * among these commands: their own screens export them (US-4270).
  */
 import type { components } from "@/api/generated/schema";
 import { type CommandOffer, findOffer } from "@/components/commands/offer";
@@ -28,7 +30,6 @@ export type FileExportKind = Exclude<
   components["schemas"]["ExportRequest"]["kind"],
   "spending_detail" | "workload_detail" | "portfolio_workload_detail"
 >;
-type ExportKind = FileExportKind;
 type ProjectCommand = components["schemas"]["ProjectCommand"];
 type RevisionCommand = components["schemas"]["RevisionCommand"];
 
@@ -41,7 +42,7 @@ export const EXCHANGE_KINDS: readonly ExchangeKind[] = [
 ];
 
 /** The kinds of file an export makes, in the order of the contract. */
-export const EXPORT_KINDS: readonly ExportKind[] = [
+export const EXPORT_KINDS: readonly FileExportKind[] = [
   "ms_project_schedule",
   "estimate",
   "remaining",
@@ -65,7 +66,7 @@ export const IMPORT_COMMAND: Readonly<
 };
 
 /** The command of the revision that exports each kind of file. */
-const EXPORT_COMMAND: Readonly<Record<ExportKind, RevisionCommand>> = {
+const EXPORT_COMMAND: Readonly<Record<FileExportKind, RevisionCommand>> = {
   ms_project_schedule: "export_planning",
   estimate: "export_estimate",
   remaining: "export_remaining",
@@ -86,7 +87,7 @@ export interface MappingGap {
 export type ImportOffers = Readonly<Record<ExchangeKind, CommandOffer | undefined>>;
 
 /** The export of each kind, as the server offers it; `undefined` where it is not offered. */
-export type ExportOffers = Readonly<Record<ExportKind, CommandOffer | undefined>>;
+export type ExportOffers = Readonly<Record<FileExportKind, CommandOffer | undefined>>;
 
 /** What the project offers of each import, whether it has a current revision or not. */
 export function importOffers(project: Project): ImportOffers {
@@ -120,7 +121,7 @@ export function listsImport(project: Project, kind: ExchangeKind): boolean {
 
 /** What the revision read offers of each export; none without a revision. */
 export function exportOffers(revision: Revision | undefined): ExportOffers {
-  const offer = (kind: ExportKind) =>
+  const offer = (kind: FileExportKind) =>
     revision === undefined
       ? undefined
       : findOffer(revision.available_commands, EXPORT_COMMAND[kind]);

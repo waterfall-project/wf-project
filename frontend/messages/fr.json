@@ -3943,7 +3943,7 @@
       "is_not_anonymized": "compte non anonymisé",
       "actual_cost_mapping_complete": "correspondance de l’extraction des coûts réels complète",
       "known_to_identity_provider": "compte connu du fournisseur d’identité",
-      "holds_account_permissions": "compte sans permission que vous n’avez pas"
+      "holds_account_permissions": "compte ne détenant aucune permission que vous n’avez pas"
     },
     "ProjectExit": {
       "to_state": {
@@ -3974,7 +3974,7 @@
       "marked": "Marquée"
     },
     "DifferentialOutcome": {
-      "carried": "Repris",
+      "carried": "Porté",
       "merged": "Fusionné",
       "abandoned": "Abandonné"
     },
