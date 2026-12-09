@@ -127,7 +127,9 @@ const TEXTS: readonly [string, string][] = [
   ["destructive", "popover"],
   // The side bar, dark in both modes: its entries, the labels of its groups, the current entry
   // and the entry under the pointer, the project whose icon it shows, the icon of the project
-  // switcher on its tile. Inside it, the tokens a component names take these values (SIDEBAR).
+  // switcher on its tile, the state of the project in the header of the menu (US-4210: the pair
+  // `sidebar-muted-foreground` on `sidebar`). Inside it, the tokens a component names take these
+  // values (SIDEBAR).
   ["sidebar-foreground", "sidebar"],
   ["sidebar-foreground", "sidebar-accent"],
   ["sidebar-muted-foreground", "sidebar"],
@@ -241,13 +243,6 @@ describe("the colour tokens of the charter", () => {
   describe.each(MODES)("in %s mode", (mode) => {
     it.each(TEXTS)("write %s on %s at 4.5:1 at least [WF-IHM-0100-A]", (text, background) => {
       expect(contrast(colour(text, mode), colour(background, mode))).toBeGreaterThanOrEqual(4.5);
-    });
-
-    it("write the state of the project in the header of the menu at AA, on the menu itself [US-4210] [WF-IHM-0100-A]", () => {
-      // The menu variant of the state badge uses `sidebar-muted-foreground` on `sidebar`.
-      expect(
-        contrast(colour("sidebar-muted-foreground", mode), colour("sidebar", mode)),
-      ).toBeGreaterThanOrEqual(4.5);
     });
 
     it.each(CONTROLS)("draw %s on %s at 3:1 at least [WF-IHM-0100-A]", (control, background) => {
