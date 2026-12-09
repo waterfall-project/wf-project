@@ -309,6 +309,10 @@ def estimated_rows(session: Session, table: str) -> int:
 
     An approximation, as fresh as the latest analysis of each partition, never a ``count(*)`` that
     would read them all (EP-42, "Décisions"). The module that owns the table names it.
+
+    A partition never analysed is counted by ``pg_stat_get_live_tuples``, which rests on the
+    cumulative statistics: PostgreSQL resets them after a crash, so that the volume is then
+    approximate, under-estimated until the next analysis or the next writes.
     """
     estimated = session.scalar(ESTIMATED_ROWS, {"relation": table})
     return max(round(float(estimated or 0)), 0)

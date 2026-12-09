@@ -42,6 +42,8 @@ from waterfall.platform.database import CODE_POINTS, Base, UtcDateTime, bounded,
 # the main one, an amendment (a differential), the own estimate of a risk (EP-08), and the base of a
 # differential, which no operation serves (US-3050, migration ``0038``).
 STATUSES = ("draft", "marked")
+# The status of the current revision of a project: at most one a project (WF-REV-0010).
+DRAFT = "draft"
 STRUCTURE_KINDS = ("main", "amendment", "risk", "base")
 # The bounds the contract puts on a name of version and on a label of structure, and on a year.
 VERSION_NAME_LENGTH = 100

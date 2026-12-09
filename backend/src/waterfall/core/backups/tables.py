@@ -31,6 +31,8 @@ from waterfall.platform.tasks import BackgroundTask
 # The outcomes of a verification and the origins of a backup, as the contract says them (`Backup`).
 VERIFICATIONS = ("pending", "passed", "failed")
 ORIGINS = ("manual", "scheduled")
+# The verification of a backup whose archive read back whole.
+PASSED = "passed"
 # Why an external location refused a copy, as the contract says it (`ExternalBackupFailure`).
 COPY_FAILURES = (
     "location_unreachable",

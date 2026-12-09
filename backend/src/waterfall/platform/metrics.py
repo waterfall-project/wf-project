@@ -117,7 +117,8 @@ MARKED_REVISIONS = "waterfall_marked_revisions"
 ACTIVE_ACCOUNTS = "waterfall_active_accounts"
 LAST_BACKUP_AGE = "waterfall_last_backup_age_seconds"
 LAST_BACKUP_SIZE = "waterfall_last_backup_size_bytes"
-# A counter, the journal forgetting no restoration: its sample is ``waterfall_restorations_total``.
+# A counter of the ``restore`` inscriptions of the journal of audit, which is never purged and so
+# never decreases: its sample is ``waterfall_restorations_total``.
 RESTORATIONS = "waterfall_restorations"
 ESTIMATE_LINES = "waterfall_estimate_lines"
 ACTUAL_COST_LINES = "waterfall_actual_cost_lines"

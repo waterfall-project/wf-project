@@ -24,7 +24,7 @@ from uuid import UUID
 from sqlalchemy import update
 
 from waterfall.core.backups.schedule import read_backup_schedule
-from waterfall.core.backups.tables import Backup
+from waterfall.core.backups.tables import PASSED, Backup
 from waterfall.platform.tasks import BackgroundTask, Outcome, last_ended, submit_after
 
 if TYPE_CHECKING:
@@ -85,7 +85,7 @@ def deposit_copy(session: Session, backup_id: UUID) -> UUID | None:
     backup, and is there only if the backup is.
     """
     row = session.get_one(Backup, backup_id)
-    if row.origin != "scheduled" or row.verification != "passed":
+    if row.origin != "scheduled" or row.verification != PASSED:
         return None
     copy = read_backup_schedule(session).schedule.external_copy
     if copy is None or not copy.is_enabled:

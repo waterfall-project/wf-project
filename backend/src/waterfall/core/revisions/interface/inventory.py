@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import func, select
 
-from waterfall.core.revisions.tables import Revision
+from waterfall.core.revisions.tables import DRAFT, Revision
 
 if TYPE_CHECKING:
     from uuid import UUID
@@ -20,7 +20,6 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
 MARKED = "marked"
-DRAFT = "draft"
 
 
 def count_marked_revisions(session: Session) -> int:

@@ -207,6 +207,21 @@ def test_the_volume_is_what_the_statistics_say_a_partition_never_analysed_by_its
             connection.commit()
 
 
+def test_the_latest_backup_verified_is_the_latest_whatever_its_origin(
+    database: Database, kept: Redis
+) -> None:
+    # [US-4420] « l'âge et la taille de la dernière sauvegarde réussie »: manual or scheduled.
+    now = utc_now()
+    recorded(database, now - timedelta(hours=9), Row(origin="scheduled", size_bytes=111))
+    recorded(database, now - timedelta(hours=3), Row(origin="manual", size_bytes=222))
+    assert keep_business_metrics(database, TaskQueue(kept), INTERVAL)
+    read = collected(kept)
+    age = value(read, LAST_BACKUP_AGE)
+    assert age is not None
+    assert 3 * 3600 <= age < 3 * 3600 + 60
+    assert value(read, LAST_BACKUP_SIZE) == 222
+
+
 def test_the_largest_revision_is_not_said_without_a_current_revision_nor_the_backup_without_one(
     database: Database, kept: Redis
 ) -> None:
