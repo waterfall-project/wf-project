@@ -44,12 +44,10 @@ import { NativeSelect } from "@/components/ui/native-select";
 
 import { isPlanningDate } from "@/i18n/format";
 
-import { EXPORT_KINDS, type ExportOffers } from "./offers";
-
-type ExportKind = ExportRequest["kind"];
+import { EXPORT_KINDS, type ExportOffers, type FileExportKind } from "./offers";
 
 /** Whether a value of the list is a kind of export. */
-function isExportKind(value: string): value is ExportKind {
+function isExportKind(value: string): value is FileExportKind {
   return (EXPORT_KINDS as readonly string[]).includes(value);
 }
 
@@ -79,7 +77,7 @@ export function ExportForm({ projectId, revisionId, offers }: ExportFormProps) {
 }
 
 /** The kinds of export offered, one at least, in the order of the contract. */
-type OfferedKinds = readonly [ExportKind, ...ExportKind[]];
+type OfferedKinds = readonly [FileExportKind, ...FileExportKind[]];
 
 /** The request of an export among the kinds offered. */
 function OfferedExports({
@@ -91,7 +89,7 @@ function OfferedExports({
   const t = useTranslations();
   const track = useTrackTask();
   const field = useId();
-  const [chosen, setKind] = useState<ExportKind>();
+  const [chosen, setKind] = useState<FileExportKind>();
   // The kind chosen while the revision still offers it; the first it offers otherwise.
   const kind = chosen !== undefined && offered.includes(chosen) ? chosen : offered[0];
   const offer = offers[kind];

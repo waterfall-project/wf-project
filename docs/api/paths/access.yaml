@@ -263,6 +263,7 @@
               active: { $ref: ../../../fixtures/api/user.json }
               deactivated: { $ref: ../../../fixtures/api/user_deactivated.json }
               anonymized: { $ref: ../../../fixtures/api/user_anonymized.json }
+              outranking: { $ref: ../../../fixtures/api/user_outranking.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '500': { $ref: ../components/responses.yaml#/InternalError }
@@ -575,9 +576,10 @@
           holds a permission the caller does not hold, the caller's own account excepted:
           `PERMISSION_MISSING`, `params.missing_permission` naming the first of them in the order of
           the catalogue (`PermissionCode`) — the account would be taken, and its permissions with it
-          (WF-ADM-0090; author's decision of 2026-11-21, #3342). Judged after the permissions of the
-          caller and before the state of the account; nothing is written, nothing is recorded in the
-          audit log, and the identity provider is not called upon.
+          (WF-ADM-0090; author's decision of 2026-11-21, #3342). The account lists the command
+          unavailable, `holds_account_permissions` missing (US-4390, #5980). Judged after the
+          permissions of the caller and before the state of the account; nothing is written,
+          nothing is recorded in the audit log, and the identity provider is not called upon.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -593,7 +595,12 @@
           with the identity provider and has no password to set here —,
           `is_not_anonymized` when it is anonymised — removed from the identity provider,
           irreversibly, which its reactivation would not undo —, `is_active_account` when it is
-          deactivated (WF-ADM-0140, WF-ADM-0060). The refusal names the first one missing.
+          deactivated (WF-ADM-0140, WF-ADM-0060). The refusal names the first one missing. Then,
+          last, `known_to_identity_provider` when the identity provider does not know the account
+          — removed from it outside Waterfall, or never created there —, which no command states
+          in advance: the service learns it by asking the provider for the link, and answers this
+          refusal instead of an internal error; nothing is written, and the refusal is logged
+          without an error, with its correlation identifier (US-4380; #5979).
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -601,6 +608,7 @@
               not_local: { $ref: ../../../fixtures/api/password_link_not_local.json }
               anonymized: { $ref: ../../../fixtures/api/password_link_anonymized.json }
               deactivated: { $ref: ../../../fixtures/api/password_link_deactivated.json }
+              unknown_to_identity_provider: { $ref: ../../../fixtures/api/password_link_unknown_to_identity_provider.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
@@ -637,9 +645,11 @@
           holds a permission the caller does not hold, the caller's own account excepted:
           `PERMISSION_MISSING`, `params.missing_permission` naming the first of them in the order of
           the catalogue (`PermissionCode`) — the account would be taken, and its permissions with it
-          (WF-ADM-0090; author's decision of 2026-11-21, #3342). Judged after the permissions of the
-          caller and before the state of the account; nothing is written, nothing is recorded in the
-          audit log, no email goes out, and the identity provider is not called upon.
+          (WF-ADM-0090; author's decision of 2026-11-21, #3342). The account lists the command
+          unavailable, `holds_account_permissions` missing (US-4390, #5980). Judged after the
+          permissions of the caller and before the state of the account; nothing is written,
+          nothing is recorded in the audit log, no email goes out, and the identity provider is not
+          called upon.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -653,7 +663,9 @@
           (`resend_invitation`), judged as for the link, in this order: `is_local_account`
           when the account is not local, `is_not_anonymized` when it is anonymised,
           `is_active_account` when it is deactivated (WF-ADM-0140, WF-ADM-0060). The refusal
-          names the first one missing. No email goes out.
+          names the first one missing. Then, last, `known_to_identity_provider` when the identity
+          provider does not know the account, which no command states in advance, as for the link
+          (US-4380; #5979). No email goes out.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -661,6 +673,7 @@
               not_local: { $ref: ../../../fixtures/api/invitation_not_local.json }
               anonymized: { $ref: ../../../fixtures/api/invitation_anonymized.json }
               deactivated: { $ref: ../../../fixtures/api/invitation_deactivated.json }
+              unknown_to_identity_provider: { $ref: ../../../fixtures/api/invitation_unknown_to_identity_provider.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503':
         description: >-

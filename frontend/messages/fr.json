@@ -3941,7 +3941,9 @@
       "is_active_account": "compte actif",
       "is_deactivated_account": "compte désactivé",
       "is_not_anonymized": "compte non anonymisé",
-      "actual_cost_mapping_complete": "correspondance de l’extraction des coûts réels complète"
+      "actual_cost_mapping_complete": "correspondance de l’extraction des coûts réels complète",
+      "known_to_identity_provider": "compte connu du fournisseur d’identité",
+      "holds_account_permissions": "compte ne détenant aucune permission que vous n’avez pas"
     },
     "ProjectExit": {
       "to_state": {
@@ -3970,6 +3972,11 @@
     "RevisionStatus": {
       "draft": "En cours d’élaboration",
       "marked": "Marquée"
+    },
+    "DifferentialOutcome": {
+      "carried": "Porté",
+      "merged": "Fusionné",
+      "abandoned": "Abandonné"
     },
     "RevisionCommand": {
       "edit_planning": "Modifier le planning",
@@ -4459,7 +4466,25 @@
       "ms_project_schedule": "Planning MS Project",
       "estimate": "Devis",
       "remaining": "Reste à engager",
-      "task_tree_image": "Image de l’arborescence de tâches"
+      "task_tree_image": "Image de l’arborescence de tâches",
+      "spending_detail": "Détail de la projection de dépenses",
+      "workload_detail": "Détail du plan de charge",
+      "portfolio_workload_detail": "Détail du plan de charge agrégé"
+    },
+    "ExportReading": {
+      "basis": {
+        "reference_budget": "Budget de la révision de référence",
+        "marked_remaining": "Reste à engager d’une révision marquée",
+        "current_remaining": "Reste à engager de la révision en cours"
+      },
+      "subproject_id": {
+        "unassigned": "Hors sous-projet"
+      }
+    },
+    "PortfolioExportRequest": {
+      "kind": {
+        "portfolio_workload_detail": "Détail du plan de charge agrégé"
+      }
     },
     "PortfolioPerformance": {
       "zone_distribution": {

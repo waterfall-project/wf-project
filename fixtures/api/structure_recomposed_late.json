@@ -10,6 +10,7 @@
     "risk_id": "01926f3a-7c00-7000-8000-000000000751",
     "is_merged": false,
     "is_up_to_date": false,
+    "out_of_date_since": null,
     "is_pruned": false,
     "available_commands": [
       {"command":"edit_planning","is_available":false,"missing_conditions":["own_estimate_up_to_date"]},

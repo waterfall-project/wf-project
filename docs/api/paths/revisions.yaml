@@ -48,6 +48,8 @@
               marked: { $ref: ../../../fixtures/api/revisions_marked.json }
               designation_open: { $ref: ../../../fixtures/api/revisions_designation_open.json }
               project_created: { $ref: ../../../fixtures/api/revisions_project_created.json }
+              amendment_merged: { $ref: ../../../fixtures/api/revisions_amendment_merged.json }
+              amendment_abandoned: { $ref: ../../../fixtures/api/revisions_amendment_abandoned.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '422': { $ref: ../components/responses.yaml#/UnprocessableEntity }

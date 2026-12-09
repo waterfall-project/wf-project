@@ -326,6 +326,11 @@ def test_the_reviews_and_the_coverage_read_are_the_examples(
     assert without(coverage, {"computed_at"}) == without(expected, {"computed_at"})
 
 
+UNSERVED = {"out_of_date_since"}
+"""What the contract of EP-42 adds to a structure that the service does not keep yet: the instant
+since which it is out of date, null until US-4230/L2 writes it (#5975)."""
+
+
 @pytest.mark.story("US-2650")
 @pytest.mark.story("US-3150")
 def test_the_structures_of_the_101_and_of_the_102_read_are_the_examples(
@@ -339,9 +344,10 @@ def test_the_structures_of_the_101_and_of_the_102_read_are_the_examples(
         body = keyed(listed, "structure_id")
         expected = keyed(example(name), "structure_id")
         assert body.keys() == expected.keys()
-        # Their counters and the state of the own estimates too (US-3150/L1).
+        # Their counters and the state of the own estimates too (US-3150/L1); not yet the instant
+        # since which a structure is out of date, which the service keeps from US-4230/L2 on.
         for identifier, item in body.items():
-            assert item == expected[identifier], identifier
+            assert without(item, UNSERVED) == without(expected[identifier], UNSERVED), identifier
 
 
 @pytest.mark.story("US-2650")

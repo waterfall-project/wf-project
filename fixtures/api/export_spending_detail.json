@@ -1,0 +1,12 @@
+{
+  "summary": "La demande d'export du détail de la projection de dépenses du projet témoin, telle que l'écran la lit aujourd'hui : la révision courante, sur la base du reste à engager de la révision courante, sans délai de paiement ni sous-projet ; le fichier Excel, produit par le worker, présente les mêmes lignes que l'écran, les mois en colonnes, et porte le nom du projet, la révision, la base et la date de calcul (WF-IHM-0130, WF-DEV-0100 ; US-4270, #5977).",
+  "value": {
+    "kind": "spending_detail",
+    "revision_id": "01926f3a-7c00-7000-8000-000000000102",
+    "reading": {
+      "basis": "current_remaining",
+      "payment_delays": false,
+      "subproject_id": null
+    }
+  }
+}

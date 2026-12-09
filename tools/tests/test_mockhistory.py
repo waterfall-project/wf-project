@@ -123,12 +123,20 @@ _SEQUELS = {
     "task_merge_succeeded.json",
     "tasks_running.json",
     "audit_events_import_applied.json",
+    "task_portfolio_export_queued.json",
+    "revisions_amendment_merged.json",
 }
-_SEQUEL_KEYS = {"submitted_at", "finished_at", "occurred_at"}
+_SEQUEL_KEYS = {"submitted_at", "finished_at", "occurred_at", "marked_at", "updated_at"}
 _SEQUEL_SPAN = timedelta(minutes=10)
 """The background tasks that follow a write made today, and their instants: the sequel of the
-write, at its own instant, within minutes after today (#287, EP-02/L25); and the journal that
-inscribes the application of an import, at the instant its task succeeds (EP-02/L42d)."""
+write, at its own instant, within minutes after today (#287, EP-02/L25); the journal that
+inscribes the application of an import, at the instant its task succeeds (EP-02/L42d); and the
+history read once the merge of the amendment 2 has succeeded, the 102 marked at that instant
+(US-4250, #5976)."""
+
+_MARKED_BY_THE_MERGE = {"revisions_amendment_merged.json": mockhistory.CURRENT}
+"""The examples read after a merge that succeeded today, and the revision it marked: unmarked in
+the chronology, marked at the instant the task succeeded (``task_merge_succeeded``; US-4250)."""
 
 
 _BEFORE_MARKING = {
@@ -221,7 +229,11 @@ def test_the_project_its_revisions_and_its_transitions_say_the_instants_of_the_c
                 created, marked = mockhistory.REVISIONS[each["revision_id"]]
                 assert audit["created_at"] == mockhistory.stamp(created.instant), path.name
                 before = _BEFORE_MARKING.get(path.name)
-                if before is not None and marked is not None and before.instant < marked.instant:
+                if _MARKED_BY_THE_MERGE.get(path.name) == each["revision_id"]:
+                    merged = mockwitness.fixture("task_merge_succeeded")["finished_at"]
+                    assert (each["status"], each["marked_at"]) == ("marked", merged), path.name
+                    assert audit["updated_at"] == merged, path.name
+                elif before is not None and marked is not None and before.instant < marked.instant:
                     # An earlier instant of the chronology: the revision still in progress.
                     written = before.instant
                     assert created.instant <= written, path.name

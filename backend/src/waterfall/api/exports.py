@@ -21,6 +21,7 @@ covered (#3977, the question is put to the author).
 import unicodedata
 from collections.abc import Callable, Iterator, Mapping
 from itertools import chain
+from typing import TypeIs, get_args
 from urllib.parse import quote
 from uuid import UUID
 
@@ -36,12 +37,19 @@ from waterfall.api.streams import ObjectResponse
 from waterfall.api.tasks import task_ref
 from waterfall.core.exchanges.interface import (
     ExportAsked,
+    ExportKind,
     consumed,
     request_export,
     result_of,
 )
 from waterfall.core.projects.interface import Viewer
-from waterfall.platform.errors import NOT_FOUND, NotFoundError
+from waterfall.platform.errors import (
+    NOT_FOUND,
+    VALIDATION_FAILED,
+    FieldError,
+    NotFoundError,
+    UnprocessableError,
+)
 from waterfall.platform.storage import MissingObjectError, ObjectStream
 from waterfall.platform.tasks import BackgroundTask
 
@@ -144,6 +152,16 @@ def disposition(filename: str) -> str:
     return f"{quoted}; filename*=UTF-8''{quote(filename, safe='')}"
 
 
+def _served(kind: str) -> TypeIs[ExportKind]:
+    """Whether the service exports a kind the contract declares.
+
+    The monthly breakdown tables of the contract of EP-42 (``spending_detail``,
+    ``workload_detail``, US-4230/L1) are refused at ``/kind`` until the lots of US-4270 serve them;
+    ``portfolio_workload_detail`` always is, ``requestPortfolioExport`` asking for it.
+    """
+    return kind in get_args(ExportKind.__value__)
+
+
 @router.post(
     "/projects/{project_id}/exports",
     operation_id="requestExport",
@@ -167,8 +185,13 @@ def post_export(
     The task is written in the transaction of the request, and deposited in the queue once that is
     committed.
     """
+    kind = body.kind.value
+    if not _served(kind):
+        raise UnprocessableError(
+            VALIDATION_FAILED, fields=(FieldError("/kind", VALIDATION_FAILED),)
+        )
     asked = ExportAsked(
-        kind=body.kind.value,
+        kind=kind,
         revision_id=body.revision_id.root,
         structure_id=None if body.structure_id is None else body.structure_id.root,
         depth=None if body.depth is None else body.depth.root,

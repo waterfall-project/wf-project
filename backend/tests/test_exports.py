@@ -743,6 +743,23 @@ def test_a_depth_below_the_first_level_is_refused_naming_the_bound(
         assert session.scalars(select(BackgroundTask.id)).all() == []
 
 
+@pytest.mark.story("US-4230")
+@pytest.mark.parametrize(
+    "kind", ["spending_detail", "workload_detail", "portfolio_workload_detail"]
+)
+def test_a_kind_the_service_does_not_export_is_refused_at_its_field_and_deposits_nothing(
+    api: ContractClient, stage: Scene, database: Database, kind: str
+) -> None:
+    # The monthly breakdown tables the contract of EP-42 declares (US-4230/L1), refused until the
+    # lots of US-4270 serve them; the aggregated workload always, `requestPortfolioExport` asks it.
+    revision_id, _ = opened(api, stage)
+    answer = ask(api, stage, revision_id, kind=kind)
+    assert answer.status_code == 422
+    assert answer.json()["fields"] == [{"pointer": "/kind", "code": "VALIDATION_FAILED"}]
+    with database.transaction() as session:
+        assert session.scalars(select(BackgroundTask.id)).all() == []
+
+
 @pytest.mark.requirement("WF-CYC-0110-A")
 def test_the_command_of_the_kind_is_present_without_condition_or_absent_and_refuses_naming_it(
     api: ContractClient, stage: Scene, owner: Engine, database: Database, realm: TestRealm

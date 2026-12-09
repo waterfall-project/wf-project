@@ -19,6 +19,9 @@ from waterfall.core.exchanges.interface import exporters, formats
 
 # What registers the formats and the exporters: the entry points of the API and of the worker.
 ENTRY_POINTS = ("waterfall.api.app", "waterfall.worker.main")
+# The kinds the contract declares before an exporter serves them: the monthly breakdown tables of
+# the contract of EP-42 (US-4230/L1), whose exporters the lots of US-4270 register.
+DECLARED_AHEAD = {"spending_detail", "workload_detail", "portfolio_workload_detail"}
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -34,7 +37,9 @@ def test_each_import_the_back_serves_is_a_kind_of_the_closed_list_of_the_contrac
 
 @pytest.mark.requirement("WF-INTF-0150-A")
 def test_each_export_the_back_serves_is_a_kind_of_the_closed_list_of_the_contract() -> None:
-    assert sorted(exporters()) == sorted(member.value for member in models.ExportKind)
+    declared = {member.value for member in models.ExportKind}
+    assert declared >= DECLARED_AHEAD
+    assert sorted(exporters()) == sorted(declared - DECLARED_AHEAD)
 
 
 @pytest.mark.requirement("WF-INTF-0150-A")

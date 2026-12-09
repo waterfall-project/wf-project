@@ -297,6 +297,9 @@ Six issues « contrat », une par modification, tranchées avant le lot qui les 
 `docs/api/DECISIONS.md` chacune. `info.version` passe de `1.1.0` à `1.2.0` : tout est ajout, rien
 n'est retiré ni renommé.
 
+Note de réalisation : la base était déjà `1.3.0` à l'ouverture du lot ; le contrat est posé à `1.4.0`
+(entrée « La version 1.4.0 » de `docs/api/DECISIONS.md`), non à `1.2.0`.
+
 | # | Schéma ou opération | Ce qui change | US |
 |---|---|---|---|
 | C1 | `CostStructure` | `out_of_date_since`, date et heure ou nul : requis, nul pour la structure principale, une structure à jour, fusionnée ou consommée, et pour une structure à actualiser depuis avant la migration | US-4230 |
@@ -645,7 +648,7 @@ guidé par un gabarit, **afin de** dire ce qui a changé une fois que je le sais
 
 ## US-4230 — La page des révisions rassemble ce qui dépend du projet, et dit « à actualiser »
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — WF-REV-0110, WF-REV-0050 et WF-RIS-0070 sont tenues par EP-08 et EP-30 ; l'US en rassemble les états sur un écran et en reprend les termes
 - **opérations** : `listCostStructures`, `listRisks`, `rebaseCostStructure`, `getStructureRebaseReport`, `listRevisions`
 - **issue** : 5929

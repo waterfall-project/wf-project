@@ -1,0 +1,14 @@
+{
+  "summary": "La demande d'export du détail du plan de charge agrégé, tel que l'écran du portefeuille le lit aujourd'hui (portfolio_workload) : les projets en cours et en chiffrage, au jour courant, tous les rôles, six mois, le seuil de sous-charge à la moitié de la capacité ; le fichier Excel porte le périmètre et la date de calcul (WF-IHM-0130, WF-PTF-0060 ; US-4270, #5977).",
+  "value": {
+    "kind": "portfolio_workload_detail",
+    "states": [
+      "in_progress",
+      "pricing"
+    ],
+    "as_of": null,
+    "org_node_id": null,
+    "horizon_months": 6,
+    "under_load_threshold": "0.5"
+  }
+}

@@ -113,6 +113,10 @@ def structure_body(view: StructureView) -> dict[str, Any]:
             # null for any other (US-3050, EP-30); whether an own estimate is pruned, null for
             # any other structure.
             "is_up_to_date": view.is_up_to_date,
+            # The instant since which it is out of date, which no column keeps before US-4230/L2:
+            # null, as the contract says it of a structure out of date since before the service
+            # kept it (EP-42, #5975).
+            "out_of_date_since": None,
             "is_pruned": view.is_pruned,
             "available_commands": _commands(view.commands),
             "lock_version": view.lock_version,
@@ -248,6 +252,9 @@ def described(
                 "win_probability": _plain(view.win_probability),
                 "source_revision_id": view.source_revision_id,
                 "source_version_name": view.source_version_name,
+                # The course of the differentials, which the service reads from US-4250 on: empty
+                # until then, the field the contract requires since EP-42 (#5976).
+                "differentials": [],
                 "available_commands": _commands(view.commands),
                 "audit": {
                     "created_at": view.created_at,

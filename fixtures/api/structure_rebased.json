@@ -9,6 +9,7 @@
     "planning_start_on": "2026-03-02",
     "is_merged": false,
     "is_up_to_date": true,
+    "out_of_date_since": null,
     "is_pruned": null,
     "available_commands": [
       {"command":"edit_planning","is_available":true,"missing_conditions":[]},

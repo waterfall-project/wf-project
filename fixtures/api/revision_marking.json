@@ -13,6 +13,16 @@
     "win_probability": "1",
     "source_revision_id": "01926f3a-7c00-7000-8000-000000000101",
     "source_version_name": "Référence",
+    "differentials": [
+      {
+        "lineage_id": "01926f3a-7c00-7000-8000-000000000213",
+        "structure_id": "01926f3a-7c00-7000-8000-000000000203",
+        "label": "Avenant 2 — reprise des essais",
+        "created_revision_id": "01926f3a-7c00-7000-8000-000000000101",
+        "outcome": "carried",
+        "ended_revision_id": null
+      }
+    ],
     "available_commands": [
       {
         "command": "edit_planning",

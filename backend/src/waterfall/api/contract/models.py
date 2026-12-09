@@ -920,6 +920,9 @@ class GridPreferences(ContractModel):
 type LanesAdditionalProperty = Annotated[int, Field(ge=0)]
 
 
+type ColorsAdditionalProperty = Annotated[str, Field(pattern="^#[0-9a-f]{6}$")]
+
+
 class TimelinePreferences(ContractModel):
     lanes: Annotated[
         dict[Annotated[str, StringConstraints(max_length=64)], LanesAdditionalProperty],
@@ -928,6 +931,13 @@ class TimelinePreferences(ContractModel):
             max_length=64,
         ),
     ]
+    colors: Annotated[
+        dict[Annotated[str, StringConstraints(max_length=64)], ColorsAdditionalProperty] | None,
+        Field(
+            description="The colour the user has given to each task or milestone of the timeline, by its `node_id`: a colour `#rrggbb`, six hexadecimal digits in lower case, kept in the preferences of the user alone — it changes neither the same task in another timeline nor the view of another user (WF-PLA-0140, WF-ADM-0040). A task without a colour takes the default one; a colour kept for a task that is no longer registered is ignored. Sixty-four coloured tasks at most, as for `lanes` (`VALUE_TOO_LONG` beyond, `DisplayPreferences`). A value that is not such a colour is refused with 422, `VALIDATION_FAILED` on `/timelines/<timeline>/colors/<task>`, nothing being kept. Absent, no task has a colour of its own (US-4300; #5978).",
+            max_length=64,
+        ),
+    ] = None
 
 
 class ChartPreferences(ContractModel):
@@ -1143,6 +1153,8 @@ class CommandCondition(StrEnum):
     is_active_account = "is_active_account"
     is_deactivated_account = "is_deactivated_account"
     is_not_anonymized = "is_not_anonymized"
+    known_to_identity_provider = "known_to_identity_provider"
+    holds_account_permissions = "holds_account_permissions"
     actual_cost_mapping_complete = "actual_cost_mapping_complete"
     undo_history_not_empty = "undo_history_not_empty"
     redo_history_not_empty = "redo_history_not_empty"
@@ -3206,6 +3218,47 @@ class RevisionStatus(StrEnum):
     marked = "marked"
 
 
+class DifferentialOutcome(StrEnum):
+    carried = "carried"
+    merged = "merged"
+    abandoned = "abandoned"
+
+
+class RevisionDifferential(ContractModel):
+    lineage_id: Annotated[
+        Uuid,
+        Field(
+            description="The lineage of the differential, the same in every revision that carries it: the identifier of its structure in the revision where it was created, which the copy of a revision keeps (WF-REV-0100). It names the differential across the history, its structure changing with each revision."
+        ),
+    ]
+    structure_id: Annotated[
+        Uuid | None,
+        Field(
+            description="The structure of the differential in this revision (`CostStructure.structure_id`); null for the mention of its abandonment, the revision it was deleted from no longer carrying it."
+        ),
+    ]
+    label: Annotated[
+        str,
+        Field(
+            description="The label of the differential in this revision (`CostStructure.label`); for the mention of its abandonment, the one it bore last.",
+            max_length=300,
+        ),
+    ]
+    created_revision_id: Annotated[
+        Uuid,
+        Field(
+            description="The revision where the differential was created (`createCostStructure`): the first that carries its lineage. Equal to `revision_id` of the revision read on the revision of its creation."
+        ),
+    ]
+    outcome: DifferentialOutcome
+    ended_revision_id: Annotated[
+        Uuid | None,
+        Field(
+            description="The revision where the course of the differential ends: the one where it was merged (`merged`), or the one it was deleted from (`abandoned`); the same on every revision that carries it. Null as long as it is neither merged nor abandoned."
+        ),
+    ]
+
+
 class HourlyRateImage(ContractModel):
     cost_category_id: Uuid
     year: Year
@@ -3324,6 +3377,12 @@ class Revision(ContractModel):
         SourceVersionName | None,
         Field(
             description="The version name of the source revision (`source_revision_id`), resolved on read, so that the screen names it without rereading the history (WF-IHM-0020, WF-ARC-0020); null along with it."
+        ),
+    ]
+    differentials: Annotated[
+        list[RevisionDifferential],
+        Field(
+            description="The course of the differentials through the history (WF-REV-0070, WF-REV-0100): each differential that the revision carries, merged or not, and, on the revision where a differential was abandoned, its last mention, in the order of their labels. A differential is followed from one revision to the next by its lineage, which the copy of a revision keeps (`createRevision`); the course is computed at the reading, from the structures of the project, and nothing else keeps it. Only the differentials of kind `amendment`: the own estimate of a risk, which lives and disappears with its risk, is read with the risks (`listCostStructures`, `listRisks`). Empty for a revision that carries none. Returned by `listRevisions` and `getRevision` alike, current or marked revision (US-4250; #5976)."
         ),
     ]
     snapshot: Annotated[
@@ -4303,6 +4362,12 @@ class CostStructure(ContractModel):
             description="For an unmerged differential, whether it is up to date: its base, the copy of the main structure it keeps (`NodeDifference`), is the main structure as it is. True at its opening (`createCostStructure`) and after its update (`rebaseCostStructure`); false as soon as a write advances the counter of the main structure (`lock_version`) — an entry, an import, the occurrence of a risk, the merge of another differential —, whether it touches what the differential designates or not. An out of date differential is not merged (`mergeCostStructure`, `structure_up_to_date`); its `rebase` command is available. A differential taken over by a new revision keeps its state, up to date or out of date (`createRevision`). Likewise for the own estimate of a risk that is not consumed (`is_merged` false), whole or pruned (`is_pruned`): up to date at the declaration of the risk (`createRisk`) and after its update (`rebaseCostStructure`), out of date as soon as a write changes the main structure, the write of a provision line apart — a risk that rewrites its provision leaves the own estimates that were up to date so (`updateRiskProvision`, `reviewRisk`, the update of another own estimate). A recomposition leaves it out of date when the main structure of the current revision has changed since the marked revision it names (`recomposeCostStructure`). An out of date own estimate waits for its update before an entry, a review that leaves or makes the risk identified, and an occurrence (`own_estimate_up_to_date`); its gravity and its provision are those of its last update or of its last entry (WF-RIS-0070). Null for every other structure: the main structure, and a merged differential or a consumed own estimate, consumed by their merge or by the occurrence of their risk (WF-REV-0100, WF-REV-0050, WF-RIS-0060; #4034)."
         ),
     ] = None
+    out_of_date_since: Annotated[
+        Timestamp | None,
+        Field(
+            description="For an out of date structure (`is_up_to_date` false), the instant since which it is so: that of the first write of the main structure of its revision that it has not received — the write that advanced the counter of the main structure past the one it kept, an entry, an import, the occurrence of a risk, the merge of another differential, a rescheduling of the reference data —, whatever the writes that followed it. Its update (`rebaseCostStructure`) sets it back to null with the state; a structure taken over by a new revision keeps it with its state (`createRevision`). Null for every other structure: the main structure, an up to date one, a merged differential or a consumed own estimate, and an out of date structure whose date is not known, out of date since before the service kept it — the screen says it out of date without a date (US-4230; #5975)."
+        ),
+    ]
     is_pruned: Annotated[
         bool | None,
         Field(
@@ -7360,6 +7425,40 @@ class ExportKind(StrEnum):
     estimate = "estimate"
     remaining = "remaining"
     task_tree_image = "task_tree_image"
+    spending_detail = "spending_detail"
+    workload_detail = "workload_detail"
+    portfolio_workload_detail = "portfolio_workload_detail"
+
+
+class SubprojectId(StrEnum):
+    unassigned = "unassigned"
+
+
+class ExportReading(ContractModel):
+    basis: Annotated[
+        Basis,
+        Field(
+            description="The basis of the reading, as its parameter `basis` (WF-DEV-0070, WF-DEV-0100): the reference revision, the marked revision that `ExportRequest.revision_id` names for its re-estimated amounts, or the current revision."
+        ),
+    ]
+    payment_delays: Annotated[
+        bool | None,
+        Field(
+            description="For the spending projection, each amount shifted by the payment delay of its line — the cash-out —, as the parameter of `getProjectSpending` (WF-DEV-0100). Absent, false."
+        ),
+    ] = None
+    subproject_id: Annotated[
+        SubprojectId | Uuid | None,
+        Field(
+            description="For the spending projection, the subproject the lines are restricted to, or `unassigned` for what falls under none, as the parameter of `getProjectSpending` (WF-IND-0020). Null or absent, the whole project."
+        ),
+    ] = None
+    org_node_id: Annotated[
+        Uuid | None,
+        Field(
+            description="For the workload, the organisation node the roles are restricted to, as the parameter of `getProjectWorkload` (WF-DEV-0070, WF-REF-0070). Null or absent, every role."
+        ),
+    ] = None
 
 
 class Depth(RootModel[int]):
@@ -7377,9 +7476,15 @@ class ExportRequest(ContractModel):
     revision_id: Annotated[
         Uuid,
         Field(
-            description="The exported revision, current or marked, required: it is its `export_*` command that judges the export (`RevisionCommand`, WF-INTF-0110, WF-INTF-0130). No revision is taken by default."
+            description="The exported revision, current or marked, required: it is its `export_*` command that judges the export (`RevisionCommand`, WF-INTF-0110, WF-INTF-0130). No revision is taken by default. For a monthly breakdown table of the project (`spending_detail`, `workload_detail`), the revision whose `export_estimate` command judges the export and, on the basis `marked_remaining`, the marked revision whose re-estimated amounts form it, as the parameter `revision_id` of the reading; on the two other bases, the reading takes the reference revision or the current revision, as it does (WF-DEV-0070, WF-DEV-0100)."
         ),
     ]
+    reading: Annotated[
+        ExportReading | None,
+        Field(
+            description="For a monthly breakdown table of the project (`spending_detail`, `workload_detail`), required: the parameters of the reading exported, as the screen read it — the file presents what the screen presents, recomputed by the worker (WF-IHM-0130, WF-ARC-0020). Not applicable to another kind, which ignores it (US-4270; #5977)."
+        ),
+    ] = None
     structure_id: Annotated[
         Uuid | None,
         Field(
@@ -7578,6 +7683,47 @@ class PortfolioWorkload(ContractModel):
         ),
     ]
     roles: list[Role1]
+
+
+class PortfolioExportRequest(ContractModel):
+    kind: Annotated[
+        ExportKind,
+        Field(
+            description="The detail of the aggregated workload, the one kind of an export of the portfolio."
+        ),
+    ]
+    states: Annotated[
+        list[ProjectState] | None,
+        Field(
+            description="The states retained in the scope, as the parameter `states` of `getPortfolioWorkload` (WF-PTF-0010, WF-PTF-0060). Absent, the projects in progress."
+        ),
+    ] = None
+    as_of: Annotated[
+        PlanningDate | None,
+        Field(
+            description="The calculation date, as the parameter `as_of` of `getPortfolioWorkload` (WF-PTF-0010). Null or absent, the day of the request."
+        ),
+    ] = None
+    org_node_id: Annotated[
+        Uuid | None,
+        Field(
+            description="The organisation node the labour lines are restricted to, as the parameter `org_node_id` of `getPortfolioWorkload` (WF-PTF-0010). Null or absent, every role."
+        ),
+    ] = None
+    horizon_months: Annotated[
+        int | None,
+        Field(
+            description="The number of months of the plan, the month of the calculation date first, as the parameter `horizon_months` of `getPortfolioWorkload` (WF-PTF-0060); absent, six.",
+            ge=1,
+            le=240,
+        ),
+    ] = 6
+    under_load_threshold: Annotated[
+        Percent | None,
+        Field(
+            description="The under-load threshold, as the parameter `under_load_threshold` of `getPortfolioWorkload` (WF-PTF-0060); absent, `0.5`."
+        ),
+    ] = None
 
 
 class Index(StrEnum):

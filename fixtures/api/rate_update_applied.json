@@ -13,6 +13,7 @@
     "win_probability": "1",
     "source_revision_id": "01926f3a-7c00-7000-8000-000000000100",
     "source_version_name": "Offre v1.0",
+    "differentials": [],
     "available_commands": [
       {
         "command": "edit_planning",

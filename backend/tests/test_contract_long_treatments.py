@@ -25,7 +25,7 @@ STARTED_BY = {
     "import_analysis": ("openImport", "setImportDurationRule"),
     "import_apply": ("applyImport",),
     "revision_mark": ("markRevision", "exitProject"),
-    "export": ("requestExport",),
+    "export": ("requestExport", "requestPortfolioExport"),
     "backup": ("startBackup",),
     "identity_sync": ("startIdentitySync",),
     "restore": ("startRestore",),
