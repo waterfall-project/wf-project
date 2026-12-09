@@ -107,6 +107,7 @@ convention = "pep257"
 # the first two hold dependencies; the third holds write models read by FastAPI that
 # subclass `ContractModel`, which Ruff does not know for a model of Pydantic.
 "backend/src/waterfall/api/access_roles.py" = ["TC001", "TC002", "TC003"]
+"backend/src/waterfall/api/activities.py" = ["TC001", "TC002", "TC003"]
 "backend/src/waterfall/api/actual_cost_mapping.py" = ["TC001", "TC002", "TC003"]
 "backend/src/waterfall/api/actual_costs.py" = ["TC001", "TC002", "TC003"]
 "backend/src/waterfall/api/amendments.py" = ["TC001", "TC002", "TC003"]

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""What the natures and the categories of cost share to read and to write their rows (private).
+"""What the natures, the categories and the activities share to read and to write their rows.
 
 Never a deletion: an object of the reference is deactivated (WF-DAT-0080). The author of a write
 is an account, or ``None`` for the platform (WF-DAT-0070); the moment is an argument, never read
@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import func, select, update
 
-from waterfall.core.cost_settings.tables import CostCategory, CostType
+from waterfall.core.cost_settings.tables import Activity, CostCategory, CostType
 from waterfall.core.users.interface import Author, read_authors
 from waterfall.platform.errors import (
     NOT_FOUND,
@@ -61,7 +61,7 @@ class Audit:
     lock_version: int
 
 
-def audits_of(session: Session, rows: Sequence[CostType | CostCategory]) -> list[Audit]:
+def audits_of(session: Session, rows: Sequence[Activity | CostType | CostCategory]) -> list[Audit]:
     """Read the columns of audit of rows, each author named once, deactivated accounts too."""
     authors = read_authors(
         session,
@@ -98,7 +98,7 @@ def share_natures(session: Session) -> None:
     session.execute(select(func.pg_advisory_xact_lock_shared(NATURES_LOCK)))
 
 
-def lock_row[Entity: (CostType, CostCategory)](
+def lock_row[Entity: (Activity, CostType, CostCategory)](
     session: Session, model: type[Entity], object_id: UUID, lock_version: int
 ) -> Entity:
     """Lock a row, then read it under the lock, at the version read; or refuse (404, 412)."""
@@ -117,7 +117,7 @@ def lock_row[Entity: (CostType, CostCategory)](
     return row
 
 
-def change_row[Entity: (CostType, CostCategory)](
+def change_row[Entity: (Activity, CostType, CostCategory)](
     session: Session,
     model: type[Entity],
     object_id: UUID,
