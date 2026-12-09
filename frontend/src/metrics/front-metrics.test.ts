@@ -5,7 +5,14 @@ import { createServer } from "node:net";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { closeStore, forgetSession, openSession } from "@/session/store";
+import {
+  closeStore,
+  CountTooLong,
+  forgetSession,
+  openSession,
+  OPEN_SESSIONS_MAX_STEPS,
+  scanSessions,
+} from "@/session/store";
 import { withTestRedis } from "@/test/session";
 
 import { FrontMetrics, OPEN_SESSIONS } from "./front-metrics";
@@ -29,30 +36,103 @@ function value(body: string): number {
   return Number(line(body)?.split(" ")[1]);
 }
 
+/** A count that gives these figures one after the other, and how many times it was asked. */
+function counts(...figures: number[]): { count: () => Promise<number>; calls: () => number } {
+  let calls = 0;
+  return {
+    count: () => {
+      calls += 1;
+      return Promise.resolve(figures[Math.min(calls, figures.length) - 1] ?? 0);
+    },
+    calls: () => calls,
+  };
+}
+
 describe("waterfall_front_open_sessions", () => {
   it("counts the sessions the store holds at each collection, under no label [US-4420]", async () => {
-    const metrics = new FrontMetrics();
-    const before = value(await metrics.expose());
+    const counted = counts(4, 3);
+    const metrics = new FrontMetrics({ countSessions: counted.count, cacheMs: 0 });
+    expect(line(await metrics.expose())).toBe(`${OPEN_SESSIONS} 4`);
+    expect(line(await metrics.expose())).toBe(`${OPEN_SESSIONS} 3`);
+  });
+
+  it("counts the real sessions of the store, at least those this test opened [US-4420]", async () => {
     const ids = [randomUUID(), randomUUID(), randomUUID()];
     for (const id of ids) {
       await openSession(id, TOKENS, 60);
     }
-    const after = await metrics.expose();
-    expect(line(after)).toBe(`${OPEN_SESSIONS} ${String(before + 3)}`);
-    await forgetSession(ids[0] ?? "");
-    expect(value(await metrics.expose())).toBe(before + 2);
-    for (const id of ids.slice(1)) {
-      await forgetSession(id);
+    try {
+      // Other files open sessions in the same Redis: a lower bound, never an exact figure.
+      expect(value(await new FrontMetrics().expose())).toBeGreaterThanOrEqual(3);
+    } finally {
+      for (const id of ids) {
+        await forgetSession(id);
+      }
     }
   });
 
   it("gives the same value to two fronts that read the one store [US-4420]", async () => {
-    const id = randomUUID();
-    await openSession(id, TOKENS, 60);
-    const first = value(await new FrontMetrics().expose());
-    const second = value(await new FrontMetrics().expose());
+    const counted = counts(7);
+    const first = value(await new FrontMetrics({ countSessions: counted.count }).expose());
+    const second = value(await new FrontMetrics({ countSessions: counted.count }).expose());
     expect(first).toBe(second);
-    await forgetSession(id);
+  });
+
+  it("walks a bounded number of steps and then gives no figure [US-4420]", async () => {
+    let steps = 0;
+    const endless = {
+      scan: () => {
+        steps += 1;
+        return Promise.resolve({ cursor: "17", keys: [] });
+      },
+    };
+    await expect(scanSessions(endless)).rejects.toBeInstanceOf(CountTooLong);
+    expect(steps).toBe(OPEN_SESSIONS_MAX_STEPS);
+  });
+
+  it("is absent and logged when the walk is too long [US-4420]", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const body = await new FrontMetrics({
+        countSessions: () => Promise.reject(new CountTooLong()),
+      }).expose();
+      expect(line(body)).toBeUndefined();
+      expect(logged).toHaveBeenCalled();
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  it("counts once for two collections close together [US-4420]", async () => {
+    const counted = counts(5, 6);
+    const metrics = new FrontMetrics({ countSessions: counted.count });
+    await metrics.expose();
+    expect(line(await metrics.expose())).toBe(`${OPEN_SESSIONS} 5`);
+    expect(counted.calls()).toBe(1);
+  });
+
+  it("counts once for two collections at the same time [US-4420]", async () => {
+    const counted = counts(5, 6);
+    const metrics = new FrontMetrics({ countSessions: counted.count, cacheMs: 0 });
+    const [first, second] = await Promise.all([metrics.expose(), metrics.expose()]);
+    expect(counted.calls()).toBe(1);
+    expect(line(first)).toBe(`${OPEN_SESSIONS} 5`);
+    expect(line(second)).toBe(`${OPEN_SESSIONS} 5`);
+  });
+
+  it("is absent, logged, before long when the count never settles [US-4420]", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const metrics = new FrontMetrics({
+        countSessions: () => new Promise<number>(() => undefined),
+        timeoutMs: 50,
+      });
+      const body = await metrics.expose();
+      expect(line(body)).toBeUndefined();
+      expect(logged).toHaveBeenCalled();
+    } finally {
+      logged.mockRestore();
+    }
   });
 
   it("is absent, not zero, while the store cannot be reached, and the collection goes on [US-4420]", async () => {
@@ -82,9 +162,14 @@ describe("waterfall_front_open_sessions", () => {
 
   it("is absent too when the count fails for another reason, written to the log [US-4420]", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const body = await new FrontMetrics(() => Promise.reject(new Error("defect"))).expose();
-    expect(line(body)).toBeUndefined();
-    expect(logged).toHaveBeenCalled();
-    logged.mockRestore();
+    try {
+      const body = await new FrontMetrics({
+        countSessions: () => Promise.reject(new Error("defect")),
+      }).expose();
+      expect(line(body)).toBeUndefined();
+      expect(logged).toHaveBeenCalled();
+    } finally {
+      logged.mockRestore();
+    }
   });
 });

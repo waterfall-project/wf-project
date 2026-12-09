@@ -50,6 +50,27 @@ export function requestKind(path: string, isAction: boolean, agent = ""): Reques
   return isAction ? "action" : "page";
 }
 
+/** How long a count of the sessions is kept, in milliseconds: scrapes close together share it. */
+const SESSIONS_CACHE_MS = 5000;
+/** How long a count may take, in milliseconds: past it the store is taken as unreachable. */
+const SESSIONS_TIMEOUT_MS = 3000;
+
+/** What a test sets of the count of the sessions. */
+export interface FrontMetricsOptions {
+  /** How the open sessions are counted: the store's, or a test's. */
+  countSessions?: () => Promise<number>;
+  cacheMs?: number;
+  timeoutMs?: number;
+}
+
+/** The count took longer than its delay. */
+class CountTimedOut extends Error {
+  constructor() {
+    super("the open sessions are not counted in time");
+    this.name = "CountTimedOut";
+  }
+}
+
 /** The registry of the front and the series it holds. */
 export class FrontMetrics {
   readonly registry = new Registry();
@@ -77,11 +98,12 @@ export class FrontMetrics {
     help: "Sessions open, counted in the store of the sessions of the front.",
     registers: [this.registry],
     collect: async () => {
-      // An unlabelled gauge starts at 0: take that value away, so a failure leaves none.
-      this.sessions.remove();
       try {
-        this.sessions.set(await this.countSessions());
+        const count = await this.sessionCount();
+        this.sessions.set(count);
       } catch (error) {
+        // An unlabelled gauge keeps its last value: take it away, so a failure leaves none.
+        this.sessions.remove();
         if (!(error instanceof StoreUnreachable)) {
           console.error("The open sessions cannot be counted", error);
         }
@@ -89,8 +111,53 @@ export class FrontMetrics {
     },
   });
 
-  /** @param countSessions how the open sessions are counted: the store's, or a test's. */
-  constructor(private readonly countSessions: () => Promise<number> = countOpenSessions) {}
+  private readonly countSessions: () => Promise<number>;
+  private readonly cacheMs: number;
+  private readonly timeoutMs: number;
+  /** The count under way: every collection that comes meanwhile waits for it. */
+  private counting: Promise<number> | undefined;
+  /** The last count that succeeded, and when. */
+  private counted: { value: number; at: number } | undefined;
+
+  /** @param options how the sessions are counted, kept and bounded in time: a test's, or none. */
+  constructor(options: FrontMetricsOptions = {}) {
+    this.countSessions = options.countSessions ?? countOpenSessions;
+    this.cacheMs = options.cacheMs ?? SESSIONS_CACHE_MS;
+    this.timeoutMs = options.timeoutMs ?? SESSIONS_TIMEOUT_MS;
+  }
+
+  /**
+   * The open sessions: the last count if it is recent, else one count, shared by the collections
+   * that ask meanwhile and bounded in time. A failure is not kept.
+   */
+  private sessionCount(): Promise<number> {
+    if (this.counted !== undefined && Date.now() - this.counted.at < this.cacheMs) {
+      return Promise.resolve(this.counted.value);
+    }
+    this.counting ??= this.countOnce().finally(() => {
+      this.counting = undefined;
+    });
+    return this.counting;
+  }
+
+  /** One count of the store, given up on after `timeoutMs`; a success is kept for `cacheMs`. */
+  private async countOnce(): Promise<number> {
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      const value = await Promise.race([
+        this.countSessions(),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            reject(new CountTimedOut());
+          }, this.timeoutMs);
+        }),
+      ]);
+      this.counted = { value, at: Date.now() };
+      return value;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 
   /** Count a request answered under its kind and status, and how long it took. */
   requestEnded(kind: RequestKind, status: number, seconds: number): void {

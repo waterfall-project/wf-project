@@ -326,23 +326,57 @@ const SCAN_STEP = 1000;
 export const OPEN_SESSIONS_LIMIT = 100_000;
 
 /**
- * How many sessions are open: the keys of the sessions, counted by a scan in steps (never `KEYS`,
- * which stops Redis while it walks them all), up to `OPEN_SESSIONS_LIMIT`. A key the scan meets
- * twice counts once. Every front reading this store gives the same figure.
+ * The most steps one count takes: `MATCH` filters after the walk, so the keys found do not bound
+ * the work, the steps do. With `SCAN_STEP` keys a step, this walks two million keys.
  */
+export const OPEN_SESSIONS_MAX_STEPS = 2000;
+
+/** The count walked `OPEN_SESSIONS_MAX_STEPS` steps and the store was not done: it says nothing. */
+export class CountTooLong extends Error {
+  constructor() {
+    super(`the open sessions are not counted in ${String(OPEN_SESSIONS_MAX_STEPS)} steps of scan`);
+    this.name = "CountTooLong";
+  }
+}
+
+/** What the count needs of the client: one step of a scan. */
+export interface Scanner {
+  scan(
+    cursor: string,
+    options: { MATCH: string; COUNT: number },
+  ): Promise<{ cursor: string; keys: string[] }>;
+}
+
+/**
+ * Count the keys of the sessions by a scan in steps (never `KEYS`, which stops Redis while it walks
+ * them all), bounded twice: up to `OPEN_SESSIONS_LIMIT` keys, and `maxSteps` steps — past which it
+ * fails (`CountTooLong`) rather than give a figure that is not one. A key the scan meets twice
+ * counts once.
+ */
+export async function scanSessions(
+  client: Scanner,
+  maxSteps = OPEN_SESSIONS_MAX_STEPS,
+): Promise<number> {
+  const found = new Set<string>();
+  let cursor = "0";
+  for (let steps = 0; ; steps += 1) {
+    if (steps >= maxSteps) {
+      throw new CountTooLong();
+    }
+    const step = await client.scan(cursor, { MATCH: `${SESSION}*`, COUNT: SCAN_STEP });
+    cursor = step.cursor;
+    for (const key of step.keys) {
+      found.add(key);
+    }
+    if (cursor === "0" || found.size >= OPEN_SESSIONS_LIMIT) {
+      return Math.min(found.size, OPEN_SESSIONS_LIMIT);
+    }
+  }
+}
+
+/** How many sessions are open: `scanSessions` on the store. Every front gives the same figure. */
 export async function countOpenSessions(): Promise<number> {
-  return reaching(async (client) => {
-    const found = new Set<string>();
-    let cursor = "0";
-    do {
-      const step = await client.scan(cursor, { MATCH: `${SESSION}*`, COUNT: SCAN_STEP });
-      cursor = step.cursor;
-      for (const key of step.keys) {
-        found.add(key);
-      }
-    } while (cursor !== "0" && found.size < OPEN_SESSIONS_LIMIT);
-    return Math.min(found.size, OPEN_SESSIONS_LIMIT);
-  });
+  return reaching((client) => scanSessions(client));
 }
 
 /** Close a session. */
