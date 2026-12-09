@@ -6,7 +6,7 @@ Trois tables des [paramètres de coûts](FBS-3.1.md), l’une sous l’autre :
 
 - les **Natures de coût** : chacune avec son code, unique, son libellé et son type — main-d’œuvre, hors main-d’œuvre ou provision pour risques ;
 - les **Catégories de coût** : chacune avec son code, son libellé, sa nature et son code comptable, unique et documentaire ;
-- les **Activités** : chacune avec son code, unique, et son libellé, tous deux modifiables ; une activité ne se supprime pas, elle se désactive, et la liste est vide tant qu’aucune n’est déclarée.
+- les **Activités** : chacune avec son code, unique, et son libellé, tous deux modifiables ; une activité ne se supprime pas, elle se désactive, et tant qu’aucune n’est déclarée, la liste des actives est vide, et l’écran le dit quand rien ne la restreint (filtre d’état levé, ou lecteur sans filtre).
 
 Une catégorie se rattache à une nature, dont elle prend le type : seules les catégories de main-d’œuvre portent des [taux horaires](FBS-3.1.2.md) et se rattachent aux rôles de ressources ; une ligne de provision d’un risque porte une catégorie d’une nature de provision pour risques. Désactiver une nature désactive ses catégories.
 

@@ -256,12 +256,12 @@ function readQueries(
 }
 
 /**
- * Read the grid of the hourly rates, the natures and the categories of the pages the address asks,
- * each in the state its filter says, and every active nature, which the filter of the categories
- * and the form of a category offer — and, for a session that modifies the categories, every nature
- * deactivated ones included, whose types the form of a category compares (#577): a category under a
- * deactivated nature is offered the active natures of its type. Read only by a session that may
- * modify the settings (403 otherwise).
+ * Read the grid of the hourly rates, the natures, the categories and the activities of the pages
+ * the address asks, each in the state its filter says, and every active nature, which the filter of
+ * the categories and the form of a category offer — and, for a session that modifies the
+ * categories, every nature deactivated ones included, whose types the form of a category compares
+ * (#577): a category under a deactivated nature is offered the active natures of its type. Read
+ * only by a session that may modify the settings (403 otherwise).
  */
 async function readCosts(queries: CostQueries) {
   const client = serverClient();
@@ -389,12 +389,15 @@ function RatesSection({ children }: { readonly children: ReactNode }) {
   );
 }
 
-/** The settings of the grid of the activities the account keeps, if it keeps any. */
+/**
+ * The settings of the grid of the activities the account keeps, if it keeps any. A function of its
+ * own, against the siblings' inline reading: one more `??` in the page passes its complexity (14).
+ */
 function activityPreferences(grids: KeptGrids | undefined) {
   return grids?.[ACTIVITY_GRID_KEY] ?? undefined;
 }
 
-/** Render the settings of the costs: the grid of the hourly rates, the natures, the categories. */
+/** Render the settings of the costs: rates, natures, categories and activities. */
 export default async function CostSettingsPage({
   searchParams,
 }: {

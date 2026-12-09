@@ -4,8 +4,10 @@
  * The block « Activités » of the page of the cost settings (WF-REF-0200, EP-43, US-4150): the
  * activities of the installation in a flat list, a dense grid under its title, its card beside
  * those of the natures, the categories and the hourly rates. An installation that declares none —
- * the witness — reads an empty list, which says so and, to a session that may modify the cost
- * settings, offers « Nouvelle activité »: the block is the only trace of the activities there.
+ * the witness — reads, for a session that may modify the cost settings, an empty grid under the
+ * default filter of the state (the active ones) and « Nouvelle activité »; the list says it holds
+ * nothing only when nothing narrows it: the filter lifted, or a session that may not write, which
+ * has no filter. The block is the only trace of the activities there.
  *
  * A session that may modify the cost settings creates an activity, modifies its code and its
  * label, deactivates it — never refused — and reads the deactivated ones, which the filter of the

@@ -6,7 +6,7 @@ Three tables of the [cost settings](FBS-3.1.md), one under the other:
 
 - the **Cost types**: each with its code, unique, its label and its kind — labour, non-labour or risk provision;
 - the **Cost categories**: each with its code, its label, its cost type and its accounting code, unique and for documentation;
-- the **Activities**: each with its code, unique, and its label, both modifiable; an activity is never deleted, only deactivated, and the list is empty until one is declared.
+- the **Activities**: each with its code, unique, and its label, both modifiable; an activity is never deleted, only deactivated, and until one is declared, the list of the active ones is empty, and the screen says so when nothing narrows it (filter of the state lifted, or a reader, who has no filter).
 
 A category is attached to a cost type, whose kind it takes: only the labour categories bear [hourly rates](FBS-3.1.2.md) and are attached to the resource roles; a provision line of a risk bears a category of a cost type of risk provision. Deactivating a cost type deactivates its categories.
 

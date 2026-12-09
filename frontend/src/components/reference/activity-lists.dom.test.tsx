@@ -83,11 +83,19 @@ afterEach(() => {
 });
 
 describe("the block of the activities", () => {
-  it("presents, on an installation that declares none, the empty list and its command of creation alone [WF-REF-0200-A]", () => {
-    // [US-4150] The witness declares no activity: the block says so, and offers to create one.
+  it("presents, on an installation that declares none, its grid with no row and its command of creation, under the default filter [WF-REF-0200-A]", () => {
+    // [US-4150] The witness declares no activity; the page reads the active ones by default.
     expect(witness.items).toEqual([]);
-    render(block(witness));
+    render(block(witness, true, true));
     expect(screen.getByRole("heading", { name: "Activités" })).toBeVisible();
+    expect(screen.getByRole("grid", { name: "Activités" })).toBeVisible();
+    expect(screen.getByText("0 activité")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Nouvelle activité" })).toBeVisible();
+  });
+
+  it("says the list is empty, with its command of creation, when the filter of the state is lifted [WF-REF-0200-A]", () => {
+    // [US-4150] `activity_is_active=all`: nothing narrows the list, which says it holds nothing.
+    render(block(witness, true, undefined));
     expect(screen.getByText("Aucune activité.")).toBeVisible();
     expect(screen.getByRole("button", { name: "Nouvelle activité" })).toBeVisible();
     expect(screen.queryByRole("grid")).toBeNull();
@@ -108,10 +116,11 @@ describe("the block of the activities", () => {
     ).toBeInTheDocument();
   });
 
-  it("offers no command to a session that may not modify the cost settings [WF-ADM-0100-A]", () => {
+  it("offers no command to a session that may not modify the cost settings [WF-IHM-0090-A]", () => {
     // [US-4150] The chooser reads the active activities without the permission to write.
     const chooser = example("activities/activities_chooser") as Page;
     render(block(chooser, false));
+    expect(screen.queryByLabelText(/État des objets/u)).toBeNull();
     expect(screen.getByRole("grid", { name: "Activités" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Nouvelle activité" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Modifier/ })).toBeNull();
@@ -119,7 +128,7 @@ describe("the block of the activities", () => {
     expect(screen.queryByRole("combobox")).toBeNull();
   });
 
-  it("offers no creation to that session on an empty list either [WF-ADM-0100-A]", () => {
+  it("offers no creation to that session on an empty list either [WF-IHM-0090-A]", () => {
     render(block(witness, false));
     expect(screen.getByText("Aucune activité.")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Nouvelle activité" })).toBeNull();
@@ -234,5 +243,6 @@ describe("the block of the activities", () => {
   it("offers the filter of the state to a session that may modify the cost settings, the deactivated ones told as a chip [WF-REF-0150-A]", () => {
     render(block(withInactive, true, false));
     expect(screen.getByText("Désactivés")).toBeInTheDocument();
+    expect(screen.getByLabelText(/État des objets/u)).toBeInTheDocument();
   });
 });

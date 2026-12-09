@@ -10,15 +10,9 @@
  * activity by the screen and reads what the fake back answers: it leaves no state behind, and the
  * paths of before the EPIC — which read this screen with no activity — play unchanged.
  *
- * The service keeps what is written, and an activity is never deleted (WF-REF-0010): the path
- * chooses a code no run before holds, as the other paths of the reference data do (`deactivable`,
- * `deactivated-costs.ts`), and is to be left deactivated, as theirs are — the state a path leaves
- * behind is then one no screen proposes to the entry of a project. The platform of service, which
- * `make e2e-service` keeps between two runs unless it is reset, holds an activity per run at most.
- * The steps that read the row the service keeps (its modification, its deactivation, the filter of
- * the deactivated, its reactivation), and the tags `@shared` and `@serial` — the activities being
- * an object the installation holds a list of — come with the back of the activities (US-4150/L2),
- * which no platform serves yet.
+ * The fake back keeps nothing: the steps that read the row a service keeps (its modification, its
+ * deactivation, the filter of the deactivated, its reactivation), and the tags `@shared` and
+ * `@serial`, wait for the back of the activities — the path at the service is tracked by #6043.
  */
 import { expect } from "@playwright/test";
 
@@ -29,6 +23,7 @@ test("shows the block « Activités » empty on the witness, which declares none
   page,
 }) => {
   // [US-4150] A code no run before holds: the service would keep it.
+  const label = "Maintenance des quais";
   const code = `ACT-${String(Date.now() % 1_000_000)}`;
   await page.goto("/reference/costs");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Paramètres de coûts");
@@ -55,8 +50,17 @@ test("shows the block « Activités » empty on the witness, which declares none
     "true",
   );
   await form.getByRole("textbox", { name: "Code", exact: true }).fill(code);
-  await form.getByRole("textbox", { name: "Libellé" }).fill("Rail");
+  await form.getByRole("textbox", { name: "Libellé" }).fill(label);
+  // The write is a server action: the browser posts it to the page, with what was typed — the fake
+  // back answers its example whatever it receives, so the request is what proves the entry left.
+  const sent = page.waitForRequest(
+    (request) =>
+      request.method() === "POST" &&
+      (request.postData() ?? "").includes(code) &&
+      (request.postData() ?? "").includes(label),
+  );
   await form.getByRole("button", { name: "Créer" }).click();
+  await sent;
   await expect(form).toBeHidden({ timeout: WORKING });
   // The list says what the server created — the example of the fake back —, and adds no row itself.
   await expect(activities.getByRole("status").filter({ hasText: "créée" })).toHaveText(
