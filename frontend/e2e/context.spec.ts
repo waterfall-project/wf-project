@@ -127,8 +127,8 @@ test("a grid opened on a differential structure names it, chosen in the banner, 
   if (!inService) {
     await expect(structureTabs(page).getByRole("tab")).toHaveText([
       "Projet",
-      "Avenants1",
-      "Risques3",
+      "Avenants 1",
+      "Risques 3",
     ]);
   }
   await expect(structureTab(page, "Projet")).toHaveAttribute("aria-selected", "true");
@@ -189,8 +189,8 @@ test("the tabs of what the grid reads hold one stop of the tabulation, go by the
   const risk = "01926f3a-7c00-7000-8000-000000000204";
   await openHydrated(page, `${IN_REVISION}/planning`);
   const project = structureTab(page, "Projet");
-  await expect(structureTab(page, "Avenants")).toHaveAccessibleName("Avenants, 1 avenant");
-  await expect(structureTab(page, "Risques")).toHaveAccessibleName("Risques, 3 devis de risque");
+  await expect(structureTab(page, "Avenants")).toHaveAccessibleName("Avenants 1, 1 avenant");
+  await expect(structureTab(page, "Risques")).toHaveAccessibleName("Risques 3, 3 devis de risque");
   // The tabulation reaches the tab read, and leaves the row at the next press.
   await revisionButton(page).focus();
   await page.keyboard.press("Tab");

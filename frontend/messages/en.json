@@ -1074,8 +1074,8 @@
       "risk": "Risks"
     },
     "tabNames": {
-      "amendment": "Amendments, {count, plural, one {# amendment} other {# amendments}}",
-      "risk": "Risks, {count, plural, one {# risk estimate} other {# risk estimates}}"
+      "amendment": "Amendments {count}, {count, plural, one {# amendment} other {# amendments}}",
+      "risk": "Risks {count}, {count, plural, one {# risk estimate} other {# risk estimates}}"
     },
     "chooseOfKind": "{kind, select, amendment {Change the amendment, “{label}” read} other {Change the risk estimate, “{label}” read}}",
     "consumed": "{kind, select, amendment {{label} (merged)} other {{label} (consumed)}}",

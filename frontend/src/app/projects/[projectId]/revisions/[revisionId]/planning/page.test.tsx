@@ -388,12 +388,12 @@ describe("the structure the planning reads", () => {
       {
         href: `/projects/p/revisions/r/planning?structure=${AMENDMENT}`,
         selected: false,
-        label: "Amendments, 1 amendment",
+        label: "Amendments 1, 1 amendment",
       },
       {
         href: `/projects/p/revisions/r/planning?structure=${RISK}`,
         selected: false,
-        label: "Risks, 3 risk estimates",
+        label: "Risks 3, 3 risk estimates",
       },
     ]);
     // On the main structure, nothing beside the tabs: no choice, and no word « structure ».
@@ -409,7 +409,7 @@ describe("the structure the planning reads", () => {
     const page = await planning({ structure: AMENDMENT });
     const [read] = callsOf(NODES);
     expect(read?.path).toContain(`/structures/${AMENDMENT}/nodes`);
-    expect(tabsOf(page).find(({ selected }) => selected)?.label).toBe("Amendments, 1 amendment");
+    expect(tabsOf(page).find(({ selected }) => selected)?.label).toBe("Amendments 1, 1 amendment");
     expect(offered()).toEqual({
       chosen: AMENDMENT,
       label: "Change the amendment, “Avenant 2 — reprise des essais” read",
@@ -483,7 +483,7 @@ describe("the structure the planning reads", () => {
       "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures_amendments",
     };
     const page = await planning({ structure: "01926f3a-7c00-7000-8000-000000000213" });
-    expect(tabsOf(page).map(({ label }) => label)).toContain("Amendments, 2 amendments");
+    expect(tabsOf(page).map(({ label }) => label)).toContain("Amendments 2, 2 amendments");
     expect(offered().options).toEqual([
       ["01926f3a-7c00-7000-8000-000000000212", "Avenant 1 — extension du poste (merged)"],
       ["01926f3a-7c00-7000-8000-000000000213", "Avenant 2 — reprise des essais"],

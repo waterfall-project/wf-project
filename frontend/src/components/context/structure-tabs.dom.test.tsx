@@ -120,12 +120,12 @@ beforeEach(() => {
 describe("the tabs of what the grid reads", () => {
   it("are « Projet », « Avenants » and « Risques », each of the last two with its count, each the address of the first of its kind, and no word « structure » [US-4200]", () => {
     banner(choices("structures", MAIN), "search=Revue");
-    expect(tabs().map((one) => one.textContent)).toEqual(["Projet", "Avenants1", "Risques3"]);
+    expect(tabs().map((one) => one.textContent)).toEqual(["Projet", "Avenants 1", "Risques 3"]);
     // Each name says what the tab reads, and how many.
     expect(tabs().map((one) => one.getAttribute("aria-label"))).toEqual([
       "Projet",
-      "Avenants, 1 avenant",
-      "Risques, 3 devis de risque",
+      "Avenants 1, 1 avenant",
+      "Risques 3, 3 devis de risque",
     ]);
     // The address of the same screen, the rest of the query kept: the main structure by default,
     // the first amendment, the first own estimate.
@@ -142,7 +142,7 @@ describe("the tabs of what the grid reads", () => {
     banner(choices("structures_next_revision", "01926f3a-7c00-7000-8000-000000000210"));
     expect(tabs().map((one) => one.getAttribute("aria-label"))).toEqual([
       "Projet",
-      "Risques, 1 devis de risque",
+      "Risques 1, 1 devis de risque",
     ]);
   });
 

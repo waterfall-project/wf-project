@@ -115,7 +115,7 @@ export function structureTabs(page: Page): Locator {
  * amendments or of the risks after it.
  */
 export function structureTab(page: Page, tab: StructureTabName): Locator {
-  return structureTabs(page).getByRole("tab", { name: new RegExp(`^${tab}(,|$)`) });
+  return structureTabs(page).getByRole("tab", { name: new RegExp(`^${tab}(\\s\\d+)?(,|$)`) });
 }
 
 /**

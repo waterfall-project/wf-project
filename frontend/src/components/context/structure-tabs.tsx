@@ -72,6 +72,7 @@ function StructureTabLink({
       className="h-6 gap-1.5 px-2 text-xs"
     >
       {tab.text}
+      {tab.count === undefined ? null : " "}
       {tab.count === undefined ? null : (
         <span className="rounded-full border border-border bg-background px-1.5 leading-4 tabular-nums">
           {tab.count}
