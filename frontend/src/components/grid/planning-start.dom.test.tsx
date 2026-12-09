@@ -179,6 +179,38 @@ describe("the planning start date of the grid of the planning", () => {
     expect(within(menu).getByRole("button", { name: "Change…" })).toBeInTheDocument();
   });
 
+  it("keeps the status of the change in the menu while it stays open, the confirmation closed [US-4280] [WF-PLA-0020-A]", async () => {
+    serve({ [STRUCTURE_ROUTE]: ADVANCED });
+    render(grid());
+    await change("2026-02-23");
+    const menu = screen.getByRole("dialog", { name: "Réglages du planning" });
+    expect(
+      await within(menu).findByText("La date de début de planning est le 23/02/2026."),
+    ).toBeVisible();
+    expect(within(menu).queryByRole("form")).toBeNull();
+  });
+
+  it("shows the date written in the tooltip once the menu is closed, whose status goes with it [US-4280] [WF-PLA-0020-A]", async () => {
+    serve({ [STRUCTURE_ROUTE]: ADVANCED });
+    render(grid());
+    await change("2026-02-23");
+    await screen.findByText("La date de début de planning est le 23/02/2026.");
+    const button = screen.getByRole("button", { name: "Réglages du planning" });
+    await userEvent.click(button);
+    // Radix unmounts the content: the status goes, the date written stays where the menu says it.
+    expect(screen.queryByRole("dialog", { name: "Réglages du planning" })).toBeNull();
+    expect(screen.queryByText("La date de début de planning est le 23/02/2026.")).toBeNull();
+    await userEvent.unhover(button);
+    await userEvent.hover(button);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Date de début de planning : 23/02/2026",
+    );
+    await userEvent.click(button);
+    expect(screen.getByRole("dialog", { name: "Réglages du planning" })).toHaveTextContent(
+      "23/02/2026",
+    );
+  });
+
   it("writes the date with the version of the structure read, and shows the date the server answered [WF-PLA-0020-A]", async () => {
     const client = serve({ [STRUCTURE_ROUTE]: ADVANCED });
     render(grid());
