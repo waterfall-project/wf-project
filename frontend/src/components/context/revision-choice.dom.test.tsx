@@ -113,7 +113,7 @@ describe("the revision the banner names", () => {
     const { container } = banner(REVISIONS);
     // The revision read, named by the button that changes it, a target of 24 points at least.
     expect(choice()).toHaveAttribute("aria-haspopup", "menu");
-    expect(choice()).toHaveClass("h-6");
+    expect(choice()).toHaveClass("min-h-6");
     await expectAccessible(container);
     await userEvent.click(choice());
     const menu = screen.getByRole("menu");
