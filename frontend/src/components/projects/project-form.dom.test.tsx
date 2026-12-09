@@ -23,7 +23,7 @@ import {
 } from "@/test/fixtures";
 import { browserOffline } from "@/test/offline";
 
-import { CreateProject, ProjectIdentity } from "./project-form";
+import { type ActivityChoice, CreateProject, ProjectIdentity } from "./project-form";
 
 // The server of Next, as far as the forms need it: the fake back, the page rendered again once the
 // project is modified, and the navigations they ask.
@@ -95,14 +95,16 @@ function dialog(name: string): HTMLElement {
 
 /** Open the creation of a project, and give its form back. */
 async function openCreation(configures = true): Promise<HTMLElement> {
-  render(inFrench(<CreateProject ready configures={configures} variant="default" />));
+  render(
+    inFrench(<CreateProject activities={[]} ready configures={configures} variant="default" />),
+  );
   await userEvent.click(screen.getByRole("button", { name: "Créer un projet" }));
   return dialog("Créer un projet");
 }
 
 /** Open the modification of a project, and give its form back. */
 async function openModification(project: Project = witness): Promise<HTMLElement> {
-  render(inFrench(<ProjectIdentity project={project} />));
+  render(inFrench(<ProjectIdentity hasActivities={false} project={project} />));
   await userEvent.click(screen.getByRole("button", { name: "Modifier le projet" }));
   return dialog(`Modifier «\u00a0${project.label}\u00a0»`);
 }
@@ -281,7 +283,9 @@ describe("the creation of a project", () => {
   it("leads nowhere once the home is gone: a creation answered after the user left does not take the place of their navigation", async () => {
     const answer = held();
     const client = serve({}, answer.timing);
-    const { unmount } = render(inFrench(<CreateProject ready configures variant="default" />));
+    const { unmount } = render(
+      inFrench(<CreateProject activities={[]} ready configures variant="default" />),
+    );
     await userEvent.click(screen.getByRole("button", { name: "Créer un projet" }));
     const form = dialog("Créer un projet");
     await userEvent.type(within(form).getByRole("textbox", { name: "Libellé" }), "Rénovation");
@@ -331,7 +335,7 @@ describe("the creation of a project", () => {
 
   it("presents the creation unavailable while the reference data is incomplete: pressed, it opens nothing", async () => {
     const client = serve();
-    render(inFrench(<CreateProject ready={false} configures variant="default" />));
+    render(inFrench(<CreateProject activities={[]} ready={false} configures variant="default" />));
     const create = screen.getByRole("button", { name: "Créer un projet" });
     expect(create).toHaveAttribute("aria-disabled", "true");
     expect(create).toHaveAccessibleDescription("Le référentiel minimal est incomplet.");
@@ -343,7 +347,9 @@ describe("the creation of a project", () => {
 
 describe("the card of the project on its settings [WF-IHM-0100-A]", () => {
   it("sets the attributes in the card « Projet », « Modifier le projet » at the right of its title, outlined (US-2130)", () => {
-    const { container } = render(inFrench(<ProjectIdentity project={witness} />));
+    const { container } = render(
+      inFrench(<ProjectIdentity hasActivities={false} project={witness} />),
+    );
     const card = screen.getByRole("region", { name: "Projet" });
     expect(card).toHaveAttribute("data-slot", "section-card");
     expect(within(card).getByLabelText("Paramètres du projet")).toBeInTheDocument();
@@ -434,13 +440,15 @@ describe("the modification of a project", () => {
   it("says the client on the settings, and offers no command to modify a terminal project, which lists none [WF-PRJ-0080-A]", () => {
     // Le nom du client se saisit tant que le projet n'est pas terminal.
     serve();
-    render(inFrench(<ProjectIdentity project={completed} />));
+    render(inFrench(<ProjectIdentity hasActivities={false} project={completed} />));
     const settings = screen.getByLabelText("Paramètres du projet");
     expect(settings).toHaveTextContent("ClientPapeteries de la Vienne");
     expect(screen.queryByRole("button", { name: "Modifier le projet" })).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
     cleanup();
-    render(inFrench(<ProjectIdentity project={{ ...witness, client: null }} />));
+    render(
+      inFrench(<ProjectIdentity hasActivities={false} project={{ ...witness, client: null }} />),
+    );
     expect(screen.getByLabelText("Paramètres du projet")).toHaveTextContent("ClientNon renseigné");
   });
 
@@ -489,7 +497,9 @@ describe("the modification of a project", () => {
 
   it("keeps the answer through a reading anew of the version it answered, and gives way to a newer reading, which the form writes from (défaut n° 22)", async () => {
     const client = serve();
-    const { rerender } = render(inFrench(<ProjectIdentity project={witness} />));
+    const { rerender } = render(
+      inFrench(<ProjectIdentity hasActivities={false} project={witness} />),
+    );
     await userEvent.click(screen.getByRole("button", { name: "Modifier le projet" }));
     await userEvent.click(
       within(dialog(`Modifier «\u00a0${witness.label}\u00a0»`)).getByRole("button", {
@@ -502,11 +512,11 @@ describe("the modification of a project", () => {
     const answered = "Remplacement des automates et de la supervision du poste de commande.";
     // The page read anew serves the version 7 again — the fake back keeps nothing: the answer
     // stays.
-    rerender(inFrench(<ProjectIdentity project={witness} />));
+    rerender(inFrench(<ProjectIdentity hasActivities={false} project={witness} />));
     expect(screen.getByLabelText("Paramètres du projet")).toHaveTextContent(answered);
     // A reading newer than the answer prevails, and the form writes from it.
     const newer = { ...witness, lock_version: 9, description: "Supervision seule." };
-    rerender(inFrench(<ProjectIdentity project={newer} />));
+    rerender(inFrench(<ProjectIdentity hasActivities={false} project={newer} />));
     const facts = screen.getByLabelText("Paramètres du projet");
     expect(facts).toHaveTextContent("Supervision seule.");
     expect(facts).not.toHaveTextContent(answered);
@@ -530,13 +540,16 @@ describe("the modification of a project", () => {
     // dialog, shows the version 9: the draft was entered on the version 7, and the server must say
     // so (412), rather than take it for a modification of the version 9.
     const client = serve();
-    const { rerender } = render(inFrench(<ProjectIdentity project={witness} />));
+    const { rerender } = render(
+      inFrench(<ProjectIdentity hasActivities={false} project={witness} />),
+    );
     await userEvent.click(screen.getByRole("button", { name: "Modifier le projet" }));
     const form = dialog(`Modifier «\u00a0${witness.label}\u00a0»`);
     await userEvent.type(within(form).getByRole("textbox", { name: "Description" }), "Brouillon.");
     rerender(
       inFrench(
         <ProjectIdentity
+          hasActivities={false}
           project={{ ...witness, lock_version: 9, description: "Supervision seule." }}
         />,
       ),
@@ -744,7 +757,7 @@ describe("the modification of a project", () => {
   it("keeps its command inactive while a modification of the dialog closed is under way, shows its answer, then opens on the version it brings (#661, #673)", async () => {
     const answer = held();
     const client = serve({}, answer.timing);
-    render(inFrench(<ProjectIdentity project={witness} />));
+    render(inFrench(<ProjectIdentity hasActivities={false} project={witness} />));
     const name = `Modifier «\u00a0${witness.label}\u00a0»`;
     const command = screen.getByRole("button", { name: "Modifier le projet" });
     await userEvent.click(command);
@@ -785,7 +798,7 @@ describe("the modification of a project", () => {
       { [UPDATE]: { problem: example("project_code_taken") as Problem & { status: 409 } } },
       answer.timing,
     );
-    render(inFrench(<ProjectIdentity project={pricing} />));
+    render(inFrench(<ProjectIdentity hasActivities={false} project={pricing} />));
     const name = `Modifier «\u00a0${pricing.label}\u00a0»`;
     const command = screen.getByRole("button", { name: "Modifier le projet" });
     await userEvent.click(command);
@@ -846,5 +859,109 @@ describe("the modification of a project", () => {
     await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
     expect(await within(form).findByRole("alert")).toHaveTextContent(/inattendue/);
     expect(screen.queryByText("Paramètres du projet enregistrés.")).toBeNull();
+  });
+});
+
+describe("the activity of a project [US-4170]", () => {
+  const offered = (example("activities/activities_chooser") as { items: ActivityChoice[] }).items;
+
+  /** Open the creation on an installation that declares the activities of the contract. */
+  async function openWithActivities(): Promise<HTMLElement> {
+    render(inFrench(<CreateProject activities={offered} ready configures variant="default" />));
+    await userEvent.click(screen.getByRole("button", { name: "Créer un projet" }));
+    return dialog("Créer un projet");
+  }
+
+  it("presents no activity field while the reference data declares none [WF-REF-0200-A]", async () => {
+    // Le formulaire de création ne présente aucun champ « Activité ».
+    const form = await openCreation();
+    expect(within(form).queryByRole("combobox", { name: "Activité" })).toBeNull();
+  });
+
+  it("offers the active activities by code and label, optional, and creates a project under one [WF-PRJ-0100-A]", async () => {
+    // Un projet se crée avec l'activité A, avec l'activité B ou sans activité.
+    const client = serve({
+      [CREATE]: { example: "activities/project_created_with_activity", status: 201 },
+    });
+    const form = await openWithActivities();
+    const field = within(form).getByRole("combobox", { name: "Activité" });
+    expect(field).not.toHaveAttribute("aria-required");
+    expect(
+      within(field)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Aucune activité", "FER — Ferroviaire", "NUC — Nucléaire"]);
+    await userEvent.type(within(form).getByRole("textbox", { name: "Libellé" }), "Banc");
+    await userEvent.selectOptions(field, "NUC — Nucléaire");
+    await userEvent.click(within(form).getByRole("button", { name: "Créer" }));
+    await vi.waitFor(() => {
+      expect(client.calls).toHaveLength(1);
+    });
+    expect(client.calls[0]?.body).toMatchObject({
+      label: "Banc",
+      activity_id: "01926f3a-7c00-7000-8000-000000003100",
+    });
+  });
+
+  it("creates a project without activity, none sent, when none is chosen [WF-PRJ-0100-A]", async () => {
+    // Un projet se crée sans activité.
+    const client = serve();
+    const form = await openWithActivities();
+    await userEvent.type(within(form).getByRole("textbox", { name: "Libellé" }), "Banc");
+    await userEvent.click(within(form).getByRole("button", { name: "Créer" }));
+    await vi.waitFor(() => {
+      expect(client.calls).toHaveLength(1);
+    });
+    expect(client.calls[0]?.body).not.toHaveProperty("activity_id");
+  });
+
+  it("says the refusal of an unknown activity at its field [WF-PRJ-0100-A]", async () => {
+    // Une activité inconnue est refusée au champ, sans rien écrire.
+    serve({
+      [CREATE]: {
+        problem: example("activities/project_activity_unknown") as Problem & { status: 422 },
+      },
+    });
+    const form = await openWithActivities();
+    await userEvent.type(within(form).getByRole("textbox", { name: "Libellé" }), "Banc");
+    await userEvent.selectOptions(
+      within(form).getByRole("combobox", { name: "Activité" }),
+      "FER — Ferroviaire",
+    );
+    await userEvent.click(within(form).getByRole("button", { name: "Créer" }));
+    const field = within(form).getByRole("combobox", { name: "Activité" });
+    await vi.waitFor(() => {
+      expect(field).toHaveAttribute("aria-invalid", "true");
+    });
+    expect(field).toHaveAccessibleDescription("Activité inconnue.");
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("reads the activity of a project on its settings, code and label, a deactivated one too [WF-REF-0200-A]", () => {
+    // Le projet qui porte une activité désactivée l'affiche aux paramètres.
+    const project = example("activities/project_activity_changed") as Project;
+    const { unmount } = render(inFrench(<ProjectIdentity hasActivities project={project} />));
+    expect(screen.getByText("Activité").nextElementSibling).toHaveTextContent("FER — Ferroviaire");
+    unmount();
+    const inactive = {
+      ...project,
+      activity: { ...project.activity, is_active: false },
+    } as Project;
+    render(inFrench(<ProjectIdentity hasActivities={false} project={inactive} />));
+    expect(screen.getByText("Activité").nextElementSibling).toHaveTextContent(
+      "FER — Ferroviaire (désactivée)",
+    );
+  });
+
+  it("says no activity of a project that bears none once the installation declares one, and nothing before [WF-REF-0200-A]", () => {
+    // Tant que le référentiel ne porte aucune activité, les paramètres n'en présentent aucune.
+    const { unmount } = render(
+      inFrench(<ProjectIdentity hasActivities={false} project={witness} />),
+    );
+    expect(screen.queryByText("Activité")).toBeNull();
+    unmount();
+    render(inFrench(<ProjectIdentity hasActivities project={witness} />));
+    expect(screen.getByText("Activité").nextElementSibling).toHaveTextContent("Non renseigné");
+    expect(screen.queryByRole("combobox", { name: "Activité" })).toBeNull();
   });
 });

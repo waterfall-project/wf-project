@@ -170,6 +170,7 @@ beforeEach(() => {
     "GET /projects/{project_id}/revisions/{revision_id}": "revision",
     "GET /projects/{project_id}/subprojects": "subprojects",
     "GET /projects/{project_id}/contributors": "contributors",
+    "GET /reference/activities": "activities",
     "GET /projects/{project_id}/contributors/suggestions": "contributor_suggestions",
     "GET /projects/{project_id}/work-breakdown": "work_breakdown",
     "GET /projects/{project_id}/state-transitions": "state_transitions",

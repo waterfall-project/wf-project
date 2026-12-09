@@ -33,6 +33,10 @@
  * waits while a write of a dialog closed is under way, for the form to open on the version its
  * answer brings (#661, #673).
  *
+ * The creation also takes the activity of the project, optional, chosen among the active
+ * activities (WF-PRJ-0100, WF-REF-0200); one refused (422, `UNKNOWN_ACTIVITY`) is said at its
+ * field. The settings only read it (`SettingsFacts`): changing it is another command (US-4180).
+ *
  * A refusal by field is said at its field — a code another project bears (409), named by the label
  * the refusal gives it, the screen not showing the other projects; a rate out of its bounds (422),
  * the bound said in percentages as the field enters it —, any other under the form — the
@@ -51,6 +55,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { createProject, updateProject } from "@/api/actions/projects";
+import type { components } from "@/api/generated/schema";
 import type { Outcome } from "@/api/problem";
 import { Command, useUnmet } from "@/components/commands/command";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
@@ -74,6 +79,12 @@ import { Button } from "@/components/ui/button";
 import { editablePercent, percentRatio } from "@/i18n/format";
 
 import { SettingsFacts } from "./project-facts";
+
+/** What the choice of the activity of a project takes of an activity (WF-REF-0200). */
+export type ActivityChoice = Pick<
+  components["schemas"]["Activity"],
+  "activity_id" | "code" | "label"
+>;
 
 /** The longest label, code and client of a project the contract takes. */
 const LABEL_LENGTH = 300;
@@ -113,6 +124,27 @@ function useIdentityFields(codeKept = false): FormField[] {
 }
 
 /**
+ * The field of the activity of a project, optional (WF-PRJ-0100): a choice among the active
+ * activities the reference data holds, each by its code and its label. None while it holds none
+ * (WF-REF-0200): an installation that declares no activity sees no field.
+ */
+function useActivityFields(activities: readonly ActivityChoice[]): FormField[] {
+  const t = useTranslations("projectForm");
+  if (activities.length === 0) {
+    return [];
+  }
+  return [
+    {
+      name: "activity_id",
+      label: t("activity"),
+      control: "choice",
+      none: t("noActivity"),
+      choices: activities.map(({ activity_id: id, code, label }) => [id, `${code} — ${label}`]),
+    },
+  ];
+}
+
+/**
  * The command that creates a project, and its form, on the home; unavailable, and saying why, while
  * the minimum reference data is incomplete. The principal command of the card of the list, drawn at
  * the variant the card gives it (`SectionCard`, US-2130).
@@ -120,9 +152,15 @@ function useIdentityFields(codeKept = false): FormField[] {
 export function CreateProject({
   ready,
   configures,
+  activities,
   variant,
 }: {
   readonly ready: boolean;
+  /**
+   * The active activities the activity of the project is chosen among (`listActivities`); none,
+   * and the form has no field for it (WF-REF-0200).
+   */
+  readonly activities: readonly ActivityChoice[];
   /**
    * Whether the session reads the settings of a project (`project_settings.read`), where a
    * creation leads (US-3760). False for a session that creates projects and reads one of the
@@ -136,7 +174,7 @@ export function CreateProject({
   const form = useTranslations("reference.form");
   const errors = useTranslations("errors");
   const router = useRouter();
-  const identity = useIdentityFields();
+  const identity = [...useIdentityFields(), ...useActivityFields(activities)];
   const why = useId();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -179,12 +217,14 @@ export function CreateProject({
           creating
           fields={identity}
           initial={{}}
-          ask={({ label = "", code, client, description }) =>
+          ask={({ label = "", code, client, description, activity_id: activity }) =>
             createProject({
               label,
               code: orNull(code),
               client: orNull(client),
               description: orNull(description),
+              // Absent, never null, for a project without activity.
+              ...(activity === undefined || activity === "" ? {} : { activity_id: activity }),
             })
           }
           target={undefined}
@@ -335,7 +375,14 @@ interface Editing {
  * brings the version (#661); an answer closes only the opening of the form it was sent from (#660),
  * a guard the waiting command leaves without use.
  */
-export function ProjectIdentity({ project }: { readonly project: Project }) {
+export function ProjectIdentity({
+  project,
+  hasActivities,
+}: {
+  readonly project: Project;
+  /** Whether the reference data holds an active activity: the settings then say the project's. */
+  readonly hasActivities: boolean;
+}) {
   const t = useTranslations("projectForm");
   const command = useTranslations("enums.ProjectCommand");
   const helps = useTranslations("commands");
@@ -418,7 +465,7 @@ export function ProjectIdentity({ project }: { readonly project: Project }) {
           >
             {said === undefined ? null : <span key={said.count}>{said.text}</span>}
           </p>
-          <SettingsFacts project={shown} />
+          <SettingsFacts project={shown} hasActivities={hasActivities} />
         </div>
       </SectionCard>
       {editing === undefined ? null : (

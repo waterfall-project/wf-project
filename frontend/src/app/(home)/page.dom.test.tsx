@@ -41,6 +41,7 @@ beforeEach(() => {
     "GET /me": "me",
     "GET /projects": "projects",
     "GET /reference/readiness": "reference_readiness",
+    "GET /reference/activities": "activities",
   };
 });
 

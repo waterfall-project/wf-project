@@ -33,6 +33,7 @@ beforeEach(() => {
     "GET /projects/{project_id}": "project_created",
     "GET /projects/{project_id}/subprojects": "subprojects",
     "GET /projects/{project_id}/contributors": "contributors",
+    "GET /reference/activities": "activities",
     "GET /projects/{project_id}/contributors/suggestions": "contributor_suggestions",
     "GET /projects/{project_id}/work-breakdown": "work_breakdown",
   };
