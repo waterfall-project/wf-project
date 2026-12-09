@@ -133,7 +133,7 @@ describe("the screen of the workload of a project", () => {
   it("shows its reading context above the workload, asked on the remaining of the revision under way unless the address names another basis [WF-DEV-0070-A]", async () => {
     const page = text(html(await WorkloadPage(at())));
     expect(queryOf(WORKLOAD_ROUTE)).toEqual({ basis: "current_remaining" });
-    expect(page).toMatch(/Modernisation du poste de commande.*Workload/);
+    expect(page).toMatch(/Current · from Référence.*Workload/);
     expect(page).toContain(
       "Basis: Remaining of the current revision — revision “Current revision”",
     );
@@ -313,7 +313,7 @@ describe("the screen of the workload of a project", () => {
       "The workload is not available on this basis: the project has no reference revision, and only the current revision is one.",
     );
     // The banner and the choice stay, the chart is gone.
-    expect(page).toContain("Modernisation du poste de commande");
+    expect(page).toContain("Revision Current · from Référence");
     expect(page).toContain("Organisation node and its descendants All nodes");
     expect(page).not.toContain("Load by role and by month");
   });

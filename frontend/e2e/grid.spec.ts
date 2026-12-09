@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, type Locator, type Page, type Request } from "@playwright/test";
 
+import { BANNER_TEXT, filterChips, revisionButton } from "./banner";
 import { WORKING } from "./bounds";
 import {
   edgesBetween,
@@ -128,10 +129,7 @@ test("filters the estimate by the lot « Lot 1 » chosen among the work breakdow
   await expect(page).toHaveURL(`${GRID}?work_package_id=01926f3a-7c00-7000-8000-000000000711`, {
     timeout: WORKING,
   });
-  const chips = page
-    .getByRole("region", { name: "Contexte de lecture" })
-    .getByRole("list", { name: "Filtres actifs" })
-    .getByRole("listitem");
+  const chips = filterChips(page);
   await expect(chips).toHaveText(["Lot : Lot 1, sur la grille seulement"]);
   await expect(filter).toContainText("Lot : Lot 1");
 });
@@ -245,8 +243,6 @@ test.describe("on a low window", () => {
   });
 });
 
-const BANNER = "Contexte de lecture";
-
 /** Whether an element shows all its text: nothing of it is cut at the right. */
 function isUncut(element: Locator): Promise<boolean> {
   return element.evaluate((node) => node.scrollWidth <= node.clientWidth);
@@ -318,18 +314,20 @@ test.describe("on a narrow window", () => {
     }
   });
 
-  test("shows the revision a copy is made of whole, beside the chip of an active filter, without overlap @shared [WF-IHM-0020-A]", async ({
+  test("shows on the button of the revision under way the revision it is a copy of whole, beside the chip of an active filter, without overlap @shared [US-4200]", async ({
     page,
   }) => {
-    // Tout écran nomme la révision source avec la révision en cours.
+    // Pour la révision en cours, le bouton porte en clair sa mention et le nom de version de la
+    // révision marquée dont elle est issue.
     await openHydrated(page, GRID);
-    const banner = page.getByRole("region", { name: BANNER });
-    const source = banner.getByText("Copie de « Référence »");
+    const source = revisionButton(page, BANNER_TEXT.underWay).getByText(BANNER_TEXT.underWay, {
+      exact: true,
+    });
     await expect(source).toBeVisible();
     expect(await isUncut(source)).toBe(true);
 
     await pick(page, "Lot ou poste", "Lot\u00a0: Lot 1", "radio");
-    const chip = banner.getByRole("list", { name: "Filtres actifs" }).getByRole("listitem");
+    const chip = filterChips(page);
     await expect(chip).toHaveText(["Lot : Lot 1, sur la grille seulement"], { timeout: WORKING });
     await expect(chip).toBeInViewport({ ratio: 1 });
     await expect(source).toBeInViewport({ ratio: 1 });

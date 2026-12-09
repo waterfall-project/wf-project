@@ -15,6 +15,7 @@
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { banner } from "./banner";
 import { LOADED, MARKING, WORKING } from "./bounds";
 import { columnsOf } from "./columns";
 import { openHydrated } from "./hydration";
@@ -136,11 +137,6 @@ test("« Comparer à la révision lue » leads a marked revision of the history 
 // finish is played on a project of the run, below.
 const BASE = `/projects/${PROJECT}/revisions/${REVISION}`;
 const REFERENCE_PARAMETER = "base_revision_id=[0-9a-f-]{36}";
-
-/** The banner of the reading context. */
-function banner(page: Page): Locator {
-  return page.getByRole("region", { name: "Contexte de lecture" });
-}
 
 /**
  * Reach a cell of a grid by the arrows of the keyboard alone, from the cell of another: each press

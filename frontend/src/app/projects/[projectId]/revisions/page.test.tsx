@@ -145,13 +145,11 @@ describe("the screen of the revisions of a project", () => {
     expect(text(plain)).not.toContain("Compte rendu de l’import");
   });
 
-  it("names the project, and the revision the address carries [WF-IHM-0020-A]", async () => {
+  it("names the revision the address carries, by the button of its banner [WF-IHM-0020-A]", async () => {
     // Chaque écran de données de projet nomme le projet et la révision affichée.
     const page = html(await RevisionsPage(at({ revision_id: DRAFT })));
     expect(page.startsWith(BANNER)).toBe(true);
-    expect(text(page)).toContain(
-      "Projet Modernisation du poste de commande Révision Révision en cours",
-    );
+    expect(text(page)).toContain("Révision En cours · issue de Référence Gestion des révisions");
     expect(page).toMatch(
       /<h1[^>]*><svg[^>]*aria-hidden="true"[^>]*>.*?<\/svg>Gestion des révisions<\/h1>/,
     );
@@ -309,7 +307,7 @@ describe("the commands of the revision the screen reads in", () => {
     };
     const page = html(await RevisionsPage(at({ revision_id: REFERENCE })));
     expect(text(page)).toContain("Marquée");
-    expect(text(page)).toContain("Lecture seule");
+    expect(text(page)).toContain("Révision Référence lecture seule référence");
     for (const name of [
       "Préparer un avenant",
       "Marquer la révision",

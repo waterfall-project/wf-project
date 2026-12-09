@@ -13,6 +13,7 @@
  */
 import { expect, type Page, test } from "@playwright/test";
 
+import { banner } from "./banner";
 import { WORKING } from "./bounds";
 import { compile } from "./compile";
 import { untilHydrated } from "./hydration";
@@ -307,10 +308,10 @@ test("at 1280 points each step of the crumb carries its whole text as its title,
 }) => {
   test.setTimeout(WORKING * 4);
   const screen = projectScreen();
-  const banner = page.getByRole("region", { name: "Contexte de lecture" });
+  const context = banner(page);
   await page.setViewportSize({ ...WINDOW, width: 1440 });
   await measure(page, screen);
-  const reference = (await banner.boundingBox())?.height ?? 0;
+  const reference = (await context.boundingBox())?.height ?? 0;
   await page.setViewportSize({ ...WINDOW, width: 1280 });
   await measure(page, screen);
   const steps = page.locator('[data-slot="breadcrumb-link"], [data-slot="breadcrumb-page"]');
@@ -320,5 +321,5 @@ test("at 1280 points each step of the crumb carries its whole text as its title,
     expect(text, `the text of the step ${String(index)}`).not.toBe("");
     await expect(step, `the title of the step ${String(index)}`).toHaveAttribute("title", text);
   }
-  expect((await banner.boundingBox())?.height ?? 0, "the banner at 1280 points").toBe(reference);
+  expect((await context.boundingBox())?.height ?? 0, "the banner at 1280 points").toBe(reference);
 });

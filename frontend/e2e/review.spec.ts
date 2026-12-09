@@ -14,6 +14,7 @@
 import { type Browser, expect, type Locator, type Page } from "@playwright/test";
 
 import catalogue from "../messages/fr.json" with { type: "json" };
+import { banner, expectProject } from "./banner";
 import { WORKING } from "./bounds";
 import type { Locale } from "../src/i18n/locale";
 import { columnsOf } from "./columns";
@@ -41,7 +42,9 @@ interface Language {
     readonly functions: string;
     readonly projects: string;
     readonly revisionTerm: string;
-    readonly draft: string;
+    /** The revision under way, as its button in the banner begins, before its source. */
+    readonly underWay: string;
+    readonly breadcrumb: string;
     readonly planningGrid: string;
     readonly actualCosts: string;
     readonly subprojectFilter: string;
@@ -82,7 +85,8 @@ const FRENCH: Language = {
     functions: "Fonctions",
     projects: "Liste des projets",
     revisionTerm: "Révision",
-    draft: "En cours d’élaboration",
+    underWay: "En cours · issue de ",
+    breadcrumb: "Fil d’Ariane",
     planningGrid: "Grille de planning",
     actualCosts: "Coûts réels",
     subprojectFilter: "Sous-projet",
@@ -123,7 +127,8 @@ const ENGLISH: Language = {
     functions: "Functions",
     projects: "List of projects",
     revisionTerm: "Revision",
-    draft: "Draft",
+    underWay: "Current · from ",
+    breadcrumb: "Breadcrumb",
     planningGrid: "Planning grid",
     actualCosts: "Actual costs",
     subprojectFilter: "Subproject",
@@ -268,8 +273,8 @@ for (const language of [FRENCH, ENGLISH]) {
 
       // The remaining to commit, then the risks, then the indicators: the same revision, in the
       // path, and the same sub-project, in the parameters, each time (WF-IHM-0010).
-      const banner = page.getByRole("region", { name: names.banner });
-      const chips = banner.getByRole("list", { name: names.activeFilters }).getByRole("listitem");
+      const context = banner(page, names.banner);
+      const chips = context.getByRole("list", { name: names.activeFilters }).getByRole("listitem");
       await follow(page, language, names.remaining, { timeout: WORKING });
       await expect(page).toHaveURL(filtered("remaining"));
       await expect(chips).toHaveText([names.gridOnlyChip]);
@@ -371,17 +376,14 @@ async function readGrid(page: Page, language: Language, entry: EntryGrid) {
   const labels = await Promise.all(
     [1, 2, 3, 4, 5].map((row) => rowAt(grid, row).getByRole("gridcell").nth(label).innerText()),
   );
-  const revision = definitionOf(
-    page.getByRole("region", { name: names.banner }),
-    names.revisionTerm,
-  );
+  const revision = definitionOf(banner(page, names.banner), names.revisionTerm);
   return {
     grid,
     label,
     headings: await grid.getByRole("columnheader").allInnerTexts(),
     labels,
-    // The state of the revision, its second definition after its name.
-    state: await revision.getByRole("definition").nth(1).innerText(),
+    // The revision read, as its button in the banner names it.
+    state: await revision.getByRole("definition").first().innerText(),
   };
 }
 
@@ -426,13 +428,13 @@ test("two users of different languages opening the same project read the same la
       };
 
       // The labels of the tasks and of the lines are those entered, the same in both languages;
-      // the headings of the columns and the state of the revision differ.
+      // the headings of the columns and the revision under way, as the banner names it, differ.
       expect(read.fr.labels).toContain(entry.label);
       expect(read.en.labels).toEqual(read.fr.labels);
       expect(read.en.headings).toHaveLength(read.fr.headings.length);
       expect(read.en.headings).not.toEqual(read.fr.headings);
-      expect(read.fr.state).toBe(FRENCH.names.draft);
-      expect(read.en.state).toBe(ENGLISH.names.draft);
+      expect(read.fr.state.startsWith(FRENCH.names.underWay)).toBe(true);
+      expect(read.en.state.startsWith(ENGLISH.names.underWay)).toBe(true);
 
       // A label is entered in its cell alone, in one field, whatever the language of the user.
       await expectOneLabelField(french, FRENCH, entry, read.fr);
@@ -445,9 +447,7 @@ test("two users of different languages opening the same project read the same la
     // on its texts or anywhere else.
     await english.goto(`/projects/${PROJECT}`);
     await expect(english).toHaveURL(new RegExp(`/projects/${PROJECT}/revisions/[^/]+/planning$`));
-    await expect(english.getByRole("region", { name: ENGLISH.names.banner })).toContainText(
-      PROJECT_LABEL,
-    );
+    await expectProject(english, PROJECT_LABEL, ENGLISH.names.breadcrumb);
     await expectTranslated(english);
   } finally {
     await Promise.all([french.context().close(), english.context().close()]);

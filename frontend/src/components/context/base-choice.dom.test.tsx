@@ -202,10 +202,10 @@ describe("the revision read chosen in a comparison", () => {
   it("keeps the base for any other revision, and lifts the comparison for the base itself [WF-IHM-0020-A]", async () => {
     // Choisir pour révision lue la base d'une comparaison active lève la comparaison ; toute autre
     // révision choisie garde la base (décision de l'auteur du 2026-11-15).
-    const readCurrent = `Changer de révision, «${NB}Révision en cours${NB}» lue`;
+    const readCurrent = `Changer de révision, «${NB}En cours · issue de Référence${NB}» lue`;
     banner(`${BASE_PARAMETER}=${REFERENCE}`);
     await userEvent.click(button(readCurrent));
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Offre v1.0" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: /^Offre v1.0/ }));
     expect(router.push).toHaveBeenLastCalledWith(
       `${IN_PROJECT}/${OFFER}/estimate?${BASE_PARAMETER}=${REFERENCE}`,
       { scroll: false },
@@ -214,8 +214,10 @@ describe("the revision read chosen in a comparison", () => {
 
   it("lifts the comparison when the base is chosen for revision read [WF-IHM-0020-A]", async () => {
     banner(`${BASE_PARAMETER}=${REFERENCE}`);
-    await userEvent.click(button(`Changer de révision, «${NB}Révision en cours${NB}» lue`));
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Référence (référence)" }));
+    await userEvent.click(
+      button(`Changer de révision, «${NB}En cours · issue de Référence${NB}» lue`),
+    );
+    await userEvent.click(screen.getByRole("menuitemradio", { name: /^Référence Marquée/ }));
     expect(router.push).toHaveBeenLastCalledWith(`${IN_PROJECT}/${REFERENCE}/estimate`, {
       scroll: false,
     });

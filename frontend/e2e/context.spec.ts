@@ -2,6 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, type Page } from "@playwright/test";
 
+import {
+  BANNER_TEXT,
+  banner,
+  expectProject,
+  expectRevision,
+  filterChips,
+  openRevisions,
+  revisionButton,
+  revisionEntry,
+} from "./banner";
 import { WORKING } from "./bounds";
 import { compile } from "./compile";
 import { openHydrated } from "./hydration";
@@ -26,25 +36,18 @@ const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const SUBPROJECT = "01926f3a-7c00-7000-8000-000000000801";
 const IN_REVISION = `/projects/${PROJECT}/revisions/${REVISION}`;
 
-/** The banner of the reading context of the page. */
-function banner(page: Page) {
-  return page.getByRole("region", { name: "Contexte de lecture" });
-}
-
 // The screens of the data of a project, one test for each: the reads of PRJ-001 are heavy, and in
 // the queue, under the load of three workers, all the screens in one test overran the thirty
 // seconds of a test (#4911). Each screen keeps its assertions and its bound.
-test("the remaining to commit of a project names the project and the revision shown, and the choice of a base @shared [WF-IHM-0020-A]", async ({
+test("the remaining to commit of a project names the project by the breadcrumb, the revision shown by the button of the banner, and offers the choice of a base @shared [WF-IHM-0020-A]", async ({
   page,
 }) => {
   await page.goto(`${IN_REVISION}/remaining`);
-  // The definition of the button of the base is empty: the facts are the definitions with a text.
-  await expect(banner(page).getByRole("definition").filter({ hasText: /\S/ })).toHaveText([
-    "Modernisation du poste de commande",
-    "Révision en cours",
-    "En cours d’élaboration",
-    "Copie de « Référence »",
-  ]);
+  // Le projet est nommé par l'en-tête du menu et par le fil d'Ariane, et non plus par le bandeau ;
+  // la révision est nommée par le bouton-sélecteur du bandeau.
+  await expectProject(page, "Modernisation du poste de commande");
+  await expect(banner(page)).not.toContainText("Modernisation du poste de commande");
+  await expect(revisionButton(page, BANNER_TEXT.underWay)).toHaveText(BANNER_TEXT.underWay);
   // The choice of a base, a button alone while the grid compares nothing, named for a screen reader
   // (US-2330).
   await expect(
@@ -64,8 +67,8 @@ test("from one function of the revision to the next, the banner names the same p
     .getByRole("link", { name: "Gestion des risques" })
     .click();
   await expect(page).toHaveURL(`${IN_REVISION}/risks`);
-  await expect(banner(page)).toContainText("Modernisation du poste de commande");
-  await expect(banner(page)).toContainText("Révision en cours");
+  await expectProject(page, "Modernisation du poste de commande");
+  await expectRevision(page, BANNER_TEXT.underWay);
 });
 
 test("the page of a project leads to its revision in progress, which names the project @shared [WF-IHM-0020-A]", async ({
@@ -76,9 +79,7 @@ test("the page of a project leads to its revision in progress, which names the p
   // The page of the project itself leads to its revision in progress, which names it too (US-0720).
   await page.goto(`/projects/${PROJECT}`);
   await expect(page).toHaveURL(`${IN_REVISION}/planning`);
-  await expect(banner(page).getByRole("definition").first()).toHaveText(
-    "Modernisation du poste de commande",
-  );
+  await expectProject(page, "Modernisation du poste de commande");
 });
 
 test("an active filter is visible without opening the panel of filters @shared [WF-IHM-0020-A]", async ({
@@ -86,7 +87,7 @@ test("an active filter is visible without opening the panel of filters @shared [
 }) => {
   // The indicators read both the sub-project and the date: their banner shows both (#302).
   await page.goto(`${IN_REVISION}/indicators?subproject_id=${SUBPROJECT}&as_of=2026-05-31`);
-  const chips = banner(page).getByRole("list", { name: "Filtres actifs" }).getByRole("listitem");
+  const chips = filterChips(page);
   // The sub-project restricts every figure but the tracking of the milestones (WF-IND-0020).
   await expect(chips).toHaveText([
     "Sous-projet : PRJ-001/SP-CMD — Poste de commande, hors suivi des jalons",
@@ -169,7 +170,7 @@ test("a grid opened on a differential structure names it, chosen in the banner, 
   await expect(facts.filter({ hasText: /^Avenant$/ })).toHaveCount(0);
 });
 
-test("from the same grid, another revision of the project opens without going through the history, the sub-project filtered kept [WF-IHM-0020-A]", async ({
+test("from the same grid, another revision of the project opens by the button of the revision, whose list gives each its name, its state and the version the one under way is a copy of, without going through the history, the sub-project filtered kept [WF-IHM-0020-A]", async ({
   page,
 }) => {
   // Depuis la même grille, il ouvre une autre révision du projet sans passer par l'historique. The
@@ -177,17 +178,20 @@ test("from the same grid, another revision of the project opens without going th
   // first example: the address says the revision opened, the same screen with the same sub-project.
   const reference = "01926f3a-7c00-7000-8000-000000000101";
   await openHydrated(page, `${IN_REVISION}/remaining?subproject_id=${SUBPROJECT}`);
-  await banner(page)
-    .getByRole("button", { name: "Changer de révision, «\u00a0Révision en cours\u00a0» lue" })
-    .click();
-  const menu = page.getByRole("menu");
-  await expect(menu.getByRole("menuitemradio")).toHaveText([
-    "Révision en cours",
-    "Référence (référence)",
-    "Offre v1.0",
-  ]);
-  await expect(menu.getByRole("menuitemradio", { checked: true })).toHaveText("Révision en cours");
-  await menu.getByRole("menuitemradio", { name: "Référence (référence)" }).click();
+  const menu = await openRevisions(page, BANNER_TEXT.underWay);
+  // Par le bouton-sélecteur de la révision, dont la liste donne pour chaque révision son nom, son
+  // état et, pour la révision en cours, le nom de version dont elle est issue.
+  const entries = menu.getByRole("menuitemradio");
+  await expect(entries).toHaveCount(3);
+  await expect(entries.nth(0)).toHaveAccessibleName(
+    "Révision en cours En cours d’élaboration · issue de Référence",
+  );
+  await expect(entries.nth(1)).toHaveAccessibleName("Référence Marquée · référence");
+  await expect(entries.nth(2)).toHaveAccessibleName("Offre v1.0 Marquée");
+  await expect(menu.getByRole("menuitemradio", { checked: true })).toHaveAccessibleName(
+    /^Révision en cours /,
+  );
+  await revisionEntry(menu, "Référence").click();
   await expect(page).toHaveURL(
     `/projects/${PROJECT}/revisions/${reference}/remaining?subproject_id=${SUBPROJECT}`,
     { timeout: WORKING },
@@ -195,9 +199,10 @@ test("from the same grid, another revision of the project opens without going th
   await expect(page.getByRole("treegrid", { name: "Grille de reste à engager" })).toBeVisible({
     timeout: WORKING,
   });
-  await expect(banner(page).getByRole("list", { name: "Filtres actifs" })).toContainText(
-    "PRJ-001/SP-CMD — Poste de commande",
-  );
+  await expect(filterChips(page)).toContainText(["PRJ-001/SP-CMD — Poste de commande"]);
+  // The fake back answers the revision chosen by its first example, under way: the address says
+  // the revision opened, and the screen reads it.
+  await expectRevision(page, BANNER_TEXT.underWay);
 });
 
 test("the screens of a project created name the project, then the revision opened, in the reading context, as the service keeps them @shared [WF-IHM-0020-A]", async ({
@@ -207,11 +212,12 @@ test("the screens of a project created name the project, then the revision opene
   test.slow();
   const own = await createOwnProject(page, "Contexte");
   await openHydrated(page, `${own.path}/settings`);
-  await expect(banner(page).getByRole("definition").first()).toHaveText(own.label);
+  await expectProject(page, own.label);
 
   await openRevision(page, own);
-  await expect(banner(page).getByRole("definition").first()).toHaveText(own.label);
-  await expect(banner(page)).toContainText("Révision en cours");
+  await expectProject(page, own.label);
+  // The first revision of a project copies none: the banner names it as the revision under way.
+  await expectRevision(page, BANNER_TEXT.firstUnderWay);
 });
 
 test("the planning of a project created names the project and the revision in progress it leads to, as the service keeps them @shared [WF-IHM-0020-A]", async ({
@@ -226,8 +232,8 @@ test("the planning of a project created names the project and the revision in pr
   await expect(page).toHaveURL(new RegExp(`${own.path}/revisions/[^/]+/planning$`), {
     timeout: WORKING,
   });
-  await expect(banner(page).getByRole("definition").first()).toHaveText(own.label);
-  await expect(banner(page)).toContainText("Révision en cours");
+  await expectProject(page, own.label);
+  await expectRevision(page, BANNER_TEXT.firstUnderWay);
   await expect(page.getByRole("treegrid", { name: "Grille de planning" })).toBeVisible({
     timeout: WORKING,
   });
@@ -243,8 +249,8 @@ test("the estimate of a project created names the project and the revision in pr
   const revision = new URL(page.url()).searchParams.get("revision_id");
   expect(revision, "the revision opened").not.toBeNull();
   await openHydrated(page, `${own.path}/revisions/${revision ?? ""}/estimate`);
-  await expect(banner(page).getByRole("definition").first()).toHaveText(own.label);
-  await expect(banner(page)).toContainText("Révision en cours");
+  await expectProject(page, own.label);
+  await expectRevision(page, BANNER_TEXT.firstUnderWay);
   await expect(page.getByRole("treegrid", { name: "Grille de devis" })).toBeVisible({
     timeout: WORKING,
   });
@@ -287,35 +293,71 @@ test("from the estimate of the revision under way, a marked revision is chosen f
   await expect(banner(page).getByRole("button", { name: CHOOSE_BASE })).toBeVisible();
 });
 
-test("at 360 points the fact of the revision, wrapped, keeps a vertical gap between its lines [US-3790]", async ({
+/** The height of the banner in the window. */
+async function bannerHeight(page: Page): Promise<number> {
+  const box = await banner(page).boundingBox();
+  expect(box, "the banner is drawn").not.toBeNull();
+  return box?.height ?? 0;
+}
+
+/**
+ * Every command of the banner — the button of the revision, the choices, the links that lift a
+ * filter or the comparison — lies in the window and takes the focus; each choice is a target of 24
+ * points high at least.
+ */
+async function expectCommandsReached(page: Page, width: string): Promise<void> {
+  const commands = banner(page).locator("button, a");
+  const count = await commands.count();
+  expect(count, `${width}: the banner offers commands`).toBeGreaterThan(0);
+  for (let at = 0; at < count; at += 1) {
+    const command = commands.nth(at);
+    const said = `${width}: « ${(await command.getAttribute("aria-label")) ?? ""} »`;
+    await expect.soft(command, `${said} in the window`).toBeInViewport();
+    // The choices — the revision, the structure, the base — are targets of 24 points at least; the
+    // crosses that lift a filter or the comparison are links of their chips, which US-4200/L3 sets.
+    if ((await command.evaluate((element) => element.tagName)) === "BUTTON") {
+      const box = await command.boundingBox();
+      expect.soft(box?.height ?? 0, `${said} 24 points high at least`).toBeGreaterThanOrEqual(24);
+    }
+    await command.focus();
+    await expect.soft(command, `${said} takes the focus`).toBeFocused();
+  }
+}
+
+test("the banner holds in one row of 32 points at 1366 points, without a card, and in two on a narrow window; every command of it stays reached at 150 % [US-4200] [WF-IHM-0100-A]", async ({
   page,
 }) => {
-  await compile(page.request, `${IN_REVISION}/planning`);
+  // Le bandeau tient en une ligne de 32 px, sans carte, à 1366 px de large ; il passe à deux
+  // lignes sur un écran étroit, et aucune commande n'y devient inatteignable à 150 %
+  // d'agrandissement. The planning compared to the reference holds the most of it: the revision,
+  // the structure, the base chosen and its choice.
+  const address = `${IN_REVISION}/planning?${COMPARED}`;
+  await compile(page.request, address);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await openHydrated(page, address);
+  // One row: 32 points, its bottom border within.
+  expect(await bannerHeight(page), "the banner at 1366 points").toBeLessThanOrEqual(32);
+  // No card: neither a rounded corner nor a shadow.
+  const card = await banner(page).evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { radius: style.borderTopLeftRadius, shadow: style.boxShadow };
+  });
+  expect(card).toEqual({ radius: "0px", shadow: "none" });
+  await expectCommandsReached(page, "1366 points");
+
+  // 150 % of 1366 points: 911. Two rows at most, every command reached.
+  await page.setViewportSize({ width: 911, height: 512 });
+  await openHydrated(page, address);
+  expect(await bannerHeight(page), "the banner at 911 points").toBeLessThanOrEqual(64);
+  await expectCommandsReached(page, "911 points");
+
+  // A narrow window: two rows, the name of the revision cut within its button, never the button.
   await page.setViewportSize({ width: 360, height: 800 });
   await openHydrated(page, `${IN_REVISION}/planning`);
-  // The container of the fact is the parent of its term.
-  const fact = banner(page)
-    .getByRole("term")
-    .filter({ hasText: /^Révision$/ })
-    .locator("xpath=..");
-  const lines = await fact.evaluate((element) => {
-    const rows = [...element.children].map((child) => child.getBoundingClientRect());
-    const style = getComputedStyle(element);
-    return {
-      gap: Number.parseFloat(style.rowGap),
-      // The distance from the bottom of a line to the top of the next, over the lines the fact has.
-      between: rows
-        .slice(1)
-        .map((box, index) => box.top - (rows[index]?.bottom ?? 0))
-        .filter((distance) => distance > 0),
-      lines: new Set(rows.map((box) => Math.round(box.top))).size,
-    };
-  });
-  expect(lines.gap, "the vertical gap of the fact of the revision").toBeGreaterThanOrEqual(4);
-  expect(lines.lines, "the fact of the revision wraps at 360 points").toBeGreaterThan(1);
-  for (const distance of lines.between) {
-    expect(distance, "the gap between two lines of the fact").toBeGreaterThanOrEqual(3.5);
-  }
+  const height = await bannerHeight(page);
+  expect(height, "the banner at 360 points").toBeGreaterThan(32);
+  expect(height, "the banner at 360 points").toBeLessThanOrEqual(64);
+  await expectCommandsReached(page, "360 points");
 });
 
 test("a comparison active on the planning is still active on the estimate, then on the remaining to commit, with the same base [WF-IHM-0010-A]", async ({
@@ -368,11 +410,10 @@ function testChoices(): void {
         await openHydrated(page, address);
       };
       await reopen();
-      for (const name of [
-        "Changer de révision, «\u00a0Révision en cours\u00a0» lue",
-        CHANGE_BASE,
-      ]) {
-        const at = banner(page).getByRole("button", { name });
+      for (const [name, at] of [
+        [BANNER_TEXT.underWay, revisionButton(page, BANNER_TEXT.underWay)],
+        [CHANGE_BASE, banner(page).getByRole("button", { name: CHANGE_BASE })],
+      ] as const) {
         await expect(at).toHaveAttribute("aria-haspopup", "menu");
         const opener: Opener = { opens: "menu", said: `the menu « ${name} »`, at, shell: true };
         await checkOpened(page, opener, width, reopen);

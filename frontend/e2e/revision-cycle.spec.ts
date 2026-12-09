@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect } from "@playwright/test";
 
+import { banner, openDescription, revisionButton } from "./banner";
 import { MARKING, WORKING } from "./bounds";
 import { openHydrated } from "./hydration";
 import { bringInProgress } from "./in-progress";
@@ -92,7 +93,7 @@ test("abandoning the current revision asks for a confirmation that says the retu
   await expect(told).toContainText("La révision en cours est abandonnée");
 });
 
-test("a project created, a revision opened, marked by the worker, the designation refused for the lack of tasks, another opened and abandoned, opened again, the code entered, the project left (#1350) @shared [WF-REV-0020-A] [WF-IHM-0080-A] [WF-REV-0090-A] [WF-REV-0010-A] [WF-CYC-0030-A] [WF-CYC-0090-A]", async ({
+test("a project created, a revision opened, marked by the worker, the designation refused for the lack of tasks, another opened and abandoned, opened again, the code entered, the project left (#1350) @shared [WF-REV-0020-A] [WF-IHM-0080-A] [WF-REV-0090-A] [WF-REV-0010-A] [WF-CYC-0030-A] [WF-CYC-0090-A] [US-4200]", async ({
   page,
 }) => {
   test.skip(!inService, SERVICE_ONLY);
@@ -159,13 +160,15 @@ test("a project created, a revision opened, marked by the worker, the designatio
     "https://example.com/note",
   );
   await expect(marked).not.toContainText("# Reprise");
-  // The banner of the revision read shows it flat, formatted: its title and its list, no fold.
-  const banner = page
-    .getByRole("region", { name: "Contexte de lecture" })
-    .getByRole("region", { name: "Description de la révision" });
-  await expect(banner.getByText("Reprise des taux")).toBeVisible();
-  await expect(banner.getByRole("listitem")).toHaveCount(2);
-  await expect(banner.getByRole("listitem").first()).toBeVisible();
+  // The banner of the revision read keeps it out of its row, behind the entry « Description » of
+  // the list of its button, which opens it formatted: its title and its list (US-4200).
+  await expect(banner(page)).not.toContainText("Reprise des taux");
+  const shown = await openDescription(page, "v1.0");
+  await expect(shown.getByText("Reprise des taux")).toBeVisible();
+  await expect(shown.getByRole("listitem")).toHaveCount(2);
+  await expect(shown.getByRole("listitem").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(revisionButton(page, "v1.0")).toBeFocused();
   await expect(page).toHaveURL(opened);
   const marker = commands.getByRole("button", { name: "Marquer la révision" });
   await expect(marker).toHaveAttribute("aria-disabled", "true");

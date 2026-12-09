@@ -86,6 +86,7 @@ describe("a revision as the banner offers it", () => {
       version_name: null,
       status: "draft",
       is_reference: false,
+      source_version_name: "Référence",
     });
   });
 });

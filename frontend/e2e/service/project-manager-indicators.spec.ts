@@ -4,6 +4,7 @@ import { expect } from "@playwright/test";
 
 import { columnsOf } from "../columns";
 import { idle, PHASE, seedEstimate, TASK } from "../estimate-seed";
+import { BANNER_TEXT, revisionButton } from "../banner";
 import { PROJECT_MANAGER_PATH, WORKING } from "../bounds";
 import { openHydrated } from "../hydration";
 import { analyseActualCosts, applyReport, mark } from "../in-progress";
@@ -135,7 +136,6 @@ test("the project manager of the run reads the indicators of a project she creat
     .first()
     .locator("..");
   await expect(budget.getByRole("definition")).toHaveText(/4\s000,00\s€/, { timeout: WORKING });
-  const context = page.getByRole("region", { name: "Contexte de lecture" });
-  await expect(context).toContainText("v1.1");
-  await expect(context).toContainText("Marquée");
+  // The revision marked, named on the button of the banner, with its padlock and « lecture seule ».
+  await expect(revisionButton(page, "v1.1")).toContainText(BANNER_TEXT.readOnly);
 });

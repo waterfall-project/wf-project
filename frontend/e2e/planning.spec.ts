@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, type Locator } from "@playwright/test";
 
+import { filterChips } from "./banner";
 import { WORKING } from "./bounds";
 import { closeMenu, menuButton, openMenu, pick } from "./check-menu";
 import { columnsOf, showColumns } from "./columns";
@@ -464,10 +465,7 @@ test("filters the planning by the post « Poste 1.1 » chosen among the work bre
     { timeout: WORKING },
   );
   await expect(filter).toContainText("Poste : Poste 1.1");
-  const chips = page
-    .getByRole("region", { name: "Contexte de lecture" })
-    .getByRole("list", { name: "Filtres actifs" })
-    .getByRole("listitem");
+  const chips = filterChips(page);
   await expect(chips).toHaveText(["Poste : Poste 1.1"]);
   await chips.getByRole("link", { name: "Lever le filtre « Poste : Poste 1.1 »" }).click();
   await expect(page).toHaveURL(`${IN_REVISION}/planning`, { timeout: WORKING });

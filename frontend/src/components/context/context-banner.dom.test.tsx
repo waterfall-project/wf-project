@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 import { cleanup, render, screen, within } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 
@@ -29,6 +30,8 @@ const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const MARKED = "01926f3a-7c00-7000-8000-000000000101";
 const SUBPROJECT = "01926f3a-7c00-7000-8000-000000000801";
 const REMAINING = `/projects/${PROJECT}/revisions/${REVISION}/remaining`;
+// The French catalogue sets a no-break space inside quotes.
+const NB = "\u00a0";
 
 /** The reading of an address, as the server hands it to the banner, from the examples. */
 function reading(address: string, revisionExample: string | undefined): ProjectReading {
@@ -73,53 +76,58 @@ function banner(read: ProjectReading, locale: Locale = "fr") {
 }
 
 describe("the banner of the reading context", () => {
-  it("is a region named for what it holds, which names the project and the revision [WF-IHM-0020-A]", async () => {
-    // Chaque écran de données de projet nomme le projet et la révision affichée.
+  it("is a region named for what it holds, which names the revision on its button, and leaves the project to the shell [WF-IHM-0020-A]", async () => {
+    // Chaque écran de données de projet nomme le projet et la révision affichée : le projet est
+    // nommé par l’en-tête du menu et par le fil d’Ariane (`context-banner.test.tsx` : ce que le
+    // bandeau leur passe), la révision par le bouton-sélecteur du bandeau.
     const { container } = banner(reading(REMAINING, "revision"));
     const region = screen.getByRole("region", { name: "Contexte de lecture" });
-    expect(within(region).getByText("Modernisation du poste de commande")).toBeInTheDocument();
-    expect(within(region).getByText("Révision en cours")).toBeInTheDocument();
-    expect(within(region).getByText("En cours d’élaboration")).toBeInTheDocument();
-    expect(within(region).queryByText("Révision de référence")).toBeNull();
-    expect(within(region).queryByText(/Lecture seule/)).toBeNull();
+    const button = within(region).getByRole("button", {
+      name: `Changer de révision, «${NB}En cours · issue de Référence${NB}» lue`,
+    });
+    expect(button).toHaveTextContent(/^En cours · issue de Référence$/);
+    expect(within(region).queryByText("Modernisation du poste de commande")).toBeNull();
+    expect(within(region).queryByText(/lecture seule/i)).toBeNull();
+    expect(within(region).queryByText("référence")).toBeNull();
     await expectAccessible(container);
   });
 
-  it("presents a marked revision, its version name, that it is the reference, and that it is read only [WF-IHM-0020-A]", async () => {
+  it("presents a marked revision on its button: its version name, a padlock, read only, and the reference [WF-IHM-0020-A]", async () => {
     // L'ouverture d'une révision marquée présente cet état — la seconde moitié de la phrase,
     // aucune commande de modification proposée, est prouvée avec les commandes (US-0170/L1).
     const { container } = banner(reading(REMAINING, "revision_marked"));
     const region = screen.getByRole("region", { name: "Contexte de lecture" });
-    expect(within(region).getByText("Référence")).toBeInTheDocument();
-    expect(within(region).getByText("Marquée")).toBeInTheDocument();
-    expect(within(region).getByText("Révision de référence")).toBeInTheDocument();
-    expect(
-      within(region).getByText("Lecture seule : aucune saisie n’est proposée sur cette révision.", {
-        normalizer: (text) => text.replace(/\s+/g, " "),
-      }),
-    ).toBeInTheDocument();
+    const button = within(region).getByRole("button", {
+      name: `Changer de révision, «${NB}Référence${NB}» lue, en lecture seule, de référence`,
+    });
+    expect(button).toHaveTextContent(/^Référencelecture seuleréférence$/);
+    // The padlock stands before the mention of the reading only.
+    const mention = within(button).getByText("lecture seule");
+    expect(mention.querySelector("svg.lucide-lock")).not.toBeNull();
     await expectAccessible(container);
   });
 
-  it("names the revision the current revision is a copy of, and that of a revision marked, none for the first [WF-IHM-0020-A]", () => {
-    // Tout écran nomme la révision source avec la révision en cours.
-    const { unmount } = banner(reading(REMAINING, "revision"));
+  it("names on the button of the revision under way the revision it is a copy of, in clear at every width, and nothing of a source for the first [US-4200]", () => {
+    // Pour la révision en cours, le bouton porte en clair sa mention et le nom de version de la
+    // révision marquée dont elle est issue, et non à la seule info-bulle.
+    banner(reading(REMAINING, "revision"));
     const region = () => screen.getByRole("region");
-    const source = within(region()).getByText("Copie de « Référence »");
-    expect(source).toBeInTheDocument();
-    // The source is shown at every width: neither it nor an ancestor in the banner is `sr-only` or
-    // `hidden`, whatever the breakpoint variant.
+    const source = within(region()).getByText("En cours · issue de Référence");
+    // Neither it nor an ancestor in the banner is `sr-only` or `hidden`, whatever the breakpoint;
+    // and no tooltip carries it instead.
     for (let node: Element | null = source; node !== null; node = node.parentElement) {
       expect(node.className).not.toMatch(/(^|\s|:)(sr-only|hidden)(\s|$)/);
       if (node === region()) {
         break;
       }
     }
-    unmount();
-    banner(reading(REMAINING, "revision_marked"), "en");
-    expect(within(region()).getByText("Copy of “Offre v1.0”")).toBeInTheDocument();
+    expect(within(region()).queryByRole("tooltip")).toBeNull();
     cleanup();
-    // The first revision of a project copies none: the banner says nothing of a source.
+    // A marked revision is named by its version name alone.
+    banner(reading(REMAINING, "revision_marked"), "en");
+    expect(within(region()).getByRole("button")).toHaveTextContent(/^Référenceread onlyreference$/);
+    cleanup();
+    // The first revision of a project copies none: the banner names it as the revision under way.
     const first = reading(REMAINING, "revision");
     banner({
       ...first,
@@ -129,15 +137,16 @@ describe("the banner of the reading context", () => {
         source_version_name: null,
       },
     });
-    expect(within(region()).queryByText(/^Copie de/)).toBeNull();
+    expect(within(region()).getByRole("button")).toHaveTextContent(/^Révision en cours$/);
   });
 
-  it("presents as read only a draft the caller may modify nothing of", () => {
+  it("presents as read only, on its button, a draft the caller may modify nothing of", () => {
     banner(reading(REMAINING, "revision_reader"), "en");
     expect(
-      screen.getByText("Read only: no entry is offered on this revision."),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Draft")).toBeInTheDocument();
+      screen.getByRole("button", {
+        name: "Change the revision, “Current · from Référence” read, read only",
+      }),
+    ).toHaveTextContent("read only");
   });
 
   it("shows each active filter as a chip, visible at once, with a link that lifts it [WF-IHM-0020-A]", async () => {
@@ -240,7 +249,7 @@ describe("the banner of the reading context", () => {
     ]);
   });
 
-  it("names the revision the figures are computed on when it is not the one shown, unnamed when the API does not find it [WF-IHM-0020-A]", () => {
+  it("names the revision the figures are computed on when it is not the one shown, unnamed when the API does not find it [US-4200] [WF-IHM-0020-A]", () => {
     // Un indicateur affiché porte sa date de calcul — and the revision of its calculation, when a
     // date `as_of` read another than the one of the address (#363).
     const read = reading(`${REMAINING}?as_of=2026-05-31`, "revision_marked");
@@ -278,29 +287,26 @@ describe("the banner of the reading context", () => {
     expect(screen.queryByText("Révision du calcul")).not.toBeInTheDocument();
   });
 
-  it("says in words, before each state, what it qualifies: the project and the revision [US-3790] [WF-IHM-0020-A]", () => {
+  it("says in words, before the revision, what it qualifies [US-3790] [WF-IHM-0020-A]", () => {
     banner(reading(REMAINING, "revision"));
     const region = screen.getByRole("region", { name: "Contexte de lecture" });
-    const terms = within(region).getAllByRole("term");
-    expect(terms.slice(0, 2).map((term) => term.textContent)).toEqual(["Projet", "Révision"]);
+    const [term] = within(region).getAllByRole("term");
+    expect(term).toHaveTextContent(/^Révision$/);
     // Seen, not read to a screen reader alone.
-    for (const term of terms.slice(0, 2)) {
-      expect(term.querySelector(".sr-only")).toBeNull();
-    }
+    expect(term?.className).not.toMatch(/sr-only/);
   });
 
-  it("shows the project alone, without chips, on a function of the project without a revision", () => {
+  it("names nothing, without chips, on a function of the project without a revision: the shell names the project", () => {
     banner(reading(`/projects/${PROJECT}/lifecycle`, undefined));
     const region = screen.getByRole("region", { name: "Contexte de lecture" });
-    expect(within(region).getByRole("term")).toHaveTextContent("Projet");
-    expect(within(region).getByRole("definition")).toHaveTextContent(
-      "Modernisation du poste de commande",
-    );
-    expect(within(region).queryByText("Révision")).toBeNull();
+    expect(within(region).queryByRole("term")).toBeNull();
+    expect(within(region).queryByRole("button")).toBeNull();
     expect(within(region).queryByRole("list")).toBeNull();
   });
 
-  it("shows the description of the revision read formatted, at the head of the revision, and none without one [US-3750] [WF-REV-0090-A]", async () => {
+  it("keeps the description of the revision read out of the banner, and opens it formatted from the entry « Description » of its list, none without one [US-4200]", async () => {
+    // La description de la révision quitte le bandeau : la liste du sélecteur de révision offre,
+    // pour la révision lue, un lien « Description » qui l'ouvre mise en forme.
     const read = reading(REMAINING, "revision");
     const written =
       "## Changements\n\n- reprise des **taux**\n- [la note](https://example.com/note)";
@@ -309,23 +315,33 @@ describe("the banner of the reading context", () => {
       revision: { ...(example("revision") as Revision), description: written },
     });
     const region = screen.getByRole("region", { name: "Contexte de lecture" });
-    // Shown flat, at the head of the revision: no fold to open, the text is visible as it is.
-    expect(container.querySelector("details")).toBeNull();
-    const shown = within(region).getByRole("region", { name: "Description de la révision" });
+    expect(region).not.toHaveTextContent("Changements");
+    const button = within(region).getByRole("button");
+    await userEvent.click(button);
+    const entry = within(screen.getByRole("menu")).getByRole("menuitem", { name: "Description" });
+    expect(entry).toHaveAttribute("aria-haspopup", "dialog");
+    await userEvent.click(entry);
+    const named = `Description de la révision «${NB}En cours · issue de Référence${NB}»`;
+    const dialog = screen.getByRole("dialog", { name: named });
+    const shown = within(dialog).getByRole("region", { name: named });
     expect(within(shown).getByText("Changements")).toBeVisible();
-    expect(within(shown).getAllByRole("listitem")[0]).toBeVisible();
-    // Above the title of the page, its titles are no headings: the outline skips no level.
-    expect(within(region).queryByRole("heading")).toBeNull();
-    expect(within(region).getAllByRole("listitem")).toHaveLength(2);
-    expect(within(region).getByRole("link", { name: "la note" })).toHaveAttribute(
+    expect(within(shown).getAllByRole("listitem")).toHaveLength(2);
+    // Formatted: its titles are lines of text, its link is one, and no mark of Markdown shows.
+    expect(within(shown).queryByRole("heading")).toBeNull();
+    expect(within(shown).getByRole("link", { name: "la note" })).toHaveAttribute(
       "href",
       "https://example.com/note",
     );
-    expect(region).not.toHaveTextContent("##");
-    await expectAccessible(container);
+    expect(shown).not.toHaveTextContent("##");
+    await expectAccessible(container.ownerDocument.body);
+    // Escape closes it, and the focus goes back to the button of the revision.
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(button).toHaveFocus();
     cleanup();
 
     banner(reading(REMAINING, "revision"));
-    expect(screen.queryByText("Description de la révision")).toBeNull();
+    await userEvent.click(screen.getByRole("button"));
+    expect(within(screen.getByRole("menu")).queryByRole("menuitem")).toBeNull();
   });
 });

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, type Locator, type Page, type Request } from "@playwright/test";
 
+import { expectProject, revisionButton } from "./banner";
 import { WORKING } from "./bounds";
 import { columnsOf } from "./columns";
 import { compile } from "./compile";
@@ -315,9 +316,8 @@ test("leads from the planning to the timelines of the project, read only @shared
   // The banner comes with the screen, once the tasks are read: the address and the title come
   // before, with the boundary of the loading. Read before the screen, it was not there after the
   // five seconds of a workstation in 7 runs of 12 under six workers against the service (#2942).
-  await expect(page.getByRole("region", { name: "Contexte de lecture" })).toContainText(
-    "Modernisation du poste de commande",
-  );
+  await expect(revisionButton(page)).toBeVisible();
+  await expectProject(page, "Modernisation du poste de commande");
   // Another timeline, by the address: the structure read anew, in the bound of a grid.
   await page.getByRole("link", { name: "Revue client" }).click();
   await expect(page.getByRole("link", { name: "Revue client" })).toHaveAttribute(
