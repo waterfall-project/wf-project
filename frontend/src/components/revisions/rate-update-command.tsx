@@ -10,6 +10,11 @@
  * and where the latter comes from: the rate of the reference, or the previous rate projected by
  * inflation —, each category kept or refused by a box, before it applies the categories kept.
  *
+ * When the activity of the project changed, the presentation says it — the activity left and the
+ * new one, none for a project that had none or has none any more — and sets the rate the revision
+ * kept against the rate the new activity proposes, category by category: one presentation, even
+ * when the year changes with it (WF-PRJ-0100, WF-REV-0060, US-4180).
+ *
  * A revision marked keeps the rates and the amounts it calculated (WF-REF-0130): the server refuses
  * the rest (409). The revision is sent in the version the screen read, and the screen is read again
  * once the update is applied, so that the amounts of its lines and of its totals follow. What the
@@ -69,6 +74,27 @@ export interface ApplyRateUpdateProps {
 
 const AMOUNT = `${CELL} tabular-nums`;
 
+/**
+ * Why the proposal is made when the activity of the project changed: the activity left and the new
+ * one, either absent when the project had none or has none any more (WF-REV-0060).
+ */
+export function ActivityChange({
+  change,
+}: {
+  readonly change: NonNullable<Proposal["activity_change"]>;
+}) {
+  const t = useTranslations("revisionScreen.rateUpdate");
+  const { previous, current } = change;
+  const named = (image: NonNullable<typeof previous>) => t("activityImage", image);
+  if (previous !== undefined && current !== undefined) {
+    return <p>{t("activityChanged", { previous: named(previous), current: named(current) })}</p>;
+  }
+  if (current !== undefined) {
+    return <p>{t("activityTaken", { current: named(current) })}</p>;
+  }
+  return previous === undefined ? null : <p>{t("activityLeft", { previous: named(previous) })}</p>;
+}
+
 /** The proposal as the dialog presents it, each category with the box that keeps or refuses it. */
 function ProposalTable({
   proposal,
@@ -91,11 +117,20 @@ function ProposalTable({
         {proposal.target_year === undefined ? null : (
           <p>{t("year", { year: proposal.target_year.toString() })}</p>
         )}
+        {proposal.activity_change === undefined ? null : (
+          <ActivityChange change={proposal.activity_change} />
+        )}
         <p>{t("notImposed")}</p>
       </div>
       <ListTable
         label={t("title")}
-        columns={[t("retained"), t("category"), t("previous"), t("proposed"), t("source")]}
+        columns={[
+          t("retained"),
+          t("category"),
+          t(proposal.activity_change === undefined ? "previous" : "kept"),
+          t("proposed"),
+          t("source"),
+        ]}
       >
         {categories.map((category) => (
           <TableRow key={category.cost_category_id}>

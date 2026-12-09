@@ -191,3 +191,40 @@ describe("the activity of a project, on its settings [US-4170]", () => {
     expect(screen.getByText("Activité").closest("div")).toHaveTextContent("NUC — Nucléaire");
   });
 });
+
+describe("the change of the activity of a project, on its settings [US-4180]", () => {
+  /** The settings in French, the session given, and the form of the project opened. */
+  async function modifying(session: "me" | "me_estimator") {
+    server.answers = {
+      ...server.answers,
+      "GET /me": session,
+      "GET /reference/activities": "activities/activities_chooser",
+      "GET /projects/{project_id}": "activities/project_created_with_activity",
+    };
+    const page = await SettingsPage({
+      params: Promise.resolve({ projectId: PROJECT }),
+      searchParams: Promise.resolve({}),
+    });
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+        {page}
+      </NextIntlClientProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Modifier le projet" }));
+    return screen.getByRole("dialog");
+  }
+
+  it("offers the activity in the form to a session that holds project_settings.write [WF-PRJ-0100-A]", async () => {
+    const form = await modifying("me");
+    expect(within(form).getByRole("combobox", { name: "Activité" })).toHaveValue(
+      "01926f3a-7c00-7000-8000-000000003100",
+    );
+  });
+
+  it("does not offer it to a session that cannot modify the settings of the project, which reads it still [WF-PRJ-0100-A]", async () => {
+    // Un utilisateur qui ne peut pas modifier les paramètres du projet n'en change pas l'activité.
+    const form = await modifying("me_estimator");
+    expect(within(form).queryByRole("combobox", { name: "Activité" })).toBeNull();
+    cleanup();
+  });
+});

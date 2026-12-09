@@ -94,6 +94,7 @@ function opening(project = "project") {
       revisions={[]}
       context={CONTEXT}
       projectLockVersion={LOCK}
+      hasActivities={false}
       permissions={[]}
       creation={revisionCreation(example(project) as Project)}
     />
@@ -310,6 +311,7 @@ describe("the description of a revision in the history", () => {
         revisions={[{ ...first, description: written }, ...others]}
         context={CONTEXT}
         projectLockVersion={LOCK}
+        hasActivities={false}
         permissions={[]}
       />,
     );
@@ -339,6 +341,7 @@ describe("the description of a revision in the history", () => {
         revisions={[{ ...first, description: null }]}
         context={CONTEXT}
         projectLockVersion={LOCK}
+        hasActivities={false}
         permissions={[]}
       />,
     );
@@ -487,6 +490,7 @@ function designations(revisions: HistoryRevision[]) {
       revisions={revisions}
       context={CONTEXT}
       projectLockVersion={LOCK}
+      hasActivities={false}
       permissions={[]}
     />
   );

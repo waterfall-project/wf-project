@@ -7,7 +7,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UnexpectedAnswer } from "@/api/problem";
 import { CATALOGUES } from "@/i18n/catalogues";
-import { type FakeAnswers, type FakeCall, type FakeClient, fakeClient } from "@/test/fixtures";
+import {
+  example,
+  type FakeAnswers,
+  type FakeCall,
+  type FakeClient,
+  fakeClient,
+} from "@/test/fixtures";
+
+import { RevisionHistory } from "@/components/revisions/revision-history";
 
 import RevisionsPage, { generateMetadata } from "./page";
 
@@ -115,6 +123,7 @@ beforeEach(() => {
     "GET /me": "me",
     "GET /projects/{project_id}": "project",
     "GET /projects/{project_id}/revisions": "revisions",
+    "GET /reference/activities": "activities",
     "GET /projects/{project_id}/revisions/{revision_id}": "revision",
   };
 });
@@ -402,5 +411,66 @@ describe("the screen of the revisions served by the service", () => {
     const page = html(await RevisionsPage(at({ revision_id: DRAFT })));
     expect(page).not.toContain('role="note"');
     expect(text(page)).not.toContain("Filtres, recherche, tri et pages ignorés");
+  });
+});
+
+describe("the activity a marked revision keeps, in the history [US-4180]", () => {
+  const REVISIONS_ROUTE = "GET /projects/{project_id}/revisions";
+  const history = example("activities/revisions_activity_changed") as {
+    items: Parameters<typeof RevisionHistory>[0]["revisions"][number][];
+  };
+  const CONTEXT = {
+    projectId: PROJECT,
+    revisionId: DRAFT,
+    revisionInPath: false,
+    parameters: new URLSearchParams(),
+  };
+
+  /** The history of the example, the marked revision stripped of its activity when asked. */
+  function shown(withoutKept: boolean, hasActivities: boolean): string {
+    const revisions = history.items.map((item) => {
+      if (!withoutKept || item.status !== "marked") {
+        return item;
+      }
+      const without = { ...item };
+      delete without.activity;
+      return without;
+    });
+    const page = html(
+      <RevisionHistory
+        revisions={revisions}
+        context={CONTEXT}
+        projectLockVersion={1}
+        hasActivities={hasActivities}
+        permissions={[]}
+      />,
+    );
+    return table(page, "Historique des révisions");
+  }
+
+  it("says the code and the label a marked revision keeps beside its year, its inflation and its probability of winning [WF-REV-0030-A]", async () => {
+    // Après le changement de l'activité, une révision marquée affiche son activité d'origine.
+    server.answers = {
+      ...server.answers,
+      [REVISIONS_ROUTE]: "activities/revisions_activity_changed",
+    };
+    const found = table(html(await RevisionsPage(at())), "Historique des révisions");
+    expect(found).toContain("Probabilité de gain Activité Description");
+    // The marked revision keeps NUC; the revision in progress follows the project's, not said here.
+    expect(found).toContain("NUC — Nucléaire");
+    expect(found).not.toContain("FER");
+  });
+
+  it("says no activity of a revision marked without one, the column kept while the reference data holds any [WF-REV-0030-A]", () => {
+    const found = shown(true, true);
+    expect(found).toContain("Probabilité de gain Activité Description");
+    expect(found).not.toContain("Nucléaire");
+  });
+
+  it("presents neither column nor mention while the reference data holds no activity and no revision keeps one [US-4180]", () => {
+    // Tant que le référentiel ne porte aucune activité, l'historique n'en présente aucune.
+    const found = shown(true, false);
+    expect(found).not.toContain("Activité");
+    expect(found).not.toContain("Nucléaire");
   });
 });

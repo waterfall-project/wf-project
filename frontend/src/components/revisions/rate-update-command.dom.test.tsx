@@ -14,6 +14,8 @@ import type { ProjectContext } from "@/navigation/context";
 import { expectAccessible } from "@/test/axe";
 import { example, type FakeAnswers, type FakeClient, fakeClient, held } from "@/test/fixtures";
 
+import { ActivityChange } from "./rate-update-command";
+
 // The server of Next, as far as the command needs it: the fake back behind serverClient, and the
 // render of the page again once a write is answered.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
@@ -236,5 +238,77 @@ describe("the rate update, a command of the current revision (US-2370)", () => {
     await vi.waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
+  });
+});
+
+describe("the rate update after a change of the activity of the project [US-4180]", () => {
+  async function opened(answer: FakeAnswers): Promise<HTMLElement> {
+    serve(answer);
+    show("revision_rate_update_offered");
+    await userEvent.click(screen.getByRole("button", { name: COMMAND }));
+    return screen.findByRole("dialog");
+  }
+
+  it("says the activity left and the new one, and sets the rate kept against the rate proposed, category by category [WF-REV-0060-A]", async () => {
+    // La présentation oppose, par catégorie, le taux conservé à celui de la nouvelle activité.
+    const dialog = await opened({
+      [PROPOSAL]: { example: "activities/rate_update_activity_changed", status: 200 },
+    });
+    expect(
+      await within(dialog).findByText(
+        "L’activité du projet est passée de NUC — Nucléaire à FER — Ferroviaire.",
+      ),
+    ).toBeVisible();
+    expect(dialog).toHaveTextContent("Taux conservé");
+    expect(dialog).toHaveTextContent("Taux proposé");
+    const rows = within(dialog).getAllByRole("row").slice(1);
+    expect(
+      rows.map((row) =>
+        within(row)
+          .getAllByRole("cell")
+          .slice(1, 4)
+          .map((cell) => cell.textContent),
+      ),
+    ).toEqual([
+      ["Essais", "80,00", "90,00"],
+      ["Études", "120,00", "100,00"],
+    ]);
+    await expectAccessible(dialog);
+  });
+
+  it("presents the change of the activity and the year of the proposal as one presentation [US-4180]", async () => {
+    // L'exemple porte l'année de référence et le changement d'activité : une seule table.
+    const dialog = await opened({
+      [PROPOSAL]: { example: "activities/rate_update_activity_changed", status: 200 },
+    });
+    await within(dialog).findByText(/L’activité du projet est passée/);
+    expect(dialog).toHaveTextContent("Taux de l’année 2026");
+    expect(within(dialog).getAllByRole("table")).toHaveLength(1);
+    expect(within(dialog).getAllByRole("checkbox")).toHaveLength(2);
+  });
+
+  it("says nothing of an activity, and keeps the previous rate, when the proposal follows the year alone [WF-REV-0060-A]", async () => {
+    const dialog = await opened({ [PROPOSAL]: { example: "rate_update", status: 200 } });
+    await within(dialog).findByText("Ingénierie électrique");
+    expect(dialog).not.toHaveTextContent("activité");
+    expect(dialog).toHaveTextContent("Taux précédent");
+  });
+
+  it("says a project that took an activity, and one that left it, the default rates being proposed [WF-REV-0060-A]", () => {
+    // Le retrait de l'activité présente de même les taux par défaut.
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+        <ActivityChange change={{ current: { code: "FER", label: "Ferroviaire" } }} />
+        <ActivityChange change={{ previous: { code: "NUC", label: "Nucléaire" } }} />
+      </NextIntlClientProvider>,
+    );
+    expect(
+      screen.getByText("Le projet, sans activité jusque-là, porte l’activité FER — Ferroviaire."),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "Le projet a quitté l’activité NUC — Nucléaire : les taux par défaut sont proposés.",
+      ),
+    ).toBeVisible();
   });
 });
