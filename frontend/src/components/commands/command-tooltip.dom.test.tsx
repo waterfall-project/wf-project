@@ -13,6 +13,12 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CATALOGUES } from "@/i18n/catalogues";
 import type { Locale } from "@/i18n/locale";
@@ -325,6 +331,42 @@ describe("the tooltip of a command", () => {
       expect(screen.queryByRole("tooltip")).toBeNull();
       expect(await screen.findByRole("tooltip")).toHaveTextContent(HELP);
     }
+  });
+
+  // aucune exigence : propre à l'US (US-4280, #6082).
+  it("opens no tooltip on the trigger of a menu that closes and gives it the focus back, which would stay over the grid", async () => {
+    inLanguage(
+      <TooltipProvider>
+        <DropdownMenu>
+          <CommandTooltip label="Colonnes" help="Choisit les colonnes.">
+            <DropdownMenuTrigger asChild>
+              <Button type="button">Colonnes</Button>
+            </DropdownMenuTrigger>
+          </CommandTooltip>
+          <DropdownMenuContent>
+            <DropdownMenuItem>Une colonne</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <Button type="button">Autre</Button>
+      </TooltipProvider>,
+    );
+    await userEvent.tab();
+    const trigger = screen.getByRole("button", { name: "Colonnes" });
+    expect(trigger).toHaveFocus();
+    // The focus of the keyboard opened it; Escape closes it, the focus left on the control.
+    await userEvent.keyboard("{Escape}");
+    await userEvent.keyboard("{Enter}");
+    await screen.findByRole("menu");
+    await userEvent.keyboard("{Escape}");
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 50));
+    });
+    expect(trigger).toHaveFocus();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    // A later arrival by the keyboard opens it as ever.
+    await userEvent.tab();
+    await userEvent.tab({ shift: true });
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Choisit les colonnes.");
   });
 
   // aucune exigence : propre à l'US (US-0580, WCAG 1.4.13).

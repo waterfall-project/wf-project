@@ -12,6 +12,7 @@
 import { Popover as PopoverPrimitive } from "radix-ui";
 import type { ComponentProps } from "react";
 
+import { givingFocusBack } from "./focus-return";
 import { cn } from "./utils";
 
 /** A popover: its trigger and its content. */
@@ -42,6 +43,7 @@ export function PopoverContent({
   align = "center",
   sideOffset = 4,
   container,
+  onCloseAutoFocus,
   ...props
 }: ComponentProps<typeof PopoverPrimitive.Content> & {
   readonly container?: ComponentProps<typeof PopoverPrimitive.Portal>["container"] | undefined;
@@ -52,6 +54,12 @@ export function PopoverContent({
         data-slot="popover-content"
         align={align}
         sideOffset={sideOffset}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          if (!event.defaultPrevented) {
+            givingFocusBack();
+          }
+        }}
         className={cn(
           "z-50 w-72 rounded-md border bg-popover p-3 text-popover-foreground shadow-md outline-hidden",
           className,
