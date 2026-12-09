@@ -28,7 +28,12 @@ from cost_settings_examples import (
 from sqlalchemy import insert
 from sqlalchemy.exc import IntegrityError
 
-from waterfall.core.cost_settings.interface import RateKey, delete_hourly_rate, resolved_rates
+from waterfall.core.cost_settings.interface import (
+    RateKey,
+    activities_rated,
+    delete_hourly_rate,
+    resolved_rates,
+)
 from waterfall.core.cost_settings.tables import HourlyRate
 from waterfall.platform.audit import Act
 from waterfall.platform.database import unique_violated, utc_now
@@ -416,7 +421,6 @@ def test_the_default_rate_is_never_removed_by_the_core_either(database: Database
     ]
 
 
-@pytest.mark.requirement("WF-DAT-0090-A")
 @pytest.mark.requirement("WF-REF-0210-A")
 def test_the_base_holds_one_own_rate_of_an_activity_beside_the_one_default_rate(
     database: Database, apart: SetApart
@@ -467,4 +471,26 @@ def test_the_rate_the_pricing_reads_is_the_own_rate_and_the_default_one_otherwis
         ("FER", 2027): {"ESS": "82.00", "ETU": "100.00"},
         ("-", 2026): {"ESS": "80.00", "ETU": "100.00"},
         ("-", 2027): {"ESS": "82.00", "ETU": "100.00"},
+    }
+
+
+@pytest.mark.requirement("WF-REF-0210-A")
+def test_the_activities_bearing_an_own_rate_of_a_category_and_a_year_are_given(
+    api: ContractClient, database: Database, apart: SetApart
+) -> None:
+    # The studies of 2026 bear an own rate of NUC; one of FER is added. The studies of 2027 have
+    # none, and the tests and the assembly of 2026 bear their own: another year or another
+    # category does not enter the answer, nor does the default rate (no activity).
+    ids = {code: UUID(each) for code, each in apart.ids.items()}
+    set_rate(api, apart.sessions.changing, (apart.ids["ETU"], 2026, apart.ids["FER"]), "105.00")
+    with database.transaction() as session:
+        found = {
+            (code, year): activities_rated(session, ids[code], year)
+            for code, year in (("ETU", 2026), ("ETU", 2027), ("MON", 2026), ("ESS", 2026))
+        }
+    assert found == {
+        ("ETU", 2026): frozenset({ids["NUC"], ids["FER"]}),
+        ("ETU", 2027): frozenset(),
+        ("MON", 2026): frozenset({ids["NUC"]}),
+        ("ESS", 2026): frozenset({ids["FER"]}),
     }

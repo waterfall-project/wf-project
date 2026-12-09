@@ -254,9 +254,7 @@ def _resolved_amount(year: int | None, activity_id: UUID | None) -> SQLColumnExp
     )
 
 
-def _refuse_unknown_activity(
-    session: Session, activity_id: UUID | None, *faults: FieldError
-) -> None:
+def _refuse_with_activity(session: Session, activity_id: UUID | None, *faults: FieldError) -> None:
     """Refuse the faults given, and an activity the reference does not have, all at once (422).
 
     A deactivated activity is not refused: the projects that carry it are still priced at its
@@ -386,7 +384,7 @@ def read_hourly_rate_grid(
     read. Equals keep the order of the code, then come by identifier, ascending whatever the
     direction. A page beyond the last one is empty, and counts the same.
     """
-    _refuse_unknown_activity(session, activity_id)
+    _refuse_with_activity(session, activity_id)
     years = _years(session, with_inactive=filters.with_inactive_years)
     criteria = _criteria(filters, activity_id)
     from_categories = select(CostCategory).join(CostType, CostType.id == CostCategory.cost_type_id)
@@ -431,7 +429,7 @@ def list_hourly_rates(
     neither is absent (WF-REF-0210). An activity the reference does not have is refused (422),
     before an unknown category (404).
     """
-    _refuse_unknown_activity(session, activity_id)
+    _refuse_with_activity(session, activity_id)
     if session.get(CostCategory, category_id) is None:
         raise NotFoundError(NOT_FOUND)
     rates = session.scalars(
@@ -506,7 +504,7 @@ def set_hourly_rate(
     again (``register_employment``, EP-07), under that lock still.
     """
     fault = _amount_fault(amount)
-    _refuse_unknown_activity(session, key.activity_id, *(() if fault is None else (fault,)))
+    _refuse_with_activity(session, key.activity_id, *(() if fault is None else (fault,)))
     lock_natures(session)
     _refuse_unless_labour(session, key.cost_category_id)
     current = session.scalars(_rate_at(key).with_for_update()).first()
@@ -559,7 +557,7 @@ def delete_hourly_rate(session: Session, key: RateKey, lock_version: int, act: A
         raise UnprocessableError(
             VALIDATION_FAILED, fields=(FieldError(ACTIVITY_POINTER, VALUE_REQUIRED),)
         )
-    _refuse_unknown_activity(session, key.activity_id)
+    _refuse_with_activity(session, key.activity_id)
     lock_natures(session)
     if session.get(CostCategory, key.cost_category_id) is None:
         raise NotFoundError(NOT_FOUND)
