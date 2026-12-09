@@ -1,7 +1,7 @@
 ---
 id: EP-35
 titre: Corriger les règles et les calculs des projets, des révisions, du chiffrage, des coûts et des indicateurs que la revue et les spécifications 1.0.7 à 1.0.10 ont relevés
-statut: en cours
+statut: livré
 depend_de: EP-30
 famille: front, back
 issue: 5718
@@ -355,6 +355,15 @@ US-4140b #5999, sonnet) :
   US-4140b, sans changer la version du contrat ;
 - `quality_conditions` offert par l'interface des projets par une enveloppe qui délègue, comme
   `sheet_name` : choix du livreur d'US-4140, validé.
+
+Relevé à la livraison, le 2026-12-09, tranché par l'auteur le même jour (aucun lot ajouté à
+l'EPIC) :
+
+- le contrat réuni avec EP-31 passe à `1.3.0` : les deux EPIC l'avaient monté chacun à `1.2.1` ;
+- un débours collé « 350,005 » est refusé en `NUMBER_INVALID` (`twoDecimals`) au lieu de
+  `VALIDATION_FAILED` : la lecture de la cellule d'US-3960 passe d'abord, et rien ne s'écrit ;
+- #6001 et #6002, relevés à la revue d'US-4140b, reportés à EP-43 (US-4170b #6007) ; #6004 à
+  EP-36.
 
 ## Conception
 

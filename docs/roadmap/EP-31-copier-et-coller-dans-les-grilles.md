@@ -1,7 +1,7 @@
 ---
 id: EP-31
 titre: Copier des lignes d'une grille et les coller en insérant ou en remplaçant, les colonnes rapprochées par ce que l'utilisateur voit, le collage livré corrigé, et les exports que l'annexe B décrit
-statut: en cours
+statut: livré
 depend_de: EP-08
 famille: front, back
 issue: 5565
