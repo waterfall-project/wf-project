@@ -14,8 +14,9 @@
  * its menu gives, for each revision, its name and its state, and for the revision under way the
  * version name it is a copy of; and, for the revision read when it has one, an entry
  * « Description » that opens its description, formatted, in a popover beside the button; the
- * popover is named by the entry, the region it holds — which scrolls — by the revision it describes.
- * The name wraps rather than truncates on a narrow screen: « En cours · issue de … » stays in clear.
+ * popover is named by the entry, the region it holds — which scrolls — by the revision it
+ * describes. The name wraps rather than truncates on a narrow screen: « En cours · issue de … »
+ * stays in clear.
  *
  * A choice only changes the address, from the address last asked (`usePendingAddress`), shared by
  * the screen between its banner and its grid (`PendingAddress`): a filter of the sub-project chosen

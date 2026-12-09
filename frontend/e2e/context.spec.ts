@@ -351,14 +351,14 @@ test("the banner holds in one row of 32 points at 1366 points, without a card, a
   expect(await bannerHeight(page), "the banner at 911 points").toBeLessThanOrEqual(64);
   await expectCommandsReached(page, "911 points");
 
-  // A narrow window: two rows, the name of the revision wrapped within its button, whole, never cut.
+  // A narrow window: two rows, the name of the revision wrapped within its button, never cut.
   await page.setViewportSize({ width: 360, height: 800 });
   await openHydrated(page, `${IN_REVISION}/planning`);
   const height = await bannerHeight(page);
   expect(height, "the banner at 360 points").toBeGreaterThan(32);
   expect(height, "the banner at 360 points").toBeLessThanOrEqual(64);
   await expectCommandsReached(page, "360 points");
-  // The mention « En cours · issue de … » is read whole on the button: wrapped, not cut by an ellipsis.
+  // The mention « En cours · issue de … » is read whole on the button, not cut by an ellipsis.
   const named = revisionButton(page);
   await expect(named).toContainText("En cours · issue de");
   const clipped = await named.evaluate((button) =>
