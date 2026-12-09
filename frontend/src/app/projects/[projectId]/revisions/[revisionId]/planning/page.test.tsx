@@ -358,52 +358,79 @@ describe("the structure the planning reads", () => {
   const MAIN = "01926f3a-7c00-7000-8000-000000000201";
   const AMENDMENT = "01926f3a-7c00-7000-8000-000000000203";
   const RISK = "01926f3a-7c00-7000-8000-000000000204";
-  /** What the banner offered to choose: each run of a kind, by its name and its structures. */
+  /** What the banner offered to choose beside its tabs: the structures of the kind read. */
   function offered() {
     const choice = choices.offered.at(-1);
     return {
       chosen: choice?.chosen,
       label: choice?.label,
-      groups: choice?.groups.map(({ name, options }) => ({
-        name,
-        options: options.map(({ structure_id, text }) => [structure_id, text]),
-      })),
+      name: choice?.name,
+      options: choice?.options.map(({ structure_id, text }) => [structure_id, text]),
     };
   }
+  /** The tabs of the banner of a page: the address, the state and the name of each. */
+  function tabsOf(page: string) {
+    return [...page.matchAll(/<a [^>]*role="tab"[^>]*>/g)].map(([tab]) => ({
+      href: /href="([^"]*)"/.exec(tab)?.[1]?.replaceAll("&amp;", "&"),
+      selected: tab.includes('aria-selected="true"'),
+      label: /aria-label="([^"]*)"/.exec(tab)?.[1],
+    }));
+  }
 
-  it("reads the main structure when the address names none, and offers every structure of the revision in the banner", async () => {
-    await planning();
+  it("reads the main structure when the address names none, and offers the project, its amendments and its risks in tabs [US-4200]", async () => {
+    const page = await planning();
     const [read] = callsOf(NODES);
     expect(read?.path).toContain(`/structures/${MAIN}/nodes`);
-    expect(offered()).toEqual({
-      chosen: MAIN,
-      label: "Change the structure, “Structure principale” read",
-      groups: [
-        { name: undefined, options: [[MAIN, "Structure principale"]] },
-        { name: "Amendment", options: [[AMENDMENT, "Avenant 2 — reprise des essais"]] },
-        {
-          name: "Risk estimate",
-          options: [
-            [RISK, "Risque de reprise du câblage"],
-            ["01926f3a-7c00-7000-8000-000000000205", "Retard de livraison des armoires (merged)"],
-            ["01926f3a-7c00-7000-8000-000000000206", "Indisponibilité de l'automaticien"],
-          ],
-        },
-      ],
-    });
+    // Each tab the address of the same screen on the main structure, on the first amendment, on
+    // the first own estimate; the tabs of the amendments and of the risks with their counts.
+    expect(tabsOf(page)).toEqual([
+      { href: "/projects/p/revisions/r/planning", selected: true, label: "Project" },
+      {
+        href: `/projects/p/revisions/r/planning?structure=${AMENDMENT}`,
+        selected: false,
+        label: "Amendments 1, 1 amendment",
+      },
+      {
+        href: `/projects/p/revisions/r/planning?structure=${RISK}`,
+        selected: false,
+        label: "Risks 3, 3 risk estimates",
+      },
+    ]);
+    // On the main structure, nothing beside the tabs: no choice, and no word « structure ».
+    expect(choices.offered).toEqual([]);
+    const banner =
+      /<section aria-label="Reading context"(?:(?!<\/section>).)*<\/section>/.exec(page)?.[0] ?? "";
+    expect(banner.replace(/<[^>]*>/g, " ")).not.toMatch(/structure/i);
   });
 
-  it("reads the differential the address names, which the banner and the head of the grid name [WF-IHM-0020-A]", async () => {
-    // Une grille ouverte sur une structure différentielle nomme cette structure.
+  it("reads the differential the address names, which the active tab, the choice beside it and the head of the grid name [WF-IHM-0020-A]", async () => {
+    // Sur un avenant ou sur le devis propre d'un risque, l'onglet actif dit sa nature et le
+    // sélecteur voisin nomme le différentiel ou le devis propre lu.
     const page = await planning({ structure: AMENDMENT });
     const [read] = callsOf(NODES);
     expect(read?.path).toContain(`/structures/${AMENDMENT}/nodes`);
-    const banner =
-      /<section aria-label="Reading context"(?:(?!<\/section>).)*<\/section>/.exec(page)?.[0] ?? "";
-    expect(banner).toContain("<dd>Avenant 2 — reprise des essais</dd>");
-    expect(banner).toMatch(/<dd><span[^>]*>Amendment<\/span><\/dd>/);
-    expect(offered().chosen).toBe(AMENDMENT);
+    expect(tabsOf(page).find(({ selected }) => selected)?.label).toBe("Amendments 1, 1 amendment");
+    expect(offered()).toEqual({
+      chosen: AMENDMENT,
+      label: "Change the amendment, “Avenant 2 — reprise des essais” read",
+      name: "Avenant 2 — reprise des essais",
+      options: [[AMENDMENT, "Avenant 2 — reprise des essais"]],
+    });
     expect(page).toContain("Avenant 2 — reprise des essais ·");
+  });
+
+  it("names the own estimate of a risk read beside the active tab, and lists those of the risks, the consumed one said so [WF-IHM-0020-A]", async () => {
+    await planning({ structure: RISK });
+    expect(offered()).toEqual({
+      chosen: RISK,
+      label: "Change the risk estimate, “Risque de reprise du câblage” read",
+      name: "Risque de reprise du câblage",
+      options: [
+        [RISK, "Risque de reprise du câblage"],
+        ["01926f3a-7c00-7000-8000-000000000205", "Retard de livraison des armoires (consumed)"],
+        ["01926f3a-7c00-7000-8000-000000000206", "Indisponibilité de l'automaticien"],
+      ],
+    });
   });
 
   it("offers the contractualisation of the amendment on its grid, as the revision lists it, and on no other structure [WF-REV-0050-A]", async () => {
@@ -448,21 +475,19 @@ describe("the structure the planning reads", () => {
 
   it("lists every differential of the revision, two coexisting in it [WF-REV-0100-A]", async () => {
     // Deux structures différentielles coexistent dans une même révision : the reference revision
-    // (`structures_amendments`) bears the amendment 1, merged, and the amendment 2, not merged, and
-    // the choice of the structure lists both, each to be read.
+    // (`structures_amendments`) bears the amendment 1, merged, and the amendment 2, not merged: the
+    // tab of the amendments counts both, and the choice beside it lists both, each to be read.
     server.answers = {
       ...server.answers,
       "GET /projects/{project_id}/revisions/{revision_id}": "revision_marked",
       "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures_amendments",
     };
-    await planning();
-    expect(offered().groups).toContainEqual({
-      name: "Amendment",
-      options: [
-        ["01926f3a-7c00-7000-8000-000000000212", "Avenant 1 — extension du poste (merged)"],
-        ["01926f3a-7c00-7000-8000-000000000213", "Avenant 2 — reprise des essais"],
-      ],
-    });
+    const page = await planning({ structure: "01926f3a-7c00-7000-8000-000000000213" });
+    expect(tabsOf(page).map(({ label }) => label)).toContain("Amendments 2, 2 amendments");
+    expect(offered().options).toEqual([
+      ["01926f3a-7c00-7000-8000-000000000212", "Avenant 1 — extension du poste (merged)"],
+      ["01926f3a-7c00-7000-8000-000000000213", "Avenant 2 — reprise des essais"],
+    ]);
   });
 
   it("is not found on a structure the revision does not list", async () => {

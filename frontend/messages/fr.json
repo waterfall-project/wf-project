@@ -1067,11 +1067,20 @@
     "differencesOnly": "Écarts seulement",
     "differences": "Écarts : {values}",
     "computedOn": "Révision du calcul",
-    "structure": "Structure",
+    "reads": "Ce que l’écran lit",
+    "tabs": {
+      "main": "Projet",
+      "amendment": "Avenants",
+      "risk": "Risques"
+    },
+    "tabNames": {
+      "amendment": "Avenants {count}, {count, plural, one {# avenant} other {# avenants}}",
+      "risk": "Risques {count}, {count, plural, one {# devis de risque} other {# devis de risque}}"
+    },
+    "chooseOfKind": "{kind, select, amendment {Changer d’avenant, « {label} » lu} other {Changer de devis de risque, « {label} » lu}}",
+    "consumed": "{kind, select, amendment {{label} (fusionné)} other {{label} (consommé)}}",
     "chooseRevision": "Changer de révision, « {revision} » lue{readOnly, select, true {, en lecture seule} other {}}{reference, select, true {, de référence} other {}}",
     "referenceOption": "{name} (référence)",
-    "chooseStructure": "Changer de structure, « {structure} » lue",
-    "mergedStructure": "{label} (fusionnée)",
     "unnamedRevision": "sans nom",
     "base": "Base de comparaison",
     "comparedTo": "Comparée à « {base} »",

@@ -12,6 +12,7 @@ const CURRENT_LOOK = [
   "aria-[current=true]:border-primary",
   "aria-[current=page]:border-primary",
   "aria-pressed:border-primary",
+  "aria-selected:border-primary",
 ];
 
 function chronologies() {

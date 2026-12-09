@@ -3,6 +3,7 @@
 import { expect, type Page } from "@playwright/test";
 
 import { contractualise, prepare } from "./amendment-flow";
+import { structureButton, structureTabs } from "./banner";
 import { WORKING } from "./bounds";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
@@ -15,14 +16,9 @@ import { API } from "./service/realm";
 // a project the run creates and writes, and are tagged `@shared`.
 const SERVICE_ONLY = "the service keeps what is written, which the fake back does not";
 
-/** The non-breaking space the banner puts inside the guillemets. */
-const NBSP = "\u00a0";
-
-/** The button of the banner that names the structure read. */
+/** The button beside the tabs of the banner that names the amendment read. */
 function named(page: Page, structure: string) {
-  return page.getByRole("button", {
-    name: `Changer de structure, «${NBSP}${structure}${NBSP}» lue`,
-  });
+  return structureButton(page, "Avenants", structure);
 }
 
 test("opens the amendment « Préparer un avenant » creates, names it in the banner, and abandons it back to the main structure @shared [US-2640] [WF-IHM-0020-A]", async ({
@@ -47,10 +43,11 @@ test("opens the amendment « Préparer un avenant » creates, names it in the ba
     const form = page.getByRole("form", { name: "Abandonner l’avenant" });
     await form.getByRole("button", { name: /Confirmer l’abandon/ }).click();
     await expect(page).not.toHaveURL(/structure=/, { timeout: WORKING });
-    // The grid reads the main structure, the only one left: the banner names it, and offers no
-    // other to choose. No count of tasks is asserted: it is what `seedPlanning` wrote, not what
-    // this proves.
+    // The grid reads the main structure, the only one left: the banner offers no tab, the revision
+    // having neither an amendment nor a risk (US-4200). No count of tasks is asserted: it is what
+    // `seedPlanning` wrote, not what this proves.
     await expect(page.getByText(/Structure principale/).first()).toBeVisible({ timeout: WORKING });
+    await expect(structureTabs(page)).toHaveCount(0);
     await expect(named(page, "Avenant service")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Abandonner l’avenant" })).toHaveCount(0);
   } finally {

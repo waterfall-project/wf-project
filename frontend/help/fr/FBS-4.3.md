@@ -4,7 +4,7 @@
 
 Le planning d’une révision : l’arbre des tâches de la structure lue, avec leurs durées, leurs dates et leurs liaisons, et le Gantt dans la dernière colonne de la grille, ligne pour ligne. C’est la vue de la structure de coûts du côté du temps ; le devis en est la vue du côté de l’argent, sur le même arbre.
 
-Le bandeau du haut dit le contexte de lecture : le projet, la révision lue, la structure lue — la structure principale par défaut, un différentiel d’avenant ou le devis propre d’un risque — et les filtres actifs. Il offre de changer de structure. Sur une révision marquée, il dit que rien ne se saisit : une [révision marquée](notions/revisions.md) est figée.
+Le bandeau du haut dit le contexte de lecture : la révision lue, ce que la grille lit et les filtres actifs ; le projet, lui, est nommé par le menu et le fil d’Ariane. Les onglets **Projet**, **Avenants** et **Risques** — chacun des deux derniers avec son nombre, et seulement quand la révision en a — choisissent ce que la grille lit : le projet par défaut, un différentiel d’avenant ou le devis propre d’un risque ; sur un avenant ou un risque, le bouton voisin nomme celui qui est lu et offre les autres, un avenant fusionné ou un devis propre consommé dit tel. Les flèches passent d’un onglet à l’autre, Entrée ou Espace l’ouvre. Sur une révision marquée, il dit que rien ne se saisit : une [révision marquée](notions/revisions.md) est figée.
 
 Les dates des tâches en mode automatique sont calculées par le serveur, d’après leur durée, leurs liaisons et leur calendrier : l’écran les montre telles qu’il les rend, et ne date rien lui-même. Le planning est la source des années de consommation du devis et de la [valeur planifiée](notions/valeur-planifiee.md) quand la révision devient la référence.
 

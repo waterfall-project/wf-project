@@ -17,14 +17,15 @@
  * chip shows after those of the context, lifted by a link (`ChipLift`) that is the address shown
  * without it, or, by a click, the address last asked; so does « Écarts seulement » of a
  * differential and of the comparison of two revisions (US-0700). A grid that reads the structure
- * its address names — the planning, the estimate (US-0500) — gives it, and the banner names it, its
- * kind besides when it is not the main one — a differential, the own estimate of a risk —, and
- * offers the other structures of the revision to read instead (`StructureChoice`); a filter of the
- * context lifted leaves the grid on it. The three grids that compare — the planning, the estimate,
- * the remaining to commit —, read on the main structure, give the bases they may be compared to,
- * and the banner offers them (`BaseChoice`), names the base chosen and offers to lift the
- * comparison (US-2330). An icon before each fact, whose name the list of definitions gives to a
- * screen reader; the states in badges, in words.
+ * its address names — the planning, the estimate (US-0500) — gives it, and the banner offers what
+ * the revision holds in tabs, « Projet », « Avenants », « Risques » (`StructureTabs`), and on a
+ * differential or the own estimate of a risk names the one read beside the active tab, which offers
+ * the others of its kind (`StructureChoice`); a filter of the context lifted leaves the grid on it.
+ * The three grids that compare — the planning, the estimate, the remaining to commit —, read on the
+ * main structure, give the bases they may be compared to, and the banner offers them
+ * (`BaseChoice`), names the base chosen and offers to lift the comparison (US-2330). An icon
+ * before each fact, whose name the list of definitions gives to a screen reader; the states in
+ * badges, in words.
  *
  * A server component: what it shows is the reading of the page, and a filter is lifted by
  * following a link, not by a state of the browser. It hands the project on to the shell, which
@@ -35,7 +36,7 @@
  * screen whose other parts change the address does, the banner under it: a filter lifted, then a
  * revision chosen before the first navigation arrived, goes on from the address asked.
  */
-import { Calculator, Filter, GitCompareArrows, Layers, X } from "lucide-react";
+import { Calculator, Filter, GitCompareArrows, X } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import {
@@ -60,8 +61,9 @@ import type { Revision } from "./read-only";
 import type { ContextFilter, ProjectReading, Subproject } from "./reading";
 import { type BaseChoices, type ListedRevision, listedRevision } from "./revision";
 import { BaseChoice, ReadRevisionChoice, type RevisionOption } from "./revision-choice";
-import { type ListedStructure, runsOfKind, type StructureChoices } from "./structure";
+import type { StructureChoices, StructureKind } from "./structure";
 import { StructureChoice } from "./structure-choice";
+import { type StructureTab, StructureTabs } from "./structure-tabs";
 
 /**
  * A revision a calculation was made on (`CalculationContext.revision_id`), as the screen read it:
@@ -371,49 +373,66 @@ function RevisionFacts({
   );
 }
 
+/** The kinds of structure that have a tab of their own besides the project, in their order. */
+const TABBED: readonly Exclude<StructureKind, "main">[] = ["amendment", "risk"];
+
+/** The id of the term that names the row of tabs: the banner is one to a page. */
+const READS_ID = "context-reads";
+
 /**
- * The structure read, and the others of the revision offered when it has some — each named by its
- * label and whether it is merged, under the name of its kind but for the main one. A grid opened on
- * a differential, or on the own estimate of a risk, names it and its kind in a badge (WF-IHM-0020);
- * the main structure, which the head of the grid names already, is named to a screen reader alone —
- * and not at all when the revision has no other, nothing being offered.
+ * What the grid reads of its revision (US-4200, WF-IHM-0020): the tabs « Projet », « Avenants » and
+ * « Risques », the last two with their counts, none of a kind the revision lacks and none at all to
+ * a revision with neither (`StructureTabs`); on a differential or the own estimate of a risk, the
+ * active tab says its kind, and the button beside it names the one read and offers the others of
+ * its kind, a merged amendment or a consumed own estimate said so (`StructureChoice`). The word
+ * « structure » is no longer on the screen.
  */
 function StructureFacts({ structure }: { readonly structure: StructureChoices }) {
-  const t = useTranslations();
+  const t = useTranslations("contextBanner");
   const { read, listed } = structure;
-  if (read.kind === "main" && listed.length < 2) {
+  const ofKind = (kind: StructureKind) => listed.filter((one) => one.kind === kind);
+  const offered = TABBED.filter((kind) => ofKind(kind).length > 0);
+  if (offered.length === 0) {
     return null;
   }
-  const option = ({ structure_id, label, kind, is_merged }: ListedStructure) => ({
-    structure_id,
-    kind,
-    text: is_merged ? t("contextBanner.mergedStructure", { label }) : label,
-  });
-  const groups = runsOfKind(listed).map(({ kind, structures }) => ({
-    name: kind === "main" ? undefined : t(`enums.StructureKind.${kind}`),
-    options: structures.map(option),
-  }));
+  const main = ofKind("main")[0] ?? read;
+  const tabs: StructureTab[] = [
+    { kind: "main", target: main, text: t("tabs.main"), count: undefined, label: t("tabs.main") },
+    ...offered.map((kind) => {
+      const structures = ofKind(kind);
+      const [first = read] = structures;
+      return {
+        kind,
+        target: read.kind === kind ? read : first,
+        text: t(`tabs.${kind}`),
+        count: structures.length,
+        label: t(`tabNames.${kind}`, { count: structures.length }),
+      };
+    }),
+  ];
+  const { kind } = read;
   return (
     <div className={FACT}>
-      <dt>
-        <Layers aria-hidden="true" className={ICON} />
-        <span className="sr-only">{t("contextBanner.structure")}</span>
+      <dt id={READS_ID} className="sr-only">
+        {t("reads")}
       </dt>
-      <dd className={read.kind === "main" ? "sr-only" : undefined}>{read.label}</dd>
-      {read.kind === "main" ? null : (
-        <dd>
-          <Badge variant="outline">{t(`enums.StructureKind.${read.kind}`)}</Badge>
-        </dd>
-      )}
-      {listed.length > 1 ? (
-        <dd>
+      <dd>
+        <StructureTabs labelledBy={READS_ID} tabs={tabs} active={kind} />
+      </dd>
+      {kind === "main" ? null : (
+        <dd className="min-w-0">
           <StructureChoice
-            label={t("contextBanner.chooseStructure", { structure: read.label })}
-            groups={groups}
+            label={t("chooseOfKind", { kind, label: read.label })}
+            name={read.label}
+            options={ofKind(kind).map(({ structure_id, label, is_merged }) => ({
+              structure_id,
+              kind,
+              text: is_merged ? t("consumed", { kind, label }) : label,
+            }))}
             chosen={read.structure_id}
           />
         </dd>
-      ) : null}
+      )}
     </div>
   );
 }

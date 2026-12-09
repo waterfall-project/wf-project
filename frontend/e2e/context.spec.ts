@@ -5,12 +5,16 @@ import { expect, type Page } from "@playwright/test";
 import {
   BANNER_TEXT,
   banner,
+  chooseStructure,
   expectProject,
   expectRevision,
   filterChips,
   openRevisions,
   revisionButton,
   revisionEntry,
+  structureButton,
+  structureTab,
+  structureTabs,
 } from "./banner";
 import { WORKING } from "./bounds";
 import { compile } from "./compile";
@@ -116,23 +120,28 @@ test("a grid opened on a differential structure names it, chosen in the banner, 
   // the nodes of the amendment at its address (`nodes_amendment`, #1219): what the page asks of
   // each structure is proven by `planning/page.test.tsx`.
   const amendment = "01926f3a-7c00-7000-8000-000000000203";
-  const named = (structure: string) =>
-    banner(page).getByRole("button", {
-      name: `Changer de structure, «\u00a0${structure}\u00a0» lue`,
-    });
   await openHydrated(page, `${IN_REVISION}/planning`);
-  await named("Structure principale").click();
-  const menu = page.getByRole("menu");
-  await expect(menu.getByRole("group", { name: "Avenant" }).getByRole("menuitemradio")).toHaveText([
-    "Avenant 2 — reprise des essais",
-  ]);
-  await menu.getByRole("menuitemradio", { name: "Avenant 2 — reprise des essais" }).click();
+  // « Structure » is three tabs, the last two with their counts; the word is no longer on the
+  // banner (US-4200). The fake back lists one amendment and three risks; the counts of the witness
+  // of the service are its own.
+  if (!inService) {
+    await expect(structureTabs(page).getByRole("tab")).toHaveText([
+      "Projet",
+      "Avenants 1",
+      "Risques 3",
+    ]);
+  }
+  await expect(structureTab(page, "Projet")).toHaveAttribute("aria-selected", "true");
+  await expect(banner(page)).not.toContainText(/structure/i);
+  await chooseStructure(page, "Avenants");
   await expect(page).toHaveURL(`${IN_REVISION}/planning?structure=${amendment}`, {
     timeout: WORKING,
   });
-  const facts = banner(page).getByRole("definition");
-  await expect(facts.filter({ hasText: /^Avenant 2 — reprise des essais$/ })).toBeVisible();
-  await expect(facts.filter({ hasText: /^Avenant$/ })).toBeVisible();
+  // Sur un avenant, l'onglet actif dit sa nature et le sélecteur voisin nomme le différentiel lu.
+  await expect(structureTab(page, "Avenants")).toHaveAttribute("aria-selected", "true");
+  await expect(structureButton(page, "Avenants", "Avenant 2 — reprise des essais")).toHaveText(
+    "Avenant 2 — reprise des essais",
+  );
   // The grid reads the nodes of the amendment, each marked by the difference the server renders
   // (US-0500). The planning asks for tasks alone (`kinds`): the lines of the amendment are not
   // among its rows. The fake back marks its first five tasks, in this order, as
@@ -167,10 +176,58 @@ test("a grid opened on a differential structure names it, chosen in the banner, 
   await expect(page.getByRole("main")).toContainText("Avenant 2 — reprise des essais ·");
 
   // The main structure is read by default: chosen, the address no longer names one.
-  await named("Avenant 2 — reprise des essais").click();
-  await menu.getByRole("menuitemradio", { name: "Structure principale" }).click();
+  await chooseStructure(page, "Projet");
   await expect(page).toHaveURL(`${IN_REVISION}/planning`, { timeout: WORKING });
-  await expect(facts.filter({ hasText: /^Avenant$/ })).toHaveCount(0);
+  await expect(structureButton(page, "Avenants")).toHaveCount(0);
+});
+
+test("the tabs of what the grid reads hold one stop of the tabulation, go by the arrows, open at Enter, and are 24 points high, as the button beside them [US-4200] [WF-IHM-0100-A]", async ({
+  page,
+}) => {
+  // Les onglets suivent le motif des onglets (flèches, un seul arrêt de tabulation), chacun a un
+  // nom accessible qui dit ce qu'il lit, et leur cible fait au moins 24 px de haut.
+  const risk = "01926f3a-7c00-7000-8000-000000000204";
+  await openHydrated(page, `${IN_REVISION}/planning`);
+  const project = structureTab(page, "Projet");
+  await expect(structureTab(page, "Avenants")).toHaveAccessibleName("Avenants 1, 1 avenant");
+  await expect(structureTab(page, "Risques")).toHaveAccessibleName("Risques 3, 3 devis de risque");
+  // The tabulation reaches the tab read, and leaves the row at the next press.
+  await revisionButton(page).focus();
+  await page.keyboard.press("Tab");
+  await expect(project).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(structureTabs(page).getByRole("tab").and(page.locator(":focus"))).toHaveCount(0);
+  await page.keyboard.press("Shift+Tab");
+  await expect(project).toBeFocused();
+  // The arrows go from one tab to the next, wrapping around, without leaving the screen.
+  await page.keyboard.press("ArrowRight");
+  await expect(structureTab(page, "Avenants")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(project).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(structureTab(page, "Risques")).toBeFocused();
+  await expect(page).toHaveURL(`${IN_REVISION}/planning`);
+  // Enter opens the tab focused: the first own estimate of a risk, named beside the tab.
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(`${IN_REVISION}/planning?structure=${risk}`, { timeout: WORKING });
+  const button = structureButton(page, "Risques", "Risque de reprise du câblage");
+  await expect(button).toBeVisible();
+  await structureTab(page, "Risques").focus();
+  // The consumed own estimate is said so in the list of the button, which the keyboard opens.
+  await page.keyboard.press("Tab");
+  await expect(button).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menu").getByRole("menuitemradio")).toHaveText([
+    "Risque de reprise du câblage",
+    "Retard de livraison des armoires (consommé)",
+    "Indisponibilité de l'automaticien",
+  ]);
+  await page.keyboard.press("Escape");
+  for (const target of [...(await structureTabs(page).getByRole("tab").all()), button]) {
+    const box = await target.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(24);
+  }
 });
 
 test("from the same grid, another revision of the project opens by the button of the revision, whose list gives each its name, its state and the version the one under way is a copy of, without going through the history, the sub-project filtered kept [WF-IHM-0020-A]", async ({
