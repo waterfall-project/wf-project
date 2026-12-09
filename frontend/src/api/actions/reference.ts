@@ -17,7 +17,7 @@
 import { refresh } from "next/cache";
 
 import type { components } from "@/api/generated/schema";
-import { decode, type Outcome } from "@/api/problem";
+import { decode, type Outcome, type Settled, settled } from "@/api/problem";
 import { serverClient } from "@/api/server";
 
 type Schemas = components["schemas"];
@@ -39,10 +39,14 @@ export async function setHourlyRate(
   costCategoryId: string,
   year: number,
   rate: Schemas["HourlyRateWrite"],
+  activityId?: string,
 ): Promise<Outcome<HourlyRate>> {
   const outcome = await decode(() =>
     serverClient().PUT("/reference/cost-categories/{cost_category_id}/hourly-rates/{year}", {
-      params: { path: { cost_category_id: costCategoryId, year } },
+      params: {
+        path: { cost_category_id: costCategoryId, year },
+        ...(activityId === undefined ? {} : { query: { activity_id: activityId } }),
+      },
       body: rate,
     }),
   );
@@ -56,6 +60,32 @@ export async function setHourlyRate(
     return outcome;
   }
   return readAnew(outcome);
+}
+
+/**
+ * Remove the own hourly rate of an activity for a category and a year, from the version read
+ * (WF-REF-0210): the category returns to the default rate of the year, or to none. The default rate
+ * is never removed, hence the activity required. The API answers nothing: the page is read anew,
+ * for the cell to show the rate it now resolves.
+ */
+export async function removeOwnRate(
+  costCategoryId: string,
+  year: number,
+  activityId: string,
+  lockVersion: number,
+): Promise<Settled> {
+  return settled(
+    readAnew(
+      await decode(() =>
+        serverClient().DELETE("/reference/cost-categories/{cost_category_id}/hourly-rates/{year}", {
+          params: {
+            path: { cost_category_id: costCategoryId, year },
+            query: { activity_id: activityId, lock_version: lockVersion },
+          },
+        }),
+      ),
+    ),
+  );
 }
 
 /** An object of the reference data a screen writes, as the server answers a write of it. */

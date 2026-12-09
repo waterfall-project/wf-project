@@ -8,11 +8,13 @@ Le pied de la grille dit combien de catégories elle retient et la devise des ta
 
 Un taux sert au chiffrage des lignes de main-d’œuvre des projets. Sa modification ne touche aucune révision marquée : une révision en cours la reprend par **Appliquer la mise à jour des taux**, sur l’écran des [révisions](FBS-4.1.md).
 
+Dès que le bloc des [activités](FBS-3.1.1.md) déclare une activité active, un choix au-dessus de la grille, **Activité**, propose **Taux par défaut** et chaque activité active ; sans activité, il est absent. Lue pour une activité, chaque cellule porte le taux que l’activité retient pour l’année : son **taux propre**, en gras, ou, faute d’en avoir un, le **taux par défaut repris**, en italique. La recherche, les filtres, le tri et les pages valent comme pour le taux par défaut, et une colonne ajoutée vaut pour tous.
+
 ## Ses commandes
 
 Ces commandes ne sont offertes qu’à qui peut modifier les paramètres de coûts :
 
-- Une cellule se saisit : la saisie enregistre le taux de cette catégorie pour cette année, seul, et le service le garde : la grille relue le montre. Un taux ne se vide pas, et il est strictement positif. Une catégorie ne porte qu’un taux par année : saisir un taux là où l’année en a déjà un, sans l’avoir relu, est refusé, et rien n’est écrit. Dès qu’une catégorie porte un taux, son type et celui de sa nature ne se changent plus.
+- Une cellule se saisit : la saisie enregistre le taux de cette catégorie pour cette année, seul, et le service le garde : la grille relue le montre. Un taux par défaut ne se vide pas, et il est strictement positif ; sous une activité, vider la cellule d’un taux propre le retire, et l’activité retrouve le taux par défaut. Une catégorie ne porte qu’un taux par année : saisir un taux là où l’année en a déjà un, sans l’avoir relu, est refusé, et rien n’est écrit. Dès qu’une catégorie porte un taux, son type et celui de sa nature ne se changent plus.
 - **Ajouter une année à la grille**, à la fin de la barre de la grille : l’**Année**, puis **Ajouter la colonne**. Aucune colonne ne se crée d’elle-même : la colonne ajoutée est vide, les taux des autres années inchangés, et elle n’entre dans la grille du serveur qu’avec son premier taux saisi. Une année que la grille a déjà, ou hors de 2000 à 2100, est refusée.
 - **Retirer la colonne**, avant l’**Année** dans la barre, pour une année ajoutée dont aucun taux n’est encore saisi.
 

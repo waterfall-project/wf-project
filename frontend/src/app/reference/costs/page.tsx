@@ -103,6 +103,7 @@ import {
   type RateFilters,
 } from "@/components/reference/cost-lists";
 import {
+  RATE_ACTIVITY,
   RATE_COLUMN,
   RATE_GRID_KEY,
   RATE_SORTS,
@@ -111,6 +112,7 @@ import {
   type RateSort,
   yearOf,
 } from "@/components/reference/rate-columns";
+import { RateActivityChoice } from "@/components/reference/rate-activity";
 import { type HourlyRateGrid, RateGrid } from "@/components/reference/rate-grid";
 import { BoundsRefused, ReferenceCard } from "@/components/reference/section";
 import { FUNCTION_DENSITY, FUNCTION_ICONS, LEAF_ICONS } from "@/components/shell/function-display";
@@ -158,6 +160,8 @@ interface CostQueries {
   readonly rates: GridQuery<RateSort>;
   readonly rateOffset: number | undefined;
   readonly rateFilters: RateFilters;
+  /** The activity the address asks the grid for, if it names one; to be found among the active. */
+  readonly rateActivity: string | undefined;
   readonly types: GridQuery<CostTypeSort>;
   readonly typeOffset: number | undefined;
   readonly kinds: readonly CostTypeKind[];
@@ -231,6 +235,7 @@ function readQueries(
     ),
     rateOffset: offsetOf(search.get(CONTRACT_ADDRESS.offset)),
     rateFilters: readRateFilters(search, state(RATE_STATE, RATE_GRID_KEY)),
+    rateActivity: identifierOf(search, RATE_ACTIVITY),
     types: readGridQuery(
       search,
       COST_TYPE_SORTS,
@@ -266,7 +271,19 @@ function readQueries(
 async function readCosts(queries: CostQueries) {
   const client = serverClient();
   const { editable } = queries;
-  return Promise.all([
+  // Every active activity, read whole as a list of choices is: what the selector above the grid of
+  // the rates offers, and what an installation without any activity leaves empty (WF-REF-0200).
+  const everyActive = readEveryPage("listActivities", (page) =>
+    client.GET("/reference/activities", { params: { query: page } }),
+  );
+  // The grid is read for the activity the address names only when it is one of those: an unknown
+  // or deactivated one is read as the default rate, which the selector then shows chosen.
+  const chosen =
+    queries.rateActivity === undefined
+      ? undefined
+      : (await everyActive).find(({ activity_id }) => activity_id === queries.rateActivity)
+          ?.activity_id;
+  const read = await Promise.all([
     readOrRefused("getHourlyRateGrid", BOUNDS_REFUSED, () =>
       client.GET("/reference/hourly-rates", {
         params: {
@@ -274,6 +291,7 @@ async function readCosts(queries: CostQueries) {
             ...asked(queries.rates, queries.rateOffset),
             ...stateQuery(queries.rateFilters.state, editable),
             ...rateBounds(queries.rateFilters),
+            ...given(RATE_ACTIVITY, chosen),
           },
         },
       }),
@@ -320,7 +338,9 @@ async function readCosts(queries: CostQueries) {
           }),
         )
       : undefined,
+    everyActive,
   ]);
+  return [...read, chosen] as const;
 }
 
 /**
@@ -412,10 +432,8 @@ export default async function CostSettingsPage({
   const grids = session?.display_preferences?.grids ?? undefined;
   const queries = readQueries(search, grids, permissions);
   const { editable } = queries;
-  const [settings, [rates, types, categories, activities, natures, typed]] = await Promise.all([
-    readReferenceSettings(),
-    readCosts(queries),
-  ]);
+  const [settings, [rates, types, categories, activities, natures, typed, actives, chosen]] =
+    await Promise.all([readReferenceSettings(), readCosts(queries)]);
   // The filters of the rates: in the bar of their grid, or above the sentence that stands for it.
   const rateBar = (
     <RateFilterBar
@@ -457,6 +475,14 @@ export default async function CostSettingsPage({
           editable={editable}
         />
         <RatesSection>
+          <RateActivityChoice
+            activities={actives.map(({ activity_id, code, label }) => ({
+              id: activity_id,
+              code,
+              label,
+            }))}
+            chosen={chosen}
+          />
           {rates.kind === "read" ? (
             <RateGrid
               grid={rates.data}
@@ -466,6 +492,7 @@ export default async function CostSettingsPage({
               preferences={grids?.[RATE_GRID_KEY] ?? undefined}
               filters={queries.rateFilters}
               panel={rateBar}
+              activity={chosen}
             />
           ) : (
             <>

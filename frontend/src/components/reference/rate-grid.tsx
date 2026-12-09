@@ -37,13 +37,18 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { type ReactNode, type SubmitEvent, useCallback, useId, useMemo, useState } from "react";
 
-import { setHourlyRate } from "@/api/actions/reference";
+import { removeOwnRate, setHourlyRate } from "@/api/actions/reference";
 import type { components } from "@/api/generated/schema";
 import type { Outcome } from "@/api/problem";
-import type { GridColumn, GridConfig, RowsWritten } from "@/components/grid/columns";
+import {
+  formatCell,
+  type GridColumn,
+  type GridConfig,
+  type RowsWritten,
+} from "@/components/grid/columns";
 import { DenseGrid } from "@/components/grid/dense-grid";
 import { boundNames } from "@/components/grid/filters";
 import { ListPages } from "@/components/grid/list-pages";
@@ -53,11 +58,13 @@ import { PrincipalSlot } from "@/components/shell/section-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useCurrency } from "@/currency/context";
 
 import { keptState, listReads } from "./address";
 import {
   FIRST_YEAR,
   LAST_YEAR,
+  RATE_ACTIVITY,
   RATE_COLUMN,
   RATE_GRID_KEY,
   RATE_HEADINGS,
@@ -68,7 +75,16 @@ import {
 } from "./rate-columns";
 import type { RateFilters } from "./cost-lists";
 import { useRateChips } from "./reference-chips";
-import { rateWritten, type RateRow, withYears, type YearCell } from "./rate-cells";
+import {
+  type HourlyRate,
+  isOwn,
+  rateKept,
+  rateRemoved,
+  rateWritten,
+  type RateRow,
+  withYears,
+  type YearCell,
+} from "./rate-cells";
 import { ActiveState } from "./section";
 
 /** The grid of the hourly rates, as the server answers it. */
@@ -79,6 +95,7 @@ const RATE_READS = listReads(
   CONTRACT_ADDRESS,
   RATE_STATE,
   RATE_YEAR,
+  RATE_ACTIVITY,
   ...Object.values(boundNames(RATE_COLUMN)),
 );
 
@@ -86,9 +103,118 @@ const RATE_READS = listReads(
 type RateColumn = GridColumn<RateRow, RateSort, null>;
 
 /**
+ * What the grid reads the rates for (WF-REF-0210): the activity whose rates it shows — none, the
+ * default rate —, and the own rates removed since it was shown, by generation, which a rate written
+ * before the removal is told apart from one written after by.
+ */
+export interface RateScope {
+  readonly activity: string | undefined;
+  readonly removals: Map<string, number>;
+}
+
+/** The cell of a category and a year under an activity, in the keys of the removals. */
+function cellKey(scope: RateScope, row: RateRow, year: number): string {
+  return `${scope.activity ?? ""}|${row.cost_category_id}|${year.toString()}`;
+}
+
+/**
+ * A rate shown under an activity, told as what it is without a colour alone (WF-REF-0210): the own
+ * rate of the activity, bold, or the default rate it takes over, in italics and muted; read out as
+ * either.
+ */
+function ShownRate({ cell }: { readonly cell: HourlyRate | null | undefined }) {
+  const t = useTranslations("reference.rates");
+  const locale = useLocale();
+  const currency = useCurrency();
+  if (cell === null || cell === undefined) {
+    return null;
+  }
+  const own = isOwn(cell);
+  const kind = own ? t("own") : t("taken");
+  return (
+    <span
+      className={own ? "font-semibold" : "text-muted-foreground italic"}
+      data-rate={own ? "own" : "taken"}
+      title={kind}
+    >
+      {formatCell("money", cell.amount, locale, currency)}
+      <span className="sr-only">{t("marked", { kind })}</span>
+    </span>
+  );
+}
+
+/**
+ * The rate entered in a cell. Under an activity it is the own rate: the first one without a
+ * version — the cell shows the default rate taken over, or none, which carry no version of the own
+ * rate — and a correction with the version of the own rate read.
+ */
+async function enterRate(
+  scope: RateScope,
+  row: RateRow,
+  year: number,
+  index: number,
+  amount: string,
+  answered: () => number,
+): Promise<Outcome<RowsWritten<RateRow, null>>> {
+  const read = row.cells[index];
+  const versioned =
+    read !== null && read !== undefined && (scope.activity === undefined || isOwn(read));
+  const born = scope.removals.get(cellKey(scope, row, year)) ?? 0;
+  const outcome = await setHourlyRate(
+    row.cost_category_id,
+    year,
+    { amount, ...(versioned ? { lock_version: read.lock_version } : {}) },
+    scope.activity,
+  );
+  if (outcome.kind !== "done") {
+    return outcome;
+  }
+  const live = () => (scope.removals.get(cellKey(scope, row, year)) ?? 0) === born;
+  return { kind: "done", data: rateWritten(row, year, outcome.data, answered(), live) };
+}
+
+/**
+ * The own rate of the activity removed by emptying its cell, from the version read; a cell that
+ * shows the default rate taken over, or none, has nothing to remove and writes nothing. The cell
+ * then shows what the page read anew resolves for the year.
+ */
+async function removeRate(
+  scope: RateScope,
+  row: RateRow,
+  year: number,
+  index: number,
+  answered: () => number,
+): Promise<Outcome<RowsWritten<RateRow, null>>> {
+  if (scope.activity === undefined) {
+    // The entry of an amount required never validates an empty cell (`cell-values.ts`): a defect of
+    // the front, which the grid tells as the unexpected error, never as the API out of reach
+    // (`rejected`, #304).
+    throw new Error("an hourly rate is never emptied");
+  }
+  const read = row.cells[index];
+  if (read === null || read === undefined || !isOwn(read)) {
+    return { kind: "done", data: rateKept(row, answered()) };
+  }
+  const outcome = await removeOwnRate(
+    row.cost_category_id,
+    year,
+    scope.activity,
+    read.lock_version,
+  );
+  if (outcome.kind !== "done") {
+    return outcome;
+  }
+  const key = cellKey(scope, row, year);
+  scope.removals.set(key, (scope.removals.get(key) ?? 0) + 1);
+  return { kind: "done", data: rateRemoved(row, year, answered()) };
+}
+
+/**
  * The column of a year: its heading the year itself, each cell the rate of its category as an
  * amount — `index` its place among the cells of a row, past those of the answer for a year the
  * grid added —; entered where the session may modify the cost settings, from the version read.
+ * Under an activity each cell says whether it holds the own rate or the default rate taken over,
+ * and emptying it removes the own rate.
  */
 function yearColumn(
   year: number,
@@ -96,8 +222,10 @@ function yearColumn(
   editable: boolean,
   answered: () => number,
   track: YearTracker,
+  scope: RateScope,
 ): RateColumn {
   const rate = (row: RateRow) => row.cells[index]?.amount;
+  const under = scope.activity !== undefined;
   return {
     key: `year_${year.toString()}`,
     ...RATE_HEADINGS.year,
@@ -106,32 +234,27 @@ function yearColumn(
     width: 76,
     contract: rateSort(year),
     value: rate,
+    ...(under ? { render: (row: RateRow) => <ShownRate cell={row.cells[index]} /> } : {}),
     entry: editable
       ? {
-          kind: { type: "money", nullable: false },
+          kind: { type: "money", nullable: under },
           in: () => true,
           value: rate,
           write: async (row, value): Promise<Outcome<RowsWritten<RateRow, null>>> => {
-            if (value === null) {
-              // The entry of an amount required never validates an empty cell (`cell-values.ts`):
-              // a defect of the front, which the grid tells as the unexpected error, never as the
-              // API out of reach (`rejected`, #304).
-              throw new Error("an hourly rate is never emptied");
-            }
-            const read = row.cells[index];
             // A column whose rate is being written is not taken away meanwhile.
             track(year, "writing");
-            const outcome = await setHourlyRate(row.cost_category_id, year, {
-              amount: value,
-              ...(read === null || read === undefined ? {} : { lock_version: read.lock_version }),
-            }).finally(() => {
-              track(year, "written");
-            });
-            if (outcome.kind !== "done") {
+            try {
+              const outcome =
+                value === null
+                  ? await removeRate(scope, row, year, index, answered)
+                  : await enterRate(scope, row, year, index, value, answered);
+              if (outcome.kind === "done" && value !== null) {
+                track(year, "rated");
+              }
               return outcome;
+            } finally {
+              track(year, "written");
             }
-            track(year, "rated");
-            return { kind: "done", data: rateWritten(row, year, outcome.data, answered()) };
           },
         }
       : undefined,
@@ -189,6 +312,7 @@ export function rateGrid(
   editable: boolean,
   answered: () => number,
   track: YearTracker,
+  scope: RateScope = { activity: undefined, removals: new Map() },
 ): GridConfig<RateRow, RateSort, null> {
   return {
     key: RATE_GRID_KEY,
@@ -225,7 +349,7 @@ export function rateGrid(
         value: (row) => (row.is_active ? "active" : "inactive"),
         render: (row) => <ActiveState active={row.is_active} />,
       },
-      ...years.map(({ year, index }) => yearColumn(year, index, editable, answered, track)),
+      ...years.map(({ year, index }) => yearColumn(year, index, editable, answered, track, scope)),
     ],
   };
 }
@@ -243,6 +367,8 @@ export interface RateGridProps {
   readonly filters?: RateFilters | undefined;
   /** The filters of the screen, which the bar folds into its panel; none, no panel. */
   readonly panel?: ReactNode;
+  /** The activity the grid is read for (WF-REF-0210); none, the default rate. */
+  readonly activity?: string | undefined;
 }
 
 /** What the form of a year says of the last year asked: added, already there, or not a year. */
@@ -359,6 +485,7 @@ export function RateGrid({
   preferences,
   filters,
   panel,
+  activity,
 }: RateGridProps) {
   const t = useTranslations("reference.rates");
   const names = useTranslations("grid.names");
@@ -392,9 +519,13 @@ export function RateGrid({
   const years = useMemo(() => gridYears(grid.years, added), [grid.years, added]);
   // Each row with the year of each of its cells, which a rate answered finds its cell by.
   const rows = useMemo(() => withYears(grid.rows, years), [grid.rows, years]);
+  // The own rates removed under each activity, which a reading anew lets no rate written before
+  // lie over.
+  const [removals] = useState<Map<string, number>>(() => new Map());
+  const scope = useMemo<RateScope>(() => ({ activity, removals }), [activity, removals]);
   const config = useMemo(
-    () => rateGrid(years, editable, answered, track),
-    [years, editable, answered, track],
+    () => rateGrid(years, editable, answered, track, scope),
+    [years, editable, answered, track, scope],
   );
   const adding = editable ? (
     <AddYear
@@ -414,6 +545,9 @@ export function RateGrid({
   return (
     <div className="flex min-h-0 flex-col gap-2">
       <DenseGrid
+        // What the writes answered of a reading is that reading's: another activity starts anew,
+        // the columns added standing (they are common to every reading, WF-REF-0210).
+        key={activity ?? "default"}
         config={config}
         rows={rows}
         totals={null}

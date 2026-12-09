@@ -367,7 +367,7 @@ Les étapes 2 et 3 touchent toutes deux `core/cost_settings` et la page « Coût
 
 ## US-4150 — Les activités se déclarent au référentiel, et rien ne se voit tant qu'aucune n'existe
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-REF-0200-A`
 - **opérations** : `listActivities`, `createActivity`, `updateActivity`, `setActivityActivation` — à créer (« Opérations du contrat »)
 - **issue** : 5796
@@ -398,7 +398,7 @@ un jeu à part, deux activités et deux projets, que les tests chargent.
 
 ## US-4160 — Une activité porte un taux propre pour une catégorie et une année, et la grille des taux se lit pour le taux par défaut ou pour une activité
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-REF-0210-A`
 - **opérations** : `getHourlyRateGrid`, `listHourlyRates`, `setHourlyRate`, et le retrait d'un taux propre — à créer (« Opérations du contrat »)
 - **issue** : 5797

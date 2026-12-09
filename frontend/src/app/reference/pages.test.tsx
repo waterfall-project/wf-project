@@ -280,7 +280,7 @@ describe("the settings of the costs", () => {
   it("present on the witness, which declares no activity, the block « Activités » empty with its command of creation, and nothing else of activity [WF-REF-0200-A]", async () => {
     // [US-4150] The witness answers an empty list: no row, no column, no filter of activity.
     const page = await costsAt();
-    expect(queriesOf("GET /reference/activities")).toEqual([{ is_active: "true" }]);
+    expect(queriesOf("GET /reference/activities")).toEqual([WHOLE, { is_active: "true" }]);
     expect(text(page)).toContain("Activités");
     expect(text(page)).toContain("Nouvelle activité");
     expect(rows(page, "Activités").filter((row) => row.includes("Actif"))).toEqual([]);
@@ -298,14 +298,69 @@ describe("the settings of the costs", () => {
     const page = await costsAt({ activity_is_active: "all" });
     expect(text(page)).toContain("Aucune activité.");
     expect(text(page)).not.toContain("Nouvelle activité");
-    expect(queriesOf("GET /reference/activities")).toEqual([{}]);
+    expect(queriesOf("GET /reference/activities")).toEqual([WHOLE, {}]);
   });
 
   it("read the activities by the names of their own grid, every state for a session that may modify the cost settings [WF-REF-0150-A]", async () => {
     await costsAt({ activity_is_active: "all", activity_limit: "25", activity_offset: "25" });
     expect(queriesOf("GET /reference/activities")).toEqual([
+      WHOLE,
       { include_inactive: "true", limit: "25", offset: "25" },
     ]);
+  });
+
+  it("say « Aucune activité. » to a reader, whom the page gives no filter of the state, the list of the active ones empty [WF-REF-0200-A]", async () => {
+    // [#6046] The help of the block promises it: a reader has no state filter, `state` stays
+    // undefined for the page, and the empty list says itself without anything lifted.
+    server.answers = {
+      ...server.answers,
+      "GET /me": "me_estimator",
+      "GET /reference/cost-types": "cost_types_reader",
+      "GET /reference/cost-categories": "volume/cost_categories_reader",
+    };
+    const page = await costsAt();
+    expect(text(page)).toContain("Aucune activité.");
+    expect(queriesOf("GET /reference/activities")).toEqual([WHOLE, {}]);
+  });
+
+  describe("the grid of the rates read for an activity", () => {
+    const RATES = "GET /reference/hourly-rates";
+    const NUCLEAR = "01926f3a-7c00-7000-8000-000000003100";
+    const RAIL = "01926f3a-7c00-7000-8000-000000003101";
+    /** The active activities of the jeu à part: FER and NUC. */
+    const declared = {
+      "GET /reference/activities": "activities/activities_chooser" as const,
+    };
+
+    it("offers no choice of activity on the witness, which declares none, and reads the default rates [WF-REF-0200-A]", async () => {
+      const page = await costsAt({ activity_id: NUCLEAR });
+      expect(text(page)).not.toContain("Taux par défaut");
+      expect(queriesOf(RATES).every((query) => !("activity_id" in query))).toBe(true);
+    });
+
+    it("offers « Taux par défaut » and each active activity above the grid, every active activity read whole [WF-REF-0210-A]", async () => {
+      server.answers = { ...server.answers, ...declared };
+      const page = await costsAt();
+      expect(text(page)).toContain("Taux par défaut");
+      expect(text(page)).toContain("FER · Ferroviaire");
+      expect(text(page)).toContain("NUC · Nucléaire");
+      expect(queriesOf("GET /reference/activities")[0]).toEqual(WHOLE);
+      expect(queriesOf(RATES).every((query) => !("activity_id" in query))).toBe(true);
+    });
+
+    it("reads the grid for the activity the address names when it is an active one, with the other filters [WF-REF-0210-A]", async () => {
+      server.answers = { ...server.answers, ...declared };
+      await costsAt({ activity_id: RAIL, offset: "50", sort_by: "rate.2026" });
+      expect(queriesOf(RATES)).toEqual([
+        expect.objectContaining({ activity_id: RAIL, offset: "50", sort_by: "rate.2026" }),
+      ]);
+    });
+
+    it("reads the default rates when the address names an activity the reference does not hold active, instead of the 422 the contract answers [WF-REF-0210-A]", async () => {
+      server.answers = { ...server.answers, ...declared };
+      await costsAt({ activity_id: "01926f3a-7c00-7000-8000-0000000039ff" });
+      expect(queriesOf(RATES).every((query) => !("activity_id" in query))).toBe(true);
+    });
   });
 
   it("offer no command that deletes a nature or a category, which are deactivated [WF-REF-0010-A]", async () => {
@@ -400,7 +455,7 @@ describe("the settings of the costs", () => {
     ]);
     expect(queriesOf("GET /reference/cost-categories")).toEqual([{ is_active: "true" }]);
     expect(queriesOf(RATES)).toEqual([{ is_active: "true" }]);
-    expect(queriesOf("GET /reference/activities")).toEqual([{ is_active: "true" }]);
+    expect(queriesOf("GET /reference/activities")).toEqual([WHOLE, { is_active: "true" }]);
     // Each of the four grids says its state, a chip whose lifting asks every state.
     expect(text(shown).match(/État\s:\sActifs \(par défaut\)/g)).toHaveLength(4);
     expect(shown).not.toContain("Afficher aussi les désactivés");

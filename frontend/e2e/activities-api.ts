@@ -42,8 +42,35 @@ export function activitiesApi(
       (item) => item.code === code,
     );
   };
+  /** The category of cost read by its code. */
+  const category = async (code: string): Promise<Schemas["CostCategory"]> => {
+    const read = await calls.get(`${API}/reference/cost-categories`, {
+      headers: await authorized(),
+      params: { search: code, include_inactive: true },
+    });
+    expect(read.status(), "GET cost-categories").toBe(200);
+    const found = ((await read.json()) as { items: Schemas["CostCategory"][] }).items.find(
+      (item) => item.code === code,
+    );
+    if (found === undefined) {
+      throw new Error(`no category ${code}`);
+    }
+    return found;
+  };
   return {
     find,
+    /** The default rate of a category of the path for a year, entered by the API. */
+    defaultRate: async (categoryCode: string, year: number, amount: string): Promise<void> => {
+      const { cost_category_id: id } = await category(categoryCode);
+      const entered = await calls.put(
+        `${API}/reference/cost-categories/${id}/hourly-rates/${year.toString()}`,
+        {
+          headers: await authorized(),
+          data: { amount },
+        },
+      );
+      expect(entered.status(), "PUT hourly-rates").toBe(200);
+    },
     /** An activity, active. */
     make: async (code: string, label: string): Promise<Schemas["Activity"]> => {
       const made = await calls.post(`${API}/reference/activities`, {
