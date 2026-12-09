@@ -57,28 +57,34 @@ export function DifferenceFilterToggle({
 
 /**
  * The button « Écarts seulement » as it shows, whatever it does: the filter of a differential, or
- * the folding of the rows without difference of a comparison (`folded-runs.tsx`, US-2360).
+ * the folding of the rows without difference of a comparison (`folded-runs.tsx`, US-2360). The
+ * banner asks for its own size (`size`), its box setting nothing of the button.
  */
 export function DifferencesButton({
   label,
   help,
   pressed,
   onPress,
+  size = "bar",
 }: {
   readonly label: string;
   readonly help: string;
   readonly pressed: boolean;
   readonly onPress: () => void;
+  /** Where it stands: the bar of a grid (the default), or the banner of the reading context. */
+  readonly size?: "bar" | "banner";
 }) {
   const Icon = pressed ? CircleCheck : Circle;
   return (
-    <div className="flex min-w-24 shrink basis-36 items-center">
+    <div
+      className={`flex min-w-24 shrink items-center ${size === "banner" ? "basis-auto" : "basis-36"}`}
+    >
       <CommandTooltip label={label} help={help}>
         <Button
           size="sm"
           variant={pressed ? "default" : "outline"}
           aria-pressed={pressed}
-          className="h-7 min-w-0 flex-1 gap-1 text-xs"
+          className={`${size === "banner" ? "h-6" : "h-7"} min-w-0 flex-1 gap-1 text-xs`}
           onClick={onPress}
         >
           <Icon aria-hidden="true" className="size-3.5 shrink-0" />

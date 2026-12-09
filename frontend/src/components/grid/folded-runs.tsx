@@ -46,7 +46,7 @@ import {
   NOT_FOLDED,
   openedWith,
 } from "./difference-fold";
-import { InFoldSlot } from "./fold-slot";
+import { InFoldSlot, useInFoldSlot } from "./fold-slot";
 import { foldShortcutHere, type GridFold, rowAfterFold, unfoldKeys, useFoldReach } from "./fold";
 import { type CellPosition, type Cursor, HEADER_ROW, moved, positionOf } from "./grid-keyboard";
 import type { Pinning } from "./pinning";
@@ -382,6 +382,7 @@ function DifferencesFoldToggle({
   readonly toggle: { readonly pressed: boolean; readonly press: () => void };
 }) {
   const t = useTranslations("grid");
+  const inBanner = useInFoldSlot();
   return (
     <InFoldSlot>
       <DifferencesButton
@@ -389,6 +390,7 @@ function DifferencesFoldToggle({
         help={t("differenceFold.help")}
         pressed={toggle.pressed}
         onPress={toggle.press}
+        size={inBanner ? "banner" : "bar"}
       />
     </InFoldSlot>
   );
