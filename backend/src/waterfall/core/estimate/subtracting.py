@@ -7,14 +7,16 @@ amount bear a difference, the revision read less the base (``NodeDeltas``, WF-IH
 as the node writes its values, by their name in the node (``task.finish``): a date in calendar
 days, the date alone of a start or a finish (``WorkInstant``); a duration in the unit of the one
 read, in working time, both converted into hours by the constants of the installation when their
-units differ (``Duration.less``, WF-PLA-0160); an amount to the cent. A difference is null when
-one of its two values is, which only the values that may be null are.
+units differ (``Duration.less``, WF-PLA-0160); an amount to the cent, by ``round_to_cent``
+(WF-DAT-0100-A). A difference is null when one of its two values is, which only the values that
+may be null are.
 """
 
 from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, cast
 
+from waterfall.core.estimate.pricing import round_to_cent
 from waterfall.core.planning.interface import Duration
 
 if TYPE_CHECKING:
@@ -22,7 +24,6 @@ if TYPE_CHECKING:
 
     from waterfall.core.planning.interface import DurationUnit, UnitConstants
 
-CENT = Decimal("0.01")
 # The values that bear a difference, by kind (``TaskDeltas``, ``EstimateLineDeltas``).
 DATES = frozenset({"task.start", "task.finish", "task.started_on", "task.completed_on"})
 DURATIONS = frozenset({"task.duration"})
@@ -67,7 +68,7 @@ def _difference(name: str, now: Any, then: Any, constants: UnitConstants) -> Any
     if name in DURATIONS:
         found = _duration(now).less(_duration(then), constants)
         return {"value": format(found.value.normalize(), "f"), "unit": found.unit}
-    return format((Decimal(now) - Decimal(then)).quantize(CENT), "f")
+    return format(round_to_cent(Decimal(now) - Decimal(then)), "f")
 
 
 def deltas_of(

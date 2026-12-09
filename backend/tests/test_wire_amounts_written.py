@@ -24,7 +24,10 @@ from waterfall.core.cost_settings.records import Audit
 from waterfall.core.cost_settings.tables import HourlyRate
 from waterfall.core.estimate.interface import round_to_cent
 from waterfall.core.estimate.keeping import projected_rate
+from waterfall.core.estimate.subtracting import deltas_of
 from waterfall.core.estimate.tables import EstimateLine, RevisionRate
+from waterfall.core.planning.interface import UnitConstants
+from waterfall.core.projects.interface import PROJECT_MANAGER
 from waterfall.core.risks.commands import RiskStanding, risk_conditions
 from waterfall.core.risks.tables import RiskReferenceShare, RiskReview
 
@@ -128,3 +131,45 @@ def test_the_risks_name_the_qualities_a_declaration_lacks_as_the_projects_do() -
     assert lacks(None) == ("is_contributor", "is_project_manager")
     assert lacks("contributor") == ("is_project_manager",)
     assert lacks("project_manager") == ()
+
+
+@pytest.mark.requirement("WF-DAT-0100-A")
+@pytest.mark.story("US-4170")
+@pytest.mark.parametrize(
+    "column",
+    [
+        EstimateLine.unit_disbursement,
+        EstimateLine.previous_unit_disbursement,
+        EstimateLine.base_amount,
+        EstimateLine.budgeted_amount,
+        EstimateLine.reestimated_amount,
+        EstimateLine.previous_reestimated_amount,
+    ],
+    ids=lambda column: f"{column.class_.__name__}.{column.key}",
+)
+def test_every_amount_a_comparison_subtracts_is_held_to_the_cent(column: Any) -> None:
+    # ``deltas_of`` subtracts these columns, which have two decimals, so does their difference:
+    # no half is left to round, and the change of the rounding (the even half to ``round_to_cent``)
+    # changes no value served. The share of a total (``shares``) is no amount and keeps its four.
+    assert column.type.scale == 2
+
+
+@pytest.mark.requirement("WF-DAT-0100-A")
+@pytest.mark.story("US-4170")
+def test_the_difference_of_an_amount_rounds_a_half_away_from_nought() -> None:
+    # What it answers now: 75.705 gives 75.71, not the even 75.70 the default context gave.
+    node = {"estimate_line": {"reestimated_amount": "75.705"}}
+    base = {"estimate_line": {"reestimated_amount": "0"}}
+    unit = UnitConstants(D(8), D(40), D(20))
+    deltas = deltas_of(["estimate_line.reestimated_amount"], base, node, unit)
+    assert deltas == {"estimate_line.reestimated_amount": "75.71"}
+    back = deltas_of(["estimate_line.reestimated_amount"], node, base, unit)
+    assert back == {"estimate_line.reestimated_amount": "-75.71"}
+
+
+@pytest.mark.requirement("WF-ARC-0010-A")
+@pytest.mark.story("US-4170")
+def test_the_risks_import_the_kind_of_the_project_manager_from_the_projects() -> None:
+    source = (API.parent / "core" / "risks" / "commands.py").read_text(encoding="utf-8")
+    assert 'PROJECT_MANAGER = "' not in source
+    assert PROJECT_MANAGER == "project_manager"

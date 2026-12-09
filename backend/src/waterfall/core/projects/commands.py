@@ -37,6 +37,8 @@ EXITS = {"completed": "complete", "lost": "lose", "abandoned": "abandon"}
 MANAGE_CONTRIBUTORS = "manage_contributors"
 IS_CONTRIBUTOR = "is_contributor"
 IS_PROJECT_MANAGER = "is_project_manager"
+# The kind of the contributor who manages the project, written here once (WF-ARC-0010-A, #6001).
+PROJECT_MANAGER = "project_manager"
 PROJECT_NOT_TERMINAL = "project_not_terminal"
 PROJECT_IN_PROGRESS = "project_in_progress"
 PROJECT_IN_PRICING = "project_in_pricing"
@@ -168,7 +170,7 @@ def quality_conditions(kind: str | None, *, manager: bool, rescue: bool = False)
         return []
     if kind is None:
         return [IS_CONTRIBUTOR, IS_PROJECT_MANAGER] if manager else [IS_CONTRIBUTOR]
-    if manager and kind != "project_manager":
+    if manager and kind != PROJECT_MANAGER:
         return [IS_PROJECT_MANAGER]
     return []
 

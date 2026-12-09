@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from waterfall.core.projects.interface import (
+    PROJECT_MANAGER,
     TERMINAL,
     CommandAvailability,
     quality_conditions,
@@ -44,7 +45,6 @@ RISK_NOT_OCCURRED = "risk_not_occurred"
 RISK_IDENTIFIED = "risk_identified"
 RISK_NOT_CITED = "risk_not_cited"
 MAY_CREATE_REVISION = "may_create_revision"
-PROJECT_MANAGER = "project_manager"
 IDENTIFIED, OCCURRED, DISMISSED = "identified", "occurred", "dismissed"
 
 
