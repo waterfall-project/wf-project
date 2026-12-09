@@ -618,4 +618,11 @@ def test_each_kind_the_interfaces_declare_is_the_enumeration_of_the_contract(
 ) -> None:
     # A kind declared otherwise than by an alias of a type fails here by name, not by its args.
     assert isinstance(declared, TypeAliasType), f"{declared!r} is no alias of a type"
-    assert list(get_args(declared.__value__)) == [member.value for member in enumeration]
+    # The monthly breakdown tables the contract of EP-42 declares ahead (US-4230/L1), until the
+    # lots of US-4270 serve them.
+    ahead = ("spending_detail", "workload_detail", "portfolio_workload_detail")
+    contracted = [member.value for member in enumeration]
+    if enumeration is models.ExportKind:
+        assert contracted[-len(ahead) :] == list(ahead)
+        contracted = contracted[: -len(ahead)]
+    assert list(get_args(declared.__value__)) == contracted
