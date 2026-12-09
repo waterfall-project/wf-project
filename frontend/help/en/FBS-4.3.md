@@ -4,7 +4,7 @@
 
 The planning of a revision: the tree of the tasks of the structure read, with their durations, their dates and their links, and the Gantt in the last column of the grid, row for row. It is the view of the cost structure on the side of time; the estimate is its view on the side of money, on the same tree.
 
-The banner at the top says the reading context: the project, the revision read, the structure read — the main structure by default, a differential of amendment or the own estimate of a risk — and the active filters. It offers to change structure. On a marked revision, it says that nothing is entered: a [marked revision](notions/revisions.md) is frozen.
+The banner at the top says the reading context: the revision read, what the grid reads and the active filters; the project is named by the menu and the breadcrumb. The tabs **Project**, **Amendments** and **Risks** — each of the last two with its count, and only when the revision has some — choose what the grid reads: the project by default, a differential of amendment or the own estimate of a risk; on an amendment or a risk, the button beside them names the one read and offers the others, a merged amendment or a consumed own estimate said so. The arrows go from one tab to the next, Enter or Space opens it. On a marked revision, it says that nothing is entered: a [marked revision](notions/revisions.md) is frozen.
 
 The dates of the tasks in automatic mode are calculated by the server, from their duration, their links and their calendar: the screen shows them as it renders them, and dates nothing itself. The planning is the source of the years of consumption of the estimate and of the [planned value](notions/valeur-planifiee.md) when the revision becomes the reference.
 

@@ -314,9 +314,16 @@ export function useAskedArrival() {
 /**
  * A link of the screen to an address built from its query: its `href`, from the address shown, for
  * the browser — a new tab, a new window, a click with a modifier —, and a plain click, which goes
- * on from the address last asked (`usePendingAddress`): a sort or a filter under way is kept.
+ * on from the address last asked (`usePendingAddress`): a sort or a filter under way is kept. A
+ * link may ask its address within what it does around it (`around`) — a transition that shows the
+ * choice made until the page arrives (défaut n° 21 de `typescript.md`) —, or not at all.
  */
-export function usePendingLink(build: (query: URLSearchParams) => string) {
+export function usePendingLink(
+  build: (query: URLSearchParams) => string,
+  around: (ask: () => void) => void = (ask) => {
+    ask();
+  },
+) {
   const address = useSearchParams();
   const { request } = usePendingAddress();
   return {
@@ -326,7 +333,9 @@ export function usePendingLink(build: (query: URLSearchParams) => string) {
         return;
       }
       event.preventDefault();
-      request(build);
+      around(() => {
+        request(build);
+      });
     },
   };
 }

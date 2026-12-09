@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect } from "@playwright/test";
 
+import { chooseStructure } from "./banner";
 import { MARKING, WORKING } from "./bounds";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
@@ -48,8 +49,7 @@ test("writes the risk after a cell of its own estimate was entered and the detai
     await expect(page).toHaveURL(/\/estimate/, { timeout: WORKING });
     // #1369: the structure of the own estimate of the risk created is listed, and opens (against
     // the service).
-    await page.getByRole("button", { name: /^Changer de structure/ }).click();
-    await page.getByRole("menuitemradio", { name: /Fuite du toit/ }).click();
+    await chooseStructure(page, "Risques", /Fuite du toit/);
     await expect(page).toHaveURL(/structure=/, { timeout: WORKING });
     expect(page.url()).toBe(own);
     const grid = page.getByRole("treegrid", { name: "Grille de devis" });

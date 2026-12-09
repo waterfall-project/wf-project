@@ -160,8 +160,8 @@ describe("the banner of the reading context", () => {
   });
 
   it("names on its button the only revision it reads, without a description, and lists that one alone [US-4200]", async () => {
-    // Une seule révision (ou la liste refusée) et pas de description : le bouton nomme la
-    // révision, sa liste montre la seule révision lue, cochée, et aucune entrée « Description ».
+    // A single revision (or the list refused) and no description: the button names the revision,
+    // its list shows the only revision read, checked, and no entry « Description ».
     banner(reading(REMAINING, "revision_marked"));
     const button = within(screen.getByRole("region")).getByRole("button");
     expect(button).toHaveTextContent("Référence");

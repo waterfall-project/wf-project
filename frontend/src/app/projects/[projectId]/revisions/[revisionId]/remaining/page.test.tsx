@@ -556,7 +556,7 @@ describe("the screen of the remaining to commit", () => {
       .flatMap((client) => client.calls)
       .find((call) => call.route === NODES);
     expect(nodes?.path).toContain("/structures/01926f3a-7c00-7000-8000-000000000201/nodes");
-    expect(page).not.toContain("Change the structure");
+    expect(page).not.toContain('role="tablist"');
     expect(page).not.toContain("Avenant 2");
   });
 });

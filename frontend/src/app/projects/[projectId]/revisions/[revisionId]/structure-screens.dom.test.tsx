@@ -144,16 +144,11 @@ async function chooseLot() {
   await userEvent.click(screen.getByRole("radio", { name: `Lot${NB}: Lot 1` }));
 }
 
-/** Choose the amendment 2 in the banner, the main structure read. */
+/** Choose the amendment 2 in the banner, by its tab, the main structure read. */
 async function chooseAmendment() {
   await userEvent.click(
-    within(screen.getByRole("region", { name: "Contexte de lecture" })).getByRole("button", {
-      name: `Changer de structure, «${NB}Structure principale${NB}» lue`,
-    }),
-  );
-  await userEvent.click(
-    within(screen.getByRole("menu")).getByRole("menuitemradio", {
-      name: "Avenant 2 — reprise des essais",
+    within(screen.getByRole("region", { name: "Contexte de lecture" })).getByRole("tab", {
+      name: /^Avenants/,
     }),
   );
 }
