@@ -6,8 +6,9 @@
 # when it has several —, over HTTP, on ports no door routes (TFX-09). The front and the worker serve
 # their metrics on the port WATERFALL_METRICS_PORT says, which prometheus.sh writes in its place, as
 # it writes the thresholds in the rules beside this file. Then the components (US-4410), one
-# instance each, at the name their certificate bears: Garage, through its proxy in TLS, with the
-# token of the metrics, which Compose gives as a secret; Keycloak, on its interface of management.
+# instance each: Garage, at the name its certificate bears, through its proxy in TLS, with the token
+# of the metrics, which Compose gives as a secret; Keycloak, on its interface of management, at its
+# name on the network keycloak-management, which it and Prometheus alone join.
 # The chart collects the same (templates/_prometheus.tpl).
 global:
   scrape_interval: 15s
@@ -52,4 +53,4 @@ scrape_configs:
   - job_name: keycloak
     metrics_path: /auth/metrics
     static_configs:
-      - targets: [keycloak:9000]
+      - targets: [keycloak-management:9000]

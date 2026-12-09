@@ -701,11 +701,11 @@ services:
   # certificate of the authority (TFX-08): no listener in HTTP. It reaches the front on its back
   # channel in HTTPS, trusting the root of the platform (TFX-17, KC_TRUSTSTORE_PATHS). Its interface
   # of management, which answers its health check and serves its metrics, those of the events of the
-  # users included (US-4410), listens in HTTP on the network of the platform, where Prometheus
-  # collects them at keycloak:9000/auth/metrics, as every point of metrics is (TFX-09): published
-  # nowhere, and the door routes 8443 alone. One instance, its caches its own (KC_CACHE=local): it
-  # opens no port of a cluster, neither 7800 nor 57800, where JGroups would detect its peers in the
-  # clear.
+  # users included (US-4410), listens in HTTP on the network keycloak-management alone, which no
+  # service but Prometheus joins besides it: Prometheus collects them at
+  # keycloak-management:9000/auth/metrics, as every point of metrics is collected (TFX-09); no other
+  # service reaches it, it is published nowhere, and the door routes 8443 alone. One instance, its caches its own (KC_CACHE=local): it opens no port
+  # of a cluster, neither 7800 nor 57800, where JGroups would detect its peers in the clear.
   keycloak:
     image: *keycloak-image
     environment:
@@ -720,21 +720,25 @@ services:
       KC_HTTPS_CERTIFICATE_KEY_FILE: /tls/tls.key
       KC_TRUSTSTORE_PATHS: /trust/root.crt
       KC_HTTP_MANAGEMENT_SCHEME: http
-      # Every interface of its container: the network of the platform, and the loopback, where its
-      # health check asks.
-      KC_HTTP_MANAGEMENT_HOST: 0.0.0.0
+      # Its address on the network keycloak-management, the name it alone bears there: neither the
+      # network of the platform nor the loopback reaches it; its health check asks there.
+      KC_HTTP_MANAGEMENT_HOST: keycloak-management
       KC_CACHE: local
       KC_PROXY_HEADERS: xforwarded
     volumes:
       - certificates-keycloak:/tls:ro
       - *trust
+    networks:
+      default: {}
+      keycloak-management:
+        aliases: [keycloak-management]
     restart: unless-stopped
     depends_on:
       keycloak-database: *done
     healthcheck:
       # Read on the status line: readiness answers 503 while the schema migrates, with a body
       # whose database check already says "UP" (#1079).
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /auth/health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/keycloak-management/9000 && printf 'GET /auth/health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
       interval: 5s
       timeout: 3s
       retries: 60
@@ -820,6 +824,11 @@ services:
       - certificates-prometheus:/tls:ro
     secrets:
       - storage-metrics-token
+    # The network of the platform, and keycloak-management, where it alone reaches the interface of
+    # management of Keycloak.
+    networks:
+      default: {}
+      keycloak-management: {}
     depends_on:
       authority: *done
     restart: unless-stopped
@@ -926,6 +935,10 @@ networks:
     internal: true
   # Where the server of Next listens in the clear: it and its proxy in TLS alone join it.
   front:
+    internal: true
+  # Where the interface of management of Keycloak listens, its health and its metrics in HTTP
+  # (TFX-09): it and Prometheus alone join it (US-4410).
+  keycloak-management:
     internal: true
 
 volumes:

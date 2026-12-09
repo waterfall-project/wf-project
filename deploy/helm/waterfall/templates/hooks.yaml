@@ -223,7 +223,8 @@ spec:
             name: {{ $files }}
         {{- include "waterfall.transportVolumes" (list .) | nindent 8 }}
 ---
-# The realm of the image applied to Keycloak, once it is ready: a setting changed by hand in the
+# The realm of the image applied to Keycloak, once it is ready — its realm master served at 8443, its
+# interface of management being Prometheus's alone (US-4410): a setting changed by hand in the
 # console comes back to what the realm says. As the administrator of master, whose password the
 # application beside the service of the restoration gives back after each restoration (#955).
 apiVersion: batch/v1
@@ -245,7 +246,7 @@ spec:
       restartPolicy: OnFailure
       initContainers:
         {{- include "waterfall.transportInit" (list .) | nindent 8 }}
-        {{- include "waterfall.waitForKeycloak" (list . "9000" "/auth/health/ready") | nindent 8 }}
+        {{- include "waterfall.waitForKeycloak" (list . "8443" "/auth/realms/master") | nindent 8 }}
       containers:
         - name: realm
           image: {{ include "waterfall.image" (list . "keycloak") }}

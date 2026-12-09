@@ -368,9 +368,9 @@ dependencies of compose.prod.yaml on service-database-role and keycloak-database
 {{- end -}}
 
 {{/* A container that waits until Keycloak answers 200 at a port and a path, in HTTPS, its
-certificate checked against the roots of the pod — its readiness, 9000 /auth/health/ready, answers
-503 while the schema migrates (#1079), which urllib takes for a failure: (list $ "9000"
-"/auth/health/ready"). */}}
+certificate checked against the roots of the pod — a realm, which it serves once its schema is
+migrated (#1079), an answer other than 200 taken by urllib for a failure: (list $ "8443"
+"/auth/realms/master"). Not at 9000: its interface of management is Prometheus's alone (US-4410). */}}
 {{- define "waterfall.waitForKeycloak" -}}
 {{- $ := index . 0 -}}
 - name: wait-for-keycloak

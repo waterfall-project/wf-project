@@ -388,6 +388,15 @@ ne sont pas des métriques de Waterfall : elles viennent de Keycloak (US-4410).
   points de métriques restent en HTTP sur le réseau interne (TFX-09).
 - **Prometheus** : quatre jobs de plus dans `deploy/compose/prometheus.yml`, que le chart lit par
   `_prometheus.tpl` ; aucune règle d'alerte nouvelle (`prometheus-alerts.yml` inchangé).
+- **Réalisé par US-4410/L1, vérifié sur les images épinglées le 2026-12-09** : Keycloak 26.8.2 ne
+  connaît pas d'événement `login_error` ; l'image retient `KC_EVENT_METRICS_USER_EVENTS=login`, une
+  connexion refusée étant un événement `login` dont l'étiquette `error` porte le motif
+  (`keycloak_user_events_total`, compté sans écouteur déclaré dans le royaume) ; son port de gestion
+  est lié à un réseau `keycloak-management` que Prometheus seul rejoint sous Compose, et une
+  NetworkPolicy ne l'ouvre qu'à Prometheus dans le chart. La version de Garage v2.6.0 se lit de
+  `garage_build_info{version}`, que Prometheus collecte par le mandataire TLS du stockage
+  (`storage:3903`, seul `/metrics` servi), sans règle d'alerte. L1 ajoute les jobs `storage` et
+  `keycloak`, L2 ceux des deux exportateurs.
 - **Images** : épinglées par empreinte, ajoutées à la liste que `wftools.images` et le miroir du
   réseau isolé recopient, et à l'inventaire des licences (Apache-2.0 pour les deux exportateurs).
 - **Mémoire** : mesurée comme en US-2810 (`make` de mesure exclusif), bornes posées dans le Compose

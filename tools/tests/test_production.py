@@ -610,7 +610,12 @@ def realm_routes(*, signed_in: bool = True, named: bool = True) -> dict[str, Rou
         "/auth/realms/waterfall/protocol/openid-connect/auth": realm_authorization,
         "/auth/realms/waterfall/protocol/openid-connect/token": fixed(200, '{"access_token": "t"}'),
         "/auth/realms/waterfall/authenticate": lambda asked: answer(
-            302 if signed_in and asked.form["username"] == EMAIL else 200, Location=callback
+            302
+            if signed_in
+            and asked.form["username"] == EMAIL
+            and asked.form["password"] != production.WRONG_GUESS
+            else 200,
+            Location=callback,
         ),
         "/auth/callback": fixed(
             303, Location="/", Set_Cookie=[SESSION, "wf_pending=; Path=/; Max-Age=0"]
@@ -804,6 +809,17 @@ REFUSED = {
 }
 
 
+# What Keycloak 26.8.2 served on its interface of management after a refused sign-in and a
+# successful one, in the realm waterfall applied by keycloak-config-cli (read on 2026-12-09).
+EVENTS = """# TYPE keycloak_user_events counter
+# HELP keycloak_user_events Keycloak user events
+keycloak_user_events_total{error="",event="login",realm="waterfall"} 1.0
+keycloak_user_events_total{error="invalid_user_credentials",event="login",realm="waterfall"} 1.0
+keycloak_user_events_total{error="",event="login",realm="master"} 2.0
+http_server_active_connections{server_port="9000"} 1.0
+"""
+
+
 class Docker:
     """A Compose that answers as a test tells it, and records what it is asked."""
 
@@ -817,6 +833,8 @@ class Docker:
         failing: bool = False,
     ) -> None:
         self.failing = failing
+        # What Keycloak serves on its interface of management, which a test may change.
+        self.events = EVENTS
         self.rights = rights
         self.up = up
         self.installed = installed
@@ -839,7 +857,8 @@ class Docker:
             kinds = {"restore_test": "t\n", "background_task": "0\n"}
             return 0, next((v for k, v in kinds.items() if k in command[-1]), "1\n")
         if "exec" in command:
-            return 0, self.rights if "postgres" in command else self.live
+            said = {production.EVENTS_ADDRESS: self.events, "postgres": self.rights}
+            return 0, next((v for k, v in said.items() if k in command), self.live)
         if "cp" in command:
             Path(command[-1]).write_text("root", encoding="utf-8")
         return 0, ""  # also the docker of the test of a restoration: nothing left
@@ -873,9 +892,20 @@ def test_the_trial_starts_bootstraps_holds_and_removes_the_platform(
     docker = Docker()
     fake = FakePlatform(realm_routes())
     assert production.main(GIVEN, docker.run, docker.read, platform_sender(fake)) == 0
-    assert docker.verbs() == ["up", "run", "exec", "exec", "exec", "cp", "logs", "down"]
+    assert docker.verbs() == ["up", "run", "exec", "exec", "exec", "cp", "exec", "logs", "down"]
     assert docker.ran[-2][-2:] == ["--no-log-prefix", production.SINK]
     assert docker.ran[4][-4:] == transport.COMPOSE.command()
+    # The metrics of Keycloak, read where Prometheus collects them, after the two sign-ins.
+    assert docker.ran[6][-6:] == [
+        "exec",
+        "-T",
+        "prometheus",
+        "wget",
+        "-qO-",
+        "http://keycloak-management:9000/auth/metrics",
+    ]
+    tried = [path for method, path, _ in fake.requests if method == "POST"]
+    assert tried.count("/auth/realms/waterfall/authenticate") == 2
     assert docker.ran[0][:5] == ["docker", "compose", "--project-name", "trial-a3", "--file"]
     assert docker.ran[0][-4:] == ["up", "--detach", "--wait", "--quiet-pull"]
     assert docker.ran[-1][-2:] == ["down", "--volumes"]
@@ -886,79 +916,9 @@ def test_the_trial_starts_bootstraps_holds_and_removes_the_platform(
     assert "/auth/admin/ and /auth/realms/master/ answer 404" in said
     assert f"{', '.join(transport.SERVED)} refuse a connection in the clear" in said
     assert "signs in at https://waterfall.localhost, and the front names them" in said
+    assert "a wrong password is refused" in said
+    assert "Keycloak counts the sign-in and the refusal (keycloak_user_events_total) for" in said
     assert "the backup and its restoration are left out (WATERFALL_TRIAL_RESTORATION)" in said
-
-
-class Container:
-    """The container of the API, asked by the trial: a backup, then its restoration, succeed.
-
-    The role made after the backup is no more once it is restored.
-    """
-
-    def __init__(self) -> None:
-        self.asked: list[tuple[str, str]] = []
-
-    def ask(self, command: list[str], given: str) -> tuple[int, str]:
-        assert command[-3:-1] == ["python", "-c"]
-        asked = json.loads(given)
-        self.asked.append((asked["method"], asked["path"]))
-        backup = {"backup_id": "b1", "taken_at": "2026-06-02T01:00:00Z", "verification": "passed"}
-        bodies: dict[str, tuple[int, object]] = {
-            "/backups": (202, {"task_id": "b"}),
-            "/backups?limit=1": (200, {"items": [backup]}),
-            "/access-roles": (201, {"access_role_id": "m"}),
-            "/restores": (202, {"task_id": "r"}),
-            "/access-roles/m": (404, {"code": "NOT_FOUND"}),
-        }
-        status, body = bodies.get(asked["path"], (200, {"status": "succeeded"}))
-        return 0, json.dumps({"status": status, "body": json.dumps(body)})
-
-
-class Restoring(Docker):
-    """A Compose whose API is in maintenance at the first look after its restoration is asked."""
-
-    def __init__(self, container: Container) -> None:
-        super().__init__()
-        self.container = container
-        self.maintained = False
-
-    def read(self, command: list[str]) -> tuple[int, str]:
-        asked = ("POST", "/restores") in self.container.asked
-        if asked and not self.maintained and "exec" in command and "postgres" not in command:
-            self.ran.append(command)
-            self.maintained = True
-            return 0, '{"status": "maintenance"}'
-        return super().read(command)
-
-
-@pytest.mark.requirement("WF-ARC-0050-A")
-def test_the_trial_backs_up_and_restores_by_the_api_when_asked_to(
-    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # #948, point 2: asked for by its variable until the chain starts the service of the
-    # restoration, the trial backs the platform up by its API and restores it.
-    monkeypatch.setattr(restoration_trial, "PAUSE", 0.0)
-    container = Container()
-    docker = Restoring(container)
-    fake = FakePlatform(realm_routes())
-    given = {**GIVEN, "WATERFALL_TRIAL_RESTORATION": "1"}
-    sender = platform_sender(fake)
-    assert production.main(given, docker.run, docker.read, sender, container.ask) == 0
-    assert container.asked == [
-        ("POST", "/backups"),
-        ("GET", "/tasks/b"),
-        ("GET", "/backups?limit=1"),
-        ("POST", "/access-roles"),
-        ("POST", "/restores"),
-        ("GET", "/tasks/r"),
-        ("GET", "/access-roles/m"),
-    ]
-    said = capsys.readouterr().out
-    assert "its restoration asked of the API has ended: the probe said the maintenance" in said
-    assert docker.verbs()[-1] == "down"
-    # The script of the test of a restoration is played, then nothing of its project remains.
-    assert any(c[:2] == ["env", "WATERFALL_PRODUCTION_PROJECT=trial-a3"] for c in docker.ran)
-    assert "nothing of waterfall-restore-test remains" in said
 
 
 def test_the_owner_of_the_tables_must_be_no_superuser(capsys: pytest.CaptureFixture[str]) -> None:

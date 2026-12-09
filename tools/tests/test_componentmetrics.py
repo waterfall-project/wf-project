@@ -5,13 +5,13 @@
 Garage serves its metrics on its API of administration, to the bearer of the token of the metrics
 alone, which Prometheus holds; Prometheus reaches them through the proxy in TLS of the storage.
 Keycloak is built with its metrics and those of the events of the users — the sign-ins, successful
-and refused, counted under the event login —, which it serves on its interface of management. No
-point of metrics is reached by the public door, and each new flow is encrypted or is the exception
-of the points of metrics (WF-SEC-0010, TFX-09), which the notice names. The tests of the chart need
-Helm (the marker ``chart``, ``make test-chart``).
+and refused, counted under the event login —, which it serves on its interface of management,
+reached by Prometheus alone: under Compose, a network that they alone join, the interface bound to
+it; in the chart, a NetworkPolicy. No point of metrics is reached by the public door, and each new
+flow is encrypted or is the exception of the points of metrics (WF-SEC-0010, TFX-09), which the
+notice names. The tests of the chart need Helm (the marker ``chart``, ``make test-chart``).
 """
 
-import ipaddress
 import re
 import tomllib
 from typing import Any
@@ -21,7 +21,7 @@ import yaml
 from test_chartprometheus import container, environment, named, rendered
 from test_transport_trial import stage_environment
 
-from wftools import REPOSITORY
+from wftools import REPOSITORY, charttrial, transport
 
 pytestmark = [pytest.mark.story("US-4410")]
 
@@ -33,6 +33,8 @@ CREDENTIALS_FILE = "/run/secrets/storage-metrics-token"
 ROOT = {"ca_file": "/tls/ca.crt"}
 # The overlays the production Compose is started with: on a local name, on an isolated network.
 OVERLAYS = ("compose.prod.local.yaml", "compose.isolated.yaml", "compose.paths.yaml")
+MANAGEMENT = "keycloak-management"
+"""The network of the interface of management of Keycloak under Compose, and its name there."""
 
 
 def compose(name: str = "compose.prod.yaml") -> dict[str, Any]:
@@ -85,7 +87,9 @@ def test_prometheus_collects_garage_through_its_proxy_in_tls_with_the_token() ->
 
 def test_keycloak_is_built_with_its_metrics_and_those_of_the_sign_ins() -> None:
     # Read on Keycloak 26.8.2: the refusals of a sign-in are the events login in error, under the
-    # label error of keycloak_user_events_total; the image counts these events alone.
+    # label error of keycloak_user_events_total; the image counts these events alone, with no
+    # listener declared in the realm. The trial of the production holds that a refused sign-in and
+    # a successful one are counted (wftools.production.check_sign_in_events).
     dockerfile = KEYCLOAK.read_text(encoding="utf-8")
     built = re.compile(r"^RUN /opt/keycloak/bin/kc\.sh build ((?:.*\\\n)*.*)$", re.MULTILINE)
     (build,) = built.findall(dockerfile)
@@ -94,21 +98,44 @@ def test_keycloak_is_built_with_its_metrics_and_those_of_the_sign_ins() -> None:
     assert stage_environment(dockerfile, "production")["KC_EVENT_METRICS_USER_EVENTS"] == "login"
 
 
-def test_the_interface_of_management_of_keycloak_is_collected_on_the_network_of_the_platform() -> (
-    None
-):
-    keycloak = compose()["services"]["keycloak"]
+def test_the_interface_of_management_of_keycloak_is_reached_by_prometheus_alone() -> None:
+    # « son port de gestion est joignable de Prometheus seul » : a network of its own, internal,
+    # which Keycloak and Prometheus alone join, the production and its overlays alike.
+    found = compose()
+    assert found["networks"][MANAGEMENT] == {"internal": True}
+    for name in ("compose.prod.yaml", *OVERLAYS):
+        services: dict[str, dict[str, Any]] = compose(name).get("services", {})
+        joined = {
+            service for service, each in services.items() if MANAGEMENT in each.get("networks", {})
+        }
+        assert joined <= {"keycloak", "prometheus"}, name
+    services = found["services"]
+    assert set(services["prometheus"]["networks"]) == {"default", MANAGEMENT}
+    keycloak = services["keycloak"]
+    assert keycloak["networks"] == {"default": {}, MANAGEMENT: {"aliases": [MANAGEMENT]}}
+    # Its interface bound to its address there alone, the name it alone bears on that network:
+    # neither the network of the platform nor the loopback reaches it.
     variables = keycloak["environment"]
     assert variables["KC_HTTP_MANAGEMENT_SCHEME"] == "http"
-    assert ipaddress.ip_address(variables["KC_HTTP_MANAGEMENT_HOST"]).is_unspecified
-    # Its health check kept: it asks on the loopback, which every interface includes.
-    assert "/dev/tcp/127.0.0.1/9000" in keycloak["healthcheck"]["test"][-1]
+    assert variables["KC_HTTP_MANAGEMENT_HOST"] == MANAGEMENT
+    aliases: list[str] = []
+    for each in services.values():
+        attached: dict[str, dict[str, list[str]] | None] = each.get("networks") or {}
+        for network in attached.values():
+            aliases.extend((network or {}).get("aliases", []))
+    assert aliases.count(MANAGEMENT) == 1
+    # Its health check kept, asked where the interface listens.
+    assert f"/dev/tcp/{MANAGEMENT}/9000" in keycloak["healthcheck"]["test"][-1]
     collected = jobs((COMPOSE / "prometheus.yml").read_text(encoding="utf-8"))
     assert collected["keycloak"] == {
         "job_name": "keycloak",
         "metrics_path": "/auth/metrics",
-        "static_configs": [{"targets": ["keycloak:9000"]}],
+        "static_configs": [{"targets": [f"{MANAGEMENT}:9000"]}],
     }
+    # The trial of the transport, run in the container of the API, holds that keycloak:9000 is not
+    # reached from another service than Prometheus.
+    assert transport.COMPOSE.closed[MANAGEMENT] == ("keycloak", 9000)
+    assert transport.COMPOSE.expected()[MANAGEMENT] == "unreached"
     # The trial of a restoration keeps it on its loopback.
     restore = compose("compose.restore-test.yaml")["services"]["restore-test-keycloak"]
     assert restore["environment"]["KC_HTTP_MANAGEMENT_HOST"] == "127.0.0.1"
@@ -160,6 +187,11 @@ def test_the_chart_collects_garage_and_keycloak_in_https() -> None:
         "tls_config": ROOT,
         "static_configs": [{"targets": ["waterfall-keycloak:9000"]}],
     }
+    # The name it checks is the one the certificate of Keycloak bears: its pod issues it for the
+    # name of its Service (waterfall-authority, which writes it as the DNS name of the certificate).
+    keycloak = named(objects, "Deployment", "keycloak")["spec"]["template"]["spec"]
+    (issuer,) = [each for each in keycloak["initContainers"] if each["name"] == "transport"]
+    assert issuer["command"][-1].rstrip().endswith(" waterfall-keycloak:1000:0")
     # The token, a key of the Secret of the platform, a file the group of the pod alone reads.
     prometheus = named(objects, "StatefulSet", "prometheus")["spec"]["template"]["spec"]
     (volume,) = [each for each in prometheus["volumes"] if each["name"] == "storage-metrics-token"]
@@ -218,3 +250,80 @@ def test_without_the_storage_of_the_chart_garage_is_not_collected() -> None:
     assert set(jobs(configuration)) == {"front", "api", "worker", "keycloak"}
     prometheus = named(objects, "StatefulSet", "prometheus")["spec"]["template"]["spec"]
     assert "storage-metrics-token" not in {each["name"] for each in prometheus["volumes"]}
+
+
+def policy(objects: list[dict[str, Any]]) -> dict[str, Any]:
+    """Give the specification of the NetworkPolicy of Keycloak."""
+    found: dict[str, Any] = named(objects, "NetworkPolicy", "keycloak")["spec"]
+    return found
+
+
+def prometheus_pods() -> dict[str, Any]:
+    return {
+        "podSelector": {
+            "matchLabels": {
+                "app.kubernetes.io/name": "waterfall",
+                "app.kubernetes.io/instance": "waterfall",
+                "app.kubernetes.io/component": "prometheus",
+            }
+        }
+    }
+
+
+SERVICE = {"ports": [{"protocol": "TCP", "port": 8443}]}
+"""The rule that leaves the service of Keycloak, 8443, to every client, as before."""
+
+
+@pytest.mark.chart
+def test_the_chart_opens_the_management_of_keycloak_to_its_prometheus_alone() -> None:
+    # « son port de gestion est joignable de Prometheus seul » : its pods alone reach 9000; 8443
+    # stays open to the ingress, the API, the front and the hooks. The kubelet, whose probes ask
+    # at 9000, reaches the pod whatever a NetworkPolicy says.
+    objects = rendered()
+    found = policy(objects)
+    assert found["podSelector"]["matchLabels"]["app.kubernetes.io/component"] == "keycloak"
+    assert found["policyTypes"] == ["Ingress"]
+    assert found["ingress"] == [
+        SERVICE,
+        {"from": [prometheus_pods()], "ports": [{"protocol": "TCP", "port": 9000}]},
+    ]
+    probes = container(objects, "Deployment", "keycloak")
+    for probe in ("readinessProbe", "startupProbe", "livenessProbe"):
+        assert probes[probe]["httpGet"]["port"] == "management", probe
+    # No other pod of the chart asks at 9000: the Job of the realm waits for Keycloak at 8443.
+    waits = [
+        environment(each)["KEYCLOAK_ADDRESS"]
+        for item in objects
+        if item["kind"] in {"Job", "Deployment", "StatefulSet"}
+        for each in item["spec"]["template"]["spec"].get("initContainers", [])
+        if each["name"] == "wait-for-keycloak"
+    ]
+    assert waits
+    assert all(":8443/" in address for address in waits), waits
+    assert "https://waterfall-keycloak:8443/auth/realms/master" in waits
+    # The trial of the chart holds that the API does not reach it at its Service.
+    plan = charttrial.chart_plan(dict.fromkeys(charttrial.PODS, "10.244.0.9"))
+    assert plan.closed[MANAGEMENT] == ("waterfall-keycloak", 9000)
+    assert MANAGEMENT not in plan.served
+
+
+@pytest.mark.chart
+def test_with_the_prometheus_of_the_operator_the_management_opens_to_the_peers_given() -> None:
+    operator = {"prometheus": {"enabled": False}, "grafana": {"prometheusUrl": "https://p"}}
+    # None given: no pod reaches it.
+    assert policy(rendered(operator))["ingress"] == [SERVICE]
+    peers = [
+        {
+            "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "monitoring"}},
+            "podSelector": {"matchLabels": {"app.kubernetes.io/name": "prometheus"}},
+        }
+    ]
+    given = rendered({**operator, "keycloak": {"metricsFrom": peers}})
+    assert policy(given)["ingress"] == [
+        SERVICE,
+        {"from": peers, "ports": [{"protocol": "TCP", "port": 9000}]},
+    ]
+    # With the Prometheus of the chart, the peers given are not read.
+    assert policy(rendered({"keycloak": {"metricsFrom": peers}}))["ingress"][1]["from"] == [
+        prometheus_pods()
+    ]

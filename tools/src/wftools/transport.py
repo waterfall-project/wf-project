@@ -8,10 +8,10 @@ API, on the network of the platform, ``PROBE`` speaks in the clear to each serve
 Redis, the API, Keycloak, the object storage, Prometheus, Alertmanager, Grafana and the front
 (#4508) — and says how it answered; it also reaches each in TLS, its certificate checked against
 the root of the platform, so that a server out of reach is not taken for one that refuses. The
-listeners that must not be reached at all — Keycloak in HTTP, the ports of its cluster, Garage
-behind its proxy, its API of administration included, the server of Next behind the proxy of the
-front — are tried too, and the port of
-the metrics of the API, which serves them in HTTP, must answer nothing else.
+listeners that must not be reached at all — Keycloak in HTTP, its interface of management, which
+Prometheus alone reaches, the ports of its cluster, Garage behind its proxy, its API of
+administration included, the server of Next behind the proxy of the front — are tried too, and the
+port of the metrics of the API, which serves them in HTTP, must answer nothing else.
 
 Where it reaches each listener is a ``Plan``, given to the probe as its argument: ``COMPOSE`` for
 the production Compose, which ``wftools.production`` tries on the started platform; the plan of the
@@ -102,6 +102,7 @@ COMPOSE = Plan(
     },
     closed={
         "keycloak-http": ("keycloak", 8080),
+        "keycloak-management": ("keycloak", 9000),
         "keycloak-cluster": ("keycloak", 7800),
         "keycloak-cluster-detection": ("keycloak", 57800),
         "garage": ("garage", 3900),
@@ -119,8 +120,8 @@ server of Next listens on the network it shares with its proxy alone, at front-n
 name in the network of the platform, front, nor that one reaches it there. The metrics of Garage are
 served by its proxy, in TLS (US-4410); Garage itself is not reached, neither its S3 nor its API of
 administration. The interface of management of Keycloak, 9000, serves its health and its metrics in
-HTTP on the network of the platform, where Prometheus collects them (US-4410, TFX-09): it is no
-longer closed.
+HTTP on the network keycloak-management alone, which Prometheus alone joins besides it (US-4410,
+TFX-09): the API, on the network of the platform, does not reach it.
 """
 
 SERVED = COMPOSE.servers()

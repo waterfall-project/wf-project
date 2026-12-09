@@ -128,7 +128,7 @@ qu'aucun service ne publie (TFX-09). Prometheus les collecte sur le réseau de l
 | le front, le worker | `WATERFALL_METRICS_PORT` (9100), `/metrics` | HTTP | réseau de la plateforme |
 | l'API | `api:8000`, `/api/v1/metrics` | HTTP | réseau de la plateforme |
 | le stockage objet, Garage (US-4410) | `storage:3903`, `/metrics`, par `storage-proxy` | HTTPS | jeton des métriques |
-| Keycloak (US-4410) | `keycloak:9000`, `/auth/metrics`, son interface de gestion | HTTP | réseau de la plateforme |
+| Keycloak (US-4410) | `keycloak-management:9000`, `/auth/metrics`, son interface de gestion | HTTP | réseau `keycloak-management`, que Prometheus seul rejoint |
 
 Garage ouvre son API d'administration (`garage.toml`, `[admin]`) sur le seul réseau `storage`, que
 nul autre service que son mandataire ne rejoint ; le mandataire n'en sert que `/metrics`, en TLS, et
@@ -137,8 +137,12 @@ sans lequel le stockage ne démarre pas et que Prometheus lit en secret du Compo
 toute autre route de cette API : aucun jeton d'administration n'est posé. Keycloak sert ses
 métriques, et celles des événements des utilisateurs — les connexions réussies et refusées,
 `keycloak_user_events_total`, `event="login"`, le motif d'un refus dans l'étiquette `error` —, sur
-son interface de gestion, qui répond aussi à sa sonde de santé : elle écoute en HTTP sur le réseau
-de la plateforme, la porte ne routant que son port 8443.
+son interface de gestion, qui répond aussi à sa sonde de santé : elle écoute en HTTP sur le seul
+réseau `keycloak-management`, que nul autre service que Prometheus ne rejoint, à l'adresse que ce
+nom désigne (`KC_HTTP_MANAGEMENT_HOST`) ; ni le réseau de la plateforme ni la boucle locale de son
+conteneur ne l'atteignent, et la porte ne route que son port 8443. Keycloak compte ces événements
+sans écouteur déclaré dans le royaume : vérifié sur l'image épinglée, Keycloak 26.8.2, le royaume
+appliqué par keycloak-config-cli, son seul écouteur `jboss-logging`.
 
 Cette autorité est celle de l'exploitant s'il la fournit : son certificat, `ca.crt` — suivi au
 besoin de ceux qui mènent à la racine —, et sa clé, `ca.key`, non chiffrée, dans le répertoire

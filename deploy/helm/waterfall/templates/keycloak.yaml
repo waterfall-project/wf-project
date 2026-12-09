@@ -4,9 +4,13 @@
 # Keycloak behind the ingress, under /auth (compose.prod.yaml, keycloak): the issuer of every token
 # is the address of the browser; the services reach it at its service, on the back channel, and its
 # management port, 9000, answers its health and serves its metrics, those of the events of the users
-# included, which Prometheus collects there (US-4410); the ingress routes 8443 alone. No mail server:
-# the links that set a password are handed over by createPasswordSetupLink (WF-CMP-0030). Its realm
-# is applied by a hook (hooks.yaml).
+# included, which Prometheus collects there (US-4410); the ingress routes 8443 alone. The
+# NetworkPolicy below opens 9000 to the pods of the Prometheus of the chart alone — or, when the
+# operator's collects (prometheus.enabled false), to the peers keycloak.metricsFrom gives —, and
+# 8443 to every client, as before; the kubelet, whose probes ask at 9000, reaches the pod whatever
+# a NetworkPolicy says (a pod cannot block the node it runs on). No mail server: the links that set
+# a password are handed over by createPasswordSetupLink (WF-CMP-0030). Its realm is applied by a
+# hook (hooks.yaml), which waits for it at 8443.
 # In TLS alone, with the certificate its container of initialisation issues (TFX-08, US-2840): no
 # listener in HTTP, its management in HTTPS too; it reaches its database in TLS (TFX-12), and the
 # front on its back channel in HTTPS (TFX-17), trusting the roots of the pod. One instance, its caches
@@ -113,3 +117,31 @@ spec:
             {{- toYaml .Values.keycloak.resources | nindent 12 }}
       volumes:
         {{- include "waterfall.transportVolumes" (list . "serves") | nindent 8 }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "waterfall.labels" (list . "keycloak") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "waterfall.selector" (list . "keycloak") | nindent 6 }}
+  policyTypes: [Ingress]
+  # Each rule names its port; the one of the management names who reaches it.
+  ingress:
+    # Its service, in HTTPS: the ingress, the API, the front, the hooks, as before.
+    - ports:
+        - { protocol: TCP, port: 8443 }
+    # Its interface of management, its health and its metrics: Prometheus alone.
+    {{- $collectors := .Values.keycloak.metricsFrom }}
+    {{- if .Values.prometheus.enabled }}
+    {{- $collectors = list (dict "podSelector" (dict "matchLabels" (include "waterfall.selector" (list . "prometheus") | fromYaml))) }}
+    {{- end }}
+    {{- if $collectors }}
+    - from:
+        {{- toYaml $collectors | nindent 8 }}
+      ports:
+        - { protocol: TCP, port: 9000 }
+    {{- end }}

@@ -168,9 +168,11 @@ def test_postgresql_redis_keycloak_and_the_api_serve_in_tls_alone() -> None:
         "/tls/tls.key",
     )
     # Its management, which answers its health check and serves its metrics, in HTTP (TFX-09) on
-    # every interface of its container, where Prometheus collects them (US-4410).
+    # the network keycloak-management alone, where Prometheus alone collects them (US-4410): the
+    # trial holds that the API, on the network of the platform, does not reach keycloak:9000.
     assert keycloak["KC_HTTP_MANAGEMENT_SCHEME"] == "http"
-    assert ipaddress.ip_address(keycloak["KC_HTTP_MANAGEMENT_HOST"]).is_unspecified
+    assert keycloak["KC_HTTP_MANAGEMENT_HOST"] == "keycloak-management"
+    assert transport.COMPOSE.closed["keycloak-management"] == ("keycloak", 9000)
     # One instance, which opens no port of a cluster (7800, 57800).
     assert keycloak["KC_CACHE"] == "local"
     assert {"keycloak-cluster", "keycloak-cluster-detection"} <= set(transport.CLOSED)
@@ -316,9 +318,11 @@ def test_prometheus_reaches_the_metrics_of_the_api_where_its_processes_serve_the
     assert found["names"] == ["api"]
     assert str(found["port"]) == served["WATERFALL_METRICS_PORT"] != served["WATERFALL_PORT"]
     assert (job["metrics_path"], job.get("scheme", "http")) == ("/api/v1/metrics", "http")
-    # Both on the network of the platform, and the port published nowhere.
-    for name in ("api", "prometheus"):
-        assert set(services()[name].get("networks", ["default"])) == {"default"}, name
+    # Both on the network of the platform — Prometheus on that of the management of Keycloak too
+    # (US-4410) —, and the port published nowhere.
+    for name, besides in (("api", set[str]()), ("prometheus", {"keycloak-management"})):
+        joined = set(services()[name].get("networks", ["default"]))
+        assert joined == {"default", *besides}, name
         assert "ports" not in services()[name], name
 
 
@@ -448,6 +452,7 @@ def test_the_trial_holds_that_every_server_refuses_the_clear_and_serves_in_tls()
         ("garage", "accepted", "garage accepted"),
         ("garage-admin", "accepted", "garage-admin accepted"),
         ("storage-metrics", "accepted", "storage-metrics accepted"),
+        ("keycloak-management", "accepted", "keycloak-management accepted"),
         ("keycloak-cluster", "accepted", "keycloak-cluster accepted"),
         ("keycloak-cluster-detection", "accepted", "keycloak-cluster-detection accepted"),
         ("api-metrics", "accepted", "api-metrics accepted"),
