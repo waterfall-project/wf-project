@@ -215,6 +215,26 @@ def test_the_images_of_the_pods_are_read_from_their_containers() -> None:
     }
 
 
+def test_the_configuration_checksum_is_read_from_the_pods_of_the_component_alone() -> None:
+    def pod(name: str, component: str, **annotations: str) -> dict[str, Any]:
+        return {
+            "metadata": {
+                "name": name,
+                "labels": {chartload.COMPONENT: component},
+                "annotations": annotations,
+            }
+        }
+
+    listing = {
+        "items": [
+            pod("storage-0", "storage", **{"checksum/configuration": "abc"}),
+            pod("storage-1", "storage"),
+            pod("redis-0", "redis", **{"checksum/configuration": "def"}),
+        ]
+    }
+    assert chartload.configurations_of(listing, "storage") == {"storage-0": "abc", "storage-1": ""}
+
+
 @pytest.mark.parametrize(
     ("done", "started", "passes"),
     [

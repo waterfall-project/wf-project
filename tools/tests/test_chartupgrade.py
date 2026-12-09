@@ -549,6 +549,10 @@ class Cluster:
     stale: bool = False
     restarts_data: str = ""
     """The passage that restarts PostgreSQL, ``upgrade`` or ``rollback``; none when empty."""
+    renews: str = ""
+    """The data component whose pod each passage replaces, with a configuration changed or not."""
+    renews_configuration: bool = False
+    renewals: int = 0
     digests: Mapping[str, str] = field(default_factory=dict[str, str])
     restarted: int = 0
     jobs: int = 0
@@ -570,6 +574,8 @@ class Cluster:
             self.given.append(json.loads(given).get("images", {}).get("digests", {}))
         if verb == self.restarts_data:
             self.restarted += 1
+        if self.renews:
+            self.renewals += 1
         if verb == "rollback":
             assert command[2:4] == ["waterfall", "1"]
             self.digests = OF_N
@@ -602,7 +608,7 @@ class Cluster:
                 owner="StatefulSet",
                 restarts=self.restarted,
             )
-            return 0, json.dumps({"items": [postgres]})
+            return 0, json.dumps({"items": [postgres, *self.renewed()]})
         if chartupgrade.SERVING_PODS in command:
             return 0, "front-1 the API dropped the connection"
         if "wide" in command:
@@ -611,6 +617,22 @@ class Cluster:
             made = f"2026-11-25T10:{self.jobs:02d}:30Z"
             return 0, json.dumps({"items": [a_pod("api-1", self.digests, made)]})
         raise AssertionError(command)
+
+    def renewed(self) -> list[dict[str, Any]]:
+        """Return the pod of ``renews``, made anew by each passage, its checksum changed or not."""
+        if not self.renews:
+            return []
+        pod = a_pod(
+            f"waterfall-{self.renews}-0",
+            OF_N,
+            "2026-11-25T09:00:00Z",
+            owner="StatefulSet",
+            uid=f"uid-{self.renews}-{self.renewals}",
+        )
+        checksum = f"sum-{self.renewals}" if self.renews_configuration else "sum"
+        pod["metadata"]["labels"] = {chartload.COMPONENT: self.renews}
+        pod["metadata"]["annotations"] = {chartload.CONFIGURATION: checksum}
+        return [pod]
 
     def sql(self, query: str) -> str:
         if query == chartupgrade.RECORD:
