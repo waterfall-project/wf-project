@@ -47,7 +47,10 @@ test("the remaining to commit of a project names the project by the breadcrumb, 
   // la révision est nommée par le bouton-sélecteur du bandeau.
   await expectProject(page, "Modernisation du poste de commande");
   await expect(banner(page)).not.toContainText("Modernisation du poste de commande");
-  await expect(revisionButton(page, BANNER_TEXT.underWay)).toHaveText(BANNER_TEXT.underWay);
+  // The label is read in clear on the button; the mention « lecture seule » follows the mode of the
+  // reading (the fake back reads it for writing, the service of the path reads it read only), so
+  // the whole text of the button is not asserted.
+  await expect(revisionButton(page, BANNER_TEXT.underWay)).toContainText(BANNER_TEXT.underWay);
   // The choice of a base, a button alone while the grid compares nothing, named for a screen reader
   // (US-2330).
   await expect(
