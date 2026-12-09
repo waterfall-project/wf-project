@@ -223,7 +223,8 @@ EP-31 garde ce qui est une fonction et non une correction : la copie et le colla
 MVP, avec « Dupliquer » et l'export du reste à engager de la spécification 1.0.11 : le collage et les
 exports livrés ne suivent plus la spécification. Il reçoit d'EP-34 les corrections du collage livré,
 le bloquant B5 compris, pour que le collage ne se réécrive qu'une fois ; il dépend d'EP-08, et seule
-la saisie d'une suite de tâches en bas du planning (#4328) reste hors du MVP.
+la saisie d'une suite de tâches en bas du planning (#4328) reste hors du MVP. Le 2026-12-09, EP-31
+livré, l'auteur la fait entrer dans EP-42 (US-4450).
 
 L'ordre de la liste n'est pas celui des numéros, et c'est voulu : un identifiant ne se
 renumérote pas. La répartition des exigences a fait passer le référentiel avant les projets —
