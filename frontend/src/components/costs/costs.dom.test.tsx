@@ -227,7 +227,7 @@ describe("the grid of the actual costs", () => {
   it("shows in its totals row the general total of the lines retained the server gives, never a sum of the page [WF-CRE-0040-A]", () => {
     render(costsGrid(costsOf("actual_costs_page")));
     const total = within(grid()).getAllByRole("row").at(-1);
-    expect(total).toHaveTextContent(/^Total général des lignes retenues\s*1\s413\s620,20$/);
+    expect(total).toHaveTextContent(/^Total général des lignes retenues\s*1\s447\s158,58$/);
   });
 
   it("offers no search, which the server does not make, and asks it to sort by the amount", async () => {
@@ -303,7 +303,7 @@ describe("the totals of the actual costs", () => {
     render(inLanguage(<CostSummary totals={list.totals} lastImport={list.last_import_at} />));
     const totals = screen.getByRole("region", { name: "Totaux des lignes retenues" });
     expect(totals).toHaveTextContent(
-      /Périmètre suivi.*1\s412\s970,20.*Exclu du périmètre suivi.*650,00.*Total général.*1\s413\s620,20/,
+      /Périmètre suivi.*1\s446\s508,58.*Exclu du périmètre suivi.*650,00.*Total général.*1\s447\s158,58/,
     );
     expect(within(totals).getAllByRole("img", { name: "Calculé" })).toHaveLength(3);
     expect(totals).toHaveTextContent(/Dernier import.*3 juin 2026/);

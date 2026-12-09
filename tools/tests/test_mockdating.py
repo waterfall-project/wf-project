@@ -53,7 +53,7 @@ def test_a_labour_line_is_priced_by_its_hours_and_the_rate_of_the_reference_year
     assert (labour["hours"], labour["unit_disbursement"]) == ("12.5", None)
     assert labour["base_amount"] == "1000.00"
     assert labour["resource_role_label"] == "Ingénieur électricien"
-    assert (blocks["unit_disbursement"], blocks["base_amount"]) == ("1234.56", "1234.56")
+    assert (blocks["unit_disbursement"], blocks["base_amount"]) == ("1271.60", "1271.60")
     # Neither amount is entered; a labour line enters its role and its hours, not a
     # disbursement; another its disbursement, not hours; a provision none of them, nor its
     # nature: its quantity and its disbursement come from its risk, and its subproject is the one
@@ -73,7 +73,7 @@ def test_a_labour_line_is_priced_by_its_hours_and_the_rate_of_the_reference_year
     assert (provision["is_computed"], provision["base_amount"]) == (True, "500000.00")
     # The provision of 751 today, 1,250,000 at 40 %, budgeted at the 250,000 the reference 101
     # knew — 1,000,000 at 25 % — which the reserve for risks counts, never the reference budget
-    # (WF-RIS-0050): the budgeted total of the wiring is 252,271.60, not the 502,234.56 of its
+    # (WF-RIS-0050): the budgeted total of the wiring is 252,271.60, not the 502,271.60 of its
     # lines (751 at the scale of the structure, EP-14/L45b), the terminal blocks keeping the budget
     # the offer fixed, 1,234.56 of 2025 projected on 2026, 1,271.60 (#467, #1628).
     assert provision["budgeted_amount"] == str(mockwitness.REFERENCE_PROVISION_751)
@@ -312,7 +312,9 @@ def test_an_amount_is_spread_over_the_years_of_a_task_by_the_hours_worked_in_eac
     week = Calendar("standard", tuple(Decimal(hours) for hours in (8, 8, 8, 8, 8, 0, 0)))
     span = mockdating.Span(week, Instant(date(2026, 12, 28)), Instant(date(2027, 1, 8), Decimal(8)))
     assert span.years(Decimal(1000)) == {2026: Decimal(400), 2027: Decimal(600)}
-    assert span.year(Decimal(1000)) == 2027
+    # The year of the line is that of the first part, the year the task starts in, not that of the
+    # largest part (F-07, #3976).
+    assert span.year(Decimal(1000)) == 2026
     assert span.projected(Decimal(1000), mockstructure.WITNESS) == Decimal("1018.00")
     # The parts add up to the amount whatever the shares: the last takes what the others leave.
     third = mockdating.Span(

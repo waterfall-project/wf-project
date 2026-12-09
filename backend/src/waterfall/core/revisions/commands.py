@@ -29,13 +29,12 @@ from waterfall.core.projects.interface import (
     PROJECT_NOT_TERMINAL,
     RISK_ENTRIES,
     TERMINAL,
+    quality_conditions,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Collection
 
-IS_CONTRIBUTOR = "is_contributor"
-IS_PROJECT_MANAGER = "is_project_manager"
 PROJECT_IN_PROGRESS = "project_in_progress"
 NO_CURRENT_REVISION = "no_current_revision"
 REVISION_DRAFT = "revision_draft"
@@ -205,15 +204,6 @@ class RevisionState:
     provision_category_active: bool = True
     source: bool = False
     unmerged_differential: bool = False
-
-
-def quality_conditions(kind: str | None, *, manager: bool) -> list[str]:
-    """Name the quality on the project that the caller lacks for a command, if it does."""
-    if kind is None:
-        return [IS_CONTRIBUTOR, IS_PROJECT_MANAGER] if manager else [IS_CONTRIBUTOR]
-    if manager and kind != "project_manager":
-        return [IS_PROJECT_MANAGER]
-    return []
 
 
 def revision_conditions(command: str, revision: RevisionState) -> list[str]:

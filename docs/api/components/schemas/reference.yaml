@@ -29,7 +29,10 @@ ReferenceCommand:
     role whose node is deactivated, `org_node_active` missing (WF-REF-0080); deactivating the
     default calendar, `calendar_not_default` missing, as long as another one has not been
     designated (WF-REF-0120); reactivating a category whose cost type is deactivated,
-    `cost_type_active` missing (WF-REF-0010; EP-14/L42s, C-291). Any other one is available as
+    `cost_type_active` missing (WF-REF-0010; EP-14/L42s, C-291); deactivating a category, a cost
+    type or a calendar that active resource roles carry — a cost type through one of its
+    categories —, `cost_category_without_active_role`, `cost_type_without_active_role` or
+    `calendar_without_active_role` missing (WF-REF-0010; US-4100). Any other one is available as
     soon as it is listed: no requirement makes reactivating a role depend on its category or on
     its calendar.
 
@@ -330,7 +333,9 @@ CalendarCommand:
     carries only the one that changes its state —, and designating it as default, through
     `setDefaultCalendar`, listed for every calendar that is not: designating the one that already
     is changes nothing. Deactivating the default calendar is unavailable, `calendar_not_default`
-    missing, as long as another one has not been designated; designating a deactivated calendar,
+    missing, as long as another one has not been designated, and deactivating a calendar that an
+    active resource role carries, `calendar_without_active_role` missing, named after
+    `calendar_not_default` when both are (WF-REF-0010; US-4100); designating a deactivated calendar,
     `calendar_active` missing, the default calendar being active (WF-REF-0120). Reactivation is
     always available. All of them fall under the permission to modify the resource settings
     (`resource_settings.write`, WF-ADM-0100).
@@ -443,8 +448,10 @@ CostTypeCommand:
     as a category attached to the cost type is used — carried by a line of a revision, marked or
     not —, `cost_type_unused` missing, carries an hourly rate, `cost_type_unrated`, or is
     attached to a resource role, active or deactivated, `cost_type_without_role` (WF-REF-0030);
-    the rest of the cost type, its code and its label, can always be modified. Deactivation and
-    reactivation are always available: the last cost type of the risk provision kind is
+    the rest of the cost type, its code and its label, can always be modified. Deactivation is
+    unavailable while an active resource role carries one of its categories,
+    `cost_type_without_active_role` missing — no category is deactivated then (WF-REF-0010;
+    US-4100) —; reactivation is always available. The last cost type of the risk provision kind is
     deactivated like any other, and its categories with it (WF-REF-0010; EP-14/L42s, C-291) — the
     creation of a project and the declaration of a risk then name what they are missing
     (WF-REF-0030, WF-CYC-0120, WF-RIS-0010; EP-14/L42p, which withdraws the rule of #578). All of
@@ -543,8 +550,10 @@ CostCategoryCommand:
     category does not carry (WF-REF-0030, WF-REF-0050; author's decision of 2026-10-09,
     #577), and, `cost_category_without_role` missing, as long as a resource role, active or
     deactivated, is attached to it: a category that carries hourly rates, or to which a role is
-    attached, does not leave labour (WF-REF-0040, WF-REF-0090). Deactivation is
-    always available: the last active category of the risk provision kind is deactivated like
+    attached, does not leave labour (WF-REF-0040, WF-REF-0090). Deactivation is unavailable while
+    an active resource role carries the category, `cost_category_without_active_role` missing —
+    the role is deactivated or attached to another category first (WF-REF-0010; US-4100) —;
+    otherwise it is available: the last active category of the risk provision kind is deactivated like
     any other, the creation of a project and the declaration of a risk then naming what they
     are missing (WF-REF-0030, WF-CYC-0120, WF-RIS-0010; EP-14/L42p, which withdraws the
     rule of #578). Reactivation is unavailable under a deactivated cost type,

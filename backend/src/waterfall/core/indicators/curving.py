@@ -42,7 +42,14 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from waterfall.core.costs.interface import PROJECT, actual_cost_dates
-from waterfall.core.estimate.interface import lines_for_indicators, remaining_of_lines
+from waterfall.core.estimate.interface import (
+    end_of,
+    lines_for_indicators,
+    month_before,
+    month_of,
+    months_between,
+    remaining_of_lines,
+)
 from waterfall.core.indicators.computing import Basis, completions, in_scope, read_lines
 from waterfall.core.indicators.series import (
     CashOutMonth,
@@ -53,11 +60,7 @@ from waterfall.core.indicators.series import (
     cumulative,
     cumulative_from,
     cumulative_until,
-    end_of,
     events_by_month,
-    month_before,
-    month_of,
-    months_between,
     spread_lines,
 )
 from waterfall.core.indicators.shaping import context_document, money
@@ -165,11 +168,14 @@ class CurveSources:
 def earlier_references(session: Session, basis: Basis) -> tuple[tuple[InForce, ...], date | None]:
     """Read the references the project had before its reference now, and the day this one stands.
 
-    The journal of the designations says them in order, the revision when each was marked; they
-    count only when the last is the reference of the basis. The revision a merge marks and
-    designates at once (``basis.designated_at``) is the last, its designation not yet inscribed —
-    added once: a journal that says it already, its last, is kept as it is (#4262). A project that
-    has had a single reference has none before it, and its curves are drawn as they always were.
+    The journal of the designations says them in order, the revision when each was marked, a
+    designation that corrects the one before it left aside (``reference_history``; WF-IND-0100-A,
+    #4815): the first reference stands from the origin of the curve, each amendment from its
+    marking. They count only when the last is the reference of the basis. The revision a merge
+    marks and designates at once (``basis.designated_at``) is the last, its designation not yet
+    inscribed — added once: a journal that says it already, its last, is kept as it is (#4262). A
+    project that has had a single reference has none before it, and its curves are drawn as they
+    always were.
     """
     history = reference_history(session, basis.project_id)
     if basis.designated_at is not None and (not history or history[-1][0] != basis.revision_id):
@@ -319,8 +325,12 @@ def _budget(reading: CurveReading, *, delayed: bool) -> tuple[dict[Month, Decima
 
 
 def _total_at(shares: Mapping[Month, Decimal], month: Month) -> Decimal:
-    """Add up the parts of a reference up to a month, that month included."""
-    return sum((part for each, part in shares.items() if each <= month), Decimal(0))
+    """Add up the parts of a reference up to a month, that month included, to the cent.
+
+    From ``0.00``: a month before the first part, which a step of an amendment may draw, is nought
+    to the cent, as ``Money`` writes it (#4814).
+    """
+    return sum((part for each, part in shares.items() if each <= month), Decimal("0.00"))
 
 
 def _in_force(since: Sequence[date], day: date) -> int:
@@ -336,8 +346,12 @@ def _budget_with_amendments(
     Each month-end reads the reference then in force: each stands from the marking of the revision
     it designates to the next's.
     The step of a month where the reference changed is the gap of the two cumulated at that
-    month-end, on the point of that month (WF-IND-0100-A). Without an earlier reference, the series
-    of the reference now alone, and no step.
+    month-end, on the point of that month (WF-IND-0100-A), drawn even when that gap is nought, as
+    when neither reference plans anything by then: « les avenants y apparaissent comme des
+    marches » (#4814). A designation corrected is no earlier reference, and draws none (US-4080/L1).
+    The series runs on, flat, to the month of a change merged after the last amount of both, the
+    step on its point, the series at the budget of the new reference there (#5917).
+    Without an earlier reference, the series of the reference now alone, and no step.
     """
     if not reading.earlier or reading.since is None:
         shares, points = _budget(reading, delayed=delayed)
@@ -347,18 +361,23 @@ def _budget_with_amendments(
     shared = [shares for shares, _ in spread if shares]
     if not shared:
         return None, [], []
-    first = min(min(shares) for shares in shared)
-    ends = [month_of(end) for _, end in spread if end is not None]
-    last = max([*ends, *(max(shares) for shares in shared)])
     since = [each.since for each in versions]
+    changes = [month_of(day) for day in since[1:]]
+    # The series starts at the month before the first amount, or before the month of the first
+    # change of reference if it is earlier: the step stands on the point of that month.
+    first = min([*(min(shares) for shares in shared), *changes])
+    # It runs on, flat, to the month of a change of reference merged after the last amount of
+    # either: the step stands on that point, and the series reaches the new budget there (#5917).
+    ends = [month_of(end) for _, end in spread if end is not None]
+    last = max([*ends, *(max(shares) for shares in shared), *changes])
     points = [Point(end_of(month_before(first)), Decimal("0.00"))]
     steps: list[Step] = []
     before = _in_force(since, points[0].day)
     for month in months_between(first, last):
         here = _in_force(since, end_of(month))
         points.append(Point(end_of(month), _total_at(spread[here][0], month)))
-        gap = _total_at(spread[here][0], month) - _total_at(spread[before][0], month)
-        if here != before and gap != 0:
+        if here != before:
+            gap = _total_at(spread[here][0], month) - _total_at(spread[before][0], month)
             steps.append(Step(end_of(month), gap))
         before = here
     return first, points, steps

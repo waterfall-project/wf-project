@@ -19,15 +19,15 @@ from wftools import mockcore, mockdating, mockindicators, mockstructure, mockwit
 from wftools.mockstructure import CENT, REFERENCE_YEAR, Projection, described
 from wftools.mockwitness import Line, Task
 
-LINES_OF_2028 = 1_581
+LINES_OF_2028 = 1_608
 """The lines of estimate, none a provision, that the witness consumes in 2028, two years after its
-reference year, the year of the largest part of the hours of their task: the number the drawn
+reference year, the year of the start of their task (F-07): the number the drawn
 structure gives, fixed by its seed."""
 
 PRICED_TWO_YEARS_ON = {
     1002755: ("5080.00", "5389.37"),
     1002756: ("4480.00", "4752.83"),
-    1002757: ("37741.92", "40040.40"),
+    1002757: ("38874.24", "41241.68"),
 }
 """Three of them, by number: their amount at the rates of 2026 and their re-estimate, 1.03 x 1.03
 as much, written out."""

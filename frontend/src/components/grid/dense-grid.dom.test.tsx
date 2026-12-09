@@ -265,8 +265,8 @@ describe("the dense grid, on a thousand rows", () => {
       "",
       "",
       "",
-      "100\u202f000,00",
-      "100\u202f000,00",
+      "103\u202f000,00",
+      "103\u202f000,00",
     ]);
     for (const cell of totals?.querySelectorAll("td") ?? []) {
       expect(cell).toHaveClass("sticky", "bottom-0");
@@ -493,9 +493,9 @@ describe("the sort, the search and the totals, asked of the server", () => {
       "aria-sort",
       "descending",
     );
-    // The amounts of the tasks and of the line add up to 300 000; the totals of the answer,
-    // those of its lines alone, are 100 000.
-    expect(texts(rowAt(9)).slice(-1)).toEqual(["100\u202f000,00"]);
+    // The amounts of the tasks and of the line add up to 309 000; the totals of the answer,
+    // those of its lines alone, are 103 000.
+    expect(texts(rowAt(9)).slice(-1)).toEqual(["103\u202f000,00"]);
   });
 
   it("asks the server for the rows a search retains, and for all of them once it is emptied", async () => {
@@ -883,7 +883,7 @@ describe("the figures and the dates of a grid, in the language of the interface"
     return shown;
   }
 
-  it("shows the same amount « 1 234,56 » in French and « 1,234.56 » in English, and the same total of the project [WF-INTF-0180-A]", () => {
+  it("shows the same amount « 1 271,60 » in French and « 1,271.60 » in English, and the same total of the project [WF-INTF-0180-A]", () => {
     const french = figures("fr", "Borniers");
     const english = figures("en", "Borniers");
     // Number, label, category, role, quantity, hours, unit disbursement, sub-project, payment
@@ -895,12 +895,12 @@ describe("the figures and the dates of a grid, in the language of the interface"
       "",
       "1",
       "",
-      "1\u202F234,56",
+      "1\u202F271,60",
       "Poste de commande",
       "30",
       "",
-      "1\u202F234,56",
-      "1\u202F234,56",
+      "1\u202F271,60",
+      "1\u202F271,60",
     ]);
     expect(english.row).toEqual([
       numberOf("Borniers"),
@@ -909,17 +909,17 @@ describe("the figures and the dates of a grid, in the language of the interface"
       "",
       "1",
       "",
-      "1,234.56",
+      "1,271.60",
       "Poste de commande",
       "30",
       "",
-      "1,234.56",
-      "1,234.56",
+      "1,271.60",
+      "1,271.60",
     ]);
-    // The totals of the lot are those the server gave, 502434.56 at the year of reference and as
+    // The totals of the lot are those the server gave, 502471.60 at the year of reference and as
     // re-estimated, in either language.
-    expect(french.totals.slice(-2)).toEqual(["502\u202f434,56", "502\u202f434,56"]);
-    expect(english.totals.slice(-2)).toEqual(["502,434.56", "502,434.56"]);
+    expect(french.totals.slice(-2)).toEqual(["502\u202f471,60", "502\u202f471,60"]);
+    expect(english.totals.slice(-2)).toEqual(["502,471.60", "502,471.60"]);
     expect(english.totals[1]).toBe("Total — 6 tasks, 5 lines");
   });
 

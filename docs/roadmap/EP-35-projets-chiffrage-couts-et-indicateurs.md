@@ -119,7 +119,9 @@ Aucune opération ne manque.
 ## Préalables
 
 EP-30 fusionné dans `main` : il réécrit `core/revisions`, `keeping.py` et `marking.py`, que
-US-4060, US-4070, US-4080 et US-4120 touchent après lui. WF-REV-0040-A est close par EP-08 (US-2560)
+US-4060/L2, US-4080 et US-4120 touchent après lui ; US-4060/L1 (le contrat), US-4070 et US-4090
+ne l'attendent pas (décisions de l'auteur des 2026-12-05 et 06 : EP-30 ne touche pas leurs
+fichiers). WF-REV-0040-A est close par EP-08 (US-2560)
 avec la condition du coût réel manquante : cet EPIC la porte (US-4070).
 
 Deux décisions du cadrage ajoutent à la spécification, chacune par un constat de spécification que
@@ -148,8 +150,8 @@ Constatée sur `epic/EP-35`, avant sa fusion dans `main` :
 - après l'application d'un import de coûts réels, `designateReferenceRevision` répond 409,
   `reference_correctable` manquante ;
 - v2 désignée puis corrigée en v3 avant tout coût réel : la courbe du budget est celle de v3, sans
-  marche ; la courbe du témoin chargé porte la marche de l'avenant 1 des exemples, et les tests du
-  témoin ne nomment plus cet écart ;
+  marche ; la courbe du témoin chargé porte la marche de l'avenant 1, de 0,00 par la règle de la
+  spécification, les exemples la suivent, et les tests du témoin ne nomment plus cet écart ;
 - le plan de charge « référence » d'un projet dont un calendrier de rôle a changé depuis le marquage
   est celui d'avant le changement ; l'export du reste à engager d'une révision marquée porte le
   coefficient d'inflation du taux qu'elle conserve ;
@@ -228,6 +230,131 @@ lot qui touche la courbe de coûts cumulés (`core/indicators/curving.py`,
   étant en vigueur depuis le passage En cours (WF-IND-0100) ; remplace #4651, fermée
 - #4815 — back : une correction de la référence dessine une marche dans la courbe du budget
   (WF-IND-0100, WF-REV-0040) ; le texte de la 1.0.10 (#4260)
+
+Relevé du pilote du 2026-12-06, tranché par l'auteur le même jour :
+
+- #5762 — le refus de l'année de consommation ne nommait pas les écritures qui redatent une tâche
+  à lignes sans la chiffrer : `setPredecessors`, `updateCalendar`, `setDefaultCalendar`,
+  `setDurationUnits`, `updateResourceRole`. Elles le rendent sous la forme qu'elles ont déjà pour
+  un montant qui déborde sa colonne (#3401) : 422 `VALIDATION_FAILED`, au champ que la requête
+  porte ou sans champ (`refused_at`). `params.tasks` nomme la tâche sur `setPredecessors` ; sur les
+  quatre écritures du référentiel, `params.projects` nomme chaque projet par son libellé et son
+  code, sans identifiant ni tâche, comme le refus de l'horizon : l'auteur du changement peut ne
+  pas avoir le droit de consulter le projet (WF-ADM-0110, #2505 ; décision corrigée le même jour,
+  sur la question du livreur). Écartés : un 409 propre au référentiel, seconde forme pour le même
+  refus ; aucune borne ; aucun paramètre, qui ne dit pas où corriger. US-4050 #5721, qui ajoute la
+  mention au contrat et un test par écriture, sans lot de contrat à part ;
+- US-4070 #5722 et US-4090 #5725 partent sans attendre EP-30 : `reference.py`, `workloading.py` et
+  `remaining/exporting.py` sont identiques dans `main` et dans `epic/EP-30` (vérifié le
+  2026-12-06), et aucun lot restant d'EP-30 n'y touche. US-4080/L1 attend EP-30, pour le témoin ;
+- #5788 — `basis_of` lit le taux d'inflation du projet pour une révision marquée, qui conserve le
+  sien depuis son marquage ; US-4090 l'a contourné dans `remaining_of`. Reporté à US-4140 #5729 :
+  `basis_of` lit le taux conservé. L'analyse d'un import qui vise la dernière révision marquée,
+  faute de révision en cours, garde le taux du projet : l'application écrit dans la révision en
+  cours qu'elle crée, et le rapport doit dire ce qui sera écrit ; ce n'est pas le défaut de BCH-08 ;
+- #5790 — l'essai du SIGINT relayé de `slots.py` expire une fois dans la file : suivi, sans lot ;
+- US-4060/L2 #5731 attend EP-30 dans `main`, comme l'écrivent les « Préalables » (question du
+  livreur, option 1) ; le tableau de suivi porte la dépendance, pour L2 et pour US-4080/L1. À
+  rouvrir si EP-30 glisse au-delà du 15 décembre : `epic/EP-30` se reprendrait alors dans
+  `epic/EP-35` ;
+- #5823, #5831, #5832 et #5835 — quatre constats mineurs de revue du front, que leurs issues
+  remettaient « au prochain lot qui touche ce fichier » : aucun lot restant de l'EPIC n'en touche
+  un. Un petit lot les prend, US-4100/L4 #5837 : les tests de la désactivation sortent de
+  `cost-commands.dom.test.tsx`, à 992 lignes pour une limite de 1 000 ; `offeredDeactivation` lève
+  une erreur sans commande `deactivate` ; le test du 422 au champ de la grille affirme ce que la
+  cellule montre après le refus ; l'en-tête de `project-form.tsx` reçoit sa ligne. Aucun
+  comportement ne change, aucune US ne passe `fini` par lui.
+
+Relevé à la reprise de `main` du 2026-12-07 (EP-30 livré), tranché par l'auteur le même jour, sans
+lot nouveau :
+
+- #5869 — aucun test ne porte le refus de l'année de consommation (US-4050) sur le devis propre
+  d'un risque mis à jour avant marquage (EP-30) : US-4120 #5724, qui reprend le marquage ;
+- #5872 — le registre des risques lit deux fois les structures propres du projet, depuis EP-30 :
+  lues une fois par US-4140 #5729. La borne du nombre d'instructions du registre est un décompte
+  exact, sans marge : une marge laisse passer sans bruit une lecture en trop ;
+- #5870 — la docstring d'`update_cost_structure` ne dit pas le refus d'US-4050 : US-4140, aucun
+  autre lot restant ne touchant `structures.py`.
+
+Quatre constats des revues d'US-4050 et d'US-4100/L2, tranchés par l'auteur le 2026-12-07 (un lot
+ajouté, US-4050b #5879, sonnet) :
+
+- #5849 — `create_provision` écrit l'année de consommation d'une provision sans le refus
+  d'US-4050 : un risque provisionné sur une tâche datée hors de 2000-2100 répondrait 500 (lu au
+  code, non reproduit). US-4050b : le test d'abord, puis le refus, 422 nommant la tâche ;
+  `createRisk` le dit au contrat ;
+- #5852 — l'ordre des refus d'une écriture du référentiel (le montant qui déborde, puis
+  l'horizon, puis l'année) est écrit au contrat et sans test : deux tests, US-4050b ;
+- #5839 — la description de `lock_version` ne dit pas qu'un recalcul serveur avance le compteur
+  de la structure : la règle est tranchée (il l'avance, et d'aucun nœud), la phrase reportée à
+  EP-38 ;
+- #5859 — `entry.spec.ts:141` (EP-34) laisse la ligne suivante hors du viewport, vu une fois
+  dans la file : suivi, sans lot.
+
+Relevé du pilote du 2026-12-07 au soir, tranché par l'auteur le même jour (aucun lot ajouté) :
+
+- US-4060/L2 #5731 — le témoin est rechargé par les règles d'ouverture : sa révision 101, ouverte
+  en 2026 sur l'offre de 2025, porte les débours projetés. Les exemples, les empreintes et les
+  valeurs attendues sont régénérés dans le lot, et la phrase « Aucun exemple ne change » de
+  `docs/api/DECISIONS.md` est corrigée ; la cause de l'échec de `test_revision_copy_witness`
+  s'établit avant d'en changer la valeur attendue ;
+- US-4080/L2 #5733, #4814 — le service suit WF-IND-0100-A : la marche d'un avenant est l'écart
+  des deux cumulés au point de son mois, 0,00 pour l'avenant 1 du témoin, et elle est émise même
+  nulle. Les exemples portaient l'écart des budgets totaux (2 830,95) entre deux points nuls :
+  `mockcurves.py` et la description de `CurveSeries` se corrigent dans le lot ;
+- #5888 — `redoLastUndo`, qui rétablit la création d'un risque, n'a pas de 422 pour l'année hors
+  de 2000-2100 ; #5889 — le test du refus de l'annulation ne prouve pas que la pile est intacte.
+  US-4140 #5729 ;
+- #5886 — un test importe `refer_after_merge` hors de l'interface de `core/revisions` : l'import
+  reste, exporter la fonction élargirait l'interface pour un test. Sans suite.
+
+Reçu d'EP-30 à sa livraison, le 2026-12-07 (décision de l'auteur) — il y était reporté « au
+prochain lot qui touche `api/wire.py` », sans EPIC receveur :
+
+- #5527 — back : `money_of` formate un zéro négatif « -0.00 » ; il le normalise avant le
+  formatage, avec un test. US-4140 #5729.
+
+Seconde question du livreur d'US-4060/L2 #5731, tranchée par l'auteur le 2026-12-07 au soir :
+
+- ouvrir une révision d'une autre année puis la rechiffrer ne donnait pas l'état de l'ouverture
+  seule : le rechiffrage réécrivait les provisions des risques à devis propre, de l'inflation.
+  L'ouverture enregistre la gravité et la provision recalculées, par le mécanisme du
+  rechiffrage ; la ligne de provision n'est pas projetée, elle suit sa gravité, et le budgété
+  ne bouge pas. Un test rouge d'abord, par chaque voie d'ouverture, et un test du devis propre
+  dont l'écart est en main-d'œuvre ; le générateur des exemples applique la projection
+  lui-même. Le lot dépasse son estimation, sans découpe.
+
+Relevé du pilote du 2026-12-08 après la fusion d'US-4060/L2, tranché par l'auteur le même jour
+(aucun lot ajouté) :
+
+- le témoin en dépassement (-356 948,27 au 3 juin 2026) est accepté tel quel : sa marge d'avant
+  venait de l'écart d'une année d'inflation sur les lignes hors main-d'œuvre de la 101, non du
+  scénario. Les débours projetés sont portés dans la 101, l'offre et les budgets ne changent pas ;
+- #5917 — un avenant fusionné après la dernière dépense ne dessine aucune marche, et la courbe
+  n'atteint pas le budget de la nouvelle référence : la série se prolonge à plat jusqu'au mois de
+  l'avenant, la marche à ce point. US-4080/L2 #5733, dans sa PR ; US-4140 si elle est déjà en
+  file ;
+- #5920 — la docstring de `_project_disbursements` : US-4140 #5729 ;
+- #5921 — un test lit les zones par une expression rationnelle sur le HTML : reporté à EP-36 ;
+- #5918 (EP-31) — `tools / check` annulé à son délai de 20 min sur `epic/EP-35` aussi : la PR
+  d'US-4080/L2 #5733 (#5923), qu'il bloque, le porte à 30, comme la PR d'US-4010/L1 sur
+  `epic/EP-31` ; US-4120 #5724 le reçoit par la branche (décision de l'auteur du 2026-12-08) ;
+- #5919 — un test de restauration en échec une fois, en local sous charge : suivi.
+
+Trois constats de la revue d'US-4140, tranchés par l'auteur le 2026-12-08 (un lot ajouté,
+US-4140b #5999, sonnet) :
+
+- #5990 — `keeping.py` arrondit un montant sans `round_to_cent`, et cinq routes l'écrivent par
+  `f"{x:.2f}"`, qui arrondit au pair et peut écrire « -0.00 » (WF-DAT-0100-A) : US-4140b, le test
+  d'abord, puis `round_to_cent` et `money_of` ; une valeur servie qui change ouvre un constat de
+  contrat ;
+- #5991 — `IS_CONTRIBUTOR` et `IS_PROJECT_MANAGER` redéfinis dans quatre modules du noyau
+  (WF-ARC-0010-A) : une définition dans `core/access_roles`, US-4140b ; un cycle d'import garde
+  une enveloppe qui délègue ;
+- #5993 — la description du 422 de `redoLastUndo` et son entrée de `DECISIONS.md` se lisent mal :
+  US-4140b, sans changer la version du contrat ;
+- `quality_conditions` offert par l'interface des projets par une enveloppe qui délègue, comme
+  `sheet_name` : choix du livreur d'US-4140, validé.
 
 ## Conception
 
@@ -439,7 +566,7 @@ Sept modifications, chacune avec son entrée dans `docs/api/DECISIONS.md` ; elle
 
 ## US-4040 — Une grandeur saisie à plus de décimales que sa colonne est refusée au champ, arrondie à l'import : le montant conservé est celui des grandeurs conservées
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-DEV-0020-A`, `WF-INTF-0100-A`
 - **opérations** : `createNode`, `updateEstimateLine`, `setLineRemaining`, `previewPaste`,
   `applyPaste`, `openImport`, `applyImport`
@@ -496,10 +623,11 @@ ce qu'elles deviennent.
 
 ## US-4050 — L'année de consommation d'une ligne est celle du début de sa tâche, et une tâche à lignes datée hors de 2000-2100 est refusée au champ au lieu d'une erreur inattendue
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-DEV-0040-A`, `WF-DAT-0100-A`
 - **opérations** : `listNodes`, `createNode`, `updateEstimateLine`, `updateTaskFacet`, `moveNodes`,
-  `updateCostStructure`, `applyPaste`, `applyImport`
+  `updateCostStructure`, `applyPaste`, `applyImport`, `setPredecessors`, `updateCalendar`,
+  `setDefaultCalendar`, `setDurationUnits`, `updateResourceRole`
 - **issue** : 5721
 
 **En tant que** chef de projet, **je veux** que l'année de consommation d'une ligne soit celle que
@@ -520,8 +648,17 @@ frappe sur une année au lieu de lire une erreur inattendue (#3976, #4439).
 - écart : `WF-DAT-0100-A` — « Un montant calculé de 75,705 est présenté 75,71. » : ajouté par la spécification 1.0.7 (#3369), tenu depuis #2618 (`round_to_cent`) ; US-4140 en reprend l'arrondi de deux réponses.
 - écart : `WF-DAT-0100-A` — « Sur une installation au fuseau de Paris, une saisie datée faite à 0 h 30, heure de Paris, propose le jour de Paris. » : tenu depuis EP-25 (US-2200, #2527), inchangé ; US-4060 porte l'année de référence au même jour.
 - écart : `WF-DAT-0100-A` — « Deux tâches de quatre heures liées fin à début, sur un calendrier de huit heures, commencent et finissent le même jour. » : constaté par EP-06, inchangé.
+- propre à l'US : une écriture qui redate une tâche à lignes sans la chiffrer elle-même — une
+  liaison posée (`setPredecessors`), un calendrier, le calendrier par défaut, les constantes des
+  unités de durée ou le calendrier d'un rôle modifiés — et la porterait hors de 2000-2100 est
+  refusée de même, 422, au champ que la requête porte ou sans champ ; la liaison nomme la tâche,
+  les écritures du référentiel nomment le projet par son libellé et son code, sans identifiant ni
+  tâche (WF-ADM-0110) ; aucune ne répond 500 (#5762, décision de l'auteur du 2026-12-06) ;
 - propre à l'US : une structure sans ligne datée hors de 2000-2100 reste admise (décision de
-  l'auteur du 2026-12-04) ; y créer une ligne est refusé comme ci-dessus.
+  l'auteur du 2026-12-04) ; y créer une ligne est refusé comme ci-dessus ;
+- propre à l'US : la provision d'un risque créée sur une tâche datée hors de 2000-2100 est refusée
+  de même, 422, la tâche nommée ; l'ordre des refus d'une écriture du référentiel — le montant
+  qui déborde, l'horizon, puis l'année — est tenu par deux tests (#5849, #5852, US-4050b).
 
 **Notes de réalisation.** `priced` (`core/estimate/costing.py`) rend aujourd'hui l'année de la plus
 grande part ; la contrainte `consumption_year_bound` (`tables.py`, 2000-2100) laisse remonter une
@@ -538,7 +675,7 @@ conception dit ce qu'elle devient.
 
 ## US-4060 — Le débours unitaire d'une ligne hors main-d'œuvre est projeté au changement d'année de référence, et l'année de référence est celle du jour de l'installation
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-REV-0060-A`, `WF-REV-0080-A`
 - **opérations** : `createRevision`, `applyImport`, `mergeCostStructure`, `listNodes`,
   `compareRevisions`
@@ -587,7 +724,7 @@ ouvertes sur une autre année que la précédente : la conception dit ce qu'elle
 
 ## US-4070 — La référence ne se corrige plus dès que le projet a reçu un coût réel
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-REV-0040-A`
 - **opérations** : `designateReferenceRevision`, `listRevisions`, `getProject`, `applyImport`
 - **issue** : 5722
@@ -618,7 +755,7 @@ cette US qui le tient.
 
 ## US-4080 — La courbe du budget : seule la fusion d'un avenant fait une marche, et le témoin porte celle de son avenant 1
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IND-0100-A`
 - **opérations** : `getCostCurve`
 - **issue** : 5723
@@ -630,7 +767,7 @@ date (#4815, spécification 1.0.10 ; #4814).
 **Critères d'acceptation.**
 
 - `WF-IND-0100-A` — « Un projet dont l'offre v2, désignée par erreur, est remplacée par v3 avant tout coût réel présente la courbe du budget de v3 seule, sans marche. » : la référence désignée par l'utilisateur, ou celle qui la corrige, vaut sur toute la courbe jusqu'au premier avenant, même marquée avant sa désignation ; une désignation corrigée n'est pas une référence antérieure (#4815).
-- `WF-IND-0100-A` — « Après contractualisation d'un avenant qui porte le budget de 1 000 à 1 200, la courbe du budget présente, au point du mois de l'avenant, une marche égale à l'écart des deux cumulés à cette date, et atteint 1 200 à la date de fin de la nouvelle référence. » : la courbe du témoin chargé porte la marche `amendment` de l'avenant 1 que portent les exemples `cost_curve`, `cost_curve_payment_delays` et `cost_curve_subproject`, l'offre 100 étant la référence en vigueur du passage En cours à la fusion ; les tests du témoin comparent la courbe aux exemples sans nommer cet écart (#4814).
+- `WF-IND-0100-A` — « Après contractualisation d'un avenant qui porte le budget de 1 000 à 1 200, la courbe du budget présente, au point du mois de l'avenant, une marche égale à l'écart des deux cumulés à cette date, et atteint 1 200 à la date de fin de la nouvelle référence. » : la courbe du témoin chargé porte la marche `amendment` de l'avenant 1, l'offre 100 étant la référence en vigueur du passage En cours à la fusion ; elle vaut 0,00, les deux références ne dépensant qu'à partir de mars, et une marche nulle est émise ; les exemples `cost_curve`, `cost_curve_payment_delays` et `cost_curve_subproject` et la description de `CurveSeries` suivent cette règle, et les tests du témoin comparent la courbe aux exemples sans nommer d'écart (#4814, décision de l'auteur du 2026-12-07).
 - écart : `WF-IND-0100-A` — « La courbe du budget de référence atteint le budget de référence à la date de fin de la référence. » : constaté par EP-10 (US-1690), inchangé.
 - écart : `WF-IND-0100-A` — « Celle du coût réel s'arrête à la date de calcul, et la projection part de ce point pour atteindre la projection du chef de projet. » : constaté par EP-10 (US-1690), inchangé ; l'origine de la courbe du coût réel du témoin, que l'exemple place à la fin de janvier, suit la marche.
 - écart : `WF-IND-0100-A` — « Avec un délai de paiement de 60 jours saisi sur toutes les lignes, main-d'œuvre comprise, chaque montant de la courbe du budget de référence est compté au mois de sa date décalée de 60 jours ; ceux de la projection le sont aussi, hormis les lignes de provision, qui restent à leur date ; le coût réel n'est pas décalé. » : réécrit par la spécification 1.0.7 (#3378), tenu par EP-10 (#3564), inchangé.
@@ -652,7 +789,7 @@ révision marquée : la conception dit ce qu'elles deviennent.
 
 ## US-4090 — Une révision marquée se lit à ses valeurs conservées : le plan de charge « référence » et l'export de son reste à engager
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-DEV-0070-A`, `WF-REV-0030-A`
 - **opérations** : `getProjectWorkload`, `requestExport`
 - **issue** : 5725
@@ -694,7 +831,7 @@ au classeur est en cause.
 
 ## US-4100 — La désactivation d'une catégorie, d'un calendrier ou d'une nature que portent des rôles actifs est refusée en les nommant, et un rôle changé de catégorie rechiffre les révisions en cours
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-REF-0010-A`, `WF-REF-0090-A`
 - **opérations** : `setCostCategoryActivation`, `setCostTypeActivation`, `setCalendarActivation`,
   `listCostCategories`, `listCostTypes`, `listCalendars`, `updateResourceRole`
@@ -734,7 +871,7 @@ actifs : la règle juge la désactivation, non l'état. La garde de la modificat
 
 ## US-4110 — Le code d'un projet En cours ne s'efface plus, et son taux d'inflation ne se change pas pendant qu'une tâche de fond le vise
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PRJ-0010-A`, `WF-PRJ-0040-A`
 - **opérations** : `updateProject`, `getProject`
 - **issue** : 5727
@@ -769,7 +906,7 @@ l'auteur du 2026-12-04, écrite dans la conception). Test jumeau de
 
 ## US-4120 — Un interblocage entre un marquage, un abandon et une désignation est un refus nommé, à rejouer, et non une erreur inattendue
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — des critères propres à l'US ; ses tests citent `[US-4120]`
 - **opérations** : `markRevision`, `abandonRevision`, `designateReferenceRevision`,
   `createRevision`, `updateProject`
@@ -795,6 +932,10 @@ de la revue du 2026-11-14).
 - propre à l'US : la docstring de `shared.py` ne dit plus la fenêtre laissée ouverte faute d'un
   code au contrat.
 
+- propre à l'US : une tâche d'un devis propre non consommé datée au-delà de 2100, puis la
+  révision marquée : le marquage est refusé, `OWN_ESTIMATES_OUT_OF_DATE`, le risque nommé, rien
+  d'écrit (#5869).
+
 **Notes de réalisation.** Aucune reprise ni traduction de `40P01` n'existe dans `backend/src` ;
 `platform/database.py` classe déjà les SQLSTATE d'un serveur qui ne répond pas (`is_unreachable`).
 Le défaut majeur de BPR-01 est corrigé par EP-26 (#3654) ; reste sa variante : `submit_marking` et
@@ -809,7 +950,7 @@ propre. L'ordre des verrous d'un devis propre, qu'EP-30 tient (US-3090/L3).
 
 ## US-4130 — L'évolution des indices : les seuils toujours tracés, le dernier point d'un projet sans révision en cours nommé pour ce qu'il est
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IND-0130-A`
 - **opérations** : `getIndexHistory`, `getProjectIndicators`
 - **issue** : 5728
@@ -839,7 +980,7 @@ indicateurs : `named.get(history)` ignore la révision affichée, que `nameOf` s
 
 ## US-4140 — Le noyau n'écrit chaque calcul qu'une fois, et un montant ne s'arrondit que par `round_to_cent`
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ARC-0010-A`, `WF-DAT-0100-A`
 - **opérations** : aucune ne change de forme ; `listNodes` et `compareRevisions` pour le test de
   l'arrondi
@@ -867,6 +1008,17 @@ WF-ARC-0010 sans exemption et qu'un arrondi de montant ne dépende pas de l'endr
   ou par son type (#3951).
 - propre à l'US : la docstring d'`Instants` (`backend/tests/test_indicators_day_cache.py`) dit « the
   counts and last instants of the stamps, and the number of imports » (#3727).
+- propre à l'US : `basis_of` (`core/estimate/costing.py`) lit le taux d'inflation conservé d'une
+  révision marquée, celui du projet pour une révision en cours, et sa docstring le dit ; le
+  `replace` de `remaining_of` est retiré ; un test affirme que l'analyse d'un import qui vise la
+  dernière révision marquée lit le taux du projet ; un test dit si les écritures de `writing.py` et
+  de `provisioning.py` refusent une révision marquée — sinon, un constat ouvert à part (#5788).
+- propre à l'US : le registre des risques lit une seule fois les structures propres du projet, et
+  la borne de ses instructions (`MOST_STATEMENTS_OF_REGISTER`) est leur décompte exact (#5872) ;
+  la docstring d'`update_cost_structure` dit le refus de l'année de consommation (#5870).
+- propre à l'US : les montants des réponses des risques, des taux horaires et des révisions, et
+  celui de `keeping.py`, s'arrondissent par `round_to_cent` ; `IS_CONTRIBUTOR` et
+  `IS_PROJECT_MANAGER` n'ont qu'une définition (#5990, #5991, US-4140b).
 
 **Notes de réalisation.** `periods.py` copie `month_of`, `end_of`, `_index` et `_from_index` de
 `core/indicators/series/months.py`, que l'interface des indicateurs n'exporte pas ; `Month`
@@ -878,4 +1030,4 @@ conception. Reporté d'EP-11 le 2026-11-21 (US-2780/L4, #4494, retiré).
 
 **Hors périmètre.** Les autres `CENT` du dépôt (`core/costs/extraction.py`,
 `core/estimate/subtracting.py`), que #4373 ne nomme pas : `make implementations` les dit s'ils sont
-des doublons. `money_of` et son zéro négatif (#5527, EP-30).
+des doublons.

@@ -1,0 +1,28 @@
+{
+  "summary": "La désactivation de la nature main-d'œuvre refusée : ses catégories, l'ingénierie électrique et la mise en service, sont portées par l'ingénieur électricien, le monteur câbleur et le technicien de mise en service, rôles actifs ; le refus les nomme par leur code et leur libellé, dans l'ordre de leur code, aucune catégorie n'est désactivée et rien n'est écrit (WF-REF-0010, WF-IHM-0090).",
+  "value": {
+    "code": "STATE_FORBIDS_OPERATION",
+    "status": 409,
+    "params": {
+      "missing_condition": "cost_type_without_active_role",
+      "resource_roles": [
+        {
+          "resource_role_id": "01926f3a-7c00-7000-8000-000000000451",
+          "code": "ING-ELEC",
+          "label": "Ingénieur électricien"
+        },
+        {
+          "resource_role_id": "01926f3a-7c00-7000-8000-000000000454",
+          "code": "MONT-CAB",
+          "label": "Monteur câbleur"
+        },
+        {
+          "resource_role_id": "01926f3a-7c00-7000-8000-000000000452",
+          "code": "TECH-MES",
+          "label": "Technicien de mise en service"
+        }
+      ]
+    },
+    "correlation_id": "01926f3a-7c00-7000-8000-265f82dce727"
+  }
+}

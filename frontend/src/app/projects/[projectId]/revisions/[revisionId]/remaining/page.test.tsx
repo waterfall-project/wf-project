@@ -255,12 +255,12 @@ describe("the screen of the remaining to commit", () => {
     const summary = section(await remainingAt(), "Remaining to commit indicators");
     expect(summary).toMatch(/Computed on <time dateTime="2026-06-03T14:05:00Z"/);
     expect(text(summary)).toContain(
-      "Remaining to commit 67,497,090.97 Margin on the reference budget 1,406,335.39 " +
-        "Deviation from the previous review -1,803,418.08 By cost type",
+      "Remaining to commit 69,226,836.25 Margin on the reference budget -356,948.27 " +
+        "Deviation from the previous review -1,841,222.44 By cost type",
     );
     // Each amount bears the one mark of a computed value.
     expect(summary.match(/aria-label="Computed"/g)).toHaveLength(8);
-    expect(text(summary)).toContain("Débours: €57,658,305.66 (85.42%)");
+    expect(text(summary)).toContain("Débours: €59,388,050.94 (85.79%)");
     expect(text(summary)).toContain(
       "Risk reserve 850,060.00 Remaining provisions 500,000.00 Cost of the occurred risks 200.00 reestimated Reestimated cost of the occurred risks (information) 200.00 Coverage variance 349,860.00",
     );
@@ -269,15 +269,17 @@ describe("the screen of the remaining to commit", () => {
   it("signals the scope outside the sub-projects over its budget in the zone the server classes it in, the others not, the deviations signed [WF-RAE-0020-A]", async () => {
     // Les écarts sont présents et signés. Un sous-projet dont le coût réel augmenté du reste à
     // engager dépasse son budget est signalé par la couleur, les autres non.
-    // The remaining to commit had the risk of rework of the wiring been re-examined today at 60 %
-    // instead of 40 %: its provision, which no sub-project bears, overruns the margin of the whole
-    // outside the sub-projects alone; the two sub-projects keep theirs.
+    // Variant of the example, whose whole outside the sub-projects is already in alert: here its
+    // margin is deeper still. The remaining to commit had the risk of rework of the wiring been
+    // re-examined today at 60 % instead of 40 %: its provision, which no sub-project
+    // bears, deepens the overrun of the whole outside the sub-projects alone; the two sub-projects
+    // keep theirs.
     server.answers = { ...server.answers, [INDICATORS]: "remaining_indicators_over_budget" };
     const markup = section(await remainingAt(), "Remaining to commit indicators");
     const summary = text(markup);
-    expect(summary).toContain("Poste de commande: €23,322,741.24, margin €632,968.59");
-    expect(summary).toContain("Essais et mise en service: €20,825,768.55, margin €612,061.48");
-    expect(summary).toContain("No subproject: €23,598,581.18, margin -€88,694.68");
+    expect(summary).toContain("Poste de commande: €23,924,456.27, margin €31,253.56");
+    expect(summary).toContain("Essais et mise en service: €21,361,174.56, margin €54,709.19");
+    expect(summary).toContain("No subproject: €24,191,205.42, margin -€692,911.02");
     // Each by the zone the server gives it, named: the whole outside the sub-projects alone is
     // over its budget, signalled; the two sub-projects within theirs are not.
     expect(
@@ -285,8 +287,8 @@ describe("the screen of the remaining to commit", () => {
     ).toEqual(["Nominal", "Nominal", "Alert"]);
     // The margin on the reference budget, in the sense of the balances: 250,000 less of it, the
     // provision the review adds.
-    expect(summary).toContain("Margin on the reference budget 1,156,335.39");
-    expect(summary).toContain("Deviation from the previous review -1,553,418.08");
+    expect(summary).toContain("Margin on the reference budget -606,948.27");
+    expect(summary).toContain("Deviation from the previous review -1,591,222.44");
   });
 
   it("says the indicators unavailable when the API does not find them, the grid shown", async () => {

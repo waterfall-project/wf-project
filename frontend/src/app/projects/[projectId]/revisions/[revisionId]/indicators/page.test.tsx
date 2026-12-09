@@ -173,7 +173,7 @@ describe("the screen of the indicators of a project", () => {
     // chart below: the milestones, the cumulative costs, the earned value.
     expect(page.match(/Computed on/g)).toHaveLength(5 + 2 + 3);
     expect(page).toContain(
-      "Financial progress Computed on Financial progress 2.05% Budget consumption 2.01% Actual cost",
+      "Financial progress Computed on Financial progress 2.05% Budget consumption 2.06% Actual cost",
     );
     expect(page).toContain("Evolution of the cost index Computed on");
     expect(page).toContain("Evolution of the schedule index Computed on");
@@ -182,10 +182,10 @@ describe("the screen of the indicators of a project", () => {
   it("shows the amounts as the API gives them, nothing summed nor divided", async () => {
     const page = text(html(await IndicatorsPage(at())));
     expect(page).toContain(
-      "Actual cost €1,412,970.20 Remaining to commit €67,497,090.97 Reference budget €70,316,396.56",
+      "Actual cost €1,446,508.58 Remaining to commit €69,226,836.25 Reference budget €70,316,396.56",
     );
     expect(page).toContain(
-      "At budget €70,236,012.57 -€80,383.99 Project manager’s €68,910,061.17 -€1,406,335.39",
+      "At budget €70,269,550.95 -€46,845.61 Project manager’s €70,673,344.83 €356,948.27",
     );
     expect(page).toContain(
       "Schedule variance -€228,231.40 Earned value €1,493,354.19 Planned value €1,721,585.59",
@@ -324,6 +324,35 @@ describe("the screen of the indicators of a project", () => {
     expect(page).toContain("Evolution of the cost index");
     expect(page).toContain("Evolution of the schedule index");
     expect(page).toContain("Whole project Current revision");
+  });
+
+  it("names the revision under way, not unnamed, in the notice of the evolution computed on another revision, when a date reads the indicators on a marked one [US-4130]", async () => {
+    // The revision shown is the one under way, the date reads the indicators on the last marked
+    // revision before it: the evolution is computed on the revision shown, which has no version
+    // name and which the screen does not read again (FCO-07).
+    server.answers = {
+      ...server.answers,
+      [REVISION_ROUTE]: ["revision", "revision_marked"],
+      "GET /projects/{project_id}/indicators": "project_indicators_marked",
+    };
+    const page = text(html(await IndicatorsPage(at({ as_of: "2026-03-16" }))));
+    expect(page).toContain(
+      "The evolution of the indices is computed on the revision “Current revision”, not on the one of the indicators.",
+    );
+    expect(page).not.toContain("“unnamed”");
+  });
+
+  it("names the last point of a project without a revision under way the current day, each row of its table with a key of its own [WF-IND-0130-A]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /projects/{project_id}/indicators": "project_indicators_without_current_revision",
+      "GET /projects/{project_id}/indicators/index-history":
+        "index_history_without_current_revision",
+    };
+    const page = text(html(await IndicatorsPage(at())));
+    expect(page.match(/Whole project Référence/g)).toHaveLength(2);
+    expect(page.match(/Whole project At the current day/g)).toHaveLength(2);
+    expect(page).not.toContain("Whole project Current revision");
   });
 
   it("reads the indicators and the curves of a marked revision, as its marking kept them, and says the evolution of the indices computed on the revision under way [WF-IHM-0020-A]", async () => {

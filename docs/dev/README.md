@@ -991,9 +991,11 @@ the step (#415) —, written in the language of the workstation, in its time zon
 axis of planning dates, which `planningInstant` places at their UTC midnight, the option of the
 figure then saying `useUTC`. A curve plots the strings of the API as they are — ECharts draws a
 position from them —, a non-computable value being a gap, a cumulation of dated events — earned
-value, actual cost — as a staircase (`step`), one vertical step by two points at the same date,
-and the table writes them through `src/i18n/format.ts`, the zones through `Signal`. The risk
-matrix is a bubble cloud (`risks/risk-bubble-chart.tsx`, `RiskBubbleChart`, shared by the project
+value, actual cost — as a staircase (`step`), one step at its point — the gap between the
+cumulative of the two references at the end of the month of the amendment, null included, without
+a second point at the same date —, and the table writes them through `src/i18n/format.ts`, the
+zones through `Signal`. The risk matrix is a bubble cloud (`risks/risk-bubble-chart.tsx`,
+`RiskBubbleChart`, shared by the project
 and the portfolio): one `scatter` per risk state — the circle, the diamond, the triangle, which
 the legend shows —, over sixteen `markArea` of a separate series, one per cell, which
 `ChartPalette.zones` colours with the tokens of the zones (`ZoneProbes` of `signal/signal.tsx`,
@@ -5874,10 +5876,14 @@ its parameters, never a sentence.
   connection fails or is lost, the server stops or starts, or the pool stays taken past
   `POOL_TIMEOUT`, is refused by the 503 `COMPONENT_UNAVAILABLE` that names `database`, not by a 500
   (`is_unreachable` of `waterfall.platform.database`, read by the correlation middleware,
-  US-2860); a statement the server judged — a lock refused, a deadlock — stays what it was. The
-  other components are named where they are reached (`platform/storage.py`,
-  `platform/keycloak.py`); the trials of one component stopped at a time, behind a gate the test
-  closes and opens again (`backend/tests/degraded_platform.py`), are in `test_degraded_mode.py`.
+  US-2860); a statement the server judged is no component down: a lock refused stays the 503
+  `COMPONENT_UNAVAILABLE` of `_on_database_error` (#924), and a deadlock (`40P01`, `is_deadlock`)
+  is the 503 `WRITE_INTERRUPTED`, without parameter, nothing written nor replayed, the same request
+  sent again going through; a background task deadlocked is taken again by the worker, as a
+  `RetriedError` (US-4120). The other components are named where they are reached
+  (`platform/storage.py`, `platform/keycloak.py`); the trials of one component stopped at a time,
+  behind a gate the test closes and opens again (`backend/tests/degraded_platform.py`), are in
+  `test_degraded_mode.py`.
 
 - **Adding a code on the front side** — a new code is first a change to the contract
   (`ErrorCode`, `docs/api/components/common.yaml`), followed by `make generate-client`. The

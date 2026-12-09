@@ -120,7 +120,7 @@ export interface Examples {
     200: "earned_value_curves" | "earned_value_curves_occurrence";
   };
   "GET /projects/{project_id}/indicators/index-history": {
-    200: "index_history" | "index_history_subproject";
+    200: "index_history" | "index_history_subproject" | "index_history_without_current_revision";
   };
   "GET /projects/{project_id}/indicators/milestone-tracking": {
     200: "milestone_tracking" | "milestone_tracking_none";

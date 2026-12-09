@@ -24,13 +24,7 @@ from waterfall.core.portfolio.aggregation.periods import (
     Quarter as Quarter,
 )
 from waterfall.core.portfolio.aggregation.periods import (
-    last_day_of as last_day_of,
-)
-from waterfall.core.portfolio.aggregation.periods import (
     month_label as month_label,
-)
-from waterfall.core.portfolio.aggregation.periods import (
-    month_of as month_of,
 )
 from waterfall.core.portfolio.aggregation.periods import (
     months_window as months_window,

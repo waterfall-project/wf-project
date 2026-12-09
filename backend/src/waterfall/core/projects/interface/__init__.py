@@ -19,6 +19,8 @@ from waterfall.core.projects.commands import (
     ACTIVE_PROVISION_CATEGORY,
     AT_LEAST_ONE_TASK,
     BEFORE_IN_PROGRESS,
+    IS_CONTRIBUTOR,
+    IS_PROJECT_MANAGER,
     NO_BACKGROUND_TASK_RUNNING,
     PROJECT_BEFORE_IN_PROGRESS,
     PROJECT_NOT_TERMINAL,
@@ -36,7 +38,8 @@ from waterfall.core.projects.interface.attachments import (
     share_items,
 )
 
-# ``contributors`` (US-0930; the kind and the existence, US-0910/L2): a project's contributors.
+# ``contributors`` (US-0930; the kind and the existence, US-0910/L2): a project's contributors, and
+# the quality a caller lacks for a command, which the revisions name too (US-4140).
 from waterfall.core.projects.interface.contributors import (
     ContributorCandidates,
     ContributorColumn,
@@ -55,6 +58,7 @@ from waterfall.core.projects.interface.contributors import (
     list_contributors,
     load_contributors,
     project_exists,
+    quality_conditions,
     require_project_manager,
     search_contributor_candidates,
     set_contributors,
@@ -176,6 +180,7 @@ from waterfall.core.projects.interface.subprojects import (
     delete_subproject,
     list_subprojects,
     load_subprojects,
+    project_has_actual_costs,
     project_subproject_labels,
     register_cost_facts,
     subproject_has_actual_costs,
@@ -219,6 +224,8 @@ __all__ = [
     "AT_LEAST_ONE_TASK",
     "BEFORE_IN_PROGRESS",
     "BORN_LOCK_VERSION",
+    "IS_CONTRIBUTOR",
+    "IS_PROJECT_MANAGER",
     "NOBODY",
     "NO_BACKGROUND_TASK_RUNNING",
     "PROJECT_BEFORE_IN_PROGRESS",
@@ -323,11 +330,13 @@ __all__ = [
     "project_commands",
     "project_exists",
     "project_facts",
+    "project_has_actual_costs",
     "project_label",
     "project_subproject_labels",
     "projects_in_states_on",
     "projects_named",
     "projects_present",
+    "quality_conditions",
     "read_next_state",
     "read_project",
     "read_work_breakdown",

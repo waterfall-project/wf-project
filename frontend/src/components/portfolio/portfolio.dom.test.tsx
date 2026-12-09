@@ -794,7 +794,7 @@ describe("the charts of the portfolio", () => {
     // One row of heading, then every point of the three curves: the past year and the horizon.
     expect(rows).toHaveLength(1 + curves.series.reduce((sum, each) => sum + each.points.length, 0));
     expect(rows.at(-1)).toHaveTextContent(
-      `Projection du chef de projet30 nov. 20262${NARROW}143${NARROW}620${NARROW}318,40`,
+      `Projection du chef de projet30 nov. 20262${NARROW}143${NARROW}937${NARROW}566,92`,
     );
     // Three curves in the order of the API, the actual cost by steps, the others by lines; an axis
     // of amounts that reaches down to the lowest value drawn.
@@ -824,7 +824,7 @@ describe("the charts of the portfolio", () => {
     const figure = screen.getByRole("figure", { name: "Décaissements par mois" });
     // The month of the calculation bears both: what was spent up to it, what is to come after.
     expect(within(figure).getByRole("row", { name: /juin 2026/ })).toHaveTextContent(
-      `juin 202619${NARROW}713${NARROW}579,4231${NARROW}417${NARROW}246,59`,
+      `juin 202619${NARROW}716${NARROW}716,5731${NARROW}417${NARROW}246,59`,
     );
   });
 

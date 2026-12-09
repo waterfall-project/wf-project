@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChartOption, ChartPalette } from "@/components/chart/chart";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { CurrencyProvider } from "@/currency/context";
-import { formatTimestamp } from "@/i18n/format";
+import { formatMoney, formatPlanningDate, formatTimestamp } from "@/i18n/format";
 import { expectAccessible } from "@/test/axe";
 import { example } from "@/test/fixtures";
 
@@ -60,6 +60,7 @@ const PALETTE: ChartPalette = {
 };
 
 const HISTORY = example("index_history") as IndexHistory;
+const WITHOUT_CURRENT = example("index_history_without_current_revision") as IndexHistory;
 
 /** Render in English. */
 function english(node: ReactNode) {
@@ -137,6 +138,45 @@ describe("the evolution of an index", () => {
     expect(
       screen.getByText(/with the watch threshold at 0\.9 and the alert threshold at 0\.8/),
     ).toBeInTheDocument();
+  });
+
+  it("reaches the highest threshold when every point is under it, ECharts counting no marked line in its axis [WF-IND-0130-A]", () => {
+    english(<IndexChart kind="cost" history={HISTORY} />);
+    const { max } = lastOption()?.yAxis as { max: (range: { max: number }) => number };
+    // Indices at 0.6 before thresholds at 0.9 and 0.8: the axis goes to 0.9, both are drawn.
+    expect(max({ max: 0.6 })).toBe(0.9);
+    expect(max({ max: 1.4 })).toBe(1.4);
+  });
+
+  it("names the last point of a project without a revision under way the current day, and gives every row a key of its own [WF-IND-0130-A]", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    english(<IndexChart kind="cost" history={WITHOUT_CURRENT} />);
+    const rows = screen.getAllByRole("row").slice(1);
+    const project = rows.filter((row) => within(row).queryByText("Whole project") !== null);
+    expect(project.map((row) => within(row).getAllByRole("cell")[0]?.textContent)).toEqual([
+      "Référence",
+      "At the current day",
+    ]);
+    expect(screen.queryByText("Current revision")).toBeNull();
+    // React warns of two rows of a key.
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
+  it("names the last point of a scope that bears no marked point the current day, the marked revision being known from any scope [WF-IND-0130-A]", () => {
+    const [project, sub, ...others] = WITHOUT_CURRENT.scopes;
+    const last = sub?.points.at(-1);
+    if (project === undefined || sub === undefined || last === undefined) {
+      throw new Error("the example has no point");
+    }
+    // A scope reduced to its last point: no marked point of its own to pair it with.
+    const history = {
+      ...WITHOUT_CURRENT,
+      scopes: [project, { ...sub, points: [last] }, ...others],
+    };
+    english(<IndexChart kind="cost" history={history} />);
+    expect(screen.getAllByText("At the current day").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Current revision")).toBeNull();
   });
 
   it("bears the date its evolution is computed at, under its caption [WF-IHM-0020-A]", () => {
@@ -349,11 +389,11 @@ describe("the cumulative curves", () => {
       "Steps of the reference budget",
     ]);
     expect(series[1]?.data?.slice(-2)).toEqual([
-      ["2026-05-31T00:00:00Z", "1285933.73"],
-      ["2026-06-03T00:00:00Z", "1412970.20"],
+      ["2026-05-31T00:00:00Z", "1316334.96"],
+      ["2026-06-03T00:00:00Z", "1446508.58"],
     ]);
-    expect(series[2]?.data?.[0]).toEqual(["2026-06-03T00:00:00Z", "1412970.20"]);
-    expect(series[2]?.data?.at(-1)).toEqual(["2029-08-31T00:00:00Z", "68910061.17"]);
+    expect(series[2]?.data?.[0]).toEqual(["2026-06-03T00:00:00Z", "1446508.58"]);
+    expect(series[2]?.data?.at(-1)).toEqual(["2029-08-31T00:00:00Z", "70673344.83"]);
     expect(series[0]?.data?.at(-1)).toEqual(["2029-08-31T00:00:00Z", "70316396.56"]);
     // The actual cost cumulates dated documents: by steps; the budget and the projection, spread
     // over durations, by lines.
@@ -422,42 +462,56 @@ describe("the cumulative curves", () => {
   });
 
   it("marks a step of the reference budget at its date, named by its cause, and lists it [WF-IND-0100-A]", () => {
-    // The points of the budget up to and around the step of 10 March 2026, and the first ones of
-    // the other series: a window of the 1 500 rows the example makes, on which a row is found by
-    // its name (docs/dev/typescript.md, defect 23).
-    curves("cost_curve_amendment", (data) => ({
-      ...data,
-      series: data.series.map((series) => ({
-        ...series,
-        points: series.points.slice(0, series.name === "reference_budget" ? 8 : 2),
-      })),
-    }));
+    // The points of the budget up to the last step, which hold the dates of the steps, and the
+    // first of the other series: a window of the 1 500 rows the example makes, on which a row is
+    // found by its name (docs/dev/typescript.md, defect 23).
+    const { data } = curves("cost_curve_amendment", (data) => {
+      const lastStep =
+        data.steps
+          .map((step) => step.date)
+          .sort()
+          .at(-1) ?? "";
+      return {
+        ...data,
+        series: data.series.map((series) => ({
+          ...series,
+          points:
+            series.name === "reference_budget"
+              ? series.points.filter((point) => point.date <= lastStep)
+              : series.points.slice(0, 2),
+        })),
+      };
+    });
     const steps = lastSeries().at(-1);
     expect(steps?.data).toEqual([]);
     const marks = steps?.markLine?.data as { xAxis: string; name: string }[] | undefined;
-    expect(marks?.map(({ xAxis, name }) => [name, xAxis])).toEqual([
-      ["Amendment", "2026-02-01T00:00:00Z"],
-      ["Amendment", "2026-03-10T00:00:00Z"],
-    ]);
-    // The step is vertical: the curve bears the budget before and after it at its date.
-    expect(lastSeries()[0]?.data?.slice(4, 6)).toEqual([
-      ["2026-03-10T00:00:00Z", "24033.33"],
-      ["2026-03-10T00:00:00Z", "26833.33"],
-    ]);
-    // Its two rows in the table of the values are told apart by their heading (#290).
-    expect(
-      screen.getByRole("row", { name: "Reference budget, before the step 10 Mar 2026 24,033.33" }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole("row", { name: "Reference budget, after the step 10 Mar 2026 26,833.33" }),
-    ).toBeVisible();
-    expect(screen.queryAllByRole("row", { name: /^Reference budget 10 Mar 2026/ })).toHaveLength(0);
+    // One mark by step of the example, at its date, the null one included (WF-IND-0100-A).
+    expect(data.steps.length).toBeGreaterThan(1);
+    expect(marks?.map(({ xAxis, name }) => [name, xAxis])).toEqual(
+      data.steps.map((step) => ["Amendment", `${step.date}T00:00:00Z`]),
+    );
+    // The step is a point of the series, at the end of its month: the curve bears no second point
+    // at the date of the step.
+    const budget = data.series.find((series) => series.name === "reference_budget");
+    for (const step of data.steps) {
+      expect(budget?.points.filter((point) => point.date === step.date)).toHaveLength(1);
+      // Nor does the table of the values: the budget is listed once at the date of the step.
+      expect(
+        screen.getAllByRole("row", {
+          name: new RegExp(`^Reference budget ${formatPlanningDate(step.date, "en")}`),
+        }),
+      ).toHaveLength(1);
+    }
     const table = screen.getByRole("table", { name: "Steps of the reference budget" });
-    // The amount of the step, not the budget after it (26,833.33).
+    // The amount of the step, not the budget after it.
     expect(within(table).getByRole("columnheader", { name: "Amount of the step" })).toBeVisible();
-    expect(
-      within(table).getByRole("row", { name: "10 Mar 2026 Amendment 12,000.00" }),
-    ).toBeVisible();
+    const stepRows = within(table).getAllByRole("row").slice(1);
+    expect(stepRows.map((row) => row.textContent)).toEqual(
+      data.steps.map(
+        (step) =>
+          `${formatPlanningDate(step.date, "en")}Amendment${formatMoney(step.amount, "en")}`,
+      ),
+    );
   });
 
   it("lists the cash out by month the API gives with the payment delays, the shifted points as given [WF-IND-0100-A]", () => {
@@ -480,8 +534,8 @@ describe("the cumulative curves", () => {
       "MonthPaid outTo pay out",
       "March 20261,400.000.00",
       "April 2026101,600.000.00",
-      "May 20261,182,933.730.00",
-      "June 2026127,036.47675,512.56",
+      "May 20261,213,334.960.00",
+      "June 2026130,173.62675,512.56",
     ]);
     expect(data.cash_out_by_month).toHaveLength(43);
   });

@@ -84,6 +84,10 @@ WITHOUT_ROLE = "cost_category_without_role"
 TYPE_ACTIVE = "cost_type_active"
 """The condition the reactivation of a category misses under a deactivated nature (C-291)."""
 
+WITHOUT_ACTIVE_ROLE = "cost_category_without_active_role"
+"""The condition the deactivation of a category misses while an active role carries it
+(WF-REF-0010; US-4100)."""
+
 DISBURSEMENTS = universe(462)
 """The nature of the disbursements, which ``cost_type_deactivated`` deactivates: the universe has
 no deactivated nature, and that answer, written by hand, is the one variant that has one."""
@@ -106,15 +110,20 @@ def commands(command: str, missing: Sequence[str] = ()) -> list[JsonValue]:
 
 
 def category_commands(
-    category: JsonObject, employed: set[str], rated: set[str], attached: set[str]
+    category: JsonObject,
+    employed: set[str],
+    rated: set[str],
+    attached: set[str],
+    carried: frozenset[str] = frozenset(),
 ) -> list[JsonValue]:
     """Return the commands of a category: the one that changes its state, then its move.
 
     The move under a nature of another kind misses `cost_category_unused` while a line bears the
     category, `cost_category_unrated` while it bears hourly rates, and `cost_category_without_role`
     while a resource role, active or not, is attached to it (WF-REF-0040, WF-REF-0050) — in that
-    order. Its deactivation is always available: the last active category of provision for risks
-    goes as any other, the rule of #578 withdrawn (WF-REF-0030, WF-CYC-0120, WF-RIS-0010;
+    order. Its deactivation misses `cost_category_without_active_role` while an active role
+    carries it, ``carried`` (WF-REF-0010; US-4100); the last active category of provision for
+    risks goes as any other, the rule of #578 withdrawn (WF-REF-0030, WF-CYC-0120, WF-RIS-0010;
     EP-14/L42p). Its reactivation misses `cost_type_active` under a deactivated nature
     (WF-REF-0010; EP-14/L42s, C-291).
     """
@@ -129,7 +138,7 @@ def category_commands(
         if held
     ]
     if category["is_active"] is True:
-        state = commands("deactivate")
+        state = commands("deactivate", [WITHOUT_ACTIVE_ROLE] if identifier in carried else [])
     else:
         inactive = category.get("cost_type_is_active") is False
         state = commands("reactivate", [TYPE_ACTIVE] if inactive else [])
@@ -154,6 +163,19 @@ def attached(roles: Sequence[JsonValue]) -> set[str]:
     A deactivated role keeps its category, and reactivates without a look at it (WF-REF-0090).
     """
     return {cast("str", role["cost_category_id"]) for role in cast("list[JsonObject]", roles)}
+
+
+def carried(roles: Sequence[JsonValue]) -> frozenset[str]:
+    """Return the categories the active resource roles given carry, which none deactivates.
+
+    A deactivated role does not count: the deactivation of its category goes, and the role,
+    reactivated, keeps it (WF-REF-0010; US-4100).
+    """
+    return frozenset(
+        cast("str", role["cost_category_id"])
+        for role in cast("list[JsonObject]", roles)
+        if role["is_active"] is True
+    )
 
 
 def rated(grid: JsonObject) -> set[str]:
@@ -282,9 +304,10 @@ def _said(row: JsonObject, years: Sequence[int], year: int) -> str:
 def examples(categories: list[JsonValue], grid: JsonObject) -> dict[str, JsonObject]:
     """Return the examples of the categories and of the grid of rates, by file name."""
     lines, bearing = employed(), rated(grid)
-    roles = attached(cast("list[JsonValue]", fixture("resource_roles")["items"]))
+    every = cast("list[JsonValue]", fixture("resource_roles")["items"])
+    roles, active = attached(every), carried(every)
     listed: list[JsonValue] = [
-        commanded(entry, category_commands(entry, lines, bearing, roles))
+        commanded(entry, category_commands(entry, lines, bearing, roles, active))
         for entry in by_code(categories)
     ]
     years = cast("list[int]", grid["years"])
@@ -306,7 +329,9 @@ def examples(categories: list[JsonValue], grid: JsonObject) -> dict[str, JsonObj
     for entry in by_code(categories):
         if entry["cost_type_id"] == DISBURSEMENTS:
             category = deactivated_with(entry, nature)
-            cascaded.append(commanded(category, category_commands(category, lines, bearing, roles)))
+            cascaded.append(
+                commanded(category, category_commands(category, lines, bearing, roles, active))
+            )
     cascaded_ids = {cast("str", cast("JsonObject", each)["cost_category_id"]) for each in cascaded}
     return {
         "cost_categories.json": _example(
@@ -317,8 +342,10 @@ def examples(categories: list[JsonValue], grid: JsonObject) -> dict[str, JsonObj
             f"type, indisponible pour les {_count(len(lines))} que le devis du projet témoin "
             f"emploie, pour les {_count(len(bearing))} qui portent des taux horaires et pour les "
             f"{_count(len(roles))} auxquelles un rôle de ressource est rattaché ; "
-            f"chacune se désactive, la dernière de type provision pour risques comme les autres "
-            f"(WF-REF-0030, WF-REF-0040, WF-REF-0050, WF-IHM-0090).",
+            f"chacune se désactive, la dernière de type provision pour risques comme les autres, "
+            f"sauf les {_count(len(active))} que porte un rôle actif, "
+            f"cost_category_without_active_role manquante (WF-REF-0010, WF-REF-0030, "
+            f"WF-REF-0040, WF-REF-0050, WF-IHM-0090).",
             page(listed, MAX_LIMIT, 0),
         ),
         "cost_categories_page.json": _example(

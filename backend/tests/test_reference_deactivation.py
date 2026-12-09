@@ -384,8 +384,13 @@ def test_a_deactivated_object_stays_named_where_it_is_employed_and_is_not_propos
     node, category, calendar = BY_NAME["org_node"], BY_NAME["cost_category"], BY_NAME["calendar"]
     created = make_role(api, world, "USE")
     role_id = created["resource_role_id"]
+    # A calendar and a category an active role carries are not deactivated (US-4100): the role is
+    # deactivated first, then reactivated, its category and its calendar staying deactivated.
+    employed = BY_NAME["resource_role"]
+    switch(api, world, employed, role_id, active=False)
     switch(api, world, calendar, created["calendar_id"], active=False)
     switch(api, world, category, created["cost_category_id"], active=False)
+    switch(api, world, employed, role_id, active=True)
     resource = world["resource_settings"]
     for headers in (resource.reading, resource.changing):
         # The role is active, and names its category and its calendar deactivated; the lists of

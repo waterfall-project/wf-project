@@ -17,7 +17,8 @@
  *
  * The modification follows the command the project lists (`update`, `available_commands`): absent,
  * available, or unavailable with the conditions it lacks — a terminal project (WF-CYC-0100). It
- * takes what `ProjectUpdate` takes: the label, the code, the client — entered and erased as long as
+ * takes what `ProjectUpdate` takes: the label, the code — erased only before the state in progress,
+ * corrected but not cleared from then on (US-4110) —, the client — entered and erased as long as
  * the project is not terminal, which the command lists; no other screen shows it (EP-16/US-0610) —,
  * the description, the date the order was received — which no transition requires (WF-PRJ-0080) —,
  * the inflation rate and the probability of winning, both entered as percentages and sent as the
@@ -35,9 +36,12 @@
  * A refusal by field is said at its field — a code another project bears (409), named by the label
  * the refusal gives it, the screen not showing the other projects; a rate out of its bounds (422),
  * the bound said in percentages as the field enters it —, any other under the form — the
- * probability frozen meanwhile (409, the condition it lacks named), the version stale (412) with
- * the offer to read the page anew; a refusal answered once the dialog is gone is told above the
- * facts (`Reactivations`).
+ * probability frozen meanwhile, the inflation rate changed while a background task targets the
+ * project or the code cleared of a project that passed in progress meanwhile (409, the condition
+ * it lacks named), the version stale (412) with
+ * the offer to read the page anew; the code of a project in progress, replaced but not cleared
+ * (US-4110), refused at its field before asking; a refusal answered once the dialog is gone is
+ * told above the facts (`Reactivations`).
  */
 "use client";
 
@@ -81,17 +85,28 @@ const CLIENT_LENGTH = 300;
  */
 const RATES: ReadonlySet<string> = new Set(["/inflation_rate", "/win_probability"]);
 
+/** The states before In progress, where the code of a project may still wait or be cleared. */
+const BEFORE_IN_PROGRESS: ReadonlySet<string> = new Set(["created", "pricing"]);
+
 /** An optional text as the contract writes it: none when left empty. */
 function orNull(value: string | undefined): string | null {
   return value === undefined || value === "" ? null : value;
 }
 
 /** What a project is created from, and the facts of its identity it shares with a modification. */
-function useIdentityFields(): FormField[] {
+function useIdentityFields(codeKept = false): FormField[] {
   const t = useTranslations("projectForm");
   return [
     required("label", t("label"), LABEL_LENGTH),
-    { name: "code", label: t("code"), control: "text", maxLength: CODE_LENGTH },
+    // From the state in progress the code is corrected but no longer cleared (WF-PRJ-0010,
+    // US-4110): left empty, it is said at the field and `code: null` is not sent.
+    {
+      name: "code",
+      label: t("code"),
+      control: "text",
+      maxLength: CODE_LENGTH,
+      ...(codeKept ? { required: true } : {}),
+    },
     { name: "client", label: t("client"), control: "text", maxLength: CLIENT_LENGTH },
     { name: "description", label: t("description"), control: "text" },
   ];
@@ -253,7 +268,7 @@ function UpdateForm({
 }) {
   const t = useTranslations("projectForm");
   const locale = useLocale();
-  const identity = useIdentityFields();
+  const identity = useIdentityFields(!BEFORE_IN_PROGRESS.has(project.state));
   const probability = useWinProbabilityField();
   const offer = findOffer(project.available_commands, "update_win_probability");
   const open = offer?.is_available === true;

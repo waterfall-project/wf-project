@@ -175,6 +175,7 @@ class Reading:
     revision_id: UUID
     status: str
     computed_at: datetime
+    # Only informs ``WorkloadView.is_stored``: a marked revision is read from its kept values.
     is_stored: bool
     # The date after which the remaining is spread; none for the budgeted load of the reference.
     as_of: date | None
@@ -412,11 +413,12 @@ def _plan(
     On a remaining (``reading.as_of``), the lines of a completed task are left out and the others
     spread after that day; without one, each line whole over its task, on its figures of the
     reference if ``reference``, else on its own. The roles, calendars and capacities those a marked
-    revision kept (``reading.is_stored``), else the reference as it stands.
+    revision kept (the revision read is marked), else the reference as it stands.
     """
     placed = placed_lines(session, project_id, reading.revision_id)
     employed = {each.line.resource_role_id for each in placed if each.line.resource_role_id}
-    kept = kept_reference(session, project_id, reading.revision_id) if reading.is_stored else None
+    marked = reading.status == MARKED
+    kept = kept_reference(session, project_id, reading.revision_id) if marked else None
     roles = _roles(session, node_id, employed, kept)
     weeks = role_weeks(session, employed, kept)
     placements = {

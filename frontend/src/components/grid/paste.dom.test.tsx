@@ -160,14 +160,14 @@ describe("a block pasted from a spreadsheet", () => {
       "Matériel de câblage",
     ]);
     expect(cell(FIRST + 2, "quantity")).toHaveTextContent("24");
-    expect(cell(FIRST + 2, "base_amount")).toHaveTextContent(/^42\s379,44/);
+    expect(cell(FIRST + 2, "base_amount")).toHaveTextContent(/^43\s650,72/);
     // The tasks above them, recalculated, and the totals of the structure, as the server answered.
     expect(amounts([0, 1, 2])).toEqual([
-      "7\u202f469\u202f299,12",
-      "2\u202f607\u202f299,00",
-      "63\u202f757,17",
+      "7\u202f662\u202f474,93",
+      "2\u202f675\u202f022,70",
+      "65\u202f313,35",
     ]);
-    expect(totalAmount()).toBe("66\u202f144\u202f071,71");
+    expect(totalAmount()).toBe("67\u202f839\u202f453,49");
     expect(screen.queryByRole("alert")).toBeNull();
     await vi.waitFor(() => {
       expect(cell(FIRST, "label")).toHaveFocus();
@@ -573,11 +573,11 @@ describe("a block pasted from a spreadsheet", () => {
       "Matériel de câblage",
     ]);
     expect(amounts([0, 1, 2])).toEqual([
-      "7\u202f469\u202f299,12",
-      "2\u202f607\u202f299,00",
-      "63\u202f757,17",
+      "7\u202f662\u202f474,93",
+      "2\u202f675\u202f022,70",
+      "65\u202f313,35",
     ]);
-    expect(totalAmount()).toBe("66\u202f144\u202f071,71");
+    expect(totalAmount()).toBe("67\u202f839\u202f453,49");
     await pasteOn(cell(FIRST, "label"), copied(BLOCK));
     const second = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
     await userEvent.click(

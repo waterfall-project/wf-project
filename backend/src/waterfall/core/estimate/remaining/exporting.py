@@ -155,7 +155,8 @@ def remaining_of(
     by_node = {row.node_id: row for row in rows}
     lineages = lineages_of(session, project_id, list(by_node))
     held_provisions = provisions_of(session, rows)
-    pricing = _Pricing(basis_of(session, project_id, revision_id), structure.is_main)
+    basis = basis_of(session, project_id, revision_id)
+    pricing = _Pricing(basis, structure.is_main)
     number = exporting.outline(items)
     codes = {
         node: (

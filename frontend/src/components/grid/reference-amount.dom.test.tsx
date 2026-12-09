@@ -125,13 +125,13 @@ describe("the amount at the rates of the year of reference, after a write that m
     // The amount re-estimated, inflation included, moves with them, in its own column and never
     // in that of the reference: the commissioning and its line 6 180,00 for 6 000,00 at the
     // reference, the summary 18 832,26 for 18 600,00, and the totals of the structure the server
-    // gives, 68 950 863,31 for 66 105 223,89 [WF-DEV-0050-A].
+    // gives, 70 718 412,95 for 67 799 440,33 [WF-DEV-0050-A].
     expect(cell(COMMISSIONING_LINE, "reestimated_amount")).toHaveTextContent(/^6\s180,00$/);
     expect(cell(COMMISSIONING, "reestimated_amount")).toHaveTextContent(/^6\s180,00$/);
     expect(cell(SUMMARY, "reestimated_amount")).toHaveTextContent(/^18\s832,26$/);
     const foot = [
       ...(screen.getByRole("treegrid").querySelector("tfoot tr")?.querySelectorAll("td") ?? []),
     ].map((each) => each.textContent);
-    expect(foot.slice(-2)).toEqual(["66\u202f105\u202f223,89", "68\u202f950\u202f863,31"]);
+    expect(foot.slice(-2)).toEqual(["67\u202f799\u202f440,33", "70\u202f718\u202f412,95"]);
   });
 });

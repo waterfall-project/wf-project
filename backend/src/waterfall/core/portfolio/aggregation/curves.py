@@ -20,9 +20,8 @@ def value_at(points: Sequence[tuple[date, Decimal]], day: date) -> Decimal:
     """Give a cumulative curve at a day: its last point on or before that day.
 
     The points are in the order the curve holds them, by date. Before its first point a curve is
-    nought; after its last it keeps its final value (a project over stays at its cumulative); of
-    two points at one date the later in the order stands (a step of the reference budget); a curve
-    without points is nought at every day.
+    nought; after its last it keeps its final value (a project over stays at its cumulative); a
+    curve without points is nought at every day.
     """
     value = ZERO_AMOUNT
     for when, amount in points:

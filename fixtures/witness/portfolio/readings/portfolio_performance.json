@@ -13,7 +13,7 @@
     "schedule_index": {"value":{"is_computable":true,"value":"0.9823","reason":null},"zone":"nominal"},
     "cost_variance": "-11465.00",
     "schedule_variance": "-1500.00",
-    "projections": {"at_budget":"70459461.56","project_manager":"69448874.05","at_observed_rate":{"is_computable":true,"value":"80140038.09","reason":null},"variance_at_budget":"11465.00","variance_project_manager":"-999122.51","variance_at_observed_rate":"9692041.53"},
+    "projections": {"at_budget":"70459461.56","project_manager":"71216423.69","at_observed_rate":{"is_computable":true,"value":"80140038.09","reason":null},"variance_at_budget":"11465.00","variance_project_manager":"768427.13","variance_at_observed_rate":"9692041.53"},
     "zone_distribution": [
       {"index":"cost","zone":"nominal","project_count":3},
       {"index":"cost","zone":"watch","project_count":0},

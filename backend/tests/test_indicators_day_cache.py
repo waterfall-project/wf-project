@@ -702,7 +702,7 @@ def test_every_write_the_indicators_of_the_day_depend_on_changes_the_key(
 
 
 class Instants(NamedTuple):
-    """The counts and the last instants of the stamps of a project, the imports apart."""
+    """The counts and last instants of the stamps of a project, and the number of imports."""
 
     content: tuple[object, ...]
     lines: tuple[object, ...]

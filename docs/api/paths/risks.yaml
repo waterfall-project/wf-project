@@ -212,8 +212,10 @@
           `PROVISION_CATEGORY_REQUIRED`; `/provision_subproject_id` that the project does not
           have, `UNKNOWN_SUBPROJECT`; `/provision_task_id` that is not a task of the main
           structure of the current revision, `UNKNOWN_TASK` (WF-RIS-0010, #786);
-          `/probability` outside 0 to 1, `VALUE_OUT_OF_RANGE`, the bound crossed in `params`.
-          Nothing is written.
+          `/probability` outside 0 to 1, `VALUE_OUT_OF_RANGE`, the bound crossed in `params`. Or,
+          without `fields`, the task that bears the provision is dated so that the line falls
+          in a year out of 2000 to 2100: `params.tasks` names it (project, node and label), as
+          for a line created under it (WF-DAT-0100; US-4050, #5849). Nothing is written.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }

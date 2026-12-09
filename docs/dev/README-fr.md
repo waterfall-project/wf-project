@@ -991,7 +991,8 @@ l'année seule alors, ou tous les deux, cinq, dix ans, sur les années multiples
 `planningInstant` place à leur minuit UTC, l'option de la figure disant alors `useUTC`. Une courbe
 trace les chaînes de l'API telles quelles — ECharts en tire une position —, une valeur non
 calculable étant un trou, un cumul d'événements datés — valeur acquise, coût réel — en escalier
-(`step`), une marche verticale par deux points à la même date, et le tableau les écrit par
+(`step`), une marche à son point — l'écart des cumulés des deux références à la fin du mois de
+l'avenant, nul compris, sans second point à la même date —, et le tableau les écrit par
 `src/i18n/format.ts`, les zones par `Signal`. La matrice des risques est un nuage de bulles
 (`risks/risk-bubble-chart.tsx`, `RiskBubbleChart`, partagé par le projet et le portefeuille) : un
 `scatter` par état de risque — le cercle, le losange, le triangle, que la légende montre —, sur
@@ -6009,10 +6010,14 @@ ses paramètres, jamais une phrase.
   échoue ou se perd, que le serveur s'arrête ou démarre, ou que le réservoir reste pris au-delà de
   `POOL_TIMEOUT`, est refusée par le 503 `COMPONENT_UNAVAILABLE` qui nomme `database`, non par un 500
   (`is_unreachable` de `waterfall.platform.database`, lu par le middleware de la corrélation,
-  US-2860) ; une instruction que le serveur a jugée — un verrou refusé, un interblocage — reste ce
-  qu'elle était. Les autres composants se nomment là où ils sont atteints (`platform/storage.py`,
-  `platform/keycloak.py`) ; les essais d'un composant arrêté à la fois, derrière une porte que le test
-  ferme et rouvre (`backend/tests/degraded_platform.py`), sont dans `test_degraded_mode.py`.
+  US-2860) ; une instruction que le serveur a jugée n'est pas un composant tombé : un verrou refusé
+  reste le 503 `COMPONENT_UNAVAILABLE` de `_on_database_error` (#924), et un interblocage (`40P01`,
+  `is_deadlock`) est le 503 `WRITE_INTERRUPTED`, sans paramètre, rien d'écrit ni rejoué, la même
+  requête renvoyée aboutissant ; une tâche de fond interbloquée est reprise par le worker, comme une
+  `RetriedError` (US-4120). Les autres composants se nomment là où ils sont atteints
+  (`platform/storage.py`, `platform/keycloak.py`) ; les essais d'un composant arrêté à la fois,
+  derrière une porte que le test ferme et rouvre (`backend/tests/degraded_platform.py`), sont dans
+  `test_degraded_mode.py`.
 
 - **Ajouter un code côté front** — un code nouveau est d'abord une modification du contrat
   (`ErrorCode`, `docs/api/components/common.yaml`), suivie de `make generate-client`. Le

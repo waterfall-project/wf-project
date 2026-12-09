@@ -150,6 +150,7 @@ from wftools.mockstructure import (
     described,
 )
 from wftools.mockwitness import (
+    BLOCKS_UNIT,
     CONTROL_STATION,
     CORE,
     CREATED_PROJECT,
@@ -348,7 +349,7 @@ def readings() -> dict[str, JsonObject]:
             f"le {day} : "
             f"sous le câblage des armoires, démarré le 4 mai et qui s'achève le 30 juin, une "
             f"ligne de main-d'œuvre de 12,5 h à {_amount(ELECTRICAL_RATE)} — "
-            f"{_amount(Decimal(1_000))} —, un débours de {_amount(Decimal('1234.56'))} et la "
+            f"{_amount(Decimal(1_000))} —, un débours de {_amount(BLOCKS_UNIT)} et la "
             f"ligne de provision de {_amount(provision)} du risque de reprise du câblage, "
             f"dont la grille ne saisit ni les grandeurs ni le montant ; le sous-arbre fusionné "
             f"par la survenance du risque 752, ses lignes de 120 et 80 budgétées à zéro ; le "

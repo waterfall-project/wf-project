@@ -84,11 +84,6 @@ from waterfall.core.indicators.formulas.ratios import (
 
 # ``rounding``.
 from waterfall.core.indicators.formulas.rounding import (
-    CENT as CENT,
-)
-
-# ``rounding``.
-from waterfall.core.indicators.formulas.rounding import (
     NOUGHT as NOUGHT,
 )
 from waterfall.core.indicators.formulas.rounding import (

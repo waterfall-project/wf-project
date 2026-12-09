@@ -25,7 +25,11 @@ from waterfall.core.resource_settings.interface.extensions import (
     recalculate,
 )
 from waterfall.core.resource_settings.interface.readiness import lock_reference
-from waterfall.core.resource_settings.interface.resource_roles import idle_tasks_refused
+from waterfall.core.resource_settings.interface.resource_roles import (
+    idle_tasks_refused,
+    named_roles,
+    roles_of_calendar,
+)
 from waterfall.core.resource_settings.tables import DAYS, Calendar, ResourceRole
 from waterfall.platform.database import contains, unique_violated
 from waterfall.platform.errors import (
@@ -58,6 +62,7 @@ TASK_WITHOUT_WORKING_HOURS = "TASK_WITHOUT_WORKING_HOURS"
 # What an activation or a designation lacks, as a command says it in advance (``CommandCondition``).
 CALENDAR_ACTIVE = "calendar_active"
 CALENDAR_NOT_DEFAULT = "calendar_not_default"
+CALENDAR_WITHOUT_ACTIVE_ROLE = "calendar_without_active_role"
 # The bounds of the hours of a day, and the decimals an hour is written with (``numeric(4,2)``).
 LEAST_HOURS = Decimal(0)
 GREATEST_HOURS = Decimal(24)
@@ -125,6 +130,9 @@ class CalendarView:
     updated_at: datetime
     updated_by: UUID | None
     lock_version: int
+    # Whether an active role of resources works to this calendar, which keeps it from being
+    # deactivated (WF-REF-0010, US-4100). None when the reading did not look (``with_roles``).
+    with_active_roles: bool | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -229,9 +237,16 @@ def _refuse_idle_tasks(
         raise idle_tasks_refused(session, idle)
 
 
-def _deactivation_missing(*, is_default: bool) -> str | None:
-    """Name what a deactivation lacks: another calendar designated the default first."""
-    return CALENDAR_NOT_DEFAULT if is_default else None
+def _deactivation_missing(*, is_default: bool, with_active_roles: bool) -> tuple[str, ...]:
+    """Name what a deactivation lacks, in the order it refuses by.
+
+    Another calendar designated the default first; then each active role that works to the
+    calendar deactivated or given another calendar (WF-REF-0010, US-4100).
+    """
+    return (
+        *((CALENDAR_NOT_DEFAULT,) if is_default else ()),
+        *((CALENDAR_WITHOUT_ACTIVE_ROLE,) if with_active_roles else ()),
+    )
 
 
 def _designation_missing(*, is_active: bool) -> str | None:
@@ -240,9 +255,9 @@ def _designation_missing(*, is_active: bool) -> str | None:
 
 
 def _command(
-    command: Literal["deactivate", "reactivate", "set_default"], missing: str | None
+    command: Literal["deactivate", "reactivate", "set_default"], missing: tuple[str, ...]
 ) -> CalendarCommand:
-    return CalendarCommand(command, missing is None, () if missing is None else (missing,))
+    return CalendarCommand(command, not missing, missing)
 
 
 def calendar_commands(calendar: CalendarView, *, may_change: bool) -> tuple[CalendarCommand, ...]:
@@ -253,14 +268,23 @@ def calendar_commands(calendar: CalendarView, *, may_change: bool) -> tuple[Cale
     """
     if not may_change:
         return ()
+    if calendar.with_active_roles is None:
+        message = "the roles of the calendar were not read: read it with_roles"
+        raise ValueError(message)
     state = (
-        _command("deactivate", _deactivation_missing(is_default=calendar.is_default))
+        _command(
+            "deactivate",
+            _deactivation_missing(
+                is_default=calendar.is_default, with_active_roles=calendar.with_active_roles
+            ),
+        )
         if calendar.is_active
-        else _command("reactivate", None)
+        else _command("reactivate", ())
     )
     if calendar.is_default:
         return (state,)
-    return (state, _command("set_default", _designation_missing(is_active=calendar.is_active)))
+    designation = _designation_missing(is_active=calendar.is_active)
+    return (state, _command("set_default", () if designation is None else (designation,)))
 
 
 def _hours_of(calendar: Calendar) -> WeeklyHours:
@@ -275,8 +299,29 @@ def _hours_of(calendar: Calendar) -> WeeklyHours:
     )
 
 
-def _views(calendars: Sequence[Calendar]) -> list[CalendarView]:
-    """Describe the calendars; the authors stay identifiers, the API names them."""
+def _with_active_roles(session: Session, calendar_ids: Collection[UUID]) -> frozenset[UUID]:
+    """Give, of the calendars given, those an active role of resources works to."""
+    if not calendar_ids:
+        return frozenset()
+    found = session.scalars(
+        select(ResourceRole.calendar_id)
+        .where(ResourceRole.calendar_id.in_(calendar_ids), ResourceRole.is_active)
+        .distinct()
+    )
+    return frozenset(found)
+
+
+def _views(
+    session: Session, calendars: Sequence[Calendar], *, with_roles: bool
+) -> list[CalendarView]:
+    """Describe the calendars; the authors stay identifiers, the API names them.
+
+    ``with_roles`` asks too whether an active role works to each, which the commands of a calendar
+    alone read: one more statement, that the planning and the estimate, which read the hours of
+    many calendars, do not pay.
+    """
+    asked = [calendar.id for calendar in calendars] if with_roles else []
+    bearing = _with_active_roles(session, asked)
     return [
         CalendarView(
             calendar_id=calendar.id,
@@ -289,19 +334,24 @@ def _views(calendars: Sequence[Calendar]) -> list[CalendarView]:
             updated_at=calendar.updated_at,
             updated_by=calendar.updated_by,
             lock_version=calendar.lock_version,
+            with_active_roles=calendar.id in bearing if with_roles else None,
         )
         for calendar in calendars
     ]
 
 
-def read_calendar(session: Session, calendar_id: UUID) -> CalendarView:
-    """Read a calendar, deactivated or not, or refuse (404)."""
+def read_calendar(session: Session, calendar_id: UUID, *, with_roles: bool = False) -> CalendarView:
+    """Read a calendar, deactivated or not, or refuse (404).
+
+    ``with_active_roles`` of the view is known only when ``with_roles`` asks for it: what the API
+    needs to state the commands of the calendar it answers with.
+    """
     calendar = session.scalars(
         select(Calendar).where(Calendar.id == calendar_id).execution_options(populate_existing=True)
     ).first()
     if calendar is None:
         raise NotFoundError(NOT_FOUND)
-    return _views([calendar])[0]
+    return _views(session, [calendar], with_roles=with_roles)[0]
 
 
 def _lock_calendar(session: Session, calendar_id: UUID) -> Calendar:
@@ -426,7 +476,7 @@ def create_calendar(
         # No ``entered``: only the bootstrap and the loader of the witness pass ``default`` (the
         # API never does), before any project exists: no line to price again, no field to name.
         recalculate(session, act.at)
-    return read_calendar(session, calendar_id)
+    return read_calendar(session, calendar_id, with_roles=True)
 
 
 def update_calendar(
@@ -454,7 +504,7 @@ def update_calendar(
         _write(session, calendar, act, label=change.label, **after)
     if changed:
         recalculate(session, act.at, changed)
-    return read_calendar(session, calendar_id)
+    return read_calendar(session, calendar_id, with_roles=True)
 
 
 def set_default_calendar(
@@ -480,7 +530,7 @@ def set_default_calendar(
         _retire_default(session, act)
         _write(session, calendar, act, is_default=True)
         recalculate(session, act.at)
-    return read_calendar(session, calendar_id)
+    return read_calendar(session, calendar_id, with_roles=True)
 
 
 def set_calendar_activation(
@@ -488,17 +538,38 @@ def set_calendar_activation(
 ) -> CalendarView:
     """Deactivate or reactivate a calendar, if its version is the one read (412).
 
-    The default calendar is not deactivated until another is designated (409). A calendar already
-    in the state asked for is answered as it is, nothing written.
+    The default calendar is not deactivated until another is designated (409,
+    ``calendar_not_default``); nor is a calendar an active role of resources works to, until each
+    is deactivated or given another calendar (409, ``calendar_without_active_role``, the roles
+    named by their code and their label, ``params.resource_roles``): as its command says in
+    advance, by the same function.
+    A calendar already in the state asked for is answered as it is, nothing written.
     """
     calendar = _lock_calendar(session, calendar_id)
     _expect(calendar, lock_version)
     if calendar.is_active != is_active:
-        missing = None if is_active else _deactivation_missing(is_default=calendar.is_default)
-        if missing is not None:
-            raise ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": missing})
+        if not is_active:
+            _refuse_deactivation(session, calendar)
         _write(session, calendar, act, is_active=is_active)
-    return read_calendar(session, calendar_id)
+    return read_calendar(session, calendar_id, with_roles=True)
+
+
+def _refuse_deactivation(session: Session, calendar: Calendar) -> None:
+    """Refuse the deactivation of a calendar that the default or an active role keeps (409).
+
+    The roles are read under the lock of the calendar, which a role attached to it shares
+    (``_calendar_fault``): one attached meanwhile is waited for, or finds it deactivated.
+    """
+    missing = _deactivation_missing(
+        is_default=calendar.is_default,
+        with_active_roles=bool(_with_active_roles(session, [calendar.id])),
+    )
+    if not missing:
+        return
+    params: dict[str, object] = {"missing_condition": missing[0]}
+    if missing[0] == CALENDAR_WITHOUT_ACTIVE_ROLE:
+        params["resource_roles"] = named_roles(roles_of_calendar(session, calendar.id))
+    raise ConflictError(STATE_FORBIDS_OPERATION, params)
 
 
 def calendars_present(session: Session, calendar_ids: Collection[UUID]) -> frozenset[UUID]:
@@ -555,7 +626,7 @@ def list_calendars(
         .offset(window.offset)
         .execution_options(populate_existing=True)
     ).all()
-    return CalendarPage(_views(rows), total)
+    return CalendarPage(_views(session, rows, with_roles=True), total)
 
 
 def calendar_settings(session: Session) -> tuple[tuple[str, ...], ...]:

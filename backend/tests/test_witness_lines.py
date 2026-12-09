@@ -19,7 +19,7 @@ What the service reads of the loaded witness is compared with the examples in
 from collections import Counter
 from dataclasses import replace
 from datetime import UTC, date, datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from functools import cache
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
@@ -292,7 +292,8 @@ def test_the_labour_lines_of_the_two_categories_cost_more_on_the_101_than_on_the
     witness: Database,
 ) -> None:
     # The update raises the rates of the two categories: the same hours, on the same lineage, cost
-    # more on the 101 than on the 100, where a line of another category costs the same.
+    # more on the 101 than on the 100, where a line of another category costs its disbursement
+    # projected onto 2026 by the opening of the 101, rounded to the cent (US-4060).
     with witness.transaction() as session:
         offer = line_rows(session, REVISION_100)
         reference = line_rows(session, REVISION_101)
@@ -306,7 +307,9 @@ def test_the_labour_lines_of_the_two_categories_cost_more_on_the_101_than_on_the
                 assert after.base_amount > before.base_amount, before.label
                 raised += 1
             else:
-                assert after.base_amount == before.base_amount, before.label
+                assert after.unit_disbursement is not None, before.label
+                assert projected_figures(before)[-1] == after.unit_disbursement, before.label
+                assert after.base_amount == before.quantity * after.unit_disbursement, before.label
                 same += 1
     assert raised > 1000
     assert same > 1000
@@ -363,12 +366,25 @@ def figures(line: EstimateLine) -> tuple[object, ...]:
     )
 
 
+def projected_figures(line: EstimateLine) -> tuple[object, ...]:
+    """Give the grandeurs of a line of the offer as the 101, opened in 2026, takes them up.
+
+    Its unit disbursement but labour projected by the 3 % of the witness from 2025, rounded to the
+    cent (WF-REV-0060, US-4060): the offer bears no provision line.
+    """
+    unit = line.unit_disbursement
+    if unit is not None and line.resource_role_id is None:
+        unit = (unit * Decimal("1.03")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return (line.cost_category_id, line.resource_role_id, line.quantity, line.hours, unit)
+
+
 def test_the_budgeted_amounts_are_those_of_the_lineage_in_the_reference_the_101(
     witness: Database,
 ) -> None:
     # The merge of the amendment 1 makes the 101 the reference (EP-08): the lines it designates by
     # their grandeurs, or adds, take the budgeted amount those give, at the rates of the 101; the
-    # others keep the re-estimated one of their lineage in the offer, which fixed them (#467). The
+    # others keep the re-estimated one of their lineage in the offer, which fixed them (#467), their
+    # disbursements projected by the opening of the 101 in 2026 designating none (US-4060). The
     # budgeted amount of a line of the revision in progress is that of its lineage in the 101,
     # nought without one, as the lines the occurrence of 752 grafts (WF-RIS-0060); the offer
     # reads its own, none being written.
@@ -380,7 +396,7 @@ def test_the_budgeted_amounts_are_those_of_the_lineage_in_the_reference_the_101(
     designated = 0
     for lineage, (_, facet) in reference.items():
         before = offer.get(lineage)
-        if before is None or figures(before[1]) != figures(facet):
+        if before is None or projected_figures(before[1]) != figures(facet):
             designated += 1
             assert facet.budgeted_amount == facet.reestimated_amount, lineage
         else:

@@ -431,14 +431,18 @@ def test_the_decision_of_the_kanban_summary_is_written_and_the_version_kept() ->
         "`task_without_lines`",
     ):
         assert said in _flat(entry), said
-    # The version stayed 1.0.0 for it; it has moved since, three times: with the contract of EP-29,
-    # which makes required properties optional (US-3630, « La version 1.1.0 »), with the paste of
-    # EP-31, which requires what the grid shows (US-3950/L1), then, as a patch, with the
-    # descriptions of the paste of the remaining to commit (US-4010/L1, #5893).
+    # The version stayed 1.0.0 for it; it has moved since: with the contract of EP-29, which makes
+    # required properties optional (US-3630, « La version 1.1.0 »), with the paste of EP-31, which
+    # requires what the grid shows (US-3950/L1) and the descriptions of the paste of the remaining
+    # to commit (US-4010/L1, #5893), with the contract of EP-35, which adds a code and three
+    # conditions (US-4060/L1, « La version 1.2.0 »), and a correction of the step of an amendment
+    # (US-4080/L2). The reprise of main in EP-35 gathers them all under 1.3.0 (#5718).
     contract = cast("Entry", yaml.safe_load((API / "openapi.yaml").read_text(encoding="utf-8")))
-    assert contract["info"]["version"] == "1.2.1"
+    assert contract["info"]["version"] == "1.3.0"
     assert "La version 1.1.0 : le contrat d'EP-29" in text
     assert "### Le collage suit ce que la grille montre" in text
+    assert "La version 1.2.0 : le contrat d'EP-35" in text
+    assert "La version 1.3.0 : la reprise d'EP-31 dans EP-35" in text
 
 
 COMPLETED_REFUSED = {

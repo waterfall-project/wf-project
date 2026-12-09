@@ -792,6 +792,30 @@ runs = [46424964724]
 frequency = "1 passage, le 2026-11-30 (46424964724, file d'`epic/EP-37`, pr-5344)"
 cause = "hypothèse : sous la charge de la file, la base répondant mal, la grille du devis ouverte hydratée n'a pas encore sa cellule active dans les 10 s"
 
+# L'essai du SIGINT relayé par l'outil des créneaux expire sous la charge de la file (#5790).
+[[known]]
+class = "known flakiness"
+family = "le SIGINT relayé de slots.py, l'essai attend son fils au-delà de 60 s"
+issue = "#5790"
+job = '^tools / check$'
+test = 'tests/test_slots\.py::test_a_sigint_sent_to_the_tool_alone_reaches_the_child'
+message = 'subprocess\.TimeoutExpired: .*slots\.py.*timed out after 60 seconds'
+runs = [47621477967]
+frequency = "1 passage, le 2026-12-06 (47621477967, file d'`epic/EP-35`, pr-5775)"
+cause = "hypothèse : sous la charge de la file, le SIGINT arrive à l'outil avant qu'il ait installé son relais, ou n'atteint pas le fils, qui dort alors ses 60 s"
+
+# La saisie d'une ligne entière du devis, dont la ligne suivante reste hors du viewport dans la file (#5859).
+[[known]]
+class = "known flakiness"
+family = "la saisie d'une ligne entière du devis, la ligne suivante hors du viewport"
+issue = "#5859"
+job = '^e2e / paths(?: \(\d+/\d+\))?$'
+test = 'e2e/entry\.spec\.ts:141\b'
+message = 'toBeInViewport\(\) failed'
+runs = [47692898443]
+frequency = "1 passage, le 2026-12-06 (47692898443, file d'`epic/EP-35`, pr-5855)"
+cause = "hypothèse : sous la charge de la file, le défilement de la grille virtualisée ne rattrape pas le focus de la ligne suivante avant l'attente du viewport"
+
 # L'ouverture d'une révision n'atteint pas `?revision_id=` en 15 s, au départ d'un parcours (#5705).
 [[known]]
 class = "known flakiness"

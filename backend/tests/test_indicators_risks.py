@@ -689,6 +689,134 @@ def test_a_first_reference_standing_after_the_first_point_is_in_force_from_the_s
 
 
 @pytest.mark.requirement("WF-IND-0100-A")
+def test_an_amendment_merged_before_any_amount_is_a_step_of_nought_at_the_point_of_its_month() -> (
+    None
+):
+    # « au point du mois de l'avenant, une marche égale à l'écart des deux cumulés à cette date »
+    # (#4814) : an amendment merged on 10 October, before either reference plans anything — the
+    # first in November, the second in December —, is a step of nought at the end of October, on
+    # which the series starts, the end of September its origin.
+    def on_day(day: date, budgeted: str) -> tuple[IndicatorLine, ...]:
+        held = Placement(WEEK, WorkInstant(day), WorkInstant(day, EIGHT))
+        task, amount = uuid4(), D(budgeted)
+        return (IndicatorLine(uuid4(), task, task, None, None, amount, amount, 0, held),)
+
+    earlier = (InForce(date(2026, 9, 15), on_day(date(2026, 11, 3), "1000.00")),)
+    reading = CurveReading(
+        date(2027, 1, 20),
+        on_day(date(2026, 12, 14), "1200.00"),
+        (),
+        (),
+        (),
+        earlier=earlier,
+        since=date(2026, 10, 10),
+    )
+    at = datetime(2027, 1, 20, 9, tzinfo=UTC)
+    context = Context(uuid4(), "marked", at, PROJECT, is_stored=False)
+    body = cost_curve_document(reading, context, payment_delays=False)
+    assert budget_of(body) == {
+        "2026-09-30": "0.00",
+        "2026-10-31": "0.00",
+        "2026-11-30": "0.00",
+        "2026-12-31": "1200.00",
+    }
+    assert body["steps"] == [{"date": "2026-10-31", "amount": "0.00", "cause": "amendment"}]
+
+
+@pytest.mark.requirement("WF-IND-0100-A")
+def test_an_amendment_merged_after_the_last_amount_draws_the_budget_flat_to_its_month() -> None:
+    # « au point du mois de l'avenant, une marche égale à l'écart des deux cumulés à cette date »
+    # (#5917, décision du 2026-12-08) : both references end in December 2026, the second merged
+    # on 10 March 2027 — the series runs on, flat, to the end of March, where the step stands and
+    # the series reaches the budget of the new reference.
+    def on_day(day: date, budgeted: str) -> tuple[IndicatorLine, ...]:
+        held = Placement(WEEK, WorkInstant(day), WorkInstant(day, EIGHT))
+        task, amount = uuid4(), D(budgeted)
+        return (IndicatorLine(uuid4(), task, task, None, None, amount, amount, 0, held),)
+
+    earlier = (InForce(date(2026, 9, 15), on_day(date(2026, 12, 7), "1000.00")),)
+    reading = CurveReading(
+        date(2027, 4, 20),
+        on_day(date(2026, 12, 14), "1200.00"),
+        (),
+        (),
+        (),
+        earlier=earlier,
+        since=date(2027, 3, 10),
+    )
+    at = datetime(2027, 4, 20, 9, tzinfo=UTC)
+    context = Context(uuid4(), "marked", at, PROJECT, is_stored=False)
+    body = cost_curve_document(reading, context, payment_delays=False)
+    assert budget_of(body) == {
+        "2026-11-30": "0.00",
+        "2026-12-31": "1000.00",
+        "2027-01-31": "1000.00",
+        "2027-02-28": "1000.00",
+        "2027-03-31": "1200.00",
+    }
+    assert body["steps"] == [{"date": "2027-03-31", "amount": "200.00", "cause": "amendment"}]
+
+
+@pytest.mark.requirement("WF-IND-0100-A")
+@pytest.mark.story("US-4140")
+@pytest.mark.parametrize(
+    ("delayed", "budget"),
+    [
+        (
+            False,
+            {"2026-12-31": "1200.00", "2027-01-31": "1200.00", "2027-02-28": "1200.00"},
+        ),
+        (
+            True,
+            {"2026-12-31": "0.00", "2027-01-31": "1200.00", "2027-02-28": "1200.00"},
+        ),
+    ],
+)
+def test_two_amendments_the_second_merged_after_the_last_amount_draw_the_budget_flat_to_its_month(
+    *, delayed: bool, budget: dict[str, str]
+) -> None:
+    # #5985: three references in force, the offer from 15 September, the first amendment from
+    # 20 October and the second from 10 March 2027, long after the last amount of all three, on a
+    # day of December; each plans one task of a day, the offer 1 000.00, the first amendment
+    # 1 200.00, the second 1 500.00. With the payment delay (twenty days), the amounts of the
+    # amendments fall in January and not in December, and the series still runs flat to March,
+    # where the second step stands and the series reaches 1 500.00. A step is drawn at each change,
+    # the first of nought: nothing is planned in October by either reference.
+    def on_day(day: date, budgeted: str) -> tuple[IndicatorLine, ...]:
+        held = Placement(WEEK, WorkInstant(day), WorkInstant(day, EIGHT))
+        task, amount = uuid4(), D(budgeted)
+        return (IndicatorLine(uuid4(), task, task, None, None, amount, amount, 20, held),)
+
+    earlier = (
+        InForce(date(2026, 9, 15), on_day(date(2026, 12, 7), "1000.00")),
+        InForce(date(2026, 10, 20), on_day(date(2026, 12, 14), "1200.00")),
+    )
+    reading = CurveReading(
+        date(2027, 4, 20),
+        on_day(date(2026, 12, 21), "1500.00"),
+        (),
+        (),
+        (),
+        earlier=earlier,
+        since=date(2027, 3, 10),
+    )
+    at = datetime(2027, 4, 20, 9, tzinfo=UTC)
+    context = Context(uuid4(), "marked", at, PROJECT, is_stored=False)
+    body = cost_curve_document(reading, context, payment_delays=delayed)
+    assert budget_of(body) == {
+        "2026-09-30": "0.00",
+        "2026-10-31": "0.00",
+        "2026-11-30": "0.00",
+        **budget,
+        "2027-03-31": "1500.00",
+    }
+    assert body["steps"] == [
+        {"date": "2026-10-31", "amount": "0.00", "cause": "amendment"},
+        {"date": "2027-03-31", "amount": "300.00", "cause": "amendment"},
+    ]
+
+
+@pytest.mark.requirement("WF-IND-0100-A")
 @pytest.mark.parametrize("inscribed", [False, True])
 def test_the_revision_a_merge_designates_is_in_force_once_whether_the_journal_says_it_or_not(
     monkeypatch: pytest.MonkeyPatch, *, inscribed: bool

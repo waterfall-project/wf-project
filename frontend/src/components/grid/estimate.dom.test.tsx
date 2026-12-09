@@ -172,6 +172,28 @@ describe("the refusal of a cell that would leave a task without a working hour (
   });
 });
 
+describe("the hours a column does not keep, refused at the field [WF-DEV-0020-A] [US-4040]", () => {
+  it("marks the cell of the hours refused and says the generic refusal of the contract, when the server answers 7,333 h with the 422 VALIDATION_FAILED", async () => {
+    const client = fakeClient({
+      [LINE]: { problem: example("estimate_line_hours_too_precise") as Problem & { status: 422 } },
+    });
+    server.client = client;
+    render(grid(estimate));
+    cell(LABOUR, "hours").focus();
+    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard("{Control>}a{/Control}7,333{Enter}");
+    const alert = await screen.findByRole("alert");
+    expect(written(client)).toEqual([{ hours: "7.333", lock_version: 1 }]);
+    await waitFor(() => {
+      expect(cell(LABOUR, "hours")).toHaveAttribute("aria-invalid", "true");
+    });
+    expect(alert).toHaveTextContent("Les données saisies ne sont pas valides.");
+    // The refused entry is not kept: the cell shows the hours as read, the editor closed.
+    expect(within(cell(LABOUR, "hours")).queryByRole("textbox")).not.toBeInTheDocument();
+    expect(cell(LABOUR, "hours")).toHaveTextContent(/^12,5$/);
+  });
+});
+
 describe("the sub-project, the payment delay and the deactivated object of a line (#349)", () => {
   it("presents the sub-project and the payment delay of a line as the server gives them, and enters the delay where the node accepts it, on a line of labour as on a disbursement, the sub-project being chosen from the menu of the cell [WF-DEV-0020-A]", async () => {
     const client = serve();

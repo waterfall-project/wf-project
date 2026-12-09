@@ -15,7 +15,7 @@ import uvicorn
 from fastapi import FastAPI, Header, Path, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.testclient import TestClient
-from psycopg.errors import DeadlockDetected, LockNotAvailable
+from psycopg.errors import DeadlockDetected, LockNotAvailable, QueryCanceled
 from pydantic import BaseModel, Field, field_validator, model_validator
 from pydantic_core import PydanticCustomError
 from sqlalchemy.exc import OperationalError
@@ -130,7 +130,8 @@ ERRORS: dict[str, Exception] = {
     ),
     "unknown_code": ServiceError("NO_SUCH_CODE"),
     "lock": OperationalError("SELECT 1", {}, LockNotAvailable("lock timeout")),
-    "closed": OperationalError("SELECT 1", {}, DeadlockDetected("closed")),
+    "closed": OperationalError("SELECT 1", {}, QueryCanceled("closed")),
+    "deadlock": OperationalError("SELECT 1", {}, DeadlockDetected("deadlock detected")),
     "unexpected": RuntimeError(f"cannot connect to {PLATFORM_SECRETS['WATERFALL_DATABASE_URL']}"),
 }
 
@@ -361,8 +362,8 @@ def test_a_lock_the_database_refuses_is_a_503_on_a_route_that_set_no_bound_but_n
     app: FastAPI,
 ) -> None:
     # #924: a lock refused within the delay a transaction gave itself is no internal error, on any
-    # route; an error of the database that is neither a lock refused nor a database out of
-    # reach (a deadlock, 40P01) stays the 500.
+    # route; an error of the database that is neither a lock refused, nor a deadlock, nor a
+    # database out of reach (a statement cancelled, 57014) stays the 500.
     client = TestClient(app, raise_server_exceptions=False)
     refused = client.get("/fail/lock")
     problem = problem_of(refused)
@@ -372,6 +373,25 @@ def test_a_lock_the_database_refuses_is_a_503_on_a_route_that_set_no_bound_but_n
     closed = client.get("/fail/closed")
     assert (closed.status_code, problem_of(closed).code.value) == (500, "INTERNAL_ERROR")
     assert "closed" not in closed.text
+
+
+@pytest.mark.story("US-4120")
+def test_a_deadlock_is_a_503_write_interrupted_without_parameter_on_any_route(
+    app: FastAPI, logs: Logs
+) -> None:
+    # « une écriture que PostgreSQL interrompt pour dénouer un interblocage (40P01) répond par le
+    # refus que le contrat déclare, et non 500 » : no component is named, none being down.
+    interrupted = TestClient(app, raise_server_exceptions=False).get("/fail/deadlock")
+    problem = problem_of(interrupted)
+    assert (interrupted.status_code, problem.code.value) == (503, "WRITE_INTERRUPTED")
+    assert problem.params is None
+    assert "deadlock" not in interrupted.text
+    assert [
+        record["event"] for record in logs.records if record["event"].startswith("request.")
+    ] == [
+        "request.write_interrupted",
+        "request.completed",
+    ]
 
 
 def test_an_unexpected_exception_is_a_500_with_a_correlation_and_no_detail(

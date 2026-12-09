@@ -573,7 +573,8 @@ RiskOccurrenceReport:
       type: boolean
       description: >-
         True when the project has no current revision: the occurrence first creates the current
-        revision by copying the last marked revision, priced at the kept rates, projected, then
+        revision by copying the last marked revision, priced at the kept rates, projected, its
+        unit disbursements with them (`createRevision`; US-4060), then
         merges the own estimate into it, in the same background task — "When the project has no
         current revision, it creates one beforehand" (WF-RIS-0060, WF-REV-0010, WF-REV-0060).
         Its differences and its grounds for refusal are then judged on the main structure of the

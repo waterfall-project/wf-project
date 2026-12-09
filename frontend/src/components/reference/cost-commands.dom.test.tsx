@@ -2,165 +2,55 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { NextIntlClientProvider } from "next-intl";
-import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { ApiClient } from "@/api/client";
-import { PendingAddress } from "@/components/grid/pending-address";
 import { forgetMessages, readMessages } from "@/components/notices/message-history";
-import { CATALOGUES } from "@/i18n/catalogues";
-import type { ListPage } from "@/navigation/pages";
 import { expectAccessible } from "@/test/axe";
-import { atCommit } from "@/test/committed";
-import {
-  example,
-  type FakeAnswers,
-  type FakeClient,
-  fakeClient,
-  type FakeTiming,
-  held,
-  type Problem,
-} from "@/test/fixtures";
+import { example, held, type Problem } from "@/test/fixtures";
 import { heldLink } from "@/test/held-link";
 
 import type { CostCategory, CostType } from "./cost-grids";
-import { type NatureChoice, natureChoice } from "./cost-kinds";
-import { CostCategoryList, CostTypeList } from "./cost-lists";
+import {
+  CATEGORY,
+  CATEGORY_ACTIVATION,
+  announced,
+  categoryList,
+  created,
+  dialog,
+  first,
+  NATURES,
+  natures,
+  prepare,
+  restore,
+  serve,
+  TYPE,
+  TYPE_ACTIVATION,
+  TYPES,
+  types,
+  writes,
+} from "@/test/cost-lists-kit";
+import { address, refresh, router } from "@/test/cost-lists-state";
 
-// The server of Next, as far as the lists need it: the fake back, the page rendered again once an
-// object is created, the address they read and the navigations they ask.
-const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
-const refresh = vi.hoisted(() => vi.fn());
-const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
-/** The query of the address the lists read, none save where a test reads them otherwise. */
-const address = vi.hoisted(() => ({ query: "" }));
-
-vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
-vi.mock("next/cache", () => ({ refresh }));
-vi.mock("next/navigation", async (original) => ({
-  ...(await original<typeof import("next/navigation")>()),
-  useRouter: () => router,
-  usePathname: () => "/reference/costs",
-  useSearchParams: () => new URLSearchParams(address.query),
-}));
-
-const TYPES = "POST /reference/cost-types";
-const TYPE = "PATCH /reference/cost-types/{cost_type_id}";
-const TYPE_ACTIVATION = "PUT /reference/cost-types/{cost_type_id}/activation";
-const CATEGORIES = "POST /reference/cost-categories";
-const CATEGORY = "PATCH /reference/cost-categories/{cost_category_id}";
-const CATEGORY_ACTIVATION = "PUT /reference/cost-categories/{cost_category_id}/activation";
-
-const NO_QUERY = { sort: undefined, search: undefined, size: undefined };
-const types = example("cost_types") as { items: CostType[]; meta: ListPage };
-const categories = example("volume/cost_categories_page") as {
-  items: CostCategory[];
-  meta: ListPage;
-};
-/** The first categories of the volumes: the subcontracting first, under the disbursements. */
-const first = (example("volume/cost_categories") as { items: CostCategory[] }).items.slice(0, 3);
-
-/** A category the server created today under the disbursements, attached to no line nor rate. */
-const created = example("cost_category_created") as CostCategory;
-
-/**
- * The natures of the witness, as the page offers them to a category: the labour one deactivated.
- */
-const NATURES: readonly NatureChoice[] = types.items.map((nature) => ({
-  ...natureChoice(nature),
-  active: nature.code !== "MO",
-}));
-
-/** Serve the fake back, and give it back to read its calls. */
-function serve(answers: FakeAnswers = {}, timing: FakeTiming = {}): FakeClient {
-  const client = fakeClient(
-    {
-      [TYPES]: { example: "cost_type_created", status: 201 },
-      [TYPE]: "cost_type_updated",
-      [TYPE_ACTIVATION]: "cost_type_deactivated",
-      [CATEGORIES]: { example: "cost_category_created", status: 201 },
-      [CATEGORY]: "cost_category_updated",
-      [CATEGORY_ACTIVATION]: "cost_category_deactivated",
-      ...answers,
-    },
-    timing,
-  );
-  server.client = client;
-  return client;
-}
-
-/** A part of the screen, in French, sharing the address last asked as the page does. */
-function inFrench(children: ReactNode) {
-  return (
-    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
-      <PendingAddress>{children}</PendingAddress>
-    </NextIntlClientProvider>
-  );
-}
-
-/** The list of the natures of the witness, for a session that may modify the cost settings. */
-function natures(rows: readonly CostType[] = types.items, editable = true) {
-  return inFrench(
-    <CostTypeList
-      rows={rows}
-      page={types.meta}
-      query={NO_QUERY}
-      preferences={undefined}
-      state={undefined}
-      editable={editable}
-      kinds={[]}
-    />,
-  );
-}
-
-/** The list of the categories, for a session that may modify the cost settings. */
-function categoryList(
-  rows: readonly CostCategory[] = first,
-  offered: readonly NatureChoice[] = NATURES,
-) {
-  return inFrench(
-    <CostCategoryList
-      rows={rows}
-      page={{ ...categories.meta, offset: 0 }}
-      query={NO_QUERY}
-      preferences={undefined}
-      state={undefined}
-      editable
-      natures={offered}
-      nature={undefined}
-    />,
-  );
-}
-
-/** The calls the lists made of the fake back. */
-function writes(client: FakeClient) {
-  return client.calls.map(({ route, path, body }) => ({ route, path, body }));
-}
-
-/** What the regions of the screen announce, a dialog closed. */
-function announced(): (string | null)[] {
-  return screen.getAllByRole("status").map((status) => status.textContent);
-}
-
-/** The open dialog, by its name. */
-function dialog(name: string): HTMLElement {
-  return screen.getByRole("dialog", { name });
-}
+vi.mock("@/api/server", async () => {
+  const { server } = await import("@/test/cost-lists-state");
+  return { serverClient: () => server.client };
+});
+vi.mock("next/cache", async () => ({ refresh: (await import("@/test/cost-lists-state")).refresh }));
+vi.mock("next/navigation", async (original) => {
+  const { address, router } = await import("@/test/cost-lists-state");
+  return {
+    ...(await original<typeof import("next/navigation")>()),
+    useRouter: () => router,
+    usePathname: () => "/reference/costs",
+    useSearchParams: () => new URLSearchParams(address.query),
+  };
+});
 
 beforeEach(() => {
-  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(560);
-  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1600);
-  sessionStorage.clear();
+  prepare();
   forgetMessages();
 });
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  address.query = "";
-  refresh.mockClear();
-  router.refresh.mockClear();
-});
+afterEach(restore);
 
 describe("the creation of a nature or a category", () => {
   it.each([
@@ -635,7 +525,7 @@ describe("a write whose dialog is closed, and the focus", () => {
     await userEvent.keyboard("{Escape}");
     // Another row: the commands of the one modified wait for its answer (#2260).
     await userEvent.click(
-      screen.getByRole("button", { name: "Désactiver «\u00a0Main-d'œuvre\u00a0»" }),
+      screen.getByRole("button", { name: "Désactiver «\u00a0Provision\u00a0»" }),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Vous n’avez pas la permission nécessaire.",
@@ -856,56 +746,5 @@ describe("the activation of a nature or a category", () => {
     expect(alert).toHaveTextContent("nature de coût active");
     expect(alert).toHaveTextContent("Débours");
     expect(writes(client)).toHaveLength(1);
-  });
-
-  it("says the refusal of a deactivation above the list, the row as the page read it, and no longer busy while a modification of the list still runs", async () => {
-    const modification = held();
-    serve(
-      { [TYPE_ACTIVATION]: { problem: { code: "PERMISSION_MISSING", status: 403 } } },
-      { hold: (route) => (route === TYPE ? modification.until : undefined) },
-    );
-    const { container } = render(natures());
-    await userEvent.click(screen.getByRole("button", { name: "Modifier «\u00a0Débours\u00a0»" }));
-    await userEvent.click(
-      within(dialog("Modifier «\u00a0Débours\u00a0»")).getByRole("button", { name: "Enregistrer" }),
-    );
-    await userEvent.keyboard("{Escape}");
-    // Busy no more in the commit that tells the refusal, which waits not for the modification under
-    // way: the state of the command lifted with the answer, never by a transition (#1484). Another
-    // row: the commands of the one modified wait for its answer (#2260).
-    const deactivate = screen.getByRole("button", {
-      name: "Désactiver «\u00a0Main-d'œuvre\u00a0»",
-    });
-    const busyWhenTold = atCommit(
-      container,
-      () => screen.queryByRole("alert") !== null,
-      () => deactivate.getAttribute("aria-busy"),
-    );
-    await userEvent.click(deactivate);
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Vous n’avez pas la permission nécessaire.",
-    );
-    expect(busyWhenTold.stop()).toEqual(["false"]);
-    expect(
-      screen.getByRole("button", { name: "Désactiver «\u00a0Main-d'œuvre\u00a0»" }),
-    ).toBeInTheDocument();
-    modification.release();
-    await vi.waitFor(() => {
-      expect(announced()).toContain("«\u00a0Débours et achats\u00a0» enregistrée.");
-    });
-  });
-
-  it("presses the deactivation from the keyboard, Enter on the cell of the state, the grid one stop", async () => {
-    const client = serve();
-    render(natures());
-    const cell = document.querySelector<HTMLElement>('td[data-row="0"][data-column="state"]');
-    expect(
-      screen.getByRole("button", { name: "Désactiver «\u00a0Débours\u00a0»" }),
-    ).toHaveAttribute("tabindex", "-1");
-    cell?.focus();
-    await userEvent.keyboard("{Enter}");
-    await vi.waitFor(() => {
-      expect(client.calls).toHaveLength(1);
-    });
   });
 });

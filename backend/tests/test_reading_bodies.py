@@ -132,10 +132,10 @@ TASKS = {
 }
 TASKS_DIGESTS = {
     "kinds=task, filtered by a task": (
-        "c9442c6ca05a9e9c98b7244d3029c4b4a4042de7478d7726c397fdd668e95b53"
+        "99717cd861ea9bf305930887845a8d49599f60878ded01af5457b697a7369ee8"
     ),
     "kinds=task, by level, sorted by a line": (
-        "90fc0d8dbdc66ddc3c5167f5a3a6bdd63203195cbb60e0b751be8f1c167020fb"
+        "157ad3c28d90e50ac3ba2c93e968b3f0a66c59d56eeaa7678536e102f311c2d7"
     ),
     "kinds=task of a marked revision": (
         "a5a54050ee30477cac09b5d00462809b2c5c5bd09ed185d57a834816f83eab26"
@@ -150,16 +150,22 @@ COMPARISONS = {
 
 # The SHA-256 of each body, taken before US-2220/L1 (commit 587127f0c of epic/EP-26), then again
 # after US-1680 but the fields of the estimate grid, which ask no physical progress, and after
-# US-3060/L6 but those filtered by a task (#4274).
+# US-3060/L6 but those filtered by a task (#4274). Those that read the lines, and the marked
+# revision, were taken again at US-4050: the year of a line on a task across two years is that of
+# the start of the task, not of its largest share (#3976). Those of the revision in progress and of
+# the comparison again at US-4060/L2: the witness is reloaded by the rules of the opening, and its
+# 101, opened in 2026 on the offer of 2025, projects the disbursements of the lines it copies — the
+# disbursements, the amounts and the sums of the tasks move, the tests of the witness reading them
+# as the examples, regenerated so, say; the offer, marked, reads as before (``MARKED_DIGEST``).
 DIGESTS = {
-    "whole": "ab0364282ea8a6e8f37588f988b13a231e59970e18783e98c6a47353c53d2e19",
-    "kinds=task": "d9dcefc43e9076da91accb04a790b34814447107cc12c739819bb5c96faf4c8e",
-    "fields": "63eedbe65f6a5d6ae0a7e0d130844d9fc791500e399b2bcbd8edc002a0ddd017",
-    "filtered by a task": "70811c278a893bf6ef55cb727d85fff3e767d00b49d91053099aa282eca74a99",
+    "whole": "911020c57d2341ba5ef7e6318116b4c05f75bd763712f60f7af7cd374fab910e",
+    "kinds=task": "e5336752aa897336cb012a7bcc2a221d78c7ed5c9ea6d9e2d49967859ca462d8",
+    "fields": "33d076e53fc9c1fc9af1891e8146c2f8c68e52810bcbfb705beb67a33e16f333",
+    "filtered by a task": "07d76761f0209b9ae2c07ee02d80f6bb0461556ff9792adbaf049e078b94f86f",
     "filtered by a line, sorted": (
-        "8d1e236bb53024c1e416646256f07201aa05cab4d23acc1cbc3315a598293d9f"
+        "dfe2943c1edd24a55609e1d611bdf746e37816760f94e2a7ee9bb1217af0c5a9"
     ),
-    "whole comparison": "5cb6d71264613ad9fea70b69fde827cb67302c55ecbce0f4d5b85defd757d98f",
+    "whole comparison": "fefba0297be25b44d0bc1af8aef37a1edf1ad262949974f6a093cba7f468fa8e",
     "comparison filtered and sorted": (
         "908485770a32aeba12ade836c31fd12d034ff77e4446d27b7297a3e8f40b0c03"
     ),
@@ -176,9 +182,16 @@ DIGESTS = {
 # first marking has its identifier 4 greater — and nothing else of the body changes (checked field
 # by field against epic/EP-08: 12 997 identifiers, all shifted by 4). Taken again after US-3090/L3,
 # whose updates of the own estimates before the merge of the 101 shift the identifiers drawn after.
+# Taken again when epic/EP-35 took back main (EP-30, the risks prepared as differentials; US-4050)
+# on the merged code: the digest is recomputed, not chosen between the two sides. Read on main, on
+# epic/EP-35 and on the merge, field by field: against main, 46 estimate lines (``items[737]`` to
+# ``items[4889]``) carry ``consumption_year`` 2026 instead of 2027, nothing else; against
+# epic/EP-35, four ``predecessors[].predecessor_node_id`` are the identifier of the merged witness
+# (…012166 for …0061d2), nothing else. Taken again at US-4060/L2, the disbursements of the 101
+# projected onto 2026 at its opening (see ``DIGESTS``).
 COMPARED_DIGESTS = {
     "comparison filtered and sorted": (
-        "e8202d6f33a3534c3538d7e3701e5d07fde80119ecb4471baff53f68ce136e51"
+        "f32b5a68e87bd32880a59c92f3a4532fe75239e257aa531ae3866408a4f75a38"
     ),
 }
 
@@ -204,7 +217,7 @@ def gains_digest(body: bytes) -> str:
 # The SHA-256 of ``listNodes`` of the marked revision REVISION_100, whole: its labels are read
 # through the revisions of the tasks bearing the lines. Taken at 587127f0c, as the others, and
 # again after US-1680.
-MARKED_DIGEST = "29cbdfd16bd179c92aed66a6684a5bb5d7086c7a6fe4e679bd0669980dea3f75"
+MARKED_DIGEST = "f0875e92760678910d5a526fcc90bb301ae3030f85dcf2a0da807b9ed12e0ea7"
 
 
 def digest(api: ContractClient, witness: Database, realm: TestRealm, url: str) -> str:

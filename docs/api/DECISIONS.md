@@ -10,6 +10,8 @@ Le contrat est figé : `info.version` vaut `1.0.0` depuis la livraison d'EP-16 (
 `1.1.0` depuis le contrat d'EP-29 (US-3630, « La version 1.1.0 : le contrat d'EP-29 »), `1.2.0`
 depuis celui du collage d'EP-31 (US-3950/L1, « Le collage suit ce que la grille montre ») et `1.2.1`
 depuis les descriptions du collage de la grille du reste à engager (US-4010/L1, #5893).
+`1.3.0` depuis la reprise de main dans EP-35, qui réunit le contrat d'EP-35 (« La version 1.2.0 : le
+contrat d'EP-35 ») et celui du collage d'EP-31 (« La version 1.3.0 : la reprise d'EP-31 dans EP-35 »).
 Désormais, **toute modification du contrat par un EPIC de domaine passe par une issue
 « contrat »** (« Interface contract issue », label `contract`) **que l'auteur tranche, et s'inscrit
 dans ce fichier** : une entrée qui cite l'issue et la décision, avec ses exemples, comme les
@@ -704,6 +706,8 @@ est verticale** (WF-IND-0100 : « la courbe du budget présente une marche à sa
 du budget de référence porte deux points à la date de la marche, la valeur d'avant puis celle
 d'après, dans cet ordre, et non la seule valeur d'après, que le tracé relierait au point précédent
 par une pente (relevé par la revue de la PR #289) ; le front trace les points tels quels.
+*Remplacé par « La marche d'un avenant au point de son mois » (US-4080/L2, #4814) : la marche se
+tient au point du mois de l'avenant, sans point au jour de la fusion.*
 `earned_value_curves` (`getEarnedValueCurves`) prolonge la valeur planifiée jusqu'à la fin de la
 référence. Les exemples du plan de charge sont venus avec son écran (US-0240/L4, ci-dessous).
 
@@ -9330,10 +9334,12 @@ sont réécrites : #247 et #365 (EP-02/L18, EP-02/L35), EP-02/L24 deux fois.
   première valeur à la fin du mois qui précède le premier montant, nulle ; la date de calcul, un
   point de plus sur les séries qui s'y arrêtent ou en partent (`actual_cost`, `earned_value`,
   `project_manager_projection`) ; une marche d'avenant, deux points à sa date, avant et après, comme
-  le voulait EP-02/L24. Une tâche terminée fait sa marche dans la valeur acquise au point du mois de
-  sa terminaison. La courbe en S du portefeuille, déjà au pas du mois, raconte désormais la même
-  histoire que celle du projet (WF-PTF-0100). Écarté : garder le point par jour pour la maquette,
-  contraire aux trois exigences, et un changement de nature des points après le gel.
+  le voulait EP-02/L24 (*remplacé par « La marche d'un avenant au point de son mois », US-4080/L2 :
+  la marche au point du mois de l'avenant, sans point de plus*). Une tâche terminée fait sa marche
+  dans la valeur acquise au point du mois de sa terminaison. La courbe en S du portefeuille, déjà
+  au pas du mois, raconte désormais la même histoire que celle du projet (WF-PTF-0100).
+  Écarté : garder le point par jour pour la maquette, contraire aux trois exigences, et un
+  changement de nature des points après le gel.
 - **Les courbes d'une révision marquée sont conservées** (M-02). WF-IND-0010 : « Pour une révision
   marquée, ce sont les lignes connues à son marquage, telles qu'elles étaient alors […]. Les courbes
   d'une révision marquée sont conservées avec ses indicateurs ». `IndicatorsRevision`, `getCostCurve`
@@ -13996,6 +14002,297 @@ relire la structure envoyait la version lue, et essuyait un 412 que personne n'a
 La version ne change pas : `nodes` garde sa forme, et un client qui y applique chaque nœud écrit lit
 les frères comme les autres.
 
+### La version 1.2.0 : le contrat d'EP-35 (US-4060/L1, #5730)
+
+Les sept modifications de la conception d'EP-35 (« Le contrat »), posées d'un bloc avant le code
+qui les sert, chacune dans l'entrée qui suit ; elles ferment les issues de contrat du cadrage
+(#5737 à #5742) et portent la part de contrat de #3985 et de #3989. `info.version` passe de
+`1.1.0` à `1.2.0` : une valeur d'`ErrorCode` et trois de `CommandCondition` s'ajoutent, que le
+front doit savoir rendre (`make catalogs`), et des opérations déclarent des refus qu'elles ne
+déclaraient pas ; aucune forme n'est retirée, aucune propriété ne change de type. Écartés :
+`1.1.0` inchangée, quand un client qui ne connaît pas `WRITE_INTERRUPTED` ne saurait pas le dire ;
+`2.0.0`, que rien de retiré ne justifie. Le service ne change pas de comportement par ce lot :
+chaque US d'EP-35 tient ensuite au service ce que le contrat dit (US-4040, US-4050, US-4060/L2,
+US-4100, US-4110, US-4120), et le front suit par ses lots (US-4100/L3, US-4130).
+
+### Les grandeurs d'une ligne gardées à l'échelle de leur colonne (US-4040, #5737, #3338)
+
+La charge d'une ligne est tenue à deux décimales (`numeric(12, 2)`), sa quantité à quatre, son
+débours à deux ; le montant était calculé sur la valeur envoyée, et le premier rechiffrage le
+changeait sans saisie (#3338, bloquant B4 de la revue du 2026-11-14 : 745 500,00 devenu
+746 000,00). Décision de l'auteur du 2026-12-04 :
+
+- **À la saisie, le refus.** `EstimateLineWrite`, `EstimateLineUpdate` et `RemainingUpdate` disent
+  l'échelle de `quantity` (4), de `hours` (2) et de `unit_disbursement` (2) ; une grandeur envoyée
+  avec plus de décimales est refusée, jamais arrondie : 422 `VALIDATION_FAILED`, `fields` sur la
+  grandeur, raison `VALIDATION_FAILED`, sans paramètre — la forme des onze décimales et d'une
+  grandeur qui déborde sa colonne (#2875) —, rien n'est écrit. La phrase de `Hours`, « An entry
+  keeps the decimals it was sent with », ne vaut plus pour la charge d'une ligne : la description
+  le dit. Le débours, déjà `Money`, ne change que de description.
+- **À l'import du devis, l'arrondi.** `openImport` dit qu'une grandeur lue avec plus de décimales
+  est arrondie à l'échelle conservée, au plus proche, la moitié au plus loin de zéro, avant le
+  calcul de la ligne, sans rejet ni signalement : un second import du même fichier ne présente
+  aucune ligne modifiée (WF-INTF-0100). L'arrondi de l'import n'a ni code ni exemple : rien ne le
+  signale. Un constat de spécification est ouvert (#5743).
+- Écarté par la conception : des types à motif (`LineHours`, `LineQuantity`), que le collage et
+  l'import ne traversent pas — le service jugerait quand même —, et qui changeraient les modèles
+  engendrés pour une règle tenue au service (`_kept`). Le collage refuse la cellule par la même
+  entrée de ligne, sans forme nouvelle.
+
+Un exemple, `estimate_line_hours_too_precise` (`updateEstimateLine`) : une charge de 7,333 h sur la
+ligne « Assistance à la reprise des essais » de l'avenant 2.
+
+### L'année de consommation d'une ligne hors de 2000-2100 refusée au champ (US-4050, #5738, #4439)
+
+L'année de consommation d'une ligne est tenue entre 2000 et 2100 (`consumption_year_bound`) ; une
+tâche à lignes datée au-delà faisait répondre 500. Décision de l'auteur du 2026-12-04 : **le refus
+tombe au calcul de la ligne**, sur chaque écriture qui la chiffre, dans la forme d'un montant
+dérivé qui déborde sa colonne (#3093, #3401) — 422 `VALIDATION_FAILED`, `fields` sur le champ de
+la requête qui porte le changement, raison `VALIDATION_FAILED`, sans paramètre —, et
+`params.tasks` nomme la tâche. Une structure sans ligne reste admise : aucune borne sur une date
+de planning. Les pointeurs :
+
+- `updateCostStructure` : `/planning_start_on` ;
+- `updateTaskFacet` : chacun des champs envoyés qui datent la tâche, dans l'ordre
+  `/scheduling_mode`, `/duration`, `/start`, `/finish`, comme le débordement (#3094) ;
+- `moveNodes` : `/parent_id` ;
+- `createNode`, d'une ligne sous une tâche ainsi datée : `/parent_id`, le champ qui la place sous
+  la tâche ;
+- `createRisk`, dont la provision est une ligne sous la tâche qu'elle désigne, ou la première
+  (#5849, décision de l'auteur du 2026-12-07) : sans `fields`, la requête ne portant aucun champ
+  qui date la tâche, `params.tasks` la nommant ; aucun risque n'est écrit ;
+- `undoLastChange`, de la suppression d'un risque dont la tâche a été datée hors de 2000-2100
+  depuis (par un autre utilisateur : sa pile ne la porte pas) : la ligne de provision recréée est
+  une ligne comme une autre, le refus est celui de `createRisk`, rien n'est annulé (#5849) ;
+- `redoLastUndo`, du rétablissement de la création d'un risque (ou de la revue qui rend le risque
+  identifié) sur une tâche datée hors de 2000-2100 depuis l'annulation : le même 422, `params.tasks`
+  nommant la tâche, rien n'est rétabli et l'entrée reste dans l'historique (#5888, décision de
+  l'auteur du 2026-12-07) ;
+- `updateEstimateLine` : `/resource_role_id`, quand la requête l'envoie — le calendrier du rôle
+  répartit la ligne entre les années (WF-DEV-0040) — ; sinon sans `fields` ;
+- `applyPaste` : sans `fields`, le corps ne portant que le plan, comme le débordement (#3401) ;
+- `applyImport` : la tâche de fond échoue sur ce refus (`BackgroundTaskRef.problem`), sans
+  `fields`, la tâche nommée par sa lignée et son libellé (`ProblemImportedTask`), la lignée nulle
+  pour une tâche que le fichier crée, comme le rapport nomme ses objets ; rien n'est écrit, la
+  transaction étant unique (WF-INTF-0080).
+  Une ligne de devis que l'analyse d'`openImport` trouve chiffrée dans une telle année, sous la
+  tâche telle qu'elle est, n'en fait pas échouer l'analyse (#5762) : elle est rejetée au compte
+  rendu, comme un montant qui déborde (`judged_amounts`), `VALIDATION_FAILED`,
+  `params.tasks` nommant sa tâche par sa lignée et son libellé, les autres lignes étant
+  appliquées.
+
+`params.tasks` reprend la forme de `TASK_WITHOUT_WORKING_HOURS` : `project_id`, `node_id`, `label`
+pour une saisie et un collage, `lineage_id` et `label` pour un import. Écartés : traduire
+l'`IntegrityError` de la contrainte, qui tombe à l'écriture, la transaction perdue et le champ
+inconnu ; `VALUE_OUT_OF_RANGE` avec `params.minimum` et `maximum`, qui diraient une borne du champ
+envoyé quand c'est l'année calculée qui sort de la sienne ; nommer la tâche dans
+`fields[].params`, que `refused_at` ne porte pas : le refus garde ses paramètres au niveau du
+problème, et la règle « jamais un champ que la requête ne porte pas » vaut.
+
+**Les écritures qui redatent sans chiffrer** (#5762, décision de l'auteur du 2026-12-06, option 2
+après la question du livreur). `setPredecessors` et celles du référentiel — `updateCalendar`,
+`setDefaultCalendar`, `setDurationUnits`, `updateResourceRole` — redatent une tâche à lignes sans
+chiffrer de ligne elles-mêmes ; elles la refusent de la même façon, dans la forme d'un montant qui
+déborde sa colonne (#3401) : 422 `VALIDATION_FAILED`, `fields` sur le champ que la requête porte,
+ou sans champ. `setPredecessors`, écriture du projet, nomme la tâche par son projet, son nœud et
+son libellé (`params.tasks`). Les quatre écritures du référentiel nomment le projet par son
+libellé et son code (`params.projects`, `project_label`, `project_code`), sans identifiant ni
+tâche, comme le refus de l'horizon sur ces mêmes opérations : leur auteur peut ne consulter aucun
+projet (WF-ADM-0110, #2505). Chaque projet refusé est nommé, rassemblés comme ceux de l'horizon et
+triés comme eux, par libellé puis code, le refus étant levé une fois à la fin, les `fields` ceux
+du premier refus (décision de l'auteur, #5721). Quand l'horizon et l'année se rencontrent, le
+refus de l'horizon l'emporte, `PROJECT_HORIZON_EXCEEDED` ; le refus d'une colonne de montant, levé à
+la première structure, l'emporte sur les deux. Les pointeurs :
+
+- `setPredecessors` : `/predecessors` ;
+- `updateCalendar` : `/weekly_hours/<jour>` de chaque jour dont les heures changent ;
+- `setDefaultCalendar` : sans `fields`, la requête ne portant que son compteur ;
+- `setDurationUnits` : chaque constante changée, `/hours_per_day`, `/hours_per_week`,
+  `/days_per_month` ;
+- `updateResourceRole` : `/calendar_id`.
+
+Écartés : `params.tasks` sur le référentiel, qui exposerait à l'auteur le libellé d'une tâche d'un
+projet qu'il ne peut pas consulter (c'était la décision du matin du 2026-12-06, corrigée) ; aucun
+paramètre, comme le montant qui déborde, qui ne dirait pas où corriger ; un 409 propre au
+référentiel, une seconde forme pour un même refus, et un refus de plus à décrire au front ;
+aucune borne. La version reste `1.2.0` : le contrat n'est pas encore sorti de la branche de
+l'EPIC, et ce refus est de la nature de ceux que ce bloc déclare déjà.
+
+Le service rend désormais l'année de la première part d'une ligne, celle du début de sa tâche, non
+plus celle de la plus grande part (#3976, F-07) ; le faux back fait de même (`Span.year`), et
+les exemples d'une ligne à cheval sur deux années sont engendrés de nouveau (`make mock-data`) :
+la ligne « Consommables d'essais » de la tâche qui finit en janvier 2027 est de 2026. Un exemple,
+`task_consumption_year_out_of_range` (`updateTaskFacet`) : les dates de la « Mise en service »
+saisies en 2101 au lieu de 2027.
+
+### Le débours unitaire projeté à l'ouverture d'une révision d'une autre année (US-4060, #5739, #3983)
+
+La spécification 1.0.7 projette le débours unitaire d'une ligne hors main-d'œuvre comme un taux
+conservé (WF-REV-0060 : « une ligne de débours 8 000 consommée en 2028 vaut 8 487,20 dans la
+révision de 2026 comme dans celle créée en 2027, où son débours est de 8 240 »). Décisions de
+l'auteur du 2026-12-04, et de la conception :
+
+- **Arrondi au centime**, la moitié au plus loin de zéro, comme un taux projeté : le débours reste
+  `Money`. « Aucun écart de montant réestimé » (WF-REV-0080) s'entend hors cet arrondi — une ligne
+  de quantité 10 000 au débours 1,23 passe à 1,27 et présente l'écart de cet arrondi ; un constat
+  de spécification est ouvert (#5744). `NodeChange` le dit.
+- **Les lignes projetées** : toute ligne hors main-d'œuvre de chaque structure de la révision
+  ouverte, bases des différentiels et devis propres compris ; ni une ligne de provision, ni les
+  grandeurs de référence de la ligne, ni celles du reste à engager précédent
+  (`previous_unit_disbursement`) ; le montant budgété ne bouge pas. À année de référence égale, le
+  débours est repris tel quel.
+- **Toutes les voies** : `createRevision` le dit, quel que soit `apply_rate_update`, et
+  `EstimateLineFacet.unit_disbursement` ; les voies qui ouvrent une révision y renvoient — un import
+  (`openImport`), la saisie et la survenance d'un risque, la fusion sur un projet sans révision en
+  cours (`mergeCostStructure`, `StructureMergeReport.creates_current_revision`,
+  `RiskOccurrenceReport.creates_current_revision`).
+
+- **La gravité et la provision** (décision de l'auteur du 2026-12-07, #5731) : l'ouverture d'une
+  révision d'une autre année enregistre la gravité et la provision recalculées des risques à devis
+  propre, comme un rechiffrage les recalculerait. La gravité est l'écart du devis propre à sa base,
+  dont les débours, et les taux de main-d'œuvre conservés, sont portés dans l'année de la révision ;
+  la provision vaut cette gravité pondérée par la probabilité. La ligne de provision n'est pas
+  projetée elle-même : elle suit sa gravité. Son montant budgété ne bouge pas. Ouverte puis
+  rechiffrée, la révision ne change plus. La provision d'un risque sans devis propre, que rien ne
+  projette, garde sa valeur.
+
+Le témoin est rechargé par les règles d'ouverture, non repris : sa référence 101, ouverte en 2026
+sur l'offre 100 de 2025, porte les débours projetés de l'offre ; la révision en cours, ouverte en
+2026 sur la référence, reprend ses débours tels quels. Le générateur des exemples projette de même
+toute ligne hors main-d'œuvre que la 101 reprend de l'offre (`mockwitness.from_offer`), bases et
+devis propres compris : l'avenant 1, qui porte la 101 saisie entière, ne désigne aucune de ces
+lignes, et le budget de référence ne bouge pas. Une ligne de débours n'y est plus réestimée que de
+l'arrondi de son débours ; la marge du témoin sur son budget de référence, que l'écart d'une année
+d'inflation faisait, devient un dépassement (-356 948,27 au 3 juin 2026), l'ensemble hors
+sous-projet en alerte ; les factures tirées, au montant de leur tâche, suivent (US-4060/L2).
+La marche de l'avenant de `cost_curve_amendment` passe de 12 000 à 15 000 parce que la ligne des
+études, que la 101 reprend à son débours projeté (103 000 et non 100 000), reçoit les 15 000 de
+l'avenant par-dessus : la marche est le budget de l'avenant moins celui de l'offre (103 000), et
+l'inflation d'une année (3 000) n'en est plus retranchée ; le coût réel monte avec les factures
+tirées, au montant de leur tâche, que les débours projetés relèvent.
+
+### La désactivation refusée tant que des rôles actifs l'emploient (US-4100, #3985)
+
+WF-REF-0010, spécification 1.0.7 : « La désactivation d'une catégorie de coût ou d'un calendrier que
+portent des rôles de ressources actifs est refusée, en les nommant, de même que celle d'une nature
+dont une catégorie est dans ce cas. » Trois valeurs de `CommandCondition`, que la conception nomme :
+`cost_category_without_active_role`, `cost_type_without_active_role`, `calendar_without_active_role`.
+Écarté par elle : reprendre `cost_category_without_role` et `cost_type_without_role`, qui comptent
+aussi les rôles désactivés pour le changement de type — un nom aurait deux sens.
+
+- **La commande `deactivate`** d'une catégorie, d'une nature et d'un calendrier porte la condition
+  manquante (`ReferenceCommand`, `CostCategoryCommand`, `CostTypeCommand`, `CalendarCommand`) ;
+  celle d'un calendrier la nomme après `calendar_not_default` quand les deux manquent, l'ordre où
+  elles se lèvent : désigner un autre calendrier, puis détacher les rôles.
+- **Le 409** de `setCostCategoryActivation`, de `setCostTypeActivation` — qui n'en déclarait aucun
+  — et de `setCalendarActivation` : `STATE_FORBIDS_OPERATION`, `params.missing_condition`,
+  `params.resource_roles` nommant chaque rôle actif en cause, par son identifiant, son code et son
+  libellé, **dans l'ordre de leur code** — la forme de `cost_category_without_role` (EP-14/L42r),
+  que l'écran des coûts sait rendre sans lire les rôles. Une nature refusée ne désactive aucune de
+  ses catégories. Un rôle désactivé ne compte pas : réactivé, il garde sa catégorie et son
+  calendrier, sans qu'ils soient regardés (« Hors périmètre » d'US-4100).
+- **Les écritures qui changent ces commandes** le disent, comme L42g : `createResourceRole`,
+  `updateResourceRole` (catégorie ou calendrier changés) et `setResourceRoleActivation`, dont la
+  réponse ne porte pas les commandes de la catégorie, de sa nature et du calendrier.
+- **Les exemples.** Trois refus : `cost_category_deactivation_active_roles` (l'ingénierie
+  électrique, portée par l'ingénieur électricien et le monteur câbleur — l'automaticien et le
+  programmeur d'automates, désactivés, n'y sont pas), `cost_type_deactivation_active_roles` (la
+  main-d'œuvre, ses trois rôles actifs) et `calendar_deactivation_active_roles` (la semaine de
+  quatre jours, le monteur câbleur). Les listes suivent : `calendars`, `calendars_with_inactive`,
+  `calendar_default`, `calendar_updated`, `cost_types`, `cost_types_with_inactive` et les
+  catégories engendrées (`wftools.mockreference`, `carried`) portent la désactivation
+  indisponible de ce que portent des rôles actifs. `calendar_deactivated`, qui désactivait la
+  semaine de quatre jours, désactive désormais la semaine de trente-cinq heures créée le même jour
+  (`calendar_created`), qu'aucun rôle ne porte.
+
+### `updateProject` : le code d'un projet En cours ne s'efface plus, le taux d'inflation attend la tâche de fond (US-4110, #3989, #5740)
+
+- **Le code.** WF-PRJ-0010, spécification 1.0.7 : « À partir de cet état [En cours], il se corrige
+  mais ne s'efface plus. » `code` nul envoyé à un projet En cours est refusé, 409
+  `STATE_FORBIDS_OPERATION`, `params.missing_condition` à `project_before_in_progress` — la
+  condition que la probabilité de gain nomme déjà, la règle étant la même, « avant En cours »
+  (conception ; écarté : une condition nouvelle). Aucune commande ne le dit d'avance : `update`
+  reste disponible, le code se corrigeant. Exemple : `project_code_cleared_in_progress`.
+- **Le taux d'inflation.** Tant qu'une tâche de fond écrit dans la révision en cours ou la fige —
+  un marquage en file —, un `inflation_rate` différent de celui du projet est refusé, 409,
+  `no_background_task_running`, lu sous le verrou du projet ; le même taux renvoyé n'est pas
+  refusé, les autres champs restent modifiables, et la même requête aboutit la tâche finie (BPR-08,
+  #4442). Le refus est passager : il s'écarte de la lettre de WF-PRJ-0040, « Il est modifiable à
+  tout moment », par décision de l'auteur du 2026-12-04, que WF-ARC-0100-A connaît (« une condition
+  passagère — un traitement de fond en cours sur le projet »). Écarté par la conception : suspendre
+  la commande `update` entière, le libellé ne se corrigerait plus pendant un marquage. Exemple :
+  `project_inflation_rate_background_task`.
+
+### `WRITE_INTERRUPTED` : une écriture interrompue par un interblocage (US-4120, #5741, #4442)
+
+Un interblocage (`40P01`) répondait 500 `INTERNAL_ERROR`. Décision de l'auteur du 2026-12-04 :
+**un refus nommé, à rejouer**, l'API ne rejouant rien. Une valeur d'`ErrorCode`,
+`WRITE_INTERRUPTED`, sans paramètre, sous le 503 `ServiceUnavailable` que toute opération gardée
+déclare : rien n'est écrit, le service ne rejoue rien, la même requête renvoyée aboutit, et le
+front dit de réessayer. La description de `ServiceUnavailable` le dit, et l'exemple
+`write_interrupted` le montre, le premier exemple de cette réponse commune. Écartés :
+`COMPONENT_UNAVAILABLE`, composant `database`, le précédent d'un verrou non obtenu à temps (#924),
+qui annoncerait à l'écran un composant en panne quand rien ne l'est ; un code sous 409, que la
+moitié des opérations seulement déclarent ; la reprise transparente de la requête, qui demanderait
+que toute écriture supporte d'être rejouée. Une tâche de fond interbloquée, elle, est reprise par
+le worker (conception d'EP-35) : elle n'a pas de code au contrat.
+
+### L'évolution des indices d'un projet sans révision en cours (US-4130, #5742)
+
+Aucun exemple ne portait le dernier point d'un projet sans révision en cours, que l'écran nommait
+« Révision en cours » et dont la rangée partageait sa clé avec la dernière révision marquée
+(FCO-09, #4443). `index_history_without_current_revision` (`getIndexHistory`), engendré
+(`wftools.mocktoday`) : la variante contrefactuelle de `project_indicators_without_current_revision`,
+la révision 102 abandonnée ce matin ; le dernier point, au jour courant, porte la révision 101,
+comme le point de son marquage, et `version_name` nul. Le schéma ne change pas : `IndexHistoryPoint`
+disait déjà ce dernier point ; c'est à l'écran de ne plus prendre `revision_id` pour clé d'une
+rangée (US-4130).
+
+### La marche d'un avenant au point de son mois (US-4080/L2, #4814)
+
+Le service et les exemples dessinaient la marche d'un avenant selon deux règles : le service, au
+point du mois de l'avenant, de l'écart des deux cumulés à cette date — et aucune quand cet écart
+était nul —, les exemples, au jour de la fusion, de l'écart des budgets totaux, sur deux points à
+ce jour, avant et après. Le témoin, dont l'offre 100 et la référence 101 ne prévoient rien avant
+mars 2026, n'avait donc aucune marche au service, et une de 2 830,95 entre deux points nuls dans
+`cost_curve` (23 958 109,83 dans `cost_curve_subproject`). Décision de l'auteur du 2026-12-07
+(option B, réponse sur #5733) : **le service suit WF-IND-0100-A**, « au passage d'une référence à
+la suivante, la courbe saute de la différence des deux cumulés à la date de l'avenant » ; ce sont
+les exemples qui se corrigent.
+
+- **La date** : la fin du mois de la fusion, le point de la série où la marche se tient ; la série
+  ne porte plus deux points au jour de la fusion. Elle part de la fin du mois qui précède le premier
+  montant, ou le mois d'un avenant s'il est plus ancien, comme `CurveSeries` le disait déjà.
+- **Le montant** : l'écart des cumulés des deux références à cette fin de mois, et non celui des
+  budgets totaux.
+- **Une marche nulle est une marche** : « les avenants y apparaissent comme des marches, datées »
+  (WF-IND-0100). Le service la dessine même quand l'écart est nul ; une désignation corrigée n'est
+  pas une référence antérieure et n'en dessine aucune (US-4080/L1). Restreinte à une maille, la
+  marche est l'écart des cumulés de ses lignes ; une maille qu'aucune référence ne budgète n'en a
+  aucune.
+
+`CurveSeries` le dit, dans sa description, celle de `steps` et celles de la date et du montant
+d'une marche ; aucune forme ne change, d'où `info.version` à `1.2.1`. Exemples engendrés de nouveau
+(`wftools.mockcurves`, `make mock-data`) : la marche de l'avenant 1 vaut 0,00 au 28 février 2026
+dans `cost_curve`, `cost_curve_payment_delays` et `cost_curve_subproject` ; celle de l'avenant
+contrefactuel de `cost_curve_amendment`, du 10 mars, 11 000,00 au 31 mars, ce que la nouvelle
+référence prévoyait de plus à la fin du mois, le budget de référence y valant 86 533,33 (les
+15 000 d'US-4060/L2 étaient l'écart des budgets totaux, règle écartée ici : la marche vaut ce
+que la nouvelle référence avait prévu de plus à la fin du mois, non le montant de l'avenant).
+Écartés :
+l'écart des budgets totaux au jour de la fusion (option A), qui contredisait le Vérif ; le mélange
+de la date et des deux points des exemples avec le montant de la spécification (option C). Le tracé
+d'une marche n'est plus vertical : le front relie le point du mois de l'avenant au précédent.
+
+**Un avenant fusionné après la dernière dépense prolonge la série** (#5917). La série du budget
+s'arrêtait au dernier mois de dépense des deux références : un avenant fusionné plus tard n'avait
+pas de point où se tenir, et sa marche manquait. Décision de l'auteur du 2026-12-08 (option A,
+réponse sur #5917) : la série du budget de référence se prolonge, à plat, jusqu'au mois de cet
+avenant, symétrique de son départ au mois d'un avenant plus ancien que le premier montant ; la
+marche, l'écart des cumulés à cette fin de mois, même nul, se tient sur ce point, et la courbe y
+atteint le budget de la nouvelle référence. Seule la série du budget se prolonge : le coût réel
+et la projection n'en changent pas. `CurveSeries` le dit ; aucune forme ne change.
+
 ## Collage et annulation
 
 **Le collage depuis un tableur suit exactement la forme d'un import** : `paste-preview`
@@ -14319,6 +14616,21 @@ Ce que le service fait là où le contrat laissait un choix ; seule la descripti
   corrigé change la clé (WF-DAT-0130-A), et le document `estimate` d'une offre, qui en dépend aussi,
   n'est plus servi périmé. Un taux n'est jamais supprimé ; ceux qu'une révision garde s'écrivent à son
   ouverture et à son marquage, que l'empreinte voit déjà. La forme de l'entrée passe à « 4 ».
+
+### La version 1.3.0 : la reprise d'EP-31 dans EP-35 (synchronisation, #5718)
+
+Les deux branches avaient monté le contrat chacune de son côté, de `1.1.0` à `1.2.0` puis `1.2.1` :
+`main`, avec le collage d'EP-31 (US-3950/L1) puis les descriptions du collage du reste à engager
+(US-4010/L1, #5893) ; `epic/EP-35`, avec son contrat (US-4060/L1, « La version 1.2.0 : le contrat
+d'EP-35 ») puis le pas d'un avenant (US-4080/L2). La fusion des textes laissait `1.2.1`, un même
+numéro pour deux contrats différents.
+
+Décision du livreur, à valider par l'auteur avant la fusion dans `main` : le contrat fusionné vaut
+`1.3.0`. Les ajouts d'EP-35 (une valeur d'`ErrorCode`, trois de `CommandCondition`, des refus
+déclarés) sont mineurs par rapport au `1.2.1` de `main`. Aucune forme n'est modifiée ni retirée par
+la reprise ; les exemples ne changent pas. Écartées : garder `1.2.1`, deux contrats sous le même
+numéro ; `2.0.0`, puisque rien n'est retiré. Les entrées historiques d'EP-31 et d'EP-35 gardent les
+numéros qu'elles disaient.
 
 ## Organisation des fichiers
 

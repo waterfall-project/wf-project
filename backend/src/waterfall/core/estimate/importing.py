@@ -59,13 +59,18 @@ from waterfall.core.estimate.costing import (
     TASK_WITHOUT_WORKING_HOURS,
     calendar_hours,
 )
-from waterfall.core.estimate.entries import LineEntry, judged_line
+from waterfall.core.estimate.entries import ConsumptionYearError, LineEntry, judged_line
 from waterfall.core.estimate.excel import reader
 from waterfall.core.estimate.excel.writer import FORMAT_VERSION
 from waterfall.core.estimate.reading import COMPLETED, NOT_STARTED, TASK_NOT_COMPLETED, rows_of
 from waterfall.core.estimate.recalling import remembering
 from waterfall.core.estimate.remaining.reviewing import provisions_of
-from waterfall.core.estimate.tables import LABEL_LENGTH
+from waterfall.core.estimate.tables import (
+    DISBURSEMENT_SCALE,
+    HOURS_SCALE,
+    LABEL_LENGTH,
+    QUANTITY_SCALE,
+)
 from waterfall.core.estimate.writing import judged_amounts
 from waterfall.core.planning.interface import (
     BearingTask,
@@ -89,6 +94,7 @@ from waterfall.core.resource_settings.interface import (
     role_calendars,
 )
 from waterfall.core.revisions.interface import structure_facts
+from waterfall.platform.decimals import rounded_to
 from waterfall.platform.errors import STATE_FORBIDS_OPERATION, UnprocessableError
 
 if TYPE_CHECKING:
@@ -398,8 +404,27 @@ def named_task(held: Aimed, task_id: UUID) -> dict[str, str]:
     return {"lineage_id": str(held.task_lineages[task_id]), "label": held.tasks[task_id].label}
 
 
+def by_lineage(refused: ConsumptionYearError, held: Aimed) -> ConsumptionYearError:
+    """Name the tasks a write of the structure refused as a report does: by lineage and label."""
+    tasks: list[dict[str, str]] = []
+    for each in refused.params["tasks"]:
+        node_id = UUID(each["node_id"])
+        tasks.append({"lineage_id": str(held.task_lineages[node_id]), "label": each["label"]})
+    return ConsumptionYearError(refused.code, {"tasks": tasks})
+
+
 def _figure(value: Decimal | None) -> Decimal:
     return NOUGHT if value is None else value
+
+
+def _rounded(value: Decimal | None, scale: int, *, keep_none: bool) -> Decimal | None:
+    """Round a figure of a cell to the scale of its column (US-4040).
+
+    An empty cell of the figure the line does not accept stays empty, the other counts for nought.
+    """
+    if value is None:
+        return None if keep_none else NOUGHT
+    return rounded_to(value, scale)
 
 
 def entry_of(
@@ -445,10 +470,10 @@ def entry_of(
     entry = LineEntry(
         label=line.label,
         cost_category_id=None if category is None else category.cost_category_id,
-        quantity=_figure(line.quantity),
+        quantity=rounded_to(_figure(line.quantity), QUANTITY_SCALE),
         resource_role_id=None if role is None else role.resource_role_id,
-        hours=_figure(line.hours) if labour else line.hours,
-        unit_disbursement=line.disbursement if labour else _figure(line.disbursement),
+        hours=_rounded(line.hours, HOURS_SCALE, keep_none=not labour),
+        unit_disbursement=_rounded(line.disbursement, DISBURSEMENT_SCALE, keep_none=labour),
         payment_delay_days=int(delay),
         subproject_id=subproject,
         sent=frozenset(sent),
@@ -493,6 +518,10 @@ def judged(
         if current is None or changed_columns(draft, current, moved=False):
             held_line = None if current is None else current.node_id
             judged_amounts(session, (held.project_id, bearer, held_line), draft)
+    except ConsumptionYearError as refusal:
+        # The line cannot be priced in a year its column keeps: rejected at the report, as a
+        # figure that overflows is, naming the task by its lineage as a report does (US-4050).
+        return [rejection(line, refusal.code, {"tasks": [named_task(held, task_id)]})]
     except UnprocessableError as refusal:
         found: list[dict[str, Any]] = []
         if refusal.code == HOURLY_RATE_MISSING:

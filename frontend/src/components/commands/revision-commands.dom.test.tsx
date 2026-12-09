@@ -137,6 +137,26 @@ function stale(name: string) {
   return { problem: { ...(example(name) as Problem), status: 412 as const } };
 }
 
+/**
+ * The refusal (503) of a write the database interrupted to resolve a deadlock, as the example of
+ * the contract gives it (US-4120): no component is down, nothing was written.
+ */
+function interrupted() {
+  return { problem: { ...(example("write_interrupted") as Problem), status: 503 as const } };
+}
+
+/**
+ * Expect the refusal told the named one of a write interrupted, to try again — never the failure
+ * of a component of the platform, nor the service out of reach, nor an unexpected error.
+ */
+async function expectInterrupted() {
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(CATALOGUES.fr.errors.WRITE_INTERRUPTED);
+  expect(alert).not.toHaveTextContent(CATALOGUES.fr.errors.COMPONENT_UNAVAILABLE);
+  expect(alert).not.toHaveTextContent(CATALOGUES.fr.errors.INTERNAL_ERROR);
+  expect(alert).not.toHaveTextContent("injoignable");
+}
+
 /** The calls the fake back received for an operation, their bodies. */
 function bodies(client: FakeClient, route: string): unknown[] {
   return client.calls.filter((call) => call.route === route).map((call) => call.body);
@@ -379,6 +399,22 @@ describe("the abandon of the current revision", () => {
     expect(screen.getByRole("form", { name: "Abandonner la révision en cours" })).toBeVisible();
   });
 
+  it("tells an abandonment the database interrupted as the refusal to try again it is, and abandons once confirmed again [US-4120]", async () => {
+    const client = serve({ [ABANDON]: [interrupted(), { status: 204 }] });
+    show(commands());
+    await userEvent.click(screen.getByRole("button", { name: "Abandonner la révision en cours" }));
+    await userEvent.click(screen.getByRole("button", { name: "Confirmer l’abandon" }));
+    await expectInterrupted();
+    expect(router.replace).not.toHaveBeenCalled();
+
+    // The confirmation stays, and the same request, sent again, goes through.
+    await userEvent.click(screen.getByRole("button", { name: "Confirmer l’abandon" }));
+    await vi.waitFor(() => {
+      expect(router.replace).toHaveBeenCalledWith(REVISIONS);
+    });
+    expect(client.calls.filter((call) => call.route === ABANDON)).toHaveLength(2);
+  });
+
   it("says the revision written since it was read, offers to read the page anew, and abandons nothing [WF-IHM-0110-A]", async () => {
     serve({ [ABANDON]: stale("revision_abandon_stale") });
     show(commands());
@@ -489,10 +525,22 @@ describe("the designation of the reference", () => {
     expect(screen.queryByRole("region", { name: "Désignation de la référence" })).toBeNull();
   });
 
-  it("is refused once it no longer corrects: unavailable, naming the condition in its description, and nothing is asked [WF-REV-0040-A]", async () => {
+  it("is refused once it no longer corrects: unavailable, naming the condition in its description, and nothing is asked [WF-REV-0040-A] [US-4070]", async () => {
+    // The server closes the same condition, reference_correctable, after a marking as after a real
+    // cost received (US-4070): the screen does not tell the two causes apart, and the one example
+    // of each history stands for both.
     for (const name of ["revisions", "revisions_marked"]) {
       const client = serve({});
-      const { unmount } = show(designations(history(name)));
+      const listed = history(name);
+      const { unmount } = show(designations(listed));
+      const commands = listed.flatMap((revision) =>
+        revision.available_commands.filter((one) => one.command === "designate_reference"),
+      );
+      expect(commands.length).toBeGreaterThanOrEqual(2);
+      for (const command of commands) {
+        expect(command.is_available).toBe(false);
+        expect(command.missing_conditions).toContain("reference_correctable");
+      }
       // Every marked revision lists it, and none can take it.
       const offers = screen.getAllByRole("button", { name: "Désigner comme référence" });
       expect(offers).toHaveLength(2);
@@ -582,6 +630,29 @@ describe("the designation of the reference", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /Condition non remplie\s: référence encore corrigeable\./,
     );
+  });
+
+  it("tells a designation the database interrupted as the refusal to try again it is, and designates once confirmed again [US-4120]", async () => {
+    const client = serve({
+      [DESIGNATE]: [interrupted(), { example: "reference_designated", status: 200 }],
+    });
+    show(designations(history("revisions_designation_open")));
+    await userEvent.click(
+      within(rowOf("Offre v1.0")).getByRole("button", { name: "Désigner comme référence" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Confirmer la désignation" }));
+    await expectInterrupted();
+    expect(refresh).not.toHaveBeenCalled();
+
+    // The same request, sent again, goes through.
+    await userEvent.click(screen.getByRole("button", { name: "Confirmer la désignation" }));
+    expect(
+      await within(rowOf("Offre v1.0")).findByText(/est la révision de référence/),
+    ).toBeVisible();
+    expect(bodies(client, DESIGNATE)).toEqual([
+      { revision_id: OFFER, confirmed: true, lock_version: LOCK },
+      { revision_id: OFFER, confirmed: true, lock_version: LOCK },
+    ]);
   });
 
   it("says the project written since it was read, offers to read the page anew, and designates nothing [WF-IHM-0110-A]", async () => {

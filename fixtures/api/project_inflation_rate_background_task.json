@@ -1,0 +1,11 @@
+{
+  "summary": "Le taux d'inflation du projet témoin porté de 3 % à 4 % pendant le marquage de sa révision en cours (project_background_task_running) : refusé tant que la tâche de fond vise le projet — il rechiffrerait la révision que le marquage fige, avec des montants que son auteur n'a pas vus —, et la même requête aboutit une fois la tâche finie ; le libellé et les autres champs restent modifiables pendant ce temps ; rien n'est écrit (WF-PRJ-0040, WF-ARC-0100).",
+  "value": {
+    "code": "STATE_FORBIDS_OPERATION",
+    "status": 409,
+    "params": {
+      "missing_condition": "no_background_task_running"
+    },
+    "correlation_id": "01926f3a-7c00-7000-8000-06354d5d238b"
+  }
+}

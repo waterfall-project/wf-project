@@ -12,8 +12,8 @@ The forecast adds up to the rest to commit.
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from waterfall.core.estimate.interface import months_between
 from waterfall.core.indicators.series.cumulation import ZERO
-from waterfall.core.indicators.series.months import months_between
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

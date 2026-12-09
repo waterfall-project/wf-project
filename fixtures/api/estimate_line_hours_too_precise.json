@@ -1,0 +1,14 @@
+{
+  "summary": "Sur l'« Avenant 2 — reprise des essais », la charge de la ligne « Assistance à la reprise des essais » saisie à 7,333 h : refusée sur sa charge, que Waterfall tient à deux décimales, et non arrondie — l'utilisateur lirait une autre valeur que celle qu'il a tapée — ; le montant d'une ligne est toujours celui des grandeurs conservées, et rien n'est écrit (WF-DEV-0020).",
+  "value": {
+    "code": "VALIDATION_FAILED",
+    "status": 422,
+    "fields": [
+      {
+        "pointer": "/hours",
+        "code": "VALIDATION_FAILED"
+      }
+    ],
+    "correlation_id": "01926f3a-7c00-7000-8000-ffb450261075"
+  }
+}

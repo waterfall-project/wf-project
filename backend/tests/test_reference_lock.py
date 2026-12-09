@@ -91,6 +91,9 @@ def the_writes(database: Database) -> dict[str, Job]:
         labour, labour_version = row(CostType, code="MO")
         provision, provision_version = row(CostType, kind="provision")
         category, category_version = row(CostCategory, code="MO-001")
+        # The category of provision, which no role carries: one an active role carries is not
+        # deactivated (US-4100).
+        spare, spare_version = row(CostCategory, code="PROV-001")
         role, role_version = row(ResourceRole, code="ING")
         node, node_version = row(OrgNode, code="DIR")
         calendar, calendar_version = row(Calendar, is_default=True)
@@ -110,7 +113,7 @@ def the_writes(database: Database) -> dict[str, Job]:
             s, category, kept, category_version, ACT
         ),
         "deactivate_cost_category": deactivation(
-            set_cost_category_activation, category, category_version
+            set_cost_category_activation, spare, spare_version
         ),
         "deactivate_role": deactivation(set_role_activation, role, role_version),
         "deactivate_node": deactivation(set_activation, node, node_version),

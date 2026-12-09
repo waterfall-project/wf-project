@@ -10,7 +10,7 @@
     ],
     "rescheduled": [],
     "reinflated": [],
-    "totals": {"task_count":1001,"estimate_line_count":5000,"hours":"116270","base_amount":"66105223.89","budgeted_amount":"70566396.56","reestimated_amount":"68950649.05"},
+    "totals": {"task_count":1001,"estimate_line_count":5000,"hours":"116270","base_amount":"67799440.33","budgeted_amount":"70566396.56","reestimated_amount":"70718198.69"},
     "structure_lock_version": 11
   }
 }

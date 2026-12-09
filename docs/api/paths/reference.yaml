@@ -637,8 +637,10 @@
       set at creation: a role does not move from one node to another, it is recreated under the
       new one (§3.4.4.2.1). Created active, it is not born under a deactivated node (WF-REF-0080). Once
       the role is attached, its category no longer leaves labour and that category's cost type no
-      longer changes type (WF-REF-0030, WF-REF-0040): the creation changes the commands of the
-      category and of its cost type, which the response does not carry, and the client re-reads their lists.
+      longer changes type (WF-REF-0030, WF-REF-0040), and, the role active, neither its category,
+      its cost type nor its calendar is deactivated any more (WF-REF-0010; US-4100): the creation
+      changes the commands of the category, of its cost type and of the calendar, which the
+      response does not carry, and the client re-reads their lists.
     tags: [reference]
     requestBody:
       required: true
@@ -707,8 +709,9 @@
       Its capacity is its headcount alone, as on creation: the hours per month follow from it
       and from the calendar, changed with either (WF-REF-0100).
       A change of category changes the commands of the old and of the new category and
-      of their cost types (WF-REF-0030, WF-REF-0040), which the response does not carry: the client re-reads
-      their lists.
+      of their cost types (WF-REF-0030, WF-REF-0040), and a change of calendar, of an active role,
+      the deactivation of the old and of the new calendar (WF-REF-0010; US-4100), which the
+      response does not carry: the client re-reads their lists.
     tags: [reference]
     parameters:
       - $ref: ../components/parameters.yaml#/ResourceRoleId
@@ -783,6 +786,14 @@
           designating `/calendar_id` with `VALIDATION_FAILED`, without a parameter, as a derived
           amount that overflows its column is refused at the field that causes it (#3401).
           Nothing is written.
+          Or a calendar given to the role
+          that would carry the consumption year of an estimate line out of 2000 to 2100, the
+          years it is kept in, by redating its task: `VALIDATION_FAILED`,
+          `fields` on `/calendar_id`, its reason `VALIDATION_FAILED` bearing no parameter,
+          `params.projects` naming each project refused by its label and its code
+          (`project_label`, `project_code`), in the order of its label, without identifier or task: the caller may not be
+          allowed to consult it (WF-DAT-0100, WF-ADM-0110; #2505, US-4050, #5762). Nothing
+          is written.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -802,8 +813,11 @@
       (WF-REF-0010, WF-REF-0020). A role is reactivated only if its node is active
       (WF-REF-0080), which its `reactivate` command states in advance (`available_commands`); its
       category and its calendar, for their part, may remain deactivated, no requirement
-      making the reactivation conditional on their state. Falls under the permission to modify the
-      resource settings (WF-ADM-0100).
+      making the reactivation conditional on their state. An active role keeps its category, the
+      cost type of that category and its calendar from deactivation (WF-REF-0010; US-4100): the
+      write changes their `deactivate` command, which the response does not carry, and the client
+      re-reads their lists. Falls under the permission to modify the resource settings
+      (WF-ADM-0100).
     parameters:
       - $ref: ../components/parameters.yaml#/ResourceRoleId
     requestBody:
@@ -935,6 +949,15 @@
           project concerned by its label and its code (`project_label`, `project_code`), without
           identifier or task: the caller may not be allowed to consult it (WF-PLA-0150, WF-ADM-0110;
           #2505). A single project at the limit is enough to refuse it. Nothing is written.
+          Or constants
+          that would carry the consumption year of an estimate line out of 2000 to 2100, the
+          years it is kept in, by redating its task: `VALIDATION_FAILED`,
+          `fields` on each constant changed, `/hours_per_day`, `/hours_per_week` or
+          `/days_per_month`, each reason `VALIDATION_FAILED` bearing no parameter,
+          `params.projects` naming each project refused by its label and its code
+          (`project_label`, `project_code`), in the order of its label, without identifier or task: the caller may not be
+          allowed to consult it (WF-DAT-0100, WF-ADM-0110; #2505, US-4050, #5762). Nothing
+          is written.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1155,6 +1178,15 @@
           concerned by its label and its code (`project_label`, `project_code`), without identifier
           or task: the caller may not be allowed to consult it (WF-PLA-0150, WF-ADM-0110; #2505). A
           single project at the limit is enough to refuse it. Nothing is written.
+          Or hours
+          that would carry the consumption year of an estimate line out of 2000 to 2100, the
+          years it is kept in, by redating its task: `VALIDATION_FAILED`,
+          `fields` on each day whose hours change, `/weekly_hours/<day>`, each
+          reason `VALIDATION_FAILED` bearing no parameter,
+          `params.projects` naming each project refused by its label and its code
+          (`project_label`, `project_code`), in the order of its label, without identifier or task: the caller may not be
+          allowed to consult it (WF-DAT-0100, WF-ADM-0110; #2505, US-4050, #5762). Nothing
+          is written.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1243,6 +1275,14 @@
           or task: the caller may not be allowed to consult it (WF-PLA-0150, WF-ADM-0110; #2505). A
           single project at the limit is enough to refuse it. Or a refused body, a lock version
           absent or of another type: `VALIDATION_FAILED`, `fields` designating `/lock_version`.
+          Or a calendar designated the default
+          that would carry the consumption year of an estimate line out of 2000 to 2100, the
+          years it is kept in, by redating its task: `VALIDATION_FAILED`,
+          without `fields`, the request carrying none of them,
+          `params.projects` naming each project refused by its label and its code
+          (`project_label`, `project_code`), in the order of its label, without identifier or task: the caller may not be
+          allowed to consult it (WF-DAT-0100, WF-ADM-0110; #2505, US-4050, #5762). Nothing
+          is written.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -1260,9 +1300,12 @@
     summary: Deactivate or reactivate a calendar
     description: >-
       Deactivating the default calendar is refused as long as another one has not
-      been designated (WF-REF-0120), which its `deactivate` command states in advance
-      (`available_commands`). No deletion is offered (WF-REF-0010). Falls under the
-      permission to modify the resource settings (WF-ADM-0100).
+      been designated (WF-REF-0120), and deactivating a calendar that an active resource role
+      carries, as long as each such role is not deactivated or attached to another calendar
+      (WF-REF-0010; US-4100): its `deactivate` command states both in advance
+      (`available_commands`). A deactivated role does not count: reactivated, it keeps its
+      calendar. No deletion is offered (WF-REF-0010). Falls under the permission to modify the
+      resource settings (WF-ADM-0100).
     parameters:
       - $ref: ../components/parameters.yaml#/CalendarId
     requestBody:
@@ -1291,12 +1334,19 @@
         description: >-
           The deactivation of the default calendar, refused, nothing being written (WF-REF-0120):
           `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `calendar_not_default`; another
-          calendar is first designated as the default (`setDefaultCalendar`).
+          calendar is first designated as the default (`setDefaultCalendar`). Then the
+          deactivation of a calendar that active resource roles carry, refused, nothing being
+          written (WF-REF-0010; US-4100): `STATE_FORBIDS_OPERATION`, `params.missing_condition` at
+          `calendar_without_active_role`, `params.resource_roles` naming each active role that
+          carries it, by its identifier, its code and its label, in the order of their code — the
+          resource settings screen reads them, but the refusal names them without rereading.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
             examples:
               default: { $ref: ../../../fixtures/api/calendar_deactivation_refused.json }
+              active_roles:
+                $ref: ../../../fixtures/api/calendar_deactivation_active_roles.json
       '412':
         description: >-
           The version sent is no longer that of the calendar: it has been modified since it was
@@ -1532,7 +1582,10 @@
     summary: Deactivate or reactivate a cost type
     description: >-
       No deletion is offered, and deactivation leaves the projects intact
-      (WF-REF-0010, WF-REF-0020). Deactivation and reactivation are always available,
+      (WF-REF-0010, WF-REF-0020). Deactivation is refused while an active resource role carries
+      one of its categories, and none of them is then deactivated, which its `deactivate` command
+      states in advance (`cost_type_without_active_role`, WF-REF-0010; US-4100); otherwise
+      deactivation and reactivation are always available,
       that of the last cost type of the risk provision type included. "Deactivating a cost
       type deactivates its categories" (WF-REF-0010): each of its active categories is
       deactivated with it, its lock version advances and its audit names the author of the deactivation;
@@ -1568,6 +1621,19 @@
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403': { $ref: ../components/responses.yaml#/Forbidden }
       '404': { $ref: ../components/responses.yaml#/NotFound }
+      '409':
+        description: >-
+          The deactivation of a cost type one of whose categories active resource roles carry,
+          refused, no category being deactivated and nothing written (WF-REF-0010; US-4100):
+          `STATE_FORBIDS_OPERATION`, `params.missing_condition` at
+          `cost_type_without_active_role`, `params.resource_roles` naming each active role that
+          carries one of its categories, by its identifier, its code and its label, in the order
+          of their code — the cost settings screen does not read the roles.
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              active_roles: { $ref: ../../../fixtures/api/cost_type_deactivation_active_roles.json }
       '412':
         description: >-
           The version sent is no longer that of the cost type: it has been modified since it was
@@ -1817,7 +1883,10 @@
       active" (WF-REF-0010): under a deactivated cost type, reactivation is unavailable,
       `cost_type_active` missing, which the category's `reactivate` command states in advance
       (`available_commands`); the cost type is reactivated first (EP-14/L42s, C-291). Deactivation
-      is always available, that of the last active category of the risk provision type
+      is refused while an active resource role carries the category, which its `deactivate`
+      command states in advance (`cost_category_without_active_role`, WF-REF-0010; US-4100): a
+      deactivated role does not count, and reactivated, it keeps its category. Otherwise it is
+      available, that of the last active category of the risk provision type
       included: the creation of a project and the declaration of a risk then name what they
       lack (WF-REF-0030, WF-CYC-0120, WF-RIS-0010; EP-14/L42p, which withdraws the rule of
       #578). Falls under the permission to modify the cost settings (WF-ADM-0100).
@@ -1852,12 +1921,19 @@
           written (WF-REF-0010; EP-14/L42s, C-291): `STATE_FORBIDS_OPERATION`,
           `params.missing_condition` at `cost_type_active`, `params.conflicting_object_id` the
           deactivated cost type, to be reactivated first, just as the refusal of a node's reactivation names
-          its parent (`org_node_parent_active`, WF-IHM-0090).
+          its parent (`org_node_parent_active`, WF-IHM-0090). Or the deactivation of a category
+          that active resource roles carry, refused, nothing being written (WF-REF-0010;
+          US-4100): `STATE_FORBIDS_OPERATION`, `params.missing_condition` at
+          `cost_category_without_active_role`, `params.resource_roles` naming each active role
+          that carries it, by its identifier, its code and its label, in the order of their code
+          — the cost settings screen does not read the roles.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
             examples:
               type_inactive: { $ref: ../../../fixtures/api/cost_category_reactivation_refused.json }
+              active_roles:
+                $ref: ../../../fixtures/api/cost_category_deactivation_active_roles.json
       '412':
         description: >-
           The version sent is no longer that of the category: it has been modified since it was

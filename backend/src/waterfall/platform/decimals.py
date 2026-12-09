@@ -7,7 +7,8 @@ reached it so would be a failure of the database, a 500 that names no field. A t
 index or a bound of the matrix of risks is refused before, at its field, beyond ten decimals or ten
 digits before the point (#2234): ten decimals as an hour is kept (``Hours``, a ten-billionth),
 enough for a percentage entered at three decimals. The decimals are counted as written, a final
-zero included — the column keeps them —; the digits before the point, from the first that is not
+zero included — the column keeps them —, whereas the refusal of the scale of a column judges the
+value, not its writing (7.330 is kept); the digits before the point, from the first that is not
 zero.
 
 This departs from ``RATIO_DECIMALS`` (``core/projects/interface/projects.py``), which counts the
@@ -21,10 +22,7 @@ digits before the point), the quantity (``numeric(14, 4)``, ten) and the unit di
 (``numeric(14, 2)``, twelve) of an estimate line.
 """
 
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal, localcontext
 
 MOST_DECIMALS = 10
 MOST_WHOLE_DIGITS = 10
@@ -41,3 +39,14 @@ def exceeds_precision(value: Decimal, whole_digits: int = MOST_WHOLE_DIGITS) -> 
     decimals = -exponent if isinstance(exponent, int) and exponent < 0 else 0
     before_point = max(value.adjusted() + 1, 0)
     return decimals > MOST_DECIMALS or before_point > whole_digits
+
+
+def rounded_to(value: Decimal, scale: int) -> Decimal:
+    """Round a value to ``scale`` decimals, the half away from zero: 7.325 gives 7.33 (US-4040).
+
+    The one rounding of a figure to the scale of its column: the import of an estimate and the
+    import of the remaining to engage both take it.
+    """
+    with localcontext() as context:
+        context.prec = max(context.prec, value.adjusted() + scale + 2, 28)
+        return value.quantize(Decimal(1).scaleb(-scale), rounding=ROUND_HALF_UP)

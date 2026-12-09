@@ -24,8 +24,8 @@ planning never locks the reference, and locks its one structure: no lock is awai
 keeps no entry of the history: no one wrote the tasks it redates. Beyond fifteen years, the change
 is refused naming the projects, by their label and their code, as the guard does.
 
-A revision opened from a marked one is redated likewise at its opening, once its nodes are copied
-(``redate_copy``, registered by ``register_copy``): the marked revision kept the dates of the
+A revision opened from a marked one is redated likewise at its opening, once every table is copied
+(``redate_copy``, registered by ``register_copy_end``): the marked revision kept the dates of the
 reference of its time. The same replay prices every task again, at the rates the opening keeps,
 which the facets wrote with the copy of their nodes (US-3070/L6). The opening shares the lock of
 the reference (``share_reference``), which the change takes: the change sees the revision opened,
@@ -44,7 +44,11 @@ from typing import TYPE_CHECKING
 from sqlalchemy import select
 
 from waterfall.core.planning.dating import PROJECT_HORIZON_EXCEEDED
-from waterfall.core.planning.interface.facets import named_calendars, refused_at
+from waterfall.core.planning.interface.facets import (
+    RepricedBeyondYearError,
+    named_calendars,
+    refused_at,
+)
 from waterfall.core.planning.interface.structures import reschedule
 from waterfall.core.planning.rescheduling import Holding
 from waterfall.core.planning.tables import Node
@@ -119,21 +123,36 @@ def reschedule_current_structures(
     author of the change may consult none of them. A line priced again past its column refuses the
     change at ``entered``, the fields of the request that carry it, or without a field
     (``refused_at``, #3401). That refusal is raised at once, whereas the horizon's is gathered and
-    raised at the end: the first wins, whatever the order of the structures.
+    raised at the end: the first wins, whatever the order of the structures. A line dated outside
+    the years its column keeps (``ConsumptionYearError``, US-4050) is gathered as the horizon's is,
+    by project, and refused at the end naming each project by its label and its code, in the order
+    of its label (``params.projects``), at the fields ``refused_at`` gave the first: the author may
+    consult no task (WF-ADM-0110, #2505). Both refused at the end, the horizon's refusal wins.
     """
     beyond: set[UUID] = set()
+    outside: set[UUID] = set()
+    first: RepricedBeyondYearError | None = None
     for each in current_structures(session, lock=True, own_estimates=False):
         try:
             with refused_at(entered):
                 _repriced_whole(session, each.project_id, each.structure_id, at)
+        except RepricedBeyondYearError as refused:
+            first = first or refused
+            outside.add(each.project_id)
         except UnprocessableError as refused:
             if refused.code != PROJECT_HORIZON_EXCEEDED:
                 raise
             beyond.add(each.project_id)
     if beyond:
-        named = sorted(projects_named(session, beyond).values(), key=_by_label)
-        projects = [{"project_label": label, "project_code": code} for code, label in named]
-        raise UnprocessableError(PROJECT_HORIZON_EXCEEDED, {"projects": projects})
+        raise UnprocessableError(PROJECT_HORIZON_EXCEEDED, {"projects": _named(session, beyond)})
+    if first is not None:
+        raise type(first)(first.code, {"projects": _named(session, outside)}, first.fields)
+
+
+def _named(session: Session, project_ids: set[UUID]) -> list[dict[str, str | None]]:
+    """Name projects by their label and their code, in the order of their label."""
+    named = sorted(projects_named(session, project_ids).values(), key=_by_label)
+    return [{"project_label": label, "project_code": code} for code, label in named]
 
 
 def _repriced_whole(session: Session, project_id: UUID, structure_id: UUID, at: datetime) -> None:
@@ -159,14 +178,19 @@ def _by_label(named: tuple[str | None, str]) -> tuple[str, str]:
 def redate_copy(copy: RevisionCopy) -> None:
     """Redate the structures a revision copied from a marked one, at the instant of its opening.
 
-    Registered after the copy of the nodes (``copy_nodes``): the marked revision kept the dates
+    Registered as the end of the copy (``register_copy_end``), after the copy of every table — the
+    nodes, the lines, the evaluations of the risks —: the marked revision kept the dates
     the units of duration and the calendars of its time computed; the copy is dated with those of
     its opening, as the change of the reference dates the current revisions (WF-PLA-0160). Each
     structure that holds a node is replayed in the order of its identifier, its dates' instant
     moved on to the opening, every task of it priced again, moved or not (``repriced_whole``), at
     the rates and the year of the revision opened: the rates it keeps are written with the copy of
     the lines (``RevisionCopy.opening``). One replay: a second, that priced the lines again after
-    the dates, cost the opening of the witness a third of its time (US-3070/L6, #4693).
+    the dates, cost the opening of the witness a third of its time (US-3070/L6, #4693). An own
+    estimate replayed, or its base, tells its risk, whose evaluation is taken up already: its
+    severity follows the gap the replay priced, and its provision line its severity
+    (``follow_own_estimate``), as a pricing of the revision does — the disbursements projected to
+    another year move it (US-4060).
     """
     structures = copy.session.scalars(
         select(Node.structure_id)

@@ -25,17 +25,21 @@ proposes nothing: it keeps the rates it was priced at (WF-REF-0130).
 
 A rate projected is rounded to the cent, a half going away from zero, as the contract rounds every
 amount the server computes, a projected amount included (``Money``).
+
+The unit disbursement of a line is projected as a rate kept is (``projected_rate``), when the
+revision opened moves the year of reference: with the copy of the lines, which knows them
+(``copying``, US-4060).
 """
 
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal, localcontext
+from decimal import Decimal, localcontext
 from typing import TYPE_CHECKING
 
 from sqlalchemy import delete, insert, select
 
 from waterfall.core.cost_settings.interface import category_labels
 from waterfall.core.estimate.costing import held_rates, reference_rates
-from waterfall.core.estimate.pricing import CENT, inflation_factor
+from waterfall.core.estimate.pricing import inflation_factor, round_to_cent
 from waterfall.core.estimate.tables import EstimateLine, RevisionRate
 from waterfall.core.planning.interface import (
     Holding,
@@ -121,7 +125,7 @@ def projected_rate(amount: Decimal, inflation_rate: Decimal, years: tuple[int, i
     with localcontext() as context:
         context.prec = PRECISION
         projected = amount * inflation_factor(inflation_rate, *years)
-        return projected.quantize(CENT, rounding=ROUND_HALF_UP)
+        return round_to_cent(projected)
 
 
 def labour_categories(session: Session, project_id: UUID, revision_id: UUID) -> frozenset[UUID]:
@@ -245,8 +249,8 @@ def keep_rates(copy: RevisionCopy) -> None:
     """Keep in the revision opened the rates its source was priced at, projected if the year moves.
 
     Written with the copy of the lines (``copy_lines``), before the planning redates the copy and
-    prices every line of it at these rates, the disbursements projected with the year whether or
-    not the source has labour rates (``redate_copy``, US-3070/L6).
+    prices every line of it at these rates (``redate_copy``, US-3070/L6); the unit disbursements are
+    projected apart, whether or not the source has labour rates (``copying``, US-4060).
     """
     session, project_id = copy.session, copy.project_id
     categories = labour_categories(session, project_id, copy.source)

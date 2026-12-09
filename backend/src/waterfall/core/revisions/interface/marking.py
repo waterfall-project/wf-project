@@ -3,11 +3,12 @@
 """The marking of a revision, in the background task ``revision_mark`` (WF-REV-0020, WF-REV-0090).
 
 ``markRevision`` asks for it: under the lock of the revision, read under it, refused if unknown
-(404), at another counter (412), once marked (409 ``revision_draft``), while a background task
-writes in its project (409 ``no_background_task_running``), or under a name of version a marked
-revision of the project bears (409 ``ALREADY_EXISTS`` on ``/version_name``); otherwise its task is
-submitted in the transaction of the request (``submit_marking``), and while it is queued or runs,
-the commands that would write in the revision name ``no_background_task_running``.
+(404), at another counter (412), once marked (409 ``revision_draft``, read before the lock,
+US-4120), while a background task writes in its project (409 ``no_background_task_running``), or
+under a name of version a marked revision of the project bears (409 ``ALREADY_EXISTS`` on
+``/version_name``); otherwise its task is submitted in the transaction of the request
+(``submit_marking``), and while it is queued or runs, the commands that would write in the
+revision name ``no_background_task_running``.
 
 The worker marks (``run_marking``), in the one transaction of the task, under the lock of the
 revision taken ``FOR UPDATE`` (#2104): the guard of the revised tables reads the revision under
@@ -51,7 +52,6 @@ from waterfall.core.projects.interface import (
     lock_project,
     no_background_task_running,
     project_facts,
-    require_project_manager,
     set_current_revision,
     stored_lock_version,
 )
@@ -62,6 +62,7 @@ from waterfall.core.revisions.interface.pruning import prune_own_estimates
 from waterfall.core.revisions.interface.shared import (
     found_revision,
     inscribe_revision,
+    lock_draft,
     refuse,
 )
 from waterfall.core.revisions.registry import Registry
@@ -197,19 +198,12 @@ def submit_marking(
     in the order of the contract: unknown (404), no project manager (403, 404), a stale counter
     (412), a marked revision (409 ``revision_draft``), a background task that writes
     in the project — another marking among them — (409 ``no_background_task_running``), a name of
-    version taken (409 ``ALREADY_EXISTS``). For an exit, the counter of the project the chief read
-    is judged last, under the lock of the project (412). Nothing is written then.
+    version taken (409 ``ALREADY_EXISTS``). A marked revision is refused before any lock, its
+    status read first (``lock_draft``, US-4120). For an exit, the counter of the project the chief
+    read is judged last, under the lock of the project (412). Nothing is written then.
     """
     project_id = request.project_id
-    revision = found_revision(session, request.revision_id, project_id, lock=True)
-    lock_project(session, project_id)
-    require_project_manager(session, project_id, viewer)
-    if revision.lock_version != request.lock_version:
-        raise PreconditionFailedError(
-            STALE_LOCK_VERSION, {"expected_lock_version": revision.lock_version}
-        )
-    if revision.status != "draft":
-        raise refuse(REVISION_DRAFT)
+    revision = lock_draft(session, project_id, request.revision_id, request.lock_version, viewer)
     if not no_background_task_running(session, project_id):
         raise refuse(NO_BACKGROUND_TASK_RUNNING)
     _judge_name(session, revision, request.version_name)

@@ -85,6 +85,9 @@ from waterfall.core.planning.interface.facets import (
     RepricedBeyondColumnError as RepricedBeyondColumnError,
 )
 from waterfall.core.planning.interface.facets import (
+    RepricedBeyondYearError as RepricedBeyondYearError,
+)
+from waterfall.core.planning.interface.facets import (
     Tally as Tally,
 )
 from waterfall.core.planning.interface.facets import (
@@ -399,6 +402,7 @@ __all__ = [
     "ProvisionOwner",
     "ProvisionOwners",
     "RepricedBeyondColumnError",
+    "RepricedBeyondYearError",
     "RowResolution",
     "ScheduleView",
     "StructureTotals",

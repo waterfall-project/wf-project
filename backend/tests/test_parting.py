@@ -11,6 +11,7 @@ from Monday to Friday; in 2026, February holds 20 working days, March and April 
 from datetime import date, timedelta
 from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
 from fractions import Fraction
+from typing import Any, cast
 
 import pytest
 
@@ -299,3 +300,11 @@ def test_a_value_rounds_in_integers_as_its_exact_fraction_does() -> None:
                 assert Rounding(quantum, mode).of(value) == by_fraction(
                     value, quantum, half_up=half_up
                 ), (quantum, value, half_up)
+
+
+@pytest.mark.story("US-4140")
+@pytest.mark.parametrize("mode", ["ROUND_DOWN", "ROUND_CEILING", "ROUND_HALF_DOWN", "half up", ""])
+def test_a_rounding_refuses_any_mode_but_the_two_it_rounds_in(mode: str) -> None:
+    # The type closes the modes for the checker; the construction closes them at run time.
+    with pytest.raises(ValueError, match="half even or half up"):
+        Rounding(Decimal("0.01"), cast("Any", mode))

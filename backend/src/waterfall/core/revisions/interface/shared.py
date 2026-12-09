@@ -25,8 +25,15 @@ found no current revision, or a current one marked or abandoned since) is shared
 lock of the project, which is the order the marking never takes: a ``markRevision`` that locked
 that revision meanwhile waits for the project while this write waits for the revision, and
 PostgreSQL aborts one of the two as a deadlock. The window is the time between two reads of one
-transaction and needs an opening committed in it; it is not closed here, closing it would take a
-refusal (a new code) the contract does not have.
+transaction and needs an opening committed in it. It stays open: a third lock would be one more
+order for each caller to keep. The deadlock is refused by its name instead (US-4120): the request
+aborted is answered 503 ``WRITE_INTERRUPTED`` (``is_deadlock``, ``api/problems.py``), nothing
+written and nothing replayed, the same request sent again going through; a task aborted so is taken
+again by the worker (``worker/runner.py``).
+
+The marking and the abandonment read the status of the revision they name before they lock it
+(``lock_draft``, US-4120): a marked revision, which a designation locks after the project, is
+refused without a lock, and only a draft is locked, then the project, and judged again under both.
 """
 
 from contextlib import contextmanager
@@ -34,7 +41,14 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import select
 
-from waterfall.core.projects.interface import project_code, project_facts, project_label
+from waterfall.core.projects.interface import (
+    lock_project,
+    project_code,
+    project_facts,
+    project_label,
+    require_project_manager,
+)
+from waterfall.core.revisions.commands import REVISION_DRAFT
 from waterfall.core.revisions.tables import STRUCTURE_KINDS, CostStructure, Revision
 from waterfall.core.users.interface import inscribed_actor
 from waterfall.platform.audit import (
@@ -46,9 +60,11 @@ from waterfall.platform.audit import (
 )
 from waterfall.platform.errors import (
     NOT_FOUND,
+    STALE_LOCK_VERSION,
     STATE_FORBIDS_OPERATION,
     ConflictError,
     NotFoundError,
+    PreconditionFailedError,
 )
 
 if TYPE_CHECKING:
@@ -57,6 +73,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy.orm import Session
 
+    from waterfall.core.projects.interface import Viewer
     from waterfall.core.revisions.interface.structures import StructureFacts
     from waterfall.platform.audit import Act, AuditAction
 
@@ -141,6 +158,39 @@ def found_revision(
     if revision is None:
         raise NotFoundError(NOT_FOUND)
     return revision
+
+
+def lock_draft(
+    session: Session, project_id: UUID, revision_id: UUID, lock_version: int, viewer: Viewer
+) -> Revision:
+    """Lock the revision a marking or an abandonment names, then its project; judge them; give it.
+
+    In the order of the contract: unknown (404), the writer no project manager of the project any
+    more (403, 404), at another counter (412), marked (409 ``revision_draft``). The status is read
+    before the revision is locked (US-4120): a marked revision is refused as it was read, without a
+    lock, for the designation locks the project, then the marked revisions, and a marking or an
+    abandonment that locked one first, then waited for the project, deadlocked with it. Nothing is
+    written then, and the refusal is that of a revision read once its designation commits, or
+    before. A draft is locked, then its project, and judged again under the two.
+    """
+    read = found_revision(session, revision_id, project_id, lock=False)
+    if read.status != "draft":
+        _judge_draft(session, read, lock_version, viewer)
+    revision = found_revision(session, revision_id, project_id, lock=True)
+    lock_project(session, project_id)
+    _judge_draft(session, revision, lock_version, viewer)
+    return revision
+
+
+def _judge_draft(session: Session, revision: Revision, lock_version: int, viewer: Viewer) -> None:
+    """Refuse a revision to mark or to abandon: its writer, then its counter, then its status."""
+    require_project_manager(session, revision.project_id, viewer)
+    if revision.lock_version != lock_version:
+        raise PreconditionFailedError(
+            STALE_LOCK_VERSION, {"expected_lock_version": revision.lock_version}
+        )
+    if revision.status != "draft":
+        raise refuse(REVISION_DRAFT)
 
 
 def inscribe_revision(

@@ -298,8 +298,8 @@ describe("the settings of the resources", () => {
     const page = await resourcesAt();
     expect(rows(page, "Calendriers")).toEqual([
       "Libellé Lun. Mar. Mer. Jeu. Ven. Sam. Dim. Par défaut État Modifier",
-      "Semaine de quatre jours 10 10 10 10 0 0 0 Désigner Actif Désactiver Modifier",
-      "Semaine standard 8 8 8 8 8 0 0 Calendrier par défaut Actif Désactiver Condition non remplie : calendrier autre que celui par défaut. Modifier",
+      "Semaine de quatre jours 10 10 10 10 0 0 0 Désigner Actif Désactiver Condition non remplie : calendrier non porté par un rôle de ressource actif. Modifier",
+      "Semaine standard 8 8 8 8 8 0 0 Calendrier par défaut Actif Désactiver Conditions non remplies : calendrier autre que celui par défaut et calendrier non porté par un rôle de ressource actif. Modifier",
       "2 calendriers",
     ]);
     expect(sortable(page, "Calendriers")).toEqual([

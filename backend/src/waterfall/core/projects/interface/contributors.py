@@ -38,6 +38,7 @@ from waterfall.core.projects.commands import (
     PROJECT_NOT_TERMINAL,
     TERMINAL,
 )
+from waterfall.core.projects.commands import quality_conditions as commanded_quality
 from waterfall.core.projects.interface.estimate_facts import roles_employed
 from waterfall.core.projects.tables import Contributor, Project
 from waterfall.core.resource_settings.interface import read_roles
@@ -179,6 +180,15 @@ class _Row:
     first_name: str | None
 
 
+def quality_conditions(kind: str | None, *, manager: bool, rescue: bool = False) -> list[str]:
+    """Name the quality on the project that the caller lacks for a command, if it does.
+
+    The one the commands of the projects judge by (``commands``), offered to the revisions, whose
+    commands name the same conditions: written once, never copied (#4373).
+    """
+    return commanded_quality(kind, manager=manager, rescue=rescue)
+
+
 def contributor_kind(session: Session, project_id: UUID, user_id: UUID) -> ContributorKind | None:
     """Give the kind of an account on a project, ``None`` if it is no contributor.
 
@@ -213,9 +223,11 @@ def refusal_to_non_manager(
 def require_project_manager(session: Session, project_id: UUID, viewer: Viewer) -> None:
     """Refuse a write reserved to the project managers to who no longer is one of the project.
 
-    To be called under the lock of the project, once taken: the list of the contributors changes
-    under that same lock, so the quality read here is the one the write commits with. The kind is
-    read afresh by a statement of its own; nothing is cached in the session.
+    To be called under the lock of the project, once taken — but for ``lock_draft``, which calls
+    it with no lock for a revision already marked, where nothing is written: the list of the
+    contributors changes under that same lock, so the quality read here is the one the write
+    commits with. The kind is read afresh by a statement of its own; nothing is cached in the
+    session.
     """
     kind = contributor_kind(session, project_id, viewer.user_id)
     if kind != MANAGER:

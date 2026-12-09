@@ -283,7 +283,8 @@ def test_a_line_of_a_task_the_change_does_not_move_is_priced_again_on_the_new_ca
     # December to the 8th of January bears a line of 1 000 at 3 % of inflation; its role passes
     # from five days of 8 h to four days of 10 h: the share between the two years passes from
     # 40/60 to 50/50, and the re-estimated amount from 1 018.00 to 1 015.00, in the transaction of
-    # the change. The revision is priced at 2026, the year of those dates, ten hours at 100.00.
+    # the change. The revision is priced at 2026, the year of those dates, ten hours at 100.00. The
+    # year of the line is that of the start of its task, 2026, before as after (#3976).
     priced_at_2026(setting)
     manual = {
         "scheduling_mode": "manual",
@@ -293,7 +294,7 @@ def test_a_line_of_a_task_the_change_does_not_move_is_priced_again_on_the_new_ca
     task = setting.tree.made("Mise en service", task=manual)
     line = setting.lines.made(task, **worked(setting.role))["nodes"][0]["estimate_line"]
     assert (line["base_amount"], line["reestimated_amount"]) == ("1000.00", "1018.00")
-    assert line["consumption_year"] == 2027
+    assert line["consumption_year"] == 2026
     before = setting.tree.node(task["node_id"])["task"]
     changed = change_calendar(setting, "10", "10", "10", "10", "0", "0", "0")
     assert changed.status_code == 200, changed.text

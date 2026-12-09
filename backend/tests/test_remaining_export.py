@@ -26,7 +26,7 @@ from planning_support import DAY, insert_task
 from project_rows import delete_structure, structure_row
 from projects_support import PROJECTS, Scene, put_in_state
 from projects_support import scene as make_scene
-from remaining_support import Review, in_progress, line_named, task_named
+from remaining_support import Review, in_progress, line_named, review_marked, task_named
 from sqlalchemy import insert, select, update
 from support import ContractClient
 from test_remaining_import import (
@@ -48,6 +48,7 @@ from waterfall.api.authentication import Services
 from waterfall.core.cost_settings.interface import CostCategoryDraft, create_cost_category
 from waterfall.core.cost_settings.tables import CostType
 from waterfall.core.estimate.tables import EstimateLine
+from waterfall.core.projects.tables import Project
 from waterfall.core.revisions.tables import CostStructure
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
@@ -752,3 +753,70 @@ def test_a_renamed_tab_whose_head_bears_an_unknown_code_is_rejected_naming_the_c
         ("Mon lot", "UNKNOWN_SUBPROJECT", {"value": "Mon lot", "subproject_code": "SP-NEUF"}),
     ]
     assert found["differences"] == []
+
+
+@pytest.mark.requirement("WF-REV-0030-A")
+@pytest.mark.story("US-4090")
+def test_the_remaining_of_a_marked_revision_keeps_the_inflation_coefficient_of_its_marking(
+    api: ContractClient, stage: Scene, worker: Worker, costs: Costing
+) -> None:
+    # « La modification du taux d'inflation ou de la probabilité de gain du projet laisse inchangées
+    # les valeurs conservées par une révision marquée. » : la référence est marquée à 3 %, sa tâche
+    # « Essais » à cheval sur deux années ; son coefficient dans « Tâches » (1,018) est celui du
+    # taux conservé, le même après que le taux du projet est passé à 7 % (BCH-08).
+    def build(tree: Tree, lines: Lines) -> None:
+        lines.made(tree.made("Essais"), **material(costs, "Banc", "1", "50"))
+        inflating(stage, tree, *new_year_days(), days=10)
+
+    reference = in_progress(api, stage, build).reference
+
+    def coefficients() -> dict[str, Decimal]:
+        content = exported(api, stage, worker, reference["revision_id"])
+        return {
+            str(row[0]): Decimal(str(row[3]))
+            for row in book_of(content)["Tâches"].iter_rows(min_row=5, values_only=True)
+            if row[0]
+        }
+
+    before = coefficients()
+    assert len(before) == 1
+    assert next(iter(before.values())) == pytest.approx(Decimal("1.018"))
+    path = f"{PROJECTS}/{stage.project['project_id']}"
+    counter = api.get(path, headers=stage.manager.headers).json()["lock_version"]
+    changed = api.patch(
+        path,
+        headers=stage.manager.headers,
+        json={"inflation_rate": "0.07", "lock_version": counter},
+    )
+    assert changed.status_code == 200, changed.text
+    assert coefficients() == before
+
+
+@pytest.mark.requirement("WF-REV-0030-A")
+@pytest.mark.story("US-4140")
+def test_an_import_aimed_at_the_last_marked_revision_reads_the_inflation_of_the_project(
+    api: ContractClient, stage: Scene, worker: Worker, scene: Rows
+) -> None:
+    # #5788: every revision marked at 3 %, the project then at 7 %: the import has no current
+    # revision to aim at, and writes in the one it creates, which follows the project. The unit
+    # disbursement is read at the mean of the coefficients of the two years at 7 % (1.042, not the
+    # 1.018 the marked revision kept), so that the amount re-estimated is the one typed.
+    inflating(stage, scene.tree, *new_year_days(), days=10)
+    review_marked(stage, scene.tree.revision, "Revue 1")
+    with stage.owner.begin() as connection:
+        connection.execute(
+            update(Project)
+            .where(Project.id == UUID(stage.project["project_id"]))
+            .values(inflation_rate=Decimal("0.07"))
+        )
+    rows = scene.exported()
+    rows.append([scene.task("Essais"), scene.stuff, "Rallonge", None, 103, None])
+    import_id = analysed(api, stage, worker, workbook({OUTSIDE: rows}, scene.tasks()))
+    applied(api, stage, worker, import_id)
+    with stage.database.transaction() as session:
+        created = session.execute(
+            select(EstimateLine.unit_disbursement, EstimateLine.reestimated_amount).where(
+                EstimateLine.label == "Rallonge"
+            )
+        ).one()
+    assert tuple(created) == (Decimal("98.85"), Decimal("103.00"))
