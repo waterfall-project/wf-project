@@ -156,13 +156,28 @@ describe("the planning start date of the grid of the planning", () => {
     );
   });
 
-  it("marks the start date « Début » on the axis of the Gantt [US-4280]", () => {
-    serve({});
-    const { container } = render(grid({ editable: false }));
-    const mark = container.querySelector("[data-start-mark]");
-    expect(mark).not.toBeNull();
-    expect(mark).toHaveTextContent("Début");
-  });
+  it.each([
+    { locale: "fr", name: "Début" },
+    { locale: "en", name: "Start" },
+  ] as const)(
+    "marks the start date « $name » on the axis of the Gantt, at the place of its day, in $locale [US-4280]",
+    ({ locale, name }) => {
+      serve({});
+      const { container } = render(grid({ locale, editable: false }));
+      const mark = container.querySelector("[data-start-mark]");
+      expect(mark).not.toBeNull();
+      expect(mark).toHaveTextContent(new RegExp(`^${name}$`));
+      const line = mark?.querySelector("line");
+      const x = Number(line?.getAttribute("x1"));
+      // The axis of the witness runs from 1 March to 1 May (61 days): the stroke stands at the
+      // start of 2 March, a day after the axis begins, and the name beside it.
+      expect(line?.getAttribute("x2")).toBe(line?.getAttribute("x1"));
+      expect(x).toBeGreaterThan(0);
+      expect(mark?.querySelector("text")).toHaveAttribute("x", String(x));
+      // The axis of the test is drawn 400 pixels wide: one day of its 61.
+      expect(x).toBeCloseTo(400 / 61, 3);
+    },
+  );
 
   it("names the command of the menu « Modifier… », its form too [US-4280]", async () => {
     serve({});
