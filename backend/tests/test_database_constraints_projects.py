@@ -229,6 +229,7 @@ REFUSALS: list[Refusal] = [
     ),
     (Project, {"reference_revision_id": uuid4()}, "fk_project_reference_revision_id_revision"),
     (Project, {"current_revision_id": uuid4()}, "fk_project_current_revision_id_revision"),
+    (Project, {"activity_id": uuid4()}, "fk_project_activity_id_activity"),
     (
         ProjectStateTransition,
         {"from_state": "archived"},

@@ -92,7 +92,7 @@ MANAGER: ContributorKind = PROJECT_MANAGER
 # How many accounts a search of candidates gives at most.
 CANDIDATES = 20
 # The kinds in the order of the contract (``ContributorKind``): the project managers first.
-KIND_ORDER = {"project_manager": 0, "contributor": 1}
+KIND_ORDER = {PROJECT_MANAGER: 0, "contributor": 1}
 
 
 @dataclass(frozen=True, slots=True)

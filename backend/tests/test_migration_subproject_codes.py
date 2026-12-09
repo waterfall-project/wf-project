@@ -24,7 +24,7 @@ from waterfall.core.exchanges.tables import ImportReport
 from waterfall.core.indicators.caching import day_key, scope_key
 from waterfall.core.indicators.computing import Basis
 from waterfall.core.indicators.shaping import Context
-from waterfall.core.projects.interface import subproject_ids
+from waterfall.core.projects.interface import ProjectFacts, subproject_ids
 from waterfall.core.projects.tables import Project, Subproject
 from waterfall.migrations.runner import downgrade, upgrade
 from waterfall.platform.cache import PREFIX as CACHE_PREFIX
@@ -194,12 +194,26 @@ def kept_under(cache: IndicatorsCache, engine: Engine, project_id: UUID) -> str:
 
 
 def day_key_of(engine: Engine, project_id: UUID) -> str:
-    """Read the key of the day of a project, its current revision none, at ``NOON``."""
+    """Read the key of the day of a project, its current revision none, at ``NOON``.
+
+    The facts of the project are read by their columns, those the schema of 0045 has: the table of
+    the code, which bears the columns of the later migrations (``project.activity_id``, 0066), is
+    not read by an older schema.
+    """
     revision_id = uuid4()
     basis = Basis(project_id, revision_id, None)
     context = Context(revision_id, "draft", NOON, PROJECT, is_stored=True)
+    columns = (
+        Project.state,
+        Project.current_revision_id,
+        Project.inflation_rate,
+        Project.win_probability,
+        Project.reference_revision_id,
+    )
     with Session(engine) as session:
-        return day_key(session, basis, context, subproject_ids(session, project_id))
+        read = session.execute(select(*columns).where(Project.id == project_id)).one()
+        facts = ProjectFacts(*read)
+        return day_key(session, basis, context, subproject_ids(session, project_id), facts)
 
 
 @pytest.mark.story("US-3270")

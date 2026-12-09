@@ -258,20 +258,24 @@ def keep_rates(copy: RevisionCopy) -> None:
         return
     source_year = reference_year_of(session, copy.source)
     target_year = reference_year_of(session, copy.target)
-    held = held_rates(session, (project_id, copy.source, source_year), categories)
+    facts = project_facts(session, project_id)
+    held = held_rates(
+        session,
+        (project_id, copy.source, source_year),
+        categories,
+        activity_id=facts.activity_id,
+    )
     kept: dict[UUID, tuple[Decimal, str]] = {
         category: (amount, REFERENCE) for category, amount in held.items()
     }
     if source_year != target_year:
-        inflation = project_facts(session, project_id).inflation_rate
         years = (source_year, target_year)
         kept = {
-            category: (projected_rate(amount, inflation, years), PROJECTED)
+            category: (projected_rate(amount, facts.inflation_rate, years), PROJECTED)
             for category, amount in held.items()
         }
         if copy.apply_rate_update:
-            # TODO(#5806): the rates of the activity of the project (US-4170/L1).
-            proposed = resolved_rates(session, kept, target_year, activity_id=None)
+            proposed = resolved_rates(session, kept, target_year, activity_id=facts.activity_id)
             for category, amount in proposed.items():
                 kept[category] = (amount, REFERENCE)
     if kept:
@@ -334,8 +338,8 @@ def proposal_of(session: Session, rating: RevisionRating) -> RateProposal:
     shown = employed & projected.keys()
     if not shown:
         return RateProposal(year, ())
-    # TODO(#5806): the rates of the activity of the project (US-4170/L1).
-    reference = resolved_rates(session, shown, year, activity_id=None)
+    activity_id = project_facts(session, rating.project_id).activity_id
+    reference = resolved_rates(session, shown, year, activity_id=activity_id)
     labels = category_labels(session, shown)
     categories = [
         ProposedRate(

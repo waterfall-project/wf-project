@@ -106,6 +106,7 @@ class ProjectCreateBody(ContractModel):
     description: str | None = None
     client: ProjectClient | None = None
     code: Code | None = None
+    activity_id: UUID | None = None
 
 
 class ProjectUpdateBody(ContractModel):
@@ -127,13 +128,30 @@ def _plain(value: Decimal) -> str:
 
 
 def _settings(view: ProjectView) -> dict[str, object]:
-    """Give the attributes of the settings of a project, as the contract describes them."""
+    """Give the attributes of the settings of a project, as the contract describes them.
+
+    Its activity is omitted, never null, without one: an installation without activities reads its
+    projects as before (WF-REF-0200).
+    """
+    activity = view.activity
     return {
         "description": view.description,
         "client": view.client,
         "inflation_rate": _plain(view.inflation_rate),
         "win_probability": _plain(view.win_probability),
         "order_received_on": view.order_received_on,
+        **(
+            {}
+            if activity is None
+            else {
+                "activity": {
+                    "activity_id": activity.activity_id,
+                    "code": activity.code,
+                    "label": activity.label,
+                    "is_active": activity.is_active,
+                }
+            }
+        ),
     }
 
 
@@ -141,9 +159,10 @@ def described(session: Session, views: list[ProjectView], reader: Viewer) -> lis
     """Describe projects as the contract does, their authors named as they are today.
 
     The attributes of the settings of a project — description, client, inflation rate, win
-    probability, order date — are described to the holder of ``project_settings.read`` alone, and
-    absent, never null, for any other who opens it: its identity only (WF-ADM-0110, US-3520). So for
-    every response that carries a project, whatever its operation (``Project``, #5435).
+    probability, order date, activity — are described to the holder of ``project_settings.read``
+    alone, and absent, never null, for any other who opens it: its identity only (WF-ADM-0110,
+    US-3520). So for every response that carries a project, whatever its operation (``Project``,
+    #5435).
     """
     wanted = {
         author
@@ -286,6 +305,7 @@ def post_project(
         description=body.description,
         client=None if body.client is None else body.client.root,
         code=body.code,
+        activity_id=body.activity_id,
     )
     act = Act(account.user_id, utc_now())
 

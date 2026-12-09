@@ -17,12 +17,16 @@ from waterfall.core.cost_settings.employment import (
     register_employment as register_employment,
 )
 
-# ``activities`` (US-4150/L2): the activities of the installation.
+# ``activities`` (US-4150/L2; US-4170/L1 for ``activities_named`` and ``activity_fault``): the
+# activities of the installation.
 from waterfall.core.cost_settings.interface.activities import (
     ActivityDraft as ActivityDraft,
 )
 from waterfall.core.cost_settings.interface.activities import (
     ActivityFilters as ActivityFilters,
+)
+from waterfall.core.cost_settings.interface.activities import (
+    ActivityNamed as ActivityNamed,
 )
 from waterfall.core.cost_settings.interface.activities import (
     ActivityPage as ActivityPage,
@@ -32,6 +36,12 @@ from waterfall.core.cost_settings.interface.activities import (
 )
 from waterfall.core.cost_settings.interface.activities import (
     ActivityView as ActivityView,
+)
+from waterfall.core.cost_settings.interface.activities import (
+    activities_named as activities_named,
+)
+from waterfall.core.cost_settings.interface.activities import (
+    activity_fault as activity_fault,
 )
 from waterfall.core.cost_settings.interface.activities import (
     create_activity as create_activity,
