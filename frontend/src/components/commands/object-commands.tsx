@@ -37,12 +37,13 @@ import { CommandTooltip } from "./command-tooltip";
 import { ExitCommands } from "./exit-command";
 import { isExit } from "./exits";
 import { commandIcon, REVISION_COMMAND_ICONS } from "./icons";
-import { MarkCommand } from "./mark-command";
+import { type LastMarked, MarkCommand } from "./mark-command";
 import { ApplyRateUpdateCommand } from "@/components/revisions/rate-update-command";
 
 import { AbandonCommand, PrepareAmendmentCommand } from "./revision-commands";
 
 type RevisionCommand = components["schemas"]["RevisionCommand"];
+type PermissionCode = components["schemas"]["PermissionCode"];
 
 /** A list of commands, named for what it is; nothing when the caller may exercise none. */
 function CommandList({ children }: { readonly children: readonly ReactNode[] }) {
@@ -168,7 +169,11 @@ function RevisionCommandItem({
   name,
   names,
   context,
+  lastMarked,
+  permissions,
 }: {
+  readonly lastMarked?: LastMarked | undefined;
+  readonly permissions?: readonly PermissionCode[] | undefined;
   readonly offer: Revision["available_commands"][number] & {
     readonly command: Exclude<RevisionCommand, OfferedElsewhere>;
   };
@@ -178,7 +183,16 @@ function RevisionCommandItem({
   readonly names: Readonly<Record<string, string>>;
 }) {
   if (offer.command === "mark") {
-    return <MarkCommand offer={offer} revision={revision} names={names} />;
+    return (
+      <MarkCommand
+        offer={offer}
+        revision={revision}
+        names={names}
+        lastMarked={lastMarked}
+        context={context}
+        permissions={permissions}
+      />
+    );
   }
   if (offer.command === "abandon") {
     return (
@@ -228,7 +242,13 @@ export function RevisionCommands({
   revision,
   project,
   context,
+  lastMarked,
+  permissions,
 }: {
+  /** The last marked revision of the project, which the marking compares with and tells since. */
+  readonly lastMarked?: LastMarked | undefined;
+  /** The permissions of the session, on which the comparison the marking offers depends. */
+  readonly permissions?: readonly PermissionCode[] | undefined;
   readonly revision: Revision | undefined;
   /** The project, whose label names it in the outcome of a command. */
   readonly project?: Project | undefined;
@@ -257,6 +277,8 @@ export function RevisionCommands({
                 name={name}
                 names={names}
                 context={context}
+                lastMarked={lastMarked}
+                permissions={permissions}
               />
             </li>
           ))}

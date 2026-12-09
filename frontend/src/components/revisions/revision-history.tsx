@@ -31,14 +31,10 @@ import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { formatPercent } from "@/i18n/format";
 import { contextQuery, type ProjectContext } from "@/navigation/context";
-import {
-  functionHref,
-  functionOf,
-  type NavigationFunction,
-  readableGroups,
-} from "@/navigation/functions";
+import type { NavigationFunction } from "@/navigation/functions";
 
 import { type ComparisonGrid, CompareCommand } from "./compare-command";
+import { comparisonTargets } from "./comparison-grids";
 
 type PermissionCode = components["schemas"]["PermissionCode"];
 
@@ -121,27 +117,18 @@ function revisionLinks(context: ProjectContext, revisionId: string) {
   };
 }
 
-/** The grids that compare, in the order of the FBS: the planning, the estimate, the remaining. */
-const COMPARING = ["planning", "estimate", "remaining"] as const;
-
-/**
- * The grids a session may read that compare, each at the address of the revision read with a
- * revision as its base (US-2330); none when no revision is read, which no grid can be opened in.
- */
+/** The grids a session may read that compare, named for the menu of a row (US-2370). */
 function comparisonGrids(
   context: ProjectContext,
   base: string,
   permissions: readonly PermissionCode[],
   name: (label: NavigationFunction["label"]) => string,
 ): ComparisonGrid[] {
-  const readable = new Set(
-    readableGroups(permissions).flatMap((group) => group.functions.map((fn) => fn.permission)),
-  );
-  return COMPARING.filter((permission) => readable.has(permission)).flatMap((permission) => {
-    const fn = functionOf(permission);
-    const href = functionHref(fn, { ...context, base });
-    return href === undefined ? [] : [{ key: permission, label: name(fn.label), href }];
-  });
+  return comparisonTargets(context, base, permissions).map(({ key, label, href }) => ({
+    key,
+    label: name(label),
+    href,
+  }));
 }
 
 /** A row of the history. */

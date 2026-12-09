@@ -624,7 +624,7 @@ porte, **afin de** le lire sans qu'une pastille vive tranche sur le fond du menu
 
 ## US-4220 — La description d'une révision se saisit au marquage, sur un gabarit
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-REV-0020 et WF-REV-0090 sont tenues telles qu'elles sont : la description se joint au marquage et reste facultative
 - **opérations** : `createRevision`, `markRevision`, `listRevisions`, `compareRevisions`
 - **issue** : 5942

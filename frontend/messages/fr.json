@@ -2234,6 +2234,10 @@
     "versionName": "Nom de version",
     "versionNameRequired": "Le nom de version est obligatoire.",
     "description": "Description (facultative)",
+    "template": "## Objet de la version\n\n## Planning\n\n## Chiffrage\n\n## Risques et avenants\n\n## Points ouverts\n",
+    "helpSince": "Ce qui a changé depuis la version {name}.",
+    "helpFirst": "Ce que porte cette première version : son objet, son périmètre, ce que le projet attend d’elle.",
+    "compare": "Comparer avec la version {name}",
     "submit": "Marquer",
     "cancel": "Annuler"
   },
@@ -2332,8 +2336,7 @@
   },
   "revisionCommands": {
     "create": "Ouvrir une révision en cours",
-    "createStatement": "Une révision en cours d’élaboration est ouverte pour le projet. Vous pouvez en écrire la description : le marquage la reprend, sauf si vous la réécrivez.",
-    "createDescription": "Description de la révision (facultative)",
+    "createStatement": "Une révision en cours d’élaboration est ouverte pour le projet. Sa description s’écrit au marquage, quand vous savez ce qui a changé.",
     "createSubmit": "Ouvrir la révision",
     "createDone": "La révision en cours est ouverte.",
     "amendment": {

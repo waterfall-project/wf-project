@@ -26,6 +26,7 @@
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 
+import type { LastMarked } from "@/components/commands/mark-command";
 import { RevisionCommands } from "@/components/commands/object-commands";
 import { ContextBanner } from "@/components/context/context-banner";
 import type { Revision } from "@/components/context/read-only";
@@ -34,11 +35,13 @@ import { PurgedImport } from "@/components/exchanges/import-list";
 import { readEntry, readShownImport } from "@/components/exchanges/shown-import";
 import { PendingAddress } from "@/components/grid/pending-address";
 import type { Project } from "@/components/context/reading";
+import { lastMarkedOf } from "@/components/revisions/last-marked";
 import { RevisionHistory, revisionCreation } from "@/components/revisions/revision-history";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";
 import { contextAddress, pageSearch, type ProjectContext } from "@/navigation/context";
 import { requestSession } from "@/session/request";
+import type { components } from "@/api/generated/schema";
 
 import { screenMetadata } from "../../../title";
 import {
@@ -48,6 +51,8 @@ import {
   projectAddress,
   readProjectScreen,
 } from "../screen";
+
+type PermissionCode = components["schemas"]["PermissionCode"];
 
 /** Title the tab with the revisions, and the project. */
 export async function generateMetadata({
@@ -64,17 +69,29 @@ function RevisionsHeader({
   revision,
   project,
   context,
+  lastMarked,
+  permissions,
 }: {
   readonly revision: Revision | undefined;
   readonly project: Project;
   readonly context: ProjectContext;
+  readonly lastMarked: LastMarked | undefined;
+  readonly permissions: readonly PermissionCode[];
 }) {
   const t = useTranslations();
   return (
     <PageHeader
       title={t("functions.revisions")}
       icon={FUNCTION_ICONS.revisions}
-      actions={<RevisionCommands revision={revision} project={project} context={context} />}
+      actions={
+        <RevisionCommands
+          revision={revision}
+          project={project}
+          context={context}
+          lastMarked={lastMarked}
+          permissions={permissions}
+        />
+      }
     />
   );
 }
@@ -95,7 +112,13 @@ export default async function RevisionsPage(props: ProjectPageProps) {
     <PendingAddress>
       <ContextBanner reading={read} />
       <Screen density={FUNCTION_DENSITY.revisions}>
-        <RevisionsHeader revision={read.revision} project={read.project} context={read.context} />
+        <RevisionsHeader
+          revision={read.revision}
+          project={read.project}
+          context={read.context}
+          lastMarked={lastMarkedOf(revisions)}
+          permissions={session?.permissions ?? []}
+        />
         {shown === undefined ? null : (
           <ImportReport
             key={shown.import_id}
