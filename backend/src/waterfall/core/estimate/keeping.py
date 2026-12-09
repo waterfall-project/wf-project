@@ -37,8 +37,8 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import delete, insert, select
 
-from waterfall.core.cost_settings.interface import category_labels
-from waterfall.core.estimate.costing import held_rates, reference_rates
+from waterfall.core.cost_settings.interface import category_labels, resolved_rates
+from waterfall.core.estimate.costing import held_rates
 from waterfall.core.estimate.pricing import inflation_factor, round_to_cent
 from waterfall.core.estimate.tables import EstimateLine, RevisionRate
 from waterfall.core.planning.interface import (
@@ -270,7 +270,9 @@ def keep_rates(copy: RevisionCopy) -> None:
             for category, amount in held.items()
         }
         if copy.apply_rate_update:
-            for category, amount in reference_rates(session, kept, target_year).items():
+            # TODO(#5806): the rates of the activity of the project (US-4170/L1).
+            proposed = resolved_rates(session, kept, target_year, activity_id=None)
+            for category, amount in proposed.items():
                 kept[category] = (amount, REFERENCE)
     if kept:
         session.execute(
@@ -332,7 +334,8 @@ def proposal_of(session: Session, rating: RevisionRating) -> RateProposal:
     shown = employed & projected.keys()
     if not shown:
         return RateProposal(year, ())
-    reference = reference_rates(session, shown, year)
+    # TODO(#5806): the rates of the activity of the project (US-4170/L1).
+    reference = resolved_rates(session, shown, year, activity_id=None)
     labels = category_labels(session, shown)
     categories = [
         ProposedRate(

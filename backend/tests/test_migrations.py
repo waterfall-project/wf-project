@@ -438,7 +438,9 @@ SERVICE_RIGHTS: dict[str, set[str]] = {
     # The activities (EP-43, migration 0064): created, read, changed and deactivated, never deleted.
     "activity": {"SELECT", "INSERT", "UPDATE"},
     "cost_category": {"SELECT", "INSERT", "UPDATE"},
-    "hourly_rate": {"SELECT", "INSERT", "UPDATE"},
+    # The rates: the default one never deleted; the own rate of an activity removed, which gives
+    # the category back the default rate (EP-43, migration 0065).
+    "hourly_rate": {"SELECT", "INSERT", "UPDATE", "DELETE"},
     "org_node": {"SELECT", "INSERT", "UPDATE"},
     "calendar": {"SELECT", "INSERT", "UPDATE"},
     "resource_role": {"SELECT", "INSERT", "UPDATE"},

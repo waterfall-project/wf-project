@@ -854,11 +854,8 @@ REFUSALS: list[tuple[type[Base], dict[str, object], str]] = [
     (HourlyRate, {"year": 1999}, "ck_hourly_rate_year_bound"),
     (HourlyRate, {"year": 2101}, "ck_hourly_rate_year_bound"),
     (HourlyRate, {"amount": Decimal("0.00")}, "ck_hourly_rate_amount_minimum"),
-    (
-        HourlyRate,
-        {"cost_category_id": uuid4()},
-        "fk_hourly_rate_cost_category_id_cost_category",
-    ),
+    (HourlyRate, {"cost_category_id": uuid4()}, "fk_hourly_rate_cost_category_id_cost_category"),
+    (HourlyRate, {"activity_id": uuid4()}, "fk_hourly_rate_activity_id_activity"),
     (OrgNode, {"code": "TAKEN"}, "uq_org_node_code"),
     (OrgNode, {"label": ""}, "ck_org_node_label_length"),
     (OrgNode, {"code": ""}, "ck_org_node_code_length"),

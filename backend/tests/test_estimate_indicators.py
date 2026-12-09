@@ -24,6 +24,7 @@ from sqlalchemy import delete, select, update
 from waterfall.core.cost_settings.interface import (
     CostCategoryDraft,
     CostTypeDraft,
+    RateKey,
     create_cost_category,
     create_cost_type,
     set_hourly_rate,
@@ -353,7 +354,9 @@ def test_the_calculation_succeeds_as_soon_as_the_rates_are_entered(
     unrate(stage, costs.labour)
     assert read(api, stage)["total"]["reason"] == MISSING
     with stage.database.transaction() as session:
-        set_hourly_rate(session, (costs.labour, YEAR), Decimal("65.00"), None, Act(None, utc_now()))
+        set_hourly_rate(
+            session, RateKey(costs.labour, YEAR), Decimal("65.00"), None, Act(None, utc_now())
+        )
     assert rates(api, stage) == []
     found = read(api, stage)
     assert found["total"] == {"is_computable": True, "value": "650.00", "reason": None}

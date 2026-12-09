@@ -398,7 +398,7 @@ un jeu à part, deux activités et deux projets, que les tests chargent.
 
 ## US-4160 — Une activité porte un taux propre pour une catégorie et une année, et la grille des taux se lit pour le taux par défaut ou pour une activité
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-REF-0210-A`
 - **opérations** : `getHourlyRateGrid`, `listHourlyRates`, `setHourlyRate`, et le retrait d'un taux propre — à créer (« Opérations du contrat »)
 - **issue** : 5797
