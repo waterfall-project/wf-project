@@ -23,7 +23,10 @@ It never runs a restoration, which the service of the restoration takes from a s
 before the maintenance to end, by its lock (``await_run``), before it keeps anything.
 
 Each task ended is counted in the metrics of the worker, by kind and outcome, with how long it ran
-(WF-OBS-0010).
+(WF-OBS-0010). A handler that counts something of its own — the imports and the exports, US-4420 —
+does not count in its transaction, which may not commit: it leaves a hook (``after_end``) that the
+worker runs once the end of the task is committed, and drops if it is not, or if the task is taken
+again (``retries``).
 """
 
 import socket
@@ -58,7 +61,7 @@ from waterfall.platform.tasks import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
     from datetime import datetime
     from uuid import UUID
 
@@ -78,7 +81,30 @@ WAITS: Literal["waits"] = "waits"
 # What ``Worker.execute`` gives for a task left to run again, its failure one that may pass.
 RETRIED: Literal["retried"] = "retried"
 
+# Where, in the session of a task, its handler leaves what is done once its end is committed.
+AFTER_END = "after_end"
+
 logger = get_logger(__name__)
+
+
+def retries(error: Exception, task: Task) -> bool:
+    """Tell whether the worker takes a task again after ``error``, its attempt not the last.
+
+    An error that may pass — a stall (``RetriedError``) or a deadlock PostgreSQL resolved —, short
+    of ``MAX_ATTEMPTS``: the one definition of what the worker does not end.
+    """
+    return task.attempt < MAX_ATTEMPTS and (isinstance(error, RetriedError) or is_deadlock(error))
+
+
+def after_end(session: Session, hook: Callable[[], None]) -> None:
+    """Leave ``hook`` to run once the end of the task of this session is committed, not before."""
+    session.info.setdefault(AFTER_END, []).append(hook)
+
+
+def settle(session: Session) -> None:
+    """Run what the handler of a task, whose end is committed, left to do (``after_end``)."""
+    for hook in session.info.pop(AFTER_END, ()):
+        hook()
 
 
 def failure(
@@ -303,6 +329,7 @@ class Worker:
                     return False
         # Counted once its end is committed: a task whose end is lost runs again (WF-OBS-0010).
         self.ended(task.kind, succeeded=outcome, seconds=time.perf_counter() - started)
+        settle(session)
         return True
 
     def ended(self, kind: str, *, succeeded: bool, seconds: float | None) -> None:
@@ -358,7 +385,7 @@ class Worker:
         try:
             result = self.attempted(session, task)
         except RetriedError as stalled:
-            if task.attempt < MAX_ATTEMPTS:
+            if retries(stalled, task):
                 # The trace is the stall's, chained to the failure it came from: a defect of the
                 # reading is not left without one.
                 logger.warning(

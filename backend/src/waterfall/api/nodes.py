@@ -58,6 +58,7 @@ from waterfall.api.contract.models import (
     TaskProgress,
     WorkInstantWrite,
 )
+from waterfall.api.counting import cell_written
 from waterfall.api.evaluation import Acting, RequiresProject
 from waterfall.api.node_risks import unknown_risks
 from waterfall.api.numbering import renumbered, resolved, rows_of
@@ -874,7 +875,7 @@ def post_node(
 @router.patch(
     f"{STRUCTURE}/nodes/{{node_id}}/task",
     operation_id="updateTaskFacet",
-    dependencies=[Depends(RequiresProject(CONSULT, CHANGE))],
+    dependencies=[Depends(RequiresProject(CONSULT, CHANGE)), Depends(cell_written("planning"))],
     response_model=None,
 )
 def patch_task(

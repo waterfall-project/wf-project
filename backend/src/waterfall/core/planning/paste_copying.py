@@ -37,6 +37,7 @@ from waterfall.core.planning.duplicating import (
 from waterfall.core.planning.interface.nodes import Ground
 from waterfall.core.planning.interface.paste_shown import (
     PasteApplied,
+    PasteGrid,
     PasteMatching,
     PastePlanned,
 )
@@ -158,6 +159,7 @@ def apply_copy(
     aim = Aim(kept.plan.target_node_id, kept.plan.target_column, grid, permissions)
     result: NodesWritten | None = None
     refused: list[PasteRefusal] = []
+    cells = 0
     try:
         with writing(session, place, writer, ("paste", ())) as write:
             refuse_stale(write.facts.lock_version, kept, confirmation)
@@ -175,10 +177,11 @@ def apply_copy(
             redated = write.redate(None, None, (*copy.tasks.values(), *alone), among=among)
             write.after((*touched, *copy.created))
             result = redated.written([*copy.created, *copy.shifted])
+            cells = len(copy.created)
     except _NothingToWriteError as nothing:
         refused = nothing.refusals
     if result is None:
         count = len(read_tree(session, place.project_id, place.structure_id).tasks)
         result = NodesWritten((), (), (), count, counter)
     drop_plan(session, kept.plan_id)
-    return PasteApplied(result, tuple(refused))
+    return PasteApplied(result, tuple(refused), cast("PasteGrid", grid), cells)

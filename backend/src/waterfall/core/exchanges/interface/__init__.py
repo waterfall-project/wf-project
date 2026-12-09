@@ -91,6 +91,9 @@ from waterfall.core.exchanges.interface.imports import (
     HeadToRead as HeadToRead,
 )
 from waterfall.core.exchanges.interface.imports import (
+    ImportCounted as ImportCounted,
+)
+from waterfall.core.exchanges.interface.imports import (
     ImportList as ImportList,
 )
 from waterfall.core.exchanges.interface.imports import (
@@ -128,6 +131,9 @@ from waterfall.core.exchanges.interface.imports import (
 )
 from waterfall.core.exchanges.interface.imports import (
     apply_import as apply_import,
+)
+from waterfall.core.exchanges.interface.imports import (
+    counted_import as counted_import,
 )
 from waterfall.core.exchanges.interface.imports import (
     deposit as deposit,
@@ -274,6 +280,11 @@ from waterfall.core.exchanges.judgments import (
 )
 from waterfall.core.exchanges.judgments import (
     KEEP_DURATIONS as KEEP_DURATIONS,
+)
+
+# ``running`` (US-4420): the refusal of an import applied, which ends it ``refused``.
+from waterfall.core.exchanges.running import (
+    RefusedError as RefusedError,
 )
 
 # ``unchanged`` (US-3210): what the planning answers of the structure an application writes.

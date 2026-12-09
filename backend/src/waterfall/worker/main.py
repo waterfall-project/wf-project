@@ -93,7 +93,7 @@ def handlers(
     task a scheduled backup deposits once verified (US-2910/L3); the filling of the reserve of
     partitions, which a creation of a project and the schedule deposit (US-2830/L4).
     """
-    imports = exchanges.ImportTasks.of(settings)
+    imports = exchanges.ImportTasks.of(settings, metrics)
     return {
         "backup": BackupTask.of(settings),
         "backup_copy": CopyTask.of(settings),
@@ -103,7 +103,7 @@ def handlers(
         "risk_occurrence": occur,
         "import_analysis": imports.analyse,
         "import_apply": imports.apply,
-        "export": exchanges.ExportTask.of(settings),
+        "export": exchanges.ExportTask.of(settings, metrics),
         "purge": PurgeTask.of(settings),
         "partition_reserve": ReserveTask.of(settings),
     }
