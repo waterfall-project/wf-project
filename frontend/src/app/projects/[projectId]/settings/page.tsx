@@ -75,6 +75,7 @@ import { pageSearch } from "@/navigation/context";
 import { functionHref, functionOf } from "@/navigation/functions";
 import { requestSession } from "@/session/request";
 
+import { readActiveActivities } from "../../../read-activities";
 import { screenMetadata } from "../../../title";
 import {
   type ProjectParams,
@@ -256,7 +257,7 @@ export default async function SettingsPage(props: ProjectPageProps) {
   const active = readBoolean(search, CONTRIBUTOR_ACTIVE);
   const path = { project_id: address.projectId };
   const client = serverClient();
-  const [read, breakdown, subprojects, contributors] = await Promise.all([
+  const [read, breakdown, subprojects, contributors, activities] = await Promise.all([
     readProjectScreen(address),
     readOrFail("getWorkBreakdown", () =>
       client.GET("/projects/{project_id}/work-breakdown", {
@@ -292,6 +293,7 @@ export default async function SettingsPage(props: ProjectPageProps) {
         },
       }),
     ),
+    readActiveActivities(client),
   ]);
   const offers = offersOf(read.project);
   const { update, manage } = offers;
@@ -307,7 +309,11 @@ export default async function SettingsPage(props: ProjectPageProps) {
       <Screen density={FUNCTION_DENSITY.project_settings}>
         <SettingsHeader project={read.project} />
         {/* Keyed by the project: an answer of the server never outlives its project. */}
-        <ProjectIdentity key={read.project.project_id} project={read.project} />
+        <ProjectIdentity
+          key={read.project.project_id}
+          project={read.project}
+          hasActivities={activities.length > 0}
+        />
         <WorkBreakdownList
           breakdown={breakdown}
           project={address.projectId}

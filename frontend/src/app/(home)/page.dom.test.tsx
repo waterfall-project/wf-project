@@ -7,6 +7,7 @@
  * rule of the commands wants it (`expectCommandRule`).
  */
 import { render, screen, within } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,13 +15,22 @@ import { SCREEN } from "@/components/shell/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { expectCommandRule } from "@/test/command-rule";
-import { type FakeAnswers, fakeClient } from "@/test/fixtures";
+import { type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
 
 import HomePage from "./page";
 
-const server = vi.hoisted((): { answers: FakeAnswers } => ({ answers: {} }));
+const server = vi.hoisted((): { answers: FakeAnswers; clients: FakeClient[] } => ({
+  answers: {},
+  clients: [],
+}));
 
-vi.mock("@/api/server", () => ({ serverClient: () => fakeClient(server.answers) }));
+vi.mock("@/api/server", () => ({
+  serverClient: () => {
+    const client = fakeClient(server.answers);
+    server.clients.push(client);
+    return client;
+  },
+}));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   useRouter: () => ({ push: () => undefined, refresh: () => undefined }),
@@ -37,10 +47,12 @@ const FILLED = "bg-primary";
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(560);
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1400);
+  server.clients = [];
   server.answers = {
     "GET /me": "me",
     "GET /projects": "projects",
     "GET /reference/readiness": "reference_readiness",
+    "GET /reference/activities": "activities",
   };
 });
 
@@ -92,5 +104,30 @@ describe("the home, rendered", () => {
   it("titles the screen at the one size of every screen (US-2130, US-3800)", async () => {
     await renderHome();
     expect(screen.getByRole("heading", { level: 1 }).parentElement).toHaveClass("text-xl");
+  });
+
+  it("offers the field « Activity » in the creation, among the activities the reference data declares [US-4170] [WF-PRJ-0100-A]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /reference/activities": "activities/activities_chooser",
+    };
+    await renderHome();
+    await userEvent.click(screen.getByRole("button", { name: "Create a project" }));
+    expect(within(screen.getByRole("dialog")).getByLabelText("Activity")).toBeInTheDocument();
+  });
+
+  it("offers no field « Activity » while the reference data declares none [US-4170] [WF-REF-0200-A]", async () => {
+    await renderHome();
+    await userEvent.click(screen.getByRole("button", { name: "Create a project" }));
+    expect(within(screen.getByRole("dialog")).queryByLabelText("Activity")).toBeNull();
+  });
+
+  it("does not read the activities for a session that cannot create a project [US-4170] [WF-REF-0200-A]", async () => {
+    server.answers = { ...server.answers, "GET /me": "me_auditor" };
+    await renderHome();
+    expect(screen.queryByRole("button", { name: "Create a project" })).toBeNull();
+    const routes = server.clients.flatMap((client) => client.calls.map((call) => call.route));
+    expect(routes).toContain("GET /reference/readiness");
+    expect(routes).not.toContain("GET /reference/activities");
   });
 });

@@ -255,6 +255,12 @@ describe("the list of the projects of the portfolio", () => {
     expect(progressing[7]).toHaveTextContent(`502${NARROW}799,00`);
   });
 
+  it("makes of the activity of a project neither a column nor a filter of the grid [US-4170]", () => {
+    render(projectsGrid());
+    expect(screen.queryByRole("columnheader", { name: /activité/i })).toBeNull();
+    expect(within(grid()).queryByText(/activité/i)).toBeNull();
+  });
+
   it("opens each project from its label [WF-PTF-0030-A]", () => {
     render(projectsGrid());
     expect(
