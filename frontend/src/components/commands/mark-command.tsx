@@ -38,6 +38,9 @@ import { LazyMarkdownEditor } from "@/components/markdown/lazy-markdown-editor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+import type { ProjectContext } from "@/navigation/context";
+import { functionHref, functionOf } from "@/navigation/functions";
+
 import { Command } from "./command";
 import { answerTo, askedBy, closeForm, NO_FORM, openForm } from "./form-answer";
 import { commandIcon, REVISION_COMMAND_ICONS } from "./icons";
@@ -51,6 +54,16 @@ export interface MarkCommandProps {
   readonly offer: CommandOffer;
   readonly revision: Revision;
   readonly names: ObjectNames;
+  /** The last marked revision of the project, which the description tells the changes since. */
+  readonly lastMarked?: LastMarked | undefined;
+  /** The reading context, from which the comparison with the last marked revision is addressed. */
+  readonly context?: ProjectContext | undefined;
+}
+
+/** The last marked revision of a project: where it is, and the version name it was marked with. */
+export interface LastMarked {
+  readonly revisionId: string;
+  readonly versionName: string;
 }
 
 /** What the form asks the API to mark the revision with. */
@@ -60,6 +73,8 @@ type Marking = Parameters<typeof markRevision>[2];
 interface MarkFormProps {
   readonly id: string;
   readonly revision: Revision;
+  readonly lastMarked?: LastMarked | undefined;
+  readonly context?: ProjectContext | undefined;
   readonly onClose: () => void;
   /** The marking asked, which the command writes; the answer comes back to it, not to the form. */
   readonly onSend: (mark: Marking, track: ReturnType<typeof useTrackTask>) => void;
@@ -78,12 +93,45 @@ function markAim(revision: Revision): string {
   return taskAim("revision_mark", revision.revision_id);
 }
 
+/** The text without blanks: a template left intact reads the same whatever the editor wrote. */
+function bare(text: string): string {
+  return text.replace(/\s+/g, "");
+}
+
+/**
+ * What the marking carries of the description. A description kept at the opening is carried over
+ * unless written again, or erased (null); without one, a template left intact — or an empty text —
+ * is not saved: the description stays optional (WF-REV-0090, US-4220).
+ */
+function descriptionSent(
+  kept: string,
+  written: string,
+  template: string,
+): { description?: string | null } {
+  if (kept !== "") {
+    if (written === kept) {
+      return {};
+    }
+    return { description: written === "" ? null : written };
+  }
+  return bare(written) === "" || bare(written) === bare(template) ? {} : { description: written };
+}
+
 /**
  * Ask the version name of the marking — and, if the user wishes, a description of the revision,
  * written in the editor of Markdown (US-3750), which the history shows formatted —, mark, and hand
  * the task over to the tracker.
  */
-function MarkForm({ id, revision, onClose, onSend, busy, reading }: MarkFormProps) {
+function MarkForm({
+  id,
+  revision,
+  lastMarked,
+  context,
+  onClose,
+  onSend,
+  busy,
+  reading,
+}: MarkFormProps) {
   const t = useTranslations();
   // The tracker is the form's to ask — the command renders without one until the form opens — and
   // goes with the marking to the command, which writes it.
@@ -93,7 +141,14 @@ function MarkForm({ id, revision, onClose, onSend, busy, reading }: MarkFormProp
   // The description kept at the opening of the revision, which the marking carries over if it is
   // not written again (`RevisionMark.description`): the editor starts on it.
   const kept = revision.description ?? "";
-  const [description, setDescription] = useState(kept);
+  // Without one, the editor starts on the template of the description (US-4220), which the
+  // catalogue holds, by language.
+  const template = t("markRevision.template");
+  const [description, setDescription] = useState(kept === "" ? template : kept);
+  const comparison =
+    lastMarked === undefined || context === undefined
+      ? undefined
+      : functionHref(functionOf("planning"), { ...context, base: lastMarked.revisionId });
   const [missing, setMissing] = useState(false);
   const waiting = busy || reading;
   const input = useRef<HTMLInputElement>(null);
@@ -117,7 +172,7 @@ function MarkForm({ id, revision, onClose, onSend, busy, reading }: MarkFormProp
     const mark = {
       version_name: name,
       lock_version: revision.lock_version,
-      ...(description === kept ? {} : { description: description === "" ? null : description }),
+      ...descriptionSent(kept, description, template),
     };
     onSend(mark, track);
   };
@@ -163,6 +218,18 @@ function MarkForm({ id, revision, onClose, onSend, busy, reading }: MarkFormProp
       >
         {t("markRevision.description")}
       </label>
+      <p className="text-sm text-muted-foreground">
+        {lastMarked === undefined
+          ? t("markRevision.helpFirst")
+          : t("markRevision.helpSince", { name: lastMarked.versionName })}
+      </p>
+      {lastMarked !== undefined && comparison !== undefined ? (
+        <p className="text-sm">
+          <a href={comparison} target="_blank" rel="noopener noreferrer" className="underline">
+            {t("markRevision.compare", { name: lastMarked.versionName })}
+          </a>
+        </p>
+      ) : null}
       <div ref={editor}>
         <LazyMarkdownEditor
           markdown={description}
@@ -196,7 +263,7 @@ function MarkForm({ id, revision, onClose, onSend, busy, reading }: MarkFormProp
 }
 
 /** Offer the marking of a revision, and open the entry of its version name when pressed. */
-export function MarkCommand({ offer, revision, names }: MarkCommandProps) {
+export function MarkCommand({ offer, revision, names, lastMarked, context }: MarkCommandProps) {
   const t = useTranslations("enums.RevisionCommand");
   const helps = useTranslations("commands");
   const form = useId();
@@ -290,6 +357,8 @@ export function MarkCommand({ offer, revision, names }: MarkCommandProps) {
         <MarkForm
           id={form}
           revision={revision}
+          lastMarked={lastMarked}
+          context={context}
           onClose={close}
           onSend={send}
           busy={busy}

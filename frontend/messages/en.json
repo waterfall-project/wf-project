@@ -2225,6 +2225,10 @@
     "versionName": "Version name",
     "versionNameRequired": "The version name is required.",
     "description": "Description (optional)",
+    "template": "## Purpose of the version\n\n## Planning\n\n## Costing\n\n## Risks and amendments\n\n## Open points\n",
+    "helpSince": "What has changed since version {name}.",
+    "helpFirst": "What this first version holds: its purpose, its scope, what the project expects of it.",
+    "compare": "Compare with version {name}",
     "submit": "Mark",
     "cancel": "Cancel"
   },
@@ -2323,8 +2327,7 @@
   },
   "revisionCommands": {
     "create": "Open a current revision",
-    "createStatement": "A revision in progress is opened for the project. You can write its description: the marking takes it over unless you write it again.",
-    "createDescription": "Description of the revision (optional)",
+    "createStatement": "A revision in progress is opened for the project. Its description is written when it is marked, once you know what has changed.",
     "createSubmit": "Open the revision",
     "createDone": "The current revision is opened.",
     "amendment": {

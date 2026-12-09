@@ -78,7 +78,12 @@ function open(name = "revision", beside?: ReactNode) {
 }
 
 /** What `open` renders, within the reading the tests may hold (`held-reading.tsx`). */
-function revisionCommands(name: string, beside?: ReactNode, description?: string) {
+function revisionCommands(
+  name: string,
+  beside?: ReactNode,
+  description?: string,
+  lastMarked?: { revisionId: string; versionName: string },
+) {
   return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
       <TaskTracker>
@@ -92,6 +97,7 @@ function revisionCommands(name: string, beside?: ReactNode, description?: string
               ...(description === undefined ? {} : { description }),
             }}
             context={CONTEXT}
+            lastMarked={lastMarked}
           />
         </main>
       </TaskTracker>
@@ -327,9 +333,66 @@ describe("the marking of a revision", () => {
     await write("Description (facultative)", "Taux 2026");
     expect(screen.getByRole("toolbar", { name: "Mise en forme" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /^Marquer$/ }));
-    expect(marks(client)).toEqual([
-      { version_name: "V2", lock_version: 4, description: "Taux 2026" },
+    const [body] = marks(client) as { description?: string }[];
+    expect(body?.description).toContain("Taux 2026");
+  });
+
+  it("opens the editor on a template of five paragraphs, by language [US-4220]", async () => {
+    open();
+    await userEvent.click(markCommand());
+    const field = await screen.findByRole("textbox", { name: "Description (facultative)" });
+    const titles = [...field.querySelectorAll("h2")].map((h) => h.textContent);
+    expect(titles).toEqual([
+      "Objet de la version",
+      "Planning",
+      "Chiffrage",
+      "Risques et avenants",
+      "Points ouverts",
     ]);
+    expect(CATALOGUES.en.markRevision.template).toContain("## Open points");
+  });
+
+  it("does not save a template left intact: the revision is marked without description [US-4220]", async () => {
+    const client = serve({
+      [MARK]: { example: "task_mark_queued", status: 202 },
+      [TASK]: "task_running",
+    });
+    open();
+    await mark("V2");
+    expect(marks(client)).toEqual([{ version_name: "V2", lock_version: 4 }]);
+  });
+
+  it("takes over a description kept at the opening, in place of the template [US-4220]", async () => {
+    render(<Reading>{revisionCommands("revision", undefined, "Reprise des taux")}</Reading>);
+    await userEvent.click(markCommand());
+    const field = await screen.findByRole("textbox", { name: "Description (facultative)" });
+    expect(field).toHaveTextContent("Reprise des taux");
+    expect(field).not.toHaveTextContent("Objet de la version");
+  });
+
+  it("offers, with a marked revision, a link to compare with its version in another tab, and says what changed since [US-4220] [WF-REV-0080]", async () => {
+    render(
+      <Reading>
+        {revisionCommands("revision", undefined, undefined, {
+          revisionId: "01926f3a-7c00-7000-8000-000000000101",
+          versionName: "V1",
+        })}
+      </Reading>,
+    );
+    await userEvent.click(markCommand());
+    const link = screen.getByRole("link", { name: "Comparer avec la version V1" });
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link.getAttribute("href")).toContain(
+      "base_revision_id=01926f3a-7c00-7000-8000-000000000101",
+    );
+    expect(screen.getByText("Ce qui a changé depuis la version V1.")).toBeInTheDocument();
+  });
+
+  it("offers no link without a marked revision, and says what the first version holds [US-4220]", async () => {
+    open();
+    await userEvent.click(markCommand());
+    expect(screen.queryByRole("link", { name: /Comparer avec la version/ })).toBeNull();
+    expect(screen.getByText(/Ce que porte cette première version/)).toBeInTheDocument();
   });
 
   it("writes back, with the marking, the title, the list and the link the description kept holds, once it is modified [WF-REV-0090-A]", async () => {

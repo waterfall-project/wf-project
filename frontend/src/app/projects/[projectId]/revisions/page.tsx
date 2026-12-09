@@ -26,6 +26,7 @@
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 
+import type { LastMarked } from "@/components/commands/mark-command";
 import { RevisionCommands } from "@/components/commands/object-commands";
 import { ContextBanner } from "@/components/context/context-banner";
 import type { Revision } from "@/components/context/read-only";
@@ -64,19 +65,39 @@ function RevisionsHeader({
   revision,
   project,
   context,
+  lastMarked,
 }: {
   readonly revision: Revision | undefined;
   readonly project: Project;
   readonly context: ProjectContext;
+  readonly lastMarked: LastMarked | undefined;
 }) {
   const t = useTranslations();
   return (
     <PageHeader
       title={t("functions.revisions")}
       icon={FUNCTION_ICONS.revisions}
-      actions={<RevisionCommands revision={revision} project={project} context={context} />}
+      actions={
+        <RevisionCommands
+          revision={revision}
+          project={project}
+          context={context}
+          lastMarked={lastMarked}
+        />
+      }
     />
   );
+}
+
+/** The last revision marked of the project, by its instant of marking (US-4220). */
+function lastMarkedOf(revisions: readonly Revision[]): LastMarked | undefined {
+  const last = revisions
+    .filter((one) => one.status === "marked" && one.marked_at != null && one.version_name != null)
+    .sort((a, b) => (a.marked_at ?? "").localeCompare(b.marked_at ?? ""))
+    .at(-1);
+  return last?.version_name == null
+    ? undefined
+    : { revisionId: last.revision_id, versionName: last.version_name };
 }
 
 /** Render the revisions of a project: their history, and the commands of the one read. */
@@ -95,7 +116,12 @@ export default async function RevisionsPage(props: ProjectPageProps) {
     <PendingAddress>
       <ContextBanner reading={read} />
       <Screen density={FUNCTION_DENSITY.revisions}>
-        <RevisionsHeader revision={read.revision} project={read.project} context={read.context} />
+        <RevisionsHeader
+          revision={read.revision}
+          project={read.project}
+          context={read.context}
+          lastMarked={lastMarkedOf(revisions)}
+        />
         {shown === undefined ? null : (
           <ImportReport
             key={shown.import_id}
