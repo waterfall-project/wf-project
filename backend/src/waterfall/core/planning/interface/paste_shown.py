@@ -160,5 +160,5 @@ class PasteApplied:
 
     written: NodesWritten
     rejected: tuple[PasteRefusal, ...]
-    grid: PasteGrid = PLANNING_GRID
-    cells: int = 0
+    grid: PasteGrid
+    cells: int

@@ -14,29 +14,31 @@ of the permissions, which sits above the exchanges.
 
 The tasks count their end in the metrics of the worker (US-4420) when they are given them: an import
 when its application ends — applied, failed or refused —, or its analysis fails; an export when it
-succeeds or fails; the rows an import applied. A task that stalls and will be taken again is not
-counted until its last attempt. The labels are the format and the outcome, bounded names, never the
-file, the project or the account.
+succeeds or fails; the rows an import applied. The count is left to the worker (``after_end``),
+which makes it once the end of the task is committed: a task whose end is lost runs again, and is
+counted then. A task that stalls and will be taken again is not counted until its last attempt. An
+import is refused when its conditions, judged again, no longer hold (``RefusedError``); any other
+failure of its application is failed. The labels are the format and the outcome, bounded names,
+never the file, the project or the account.
 
 Declared by US-1380/L1; US-1420/L1 fills the analysis and the application, US-1430/L2 the export.
 """
 
 from dataclasses import dataclass
+from functools import partial
 from typing import TYPE_CHECKING
 
 from waterfall.core.access_roles.interface import actor_of, require_project
 from waterfall.core.exchanges.interface import (
+    RefusedError,
     counted_import,
     run_analysis,
     run_apply,
     run_export,
 )
 from waterfall.core.projects.interface import Viewer
-from waterfall.platform.database import is_deadlock
-from waterfall.platform.errors import ServiceError
 from waterfall.platform.storage import Bucket
-from waterfall.platform.tasks import RetriedError, UndoneError
-from waterfall.worker.runner import MAX_ATTEMPTS
+from waterfall.worker.runner import after_end, retries
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -48,13 +50,6 @@ if TYPE_CHECKING:
     from waterfall.platform.metrics import WorkerMetrics
     from waterfall.platform.settings import ServiceSettings
     from waterfall.platform.tasks import Task
-
-
-def _final(error: Exception, task: Task) -> bool:
-    """Tell whether a task that raised ``error`` ends: not one the worker takes again."""
-    return task.attempt >= MAX_ATTEMPTS or not (
-        isinstance(error, RetriedError) or is_deadlock(error)
-    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,23 +71,22 @@ class ImportTasks:
     def _counted(
         self, session: Session, task: Task, run: Callable[[], Mapping[str, Any] | None]
     ) -> Mapping[str, Any] | None:
-        """Run a task of an import and count its end; an analysis counts only when it fails."""
+        """Run a task of an import and count its end once committed; an analysis, if it fails."""
         metrics = self.metrics
-        counted = None if metrics is None else counted_import(session, task)
-        if metrics is None or counted is None:
+        before = None if metrics is None else counted_import(session, task)
+        if metrics is None or before is None:
             return run()
         try:
             result = run()
         except Exception as error:
-            if _final(error, task):
-                refused = isinstance(error, UndoneError) and isinstance(error.cause, ServiceError)
-                applying = task.kind == "import_apply"
-                metrics.import_ended(counted.kind, "refused" if refused and applying else "failed")
+            if not retries(error, task):
+                outcome = "refused" if isinstance(error, RefusedError) else "failed"
+                after_end(session, partial(metrics.import_ended, before.kind, outcome))
             raise
         if task.kind == "import_apply":
-            ended = counted_import(session, task)
-            if ended is not None and ended.applied:
-                metrics.import_ended(ended.kind, "applied", ended.rows)
+            after = counted_import(session, task)
+            if after is not None and not before.applied and after.applied:
+                after_end(session, partial(metrics.import_ended, after.kind, "applied", after.rows))
         return result
 
     def apply(self, session: Session, task: Task) -> Mapping[str, Any] | None:
@@ -131,9 +125,11 @@ class ExportTask:
         try:
             written = run_export(session, task, self.bucket)
         except Exception as error:
-            if self.metrics is not None and _final(error, task):
-                self.metrics.export_ended(str(task.payload.get("kind")), "failed")
+            if self.metrics is not None and not retries(error, task):
+                kind = str(task.payload.get("kind"))
+                after_end(session, partial(self.metrics.export_ended, kind, "failed"))
             raise
         if self.metrics is not None:
-            self.metrics.export_ended(str(task.payload["kind"]), "succeeded")
+            kind = str(task.payload["kind"])
+            after_end(session, partial(self.metrics.export_ended, kind, "succeeded"))
         return written

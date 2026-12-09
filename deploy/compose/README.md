@@ -333,6 +333,11 @@ les alertes restent sur l'écran d'état et sur le tableau de bord. `alertmanage
 configuration à chaque démarrage, et refuse de démarrer, en la nommant, une valeur qui n'en est pas
 une.
 
+Les métriques métier — les jauges des projets, des comptes actifs, des sauvegardes et de la volumétrie,
+les compteurs des imports, des exports et des cellules saisies — se collectent par ces mêmes
+points ; `docs/exploitation/metriques-metier.md` en donne la liste, les étiquettes et ce que chacune
+compte.
+
 Grafana porte le tableau de bord de l'exploitant, livré par `grafana-dashboard.json` : les composants,
 la file, les espaces, le taux d'erreur et les alertes en cours, lus sur la seule source Prometheus. Il
 se sert à `https://<domaine>/grafana`, par la porte, avec son compte propre, hors de Keycloak :

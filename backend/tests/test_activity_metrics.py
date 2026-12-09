@@ -20,8 +20,9 @@ from nodes_support import Tree, opened
 from paste_support import applied, planned
 from projects_support import Scene
 from projects_support import scene as make_scene
+from sqlalchemy.orm import Session
 
-from waterfall.core.exchanges.interface import ImportCounted
+from waterfall.core.exchanges.interface import ImportCounted, RefusedError
 from waterfall.platform.errors import UnprocessableError
 from waterfall.platform.metrics import (
     EXPORTS,
@@ -34,7 +35,7 @@ from waterfall.platform.metrics import (
 from waterfall.platform.tasks import RetriedError, Task, UndoneError
 from waterfall.worker import exchanges
 from waterfall.worker.exchanges import ExportTask, ImportTasks
-from waterfall.worker.runner import MAX_ATTEMPTS
+from waterfall.worker.runner import MAX_ATTEMPTS, settle
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -42,7 +43,6 @@ if TYPE_CHECKING:
 
     from realm import TestRealm
     from sqlalchemy import Engine
-    from sqlalchemy.orm import Session
     from support import ContractClient
 
     from waterfall.platform.database import Database
@@ -56,9 +56,18 @@ LABEL_NAMES = {"kind", "outcome", "grid"}
 ACTIVITY = ("waterfall_imports", "waterfall_exports", "waterfall_imported_rows")
 
 
-# The tasks run here on the runs the tests replace: they read neither the bucket nor the session.
+# The tasks run here on the runs the tests replace: they read neither the bucket nor the database.
+# The session carries what a task leaves to do once its end is committed; ``ended`` is that commit.
 NO_BUCKET = cast("Bucket", None)
-NO_SESSION = cast("Session", None)
+
+
+def ended(call: Callable[[Session], object]) -> None:
+    """Run a handler on a session of its own, then settle it as the worker does once committed."""
+    session = Session()
+    try:
+        call(session)
+    finally:
+        settle(session)
 
 
 def task_of(kind: str, payload: dict[str, Any] | None = None, attempt: int = 1) -> Task:
@@ -119,6 +128,11 @@ def broken(*_args: object) -> Never:
     raise RuntimeError(message)
 
 
+def undone_by_a_refusal(*_args: object) -> Never:
+    """Fail, trace left, on a refusal of the rules of the format: not one of the conditions."""
+    raise UndoneError(UnprocessableError("VALIDATION_FAILED"), lambda _session: None)
+
+
 def stalled(*_args: object) -> Never:
     """Stall as a component that does not answer does."""
     raise RetriedError(RuntimeError("down"), lambda _session: None)
@@ -156,7 +170,7 @@ def run_apply_with(
     )
     patch.setattr(exchanges, "actor_of", requester)
     patch.setattr(exchanges, "run_apply", ran)
-    tasks.apply(NO_SESSION, task_of("import_apply", attempt=attempt))
+    ended(lambda session: tasks.apply(session, task_of("import_apply", attempt=attempt)))
 
 
 def test_an_import_applied_is_counted_by_format_with_the_rows_it_applied(
@@ -182,6 +196,7 @@ def test_an_application_that_found_the_import_gone_on_is_not_counted(
     [
         (refusal, "failed"),
         (broken, "failed"),
+        (undone_by_a_refusal, "failed"),
     ],
 )
 def test_an_application_that_fails_is_counted_failed_without_rows(
@@ -191,7 +206,7 @@ def test_an_application_that_fails_is_counted_failed_without_rows(
     outcome: str,
 ) -> None:
     # [US-4420] « par issue »: the failure of an import is counted by its format, no row with it.
-    with pytest.raises((UnprocessableError, RuntimeError)):
+    with pytest.raises((UnprocessableError, RuntimeError, UndoneError)):
         run_apply_with(
             monkeypatch, counted, fails, ImportCounted("remaining", applied=False, rows=5)
         )
@@ -205,9 +220,9 @@ def test_an_import_the_conditions_judged_again_refuse_is_counted_refused(
 ) -> None:
     # [US-4420] the application judges its requester again: a refusal ends the import ``refused``.
     def refused(*_args: object) -> Never:
-        raise UndoneError(UnprocessableError("VALIDATION_FAILED"), lambda _session: None)
+        raise RefusedError(UnprocessableError("VALIDATION_FAILED"), lambda _session: None)
 
-    with pytest.raises(UndoneError):
+    with pytest.raises(RefusedError):
         run_apply_with(
             monkeypatch, counted, refused, ImportCounted("estimate", applied=False, rows=0)
         )
@@ -241,11 +256,11 @@ def test_an_analysis_counts_only_when_it_fails(
     seen = ImportCounted("actual_costs", applied=False, rows=0)
     tasks = counting_imports(monkeypatch, counted, seen, seen)
     monkeypatch.setattr(exchanges, "run_analysis", nothing)
-    tasks.analyse(NO_SESSION, task_of("import_analysis"))
+    ended(lambda session: tasks.analyse(session, task_of("import_analysis")))
     assert counted.read() == {}
     monkeypatch.setattr(exchanges, "run_analysis", undone)
     with pytest.raises(UndoneError):
-        tasks.analyse(NO_SESSION, task_of("import_analysis"))
+        ended(lambda session: tasks.analyse(session, task_of("import_analysis")))
     read = counted.read()
     assert value(read, f"{IMPORTS}_total", kind="actual_costs", outcome="failed") == 1
 
@@ -257,11 +272,11 @@ def test_an_export_is_counted_by_format_and_outcome(
     export = ExportTask(NO_BUCKET, counted.metrics)
     payload = {"kind": "task_tree_image"}
     monkeypatch.setattr(exchanges, "run_export", written)
-    export(NO_SESSION, task_of("export", payload))
+    ended(lambda session: export(session, task_of("export", payload)))
     monkeypatch.setattr(exchanges, "run_export", broken)
     for _ in range(2):
         with pytest.raises(RuntimeError):
-            export(NO_SESSION, task_of("export", {"kind": "estimate"}))
+            ended(lambda session: export(session, task_of("export", {"kind": "estimate"})))
     read = counted.read()
     assert value(read, f"{EXPORTS}_total", kind="task_tree_image", outcome="succeeded") == 1
     assert value(read, f"{EXPORTS}_total", kind="estimate", outcome="failed") == 2

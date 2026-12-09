@@ -212,7 +212,8 @@ transport:
 
 # The metrics of the front, the API and the worker (US-2870).
 # `port` is that of the front (WATERFALL_METRICS_PORT, the worker's variable): a port of its own on
-# the pod, which the Service and the ingress do not route.
+# the pod, which the Service and the ingress do not route. The business metrics, the gauges and the
+# counters of the activity, are served by the same ports (docs/exploitation/metriques-metier.md).
 metrics:
   port: 9100
 

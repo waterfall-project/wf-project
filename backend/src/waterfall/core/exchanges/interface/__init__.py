@@ -282,6 +282,11 @@ from waterfall.core.exchanges.judgments import (
     KEEP_DURATIONS as KEEP_DURATIONS,
 )
 
+# ``running`` (US-4420): the refusal of an import applied, which ends it ``refused``.
+from waterfall.core.exchanges.running import (
+    RefusedError as RefusedError,
+)
+
 # ``unchanged`` (US-3210): what the planning answers of the structure an application writes.
 from waterfall.core.exchanges.unchanged import (
     StructureGuard as StructureGuard,

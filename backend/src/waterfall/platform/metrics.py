@@ -285,7 +285,9 @@ class ApiMetrics:
         )
         self.grid_cells = Counter(
             GRID_CELLS_WRITTEN,
-            "Cells written in the grids, by grid (planning, estimate or remaining).",
+            "Cell writes in the grids, by grid (planning, estimate or remaining), approximate: a"
+            " write of a cell counts one whatever the fields it sets, a paste the rows times the"
+            " columns of its block, a copy of rows the nodes it created.",
             ("grid",),
             registry=registry.registry,
         )

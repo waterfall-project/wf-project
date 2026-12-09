@@ -4,37 +4,37 @@
 
 A route that writes one cell of a grid declares ``Depends(cell_written(grid))``: the cell is
 counted once the route has answered, and not if it raised — a refused write wrote nothing. A paste
-writes as many cells as its plan holds: its route says how many with ``count_pasted`` and declares
-``Depends(pasted_cells, scope="function")``, the scope of the transaction it reads that in: the
-cells are counted as the route returns, a moment before the transaction commits. The counters
-are those of the process that serves the request, and their labels the names of the grids, never
-what was written.
+writes as many cells as its plan holds: its route takes a ``PasteCount`` (``Depends(pasted)``) and
+fills it with the grid and the cells it wrote. Both are dependencies of the scope of the request,
+which closes after the transaction of the route (``Transaction``, of the scope of the function):
+what they count is counted once that transaction is committed, and not if its commit fails.
+The counters are those of the process that serves the request, and their labels the names of the
+grids, never what was written.
+
+What a cell is, for the counter: one write of one cell of a grid. A write of several fields of a
+row at once counts one; a paste counts the rows it wrote times the columns of its block, and a
+paste of rows copied from a grid the nodes the copy created; the creation of a node, and an undo or
+a redo, count none. The count is approximate: it says the activity of the grids, not a tally.
 """
 
-from typing import TYPE_CHECKING, Annotated, cast
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Annotated
 
 from fastapi import Depends, Request
 
-from waterfall.api.authentication import Transaction
+from waterfall.api.system import observed_of
 from waterfall.platform.metrics import ApiMetrics
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
-    from sqlalchemy.orm import Session
-
-# Where a paste says, in the session of its transaction, the grid it wrote and how many cells.
-PASTED = "cells_pasted"
-
 
 def metrics_of(request: Request) -> ApiMetrics:
     """Give the counters of the process that serves the request."""
-    return cast("ApiMetrics", request.app.state.observed.requests)
+    return observed_of(request).requests
 
 
 Counting = Annotated[ApiMetrics, Depends(metrics_of)]
-# The transaction of the request, the one its route writes in and says its cells in.
-Pasting = Transaction
 
 
 def cell_written(grid: str) -> Callable[[Counting], Iterator[None]]:
@@ -47,14 +47,24 @@ def cell_written(grid: str) -> Callable[[Counting], Iterator[None]]:
     return count
 
 
-def count_pasted(session: Session, grid: str, cells: int) -> None:
-    """Say, in the transaction of a paste, the grid it wrote and the cells it wrote there."""
-    session.info[PASTED] = (grid, cells)
+@dataclass(slots=True)
+class PasteCount:
+    """What a paste says it wrote, for the route to fill: its grid and its cells."""
+
+    grid: str = ""
+    cells: int = 0
+
+    def wrote(self, grid: str, cells: int) -> None:
+        """Say the grid a paste wrote in and the cells it wrote there."""
+        self.grid, self.cells = grid, cells
 
 
-def pasted_cells(counting: Counting, session: Pasting) -> Iterator[None]:
-    """Count the cells a paste said it wrote, once its route has answered."""
-    yield
-    grid, cells = session.info.pop(PASTED, ("", 0))
-    if cells:
-        counting.cells_written(grid, cells)
+def pasted(counting: Counting) -> Iterator[PasteCount]:
+    """Give what a paste fills; count it once the route has answered and its transaction ended."""
+    count = PasteCount()
+    yield count
+    if count.cells:
+        counting.cells_written(count.grid, count.cells)
+
+
+Pasting = Annotated[PasteCount, Depends(pasted)]

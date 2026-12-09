@@ -190,6 +190,14 @@ def _rule(row: ImportReport) -> DurationRule:
     return KEEP_DATES if row.duration_rule == KEEP_DATES else KEEP_DURATIONS
 
 
+class RefusedError(UndoneError):
+    """An import refused when it was applied: its conditions, judged again, no longer hold.
+
+    The import ends ``refused``; any other failure of the application is an ``UndoneError`` that
+    ends it ``failed``, a refusal of the rules of the format included (US-4420).
+    """
+
+
 def _undone(error: Exception, import_id: UUID, status: str, files: Bucket) -> UndoneError:
     """Fail an import that stands ``status`` with its task, once the work of the task is undone."""
 
@@ -208,13 +216,13 @@ def _stalled(error: Exception, import_id: UUID, status: str, files: Bucket) -> R
     return RetriedError(error, trace)
 
 
-def _refusal(error: Exception, import_id: UUID, files: Bucket) -> UndoneError:
+def _refusal(error: Exception, import_id: UUID, files: Bucket) -> RefusedError:
     """Refuse an import being applied with its task: the conditions judged again failed it."""
 
     def trace(session: Session) -> None:
         end_without_writing(session, import_id, "applying", "refused", files)
 
-    return UndoneError(error, trace)
+    return RefusedError(error, trace)
 
 
 def apply(
