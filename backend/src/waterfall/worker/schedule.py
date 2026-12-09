@@ -22,6 +22,12 @@ as ``startBackup`` does, by the same function that takes the same locks in the s
 reads the same conditions (``lock_backup_deposit``, #4369): none is deposited while a backup or a
 restoration is queued or running, and a restoration asked for meanwhile waits for it, or sees it.
 The locks of a kind are taken only once it is due, and what is due is read again under them.
+
+The schedule reads besides, itself, the business metrics (US-4420): what the platform holds, from
+the database, at an interval of the installation, five minutes by default, kept in Redis with the
+moment of the reading (``waterfall.platform.metrics``), which the API serves at each collection
+without reading the database. A reading is no task: it writes nothing in the database, and a
+reading that fails leaves Redis with the latest, and its date, until the next.
 """
 
 from dataclasses import dataclass, replace
@@ -31,11 +37,21 @@ from typing import TYPE_CHECKING
 from sqlalchemy import func, select
 
 from waterfall.core.backups import interface as backups_interface
+from waterfall.core.costs import interface as costs_interface
+from waterfall.core.estimate import interface as estimate_interface
+from waterfall.core.planning import interface as planning_interface
 from waterfall.core.projects import interface as projects_interface
+from waterfall.core.revisions import interface as revisions_interface
 from waterfall.core.users import interface as users_interface
 from waterfall.platform.database import Database, utc_now
 from waterfall.platform.locks import SCHEDULE_LOCK
 from waterfall.platform.logs import get_logger
+from waterfall.platform.metrics import (
+    BusinessReading,
+    bound_waiting,
+    keep_business_reading,
+    kept_business_metrics,
+)
 from waterfall.platform.tasks import ScheduledKind, TaskKind, last_submitted, pending_task, submit
 from waterfall.worker.restore_test import start_restore_test
 
@@ -43,12 +59,20 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from uuid import UUID
 
+    from redis import Redis
     from sqlalchemy.orm import Session
 
     from waterfall.platform.queue import TaskQueue
     from waterfall.platform.settings import ScheduleSettings
 
 logger = get_logger(__name__)
+
+# How long the reading of the business metrics waits for a statement, or a lock.
+BUSINESS_WAIT = timedelta(seconds=30)
+# How much before its interval a reading of the business metrics is due: the planner calls the
+# schedule at its own period, which drifts by some seconds, and a reading found just short of its
+# interval would wait a whole period more.
+BUSINESS_MARGIN = timedelta(seconds=30)
 
 
 @dataclass(frozen=True, slots=True)
@@ -170,3 +194,49 @@ def deposit_backup(database: Database, queue: TaskQueue) -> UUID | list[str]:
         task_id = submit(session, queue, "backup", None)
         logger.info("task.enqueued", kind="backup", task_id=str(task_id))
         return task_id
+
+
+def business_reading_due(client: Redis, interval: int, now: datetime) -> bool:
+    """Say a reading of the business metrics due: none kept, or the oldest kept read too long ago.
+
+    Redis keeps nothing durable (US-2830): a reading it lost is due at once.
+    """
+    kept = kept_business_metrics(client)
+    if not kept:
+        return True
+    oldest = min(read.at for read in kept.values())
+    return (
+        now.timestamp() - oldest >= (timedelta(seconds=interval) - BUSINESS_MARGIN).total_seconds()
+    )
+
+
+def read_business(database: Database) -> BusinessReading:
+    """Read the business metrics from the database, in one bounded transaction, each module its own.
+
+    No reading goes through the partitions: the volume is what the statistics of PostgreSQL say,
+    and the largest revision is counted among the current revisions alone.
+    """
+    with database.transaction() as session:
+        bound_waiting(session, BUSINESS_WAIT)
+        return BusinessReading(
+            projects=projects_interface.count_projects_by_state(session),
+            marked_revisions=revisions_interface.count_marked_revisions(session),
+            active_accounts=users_interface.count_active_accounts(session),
+            last_backup=backups_interface.latest_verified_backup(session),
+            restorations=backups_interface.count_restorations(session),
+            estimate_lines=estimate_interface.estimated_estimate_lines(session),
+            actual_cost_lines=costs_interface.estimated_cost_lines(session),
+            largest_revision_nodes=planning_interface.largest_current_revision_nodes(session),
+        )
+
+
+def keep_business_metrics(database: Database, queue: TaskQueue, interval: int) -> bool:
+    """Read the business metrics and keep them in the Redis of the queue, if due; say if it did.
+
+    Two schedules run together may both read: each keeps a reading whole, the later last.
+    """
+    if not business_reading_due(queue.client, interval, utc_now()):
+        return False
+    reading = read_business(database)
+    keep_business_reading(queue.client, reading, utc_now())
+    return True

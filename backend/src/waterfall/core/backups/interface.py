@@ -16,7 +16,8 @@ whole (``waterfall.core.backups.schedule``, US-2910), is offered here, with when
 the list filtered and sorted (``listing``), the mark of a backup and the rotation (``rotation``).
 The test of a restoration reads here the backup it restores, and inscribes its outcome; the
 status screen and the schedule read the latest test and what holds one back (``restore_tests``,
-US-2930).
+US-2930). The business metrics read the latest backup verified and the number of restorations
+(US-4420).
 """
 
 import io
@@ -27,7 +28,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import Connection, delete, exists, insert, select
+from sqlalchemy import Connection, delete, exists, func, insert, select
 from sqlalchemy.orm import Session
 
 from waterfall.core.backups.conditions import (
@@ -156,6 +157,7 @@ __all__ = [
     "confirmed_taken_at",
     "copies_beyond",
     "copy_to_make",
+    "count_restorations",
     "deposit_copy",
     "deposit_restoration_lacks",
     "download_lacks",
@@ -167,6 +169,7 @@ __all__ = [
     "last_copy_outcome",
     "last_scheduled_outcome",
     "latest_restore_test",
+    "latest_verified_backup",
     "list_backups",
     "lock_backup_deposit",
     "mark_backup",
@@ -194,6 +197,9 @@ MANIFEST_HEAD = 64 * 1024
 AUTHORS = frozenset({"created_by", "updated_by"})
 # The kind of the task of a backup.
 BACKUP = "backup"
+# The verification of a backup whose archive read back whole, and the action of a restoration.
+PASSED = "passed"
+RESTORE = "restore"
 
 
 @dataclass(frozen=True, slots=True)
@@ -242,6 +248,30 @@ def last_scheduled_outcome(session: Session) -> Outcome | None:
     """
     ended = last_ended(session, "backup", by_platform=True)
     return None if ended is None else Outcome(ended.at, succeeded=ended.succeeded)
+
+
+def latest_verified_backup(session: Session) -> tuple[datetime, int] | None:
+    """Give when the latest backup verified was taken, and its size in bytes; ``None`` if none is.
+
+    A backup whose archive did not read back whole is no success: the latest that did is given.
+    """
+    latest = (
+        select(Backup.taken_at, Backup.size_bytes)
+        .where(Backup.verification == PASSED)
+        .order_by(Backup.taken_at.desc())
+        .limit(1)
+    )
+    found = session.execute(latest).first()
+    return None if found is None else (found[0], found[1])
+
+
+def count_restorations(session: Session) -> int:
+    """Give the number of the restorations done, as the journal of audit inscribes them.
+
+    The journal is kept across a restoration (#894): a restoration counts the earlier ones.
+    """
+    restorations = select(func.count()).select_from(AuditEntry).where(AuditEntry.action == RESTORE)
+    return session.scalar(restorations) or 0
 
 
 def add_backup(session: Session, taken: TakenBackup, act: Act) -> UUID:

@@ -72,9 +72,11 @@ from waterfall.core.revisions.interface.composing import (
     recomposition_judged,
 )
 
-# ``inventory`` (US-2930/L1): the marked revisions a backup counts and samples.
+# ``inventory`` (US-2930/L1): the marked revisions a backup counts and samples; the current
+# revisions, whose largest the business metrics measure (US-4420/L1).
 from waterfall.core.revisions.interface.inventory import (
     count_marked_revisions,
+    current_revisions,
     sampled_marked_revisions,
 )
 
@@ -365,6 +367,7 @@ __all__ = [
     "create_project_partitions",
     "create_revision",
     "current_revision",
+    "current_revisions",
     "current_structures",
     "delete_own_estimate",
     "designate_reference",

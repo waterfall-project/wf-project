@@ -4,7 +4,8 @@
 
 The manifest of a backup says how many revisions are marked, and names a sample of them, the latest
 marked, whose kept indicators it digests; the test of a restoration counts and digests them again
-in the database restored (WF-EXP-0060).
+in the database restored (WF-EXP-0060). The business metrics count the marked revisions, and ask
+which revisions are current, the size of the largest of which the planning gives (US-4420).
 """
 
 from typing import TYPE_CHECKING
@@ -19,6 +20,7 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
 MARKED = "marked"
+DRAFT = "draft"
 
 
 def count_marked_revisions(session: Session) -> int:
@@ -40,3 +42,9 @@ def sampled_marked_revisions(session: Session, size: int) -> list[tuple[UUID, UU
         .limit(size)
     )
     return [(project_id, revision_id) for project_id, revision_id in session.execute(latest)]
+
+
+def current_revisions(session: Session) -> list[tuple[UUID, UUID]]:
+    """Give each current revision of the platform, after its project: one at most a project."""
+    current = select(Revision.project_id, Revision.id).where(Revision.status == DRAFT)
+    return [(project_id, revision_id) for project_id, revision_id in session.execute(current)]
