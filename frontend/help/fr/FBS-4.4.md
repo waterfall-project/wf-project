@@ -12,9 +12,9 @@ Le devis se saisit tant que le projet est en chiffrage : sur la structure princ
 
 En tête de l’écran :
 
-- **Plan de charge** mène à la répartition mensuelle des charges de la révision, par rôle ;
-- **Projection de dépenses** mène à la dépense de la révision, par mois et par nature de coût ;
-- **Imports et exports** mène à l’écran où un devis s’importe d’un fichier, quand le projet offre cet import.
+- **Charge** mène au plan de charge, la répartition mensuelle des charges de la révision, par rôle ;
+- **Dépenses** mène à la projection de dépenses, la dépense de la révision, par mois et par nature de coût ;
+- **Importer / Exporter** mène à l’écran où un devis s’importe d’un fichier, quand le projet offre cet import.
 
 Au-dessus de la grille :
 

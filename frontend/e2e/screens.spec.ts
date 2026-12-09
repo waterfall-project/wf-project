@@ -154,7 +154,12 @@ for (const group of FUNCTION_GROUPS) {
         await compile(page.request, path(leaf.route));
         await start(page, path(fn.route));
         const name = text(leaf.label);
-        const link = page.getByRole("main").getByRole("link", { name, exact: true });
+        // A view the header of a screen links to bears its short label, its full name in its
+        // tooltip (US-4320): the link is found by its address, the title it leads to is checked.
+        const link = page
+          .getByRole("main")
+          .locator(`a[href^="${path(leaf.route)}"]`)
+          .first();
         await follow(page, link, leaf.route, name);
       });
     }

@@ -160,7 +160,7 @@ test("imports a file in two steps: the report lists the lines rejected with thei
   await compile(page.request, START);
   await openHydrated(page, PLANNING);
   await expect(
-    page.getByRole("main").getByRole("link", { name: "Imports et exports" }),
+    page.getByRole("main").getByRole("link", { name: "Importer / Exporter", exact: true }),
   ).toHaveCount(0);
   await page
     .getByRole("navigation", { name: "Fonctions" })
@@ -271,12 +271,15 @@ test("the estimate and the remaining to commit lead to the one screen of the imp
   const remaining = `/projects/${PROJECT}/revisions/${REVISION}/remaining`;
   await compile(page.request, START, remaining);
   await page.goto(estimate);
-  await page.getByRole("main").getByRole("link", { name: "Imports et exports" }).click();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Importer / Exporter", exact: true })
+    .click();
   await expect(page).toHaveURL(START);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Imports et exports");
   await page.goto(remaining);
   await expect(
-    page.getByRole("main").getByRole("link", { name: "Imports et exports" }),
+    page.getByRole("main").getByRole("link", { name: "Importer / Exporter", exact: true }),
   ).toHaveAttribute("href", `/projects/${PROJECT}/revisions/${REVISION}/exchanges`);
 });
 

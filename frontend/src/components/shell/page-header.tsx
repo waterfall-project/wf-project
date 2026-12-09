@@ -9,12 +9,27 @@
  * commands at the same place. The title bears the icon of the function and the button of the help
  * of the screen beside it (`HelpPanel`, US-0580); the commands are at the right, each with its
  * icon, outlined: the filled button is for the principal command of a card alone (`SectionCard`).
+ * The links to other views are declared (`views`, US-4320): the header draws them in one order,
+ * each an icon and a short label, all icons alone together when the header is too narrow.
  */
 import type { LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { CommandTooltip } from "@/components/commands/command-tooltip";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/components/ui/utils";
 
+import {
+  type Collapse,
+  collapseOf,
+  HEADER_VIEWS,
+  type HeaderViews,
+  type ShownView,
+  shownViews,
+  viewKeys,
+} from "./header-views";
 import { HelpPanel } from "./help-panel";
 
 /**
@@ -86,8 +101,17 @@ export interface PageHeaderProps {
   readonly title: string;
   readonly icon?: LucideIcon | undefined;
   readonly subtitle?: ReactNode;
-  /** The commands of the screen, at the right of its title, outlined (`expectCommandRule`). */
+  /**
+   * The commands of the object of the screen, at the right of its title, outlined
+   * (`expectCommandRule`): never a link to another view, which `views` declares, nor a filter of
+   * the grid, which goes to « Filtres » in the bar of the grid (US-4320).
+   */
   readonly actions?: ReactNode;
+  /**
+   * The views the header links to, by their address (`HEADER_VIEWS`), after the commands: each an
+   * icon and a short label, its full name in its tooltip, in the order of the table (US-4320).
+   */
+  readonly views?: HeaderViews | undefined;
   /**
    * Whether the header offers the help of the screen at the address; not on a screen that stands
    * in for another — not found, a session refused —, whose address names a screen it does not show.
@@ -109,11 +133,15 @@ export function PageHeader({
   actions,
   helped = true,
   commandsKeepWidth = false,
+  views,
 }: PageHeaderProps) {
+  const shown = shownViews(views);
+  const collapse = collapseOf(shown.length);
   return (
+    // The container the links measure to become icons alone, all together (`COLLAPSE`).
     <div
       className={cn(
-        "flex flex-wrap items-start gap-x-4",
+        "@container/header flex flex-wrap items-start gap-x-4",
         commandsKeepWidth ? "gap-y-1" : "gap-y-2",
       )}
     >
@@ -154,7 +182,7 @@ export function PageHeader({
           <p className="text-sm text-muted-foreground">{subtitle}</p>
         )}
       </div>
-      {actions === undefined ? null : (
+      {actions === undefined && shown.length === 0 ? null : (
         <div
           data-slot="screen-commands"
           className={cn(
@@ -163,8 +191,37 @@ export function PageHeader({
           )}
         >
           {actions}
+          {shown.map((view) => (
+            <ViewLink key={view.kind} view={view} collapse={collapse} />
+          ))}
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * The link to a view: its icon and its short label — out of sight but read under the width of the
+ * header (`collapse`) —, and its tooltip, which says the full name of the view and what it shows.
+ */
+function ViewLink({ view, collapse }: { readonly view: ShownView; readonly collapse: Collapse }) {
+  const said = useTranslations("commands");
+  const functions = useTranslations("functions");
+  const account = useTranslations("accountMenu");
+  const shown = HEADER_VIEWS[view.kind];
+  const keys = viewKeys(view.kind);
+  const Icon = shown.icon;
+  const name =
+    "function" in shown.title ? functions(shown.title.function) : account(shown.title.account);
+  return (
+    <CommandTooltip label={name} help={said(keys.help)}>
+      <Link
+        href={view.href}
+        className={cn(buttonVariants({ variant: "outline", size: "sm" }), collapse.link)}
+      >
+        <Icon aria-hidden="true" />
+        <span className={collapse.label}>{said(keys.short)}</span>
+      </Link>
+    </CommandTooltip>
   );
 }

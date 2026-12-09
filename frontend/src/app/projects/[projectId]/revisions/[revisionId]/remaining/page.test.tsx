@@ -69,6 +69,20 @@ const STRUCTURES = "GET /projects/{project_id}/revisions/{revision_id}/structure
 const LOT = "01926f3a-7c00-7000-8000-000000000711";
 const ITEM = "01926f3a-7c00-7000-8000-000000000712";
 
+/** The filter of the tasks not started in the bar of the grid, pressed or not (US-4320). */
+function NOT_STARTED(pressed: "true" | "false"): RegExp {
+  return new RegExp(
+    `<button [^>]*aria-pressed="${pressed}"[^>]*>(?:(?!</button>).)*>Tasks not started</span></button>`,
+  );
+}
+
+/** The link of the header to a view, in the same context, by its short label (US-4320). */
+function VIEW(path: string, label: string): RegExp {
+  return new RegExp(
+    `<a [^>]*href="/projects/${PROJECT}/revisions/${REVISION}/${path}[?"][^>]*>(?:(?!</a>).)*>${label}</span></a>`,
+  );
+}
+
 /** What a page says, its tags left out: the texts a reader reads, one space apart. */
 function text(markup: string): string {
   // The streamed markup keeps the comments that part the texts of a node, and escapes quotes.
@@ -213,14 +227,11 @@ describe("the screen of the remaining to commit", () => {
   });
 
   it("asks the tasks not started too when the address asks them, their lines then entered, and offers to show the started alone again [WF-RAE-0040-A]", async () => {
-    // Les tâches non démarrées n'apparaissent qu'à la demande, et sont alors modifiables : a link
-    // of the head asks them, and the lines of the mounting on site, not started, take a
-    // re-estimation of their figures.
+    // Les tâches non démarrées n'apparaissent qu'à la demande, et sont alors modifiables : a filter
+    // of the bar of the grid asks them (US-4320), its state shown, and the lines of the mounting on
+    // site, not started, take a re-estimation of their figures.
     const page = await remainingAt({ subproject_id: SUBPROJECT });
-    expect(page).toContain(
-      `href="${SCREEN}?subproject_id=${SUBPROJECT}&amp;progress=not_started%2Cstarted"`,
-    );
-    expect(text(page)).toContain("Show the tasks not started too");
+    expect(page).toMatch(NOT_STARTED("false"));
 
     server.clients = [];
     server.answers = { ...server.answers, [NODES]: "nodes_installation" };
@@ -230,8 +241,7 @@ describe("the screen of the remaining to commit", () => {
     expect(cellTag(shown, 2, "hours")).not.toContain("aria-readonly");
     expect(cellTag(shown, 2, "quantity")).not.toContain("aria-readonly");
     expect(cellTag(shown, 2, "reestimated_amount")).toContain('aria-readonly="true"');
-    expect(text(shown)).toContain("Show the started tasks only");
-    expect(shown).toContain(`href="${SCREEN}?sort_by=label"`);
+    expect(shown).toMatch(NOT_STARTED("true"));
 
     // A state the contract does not know is not asked: the tasks started.
     server.clients = [];
@@ -319,7 +329,7 @@ describe("the screen of the remaining to commit", () => {
     expect(page).toContain(
       `href="/projects/${PROJECT}/revisions/${REVISION}/kanban?subproject_id=${SUBPROJECT}"`,
     );
-    expect(text(page)).toContain("Kanban — task start");
+    expect(page).toMatch(VIEW("kanban", "Kanban"));
   });
 
   it("leads to the workload of the project on the remaining of the revision under way, in the same context [WF-DEV-0070-A]", async () => {
@@ -327,7 +337,7 @@ describe("the screen of the remaining to commit", () => {
     expect(page).toContain(
       `href="/projects/${PROJECT}/revisions/${REVISION}/workload?subproject_id=${SUBPROJECT}&amp;basis=current_remaining"`,
     );
-    expect(page).toContain('aria-label="Workload"');
+    expect(page).toMatch(VIEW("workload", "Workload"));
   });
 
   it("leads to the spending projection of the project on the remaining of the revision under way, in the same context [WF-DEV-0100-A]", async () => {
@@ -335,7 +345,7 @@ describe("the screen of the remaining to commit", () => {
     expect(page).toContain(
       `href="/projects/${PROJECT}/revisions/${REVISION}/spending?subproject_id=${SUBPROJECT}&amp;basis=current_remaining"`,
     );
-    expect(page).toContain('aria-label="Spending projection"');
+    expect(page).toMatch(VIEW("spending", "Spending"));
   });
 
   it("places undo and redo in the remaining to commit of a revision in progress, and none in that of a marked one, whose marking nothing undoes [WF-IHM-0110-A]", async () => {

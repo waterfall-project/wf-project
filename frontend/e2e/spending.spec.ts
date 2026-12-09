@@ -22,7 +22,7 @@ test("leads from the estimate to the spending projection on the reference budget
   test.slow();
   await compile(page.request, SCREEN);
   await openHydrated(page, `${ESTIMATE}?as_of=2026-03-16`);
-  await page.getByRole("main").getByRole("link", { name: "Projection de dépenses" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Dépenses", exact: true }).click();
   await expect(page).toHaveURL(`${SCREEN}?as_of=2026-03-16&basis=reference_budget`, {
     timeout: WORKING,
   });

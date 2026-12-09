@@ -895,7 +895,7 @@ lire une rangée alignée (#5648).
 
 ## US-4320 — Les boutons de l'en-tête d'une page suivent une seule règle
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — présentation commune des écrans
 - **opérations** : aucune
 - **issue** : 5943

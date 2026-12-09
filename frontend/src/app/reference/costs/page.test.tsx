@@ -219,7 +219,7 @@ describe("the leaf of the correspondence of the actual costs", () => {
   it("is led to by a link of the header, to its route [WF-REF-0190-A]", async () => {
     const page = await costsAt();
     expect(page).toMatch(
-      /<a [^>]*href="\/reference\/costs\/actual-cost-mapping"[^>]*>.*?Correspondance des coûts réels/,
+      /<a [^>]*href="\/reference\/costs\/actual-cost-mapping"[^>]*>.*?>Correspondance<\/span><\/a>/,
     );
   });
 });

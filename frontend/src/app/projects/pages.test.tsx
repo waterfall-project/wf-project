@@ -712,18 +712,18 @@ describe("the indicators and the missing rates of the estimate", () => {
     const html = await streamed(inEnglish(await EstimatePage({ params, searchParams: NO_SEARCH })));
     // « Help »: the button the address of the mock, a project's page, puts in each header (#1439).
     expect(text(html)).toMatch(
-      /Costing and estimate Help Structure principale · 6 tasks, 1 line Workload Spending projection Imports and exports Key figures Estimate indicators Computed on Estimate total €70,718,198.69 .*No\. Label/,
+      /Costing and estimate Help Structure principale · 6 tasks, 1 line Workload Spending Import \/ Export Key figures Estimate indicators Computed on Estimate total €70,718,198.69 .*No\. Label/,
     );
     // Its head leads to the workload of the project, a leaf of the estimate, in the same context,
     // on the reference budget of a project in progress (#1069).
     expect(html).toMatch(
       new RegExp(
-        `<a [^>]*href="/projects/${PROJECT}/revisions/${REVISION}/workload\\?basis=reference_budget"[^>]*>.*?Workload</a>`,
+        `<a [^>]*href="/projects/${PROJECT}/revisions/${REVISION}/workload\\?basis=reference_budget"[^>]*>.*?Workload</span></a>`,
       ),
     );
     expect(html).toMatch(
       new RegExp(
-        `<a [^>]*href="/projects/${PROJECT}/revisions/${REVISION}/spending\\?basis=reference_budget"[^>]*>.*?Spending projection</a>`,
+        `<a [^>]*href="/projects/${PROJECT}/revisions/${REVISION}/spending\\?basis=reference_budget"[^>]*>.*?Spending</span></a>`,
       ),
     );
     expect(html).toContain('<time dateTime="2026-06-03T14:05:00Z"');

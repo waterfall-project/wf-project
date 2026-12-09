@@ -16,7 +16,7 @@ Each table is sorted, searched, filtered and paged by the server, and keeps its 
 At the top of the screen:
 
 - In the bar of each of the three tables, the **State** filter chooses the objects shown: **Active** (by default, said by the chip “Active (by default)”), **Deactivated** or **Every state**. Offered to whoever may modify the cost settings: the contract keeps the deactivated objects for that permission, and the screen does not ask them of whoever may only read.
-- **Actual cost mapping** leads to the [actual cost extraction mapping](FBS-3.1.3.md).
+- **Mapping**, at the top of the screen, leads to the [actual cost extraction mapping](FBS-3.1.3.md).
 
 The commands that write — the creation, the modification, the deactivation and the reactivation of a cost type or of a category, the entry of a rate, the addition of a year — are offered only to whoever may modify the cost settings; to the others, the screen is read only. The service keeps what they write: a table read anew shows the object as it kept it, and a refusal leaves everything as it was. Their detail is in the help of each part.
 

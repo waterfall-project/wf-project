@@ -312,7 +312,7 @@ describe("the way from the estimate to the imports and exports (#521)", () => {
   it("leads a costing engineer who does not read the planning to the screen of the imports, the import of an estimate listed", async () => {
     const page = await estimatePage("me_estimator");
     expect(page).toContain(`href="/projects/${PROJECT}/revisions/${REVISION}/exchanges"`);
-    expect(page).toContain("Imports and exports");
+    expect(page).toContain(">Import / Export</span></a>");
   });
 
   it("leads there too when the import is listed unavailable, which that screen presents with what it lacks (WF-IHM-0090)", async () => {
