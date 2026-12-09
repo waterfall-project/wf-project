@@ -3399,6 +3399,7 @@
     "DATE_INVALID": "This is not a valid date.",
     "UNKNOWN_COST_CATEGORY": "Unknown cost category.",
     "UNKNOWN_COST_TYPE": "Unknown cost type.",
+    "UNKNOWN_ACTIVITY": "Unknown activity.",
     "UNKNOWN_CALENDAR": "Unknown calendar.",
     "UNKNOWN_RESOURCE_ROLE": "Unknown resource role.",
     "UNKNOWN_SUBPROJECT": "Unknown subproject.",
