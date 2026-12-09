@@ -86,6 +86,7 @@ beforeEach(() => {
     "GET /reference/duration-units": "duration_units",
     "GET /reference/cost-types": "cost_types",
     "GET /reference/cost-categories": "volume/cost_categories",
+    "GET /reference/activities": "activities",
     "GET /reference/hourly-rates": "volume/hourly_rate_grid",
   };
   withdrawn.permissions = [];

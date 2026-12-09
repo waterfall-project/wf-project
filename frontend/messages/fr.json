@@ -116,6 +116,7 @@
       "calendars": "Calendriers",
       "costTypes": "Natures de coût",
       "costCategories": "Catégories de coût",
+      "activities": "Activités",
       "subprojects": "Sous-projets",
       "contributors": "Contributeurs",
       "workBreakdown": "Lotissement",
@@ -1932,6 +1933,14 @@
         "help": "Type de la nature : main-d’œuvre, hors main-d’œuvre ou provision pour risques ; il ne se modifie plus dès qu’une de ses catégories est employée, porte un taux ou est rattachée à un rôle."
       }
     },
+    "activities": {
+      "code": {
+        "help": "Code de l’activité, unique, désactivées comprises."
+      },
+      "label": {
+        "help": "Libellé de l’activité."
+      }
+    },
     "costCategories": {
       "code": {
         "help": "Code de la catégorie, unique."
@@ -2754,18 +2763,18 @@
     "modifyNamed": "Modifier « {name} »",
     "form": {
       "choose": "Choisir…",
-      "deactivatedChoice": "{choice} ({kind, select, cost_type {désactivée} cost_category {désactivée} other {désactivé}})",
+      "deactivatedChoice": "{choice} ({kind, select, cost_type {désactivée} cost_category {désactivée} activity {désactivée} other {désactivé}})",
       "takenBy": "Déjà porté par « {name} ».",
-      "takenByAnother": "{kind, select, cost_type {Déjà porté par une autre nature.} cost_category {Déjà porté par une autre catégorie.} org_node {Déjà porté par un autre nœud.} resource_role {Déjà porté par un autre rôle.} calendar {Déjà porté par un autre calendrier.} project {Déjà porté par un autre projet.} subproject {Déjà porté par un autre sous-projet.} other {Déjà porté par un autre objet.}}",
+      "takenByAnother": "{kind, select, cost_type {Déjà porté par une autre nature.} cost_category {Déjà porté par une autre catégorie.} activity {Déjà porté par une autre activité.} org_node {Déjà porté par un autre nœud.} resource_role {Déjà porté par un autre rôle.} calendar {Déjà porté par un autre calendrier.} project {Déjà porté par un autre projet.} subproject {Déjà porté par un autre sous-projet.} other {Déjà porté par un autre objet.}}",
       "create": "Créer",
       "save": "Enregistrer",
       "sending": "Envoi…",
       "writing": "Enregistrement en cours…",
       "cancel": "Annuler",
-      "created": "« {name} » {kind, select, cost_type {créée} cost_category {créée} other {créé}}.",
-      "saved": "« {name} » {kind, select, cost_type {enregistrée} cost_category {enregistrée} other {enregistré}}.",
-      "deactivated": "« {name} » {kind, select, cost_type {désactivée} cost_category {désactivée} other {désactivé}}.",
-      "reactivated": "« {name} » {kind, select, cost_type {réactivée} cost_category {réactivée} other {réactivé}}.",
+      "created": "« {name} » {kind, select, cost_type {créée} cost_category {créée} activity {créée} other {créé}}.",
+      "saved": "« {name} » {kind, select, cost_type {enregistrée} cost_category {enregistrée} activity {enregistrée} other {enregistré}}.",
+      "deactivated": "« {name} » {kind, select, cost_type {désactivée} cost_category {désactivée} activity {désactivée} other {désactivé}}.",
+      "reactivated": "« {name} » {kind, select, cost_type {réactivée} cost_category {réactivée} activity {réactivée} other {réactivé}}.",
       "designated": "« {name} » désigné calendrier par défaut."
     },
     "costForm": {
@@ -2842,6 +2851,16 @@
       "everyKind": "Tous les types",
       "count": "{count, plural, one {# nature} other {# natures}}",
       "create": "Nouvelle nature"
+    },
+    "activities": {
+      "title": "Activités",
+      "none": "Aucune activité.",
+      "count": "{count, plural, one {# activité} other {# activités}}",
+      "create": "Nouvelle activité"
+    },
+    "activityForm": {
+      "create": "Nouvelle activité",
+      "hint": "Le code, unique, et le libellé sont requis."
     },
     "costCategories": {
       "title": "Catégories de coût",

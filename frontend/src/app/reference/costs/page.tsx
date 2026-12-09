@@ -20,6 +20,12 @@
  * an empty list too; the card of the rates without a command beside its title, the column of a year
  * added from the end of the bar of its grid.
  *
+ * The block « Activités » (WF-REF-0200, EP-43, US-4150) stands between the categories and the
+ * rates: a flat list of the activities, read as the natures and the categories are — under its own
+ * names in the address, the deactivated ones only for a session that may modify the cost
+ * settings —, empty on an installation that declares none, where it is the only trace of the
+ * activities, with its command of creation.
+ *
  * Each list and the grid show the state their own filter says (WF-REF-0150, US-2090): the active
  * objects alone by default, said by the chip « Actifs (par défaut) », the deactivated ones alone,
  * or every one, the chip lifted — the address says it under the name of each grid, else the account
@@ -58,6 +64,14 @@ import {
 } from "@/components/grid/filters";
 import { PendingAddress } from "@/components/grid/pending-address";
 import { asked, CONTRACT_ADDRESS, type GridQuery, readGridQuery } from "@/components/grid/query";
+import {
+  ACTIVITY_ADDRESS,
+  ACTIVITY_GRID_KEY,
+  ACTIVITY_SORTS,
+  ACTIVITY_STATE,
+  type ActivitySort,
+} from "@/components/reference/activity-grids";
+import { ActivityList } from "@/components/reference/activity-lists";
 import {
   given,
   identifierOf,
@@ -152,6 +166,33 @@ interface CostQueries {
   readonly categoryOffset: number | undefined;
   readonly nature: string | undefined;
   readonly categoryState: boolean | undefined;
+  readonly activities: ActivityQuery;
+}
+
+/** What the page asks of the list of the activities. */
+interface ActivityQuery {
+  readonly grid: GridQuery<ActivitySort>;
+  readonly offset: number | undefined;
+  readonly state: boolean | undefined;
+}
+
+/** What the page asks of the activities: its address, the sort their grid keeps, their state. */
+function readActivityQuery(
+  search: SearchParameters,
+  grids: KeptGrids | undefined,
+  state: boolean | undefined,
+): ActivityQuery {
+  return {
+    grid: readGridQuery(
+      search,
+      ACTIVITY_SORTS,
+      grids?.[ACTIVITY_GRID_KEY]?.sort,
+      ACTIVITY_ADDRESS,
+      grids?.[ACTIVITY_GRID_KEY]?.page_size,
+    ),
+    offset: offsetOf(search.get(ACTIVITY_ADDRESS.offset)),
+    state,
+  };
 }
 
 /**
@@ -210,16 +251,17 @@ function readQueries(
     categoryOffset: offsetOf(search.get(COST_CATEGORY_ADDRESS.offset)),
     nature: identifierOf(search, CATEGORY_COST_TYPE),
     categoryState: state(CATEGORY_STATE, COST_CATEGORY_GRID_KEY),
+    activities: readActivityQuery(search, grids, state(ACTIVITY_STATE, ACTIVITY_GRID_KEY)),
   };
 }
 
 /**
- * Read the grid of the hourly rates, the natures and the categories of the pages the address asks,
- * each in the state its filter says, and every active nature, which the filter of the categories
- * and the form of a category offer — and, for a session that modifies the categories, every nature
- * deactivated ones included, whose types the form of a category compares (#577): a category under a
- * deactivated nature is offered the active natures of its type. Read only by a session that may
- * modify the settings (403 otherwise).
+ * Read the grid of the hourly rates, the natures, the categories and the activities of the pages
+ * the address asks, each in the state its filter says, and every active nature, which the filter of
+ * the categories and the form of a category offer — and, for a session that modifies the
+ * categories, every nature deactivated ones included, whose types the form of a category compares
+ * (#577): a category under a deactivated nature is offered the active natures of its type. Read
+ * only by a session that may modify the settings (403 otherwise).
  */
 async function readCosts(queries: CostQueries) {
   const client = serverClient();
@@ -254,6 +296,16 @@ async function readCosts(queries: CostQueries) {
             ...asked(queries.categories, queries.categoryOffset),
             ...given("cost_type_id", queries.nature),
             ...stateQuery(queries.categoryState, editable),
+          },
+        },
+      }),
+    ),
+    readOrFail("listActivities", () =>
+      client.GET("/reference/activities", {
+        params: {
+          query: {
+            ...asked(queries.activities.grid, queries.activities.offset),
+            ...stateQuery(queries.activities.state, editable),
           },
         },
       }),
@@ -337,7 +389,15 @@ function RatesSection({ children }: { readonly children: ReactNode }) {
   );
 }
 
-/** Render the settings of the costs: the grid of the hourly rates, the natures, the categories. */
+/**
+ * The settings of the grid of the activities the account keeps, if it keeps any. A function of its
+ * own, against the siblings' inline reading: one more `??` in the page passes its complexity (14).
+ */
+function activityPreferences(grids: KeptGrids | undefined) {
+  return grids?.[ACTIVITY_GRID_KEY] ?? undefined;
+}
+
+/** Render the settings of the costs: rates, natures, categories and activities. */
 export default async function CostSettingsPage({
   searchParams,
 }: {
@@ -352,7 +412,7 @@ export default async function CostSettingsPage({
   const grids = session?.display_preferences?.grids ?? undefined;
   const queries = readQueries(search, grids, permissions);
   const { editable } = queries;
-  const [settings, [rates, types, categories, natures, typed]] = await Promise.all([
+  const [settings, [rates, types, categories, activities, natures, typed]] = await Promise.all([
     readReferenceSettings(),
     readCosts(queries),
   ]);
@@ -387,6 +447,14 @@ export default async function CostSettingsPage({
           natures={natures.map(natureChoice)}
           every={typesOf(typed)}
           nature={queries.nature}
+        />
+        <ActivityList
+          rows={activities.items}
+          page={activities.meta}
+          query={queries.activities.grid}
+          preferences={activityPreferences(grids)}
+          state={queries.activities.state}
+          editable={editable}
         />
         <RatesSection>
           {rates.kind === "read" ? (

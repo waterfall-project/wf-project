@@ -24,6 +24,7 @@ const IDENTIFIER = {
   calendar: "calendar_id",
   cost_type: "cost_type_id",
   cost_category: "cost_category_id",
+  activity: "activity_id",
 } as const satisfies Readonly<Record<ReferenceKind, string>>;
 
 /** The identifier of an object of a kind — a list holds its own kind alone. */
