@@ -383,6 +383,13 @@ Reçu d'EP-35 le 2026-12-09 (décision de l'auteur), relevé à la revue d'US-41
   (`test_wire_amounts_written.py`) est paramétré sur un glob qui, vide, le ferait ignorer sans
   erreur ; une assertion que le glob trouve des fichiers.
 
+Reçu d'EP-43 le 2026-12-09 (décision de l'auteur), relevé à la revue d'US-4150/L2 :
+
+- #6060 — back : `_collision` (`core/cost_settings/interface/activities.py` et
+  `cost_categories.py`) rend l'`IntegrityError` brute, un 500 hors de l'enveloppe, quand le
+  titulaire du code n'est pas retrouvé à la relecture ; rendre le conflit du code dans l'enveloppe
+  pour les deux modules, et l'éprouver.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
