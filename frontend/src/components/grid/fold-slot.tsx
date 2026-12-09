@@ -42,12 +42,12 @@ export function FoldSlotProvider({ children }: { readonly children: ReactNode })
  */
 export function FoldSlot() {
   const slot = useContext(SlotContext);
-  return (
-    <dd
-      ref={slot?.set}
-      className="flex items-center empty:hidden [&_button]:h-6 [&>div]:basis-auto"
-    />
-  );
+  return <dd ref={slot?.set} className="flex items-center empty:hidden" />;
+}
+
+/** Whether the box of the banner is in the page: what the grid draws is then drawn in it. */
+export function useInFoldSlot(): boolean {
+  return (useContext(SlotContext)?.node ?? null) !== null;
 }
 
 /** Draw what the grid offers into the box of the banner, or where it stands when none is drawn. */

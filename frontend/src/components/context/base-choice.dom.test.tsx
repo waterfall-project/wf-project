@@ -271,9 +271,34 @@ describe("« Écarts seulement » of the grid that reads a comparison", () => {
     expect(choose.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
     const bar = screen.getByRole("group", { name: "Barre de la grille" });
     expect(within(bar).queryByRole("button", FOLD)).toBeNull();
-    // Its box is a fact of the banner, not an empty one left behind.
-    expect(fold.closest("dd")).not.toBeNull();
+    // Its box is a fact of the banner, not an empty one left behind: the block of the base holds
+    // the chosen base and the button, two facts, none empty.
+    const block = within(region()).getByText("Base de comparaison").parentElement;
+    const boxes = block === null ? [] : Array.from(block.querySelectorAll("dd"));
+    expect(boxes).toHaveLength(2);
+    expect(boxes.every((box) => box.childElementCount > 0)).toBe(true);
+    expect(boxes[1]).toContainElement(fold);
+    // The banner sizes the button by its own prop, not by selectors on its box.
+    expect(fold).toHaveClass("h-6");
   });
+
+  it("leaves no empty box in the banner when the grid offers no button [US-4200] [WF-IHM-0020-A]", () => {
+    banner(`${BASE_PARAMETER}=${REFERENCE}`, REVISIONS);
+    const block = within(region()).getByText("Base de comparaison").parentElement;
+    const boxes = block === null ? [] : Array.from(block.querySelectorAll("dd"));
+    // The box is drawn (hidden by `empty:hidden`, so for no reader) but holds nothing.
+    expect(boxes).toHaveLength(2);
+    expect(boxes[1]).toBeEmptyDOMElement();
+    expect(boxes[1]).toHaveClass("empty:hidden");
+  });
+
+  it("keeps the size of the bar of the grid without a base [US-4200] [WF-IHM-0020-A]", () => {
+    banner("", REVISIONS, grid);
+    expect(screen.getByRole("button", FOLD)).toHaveClass("h-7");
+  });
+
+  // The branching of `DenseGrid` to `withFoldToggle` is proved by the e2e at 1366 px of
+  // `frontend/e2e/context.spec.ts`, which reads the real grid.
 
   it("stays in the bar of the grid without a base, so without a place in the banner [US-4200] [WF-IHM-0020-A]", () => {
     banner("", REVISIONS, grid);
