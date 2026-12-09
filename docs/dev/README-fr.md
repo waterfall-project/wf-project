@@ -2409,7 +2409,7 @@ compte rendu de l'import que son adresse nomme (#332). L'écran est gardé par l
 exerce, et non par la seule lecture du planning (#521) : il se montre à une session qui lit le
 planning, dont il est la feuille, ou à laquelle le projet liste un import (`listsAnImport`) — un
 chiffreur, que le devis et le reste à engager y mènent quand le projet liste leur import, disponible
-ou non, l'écran le présentant alors avec ses conditions (`ExchangesLink`, WF-IHM-0090) ; il est
+ou non, l'écran le présentant alors avec ses conditions (`exchangesHref`, WF-IHM-0090) ; il est
 introuvable pour tout autre. La liste des imports, paginée par le serveur (`offset`, `ListPages` de
 `components/grid/list-pages.tsx`), mène au compte rendu de chacun ; la demande d'export n'offre que
 les natures que la révision lue offre d'exporter (`exportOffers`, `export_*`) — un export, gardé par

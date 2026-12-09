@@ -25,20 +25,18 @@
  * the screen shown: the screen never shows a figure it did not read.
  */
 import type { Metadata } from "next";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { type ReactNode, Suspense } from "react";
+import { Suspense } from "react";
 
 import { readEveryPageUnlessRefused } from "@/api/every-page";
 import { OPTIONAL_READ_REFUSALS, readUnlessRefused } from "@/api/problem";
 import { serverClient } from "@/api/server";
-import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { ContextBanner, type Restrictions } from "@/components/context/context-banner";
 import type { ProjectReading } from "@/components/context/reading";
 import { type CardsSource, indicatorCards } from "@/components/indicator-cards";
 import { startReading } from "@/components/start-reading";
 import { EstimateSummaryLoading } from "@/components/estimate/estimate-summary";
-import { ExchangesLink } from "@/components/exchanges/exchanges-link";
+import { exchangesHref } from "@/components/exchanges/exchanges-href";
 import { breakdownChip } from "@/components/grid/breakdown-filter";
 import { CardsReading, ReadCardsAnew } from "@/components/grid/cards-reading";
 import { TreeFilters } from "@/components/grid/tree-filters";
@@ -53,11 +51,11 @@ import {
 import { EstimateGrid } from "@/components/grid/estimate-grid";
 import type { NodeTotals } from "@/components/grid/nodes";
 import { PendingAddress } from "@/components/grid/pending-address";
-import { FUNCTION_DENSITY, FUNCTION_ICONS, LEAF_ICONS } from "@/components/shell/function-display";
+import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
+import type { HeaderViews } from "@/components/shell/header-views";
 import { OwnEstimateScope } from "@/components/revisions/own-estimate-scope";
 import { StructureLateNote } from "@/components/revisions/structure-late-note";
 import { PageHeader, Screen } from "@/components/shell/page-header";
-import { buttonVariants } from "@/components/ui/button";
 import type { PageSearchParams } from "@/navigation/context";
 import { estimateBasis, onBasis } from "@/components/workload/workload-basis";
 import { functionHref, leafOf } from "@/navigation/functions";
@@ -177,32 +175,22 @@ const RESTRICTS: Restrictions = {
 /** The workload of the project, a leaf of the estimate with a screen of its own (FBS-4.4.4). */
 const WORKLOAD = leafOf("FBS-4.4.4");
 
-/** The icon of the workload, which its own screen shows too. */
-const WorkloadIcon = LEAF_ICONS["FBS-4.4.4"];
-
 /** The spending projection of the project, the other leaf of the estimate (FBS-4.4.5). */
 const SPENDING = leafOf("FBS-4.4.5");
 
-/** The icon of the spending projection, which its own screen shows too. */
-const SpendingIcon = LEAF_ICONS["FBS-4.4.5"];
-
 /**
  * The title of the grid, and what it holds: the structure, its tasks and lines retained; and the
- * links to the workload and the spending projection of the project and, when the project lists the
- * import of an estimate, to the imports and exports (#521), in the same context.
+ * views it leads to (US-4320): the workload and the spending projection of the project and, when
+ * the project lists the import of an estimate, the imports and exports (#521), in the same context.
  */
 function EstimateHeader({
   label,
   totals,
-  workload,
-  spending,
-  exchanges,
+  views,
 }: {
   readonly label: string;
   readonly totals: NodeTotals;
-  readonly workload: string | undefined;
-  readonly spending: string | undefined;
-  readonly exchanges: ReactNode;
+  readonly views: HeaderViews;
 }) {
   const t = useTranslations();
   return (
@@ -214,27 +202,7 @@ function EstimateHeader({
         tasks: totals.task_count,
         lines: totals.estimate_line_count,
       })}
-      actions={
-        <>
-          {workload === undefined ? null : (
-            <CommandTooltip label={t(WORKLOAD.label)} help={t("commands.workload.help")}>
-              <Link href={workload} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                <WorkloadIcon aria-hidden="true" />
-                {t(WORKLOAD.label)}
-              </Link>
-            </CommandTooltip>
-          )}
-          {spending === undefined ? null : (
-            <CommandTooltip label={t(SPENDING.label)} help={t("commands.spending.help")}>
-              <Link href={spending} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                <SpendingIcon aria-hidden="true" />
-                {t(SPENDING.label)}
-              </Link>
-            </CommandTooltip>
-          )}
-          {exchanges}
-        </>
-      }
+      views={views}
     />
   );
 }
@@ -313,21 +281,17 @@ export default async function EstimatePage({
           <EstimateHeader
             label={screen.label}
             totals={screen.nodes.totals}
-            workload={onBasis(
-              functionHref(WORKLOAD, at.context),
-              estimateBasis(screen.reading.project),
-            )}
-            spending={onBasis(
-              functionHref(SPENDING, at.context),
-              estimateBasis(screen.reading.project),
-            )}
-            exchanges={
-              <ExchangesLink
-                project={screen.reading.project}
-                kind="estimate"
-                context={at.context}
-              />
-            }
+            views={{
+              workload: onBasis(
+                functionHref(WORKLOAD, at.context),
+                estimateBasis(screen.reading.project),
+              ),
+              spending: onBasis(
+                functionHref(SPENDING, at.context),
+                estimateBasis(screen.reading.project),
+              ),
+              exchanges: exchangesHref(screen.reading.project, "estimate", at.context),
+            }}
           />
           <StructureLateNote structure={screen.read} />
           {/* The indicators take the sub-project the address filters: another one is a new

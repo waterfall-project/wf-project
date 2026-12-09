@@ -151,7 +151,7 @@ describe("the screen of the actual costs", () => {
     const page = await costsAt({ subproject_id: "unassigned", as_of: "2026-05-31" });
     expect(page).toMatch(
       new RegExp(
-        `<a [^>]*href="/projects/${PROJECT}/revisions/${REVISION}/exchanges\\?subproject_id=unassigned&amp;as_of=2026-05-31"[^>]*>.*?Imports and exports</a>`,
+        `<a [^>]*href="/projects/${PROJECT}/revisions/${REVISION}/exchanges\\?subproject_id=unassigned&amp;as_of=2026-05-31"[^>]*>.*?Import / Export</span></a>`,
       ),
     );
   });

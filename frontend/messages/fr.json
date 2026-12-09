@@ -628,8 +628,7 @@
     "completionConfirm": "Terminer la tâche",
     "finishOverdue": "Tâche démarrée dont la fin est dépassée",
     "ownLinesOpen": "Lignes propres ouvertes",
-    "showNotStarted": "Montrer aussi les tâches non démarrées",
-    "startedOnly": "Ne montrer que les tâches démarrées"
+    "notStarted": "Tâches non démarrées"
   },
   "risks": {
     "summary": "{risks, plural, =0 {aucun risque retenu} one {# risque retenu} other {# risques retenus}}",
@@ -1391,10 +1390,12 @@
       "help": "Demande le fichier du type choisi ; il se télécharge de lui-même une fois prêt."
     },
     "exchanges": {
-      "help": "Ouvre les imports et exports de la révision."
+      "help": "Ouvre les imports et exports de la révision.",
+      "short": "Importer / Exporter"
     },
     "workload": {
-      "help": "Ouvre le plan de charge de la révision, par rôle."
+      "help": "Ouvre le plan de charge de la révision, par rôle.",
+      "short": "Charge"
     },
     "addMappingLabel": {
       "help": "Ajoute un intitulé à la liste ; il ne s’enregistre qu’avec la correspondance."
@@ -1403,10 +1404,16 @@
       "help": "Retire l’intitulé de la liste ; il ne s’efface qu’à l’enregistrement de la correspondance."
     },
     "openActualCostMapping": {
-      "help": "Ouvre la correspondance des colonnes de l’extraction des coûts réels."
+      "help": "Ouvre la correspondance des colonnes de l’extraction des coûts réels.",
+      "short": "Correspondance"
+    },
+    "avatar": {
+      "help": "Ouvre la page où changer l’avatar de votre compte.",
+      "short": "Avatar"
     },
     "kanban": {
-      "help": "Ouvre le kanban des tâches à faire, en cours et terminées."
+      "help": "Ouvre le kanban des tâches à faire, en cours et terminées.",
+      "short": "Kanban"
     },
     "modify": {
       "help": "Ouvre le formulaire de modification de la ligne."
@@ -1604,7 +1611,8 @@
       "help": "Ouvre, à côté de l’écran, l’aide qui le décrit : ce qu’il montre, ses commandes, ses colonnes, ses gestes au clavier et les notions de la méthode."
     },
     "spending": {
-      "help": "Ouvre la projection de dépenses de la révision, par nature de coût et par mois."
+      "help": "Ouvre la projection de dépenses de la révision, par nature de coût et par mois.",
+      "short": "Dépenses"
     },
     "copy": {
       "help": "Copie les lignes sélectionnées, ou la ligne, avec les colonnes affichées et leurs en-têtes, pour un tableur ou une grille.",

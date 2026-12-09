@@ -12,9 +12,9 @@ The estimate is entered as long as the project is in pricing: on the main struct
 
 At the top of the screen:
 
-- **Workload** leads to the monthly breakdown of the loads of the revision, by role;
-- **Spending projection** leads to the spending of the revision by month and by cost type;
-- **Imports and exports** leads to the screen where an estimate is imported from a file, when the project offers this import.
+- **Workload** leads to the workload, the monthly breakdown of the loads of the revision, by role;
+- **Spending** leads to the spending projection, the spending of the revision by month and by cost type;
+- **Import / Export** leads to the screen where an estimate is imported from a file, when the project offers this import.
 
 Above the grid:
 

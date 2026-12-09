@@ -157,6 +157,35 @@ WCAG A et AA, les libellés et les descriptions, et le parcours au clavier, en c
 des composants, pour ce que le harnais n'ouvre pas — un refus, ce qu'ouvre un menu — ; le reste, et
 qu'un bouton qui ouvre un dialogue le dise, la revue.
 
+### Les boutons de l'en-tête d'un écran
+
+L'en-tête d'un écran (`PageHeader`) mène à d'autres vues par sa liste déclarée, `views` : l'écran
+nomme les vues qu'il offre et leurs adresses, et l'en-tête les dessine d'après `HEADER_VIEWS`
+(`components/shell/header-views.ts`). Chaque lien y porte une icône et un libellé court, de deux
+mots au plus (`commands.<commande>.short` : « Kanban », « Charge », « Dépenses », « Importer /
+Exporter ») ; le nom complet de la fonction est dans son infobulle, et en titre de la page
+d'arrivée. L'ordre est celui de la table, le même partout : les vues liées — Kanban, Charge,
+Dépenses —, les autres vues, puis « Importer / Exporter », en dernier. Une vue nouvelle s'ajoute à
+la table, jamais en lien écrit dans un écran. Quand la place manque, tous les liens passent ensemble
+en icône seule, par une requête de conteneur CSS sur l'en-tête (`@container/header`, seuils de
+`COLLAPSE` selon leur nombre), sans script ; le libellé reste lu (`sr-only`), qui est le nom
+accessible, et l'infobulle reste. `actions` ne porte que les commandes de l'objet de l'écran :
+aucun lien, et aucun filtre de la grille, qui va dans « Filtres », à la barre de la grille, où son
+état se voit sans rien ouvrir (« Tâches non démarrées » du reste à engager, `TreeFilters`).
+
+*Pourquoi* : des boutons d'en-tête arbitrés un à un — texte long, icône et texte, icône seule — ne
+se reconnaissent pas d'un écran à l'autre (#5681, US-4320). *Contrôle* :
+`src/components/shell/header-views-guard.test.ts` (`make test-front`) lit chaque composant par
+l'analyseur de TypeScript, comme la garde des titres des boutons (`button-title-guard.test.ts`), et
+refuse un lien — `Link`, `<a>`, un élément qui prend `href` — dans les `actions` de `PageHeader` ou
+d'un en-tête d'écran qui les lui passe (un composant dont le nom finit par `Header`), écrites en
+place ou par un nom lié dans le bloc le plus proche ; il refuse un libellé court de plus de deux
+mots, en français comme en anglais, et un ordre autre que Kanban, Charge, Dépenses, puis les
+échanges en dernier. `page-header.dom.test.tsx` tient le rendu, l'infobulle et la bascule commune ;
+`header-views.spec.ts` la bascule à plusieurs largeurs. Restent à la revue : un lien dessiné par un
+composant importé d'un autre module (le choix des chronologies, qui sont l'écran lui-même), et un
+filtre de la vue posé dans l'en-tête sans lien.
+
 ### Les tests
 
 - Un test unitaire est un fichier `*.test.ts` ou `*.test.tsx` à côté de son code ; un

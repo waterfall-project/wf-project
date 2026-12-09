@@ -21,13 +21,11 @@
  * (`GridCard`, EP-25, US-2140/L2) beside the journal of the imports, a card of its own.
  */
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { readOrFail, readOrRefused } from "@/api/problem";
 import { serverClient } from "@/api/server";
-import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { findOffer } from "@/components/commands/offer";
 import { ContextBanner } from "@/components/context/context-banner";
 import { askSubprojects, readProjectContext } from "@/components/context/reading";
@@ -60,9 +58,8 @@ import { PendingAddress } from "@/components/grid/pending-address";
 import { refusedPeriod } from "@/components/grid/period";
 import { CONTRACT_ADDRESS, type GridQuery, readGridQuery } from "@/components/grid/query";
 import type { GridPreferences } from "@/components/grid/settings";
-import { FUNCTION_DENSITY, FUNCTION_ICONS, LEAF_ICONS } from "@/components/shell/function-display";
+import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";
-import { buttonVariants } from "@/components/ui/button";
 import type { PageSearchParams } from "@/navigation/context";
 import { functionHref, leafOf } from "@/navigation/functions";
 import { requestSession } from "@/session/request";
@@ -175,9 +172,6 @@ async function readSubprojects({ revision }: GridAddress) {
  */
 const EXCHANGES = leafOf("FBS-4.3.4");
 
-/** The icon of the imports and exports, which their own screen shows too. */
-const ExchangesIcon = LEAF_ICONS["FBS-4.3.4"];
-
 /**
  * The title of the screen, which says no count of lines — the total line of the grid says it is
  * of the lines retained (EP-25, US-2140/L2) —; and the link to the imports and exports of the
@@ -189,16 +183,7 @@ function CostsHeader({ exchanges }: { readonly exchanges: string | undefined }) 
     <PageHeader
       title={t("functions.actualCosts")}
       icon={FUNCTION_ICONS.actual_costs}
-      actions={
-        exchanges === undefined ? undefined : (
-          <CommandTooltip label={t(EXCHANGES.label)} help={t("commands.exchanges.help")}>
-            <Link href={exchanges} className={buttonVariants({ variant: "outline", size: "sm" })}>
-              <ExchangesIcon aria-hidden="true" />
-              {t(EXCHANGES.label)}
-            </Link>
-          </CommandTooltip>
-        )
-      }
+      views={{ exchanges }}
     />
   );
 }

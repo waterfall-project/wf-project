@@ -2402,7 +2402,7 @@ screen is guarded by the commands it exercises, and not by the mere reading of t
 it shows itself to a session that reads the planning, of which it is the sheet, or to which the
 project lists an import (`listsAnImport`) — an estimator, whom the estimate and the remaining to
 commit lead there when the project lists their import, available or not, the screen then
-presenting it with its conditions (`ExchangesLink`, WF-IHM-0090); it is not found for anyone else.
+presenting it with its conditions (`exchangesHref`, WF-IHM-0090); it is not found for anyone else.
 The list of the imports, paginated by the server (`offset`, `ListPages` of
 `components/grid/list-pages.tsx`), leads to the report of each; the export request only offers the
 natures that the revision read offers to export (`exportOffers`, `export_*`) — an export, guarded

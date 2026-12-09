@@ -87,6 +87,26 @@ describe("the filters of the estimate, of the planning and of the remaining, in 
     });
   });
 
+  it.each([
+    [false, "search=Review", `${PATH}?search=Review&progress=not_started%2Cstarted`],
+    [true, "search=Review&progress=not_started%2Cstarted", `${PATH}?search=Review`],
+  ] as const)(
+    "offers the tasks not started in the bar, pressed when shown (%s), its state seen without opening anything, and writes it in the address [US-4320]",
+    async (shown, search, next) => {
+      page.search = search;
+      const { container } = bar({ notStarted: shown });
+      const toolbar = container.querySelector("[data-grid-toolbar]");
+      if (!(toolbar instanceof HTMLElement)) {
+        throw new Error("the grid has no bar");
+      }
+      const line = within(toolbar);
+      const toggle = line.getByRole("button", { name: "Tasks not started" });
+      expect(toggle).toHaveAttribute("aria-pressed", String(shown));
+      await userEvent.click(toggle);
+      expect(router.push).toHaveBeenLastCalledWith(next, { scroll: false });
+    },
+  );
+
   it("writes « Écarts seulement » by a pressed toggle", async () => {
     bar({ differential: true });
     await userEvent.click(screen.getByRole("button", { name: /Differences only/ }));

@@ -8,31 +8,30 @@
  * date —; the indicators of the remaining to commit (`RemainingSummary`); and the grid on the main
  * structure of the revision, its tasks and their lines, asked and handed the fields it shows alone
  * (`grid-screen.ts`), the lines of the tasks started alone unless the address asks the tasks not
- * started too (`progress`), which a link of its head offers, and filtered by a lot or a post of the
- * work breakdown read whole, above it, as the estimate's (WF-RAE-0040). Compared to a base, it
- * shows besides every line in difference, whatever its task, unasked (`include_differences`,
- * WF-IHM-0150). The grid is entered from the keyboard, its tasks and its lines created and deleted,
- * and places undo and redo, when the structure lists `edit_remaining` available to the caller
- * (US-0140, WF-RAE-0040): before the project is in progress it lists it unavailable, and the grid
- * is read only. The categories and the roles a line is created from, and the sub-projects its lines
- * are carried to (US-0480), are read then. Its head leads to the Kanban of the start of the tasks,
- * a leaf with a screen of its own (FBS-4.5.3), in the same context, and, when the project lists the
- * import of a remaining to commit, to the imports and exports, where it is exercised (#521).
+ * started too (`progress`), which a filter of the bar of the grid offers, and filtered by a lot or
+ * a post of the work breakdown read whole, above it, as the estimate's (WF-RAE-0040). Compared to
+ * a base, it shows besides every line in difference, whatever its task, unasked
+ * (`include_differences`, WF-IHM-0150). The grid is entered from the keyboard, its tasks and its
+ * lines created and deleted, and places undo and redo, when the structure lists `edit_remaining`
+ * available to the caller (US-0140, WF-RAE-0040): before the project is in progress it lists it
+ * unavailable, and the grid is read only. The categories and the roles a line is created from, and
+ * the sub-projects its lines are carried to (US-0480), are read then. Its head leads to the Kanban
+ * of the start of the tasks, a leaf with a screen of its own (FBS-4.5.3), to the workload and the
+ * spending, in the same context, and, when the project lists the import of a remaining to commit,
+ * to the imports and exports, where it is exercised (#521).
  * Indicators the API does not find are said unavailable, the rest of the screen shown; any other
  * refusal follows the rule of the reads.
  */
 import type { Metadata } from "next";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { type ReactNode, Suspense } from "react";
+import { Suspense } from "react";
 
 import { readEveryPageUnlessRefused } from "@/api/every-page";
 import { OPTIONAL_READ_REFUSALS, readUnlessRefused } from "@/api/problem";
 import { serverClient } from "@/api/server";
-import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { ContextBanner, type Restrictions } from "@/components/context/context-banner";
 import { askSubprojects } from "@/components/context/reading";
-import { ExchangesLink } from "@/components/exchanges/exchanges-link";
+import { exchangesHref } from "@/components/exchanges/exchanges-href";
 import { breakdownChip } from "@/components/grid/breakdown-filter";
 import { CardsReading, ReadCardsAnew } from "@/components/grid/cards-reading";
 import { TreeFilters } from "@/components/grid/tree-filters";
@@ -46,12 +45,12 @@ import {
 import { type CardsSource, indicatorCards } from "@/components/indicator-cards";
 import { startReading } from "@/components/start-reading";
 import { RemainingGrid } from "@/components/grid/remaining-grid";
-import { progressHref, readProgress } from "@/components/remaining/address";
+import { readProgress } from "@/components/remaining/address";
 import { RemainingSummaryLoading } from "@/components/remaining/remaining-summary";
-import { FUNCTION_DENSITY, FUNCTION_ICONS, LEAF_ICONS } from "@/components/shell/function-display";
+import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
+import type { HeaderViews } from "@/components/shell/header-views";
 import { PageHeader, Screen } from "@/components/shell/page-header";
-import { buttonVariants } from "@/components/ui/button";
-import { type PageSearchParams, searchQuery } from "@/navigation/context";
+import type { PageSearchParams } from "@/navigation/context";
 import { onBasis } from "@/components/workload/workload-basis";
 import { functionHref, leafOf } from "@/navigation/functions";
 
@@ -119,51 +118,30 @@ const RESTRICTS: Restrictions = {
 /** The Kanban of the start of the tasks, a leaf of the remaining to commit (FBS-4.5.3). */
 const KANBAN = leafOf("FBS-4.5.3");
 
-/** The icon of the Kanban, which its own screen shows too. */
-const KanbanIcon = LEAF_ICONS["FBS-4.5.3"];
-
 /**
  * The workload of the project (FBS-4.4.4): the remaining to commit is what it is computed on here.
  */
 const WORKLOAD = leafOf("FBS-4.4.4");
 
-/** The icon of the workload, which its own screen shows too. */
-const WorkloadIcon = LEAF_ICONS["FBS-4.4.4"];
-
 /** The spending projection of the project (FBS-4.4.5), on the same remaining to commit. */
 const SPENDING = leafOf("FBS-4.4.5");
 
-/** The icon of the spending projection, which its own screen shows too. */
-const SpendingIcon = LEAF_ICONS["FBS-4.4.5"];
-
 /**
- * The title of the grid, and what it holds: the structure, its tasks and lines retained; the link
- * that shows the tasks not started too, or the tasks started alone; the links to the Kanban and to
- * the workload, opened on the remaining of the revision under way (#1069); and,
- * when the project lists the import of a remaining to commit, the link to the imports and exports.
+ * The title of the grid, and what it holds: the structure, its tasks and lines retained; and the
+ * views it leads to (US-4320): the Kanban, the workload and the spending, opened on the remaining
+ * of the revision under way (#1069), and, when the project lists the import of a remaining to
+ * commit, the imports and exports. The tasks not started are a filter of the grid, in its bar.
  */
 function RemainingHeader({
   label,
   totals,
-  notStarted,
-  progress,
-  kanban,
-  workload,
-  spending,
-  exchanges,
+  views,
 }: {
   readonly label: string;
   readonly totals: NodeTotals;
-  readonly notStarted: boolean;
-  readonly progress: string;
-  readonly kanban: string | undefined;
-  readonly workload: string | undefined;
-  readonly spending: string | undefined;
-  readonly exchanges: ReactNode;
+  readonly views: HeaderViews;
 }) {
   const t = useTranslations();
-  const action = buttonVariants({ variant: "outline", size: "sm" });
-  const shown = notStarted ? t("remainingGrid.startedOnly") : t("remainingGrid.showNotStarted");
   return (
     <PageHeader
       title={t("functions.remaining")}
@@ -174,49 +152,7 @@ function RemainingHeader({
         tasks: totals.task_count,
         lines: totals.estimate_line_count,
       })}
-      actions={
-        <>
-          <CommandTooltip label={shown} help={t("commands.startedOnly.help")}>
-            <Link href={progress} className={action}>
-              {shown}
-            </Link>
-          </CommandTooltip>
-          {kanban === undefined ? null : (
-            <CommandTooltip label={t(KANBAN.label)} help={t("commands.kanban.help")}>
-              <Link href={kanban} className={action}>
-                <KanbanIcon aria-hidden="true" />
-                {t(KANBAN.label)}
-              </Link>
-            </CommandTooltip>
-          )}
-          {workload === undefined ? null : (
-            // An icon alone, named for the readers of the screen, and by its tooltip for the
-            // pointer: the title, the subtitle and four links with their words leave the title no
-            // room on a window of 1280 points, and the totals of the grid out of it.
-            <CommandTooltip label={t(WORKLOAD.label)} help={t("commands.workload.help")}>
-              <Link
-                href={workload}
-                aria-label={t(WORKLOAD.label)}
-                className={buttonVariants({ variant: "outline", size: "icon" })}
-              >
-                <WorkloadIcon aria-hidden="true" />
-              </Link>
-            </CommandTooltip>
-          )}
-          {spending === undefined ? null : (
-            <CommandTooltip label={t(SPENDING.label)} help={t("commands.spending.help")}>
-              <Link
-                href={spending}
-                aria-label={t(SPENDING.label)}
-                className={buttonVariants({ variant: "outline", size: "icon" })}
-              >
-                <SpendingIcon aria-hidden="true" />
-              </Link>
-            </CommandTooltip>
-          )}
-          {exchanges}
-        </>
-      }
+      views={views}
     />
   );
 }
@@ -277,18 +213,12 @@ export default async function RemainingPage({
           <RemainingHeader
             label={screen.label}
             totals={screen.nodes.totals}
-            notStarted={notStarted}
-            progress={progressHref(at.pathname, searchQuery(search), !notStarted)}
-            kanban={functionHref(KANBAN, at.context)}
-            workload={onBasis(functionHref(WORKLOAD, at.context), "current_remaining")}
-            spending={onBasis(functionHref(SPENDING, at.context), "current_remaining")}
-            exchanges={
-              <ExchangesLink
-                project={screen.reading.project}
-                kind="remaining"
-                context={at.context}
-              />
-            }
+            views={{
+              kanban: functionHref(KANBAN, at.context),
+              workload: onBasis(functionHref(WORKLOAD, at.context), "current_remaining"),
+              spending: onBasis(functionHref(SPENDING, at.context), "current_remaining"),
+              exchanges: exchangesHref(screen.reading.project, "remaining", at.context),
+            }}
           />
           <Suspense fallback={<RemainingSummaryLoading />}>
             <ReadCardsAnew content={indicators} source={cards} />
@@ -305,7 +235,7 @@ export default async function RemainingPage({
               query={screen.query}
               preferences={screen.preferences}
               comparing={screen.base?.chosen !== undefined}
-              treeFilters={<TreeFilters breakdown={screen.breakdown} />}
+              treeFilters={<TreeFilters breakdown={screen.breakdown} notStarted={notStarted} />}
             />
           </GridCard>
         </Screen>

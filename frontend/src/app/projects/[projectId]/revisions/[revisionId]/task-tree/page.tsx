@@ -83,7 +83,7 @@ function Depths({
   );
 }
 
-/** The head of the screen, the depths and the tree. */
+/** The head of the screen, and the tree under the depths it may show. */
 function TaskTreeScreen({
   project,
   nodes,
@@ -106,14 +106,12 @@ function TaskTreeScreen({
         title={t("functions.taskTree")}
         icon={LEAF_ICONS["FBS-4.3.5"]}
         subtitle={t("taskTree.summary")}
-        actions={
-          <div className="flex flex-wrap items-start gap-2">
-            <Depths levels={levels} depth={depth} href={href} />
-            <TaskTreeExport {...exporting} />
-          </div>
-        }
+        actions={<TaskTreeExport {...exporting} />}
       />
       <GridCard fill>
+        {/* The depth shown chooses what the tree shows: above it, never among the commands of
+            the header, which links to other views alone (US-4320). */}
+        <Depths levels={levels} depth={depth} href={href} />
         <TaskTree name={t("taskTree.name")} project={project} nodes={nodes} />
       </GridCard>
       {levels === 0 ? (
