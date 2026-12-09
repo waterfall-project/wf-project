@@ -140,7 +140,11 @@ test("reads the grid for each activity, tells an own rate from the default rate 
     await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0);
   } finally {
     // The installation as the path found it: no active activity, and its own nature deactivated.
-    await api.leave(...codes);
-    await costs.leave(own);
+    // Each restoration runs even if the one before it throws.
+    try {
+      await api.leave(...codes);
+    } finally {
+      await costs.leave(own);
+    }
   }
 });

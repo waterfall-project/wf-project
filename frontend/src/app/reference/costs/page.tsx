@@ -50,8 +50,14 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import type { components } from "@/api/generated/schema";
-import { readEveryPage } from "@/api/every-page";
-import { type ExpectedRefusal, readOrFail, type ReadOrRefused, readOrRefused } from "@/api/problem";
+import { readEveryPage, readEveryPageUnlessRefused } from "@/api/every-page";
+import {
+  type ExpectedRefusal,
+  OPTIONAL_READ_REFUSALS,
+  readOrFail,
+  type ReadOrRefused,
+  readOrRefused,
+} from "@/api/problem";
 import { serverClient } from "@/api/server";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { platformOffer } from "@/components/commands/offer";
@@ -128,6 +134,7 @@ import { consultOrNotFound } from "../guard";
 import { readReferenceSettings } from "../settings";
 
 type ReferenceSettings = components["schemas"]["ReferenceSettings"];
+type Activity = components["schemas"]["Activity"];
 
 /** Title the tab with the function. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -160,7 +167,7 @@ interface CostQueries {
   readonly rates: GridQuery<RateSort>;
   readonly rateOffset: number | undefined;
   readonly rateFilters: RateFilters;
-  /** The activity the address asks the grid for, if it names one; to be found among the active. */
+  /** The activity the address asks the grid for, if it names one; to be found in the reference. */
   readonly rateActivity: string | undefined;
   readonly types: GridQuery<CostTypeSort>;
   readonly typeOffset: number | undefined;
@@ -261,6 +268,32 @@ function readQueries(
 }
 
 /**
+ * The activity the address asks the grid of the rates for, among the active ones, else — for a
+ * session that may read them, which the contract refuses the deactivated ones otherwise — among
+ * the deactivated ones, whose rates stay readable and correctable (`RateActivity`, WF-REF-0210).
+ * None when the address names none, or one the reference does not know or the session cannot read:
+ * the grid is then read as the default rate.
+ */
+async function chosenActivity(
+  client: ReturnType<typeof serverClient>,
+  { rateActivity, editable }: CostQueries,
+  actives: readonly Activity[],
+): Promise<Activity | undefined> {
+  if (rateActivity === undefined) {
+    return undefined;
+  }
+  const named = ({ activity_id }: Activity) => activity_id === rateActivity;
+  const active = actives.find(named);
+  if (active !== undefined || !editable) {
+    return active;
+  }
+  const every = await readEveryPageUnlessRefused("listActivities", OPTIONAL_READ_REFUSALS, (page) =>
+    client.GET("/reference/activities", { params: { query: { include_inactive: true, ...page } } }),
+  );
+  return every?.find(named);
+}
+
+/**
  * Read the grid of the hourly rates, the natures, the categories and the activities of the pages
  * the address asks, each in the state its filter says, and every active nature, which the filter of
  * the categories and the form of a category offer — and, for a session that modifies the
@@ -273,16 +306,11 @@ async function readCosts(queries: CostQueries) {
   const { editable } = queries;
   // Every active activity, read whole as a list of choices is: what the selector above the grid of
   // the rates offers, and what an installation without any activity leaves empty (WF-REF-0200).
-  const everyActive = readEveryPage("listActivities", (page) =>
+  // A refusal of the list (404) leaves it empty, as everywhere the activities are read.
+  const everyActive = readEveryPageUnlessRefused("listActivities", OPTIONAL_READ_REFUSALS, (page) =>
     client.GET("/reference/activities", { params: { query: page } }),
-  );
-  // The grid is read for the activity the address names only when it is one of those: an unknown
-  // or deactivated one is read as the default rate, which the selector then shows chosen.
-  const chosen =
-    queries.rateActivity === undefined
-      ? undefined
-      : (await everyActive).find(({ activity_id }) => activity_id === queries.rateActivity)
-          ?.activity_id;
+  ).then((read) => read ?? []);
+  const chosen = await chosenActivity(client, queries, await everyActive);
   const read = await Promise.all([
     readOrRefused("getHourlyRateGrid", BOUNDS_REFUSED, () =>
       client.GET("/reference/hourly-rates", {
@@ -291,7 +319,7 @@ async function readCosts(queries: CostQueries) {
             ...asked(queries.rates, queries.rateOffset),
             ...stateQuery(queries.rateFilters.state, editable),
             ...rateBounds(queries.rateFilters),
-            ...given(RATE_ACTIVITY, chosen),
+            ...given(RATE_ACTIVITY, chosen?.activity_id),
           },
         },
       }),
@@ -338,9 +366,16 @@ async function readCosts(queries: CostQueries) {
           }),
         )
       : undefined,
-    everyActive,
   ]);
-  return [...read, chosen] as const;
+  const choices = offered(await everyActive, chosen).map(
+    ({ activity_id, code, label, is_active }) => ({
+      id: activity_id,
+      code,
+      label,
+      active: is_active,
+    }),
+  );
+  return [...read, { choices, chosen: chosen?.activity_id }] as const;
 }
 
 /**
@@ -410,6 +445,14 @@ function RatesSection({ children }: { readonly children: ReactNode }) {
 }
 
 /**
+ * What the selector offers: the active activities, and the one chosen when it is deactivated, so
+ * that its option stays there, marked.
+ */
+function offered(actives: readonly Activity[], chosen: Activity | undefined): readonly Activity[] {
+  return chosen === undefined || chosen.is_active ? actives : [...actives, chosen];
+}
+
+/**
  * The settings of the grid of the activities the account keeps, if it keeps any. A function of its
  * own, against the siblings' inline reading: one more `??` in the page passes its complexity (14).
  */
@@ -432,7 +475,7 @@ export default async function CostSettingsPage({
   const grids = session?.display_preferences?.grids ?? undefined;
   const queries = readQueries(search, grids, permissions);
   const { editable } = queries;
-  const [settings, [rates, types, categories, activities, natures, typed, actives, chosen]] =
+  const [settings, [rates, types, categories, activities, natures, typed, selector]] =
     await Promise.all([readReferenceSettings(), readCosts(queries)]);
   // The filters of the rates: in the bar of their grid, or above the sentence that stands for it.
   const rateBar = (
@@ -475,14 +518,7 @@ export default async function CostSettingsPage({
           editable={editable}
         />
         <RatesSection>
-          <RateActivityChoice
-            activities={actives.map(({ activity_id, code, label }) => ({
-              id: activity_id,
-              code,
-              label,
-            }))}
-            chosen={chosen}
-          />
+          <RateActivityChoice activities={selector.choices} chosen={selector.chosen} />
           {rates.kind === "read" ? (
             <RateGrid
               grid={rates.data}
@@ -492,7 +528,7 @@ export default async function CostSettingsPage({
               preferences={grids?.[RATE_GRID_KEY] ?? undefined}
               filters={queries.rateFilters}
               panel={rateBar}
-              activity={chosen}
+              activity={selector.chosen}
             />
           ) : (
             <>

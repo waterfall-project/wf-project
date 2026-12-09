@@ -8,7 +8,7 @@ Le pied de la grille dit combien de catégories elle retient et la devise des ta
 
 Un taux sert au chiffrage des lignes de main-d’œuvre des projets. Sa modification ne touche aucune révision marquée : une révision en cours la reprend par **Appliquer la mise à jour des taux**, sur l’écran des [révisions](FBS-4.1.md).
 
-Dès que le bloc des [activités](FBS-3.1.1.md) déclare une activité active, un choix au-dessus de la grille, **Activité**, propose **Taux par défaut** et chaque activité active ; sans activité, il est absent. Lue pour une activité, chaque cellule porte le taux que l’activité retient pour l’année : son **taux propre**, en gras, ou, faute d’en avoir un, le **taux par défaut repris**, en italique. La recherche, les filtres, le tri et les pages valent comme pour le taux par défaut, et une colonne ajoutée vaut pour tous.
+Dès que le bloc des [activités](FBS-3.1.1.md) déclare une activité active, un choix au-dessus de la grille, **Activité**, propose **Taux par défaut** et chaque activité active ; sans activité, il est absent. Lue pour une activité, chaque cellule porte le taux que l’activité retient pour l’année : son **taux propre**, en gras, ou, faute d’en avoir un, le **taux par défaut repris**, en italique. La recherche, les filtres, le tri et les pages valent comme pour le taux par défaut, et une colonne ajoutée vaut pour tous. Une activité désactivée n’est plus proposée, mais l’adresse qui la nomme la lit encore, pour qui peut modifier les paramètres de coûts : son choix reste là, marqué « désactivée », et ses taux se corrigent comme ceux d’une activité active.
 
 ## Ses commandes
 

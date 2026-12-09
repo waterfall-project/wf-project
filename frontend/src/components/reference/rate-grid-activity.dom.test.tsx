@@ -18,6 +18,7 @@ import {
   example,
   type FakeAnswers,
   type FakeClient,
+  type FakeTiming,
   fakeClient,
   type Problem,
 } from "@/test/fixtures";
@@ -55,8 +56,8 @@ const MON = 2;
 const NO_QUERY: GridQuery<RateSort> = { sort: undefined, search: undefined, size: undefined };
 
 /** Serve the fake back, and give it back to read its calls. */
-function serve(answers: FakeAnswers = {}): FakeClient {
-  const client = fakeClient({ "PATCH /me/preferences": "preferences", ...answers });
+function serve(answers: FakeAnswers = {}, timing: FakeTiming = {}): FakeClient {
+  const client = fakeClient({ "PATCH /me/preferences": "preferences", ...answers }, timing);
   server.client = client;
   return client;
 }
@@ -196,6 +197,39 @@ describe("the grid of the rates read for an activity", () => {
     expect(sent(client, RATE)).toEqual([]);
   });
 
+  it("lets the late answer of an entry under way restore nothing of the own rate removed meanwhile [WF-REF-0210-A]", async () => {
+    // [US-4160] The entry is held while the removal of the same cell is asked: the late answer of
+    // the entry comes before the removal, and must leave the cell as the removal then leaves it.
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((settle) => {
+      release = settle;
+    });
+    const client = serve(
+      { [RATE]: "activities/hourly_rate_own_entered", [REMOVAL]: { status: 204 } },
+      { hold: (route) => (route === RATE ? gate : undefined) },
+    );
+    render(rates(nuclear, NUCLEAR));
+    cell(ETU, 2026).focus();
+    await userEvent.keyboard("130{Enter}");
+    await vi.waitFor(() => {
+      expect(sent(client, RATE)).toHaveLength(1);
+    });
+    cell(ETU, 2026).focus();
+    await userEvent.keyboard("{F2}");
+    await userEvent.clear(screen.getByRole("textbox", { name: "2026" }));
+    await userEvent.keyboard("{Enter}");
+    // The cells of a row leave one after the other: the removal waits for the entry's answer.
+    expect(sent(client, REMOVAL)).toHaveLength(0);
+    release();
+    await vi.waitFor(() => {
+      expect(sent(client, REMOVAL)).toHaveLength(1);
+    });
+    await answered(ETU, 2026);
+    // The cell stays the one the removal left, whatever rate the late entry answered.
+    expect(cell(ETU, 2026)).toHaveTextContent(/^$/);
+    expect(cell(ETU, 2026).querySelector("[data-rate]")).toBeNull();
+  });
+
   it("removes nothing from a cell that shows the default rate taken over, and leaves it as it was [WF-REF-0210-A]", async () => {
     const client = serve({ [REMOVAL]: { status: 204 } });
     render(rates(nuclear, NUCLEAR));
@@ -266,8 +300,8 @@ describe("the grid of the rates read for an activity", () => {
 
 describe("the choice of the activity the rates are read for", () => {
   const activities = [
-    { id: RAIL, code: "FER", label: "Ferroviaire" },
-    { id: NUCLEAR, code: "NUC", label: "Nucléaire" },
+    { id: RAIL, code: "FER", label: "Ferroviaire", active: true },
+    { id: NUCLEAR, code: "NUC", label: "Nucléaire", active: true },
   ];
 
   function choice(chosen: string | undefined, list = activities) {
@@ -287,6 +321,23 @@ describe("the choice of the activity the rates are read for", () => {
         .map((option) => option.textContent),
     ).toEqual(["Taux par défaut", "FER · Ferroviaire", "NUC · Nucléaire"]);
     expect(select).toHaveValue("");
+  });
+
+  it("marks « désactivée » the deactivated activity the address names, which stays offered to be chosen [WF-REF-0210-A]", () => {
+    page.search = `activity_id=${RAIL}`;
+    render(
+      choice(RAIL, [
+        { id: RAIL, code: "FER", label: "Ferroviaire", active: false },
+        { id: NUCLEAR, code: "NUC", label: "Nucléaire", active: true },
+      ]),
+    );
+    const select = screen.getByRole("combobox", { name: "Activité" });
+    expect(select).toHaveValue(RAIL);
+    expect(
+      within(select)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Taux par défaut", "FER · Ferroviaire (désactivée)", "NUC · Nucléaire"]);
   });
 
   it("shows the activity the address names chosen, and asks the server for another by the address, back to the first page [WF-REF-0210-A]", async () => {

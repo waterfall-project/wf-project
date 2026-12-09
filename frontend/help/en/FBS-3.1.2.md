@@ -8,7 +8,7 @@ The footer of the grid says how many categories it keeps and the currency of the
 
 A rate serves the costing of the labour lines of the projects. Its modification touches no marked revision: a revision in progress takes it up by **Apply the rate update**, on the screen of the [revisions](FBS-4.1.md).
 
-Once the [Activities](FBS-3.1.1.md) block declares an active activity, a choice above the grid, **Activity**, offers **Default rate** and each active activity; without any activity it is not there. Read for an activity, each cell holds the rate the activity uses for the year: its **own rate**, in bold, or the **default rate taken over**, in italics, where it has none of its own. Search, filters, sort and pages are the same as for the default rate, and a column added stands for all of them.
+Once the [Activities](FBS-3.1.1.md) block declares an active activity, a choice above the grid, **Activity**, offers **Default rate** and each active activity; without any activity it is not there. Read for an activity, each cell holds the rate the activity uses for the year: its **own rate**, in bold, or the **default rate taken over**, in italics, where it has none of its own. Search, filters, sort and pages are the same as for the default rate, and a column added stands for all of them. A deactivated activity is no longer offered, but an address that names it still reads it, for whoever may modify the cost settings: its choice stays there, marked “deactivated”, and its rates are corrected as those of an active activity are.
 
 ## Its commands
 

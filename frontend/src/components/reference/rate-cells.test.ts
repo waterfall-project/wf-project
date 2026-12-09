@@ -97,13 +97,13 @@ describe("the cells of a grid read for an activity (WF-REF-0210-A)", () => {
   const taking = rowAt(ownRows, 0);
   const entered2027 = example("activities/hourly_rate_own_entered") as HourlyRate;
 
-  it("tells an own rate, which carries its activity, from the default rate taken over [US-4160]", () => {
+  it("tells an own rate, which carries its activity, from the default rate taken over [WF-REF-0210-A]", () => {
     expect(isOwn(studies.cells[0])).toBe(true);
     expect(isOwn(taking.cells[0])).toBe(false);
     expect(isOwn(null)).toBe(false);
   });
 
-  it("lays an own rate over the default rate taken over whatever the counters say: they are those of two rates [US-4160]", () => {
+  it("lays an own rate over the default rate taken over whatever the counters say: they are those of two rates [WF-REF-0210-A]", () => {
     const takenAt5 = {
       ...taking,
       cells: taking.cells.map((cell) => (cell === null ? cell : { ...cell, lock_version: 5 })),
@@ -112,7 +112,7 @@ describe("the cells of a grid read for an activity (WF-REF-0210-A)", () => {
     expect(isOwn(written.cells[1])).toBe(true);
   });
 
-  it("is let go once the own rate it lays was removed, the removal being a later write [US-4160]", () => {
+  it("is let go once the own rate it lays was removed, the removal being a later write [WF-REF-0210-A]", () => {
     let removed = false;
     const part = rateWritten(studies, 2027, entered2027, 1, () => !removed).parts[0];
     const read = { ...taking };
@@ -121,7 +121,7 @@ describe("the cells of a grid read for an activity (WF-REF-0210-A)", () => {
     expect(part?.change(read)).toBe(read);
   });
 
-  it("empties the cell of a rate removed until the reading anew says what the year resolves, and leaves a cell as it was where there was none [US-4160]", () => {
+  it("empties the cell of a rate removed until the reading anew says what the year resolves, and leaves a cell as it was where there was none [WF-REF-0210-A]", () => {
     const part = rateRemoved(studies, 2026, 2).parts[0];
     expect(part?.versioned).toBeUndefined();
     expect(part?.change(studies).cells[0]).toBeNull();

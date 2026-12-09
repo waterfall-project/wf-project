@@ -356,9 +356,60 @@ describe("the settings of the costs", () => {
       ]);
     });
 
-    it("reads the default rates when the address names an activity the reference does not hold active, instead of the 422 the contract answers [WF-REF-0210-A]", async () => {
+    it("reads the default rates when the address names an activity the reference does not know, instead of the 422 the contract answers [WF-REF-0210-A]", async () => {
       server.answers = { ...server.answers, ...declared };
       await costsAt({ activity_id: "01926f3a-7c00-7000-8000-0000000039ff" });
+      expect(queriesOf(RATES).every((query) => !("activity_id" in query))).toBe(true);
+    });
+
+    it("reads the grid for a deactivated activity the address names, whose rates stay readable and correctable, and marks its option « désactivée » [WF-REF-0210-A]", async () => {
+      // The active read holds no FER; the read with the deactivated ones finds it deactivated.
+      server.answers = {
+        ...server.answers,
+        "GET /reference/activities": [
+          "activities",
+          "activities/activities_with_inactive",
+          "activities/activities_with_inactive",
+        ],
+      };
+      const page = await costsAt({ activity_id: RAIL });
+      expect(queriesOf(RATES)).toEqual([expect.objectContaining({ activity_id: RAIL })]);
+      expect(queriesOf("GET /reference/activities")[1]).toEqual({
+        include_inactive: "true",
+        ...WHOLE,
+      });
+      expect(page).toContain(
+        `<option value="${RAIL}" selected="">FER · Ferroviaire (désactivée)</option>`,
+      );
+    });
+
+    it("reads the default rates for a deactivated activity to a session that may not read the deactivated ones [WF-REF-0210-A]", async () => {
+      server.answers = {
+        ...server.answers,
+        ...declared,
+        "GET /me": "me_estimator",
+        "GET /reference/cost-types": "cost_types_reader",
+        "GET /reference/cost-categories": "volume/cost_categories_reader",
+      };
+      await costsAt({ activity_id: "01926f3a-7c00-7000-8000-0000000039ff" });
+      expect(
+        queriesOf("GET /reference/activities").every((query) => !("include_inactive" in query)),
+      ).toBe(true);
+      expect(queriesOf(RATES).every((query) => !("activity_id" in query))).toBe(true);
+    });
+
+    it("serves the grid, with no choice of activity, when the list of the activities is refused [WF-REF-0200-A]", async () => {
+      server.answers = {
+        ...server.answers,
+        // The selector's read is refused; the block of the activities reads its own list.
+        "GET /reference/activities": [
+          { problem: example("activities/activities_not_readable") as Problem & { status: 404 } },
+          "activities",
+        ],
+      };
+      const page = await costsAt({ activity_id: RAIL });
+      expect(page).toContain("Taux horaires");
+      expect(text(page)).not.toContain("Taux par défaut");
       expect(queriesOf(RATES).every((query) => !("activity_id" in query))).toBe(true);
     });
   });
