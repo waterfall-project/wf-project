@@ -86,7 +86,7 @@ export function ProjectSwitcher({
                 {project === undefined ? null : (
                   <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
                     {project.code == null ? null : <span className="truncate">{project.code}</span>}
-                    <ProjectStateBadge state={project.state} />
+                    <ProjectStateBadge state={project.state} variant="menu" />
                   </span>
                 )}
               </span>

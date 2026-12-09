@@ -243,6 +243,13 @@ describe("the colour tokens of the charter", () => {
       expect(contrast(colour(text, mode), colour(background, mode))).toBeGreaterThanOrEqual(4.5);
     });
 
+    it("write the state of the project in the header of the menu at AA, on the menu itself [US-4210] [WF-IHM-0100-A]", () => {
+      // The menu variant of the state badge uses `sidebar-muted-foreground` on `sidebar`.
+      expect(
+        contrast(colour("sidebar-muted-foreground", mode), colour("sidebar", mode)),
+      ).toBeGreaterThanOrEqual(4.5);
+    });
+
     it.each(CONTROLS)("draw %s on %s at 3:1 at least [WF-IHM-0100-A]", (control, background) => {
       expect(contrast(colour(control, mode), colour(background, mode))).toBeGreaterThanOrEqual(3);
     });
