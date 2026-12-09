@@ -6,6 +6,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { type ReactNode, startTransition } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { DifferencesButton } from "@/components/grid/difference-filter-toggle";
 import { InFoldSlot } from "@/components/grid/fold-slot";
 import { withFoldToggle } from "@/components/grid/folded-runs";
 import { PendingAddress } from "@/components/grid/pending-address";
@@ -282,11 +283,11 @@ describe("« Écarts seulement » of the grid that reads a comparison", () => {
     expect(fold).toHaveClass("h-6");
   });
 
-  it("leaves no empty box in the banner when the grid offers no button [US-4200] [WF-IHM-0020-A]", () => {
+  it("keeps the box of the banner empty and hidden by `empty:hidden` when the grid offers no button [US-4200] [WF-IHM-0020-A]", () => {
     banner(`${BASE_PARAMETER}=${REFERENCE}`, REVISIONS);
     const block = within(region()).getByText("Base de comparaison").parentElement;
     const boxes = block === null ? [] : Array.from(block.querySelectorAll("dd"));
-    // The box is drawn (hidden by `empty:hidden`, so for no reader) but holds nothing.
+    // The box is the target of the portal, so it exists; it holds nothing and `empty:hidden` hides it.
     expect(boxes).toHaveLength(2);
     expect(boxes[1]).toBeEmptyDOMElement();
     expect(boxes[1]).toHaveClass("empty:hidden");
@@ -295,6 +296,26 @@ describe("« Écarts seulement » of the grid that reads a comparison", () => {
   it("keeps the size of the bar of the grid without a base [US-4200] [WF-IHM-0020-A]", () => {
     banner("", REVISIONS, grid);
     expect(screen.getByRole("button", FOLD)).toHaveClass("h-7");
+  });
+
+  it("sizes the button and its box by the prop `size` [US-4200] [WF-IHM-0020-A]", () => {
+    const props = { label: "Écarts seulement", help: "Aide", pressed: false, onPress: vi.fn() };
+    const { rerender } = render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <DifferencesButton {...props} />
+      </NextIntlClientProvider>,
+    );
+    const bar = screen.getByRole("button", FOLD);
+    expect(bar).toHaveClass("h-7");
+    expect(bar.parentElement).toHaveClass("basis-36");
+    rerender(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <DifferencesButton {...props} size="banner" />
+      </NextIntlClientProvider>,
+    );
+    const inBanner = screen.getByRole("button", FOLD);
+    expect(inBanner).toHaveClass("h-6");
+    expect(inBanner.parentElement).toHaveClass("basis-auto");
   });
 
   // The branching of `DenseGrid` to `withFoldToggle` is proved by the e2e at 1366 px of
