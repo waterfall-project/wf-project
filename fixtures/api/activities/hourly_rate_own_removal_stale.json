@@ -1,0 +1,11 @@
+{
+  "summary": "Le retrait du taux propre de l'activité NUC pour les études de 2026 envoyé avec la version 1, quand la correction du 6 mai l'a portée à 2 : rien n'est retiré, et la version courante est nommée (WF-IHM-0110, WF-REF-0210).",
+  "value": {
+    "code": "STALE_LOCK_VERSION",
+    "status": 412,
+    "params": {
+      "expected_lock_version": 2
+    },
+    "correlation_id": "01926f3a-7c00-7000-8000-536a291a364c"
+  }
+}

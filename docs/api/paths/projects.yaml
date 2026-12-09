@@ -113,7 +113,10 @@
       Refused as long as the minimal reference data is incomplete, and the refusal names each
       missing prerequisite (WF-CYC-0120) — among them, since EP-14/L42p, an active cost category
       of the risk provision type (#579). The creator is registered as project manager
-      (WF-PRJ-0060). The project is born in the Created state (WF-CYC-0010).
+      (WF-PRJ-0060). The project is born in the Created state (WF-CYC-0010). It may be created
+      with an activity, one of the active ones, or without (`activity_id`, WF-PRJ-0100): its labour
+      lines are then priced at the rates of that activity, failing them at the default rates
+      (WF-REF-0210); an installation that declares no activity creates its projects as before.
     requestBody:
       required: true
       content:
@@ -127,6 +130,7 @@
             schema: { $ref: ../components/schemas/projects.yaml#/Project }
             examples:
               created: { $ref: ../../../fixtures/api/project_created.json }
+              with_activity: { $ref: ../../../fixtures/api/activities/project_created_with_activity.json }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403': { $ref: ../components/responses.yaml#/Forbidden }
@@ -153,7 +157,9 @@
           `VALUE_REQUIRED`, or longer than the schema allows, `VALUE_TOO_LONG` (WF-PRJ-0080);
           `/code` empty, `VALUE_REQUIRED`, made only of whitespace, `VALIDATION_FAILED`, or
           longer than the schema allows, `VALUE_TOO_LONG` (`ProjectCode`, WF-PRJ-0010,
-          WF-CRE-0020). A code may bear a slash and dots (`A.ABC.26001`; #3966).
+          WF-CRE-0020). A code may bear a slash and dots (`A.ABC.26001`; #3966). `/activity_id`
+          an activity the reference data does not have, `UNKNOWN_ACTIVITY`, or a deactivated one,
+          no longer offered for entry, `INACTIVE_REFERENCE_OBJECT` (WF-PRJ-0100, WF-REF-0200).
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -161,6 +167,8 @@
               refused: { $ref: ../../../fixtures/api/project_creation_refused.json }
               code_blank: { $ref: ../../../fixtures/api/project_code_blank.json }
               fields_too_long: { $ref: ../../../fixtures/api/project_fields_too_long.json }
+              activity_inactive: { $ref: ../../../fixtures/api/activities/project_activity_inactive.json }
+              activity_unknown: { $ref: ../../../fixtures/api/activities/project_activity_unknown.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
@@ -175,9 +183,10 @@
       project"; 404 otherwise, as for a project that did not exist (WF-ADM-0110; #3974). Without
       `project_settings.read`, only the identity of the project is returned — label, code, state,
       current and reference revisions, commands —, and neither its client, its description, its
-      inflation rate, its win probability nor its order date, absent (author's decision of
-      2026-11-21; `planning_only`). Each function of the project still requires its own
-      permission to consult.
+      inflation rate, its win probability, its order date nor its activity, absent (author's
+      decision of 2026-11-21; `planning_only`). Each function of the project still requires its
+      own permission to consult. The activity of the project (WF-PRJ-0100), resolved on read —
+      code, label and state, deactivated included —, is omitted when it carries none.
     tags: [projects]
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
@@ -194,6 +203,7 @@
               pricing_estimator: { $ref: ../../../fixtures/api/project_pricing_estimator.json }
               reader: { $ref: ../../../fixtures/api/project_reader.json }
               created: { $ref: ../../../fixtures/api/project_created.json }
+              with_activity: { $ref: ../../../fixtures/api/activities/project_created_with_activity.json }
               completed: { $ref: ../../../fixtures/api/project_completed.json }
               revision_opened: { $ref: ../../../fixtures/api/project_revision_opened.json }
               actual_cost_mapping_incomplete: { $ref: ../../../fixtures/api/project_actual_cost_mapping_incomplete.json }
@@ -228,7 +238,16 @@
       unchanged is not refused (WF-ARC-0100; US-4110, BPR-08). The win probability and the
       inflation rate are ratios from `0` to `1`, outside of which the value is refused per field
       (422, `VALUE_OUT_OF_RANGE`), kept at four decimals, a fifth significant one being refused
-      rather than rounded (`ProjectRatio`; #2305).
+      rather than rounded (`ProjectRatio`; #2305). The activity of the project is changed or
+      withdrawn there (`activity_id`, WF-PRJ-0100), by whoever can modify its settings: the change
+      reprices nothing by itself — the current revision keeps, for each labour category its lines
+      use and whose rate it does not already keep, the rate at which it was priced, and presents
+      the rates of the new activity, or the default ones, as a rate update
+      (`getRateUpdateProposal`, WF-REV-0060) —, and affects no marked revision (WF-REV-0030);
+      without a current revision, the next one presents them. Like the inflation rate, an
+      activity that differs from the project's is refused while a background task targets the
+      project (`no_background_task_running`), the value sent unchanged is not; a deactivated
+      activity is refused, except the one the project already carries (WF-REF-0200).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
     requestBody:
@@ -244,6 +263,7 @@
             schema: { $ref: ../components/schemas/projects.yaml#/Project }
             examples:
               updated: { $ref: ../../../fixtures/api/project_updated.json }
+              activity_changed: { $ref: ../../../fixtures/api/activities/project_activity_changed.json }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403':
@@ -273,7 +293,8 @@
           command states it in advance (WF-PRJ-0010; US-4110, #3989);
           `no_background_task_running` for an `/inflation_rate` that differs from the project's
           while a background task targets it, a passing refusal (WF-PRJ-0040, WF-ARC-0100;
-          US-4110); `project_not_terminal` on a terminal project (WF-CYC-0100). Nothing is
+          US-4110), and likewise for an `/activity_id` that differs from the project's
+          (WF-PRJ-0100); `project_not_terminal` on a terminal project (WF-CYC-0100). Nothing is
           written.
         content:
           application/problem+json:
@@ -284,6 +305,8 @@
               code_cleared: { $ref: ../../../fixtures/api/project_code_cleared_in_progress.json }
               inflation_rate_during_task:
                 $ref: ../../../fixtures/api/project_inflation_rate_background_task.json
+              activity_during_task:
+                $ref: ../../../fixtures/api/activities/project_activity_background_task.json
               terminal: { $ref: ../../../fixtures/api/project_update_terminal.json }
       '412': { $ref: ../components/responses.yaml#/PreconditionFailed }
       '422':
@@ -298,7 +321,10 @@
           `VALUE_TOO_LONG` (WF-PRJ-0080); `/code` refused as at creation (`ProjectCode`,
           WF-PRJ-0010, WF-CRE-0020), or equal to the code of one of the subprojects of the
           project, compared whole, `SUBPROJECT_CODE_INVALID`, without a parameter — a subproject
-          never bears the code of its project (WF-PRJ-0050; #3966). Nothing is written.
+          never bears the code of its project (WF-PRJ-0050; #3966); `/activity_id` an activity the
+          reference data does not have, `UNKNOWN_ACTIVITY`, or a deactivated one other than the
+          one the project carries, `INACTIVE_REFERENCE_OBJECT` (WF-PRJ-0100, WF-REF-0200). Nothing
+          is written.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -306,6 +332,7 @@
               rates_out_of_range: { $ref: ../../../fixtures/api/project_rates_out_of_range.json }
               rate_precision: { $ref: ../../../fixtures/api/project_rate_precision.json }
               code_of_subproject: { $ref: ../../../fixtures/api/project_code_of_subproject.json }
+              activity_inactive: { $ref: ../../../fixtures/api/activities/project_activity_inactive.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 

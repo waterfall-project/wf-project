@@ -182,6 +182,12 @@ DATA = {
     "CostCategoryImage.label": "a label",
     "CostCategoryImage.accounting_code": "a code",
     "CostCategoryImage.cost_type_label": "a label",
+    # The code and the label a person gave an activity, as a project names it and as a revision
+    # keeps it (EP-43, #5812 and #5813).
+    "ActivitySummary.code": "a code",
+    "ActivitySummary.label": "a label",
+    "ActivityImage.code": "a code",
+    "ActivityImage.label": "a label",
     # A category of labour without an hourly rate, by its label, as the reference names it
     # (``ProblemParams.missing_rates``, ``MissingRate``, HOURLY_RATE_MISSING; US-0702/L1).
     "MissingRate.label": "a label",

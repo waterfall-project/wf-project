@@ -359,7 +359,7 @@ Les étapes 2 et 3 touchent toutes deux `core/cost_settings` et la page « Coût
 
 ## US-4150 — Les activités se déclarent au référentiel, et rien ne se voit tant qu'aucune n'existe
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-REF-0200-A`
 - **opérations** : `listActivities`, `createActivity`, `updateActivity`, `setActivityActivation` — à créer (« Opérations du contrat »)
 - **issue** : 5796

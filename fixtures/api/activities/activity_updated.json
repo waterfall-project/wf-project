@@ -1,0 +1,31 @@
+{
+  "summary": "L'activité FER renommée « Ferroviaire » par Camille Martin le 4 mai 2026 à 8 h 40, cinq minutes après sa création sous « Rail » (activity_created) : son code inchangé, sa version avancée (WF-REF-0200).",
+  "value": {
+    "activity_id": "01926f3a-7c00-7000-8000-000000003101",
+    "code": "FER",
+    "label": "Ferroviaire",
+    "is_active": true,
+    "available_commands": [
+      {
+        "command": "deactivate",
+        "is_available": true,
+        "missing_conditions": []
+      }
+    ],
+    "audit": {
+      "created_at": "2026-05-04T08:35:00Z",
+      "created_by": {
+        "kind": "user",
+        "user_id": "01926f3a-7c00-7000-8000-000000000301",
+        "display_name": "Camille Martin"
+      },
+      "updated_at": "2026-05-04T08:40:00Z",
+      "updated_by": {
+        "kind": "user",
+        "user_id": "01926f3a-7c00-7000-8000-000000000301",
+        "display_name": "Camille Martin"
+      }
+    },
+    "lock_version": 2
+  }
+}

@@ -12,7 +12,7 @@ Project:
     Attributes of a project (WF-PRJ-0080). Its identity — label, code, state, current and
     reference revisions, commands, audit and lock version — is returned to whoever opens the
     project; its attributes of settings — description, client, inflation rate, win probability,
-    order date — only with the permission to consult the project settings
+    order date, activity — only with the permission to consult the project settings
     (`project_settings.read`, FBS-4.2), and are absent without it, never null, null saying "not
     entered" (WF-ADM-0110; author's decision of 2026-11-21, #3974). This holds for every response
     that carries a project — `createProject`, `updateProject`, `exitProject`, the designation of the
@@ -70,6 +70,18 @@ Project:
       description: >-
         Null as long as it is not entered. Absent without `project_settings.read`, an attribute of
         the settings of the project (#3974).
+    activity:
+      allOf: [{ $ref: reference.yaml#/ActivitySummary }]
+      description: >-
+        The activity of the project, optional (WF-PRJ-0100): at most one, of the whole project —
+        neither a subproject nor a differential carries another —, whose hourly rates price its
+        labour lines (WF-REF-0210). Resolved on read, deactivated included: a project keeps an
+        activity deactivated since, and is still priced at its rates (WF-REF-0200). Omitted —
+        never null — when the project carries none, so that an installation without activities
+        reads its projects as before (WF-REF-0200). Chosen at the creation (`ProjectCreate`) and
+        changed or withdrawn by whoever can modify the settings of the project (`ProjectUpdate`).
+        Absent without `project_settings.read`, an attribute of the settings of the project
+        (#3974).
     reference_revision_id:
       anyOf: [{ $ref: ../common.yaml#/Uuid }, { type: 'null' }]
       description: >-
@@ -759,6 +771,14 @@ ProjectCreate:
       description: >-
         Null or absent, the project is created without a code, which the passage to In progress
         requires (WF-PRJ-0010, WF-CYC-0030).
+    activity_id:
+      anyOf: [{ $ref: ../common.yaml#/Uuid }, { type: 'null' }]
+      description: >-
+        The activity of the project (WF-PRJ-0100), optional: null or absent, the project carries
+        none and is priced at the default rates. One of the active activities (`listActivities`):
+        an activity the reference data does not have is refused with 422, `UNKNOWN_ACTIVITY` on
+        `/activity_id`; a deactivated one, which is no longer offered for entry (WF-REF-0200),
+        likewise, `INACTIVE_REFERENCE_OBJECT`. Nothing is written.
 
 ProjectUpdate:
   type: object
@@ -789,6 +809,21 @@ ProjectUpdate:
     order_received_on:
       anyOf: [{ $ref: ../common.yaml#/PlanningDate }, { type: 'null' }]
       description: Null clears it; absent, it does not change.
+    activity_id:
+      anyOf: [{ $ref: ../common.yaml#/Uuid }, { type: 'null' }]
+      description: >-
+        The activity of the project (WF-PRJ-0100): another one changes it, null withdraws it,
+        absent, it does not change. The change and the withdrawal reprice nothing by themselves:
+        the current revision keeps, for each labour category its lines use, the rate at which it
+        was priced, and the rates of the new activity — or the default ones — are proposed to it
+        as a rate update (`getRateUpdateProposal`, WF-REV-0060); without a current revision, the
+        next one proposes them; no marked revision is affected (WF-REV-0030). An activity the
+        reference data does not have is refused with 422, `UNKNOWN_ACTIVITY` on `/activity_id`; a
+        deactivated one likewise, `INACTIVE_REFERENCE_OBJECT` — except the one the project
+        already carries, deactivated since, which is sent back unchanged without refusal
+        (WF-REF-0200). A value that differs from the project's is refused with 409 while a
+        background task targets the project, as the inflation rate is
+        (`no_background_task_running`, WF-ARC-0100); the value sent unchanged is not.
     lock_version: { $ref: ../common.yaml#/LockVersion }
 
 StateTransition:

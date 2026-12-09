@@ -12,6 +12,7 @@ depuis celui du collage d'EP-31 (US-3950/L1, « Le collage suit ce que la grille
 depuis les descriptions du collage de la grille du reste à engager (US-4010/L1, #5893).
 `1.3.0` depuis la reprise de main dans EP-35, qui réunit le contrat d'EP-35 (« La version 1.2.0 : le
 contrat d'EP-35 ») et celui du collage d'EP-31 (« La version 1.3.0 : la reprise d'EP-31 dans EP-35 »).
+`1.4.0` depuis le contrat d'EP-43 (US-4150/L1, « La version 1.4.0 : le contrat d'EP-43 »).
 Désormais, **toute modification du contrat par un EPIC de domaine passe par une issue
 « contrat »** (« Interface contract issue », label `contract`) **que l'auteur tranche, et s'inscrit
 dans ce fichier** : une entrée qui cite l'issue et la décision, avec ses exemples, comme les
@@ -14631,6 +14632,148 @@ déclarés) sont mineurs par rapport au `1.2.1` de `main`. Aucune forme n'est mo
 la reprise ; les exemples ne changent pas. Écartées : garder `1.2.1`, deux contrats sous le même
 numéro ; `2.0.0`, puisque rien n'est retiré. Les entrées historiques d'EP-31 et d'EP-35 gardent les
 numéros qu'elles disaient.
+
+### La version 1.4.0 : le contrat d'EP-43 (US-4150/L1, #5801)
+
+Les quatre modifications de la conception d'EP-43 (« Modifications du contrat »), posées d'un bloc
+avant le code qui les sert, chacune dans l'entrée qui suit ; elles ferment les issues de contrat du
+cadrage (#5810 à #5813), que l'auteur a tranchées le 2026-12-06. `info.version` passe de `1.3.0` à
+`1.4.0` : quatre opérations et une valeur d'`ErrorCode` s'ajoutent, que le front doit savoir rendre
+(`make catalogs`), et des opérations reçoivent un paramètre et des propriétés facultatives. Tout est
+ajout : aucune propriété requise nouvelle dans une réponse existante, aucune retirée, aucune ne
+change de type. Écartées : `1.3.0` inchangée, quand un client qui ne connaît pas `UNKNOWN_ACTIVITY`
+ne saurait pas le dire ; `2.0.0`, que rien de retiré ne justifie. Le service ne change pas de
+comportement par ce lot : US-4150, US-4160, US-4170 et US-4180 tiennent ensuite ce que le contrat
+dit, et le front suit par leurs lots.
+
+**Rien d'obligatoire, rien de présent.** L'activité est partout facultative et partout omise —
+jamais nulle — quand elle n'existe pas : `HourlyRate.activity_id`, `Project.activity`,
+`Revision.activity`, `RateUpdateProposal.activity_change`. Le témoin, qui ne déclare aucune
+activité, garde ainsi ses exemples à l'octet près ; aucune fixture du témoin ne change. Écarté : un
+champ nul partout, qui aurait réécrit toutes ses fixtures sans rien prouver (conception d'EP-43).
+
+**Le jeu à part.** Les exemples des opérations nouvelles et des réponses modifiées décrivent un jeu
+à part, hors de l'univers témoin, comme le sont les volumes (`hourly_rate_grid.json`) : deux
+activités, NUC « Nucléaire » (A des Vérif) et FER « Ferroviaire » (B), identifiants 3100 et 3101
+(famille « activités » de `wftools.mockids`) ; trois catégories de main-d'œuvre, les essais (441),
+les études (442) et le montage (443) ; le projet « Banc d'essais de pompes » (41), créé avec NUC puis
+passé à FER, ses révisions 141 (l'offre, marquée sous NUC) et 142 (en cours). Le projet 42, sans
+activité, est le second projet du jeu, que les tests du service chargent et qu'aucun exemple ne
+lit. Les taux reprennent les Vérif : les études à 100 par défaut en 2026 et en 2027, à 120 pour NUC,
+FER n'en portant pas ; les essais à 80 et 82 par défaut, à 90 pour FER en 2026 ; le montage sans taux
+par défaut, à 110 pour NUC en 2026. Le premier exemple de `listActivities`, celui que le faux back
+sert, est la liste vide du témoin (`activities`) : les écrans et les parcours d'avant l'EPIC ne
+voient aucune activité. Les exemples de taux qui reprennent la phrase de WF-REF-0210 la citent
+(`x-examples`).
+
+### Les activités du référentiel (US-4150/L1, #5810)
+
+Décision de l'auteur du 2026-12-06 : un schéma `Activity` — identifiant, code, libellé, état,
+commandes, audit et compteur, à la forme des catégories de coût — et quatre opérations sous
+`/reference/activities` : `listActivities`, `createActivity`, `updateActivity` (code et libellé,
+modifiables l'un et l'autre) et `setActivityActivation`. L'audit, que la liste de l'issue ne nommait
+pas, est celui de tout objet du référentiel, et la table le porte (`Audited`).
+
+- **La lecture.** Sous `cost_settings.read`, ou sous `project_create` ou `project_settings.write` :
+  qui choisit l'activité d'un projet lit le code et le libellé des activités actives sans lire aucun
+  taux (#1745). Sans aucune des trois, 404 (`activities_not_readable`). Les désactivées
+  (`include_inactive`, `is_active` faux) et les écritures sous `cost_settings.write`, 403 sinon
+  (`activities_inactive_forbidden`), comme les autres listes du référentiel (WF-REF-0150). La liste
+  est plate, triée, cherchée sur le code et le libellé, filtrée par l'état et paginée.
+- **Les commandes.** `ReferenceCommands`, à `cost_settings.write` seulement : la désactivation et la
+  réactivation sont toujours disponibles, le projet qui porte une activité la conservant
+  (WF-REF-0200) ; aucune condition nouvelle.
+- **Les refus.** Le code en double, actif ou désactivé, 409 `ALREADY_EXISTS` sur `/code`,
+  `conflicting_object_id` l'activité qui le porte (`activity_code_taken`) ; le code ou le libellé
+  manquant, 422 `VALUE_REQUIRED` au champ (`activity_refused`), trop long ou blanc comme ceux d'une
+  nature ; la version périmée, 412.
+- **Les bornes.** Le code à vingt caractères, le libellé à deux cents, ceux d'une nature et d'une
+  catégorie (WF-DAT-0090).
+- **La comparaison du code.** Celle des codes des natures et des catégories de coût, la règle du
+  référentiel : caractère par caractère, dans l'ordre des points de code Unicode (collation `C`),
+  casse, accents et blancs comptés, sans rognage — `nuc`, `NUC` et `NUC ` sont trois codes —, le code
+  stocké étant celui envoyé. Écartée : la comparaison rognée des codes de projet et de sous-projet
+  (`compared_code`), qui tient à l'élément OTP d'un fichier de coûts réels, que l'activité n'a pas
+  (revue du premier tour d'US-4150/L1).
+
+Exemples : `activities` (le témoin, vide), `activities_declared`, `activities_chooser`,
+`activities_with_inactive`, `activity_created`, `activity_updated`, `activity_deactivated` et les
+refus nommés ci-dessus, `activity_update_stale`, `activity_activation_stale`.
+
+### Le taux propre d'une activité, et son retrait (US-4150/L1, #5811)
+
+Décision de l'auteur du 2026-12-06 : un paramètre de requête facultatif `activity_id` sur
+`getHourlyRateGrid`, `listHourlyRates` et `setHourlyRate` (`RateActivity`), et
+`HourlyRate.activity_id`, omis pour un taux par défaut. Sans `activity_id`, les réponses sont celles
+d'aujourd'hui.
+
+- **La lecture.** Sous une activité, une cellule de la grille, comme une année de `listHourlyRates`,
+  rend le taux que l'activité résout : son taux propre, qui porte `activity_id`, ou le taux par défaut
+  repris, qui ne le porte pas, nulle sans l'un ni l'autre. Les colonnes sont communes au taux par
+  défaut et à toutes les activités : une année compte dès qu'un taux, par défaut ou propre, la porte.
+  La recherche, les filtres, les bornes, le tri et la pagination valent sous une activité, les bornes
+  et le tri par le taux d'une année portant sur le taux de la cellule. Écartées par la conception :
+  des chemins et des opérations à part pour les taux d'une activité ; une cellule à deux montants.
+- **L'écriture.** `setHourlyRate` sous une activité écrit son taux propre, avec les règles du taux
+  par défaut ; la version est celle du taux propre, et une cellule qui ne montre que le taux par
+  défaut repris se saisit sans version. Un second taux propre, 409 `ALREADY_EXISTS` ; un taux par
+  défaut de l'année ne compte pas.
+- **Le retrait**, opération nouvelle, `deleteHourlyRate` : `DELETE` sur le chemin du taux,
+  `activity_id` requis — sans lui, 422 `VALUE_REQUIRED` sur `/query/activity_id`, le taux par défaut
+  ne se retirant pas (`hourly_rate_default_removal_refused`) —, et la version lue en `lock_version`,
+  412 périmée (`hourly_rate_own_removal_stale`). Une cellule qui ne montre que le taux par défaut
+  repris n'a rien à retirer : 404 (`hourly_rate_own_removal_not_found`). 204 sans corps.
+- **L'activité inconnue.** 422 `VALIDATION_FAILED`, `/query/activity_id` avec `UNKNOWN_ACTIVITY`
+  (`hourly_rate_activity_unknown`), la forme d'un paramètre de requête qui désigne un objet absent
+  (`/query/subproject_id`, `UNKNOWN_SUBPROJECT`). Une valeur d'`ErrorCode`, à la suite de
+  `UNKNOWN_COST_TYPE`. Une activité désactivée n'est pas refusée : ses taux restent lisibles et
+  corrigibles, le projet qui la porte s'y chiffrant toujours (WF-REF-0200).
+- **Le rechiffrage.** Les descriptions de `setHourlyRate` et de `deleteHourlyRate` disent quelles
+  révisions en cours une écriture rechiffre (conception, `repricing.py`), sans forme nouvelle.
+
+Exemples : `hourly_rate_grid_own_rates` (NUC), `hourly_rate_grid_default_taken` (FER),
+`hourly_rates_activity`, `hourly_rate_own_entered` et les refus nommés ci-dessus.
+
+### L'activité d'un projet (US-4150/L1, #5812)
+
+Décision de l'auteur du 2026-12-06 : `activity_id`, facultatif, à `ProjectCreate` et à
+`ProjectUpdate`, où nul la retire et absent ne la change pas ; `Project.activity`
+(`ActivitySummary` : identifiant, code, libellé, état), résolue à la lecture, désactivée comprise,
+et omise — non nulle — sans activité.
+
+- **Un attribut des paramètres.** Comme la description, le client ou le taux d'inflation,
+  `Project.activity` n'est rendue qu'avec `project_settings.read` (#3974) : l'activité se lit aux
+  paramètres du projet et à l'historique de ses révisions (US-4170), où `Revision.activity` la rend
+  à qui lit les révisions.
+- **Les refus.** Une activité inconnue, 422 `UNKNOWN_ACTIVITY` sur `/activity_id`
+  (`project_activity_unknown`) ; désactivée, `INACTIVE_REFERENCE_OBJECT`
+  (`project_activity_inactive`), sauf, à `updateProject`, celle que le projet porte déjà, renvoyée
+  sans refus. À `updateProject`, la permission des paramètres (`project_settings.write`, 403) et,
+  pendant une tâche de fond qui vise le projet, une activité différente de la sienne refusée comme le
+  taux d'inflation, 409 `no_background_task_running` (#5740 ; `project_activity_background_task`).
+- **Le changement ne rechiffre rien** : les descriptions de `ProjectUpdate.activity_id` et de
+  `updateProject` renvoient à la mise à jour des taux (#5813).
+
+Exemples : `project_created_with_activity` (`createProject`, et `getProject` sous `with_activity`),
+`project_activity_changed` (`updateProject`) et les refus nommés ci-dessus.
+
+### L'activité d'une révision et la mise à jour des taux au changement d'activité (US-4150/L1, #5813)
+
+Décision de l'auteur du 2026-12-06 : `Revision.activity` (`ActivityImage` : code et libellé), celle
+que conserve une révision marquée, avec son code et son libellé du marquage, celle du projet pour la
+révision en cours, omise sans activité. `RateUpdateProposal.activity_change`, présent lorsque la
+proposition suit un changement d'activité, nomme l'activité quittée (`previous`) et la nouvelle
+(`current`), chacune pouvant être absente — un projet qui prend une activité, ou qui la quitte —,
+pas les deux (`minProperties`). Un objet, plutôt que deux propriétés à la racine : son absence dit
+seule qu'aucune activité n'a changé. `source` garde ses deux valeurs, `applyRateUpdate` ne change
+pas. La description de `getRateUpdateProposal` dit la présentation au changement d'activité, et la
+présentation unique quand l'année et l'activité changent ensemble. Le service, qui ne mémorise pas
+l'activité suivie par la révision en cours (conception), doit pouvoir nommer l'activité quittée :
+c'est à US-4180 de le tenir, par ce qu'il garde au changement.
+
+Exemples : `revisions_activity_changed` (`listRevisions` : l'offre 141 garde NUC, la révision en
+cours 142 suit FER) et `rate_update_activity_changed` (`getRateUpdateProposal` : les études de 120 à
+100, les essais de 80 à 90).
 
 ## Organisation des fichiers
 

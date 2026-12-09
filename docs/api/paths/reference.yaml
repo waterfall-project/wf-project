@@ -1973,13 +1973,21 @@
       `sort_by` orders them, and `meta.total` counts the categories retained; the years remain
       those of the whole grid read — those of the active categories, and of the deactivated ones
       too when `include_inactive` is true or `is_active` false (`HourlyRateGrid.years`) —,
-      whatever the page, the search, the rate bounds and the sort.
+      whatever the page, the search, the rate bounds and the sort. The rate of the grid is the
+      default rate (WF-REF-0050); read for an activity (`activity_id`), each cell holds the rate
+      the activity resolves — its own rate, which carries `activity_id`, or failing it the
+      default rate taken over, which does not (WF-REF-0210) —, under the same columns, which are
+      common to the default rate and to every activity, and with the same search, filters,
+      bounds, sort and pagination, the bounds and the sort by the rate of a year applying to the
+      rate the cell holds. Without `activity_id`, the grid is that of an installation without
+      activities.
     parameters:
       - $ref: ../components/parameters.yaml#/Limit
       - $ref: ../components/parameters.yaml#/Offset
       - $ref: ../components/parameters.yaml#/IncludeInactive
       - $ref: ../components/parameters.yaml#/Search
       - $ref: ../components/parameters.yaml#/IsActive
+      - $ref: ../components/parameters.yaml#/RateActivity
       - name: rate_year
         in: query
         description: >-
@@ -2028,6 +2036,8 @@
               volume: { $ref: ../../../fixtures/api/volume/hourly_rate_grid.json }
               by_rate: { $ref: ../../../fixtures/api/volume/hourly_rate_grid_by_rate.json }
               bounded: { $ref: ../../../fixtures/api/volume/hourly_rate_grid_bounded.json }
+              own_rates: { $ref: ../../../fixtures/api/activities/hourly_rate_grid_own_rates.json }
+              default_taken: { $ref: ../../../fixtures/api/activities/hourly_rate_grid_default_taken.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403':
         description: >-
@@ -2055,13 +2065,16 @@
           `fields[]` designating it, `/query/<bound>`, with `NUMBER_INVALID`. An upper bound
           lower than its lower bound (`rate`): `fields[]` designating the upper bound,
           `/query/<column>_max`, with `VALUE_OUT_OF_RANGE`, `params.minimum` the given lower
-          bound; a bound without its year, `/query/rate_year` with `VALUE_REQUIRED`.
+          bound; a bound without its year, `/query/rate_year` with `VALUE_REQUIRED`. An activity
+          the reference data does not have, `/query/activity_id` with `UNKNOWN_ACTIVITY`
+          (WF-REF-0210).
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
             examples:
               bounds_inverted: { $ref: ../../../fixtures/api/hourly_rate_grid_bounds_inverted.json }
               rate_year_missing: { $ref: ../../../fixtures/api/hourly_rate_grid_rate_year_missing.json }
+              activity_unknown: { $ref: ../../../fixtures/api/activities/hourly_rate_activity_unknown.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
@@ -2078,9 +2091,14 @@
       to read the cost settings (`cost_settings.read`, FBS-3.1, WF-ADM-0100): without it,
       404, as for a category that did not exist (WF-ADM-0110). The rates, close to the
       payroll, are not shown to every session, like the categories themselves
-      (`listCostCategories`) (author's addition of 2026-11-01, #1745; #3960).
+      (`listCostCategories`) (author's addition of 2026-11-01, #1745; #3960). The rates are the
+      default ones (WF-REF-0050); read for an activity (`activity_id`), each year holds the rate
+      the activity resolves, as a cell of the grid does: its own rate, which carries
+      `activity_id`, or failing it the default rate taken over, which does not (WF-REF-0210); a
+      year with neither is absent.
     parameters:
       - $ref: ../components/parameters.yaml#/CostCategoryId
+      - $ref: ../components/parameters.yaml#/RateActivity
     responses:
       '200':
         description: Rates by year.
@@ -2091,6 +2109,7 @@
               items: { $ref: ../components/schemas/reference.yaml#/HourlyRate }
             examples:
               volume: { $ref: ../../../fixtures/api/volume/hourly_rates.json }
+              activity: { $ref: ../../../fixtures/api/activities/hourly_rates_activity.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404':
         description: >-
@@ -2102,6 +2121,15 @@
             schema: { $ref: ../components/common.yaml#/Problem }
             examples:
               not_readable: { $ref: ../../../fixtures/api/hourly_rates_not_readable.json }
+      '422':
+        description: >-
+          An activity the reference data does not have: `VALIDATION_FAILED`, `fields[]`
+          designating `/query/activity_id` with `UNKNOWN_ACTIVITY` (WF-REF-0210).
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              activity_unknown: { $ref: ../../../fixtures/api/activities/hourly_rate_activity_unknown.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
@@ -2118,10 +2146,23 @@
       category makes unavailable its attachment to a cost type of another type
       (`cost_category_unrated`, #577) and the modification of the type of its cost type
       (`cost_type_unrated`, WF-REF-0030), which the response does not carry: the client re-reads the lists
-      of the categories and of the cost types.
+      of the categories and of the cost types. With `activity_id`, the rate is the activity's own
+      for the category and the year (WF-REF-0210), with the same rules — at most one, reserved for
+      labour categories, positive, the first entry without a lock version, a correction with the
+      version of the own rate as read —, and it may be entered where the default rate is missing;
+      its year is a column of the grid for the default rate and for every activity (WF-REF-0060,
+      WF-REF-0210). A cell that shows the default rate taken over carries no own rate: the
+      activity's own rate is entered there without a version. Without `activity_id`, the rate is
+      the default one, as before. Entering or correcting a rate reprices, as before, the current
+      revisions that follow the reference data for the category and the year (WF-REF-0050): an own
+      rate, those of the projects of its activity; a default rate, those of the projects without
+      an activity and of the projects whose activity has no own rate for the category and the
+      year — a current revision that keeps its rate for the category, and a marked revision, are
+      not affected (WF-REF-0130).
     parameters:
       - $ref: ../components/parameters.yaml#/CostCategoryId
       - $ref: ../components/parameters.yaml#/RateYear
+      - $ref: ../components/parameters.yaml#/RateActivity
     requestBody:
       required: true
       content:
@@ -2137,6 +2178,7 @@
               entered: { $ref: ../../../fixtures/api/hourly_rate_entered.json }
               corrected: { $ref: ../../../fixtures/api/hourly_rate_corrected.json }
               added_year: { $ref: ../../../fixtures/api/hourly_rate_added_year.json }
+              own_entered: { $ref: ../../../fixtures/api/activities/hourly_rate_own_entered.json }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403': { $ref: ../components/responses.yaml#/Forbidden }
@@ -2146,6 +2188,9 @@
           A first entry, without `lock_version`, for a year that already carries a rate: a
           second rate for the same category and the same year (WF-REF-0050). `ALREADY_EXISTS`,
           nothing being written; the rate of the year is re-read, and corrected with its version.
+          Under an activity, a first entry for a year whose own rate the activity already carries:
+          a second own rate for the same activity, category and year, refused alike
+          (WF-REF-0210); a default rate of the year does not count.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2156,7 +2201,8 @@
           The version sent is no longer that of the year's rate: it has been corrected since
           it was read, and nothing is written (WF-IHM-0110). `STALE_LOCK_VERSION`,
           `params.expected_lock_version` the current version; the rate, without an identifier
-          of its own, is the one that the category and the year of the path name.
+          of its own, is the one that the category and the year of the path name, and the
+          activity of `activity_id` for an own rate.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -2170,15 +2216,346 @@
           at `9999999999.99`, the largest. A
           category whose cost type does not come under labour, which carries no rate
           (WF-REF-0050): `LABOUR_CATEGORY_REQUIRED`, without `fields` — the category is the one in the
-          path. A year of the path outside 2000 to 2100: `/path/year` with `VALUE_OUT_OF_RANGE`,
-          `fields[].params.minimum` or `maximum` the bound crossed (`Year`); a year that is not a
-          number: `/path/year` with `NUMBER_INVALID`. Nothing is written.
+          path —, an own rate included (WF-REF-0210). A year of the path outside 2000 to 2100:
+          `/path/year` with `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` or `maximum` the bound
+          crossed (`Year`); a year that is not a number: `/path/year` with `NUMBER_INVALID`. An
+          activity the reference data does not have, `/query/activity_id` with
+          `UNKNOWN_ACTIVITY` (WF-REF-0210). Nothing is written.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
             examples:
               amount_out_of_range: { $ref: ../../../fixtures/api/hourly_rate_amount_refused.json }
               not_labour: { $ref: ../../../fixtures/api/hourly_rate_non_labour_refused.json }
+              activity_unknown: { $ref: ../../../fixtures/api/activities/hourly_rate_activity_unknown.json }
+      '500': { $ref: ../components/responses.yaml#/InternalError }
+      '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
+  delete:
+    operationId: deleteHourlyRate
+    tags: [reference]
+    summary: Remove the own hourly rate of an activity
+    description: >-
+      Removes the rate an activity carries of its own for a category and a year: the category
+      returns to the default rate for that activity and that year, or to no rate where the
+      default one is missing (WF-REF-0210). The default rate is not removed: `activity_id` is
+      required, and a cell that shows the default rate taken over has nothing to remove. The
+      removal carries the version of the own rate as read (WF-IHM-0110); the column of the year
+      stays in the grid as long as another rate carries it (WF-REF-0060). It reprices the current
+      revisions of the projects of the activity that follow the reference data for the category
+      and the year, as an entry does (`setHourlyRate`); a current revision that keeps its rate
+      for the category, and a marked revision, are not affected (WF-REF-0130). Falls under the
+      permission to modify the cost settings (`cost_settings.write`, WF-ADM-0100).
+    parameters:
+      - $ref: ../components/parameters.yaml#/CostCategoryId
+      - $ref: ../components/parameters.yaml#/RateYear
+      - name: activity_id
+        in: query
+        required: true
+        description: >-
+          The activity whose own rate is removed (WF-REF-0210). Absent, the request would remove
+          the default rate, which is never removed: refused with 422 `VALIDATION_FAILED`,
+          `fields[]` designating `/query/activity_id` with `VALUE_REQUIRED`; an activity the
+          reference data does not have, with `UNKNOWN_ACTIVITY`.
+        schema: { $ref: ../components/common.yaml#/Uuid }
+      - name: lock_version
+        in: query
+        required: true
+        description: >-
+          The lock version of the own rate removed, as the screen read it
+          (`HourlyRate.lock_version`): stale, the removal is refused with 412 and nothing is
+          removed (WF-IHM-0110).
+        schema: { $ref: ../components/common.yaml#/LockVersion }
+    responses:
+      '204':
+        description: >-
+          Own rate removed: the activity reads the default rate of the year again, or none.
+      '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '403': { $ref: ../components/responses.yaml#/Forbidden }
+      '404':
+        description: >-
+          A category that does not exist, or a year for which the activity carries no own rate —
+          a cell that shows the default rate taken over, or an empty one —: `NOT_FOUND`, nothing
+          being removed.
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              no_own_rate: { $ref: ../../../fixtures/api/activities/hourly_rate_own_removal_not_found.json }
+      '412':
+        description: >-
+          The version sent is no longer that of the own rate: it has been corrected since it was
+          read, and nothing is removed (WF-IHM-0110). `STALE_LOCK_VERSION`,
+          `params.expected_lock_version` the current version.
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              stale: { $ref: ../../../fixtures/api/activities/hourly_rate_own_removal_stale.json }
+      '422':
+        description: >-
+          `VALIDATION_FAILED`, `fields[]` locating the refusal, nothing being removed: no
+          `activity_id`, the default rate, which is not removed (WF-REF-0210),
+          `/query/activity_id` with `VALUE_REQUIRED`; an activity the reference data does not
+          have, with `UNKNOWN_ACTIVITY`; a counter missing, not a non-negative integer or beyond
+          2147483647, `/query/lock_version`, as for any deletion without a body
+          (`LockVersionInvalid`); a year of the path outside 2000 to 2100, `/path/year` with
+          `VALUE_OUT_OF_RANGE`.
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              default_rate: { $ref: ../../../fixtures/api/activities/hourly_rate_default_removal_refused.json }
+      '500': { $ref: ../components/responses.yaml#/InternalError }
+      '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
+
+/reference/activities:
+  get:
+    operationId: listActivities
+    tags: [reference]
+    summary: Activities
+    description: >-
+      The activities of the installation (WF-REF-0200): a flat list, empty at installation — an
+      installation that declares none reads an empty list, and its screens present no activity
+      field, column or filter (WF-REF-0200). Deactivated ones are included on request
+      (WF-REF-0150). A flat table, sorted, filtered and paginated by the server (WF-IHM-0060,
+      WF-IHM-0130): the search (`search`) covers the code and the label of the activity, the state
+      is filtered, and `meta.total` counts the activities retained. The list is read under the
+      permission to consult the cost settings (`cost_settings.read`, FBS-3.1, WF-ADM-0100), or
+      under that to create a project (`project_create`) or to modify the settings of a project
+      (`project_settings.write`): whoever chooses the activity of a project reads the code and
+      the label of the active activities without reading any rate, which stay reserved (author's
+      decision of 2026-12-06; #1745). Without any of the three, 404, as for a list that did not
+      exist, a session without a role included (WF-ADM-0110, WF-ADM-0020). The deactivated
+      activities (`include_inactive`, `is_active` false) and any write fall under the permission
+      to modify the cost settings (`cost_settings.write`, WF-ADM-0100): without it, both are
+      refused with 403 `PERMISSION_MISSING`, `params.missing_permission` naming it (WF-REF-0150).
+      Each activity carries its commands (`available_commands`, WF-IHM-0090): the one that
+      changes its state, always available, and only to whoever holds `cost_settings.write`.
+    parameters:
+      - $ref: ../components/parameters.yaml#/Limit
+      - $ref: ../components/parameters.yaml#/Offset
+      - $ref: ../components/parameters.yaml#/IncludeInactive
+      - $ref: ../components/parameters.yaml#/Search
+      - $ref: ../components/parameters.yaml#/IsActive
+      - name: sort_by
+        in: query
+        description: >-
+          Sort column; when absent, the code. The columns of the activities table: the code, the
+          label and the state, the deactivated activities after the active ones in ascending
+          order (WF-IHM-0060). On a tie, the order of the unsorted list, then the identifier.
+        schema:
+          type: string
+          enum: [code, label, is_active]
+      - $ref: ../components/parameters.yaml#/SortOrder
+    responses:
+      '200':
+        description: Activities (WF-REF-0200).
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items, meta]
+              properties:
+                items:
+                  type: array
+                  items: { $ref: ../components/schemas/reference.yaml#/Activity }
+                meta: { $ref: ../components/common.yaml#/PaginationMeta }
+            examples:
+              witness: { $ref: ../../../fixtures/api/activities.json }
+              declared: { $ref: ../../../fixtures/api/activities/activities_declared.json }
+              chooser: { $ref: ../../../fixtures/api/activities/activities_chooser.json }
+              with_inactive: { $ref: ../../../fixtures/api/activities/activities_with_inactive.json }
+      '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '404':
+        description: >-
+          A session that holds none of `cost_settings.read`, `project_create` and
+          `project_settings.write`: `NOT_FOUND`, naming nothing, as for a list that did not exist
+          (WF-ADM-0110).
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              not_readable: { $ref: ../../../fixtures/api/activities/activities_not_readable.json }
+      '403':
+        description: >-
+          The deactivated activities requested (`include_inactive`, `is_active` false) without the
+          permission to modify the cost settings: `PERMISSION_MISSING`,
+          `params.missing_permission` at `cost_settings.write` (WF-REF-0150, WF-ADM-0100).
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              inactive_forbidden: { $ref: ../../../fixtures/api/activities/activities_inactive_forbidden.json }
+      '422': { $ref: ../components/responses.yaml#/UnprocessableEntity }
+      '500': { $ref: ../components/responses.yaml#/InternalError }
+      '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
+  post:
+    operationId: createActivity
+    tags: [reference]
+    summary: Create an activity
+    description: >-
+      Activity of the installation, with a code and a label (WF-REF-0200), born active. Its code
+      is unique: a code already held by another activity, active or deactivated, is refused with
+      409, `ALREADY_EXISTS` (WF-DAT-0090); codes are compared character by character, case,
+      accents and blanks included, as those of the categories of cost are (`Activity.code`). Falls under the permission to modify the cost settings
+      (`cost_settings.write`, WF-ADM-0100): without it, 403 `PERMISSION_MISSING`.
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: ../components/schemas/reference.yaml#/ActivityWrite }
+    responses:
+      '201':
+        description: Activity created.
+        content:
+          application/json:
+            schema: { $ref: ../components/schemas/reference.yaml#/Activity }
+            examples:
+              created: { $ref: ../../../fixtures/api/activities/activity_created.json }
+      '400': { $ref: ../components/responses.yaml#/BadRequest }
+      '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '403': { $ref: ../components/responses.yaml#/Forbidden }
+      '409':
+        description: >-
+          A code already held by another activity, active or deactivated (WF-REF-0200,
+          WF-DAT-0090), compared character by character, case, accents and blanks included:
+          `ALREADY_EXISTS`, `fields` designating `/code` with `ALREADY_EXISTS`,
+          `fields[].params.conflicting_object_id` the activity that holds it; nothing is written.
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              code_taken: { $ref: ../../../fixtures/api/activities/activity_code_taken.json }
+      '422':
+        description: >-
+          `VALIDATION_FAILED`, `fields` locating each refusal: an empty code or label, `/code` or
+          `/label` with `VALUE_REQUIRED` (WF-REF-0200), longer than the schema allows — twenty
+          characters for the code, two hundred for the label —, with `VALUE_TOO_LONG`, or made
+          only of blanks, with the reason `VALIDATION_FAILED` at the same pointer; nothing is
+          written.
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              refused: { $ref: ../../../fixtures/api/activities/activity_refused.json }
+      '500': { $ref: ../components/responses.yaml#/InternalError }
+      '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
+
+/reference/activities/{activity_id}:
+  patch:
+    operationId: updateActivity
+    tags: [reference]
+    summary: Modify an activity
+    description: >-
+      The code and the label of an activity can be modified (WF-REF-0200), without retroactive
+      effect on the marked revisions, which keep the code and the label of their marking
+      (`Revision.activity`, WF-REF-0130, WF-REV-0030); the projects that carry it read it under
+      its new code and label. The code remains unique among the activities, active or
+      deactivated: a code already held by another one — compared character by character, case,
+      accents and blanks included — is refused with 409, `ALREADY_EXISTS`. A
+      deactivated activity can be modified. Falls under the permission to modify the cost
+      settings (`cost_settings.write`, WF-ADM-0100).
+    parameters:
+      - $ref: ../components/parameters.yaml#/ActivityId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: ../components/schemas/reference.yaml#/ActivityUpdate }
+    responses:
+      '200':
+        description: Activity modified.
+        content:
+          application/json:
+            schema: { $ref: ../components/schemas/reference.yaml#/Activity }
+            examples:
+              updated: { $ref: ../../../fixtures/api/activities/activity_updated.json }
+      '400': { $ref: ../components/responses.yaml#/BadRequest }
+      '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '403': { $ref: ../components/responses.yaml#/Forbidden }
+      '404': { $ref: ../components/responses.yaml#/NotFound }
+      '409':
+        description: >-
+          A code already held by another activity, active or deactivated, as on creation
+          (WF-REF-0200): `ALREADY_EXISTS`, `fields` designating `/code` with `ALREADY_EXISTS`,
+          `fields[].params.conflicting_object_id` the activity that holds it; nothing is written.
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              code_taken: { $ref: ../../../fixtures/api/activities/activity_code_taken.json }
+      '412':
+        description: >-
+          The version sent is no longer that of the activity: it has been modified since it was
+          read, and nothing is written (WF-IHM-0110). `STALE_LOCK_VERSION`,
+          `params.expected_lock_version` the current version.
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              stale: { $ref: ../../../fixtures/api/activities/activity_update_stale.json }
+      '422':
+        description: >-
+          `VALIDATION_FAILED`, `fields` locating each refusal, as on creation: `/code` or
+          `/label` empty, with `VALUE_REQUIRED`, too long, with `VALUE_TOO_LONG`, or made only of
+          blanks, with the reason `VALIDATION_FAILED`; nothing is written.
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              refused: { $ref: ../../../fixtures/api/activities/activity_refused.json }
+      '500': { $ref: ../components/responses.yaml#/InternalError }
+      '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
+
+/reference/activities/{activity_id}/activation:
+  put:
+    operationId: setActivityActivation
+    tags: [reference]
+    summary: Deactivate or reactivate an activity
+    description: >-
+      No deletion is offered (WF-REF-0010). A deactivated activity is no longer offered for
+      entry — neither to the creation or the settings of a project, nor in the selector of the
+      rate grid —, and the projects that carry it keep it and are still priced at its rates
+      (WF-REF-0200, WF-PRJ-0100): deactivation is therefore never refused, and reactivation is
+      always available, which the activity's `deactivate` and `reactivate` commands state
+      (`ReferenceCommand`). Its own rates stay readable and correctable (`activity_id` of
+      `getHourlyRateGrid`). Falls under the permission to modify the cost settings
+      (`cost_settings.write`, WF-ADM-0100).
+    parameters:
+      - $ref: ../components/parameters.yaml#/ActivityId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [is_active, lock_version]
+            properties:
+              is_active: { type: boolean }
+              lock_version: { $ref: ../components/common.yaml#/LockVersion }
+    responses:
+      '200':
+        description: Activation changed.
+        content:
+          application/json:
+            schema: { $ref: ../components/schemas/reference.yaml#/Activity }
+            examples:
+              deactivated: { $ref: ../../../fixtures/api/activities/activity_deactivated.json }
+      '400': { $ref: ../components/responses.yaml#/BadRequest }
+      '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '403': { $ref: ../components/responses.yaml#/Forbidden }
+      '404': { $ref: ../components/responses.yaml#/NotFound }
+      '412':
+        description: >-
+          The version sent is no longer that of the activity: it has been modified since it was
+          read, and nothing is written (WF-IHM-0110). `STALE_LOCK_VERSION`,
+          `params.expected_lock_version` the current version.
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              stale: { $ref: ../../../fixtures/api/activities/activity_activation_stale.json }
+      '422': { $ref: ../components/responses.yaml#/UnprocessableEntity }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 

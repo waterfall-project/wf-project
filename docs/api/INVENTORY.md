@@ -6,8 +6,8 @@ cite dans ses propres mots, résumé ou description ; les paramètres, les corps
 les réponses en citent d'autres, comptées dans la couverture ci-dessous mais pas
 dans le tableau.
 
-**176 opérations sur 136 chemins, dans 13 familles.**
-Le contrat cite **200 des 227 exigences** de la spécification.
+**181 opérations sur 139 chemins, dans 13 familles.**
+Le contrat cite **203 des 227 exigences** de la spécification.
 
 ## Système, métriques et traitements de fond
 
@@ -91,7 +91,7 @@ Le contrat cite **200 des 227 exigences** de la spécification.
 
 ## Référentiel commun
 
-`paths/reference.yaml` — 31 opérations
+`paths/reference.yaml` — 36 opérations
 
 | Méthode | Chemin | Opération | Exigences citées |
 |---|---|---|---|
@@ -121,9 +121,14 @@ Le contrat cite **200 des 227 exigences** de la spécification.
 | POST | `/reference/cost-categories` | Create a cost category | WF-REF-0040 |
 | PATCH | `/reference/cost-categories/{cost_category_id}` | Modify a cost category | WF-REF-0030, WF-REF-0040, WF-REF-0050, WF-REF-0130 |
 | PUT | `/reference/cost-categories/{cost_category_id}/activation` | Deactivate or reactivate a cost category | WF-ADM-0100, WF-CYC-0120, WF-REF-0010, WF-REF-0020, WF-REF-0030, WF-RIS-0010 |
-| GET | `/reference/hourly-rates` | Hourly rate grid | WF-ADM-0100, WF-ADM-0110, WF-IHM-0060, WF-IHM-0130, WF-REF-0050, WF-REF-0060, WF-REF-0150 |
-| GET | `/reference/cost-categories/{cost_category_id}/hourly-rates` | Annual hourly rates of a category | WF-ADM-0100, WF-ADM-0110, WF-DEV-0010, WF-REF-0050, WF-REF-0060 |
-| PUT | `/reference/cost-categories/{cost_category_id}/hourly-rates/{year}` | Set the hourly rate of a year | WF-REF-0030, WF-REF-0050, WF-REF-0130 |
+| GET | `/reference/hourly-rates` | Hourly rate grid | WF-ADM-0100, WF-ADM-0110, WF-IHM-0060, WF-IHM-0130, WF-REF-0050, WF-REF-0060, WF-REF-0150, WF-REF-0210 |
+| GET | `/reference/cost-categories/{cost_category_id}/hourly-rates` | Annual hourly rates of a category | WF-ADM-0100, WF-ADM-0110, WF-DEV-0010, WF-REF-0050, WF-REF-0060, WF-REF-0210 |
+| PUT | `/reference/cost-categories/{cost_category_id}/hourly-rates/{year}` | Set the hourly rate of a year | WF-REF-0030, WF-REF-0050, WF-REF-0060, WF-REF-0130, WF-REF-0210 |
+| DELETE | `/reference/cost-categories/{cost_category_id}/hourly-rates/{year}` | Remove the own hourly rate of an activity | WF-ADM-0100, WF-IHM-0110, WF-REF-0060, WF-REF-0130, WF-REF-0210 |
+| GET | `/reference/activities` | Activities | WF-ADM-0020, WF-ADM-0100, WF-ADM-0110, WF-IHM-0060, WF-IHM-0090, WF-IHM-0130, WF-REF-0150, WF-REF-0200 |
+| POST | `/reference/activities` | Create an activity | WF-ADM-0100, WF-DAT-0090, WF-REF-0200 |
+| PATCH | `/reference/activities/{activity_id}` | Modify an activity | WF-ADM-0100, WF-REF-0130, WF-REF-0200, WF-REV-0030 |
+| PUT | `/reference/activities/{activity_id}/activation` | Deactivate or reactivate an activity | WF-ADM-0100, WF-PRJ-0100, WF-REF-0010, WF-REF-0200 |
 | GET | `/reference/actual-cost-mapping` | Mapping of the actual cost extraction | WF-ADM-0100, WF-CRE-0010, WF-REF-0190 |
 | PUT | `/reference/actual-cost-mapping` | Set the mapping of the actual cost extraction | WF-ADM-0100, WF-INTF-0080, WF-REF-0190 |
 
@@ -134,9 +139,9 @@ Le contrat cite **200 des 227 exigences** de la spécification.
 | Méthode | Chemin | Opération | Exigences citées |
 |---|---|---|---|
 | GET | `/projects` | Projects | WF-ADM-0110, WF-IHM-0120, WF-IHM-0130, WF-PRJ-0060, WF-PTF-0030 |
-| POST | `/projects` | Create a project | WF-CYC-0010, WF-CYC-0120, WF-PRJ-0060 |
-| GET | `/projects/{project_id}` | A project | WF-ADM-0110, WF-CYC-0010, WF-PRJ-0010, WF-PRJ-0080 |
-| PATCH | `/projects/{project_id}` | Edit the settings of a project | WF-ADM-0110, WF-ARC-0100, WF-CYC-0100, WF-PRJ-0010, WF-PRJ-0040, WF-PRJ-0060, WF-PRJ-0080, WF-PRJ-0090 |
+| POST | `/projects` | Create a project | WF-CYC-0010, WF-CYC-0120, WF-PRJ-0060, WF-PRJ-0100, WF-REF-0210 |
+| GET | `/projects/{project_id}` | A project | WF-ADM-0110, WF-CYC-0010, WF-PRJ-0010, WF-PRJ-0080, WF-PRJ-0100 |
+| PATCH | `/projects/{project_id}` | Edit the settings of a project | WF-ADM-0110, WF-ARC-0100, WF-CYC-0100, WF-PRJ-0010, WF-PRJ-0040, WF-PRJ-0060, WF-PRJ-0080, WF-PRJ-0090, WF-PRJ-0100, WF-REF-0200, WF-REV-0030, WF-REV-0060 |
 | GET | `/projects/{project_id}/state-transitions` | Dated history of the states | WF-CYC-0090, WF-CYC-0130, WF-PTF-0050 |
 | GET | `/projects/{project_id}/next-state` | Next state, trigger and remaining conditions | WF-CYC-0020, WF-CYC-0030, WF-CYC-0050, WF-CYC-0060, WF-PRJ-0010 |
 | POST | `/projects/{project_id}/exit` | Manual exit from the lifecycle | WF-ARC-0090, WF-CYC-0060, WF-CYC-0080, WF-CYC-0090, WF-CYC-0130, WF-IHM-0110, WF-IND-0010, WF-PRJ-0060, WF-REV-0020, WF-SEC-0030 |
@@ -160,14 +165,14 @@ Le contrat cite **200 des 227 exigences** de la spécification.
 
 | Méthode | Chemin | Opération | Exigences citées |
 |---|---|---|---|
-| GET | `/projects/{project_id}/revisions` | Revision history | WF-IHM-0020, WF-REV-0070, WF-REV-0090 |
+| GET | `/projects/{project_id}/revisions` | Revision history | WF-IHM-0020, WF-REV-0030, WF-REV-0070, WF-REV-0090 |
 | POST | `/projects/{project_id}/revisions` | Open the current revision | WF-CYC-0020, WF-DAT-0010, WF-DAT-0020, WF-PLA-0170, WF-REV-0010, WF-REV-0050, WF-REV-0060, WF-REV-0080, WF-REV-0090, WF-REV-0100, WF-RIS-0060 |
-| GET | `/projects/{project_id}/revisions/{revision_id}` | A revision and its snapshot | WF-REV-0030, WF-REV-0090 |
+| GET | `/projects/{project_id}/revisions/{revision_id}` | A revision and its snapshot | WF-PRJ-0100, WF-REV-0030, WF-REV-0090 |
 | DELETE | `/projects/{project_id}/revisions/{revision_id}` | Abandon the current revision | WF-CYC-0020, WF-DAT-0010, WF-DAT-0020, WF-IHM-0110, WF-REV-0010, WF-RIS-0020, WF-RIS-0060 |
 | POST | `/projects/{project_id}/revisions/{revision_id}/mark` | Mark the revision | WF-ARC-0090, WF-DAT-0040, WF-DEV-0010, WF-IHM-0080, WF-REV-0020, WF-RIS-0030, WF-RIS-0070, WF-SEC-0030 |
 | PUT | `/projects/{project_id}/reference-revision` | Designate the reference revision | WF-CYC-0030, WF-IHM-0110, WF-REV-0040, WF-SEC-0030 |
-| GET | `/projects/{project_id}/revisions/{revision_id}/rate-update` | Proposed rate difference, category by category | WF-REV-0060 |
-| POST | `/projects/{project_id}/revisions/{revision_id}/rate-update` | Apply the rate update | WF-DAT-0020, WF-REF-0130, WF-REV-0060 |
+| GET | `/projects/{project_id}/revisions/{revision_id}/rate-update` | Proposed rate difference, category by category | WF-PRJ-0100, WF-REF-0210, WF-REV-0060 |
+| POST | `/projects/{project_id}/revisions/{revision_id}/rate-update` | Apply the rate update | WF-DAT-0020, WF-PRJ-0100, WF-REF-0130, WF-REV-0060 |
 | GET | `/projects/{project_id}/revisions/comparison` | Compare the revision read with a marked base revision | WF-DAT-0030, WF-IHM-0130, WF-IHM-0150, WF-IHM-0160, WF-IHM-0170, WF-REV-0060, WF-REV-0080 |
 | GET | `/projects/{project_id}/revisions/{revision_id}/structures` | Cost structures of the revision | WF-DEV-0050, WF-IHM-0090, WF-RAE-0040, WF-REV-0100, WF-RIS-0030, WF-RIS-0070 |
 | POST | `/projects/{project_id}/revisions/{revision_id}/structures` | Open a differential | WF-REV-0050, WF-REV-0100, WF-RIS-0030 |
@@ -278,7 +283,7 @@ Le contrat cite **200 des 227 exigences** de la spécification.
 
 ## Exigences que le contrat ne cite pas
 
-27 sur 227. Aucune n'est un oubli : ce sont celles qui n'ont pas de
+24 sur 227. Aucune n'est un oubli : ce sont celles qui n'ont pas de
 surface d'interface, et il vaut mieux qu'elles n'en aient pas.
 
 | Domaine | Exigences | Pourquoi aucune surface d'API |
@@ -289,7 +294,5 @@ surface d'interface, et il vaut mieux qu'elles n'en aient pas.
 | EXP | WF-EXP-0010 | Exploitation : environnements, amorçage, mise à jour, perte maximale. Aucune n'est une opération d'API. |
 | IHM | WF-IHM-0010, WF-IHM-0100, WF-IHM-0140 | Invariants d'interface : navigation, accessibilité, aide en ligne. Ils vivent dans le front. |
 | INTF | WF-INTF-0010, WF-INTF-0020, WF-INTF-0030, WF-INTF-0170 | Les trois usages d'acteurs décrivent le contenu des rôles prédéfinis, servi par le catalogue des permissions ; la règle de traduction vit dans le front. |
-| PRJ | WF-PRJ-0100 | L'activité d'un projet (WF-PRJ-0100), ajoutée par la spécification 1.0.12 : EP-43 écrit son contrat (#4939), dont les issues s'ouvrent à son cadrage. |
 | QUA | WF-QUA-0010, WF-QUA-0020, WF-QUA-0030, WF-QUA-0040, WF-QUA-0050, WF-QUA-0060, WF-QUA-0070, WF-QUA-0080 | Chaîne de vérification : tests, analyse statique, jeu de données, mesures. Elle s'exerce sur le contrat, elle n'y figure pas. |
-| REF | WF-REF-0200, WF-REF-0210 | Les activités et le taux horaire propre à une activité (WF-REF-0200, WF-REF-0210), ajoutés par la spécification 1.0.12 : EP-43 écrit leur contrat (#4939), dont les issues s'ouvrent à son cadrage. |
 | REV | WF-REV-0110 | La base d'un différentiel et sa mise à jour (WF-REV-0110), ajoutées par la spécification 1.0.8 : les opérations qu'EP-08 écrit pour elles (US-3050) les servent, et leur citation au contrat reste à écrire (#4402). |

@@ -562,7 +562,11 @@ def test_no_operation_of_the_contract_deletes_an_object_of_the_reference(
         (method, path) for method, path in operations(contract).values() if "/reference/" in path
     ]
     assert ("PUT", f"{NODES}/{{org_node_id}}/activation") in declared
-    assert [each for each in declared if each[0] == "DELETE"] == []
+    # The one removal the contract declares is that of the own rate of an activity, which leaves
+    # the default rate in its place (EP-43, #5811): a rate, not an object of the reference.
+    assert [each for each in declared if each[0] == "DELETE"] == [
+        ("DELETE", f"{CATEGORIES}/{{cost_category_id}}/hourly-rates/{{year}}")
+    ]
     # And the service serves none: a deletion of an object, or of a rate, is an unknown address.
     made = {kind.name: kind.make(api, world, f"D{n}")[kind.key] for n, kind in enumerate(KINDS)}
     for kind in KINDS:
@@ -572,4 +576,8 @@ def test_no_operation_of_the_contract_deletes_an_object_of_the_reference(
         assert (response.status_code, response.json()["code"]) == (404, "NOT_FOUND")
         assert find(api, world, kind, made[kind.name])["is_active"] is True
     rate = f"{CATEGORIES}/{made['cost_category']}/hourly-rates/2026"
-    assert api.client.delete(rate, headers=world["cost_settings"].changing).status_code == 404
+    removed = api.client.delete(rate, headers=world["cost_settings"].changing)
+    assert removed.status_code == 404, (
+        "the service still answers 404 to the DELETE of the declared rate: US-4160 serves it, and "
+        "removes this expectation"
+    )

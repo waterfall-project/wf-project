@@ -26,9 +26,20 @@ from wftools.mockids import LINEAGES, NODES, identifier, universe
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
+    from pathlib import Path
 
 FIXTURES = REPOSITORY / "fixtures" / "api"
 """Where the examples of the contract live, those of the universe by their name."""
+
+APART = FIXTURES / "activities"
+"""Where the examples of the set apart of the activities live (EP-43, US-4150/L1): two activities,
+their rates and a project, outside the witness, which declares no activity. A check of what the
+witness holds reads the examples outside it."""
+
+
+def of_witness(path: Path) -> bool:
+    """Tell an example of the universe the witness describes, not of the set apart."""
+    return APART not in path.parents
 
 
 def fixture(name: str) -> Any:

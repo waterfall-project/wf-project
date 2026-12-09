@@ -3399,6 +3399,7 @@
     "DATE_INVALID": "Ce n’est pas une date valide.",
     "UNKNOWN_COST_CATEGORY": "Catégorie de coût inconnue.",
     "UNKNOWN_COST_TYPE": "Nature de coût inconnue.",
+    "UNKNOWN_ACTIVITY": "Activité inconnue.",
     "UNKNOWN_CALENDAR": "Calendrier inconnu.",
     "UNKNOWN_RESOURCE_ROLE": "Rôle de ressource inconnu.",
     "UNKNOWN_SUBPROJECT": "Sous-projet inconnu.",

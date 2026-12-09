@@ -1,0 +1,56 @@
+{
+  "summary": "Les activités actives du jeu à part, lues par une session qui peut créer un projet (project_create) ou en modifier les paramètres (project_settings.write) sans lire les paramètres de coûts : leur code et leur libellé, pour choisir l'activité d'un projet, sans aucune commande ni aucun taux (WF-REF-0200, WF-PRJ-0100 ; décision de l'auteur du 2026-12-06).",
+  "value": {
+    "items": [
+      {
+        "activity_id": "01926f3a-7c00-7000-8000-000000003101",
+        "code": "FER",
+        "label": "Ferroviaire",
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-05-04T08:35:00Z",
+          "created_by": {
+            "kind": "user",
+            "user_id": "01926f3a-7c00-7000-8000-000000000301",
+            "display_name": "Camille Martin"
+          },
+          "updated_at": "2026-05-04T08:40:00Z",
+          "updated_by": {
+            "kind": "user",
+            "user_id": "01926f3a-7c00-7000-8000-000000000301",
+            "display_name": "Camille Martin"
+          }
+        },
+        "lock_version": 2
+      },
+      {
+        "activity_id": "01926f3a-7c00-7000-8000-000000003100",
+        "code": "NUC",
+        "label": "Nucléaire",
+        "is_active": true,
+        "available_commands": [],
+        "audit": {
+          "created_at": "2026-05-04T08:30:00Z",
+          "created_by": {
+            "kind": "user",
+            "user_id": "01926f3a-7c00-7000-8000-000000000301",
+            "display_name": "Camille Martin"
+          },
+          "updated_at": "2026-05-04T08:30:00Z",
+          "updated_by": {
+            "kind": "user",
+            "user_id": "01926f3a-7c00-7000-8000-000000000301",
+            "display_name": "Camille Martin"
+          }
+        },
+        "lock_version": 1
+      }
+    ],
+    "meta": {
+      "limit": 50,
+      "offset": 0,
+      "total": 2
+    }
+  }
+}

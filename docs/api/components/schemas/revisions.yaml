@@ -82,6 +82,19 @@ Revision:
         The project's win probability that the revision keeps, likewise (WF-REV-0030,
         WF-REV-0090, WF-PRJ-0090): the one from its marking on a marked revision, the project's
         on the current revision (`Project.win_probability`). Never entered here.
+    activity:
+      allOf: [{ $ref: reference.yaml#/ActivityImage }]
+      readOnly: true
+      description: >-
+        The activity the revision keeps, one of its attributes when the project carries one
+        (WF-REV-0030, WF-REV-0090, WF-PRJ-0100): on a marked revision, the activity of the project
+        at its marking, with its code and its label of that day, which the revision history
+        presents beside the reference year, the inflation rate and the win probability, even if
+        the activity has been renamed, deactivated or changed on the project since; on the current
+        revision, the project's activity (`Project.activity`), which it follows until its marking.
+        Omitted — never null — when the revision keeps none, or the project carries none, so that
+        an installation without activities reads its revisions as before (WF-REF-0200). Never
+        entered here.
     source_revision_id:
       anyOf: [{ $ref: ../common.yaml#/Uuid }, { type: 'null' }]
       description: >-
@@ -309,7 +322,8 @@ RevisionCreate:
       type: boolean
       default: false
       description: >-
-        Applies the rate update proposed by WF-REV-0060. False or absent, the revision is
+        Applies the rate update proposed by WF-REV-0060, that of the year and that of the
+        project's activity (WF-PRJ-0100). False or absent, the revision is
         priced at the source revision's rates projected by the project's inflation rate up to
         its reference year (WF-REV-0060, WF-REV-0010, WF-DEV-0030), the unit disbursements of its
         non-labour lines projected alike whatever this flag (`EstimateLineFacet.unit_disbursement`;
@@ -366,14 +380,22 @@ RateUpdateProposal:
     Rate difference proposed category by category at the creation of a revision, when its
     reference year differs from that of the previous revision. A category without a rate
     for the selected year keeps its previous rate, projected by the inflation rate
-    (WF-REV-0060).
+    (WF-REV-0060). The change or the withdrawal of the project's activity is presented the same
+    way (WF-PRJ-0100, WF-REV-0060): the rate the revision keeps, in regard of the rate of the
+    project's activity for its reference year — its own rate, failing it the default rate
+    (WF-REF-0210) —, a category with neither keeping its rate; when the year and the activity
+    change together, a single presentation, against the rates of the new activity for the new
+    year (author's decision of 2026-12-06).
   properties:
     target_year:
       allOf: [{ $ref: ../common.yaml#/Year }]
       description: >-
         The reference year of the created revision (`Revision.reference_year`), for which
         the rates are proposed; the previous rates are those of the reference year of the
-        revision of which it is the copy (WF-REV-0060).
+        revision of which it is the copy (WF-REV-0060). Under a change of the project's activity
+        alone, the year does not change: it is the reference year of the current revision. A
+        category that keeps its rate, with neither a rate of the year nor one of the activity to
+        propose, is not listed.
     categories:
       type: array
       items:
@@ -392,6 +414,27 @@ RateUpdateProposal:
           source:
             type: string
             enum: [reference_rate, inflated_previous]
+    activity_change:
+      type: object
+      minProperties: 1
+      description: >-
+        Present when the proposal follows a change of the project's activity, the activity left
+        and the new one, so that the screen says why it proposes (WF-PRJ-0100, WF-REV-0060);
+        omitted otherwise — a change of year alone, or no proposal —, and always on an
+        installation without activities. Either may be absent, not both: `previous` absent, the
+        project took an activity it did not carry; `current` absent, it left its activity, and
+        the default rates are proposed.
+      properties:
+        previous:
+          allOf: [{ $ref: reference.yaml#/ActivityImage }]
+          description: >-
+            The activity whose rates the revision keeps, left by the project; absent when the
+            project carried none.
+        current:
+          allOf: [{ $ref: reference.yaml#/ActivityImage }]
+          description: >-
+            The project's activity, whose rates are proposed; absent when the project carries
+            none any more, the default rates being proposed.
 
 RateUpdateApply:
   type: object
