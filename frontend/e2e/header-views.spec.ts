@@ -13,10 +13,11 @@ import { expect } from "@playwright/test";
 import { openHydrated } from "./hydration";
 import { inService, test } from "./mode";
 
-// The fake back alone holds the witness's remaining to commit (EP-13), which every link offers:
-// the paths are not tagged for the project `shared`, which would play against the service only to
-// skip them all — a skipped test has no seconds, and the durations of the service could never know
-// the file.
+// These paths do not carry the tag of the project `shared`: against the service they are skipped,
+// and a skipped test has no seconds, so the durations of the service could never know the file.
+// Whoever lifts the guard below gives them the tag back and refreshes the durations
+// (`make e2e-durations`).
+// The fake back alone holds the remaining to commit of the witness (EP-13), which each link offers:
 const NO_VOLUME_IN_SERVICE =
   "the remaining to commit of the witness, with its four views, exists only in the fake back (EP-13)";
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
