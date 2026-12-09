@@ -160,6 +160,14 @@ pas. C'est ce qui permet au témoin, qui n'en déclare aucune, de garder ses fix
 et c'est la preuve de « rien ne change » (US-4150). Écarté : un champ `activity: null` dans chaque
 projet et chaque révision, qui aurait réécrit toutes les fixtures du témoin sans rien prouver.
 
+Ce qu'un écran tient pour « aucune activité » est la liste des activités **actives** qu'il peut lire
+(`listActivities` sans `include_inactive`) : une installation dont toutes les activités sont
+désactivées, ou une session qui ne peut lire la liste (404, tenu pour une liste vide), ne voit pas la
+ligne « Activité » aux paramètres d'un projet qui n'en porte pas, là où elle n'aurait montré que
+« Non renseigné » en lecture seule ; un projet qui porte une activité, même désactivée, l'affiche
+toujours. Écarté : un indicateur « le référentiel déclare une activité » dans le contrat, pour une
+ligne vide (décision de l'auteur du 2026-12-09, #6042).
+
 ### Tables et migrations
 
 Trois migrations de schéma, sans donnée à reprendre — les lignes existantes gardent une activité
@@ -487,7 +495,7 @@ le fais déjà au changement d'année, et de retrouver dans l'historique à quel
 - écart : `WF-REV-0030-A` — « La modification du taux d'inflation ou de la probabilité de gain du projet laisse inchangées les valeurs conservées par une révision marquée. » : constaté par EP-07 (US-1500), inchangé.
 - propre à l'US : lorsque l'activité change alors qu'une mise à jour d'année est déjà proposée, la présentation est unique : pour chaque catégorie, le taux que la révision tient en regard du taux de la nouvelle activité pour la nouvelle année de référence (décision de l'auteur du 2026-12-06 ; écartées : deux présentations successives, l'année puis l'activité).
 - propre à l'US : sur un projet sans révision en cours, le changement d'activité ne présente rien : la révision suivante le présente à sa création lorsque l'utilisateur la demande lui-même, et, créée par un import, une saisie de risque, une survenance ou la fusion d'un différentiel, elle porte les taux conservés et la présentation y reste proposée jusqu'à son marquage, comme au changement d'année.
-- propre à l'US : tant que le référentiel ne porte aucune activité et qu'aucune révision du projet n'en conserve, l'historique des révisions ne présente ni colonne ni mention d'activité.
+- propre à l'US : tant que le référentiel ne porte aucune activité et qu'aucune révision du projet n'en conserve, l'historique des révisions ne présente ni colonne ni mention d'activité. Pour une session qui ne lit pas la liste des activités, la colonne n'apparaît que si une révision marquée du projet en conserve une (décision de l'auteur du 2026-12-09, #6055).
 
 **Notes de réalisation.** Une révision en cours suit aujourd'hui le référentiel pour les catégories dont elle ne conserve pas
 le taux (`core/estimate/keeping.py`) : pour que le changement d'activité ne rechiffre rien, il fige
