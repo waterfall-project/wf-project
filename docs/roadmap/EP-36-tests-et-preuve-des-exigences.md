@@ -394,7 +394,12 @@ Reçu d'EP-42 le 2026-12-09 (décision de l'auteur), relevé à la file de fusio
 
 - #6062 — outil : `make e2e-browsers` échoue quand `security.ubuntu.com` se synchronise (« Mirror
   sync in progress? ») ; faire reprendre son `apt-get update` (`Acquire::Retries` ou
-  `wftools.retried`), ou mettre les dépendances des navigateurs dans l'image de l'e2e.
+  `wftools.retried`), ou mettre les dépendances des navigateurs dans l'image de l'e2e ;
+- #6084 — outil : les gardes `NO_VOLUME_IN_SERVICE` (`remaining.spec.ts`, `header-views.spec.ts`,
+  et les entrées du guide qui disent « jusqu'aux volumes d'EP-13 ») citent EP-13, livré sans les
+  lever ; vérifier ce que le témoin chargé au service sert (US-3150/L1), lever la garde et rendre
+  `@shared` pour ce qui l'est, écrire la raison qui tient pour le reste, remettre le guide à jour,
+  dont l'entrée périmée de `revisions.spec.ts` (#2696, sans objet).
 
 ## Conception
 
