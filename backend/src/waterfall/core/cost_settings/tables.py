@@ -172,6 +172,25 @@ class CostCategory(Audited):
     is_active: Mapped[bool]
 
 
+class Activity(Audited):
+    """An activity of the installation: who consumes the work (WF-REF-0200); its code unique.
+
+    Deactivated too, which leaves it its code. Born with the installation empty, never deleted.
+    """
+
+    __tablename__ = "activity"
+    __table_args__ = (
+        *bounded("code", CODE_LENGTH),
+        *bounded("label", LABEL_LENGTH),
+        counted(),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(Text(collation=CODE_POINTS), unique=True)
+    label: Mapped[str] = mapped_column(Text(collation=CODE_POINTS))
+    is_active: Mapped[bool]
+
+
 class HourlyRate(Audited):
     """The hourly rate of a category for a year, at most one (WF-REF-0050)."""
 

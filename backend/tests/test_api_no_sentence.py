@@ -171,6 +171,9 @@ DATA = {
     # lacks it, as the file names it (US-3200, #4421).
     "ProblemMissingColumn.header": "a header of the format",
     "ProblemMissingColumn.sheet": "a name of a sheet",
+    # The code and the label a person gave an activity (US-4150, WF-REF-0200).
+    "Activity.code": "a code",
+    "Activity.label": "a label",
     # The codes and the labels a person gave a nature and a category of cost, and the label of the
     # nature a category is read under (US-0820).
     "CostType.code": "a code",

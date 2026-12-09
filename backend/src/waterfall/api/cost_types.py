@@ -39,6 +39,7 @@ from waterfall.api.evaluation import Acting, Requires, RequiresForInactive
 from waterfall.api.queries import Offset, Search, listed
 from waterfall.core.cost_settings.commands import CommandAvailability
 from waterfall.core.cost_settings.interface import (
+    ActivityView,
     CostCategoryDraft,
     CostCategoryFilters,
     CostCategorySort,
@@ -108,7 +109,7 @@ def commands(held: tuple[CommandAvailability, ...]) -> list[dict[str, object]]:
     ]
 
 
-def audit(view: CostTypeView | CostCategoryView) -> dict[str, object]:
+def audit(view: ActivityView | CostTypeView | CostCategoryView) -> dict[str, object]:
     """Describe the columns of audit of an object as the contract does."""
     return {
         "created_at": view.audit.created_at,

@@ -16,6 +16,7 @@ from fastapi import FastAPI
 from waterfall import __version__, schema
 from waterfall.api import (
     access_roles,
+    activities,
     actual_cost_mapping,
     actual_costs,
     amendments,
@@ -187,6 +188,7 @@ def create_app(
         reference.router,
         reference_settings.router,
         cost_types.router,
+        activities.router,
         hourly_rates.router,
         org_nodes.router,
         resource_roles.router,
