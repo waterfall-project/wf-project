@@ -135,18 +135,20 @@ def manifests(given: Mapping[str, str], mirror: str) -> list[dict[str, Any]]:
         name: f"{mirror}{shipped[name]['image']}" for name in ("postgresql", "redis", "storage")
     }
     files = chart.CHART / "files"
-    # Garage on the loopback of its pod, behind its proxy in TLS, as the chart sets its own.
+    # Garage on the loopback of its pod, behind its proxy in TLS, as the chart sets its own: on
+    # ports the proxy, which shares the network of the pod, does not listen on.
     garage = (
         (files / "garage.toml")
         .read_text(encoding="utf-8")
         .replace('"[::]:3900"', '"127.0.0.1:3902"')
         .replace('"[::]:3901"', '"127.0.0.1:3901"')
-        .replace('"[::]:3903"', '"127.0.0.1:3903"')
+        .replace('"[::]:3903"', '"127.0.0.1:3904"')
     )
     proxy = (
         (files / "Caddyfile.storage")
         .read_text(encoding="utf-8")
         .replace("reverse_proxy garage:3900", "reverse_proxy 127.0.0.1:3902")
+        .replace("reverse_proxy garage:3903", "reverse_proxy 127.0.0.1:3904")
     )
     objects: list[dict[str, Any]] = [
         {"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": NAMESPACE}},

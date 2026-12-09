@@ -9,12 +9,15 @@
 # the certificate of its Secret, which the hook of certificates.yaml writes (TFX-05, US-2840,
 # US-2850). The configuration of both is the Compose's, the addresses of Garage moved to the loopback.
 # The proxy serves the metrics of Garage too, at port 3903 of the Service, which Prometheus alone
-# collects, in HTTPS, with the token of the metrics (US-4410, garage.toml, Caddyfile.storage).
+# collects, in HTTPS, with the token of the metrics (US-4410, garage.toml, Caddyfile.storage). The
+# two containers share the network of the pod: each port of Garage on the loopback is one the proxy
+# does not listen on, its S3 moved to 3902 and its administration to 3904, or the one started
+# second could not listen (the proxy then in a loop of restarts, or Garage without its metrics).
 {{- if .Values.storage.enabled }}
 {{- $name := include "waterfall.name" (list . "storage") }}
-{{- $garage := .Files.Get "files/garage.toml" | replace "\"[::]:3900\"" "\"127.0.0.1:3902\"" | replace "\"[::]:3901\"" "\"127.0.0.1:3901\"" | replace "\"[::]:3903\"" "\"127.0.0.1:3903\"" | trimSuffix "\n" }}
-{{- $proxy := .Files.Get "files/Caddyfile.storage" | replace "reverse_proxy garage:3900" "reverse_proxy 127.0.0.1:3902" | replace "reverse_proxy garage:3903" "reverse_proxy 127.0.0.1:3903" | trimSuffix "\n" }}
-{{- if or (contains "[::]" $garage) (contains "garage:" $proxy) (not (contains "127.0.0.1:3902" $proxy)) (not (contains "127.0.0.1:3903" $proxy)) }}
+{{- $garage := .Files.Get "files/garage.toml" | replace "\"[::]:3900\"" "\"127.0.0.1:3902\"" | replace "\"[::]:3901\"" "\"127.0.0.1:3901\"" | replace "\"[::]:3903\"" "\"127.0.0.1:3904\"" | trimSuffix "\n" }}
+{{- $proxy := .Files.Get "files/Caddyfile.storage" | replace "reverse_proxy garage:3900" "reverse_proxy 127.0.0.1:3902" | replace "reverse_proxy garage:3903" "reverse_proxy 127.0.0.1:3904" | trimSuffix "\n" }}
+{{- if or (contains "[::]" $garage) (contains "garage:" $proxy) (not (contains "127.0.0.1:3902" $proxy)) (not (contains "127.0.0.1:3904" $proxy)) }}
 {{- fail "files/garage.toml or files/Caddyfile.storage: an address of Garage the chart moves to the loopback of its pod is not found" }}
 {{- end }}
 apiVersion: v1

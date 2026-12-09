@@ -277,7 +277,7 @@ def chart_plan(pods: Mapping[str, str]) -> Plan:
             "keycloak-cluster-detection": (pods["keycloak"], 57800),
             "garage": (pods["storage"], 3902),
             "garage-rpc": (pods["storage"], 3901),
-            "garage-admin": (pods["storage"], 3903),
+            "garage-admin": (pods["storage"], 3904),
             "front-http": (pods["front"], 3000),
         },
         metrics=(pods["api"], 8000),

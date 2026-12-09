@@ -21,7 +21,7 @@ import yaml
 from test_chartprometheus import container, environment, named, rendered
 from test_transport_trial import stage_environment
 
-from wftools import REPOSITORY, charttrial, transport
+from wftools import REPOSITORY, chartdata, charttrial, transport
 
 pytestmark = [pytest.mark.story("US-4410")]
 
@@ -214,8 +214,8 @@ def test_the_chart_serves_the_metrics_of_garage_from_its_proxy_alone() -> None:
     objects = rendered()
     data = named(objects, "ConfigMap", "storage")["data"]
     garage = tomllib.loads(data["garage.toml"])
-    assert garage["admin"] == {"api_bind_addr": "127.0.0.1:3903", "metrics_require_token": True}
-    assert "reverse_proxy 127.0.0.1:3903" in data["Caddyfile.storage"]
+    assert garage["admin"] == {"api_bind_addr": "127.0.0.1:3904", "metrics_require_token": True}
+    assert "reverse_proxy 127.0.0.1:3904" in data["Caddyfile.storage"]
     assert "garage:" not in data["Caddyfile.storage"]
     storage = container(objects, "StatefulSet", "storage")
     assert environment(storage)["GARAGE_METRICS_TOKEN"] == {
@@ -234,6 +234,57 @@ def test_the_chart_serves_the_metrics_of_garage_from_its_proxy_alone() -> None:
         for rule in ingress["spec"]["rules"]:
             for path in rule["http"]["paths"]:
                 assert path["backend"]["service"]["port"] == {"name": "https"}
+
+
+def garage_ports(configuration: str) -> set[int]:
+    """Give the ports Garage listens on, each on the loopback of its pod, from its garage.toml."""
+    garage = tomllib.loads(configuration)
+    addresses = [
+        garage["rpc_bind_addr"],
+        garage["s3_api"]["api_bind_addr"],
+        garage["admin"]["api_bind_addr"],
+    ]
+    assert all(address.startswith("127.0.0.1:") for address in addresses), addresses
+    return {int(address.rpartition(":")[2]) for address in addresses}
+
+
+def proxy_ports(caddyfile: str) -> set[int]:
+    """Give the ports the proxy of the storage listens on, on every address of its pod."""
+    return {int(port) for port in re.findall(r"^https://:(\d+) \{", caddyfile, re.MULTILINE)}
+
+
+@pytest.mark.chart
+def test_garage_and_its_proxy_listen_on_ports_of_their_own_in_the_pod_of_the_chart() -> None:
+    # The two share the network of the pod: on a port both bind, the one started second cannot
+    # listen — the proxy in a loop of restarts, or the administration of Garage not served, its
+    # port answered by the proxy (the trial of the chart, run 48269464266).
+    data = named(rendered(), "ConfigMap", "storage")["data"]
+    garage = garage_ports(data["garage.toml"])
+    proxy = proxy_ports(data["Caddyfile.storage"])
+    assert proxy == {3900, 3903}
+    assert not garage & proxy, garage & proxy
+    # The trial of the chart holds that no port of Garage is reached by the address of its pod,
+    # and tries those of the proxy as servers in TLS, at its Service.
+    plan = charttrial.chart_plan(dict.fromkeys(charttrial.PODS, "10.244.0.9"))
+    closed = {port for host, port in plan.closed.values() if host == "10.244.0.9"}
+    assert garage <= closed
+    assert not proxy & closed
+    served = {port for host, port in plan.served.values() if host == "waterfall-storage"}
+    assert served == proxy
+
+
+def test_garage_and_its_proxy_listen_on_ports_of_their_own_in_the_pod_of_the_operator() -> None:
+    # The storage an operator provides, as the trial of the chart poses it, is set as the chart's.
+    objects = chartdata.manifests(charttrial.drawn_secrets(), "")
+    (data,) = [
+        item["data"]
+        for item in objects
+        if item["kind"] == "ConfigMap" and item["metadata"]["name"] == "garage"
+    ]
+    garage = garage_ports(data["garage.toml"])
+    proxy = proxy_ports(data["Caddyfile.storage"])
+    assert not garage & proxy, garage & proxy
+    assert "garage:" not in data["Caddyfile.storage"]
 
 
 @pytest.mark.chart

@@ -395,7 +395,8 @@ ne sont pas des métriques de Waterfall : elles viennent de Keycloak (US-4410).
   est lié à un réseau `keycloak-management` que Prometheus seul rejoint sous Compose, et une
   NetworkPolicy ne l'ouvre qu'à Prometheus dans le chart. La version de Garage v2.6.0 se lit de
   `garage_build_info{version}`, que Prometheus collecte par le mandataire TLS du stockage
-  (`storage:3903`, seul `/metrics` servi), sans règle d'alerte. L1 ajoute les jobs `storage` et
+  (`storage:3903`, seul `/metrics` servi), sans règle d'alerte ; dans le chart, où Garage et son
+  mandataire partagent le réseau du pod, Garage sert son administration sur 127.0.0.1:3904. L1 ajoute les jobs `storage` et
   `keycloak`, L2 ceux des deux exportateurs.
 - **Images** : épinglées par empreinte, ajoutées à la liste que `wftools.images` et le miroir du
   réseau isolé recopient, et à l'inventaire des licences (Apache-2.0 pour les deux exportateurs).
