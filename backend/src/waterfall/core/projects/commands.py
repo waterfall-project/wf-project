@@ -21,7 +21,7 @@ US-3580b), on a live project alone: the write refuses it on a terminal one.
 """
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -38,7 +38,7 @@ MANAGE_CONTRIBUTORS = "manage_contributors"
 IS_CONTRIBUTOR = "is_contributor"
 IS_PROJECT_MANAGER = "is_project_manager"
 # The kind of the contributor who manages the project, written here once (WF-ARC-0010-A, #6001).
-PROJECT_MANAGER = "project_manager"
+PROJECT_MANAGER: Final = "project_manager"
 PROJECT_NOT_TERMINAL = "project_not_terminal"
 PROJECT_IN_PROGRESS = "project_in_progress"
 PROJECT_IN_PRICING = "project_in_pricing"
