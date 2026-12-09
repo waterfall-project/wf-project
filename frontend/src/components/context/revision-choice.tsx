@@ -13,7 +13,9 @@
  * —, a padlock and « lecture seule » when it is read only, « référence » when it is the reference;
  * its menu gives, for each revision, its name and its state, and for the revision under way the
  * version name it is a copy of; and, for the revision read when it has one, an entry
- * « Description » that opens its description, formatted, in a popover beside the button.
+ * « Description » that opens its description, formatted, in a popover beside the button; the
+ * popover is named by the entry, the region it holds — which scrolls — by the revision it describes.
+ * The name wraps rather than truncates on a narrow screen: « En cours · issue de … » stays in clear.
  *
  * A choice only changes the address, from the address last asked (`usePendingAddress`), shared by
  * the screen between its banner and its grid (`PendingAddress`): a filter of the sub-project chosen
@@ -72,7 +74,7 @@ export interface RevisionDescription {
   readonly text: string;
   /** The text of the entry of the menu that opens it. */
   readonly entry: string;
-  /** The name of the popover that shows it. */
+  /** The name of the region that shows it, which a keyboard scrolls: the revision it describes. */
   readonly label: string;
 }
 
@@ -202,11 +204,11 @@ export function ReadRevisionChoice({
               ref={button}
               type="button"
               variant="outline"
-              className="h-6 max-w-full min-w-0 gap-1.5 px-2 text-xs"
+              className="h-auto min-h-6 max-w-full min-w-0 gap-1.5 px-2 py-0 text-left text-xs whitespace-normal"
               aria-label={label}
             >
               <GitBranch aria-hidden="true" className="size-3.5 text-muted-foreground" />
-              <span className="min-w-0 truncate">{name}</span>
+              <span className="min-w-0 break-words">{name}</span>
               {readOnly === undefined ? null : (
                 <span className="flex items-center gap-1 font-normal">
                   <Lock aria-hidden="true" className="size-3.5" />
@@ -249,7 +251,7 @@ export function ReadRevisionChoice({
       {description === undefined ? null : (
         <PopoverContent
           align="start"
-          aria-label={description.label}
+          aria-label={description.entry}
           className="w-96 max-w-[calc(100vw-2rem)] p-0"
           onCloseAutoFocus={(event) => {
             // Back to the button of the revision, which the popover stands beside: the entry that

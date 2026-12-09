@@ -90,9 +90,9 @@ export async function chooseRevision(page: Page, name: string, shown?: string): 
 export async function openDescription(page: Page, shown?: string): Promise<Locator> {
   const menu = await openRevisions(page, shown);
   await menu.getByRole("menuitem", { name: "Description" }).click();
-  const dialog = page.getByRole("dialog", { name: /^Description de la révision/ });
+  const dialog = page.getByRole("dialog", { name: "Description" });
   await expect(dialog).toBeVisible();
-  return dialog.getByRole("region");
+  return dialog.getByRole("region", { name: /^Description de la révision/ });
 }
 
 /** A text made a literal of a regular expression. */
