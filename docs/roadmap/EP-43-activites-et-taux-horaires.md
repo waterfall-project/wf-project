@@ -137,6 +137,15 @@ Constatée sur `epic/EP-43`, avant sa fusion dans `main` :
   exportés portent l'activité — retenue (décision de l'auteur du 2026-12-06), réalisée par US-4190 ;
   rattachée à l'issue de l'EPIC à son ouverture.
 
+Reçus d'EP-35 le 2026-12-09 (décision de l'auteur), relevés à la revue d'US-4140b ; un lot ajouté,
+US-4170b #6007, sonnet, « Pas avec » US-4170/L1 et US-4180/L1 :
+
+- #6002 — `subtracting.py` arrondit un montant au pair, et `shares.py` par son propre mode, hors de
+  `round_to_cent` (WF-DAT-0100-A) : le test d'abord, puis `round_to_cent` ; `spreading/rounding.py`
+  dit s'il garde son mode ;
+- #6001 — `core/risks/commands.py` redéfinit `PROJECT_MANAGER` (WF-ARC-0010-A) : il importe le
+  genre de rôle de `projects.interface`.
+
 ## Conception
 
 Écrite contre `main` du 2026-12-06 (spécification 1.0.12). EP-35 et EP-30 réécrivent d'ici la

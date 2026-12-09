@@ -377,6 +377,12 @@ Reçu d'EP-35 le 2026-12-08 (décision de l'auteur), relevé à la revue d'US-40
 - #5921 — test : `remaining-summary.test.tsx` lit les zones par une expression rationnelle sur
   le HTML rendu, qui suppose l'ordre des attributs ; les lire par les rôles accessibles.
 
+Reçu d'EP-35 le 2026-12-09 (décision de l'auteur), relevé à la revue d'US-4140b :
+
+- #6004 — test : `test_no_amount_is_written_by_a_format_of_two_decimals`
+  (`test_wire_amounts_written.py`) est paramétré sur un glob qui, vide, le ferait ignorer sans
+  erreur ; une assertion que le glob trouve des fichiers.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
