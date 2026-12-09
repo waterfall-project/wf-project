@@ -1134,7 +1134,7 @@ leur seule disponibilité (#5642).
 
 ## US-4420 — Des métriques métier : projets, comptes, sauvegardes, activité, volumétrie
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — au-delà de WF-OBS-0010
 - **opérations** : `getMetrics`
 - **issue** : 5969

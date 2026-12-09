@@ -319,6 +319,32 @@ export async function renewSession(id: string, session: FrontSession, lifetime: 
   });
 }
 
+/** How many keys one step of the scan asks Redis for. */
+const SCAN_STEP = 1000;
+
+/** The most sessions the count goes up to: a scan is bounded, and says no more than this. */
+export const OPEN_SESSIONS_LIMIT = 100_000;
+
+/**
+ * How many sessions are open: the keys of the sessions, counted by a scan in steps (never `KEYS`,
+ * which stops Redis while it walks them all), up to `OPEN_SESSIONS_LIMIT`. A key the scan meets
+ * twice counts once. Every front reading this store gives the same figure.
+ */
+export async function countOpenSessions(): Promise<number> {
+  return reaching(async (client) => {
+    const found = new Set<string>();
+    let cursor = "0";
+    do {
+      const step = await client.scan(cursor, { MATCH: `${SESSION}*`, COUNT: SCAN_STEP });
+      cursor = step.cursor;
+      for (const key of step.keys) {
+        found.add(key);
+      }
+    } while (cursor !== "0" && found.size < OPEN_SESSIONS_LIMIT);
+    return Math.min(found.size, OPEN_SESSIONS_LIMIT);
+  });
+}
+
 /** Close a session. */
 export async function forgetSession(id: string): Promise<void> {
   await reaching((client) => client.del(`${SESSION}${id}`));

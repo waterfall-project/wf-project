@@ -11,12 +11,17 @@
  * static asset — and never by its path, which holds identifiers of projects; no identity, no
  * secret (TFX-09).
  */
-import { Counter, Histogram, Registry } from "@prometheus-io/client";
+import { Counter, Gauge, Histogram, Registry } from "@prometheus-io/client";
+
+import { countOpenSessions, StoreUnreachable } from "@/session/store";
 
 /** The requests served, by kind and status. */
 export const REQUESTS = "waterfall_front_requests_total";
 /** The time taken to answer a request, by kind. */
 export const REQUEST_DURATION = "waterfall_front_request_duration_seconds";
+
+/** The sessions open in the store of the sessions, counted at each collection (US-4420). */
+export const OPEN_SESSIONS = "waterfall_front_open_sessions";
 
 /**
  * What a request asks for: a screen, a server action, a file of the build, or a probe of health
@@ -60,6 +65,32 @@ export class FrontMetrics {
     labelNames: ["kind"],
     registers: [this.registry],
   });
+
+  /**
+   * The sessions open, read from the store of the sessions at each collection, no label. Several
+   * fronts read one store and give the same figure: the dashboard takes the maximum. When the
+   * store cannot be read the gauge is left without a value — absent, never 0, which would say the
+   * platform has no session — and the collection goes on.
+   */
+  private readonly sessions = new Gauge({
+    name: OPEN_SESSIONS,
+    help: "Sessions open, counted in the store of the sessions of the front.",
+    registers: [this.registry],
+    collect: async () => {
+      // An unlabelled gauge starts at 0: take that value away, so a failure leaves none.
+      this.sessions.remove();
+      try {
+        this.sessions.set(await this.countSessions());
+      } catch (error) {
+        if (!(error instanceof StoreUnreachable)) {
+          console.error("The open sessions cannot be counted", error);
+        }
+      }
+    },
+  });
+
+  /** @param countSessions how the open sessions are counted: the store's, or a test's. */
+  constructor(private readonly countSessions: () => Promise<number> = countOpenSessions) {}
 
   /** Count a request answered under its kind and status, and how long it took. */
   requestEnded(kind: RequestKind, status: number, seconds: number): void {
