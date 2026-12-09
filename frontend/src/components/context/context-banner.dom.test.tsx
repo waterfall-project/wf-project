@@ -140,6 +140,40 @@ describe("the banner of the reading context", () => {
     expect(within(region()).getByRole("button")).toHaveTextContent(/^Révision en cours$/);
   });
 
+  it("lets the name of a revision under way with a long source wrap on its button rather than cut it with an ellipsis [US-4200]", () => {
+    const long = "Référence contractuelle de l’exercice 2027 après avenant n° 12 du client";
+    const read = reading(REMAINING, "revision");
+    banner({
+      ...read,
+      revision: read.revision && { ...read.revision, source_version_name: long },
+    });
+    const source = within(screen.getByRole("region")).getByText(`En cours · issue de ${long}`);
+    const button = screen.getByRole("button");
+    for (let node: Element | null = source; node !== null; node = node.parentElement) {
+      expect(node.className).not.toMatch(/(^|\s)truncate(\s|$)/);
+      if (node === button) {
+        break;
+      }
+    }
+    expect(button.className).toMatch(/whitespace-normal/);
+    expect(button.className).not.toMatch(/(^|\s)h-6(\s|$)/);
+  });
+
+  it("names on its button the only revision it reads, without a description, and lists that one alone [US-4200]", async () => {
+    // Une seule révision (ou la liste refusée) et pas de description : le bouton nomme la
+    // révision, sa liste montre la seule révision lue, cochée, et aucune entrée « Description ».
+    banner(reading(REMAINING, "revision_marked"));
+    const button = within(screen.getByRole("region")).getByRole("button");
+    expect(button).toHaveTextContent("Référence");
+    await userEvent.click(button);
+    const menu = screen.getByRole("menu");
+    const only = within(menu).getAllByRole("menuitemradio");
+    expect(only).toHaveLength(1);
+    expect(only[0]).toBeChecked();
+    expect(only[0]).toHaveTextContent("Référence");
+    expect(within(menu).queryByRole("menuitem")).toBeNull();
+  });
+
   it("presents as read only, on its button, a draft the caller may modify nothing of", () => {
     banner(reading(REMAINING, "revision_reader"), "en");
     expect(
@@ -322,7 +356,7 @@ describe("the banner of the reading context", () => {
     expect(entry).toHaveAttribute("aria-haspopup", "dialog");
     await userEvent.click(entry);
     const named = `Description de la révision «${NB}En cours · issue de Référence${NB}»`;
-    const dialog = screen.getByRole("dialog", { name: named });
+    const dialog = screen.getByRole("dialog", { name: "Description" });
     const shown = within(dialog).getByRole("region", { name: named });
     expect(within(shown).getByText("Changements")).toBeVisible();
     expect(within(shown).getAllByRole("listitem")).toHaveLength(2);
