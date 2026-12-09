@@ -160,7 +160,8 @@ def test_the_api_and_the_worker_of_the_compose_mount_the_same_file_of_locations(
     compose = read(file)
     api, worker = compose["services"]["api"], compose["services"]["worker"]
     assert api["secrets"] == worker["secrets"] == ["external-locations"]
-    assert compose["secrets"] == {"external-locations": {"file": source}}
+    # The production Compose has the token of the metrics of Garage beside it (US-4410).
+    assert compose["secrets"]["external-locations"] == {"file": source}
     expected = "/run/secrets/external-locations"
     assert api["environment"][VARIABLE] == worker["environment"][VARIABLE] == expected
 

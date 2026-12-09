@@ -63,9 +63,12 @@ of the object storage (x-capacities). */}}
   | trimSuffix "\n" -}}
 {{- end -}}
 
-{{/* What Prometheus collects: the jobs of the Compose (prometheus.yml), each component found by its
-headless Service in the namespace of the release, in HTTP (TFX-09); and the Alertmanager it sends the
-alerts to, in HTTPS, its certificate checked against the root written beside its own (US-2840). */}}
+{{/* What Prometheus collects: the jobs of the Compose (prometheus.yml), the front, the API and the
+worker each found by its headless Service in the namespace of the release, in HTTP (TFX-09); Garage,
+when the chart deploys it, and Keycloak (US-4410) at their Services, in HTTPS, their certificates
+checked against the root written beside its own — Garage through its proxy, with the token of the
+metrics, a key of the Secret of the platform that the pod mounts (prometheus.yaml); and the
+Alertmanager it sends the alerts to, in HTTPS too (US-2840). */}}
 {{- define "waterfall.prometheusConfiguration" -}}
 {{- $port := include "waterfall.wholeNumber" (list "metrics.port" .Values.metrics.port) -}}
 global:
@@ -91,4 +94,26 @@ scrape_configs:
         type: A
         port: {{ ternary "8000" $port (eq $component "api") }}
 {{- end }}
+{{- if .Values.storage.enabled }}
+  - job_name: storage
+    scheme: https
+    tls_config:
+      ca_file: /tls/ca.crt
+    authorization:
+      credentials_file: {{ include "waterfall.storageMetricsToken" . }}
+    static_configs:
+      - targets: [{{ printf "%s:3903" (include "waterfall.name" (list $ "storage")) }}]
+{{- end }}
+  - job_name: keycloak
+    metrics_path: /auth/metrics
+    scheme: https
+    tls_config:
+      ca_file: /tls/ca.crt
+    static_configs:
+      - targets: [{{ printf "%s:9000" (include "waterfall.name" (list $ "keycloak")) }}]
+{{- end -}}
+
+{{/* Where Prometheus reads the token of the metrics of Garage, the Compose's path. */}}
+{{- define "waterfall.storageMetricsToken" -}}
+/run/secrets/storage-metrics-token
 {{- end -}}

@@ -21,3 +21,14 @@ https://:3900 {
 	tls /tls/tls.crt /tls/tls.key
 	reverse_proxy garage:3900
 }
+
+# The metrics of Garage (US-4410), which Prometheus alone collects, at https://storage:3903/metrics,
+# with the token of the metrics that Garage checks (garage.toml): the token never goes in the clear.
+# Nothing else of its API of administration is served: any other path answers 404 here.
+https://:3903 {
+	tls /tls/tls.crt /tls/tls.key
+	handle /metrics {
+		reverse_proxy garage:3903
+	}
+	respond 404
+}

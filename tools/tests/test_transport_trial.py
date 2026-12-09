@@ -35,6 +35,8 @@ SERVERS = {
     "api": "api",
     "keycloak": "keycloak",
     "storage": "storage-proxy",
+    # The metrics of Garage, which its proxy serves with the certificate of the storage (US-4410).
+    "storage-metrics": "storage-proxy",
     "prometheus": "prometheus",
     "alertmanager": "alertmanager",
     "grafana": "grafana",
@@ -165,11 +167,10 @@ def test_postgresql_redis_keycloak_and_the_api_serve_in_tls_alone() -> None:
         "/tls/tls.crt",
         "/tls/tls.key",
     )
-    # Its management, which answers its health check, on the loopback of its container alone.
-    assert (keycloak["KC_HTTP_MANAGEMENT_SCHEME"], keycloak["KC_HTTP_MANAGEMENT_HOST"]) == (
-        "http",
-        "127.0.0.1",
-    )
+    # Its management, which answers its health check and serves its metrics, in HTTP (TFX-09) on
+    # every interface of its container, where Prometheus collects them (US-4410).
+    assert keycloak["KC_HTTP_MANAGEMENT_SCHEME"] == "http"
+    assert ipaddress.ip_address(keycloak["KC_HTTP_MANAGEMENT_HOST"]).is_unspecified
     # One instance, which opens no port of a cluster (7800, 57800).
     assert keycloak["KC_CACHE"] == "local"
     assert {"keycloak-cluster", "keycloak-cluster-detection"} <= set(transport.CLOSED)
@@ -445,7 +446,8 @@ def test_the_trial_holds_that_every_server_refuses_the_clear_and_serves_in_tls()
         ("redis", "no tls", "redis no tls"),
         ("api", "unreached", "api unreached"),
         ("garage", "accepted", "garage accepted"),
-        ("keycloak-management", "accepted", "keycloak-management accepted"),
+        ("garage-admin", "accepted", "garage-admin accepted"),
+        ("storage-metrics", "accepted", "storage-metrics accepted"),
         ("keycloak-cluster", "accepted", "keycloak-cluster accepted"),
         ("keycloak-cluster-detection", "accepted", "keycloak-cluster-detection accepted"),
         ("api-metrics", "accepted", "api-metrics accepted"),

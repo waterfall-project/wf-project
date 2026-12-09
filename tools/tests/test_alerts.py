@@ -41,6 +41,8 @@ VALUES = {
     WINDOW: "errorRateWindowSeconds",
 }
 ALERT = {"severity": "alert"}
+# Where Prometheus reads the token of the metrics of Garage, under Compose as in the chart.
+METRICS_CREDENTIALS = "/run/secrets/storage-metrics-token"
 
 # An alert expected at a minute: its name, and the labels of each instance of it that fires.
 Expected = list[tuple[int, str, list[dict[str, str]]]]
@@ -88,6 +90,19 @@ def promtool(*arguments: str) -> subprocess.CompletedProcess[str]:
         text=True,
         check=False,
     )
+
+
+def checked_configuration(configuration: Path) -> subprocess.CompletedProcess[str]:
+    """Check a configuration of Prometheus by promtool, a stand-in of the token of Garage beside it.
+
+    promtool holds that the file of a token exists, which only the container of Prometheus mounts
+    (US-4410): a stand-in is written beside the configuration, and the configuration reads it there.
+    """
+    token = configuration.parent / "storage-metrics-token"
+    token.write_text("stand-in", encoding="utf-8")
+    text = configuration.read_text(encoding="utf-8")
+    configuration.write_text(text.replace(METRICS_CREDENTIALS, str(token)), encoding="utf-8")
+    return promtool("check", "config", str(configuration))
 
 
 def play(rules: Path, series: dict[str, str], expected: Expected) -> None:

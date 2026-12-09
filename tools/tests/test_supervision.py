@@ -199,8 +199,11 @@ def test_the_start_writes_the_thresholds_and_the_port_in_place_then_hands_over(
         "--storage.tsdb.path=/prometheus",
     ]
     collected = yaml.safe_load(configuration.read_text(encoding="utf-8"))
+    # The components of the platform found by their names, every instance of each.
     ports = {
-        job["job_name"]: job["dns_sd_configs"][0]["port"] for job in collected["scrape_configs"]
+        job["job_name"]: job["dns_sd_configs"][0]["port"]
+        for job in collected["scrape_configs"]
+        if "dns_sd_configs" in job
     }
     assert ports == {"front": 9200, "api": 8000, "worker": 9200}
     rules = (tmp_path / "alerts.yml").read_text(encoding="utf-8")
@@ -339,7 +342,7 @@ def unmounted_roots(found: dict[str, Any], folder: Path = COMPOSE) -> list[str]:
             configuration = yaml.safe_load((folder / source).read_text(encoding="utf-8"))
             faults.extend(
                 f"{name} reads {root} ({source}), which it does not mount"
-                for root in roots_read(configuration)
+                for root in dict.fromkeys(roots_read(configuration))
                 if not mounted(root, targets)
             )
     return faults

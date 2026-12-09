@@ -1109,7 +1109,7 @@ l'obtenir et comment faire (#5647).
 
 ## US-4410 — Prometheus collecte Garage, Keycloak, PostgreSQL et Redis
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — au-delà de WF-OBS-0010, qui ne demande que les métriques du front, de l'API et du worker
 - **opérations** : aucune
 - **issue** : 5966

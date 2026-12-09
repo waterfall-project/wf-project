@@ -65,6 +65,7 @@ STAND_IN = {
             "INSTALLATION_CLIENT_SECRET",
             "STORAGE_SECRET",
             "STORAGE_RPC_SECRET",
+            "STORAGE_METRICS_TOKEN",
             "GRAFANA_ADMIN_PASSWORD",
         )
     },

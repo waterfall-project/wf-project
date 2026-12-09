@@ -8,11 +8,13 @@
 # Caddy of the Compose (storage-proxy, Caddyfile.storage), serves it on the port of the Service, with
 # the certificate of its Secret, which the hook of certificates.yaml writes (TFX-05, US-2840,
 # US-2850). The configuration of both is the Compose's, the addresses of Garage moved to the loopback.
+# The proxy serves the metrics of Garage too, at port 3903 of the Service, which Prometheus alone
+# collects, in HTTPS, with the token of the metrics (US-4410, garage.toml, Caddyfile.storage).
 {{- if .Values.storage.enabled }}
 {{- $name := include "waterfall.name" (list . "storage") }}
-{{- $garage := .Files.Get "files/garage.toml" | replace "\"[::]:3900\"" "\"127.0.0.1:3902\"" | replace "\"[::]:3901\"" "\"127.0.0.1:3901\"" | trimSuffix "\n" }}
-{{- $proxy := .Files.Get "files/Caddyfile.storage" | replace "reverse_proxy garage:3900" "reverse_proxy 127.0.0.1:3902" | trimSuffix "\n" }}
-{{- if or (contains "[::]" $garage) (not (contains "127.0.0.1:3902" $proxy)) }}
+{{- $garage := .Files.Get "files/garage.toml" | replace "\"[::]:3900\"" "\"127.0.0.1:3902\"" | replace "\"[::]:3901\"" "\"127.0.0.1:3901\"" | replace "\"[::]:3903\"" "\"127.0.0.1:3903\"" | trimSuffix "\n" }}
+{{- $proxy := .Files.Get "files/Caddyfile.storage" | replace "reverse_proxy garage:3900" "reverse_proxy 127.0.0.1:3902" | replace "reverse_proxy garage:3903" "reverse_proxy 127.0.0.1:3903" | trimSuffix "\n" }}
+{{- if or (contains "[::]" $garage) (contains "garage:" $proxy) (not (contains "127.0.0.1:3902" $proxy)) (not (contains "127.0.0.1:3903" $proxy)) }}
 {{- fail "files/garage.toml or files/Caddyfile.storage: an address of Garage the chart moves to the loopback of its pod is not found" }}
 {{- end }}
 apiVersion: v1
@@ -40,6 +42,9 @@ spec:
     - name: s3
       port: 3900
       targetPort: s3
+    - name: metrics
+      port: 3903
+      targetPort: metrics
 ---
 apiVersion: apps/v1
 kind: StatefulSet
@@ -73,6 +78,7 @@ spec:
           command: [/garage, server, --single-node, --default-access-key]
           env:
             {{- include "waterfall.secretEnv" (list . "WATERFALL_STORAGE_RPC_SECRET" "GARAGE_RPC_SECRET") | nindent 12 }}
+            {{- include "waterfall.secretEnv" (list . "WATERFALL_STORAGE_METRICS_TOKEN" "GARAGE_METRICS_TOKEN") | nindent 12 }}
             - name: GARAGE_DEFAULT_ACCESS_KEY
               value: {{ .Values.storage.accessKey | quote }}
             {{- include "waterfall.secretEnv" (list . "WATERFALL_STORAGE_SECRET" "GARAGE_DEFAULT_SECRET_KEY") | nindent 12 }}
@@ -111,6 +117,8 @@ spec:
           ports:
             - name: s3
               containerPort: 3900
+            - name: metrics
+              containerPort: 3903
           readinessProbe:
             tcpSocket:
               port: s3

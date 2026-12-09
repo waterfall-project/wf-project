@@ -3,8 +3,10 @@
 
 # Keycloak behind the ingress, under /auth (compose.prod.yaml, keycloak): the issuer of every token
 # is the address of the browser; the services reach it at its service, on the back channel, and its
-# management port, 9000, answers its health. No mail server: the links that set a password are
-# handed over by createPasswordSetupLink (WF-CMP-0030). Its realm is applied by a hook (hooks.yaml).
+# management port, 9000, answers its health and serves its metrics, those of the events of the users
+# included, which Prometheus collects there (US-4410); the ingress routes 8443 alone. No mail server:
+# the links that set a password are handed over by createPasswordSetupLink (WF-CMP-0030). Its realm
+# is applied by a hook (hooks.yaml).
 # In TLS alone, with the certificate its container of initialisation issues (TFX-08, US-2840): no
 # listener in HTTP, its management in HTTPS too; it reaches its database in TLS (TFX-12), and the
 # front on its back channel in HTTPS (TFX-17), trusting the roots of the pod. One instance, its caches

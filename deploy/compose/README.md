@@ -120,8 +120,25 @@ seul : le mandataire retrouve le front par ce nom. Chaque client — la porte co
 Keycloak et Grafana — vérifie le certificat du serveur et son nom contre la racine de l'autorité de
 la plateforme ; une connexion en clair est refusée. Keycloak, seule instance, garde ses caches pour
 lui (`KC_CACHE=local`) : il n'ouvre aucun port de grappe, ni 7800 ni 57800, où JGroups parlerait en
-clair. Seuls les points de métriques restent en HTTP, sur un port que la porte ne route pas
-(TFX-09).
+clair. Seuls des points de métriques restent en HTTP, sur un port que la porte ne route pas et
+qu'aucun service ne publie (TFX-09). Prometheus les collecte sur le réseau de la plateforme :
+
+| Flux TFX-09, de Prometheus vers | Point de métriques | Protocole | Authentification |
+|---|---|---|---|
+| le front, le worker | `WATERFALL_METRICS_PORT` (9100), `/metrics` | HTTP | réseau de la plateforme |
+| l'API | `api:8000`, `/api/v1/metrics` | HTTP | réseau de la plateforme |
+| le stockage objet, Garage (US-4410) | `storage:3903`, `/metrics`, par `storage-proxy` | HTTPS | jeton des métriques |
+| Keycloak (US-4410) | `keycloak:9000`, `/auth/metrics`, son interface de gestion | HTTP | réseau de la plateforme |
+
+Garage ouvre son API d'administration (`garage.toml`, `[admin]`) sur le seul réseau `storage`, que
+nul autre service que son mandataire ne rejoint ; le mandataire n'en sert que `/metrics`, en TLS, et
+Garage n'y répond qu'au porteur du jeton des métriques, `WATERFALL_STORAGE_METRICS_TOKEN` de `.env`,
+sans lequel le stockage ne démarre pas et que Prometheus lit en secret du Compose. Garage refuse
+toute autre route de cette API : aucun jeton d'administration n'est posé. Keycloak sert ses
+métriques, et celles des événements des utilisateurs — les connexions réussies et refusées,
+`keycloak_user_events_total`, `event="login"`, le motif d'un refus dans l'étiquette `error` —, sur
+son interface de gestion, qui répond aussi à sa sonde de santé : elle écoute en HTTP sur le réseau
+de la plateforme, la porte ne routant que son port 8443.
 
 Cette autorité est celle de l'exploitant s'il la fournit : son certificat, `ca.crt` — suivi au
 besoin de ceux qui mènent à la racine —, et sa clé, `ca.key`, non chiffrée, dans le répertoire

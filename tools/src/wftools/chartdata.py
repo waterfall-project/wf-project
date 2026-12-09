@@ -141,6 +141,7 @@ def manifests(given: Mapping[str, str], mirror: str) -> list[dict[str, Any]]:
         .read_text(encoding="utf-8")
         .replace('"[::]:3900"', '"127.0.0.1:3902"')
         .replace('"[::]:3901"', '"127.0.0.1:3901"')
+        .replace('"[::]:3903"', '"127.0.0.1:3903"')
     )
     proxy = (
         (files / "Caddyfile.storage")

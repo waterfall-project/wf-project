@@ -50,6 +50,7 @@ jobs:
       # Garage wants the secret of its RPC in 64 hexadecimal digits.
       WATERFALL_STORAGE_RPC_SECRET: c0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ffeec0ff
       WATERFALL_GRAFANA_ADMIN_PASSWORD: chain-only-grafana-admin
+      WATERFALL_STORAGE_METRICS_TOKEN: chain-only-storage-metrics
       # The trial backs the platform up, then restores it, by its API (US-0440, #948).
       WATERFALL_TRIAL_RESTORATION: "1"
       # The slice the containers of the platform run under, bounded by the step below.

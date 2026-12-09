@@ -93,6 +93,8 @@ def test_the_trial_runs_the_probe_in_the_container_of_the_api_on_the_plan_of_the
         ("keycloak-management", "accepted"),
         ("keycloak-http", "accepted"),
         ("garage", "accepted"),
+        ("garage-admin", "accepted"),
+        ("storage-metrics", "no tls"),
         ("front-http", "accepted"),
         ("api-metrics", "accepted"),
     ],
