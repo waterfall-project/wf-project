@@ -556,6 +556,8 @@
     "skeletonGenerated": "Planning skeleton generated: {tasks, plural, one {# task} other {# tasks}} in the grid.",
     "conflict": "Link in conflict: {predecessor}{code}{successor, select, unknown {} other { to row {successor}}}{manual, select, unknown {} other { — manual task on row {manual}}}",
     "planningStart": {
+      "menu": "Planning settings",
+      "tip": "Planning start date: {date}",
       "shown": "<label>Planning start date</label>: <time>{date}</time>",
       "label": "Planning start date",
       "change": "Change the planning start date",
@@ -565,6 +567,7 @@
     }
   },
   "gantt": {
+    "start": "Start",
     "bar": "{nature, select, milestone {Milestone on {finish}} other {From {start} to {finish}}}{critical, select, true { — critical} other {}}",
     "conflict": " — {conflict}",
     "zoom": "Gantt zoom",

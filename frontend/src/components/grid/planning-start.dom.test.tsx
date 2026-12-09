@@ -79,8 +79,21 @@ function written(client: FakeClient) {
   return client.calls.filter((call) => call.route === STRUCTURE_ROUTE).map((call) => call.body);
 }
 
+/** Open the menu « Réglages du planning » of the bar, which holds the date and its command. */
+async function openMenu(locale: Locale = "fr") {
+  await userEvent.click(
+    screen.getByRole("button", {
+      name: locale === "fr" ? "Réglages du planning" : "Planning settings",
+    }),
+  );
+  return screen.getByRole("dialog");
+}
+
 /** Open the form of the date, type a date in it and confirm. */
 async function change(date: string) {
+  if (screen.queryByRole("dialog") === null) {
+    await openMenu();
+  }
   if (screen.queryByRole("form", { name: "Modifier la date de début de planning" }) === null) {
     await userEvent.click(
       screen.getByRole("button", { name: "Modifier la date de début de planning" }),
@@ -109,26 +122,46 @@ describe("the planning start date of the grid of the planning", () => {
     { locale: "fr", said: "02/03/2026" },
     { locale: "en", said: "02/03/2026" },
   ] as const)(
-    "presents the date of the structure as the server gives it, in $locale [WF-PLA-0020-A]",
-    ({ locale, said }) => {
+    "presents the date of the structure as the server gives it, in the menu of the bar, in $locale [US-4280] [WF-PLA-0020-A]",
+    async ({ locale, said }) => {
       serve({});
       render(grid({ locale, editable: false }));
-      const region = screen.getByRole("region", {
-        name: locale === "fr" ? "Date de début de planning" : "Planning start date",
-      });
-      expect(region).toHaveTextContent(said);
-      expect(within(region).getByText(said)).toHaveAttribute("datetime", "2026-03-02");
+      const menu = await openMenu(locale);
+      expect(menu).toHaveTextContent(said);
+      expect(within(menu).getByText(said)).toHaveAttribute("datetime", "2026-03-02");
       // Read only: the structure does not list `edit_planning`, and no command is offered.
-      expect(within(region).queryByRole("button")).toBeNull();
+      expect(within(menu).queryByRole("button")).toBeNull();
     },
   );
 
-  it("offers no change of the date on a structure the page says has none of its own, the grid being entered [US-3140] [WF-PLA-0020-A]", () => {
+  it("offers no change of the date on a structure the page says has none of its own, the grid being entered [US-4280] [US-3140] [WF-PLA-0020-A]", async () => {
     serve({});
     render(grid({ editable: true, startEditable: false }));
-    const region = screen.getByRole("region", { name: "Date de début de planning" });
-    expect(region).toHaveTextContent("02/03/2026");
-    expect(within(region).queryByRole("button")).toBeNull();
+    const menu = await openMenu();
+    expect(menu).toHaveTextContent("02/03/2026");
+    expect(within(menu).queryByRole("button")).toBeNull();
+  });
+
+  it("holds no line of its own above the grid: the date is in the menu of the bar, and in the tooltip of its button [US-4280]", async () => {
+    serve({});
+    render(grid());
+    expect(screen.queryByRole("region", { name: "Date de début de planning" })).toBeNull();
+    expect(screen.queryByText("Date de début de planning", { exact: false })).toBeNull();
+    const button = screen.getByRole("button", { name: "Réglages du planning" });
+    // The bar holds it, among its other menus.
+    expect(button.closest("[data-grid-toolbar]")).not.toBeNull();
+    await userEvent.hover(button);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Date de début de planning : 02/03/2026",
+    );
+  });
+
+  it("marks the start date « Début » on the axis of the Gantt [US-4280]", () => {
+    serve({});
+    const { container } = render(grid({ editable: false }));
+    const mark = container.querySelector("[data-start-mark]");
+    expect(mark).not.toBeNull();
+    expect(mark).toHaveTextContent("Début");
   });
 
   it("writes the date with the version of the structure read, and shows the date the server answered [WF-PLA-0020-A]", async () => {
@@ -142,11 +175,10 @@ describe("the planning start date of the grid of the planning", () => {
     expect(written(client)).toEqual([{ planning_start_on: "2026-02-23", lock_version: 1 }]);
     // The page is read anew, for the tasks the server redates; meanwhile the date answered shows.
     expect(refresh).toHaveBeenCalledTimes(1);
-    const region = screen.getByRole("region", { name: "Date de début de planning" });
-    expect(within(region).getByText("23/02/2026")).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog")).getByText("23/02/2026")).toBeInTheDocument();
   });
 
-  it("sends nothing for the date it already bears, and none that is not a date [WF-PLA-0020-A]", async () => {
+  it("sends nothing for the date it already bears, and none that is not a date [US-4280] [WF-PLA-0020-A]", async () => {
     const client = serve({ [STRUCTURE_ROUTE]: ADVANCED });
     render(grid());
     await change("2026-03-02");
@@ -154,7 +186,7 @@ describe("the planning start date of the grid of the planning", () => {
     expect(written(client)).toEqual([]);
   });
 
-  it("says a day without a working hour, naming the next working day, and writes nothing [WF-PLA-0020-A]", async () => {
+  it("says a day without a working hour, naming the next working day, and writes nothing [US-4280] [WF-PLA-0020-A]", async () => {
     const problem = example("structure_start_non_working_day") as Problem & {
       readonly status: 422;
     };
@@ -173,8 +205,7 @@ describe("the planning start date of the grid of the planning", () => {
     expect(form).toContainElement(alert);
     expect(written(client)).toEqual([{ planning_start_on: "2026-12-19", lock_version: 1 }]);
     // Nothing is applied: the date read stays, and the page is not read anew.
-    const region = screen.getByRole("region", { name: "Date de début de planning" });
-    expect(within(region).getByText("02/03/2026")).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog")).getByText("02/03/2026")).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
   });
 });

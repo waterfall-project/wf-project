@@ -654,16 +654,6 @@ export function PlanningGrid({
   }, [shown.items]);
   return (
     <>
-      {planningStart === undefined ? null : (
-        <PlanningStart
-          structure={structure}
-          planningStart={planningStart.on}
-          read={structureVersion}
-          label={planningStart.label}
-          account={account}
-          editable={planningStart.editable}
-        />
-      )}
       {offered && (skeleton !== undefined || ours !== undefined) ? (
         <SkeletonOffer offer={skeleton} generate={generate} generated={ours} />
       ) : null}
@@ -685,6 +675,18 @@ export function PlanningGrid({
             undo={undo}
             commands={zoomed}
             treeFilters={treeFilters}
+            ending={
+              planningStart === undefined ? undefined : (
+                <PlanningStart
+                  structure={structure}
+                  planningStart={planningStart.on}
+                  read={structureVersion}
+                  label={planningStart.label}
+                  account={account}
+                  editable={planningStart.editable}
+                />
+              )
+            }
             details={(view) => (
               <DetailsPanel
                 node={view.row}
@@ -702,6 +704,7 @@ export function PlanningGrid({
                 scope={`${config.key}:${structure.revision_id}`}
                 hoursPerDay={gantt?.hoursPerDay}
                 exported={gantt?.exported}
+                start={planningStart?.on}
               >
                 {table}
                 <GanttLegend />

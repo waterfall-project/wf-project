@@ -2,27 +2,33 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The planning start date of the structure a grid of the planning reads (WF-PLA-0020,
- * `CostStructure.planning_start_on`), above the grid: the day the automatic tasks without a
- * predecessor start on, shown as the server gives it; and, where the structure lists
- * `edit_planning`, the command that changes it (`updateCostStructure`), confirmed in a form that
- * asks the day. The server judges it on the default calendar: a day without a working hour is
- * refused (`NON_WORKING_DAY`), the refusal said under the field with the working day that follows,
- * and nothing is written. Written, the tasks the server redates take their place in the grid (the
- * page is read anew), the version the structure moved on to is told to the account of the grid,
- * which counts the write among its own so that its gestures wait for it, and the date shown is the
- * one the server answered while the page read is older.
+ * `CostStructure.planning_start_on`), in the menu « Réglages du planning » at the end of the bar of
+ * the grid, no longer a line above it (US-4280, #5656): the menu holds the date and, where the
+ * structure lists `edit_planning`, the command that changes it. The date stays readable with the
+ * menu closed: the tooltip of its button gives it, and the Gantt marks it « Début » on its axis.
+ * The date is the day the automatic tasks without a predecessor start on, shown as the server
+ * gives it; the command (`updateCostStructure`) is confirmed in a form that asks the day, opened in
+ * the menu, which stays open while it is. The server judges it on the default calendar: a day
+ * without a working hour is refused (`NON_WORKING_DAY`), the refusal said under the field with the
+ * working day that follows, and nothing is written. Written, the tasks the server redates take
+ * their place in the grid (the page is read anew), the version the structure moved on to is told
+ * to the account of the grid, which counts the write among its own so that its gestures wait for
+ * it, and the date shown is the one the server answered while the page read is older.
  */
 "use client";
 
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Settings2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 
 import { updateStructure } from "@/api/actions/nodes";
 import type { components } from "@/api/generated/schema";
 import type { Outcome } from "@/api/problem";
+import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { ConfirmedCommand } from "@/components/commands/confirmed-command";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { formatPlanningDate, isPlanningDate } from "@/i18n/format";
 
 import type { StructurePath } from "./nodes";
@@ -88,57 +94,69 @@ export function PlanningStart({
       return write;
     });
   };
+  const shown = formatPlanningDate(current, locale, "short");
   return (
-    <section aria-label={t("label")} className="flex flex-wrap items-start gap-3 text-sm">
-      <p className="py-1">
-        {t.rich("shown", {
-          date: formatPlanningDate(current, locale, "short"),
-          label: (text) => <span className="font-medium">{text}</span>,
-          time: (text) => <time dateTime={current}>{text}</time>,
-        })}
-      </p>
-      {editable ? (
-        <ConfirmedCommand
-          offer={{ is_available: true, missing_conditions: [] }}
-          label={t("change")}
-          help={helps("planningStart.help")}
-          icon={<CalendarDays aria-hidden="true" />}
-          statement={t("statement")}
-          submit={t("submit")}
-          ready={chosen !== undefined && chosen !== current && !account.busy}
-          names={{ [structure.structure_id]: label }}
-          subject={label}
-          run={run}
-          done={() => t("done", { date: formatPlanningDate(value, locale, "short") })}
-          onDone={(data) => {
-            account.reach(data.structure_lock_version);
-            if (chosen !== undefined) {
-              setWritten({
-                structure: structure.structure_id,
-                on: chosen,
-                version: data.structure_lock_version,
-              });
-            }
-            setTyped(undefined);
-          }}
-        >
-          <div className="space-y-1">
-            <label htmlFor={field} className="block text-sm font-medium">
-              {t("label")}
-            </label>
-            <Input
-              id={field}
-              type="date"
-              required
-              value={value}
-              onChange={(event) => {
-                setTyped(event.target.value);
-              }}
-              className="w-auto"
-            />
-          </div>
-        </ConfirmedCommand>
-      ) : null}
-    </section>
+    <Popover>
+      <CommandTooltip label={t("menu")} help={t("tip", { date: shown })}>
+        <PopoverTrigger asChild>
+          <Button type="button" variant="outline" size="sm" className="h-7 text-xs">
+            <Settings2 aria-hidden="true" />
+            {t("menu")}
+          </Button>
+        </PopoverTrigger>
+      </CommandTooltip>
+      <PopoverContent align="end" className="w-96 max-w-[calc(100vw-2rem)] space-y-2 text-sm">
+        <p className="font-medium">{t("menu")}</p>
+        <p>
+          {t.rich("shown", {
+            date: shown,
+            label: (text) => <span className="font-medium">{text}</span>,
+            time: (text) => <time dateTime={current}>{text}</time>,
+          })}
+        </p>
+        {editable ? (
+          <ConfirmedCommand
+            offer={{ is_available: true, missing_conditions: [] }}
+            label={t("change")}
+            help={helps("planningStart.help")}
+            icon={<CalendarDays aria-hidden="true" />}
+            statement={t("statement")}
+            submit={t("submit")}
+            ready={chosen !== undefined && chosen !== current && !account.busy}
+            names={{ [structure.structure_id]: label }}
+            subject={label}
+            run={run}
+            done={() => t("done", { date: formatPlanningDate(value, locale, "short") })}
+            onDone={(data) => {
+              account.reach(data.structure_lock_version);
+              if (chosen !== undefined) {
+                setWritten({
+                  structure: structure.structure_id,
+                  on: chosen,
+                  version: data.structure_lock_version,
+                });
+              }
+              setTyped(undefined);
+            }}
+          >
+            <div className="space-y-1">
+              <label htmlFor={field} className="block text-sm font-medium">
+                {t("label")}
+              </label>
+              <Input
+                id={field}
+                type="date"
+                required
+                value={value}
+                onChange={(event) => {
+                  setTyped(event.target.value);
+                }}
+                className="w-auto"
+              />
+            </div>
+          </ConfirmedCommand>
+        ) : null}
+      </PopoverContent>
+    </Popover>
   );
 }

@@ -142,6 +142,11 @@ export interface GanttLayout {
   readonly ticks: readonly number[];
   /** The place of an instant on the axis, a share of its width from 0 to 1. */
   readonly at: (time: number) => number;
+  /**
+   * The place of the planning start date on the axis (US-4280), a share of its width, drawn as the
+   * mark « Début »: none without a date given, or a date out of the axis.
+   */
+  readonly start: number | undefined;
   /** The bar of a task, none without dates. */
   readonly bar: (row: GanttRow) => GanttBar | undefined;
   /** The parts of the links a row draws, by the identity of its node. */
@@ -233,9 +238,10 @@ function natureOf(task: GanttTask): GanttBar["nature"] {
 /**
  * The layout of the Gantt over the rows of an answer, in its order: the axis over their dates, the
  * bar of each task, the links between the rows. An answer without a date has an axis without ticks,
- * and no bar.
+ * and no bar. The planning start date of the structure (`start`, a day of the calendar) is placed
+ * on the axis where it falls, at the start of its day.
  */
-export function ganttLayout(rows: readonly GanttRow[]): GanttLayout {
+export function ganttLayout(rows: readonly GanttRow[], start?: string): GanttLayout {
   const times = rows
     .flatMap(({ task }) => [anchor(task, false) ?? [], anchor(task, true) ?? []])
     .flat();
@@ -249,9 +255,12 @@ export function ganttLayout(rows: readonly GanttRow[]): GanttLayout {
   const index = new Map(rows.map((row, at) => [row.node_id, at]));
   const links = linksOf(rows, index);
   const parts = partsByRow(links, at);
+  const marked = start === undefined ? undefined : at(midnight(start));
   return {
     ticks,
     at,
+    start:
+      marked !== undefined && marked >= 0 && marked <= 1 && ticks.length > 1 ? marked : undefined,
     bar: ({ task }) => {
       const [start, finish] = [anchor(task, false), anchor(task, true)];
       if (task === null || task === undefined || start === undefined || finish === undefined) {
