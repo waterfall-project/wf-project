@@ -20,7 +20,7 @@ La revue se mène dans cet ordre : le projet — le planning et le reste à enga
 
 La révision de référence est une révision marquée que l’on désigne : elle fixe le [budget de référence](budget-de-reference.md) et la [valeur planifiée](valeur-planifiee.md). La désignation se corrige tant que le projet n’a reçu aucun coût réel et qu’aucune révision n’a été marquée depuis ; ensuite, seul un avenant contractualisé produit une nouvelle référence.
 
-Chaque écran d’une révision dit dans son bandeau la révision qu’il lit ; le lien « Ouvrir » de l’historique en choisit une autre.
+Chaque écran d’une révision nomme dans son bandeau, sur un bouton, la révision qu’il lit — la révision en cours avec celle dont elle est issue, « En cours · issue de v1.2 », une révision marquée avec un cadenas et « lecture seule ». Ce bouton en choisit une autre, dans une liste qui donne l’état de chacune, et ouvre la description de la révision lue ; le lien « Ouvrir » de l’historique en choisit une autre aussi.
 
 ## Voir aussi
 

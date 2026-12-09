@@ -20,7 +20,7 @@ The review is carried out in this order: the project — the planning and the re
 
 The reference revision is a marked revision that one designates: it sets the [reference budget](budget-de-reference.md) and the [planned value](valeur-planifiee.md). The designation is corrected as long as the project has received no actual cost and no revision has been marked since; afterwards, only an amendment contractualised produces a new reference.
 
-Each screen of a revision says in its banner the revision it reads; the link “Open” of the history chooses another one.
+Each screen of a revision names in its banner, on a button, the revision it reads — the current revision with the one it comes from, “Current · from v1.2”, a marked revision with a padlock and “read only”. This button chooses another one, from a list that gives the state of each, and opens the description of the revision read; the link “Open” of the history chooses another one too.
 
 ## See also
 

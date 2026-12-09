@@ -39,7 +39,15 @@ const REMAINING = `/projects/${PROJECT}/revisions/${CURRENT}/remaining`;
 const SUBPROJECT = "01926f3a-7c00-7000-8000-000000000801";
 // The French catalogue sets a no-break space inside quotes.
 const NB = "\u00a0";
-const READ_CURRENT = `Changer de révision, «${NB}Révision en cours${NB}» lue`;
+const READ_CURRENT = `Changer de révision, «${NB}En cours · issue de Référence${NB}» lue`;
+// Each revision of the menu, by its name, its state, and the revision the one under way is a copy
+// of: the accessible names of its entries.
+const ENTRIES = [
+  "Révision en cours En cours d’élaboration · issue de Référence",
+  "Référence Marquée · référence",
+  "Offre v1.0 Marquée",
+] as const;
+const [UNDER_WAY, REFERENCE_ENTRY, OFFER_ENTRY] = ENTRIES;
 
 /** The revisions of the witness, as the reading of the context gives them. */
 const REVISIONS = (example("revisions") as { items: Revision[] }).items.map(listedRevision);
@@ -98,37 +106,46 @@ beforeEach(() => {
 });
 
 describe("the revision the banner names", () => {
-  it("offers the revisions of the project, the one read checked and said to a screen reader [WF-IHM-0020-A]", async () => {
-    // Depuis la même grille, il ouvre une autre révision du projet sans passer par l'historique.
+  it("offers the revisions of the project, each with its name, its state, and for the revision under way the version it is a copy of, the one read checked [WF-IHM-0020-A]", async () => {
+    // Depuis la même grille, il ouvre une autre révision du projet sans passer par l'historique :
+    // par le bouton-sélecteur de la révision, dont la liste donne pour chaque révision son nom, son
+    // état et, pour la révision en cours, le nom de version dont elle est issue.
     const { container } = banner(REVISIONS);
-    // The revision read, named among the facts of the banner and by the button that changes it.
-    expect(within(region()).getAllByRole("definition")[1]).toHaveTextContent(/^Révision en cours$/);
+    // The revision read, named by the button that changes it, a target of 24 points at least.
     expect(choice()).toHaveAttribute("aria-haspopup", "menu");
+    expect(choice()).toHaveClass("min-h-6");
     await expectAccessible(container);
     await userEvent.click(choice());
     const menu = screen.getByRole("menu");
-    // Every revision, in the order the server lists them, the reference said so.
-    expect(
-      within(menu)
-        .getAllByRole("menuitemradio")
-        .map((item) => item.textContent),
-    ).toEqual(["Révision en cours", "Référence (référence)", "Offre v1.0"]);
-    expect(within(menu).getByRole("menuitemradio", { checked: true })).toHaveTextContent(
-      "Révision en cours",
+    // Every revision, in the order the server lists them.
+    const entries = within(menu).getAllByRole("menuitemradio");
+    expect(entries).toHaveLength(ENTRIES.length);
+    entries.forEach((entry, at) => {
+      expect(entry).toHaveAccessibleName(ENTRIES[at]);
+    });
+    expect(within(menu).getByRole("menuitemradio", { checked: true })).toHaveAccessibleName(
+      UNDER_WAY,
     );
+    await expectAccessible(container.ownerDocument.body);
   });
 
-  it("offers no choice on a project that has no other revision", () => {
-    // The revision read alone, as a project that has not marked any lists it.
-    banner(REVISIONS.filter((listed) => listed.revision_id === CURRENT));
-    expect(within(region()).getByText("Révision en cours")).toBeVisible();
-    expect(within(region()).queryByRole("button")).toBeNull();
-  });
-
-  it("offers no choice when the revisions are not read", () => {
-    banner(undefined);
-    expect(within(region()).queryByRole("button")).toBeNull();
-  });
+  it.each([
+    [
+      "on a project that has no other revision",
+      REVISIONS.filter((one) => one.revision_id === CURRENT),
+    ],
+    ["when the revisions are not read", undefined],
+  ])(
+    "names the revision read on its button %s, its list offering it alone [US-4200]",
+    async (_, listed) => {
+      banner(listed);
+      expect(choice()).toHaveTextContent(/^En cours · issue de Référence$/);
+      await userEvent.click(choice());
+      expect(within(screen.getByRole("menu")).getByRole("menuitemradio")).toHaveAccessibleName(
+        UNDER_WAY,
+      );
+    },
+  );
 });
 
 describe("the choice of the revision read", () => {
@@ -146,14 +163,14 @@ describe("the choice of the revision read", () => {
     });
     banner(REVISIONS, `subproject_id=${SUBPROJECT}&as_of=2026-05-31&search=Revue`);
     await userEvent.click(choice());
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Offre v1.0" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: OFFER_ENTRY }));
     expect(router.push).toHaveBeenLastCalledWith(
       `/projects/${PROJECT}/revisions/${OFFER}/remaining?subproject_id=${SUBPROJECT}&as_of=2026-05-31`,
       { scroll: false },
     );
     // The address has not changed yet: the revision chosen shows checked, never the one before.
     await userEvent.click(choice());
-    expect(screen.getByRole("menuitemradio", { checked: true })).toHaveTextContent("Offre v1.0");
+    expect(screen.getByRole("menuitemradio", { checked: true })).toHaveAccessibleName(OFFER_ENTRY);
     await act(async () => {
       arrive();
       await navigation;
@@ -169,7 +186,7 @@ describe("the choice of the revision read", () => {
     const menu = screen.getByRole("menu");
     // The menu opens on the first revision; the next is the reference.
     await userEvent.keyboard("{ArrowDown}");
-    const reference = within(menu).getByRole("menuitemradio", { name: "Référence (référence)" });
+    const reference = within(menu).getByRole("menuitemradio", { name: REFERENCE_ENTRY });
     expect(reference).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     expect(router.push).toHaveBeenLastCalledWith(
@@ -182,7 +199,7 @@ describe("the choice of the revision read", () => {
   it("asks nothing for the revision read chosen again", async () => {
     banner(REVISIONS, "search=Revue");
     await userEvent.click(choice());
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "Révision en cours" }));
+    await userEvent.click(screen.getByRole("menuitemradio", { name: UNDER_WAY }));
     expect(router.push).not.toHaveBeenCalled();
   });
 
@@ -199,7 +216,7 @@ describe("the choice of the revision read", () => {
       await userEvent.click(within(region()).getByRole("link", { name: /^Lever le filtre/ }));
       expect(router.push).toHaveBeenLastCalledWith(REMAINING, { scroll: false });
       await userEvent.click(choice());
-      await userEvent.click(screen.getByRole("menuitemradio", { name: "Offre v1.0" }));
+      await userEvent.click(screen.getByRole("menuitemradio", { name: OFFER_ENTRY }));
       expect(router.push).toHaveBeenLastCalledWith(
         `/projects/${PROJECT}/revisions/${OFFER}/remaining`,
         { scroll: false },

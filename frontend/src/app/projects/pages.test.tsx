@@ -832,7 +832,7 @@ describe("the indicators and the missing rates of the estimate", () => {
 });
 
 describe("the banner of the reading context on the witness path", () => {
-  it("names the project on the page of a project without a revision [WF-IHM-0020-A]", async () => {
+  it("names the project on the page of a project without a revision by its heading, and no longer in the banner, which hands it to the shell [WF-IHM-0020-A]", async () => {
     server.answers = {
       ...server.answers,
       "GET /projects/{project_id}": "project_pricing",
@@ -844,12 +844,10 @@ describe("the banner of the reading context on the witness path", () => {
     });
     const html = renderToStaticMarkup(inEnglish(page));
     expect(html.startsWith(BANNER)).toBe(true);
-    expect(text(html)).toMatch(
-      /^Project Extension de la ligne d&#x27;essais Extension de la ligne d&#x27;essais Help Code PRJ-002/,
-    );
+    expect(text(html)).toMatch(/^Extension de la ligne d&#x27;essais Help Code PRJ-002/);
   });
 
-  it("names the project and the revision on the grid of a revision [WF-IHM-0020-A]", async () => {
+  it("names the revision on the grid of a revision, by the button of its banner [WF-IHM-0020-A]", async () => {
     const params = Promise.resolve({ projectId: PROJECT, revisionId: REVISION });
     const search = Promise.resolve({ subproject_id: "unassigned" });
     const html = renderToStaticMarkup(
@@ -857,7 +855,7 @@ describe("the banner of the reading context on the witness path", () => {
     );
     expect(html.startsWith(BANNER)).toBe(true);
     expect(text(html)).toMatch(
-      /^Project Modernisation du poste de commande Revision Current revision Draft Copy of “Référence” Structure Structure principale Comparison base Subproject: No subproject Costing and estimate /,
+      /^Revision Current · from Référence Structure Structure principale Comparison base Subproject: No subproject Costing and estimate /,
     );
     expect(html).toContain('aria-label="Remove the filter “Subproject: No subproject”"');
   });

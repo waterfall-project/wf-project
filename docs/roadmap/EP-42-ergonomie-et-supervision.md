@@ -567,7 +567,7 @@ relative (WCAG).
 
 ## US-4200 — Le bandeau du contexte tient en une ligne : la révision, la structure en onglets, « Comparer à… »
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-IHM-0020-A`
 - **opérations** : `getProject`, `getRevision`, `listRevisions`, `listCostStructures`
 - **issue** : 5937

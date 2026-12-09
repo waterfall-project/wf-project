@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { banner } from "./banner";
 import { WORKING } from "./bounds";
 import catalogue from "../messages/fr.json" with { type: "json" };
 import { formatPlanningDate } from "../src/i18n/format";
@@ -432,7 +433,7 @@ test("reads the indicators at a date as the service answers, the revision of the
     history,
     "schedule_index",
   );
-  await expect(page.getByRole("region", { name: catalogue.contextBanner.label })).toContainText(
+  await expect(banner(page, catalogue.contextBanner.label)).toContainText(
     catalogue.contextBanner.asOf.replace("{date}", formatPlanningDate(asOf, LOCALE)),
   );
   // Before the first marking, no revision is designated: refused as an offer is.

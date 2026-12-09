@@ -111,7 +111,7 @@ describe("the screen of the spending projection of a project", () => {
   it("asks the projection on the remaining of the revision under way unless the address names another basis, at the date of consumption, and shows its chart [WF-DEV-0100-A]", async () => {
     const page = text(html(await SpendingPage(at())));
     expect(queryOf(SPENDING_ROUTE)).toEqual({ basis: "current_remaining" });
-    expect(page).toMatch(/Modernisation du poste de commande.*Spending projection/);
+    expect(page).toMatch(/Current · from Référence.*Spending projection/);
     expect(page).toContain(
       "Basis: Remaining of the current revision — revision “Current revision” — Date of consumption",
     );
@@ -210,7 +210,7 @@ describe("the screen of the spending projection of a project", () => {
     expect(page).toContain(
       "The projection is not available on the basis of the budget of the reference revision: the project has no reference revision.",
     );
-    expect(page).toContain("Modernisation du poste de commande");
+    expect(page).toContain("Revision Current · from Référence");
     expect(page).not.toContain("Spending by cost type and by month");
     expect(page).not.toContain("Total of the projection");
   });

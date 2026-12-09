@@ -20,6 +20,7 @@ import {
   test,
 } from "@playwright/test";
 
+import { expectProject } from "../banner";
 import { openHydrated, openMenu } from "../hydration";
 import { createOwnProject, inscribe, openRevision, type OwnProject } from "../own-project";
 import { heldToTheContract } from "./contract";
@@ -159,10 +160,9 @@ test("two contributors of a project read the same project and the same revisions
     await expect(english_history.getByRole("row")).toHaveCount(2);
     await expect(french_history.getByRole("row").nth(1)).toContainText("En cours d’élaboration");
     await expect(english_history.getByRole("row").nth(1)).toContainText("Draft");
-    await expect(mine.getByRole("region", { name: "Contexte de lecture" })).toContainText(
-      own.label,
-    );
-    await expect(hers.getByRole("region", { name: "Reading context" })).toContainText(own.label);
+    // The project is named by the breadcrumb, in each language (US-4200).
+    await expectProject(mine, own.label);
+    await expectProject(hers, own.label, "Breadcrumb");
   } finally {
     for (const page of pages) {
       await page.context().close();
