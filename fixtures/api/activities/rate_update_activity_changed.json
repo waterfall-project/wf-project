@@ -1,0 +1,32 @@
+{
+  "summary": "La mise à jour des taux de la révision en cours du projet « Banc d'essais de pompes » du jeu à part, passé de l'activité NUC à FER le 2 juin (project_activity_changed), l'année de référence 2026 inchangée : catégorie par catégorie, le taux que la révision a gardé au changement, celui de NUC, en regard du taux de FER pour 2026 — les études de 120, le taux propre de NUC, à 100, le taux par défaut, FER n'en portant pas ; les essais de 80, le taux par défaut, à 90, le taux propre de FER —, que l'utilisateur accepte ou refuse une à une ; le montage, que ses lignes n'emploient pas, n'est pas présenté (WF-PRJ-0100, WF-REV-0060, WF-REF-0210).",
+  "value": {
+    "target_year": 2026,
+    "activity_change": {
+      "previous": {
+        "code": "NUC",
+        "label": "Nucléaire"
+      },
+      "current": {
+        "code": "FER",
+        "label": "Ferroviaire"
+      }
+    },
+    "categories": [
+      {
+        "cost_category_id": "01926f3a-7c00-7000-8000-000000000441",
+        "label": "Essais",
+        "previous_amount": "80.00",
+        "proposed_amount": "90.00",
+        "source": "reference_rate"
+      },
+      {
+        "cost_category_id": "01926f3a-7c00-7000-8000-000000000442",
+        "label": "Études",
+        "previous_amount": "120.00",
+        "proposed_amount": "100.00",
+        "source": "reference_rate"
+      }
+    ]
+  }
+}

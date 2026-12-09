@@ -56,6 +56,7 @@ class ErrorCode(StrEnum):
     DATE_INVALID = "DATE_INVALID"
     UNKNOWN_COST_CATEGORY = "UNKNOWN_COST_CATEGORY"
     UNKNOWN_COST_TYPE = "UNKNOWN_COST_TYPE"
+    UNKNOWN_ACTIVITY = "UNKNOWN_ACTIVITY"
     UNKNOWN_CALENDAR = "UNKNOWN_CALENDAR"
     UNKNOWN_RESOURCE_ROLE = "UNKNOWN_RESOURCE_ROLE"
     EMAIL_MISSING = "EMAIL_MISSING"
@@ -2541,6 +2542,12 @@ class Money(RootModel[str]):
 class HourlyRate(ContractModel):
     cost_category_id: Uuid
     year: Year
+    activity_id: Annotated[
+        Uuid | None,
+        Field(
+            description="The activity whose own rate this is (WF-REF-0210); omitted — never null — for a default rate (WF-REF-0050), so that an installation without activities reads its rates as before. Under an activity (`activity_id` of `getHourlyRateGrid`, `listHourlyRates`), a rate that carries it is the activity's own, one that does not is the default rate taken over, which the activity has not overridden."
+        ),
+    ] = None
     amount: Money
     audit: Audit
     lock_version: LockVersion
@@ -2554,7 +2561,7 @@ class HourlyRateRow(ContractModel):
     cells: Annotated[
         list[HourlyRate | None],
         Field(
-            description="The rate of each year of `years`, at the same position; null for a year without a rate (WF-REF-0060)."
+            description="The rate of each year of `years`, at the same position; null for a year without a rate (WF-REF-0060). Read for an activity (`activity_id`), a cell holds the rate the activity resolves (WF-REF-0210): its own rate, which carries `activity_id`, or, failing it, the default rate taken over, which does not; null when it has neither. Read for the default rate, a cell holds the default rate alone, never an activity's."
         ),
     ]
 
@@ -2563,7 +2570,7 @@ class HourlyRateGrid(ContractModel):
     years: Annotated[
         list[Year],
         Field(
-            description="The years of the whole grid, ascending; the columns. They depend only on the scope of the read: the years in which an active category carries a rate, and in which an active or deactivated category carries one when `include_inactive` is true or `is_active` false. They never depend on `is_active` true, on the search, the bounds, the sort or the page: a column does not disappear from one page or filter to the next."
+            description="The years of the whole grid, ascending; the columns. They depend only on the scope of the read: the years in which an active category carries a rate, and in which an active or deactivated category carries one when `include_inactive` is true or `is_active` false. They never depend on `is_active` true, on the search, the bounds, the sort or the page: a column does not disappear from one page or filter to the next. The years are common to the default rate and to the activities (WF-REF-0210): a rate counts, default or own to any activity, and the columns are the same whether the grid is read for the default rate or for an activity — a column added under one is there under every other, empty."
         ),
     ]
     rows: Annotated[
@@ -2583,6 +2590,38 @@ class HourlyRateWrite(ContractModel):
         ),
     ]
     lock_version: LockVersion | None = None
+
+
+class Activity(ContractModel):
+    activity_id: Uuid
+    code: Annotated[
+        str,
+        Field(
+            description="Code of the activity, unique among activities, deactivated ones included (WF-REF-0200, WF-DAT-0090): a code already in use is refused with 409, `ALREADY_EXISTS` on `/code`, on creation as on modification.",
+            max_length=20,
+            min_length=1,
+            pattern="\\S",
+        ),
+    ]
+    label: Annotated[str, Field(max_length=200, min_length=1, pattern="\\S")]
+    is_active: Annotated[
+        bool,
+        Field(
+            description="False for a deactivated activity, which is no longer offered for entry — neither to a project (`ProjectCreate.activity_id`) nor in the selector of the rate grid —, and which the projects that carry it keep (WF-REF-0200)."
+        ),
+    ]
+    available_commands: ReferenceCommands
+    audit: Audit
+    lock_version: LockVersion
+
+
+class ActivityWrite(ContractModel):
+    code: Annotated[str, Field(max_length=20, min_length=1, pattern="\\S")]
+    label: Annotated[str, Field(max_length=200, min_length=1, pattern="\\S")]
+
+
+class ActivityUpdate(ActivityWrite):
+    lock_version: LockVersion
 
 
 class ActualCostColumnLabel(RootModel[str]):
@@ -2709,6 +2748,13 @@ class PlanningDate(RootModel[date_aliased]):
     ]
 
 
+class ActivitySummary(ContractModel):
+    activity_id: Uuid
+    code: Annotated[str, Field(max_length=20, min_length=1, pattern="\\S")]
+    label: Annotated[str, Field(max_length=200, min_length=1, pattern="\\S")]
+    is_active: bool
+
+
 class ProjectCommand(StrEnum):
     update = "update"
     update_win_probability = "update_win_probability"
@@ -2778,6 +2824,12 @@ class Project(ContractModel):
             description="Null as long as it is not entered. Absent without `project_settings.read`, an attribute of the settings of the project (#3974)."
         ),
     ] = None
+    activity: Annotated[
+        ActivitySummary | None,
+        Field(
+            description="The activity of the project, optional (WF-PRJ-0100): at most one, of the whole project — neither a subproject nor a differential carries another —, whose hourly rates price its labour lines (WF-REF-0210). Resolved on read, deactivated included: a project keeps an activity deactivated since, and is still priced at its rates (WF-REF-0200). Omitted — never null — when the project carries none, so that an installation without activities reads its projects as before (WF-REF-0200). Chosen at the creation (`ProjectCreate`) and changed or withdrawn by whoever can modify the settings of the project (`ProjectUpdate`). Absent without `project_settings.read`, an attribute of the settings of the project (#3974)."
+        ),
+    ] = None
     reference_revision_id: Annotated[
         Uuid | None,
         Field(
@@ -2821,6 +2873,12 @@ class ProjectCreate(ContractModel):
             description="Null or absent, the project is created without a code, which the passage to In progress requires (WF-PRJ-0010, WF-CYC-0030)."
         ),
     ] = None
+    activity_id: Annotated[
+        Uuid | None,
+        Field(
+            description="The activity of the project (WF-PRJ-0100), optional: null or absent, the project carries none and is priced at the default rates. One of the active activities (`listActivities`): an activity the reference data does not have is refused with 422, `UNKNOWN_ACTIVITY` on `/activity_id`; a deactivated one, which is no longer offered for entry (WF-REF-0200), likewise, `INACTIVE_REFERENCE_OBJECT`. Nothing is written."
+        ),
+    ] = None
 
 
 class ProjectUpdate(ContractModel):
@@ -2849,6 +2907,12 @@ class ProjectUpdate(ContractModel):
     ] = None
     order_received_on: Annotated[
         PlanningDate | None, Field(description="Null clears it; absent, it does not change.")
+    ] = None
+    activity_id: Annotated[
+        Uuid | None,
+        Field(
+            description="The activity of the project (WF-PRJ-0100): another one changes it, null withdraws it, absent, it does not change. The change and the withdrawal reprice nothing by themselves: the current revision keeps, for each labour category its lines use, the rate at which it was priced, and the rates of the new activity — or the default ones — are proposed to it as a rate update (`getRateUpdateProposal`, WF-REV-0060); without a current revision, the next one proposes them; no marked revision is affected (WF-REV-0030). An activity the reference data does not have is refused with 422, `UNKNOWN_ACTIVITY` on `/activity_id`; a deactivated one likewise, `INACTIVE_REFERENCE_OBJECT` — except the one the project already carries, deactivated since, which is sent back unchanged without refusal (WF-REF-0200). A value that differs from the project's is refused with 409 while a background task targets the project, as the inflation rate is (`no_background_task_running`, WF-ARC-0100); the value sent unchanged is not."
+        ),
     ] = None
     lock_version: LockVersion
 
@@ -3206,6 +3270,11 @@ class RevisionStatus(StrEnum):
     marked = "marked"
 
 
+class ActivityImage(ContractModel):
+    code: Annotated[str, Field(max_length=20, min_length=1, pattern="\\S")]
+    label: Annotated[str, Field(max_length=200, min_length=1, pattern="\\S")]
+
+
 class HourlyRateImage(ContractModel):
     cost_category_id: Uuid
     year: Year
@@ -3314,6 +3383,12 @@ class Revision(ContractModel):
             description="The project's win probability that the revision keeps, likewise (WF-REV-0030, WF-REV-0090, WF-PRJ-0090): the one from its marking on a marked revision, the project's on the current revision (`Project.win_probability`). Never entered here."
         ),
     ]
+    activity: Annotated[
+        ActivityImage | None,
+        Field(
+            description="The activity the revision keeps, one of its attributes when the project carries one (WF-REV-0030, WF-REV-0090, WF-PRJ-0100): on a marked revision, the activity of the project at its marking, with its code and its label of that day, which the revision history presents beside the reference year, the inflation rate and the win probability, even if the activity has been renamed, deactivated or changed on the project since; on the current revision, the project's activity (`Project.activity`), which it follows until its marking. Omitted — never null — when the revision keeps none, or the project carries none, so that an installation without activities reads its revisions as before (WF-REF-0200). Never entered here."
+        ),
+    ] = None
     source_revision_id: Annotated[
         Uuid | None,
         Field(
@@ -3409,6 +3484,21 @@ class Category(ContractModel):
     source: Source
 
 
+class ActivityChange(ContractModel):
+    previous: Annotated[
+        ActivityImage | None,
+        Field(
+            description="The activity whose rates the revision keeps, left by the project; absent when the project carried none."
+        ),
+    ] = None
+    current: Annotated[
+        ActivityImage | None,
+        Field(
+            description="The project's activity, whose rates are proposed; absent when the project carries none any more, the default rates being proposed."
+        ),
+    ] = None
+
+
 class RateUpdateProposal(ContractModel):
     target_year: Annotated[
         Year | None,
@@ -3417,6 +3507,12 @@ class RateUpdateProposal(ContractModel):
         ),
     ] = None
     categories: list[Category]
+    activity_change: Annotated[
+        ActivityChange | None,
+        Field(
+            description="Present when the proposal follows a change of the project's activity, the activity left and the new one, so that the screen says why it proposes (WF-PRJ-0100, WF-REV-0060); omitted otherwise — a change of year alone, or no proposal —, and always on an installation without activities. Either may be absent, not both: `previous` absent, the project took an activity it did not carry; `current` absent, it left its activity, and the default rates are proposed."
+        ),
+    ] = None
 
 
 class RateUpdateApply(ContractModel):

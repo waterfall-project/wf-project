@@ -324,6 +324,7 @@ _KEYS = {
     "cost_type_id": ("natures de coût",),
     "org_node_id": ("nœuds d'organisation",),
     "calendar_id": ("calendriers",),
+    "activity_id": ("activités",),
     "access_role_id": ("rôles d'habilitation",),
     "access_role_ids": ("rôles d'habilitation",),
     "resource_role_ids": ("rôles de ressources",),
@@ -364,6 +365,7 @@ _KEYS = {
         "calendriers",
         *_STRUCTURE,
         "comptes",
+        "activités",
     ),
     "audit_event_id": ("inscriptions du journal d'audit",),
     "object_id": (

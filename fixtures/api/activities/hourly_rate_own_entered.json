@@ -1,0 +1,27 @@
+{
+  "summary": "Le taux propre de l'activité NUC « Nucléaire » pour les études de 2027 saisi aujourd'hui à 14 h 05 par Camille Martin, sans version, la cellule ne montrant jusque-là que le taux par défaut repris, 100 : 120 de l'heure, qui porte l'activité (WF-REF-0210).",
+  "x-examples": [
+    "WF-REF-0210-A#496c02d9857b"
+  ],
+  "value": {
+    "cost_category_id": "01926f3a-7c00-7000-8000-000000000442",
+    "year": 2027,
+    "activity_id": "01926f3a-7c00-7000-8000-000000003100",
+    "amount": "120.00",
+    "audit": {
+      "created_at": "2026-06-03T14:05:00Z",
+      "created_by": {
+        "kind": "user",
+        "user_id": "01926f3a-7c00-7000-8000-000000000301",
+        "display_name": "Camille Martin"
+      },
+      "updated_at": "2026-06-03T14:05:00Z",
+      "updated_by": {
+        "kind": "user",
+        "user_id": "01926f3a-7c00-7000-8000-000000000301",
+        "display_name": "Camille Martin"
+      }
+    },
+    "lock_version": 1
+  }
+}

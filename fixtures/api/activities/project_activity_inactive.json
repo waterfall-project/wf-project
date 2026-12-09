@@ -1,0 +1,14 @@
+{
+  "summary": "Un projet créé avec l'activité FER « Ferroviaire », désactivée aujourd'hui (activity_deactivated), ou un projet qui ne la porte pas modifié vers elle : refusé, une activité désactivée n'étant plus proposée à la saisie, le champ désigné ; rien n'est écrit. Le « Banc d'essais de pompes », qui la porte depuis le 2 juin, la renvoie sans refus (WF-REF-0200, WF-PRJ-0100).",
+  "value": {
+    "code": "VALIDATION_FAILED",
+    "status": 422,
+    "fields": [
+      {
+        "pointer": "/activity_id",
+        "code": "INACTIVE_REFERENCE_OBJECT"
+      }
+    ],
+    "correlation_id": "01926f3a-7c00-7000-8000-9f9f150587d9"
+  }
+}

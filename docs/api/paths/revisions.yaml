@@ -4,9 +4,10 @@
     tags: [revisions]
     summary: Revision history
     description: >-
-      Version name, description, state, marking date, reference year, inflation rate and
-      probability of winning kept, reference status — the attributes of a revision
-      (WF-REV-0090) —, and the marked revision each one is a copy of, which a screen names
+      Version name, description, state, marking date, reference year, inflation rate,
+      probability of winning and, when the project carries one, activity kept, reference status —
+      the attributes of a revision (WF-REV-0090, WF-REV-0030) —, and the marked revision each one
+      is a copy of, which a screen names
       alongside the current revision (WF-IHM-0020); each one can be viewed in full
       (WF-REV-0070), the snapshot of the reference data through `getRevision` (`snapshot`,
       omitted here).
@@ -48,6 +49,7 @@
               marked: { $ref: ../../../fixtures/api/revisions_marked.json }
               designation_open: { $ref: ../../../fixtures/api/revisions_designation_open.json }
               project_created: { $ref: ../../../fixtures/api/revisions_project_created.json }
+              activity_changed: { $ref: ../../../fixtures/api/activities/revisions_activity_changed.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '422': { $ref: ../components/responses.yaml#/UnprocessableEntity }
@@ -163,7 +165,8 @@
       Attributes of the revision and content of its snapshot (WF-REV-0090, WF-REV-0030): the
       reference data values that a marked revision has frozen (`snapshot`), omitted for the
       current revision, and for whoever does not hold `revisions.read` — a reader of one of the
-      three grids, whose banner reads the revision (EP-27, US-2320).
+      three grids, whose banner reads the revision (EP-27, US-2320). The activity the revision
+      keeps (`activity`, WF-PRJ-0100) is an attribute of the revision, omitted when it keeps none.
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/RevisionId
@@ -420,7 +423,17 @@
       Presented at the creation of a revision whose reference year differs from that of the
       previous revision, whether the reference data has changed or not (WF-REV-0060). A
       category without a rate for the year retained keeps its previous rate, projected by
-      the inflation rate (WF-REV-0060).
+      the inflation rate (WF-REV-0060). The change or the withdrawal of the project's activity is
+      presented as a rate update too (WF-PRJ-0100, WF-REV-0060): on the current revision, from
+      the change on, each labour category its lines use, whose rate the revision keeps from the
+      activity it left, is presented against the rate of the project's activity for the
+      reference year of the revision — its own rate, failing it the default rate (WF-REF-0210)
+      —, a category with neither keeping its rate; without a current revision, the next one
+      presents them at its creation, as for a change of year. When the year and the activity
+      change together, the presentation is single: each category, the rate the revision keeps
+      against the rate of the new activity for the new reference year (author's decision of
+      2026-12-06). `activity_change` names the activity left and the new one;
+      `source` keeps its two values. Accepting it is `applyRateUpdate`, unchanged.
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/RevisionId
@@ -433,6 +446,7 @@
             examples:
               none: { $ref: ../../../fixtures/api/rate_update_none.json }
               reference_created: { $ref: ../../../fixtures/api/rate_update.json }
+              activity_changed: { $ref: ../../../fixtures/api/activities/rate_update_activity_changed.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '500': { $ref: ../components/responses.yaml#/InternalError }

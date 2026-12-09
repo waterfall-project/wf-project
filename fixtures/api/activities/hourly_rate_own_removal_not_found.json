@@ -1,0 +1,8 @@
+{
+  "summary": "Le retrait du taux propre de l'activité FER pour les études de 2026, dont la cellule ne montre que le taux par défaut repris, 100 (hourly_rate_grid_default_taken) : l'activité ne porte aucun taux propre pour cette catégorie et cette année, et il n'y a rien à retirer (WF-REF-0210).",
+  "value": {
+    "code": "NOT_FOUND",
+    "status": 404,
+    "correlation_id": "01926f3a-7c00-7000-8000-ed477b201ed4"
+  }
+}

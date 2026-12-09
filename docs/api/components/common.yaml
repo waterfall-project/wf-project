@@ -595,9 +595,9 @@ ErrorCode:
     # (`/resource_role_id`, `updateEstimateLine`), a line of a labour category created without a
     # role (`/estimate_line/resource_role_id`, `createNode`; WF-DEV-0020; J-06, US-0702/L1).
     - RESOURCE_ROLE_REQUIRED
-    # A non-labour category where a labour one is needed: the rate of a category
-    # (`setHourlyRate`, WF-REF-0050), and the per-field reason for the category of a resource role
-    # (`/cost_category_id`, WF-REF-0090).
+    # A non-labour category where a labour one is needed: the rate of a category, default or own
+    # to an activity (`setHourlyRate`, WF-REF-0050, WF-REF-0210), and the per-field reason for
+    # the category of a resource role (`/cost_category_id`, WF-REF-0090).
     - LABOUR_CATEGORY_REQUIRED
     # A calculation refused as long as a labour category used by the role of a line has no
     # hourly rate for the reference year of the revision: `params.missing_rates` names
@@ -649,6 +649,11 @@ ErrorCode:
     # A cost type that the reference data does not have, given to a category (`/cost_type_id`,
     # WF-REF-0040).
     - UNKNOWN_COST_TYPE
+    # An activity that the reference data does not have, given to a project (`/activity_id`,
+    # `createProject`, `updateProject`, WF-PRJ-0100) or naming the rates read or written
+    # (`/query/activity_id`, `getHourlyRateGrid`, `listHourlyRates`, `setHourlyRate`,
+    # `deleteHourlyRate`, WF-REF-0210).
+    - UNKNOWN_ACTIVITY
     # A calendar that the reference data does not have, given as the attachment of a role
     # (`/calendar_id`, WF-REF-0090); an organisation node it does not have is
     # `UNKNOWN_ORG_NODE`, further down.

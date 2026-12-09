@@ -1,0 +1,17 @@
+{
+  "summary": "Une activité créée, ou FER modifiée, sous le code NUC, celui de l'activité « Nucléaire » : refusée, le code d'une activité étant unique, désactivées comprises, à la création comme à la modification, et l'activité qui le porte nommée ; rien n'est écrit (WF-REF-0200, WF-DAT-0090).",
+  "value": {
+    "code": "ALREADY_EXISTS",
+    "status": 409,
+    "fields": [
+      {
+        "pointer": "/code",
+        "code": "ALREADY_EXISTS",
+        "params": {
+          "conflicting_object_id": "01926f3a-7c00-7000-8000-000000003100"
+        }
+      }
+    ],
+    "correlation_id": "01926f3a-7c00-7000-8000-dff5c56f2056"
+  }
+}
