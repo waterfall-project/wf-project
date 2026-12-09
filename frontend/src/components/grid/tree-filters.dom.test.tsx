@@ -3,6 +3,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
+import { startTransition } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CATALOGUES } from "@/i18n/catalogues";
@@ -102,8 +103,13 @@ describe("the filters of the estimate, of the planning and of the remaining, in 
       const line = within(toolbar);
       const toggle = line.getByRole("button", { name: "Tasks not started" });
       expect(toggle).toHaveAttribute("aria-pressed", String(shown));
+      // The navigation is held: the address has not arrived, the press shows already.
+      router.push.mockImplementation(() => {
+        startTransition(() => new Promise<void>(() => undefined));
+      });
       await userEvent.click(toggle);
       expect(router.push).toHaveBeenLastCalledWith(next, { scroll: false });
+      expect(toggle).toHaveAttribute("aria-pressed", String(!shown));
     },
   );
 

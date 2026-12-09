@@ -170,7 +170,7 @@ la table, jamais en lien écrit dans un écran. Quand la place manque, tous les 
 en icône seule, par une requête de conteneur CSS sur l'en-tête (`@container/header`, seuils de
 `COLLAPSE` selon leur nombre), sans script ; le libellé reste lu (`sr-only`), qui est le nom
 accessible, et l'infobulle reste. `actions` ne porte que les commandes de l'objet de l'écran :
-aucun lien, et aucun filtre de la grille, qui va dans « Filtres », à la barre de la grille, où son
+aucun lien — hors le choix d'une chronologie, qui est l'écran même (`TimelineChoice`) —, et aucun filtre de la grille, qui va dans « Filtres », à la barre de la grille, où son
 état se voit sans rien ouvrir (« Tâches non démarrées » du reste à engager, `TreeFilters`).
 
 *Pourquoi* : des boutons d'en-tête arbitrés un à un — texte long, icône et texte, icône seule — ne

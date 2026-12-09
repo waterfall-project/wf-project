@@ -126,18 +126,15 @@ describe("the buttons of the header of a screen (US-4320)", () => {
   it.each([
     ["fr", fr],
     ["en", en],
-  ] as const)(
-    "bear in %s a short label of two words at most, the full name of the view longer or the same [US-4320]",
-    (_, catalogue) => {
-      for (const kind of KINDS) {
-        const { short } = viewKeys(kind);
-        const [command] = short.split(".") as [keyof typeof catalogue.commands];
-        const label = (catalogue.commands[command] as { readonly short?: string }).short ?? "";
-        expect(words(label).length, kind).toBeGreaterThan(0);
-        expect(words(label).length, `${kind}: ${label}`).toBeLessThanOrEqual(2);
-      }
-    },
-  );
+  ] as const)("bear in %s a short label of two words at most [US-4320]", (_, catalogue) => {
+    for (const kind of KINDS) {
+      const { short } = viewKeys(kind);
+      const [command] = short.split(".") as [keyof typeof catalogue.commands];
+      const label = (catalogue.commands[command] as { readonly short?: string }).short ?? "";
+      expect(words(label).length, kind).toBeGreaterThan(0);
+      expect(words(label).length, `${kind}: ${label}`).toBeLessThanOrEqual(2);
+    }
+  });
 
   it("are in one order: the Kanban, the workload, the spending, and the imports and exports last [US-4320]", () => {
     expect(KINDS.slice(0, 3)).toEqual(["kanban", "workload", "spending"]);

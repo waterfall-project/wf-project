@@ -53,3 +53,69 @@ test("shows the links of its header with their labels where there is room, and a
   await commands.getByRole("link", { name: "Charge", exact: true }).hover();
   await expect(page.locator("[data-slot=tooltip-content]")).toContainText("Plan de charge");
 });
+
+/**
+ * The same, measured whatever the number of links, which the thresholds of `COLLAPSE` are written
+ * by: on the estimate, whose header links to three views, and on the remaining to commit, to four,
+ * the width of the window goes down by steps. At every step the links are all with their labels or
+ * all icons alone, never one in two; with their labels they sit on one line, inside the header,
+ * none cut; and once icons alone, never labels again as the window narrows — so that the switch is
+ * where there is no room left, neither before (labels cut) nor long after.
+ */
+test.describe("measures the switch of the links of a header to icons alone at every width @shared [US-4320]", () => {
+  const SCREENS = [
+    { name: "estimate", path: "estimate", links: 3 },
+    { name: "remaining", path: "remaining?subproject_id=" + SUBPROJECT, links: 4 },
+  ] as const;
+  for (const screen of SCREENS) {
+    test(`on the ${screen.name} (${String(screen.links)} links)`, async ({ page }) => {
+      test.skip(inService, NO_VOLUME_IN_SERVICE);
+      test.slow();
+      await page.setViewportSize({ width: 1600, height: 800 });
+      await openHydrated(page, `${IN_REVISION}/${screen.path}`);
+      const commands = page.locator('[data-slot="screen-commands"]').first();
+      const links = commands.getByRole("link");
+      await expect(links).toHaveCount(screen.links);
+      let collapsed = false;
+      let widest = 0;
+      for (let width = 1600; width >= 600; width -= 20) {
+        await page.setViewportSize({ width, height: 800 });
+        const read = await links.evaluateAll((all) => {
+          const header = all[0]?.closest("[data-slot=screen-commands]")?.parentElement;
+          const room = header?.getBoundingClientRect().right ?? 0;
+          return all.map((link) => {
+            const box = link.getBoundingClientRect();
+            const label = link.querySelector("span") as Element;
+            return {
+              position: getComputedStyle(label).position,
+              height: box.height,
+              right: box.right,
+              cut: link.scrollWidth > link.clientWidth,
+              room,
+            };
+          });
+        });
+        const positions = new Set(read.map((link) => link.position));
+        expect(positions.size, `one state at ${String(width)} points`).toBe(1);
+        if (positions.has("absolute")) {
+          collapsed = true;
+          continue;
+        }
+        expect(collapsed, `labels again at ${String(width)} points`).toBe(false);
+        widest = width;
+        for (const link of read) {
+          expect(link.cut, `a label cut at ${String(width)} points`).toBe(false);
+          expect(link.right, `outside the header at ${String(width)} points`).toBeLessThanOrEqual(
+            link.room + 1,
+          );
+          expect(link.height, `a label on two lines at ${String(width)} points`).toBe(
+            read[0]?.height,
+          );
+        }
+      }
+      // The labels fit somewhere, and the icons alone take over below.
+      expect(widest).toBeGreaterThan(600);
+      expect(collapsed).toBe(true);
+    });
+  }
+});
