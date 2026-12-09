@@ -1,13 +1,14 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { Problem } from "@/api/problem";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { expectCommandRule } from "@/test/command-rule";
-import { type FakeAnswers, fakeClient } from "@/test/fixtures";
+import { type FakeAnswers, example, fakeClient } from "@/test/fixtures";
 
 import SettingsPage from "./page";
 
@@ -33,9 +34,9 @@ beforeEach(() => {
     "GET /projects/{project_id}": "project_created",
     "GET /projects/{project_id}/subprojects": "subprojects",
     "GET /projects/{project_id}/contributors": "contributors",
-    "GET /reference/activities": "activities",
     "GET /projects/{project_id}/contributors/suggestions": "contributor_suggestions",
     "GET /projects/{project_id}/work-breakdown": "work_breakdown",
+    "GET /reference/activities": "activities",
   };
 });
 
@@ -143,5 +144,50 @@ describe("the settings of a project, rendered", () => {
     expect(within(dialog).queryByRole("combobox")).toBeNull();
     expect(within(dialog).queryByRole("button", { name: /^Withdraw/ })).toBeNull();
     expect(within(dialog).getByRole("button", { name: /^Inscribe/ })).toBeInTheDocument();
+  });
+});
+
+describe("the activity of a project, on its settings [US-4170]", () => {
+  /** The settings, in French, the project and the list of activities given. */
+  async function settingsWith(
+    activities: NonNullable<FakeAnswers["GET /reference/activities"]>,
+    project: NonNullable<FakeAnswers["GET /projects/{project_id}"]> = "project_created",
+  ) {
+    server.answers = {
+      ...server.answers,
+      "GET /reference/activities": activities,
+      "GET /projects/{project_id}": project,
+    };
+    const page = await SettingsPage({
+      params: Promise.resolve({ projectId: PROJECT }),
+      searchParams: Promise.resolve({}),
+    });
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+        {page}
+      </NextIntlClientProvider>,
+    );
+  }
+
+  it("says « Non renseigné » for a project without activity once the installation declares some [WF-REF-0200-A]", async () => {
+    await settingsWith("activities/activities_chooser");
+    expect(screen.getByText("Activité").closest("div")).toHaveTextContent("Non renseigné");
+  });
+
+  it("presents no activity while the installation declares none [WF-REF-0200-A]", async () => {
+    await settingsWith("activities");
+    expect(screen.queryByText("Activité")).toBeNull();
+  });
+
+  it("reads the refusal of the list (404) as a list empty: the page renders, the activity of a project that bears one still said [WF-REF-0200-A]", async () => {
+    const refused = {
+      problem: example("activities/activities_not_readable") as Problem & { status: 404 },
+    };
+    await settingsWith(refused);
+    expect(screen.getByRole("region", { name: "Projet" })).toBeVisible();
+    expect(screen.queryByText("Activité")).toBeNull();
+    cleanup();
+    await settingsWith(refused, "activities/project_created_with_activity");
+    expect(screen.getByText("Activité").closest("div")).toHaveTextContent("NUC — Nucléaire");
   });
 });

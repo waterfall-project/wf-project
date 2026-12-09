@@ -139,7 +139,10 @@ function useActivityFields(activities: readonly ActivityChoice[]): FormField[] {
       label: t("activity"),
       control: "choice",
       none: t("noActivity"),
-      choices: activities.map(({ activity_id: id, code, label }) => [id, `${code} — ${label}`]),
+      choices: activities.map(({ activity_id: id, code, label }) => [
+        id,
+        t("activityChoice", { code, label }),
+      ]),
     },
   ];
 }

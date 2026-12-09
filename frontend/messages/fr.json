@@ -2463,6 +2463,7 @@
     "description": "Description",
     "activity": "Activité",
     "noActivity": "Aucune activité",
+    "activityChoice": "{code} — {label}",
     "orderReceivedOn": "Commande reçue le",
     "inflationRate": "Taux d’inflation annuel (%)",
     "winProbability": "Probabilité de gain (%)",
