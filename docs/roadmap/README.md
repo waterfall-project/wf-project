@@ -226,7 +226,8 @@ and pasting, the « Heures » export of the estimate (decision of the author of 
 of specification 1.0.11: the delivered pasting and exports no longer follow the specification. It
 receives from EP-34 the fixes of the delivered pasting, blocker B5 included, so that pasting is
 rewritten only once; it depends on EP-08, and only entering a run of tasks at the bottom of the
-planning (#4328) stays outside the MVP.
+planning (#4328) stays outside the MVP. On 2026-12-09, EP-31 delivered, the author brings it into
+EP-42 (US-4450).
 
 The order of the list is not that of the numbers, and that is deliberate: an identifier is not
 renumbered. The distribution of the requirements put the reference data before the projects —
