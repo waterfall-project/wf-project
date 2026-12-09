@@ -96,12 +96,17 @@ export function PlanningStart({
   };
   const shown = formatPlanningDate(current, locale, "short");
   return (
-    <Popover>
+    <Popover modal>
       <CommandTooltip label={t("menu")} help={t("tip", { date: shown })}>
         <PopoverTrigger asChild>
-          <Button type="button" variant="outline" size="sm" className="h-7 text-xs">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label={t("menu")}
+            className="size-7 shrink-0"
+          >
             <Settings2 aria-hidden="true" />
-            {t("menu")}
           </Button>
         </PopoverTrigger>
       </CommandTooltip>

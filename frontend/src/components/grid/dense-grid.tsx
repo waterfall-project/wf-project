@@ -273,6 +273,8 @@ export interface DenseGridProps<Row extends RowData, Sort extends string, Totals
   readonly filtering?: Filtering | undefined;
   /** What the screen puts at the end of the bar, at its right edge (`GridToolbar`, #3071). */
   readonly ending?: ReactNode;
+  /** What the screen puts in the bar after « Détails », in its line (`GridToolbar`, US-4280). */
+  readonly planningMenu?: ReactNode;
   /**
    * What the pane « Détails » under the grid holds (US-3740, `details-pane.tsx`), given the row of
    * the active cell — as the writes left it — and how to take in the rows a write of the pane
@@ -319,6 +321,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   selecting,
   filtering,
   ending,
+  planningMenu,
   details,
 }: DenseGridProps<Row, Sort, Totals>) {
   const t = useTranslations("grid");
@@ -758,6 +761,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
         address={config.address}
         filterNames={config.filters}
         ending={ending}
+        planningMenu={planningMenu}
         details={pane.toggle}
         grid={sharedName(config, (name) => t(`names.${name}`))}
         onDefaultColumns={restoreDefaults}

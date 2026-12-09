@@ -675,7 +675,7 @@ export function PlanningGrid({
             undo={undo}
             commands={zoomed}
             treeFilters={treeFilters}
-            ending={
+            planningMenu={
               planningStart === undefined ? undefined : (
                 <PlanningStart
                   structure={structure}

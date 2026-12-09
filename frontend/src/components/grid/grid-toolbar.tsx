@@ -179,6 +179,12 @@ export interface GridToolbarProps {
    */
   readonly ending?: ReactNode;
   /**
+   * What the screen puts in the bar after « Détails », in the line and not in `ending`, which makes
+   * the bar wrap: the menu « Réglages du planning » (US-4280), an icon button that takes no room
+   * the filters cannot give back.
+   */
+  readonly planningMenu?: ReactNode;
+  /**
    * The button « Détails » (US-3740): whether the pane under the grid is open, the identifier of
    * the pane it controls and how it toggles it; none, and the grid has no pane, and no button.
    */
@@ -345,6 +351,7 @@ export function GridToolbar({
   address,
   filterNames,
   ending,
+  planningMenu,
   details,
 }: GridToolbarProps) {
   const filters = barFilters(
@@ -424,6 +431,7 @@ export function GridToolbar({
       </DropdownMenu>
       {outline === undefined ? null : <OutlineMenu outline={outline} />}
       <DetailsButton details={details} />
+      {planningMenu}
       {/* What the screen puts at the end takes the rest of the line, its content at the right
           edge; the bar wraps it whole under the rest when the line is too short for its widest
           piece, rather than crush the search or overflow the frame. */}
