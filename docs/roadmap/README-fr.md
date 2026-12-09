@@ -177,12 +177,12 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-33](EP-33-imports-et-exports-de-fichiers.md) | Imports et exports de fichiers | livré | EP-08 |
 | [EP-34](EP-34-grilles-saisie-et-collage.md) | Grilles : saisie | livré | EP-08 |
 | [EP-36](EP-36-tests-et-preuve-des-exigences.md) | Tests et preuve des exigences | en cours | EP-08, EP-11 |
-| [EP-35](EP-35-projets-chiffrage-couts-et-indicateurs.md) | Projets, chiffrage, coûts et indicateurs : règles et calculs | en cours | EP-30 |
+| [EP-35](EP-35-projets-chiffrage-couts-et-indicateurs.md) | Projets, chiffrage, coûts et indicateurs : règles et calculs | livré | EP-30 |
 | [EP-37](EP-37-ecrans-et-ergonomie.md) | Écrans et ergonomie | livré | EP-08, EP-11, EP-13 |
 | [EP-39](EP-39-exploitation-et-deploiement-suites.md) | Exploitation et déploiement : suites d'EP-13 | à planifier | EP-13 |
 | [EP-38](EP-38-contrat-et-schema.md) | Contrat et schéma | à planifier | EP-13 |
 | [EP-40](EP-40-lectures-et-performance.md) | Lectures et performance | à planifier | EP-13 |
-| [EP-31](EP-31-copier-et-coller-dans-les-grilles.md) | Copier-coller et exports de l'annexe B | en cours | EP-08 |
+| [EP-31](EP-31-copier-et-coller-dans-les-grilles.md) | Copier-coller et exports de l'annexe B | livré | EP-08 |
 | [EP-41](EP-41-recette-d-exploitation.md) | Recette d'exploitation : exercice de reprise, test de restauration, réseau isolé, navigateurs | à planifier | EP-13 |
 | [EP-42](EP-42-ergonomie-et-supervision.md) | Améliorations d'ergonomie et de supervision, d'après les essais manuels de décembre | en cours | EP-13, EP-37, EP-31, EP-35 |
 | [EP-43](EP-43-activites-et-taux-horaires.md) | Activités et taux horaires par activité | en cours | EP-35 |
