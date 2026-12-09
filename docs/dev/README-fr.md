@@ -944,9 +944,9 @@ chiffreur peut saisir le devis sans toucher au planning. Le planning et le devis
 structure que nomme l'adresse (`structure`, `components/context/structure.ts`) — la principale
 par défaut, un différentiel d'avenant, le devis propre d'un risque —, que la révision liste
 (`listCostStructures`), une autre étant introuvable ; le reste à engager, les chronologies et
-l'arborescence, la seule principale (`GridReading.chooses`). Le bandeau nomme la structure lue,
-sa nature quand ce n'est pas la principale, et offre les autres de la révision
-(`StructureChoice`) ; ce paramètre est celui de la grille : les liens entre fonctions ne le portent
+l'arborescence, la seule principale (`GridReading.chooses`). Le bandeau offre trois onglets
+(`StructureTabs`) — Projet, Avenants, Risques — et `StructureChoice`, à côté de l'onglet actif, ne
+nomme plus que l'avenant ou le devis propre lu ; ce paramètre est celui de la grille : les liens entre fonctions ne le portent
 que du planning au devis et du devis au planning, qui lisent la même structure, et jamais vers un
 autre écran, qui retombe sur la principale (`readsStructure`, `navigation/context.ts`, #1220). La
 grille se monte par structure (`key`), et le squelette ne s'offre que sur la principale

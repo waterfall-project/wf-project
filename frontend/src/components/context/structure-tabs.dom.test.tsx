@@ -207,7 +207,8 @@ describe("the tabs of what the grid reads", () => {
     },
   );
 
-  it("are at least 24 points high, the selected one said by its line [US-4200]", () => {
+  it("carry the classes of a 24-point target, the selected one said by its line [US-4200]", () => {
+    // Les classes seulement ; la hauteur réelle se mesure (boundingBox) dans e2e/context.spec.ts.
     banner(choices("structures", MAIN));
     for (const one of tabs()) {
       expect(one).toHaveClass("h-6", "aria-selected:border-primary");

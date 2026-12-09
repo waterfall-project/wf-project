@@ -12,6 +12,10 @@
  * by Enter, as a link, or Space, as a tab: activating a tab asks an address of the server, which an
  * arrow pressed through the row would ask for each tab passed.
  *
+ * The choice made, and what it costs: the tabs have no `tabpanel` and no `aria-controls`, the
+ * grid under the row changing by navigation, not by the show of a panel; a link with the role
+ * `tab` loses its role of link for a reader of the screen, the real `href` being kept.
+ *
  * `Tabs` (`tabs.tsx`) stays the row of links that lead elsewhere or filter, which keeps one stop of
  * the tabulation for each: a `nav`, not a `tablist`.
  */
@@ -23,11 +27,11 @@ import type { ComponentProps, KeyboardEvent } from "react";
 import { tabVariants } from "./tabs";
 import { cn } from "./utils";
 
-/** Render a row of tabs that are links, named by the choice it offers (`aria-label`). */
+/** Render a row of tabs that are links, named by the element of its choice (`aria-labelledby`). */
 export function TabList({
   className,
   ...props
-}: Omit<ComponentProps<"div">, "role"> & { readonly "aria-label": string }) {
+}: Omit<ComponentProps<"div">, "role"> & { readonly "aria-labelledby": string }) {
   return (
     <div
       role="tablist"

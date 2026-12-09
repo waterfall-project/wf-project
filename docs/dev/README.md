@@ -945,8 +945,9 @@ touching the planning. The planning and the estimate read the structure the addr
 (`structure`, `components/context/structure.ts`) — the main one by default, a differential of an
 amendment, the own estimate of a risk —, which the revision lists (`listCostStructures`), another
 one being not found; the remaining to commit, the timelines and the tree, the main one only
-(`GridReading.chooses`). The banner names the structure read, its nature when it is not the main
-one, and offers the others of the revision (`StructureChoice`); this parameter is that of the
+(`GridReading.chooses`). The banner offers three tabs
+(`StructureTabs`) — Project, Amendments, Risks — and `StructureChoice`, beside the active tab,
+names only the amendment or the own estimate read; this parameter is that of the
 grid: the links between functions carry it only from the planning to the estimate and from the
 estimate to the planning, which read the same structure, and never towards another screen, which
 falls back on the main one (`readsStructure`, `navigation/context.ts`, #1220). The grid is mounted

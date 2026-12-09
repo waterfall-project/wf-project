@@ -41,8 +41,8 @@ export interface StructureTab {
 
 /** What the tabs offer, and which one is read. */
 export interface StructureTabsProps {
-  /** The accessible name of the row. */
-  readonly label: string;
+  /** The id of the element that names the row. */
+  readonly labelledBy: string;
   readonly tabs: readonly StructureTab[];
   /** The kind of the structure read. */
   readonly active: StructureKind;
@@ -82,11 +82,11 @@ function StructureTabLink({
 }
 
 /** Render the tabs of what a grid reads, the active one selected. */
-export function StructureTabs({ label, tabs, active }: StructureTabsProps) {
+export function StructureTabs({ labelledBy, tabs, active }: StructureTabsProps) {
   const [shown, show] = useOptimistic(active);
   const [, startTransition] = useTransition();
   return (
-    <TabList aria-label={label}>
+    <TabList aria-labelledby={labelledBy}>
       {tabs.map((tab) => (
         <StructureTabLink
           key={tab.kind}

@@ -376,6 +376,9 @@ function RevisionFacts({
 /** The kinds of structure that have a tab of their own besides the project, in their order. */
 const TABBED: readonly Exclude<StructureKind, "main">[] = ["amendment", "risk"];
 
+/** The id of the term that names the row of tabs: the banner is one to a page. */
+const READS_ID = "context-reads";
+
 /**
  * What the grid reads of its revision (US-4200, WF-IHM-0020): the tabs « Projet », « Avenants » and
  * « Risques », the last two with their counts, none of a kind the revision lacks and none at all to
@@ -410,9 +413,11 @@ function StructureFacts({ structure }: { readonly structure: StructureChoices })
   const { kind } = read;
   return (
     <div className={FACT}>
-      <dt className="sr-only">{t("reads")}</dt>
+      <dt id={READS_ID} className="sr-only">
+        {t("reads")}
+      </dt>
       <dd>
-        <StructureTabs label={t("reads")} tabs={tabs} active={kind} />
+        <StructureTabs labelledBy={READS_ID} tabs={tabs} active={kind} />
       </dd>
       {kind === "main" ? null : (
         <dd className="min-w-0">
