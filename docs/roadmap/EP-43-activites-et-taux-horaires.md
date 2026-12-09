@@ -177,7 +177,10 @@ nulle, qui est le taux par défaut et le projet sans activité :
   `activity_id`, `activity_code` et `activity_label`, nuls, écrits au marquage comme le sont
   `inflation_rate` et `win_probability` : c'est l'activité que la révision conserve (WF-REV-0030),
   avec son code et son libellé du jour. `activity_id` y est une clé étrangère en refus — une
-  activité ne se supprime pas.
+  activité ne se supprime pas. Sur la révision en cours, les mêmes colonnes nomment l'activité des
+  taux gardés d'une activité précédente, écrites au premier gel (« Le changement d'activité d'un
+  projet », ci-dessous) ; elles ne servent qu'à la proposition, jamais au chiffrage ni à
+  `Revision.activity`, qui dit l'activité du projet pour la révision en cours (#6028).
 
 `revision_rate` ne change pas de forme : son énumération d'origine (`RATE_ORIGINS`) reçoit une
 valeur, celle d'un taux gardé d'une activité précédente (ci-dessous).
@@ -272,6 +275,24 @@ Décisions :
 - **un aller-retour A, B, puis A** garde les taux figés et les propose contre ceux de A : la
   révision ne se remet pas d'elle-même à suivre le référentiel, comme après toute mise à jour
   acceptée.
+- **l'activité quittée se garde sur la révision en cours, dans `activity_id`, `activity_code` et
+  `activity_label`** (décision de l'auteur du 2026-12-09, #6028). Le premier gel les écrit avec
+  l'activité dont il fige les taux, son code et son libellé du jour ; un gel suivant ne les change
+  pas, tant que des taux gardés d'une activité précédente restent. `activity_change.previous` se lit
+  là, ce qui tient après un redémarrage ; `current` est l'activité du projet. Ainsi :
+  - A, B, puis C sans acceptation : `previous` est A, l'activité des taux gardés ;
+  - A, B, puis A : les taux figés restent proposés contre ceux de A, mais `activity_change` est
+    omis, l'activité quittée et la nouvelle étant la même ;
+  - `activity_change` disparaît, et les trois colonnes reviennent à nul, quand plus aucun taux de la
+    révision n'a l'origine nouvelle — toutes ses catégories acceptées — ou quand l'activité revient
+    à celle des taux gardés ; une catégorie refusée reste proposée, et l'objet avec elle ;
+  - un projet sans activité qui en prend une gèle les taux par défaut : les colonnes restent nulles,
+    des taux gardés existent, `previous` est absent.
+
+  Les colonnes ne disent rien au chiffrage : la règle reste unique, et la raison qui écarte
+  l'« activité suivie » tient. US-4180/L1 écrit ces règles dans la description de
+  `getRateUpdateProposal`, et son test relit la proposition après un redémarrage entre le
+  changement et la lecture.
 
 ### Modifications du contrat
 
