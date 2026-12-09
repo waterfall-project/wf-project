@@ -127,7 +127,9 @@ const TEXTS: readonly [string, string][] = [
   ["destructive", "popover"],
   // The side bar, dark in both modes: its entries, the labels of its groups, the current entry
   // and the entry under the pointer, the project whose icon it shows, the icon of the project
-  // switcher on its tile. Inside it, the tokens a component names take these values (SIDEBAR).
+  // switcher on its tile, the state of the project in the header of the menu (US-4210: the pair
+  // `sidebar-muted-foreground` on `sidebar`). Inside it, the tokens a component names take these
+  // values (SIDEBAR).
   ["sidebar-foreground", "sidebar"],
   ["sidebar-foreground", "sidebar-accent"],
   ["sidebar-muted-foreground", "sidebar"],

@@ -604,7 +604,7 @@ Exporter » et les boutons de l'en-tête (US-4260, US-4320).
 
 ## US-4210 — Dans le menu, l'état du projet se lit sans couleur pleine
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — présentation de l'en-tête du menu
 - **opérations** : `getProject`
 - **issue** : 5941

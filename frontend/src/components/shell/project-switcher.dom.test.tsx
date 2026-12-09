@@ -49,6 +49,25 @@ describe("the project the side bar names, cut to its room", () => {
     expect(button.querySelector("[title]")).toBeNull();
   });
 
+  it("says the state of the project by its menu variant, without a fill [US-4210]", async () => {
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+        <ShownProjectProvider>
+          <ShowProject project={{ ...project, code: "PRJ-001" }} />
+          <SidebarProvider>
+            <ProjectSwitcher permissions={[]} />
+          </SidebarProvider>
+        </ShownProjectProvider>
+      </NextIntlClientProvider>,
+    );
+    const badge = await screen.findByRole("img", {
+      name: CATALOGUES.fr.enums.ProjectState[project.state],
+    });
+    expect(badge).toHaveClass("text-sidebar-muted-foreground");
+    expect(badge.className).not.toMatch(/\bbg-|text-state-/);
+    expect(badge.querySelector("svg")).not.toBeNull();
+  });
+
   it("opens none unfolded when nothing is cut [US-3780]", async () => {
     render(
       <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
