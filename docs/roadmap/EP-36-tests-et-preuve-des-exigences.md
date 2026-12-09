@@ -390,6 +390,12 @@ Reçu d'EP-43 le 2026-12-09 (décision de l'auteur), relevé à la revue d'US-41
   titulaire du code n'est pas retrouvé à la relecture ; rendre le conflit du code dans l'enveloppe
   pour les deux modules, et l'éprouver.
 
+Reçu d'EP-42 le 2026-12-09 (décision de l'auteur), relevé à la file de fusion d'`epic/EP-42` :
+
+- #6062 — outil : `make e2e-browsers` échoue quand `security.ubuntu.com` se synchronise (« Mirror
+  sync in progress? ») ; faire reprendre son `apt-get update` (`Acquire::Retries` ou
+  `wftools.retried`), ou mettre les dépendances des navigateurs dans l'image de l'e2e.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
