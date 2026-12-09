@@ -142,6 +142,11 @@ export interface GanttLayout {
   readonly ticks: readonly number[];
   /** The place of an instant on the axis, a share of its width from 0 to 1. */
   readonly at: (time: number) => number;
+  /**
+   * The place of the planning start date on the axis (US-4280), a share of its width, drawn as the
+   * mark « Début »: none without a date given, or a date out of the axis.
+   */
+  readonly start: number | undefined;
   /** The bar of a task, none without dates. */
   readonly bar: (row: GanttRow) => GanttBar | undefined;
   /** The parts of the links a row draws, by the identity of its node. */
@@ -233,12 +238,18 @@ function natureOf(task: GanttTask): GanttBar["nature"] {
 /**
  * The layout of the Gantt over the rows of an answer, in its order: the axis over their dates, the
  * bar of each task, the links between the rows. An answer without a date has an axis without ticks,
- * and no bar.
+ * and no bar. The planning start date of the structure (`start`, a day of the calendar) is placed
+ * on the axis at the start of its day, the axis extending to include it when the rows have dates.
  */
-export function ganttLayout(rows: readonly GanttRow[]): GanttLayout {
+export function ganttLayout(rows: readonly GanttRow[], start?: string): GanttLayout {
   const times = rows
     .flatMap(({ task }) => [anchor(task, false) ?? [], anchor(task, true) ?? []])
     .flat();
+  // The axis reaches the planning start date, so that its mark is always drawn: a structure whose
+  // tasks all begin after it, or whose dates are all before it, still shows where it stands.
+  if (start !== undefined && times.length > 0) {
+    times.push(midnight(start));
+  }
   const ticks = monthTicks(
     times.map((time) => new Date(time).toISOString()),
     true,
@@ -249,9 +260,11 @@ export function ganttLayout(rows: readonly GanttRow[]): GanttLayout {
   const index = new Map(rows.map((row, at) => [row.node_id, at]));
   const links = linksOf(rows, index);
   const parts = partsByRow(links, at);
+  const marked = start === undefined ? undefined : at(midnight(start));
   return {
     ticks,
     at,
+    start: marked !== undefined && ticks.length > 1 ? marked : undefined,
     bar: ({ task }) => {
       const [start, finish] = [anchor(task, false), anchor(task, true)];
       if (task === null || task === undefined || start === undefined || finish === undefined) {

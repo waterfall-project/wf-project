@@ -556,15 +556,18 @@
     "skeletonGenerated": "Squelette de planning engendré : {tasks, plural, one {# tâche} other {# tâches}} dans la grille.",
     "conflict": "Liaison en conflit : {predecessor}{code}{successor, select, unknown {} other { vers la ligne {successor}}}{manual, select, unknown {} other { — tâche manuelle à la ligne {manual}}}",
     "planningStart": {
+      "menu": "Réglages du planning",
+      "tip": "Date de début de planning : {date}",
       "shown": "<label>Date de début de planning</label> : <time>{date}</time>",
       "label": "Date de début de planning",
-      "change": "Modifier la date de début de planning",
+      "change": "Modifier…",
       "statement": "Les tâches automatiques sans prédécesseur commencent à cette date, au premier jour travaillé du calendrier par défaut ; le serveur redate celles qui en dépendent.",
       "submit": "Confirmer la date",
       "done": "La date de début de planning est le {date}."
     }
   },
   "gantt": {
+    "start": "Début",
     "bar": "{nature, select, milestone {Jalon le {finish}} other {Du {start} au {finish}}}{critical, select, true { — critique} other {}}",
     "conflict": " — {conflict}",
     "zoom": "Zoom du Gantt",

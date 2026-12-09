@@ -37,6 +37,26 @@ describe("the layout of the Gantt", () => {
     expect(layout.at(day("2026-05-01"))).toBe(1);
   });
 
+  it("places the planning start date on the axis, which extends to it, none without one [US-4280]", () => {
+    const layout = ganttLayout(planning.items, "2026-03-02");
+    expect(layout.start).toBe(layout.at(day("2026-03-02")));
+    expect(layout.start).toBeGreaterThan(0);
+    // The first of May, at the end of the tasks, opens a month: the axis runs to the first of June.
+    expect(ganttLayout(planning.items, "2026-05-01").ticks.at(-1)).toBe(day("2026-06-01"));
+    expect(ganttLayout(planning.items).start).toBeUndefined();
+    // A start date outside the dates of the tasks extends the axis to itself: the mark is drawn.
+    const later = ganttLayout(planning.items, "2026-06-15");
+    expect(later.start).toBe(later.at(day("2026-06-15")));
+    expect(later.start).toBeLessThan(1);
+    expect(later.ticks.at(-1)).toBe(day("2026-07-01"));
+    const earlier = ganttLayout(planning.items, "2026-02-27");
+    expect(earlier.start).toBe(earlier.at(day("2026-02-27")));
+    expect(earlier.start).toBeGreaterThan(0);
+    expect(earlier.ticks[0]).toBe(day("2026-02-01"));
+    // Without a date in the rows there is no axis, and so no mark.
+    expect(ganttLayout([], "2026-03-02").start).toBeUndefined();
+  });
+
   it("draws a bar for a task, a bracket for a summary, a diamond at its finish for a milestone, the critical path apart", () => {
     const layout = ganttLayout(planning.items);
     const at = (date: string) => layout.at(day(date));

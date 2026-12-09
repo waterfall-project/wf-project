@@ -210,13 +210,12 @@ describe("the screen of the planning", () => {
     expect(rows.every((row) => row.kind === "task")).toBe(true);
   });
 
-  it("gives the grid the planning start date of the structure it reads, which it presents above the tasks [WF-PLA-0020-A]", async () => {
+  it("gives the grid the planning start date of the structure it reads, which it presents in the menu of its bar [US-4280] [WF-PLA-0020-A]", async () => {
     const page = await planning();
     // The 2 March 2026 of the witness, as the server gives it.
     expect(grid.given.at(-1)?.planningStart?.on).toBe("2026-03-02");
-    expect(page).toMatch(
-      /<section aria-label="Planning start date"(?:(?!<\/section>).)*dateTime="2026-03-02"/,
-    );
+    expect(page).toContain("Planning settings");
+    expect(page).not.toContain('<section aria-label="Planning start date"');
   });
 
   it("gives the grid what the project lists of the creation of a timeline, as the server says it [WF-IHM-0090-A]", async () => {

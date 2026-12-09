@@ -825,7 +825,7 @@ est déjà une dépendance du back.
 
 ## US-4280 — La date de début de planning se range dans un menu « Réglages du planning »
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-PLA-0020 est tenue telle qu'elle est ; seul l'emplacement du réglage change
 - **opérations** : `listCostStructures`, `updateCostStructure`
 - **issue** : 5951

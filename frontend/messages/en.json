@@ -556,15 +556,18 @@
     "skeletonGenerated": "Planning skeleton generated: {tasks, plural, one {# task} other {# tasks}} in the grid.",
     "conflict": "Link in conflict: {predecessor}{code}{successor, select, unknown {} other { to row {successor}}}{manual, select, unknown {} other { — manual task on row {manual}}}",
     "planningStart": {
+      "menu": "Planning settings",
+      "tip": "Planning start date: {date}",
       "shown": "<label>Planning start date</label>: <time>{date}</time>",
       "label": "Planning start date",
-      "change": "Change the planning start date",
+      "change": "Change…",
       "statement": "Automatic tasks without a predecessor start on this date, on the first working day of the default calendar; the server redates those that depend on them.",
       "submit": "Confirm the date",
       "done": "The planning start date is {date}."
     }
   },
   "gantt": {
+    "start": "Start",
     "bar": "{nature, select, milestone {Milestone on {finish}} other {From {start} to {finish}}}{critical, select, true { — critical} other {}}",
     "conflict": " — {conflict}",
     "zoom": "Gantt zoom",

@@ -38,6 +38,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { takeFocusBack } from "@/components/ui/focus-return";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Catalogue } from "@/i18n/catalogues";
 
@@ -205,6 +206,12 @@ export function CommandTooltip({
           onPointerDown={giveUp}
           onPointerLeave={giveUp}
           onKeyDown={giveUp}
+          onFocus={(event: FocusEvent<HTMLElement>) => {
+            // The focus a menu or a popover gives back as it closes is no arrival: no tooltip.
+            if (takeFocusBack()) {
+              event.preventDefault();
+            }
+          }}
           onBlur={(event: FocusEvent<HTMLElement>) => {
             giveUp();
             // The pointer leaving an item gives the focus to the menu itself (Radix), on its way to

@@ -67,7 +67,8 @@ import { formatPlanningDate } from "@/i18n/format";
 import type { Locale } from "@/i18n/locale";
 
 import { axisWriter, labelsOf } from "./axis-labels";
-import { DAY_OFF_HATCH, dayOffBands, hasDaysOff, MIN_DAY_WIDTH } from "./days-off";
+import { DayOffPattern } from "./day-off-pattern";
+import { dayOffBands, hasDaysOff, MIN_DAY_WIDTH } from "./days-off";
 import { GanttExportButton, GanttExportItem, GanttExportStatus, GanttProbes } from "./gantt-export";
 import { type GanttOverflow, ganttOverflow, namesWidth } from "./gantt-image";
 import {
@@ -91,6 +92,7 @@ import {
   visibleSpan,
   zoomed,
 } from "./scale";
+import { StartMark } from "./start-mark";
 import { useKeptZoom } from "./zoom";
 
 /** The Gantt of the grid around: its layout, the level of its scale, where its drawing scrolls. */
@@ -269,6 +271,7 @@ export function GanttRows({
   scope,
   hoursPerDay,
   exported,
+  start,
   children,
 }: {
   readonly rows: readonly GanttRow[];
@@ -281,9 +284,11 @@ export function GanttRows({
   /** The graduations of hours of a day (`hoursOfDay`); none, the scale stops at days. */
   readonly hoursPerDay?: number | undefined;
   readonly exported?: GanttExported | undefined;
+  /** The planning start date of the structure, marked « Début » on the axis (US-4280). */
+  readonly start?: string | undefined;
   readonly children: ReactNode;
 }) {
-  const layout = useMemo(() => ganttLayout(rows), [rows]);
+  const layout = useMemo(() => ganttLayout(rows, start), [rows, start]);
   const levels = levelsWith(hoursPerDay);
   const [zoom, setZoom] = useKeptZoom(scope, levels);
   const [frame, setFrame] = useState(0);
@@ -669,25 +674,6 @@ function Months({
   ));
 }
 
-/** The hatching of the days off, a tint with diagonal strokes on it, as a pattern of an SVG. */
-function DayOffPattern({ id }: { readonly id: string }) {
-  const { size, stroke, rotation, fillClass, markClass } = DAY_OFF_HATCH;
-  return (
-    <defs>
-      <pattern
-        id={id}
-        width={size}
-        height={size}
-        patternUnits="userSpaceOnUse"
-        patternTransform={`rotate(${rotation.toString()})`}
-      >
-        <rect width={size} height={size} className={fillClass} />
-        <line x1={0} x2={0} y1={0} y2={size} strokeWidth={stroke} className={markClass} />
-      </pattern>
-    </defs>
-  );
-}
-
 /**
  * The days off of a task, bands across its row under the months, the width of a day told by the
  * view.
@@ -994,6 +980,7 @@ export function GanttAxis({ width }: { readonly width: number }) {
         <line x1="0" x2="100%" y1="50%" y2="50%" className="stroke-border" />
         {row("upper", "40%")}
         {row("lower", "88%")}
+        <StartMark at={view.layout.start} drawn={drawn} />
       </svg>
     </div>
   );

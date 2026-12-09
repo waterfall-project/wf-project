@@ -109,7 +109,7 @@ import { EDGE_REM, floorOf, ROW_REM, withBar } from "./grid-floor";
 import { HEADER_ROW, samePosition, useCursor, useGridKeyboard } from "./grid-keyboard";
 import { configColumn, useGridTable } from "./grid-table";
 import { type Filtering, keptOpenOf, panelLayout } from "./filter-bar";
-import { GridToolbar, toggledColumns } from "./grid-toolbar";
+import { type GridEnding, GridToolbar, toggledColumns } from "./grid-toolbar";
 import { HeaderCell } from "./header-cell";
 import { DetailsOpener, type DetailsView, detailsSlot, useDetailsPane } from "./details-pane";
 import { EndPaneSeparator } from "./pane-separator";
@@ -272,7 +272,7 @@ export interface DenseGridProps<Row extends RowData, Sort extends string, Totals
    */
   readonly filtering?: Filtering | undefined;
   /** What the screen puts at the end of the bar, at its right edge (`GridToolbar`, #3071). */
-  readonly ending?: ReactNode;
+  readonly ending?: GridEnding;
   /**
    * What the pane « Détails » under the grid holds (US-3740, `details-pane.tsx`), given the row of
    * the active cell — as the writes left it — and how to take in the rows a write of the pane

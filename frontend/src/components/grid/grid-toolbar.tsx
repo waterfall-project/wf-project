@@ -18,7 +18,7 @@
 import type { RowData } from "@tanstack/react-table";
 import { Columns3, ListTree, PanelBottom, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, type SubmitEvent, useRef } from "react";
+import { isValidElement, type ReactNode, type SubmitEvent, useRef } from "react";
 
 import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { MenuCommand } from "@/components/commands/menu-command";
@@ -71,6 +71,21 @@ function barClass(scrolling: boolean, folded: boolean): string {
 /** Nothing to do, for a panel that cannot be opened. */
 function noop(): void {
   return undefined;
+}
+
+/**
+ * What a screen puts at the end of the bar (`ending`): a node, which takes the rest of the line and
+ * makes the bar wrap; or `{ inline }`, a node that stays in the line, after « Détails », and leaves
+ * the bar as it was — the icon button of the menu « Réglages du planning » (US-4280), which takes
+ * no room the filters cannot give back.
+ */
+export type GridEnding = ReactNode | { readonly inline: ReactNode };
+
+/** The ending split in what stays in the line of the bar and what takes the rest of it. */
+function endingParts(ending: GridEnding): { inline: ReactNode; end: ReactNode } {
+  const inline =
+    typeof ending === "object" && ending !== null && !isValidElement(ending) && "inline" in ending;
+  return inline ? { inline: ending.inline, end: undefined } : { inline: null, end: ending };
 }
 
 /** A column the user may show or hide. */
@@ -177,7 +192,7 @@ export interface GridToolbarProps {
    * rest of the line and wraps on itself; the bar wraps it whole under the rest when the line is
    * too short for it, rather than push the bar wider than its frame.
    */
-  readonly ending?: ReactNode;
+  readonly ending?: GridEnding;
   /**
    * The button « Détails » (US-3740): whether the pane under the grid is open, the identifier of
    * the pane it controls and how it toggles it; none, and the grid has no pane, and no button.
@@ -358,6 +373,7 @@ export function GridToolbar({
   const panel = usePanelId();
   const toggle = useRef<HTMLButtonElement>(null);
   const folded = filters !== undefined;
+  const { inline, end } = endingParts(ending);
   const sized = width === undefined ? undefined : { width };
   const bar = (
     <div
@@ -365,7 +381,7 @@ export function GridToolbar({
       inert={covered}
       className={cn(
         barClass(treeFilters !== undefined, folded),
-        ending === undefined ? null : "flex-wrap",
+        end === undefined ? null : "flex-wrap",
         covered ? "invisible" : null,
       )}
       style={folded ? undefined : sized}
@@ -424,17 +440,18 @@ export function GridToolbar({
       </DropdownMenu>
       {outline === undefined ? null : <OutlineMenu outline={outline} />}
       <DetailsButton details={details} />
+      {inline}
       {/* What the screen puts at the end takes the rest of the line, its content at the right
           edge; the bar wraps it whole under the rest when the line is too short for its widest
           piece, rather than crush the search or overflow the frame. */}
-      {ending === undefined ? (
+      {end === undefined ? (
         <div className="flex-1" />
       ) : (
         <div
           data-slot="bar-ending"
           className="flex flex-1 flex-wrap items-center justify-end gap-2"
         >
-          {ending}
+          {end}
         </div>
       )}
       {undoable === true ? <UndoCommands control={undo} /> : null}

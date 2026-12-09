@@ -56,7 +56,7 @@ interface Fit {
   readonly table: number;
   readonly row: number;
   /**
-   * Whether the date of the planning start is in the card, and the heading of the screen is not.
+   * Whether the menu of the planning start date is in the card, not the heading of the screen.
    */
   readonly start: boolean | undefined;
 }
@@ -77,8 +77,9 @@ function measure(page: Page): Promise<Fit> {
     const frame = grid.parentElement;
     const style = getComputedStyle(body);
     const first = grid.querySelector("tbody tr");
-    const date = Array.from(main.querySelectorAll("section")).find((section) =>
-      /début de planning/i.test(section.getAttribute("aria-label") ?? ""),
+    // The date is in the menu « Réglages du planning » at the end of the bar [US-4280].
+    const date = Array.from(main.querySelectorAll("button")).find(
+      (button) => button.getAttribute("aria-label") === "Réglages du planning",
     );
     const box = main.getBoundingClientRect();
     const around = card.getBoundingClientRect();
