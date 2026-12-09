@@ -121,6 +121,7 @@ from waterfall.core.planning.interface.paste_shown import (
     PLANNING_GRID,
     REMAINING_GRID,
     PasteApplied,
+    PasteGrid,
     PastePlanned,
     PasteRefusal,
 )
@@ -561,6 +562,7 @@ def apply_paste(
     mode, grid, language = kept_shown(kept.plan.rows)
     refuse_stale(facts.lock_version, kept, confirmation)
     result: NodesWritten | None = None
+    cells = 0
     try:
         with writing(session, place, writer, ("paste", ())) as write:
             refuse_stale(write.facts.lock_version, kept, confirmation)
@@ -600,10 +602,11 @@ def apply_paste(
             redated = write.redate(None, None, bearers, among=blamed(write, judged))
             write.after(touched)
             result = redated.written([*node_ids, *shifted(judged, node_ids)])
+            cells = len(judged) * len(columns)
     except _NothingToWriteError as nothing:
         refused = nothing.refusals
     if result is None:
         count = len(read_tree(session, place.project_id, place.structure_id).tasks)
         result = NodesWritten((), (), (), count, facts.lock_version)
     drop_plan(session, kept.plan_id)
-    return PasteApplied(result, tuple(ordered(refused, columns)))
+    return PasteApplied(result, tuple(ordered(refused, columns)), cast("PasteGrid", grid), cells)

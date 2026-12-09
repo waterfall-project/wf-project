@@ -91,6 +91,9 @@ from waterfall.core.exchanges.interface.imports import (
     HeadToRead as HeadToRead,
 )
 from waterfall.core.exchanges.interface.imports import (
+    ImportCounted as ImportCounted,
+)
+from waterfall.core.exchanges.interface.imports import (
     ImportList as ImportList,
 )
 from waterfall.core.exchanges.interface.imports import (
@@ -128,6 +131,9 @@ from waterfall.core.exchanges.interface.imports import (
 )
 from waterfall.core.exchanges.interface.imports import (
     apply_import as apply_import,
+)
+from waterfall.core.exchanges.interface.imports import (
+    counted_import as counted_import,
 )
 from waterfall.core.exchanges.interface.imports import (
     deposit as deposit,

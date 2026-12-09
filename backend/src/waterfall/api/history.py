@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session
 
 from waterfall.api.authentication import Transaction
 from waterfall.api.contract.models import PasteApply, PastePreview
+from waterfall.api.counting import count_pasted, pasted_cells
 from waterfall.api.evaluation import Acting, RequiresProject
 from waterfall.api.nodes import STRUCTURE, Placed, Writing, node_body, written_in
 from waterfall.api.numbering import removed_in, rows_of
@@ -157,7 +158,10 @@ def post_paste_preview(
 @router.post(
     f"{STRUCTURE}/nodes/paste",
     operation_id="applyPaste",
-    dependencies=[Depends(RequiresProject(CONSULT, one_of=ENTRIES))],
+    dependencies=[
+        Depends(RequiresProject(CONSULT, one_of=ENTRIES)),
+        Depends(pasted_cells, scope="function"),
+    ],
     response_model=None,
 )
 def post_paste(
@@ -166,6 +170,7 @@ def post_paste(
     """Write the accepted rows of a plan in one operation, at the counter of the structure read."""
     confirmation = PasteConfirmation(body.paste_id.root, body.lock_version.root)
     applied = apply_paste(session, place, confirmation, writer, actor.permissions)
+    count_pasted(session, applied.grid, applied.cells)
     return {
         **written_in(session, place, applied.written),
         "rejected": [_refused(each) for each in applied.rejected],

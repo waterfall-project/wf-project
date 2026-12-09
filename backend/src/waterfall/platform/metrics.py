@@ -36,6 +36,11 @@ keeps each in Redis under a key of its own with the moment it was read
 (``keep_business_reading``); ``BusinessGauges`` serves at each collection what Redis keeps, and
 reads nothing of the database. Redis keeps nothing durable (US-2830): a gauge it lost is left out
 until the next reading, never said nought. No label names a project, an account or a file.
+
+The activity is counted where it happens: the worker counts the imports and the exports it ends
+and the rows it imported (``WorkerMetrics``, served on its own port), the API the cells a write of
+a grid wrote (``ApiMetrics``, merged between its processes). The labels are the format, the outcome
+and the grid, names of an enumeration.
 """
 
 import os
@@ -95,6 +100,11 @@ REQUEST_DURATION = "waterfall_api_request_duration_seconds"
 # What the worker counts: its tasks, by kind and outcome, and how long each ran.
 TASKS = "waterfall_worker_tasks"
 TASK_DURATION = "waterfall_worker_task_duration_seconds"
+# The activity (US-4420): what the worker ends of the exchanges, and what the API writes of a grid.
+IMPORTS = "waterfall_imports"
+EXPORTS = "waterfall_exports"
+IMPORTED_ROWS = "waterfall_imported_rows"
+GRID_CELLS_WRITTEN = "waterfall_grid_cells_written"
 # The directories the identity provider failed to read during a reading of the accounts (#917).
 DIRECTORY_SYNC_FAILURES = "waterfall_identity_directory_sync_failures"
 # What the API reads at each collection.
@@ -273,6 +283,17 @@ class ApiMetrics:
             ("operation",),
             registry=registry.registry,
         )
+        self.grid_cells = Counter(
+            GRID_CELLS_WRITTEN,
+            "Cells written in the grids, by grid (planning, estimate or remaining).",
+            ("grid",),
+            registry=registry.registry,
+        )
+
+    def cells_written(self, grid: str, count: int = 1) -> None:
+        """Count the cells a write of a grid wrote, or a paste."""
+        if count:
+            self.grid_cells.labels(grid).inc(count)
 
     def request_ended(self, operation: str | None, status: int, seconds: float) -> None:
         """Count a request answered, under its operation, or ``UNROUTED`` if it reached none."""
@@ -298,6 +319,24 @@ class WorkerMetrics:
             buckets=TASK_BUCKETS,
             registry=registry.registry,
         )
+        self.imports = Counter(
+            IMPORTS,
+            "Imports ended, by format (kind) and outcome (applied, failed or refused).",
+            ("kind", "outcome"),
+            registry=registry.registry,
+        )
+        self.exports = Counter(
+            EXPORTS,
+            "Exports ended, by format (kind) and outcome (succeeded or failed).",
+            ("kind", "outcome"),
+            registry=registry.registry,
+        )
+        self.imported_rows = Counter(
+            IMPORTED_ROWS,
+            "Rows read from the files of the imports applied, rejected ones left out, by format.",
+            ("kind",),
+            registry=registry.registry,
+        )
         self.directory_failures = Counter(
             DIRECTORY_SYNC_FAILURES,
             "Entries of a federated directory the identity provider failed to synchronise.",
@@ -309,6 +348,16 @@ class WorkerMetrics:
         self.tasks.labels(kind, "succeeded" if succeeded else "failed").inc()
         if seconds is not None:
             self.durations.labels(kind).observe(seconds)
+
+    def import_ended(self, kind: str, outcome: str, rows: int = 0) -> None:
+        """Count an import ended, and the ``rows`` it wrote when it was applied."""
+        self.imports.labels(kind, outcome).inc()
+        if rows:
+            self.imported_rows.labels(kind).inc(rows)
+
+    def export_ended(self, kind: str, outcome: str) -> None:
+        """Count an export ended."""
+        self.exports.labels(kind, outcome).inc()
 
     def directories_failed(self, count: int) -> None:
         """Count the failures the identity provider said in synchronising its directories."""

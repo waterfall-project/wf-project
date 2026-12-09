@@ -308,7 +308,16 @@ from waterfall.core.planning.interface.paste import (
 # ``paste_shown`` (US-3950/L1; US-3970/L1; US-3990/L1): what the grid of a paste shows, what its
 # plan tells of the columns, writes and refuses, its confirmation and what it wrote.
 from waterfall.core.planning.interface.paste_shown import (
+    ESTIMATE_GRID as ESTIMATE_GRID,
+)
+from waterfall.core.planning.interface.paste_shown import (
     LINE_COMPUTED as LINE_COMPUTED,
+)
+from waterfall.core.planning.interface.paste_shown import (
+    PLANNING_GRID as PLANNING_GRID,
+)
+from waterfall.core.planning.interface.paste_shown import (
+    REMAINING_GRID as REMAINING_GRID,
 )
 from waterfall.core.planning.interface.paste_shown import (
     CopiedRows as CopiedRows,

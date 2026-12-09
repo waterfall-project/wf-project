@@ -151,7 +151,14 @@ class PasteConfirmation:
 
 @dataclass(frozen=True, slots=True)
 class PasteApplied:
-    """What a confirmation wrote (``NodesWritten``) and the refusals it repeats or adds."""
+    """What a confirmation wrote (``NodesWritten``) and the refusals it repeats or adds.
+
+    ``grid`` the grid it wrote in, and ``cells`` the cells it wrote there for the metrics
+    (US-4420): a row written times the columns of the block; for rows copied from a grid, the
+    nodes the copy created.
+    """
 
     written: NodesWritten
     rejected: tuple[PasteRefusal, ...]
+    grid: PasteGrid = PLANNING_GRID
+    cells: int = 0

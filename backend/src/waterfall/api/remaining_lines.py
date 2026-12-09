@@ -21,6 +21,7 @@ from pydantic import RootModel
 
 from waterfall.api.authentication import Transaction
 from waterfall.api.contract.models import ReestimatedAmountBasis, RemainingUpdate
+from waterfall.api.counting import cell_written
 from waterfall.api.evaluation import RequiresProject
 from waterfall.api.nodes import (
     STRUCTURE,
@@ -76,7 +77,7 @@ def remaining_entry(body: RemainingUpdate, raw: Sent) -> LineRemaining:
 @router.put(
     f"{STRUCTURE}/nodes/{{node_id}}/remaining",
     operation_id="setLineRemaining",
-    dependencies=[Depends(RequiresProject(CONSULT, CHANGE))],
+    dependencies=[Depends(RequiresProject(CONSULT, CHANGE)), Depends(cell_written("remaining"))],
     response_model=None,
 )
 def put_remaining(

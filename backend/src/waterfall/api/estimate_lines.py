@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends
 
 from waterfall.api.authentication import Transaction
 from waterfall.api.contract.models import EstimateLineUpdate
+from waterfall.api.counting import cell_written
 from waterfall.api.evaluation import RequiresProject
 from waterfall.api.nodes import (
     STRUCTURE,
@@ -50,7 +51,7 @@ def line_change(body: EstimateLineUpdate, raw: Sent) -> LineEntry:
 @router.patch(
     f"{STRUCTURE}/nodes/{{node_id}}/estimate-line",
     operation_id="updateEstimateLine",
-    dependencies=[Depends(RequiresProject(CONSULT, CHANGE))],
+    dependencies=[Depends(RequiresProject(CONSULT, CHANGE)), Depends(cell_written("estimate"))],
     response_model=None,
 )
 def patch_line(

@@ -32,6 +32,7 @@ Declared by US-1380/L1; filled by US-1420/L1. The purge of what expired is US-14
 from dataclasses import dataclass
 from functools import partial
 from typing import TYPE_CHECKING, Any, Literal, Protocol
+from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -109,7 +110,6 @@ from waterfall.platform.uploads import (
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
     from datetime import date, datetime
-    from uuid import UUID
 
     from sqlalchemy.orm import Session
 
@@ -909,6 +909,31 @@ def _applied_target(session: Session, row: ImportReport, standing: Standing) -> 
     if current is None:
         return ImportTarget(row.project_id, None, row.structure_id)
     return ImportTarget(row.project_id, current, aimed_by(session, row, current))
+
+
+@dataclass(frozen=True, slots=True)
+class ImportCounted:
+    """What the metrics say of an import a task serves: its format, and the rows it applies."""
+
+    kind: str
+    applied: bool
+    rows: int
+
+
+def counted_import(session: Session, task: Task) -> ImportCounted | None:
+    """Give the format and the rows of the import a task serves, or none if it is gone (US-4420).
+
+    ``applied`` tells whether the import stands applied. ``rows`` are those its report read less
+    those it rejects, the ones the application writes or finds unchanged; zero while there is no
+    report. Only the format, a bounded name, is given to the metrics: never the file, the project
+    nor the import.
+    """
+    row = session.get(ImportReport, UUID(task.payload[IMPORT_KEY]))
+    if row is None:
+        return None
+    report = row.report or {}
+    read = report.get("read_count", 0) - len(report.get("rejected", ()))
+    return ImportCounted(row.kind, row.status == "applied", max(0, read))
 
 
 def run_analysis(session: Session, task: Task, files: Bucket) -> Mapping[str, Any] | None:
