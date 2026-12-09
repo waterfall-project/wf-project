@@ -1,0 +1,11 @@
+{
+  "summary": "Variante contrefactuelle : le courriel de fixation du mot de passe renvoyé à Lucas Petit, compte local et actif, que le fournisseur d'identité ne connaît pas : refusé de même que le lien, la condition nommée ; aucun courriel ne part, et aucune commande ne le disait d'avance (WF-ADM-0140 ; US-4380, #5979).",
+  "value": {
+    "code": "STATE_FORBIDS_OPERATION",
+    "status": 409,
+    "params": {
+      "missing_condition": "known_to_identity_provider"
+    },
+    "correlation_id": "01926f3a-7c00-7000-8000-7ee422f33205"
+  }
+}

@@ -91,6 +91,7 @@ UNREACHED = {
         "lock_version": "the counter follows the writes of the slice",
         "audit": "the platform is the author; updated_at follows the writes",
         "available_commands": "the commands follow the state of the revision",
+        "differentials": "the course of the amendments, which the service reads from US-4250 on",
     },
     "subproject": {
         "lock_version": "the counter follows the writes of the slice",

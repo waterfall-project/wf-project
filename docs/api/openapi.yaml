@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Waterfall API
-  version: 1.3.0
+  version: 1.4.0
   summary: Contract of the interface between the front and the services of Waterfall
   description: >-
     Hand-written, authoritative contract: every endpoint, every schema and every error
@@ -343,6 +343,8 @@ paths:
     $ref: ./paths/portfolio.yaml#/~1portfolio~1value
   /portfolio/workload:
     $ref: ./paths/portfolio.yaml#/~1portfolio~1workload
+  /portfolio/exports:
+    $ref: ./paths/portfolio.yaml#/~1portfolio~1exports
   /portfolio/performance:
     $ref: ./paths/portfolio.yaml#/~1portfolio~1performance
   /portfolio/cost-structure:

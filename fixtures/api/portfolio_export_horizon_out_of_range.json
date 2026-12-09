@@ -1,0 +1,17 @@
+{
+  "summary": "L'export du détail du plan de charge agrégé demandé sur 241 mois, au-delà des 240 que l'horizon admet : refusé à la demande, le champ désigné avec la borne franchie ; rien n'est mis en file (WF-PTF-0060 ; US-4270, #5977).",
+  "value": {
+    "code": "VALIDATION_FAILED",
+    "status": 422,
+    "fields": [
+      {
+        "pointer": "/horizon_months",
+        "code": "VALUE_OUT_OF_RANGE",
+        "params": {
+          "maximum": 240
+        }
+      }
+    ],
+    "correlation_id": "01926f3a-7c00-7000-8000-8f2beb4fd195"
+  }
+}

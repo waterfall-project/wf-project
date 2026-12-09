@@ -13875,6 +13875,10 @@ permission que l'appelant n'a pas » : la même comparaison est retenue ici pour
 : ne refuser que la cible qui porte `access_roles.write`, qui laisserait prendre le compte d'un
 manager ou d'un chef de projet. Le service suit par US-3560.
 
+L'absence du lien et du renvoi dans la liste est amendée par EP-42 : les deux commandes sont listées
+indisponibles, `holds_account_permissions` manquante, le refus restant le même (« « Lien » et le
+renvoi listés indisponibles pour un compte plus habilité », US-4390, #5980).
+
 ### L'inscription d'un participant sur un projet terminal (US-3630, #3990)
 
 Décision de l'auteur du 2026-11-18 (#3363 ; spécification 1.0.7, WF-CYC-0100). Sur un projet
@@ -14631,6 +14635,173 @@ déclarés) sont mineurs par rapport au `1.2.1` de `main`. Aucune forme n'est mo
 la reprise ; les exemples ne changent pas. Écartées : garder `1.2.1`, deux contrats sous le même
 numéro ; `2.0.0`, puisque rien n'est retiré. Les entrées historiques d'EP-31 et d'EP-35 gardent les
 numéros qu'elles disaient.
+
+### La version 1.4.0 : le contrat d'EP-42 (US-4230/L1, #5930)
+
+Les six modifications de la conception d'EP-42 (« Modifications du contrat », C1 à C6), posées d'un
+bloc avant le code qui les sert, chacune dans l'entrée qui suit ; elles ferment les issues de contrat
+du cadrage (#5975 à #5980), toutes validées par l'auteur le 2026-12-08. Tout est ajout : deux
+propriétés exigées d'une réponse (`CostStructure.out_of_date_since`, `Revision.differentials`), deux
+schémas (`RevisionDifferential`, `DifferentialOutcome`), trois valeurs d'`ExportKind`, deux de
+`CommandCondition`, une propriété facultative de deux corps (`ExportRequest.reading`,
+`TimelinePreferences.colors`), une opération (`requestPortfolioExport`) et son corps
+(`PortfolioExportRequest`), des refus déclarés ; aucune forme n'est retirée, aucune propriété ne
+change de type. **`info.version` passe de `1.3.0` à `1.4.0`** : la conception disait « de `1.1.0` à
+`1.2.0` », écrite contre une base où la synchronisation d'EP-31 et d'EP-35 n'avait pas encore porté le
+contrat à `1.3.0` (« La version 1.3.0 ») ; l'intention, une montée mineure pour un ajout pur, est
+gardée. Écartés : `1.2.0`, un numéro déjà pris par le contrat d'EP-35 ; `2.0.0`, que rien de retiré
+ne justifie.
+
+Aucune réponse du témoin ne change autrement que par l'ajout du champ. Le service suit par les lots
+de chaque US : jusqu'à eux, il rend `out_of_date_since` nul (US-4230/L2 écrit la colonne) et
+`differentials` vide (US-4250), ce que les tests du témoin écartent en le disant
+(`test_witness_risks.py`, `test_witness_projects.py`, `test_witness_lines_reads.py`) ; il ne sert ni
+les natures d'export nouvelles ni `requestPortfolioExport` (US-4270), et ne nomme pas encore les deux
+conditions des comptes (US-4380, US-4390). Le front suit par ses lots ; ses catalogues ont la clé de
+chaque valeur nouvelle (`make catalogs`). Les exemples d'EP-42 qui lisent le témoin autrement sont
+engendrés par `wftools.mockergonomics`, à part de `wftools.mockhistory`, que le parcours des avenants
+porterait au-delà de mille lignes.
+
+### La date depuis laquelle une structure est à actualiser (US-4230, #5975)
+
+`CostStructure.out_of_date_since`, date et heure ou nul, **exigée** : l'instant de la première
+écriture de la structure principale de sa révision que la structure n'a pas reçue — celle qui a fait
+avancer le compteur de la principale au-delà de celui qu'elle a retenu —, quelles que soient les
+écritures qui l'ont suivie. Sa mise à jour (`rebaseCostStructure`) la remet à nul avec l'état ; la
+copie d'une révision la reprend avec l'état (`createRevision`). Nulle pour la structure principale,
+une structure à jour, un différentiel fusionné ou un devis propre consommé, et pour une structure à
+actualiser depuis avant que le service ne la garde : l'écran la dit à actualiser sans date. Écartées
+par la conception : la date de la dernière mise à jour du différentiel, qui ne dit pas depuis quand
+il est en écart ; `updated_at` pour les structures déjà à actualiser, une date fausse présentée comme
+exacte. La recomposition d'un devis propre élagué n'écrit pas la date, que la conception ne range
+pas parmi ses trois écritures (`_counted`, la mise à jour, la copie) : recomposé à actualiser, il
+l'est sans date.
+
+Les exemples : dans `structures_amendments`, l'avenant 2 et les devis propres des trois risques de la
+référence 101, à actualiser depuis la fusion de l'avenant 1, le 1er février 2026 à 9 h, qui les a mis
+à jour avant d'écrire la structure principale ; dans `structures`, le devis propre de
+l'indisponibilité de l'automaticien, à actualiser depuis la survenance du retard de livraison, le 20
+février à 16 h ; `structure_recomposed_late`, à actualiser sans date. Toute autre structure des
+exemples porte la date nulle.
+
+### Le parcours des différentiels à l'historique (US-4250, #5976)
+
+`Revision.differentials`, tableau **exigé** de `RevisionDifferential`, rendu par `listRevisions` et
+`getRevision` : chaque différentiel que la révision porte, fusionné ou non, et, sur la révision d'où
+un différentiel a été abandonné, sa dernière mention, dans l'ordre de leurs libellés.
+`RevisionDifferential` : `lineage_id` (la lignée du différentiel, l'identifiant de sa structure dans
+la révision de sa création, que la copie d'une révision garde), `structure_id` (sa structure dans
+cette révision, nulle pour la mention d'un abandon), `label`, `created_revision_id`, `outcome` et
+`ended_revision_id` (la révision de sa fusion ou de son abandon, la même sur chaque révision qui le
+porte ; nulle tant qu'il n'est ni l'un ni l'autre). Le parcours se calcule à la lecture, de
+`cost_structure` par la lignée ; écartée par la conception, une table du parcours. Seuls les
+différentiels de nature `amendment` : le devis propre d'un risque se lit avec les risques
+(« Hors périmètre » d'US-4250).
+
+**`outcome` dit ce que devient le différentiel dans la révision lue**, dans une énumération nommée,
+`DifferentialOutcome` : `carried`, la révision le porte sans le fusionner — il y est créé ou repris,
+et se poursuit, ou attend sa fusion sur la révision en cours — ; `merged`, il y est fusionné ;
+`abandoned`, il en a été supprimé. Lecture de la conception, qui nomme les trois valeurs et donne
+`abandoned` à la seule dernière mention d'un abandon : un différentiel créé dans 101, repris par 102
+et fusionné dans 102 est `carried` sur 101 et `merged` sur 102, `ended_revision_id` à 102 sur les
+deux ; l'écran dit « créé » quand `created_revision_id` est la révision lue. Écarté : un `outcome`
+qui dirait le sort final sur chaque révision, que `ended_revision_id` dit déjà. **Un abandon est
+une absence** (conception) : le différentiel supprimé de la révision en cours y figure, abandonné ;
+supprimé dans la révision de sa création avant tout marquage, il ne figure nulle part. L'abandon
+d'une révision entière n'abandonne aucun différentiel : la dernière révision marquée le porte
+encore, et la suivante le reprend.
+
+Les exemples : `revisions` et chaque révision des exemples portent le parcours de leurs avenants —
+l'offre aucun ; la référence 101 l'avenant 1, créé et fusionné dans cette révision, et l'avenant 2,
+créé dans cette révision, repris ; la révision courante 102 l'avenant 2, repris (structure 203) ;
+`rate_update_applied` et `revision_rate_update_offered`, le 12 janvier avant l'ouverture des
+avenants, aucun ; `revisions_designation_open`, le 15 janvier, les deux avenants repris, aucun encore
+fusionné. Deux variantes, la suite d'une écriture faite aujourd'hui (`wftools.mockergonomics`) :
+`revisions_amendment_merged`, la fusion de l'avenant 2 aboutie (`task_merge_succeeded`), la 102
+marquée « Avenant 2 » et devenue la référence — un avenant créé, repris et fusionné — ;
+`revisions_amendment_abandoned`, l'avenant 2 supprimé de la 102, qui le nomme abandonné.
+
+### Le détail des ventilations mensuelles exporté en Excel (US-4270, #5977)
+
+Trois valeurs d'`ExportKind` : `spending_detail` (`getProjectSpending`), `workload_detail`
+(`getProjectWorkload`), `portfolio_workload_detail` (`getPortfolioWorkload`) — des classeurs hors des
+flux de l'annexe B, jamais réimportés, que le worker produit en recalculant la lecture de l'écran à
+partir de ses paramètres (WF-IHM-0130, WF-ARC-0020) ; écarté par la conception, exporter les lignes
+que le front envoie. La tâche et son résultat sont ceux d'aujourd'hui (`getBackgroundTask`,
+`getBackgroundTaskResult`), le fichier gardé et supprimé comme tout export (WF-DAT-0120).
+
+- **`ExportRequest.reading`** (`ExportReading`), facultatif, exigé pour les deux tables d'un projet :
+  `basis`, `payment_delays`, `subproject_id`, `org_node_id`, chacun au sens du paramètre de la lecture
+  et ignoré par la lecture qui ne le prend pas. La conception écrit `subproject` ; le paramètre
+  repris s'appelle `subproject_id` (`SubprojectFilter`), et le nom le garde. La révision n'est pas
+  dans `reading` : `ExportRequest.revision_id`, exigé, la nomme, et vaut, sur la base
+  `marked_remaining`, le `revision_id` de la lecture.
+- **`requestPortfolioExport`**, `POST /portfolio/exports`, corps `PortfolioExportRequest` : la nature,
+  seule admise, et les paramètres de `getPortfolioWorkload` (`states`, `as_of`, `org_node_id`,
+  `horizon_months`, `under_load_threshold`), à leur sens et à leurs défauts. Écarté par la conception :
+  `revision_id` rendu facultatif dans `ExportRequest`, une demande de projet sans révision deviendrait
+  valide au schéma. `requestExport` refuse donc `portfolio_workload_detail` par 422 sur `/kind`.
+
+Trois points que ni la conception ni l'issue n'arrêtent, **décision du développeur, à valider par
+l'auteur** avant le lot d'US-4270 :
+
+1. **La commande qui juge les deux tables d'un projet** : `export_estimate`, sous `estimate.read`,
+   la permission des deux lectures (`api/spending.py`, `api/workload.py`) ; la conception dit
+   qu'`EXPORT_COMMANDS` gagne les natures, et aucune valeur de `RevisionCommand` ne s'ajoute. Le refus
+   est le 403 `PERMISSION_MISSING` de `requestExport` (#2483), qui nomme `estimate.read`.
+2. **Le refus de l'export du portefeuille** : celui de sa lecture, 404, sous
+   `portfolio_workload.read` (conception : « jugé par la permission de la lecture qu'il exporte »).
+3. **Ce que la lecture refuse sur le projet** — une base absente (409), une révision marquée, un
+   sous-projet ou un nœud inconnus, un taux horaire manquant (422) — fait échouer la tâche, rien
+   produit, `BackgroundTaskRef.problem` le refus de la lecture, comme `TASK_TREE_IMAGE_TOO_LARGE` :
+   `requestExport` n'a pas de 409 (I-17, US-0702/L2), et la conception veut la tâche d'aujourd'hui.
+   Ce que le schéma refuse (une nature, une borne) l'est à la demande, par 422.
+
+Les exemples : les corps `export_spending_detail` et `export_workload_detail` (`requestExport`) et
+`portfolio_export_workload_detail` (`requestPortfolioExport`), lus du témoin aujourd'hui ; la tâche en
+file `task_portfolio_export_queued`, à l'identifiant …4000, une plage nouvelle des tâches de fond
+(« tâches de fond, suite », `wftools.mockids`), la première étant pleine ; le refus d'un horizon
+au-delà de 240 mois, `portfolio_export_horizon_out_of_range`, que toute borne d'un corps exige
+(`tools/tests/test_mockbounds.py`). Le service ne sert ni les trois natures ni l'opération avant le
+lot d'US-4270 : les tests du back qui confrontent le contrat au service les tiennent déclarées
+d'avance (`backend/tests/test_exchange_flows.py`, `test_portfolio_transverse_access.py`).
+
+### La couleur d'une tâche ou d'un jalon d'une chronologie (US-4300, #5978)
+
+`TimelinePreferences.colors`, objet facultatif : par `node_id`, une couleur `#rrggbb` (motif
+`^#[0-9a-f]{6}$`, minuscules), 64 entrées au plus comme `lanes`, `VALUE_TOO_LONG` au-delà ; une valeur
+hors motif est refusée par 422, `VALIDATION_FAILED` sur `/timelines/<timeline>/colors/<task>`. Gardée
+dans les préférences de l'utilisateur, par chronologie, à côté de ses couloirs ; la chronologie se
+remplace entière. Une couleur gardée pour une tâche qui n'est plus inscrite est ignorée. Écartée
+(#5650) : une couleur portée par la chronologie, la même pour tous. Exemple : `me_timeline_colors`
+(`getMe`), la chronologie « Comité de pilotage » de `me_grid_settings`, la « Réception des études »
+en vert et la « Réception usine » en rouge.
+
+### Le lien et l'invitation d'un compte que le fournisseur d'identité ne connaît pas (US-4380, #5979)
+
+Le service répondait 500 (#5646). Une condition, `known_to_identity_provider`, que
+`createPasswordSetupLink` et `resendInvitation` nomment dans leur 409 `STATE_FORBIDS_OPERATION`,
+jugée la dernière, après `is_active_account` : le service ne l'apprend qu'en demandant au
+fournisseur. Elle n'est jamais listée d'avance (`available_commands`). Rien n'est écrit, aucun
+courriel ne part. Écartés par la conception : un code d'erreur nouveau, la forme des refus d'état
+existant (`is_local_account`, `is_active_account`) ; un 404, le compte existant dans Waterfall.
+Exemples : `password_link_unknown_to_identity_provider` et `invitation_unknown_to_identity_provider`,
+Lucas Petit en variante contrefactuelle.
+
+### « Lien » et le renvoi listés indisponibles pour un compte plus habilité (US-4390, #5980 ; amende #3342)
+
+La décision du 2026-11-21 (« Un compte plus habilité que l'appelant », #3342) tenait le lien et le
+renvoi d'un compte qui détient une permission que l'appelant n'a pas pour absents de la liste :
+l'écran laissait la cellule vide sans rien dire (#5647). Décision de l'auteur du 2026-12-08 : une
+condition, `holds_account_permissions`, et les deux commandes **listées indisponibles**, cette
+condition manquante, la première de leurs conditions. **La règle de sécurité ne change pas** : le
+refus des deux opérations reste le 403 `PERMISSION_MISSING` de #3342, qui nomme la première
+permission dans l'ordre du catalogue ; un client qui n'emploie pas la liste garde le même refus.
+Écarté : un 409 pour ces opérations. Qui n'a pas `users.write` ne voit toujours pas ces commandes.
+`UserCommand` et les 403 des deux opérations le disent ; `password_link_outranking` et
+`invitation_outranking` aussi. Exemple : `user_outranking` (`getUser`), le compte de Lucas Petit lu
+par Noé Vidal en variante contrefactuelle, la consultation et la modification des comptes seules :
+sa désactivation disponible, l'attribution de ses rôles absente, le lien et le renvoi indisponibles.
 
 ## Organisation des fichiers
 

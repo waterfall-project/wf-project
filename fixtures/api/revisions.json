@@ -1,5 +1,5 @@
 {
-  "summary": "Les révisions du projet témoin : la référence, ouverte le 12 janvier 2026 par l'identification des risques et marquée le 1er février par la fusion de l'avenant 1 ; la révision courante, en brouillon, ouverte le 2 février par le réexamen d'un risque (WF-RIS-0020), où la survenance du 20 février a fusionné son devis propre sans rien marquer (WF-RIS-0060) — toutes deux créées en 2026 et portant cette année de référence — ; et l'offre v1.0, ouverte le 3 novembre 2025 et marquée le 15 décembre, créée en 2025 et portant 2025 (WF-REV-0060, WF-REV-0090).",
+  "summary": "Les révisions du projet témoin : la référence, ouverte le 12 janvier 2026 par l'identification des risques et marquée le 1er février par la fusion de l'avenant 1 ; la révision courante, en brouillon, ouverte le 2 février par le réexamen d'un risque (WF-RIS-0020), où la survenance du 20 février a fusionné son devis propre sans rien marquer (WF-RIS-0060) — toutes deux créées en 2026 et portant cette année de référence — ; et l'offre v1.0, ouverte le 3 novembre 2025 et marquée le 15 décembre, créée en 2025 et portant 2025 (WF-REV-0060, WF-REV-0090). Chacune dit le parcours de ses avenants (`differentials`, #5976) : l'offre n'en porte aucun ; la référence porte l'avenant 1, créé et fusionné dans cette révision, et l'avenant 2, créé dans cette révision et repris par la suivante ; la révision courante porte l'avenant 2, repris de la référence, à fusionner, sa structure à elle (203).",
   "value": {
     "items": [
       {
@@ -15,6 +15,16 @@
         "win_probability": "1",
         "source_revision_id": "01926f3a-7c00-7000-8000-000000000101",
         "source_version_name": "Référence",
+        "differentials": [
+          {
+            "lineage_id": "01926f3a-7c00-7000-8000-000000000213",
+            "structure_id": "01926f3a-7c00-7000-8000-000000000203",
+            "label": "Avenant 2 — reprise des essais",
+            "created_revision_id": "01926f3a-7c00-7000-8000-000000000101",
+            "outcome": "carried",
+            "ended_revision_id": null
+          }
+        ],
         "available_commands": [
           {
             "command": "edit_planning",
@@ -133,6 +143,24 @@
         "win_probability": "1",
         "source_revision_id": "01926f3a-7c00-7000-8000-000000000100",
         "source_version_name": "Offre v1.0",
+        "differentials": [
+          {
+            "lineage_id": "01926f3a-7c00-7000-8000-000000000212",
+            "structure_id": "01926f3a-7c00-7000-8000-000000000212",
+            "label": "Avenant 1 — extension du poste",
+            "created_revision_id": "01926f3a-7c00-7000-8000-000000000101",
+            "outcome": "merged",
+            "ended_revision_id": "01926f3a-7c00-7000-8000-000000000101"
+          },
+          {
+            "lineage_id": "01926f3a-7c00-7000-8000-000000000213",
+            "structure_id": "01926f3a-7c00-7000-8000-000000000213",
+            "label": "Avenant 2 — reprise des essais",
+            "created_revision_id": "01926f3a-7c00-7000-8000-000000000101",
+            "outcome": "carried",
+            "ended_revision_id": null
+          }
+        ],
         "available_commands": [
           {
             "command": "edit_planning",
@@ -254,6 +282,7 @@
         "win_probability": "1",
         "source_revision_id": null,
         "source_version_name": null,
+        "differentials": [],
         "available_commands": [
           {
             "command": "edit_planning",

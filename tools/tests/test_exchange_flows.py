@@ -63,7 +63,13 @@ EXPORTS = {
     "estimate": "FLX-04",
     "remaining": "FLX-06",
     "task_tree_image": "WF-PLA-0120",
+    "spending_detail": "WF-IHM-0130",
+    "workload_detail": "WF-IHM-0130",
+    "portfolio_workload_detail": "WF-IHM-0130",
 }
+# The kinds of export another operation opens than ``requestExport``: the aggregated workload of
+# the portfolio, which has no revision (US-4270, #5977).
+OPENED_APART = {"portfolio_workload_detail": "requestPortfolioExport"}
 SENSES = {IMPORT: "Entrant", EXPORT: "Sortant"}
 # The words by which the description of ``openImport`` and of ``requestExport`` names each kind,
 # and by which that of a backup operation names the backup: the requirement is the one in the
@@ -74,6 +80,9 @@ NAMES = {
     "remaining": "remaining to commit",
     "actual_costs": "actual costs",
     "task_tree_image": "image of the task tree",
+    "spending_detail": "detail of the spending projection",
+    "workload_detail": "detail of the workload of the project",
+    "portfolio_workload_detail": "detail of the aggregated workload of the portfolio",
 }
 BACKUPS = {
     "downloadBackup": ("copy outside the platform", "WF-ADM-0150"),
@@ -226,8 +235,8 @@ def test_each_import_and_export_is_a_flow_of_the_table_its_operation_cites_the_r
         (IMPORT, IMPORTS, "openImport"),
         (EXPORT, EXPORTS, "requestExport"),
     ):
-        description = found[opening][1]["description"]
         for each, target in kinds.items():
+            description = found[OPENED_APART.get(each, opening)][1]["description"]
             cited = target
             if target in images:
                 assert kind == EXPORT, each
@@ -286,7 +295,9 @@ def test_no_operation_of_the_portfolio_deposits_or_renders_a_file() -> None:
     portfolio = {
         name for name, (path, _) in operations(API).items() if path.name == "portfolio.yaml"
     }
-    assert len(portfolio) == 8
+    # The ninth, the export of the aggregated workload, deposits a task: its file is rendered by
+    # ``getBackgroundTaskResult``, as every export's (US-4270, #5977).
+    assert len(portfolio) == 9
     assert portfolio.isdisjoint(file_operations(API))
 
 

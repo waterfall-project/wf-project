@@ -645,7 +645,7 @@ guidé par un gabarit, **afin de** dire ce qui a changé une fois que je le sais
 
 ## US-4230 — La page des révisions rassemble ce qui dépend du projet, et dit « à actualiser »
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — WF-REV-0110, WF-REV-0050 et WF-RIS-0070 sont tenues par EP-08 et EP-30 ; l'US en rassemble les états sur un écran et en reprend les termes
 - **opérations** : `listCostStructures`, `listRisks`, `rebaseCostStructure`, `getStructureRebaseReport`, `listRevisions`
 - **issue** : 5929

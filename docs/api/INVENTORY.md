@@ -6,7 +6,7 @@ cite dans ses propres mots, résumé ou description ; les paramètres, les corps
 les réponses en citent d'autres, comptées dans la couverture ci-dessous mais pas
 dans le tableau.
 
-**176 opérations sur 136 chemins, dans 13 familles.**
+**177 opérations sur 137 chemins, dans 13 familles.**
 Le contrat cite **200 des 227 exigences** de la spécification.
 
 ## Système, métriques et traitements de fond
@@ -259,17 +259,18 @@ Le contrat cite **200 des 227 exigences** de la spécification.
 | DELETE | `/projects/{project_id}/imports/{import_id}` | Abandon an import | WF-ARC-0100, WF-DAT-0080, WF-DAT-0120, WF-INTF-0080 |
 | POST | `/projects/{project_id}/imports/{import_id}/apply` | Apply an import | WF-ARC-0100, WF-CRE-0030, WF-DAT-0100, WF-DAT-0110, WF-INTF-0080, WF-INTF-0100, WF-INTF-0140, WF-REF-0190 |
 | PUT | `/projects/{project_id}/imports/{import_id}/duration-rule` | Set the duration rule of an import in calendar gap, and analyse it again | WF-ARC-0100, WF-INTF-0040, WF-INTF-0080, WF-PLA-0160 |
-| POST | `/projects/{project_id}/exports` | Request an export | WF-ARC-0040, WF-CYC-0110, WF-DAT-0120, WF-INTF-0050, WF-INTF-0060, WF-INTF-0110, WF-INTF-0120, WF-INTF-0130, WF-INTF-0180, WF-PLA-0020, WF-PLA-0120, WF-PRJ-0050 |
+| POST | `/projects/{project_id}/exports` | Request an export | WF-ARC-0040, WF-CYC-0110, WF-DAT-0120, WF-IHM-0130, WF-INTF-0050, WF-INTF-0060, WF-INTF-0110, WF-INTF-0120, WF-INTF-0130, WF-INTF-0180, WF-PLA-0020, WF-PLA-0120, WF-PRJ-0050 |
 
 ## Portefeuille
 
-`paths/portfolio.yaml` — 8 opérations
+`paths/portfolio.yaml` — 9 opérations
 
 | Méthode | Chemin | Opération | Exigences citées |
 |---|---|---|---|
 | GET | `/portfolio/projects` | List of the portfolio projects | WF-IHM-0130, WF-PTF-0040 |
 | GET | `/portfolio/value` | Order book, pipeline and delivered | WF-PTF-0020, WF-PTF-0050 |
 | GET | `/portfolio/workload` | Aggregated workload | WF-PTF-0010, WF-PTF-0060 |
+| POST | `/portfolio/exports` | Request an export of the portfolio | WF-ADM-0110, WF-ARC-0040, WF-DAT-0120, WF-IHM-0130, WF-INTF-0180 |
 | GET | `/portfolio/performance` | Indices, projections, distribution by zone and quarterly evolution | WF-PTF-0010, WF-PTF-0020, WF-PTF-0070 |
 | GET | `/portfolio/cost-structure` | Portfolio cost structure | WF-PTF-0010, WF-PTF-0080 |
 | GET | `/portfolio/risks` | Portfolio risks | WF-PTF-0020, WF-PTF-0090, WF-RIS-0050 |

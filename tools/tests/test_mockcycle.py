@@ -307,4 +307,13 @@ def test_the_history_read_before_the_designation_offers_it_on_one_marked_revisio
         for revision in (offer, listed)
     ]
     assert others[0] == others[1]
-    assert items[0] == examples["rate_update_applied.json"]
+    # Its differentials aside: the two amendments, opened in it after that update, both carried
+    # on 15 January, the amendment 1 merged on 1 February only (US-4250, #5976).
+    assert {**items[0], "differentials": None} == {
+        **examples["rate_update_applied.json"],
+        "differentials": None,
+    }
+    assert [(each["outcome"], each["ended_revision_id"]) for each in items[0]["differentials"]] == [
+        ("carried", None),
+        ("carried", None),
+    ]

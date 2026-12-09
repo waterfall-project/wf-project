@@ -25,6 +25,7 @@ Revision:
     - marked_at
     - source_revision_id
     - source_version_name
+    - differentials
     - available_commands
     - audit
     - lock_version
@@ -95,6 +96,20 @@ Revision:
         The version name of the source revision (`source_revision_id`), resolved on read, so
         that the screen names it without rereading the history (WF-IHM-0020, WF-ARC-0020); null
         along with it.
+    differentials:
+      type: array
+      description: >-
+        The course of the differentials through the history (WF-REV-0070, WF-REV-0100): each
+        differential that the revision carries, merged or not, and, on the revision where a
+        differential was abandoned, its last mention, in the order of their labels. A
+        differential is followed from one revision to the next by its lineage, which the copy of
+        a revision keeps (`createRevision`); the course is computed at the reading, from the
+        structures of the project, and nothing else keeps it. Only the differentials of kind
+        `amendment`: the own estimate of a risk, which lives and disappears with its risk, is
+        read with the risks (`listCostStructures`, `listRisks`). Empty for a revision that
+        carries none. Returned by `listRevisions` and `getRevision` alike, current or marked
+        revision (US-4250; #5976).
+      items: { $ref: '#/RevisionDifferential' }
     snapshot:
       anyOf: [{ $ref: '#/RevisionSnapshot' }, { type: 'null' }]
       description: >-
@@ -126,6 +141,70 @@ Revision:
         (`CostStructure.lock_version`, `Risk.lock_version`). The marking and the abandonment
         carry it as read (`RevisionMark.lock_version`, `abandonRevision`): an entry by another
         contributor does not make them stale (WF-IHM-0110).
+
+RevisionDifferential:
+  type: object
+  required:
+    - lineage_id
+    - structure_id
+    - label
+    - created_revision_id
+    - outcome
+    - ended_revision_id
+  description: >-
+    A differential as a revision of the history carries it (`Revision.differentials`,
+    WF-REV-0070): where it was created, what becomes of it in this revision, and where its course
+    ends. Created in a revision, a differential is taken over by each revision opened after it
+    as long as it is neither merged nor abandoned (`createRevision`, WF-REV-0100): it appears in
+    each of them, with the same lineage. Merged, it appears last in the revision where it was
+    merged (`CostStructure.is_merged`), which its merge marked (WF-REV-0050). Abandoned — deleted from the current revision (`deleteCostStructure`) —, it
+    appears in each marked revision that carried it, then, last, in the revision it was deleted
+    from, which no longer carries it; abandoned in the revision where it was created, before any
+    marking, it appears nowhere. The abandonment of a whole revision abandons no differential: the
+    last marked revision carries it still, and the next revision takes it over.
+  properties:
+    lineage_id:
+      allOf: [{ $ref: ../common.yaml#/Uuid }]
+      description: >-
+        The lineage of the differential, the same in every revision that carries it: the
+        identifier of its structure in the revision where it was created, which the copy of a
+        revision keeps (WF-REV-0100). It names the differential across the history, its
+        structure changing with each revision.
+    structure_id:
+      anyOf: [{ $ref: ../common.yaml#/Uuid }, { type: 'null' }]
+      description: >-
+        The structure of the differential in this revision (`CostStructure.structure_id`); null
+        for the mention of its abandonment, the revision it was deleted from no longer carrying
+        it.
+    label:
+      type: string
+      maxLength: 300
+      description: >-
+        The label of the differential in this revision (`CostStructure.label`); for the mention
+        of its abandonment, the one it bore last.
+    created_revision_id:
+      allOf: [{ $ref: ../common.yaml#/Uuid }]
+      description: >-
+        The revision where the differential was created (`createCostStructure`): the first that
+        carries its lineage. Equal to `revision_id` of the revision read on the revision of its
+        creation.
+    outcome: { $ref: '#/DifferentialOutcome' }
+    ended_revision_id:
+      anyOf: [{ $ref: ../common.yaml#/Uuid }, { type: 'null' }]
+      description: >-
+        The revision where the course of the differential ends: the one where it was merged
+        (`merged`), or the one it was deleted from (`abandoned`); the same on every revision
+        that carries it. Null as long as it is neither merged nor abandoned.
+
+DifferentialOutcome:
+  type: string
+  enum: [carried, merged, abandoned]
+  description: >-
+    What becomes of a differential in a revision of the history (`RevisionDifferential`):
+    `carried`, the revision carries it without merging it — it was created there or taken over,
+    and goes on, the next revision taking it over, or, on the current revision, it awaits its
+    merge —; `merged`, it was merged there, the merge marking the revision (WF-REV-0050); `abandoned`,
+    it was deleted from this revision, which no longer carries it (WF-REV-0100).
 
 RevisionCommand:
   type: string
@@ -433,6 +512,7 @@ CostStructure:
     - label
     - planning_start_on
     - is_merged
+    - out_of_date_since
     - available_commands
     - lock_version
   properties:
@@ -494,6 +574,19 @@ CostStructure:
         the main structure, and a merged differential or a consumed own estimate, consumed by
         their merge or by the occurrence of their risk (WF-REV-0100, WF-REV-0050, WF-RIS-0060;
         #4034).
+    out_of_date_since:
+      anyOf: [{ $ref: ../common.yaml#/Timestamp }, { type: 'null' }]
+      description: >-
+        For an out of date structure (`is_up_to_date` false), the instant since which it is so:
+        that of the first write of the main structure of its revision that it has not received —
+        the write that advanced the counter of the main structure past the one it kept, an entry,
+        an import, the occurrence of a risk, the merge of another differential, a rescheduling of
+        the reference data —, whatever the writes that followed it. Its update
+        (`rebaseCostStructure`) sets it back to null with the state; a structure taken over by a
+        new revision keeps it with its state (`createRevision`). Null for every other structure:
+        the main structure, an up to date one, a merged differential or a consumed own estimate,
+        and an out of date structure whose date is not known, out of date since before the
+        service kept it — the screen says it out of date without a date (US-4230; #5975).
     is_pruned:
       anyOf: [{ type: boolean }, { type: 'null' }]
       description: >-

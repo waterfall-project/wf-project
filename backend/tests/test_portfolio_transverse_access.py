@@ -166,12 +166,18 @@ def test_each_view_is_read_under_the_permission_of_its_function_and_under_it_alo
     assert {api.get(f"/api/v1/portfolio/{view}").status_code for view in VIEWS} == {401}
 
 
+# The export of the detail of the aggregated workload: a write that modifies no data (US-4270).
+EXPORT = "requestPortfolioExport"
+
+
 @pytest.mark.requirement("WF-PTF-0030-A")
 def test_the_eight_operations_of_the_portfolio_are_reads_and_the_portfolio_serves_nothing_else(
     contract: OpenAPI, services: Services
 ) -> None:
     # « Aucune vue ne propose de modifier une donnée » : the contract declares the eight under GET,
-    # no other operation under the portfolio, and the service serves the same routes and no other.
+    # and under the portfolio no other operation but the export of the detail of the aggregated
+    # workload, which modifies nothing and deposits a task (US-4270, #5977); the service serves
+    # the eight routes and no other, the export to be served by the lots of US-4270.
     declared = operations(contract)
     assert {declared[name][0] for name in VIEWS.values()} == {"GET"}
     below = {
@@ -179,7 +185,7 @@ def test_the_eight_operations_of_the_portfolio_are_reads_and_the_portfolio_serve
         for name, (method, path) in declared.items()
         if path.startswith("/api/v1/portfolio/")
     }
-    assert below == dict.fromkeys(VIEWS.values(), "GET")
+    assert below == {**dict.fromkeys(VIEWS.values(), "GET"), EXPORT: "POST"}
     served_below = {
         operation["operationId"]: method
         for path, item in create_app(services).openapi()["paths"].items()

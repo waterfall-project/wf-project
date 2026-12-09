@@ -48,7 +48,7 @@ export interface Examples {
     200: "installation" | "installation_english";
   };
   "GET /me": {
-    200: "me" | "me_auditor" | "me_chart_series_patterns" | "me_dark" | "me_directory" | "me_english" | "me_estimator" | "me_grid_settings" | "me_manager" | "me_with_avatar" | "me_without_administration" | "me_without_preferences" | "me_without_roles";
+    200: "me" | "me_auditor" | "me_chart_series_patterns" | "me_dark" | "me_directory" | "me_english" | "me_estimator" | "me_grid_settings" | "me_manager" | "me_timeline_colors" | "me_with_avatar" | "me_without_administration" | "me_without_preferences" | "me_without_roles";
   };
   "GET /permissions": {
     200: "permissions";
@@ -135,7 +135,7 @@ export interface Examples {
     200: "startable_tasks" | "startable_tasks_awaiting_own_lines" | "startable_tasks_milestone";
   };
   "GET /projects/{project_id}/revisions": {
-    200: "revisions" | "revisions_designation_open" | "revisions_empty" | "revisions_marked" | "revisions_project_created";
+    200: "revisions" | "revisions_amendment_abandoned" | "revisions_amendment_merged" | "revisions_designation_open" | "revisions_empty" | "revisions_marked" | "revisions_project_created";
   };
   "GET /projects/{project_id}/revisions/comparison": {
     200: "comparison" | "comparison_current" | "comparison_differences" | "comparison_identical" | "comparison_moved" | "comparison_planning" | "volume/comparison_volume";
@@ -246,7 +246,7 @@ export interface Examples {
     200: "users" | "users_anonymized" | "users_by_access_role" | "users_by_created_at" | "users_created_by_platform" | "users_inactive" | "users_page" | "users_search" | "users_without_access_role";
   };
   "GET /users/{user_id}": {
-    200: "user" | "user_anonymized" | "user_deactivated";
+    200: "user" | "user_anonymized" | "user_deactivated" | "user_outranking";
   };
   "PATCH /access-roles/{access_role_id}": {
     200: "access_role_marking_granted" | "access_role_renamed" | "access_role_updated";
@@ -316,6 +316,9 @@ export interface Examples {
   };
   "POST /identity-syncs": {
     202: "identity_sync_queued";
+  };
+  "POST /portfolio/exports": {
+    202: "task_portfolio_export_queued";
   };
   "POST /projects": {
     201: "project_created";

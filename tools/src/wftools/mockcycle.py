@@ -31,12 +31,14 @@ from typing import TYPE_CHECKING, cast
 
 from wftools import mocktext
 from wftools.mockhistory import OFFER
+from wftools.mockids import universe
 from wftools.mockwitness import ORDER_RECEIVED, fixture
 
 if TYPE_CHECKING:
     from wftools.mockstructure import JsonObject, JsonValue
 
 DESIGNATION = "designate_reference"
+REFERENCE = universe(101)
 READ_AT = datetime.combine(ORDER_RECEIVED.on, time(10, 59), UTC)
 """The instant the history is read at: a minute before the order is received and the offer
 designated, after the update of the rates the revision 101 received last."""
@@ -56,14 +58,32 @@ def _with_designation_open(revision: JsonObject) -> JsonObject:
     }
 
 
+def _carried_on_15_january(revisions: list[JsonObject]) -> list[JsonValue]:
+    """Return the amendments the revision 101 carries at ``READ_AT``, neither merged yet.
+
+    The two amendments were opened in it on 12 January, after the update of its rates that
+    ``rate_update_applied`` answers: the amendment 1 is merged on 1 February only, so that both are
+    carried, their course not ended (``Revision.differentials``, US-4250).
+    """
+    [reference] = [each for each in revisions if each["revision_id"] == REFERENCE]
+    return [
+        {**each, "outcome": "carried", "ended_revision_id": None}
+        for each in cast("list[JsonObject]", reference["differentials"])
+    ]
+
+
 def revisions_designation_open() -> JsonObject:
     """Return what listRevisions answers at ``READ_AT``, before the offer is designated.
 
     The revision 101, opened on 12 January, then the offer v1.0, from the most recent to the
     oldest; the revision 102 is not opened yet.
     """
-    [offer] = [each for each in fixture("revisions")["items"] if each["revision_id"] == OFFER]
-    current = cast("JsonObject", fixture("rate_update_applied"))
+    revisions = cast("list[JsonObject]", fixture("revisions")["items"])
+    [offer] = [each for each in revisions if each["revision_id"] == OFFER]
+    current: JsonObject = {
+        **cast("JsonObject", fixture("rate_update_applied")),
+        "differentials": _carried_on_15_january(revisions),
+    }
     items: list[JsonValue] = [current, _with_designation_open(offer)]
     return {"items": items, "meta": {"limit": 50, "offset": 0, "total": len(items)}}
 

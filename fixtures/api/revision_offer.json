@@ -14,6 +14,7 @@
     "win_probability": "1",
     "source_revision_id": null,
     "source_version_name": null,
+    "differentials": [],
     "available_commands": [
       {"command":"edit_planning","is_available":false,"missing_conditions":["revision_draft"]},
       {"command":"generate_skeleton","is_available":false,"missing_conditions":["revision_draft"]},

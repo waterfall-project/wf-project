@@ -15,6 +15,24 @@
         "win_probability": "1",
         "source_revision_id": "01926f3a-7c00-7000-8000-000000000100",
         "source_version_name": "Offre v1.0",
+        "differentials": [
+          {
+            "lineage_id": "01926f3a-7c00-7000-8000-000000000212",
+            "structure_id": "01926f3a-7c00-7000-8000-000000000212",
+            "label": "Avenant 1 — extension du poste",
+            "created_revision_id": "01926f3a-7c00-7000-8000-000000000101",
+            "outcome": "merged",
+            "ended_revision_id": "01926f3a-7c00-7000-8000-000000000101"
+          },
+          {
+            "lineage_id": "01926f3a-7c00-7000-8000-000000000213",
+            "structure_id": "01926f3a-7c00-7000-8000-000000000213",
+            "label": "Avenant 2 — reprise des essais",
+            "created_revision_id": "01926f3a-7c00-7000-8000-000000000101",
+            "outcome": "carried",
+            "ended_revision_id": null
+          }
+        ],
         "available_commands": [
           {
             "command": "edit_planning",
@@ -136,6 +154,7 @@
         "win_probability": "1",
         "source_revision_id": null,
         "source_version_name": null,
+        "differentials": [],
         "available_commands": [
           {
             "command": "edit_planning",

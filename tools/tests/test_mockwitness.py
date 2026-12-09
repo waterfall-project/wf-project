@@ -301,7 +301,8 @@ _KEYS = {
     "manual_node_id": _STRUCTURE,
     "provision_node_id": _STRUCTURE,
     "parent_id": (*_STRUCTURE, "nœuds d'organisation"),
-    "lineage_id": _LINEAGES,
+    # The lineage of a differential is its structure at its creation (US-4250, #5976).
+    "lineage_id": (*_LINEAGES, "structures"),
     "parent_lineage_id": _LINEAGES,
     "provision_lineage_id": _LINEAGES,
     "provision_task_lineage_id": _LINEAGES,
@@ -312,6 +313,8 @@ _KEYS = {
     "project_id": ("projets", "projets du portefeuille"),
     "revision_id": ("révisions",),
     "source_revision_id": ("révisions",),
+    "created_revision_id": ("révisions",),
+    "ended_revision_id": ("révisions",),
     "current_revision_id": ("révisions",),
     "reference_revision_id": ("révisions",),
     "from_revision_id": ("révisions",),
@@ -344,7 +347,7 @@ _KEYS = {
         "nœuds d'organisation",
     ),
     "backup_id": ("sauvegardes",),
-    "task_id": ("tâches de fond",),
+    "task_id": ("tâches de fond", "tâches de fond, suite"),
     "paste_id": ("collages", "collages, suite"),
     "correlation_id": (
         "corrélations",

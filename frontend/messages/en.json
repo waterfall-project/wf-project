@@ -3941,7 +3941,9 @@
       "is_active_account": "active account",
       "is_deactivated_account": "deactivated account",
       "is_not_anonymized": "account not anonymised",
-      "actual_cost_mapping_complete": "actual-cost extraction mapping complete"
+      "actual_cost_mapping_complete": "actual-cost extraction mapping complete",
+      "known_to_identity_provider": "account known to the identity provider",
+      "holds_account_permissions": "account without a permission you do not hold"
     },
     "ProjectExit": {
       "to_state": {
@@ -3970,6 +3972,11 @@
     "RevisionStatus": {
       "draft": "Draft",
       "marked": "Marked"
+    },
+    "DifferentialOutcome": {
+      "carried": "Carried",
+      "merged": "Merged",
+      "abandoned": "Abandoned"
     },
     "RevisionCommand": {
       "edit_planning": "Edit the planning",
@@ -4459,7 +4466,25 @@
       "ms_project_schedule": "MS Project planning",
       "estimate": "Estimate",
       "remaining": "Remaining to commit",
-      "task_tree_image": "Task tree image"
+      "task_tree_image": "Task tree image",
+      "spending_detail": "Spending projection detail",
+      "workload_detail": "Workload detail",
+      "portfolio_workload_detail": "Aggregated workload detail"
+    },
+    "ExportReading": {
+      "basis": {
+        "reference_budget": "Budget of the reference revision",
+        "marked_remaining": "Remaining of a marked revision",
+        "current_remaining": "Remaining of the current revision"
+      },
+      "subproject_id": {
+        "unassigned": "No subproject"
+      }
+    },
+    "PortfolioExportRequest": {
+      "kind": {
+        "portfolio_workload_detail": "Aggregated workload detail"
+      }
     },
     "PortfolioPerformance": {
       "zone_distribution": {

@@ -44,9 +44,9 @@ import { NativeSelect } from "@/components/ui/native-select";
 
 import { isPlanningDate } from "@/i18n/format";
 
-import { EXPORT_KINDS, type ExportOffers } from "./offers";
+import { EXPORT_KINDS, type ExportOffers, type FileExportKind } from "./offers";
 
-type ExportKind = ExportRequest["kind"];
+type ExportKind = FileExportKind;
 
 /** Whether a value of the list is a kind of export. */
 function isExportKind(value: string): value is ExportKind {

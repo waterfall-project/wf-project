@@ -592,7 +592,8 @@ by = "make fixtures"
 # structures the loader of the risks and the amendments reads (wftools.mockwitnessrisksfile, held
 # by tools/tests/test_witness_risks.py), and the slice of the portfolio, its description and the
 # readings of its eight views (wftools.mockslice and wftools.mocksliceviews, held by
-# tools/tests/test_mockslice.py).
+# tools/tests/test_mockslice.py), and the readings of the contract of EP-42 (wftools.mockergonomics,
+# held by tools/tests/test_contractep42.py).
 paths = [
     "fixtures/api/volume/**",
     "fixtures/witness/portfolio/**",
@@ -1004,6 +1005,10 @@ paths = [
     "fixtures/api/structure_rebase_risk_pruned_refused.json",
     "fixtures/api/structure_recompose_revision_marked.json",
     "fixtures/api/structures_next_revision.json",
+    "fixtures/api/revisions_amendment_merged.json",
+    "fixtures/api/revisions_amendment_abandoned.json",
+    "fixtures/api/me_timeline_colors.json",
+    "fixtures/api/user_outranking.json",
     "fixtures/api/structure_update_own_start_read_only.json",
     "fixtures/api/risks_opportunity.json",
     "fixtures/api/risks_trend_down.json",
