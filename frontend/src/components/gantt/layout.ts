@@ -239,12 +239,17 @@ function natureOf(task: GanttTask): GanttBar["nature"] {
  * The layout of the Gantt over the rows of an answer, in its order: the axis over their dates, the
  * bar of each task, the links between the rows. An answer without a date has an axis without ticks,
  * and no bar. The planning start date of the structure (`start`, a day of the calendar) is placed
- * on the axis where it falls, at the start of its day.
+ * on the axis at the start of its day, the axis extending to include it when the rows have dates.
  */
 export function ganttLayout(rows: readonly GanttRow[], start?: string): GanttLayout {
   const times = rows
     .flatMap(({ task }) => [anchor(task, false) ?? [], anchor(task, true) ?? []])
     .flat();
+  // The axis reaches the planning start date, so that its mark is always drawn: a structure whose
+  // tasks all begin after it, or whose dates are all before it, still shows where it stands.
+  if (start !== undefined && times.length > 0) {
+    times.push(midnight(start));
+  }
   const ticks = monthTicks(
     times.map((time) => new Date(time).toISOString()),
     true,
@@ -260,7 +265,7 @@ export function ganttLayout(rows: readonly GanttRow[], start?: string): GanttLay
     ticks,
     at,
     start:
-      marked !== undefined && marked >= 0 && marked <= 1 && ticks.length > 1 ? marked : undefined,
+      marked !== undefined && ticks.length > 1 ? marked : undefined,
     bar: ({ task }) => {
       const [start, finish] = [anchor(task, false), anchor(task, true)];
       if (task === null || task === undefined || start === undefined || finish === undefined) {
