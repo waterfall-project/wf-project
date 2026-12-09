@@ -363,7 +363,15 @@ async function bannerHeight(page: Page): Promise<number> {
  * filter or the comparison — lies in the window and takes the focus, and is a target of 24 points
  * at least.
  */
-async function expectCommandsReached(page: Page, width: string): Promise<void> {
+async function expectCommandsReached(page: Page, width: string, folding = false): Promise<void> {
+  if (folding) {
+    // « Écarts seulement » joins the banner as the page hydrates: wait for it, so that the commands
+    // are counted whole and none is detached while it takes the focus.
+    await expect(
+      banner(page).getByRole("button", { name: "Écarts seulement" }),
+      `${width}: « Écarts seulement » beside « Comparer à… »`,
+    ).toBeVisible({ timeout: WORKING });
+  }
   const commands = banner(page).locator("button, a");
   const count = await commands.count();
   expect(count, `${width}: the banner offers commands`).toBeGreaterThan(0);
@@ -400,13 +408,13 @@ test("the banner holds in one row of 32 points at 1366 points, without a card, a
     return { radius: style.borderTopLeftRadius, shadow: style.boxShadow };
   });
   expect(card).toEqual({ radius: "0px", shadow: "none" });
-  await expectCommandsReached(page, "1366 points");
+  await expectCommandsReached(page, "1366 points", true);
 
   // 150 % of 1366 points: 911. Two rows at most, every command reached.
   await page.setViewportSize({ width: 911, height: 512 });
   await openHydrated(page, address);
   expect(await bannerHeight(page), "the banner at 911 points").toBeLessThanOrEqual(64);
-  await expectCommandsReached(page, "911 points");
+  await expectCommandsReached(page, "911 points", true);
 
   // A narrow window: two rows, the name of the revision wrapped within its button, never cut.
   await page.setViewportSize({ width: 360, height: 800 });
@@ -415,6 +423,14 @@ test("the banner holds in one row of 32 points at 1366 points, without a card, a
   expect(height, "the banner at 360 points").toBeGreaterThan(32);
   expect(height, "the banner at 360 points").toBeLessThanOrEqual(64);
   await expectCommandsReached(page, "360 points");
+  // Below 640 points « Comparer à… » is not shown, the icon and the arrow keeping the row, and the
+  // button keeps its name accessible [US-4200] [WF-IHM-0020-A].
+  const choose = banner(page).getByRole("button", { name: CHOOSE_BASE });
+  await expect(choose).toBeVisible();
+  const shown = await choose
+    .getByText(CHOOSE_BASE)
+    .evaluate((text) => text.getBoundingClientRect().width);
+  expect(shown, "« Comparer à… » drawn at 360 points").toBeLessThanOrEqual(1);
   // The mention « En cours · issue de … » is read whole on the button, not cut by an ellipsis.
   const named = revisionButton(page);
   await expect(named).toContainText("En cours · issue de");

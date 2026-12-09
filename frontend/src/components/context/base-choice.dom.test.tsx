@@ -7,6 +7,7 @@ import { type ReactNode, startTransition } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { InFoldSlot } from "@/components/grid/fold-slot";
+import { withFoldToggle } from "@/components/grid/folded-runs";
 import { PendingAddress } from "@/components/grid/pending-address";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { BASE_PARAMETER, readContext } from "@/navigation/context";
@@ -250,5 +251,44 @@ describe("the revision read chosen in a comparison", () => {
     expect(router.push).toHaveBeenLastCalledWith(`${IN_PROJECT}/${REFERENCE}/estimate`, {
       scroll: false,
     });
+  });
+});
+
+describe("« Écarts seulement » of the grid that reads a comparison", () => {
+  /** The bar of a grid, with the button as the grid draws it, whatever the banner. */
+  const grid = (
+    <div role="group" aria-label="Barre de la grille">
+      {withFoldToggle(null, { pressed: false, press: vi.fn() })}
+    </div>
+  );
+  const FOLD = { name: "Écarts seulement" };
+
+  it("stands in the banner after « Comparer à… », and no longer in the bar of the grid [US-4200] [WF-IHM-0020-A]", () => {
+    banner(`${BASE_PARAMETER}=${REFERENCE}`, REVISIONS, grid);
+    const fold = within(region()).getByRole("button", FOLD);
+    expect(fold).toBeVisible();
+    const choose = button(CHANGE_REFERENCE);
+    expect(choose.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    const bar = screen.getByRole("group", { name: "Barre de la grille" });
+    expect(within(bar).queryByRole("button", FOLD)).toBeNull();
+    // Its box is a fact of the banner, not an empty one left behind.
+    expect(fold.closest("dd")).not.toBeNull();
+  });
+
+  it("stays in the bar of the grid without a base, so without a place in the banner [US-4200] [WF-IHM-0020-A]", () => {
+    banner("", REVISIONS, grid);
+    const bar = screen.getByRole("group", { name: "Barre de la grille" });
+    expect(within(bar).getByRole("button", FOLD)).toBeVisible();
+    expect(within(region()).queryByRole("button", FOLD)).toBeNull();
+  });
+
+  it("stays in the bar of the grid when the screen has no banner [US-4200] [WF-IHM-0020-A]", () => {
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <PendingAddress>{grid}</PendingAddress>
+      </NextIntlClientProvider>,
+    );
+    const bar = screen.getByRole("group", { name: "Barre de la grille" });
+    expect(within(bar).getByRole("button", FOLD)).toBeVisible();
   });
 });

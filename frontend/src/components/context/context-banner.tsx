@@ -299,11 +299,7 @@ function BaseFacts({
           </ChipLift>
         )}
       </dd>
-      {chosen === undefined ? null : (
-        <dd>
-          <FoldSlot />
-        </dd>
-      )}
+      {chosen === undefined ? null : <FoldSlot />}
     </div>
   );
 }

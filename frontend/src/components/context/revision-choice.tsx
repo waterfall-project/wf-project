@@ -172,8 +172,8 @@ export function RevisionMenu({
           aria-label={label}
         >
           <GitCompareArrows aria-hidden="true" className="size-3.5 shrink-0" />
-          {/* Said in clear but on a narrow screen, where the icon and the arrow keep the row of the
-              tabs: « Comparer à… » stays the accessible name, a base chosen is always named. */}
+          {/* Below 640 points « Comparer à… » is hidden from the eye, the icon and the arrow keeping
+              the row of the tabs; it stays the accessible name. A base chosen is always shown. */}
           <span className={chosen === undefined ? "max-sm:sr-only" : undefined}>{text}</span>
           <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
         </Button>

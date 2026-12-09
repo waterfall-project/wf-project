@@ -8,6 +8,11 @@
  * draws the button into it (`InFoldSlot`) once the box is in the page, and in its own bar until
  * then, and wherever no banner shares the screen's address (`PendingAddress` provides the place).
  *
+ * Known limit: the server draws the button in the bar of the grid, the box not being there yet; it
+ * moves into the banner when the page hydrates, so the layout shifts once, and a focus taken
+ * before the hydration is lost with the node moved. The grid cannot wait for the box instead: it
+ * cannot tell a banner to come from none.
+ *
  * Every prop is data or a node, never a function: the banner hands none over (défaut n° 12 de
  * `typescript.md`).
  */
@@ -31,11 +36,14 @@ export function FoldSlotProvider({ children }: { readonly children: ReactNode })
   return <SlotContext value={slot}>{children}</SlotContext>;
 }
 
-/** The empty box of the banner, which `InFoldSlot` draws into; it takes no room when empty. */
+/**
+ * The empty box of the banner, which `InFoldSlot` draws into: a fact of the banner itself, so that
+ * nothing empty is left to a screen reader, and no room taken when it is.
+ */
 export function FoldSlot() {
   const slot = useContext(SlotContext);
   return (
-    <div
+    <dd
       ref={slot?.set}
       className="flex items-center empty:hidden [&_button]:h-6 [&>div]:basis-auto"
     />
