@@ -7,16 +7,16 @@
  * the button opens the menu at Enter, Space or the down arrow, the arrows go from one revision to
  * the next, Enter chooses.
  *
- * `RevisionMenu` is the menu of the base of a comparison (`BaseChoice`), a button as narrow as an
- * icon whose accessible name says the base chosen. `ReadRevisionChoice` is the revision read
- * (US-4200): a button that shows its name — for the revision under way, « En cours · issue de … »
- * —, a padlock and « lecture seule » when it is read only, « référence » when it is the reference;
- * its menu gives, for each revision, its name and its state, and for the revision under way the
- * version name it is a copy of; and, for the revision read when it has one, an entry
- * « Description » that opens its description, formatted, in a popover beside the button; the
- * popover is named by the entry, the region it holds — which scrolls — by the revision it
- * describes. The name wraps rather than truncates on a narrow screen: « En cours · issue de … »
- * stays readable.
+ * `RevisionMenu` is the menu of the base of a comparison (`BaseChoice`), the button « Comparer
+ * à… » — « Comparée à … » once a base is chosen — whose accessible name begins with its text.
+ * `ReadRevisionChoice` is the revision read (US-4200): a button that shows its name — for the
+ * revision under way, « En cours · issue de … » —, a padlock and « lecture seule » when it is read
+ * only, « référence » when it is the reference; its menu gives, for each revision, its name and
+ * its state, and for the revision under way the version name it is a copy of; and, for the
+ * revision read when it has one, an entry « Description » that opens its description, formatted,
+ * in a popover beside the button; the popover is named by the entry, the region it holds — which
+ * scrolls — by the revision it describes. The name wraps rather than truncates on a narrow screen:
+ * « En cours · issue de … » stays readable.
  *
  * A choice only changes the address, from the address last asked (`usePendingAddress`), shared by
  * the screen between its banner and its grid (`PendingAddress`): a filter of the sub-project chosen
@@ -148,13 +148,16 @@ function RevisionItems({
   );
 }
 
-/** Render a menu of revisions behind a button as narrow as an icon, named by its label. */
+/** Render a menu of revisions behind a button that says its text, named by its label. */
 export function RevisionMenu({
   label,
+  text,
   options,
   chosen,
   onChoose,
 }: RevisionChoiceProps & {
+  /** What the button says; the label, its accessible name, begins with it (WCAG 2.5.3). */
+  readonly text: string;
   /** Ask the address of the revision chosen; called in the transition that shows it checked. */
   readonly onChoose: (revisionId: string) => void;
 }) {
@@ -162,8 +165,17 @@ export function RevisionMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="ghost" className="size-6 p-0" aria-label={label}>
-          <GitCompareArrows aria-hidden="true" className="size-3.5" />
+        <Button
+          type="button"
+          variant="ghost"
+          className="h-6 min-w-0 gap-1.5 rounded-md px-2 py-0 text-xs whitespace-normal"
+          aria-label={label}
+        >
+          <GitCompareArrows aria-hidden="true" className="size-3.5 shrink-0" />
+          {/* Said in clear but on a narrow screen, where the icon and the arrow keep the row of the
+              tabs: « Comparer à… » stays the accessible name, a base chosen is always named. */}
+          <span className={chosen === undefined ? "max-sm:sr-only" : undefined}>{text}</span>
+          <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-80">
@@ -280,7 +292,7 @@ export function ReadRevisionChoice({
  * Render the choice of the base a grid is compared to (US-2330): the base chosen is set in the
  * address, the rest of it kept; the banner lifts it by a link of its own (`ChipLift`).
  */
-export function BaseChoice(props: RevisionChoiceProps) {
+export function BaseChoice(props: RevisionChoiceProps & { readonly text: string }) {
   const pathname = usePathname();
   const { request } = usePendingAddress();
   return (

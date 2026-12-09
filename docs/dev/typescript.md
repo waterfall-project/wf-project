@@ -134,8 +134,8 @@ jamais un, et un défaut se juge sous le nom qu'on lui donne.
 Un contrôle se trouve par son rôle et son nom accessible : un bouton est un `button`, un
 lien un `a`, une icône seule porte un nom. Tout se fait au clavier : un lien ou un bouton ne sort
 de l'ordre du clavier (`tabIndex={-1}`) que dans un widget qui déplace lui-même le focus — une
-grille, un arbre, un menu, une barre d'outils. Le focus se voit : ce que Tab atteint prend, au
-focus, un contour ou un anneau qu'il ne porte pas sans lui, sur lui ou sur la boîte où il dessine
+grille, un arbre, un menu, une barre d'outils, une liste d'onglets. Le focus se voit : ce que Tab
+atteint prend, au focus, un contour ou un anneau qu'il ne porte pas sans lui, sur lui ou sur la boîte où il dessine
 son contenu, peint au-dessus de ce qu'il contient et que nulle boîte qui défile ne coupe. Une liste
 dont les cellules ne prennent pas le focus a la boîte où elle défile dans l'ordre du clavier, un
 groupe nommé comme elle, son focus un contour tracé à l'intérieur de son bord (`list` de `Table`,

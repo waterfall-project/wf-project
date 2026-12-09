@@ -54,7 +54,7 @@ function choices(name: Listed, read: string): StructureChoices {
 }
 
 /** The banner of the planning of the witness, in French, at the address `search` gives. */
-function banner(structure: StructureChoices, search = "") {
+function banner(structure: StructureChoices, search = "", locale: "fr" | "en" = "fr") {
   page.search = search;
   const context = readContext(PLANNING, new URLSearchParams(search));
   if (context === undefined) {
@@ -76,7 +76,7 @@ function banner(structure: StructureChoices, search = "") {
         : [{ name: "subproject_id", value: subproject.subproject_id, subproject }],
   };
   return render(
-    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+    <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC">
       <PendingAddress>
         <ContextBanner reading={reading} structure={structure} />
       </PendingAddress>
@@ -137,6 +137,20 @@ describe("the tabs of what the grid reads", () => {
     expect(tab("Projet")).toHaveAttribute("aria-selected", "true");
     expect(region().textContent).not.toMatch(/structure/i);
   });
+
+  it.each(["fr", "en"] as const)(
+    "have an accessible name that begins with their visible text, in %s (WCAG 2.5.3) [US-4200] [WF-IHM-0100-A]",
+    (locale) => {
+      banner(choices("structures", MAIN), "", locale);
+      for (const one of screen.getAllByRole("tab")) {
+        const text = one.textContent;
+        expect(text).not.toBe("");
+        expect(one.getAttribute("aria-label") ?? text).toMatch(
+          new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`),
+        );
+      }
+    },
+  );
 
   it("offer no tab of a kind the revision lacks [US-4200]", () => {
     banner(choices("structures_next_revision", "01926f3a-7c00-7000-8000-000000000210"));

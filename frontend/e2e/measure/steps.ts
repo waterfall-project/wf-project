@@ -385,7 +385,7 @@ async function byLink(page: Page, screen: GridScreen, compared = false): Promise
 async function compareToReference(page: Page): Promise<Interval> {
   const planning = page.getByRole("treegrid", { name: PLANNING.grid });
   await scrollToPosition(planning, 1);
-  await banner(page).getByRole("button", { name: "Choisir une base de comparaison" }).click();
+  await banner(page).getByRole("button", { name: "Comparer à…" }).click();
   const reference = page.getByRole("menu").getByRole("menuitemradio", { name: /\(référence\)$/ });
   await expect(reference).toBeVisible({ timeout: LOADED });
   return inPlace(page, { grid: PLANNING.grid, query: `${BASE}=` }, CLICKED, () =>

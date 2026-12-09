@@ -1084,8 +1084,8 @@
     "unnamedRevision": "unnamed",
     "base": "Comparison base",
     "comparedTo": "Compared to “{base}”",
-    "chooseBase": "Choose a comparison base",
-    "changeBase": "Change the base, “{base}” compared",
+    "chooseBase": "Compare to…",
+    "changeBase": "Compared to “{base}”, change the base",
     "liftBase": "Lift the comparison with “{base}”",
     "removeFilter": "Remove the filter “{filter}”",
     "restricts": {

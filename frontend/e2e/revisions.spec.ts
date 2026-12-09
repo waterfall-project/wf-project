@@ -181,7 +181,7 @@ async function compareToReference(page: Page, screen: string): Promise<Compared>
     .getByRole("definition")
     .filter({ hasText: /^Comparée à / });
   await expect(comparedTo).toHaveCount(0);
-  await banner(page).getByRole("button", { name: "Choisir une base de comparaison" }).click();
+  await banner(page).getByRole("button", { name: "Comparer à…" }).click();
   // The reference of the project is the one of the bases that says so: « Référence » itself against
   // the fake back, the offer v1.0 designated in the witness of the service.
   const reference = page.getByRole("menuitemradio", { name: /\(référence\)$/ });
@@ -266,9 +266,7 @@ test("the comparison of the current revision of PRJ-001 to its reference on the 
     .click();
   await expect(page).toHaveURL(`${BASE}/estimate`, { timeout: WORKING });
   await expect(comparedTo).toHaveCount(0);
-  await expect(
-    banner(page).getByRole("button", { name: "Choisir une base de comparaison" }),
-  ).toBeVisible();
+  await expect(banner(page).getByRole("button", { name: "Comparer à…" })).toBeVisible();
 });
 
 test("the comparison of the current revision of PRJ-001 to its reference on the planning, the branches without difference folded, then on the remaining to commit with the same base @shared [WF-IHM-0010-A] [WF-IHM-0020-A] [WF-IHM-0170-A]", async ({

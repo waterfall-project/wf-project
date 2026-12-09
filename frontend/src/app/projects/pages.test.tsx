@@ -855,7 +855,7 @@ describe("the banner of the reading context on the witness path", () => {
     );
     expect(html.startsWith(BANNER)).toBe(true);
     expect(text(html)).toMatch(
-      /^Revision Current · from Référence What the screen reads Project Amendments 1 Risks 3 Comparison base Subproject: No subproject Costing and estimate /,
+      /^Revision Current · from Référence What the screen reads Project Amendments 1 Risks 3 Comparison base Compare to… Subproject: No subproject Costing and estimate /,
     );
     expect(html).toContain('aria-label="Remove the filter “Subproject: No subproject”"');
   });
