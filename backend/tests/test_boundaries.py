@@ -246,6 +246,8 @@ PLANNING_INTERFACES: dict[str, set[str]] = {
         "scope",
         "value",
         "workload",
+        # The export of the detail of the aggregated workload (US-4270/L2, EP-42).
+        "workload_detail",
     },
 }
 # What the design names of each (EP-04, "Modules"), declared from US-0910/L1 on, which the other

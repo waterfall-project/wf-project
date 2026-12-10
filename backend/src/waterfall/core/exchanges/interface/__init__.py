@@ -62,6 +62,17 @@ from waterfall.core.exchanges.interface.exports import (
 from waterfall.core.exchanges.interface.exports import (
     ExportResult as ExportResult,
 )
+
+# ``exports`` (US-4270/L2): the export of the portfolio, without project nor revision.
+from waterfall.core.exchanges.interface.exports import (
+    PortfolioExporter as PortfolioExporter,
+)
+from waterfall.core.exchanges.interface.exports import (
+    PortfolioExportOrder as PortfolioExportOrder,
+)
+from waterfall.core.exchanges.interface.exports import (
+    PortfolioExportReading as PortfolioExportReading,
+)
 from waterfall.core.exchanges.interface.exports import (
     consumed as consumed,
 )
@@ -76,6 +87,9 @@ from waterfall.core.exchanges.interface.exports import (
 )
 from waterfall.core.exchanges.interface.exports import (
     request_export as request_export,
+)
+from waterfall.core.exchanges.interface.exports import (
+    request_portfolio_export as request_portfolio_export,
 )
 from waterfall.core.exchanges.interface.exports import (
     result_of as result_of,
