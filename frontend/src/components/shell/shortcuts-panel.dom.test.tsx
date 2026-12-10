@@ -116,6 +116,28 @@ describe("the panel of the keyboard shortcuts", () => {
     expect(keysOf(dialog)).toEqual(["F1", "Ctrl+B", "?"]);
   });
 
+  it.each([
+    ["fr", "Seulement dans le volet des détails"],
+    ["en", "Only in the details pane"],
+  ] as const)(
+    "says where a key of a part of the screen holds, in %s [US-4340, #6110]",
+    async (locale, where) => {
+      const user = userEvent.setup();
+      renderScreen(locale);
+      await user.keyboard("?");
+      const dialog = await screen.findByRole("dialog");
+      // The bold of the editor holds in the pane of the details; the side bar's Ctrl+B everywhere.
+      const bold = within(dialog)
+        .getByText(locale === "fr" ? "Gras" : "Bold")
+        .closest("dt");
+      expect(bold).toHaveTextContent(where);
+      const sidebar = within(dialog)
+        .getByText(locale === "fr" ? /^Replier ou déplier/ : /^Collapse or expand/)
+        .closest("dt");
+      expect(sidebar).not.toHaveTextContent(where);
+    },
+  );
+
   it("leaves « ? » to a field [US-4340]", async () => {
     const user = userEvent.setup();
     renderScreen();
