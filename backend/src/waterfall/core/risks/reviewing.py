@@ -263,7 +263,7 @@ def _reviewed(session: Session, entered: Entered, entry: RiskReviewEntry, writer
         # The evaluation no longer names the line, which can now go.
         delete_borne_line(session, place, line, writer)
     elif line is not None:
-        set_provision(session, place, line, amount)
+        set_provision(session, place, line, amount, writer.act.at)
 
 
 def list_reviews(

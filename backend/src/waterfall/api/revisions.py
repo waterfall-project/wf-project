@@ -113,10 +113,9 @@ def structure_body(view: StructureView) -> dict[str, Any]:
             # null for any other (US-3050, EP-30); whether an own estimate is pruned, null for
             # any other structure.
             "is_up_to_date": view.is_up_to_date,
-            # The instant since which it is out of date, which no column keeps before US-4230/L2:
-            # null, as the contract says it of a structure out of date since before the service
-            # kept it (EP-42, #5975).
-            "out_of_date_since": None,
+            # The instant since which it is out of date, null for any structure that is not, and
+            # for one out of date since before the service kept it (US-4230, #5975).
+            "out_of_date_since": view.out_of_date_since,
             "is_pruned": view.is_pruned,
             "available_commands": _commands(view.commands),
             "lock_version": view.lock_version,

@@ -47,6 +47,7 @@ from waterfall.core.revisions.interface import (
 
 if TYPE_CHECKING:
     from collections.abc import Collection
+    from datetime import datetime
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -163,8 +164,10 @@ def hold_work_breakdown_items(
         _held(session, project_id, current)
 
 
-def detach_work_breakdown_item(session: Session, project_id: UUID, item_id: UUID) -> None:
-    """Withdraw an element of the work breakdown from the tasks of the current revision.
+def detach_work_breakdown_item(
+    session: Session, project_id: UUID, item_id: UUID, at: datetime
+) -> None:
+    """Withdraw an element of the work breakdown from the tasks of the current revision, at ``at``.
 
     The node of each task it writes counts the write, its counter advanced (``Node.lock_version``)
     in a statement of its own, before the tasks are written: a write of the tree that would read
@@ -206,4 +209,4 @@ def detach_work_breakdown_item(session: Session, project_id: UUID, item_id: UUID
             .execution_options(synchronize_session=False)
         )
     for structure_id in structures:
-        structure_counted(session, project_id, structure_id)
+        structure_counted(session, project_id, structure_id, at)

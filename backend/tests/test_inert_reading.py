@@ -28,7 +28,7 @@ from uuid import UUID, uuid4
 import pytest
 from nodes_support import Tree, opened, work_breakdown
 from planning_support import insert_task
-from project_rows import STAMP, delete_structure, structure_row
+from project_rows import AT, STAMP, delete_structure, structure_row
 from projects_support import scene as make_scene
 from sqlalchemy import event, func, insert, select, update
 from sqlalchemy.exc import OperationalError
@@ -153,7 +153,7 @@ def test_the_withdrawal_of_an_element_advances_the_counter_of_the_nodes_it_write
             assert item is not None
             sent.clear()
             hold_work_breakdown_items(session, PRJ_001, [item])
-            detach_work_breakdown_item(session, PRJ_001, item)
+            detach_work_breakdown_item(session, PRJ_001, item, AT)
             after = session.execute(
                 select(Node.lock_version, column)
                 .join(Task, (Task.project_id == Node.project_id) & (Task.node_id == Node.id))
@@ -321,7 +321,7 @@ def test_the_withdrawal_of_an_element_writes_its_tasks_under_the_counted_lock_of
             before = _structure_counter(session, read)
             sent.clear()
             hold_work_breakdown_items(session, PRJ_001, [item])
-            detach_work_breakdown_item(session, PRJ_001, item)
+            detach_work_breakdown_item(session, PRJ_001, item, AT)
             statements = tuple(sent)
             after = _structure_counter(session, read)
         finally:
@@ -431,7 +431,7 @@ def test_a_massive_withdrawal_locks_each_structure_once_whatever_the_number_of_e
                 withdrawals: list[list[str]] = []
                 for item in items:
                     sent.clear()
-                    detach_work_breakdown_item(session, project_id, item)
+                    detach_work_breakdown_item(session, project_id, item, AT)
                     withdrawals.append([each.text for each in sent])
                 left = session.scalar(
                     select(func.count())

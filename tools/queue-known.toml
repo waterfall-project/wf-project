@@ -866,3 +866,16 @@ message = 'toHaveText\(expected\) failed'
 runs = [48269464266]
 frequency = "1 passage (48269464266, file d'`epic/EP-42`, pr-6027, `service / paths (3/4)`, `administrator-path.spec.ts:44` à la ligne 69, `Commandes des comptes` vide en 15000 ms)"
 cause = "hypothèse : le clic sur « Créer » ne soumet pas le formulaire, premier test d'un worker froid : aucun POST /users de ce compte n'a atteint l'API"
+
+# Les deux tests de la garde des touches du front dépassent la borne de 5 s de vitest sous la couverture (#6111).
+[[known]]
+class = "known flakiness"
+family = "la garde des touches du front dépasse la borne de 5 s de vitest sous la couverture"
+issue = "#6111"
+job = '^front / tests \(\d+/\d+\)$'
+step = 'coverage-front'
+test = 'src/components/commands/shortcuts-guard\.test\.ts'
+message = 'TestTimeoutError: Test timed out in 5000ms'
+runs = [48460127528]
+frequency = "1 passage (48460127528, file d'`epic/EP-42`, pr-6107, `front / tests (1/2)`, deux tests de `shortcuts-guard.test.ts` à 5000 ms)"
+cause = "hypothèse : la garde lit et analyse les sources du front en une passe synchrone qui dépasse 5 s sous la charge de la couverture, sur un runner de la file"

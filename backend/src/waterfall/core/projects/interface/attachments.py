@@ -23,6 +23,7 @@ from waterfall.platform.registry import Registry
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection
+    from datetime import datetime
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -33,14 +34,15 @@ class Attachments:
     """What a module tells of its rows attached to an element of the work breakdown.
 
     ``cited(session, item_id)`` says whether a row of a marked revision bears the element;
-    ``detach(session, project_id, item_id)`` withdraws it from the rows of the current revision,
-    under the locks ``hold`` took; ``hold(session, project_id, item_ids)`` locks what those rows are
-    written under, before the elements are locked; ``share(session, project_id)`` shares the lock
-    of what they are written in, before the project is locked.
+    ``detach(session, project_id, item_id, at)`` withdraws it from the rows of the current revision,
+    under the locks ``hold`` took, in a write made at ``at``; ``hold(session, project_id,
+    item_ids)`` locks what those rows are written under, before the elements are locked;
+    ``share(session, project_id)`` shares the lock of what they are written in, before the project
+    is locked.
     """
 
     cited: Callable[[Session, UUID], bool]
-    detach: Callable[[Session, UUID, UUID], None]
+    detach: Callable[[Session, UUID, UUID, datetime], None]
     hold: Callable[[Session, UUID, Collection[UUID]], None]
     share: Callable[[Session, UUID], None]
 
@@ -59,14 +61,14 @@ def item_cited(session: Session, item_id: UUID) -> bool:
     return any(attachments.cited(session, item_id) for attachments in _ATTACHMENTS.entries())
 
 
-def detach_item(session: Session, project_id: UUID, item_id: UUID) -> None:
+def detach_item(session: Session, project_id: UUID, item_id: UUID, at: datetime) -> None:
     """Withdraw an element of the work breakdown from the rows of the current revision, by each.
 
     Asked after ``hold_items``, in its transaction: a module does not take its locks again for each
-    element.
+    element. ``at`` the instant of the write.
     """
     for attachments in _ATTACHMENTS.entries():
-        attachments.detach(session, project_id, item_id)
+        attachments.detach(session, project_id, item_id, at)
 
 
 def hold_items(session: Session, project_id: UUID, item_ids: Collection[UUID]) -> None:

@@ -42,6 +42,7 @@ from waterfall.core.revisions.interface import (
 )
 
 if TYPE_CHECKING:
+    from datetime import datetime
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -123,7 +124,7 @@ def rename_provision(
     line.updated_at, line.updated_by = act.at, act.author
     session.flush()
     with provision_written(session):
-        structure_counted(session, place.project_id, place.structure_id)
+        structure_counted(session, place.project_id, place.structure_id, act.at)
 
 
 def rename_provisions(session: Session, project_id: UUID, risk_labels: dict[UUID, str]) -> None:
@@ -162,12 +163,15 @@ def provision_label(session: Session, project_id: UUID, node_id: UUID) -> str:
     ).one()
 
 
-def set_provision(session: Session, place: Place, node_id: UUID, amount: Decimal) -> bool:
+def set_provision(
+    session: Session, place: Place, node_id: UUID, amount: Decimal, at: datetime
+) -> bool:
     """Write the amount of a provision line again, under the lock of its structure; tell if moved.
 
-    ``place`` is the main structure that bears the line. A line already at the amount is left as
-    it is; one that moves advances the counter of the structure, whose total it changes, and not
-    its own: a figure computed, not entered (``LockVersion``), whose audit is left to the entries.
+    ``place`` is the main structure that bears the line, ``at`` the instant of the write. A line
+    already at the amount is left as it is; one that moves advances the counter of the structure,
+    whose total it changes, and not its own: a figure computed, not entered (``LockVersion``), whose
+    audit is left to the entries.
     """
     structure_facts(session, place.project_id, place.structure_id, lock=True)
     line = session.scalars(
@@ -183,20 +187,20 @@ def set_provision(session: Session, place: Place, node_id: UUID, amount: Decimal
     line.reestimated_amount = amount
     session.flush()
     with provision_written(session):
-        structure_counted(session, place.project_id, place.structure_id)
+        structure_counted(session, place.project_id, place.structure_id, at)
     return True
 
 
 def set_provision_bearing(
-    session: Session, place: Place, node_id: UUID, bearing: tuple[UUID, UUID | None]
+    session: Session, place: Place, node_id: UUID, bearing: tuple[UUID, UUID | None], at: datetime
 ) -> bool:
     """Write the category and the subproject of a provision line, its amount as it is; tell if so.
 
     ``bearing`` the category of provision the risk designates and its subproject, none to take the
-    provision out of its subproject. The line is the risk's alone: no rule of the grid judges the
-    change, neither the actual costs of its subproject nor the state of its task (WF-PRJ-0050).
-    Under the lock of the main structure, whose counter advances, the line's own staying: a figure
-    the risk writes (``LockVersion``).
+    provision out of its subproject; ``at`` the instant of the write. The line is the risk's alone:
+    no rule of the grid judges the change, neither the actual costs of its subproject nor the state
+    of its task (WF-PRJ-0050). Under the lock of the main structure, whose counter advances, the
+    line's own staying: a figure the risk writes (``LockVersion``).
     """
     structure_facts(session, place.project_id, place.structure_id, lock=True)
     line = session.scalars(
@@ -210,5 +214,5 @@ def set_provision_bearing(
     line.cost_category_id, line.subproject_id = category, subproject
     session.flush()
     with provision_written(session):
-        structure_counted(session, place.project_id, place.structure_id)
+        structure_counted(session, place.project_id, place.structure_id, at)
     return True

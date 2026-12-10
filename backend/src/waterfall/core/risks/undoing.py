@@ -398,8 +398,8 @@ def _brought_back(
     elif current is not None:
         move_borne_line(session, place, current, _bearer(session, place, state), writer)
         bearing = (held.provision_cost_category_id, held.provision_subproject_id)
-        set_provision_bearing(session, place, current, bearing)
-        set_provision(session, place, current, _provision(recorded_severity(held), state))
+        set_provision_bearing(session, place, current, bearing, act.at)
+        set_provision(session, place, current, _provision(recorded_severity(held), state), act.at)
     _reviews(session, place.project_id, state)
 
 
