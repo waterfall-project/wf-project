@@ -13,6 +13,8 @@
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 
+import { settled } from "./interface-settled";
+
 /**
  * The components the paths stop, and the variable of the environment that names each container:
  * started again in this order (`startAllAgain`), Redis before the processes that need it.
@@ -78,11 +80,6 @@ const HEALTHY_WITHIN = 60_000;
  */
 export const START_ALL_AGAIN_TIMEOUT = Object.keys(CONTAINERS).length * HEALTHY_WITHIN + 20_000;
 
-/** `IFA_F_TENTATIVE` (`linux/if_addr.h`): an IPv6 address whose duplicate detection goes on. */
-const TENTATIVE = 0x40;
-/** The scope of an IPv6 address of the link (`IPV6_ADDR_LINKLOCAL`, `/proc/net/if_inet6`). */
-const LINK_SCOPE = 0x20;
-
 /**
  * A file of the kernel, or nothing for one gone: another platform of the workstation plugs and
  * unplugs its own interfaces at any moment.
@@ -126,29 +123,37 @@ function hostInterfaces(id: string): string[] {
 }
 
 /**
- * Whether the host has settled an interface: its address of the link made, its duplicate
- * detection over — the last change of the interface, which the kernel says about a second and a
- * half after the container started (measured on a workstation, 1.2 to 1.6 s after `docker start`
- * returned, #6145), and which Chromium takes for a change of the network. An interface that gets
- * no such address — IPv6 off, or no address generated — has nothing left to change.
+ * Whether the host has settled an interface (`interface-settled.ts`): its address of the link made,
+ * its duplicate detection over — the last change of the interface, which the kernel says about a
+ * second and a half after the container started (measured on a workstation, 1.2 to 1.6 s after
+ * `docker start` returned, #6145), and which Chromium takes for a change of the network.
  */
-function settled(name: string): boolean {
+function settledOnHost(name: string): boolean {
   const setting = (key: string): string | undefined =>
     kernelFile(`/proc/sys/net/ipv6/conf/${name}/${key}`);
-  // 1 for addr_gen_mode is IN6_ADDR_GEN_MODE_NONE: the kernel makes no address of the link.
-  if (setting("disable_ipv6") !== "0" || setting("addr_gen_mode") === "1") {
-    return true;
+  return settled(name, {
+    disableIpv6: setting("disable_ipv6"),
+    addrGenMode: setting("addr_gen_mode"),
+    inet6: kernelFile("/proc/net/if_inet6"),
+  });
+}
+
+/**
+ * Whether the container is healthy and its interfaces settled. A container that ended since it
+ * started (the worker and the restoration have no health check: `health` says healthy while they
+ * run) cannot be asked for its interfaces: that is not ready yet, and `untilReady` says so at its
+ * bound, as for any container that is not healthy.
+ */
+function ready(id: string): boolean {
+  if (health(id) !== "healthy") {
+    return false;
   }
-  // address, index, prefix, scope, flags, name: in hexadecimal, but the name.
-  return (kernelFile("/proc/net/if_inet6") ?? "")
-    .split("\n")
-    .map((line) => line.trim().split(/\s+/))
-    .some(
-      ([, , , scope = "", flags = "", interfaceName]) =>
-        interfaceName === name &&
-        Number.parseInt(scope, 16) === LINK_SCOPE &&
-        (Number.parseInt(flags, 16) & TENTATIVE) === 0,
-    );
+  try {
+    // Read again at each try: a container that restarts is plugged into a new interface.
+    return hostInterfaces(id).every(settledOnHost);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -158,18 +163,12 @@ function settled(name: string): boolean {
  */
 async function untilReady(id: string): Promise<void> {
   const until = Date.now() + HEALTHY_WITHIN;
-  const wait = async (what: string, done: () => boolean, every: number): Promise<void> => {
-    while (!done()) {
-      if (Date.now() > until) {
-        throw new Error(`the container ${id} is not ${what} a minute after it started`);
-      }
-      await new Promise((resolve) => setTimeout(resolve, every));
+  while (!ready(id)) {
+    if (Date.now() > until) {
+      throw new Error(`the container ${id} is not healthy a minute after it started`);
     }
-  };
-  await wait("healthy", () => health(id) === "healthy", 500);
-  const interfaces = hostInterfaces(id);
-  // Files of the kernel, read in no time: the moment the host settles is not missed by much.
-  await wait("settled on the network of the host", () => interfaces.every(settled), 100);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
 }
 
 /** Stop a container, and with it its interface on the host, before `docker stop` returns. */
@@ -231,12 +230,14 @@ async function startAgainWithTaken(component: Stoppable): Promise<void> {
  * is said on the console, never in its place.
  */
 export async function whileStopped<T>(component: Stoppable, run: () => Promise<T>): Promise<T> {
-  for (const taken of TAKEN_DOWN[component] ?? []) {
-    stop(container(taken));
-  }
-  stop(container(component));
   let result: T;
   try {
+    // A stop that fails leaves what was stopped before it stopped: it is started again below, in
+    // the reverse order, and `startAgain` leaves alone what runs.
+    for (const taken of TAKEN_DOWN[component] ?? []) {
+      stop(container(taken));
+    }
+    stop(container(component));
     result = await run();
   } catch (error) {
     try {

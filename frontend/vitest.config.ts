@@ -83,7 +83,12 @@ export default defineConfig({
           name: "node",
           // The legs of the bench around Prism (bench/contract-proxy.ts) are tried with the logic,
           // and so is the arithmetic of the measure against the service (e2e/measure/report.ts).
-          include: ["src/**/*.test.{ts,tsx}", "bench/**/*.test.ts", "e2e/measure/**/*.test.ts"],
+          include: [
+            "src/**/*.test.{ts,tsx}",
+            "bench/**/*.test.ts",
+            "e2e/measure/**/*.test.ts",
+            "e2e/service/**/*.test.ts",
+          ],
           exclude: [...DOM, ...LINT],
           environment: "node",
           setupFiles: [SERVER_ONLY],

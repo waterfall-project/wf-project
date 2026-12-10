@@ -326,8 +326,8 @@ const SERVICE_PATHS = /e2e\/service\/.+\.spec\.ts$/;
 // plays them, the setup of its administrator with them.
 const REFERENCE_PATHS = /e2e\/reference\//;
 // The tests of the unit chain that sit beside the paths (`*.dom.test.ts(x)`) are Vitest's: never
-// played.
-const UNIT_TESTS = /\.dom\.test\.tsx?$/;
+// played, as are those of the aids of the paths against the service (`e2e/service/*.test.ts`).
+const UNIT_TESTS = /\.dom\.test\.tsx?$|e2e\/service\/.+\.test\.ts$/;
 // The paths that change a setting of the realm for the time they run — a lifetime —, which every
 // account of the realm reads: tagged, played alone.
 const REALM_WIDE = /@realm-wide/;
