@@ -874,39 +874,38 @@ def test_an_account_is_created_on_a_realm_without_a_mail_server_its_link_given_b
     )
 
 
-class Vanishing(KeycloakAdmin):
-    """The administration client of the service, whose accounts go as soon as they are created.
+class Failing(KeycloakAdmin):
+    """The administration client of the service, behind a proxy whose Keycloak fails the invitation.
 
-    Removed in the console between their creation and their invitation: the invitation fails.
+    The proxy answers a 502 with none of the codes of the extension: the provider is out of order.
     """
 
-    def create_account(self, identity: LocalIdentity) -> str | None:
-        """Create the account, then remove it."""
-        subject = super().create_account(identity)
-        assert subject is not None
-        self.remove_account(subject)
-        return subject
+    def _send(self, method: str, path: str, token: str, **options: Any) -> httpx2.Response:
+        """Answer the invitation by the 502 of a proxy; send any other request."""
+        if path.endswith("/invitation"):
+            return httpx2.Response(502, request=httpx2.Request(method, f"http://proxy{path}"))
+        return super()._send(method, path, token, **options)
 
 
 @pytest.fixture
-def vanishing(
+def failing(
     contract: OpenAPI, database: Database, keycloak: Keycloak, settings: ServiceSettings
 ) -> ContractClient:
-    """Give a client of the API whose accounts leave the realm as soon as it creates them."""
-    app = create_app(Services(database, keycloak, Vanishing(keycloak, settings), *nowhere()))
+    """Give a client of the API whose provider fails every invitation."""
+    app = create_app(Services(database, keycloak, Failing(keycloak, settings), *nowhere()))
     return ContractClient(TestClient(app, raise_server_exceptions=False), contract)
 
 
 def test_an_account_whose_invitation_fails_is_created_all_the_same(
-    vanishing: ContractClient, administrator: dict[str, str], logs: Logs
+    failing: ContractClient, administrator: dict[str, str], logs: Logs
 ) -> None:
-    response = vanishing.post(USERS, headers=administrator, json=jeanne(new_address()))
+    response = failing.post(USERS, headers=administrator, json=jeanne(new_address()))
     assert (response.status_code, response.json()["invitation_sent"]) == (201, False)
     (record,) = logs.named("account.invitation_not_sent")
     assert (record["user_id"], record["reason"], record["level"]) == (
         response.json()["user_id"],
-        "provider_error",
-        "error",
+        "provider_unavailable",
+        "warning",
     )
 
 

@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import Enum
 from http import HTTPStatus
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Any, Literal, cast, get_args
 from urllib.parse import quote
 
 from waterfall.platform.errors import (
@@ -76,9 +76,11 @@ type InvitationFailure = Literal[
     "no_mail_server", "not_sent", "provider_unavailable", "not_local", "unknown_account"
 ]
 
-# The refusals of the invitation by the extension, by their status and their error, and what each
-# says of it: the 502 of a proxy, which carries no such error, is Keycloak failing.
-INVITATION_REFUSALS: dict[tuple[int, str], InvitationFailure] = {
+# What the extension refuses, by its status and its error, and the cause each names: the 502 of a
+# proxy, which carries no such error, is Keycloak failing. The invitation and the links read it
+# alone, each keeping the causes it knows.
+EXTENSION_REFUSALS: dict[tuple[int, str], str] = {
+    (HTTPStatus.CONFLICT, "has_password"): "credential_held",
     (HTTPStatus.CONFLICT, "not_local"): "not_local",
     (HTTPStatus.NOT_FOUND, "unknown_user"): "unknown_account",
     (HTTPStatus.CONFLICT, "no_mail_server"): "no_mail_server",
@@ -89,17 +91,14 @@ logger = get_logger(__name__)
 
 
 class NoInstallationLink(Enum):
-    """Why the extension made no link of the installation: the status and the code it refused by."""
+    """Why the extension made no link of the installation: the cause of its refusal (#884)."""
 
-    # The account has a password, however it was set: the link is for one without (#884).
-    CREDENTIAL_HELD = (HTTPStatus.CONFLICT, "has_password")
+    # The account has a password, however it was set: the link is for one without.
+    CREDENTIAL_HELD = "credential_held"
     # The realm holds the account as no local one: read from a directory, or relayed.
-    NOT_LOCAL = (HTTPStatus.CONFLICT, "not_local")
+    NOT_LOCAL = "not_local"
     # The realm no longer holds the account: removed in its console.
-    UNKNOWN_USER = (HTTPStatus.NOT_FOUND, "unknown_user")
-
-
-REFUSALS_OF_THE_INSTALLATION_LINK = frozenset(why.value for why in NoInstallationLink)
+    UNKNOWN_USER = "unknown_account"
 
 
 class NoPasswordLink(Enum):
@@ -214,24 +213,13 @@ def refused_identity(response: httpx2.Response) -> UnprocessableError | Identity
     return UnprocessableError(VALIDATION_FAILED, fields=faults)
 
 
-def _not_local(response: httpx2.Response) -> bool:
-    """Tell whether the extension refused a link to an account the realm holds as no local one."""
-    return (
-        response.status_code == HTTPStatus.CONFLICT
-        and _document(response).get("error") == "not_local"
-    )
+def _refusal(response: httpx2.Response) -> str | None:
+    """Give the cause the extension refused by, or ``None`` for an answer that is not its refusal.
 
-
-def _unknown_account(response: httpx2.Response) -> bool:
-    """Tell whether the extension refused a link to an account the realm does not hold (US-4380).
-
-    Only its own 404, which names the account unknown: a 404 without it — the extension absent, a
-    proxy — is a defect of the platform, not a refusal.
+    A 404 without its error — the extension absent, a proxy — is no refusal: a defect of the
+    platform.
     """
-    return (
-        response.status_code == HTTPStatus.NOT_FOUND
-        and _document(response).get("error") == "unknown_user"
-    )
+    return EXTENSION_REFUSALS.get((response.status_code, _text(_document(response), "error")))
 
 
 def _pointer(error: object) -> str | None:
@@ -418,10 +406,9 @@ class KeycloakAdmin:
             response = self._as_service("POST", path, answered={HTTPStatus.BAD_GATEWAY})
         except UnavailableError:
             return "provider_unavailable"
-        refused = (response.status_code, _text(_document(response), "error"))
-        failure = INVITATION_REFUSALS.get(refused)
-        if failure is not None:
-            return failure
+        failure = _refusal(response)
+        if failure in get_args(InvitationFailure.__value__):
+            return cast("InvitationFailure", failure)
         if response.status_code == HTTPStatus.BAD_GATEWAY:
             # Not the extension's: a proxy says Keycloak failed, as ``Keycloak.send`` logs it.
             logger.warning("identity_provider.failed", status=response.status_code)
@@ -439,10 +426,9 @@ class KeycloakAdmin:
         """
         path = f"{self._extension}/users/{quote(subject, safe='')}"
         response = self._as_service("POST", path)
-        if _not_local(response):
-            return NoPasswordLink.NOT_LOCAL
-        if _unknown_account(response):
-            return NoPasswordLink.UNKNOWN_ACCOUNT
+        refused = _refusal(response)
+        if refused in {why.value for why in NoPasswordLink}:
+            return NoPasswordLink(refused)
         made = _document(expect(response, HTTPStatus.OK))
         url, expires_at = _text(made, "url"), _text(made, "expires_at")
         try:
@@ -487,8 +473,8 @@ class KeycloakAdmin:
         """
         path = f"{self._extension}/users/{quote(subject, safe='')}"
         response = self._as_service("POST", path)
-        refused = (response.status_code, _text(_document(response), "error"))
-        if refused in REFUSALS_OF_THE_INSTALLATION_LINK:
+        refused = _refusal(response)
+        if refused in {why.value for why in NoInstallationLink}:
             return NoInstallationLink(refused)
         url = _text(_document(expect(response, HTTPStatus.OK)), "url")
         if not url:
