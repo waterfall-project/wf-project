@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { connect, createServer, type Server, type Socket } from "node:net";
 import { inspect } from "node:util";
 
-import { createClient, ErrorReply, ReconnectStrategyError } from "@redis/client";
+import { createClient, ErrorReply, ReconnectStrategyError, TimeoutError } from "@redis/client";
 import { describe, expect, it, vi } from "vitest";
 
 import { withTestRedis } from "@/test/session";
@@ -361,6 +361,12 @@ describe("a failure to reach Redis", () => {
     expect(unreached(failure)).toBe(true);
     expect(unreached(new Error("the command failed", { cause: failure }))).toBe(true);
     expect(unreached(new ReconnectStrategyError(failure, failure))).toBe(true);
+  });
+
+  it("holds a command that waited too long to be sent as out of reach [US-4420]", () => {
+    const failure = new TimeoutError("The command timed out before it was sent");
+    expect(unreached(failure)).toBe(true);
+    expect(unreached(new Error("the command failed", { cause: failure }))).toBe(true);
   });
 
   it("fails as Redis out of reach when a command of the client is answered that Redis is loading [US-2860]", async () => {
