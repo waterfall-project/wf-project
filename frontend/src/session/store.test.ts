@@ -12,6 +12,8 @@ import { withTestRedis } from "@/test/session";
 import {
   armSignOut,
   closeStore,
+  COMMAND_TIMEOUT_MS,
+  countOpenSessions,
   type FrontSession,
   forgetAccount,
   holdRefresh,
@@ -76,6 +78,7 @@ async function doorToRedis() {
   const target = new URL(process.env.WATERFALL_TEST_REDIS_URL ?? "");
   const sockets = new Set<Socket>();
   let shut = false;
+  let mute = false;
   const server: Server = createServer((inbound) => {
     inbound.on("error", () => undefined);
     if (shut) {
@@ -86,7 +89,12 @@ async function doorToRedis() {
     outbound.on("error", () => undefined);
     sockets.add(inbound);
     sockets.add(outbound);
-    inbound.pipe(outbound);
+    // Muted, the door still takes what the client sends but passes none of it to Redis.
+    inbound.on("data", (chunk: Buffer) => {
+      if (!mute) {
+        outbound.write(chunk);
+      }
+    });
     outbound.pipe(inbound);
     // Redis closing the connection closes the other end too, as it would without the door.
     outbound.on("close", () => {
@@ -118,6 +126,10 @@ async function doorToRedis() {
     /** Cut off the connections to come, at once; those made are left to whoever ends them. */
     shut: () => {
       shut = true;
+    },
+    /** Pass nothing the client sends to Redis, the connections made staying open. */
+    silence: () => {
+      mute = true;
     },
     /** Let connections through again, at the same port. */
     reopen: () => {
@@ -259,6 +271,28 @@ describe("the store of the sessions of the front", () => {
       await admin.aclDelUser(user);
       await admin.close();
       error.mockRestore();
+    }
+  });
+
+  it("fails as Redis out of reach, within the bound, a step of the scan that never answers [US-4420]", async () => {
+    const door = await doorToRedis();
+    await closeStore();
+    vi.stubEnv(
+      "WATERFALL_REDIS_URL",
+      testAddress((address) => Object.assign(address, { hostname: "127.0.0.1", port: door.port })),
+    );
+    try {
+      expect(await readSession(randomUUID())).toBeUndefined();
+      door.silence();
+      const started = Date.now();
+      await expect(countOpenSessions()).rejects.toBeInstanceOf(StoreUnreachable);
+      expect(Date.now() - started).toBeLessThan(COMMAND_TIMEOUT_MS + 1500);
+    } finally {
+      // A connection that Redis does not answer cannot be closed gracefully: the door is cut and
+      // the closing left to end alone, the next test connecting anew.
+      door.dispose();
+      void closeStore().catch(() => undefined);
+      vi.unstubAllEnvs();
     }
   });
 

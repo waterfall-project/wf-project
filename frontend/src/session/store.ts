@@ -33,6 +33,7 @@ import {
   ReconnectStrategyError,
   SocketClosedUnexpectedlyError,
   SocketTimeoutError,
+  TimeoutReadError,
 } from "@redis/client";
 
 import { LOST_CONNECTION, UNMADE_CONNECTION } from "./network";
@@ -91,6 +92,14 @@ return redis.call("del", KEYS[1])`;
 const RECONNECTIONS = 5;
 
 /**
+ * How long a command may wait for its reply, in milliseconds, once sent. Past it the command fails
+ * as Redis out of reach: a step of the scan that never answers ends the count of the open sessions
+ * (`waterfall_front_open_sessions`) within this delay, and the gauge is absent, instead of waiting
+ * for the reply. Under the 3 seconds the whole count is given (`SESSIONS_TIMEOUT_MS`).
+ */
+export const COMMAND_TIMEOUT_MS = 2000;
+
+/**
  * The client of the Redis of the platform at its address, not connected yet. An address the client
  * cannot read fails naming the variable, and only it: the failure of the client quotes the address,
  * password included, and the log of the server would keep it (WF-SEC-0010).
@@ -102,6 +111,8 @@ function clientOf(address: string) {
       // A command fails at once while Redis is out of reach, rather than wait in a queue; and a
       // connection that cannot be made fails, rather than keep the request waiting for ever.
       disableOfflineQueue: true,
+      // Without `rejectInFlight` the timeout holds only while a command waits to be sent.
+      commandOptions: { timeout: COMMAND_TIMEOUT_MS, rejectInFlight: true },
       socket: {
         reconnectStrategy: (retries: number, cause: Error) =>
           retries < RECONNECTIONS ? 100 : cause,
@@ -157,6 +168,7 @@ const CONNECTION_FAILURES = [
   ClientOfflineError,
   SocketClosedUnexpectedlyError,
   SocketTimeoutError,
+  TimeoutReadError,
 ];
 
 /**
