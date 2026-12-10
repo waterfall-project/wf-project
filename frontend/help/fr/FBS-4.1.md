@@ -8,7 +8,7 @@ Ouvrir un projet ne passe pas par cet écran : la page du projet mène à sa ré
 
 De haut en bas :
 
-- l’**Historique des révisions**, seule carte de l’écran : pour chacune, sa version, son état, sa date de marquage, sa description, le lien qui l’ouvre, et la marque de la référence.
+- l’**Historique des révisions**, seule carte de l’écran : pour chacune, sa version, son état, sa date de marquage, sa description, ses avenants, le lien qui l’ouvre, et la marque de la référence.
 
 La comparaison de deux révisions ne se lit plus ici : elle se lit dans les grilles de planning, de devis et de reste à engager, depuis la commande **Comparer à la révision lue** de l’historique. Les structures de coûts de la révision lue se choisissent dans le bandeau des grilles, non sur cet écran.
 
@@ -31,7 +31,10 @@ Dans les sections :
 
 ## Ses colonnes et ses valeurs calculées
 
-L’historique se lit tel que le serveur le rend, dans son ordre.
+L’historique se lit tel que le serveur le rend, dans son ordre, la révision la plus récente en haut.
+
+- **Parcours**, en tête de la table, dessine la vie des avenants : un point par révision sur le tronc — la référence entourée d’un anneau, la révision en cours creuse —, et un couloir par avenant, de la révision où il est né, où il quitte le tronc par une courbe, à celle de sa fusion, où il le rejoint, ou de son abandon, où il s’arrête sur une croix. Quatre couloirs au plus ; au-delà, « +n » dit, sur la ligne d’une révision, le nombre de ses avenants non dessinés.
+- **Avenants** dit la même chose en mots, pour chaque révision : chaque avenant par son libellé, créé, repris, fusionné ou abandonné, avec la révision de sa création et celle de sa fusion ou de son abandon. Un avenant abandonné figure jusqu’à la dernière révision marquée qui le portait, puis est dit abandonné dans la révision qui l’a supprimé ; abandonné dans la révision où il est né, avant tout marquage, il ne figure nulle part.
 
 ## Les gestes au clavier
 

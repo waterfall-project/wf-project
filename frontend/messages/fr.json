@@ -2714,7 +2714,18 @@
       "openRevision": "Ouvrir la révision « {name} »",
       "compare": "Comparer à la révision lue",
       "compareRevision": "Comparer à la révision lue : « {name} »",
-      "commands": "Commandes"
+      "commands": "Commandes",
+      "course": "Parcours",
+      "amendments": "Avenants",
+      "hiddenAmendments": "+{count}",
+      "amendment": {
+        "created": "{label} : créé{end, select, merged {, fusionné dans « {ended} »} abandoned {, abandonné dans « {ended} »} other {}}",
+        "carried": "{label} : repris, créé dans « {created} »{end, select, merged {, fusionné dans « {ended} »} abandoned {, abandonné dans « {ended} »} other {}}",
+        "merged": "{label} : fusionné, créé dans « {created} »",
+        "createdMerged": "{label} : créé et fusionné",
+        "abandoned": "{label} : abandonné, créé dans « {created} »",
+        "unknownRevision": "une révision absente de l’historique"
+      }
     },
     "rateUpdate": {
       "title": "Mise à jour des taux proposée",

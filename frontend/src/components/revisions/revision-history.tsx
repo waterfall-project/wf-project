@@ -15,8 +15,17 @@
  * read offers « Comparer à la révision lue » (US-2370): a menu of the grids of the planning, of the
  * estimate and of the remaining to commit the user may read, which leads to the one chosen, the
  * revision of the row as its base.
+ *
+ * The course of the amendments runs through the history (US-4250): a graph at the head of the
+ * table — the trunk of the revisions, a lane for each amendment, from its birth to its merge or its
+ * abandonment (`revision-graph.tsx`, `revision-lanes.ts`) —, hidden from a screen reader, and the
+ * column « Avenants », which says the same in words for each revision: each amendment by its label,
+ * created, carried, merged or abandoned there, and the revisions of its creation and of the end of
+ * its course (WF-REV-0070, WF-IHM-0070). The graph follows the order of the server, the only one
+ * the table has: the history is neither sorted nor filtered otherwise — a table that would be
+ * would not present it, its lanes running from one revision to the next.
  */
-import { ArrowUpRight, GitBranch, Star } from "lucide-react";
+import { ArrowUpRight, GitBranch, GitMerge, Star } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -35,6 +44,13 @@ import type { NavigationFunction } from "@/navigation/functions";
 
 import { type ComparisonGrid, CompareCommand } from "./compare-command";
 import { comparisonTargets } from "./comparison-grids";
+import { GraphCell, type GraphCellProps, graphWidth, type RevisionPoint } from "./revision-graph";
+import {
+  type AmendmentWords,
+  amendmentWords,
+  type GraphRow,
+  revisionLanes,
+} from "./revision-lanes";
 
 type PermissionCode = components["schemas"]["PermissionCode"];
 
@@ -56,6 +72,7 @@ export type HistoryRevision = NamedRevision &
     | "source_version_name"
     | "inflation_rate"
     | "win_probability"
+    | "differentials"
   >;
 
 /**
@@ -131,17 +148,73 @@ function comparisonGrids(
   }));
 }
 
+/** A row the graph draws nothing in but the trunk. */
+const NO_GRAPH: GraphRow = { lanes: [], hidden: 0 };
+
+/** How the graph draws the point of a revision. */
+function pointOf(revision: HistoryRevision): RevisionPoint {
+  if (revision.is_reference) {
+    return "reference";
+  }
+  return revision.status === "draft" ? "current" : "marked";
+}
+
+/**
+ * The amendments of a revision in words (WF-IHM-0070): each by its label, what becomes of it there,
+ * and the revisions of its creation and of the end of its course, named as the history names them.
+ */
+function Amendments({
+  words,
+  names,
+}: {
+  readonly words: readonly AmendmentWords[];
+  readonly names: ReadonlyMap<string, string>;
+}) {
+  const t = useTranslations("revisionScreen.history.amendment");
+  if (words.length === 0) {
+    return null;
+  }
+  const named = (revision: string | null) =>
+    (revision === null ? undefined : names.get(revision)) ?? t("unknownRevision");
+  return (
+    <ul className="flex flex-col gap-0.5">
+      {words.map((one) => (
+        <li key={one.lineage} className="inline-flex items-center gap-1.5">
+          <GitMerge aria-hidden="true" className={ICON} />
+          <span>
+            {t(one.state, {
+              label: one.label,
+              created: named(one.created),
+              end: one.end ?? "none",
+              ended: named(one.ended),
+            })}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** A row of the history. */
 function HistoryRow({
   revision,
   context,
   projectLockVersion,
   permissions,
+  graph,
+  words,
+  names,
 }: {
   readonly revision: HistoryRevision;
   readonly context: ProjectContext;
   readonly projectLockVersion: number;
   readonly permissions: readonly PermissionCode[];
+  /** What the graph draws in the row, but the point of its revision. */
+  readonly graph: Omit<GraphCellProps, "point">;
+  /** Its amendments in words. */
+  readonly words: readonly AmendmentWords[];
+  /** The name of each revision of the history, by its identifier. */
+  readonly names: ReadonlyMap<string, string>;
 }) {
   const t = useTranslations("revisionScreen.history");
   const status = useTranslations("enums.RevisionStatus");
@@ -158,6 +231,7 @@ function HistoryRow({
       : [];
   return (
     <TableRow>
+      <GraphCell {...graph} point={pointOf(revision)} />
       <TableCell className={CELL}>
         <span className="inline-flex items-center gap-1.5">
           <GitBranch aria-hidden="true" className={ICON} />
@@ -192,6 +266,9 @@ function HistoryRow({
       </TableCell>
       <TableCell className={`${CELL} whitespace-normal`}>
         {revision.description == null ? null : <MarkdownView text={revision.description} />}
+      </TableCell>
+      <TableCell className={`${CELL} whitespace-normal`}>
+        <Amendments words={words} names={names} />
       </TableCell>
       <TableCell className={CELL}>
         <Link
@@ -237,6 +314,10 @@ export function RevisionHistory({
   creation,
 }: RevisionHistoryProps) {
   const t = useTranslations("revisionScreen.history");
+  const name = useRevisionName();
+  const graph = revisionLanes(revisions);
+  const width = graphWidth(graph.width);
+  const names = new Map(revisions.map((revision) => [revision.revision_id, name(revision)]));
   return (
     <ListCard
       title={t("title")}
@@ -261,6 +342,7 @@ export function RevisionHistory({
       <ListTable
         label={t("title")}
         columns={[
+          t("course"),
           t("version"),
           t("status"),
           t("markedAt"),
@@ -269,17 +351,26 @@ export function RevisionHistory({
           t("inflationRate"),
           t("winProbability"),
           t("description"),
+          t("amendments"),
           t("consult"),
           t("commands"),
         ]}
       >
-        {revisions.map((revision) => (
+        {revisions.map((revision, at) => (
           <HistoryRow
             key={revision.revision_id}
             revision={revision}
             context={context}
             projectLockVersion={projectLockVersion}
             permissions={permissions}
+            graph={{
+              row: graph.rows[at] ?? NO_GRAPH,
+              above: at > 0,
+              below: at < revisions.length - 1,
+              width,
+            }}
+            words={amendmentWords(revision, revisions)}
+            names={names}
           />
         ))}
       </ListTable>

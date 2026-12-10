@@ -2714,7 +2714,18 @@
       "openRevision": "Open the revision “{name}”",
       "compare": "Compare to the revision read",
       "compareRevision": "Compare to the revision read: “{name}”",
-      "commands": "Commands"
+      "commands": "Commands",
+      "course": "Course",
+      "amendments": "Amendments",
+      "hiddenAmendments": "+{count}",
+      "amendment": {
+        "created": "{label}: created{end, select, merged {, merged in “{ended}”} abandoned {, abandoned in “{ended}”} other {}}",
+        "carried": "{label}: carried, created in “{created}”{end, select, merged {, merged in “{ended}”} abandoned {, abandoned in “{ended}”} other {}}",
+        "merged": "{label}: merged, created in “{created}”",
+        "createdMerged": "{label}: created and merged",
+        "abandoned": "{label}: abandoned, created in “{created}”",
+        "unknownRevision": "a revision absent from the history"
+      }
     },
     "rateUpdate": {
       "title": "Proposed rate update",

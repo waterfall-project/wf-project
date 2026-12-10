@@ -111,6 +111,75 @@ test("the revisions of a project, the history and the commands, no list of struc
   await expect(main.getByRole("table", { name: "Mise à jour des taux proposée" })).toHaveCount(0);
 });
 
+/** The colour a class of the theme paints a stroke in, as the page computes it. */
+async function stroked(page: Page, classes: string): Promise<string> {
+  return page.evaluate((named) => {
+    const probe = document.createElement("span");
+    probe.className = named;
+    document.body.append(probe);
+    const value = getComputedStyle(probe).stroke;
+    probe.remove();
+    return value;
+  }, classes);
+}
+
+// The graph of the history (US-4250), against the fake back: its history carries the first
+// amendment, created and merged in the reference, and the second, created there and carried by the
+// current revision. Each row draws its own graph: only a laid-out page shows that the strokes of
+// rows of different heights meet, and the colours each mode gives the tokens.
+for (const mode of ["light", "dark"] as const) {
+  test.describe(`the graph of the history, in ${mode} mode`, () => {
+    test.use({ colorScheme: mode });
+
+    test(`its strokes run from one row to the next whatever their heights, in the tokens of the theme [US-4250]`, async ({
+      page,
+    }) => {
+      await openHydrated(page, `/projects/${PROJECT}/revisions`);
+      const history = page
+        .getByRole("main")
+        .getByRole("table", { name: "Historique des révisions" });
+      await expect(history.getByRole("columnheader").first()).toHaveText("Parcours");
+      const rows = history.getByRole("row");
+      await expect(rows).toHaveCount(4);
+      const boxes = [];
+      for (const at of [1, 2, 3]) {
+        const cell = rows.nth(at).getByRole("cell").first();
+        const graph = cell.locator("svg[aria-hidden='true']").first();
+        const [outer, drawn] = [await cell.boundingBox(), await graph.boundingBox()];
+        if (outer === null || drawn === null) {
+          throw new Error(`the row ${String(at)} of the history draws no graph`);
+        }
+        // The graph covers its whole cell, from its top edge to its bottom one.
+        expect(drawn.y).toBeLessThanOrEqual(outer.y);
+        expect(drawn.y + drawn.height).toBeGreaterThanOrEqual(outer.y + outer.height);
+        boxes.push({ top: drawn.y, bottom: drawn.y + drawn.height, height: outer.height });
+      }
+      // The rows differ in height — two amendments said in the reference, one in the current
+      // revision —, and the graph of each meets the next.
+      expect(new Set(boxes.map((box) => Math.round(box.height))).size).toBeGreaterThan(1);
+      for (const [above, below] of [
+        [boxes[0], boxes[1]],
+        [boxes[1], boxes[2]],
+      ]) {
+        expect(above?.bottom).toBeGreaterThanOrEqual(below?.top ?? Number.POSITIVE_INFINITY);
+      }
+      // The trunk and the lanes in the colours the theme gives their tokens in this mode.
+      const trunk = rows.nth(1).locator("svg g.stroke-muted-foreground > line").first();
+      expect(await trunk.evaluate((line) => getComputedStyle(line).stroke)).toBe(
+        await stroked(page, "stroke-muted-foreground"),
+      );
+      const lane = rows.nth(1).locator("svg g.stroke-chart-2").first();
+      expect(await lane.evaluate((group) => getComputedStyle(group).stroke)).toBe(
+        await stroked(page, "stroke-chart-2"),
+      );
+      // The column « Avenants » says the same in words.
+      await expect(rows.nth(1)).toContainText(
+        "Avenant 2 — reprise des essais\u00a0: repris, créé dans «\u00a0Référence\u00a0»",
+      );
+    });
+  });
+}
+
 test("« Comparer à la révision lue » leads a marked revision of the history to the grid chosen, that revision as its base (US-2370) [WF-IHM-0010-A]", async ({
   page,
 }) => {

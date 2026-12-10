@@ -166,10 +166,13 @@ describe("the screen of the revisions of a project", () => {
       { limit: "500", offset: "0" },
     );
     expect(table(page, "Historique des révisions")).toBe(
-      "Version État Marquée le Année de référence Copie de Taux d’inflation Probabilité de gain " +
-        "Description Consultation Commandes " +
-        "Révision en cours En cours d’élaboration Non marquée 2026 Référence 3 % 100 % Ouvrir " +
-        "Référence Référence Marquée 2026 Offre v1.0 3 % 100 % Ouvrir " +
+      "Parcours Version État Marquée le Année de référence Copie de Taux d’inflation " +
+        "Probabilité de gain Description Avenants Consultation Commandes " +
+        "Révision en cours En cours d’élaboration Non marquée 2026 Référence 3 % 100 % " +
+        "Avenant 2 — reprise des essais : repris, créé dans « Référence » Ouvrir " +
+        "Référence Référence Marquée 2026 Offre v1.0 3 % 100 % " +
+        "Avenant 1 — extension du poste : créé et fusionné " +
+        "Avenant 2 — reprise des essais : créé Ouvrir " +
         "Désigner comme référence Condition non remplie : référence encore corrigeable. " +
         "Offre v1.0 Marquée 2025 Aucune 3 % 100 % Offre remise au client avant la commande. Ouvrir " +
         "Désigner comme référence Condition non remplie : référence encore corrigeable.",
