@@ -12,6 +12,7 @@ import { POLL_INTERVAL } from "@/components/tasks/task-entry";
 import { TaskPanel, TasksButton, TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { heldFrames } from "@/test/download-frames";
+import { expectAccessible } from "@/test/axe";
 import { example, type FakeAnswers, fakeClient } from "@/test/fixtures";
 
 import { exportMenuView } from "./exchanges-link";
@@ -41,13 +42,15 @@ function serve(answers: FakeAnswers) {
   return client;
 }
 
-/** The menu of a nature on a revision, in the shell. */
-function open(kind: "ms_project_schedule" | "estimate", revision: Revision | undefined) {
+type Nature = "ms_project_schedule" | "estimate";
+
+/** The shell around the menu of a nature on a revision. */
+function shell(kind: Nature, revision: Revision | undefined) {
   const view = exportMenuView(revision, kind, STRUCTURE);
   if (view === undefined) {
     throw new Error("no export listed");
   }
-  return render(
+  return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
       <TaskTracker>
         <TasksButton />
@@ -55,8 +58,25 @@ function open(kind: "ms_project_schedule" | "estimate", revision: Revision | und
         <ExportMenu {...view.menu} />
         <EndCards />
       </TaskTracker>
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
+}
+
+/** The menu of a nature on a revision, in the shell. */
+function open(kind: Nature, revision: Revision | undefined) {
+  return render(shell(kind, revision));
+}
+
+/** The revision, its export of the estimate listed unavailable for a condition. */
+function lacking(): Revision {
+  const revision = structuredClone(example("revision") as Revision);
+  for (const command of revision.available_commands) {
+    if (command.command === "export_estimate") {
+      command.is_available = false;
+      command.missing_conditions = ["revision_marked"];
+    }
+  }
+  return revision;
 }
 
 let frames: readonly HTMLIFrameElement[] = [];
@@ -80,7 +100,11 @@ describe("the button « Exporter » of a grid [US-4260]", () => {
     open("ms_project_schedule", example("revision") as Revision);
     await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
     const items = screen.getAllByRole("menuitem").map((item) => item.textContent);
-    expect(items).toHaveLength(2);
+    expect(items).toEqual([
+      CATALOGUES.fr.enums.ExportKind.ms_project_schedule,
+      CATALOGUES.fr.enums.ExportKind.task_tree_image,
+    ]);
+    await expectAccessible(document.body);
     await userEvent.click(screen.getByRole("menuitem", { name: /MS Project/ }));
     await waitFor(() => {
       expect(client.calls.map((call) => call.body)).toEqual([
@@ -132,18 +156,43 @@ describe("the button « Exporter » of a grid [US-4260]", () => {
   });
 
   it("says what an export lacks when it is listed unavailable, and asks nothing", async () => {
-    const revision = structuredClone(example("revision") as Revision);
-    for (const command of revision.available_commands) {
-      if (command.command === "export_estimate") {
-        command.is_available = false;
-        command.missing_conditions = ["revision_marked"];
-      }
-    }
     const client = serve({});
-    open("estimate", revision);
+    open("estimate", lacking());
     await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
     await userEvent.click(screen.getByRole("menuitem"));
     expect(await screen.findByRole("alert")).toHaveTextContent("révision marquée");
     expect(client.calls).toEqual([]);
+    await expectAccessible(document.body);
+  });
+
+  it("dismisses the lack it told, and drops it when the page read anew lists the format available", async () => {
+    serve({});
+    const { rerender } = open("estimate", lacking());
+    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
+    await userEvent.click(screen.getByRole("menuitem"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("révision marquée");
+    await userEvent.click(screen.getByRole("button", { name: CATALOGUES.fr.outcome.dismiss }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
+    await userEvent.click(screen.getByRole("menuitem"));
+    expect(await screen.findByRole("alert")).toBeVisible();
+    rerender(shell("estimate", example("revision") as Revision));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("does not open while an export is awaited, the button saying it is inert", async () => {
+    const client = serve({ [EXPORT]: { example: "task_export_queued", status: 202 } });
+    open("estimate", example("revision") as Revision);
+    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
+    await userEvent.click(screen.getByRole("menuitem"));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Exporter" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
+    expect(screen.queryByRole("menuitem")).toBeNull();
+    expect(client.calls).toHaveLength(1);
   });
 });
