@@ -16,18 +16,21 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import pytest
+from day_indicators_support import subproject
 from fastapi.testclient import TestClient
 from imports_trial import AT_ONCE
+from nodes_support import mark
 from openpyxl import load_workbook
 from projects_support import contribute, person
-from sqlalchemy import select
+from sqlalchemy import select, update
 from support import ContractClient
-from workload_support import NOV_DEC, NOVEMBER, Site, make_site
+from workload_support import NOV_DEC, NOVEMBER, Site, make_below, make_site
 
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
 from waterfall.core.cost_settings.interface import read_reference_settings
 from waterfall.core.exchanges.interface import ExportReading
+from waterfall.core.projects.tables import Project
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 from waterfall.platform.tasks import BackgroundTask
 from waterfall.worker.exchanges import ExportTask
@@ -331,18 +334,25 @@ def test_the_export_of_a_table_is_refused_as_its_reading_to_who_cannot_read_it(
 @pytest.mark.parametrize(
     "case",
     [
-        ("spending_detail", {"basis": "reference_budget"}, (409, "STATE_FORBIDS_OPERATION")),
-        ("workload_detail", {"basis": "marked_remaining"}, (422, "VALIDATION_FAILED")),
+        ("spending_detail", {"basis": "reference_budget"}, (409, "STATE_FORBIDS_OPERATION", None)),
+        (
+            "workload_detail",
+            {"basis": "marked_remaining"},
+            (422, "VALIDATION_FAILED", ("/query/revision_id", "VALIDATION_FAILED")),
+        ),
         (
             "spending_detail",
             {"basis": "current_remaining", "subproject_id": str(UUID(int=7))},
-            (422, "VALIDATION_FAILED"),
+            (422, "VALIDATION_FAILED", ("/query/subproject_id", "UNKNOWN_SUBPROJECT")),
         ),
     ],
     ids=["no_reference", "revision_not_marked", "unknown_subproject"],
 )
 def test_what_the_reading_refuses_fails_the_task_with_its_refusal_and_produces_nothing(
-    site: Site, worker: Worker, clock: Clock, case: tuple[str, dict[str, Any], tuple[int, str]]
+    site: Site,
+    worker: Worker,
+    clock: Clock,
+    case: tuple[str, dict[str, Any], tuple[int, str, tuple[str, str] | None]],
 ) -> None:
     # A basis the project lacks, a revision that is not marked for the remaining of a marked one,
     # a subproject it does not have: the task fails with the refusal of the reading (#5977).
@@ -351,7 +361,12 @@ def test_what_the_reading_refuses_fails_the_task_with_its_refusal_and_produces_n
     current = site.tree.revision["revision_id"]
     task = ran(site, worker, current, kind, reading)
     assert task["status"] == "failed", task
-    assert (task["problem"]["status"], task["problem"]["code"]) == refused
+    status, code, field = refused
+    problem = task["problem"]
+    assert (problem["status"], problem["code"]) == (status, code)
+    # The field the reading names, with its code; a refusal of state names none.
+    named = [(each["pointer"], each["code"]) for each in problem.get("fields", [])]
+    assert named == ([field] if field else [])
     # No file: the result of a task that did not succeed lacks its condition.
     assert downloaded(site, task["task_id"]).status_code == 409
 
@@ -366,3 +381,152 @@ def test_the_reading_asked_is_kept_by_the_task_as_it_was_asked() -> None:
     default = ExportReading.kept(ExportReading("reference_budget").written())
     assert default == ExportReading("reference_budget", payment_delays=False)
     assert ExportReading.kept(None) is None
+
+
+def marked_under(site: Site, version: str = "v1.0") -> str:
+    """Mark the revision of the site under a version name; give its identifier."""
+    marked = site.tree.revision["revision_id"]
+    mark(site.stage, site.tree.revision, version)
+    return marked
+
+
+def exported(site: Site, worker: Worker, revision: str, kind: str, reading: dict[str, Any]) -> Any:
+    """Run an export that must succeed; give its download."""
+    task = ran(site, worker, revision, kind, reading)
+    assert task["status"] == "succeeded", task
+    answer = downloaded(site, task["task_id"])
+    assert answer.status_code == 200, answer.text
+    return answer
+
+
+type Rows = list[tuple[int, str, dict[str, D], D]]
+
+
+def spending_rows(shown: dict[str, Any]) -> Rows:
+    """Give the rows the screen shows for the spending: level, label, months, total."""
+    rows: Rows = []
+    for nature in shown["cost_types"]:
+        for level, each in [(0, nature), *((1, one) for one in nature["categories"])]:
+            months = months_of(each["months"], "amount")
+            rows.append((level, each["label"], months, D(each["total"])))
+    return rows
+
+
+def workload_rows(shown: dict[str, Any]) -> Rows:
+    """Give the rows the screen shows for the workload: level, label, months, total."""
+    rows: Rows = []
+    for role in shown["roles"]:
+        total = sum((D(each["hours"]) for each in role["months"]), D(0))
+        rows.append((0, role["label"], months_of(role["months"], "hours"), total))
+        rows.extend(
+            (1, each["label"], months_of(each["months"], "hours"), D(each["hours"]))
+            for each in role["tasks"]
+        )
+    return rows
+
+
+def assert_table(sheet: Worksheet, shown: dict[str, Any], rows: Rows, key: str) -> None:
+    """Assert a sheet holds the rows of the reading in order, and the totals of its months."""
+    table = table_of(sheet)
+    months = [each["month"] for each in shown["monthly_totals"]]
+    assert rows
+    assert [(row[0], row[1], figures(row, months), total_of(row)) for row in table[1:-1]] == rows
+    assert figures(table[-1], months) == months_of(shown["monthly_totals"], key)
+
+
+KINDS = [
+    ("spending_detail", "spending", "depenses", spending_rows, "amount"),
+    ("workload_detail", "workload", "plan-de-charge", workload_rows, "hours"),
+]
+
+
+@pytest.mark.requirement("WF-IHM-0130-A")
+@pytest.mark.parametrize("case", KINDS, ids=["spending", "workload"])
+def test_a_table_on_the_remaining_of_a_marked_revision_is_the_reading_of_that_revision(
+    site: Site, worker: Worker, clock: Clock, case: tuple[str, str, str, Any, str]
+) -> None:
+    # « pour la base … retenus à l'écran » : the base `marked_remaining` with the revision the
+    # screen names is exported as the reading of that revision, which the file names by its version.
+    kind, table, suffix, rows_of, key = case
+    clock(date(2026, 10, 15))
+    site.material(site.task("Câblage", NOV_DEC), "1000.01")
+    site.labour(site.task("Pose", NOVEMBER), "100")
+    marked = marked_under(site, "v2.0")
+    shown = screen(site, table, {"basis": "marked_remaining", "revision_id": marked})
+    answer = exported(site, worker, marked, kind, {"basis": "marked_remaining"})
+    assert f"-v2.0-{suffix}.xlsx" in answer.headers["content-disposition"]
+    sheet = sheet_of(answer.content)
+    head = head_of(sheet)
+    assert head["Révision"] == "v2.0"
+    assert head["Base"] == "Reste à engager d’une révision marquée"
+    assert_table(sheet, shown, rows_of(shown), key)
+
+
+@pytest.mark.story("US-4270")
+@pytest.mark.parametrize(
+    ("kind", "suffix"), [("spending_detail", "depenses"), ("workload_detail", "plan-de-charge")]
+)
+def test_a_marked_version_whose_name_leaves_nothing_in_a_file_name_is_named_by_its_revision(
+    site: Site, worker: Worker, clock: Clock, kind: str, suffix: str
+) -> None:
+    # The base holds no marked revision without a name (a check forbids it, so « Sans nom » of the
+    # head is a branch the base shuts): the reachable case is a name of symbols, which the head
+    # reads as it is and the file name replaces by the identifier of the revision.
+    clock(date(2026, 10, 15))
+    site.material(site.task("Câblage", NOV_DEC), "1000.01")
+    site.labour(site.task("Pose", NOVEMBER), "100")
+    marked = marked_under(site, "***")
+    answer = exported(site, worker, marked, kind, {"basis": "marked_remaining"})
+    assert f"-{marked}-{suffix}.xlsx" in answer.headers["content-disposition"]
+    assert head_of(sheet_of(answer.content))["Révision"] == "***"
+
+
+@pytest.mark.requirement("WF-IHM-0130-A")
+def test_a_workload_exported_under_an_organisation_node_keeps_the_roles_the_screen_keeps(
+    site: Site, worker: Worker, clock: Clock
+) -> None:
+    # « le filtre retenu à l'écran » : the node of the screen is named in the head, and the roles
+    # it leaves out are absent from the file as from the reading.
+    clock(date(2026, 10, 15))
+    below = make_below(site)
+    task = site.task("Câblage")
+    site.labour(task, "168")
+    site.labour(task, "92", role=below.fitter)
+    current = site.tree.revision["revision_id"]
+    whole = screen(site, "workload", {"basis": "current_remaining"})
+    reading = {"basis": "current_remaining", "org_node_id": str(below.child)}
+    shown = screen(site, "workload", reading)
+    assert len(shown["roles"]) == 1 < len([each for each in whole["roles"] if each["months"]])
+    sheet = sheet_of(exported(site, worker, current, "workload_detail", reading).content)
+    assert head_of(sheet)["Nœud d’organisation"] == "Atelier"
+    assert_table(sheet, shown, workload_rows(shown), "hours")
+
+
+@pytest.mark.requirement("WF-IHM-0130-A")
+def test_a_projection_exported_for_a_subproject_names_it_and_keeps_its_lines_and_the_code_shows(
+    site: Site, worker: Worker, clock: Clock
+) -> None:
+    # « le sous-projet … retenus à l'écran » : the subproject of the screen, by its identifier, is
+    # named by its label in the head, the rows are those of the filtered reading; the code of the
+    # project is in the head and begins the name of the file.
+    clock(date(2026, 10, 15))
+    named = subproject(site.api, site.stage, "SP-1", "Poste de commande")
+    task = site.task("Câblage", NOV_DEC)
+    site.material(task, "1200", subproject_id=named)
+    site.material(task, "300")
+    with site.stage.owner.begin() as connection:
+        connection.execute(
+            update(Project)
+            .where(Project.id == UUID(site.stage.project["project_id"]))
+            .values(code="PRJ-42")
+        )
+    current = site.tree.revision["revision_id"]
+    reading = {"basis": "current_remaining", "subproject_id": named}
+    shown = screen(site, "spending", reading)
+    assert shown["total"] == "1200.00"
+    answer = exported(site, worker, current, "spending_detail", reading)
+    assert "PRJ-42-en-cours-depenses.xlsx" in answer.headers["content-disposition"]
+    sheet = sheet_of(answer.content)
+    head = head_of(sheet)
+    assert (head["Sous-projet"], head["Code du projet"]) == ("Poste de commande", "PRJ-42")
+    assert_table(sheet, shown, spending_rows(shown), "amount")

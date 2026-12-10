@@ -25,6 +25,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from waterfall.core.cost_settings.interface import read_reference_settings
+from waterfall.core.costs.interface import UNASSIGNED
 from waterfall.core.estimate.exporting import file_name
 from waterfall.core.estimate.interface.spending import project_spending
 from waterfall.core.estimate.interface.workload import workload
@@ -65,7 +66,6 @@ BASES = {
 }
 SUBPROJECT = "Sous-projet"
 WHOLE_PROJECT = "Tout le projet"
-UNASSIGNED = "unassigned"
 OUTSIDE_SUBPROJECTS = "Hors sous-projet"
 PAYMENT_DELAYS = "Délais de paiement"
 YES, NO = "Oui", "Non"
