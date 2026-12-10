@@ -78,11 +78,7 @@ const AMOUNT = `${CELL} tabular-nums`;
  * Why the proposal is made when the activity of the project changed: the activity left and the new
  * one, either absent when the project had none or has none any more (WF-REV-0060).
  */
-export function ActivityChange({
-  change,
-}: {
-  readonly change: NonNullable<Proposal["activity_change"]>;
-}) {
+function ActivityChange({ change }: { readonly change: NonNullable<Proposal["activity_change"]> }) {
   const t = useTranslations("revisionScreen.rateUpdate");
   const { previous, current } = change;
   const named = (image: NonNullable<typeof previous>) => t("activityImage", image);

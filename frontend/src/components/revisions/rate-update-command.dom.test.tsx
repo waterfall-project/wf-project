@@ -314,6 +314,7 @@ describe("the rate update after a change of the activity of the project [US-4180
       ),
     ).toBeVisible();
     expect(dialog).toHaveTextContent("Taux conservé");
+    expect(dialog).toHaveTextContent("Taux proposé");
     expect(cells(dialog)).toEqual([["Études", "100,00", "120,00"]]);
     await expectAccessible(dialog);
   });
@@ -327,6 +328,8 @@ describe("the rate update after a change of the activity of the project [US-4180
         "Le projet a quitté l’activité NUC — Nucléaire : les taux par défaut sont proposés.",
       ),
     ).toBeVisible();
+    expect(dialog).toHaveTextContent("Taux conservé");
+    expect(dialog).toHaveTextContent("Taux proposé");
     expect(cells(dialog)).toEqual([
       ["Essais", "80,00", "80,00"],
       ["Études", "120,00", "100,00"],
