@@ -1622,6 +1622,9 @@
     "help": {
       "help": "Ouvre, à côté de l’écran, l’aide qui le décrit : ce qu’il montre, ses commandes, ses colonnes, ses gestes au clavier et les notions de la méthode."
     },
+    "shortcuts": {
+      "help": "Ouvre, à côté de l’écran, la liste des touches qui actionnent ses commandes, celles qui n’ont pas de bouton comprises."
+    },
     "spending": {
       "help": "Ouvre la projection de dépenses de la révision, par nature de coût et par mois.",
       "short": "Dépenses"
@@ -1647,6 +1650,7 @@
     "names": {
       "help": "Ouvrir l’aide de l’écran",
       "sidebar": "Replier ou déplier la barre latérale",
+      "shortcutsPanel": "Ouvrir les raccourcis clavier de l’écran",
       "moveCell": "Passer à la cellule voisine",
       "movePage": "Monter ou descendre d’un écran de lignes",
       "moveRowEnds": "Aller à la première ou à la dernière cellule de la ligne",
@@ -1678,6 +1682,7 @@
       "toggleRow": "Ajouter la ligne à la sélection, ou l’en retirer",
       "selectAllRows": "Sélectionner toutes les lignes",
       "extendRows": "Étendre la sélection à la ligne voisine",
+      "extendRowsHere": "Étendre la sélection jusqu’à la ligne active",
       "liftSelection": "Lever la sélection",
       "selectShown": "Sélectionner les lignes affichées, depuis l’en-tête des poignées",
       "copy": "Copier la ligne ou la sélection",
@@ -1698,6 +1703,11 @@
       "italic": "Italique",
       "bulletList": "Liste à puces",
       "orderedList": "Liste numérotée"
+    },
+    "panel": {
+      "title": "Raccourcis clavier",
+      "description": "Les touches de l’écran où vous êtes, par groupe.",
+      "close": "Fermer les raccourcis clavier"
     }
   },
   "columns": {
@@ -2238,7 +2248,8 @@
     "failed": "L’aide n’a pas pu être lue. Réessayez dans un instant.",
     "pending": "L’aide de cette page est à venir.",
     "sections": "Les parties de l’écran",
-    "computed": "(valeur calculée par le serveur)"
+    "computed": "(valeur calculée par le serveur)",
+    "shortcuts": "Raccourcis clavier"
   },
   "markdownEditor": {
     "toolbar": "Mise en forme",

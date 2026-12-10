@@ -71,6 +71,13 @@ export const SHORTCUTS = {
     name: "names.sidebar",
     screens: ["everywhere"],
   },
+  // The panel of the keys, opened where no field takes the character (`shortcuts-panel.tsx`).
+  shortcutsPanel: {
+    keys: "?",
+    group: "display",
+    name: "names.shortcutsPanel",
+    screens: ["everywhere"],
+  },
 
   // Moving in a grid (`grid-keyboard.ts`): no command bears them.
   moveCell: {
@@ -222,6 +229,12 @@ export const SHORTCUTS = {
     keys: "Shift+ArrowUp Shift+ArrowDown",
     group: "selection",
     name: "names.extendRows",
+    screens: ["grids"],
+  },
+  extendRowsHere: {
+    keys: "Shift+Space",
+    group: "selection",
+    name: "names.extendRowsHere",
     screens: ["grids"],
   },
   liftSelection: {

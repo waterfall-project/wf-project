@@ -10,10 +10,14 @@ import { forgetMessages } from "@/components/notices/message-history";
 import { shortcutKeys } from "@/components/commands/shortcuts";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { PREVIEW, bodies } from "@/test/paste-grid";
+import { allShown } from "@/test/grid-preferences";
 import { example, type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
 
 import { flipKeys } from "./cell-values";
-import type { NodeList, NodeSortColumn } from "./nodes";
+import type { CellEntry, GridConfig } from "./columns";
+import { DenseGrid } from "./dense-grid";
+import { ESTIMATE_GRID, type EstimateNode } from "./estimate";
+import type { NodeList, NodeSortColumn, NodeTotals } from "./nodes";
 import { breakdownItems, type WorkBreakdownReading } from "./planning-attachment";
 import { PLANNING_GRID } from "./planning";
 import { PlanningGrid } from "./planning-grid";
@@ -180,6 +184,55 @@ describe("the mode of a task flipped in its cell", () => {
     expect(flipKeys(entry(true))).toBe(keys);
     expect(flipKeys(entry(false))).toBeUndefined();
   });
+
+  it.each([
+    [2, true],
+    [1, false],
+  ])(
+    "tells the keys of the flip on a cell of %i active choices only where it flips, through the cells of a grid [US-4340]",
+    (active, tells) => {
+      const choices = [
+        { id: "automatic", label: "Automatique", active: true },
+        { id: "manual", label: "Manuel", active: active === 2 },
+      ];
+      const entry: CellEntry<EstimateNode, NodeTotals> = {
+        kind: { type: "choice", choices: () => choices, nullable: false, flips: true },
+        in: () => true,
+        value: () => "automatic",
+        write: () => Promise.reject(new Error("nothing is written")),
+        keys: shortcutKeys("flipMode", "automaticMode", "manualMode"),
+      };
+      const config: GridConfig<EstimateNode, NodeSortColumn, NodeTotals> = {
+        key: "flat",
+        name: "estimate",
+        searched: false,
+        rowKey: (node) => node.node_id,
+        columns: ESTIMATE_GRID.columns.map((column) =>
+          column.key === "hours" ? { ...column, entry } : column,
+        ),
+      };
+      const witness = example("nodes") as NodeList;
+      serve({});
+      render(
+        <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+          <DenseGrid
+            config={config}
+            rows={witness.items.slice(0, 3)}
+            totals={witness.totals}
+            totalsCaption={() => "—"}
+            query={NO_QUERY}
+            preferences={allShown(ESTIMATE_GRID.columns)}
+          />
+        </NextIntlClientProvider>,
+      );
+      const cell = document.querySelector<HTMLElement>('td[data-row="0"][data-column="hours"]');
+      expect(cell).not.toBeNull();
+      expect(cell?.hasAttribute("aria-keyshortcuts")).toBe(tells);
+      if (tells) {
+        expect(cell?.getAttribute("aria-keyshortcuts")).toContain("Space");
+      }
+    },
+  );
 
   it("only selects the cell on a single click, writing nothing [US-4290]", async () => {
     const client = serve({ [TASK]: "task_mode_changed" });

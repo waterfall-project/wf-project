@@ -999,7 +999,7 @@ périmètre la dépasse de loin, **afin de** lire la charge et non un graphique 
 
 ## US-4340 — Un panneau des raccourcis clavier, alimenté par un registre unique
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — WF-IHM-0100 est tenue telle qu'elle est ; l'US donne une vue d'ensemble des touches
 - **opérations** : aucune
 - **issue** : 5958

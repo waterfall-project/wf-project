@@ -35,10 +35,18 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import ts from "typescript";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { isNamedKey } from "./shortcut";
-import { characterOfCode, pressedKeys, SHORTCUTS, type ShortcutId } from "./shortcuts";
+import { listedShortcuts, screensAt } from "../shell/shortcuts-screens";
+import {
+  characterOfCode,
+  pressedKeys,
+  SHORTCUTS,
+  type Shortcut,
+  type ShortcutId,
+  type ShortcutScreen,
+} from "./shortcuts";
 
 const SOURCES = join(import.meta.dirname, "..", "..");
 
@@ -206,20 +214,51 @@ const WIDGET_KEYS: ReadonlyMap<string, readonly string[]> = new Map([
   [join("components", "remaining", "kanban-card.tsx"), ["Escape", "Enter", " "]],
   // Space presses a tab, as the browser's button does.
   [join("components", "ui", "tab-list.tsx"), [" "]],
-  // The arrows, Home and End walk the options of a list, the radios of a menu, the bars of a
-  // chronology, as the patterns of WAI-ARIA do; Escape drops a bar dragged. Alt with Up or Down
-  // moves a bar to another lane: a key the register does not hold yet, which the review notes.
+  // The arrows, Home and End walk the options of a list, the radios of a menu, as the patterns of
+  // WAI-ARIA do. The bars of a chronology do the same, in `GESTURE_KEYS`: only where its keys go.
   [join("components", "admin", "user-cells.tsx"), ["ArrowDown", "ArrowUp", "Home", "End"]],
   [
     join("components", "grid", "check-menu.tsx"),
     ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"],
   ],
   [join("components", "projects", "contributor-search.tsx"), ["ArrowDown", "ArrowUp"]],
+]);
+
+/**
+ * The keys a widget takes of its own only in the functions that handle its gesture, by source: the
+ * bars of a chronology walk by the arrows, Home and End, as WAI-ARIA's patterns do, Escape drops a
+ * bar dragged, and Alt with Up or Down moves a bar to another lane. The rest of the file takes
+ * none.
+ */
+const GESTURE_KEYS: ReadonlyMap<
+  string,
+  { readonly keys: readonly string[]; readonly within: readonly string[] }
+> = new Map([
   [
     join("components", "gantt", "timeline-chart.tsx"),
-    ["Escape", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"],
+    {
+      keys: ["Escape", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"],
+      within: ["onKeyDown", "moveByKey"],
+    },
   ],
 ]);
+
+/** Whether a node is written in a function or a constant of one of the names. */
+function writtenIn(node: ts.Node, names: readonly string[]): boolean {
+  let up = node;
+  while (!ts.isSourceFile(up)) {
+    up = up.parent;
+    if (
+      (ts.isVariableDeclaration(up) || ts.isFunctionDeclaration(up)) &&
+      up.name !== undefined &&
+      ts.isIdentifier(up.name) &&
+      names.includes(up.name.text)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
 
 /** A key as a handler compares it: a letter whatever its case, a place by its character. */
 function asPressed(text: string): string {
@@ -321,13 +360,37 @@ function keyText(node: ts.Node): string | undefined {
 
 /** What a node of a handler does against the register: the keys of the register it writes. */
 function handledFaults(node: ts.Node, path: string, at: (node: ts.Node) => string): string[] {
-  const own = WIDGET_KEYS.get(path) ?? [];
+  const gesture = GESTURE_KEYS.get(path);
+  const own = [
+    ...(WIDGET_KEYS.get(path) ?? []),
+    ...(gesture !== undefined && writtenIn(node, gesture.within) ? gesture.keys : []),
+  ];
   return comparedKeys(node).flatMap((written) => {
     const text = keyText(written);
     return text === undefined || own.includes(text) || !REGISTERED.has(asPressed(text))
       ? []
       : [`${at(written)} takes the key « ${text} » outside the register`];
   });
+}
+
+/** The syntax trees already parsed, by source text: each source is parsed once for all readings. */
+const PARSED = new Map<string, ts.SourceFile>();
+
+/** The syntax tree of a source, parsed the first time it is asked for. */
+function parsed(path: string, source: string): ts.SourceFile {
+  const key = `${path}\0${source}`;
+  let file = PARSED.get(key);
+  if (file === undefined) {
+    file = ts.createSourceFile(
+      path,
+      source,
+      ts.ScriptTarget.Latest,
+      true,
+      path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+    );
+    PARSED.set(key, file);
+  }
+  return file;
 }
 
 /**
@@ -337,13 +400,7 @@ function faults(path: string, source: string): string[] {
   if (path === REGISTER) {
     return [];
   }
-  const file = ts.createSourceFile(
-    path,
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-  );
+  const file = parsed(path, source);
   const found: string[] = [];
   const at = (node: ts.Node) =>
     `${path}:${(file.getLineAndCharacterOfPosition(node.getStart()).line + 1).toString()}`;
@@ -399,6 +456,10 @@ function entriesIn(node: ts.Node): string[] {
  * also that of an entry, reads nothing.
  */
 function readings(all: ReadonlyMap<string, string>): Readings {
+  const known = READINGS.get(all);
+  if (known !== undefined) {
+    return known;
+  }
   const found: Readings = { shown: new Set(), pressed: new Set(), read: new Set() };
   const add = (into: Set<string>, ids: readonly string[]) => {
     for (const id of ids) {
@@ -410,7 +471,7 @@ function readings(all: ReadonlyMap<string, string>): Readings {
     if (path === REGISTER) {
       continue;
     }
-    const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const file = parsed(path, source);
     const visit = (node: ts.Node) => {
       if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
         const callee = node.expression.text;
@@ -441,8 +502,12 @@ function readings(all: ReadonlyMap<string, string>): Readings {
     };
     visit(file);
   }
+  READINGS.set(all, found);
   return found;
 }
+
+/** The readings already made, by the sources they read. */
+const READINGS = new WeakMap<ReadonlyMap<string, string>, Readings>();
 
 /** The values of a table: those of its properties, or the elements of a list, its pairs' too. */
 function tableValues(table: ts.Expression): ts.Node[] {
@@ -478,6 +543,34 @@ function unread(all: ReadonlyMap<string, string>): string[] {
 function unshown(all: ReadonlyMap<string, string>): string[] {
   const { shown, pressed } = readings(all);
   return [...pressed].filter((id) => !shown.has(id) && !UNBORNE.has(id)).sort();
+}
+
+/** An address where each screen of the register is shown, which the panel lists the keys of. */
+const ADDRESS_OF: Readonly<Record<ShortcutScreen, string>> = {
+  everywhere: "/account",
+  grids: "/reference/costs",
+  planning: "/projects/p/revisions/r/planning",
+  estimate: "/projects/p/revisions/r/estimate",
+  remaining: "/projects/p/revisions/r/remaining",
+  timelines: "/projects/p/revisions/r/timelines",
+  breakdown: "/projects/p/settings",
+  organisation: "/reference/resources",
+  descriptions: "/projects/p/revisions/r/planning",
+};
+
+/**
+ * The entries of a register that the panel does not list on a screen where they hold, as
+ * `id@screen`: a key a command has, which no one would find at the panel.
+ */
+function missingFromPanel(register: Readonly<Record<string, Shortcut>>): string[] {
+  return Object.entries(register).flatMap(([id, entry]) =>
+    entry.screens.flatMap((screen) => {
+      const listed = listedShortcuts(screensAt(ADDRESS_OF[screen]))
+        .flatMap((section) => section.lines)
+        .some((line) => line.keys === entry.keys && line.names.includes(entry.name));
+      return listed ? [] : [`${id}@${screen}`];
+    }),
+  );
 }
 
 describe("the reading of the sources by the guard of the keys [US-4340]", () => {
@@ -530,6 +623,14 @@ describe("the reading of the sources by the guard of the keys [US-4340]", () => 
     ]);
   });
 
+  it("lets a widget take its keys of a gesture in the functions that handle it, and nowhere else in its file", () => {
+    const chart = join("components", "gantt", "timeline-chart.tsx");
+    const handler = 'const moveByKey = (event) => {\n  if (event.key === "ArrowUp") {}\n};';
+    const elsewhere = 'const zoom = (event) => {\n  if (event.key === "ArrowUp") {}\n};';
+    expect(faults(chart, handler)).toEqual([]);
+    expect(faults(chart, elsewhere)).toEqual([expect.stringContaining("« ArrowUp »")]);
+  });
+
   it("lets the register write its keys, and the attributes of a cell tell them", () => {
     expect(faults(REGISTER, 'const undo = { keys: "Control+Z Meta+Z" };')).toEqual([]);
     expect(
@@ -574,8 +675,31 @@ describe("the reading of the entries by the guard of the keys [US-4340]", () => 
   });
 });
 
+describe("the panel of the keys, in the guard [US-4340]", () => {
+  it("refuses a key that holds on a screen where the panel does not list it", () => {
+    expect(missingFromPanel({ help: SHORTCUTS.help })).toEqual([]);
+    // Moving in a grid declared on the chronologies, where the panel lists no such key.
+    const unlisted = { ...SHORTCUTS.moveCell, screens: ["timelines"] } as const;
+    expect(missingFromPanel({ unlisted })).toEqual(["unlisted@timelines"]);
+  });
+
+  it("lists each key of the register at the panel, on each screen where it holds", () => {
+    expect(missingFromPanel(SHORTCUTS)).toEqual([]);
+  });
+});
+
 describe("the keys of the front [US-4340]", () => {
-  const all = sources();
+  let all: Map<string, string>;
+
+  // The 600 sources are read and parsed once, for the three tests: 1.3 s on a developer's
+  // machine, 2.5 times that under coverage in the chain, which the default 5 s of a test did not
+  // hold with the walk of the first. Built here, on a budget of its own: no test carries it.
+  beforeAll(() => {
+    all = sources();
+    for (const [path, source] of all) {
+      parsed(path, source);
+    }
+  }, 60_000);
 
   it("are declared in the register alone, and shown by the tooltip or the menu of their command", () => {
     expect([...all].flatMap(([path, source]) => faults(path, source))).toEqual([]);

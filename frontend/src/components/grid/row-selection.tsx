@@ -184,8 +184,8 @@ function selectionKey(
   if (pressesKey("liftSelection", event.key)) {
     return "lift";
   }
-  // Shift and an arrow extend it: the register's arrows, up then down.
-  return event.shiftKey ? UP_DOWN[pressedKeys("extendRows").indexOf(event.key)] : undefined;
+  const arrows = pressedKeys("extendRows"); // up, down
+  return event.shiftKey ? UP_DOWN[arrows.indexOf(event.key)] : undefined;
 }
 
 /** Where, beside the row of a cell, a pointer at a height drops: by the quarters of the row. */
@@ -831,7 +831,7 @@ function allOf(chosen: number, shown: number): "all" | "some" | "none" {
 export type RowSelection<Row> = ReturnType<typeof useRowSelection<Row>>;
 
 /** The keys of a handle that extend and lift the selection, as `aria-keyshortcuts` names them. */
-const EXTEND_KEYS = shortcutKeys("extendRows", "liftSelection");
+const EXTEND_KEYS = shortcutKeys("extendRows", "extendRowsHere", "liftSelection");
 /** The keys of a handle: Space, then those that extend and lift. */
 const HANDLE_KEYS = `${shortcutKeys("selectRow")} ${EXTEND_KEYS}`;
 /** The same, for a grid whose rows are picked one by one: Ctrl+Space and Ctrl+A after Space. */
