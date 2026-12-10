@@ -160,6 +160,29 @@ describe("the sentence of a refusal", () => {
     );
   });
 
+  it("says an account the identity provider no longer knows as that fact, in the reader's language, from the refusals of the link and of its email [US-4380]", () => {
+    // Both refusals of the contract name the same condition: if one changes, the assertion fails.
+    for (const refusal of [
+      "password_link_unknown_to_identity_provider",
+      "invitation_unknown_to_identity_provider",
+    ]) {
+      expect(example(refusal)).toMatchObject({
+        code: "STATE_FORBIDS_OPERATION",
+        params: { missing_condition: "known_to_identity_provider" },
+      });
+    }
+    const unknown: ProblemText = {
+      code: "STATE_FORBIDS_OPERATION",
+      params: { missing_condition: "known_to_identity_provider" },
+    };
+    expect(say(unknown, "fr")).toBe(
+      "L’état actuel ne permet pas cette opération. Le compte n’existe plus chez le fournisseur d’identité\u00a0: il ne peut plus s’y connecter.",
+    );
+    expect(say(unknown, "en")).toBe(
+      "The current state does not allow this operation. The account no longer exists at the identity provider: it can no longer sign in.",
+    );
+  });
+
   it("names the object a later change took back, which an undo or a redo would undo, by the label the refusal gives [WF-IHM-0110-A]", () => {
     const later: ProblemText = {
       code: "UNDO_CONFLICT",

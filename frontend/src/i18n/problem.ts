@@ -203,13 +203,17 @@ const CARRIED_BY_ACTIVE_ROLES: Readonly<
 };
 
 /**
- * The conditions a refusal names for an object that no longer changes — a project terminal, a
- * revision marked (`STATE_FORBIDS_OPERATION`, US-0702/L1) —, said as that fact rather than as a
+ * The conditions a refusal names for a fact no command of the screen undoes — a project terminal, a
+ * revision marked (`STATE_FORBIDS_OPERATION`, US-0702/L1), an account the identity provider no
+ * longer knows, whose link or email it refuses (US-4380) —, said as that fact rather than as a
  * condition unmet.
  */
-const SETTLED: Readonly<Record<string, "project_terminal" | "revision_marked">> = {
+const SETTLED: Readonly<
+  Record<string, "project_terminal" | "revision_marked" | "unknown_to_identity_provider">
+> = {
   project_not_terminal: "project_terminal",
   revision_draft: "revision_marked",
+  known_to_identity_provider: "unknown_to_identity_provider",
 };
 
 /** The field of the planning start date of a structure, judged on the default calendar. */
@@ -221,8 +225,9 @@ const DETAILS: readonly Reader[] = [
     const permission = label("permissions", missing_permission);
     return permission === undefined ? undefined : ["missing_permission", { permission }];
   },
-  // A project terminal and a revision marked, which no longer change, are said as the facts they
-  // are (WF-CYC-0100, WF-DAT-0020, US-0702/L1); any other condition by its label.
+  // A project terminal and a revision marked, which no longer change, and an account the identity
+  // provider no longer knows, are said as the facts they are (WF-CYC-0100, WF-DAT-0020, US-0702/L1,
+  // US-4380); any other condition by its label.
   ({ missing_condition }, label) => {
     const settled =
       typeof missing_condition === "string" && Object.hasOwn(SETTLED, missing_condition)

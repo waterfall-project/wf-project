@@ -44,6 +44,10 @@ vi.mock("next/navigation", async (original) => ({
 
 type Schemas = components["schemas"];
 
+/** The refusal of an account the identity provider no longer knows, as the screen says it. */
+const UNKNOWN_TO_IDENTITY_PROVIDER =
+  /Le compte n’existe plus chez le fournisseur d’identité\s*: il ne peut plus s’y connecter\./;
+
 /**
  * Serve the fake back, which keeps the settings of the grid, and give it back to read its calls.
  */
@@ -243,6 +247,27 @@ describe("the link to set the password", () => {
       expect(command).toHaveFocus();
     },
   );
+
+  it("tells the link of an account the identity provider no longer knows as that fact, never as an unexpected error, the command listed available as before [US-4380]", async () => {
+    const client = serve({
+      "POST /users/{user_id}/password-link": {
+        problem: example("password_link_unknown_to_identity_provider") as Problem & {
+          status: 409;
+        },
+      },
+    });
+    render(accounts());
+    const command = within(grid()).getByRole("button", {
+      name: "Lien de fixation du mot de passe de «\u00a0Camille Martin\u00a0»",
+    });
+    expect(command).not.toHaveAttribute("aria-disabled");
+    await userEvent.click(command);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(UNKNOWN_TO_IDENTITY_PROVIDER);
+    expect(alert).not.toHaveTextContent("Erreur inattendue");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(writes(client)).toHaveLength(1);
+  });
 });
 
 describe("the email of the link to set the password", () => {
@@ -329,6 +354,24 @@ describe("the email of the link to set the password", () => {
       expect(writes(client)).toHaveLength(1);
     },
   );
+
+  it("tells the email of an account the identity provider no longer knows as that fact, never as an email sent nor an unexpected error [US-4380]", async () => {
+    serve({
+      [ROUTE]: {
+        problem: example("invitation_unknown_to_identity_provider") as Problem & { status: 409 },
+      },
+    });
+    render(accounts());
+    await userEvent.click(
+      within(grid()).getByRole("button", {
+        name: "Renvoyer le courriel de fixation du mot de passe de « Camille Martin »",
+      }),
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(UNKNOWN_TO_IDENTITY_PROVIDER);
+    expect(alert).not.toHaveTextContent("Erreur inattendue");
+    expect(told().textContent).not.toContain("renvoyé");
+  });
 
   it("asks one email per account at a time: a second press while the first waits asks nothing [WF-ADM-0140-A]", async () => {
     const held = holdRoute(ROUTE);

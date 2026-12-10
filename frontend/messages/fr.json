@@ -3645,6 +3645,7 @@
     "duplicate_rows": "{count, plural, one {Autre ligne} other {Autres lignes}} du fichier de même pièce et de même poste : {rows}.",
     "project_terminal": "Le projet est clos : il ne se modifie plus.",
     "revision_marked": "La révision est marquée : elle ne se modifie plus.",
+    "unknown_to_identity_provider": "Le compte n’existe plus chez le fournisseur d’identité : il ne peut plus s’y connecter.",
     "subordinates": "{count, plural, one {Elle tient cette valeur de sa subordonnée} other {Elle tient cette valeur de ses subordonnées}} : {tasks}.",
     "subordinates_unnamed": "{count, plural, one {Elle tient cette valeur de sa subordonnée.} other {Elle tient cette valeur de ses # subordonnées.}}",
     "missing_rates": "Sans taux horaire : {categories}.",
