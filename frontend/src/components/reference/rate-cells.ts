@@ -49,15 +49,28 @@ export function withYears(
 export type HourlyRate = components["schemas"]["HourlyRate"];
 
 /**
+ * Whether a cell holds the own rate of an activity — the rate carries its `activity_id` — rather
+ * than the default rate, which the grid read for an activity takes over where the activity has none
+ * (WF-REF-0210).
+ */
+export function isOwn(cell: HourlyRate | null | undefined): boolean {
+  return cell?.activity_id !== undefined;
+}
+
+/**
  * The row with a rate in the cell of its year; the very row when the row has no cell for that year,
- * or holds a rate of it as new or newer.
+ * or holds a rate of it as new or newer. The counters of an own rate and of the default rate it
+ * stands in for are those of two rates: they are compared only between rates of the same kind.
  */
 export function rated(row: RateRow, rate: HourlyRate): RateRow {
   const index = row.years.indexOf(rate.year);
   const read = row.cells[index];
   if (
     index < 0 ||
-    (read !== null && read !== undefined && read.lock_version >= rate.lock_version)
+    (read !== null &&
+      read !== undefined &&
+      isOwn(read) === isOwn(rate) &&
+      read.lock_version >= rate.lock_version)
   ) {
     return row;
   }
@@ -78,14 +91,62 @@ export function rateWritten(
   year: number,
   rate: HourlyRate,
   order: number,
+  live: () => boolean = () => true,
 ): RowsWritten<RateRow, null> {
   const same = rate.cost_category_id === row.cost_category_id && rate.year === year;
   return {
     rows: [],
     changed: [],
     parts: same
-      ? [{ key: row.cost_category_id, change: (shown) => rated(shown, rate), versioned: true }]
+      ? [
+          {
+            key: row.cost_category_id,
+            // An own rate removed since is no longer laid over a reading anew, whatever its count.
+            change: (shown) => (live() ? rated(shown, rate) : shown),
+            versioned: true,
+          },
+        ]
       : [],
+    totals: undefined,
+    order,
+  };
+}
+
+/**
+ * What the removal of the own rate of a cell writes: the cell empty, until the page read anew says
+ * what the activity now resolves for the year — the default rate taken over, or none. The grid
+ * computes no rate itself: the part is not versioned, and a reading anew lets it go.
+ */
+export function rateRemoved(row: RateRow, year: number, order: number): RowsWritten<RateRow, null> {
+  return {
+    rows: [],
+    changed: [],
+    parts: [
+      {
+        key: row.cost_category_id,
+        change: (shown) => {
+          const index = shown.years.indexOf(year);
+          if (index < 0 || (shown.cells[index] ?? null) === null) {
+            return shown;
+          }
+          return { ...shown, cells: shown.cells.map((cell, at) => (at === index ? null : cell)) };
+        },
+      },
+    ],
+    totals: undefined,
+    order,
+  };
+}
+
+/**
+ * What the emptying of a cell that holds no own rate writes: nothing. The write is answered for its
+ * row, as every write is, with a part that changes nothing — the cell stays as it was.
+ */
+export function rateKept(row: RateRow, order: number): RowsWritten<RateRow, null> {
+  return {
+    rows: [],
+    changed: [],
+    parts: [{ key: row.cost_category_id, change: (shown) => shown }],
     totals: undefined,
     order,
   };

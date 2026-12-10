@@ -57,6 +57,12 @@ export const RATE_SORTS: readonly RateSort[] = [
 /** The parameter of the address that filters the grid on the state of its categories. */
 export const RATE_STATE = "is_active";
 
+/**
+ * The parameter of the address that names the activity the grid is read for (WF-REF-0210): the one
+ * of the contract, absent for the default rate.
+ */
+export const RATE_ACTIVITY = "activity_id";
+
 /** The parameter of the address that names the year whose rate is bounded. */
 export const RATE_YEAR = "rate_year";
 

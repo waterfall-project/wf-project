@@ -839,3 +839,15 @@ message = 'password\.spec\.ts:77\b|Ce lien a été remplacé par un plus récent
 runs = [48388884141]
 frequency = "1 passage, le 2026-12-09 (48388884141, file d'`epic/EP-43`, pr-6048)"
 cause = "hypothèse : course entre l'émission du second lien et la lecture du premier, que le royaume ne reconnaît pas encore comme remplacé et sert par sa page d'erreur générique"
+
+# Le mode « Insérer » du collage reste décoché après son clic, l'aperçu se refaisant (#6098).
+[[known]]
+class = "known flakiness"
+family = "le mode « Insérer » du collage reste décoché après son clic"
+issue = "#6098"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+test = 'e2e/paste\.spec\.ts:616\b'
+message = 'paste\.spec\.ts:647\b|radio.*Insérer'
+runs = [48436406880]
+frequency = "1 passage, le 2026-12-10 (48436406880, file d'`epic/EP-43`, pr-6093)"
+cause = "hypothèse : le clic sur « Insérer » part pendant que l'aperçu du collage se refait, et l'état revient à « Remplacer »"

@@ -2829,6 +2829,11 @@
     "rates": {
       "title": "Taux horaires",
       "caption": "{count, plural, one {# catégorie} other {# catégories}}, taux horaires en {currency}",
+      "activity": "Activité",
+      "defaultRate": "Taux par défaut",
+      "own": "taux propre",
+      "taken": "taux par défaut repris",
+      "marked": " ({kind})",
       "addYear": {
         "label": "Ajouter une année à la grille",
         "year": "Année",
