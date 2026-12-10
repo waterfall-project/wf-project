@@ -684,7 +684,7 @@ describe("the duplication of rows [US-4000]", () => {
 });
 
 describe("the place of a task typed in the empty row at the end of the grid [US-4450]", () => {
-  it("is the next sibling of the last row shown, under its parent, a label alone sent", () => {
+  it("is the next sibling of the last row shown, under its parent, a label alone sent [US-4450]", () => {
     expect(typedBodyOf([SUMMARY, LEAF], "Étude")).toEqual({
       kind: "task",
       parent_id: LEAF.parent_id,
@@ -693,7 +693,7 @@ describe("the place of a task typed in the empty row at the end of the grid [US-
     });
   });
 
-  it("follows a summary folded, the last row shown, at its level", () => {
+  it("follows a summary folded, the last row shown, at its level [US-4450]", () => {
     expect(typedBodyOf([LEAF, SUMMARY], "Étude")).toEqual({
       kind: "task",
       parent_id: SUMMARY.parent_id,
@@ -702,7 +702,7 @@ describe("the place of a task typed in the empty row at the end of the grid [US-
     });
   });
 
-  it("is at the root in a grid with no task, with no node to follow", () => {
+  it("is at the root in a grid with no task, with no node to follow [US-4450]", () => {
     expect(typedBodyOf([], "Étude")).toEqual({
       kind: "task",
       parent_id: null,
@@ -710,7 +710,7 @@ describe("the place of a task typed in the empty row at the end of the grid [US-
     });
   });
 
-  it("follows the last row the structure still holds, not a row a differential shows removed", () => {
+  it("follows the last row the structure still holds, not a row a differential shows removed [US-4450]", () => {
     const removed = { ...SUMMARY, difference: "removed" } as const;
     expect(typedBodyOf([LEAF, removed], "Étude")).toMatchObject({
       parent_id: LEAF.parent_id,

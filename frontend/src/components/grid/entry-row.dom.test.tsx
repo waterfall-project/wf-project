@@ -130,7 +130,7 @@ afterEach(() => {
 });
 
 describe("the empty row at the end of the grid of the planning [US-4450]", () => {
-  it("ends the grid under its last row, its label alone entered, named, with no row number, out of the rows counted", () => {
+  it("ends the grid under its last row, its label alone entered, named, with no row number, out of the rows counted [US-4450]", () => {
     serve();
     render(grid());
     const table = screen.getByRole("treegrid", { name: "Grille de planning" });
@@ -151,7 +151,7 @@ describe("the empty row at the end of the grid of the planning [US-4450]", () =>
     }
   });
 
-  it("creates the task typed with no dialog, after the last row under its parent, and stays on the empty row", async () => {
+  it("creates the task typed with no dialog, after the last row under its parent, and stays on the empty row [US-4450]", async () => {
     const client = serve();
     render(grid());
     await reach();
@@ -170,7 +170,7 @@ describe("the empty row at the end of the grid of the planning [US-4450]", () =>
     expect(entryLabel()).toHaveFocus();
   });
 
-  it("creates three labels typed one after the other as three tasks, in their order, each one write", async () => {
+  it("creates three labels typed one after the other as three tasks, in their order, each one write [US-4450]", async () => {
     const client = serve();
     render(grid());
     await reach();
@@ -185,7 +185,7 @@ describe("the empty row at the end of the grid of the planning [US-4450]", () =>
     ]);
   });
 
-  it("creates nothing for an entry abandoned by Escape, nor for a label left blank", async () => {
+  it("creates nothing for an entry abandoned by Escape, nor for a label left blank [US-4450]", async () => {
     const client = serve();
     render(grid());
     await reach();
@@ -199,7 +199,7 @@ describe("the empty row at the end of the grid of the planning [US-4450]", () =>
     expect(router.refresh).not.toHaveBeenCalled();
   });
 
-  it("tells a creation refused at the empty row, which keeps the label typed", async () => {
+  it("tells a creation refused at the empty row, which keeps the label typed [US-4450]", async () => {
     serve({ [CREATE]: REFUSED });
     render(grid());
     await reach();
@@ -212,7 +212,7 @@ describe("the empty row at the end of the grid of the planning [US-4450]", () =>
     expect(entryLabel()).toHaveAttribute("aria-describedby");
   });
 
-  it("is reached by the down arrow from the last row, not by Page Down", async () => {
+  it("is reached by the down arrow from the last row, not by Page Down [US-4450]", async () => {
     serve();
     render(grid());
     const last = screen
@@ -232,7 +232,7 @@ describe("the empty row at the end of the grid of the planning [US-4450]", () =>
     expect(last).toHaveFocus();
   });
 
-  it("opens no menu of the cells, and is not selected with the rows", async () => {
+  it("opens no menu of the cells, and is not selected with the rows [US-4450]", async () => {
     serve();
     render(grid());
     fireEvent.contextMenu(entryLabel(), { clientX: 300, clientY: 200 });
@@ -247,13 +247,13 @@ describe("the empty row at the end of the grid of the planning [US-4450]", () =>
     ["read only, as on a revision marked", planning, { editable: false }],
     ["under a filter", planning, { filters: { progress: ["started"] } }],
     ["under a search", planning, { search: "Études" }],
-  ])("is absent %s", (_, nodes, shown) => {
+  ])("is absent %s [US-4450]", (_, nodes, shown) => {
     serve();
     render(grid(nodes, shown));
     expect(screen.queryByRole("row", { name: "Nouvelle tâche" })).toBeNull();
   });
 
-  it("keeps Insert and its dialog on a row", async () => {
+  it("keeps Insert and its dialog on a row [US-4450]", async () => {
     const client = serve();
     render(grid());
     const first = screen
@@ -268,7 +268,7 @@ describe("the empty row at the end of the grid of the planning [US-4450]", () =>
     expect(sent(client)).toEqual([]);
   });
 
-  it("pastes a block on it in inserting, under the last row shown", async () => {
+  it("pastes a block on it in inserting, under the last row shown [US-4450]", async () => {
     const client = serve({ [PREVIEW]: "paste_plan", [APPLY]: "paste_applied" });
     render(grid());
     await reach();
@@ -289,7 +289,7 @@ describe("the empty row at the end of the grid of the planning [US-4450]", () =>
     ]);
   });
 
-  it("in a grid with no task, creates the first at the root, and a paste opens nothing but says it waits for one", async () => {
+  it("in a grid with no task, creates the first at the root, and a paste opens nothing but says it waits for one [US-4450]", async () => {
     const client = serve();
     render(grid(empty));
     await reach();
@@ -307,7 +307,7 @@ describe("the empty row at the end of the grid of the planning [US-4450]", () =>
     });
   });
 
-  it("is undone by the undo of the grid, one task at a time", async () => {
+  it("is undone by the undo of the grid, one task at a time [US-4450]", async () => {
     const client = serve({
       [CREATE]: { example: "node_created", status: 201 },
       [UNDO]: "undo_task_renamed",
