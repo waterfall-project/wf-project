@@ -285,7 +285,6 @@ def test_the_screen_presents_the_version_of_each_component(
 
 
 @pytest.mark.requirement("WF-CMP-0020-A")
-@pytest.mark.requirement("WF-OBS-0010-A")
 @pytest.mark.story("US-4400")
 def test_the_version_of_the_storage_is_read_of_a_metric_prometheus_collects(
     contract: OpenAPI,
@@ -304,26 +303,32 @@ def test_the_version_of_the_storage_is_read_of_a_metric_prometheus_collects(
 
 
 @pytest.mark.story("US-4400")
-@pytest.mark.parametrize("said", [[], [({"component": "object_storage", "version": ""}, 1.0)]])
-def test_a_storage_that_announces_no_version_has_a_null_one_never_an_empty_one(
+@pytest.mark.parametrize(
+    "case",
+    [
+        ("object_storage", []),
+        ("object_storage", [({"component": "object_storage", "version": ""}, 1.0)]),
+        ("database", [({"component": "database", "version": ""}, 1.0)]),
+    ],
+)
+def test_a_component_that_announces_no_version_has_a_null_one_never_an_empty_one(
     contract: OpenAPI,
     platform: Services,
     prometheus: TestPrometheus,
     viewer: dict[str, str],
-    said: list[tuple[dict[str, str], float]],
+    case: tuple[str, list[tuple[dict[str, str], float]]],
 ) -> None:
     # A storage the operator provides, or a Garage out of reach, gives no build metric: its status
-    # is there, its version null.
+    # is there, its version null. An empty label is no version for any component.
+    component, said = case
     collected(prometheus)
     others = [
-        ({"component": c, "version": v}, 1.0)
-        for c, v in VERSIONS_SAID.items()
-        if c != "object_storage"
+        ({"component": c, "version": v}, 1.0) for c, v in VERSIONS_SAID.items() if c != component
     ]
     prometheus.holds(VERSIONS, [*others, *said])
     components = by_component(read(screen_on(contract, platform, prometheus), viewer))
-    assert components["object_storage"]["version"] is None
-    assert components["object_storage"]["is_available"] is True
+    assert components[component]["version"] is None
+    assert components[component]["is_available"] is True
 
 
 @pytest.mark.story("US-2890")
