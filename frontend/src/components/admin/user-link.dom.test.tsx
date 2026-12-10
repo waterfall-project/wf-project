@@ -45,7 +45,7 @@ vi.mock("next/navigation", async (original) => ({
 
 type Schemas = components["schemas"];
 
-/** The announcement of a resent invitation, as the catalogue words it (quotation marks included). */
+/** The announcement of a resent invitation, as the catalogue words it (quotes included). */
 const RESENT = fr.admin.users.resent.replace("{name}", "Camille Martin");
 
 /** The refusal of an account the identity provider no longer knows, as the screen says it. */
