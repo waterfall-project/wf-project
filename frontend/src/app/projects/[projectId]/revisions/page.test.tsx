@@ -461,10 +461,18 @@ describe("the activity a marked revision keeps, in the history [US-4180]", () =>
     expect(found).not.toContain("FER");
   });
 
-  it("says no activity of a revision marked without one, the column kept while the reference data holds any [WF-REV-0030-A]", () => {
-    const found = shown(true, true);
+  it("says no activity of a revision marked without one, beside the one a later revision keeps, the column kept [WF-REV-0030-A]", async () => {
+    // L'avant-projet, marqué avant que le projet ne prenne NUC, n'en affiche aucune ;
+    // l'offre garde NUC.
+    server.answers = {
+      ...server.answers,
+      [REVISIONS_ROUTE]: "activities/revisions_marked_without_activity",
+    };
+    const found = table(html(await RevisionsPage(at())), "Historique des révisions");
     expect(found).toContain("Probabilité de gain Activité Description");
-    expect(found).not.toContain("Nucléaire");
+    expect(found.match(/NUC — Nucléaire/g)).toHaveLength(1);
+    expect(found).toContain("Avant-projet");
+    expect(found).toContain("Offre");
   });
 
   it("presents neither column nor mention while the reference data holds no activity and no revision keeps one [US-4180]", () => {

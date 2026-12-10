@@ -14,8 +14,6 @@ import type { ProjectContext } from "@/navigation/context";
 import { expectAccessible } from "@/test/axe";
 import { example, type FakeAnswers, type FakeClient, fakeClient, held } from "@/test/fixtures";
 
-import { ActivityChange } from "./rate-update-command";
-
 // The server of Next, as far as the command needs it: the fake back behind serverClient, and the
 // render of the page again once a write is answered.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
@@ -294,21 +292,45 @@ describe("the rate update after a change of the activity of the project [US-4180
     expect(dialog).toHaveTextContent("Taux précédent");
   });
 
-  it("says a project that took an activity, and one that left it, the default rates being proposed [WF-REV-0060-A]", () => {
-    // Le retrait de l'activité présente de même les taux par défaut.
-    render(
-      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
-        <ActivityChange change={{ current: { code: "FER", label: "Ferroviaire" } }} />
-        <ActivityChange change={{ previous: { code: "NUC", label: "Nucléaire" } }} />
-      </NextIntlClientProvider>,
-    );
+  function cells(dialog: HTMLElement): string[][] {
+    return within(dialog)
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) =>
+        within(row)
+          .getAllByRole("cell")
+          .slice(1, 4)
+          .map((cell) => cell.textContent),
+      );
+  }
+
+  it("says a project that took an activity, the default rate it kept set against the rate of the new one [WF-REV-0060-A]", async () => {
+    const dialog = await opened({
+      [PROPOSAL]: { example: "activities/rate_update_activity_taken", status: 200 },
+    });
     expect(
-      screen.getByText("Le projet, sans activité jusque-là, porte l’activité FER — Ferroviaire."),
+      await within(dialog).findByText(
+        "Le projet, sans activité jusque-là, porte l’activité NUC — Nucléaire.",
+      ),
     ).toBeVisible();
+    expect(dialog).toHaveTextContent("Taux conservé");
+    expect(cells(dialog)).toEqual([["Études", "100,00", "120,00"]]);
+    await expectAccessible(dialog);
+  });
+
+  it("says a project that left its activity, the default rates being proposed [WF-REV-0060-A]", async () => {
+    const dialog = await opened({
+      [PROPOSAL]: { example: "activities/rate_update_activity_withdrawn", status: 200 },
+    });
     expect(
-      screen.getByText(
+      await within(dialog).findByText(
         "Le projet a quitté l’activité NUC — Nucléaire : les taux par défaut sont proposés.",
       ),
     ).toBeVisible();
+    expect(cells(dialog)).toEqual([
+      ["Essais", "80,00", "80,00"],
+      ["Études", "120,00", "100,00"],
+    ]);
+    await expectAccessible(dialog);
   });
 });
