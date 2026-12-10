@@ -20,7 +20,8 @@ import {
  * revision, the planning that bears the Gantt and the pane of the details, the chronologies, the
  * breakdown of the project's settings, the organisation of the resources, and the grids of the
  * reference, the administration and the portfolio. The reference and the administration list their
- * pages with a grid one by one: the settings tables and the installation form have none (#6112).
+ * pages with a grid one by one: the settings tables, the installation form and the form of the
+ * mapping of the actual costs have none (#6112).
  * Every other address holds the keys of every screen alone.
  */
 const SCREENS_AT: readonly (readonly [RegExp, readonly ShortcutScreen[]])[] = [
@@ -32,7 +33,7 @@ const SCREENS_AT: readonly (readonly [RegExp, readonly ShortcutScreen[]])[] = [
   [/^\/projects\/[^/]+\/settings$/, ["grids", "breakdown"]],
   [/^\/reference\/resources$/, ["grids", "organisation"]],
   [/^\/admin\/(?:users|audit-log|backups|access-roles)$/, ["grids"]],
-  [/^\/reference\/costs(?:\/actual-cost-mapping)?$/, ["grids"]],
+  [/^\/reference\/costs$/, ["grids"]],
   [/^\/portfolio\/projects$/, ["grids"]],
   [/^\/projects$/, ["grids"]],
 ];

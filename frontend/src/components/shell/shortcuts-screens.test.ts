@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
 
-import { SHORTCUT_GROUPS, type ShortcutScreen } from "@/components/commands/shortcuts";
+import { SHORTCUT_GROUPS, SHORTCUTS, type ShortcutScreen } from "@/components/commands/shortcuts";
 import { appFiles } from "@/test/app-files";
 
 import { listedShortcuts, nameOf, screensAt } from "./shortcuts-screens";
@@ -94,7 +94,7 @@ const PAGES: Readonly<Record<string, readonly ShortcutScreen[]>> = {
   // The detail of the workload is a grid.
   [`${REVISION}/workload`]: GRID,
   "/reference/costs": GRID,
-  "/reference/costs/actual-cost-mapping": GRID,
+  "/reference/costs/actual-cost-mapping": BARE,
   // Tables of settings, not grids (#6112).
   "/reference/indicators": BARE,
   "/reference/resources": ["everywhere", "grids", "organisation"],
@@ -122,9 +122,15 @@ describe("the place where a key holds on a part of the screen [US-4340, #6110]",
     const lines = planning.flatMap((section) => section.lines);
     const bold = lines.filter((line) => line.keys === "Control+B Meta+B");
     expect(bold.map((line) => line.where)).toEqual(["details", undefined]);
-    expect(lines.filter((line) => line.where !== undefined).map((line) => line.keys)).toEqual(
-      expect.arrayContaining(["Control+B Meta+B", "Control+I Meta+I"]),
-    );
+    const editorKeys = Object.values(SHORTCUTS)
+      .filter((entry) => entry.screens.every((screen) => screen === "descriptions"))
+      .map((entry) => entry.keys);
+    expect(
+      lines
+        .filter((line) => line.where !== undefined)
+        .map((line) => line.keys)
+        .sort(),
+    ).toEqual([...new Set(editorKeys)].sort());
     expect(lines.find((line) => line.keys === "F1")?.where).toBeUndefined();
     expect(lines.find((line) => line.keys === "Tab")?.where).toBeUndefined();
   });
