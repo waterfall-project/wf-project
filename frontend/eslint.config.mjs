@@ -418,14 +418,12 @@ export default defineConfig([
   },
   {
     // The colour picker works on the colour a user gives, which is data and no part of the charter
-    // (US-4300): the hues of its palette, the two inks of a label, and the swatches painted by
-    // `style`. The selectors of the whole front are repeated here, without COLOUR_SYNTAX; the
-    // contrast of every hue and every free colour is the test of `color-tint.test.ts`.
-    files: [
-      "src/components/ui/color-palette.ts",
-      "src/components/ui/color-tint.ts",
-      "src/components/ui/color-picker.tsx",
-    ],
+    // (US-4300). Two files only are let write one: the palette, which holds the literals (the hues,
+    // the two inks, the colour of the empty field), and the swatch, which paints a hue by `style`.
+    // `color-picker.tsx` and `color-tint.ts` are not exempt. The selectors of the whole front are
+    // repeated here, without COLOUR_SYNTAX; the contrast of every hue and every free colour is the
+    // test of `color-tint.test.ts`.
+    files: ["src/components/ui/color-palette.ts", "src/components/ui/color-swatch.tsx"],
     rules: {
       "no-restricted-syntax": [
         "error",

@@ -12,6 +12,14 @@ import type { Catalogue } from "@/i18n/catalogues";
 /** The key of the name of a hue in the catalogue: every hue has a name, in both languages. */
 export type HueKey = keyof Catalogue["colorPicker"]["hues"];
 
+/** The colour of the browser field when no colour is chosen: its own default, black. */
+export const NO_COLOUR = "#000000";
+
+/** The ink of a label on a dark colour. */
+export const LIGHT_INK = "#ffffff";
+/** The ink of a label on a light colour. */
+export const DARK_INK = NO_COLOUR;
+
 /** One hue of the palette. */
 export interface Hue {
   /** The key of its name in the catalogue. */

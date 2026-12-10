@@ -2824,6 +2824,7 @@
   "colorPicker": {
     "palette": "Palette de couleurs",
     "native": "Choisir une couleur",
+    "noColour": "Aucune couleur choisie : le champ montre le noir du navigateur",
     "hex": "Code hexadécimal de la couleur",
     "default": "Couleur par défaut",
     "invalid": "Une couleur s’écrit # suivi de six chiffres hexadécimaux, par exemple #2563eb.",

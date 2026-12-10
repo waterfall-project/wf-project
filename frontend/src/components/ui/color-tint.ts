@@ -8,13 +8,10 @@
  * where the two inks meet), so the inks are the two ends.
  */
 
+import { DARK_INK, LIGHT_INK } from "./color-palette";
+
 /** A colour the contract accepts: `#rrggbb`, in lower case (`^#[0-9a-f]{6}$`). */
 export const HEX_COLOR = /^#[0-9a-f]{6}$/;
-
-/** The ink of a label on a dark colour. */
-export const LIGHT_INK = "#ffffff";
-/** The ink of a label on a light colour. */
-export const DARK_INK = "#000000";
 
 /** The tint of a label: the ink is light on a dark colour, dark on a light one. */
 export type LabelTint = "light" | "dark";

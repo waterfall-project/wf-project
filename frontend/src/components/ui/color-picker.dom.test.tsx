@@ -136,6 +136,48 @@ describe("le sélecteur de couleur", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("efface le brouillon du champ quand la couleur change, et ne le rend pas au retour [US-4300]", async () => {
+    const user = userEvent.setup();
+    renderPicker("#2563eb");
+    const field = screen.getByLabelText("Code hexadécimal de la couleur");
+    await user.clear(field);
+    await user.type(field, "#12");
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Bleu marine" }));
+    expect(field).toHaveValue("#1e3a8a");
+    await user.click(screen.getByRole("radio", { name: "Bleu" }));
+    expect(field).toHaveValue("#2563eb");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("ne signale rien quand le champ est vidé avant toute saisie [US-4300]", async () => {
+    const user = userEvent.setup();
+    renderPicker("#2563eb");
+    const field = screen.getByLabelText("Code hexadécimal de la couleur");
+    await user.clear(field);
+    expect(field).toHaveValue("");
+    expect(field).not.toHaveAttribute("aria-invalid");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("dit qu'aucune couleur n'est choisie sur le champ du navigateur, et seulement alors [US-4300]", () => {
+    const { unmount } = renderPicker();
+    expect(screen.getByLabelText("Choisir une couleur")).toHaveAccessibleDescription(
+      "Aucune couleur choisie : le champ montre le noir du navigateur",
+    );
+    unmount();
+    renderPicker("#2563eb");
+    expect(screen.getByLabelText("Choisir une couleur")).toHaveAccessibleDescription("");
+  });
+
+  it("entre au clavier sur la pastille cochée quand une couleur est déjà choisie [US-4300]", async () => {
+    const user = userEvent.setup();
+    renderPicker(nth(3));
+    await user.tab();
+    expect(screen.getAllByRole("radio")[3]).toHaveFocus();
+    expect(screen.getAllByRole("radio")[3]).toBeChecked();
+  });
+
   it("retire la couleur par « Couleur par défaut » [US-4300]", async () => {
     const user = userEvent.setup();
     const { onChange } = renderPicker("#2563eb");

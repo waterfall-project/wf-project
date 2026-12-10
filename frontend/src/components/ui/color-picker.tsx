@@ -5,27 +5,21 @@
  * third-party registry): the palette of named hues as swatches in a radio group, which the arrows
  * walk and Tab leaves; the colour field of the browser; a hexadecimal field; and « Default
  * colour », which takes the colour away. A colour is `#rrggbb` in lower case, the pattern of the
- * contract; none (`undefined`) is the default colour. The check on the chosen swatch tells it
- * without its colour (WF-IHM-0070), in the ink `labelInk` gives.
+ * contract; none (`undefined`) is the default colour. The swatches are `ColorSwatch`, the one
+ * component here that paints a colour of the user.
  */
 "use client";
 
-import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
 import { useId, useState } from "react";
 
 import { Button } from "./button";
-import { PALETTE } from "./color-palette";
-import { labelInk, normalizeHexColor } from "./color-tint";
+import { NO_COLOUR, PALETTE } from "./color-palette";
+import { ColorSwatch } from "./color-swatch";
+import { normalizeHexColor } from "./color-tint";
 import { Input } from "./input";
 import { cn } from "./utils";
-
-/** What the hexadecimal field holds while typed in: the text, and the colour it started from. */
-interface Draft {
-  readonly from: string | undefined;
-  readonly text: string;
-}
 
 /** What the picker takes. */
 export interface ColorPickerProps {
@@ -36,9 +30,6 @@ export interface ColorPickerProps {
   className?: string;
 }
 
-/** The colour of the browser field when no colour is chosen: its own default. */
-const NATIVE_FALLBACK = "#000000";
-
 /** A complete colour, which the hexadecimal field takes without waiting for the blur. */
 const COMPLETE = /^#[0-9a-fA-F]{6}$/;
 
@@ -46,9 +37,14 @@ const COMPLETE = /^#[0-9a-fA-F]{6}$/;
 export function ColorPicker({ value, onChange, className }: ColorPickerProps) {
   const t = useTranslations("colorPicker");
   const errorId = useId();
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const editing = draft !== null && draft.from === value ? draft : null;
-  const invalid = editing !== null && normalizeHexColor(editing.text) === undefined;
+  const [draft, setDraft] = useState<string | null>(null);
+  const [seen, setSeen] = useState(value);
+  if (seen !== value) {
+    // The colour changed, by a swatch, the browser field or the caller: the draft is no longer its.
+    setSeen(value);
+    setDraft(null);
+  }
+  const invalid = draft !== null && draft !== "" && normalizeHexColor(draft) === undefined;
 
   function commit(text: string): void {
     const colour = normalizeHexColor(text);
@@ -69,29 +65,16 @@ export function ColorPicker({ value, onChange, className }: ColorPickerProps) {
         onValueChange={onChange}
         className="flex flex-wrap gap-1.5"
       >
-        {PALETTE.map((hue) => {
-          const name = t(`hues.${hue.key}`);
-          return (
-            <RadioGroupPrimitive.Item
-              key={hue.key}
-              value={hue.value}
-              aria-label={name}
-              title={name}
-              style={{ backgroundColor: hue.value, color: labelInk(hue.value) }}
-              className="flex size-7 items-center justify-center rounded-full border border-input outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring"
-            >
-              <RadioGroupPrimitive.Indicator>
-                <Check aria-hidden="true" className="size-4" />
-              </RadioGroupPrimitive.Indicator>
-            </RadioGroupPrimitive.Item>
-          );
-        })}
+        {PALETTE.map((hue) => (
+          <ColorSwatch key={hue.key} colour={hue.value} name={t(`hues.${hue.key}`)} />
+        ))}
       </RadioGroupPrimitive.Root>
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="color"
           aria-label={t("native")}
-          value={value ?? NATIVE_FALLBACK}
+          value={value ?? NO_COLOUR}
+          title={value === undefined ? t("noColour") : undefined}
           onChange={(event) => {
             onChange(event.target.value.toLowerCase());
           }}
@@ -104,11 +87,11 @@ export function ColorPicker({ value, onChange, className }: ColorPickerProps) {
           spellCheck={false}
           autoComplete="off"
           maxLength={7}
-          placeholder={NATIVE_FALLBACK}
-          value={editing === null ? (value ?? "") : editing.text}
+          placeholder={NO_COLOUR}
+          value={draft ?? value ?? ""}
           onChange={(event) => {
             const text = event.target.value;
-            setDraft({ from: value, text });
+            setDraft(text);
             if (COMPLETE.test(text)) {
               commit(text);
             }
