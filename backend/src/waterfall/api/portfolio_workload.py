@@ -32,14 +32,19 @@ from waterfall.api.queries import (
     horizon_faults,
     portfolio_asked,
 )
-from waterfall.core.portfolio.interface import PortfolioReading, read_portfolio_workload
+from waterfall.core.portfolio.interface import (
+    WORKLOAD_READ,
+    PortfolioReading,
+    read_portfolio_workload,
+)
 from waterfall.platform.database import utc_now
 from waterfall.platform.errors import FieldError
 
 router = APIRouter(tags=["portfolio"])
 
-READ = "portfolio_workload.read"
 DEFAULT_THRESHOLD = "0.5"
+# The bounds of the threshold of under-load, a ratio, as a refusal names them.
+THRESHOLD_BOUNDS = {"minimum": 0, "maximum": 1}
 # The form of a decimal, as the contract writes it (``Decimal``): the digits 0 to 9 alone, never the
 # digits of other scripts that ``\d`` takes (#4293).
 DECIMAL = re.compile(r"-?[0-9]+(\.[0-9]+)?")
@@ -61,6 +66,13 @@ class WorkloadQuery(ScopeQuery):
     under_load_threshold: str = DEFAULT_THRESHOLD
 
 
+def threshold_fault(threshold: Decimal, pointer: str) -> FieldError | None:
+    """Name an under-load threshold outside its bounds, 0 to 1, both named (422); none if inside."""
+    if 0 <= threshold <= 1:
+        return None
+    return FieldError(pointer, VALUE_OUT_OF_RANGE, THRESHOLD_BOUNDS)
+
+
 def view_faults(query: WorkloadQuery) -> list[FieldError]:
     """Name the horizon and the threshold that are malformed or out of their bounds.
 
@@ -70,16 +82,17 @@ def view_faults(query: WorkloadQuery) -> list[FieldError]:
     faults = horizon_faults(query.horizon_months)
     if DECIMAL.fullmatch(query.under_load_threshold) is None:
         faults.append(FieldError("/query/under_load_threshold", NUMBER_INVALID))
-    elif not 0 <= Decimal(query.under_load_threshold) <= 1:
-        bounds = {"minimum": 0, "maximum": 1}
-        faults.append(FieldError("/query/under_load_threshold", VALUE_OUT_OF_RANGE, bounds))
+    elif fault := threshold_fault(
+        Decimal(query.under_load_threshold), "/query/under_load_threshold"
+    ):
+        faults.append(fault)
     return faults
 
 
 @router.get(
     "/portfolio/workload",
     operation_id="getPortfolioWorkload",
-    dependencies=[Depends(Requires(READ))],
+    dependencies=[Depends(Requires(WORKLOAD_READ))],
     response_model=None,
 )
 def get_portfolio_workload(

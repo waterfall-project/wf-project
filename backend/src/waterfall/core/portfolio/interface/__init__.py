@@ -21,7 +21,7 @@ US-2670/L1 on, so that none lacks its part once that story registers it (#2180).
 """
 
 # ``contribution`` (US-2670/L1; US-2680/L2, US-2680/L3): what a marking keeps for the portfolio.
-# The registries the portfolio fills.
+# The registries the portfolio fills: ``register_exporter`` of the exchanges (US-4270/L2).
 from waterfall.core.exchanges.interface import register_exporter
 from waterfall.core.portfolio.interface.contribution import (
     store_contribution as store_contribution,

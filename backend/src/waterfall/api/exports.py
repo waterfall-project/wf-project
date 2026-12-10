@@ -39,8 +39,8 @@ from waterfall.api.contract.models import (
     Uuid,
 )
 from waterfall.api.evaluation import Acting, Requires, RequiresProject
-from waterfall.api.portfolio_workload import DEFAULT_THRESHOLD
-from waterfall.api.queries import DEFAULT_HORIZON, VALUE_OUT_OF_RANGE
+from waterfall.api.portfolio_workload import DEFAULT_THRESHOLD, threshold_fault
+from waterfall.api.queries import DEFAULT_HORIZON
 from waterfall.api.streams import ObjectResponse
 from waterfall.api.tasks import task_ref
 from waterfall.core.exchanges.interface import (
@@ -57,7 +57,6 @@ from waterfall.core.projects.interface import Viewer
 from waterfall.platform.errors import (
     NOT_FOUND,
     VALIDATION_FAILED,
-    FieldError,
     NotFoundError,
     UnprocessableError,
 )
@@ -219,18 +218,6 @@ def post_export(
     return task_ref(session.get_one(BackgroundTask, task_id))
 
 
-def threshold_faults(threshold: Decimal) -> tuple[FieldError, ...]:
-    """Name an under-load threshold outside its bounds, 0 to 1, with the bound crossed (422).
-
-    As ``getPortfolioWorkload`` refuses it; ``Percent`` of the contract does not bound it.
-    """
-    if threshold < 0:
-        return (FieldError(THRESHOLD_POINTER, VALUE_OUT_OF_RANGE, {"minimum": 0}),)
-    if threshold > 1:
-        return (FieldError(THRESHOLD_POINTER, VALUE_OUT_OF_RANGE, {"maximum": 1}),)
-    return ()
-
-
 @router.post(
     "/portfolio/exports",
     operation_id="requestPortfolioExport",
@@ -251,9 +238,9 @@ def post_portfolio_export(
     """
     sent = body.under_load_threshold
     threshold = Decimal(DEFAULT_THRESHOLD if sent is None else sent.root.root)
-    faults = threshold_faults(threshold)
-    if faults:
-        raise UnprocessableError(VALIDATION_FAILED, fields=faults)
+    fault = threshold_fault(threshold, THRESHOLD_POINTER)
+    if fault:
+        raise UnprocessableError(VALIDATION_FAILED, fields=(fault,))
     reading = PortfolioExportReading(
         states=tuple(dict.fromkeys(state.value for state in body.states or ())),
         as_of=None if body.as_of is None else body.as_of.root,

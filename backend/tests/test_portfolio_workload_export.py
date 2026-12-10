@@ -28,8 +28,13 @@ from test_portfolio_workload import keep, second_project
 
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
-from waterfall.core.access_roles.tables import UserAccessRole
-from waterfall.core.exchanges.interface import PortfolioExportReading
+from waterfall.core.access_roles.tables import AccessRolePermission, UserAccessRole
+from waterfall.core.exchanges.interface import (
+    ExportedFile,
+    PortfolioExportReading,
+    exporters,
+    register_exporter,
+)
 from waterfall.core.projects.interface import (
     ExitRequest,
     Viewer,
@@ -243,6 +248,17 @@ def withdrawn(database: Database, who: Person) -> None:
         session.execute(delete(UserAccessRole).where(UserAccessRole.user_account_id == who.user_id))
 
 
+def permission_withdrawn(database: Database, who: Person) -> None:
+    """Withdraw every permission of the roles of an account, which keeps them."""
+    with database.transaction() as session:
+        held = select(UserAccessRole.access_role_id).where(
+            UserAccessRole.user_account_id == who.user_id
+        )
+        session.execute(
+            delete(AccessRolePermission).where(AccessRolePermission.access_role_id.in_(held))
+        )
+
+
 def deactivated(database: Database, who: Person) -> None:
     """Deactivate an account, its roles kept."""
     with database.transaction() as session:
@@ -252,7 +268,12 @@ def deactivated(database: Database, who: Person) -> None:
 
 
 @pytest.mark.story("US-4270")
-@pytest.mark.parametrize("change", [withdrawn, deactivated], ids=["withdrawn", "deactivated"])
+@pytest.mark.requirement("WF-ADM-0110-A")
+@pytest.mark.parametrize(
+    "change",
+    [withdrawn, deactivated, permission_withdrawn],
+    ids=["withdrawn", "deactivated", "permission_withdrawn"],
+)
 def test_an_account_that_lost_the_reading_before_the_task_runs_gets_no_file(
     api: ContractClient, fabrics: Portfolio, worker: Worker, realm: TestRealm, change: Any
 ) -> None:
@@ -303,11 +324,11 @@ def test_the_export_is_refused_as_its_reading_to_who_cannot_read_it(
         ({"horizon_months": 0}, ("/horizon_months", "VALUE_OUT_OF_RANGE", {"minimum": 1})),
         (
             {"under_load_threshold": "1.5"},
-            ("/under_load_threshold", "VALUE_OUT_OF_RANGE", {"maximum": 1}),
+            ("/under_load_threshold", "VALUE_OUT_OF_RANGE", {"minimum": 0, "maximum": 1}),
         ),
         (
             {"under_load_threshold": "-0.1"},
-            ("/under_load_threshold", "VALUE_OUT_OF_RANGE", {"minimum": 0}),
+            ("/under_load_threshold", "VALUE_OUT_OF_RANGE", {"minimum": 0, "maximum": 1}),
         ),
     ],
     ids=["project_kind", "horizon_above", "horizon_below", "threshold_above", "threshold_below"],
@@ -356,6 +377,31 @@ def test_the_reading_asked_is_kept_by_the_task_as_it_was_asked() -> None:
         under_load_threshold=D("0.35"),
     )
     assert PortfolioExportReading.kept(asked.written()) == asked
-    default = PortfolioExportReading()
+    default = PortfolioExportReading((), None, None, 6, D("0.5"))
     assert PortfolioExportReading.kept(default.written()) == default
-    assert (default.horizon_months, default.under_load_threshold) == (6, D("0.5"))
+
+
+class _Nothing:
+    """An exporter of either nature, that gives nothing: it is never run."""
+
+    def export(self, session: Any, order: Any) -> ExportedFile:
+        raise NotImplementedError
+
+    def export_portfolio(self, session: Any, order: Any) -> ExportedFile:
+        raise NotImplementedError
+
+
+@pytest.mark.story("US-4270")
+def test_an_exporter_is_registered_for_a_kind_of_its_own_nature_alone() -> None:
+    # A portfolio exporter under a kind of a project would fail the task at its run, one of a
+    # project under the kind of the portfolio as well: both are refused when they are registered.
+    class OfAProject:
+        def export(self, session: Any, order: Any) -> ExportedFile:
+            raise NotImplementedError
+
+    before = dict(exporters())
+    with pytest.raises(ValueError, match="nature"):
+        register_exporter("spending_detail", _Nothing())
+    with pytest.raises(ValueError, match="nature"):
+        register_exporter("portfolio_workload_detail", OfAProject())
+    assert dict(exporters()) == before

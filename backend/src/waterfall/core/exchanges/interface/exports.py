@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from pathlib import PurePosixPath
-from typing import TYPE_CHECKING, Any, Literal, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Any, Literal, Protocol, cast, runtime_checkable
 from uuid import UUID
 
 from waterfall.core.projects.interface import current_day
@@ -86,9 +86,6 @@ READ_KINDS: frozenset[ExportKind] = frozenset({"spending_detail", "workload_deta
 # The kinds of an export of the portfolio, without project nor revision, which
 # ``requestPortfolioExport`` asks: it refuses any other at ``/kind`` (US-4270/L2).
 PORTFOLIO_KINDS: frozenset[ExportKind] = frozenset({"portfolio_workload_detail"})
-# The defaults of the parameters of ``getPortfolioWorkload`` an export of the portfolio repeats.
-DEFAULT_HORIZON = 6
-DEFAULT_THRESHOLD = Decimal("0.5")
 # The key of the result of a task ``export`` that says its file is gone — downloaded to the end, or
 # expired — and its link with it.
 CONSUMED = "consumed"
@@ -163,14 +160,15 @@ class PortfolioExportReading:
 
     ``states`` empty for the default, the projects in progress; ``as_of`` none for the current day
     of the reading; ``org_node_id`` none for every role (``PortfolioExportRequest``, US-4270/L2).
-    The states are the values of the parameter (``ProjectState``), which the reading judges.
+    The states are the values of the parameter (``ProjectState``), which the reading judges. The
+    horizon and the threshold are always given: their defaults are those of the view, in the API.
     """
 
-    states: tuple[str, ...] = ()
-    as_of: date | None = None
-    org_node_id: UUID | None = None
-    horizon_months: int = DEFAULT_HORIZON
-    under_load_threshold: Decimal = DEFAULT_THRESHOLD
+    states: tuple[str, ...]
+    as_of: date | None
+    org_node_id: UUID | None
+    horizon_months: int
+    under_load_threshold: Decimal
 
     def written(self) -> dict[str, Any]:
         """Give the reading as the payload of a task keeps it, the threshold as its text."""
@@ -275,8 +273,11 @@ def register_exporter(
     """Add the exporter of a kind of export; give its withdrawal; refused if the kind has one.
 
     The exporter of a kind of the portfolio is a ``PortfolioExporter``, that of a kind of a project
-    an ``Exporter``.
+    an ``Exporter``; one registered under the other's kind is refused.
     """
+    if (kind in PORTFOLIO_KINDS) != isinstance(exporter, PortfolioExporter):
+        msg = f"the exporter of the kind {kind} does not fit its nature"
+        raise ValueError(msg)
     if kind in exporters():
         msg = f"the kind {kind} has an exporter already"
         raise ValueError(msg)
@@ -395,13 +396,14 @@ def run_export(session: Session, task: Task, bucket: Bucket) -> Mapping[str, Any
     kind: ExportKind = payload["kind"]
     exporter = exporters()[kind]
     with frozen_reading(session) as frozen:
-        if isinstance(exporter, PortfolioExporter):
+        if kind in PORTFOLIO_KINDS:
+            # Fitted to its nature when it was registered (``register_exporter``).
             order = PortfolioExportOrder(
                 requested_by, PortfolioExportReading.kept(payload["reading"])
             )
-            made = exporter.export_portfolio(frozen, order)
+            made = cast("PortfolioExporter", exporter).export_portfolio(frozen, order)
         else:
-            made = exporter.export(frozen, _project_order(task, requested_by))
+            made = cast("Exporter", exporter).export(frozen, _project_order(task, requested_by))
     key = f"{EXPORTS_PREFIX}{task.task_id}{PurePosixPath(made.filename).suffix}"
     bucket.put(key, made.content, made.media_type)
     return {"object_key": key, "filename": made.filename, "media_type": made.media_type}
