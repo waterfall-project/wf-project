@@ -212,7 +212,9 @@ def day_key_of(engine: Engine, project_id: UUID) -> str:
     )
     with Session(engine) as session:
         read = session.execute(select(*columns).where(Project.id == project_id)).one()
-        facts = ProjectFacts(*read)
+        # No activity: the column is not on the schema of 0045.
+        state, current, inflation, win_probability, reference = read
+        facts = ProjectFacts(state, current, inflation, win_probability, reference, None)
         return day_key(session, basis, context, subproject_ids(session, project_id), facts)
 
 

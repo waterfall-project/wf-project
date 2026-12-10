@@ -10,7 +10,8 @@ A line of labour of quantity 1 and 10 hours, consumed in the year of reference, 
 a project of A and 1 000 on one without (WF-PRJ-0100-A).
 """
 
-from dataclasses import dataclass, replace
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
@@ -19,23 +20,37 @@ import pytest
 from amendments_support import node_labelled, on, opened_amendment
 from estimate_support import YEAR, Costing, Lines, add_role, costing
 from nodes_support import Tree, faults, mark, opened, refusal
-from projects_support import PROJECTS, Scene, create
+from paste_support import applied, planned
+from project_activity_support import (
+    SetApart,
+    activity,
+    deactivate,
+    in_progress_of,
+    own_rate,
+    project_of,
+    supervised,
+    supervision,
+)
+from projects_support import PROJECTS, Scene, contribute, person
 from projects_support import scene as make_scene
+from remaining_support import line_named
 from risk_own_estimate_support import declared
 from risks_support import STUDY, costed
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
+from sqlalchemy.orm import Session
+from support import wait_for_a_lock
 
 from waterfall.core.cost_settings.interface import (
-    ActivityDraft,
     CostCategoryDraft,
     RateKey,
-    create_activity,
+    activity_fault,
     create_cost_category,
-    set_activity_activation,
     set_hourly_rate,
 )
-from waterfall.core.cost_settings.tables import CostCategory
+from waterfall.core.cost_settings.tables import CostCategory, HourlyRate
+from waterfall.core.estimate.exporting import read_reference
 from waterfall.core.estimate.tables import RevisionRate
+from waterfall.core.exchanges.interface import ExportOrder
 from waterfall.core.projects.tables import Project
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
@@ -48,37 +63,18 @@ if TYPE_CHECKING:
     from waterfall.platform.database import Database
 
 UNKNOWN = "7d1e5b0a-3c94-4f2e-9a68-5b20c4e1f9d3"
-
-
-@dataclass(frozen=True)
-class SetApart:
-    """The set apart: the scene, its costs, and the two activities, A and B."""
-
-    stage: Scene
-    costs: Costing
-    a: UUID
-    b: UUID
-
-
-def activity(database: Database, code: str, label: str) -> UUID:
-    """Create an activity through the interface of the cost settings; give its identifier."""
-    with database.transaction() as session:
-        made = create_activity(session, ActivityDraft(code, label), Act(None, utc_now()))
-    return made.activity_id
-
-
-def own_rate(database: Database, category: UUID, activity_id: UUID, amount: str) -> None:
-    """Set the own rate of an activity for a category, for the year of the scene."""
-    with database.transaction() as session:
-        key = RateKey(category, YEAR, activity_id)
-        set_hourly_rate(session, key, Decimal(amount), None, Act(None, utc_now()))
-
-
-def deactivate(database: Database, activity_id: UUID) -> None:
-    """Deactivate an activity, at its first version, through the interface of the cost settings."""
-    with database.transaction() as session:
-        act = Act(None, utc_now())
-        set_activity_activation(session, activity_id, is_active=False, lock_version=0, act=act)
+# The year after the one of the scene, and an instant of it: the clock of a revision opened then.
+NEXT = YEAR + 1
+LATER = datetime(NEXT, 1, 12, 10, tzinfo=UTC)
+BASIS = "reestimated_amount_basis"
+# What the grid of the remaining to commit shows of a line: its label and its hours.
+SHOWN: dict[str, Any] = {
+    "grid": "remaining",
+    "shown_columns": [
+        {"column": "label", "header": "Libellé"},
+        {"column": "hours", "header": "Heures"},
+    ],
+}
 
 
 @pytest.fixture
@@ -90,14 +86,6 @@ def apart(api: ContractClient, owner: Engine, database: Database, realm: TestRea
     b = activity(database, "FER", "Ferroviaire")
     own_rate(database, costs.labour, a, "120.00")
     return SetApart(stage, costs, a, b)
-
-
-def project_of(api: ContractClient, apart: SetApart, activity_id: UUID | None) -> Scene:
-    """Create a project of an activity, or of none, as the manager does; give the scene of it."""
-    body: dict[str, Any] = {"label": f"Projet {uuid4().hex[:8]}"}
-    if activity_id is not None:
-        body["activity_id"] = str(activity_id)
-    return replace(apart.stage, project=create(api, apart.stage.manager, **body))
 
 
 def labour_line(api: ContractClient, stage: Scene, costs: Costing) -> dict[str, Any]:
@@ -237,3 +225,208 @@ def test_a_project_keeps_its_activity_deactivated_since_and_is_still_priced_at_i
             )
         ).one()
     assert kept == Decimal("120.00")
+
+
+@pytest.mark.requirement("WF-PRJ-0100-A")
+@pytest.mark.requirement("WF-ADM-0110-A")
+def test_the_activity_of_a_project_is_omitted_for_an_account_without_the_project_settings_read(
+    api: ContractClient, apart: SetApart, realm: TestRealm
+) -> None:
+    # « sans ``project_settings.read``, ``getProject`` ne rend que l'identité du projet » : the
+    # activity is an attribute of the settings; a planner, a contributor of a project of A, opens
+    # and lists the project and reads none of it, the manager of the same project reads it.
+    stage = project_of(api, apart, apart.a)
+    project_id = stage.project["project_id"]
+    planner = person(stage.database, realm, "planning.read", name="Paul")
+    contribute(stage.database, project_id, planner, "contributor")
+    opened_by_planner = api.get(f"{PROJECTS}/{project_id}", headers=planner.headers)
+    assert opened_by_planner.status_code == 200, opened_by_planner.text
+    assert "activity" not in opened_by_planner.json()
+    listed = api.get(f"{PROJECTS}?states=created&limit=500", headers=planner.headers).json()
+    assert [each["project_id"] for each in listed["items"]] == [project_id]
+    assert all("activity" not in each for each in listed["items"])
+    read = api.get(f"{PROJECTS}/{project_id}", headers=stage.manager.headers).json()
+    assert read["activity"]["code"] == "NUC"
+
+
+@pytest.mark.requirement("WF-PRJ-0100-A")
+@pytest.mark.requirement("WF-DEV-0010-A")
+@pytest.mark.parametrize(("of_a", "worth"), [(True, "1200.00"), (False, "1000.00")])
+def test_the_remaining_of_a_line_of_ten_hours_is_worth_1200_on_a_project_of_a_and_1000_without(
+    api: ContractClient, apart: SetApart, *, of_a: bool, worth: str
+) -> None:
+    # « le même calcul vaut pour le reste à engager » : on a project In progress, a line of five
+    # hours of a category its reference does not employ, so that the revision keeps no rate of it,
+    # brought to ten hours by the entry of the remaining (``setLineRemaining``, ``basis_of`` of
+    # the writing) and by a block pasted in the grid of the remaining (``basis_of`` of the paste).
+    role = supervision(apart.stage.database, apart)
+    review = in_progress_of(api, apart, apart.a if of_a else None)
+    tree = review.tree
+    entered = supervised(review, role, "Entrée")
+    sent = {"lock_version": entered["lock_version"], BASIS: {"hours": "10"}}
+    path = f"{tree.path}/nodes/{entered['node_id']}/remaining"
+    answer = api.put(path, headers=tree.stage.manager.headers, json=sent)
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["nodes"][0]["estimate_line"]["reestimated_amount"] == worth
+    pasted = supervised(review, role, "Collée")
+    plan = planned(tree, pasted, "hours", [["10"]], **SHOWN)
+    assert (plan["accepted"], plan["rejected"]) == (1, [])
+    applied(tree, plan)
+    assert line_named(tree, "Collée")["estimate_line"]["reestimated_amount"] == worth
+
+
+def unrated_by_default(stage: Scene, category: UUID) -> None:
+    """Withdraw the default rate of a category for the year from the reference, around it."""
+    with stage.owner.begin() as connection:
+        connection.execute(
+            delete(HourlyRate).where(
+                HourlyRate.cost_category_id == category,
+                HourlyRate.year == YEAR,
+                HourlyRate.activity_id.is_(None),
+            )
+        )
+
+
+@pytest.mark.requirement("WF-PRJ-0100-A")
+@pytest.mark.requirement("WF-DEV-0010-A")
+def test_a_category_with_an_own_rate_alone_is_missing_for_a_project_without_it_and_not_for_a_of_a(
+    api: ContractClient, apart: SetApart
+) -> None:
+    # The default rate of the labour withdrawn, the own rate of A alone stays: the rates the
+    # estimate lacks (``getMissingRates``) and the indicators, which do not compute what they
+    # lack (``missing_rates_of``), name the category for the projects of B and without activity,
+    # and name none for the project of A.
+    stages = {
+        "a": project_of(api, apart, apart.a),
+        "b": project_of(api, apart, apart.b),
+        "none": project_of(api, apart, None),
+    }
+    for stage in stages.values():
+        labour_line(api, stage, apart.costs)
+    unrated_by_default(apart.stage, apart.costs.labour)
+    named = {"cost_category_id": str(apart.costs.labour), "label": "Ingénierie", "year": YEAR}
+    for key, expected in (("a", []), ("b", [named]), ("none", [named])):
+        stage = stages[key]
+        base = f"{PROJECTS}/{stage.project['project_id']}/estimate-indicators"
+        lacking = api.get(f"{base}/missing-rates", headers=stage.manager.headers)
+        assert lacking.status_code == 200, lacking.text
+        assert lacking.json() == expected, key
+        total = api.get(base, headers=stage.manager.headers).json()["total"]
+        assert total["is_computable"] is (not expected), key
+        if expected:
+            assert total["params"] == {"missing_rates": expected}
+        else:
+            assert total["value"] == "1200.00"
+
+
+def marked_of(api: ContractClient, apart: SetApart, activity_id: UUID | None) -> tuple[Scene, Any]:
+    """Create a project of an activity, or of none, write a line, mark; give them."""
+    stage = project_of(api, apart, activity_id)
+    tree = Tree(api, stage, opened(api, stage))
+    task = tree.made("Câblage")
+    Lines(tree).made(task, quantity="1", hours="10", resource_role_id=str(apart.costs.role))
+    mark(stage, tree.revision)
+    return stage, tree.revision
+
+
+def revisions_of(stage: Scene) -> str:
+    """Give the address of the revisions of the project of the scene."""
+    return f"{PROJECTS}/{stage.project['project_id']}/revisions"
+
+
+def kept_by(stage: Scene, revision: dict[str, Any]) -> list[tuple[Decimal, str]]:
+    """Read the rates a revision keeps: their amount and their origin."""
+    with stage.database.transaction() as session:
+        rows = session.execute(
+            select(RevisionRate.amount, RevisionRate.origin).where(
+                RevisionRate.revision_id == UUID(revision["revision_id"])
+            )
+        ).all()
+    return [(row[0], row[1]) for row in rows]
+
+
+@pytest.mark.requirement("WF-PRJ-0100-A")
+@pytest.mark.requirement("WF-REV-0010-A")
+def test_a_revision_copied_the_same_year_from_a_project_of_a_keeps_the_120_of_its_source(
+    api: ContractClient, apart: SetApart
+) -> None:
+    # The copy keeps in the revision opened the rates its source was priced at (``keep_rates``):
+    # 120 for a project of A, 100 for one without activity, as of the reference.
+    for activity_id, amount in ((apart.a, "120.00"), (None, "100.00")):
+        stage, _ = marked_of(api, apart, activity_id)
+        answer = api.post(revisions_of(stage), headers=stage.manager.headers, json={})
+        assert answer.status_code == 201, answer.text
+        assert kept_by(stage, answer.json()) == [(Decimal(amount), "reference")]
+
+
+@pytest.mark.requirement("WF-PRJ-0100-A")
+@pytest.mark.requirement("WF-REV-0060-A")
+def test_the_rates_of_the_next_year_proposed_and_accepted_are_those_of_the_activity_of_the_project(
+    api: ContractClient, apart: SetApart, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The labour rated 110 for the next year, 130 for A: a revision opened that year offers the
+    # rate of A to a project of A and the default one to a project without activity
+    # (``proposal_of``), and keeps it when the update is accepted at the opening (``keep_rates``).
+    own_rate(apart.stage.database, apart.costs.labour, apart.a, "130.00", NEXT)
+    with apart.stage.database.transaction() as session:
+        key = RateKey(apart.costs.labour, NEXT)
+        set_hourly_rate(session, key, Decimal("110.00"), None, Act(None, utc_now()))
+    # The references are marked in the year of the scene, the revisions opened in the next one.
+    marked = [
+        (marked_of(api, apart, activity_id)[0], amount, accepted)
+        for activity_id, amount in ((apart.a, "130.00"), (None, "110.00"))
+        for accepted in (False, True)
+    ]
+    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
+    monkeypatch.setattr("waterfall.api.rate_update.utc_now", lambda: LATER)
+    for stage, amount, accepted in marked:
+        sent = {"apply_rate_update": accepted}
+        answer = api.post(revisions_of(stage), headers=stage.manager.headers, json=sent)
+        assert answer.status_code == 201, answer.text
+        revision = answer.json()
+        if accepted:
+            assert kept_by(stage, revision) == [(Decimal(amount), "reference")]
+            continue
+        path = f"{revisions_of(stage)}/{revision['revision_id']}/rate-update"
+        offered = api.get(path, headers=stage.manager.headers).json()["categories"]
+        assert [(each["proposed_amount"], each["source"]) for each in offered] == [
+            (amount, "reference_rate")
+        ]
+
+
+@pytest.mark.requirement("WF-PRJ-0100-A")
+def test_the_reference_an_export_is_read_on_holds_the_rate_of_the_activity_of_the_project(
+    api: ContractClient, apart: SetApart
+) -> None:
+    # The rates of the export (``read_reference``) are those the revision is priced at: 120 for
+    # the labour of a project of A, 100 for one without activity.
+    for activity_id, amount in ((apart.a, "120.00"), (None, "100.00")):
+        stage = project_of(api, apart, activity_id)
+        revision = opened(api, stage)
+        order = ExportOrder(
+            UUID(stage.project["project_id"]),
+            UUID(revision["revision_id"]),
+            uuid4(),
+            stage.manager.user_id,
+            None,
+            None,
+        )
+        with stage.database.transaction() as session:
+            reference = read_reference(session, order, YEAR, marked=False)
+        assert reference.rates[apart.costs.labour] == Decimal(amount)
+
+
+@pytest.mark.requirement("WF-REF-0200-A")
+def test_a_deactivation_waits_for_the_write_that_entered_the_activity_and_leaves_it_to_it(
+    apart: SetApart, database: Database
+) -> None:
+    # The activity entered by a creation is read ``FOR SHARE`` and held to the commit: the
+    # deactivation, which takes the row, waits for that write instead of passing between its
+    # judgment and its commit, and the project keeps the activity it was written with.
+    with ThreadPoolExecutor(1) as pool, Session(database.engine) as creating:
+        assert activity_fault(creating, apart.a, "/activity_id") is None
+        deactivating = pool.submit(deactivate, database, apart.a)
+        wait_for_a_lock(database)
+        assert not deactivating.done()
+        creating.commit()
+        deactivating.result(timeout=10)

@@ -241,14 +241,16 @@ class ProjectFacts:
     The rates are those a current revision follows until its marking (``Revision.inflation_rate``,
     ``Revision.win_probability``), and so is its activity, whose hourly rates price its labour
     lines, the default ones without one (WF-PRJ-0100, WF-REF-0210).
+
+    No field has a default: a fact left out would read as « no activity » without a word.
     """
 
     state: str
     current_revision_id: UUID | None
     inflation_rate: Decimal
     win_probability: Decimal
-    reference_revision_id: UUID | None = None
-    activity_id: UUID | None = None
+    reference_revision_id: UUID | None
+    activity_id: UUID | None
 
 
 def _facts(project: Project) -> ProjectFacts:
@@ -504,6 +506,10 @@ def rate_followers(written: UUID | None, rated: Collection[UUID]) -> Select[UUID
     of its activity alone; the default rate, the projects without an activity and those whose
     activity bears no own rate for the category and the year (WF-REF-0210) — every project when no
     activity bears one, ``None`` then: there is nothing to keep out.
+
+    The rule of the rate that prices a project is written twice, here for the projects it reaches
+    and in ``cost_settings.interface.hourly_rates.resolved_rates`` for the rate a project reads: the
+    layers forbid one module to hold both, so that they change together.
     """
     if written is not None:
         return select(Project.id).where(Project.activity_id == written)

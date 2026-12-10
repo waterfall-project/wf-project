@@ -275,6 +275,10 @@ def resolved_rates(
     The own rate of the activity, the default rate otherwise (WF-REF-0210); the default rate alone
     for no activity (WF-REF-0050). A category with neither is left out. The rate every pricing
     reads from the reference — the rate a revision keeps comes before it (``revision_rate``).
+
+    The projects that follow a rate are told by ``projects.interface.projects.rate_followers``, the
+    same rule from the other side: the layers forbid one module to hold both, so that they change
+    together.
     """
     if not category_ids:
         return {}
