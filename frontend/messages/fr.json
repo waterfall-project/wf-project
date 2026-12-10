@@ -1709,6 +1709,9 @@
       "bulletList": "Liste à puces",
       "orderedList": "Liste numérotée"
     },
+    "where": {
+      "details": "Seulement dans le volet des détails"
+    },
     "panel": {
       "title": "Raccourcis clavier",
       "description": "Les touches de l’écran où vous êtes, par groupe.",

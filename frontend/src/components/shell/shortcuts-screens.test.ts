@@ -62,7 +62,8 @@ const PAGES: Readonly<Record<string, readonly ShortcutScreen[]>> = {
   "/admin/access-roles": GRID,
   "/admin/audit-log": GRID,
   "/admin/backups": GRID,
-  "/admin/installation": GRID,
+  // A form: no grid (#6112).
+  "/admin/installation": BARE,
   "/admin/users": GRID,
   "/portfolio/cost-curve": BARE,
   "/portfolio/cost-structure": BARE,
@@ -94,9 +95,10 @@ const PAGES: Readonly<Record<string, readonly ShortcutScreen[]>> = {
   [`${REVISION}/workload`]: GRID,
   "/reference/costs": GRID,
   "/reference/costs/actual-cost-mapping": GRID,
-  "/reference/indicators": GRID,
+  // Tables of settings, not grids (#6112).
+  "/reference/indicators": BARE,
   "/reference/resources": ["everywhere", "grids", "organisation"],
-  "/reference/risks": GRID,
+  "/reference/risks": BARE,
 };
 
 describe("the pages of the application and their screens of the register [US-4340]", () => {
@@ -111,5 +113,19 @@ describe("the pages of the application and their screens of the register [US-434
   it.each(Object.entries(PAGES))("%s", (route, screens) => {
     const address = route.replace(/\[(?:\.\.\.)?(\w+)\]/g, "$1");
     expect([...screensAt(address)]).toEqual(screens);
+  });
+});
+
+describe("the place where a key holds on a part of the screen [US-4340, #6110]", () => {
+  it("is told for the keys of the editor of the details pane, and for them alone", () => {
+    const planning = listedShortcuts(screensAt("/projects/p/revisions/r/planning"));
+    const lines = planning.flatMap((section) => section.lines);
+    const bold = lines.filter((line) => line.keys === "Control+B Meta+B");
+    expect(bold.map((line) => line.where)).toEqual(["details", undefined]);
+    expect(lines.filter((line) => line.where !== undefined).map((line) => line.keys)).toEqual(
+      expect.arrayContaining(["Control+B Meta+B", "Control+I Meta+I"]),
+    );
+    expect(lines.find((line) => line.keys === "F1")?.where).toBeUndefined();
+    expect(lines.find((line) => line.keys === "Tab")?.where).toBeUndefined();
   });
 });

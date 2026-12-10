@@ -1709,6 +1709,9 @@
       "bulletList": "Bulleted list",
       "orderedList": "Numbered list"
     },
+    "where": {
+      "details": "Only in the details pane"
+    },
     "panel": {
       "title": "Keyboard shortcuts",
       "description": "The keys of the screen you are on, by group.",

@@ -74,6 +74,9 @@ function Line({ line }: { readonly line: ShortcutLine }) {
       {line.names.map((name) => (
         <dt key={name} className="col-start-1 text-sm">
           {t(`names.${nameOf(name)}`)}
+          {line.where === undefined ? null : (
+            <span className="block text-xs text-muted-foreground">{t(`where.${line.where}`)}</span>
+          )}
         </dt>
       ))}
       <dd className="col-start-2 row-span-full row-start-1">
