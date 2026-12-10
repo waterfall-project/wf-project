@@ -64,6 +64,7 @@ VERSIONS_SAID = {
     "database": "18.1",
     "cache": "8.2.1",
     "identity_provider": "26.8.2",
+    "object_storage": "2.6.0",
 }
 CORRELATION = "01926f3a-7c00-7000-8000-000000001983"
 GIB = 1024**3
@@ -274,14 +275,55 @@ def test_the_screen_presents_the_version_of_each_component(
 ) -> None:
     # « L'écran d'état présente la version de chaque composant. » : the one each announces in the
     # metrics, Prometheus's its own, Keycloak's as the extension gives it to the service account
-    # (#4641); the object storage announces none, as the contract says.
+    # (#4641), the object storage's by the build metric of Garage (US-4400, #5640).
     collected(prometheus)
     components = by_component(read(screen_on(contract, platform, prometheus), viewer))
     assert {c: each["version"] for c, each in components.items()} == {
         **VERSIONS_SAID,
-        "object_storage": None,
         "metrics": "3.16.0",
     }
+
+
+@pytest.mark.requirement("WF-CMP-0020-A")
+@pytest.mark.requirement("WF-OBS-0010-A")
+@pytest.mark.story("US-4400")
+def test_the_version_of_the_storage_is_read_of_a_metric_prometheus_collects(
+    contract: OpenAPI,
+    platform: Services,
+    prometheus: TestPrometheus,
+    viewer: dict[str, str],
+) -> None:
+    # « La version présentée est lue d'une métrique que Prometheus collecte, comme celle des autres
+    # composants » : the query names the build metric of Garage, of the job ``storage``, and gives
+    # its series the component the screen presents.
+    assert 'garage_build_info{job="storage"}' in VERSIONS
+    assert '"object_storage", "job", "storage"' in VERSIONS
+    collected(prometheus)
+    components = by_component(read(screen_on(contract, platform, prometheus), viewer))
+    assert components["object_storage"]["version"] == "2.6.0"
+
+
+@pytest.mark.story("US-4400")
+@pytest.mark.parametrize("said", [[], [({"component": "object_storage", "version": ""}, 1.0)]])
+def test_a_storage_that_announces_no_version_has_a_null_one_never_an_empty_one(
+    contract: OpenAPI,
+    platform: Services,
+    prometheus: TestPrometheus,
+    viewer: dict[str, str],
+    said: list[tuple[dict[str, str], float]],
+) -> None:
+    # A storage the operator provides, or a Garage out of reach, gives no build metric: its status
+    # is there, its version null.
+    collected(prometheus)
+    others = [
+        ({"component": c, "version": v}, 1.0)
+        for c, v in VERSIONS_SAID.items()
+        if c != "object_storage"
+    ]
+    prometheus.holds(VERSIONS, [*others, *said])
+    components = by_component(read(screen_on(contract, platform, prometheus), viewer))
+    assert components["object_storage"]["version"] is None
+    assert components["object_storage"]["is_available"] is True
 
 
 @pytest.mark.story("US-2890")

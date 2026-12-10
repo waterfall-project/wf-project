@@ -409,7 +409,7 @@ class ComponentHealth(ContractModel):
     version: Annotated[
         str | None,
         Field(
-            description="Version of the component in use, announced by WF-CMP-0020. Null for a component that does not announce its version, such as the object storage."
+            description="Version of the component in use, announced by WF-CMP-0020. Null for a component that does not announce its version, such as an object storage the operator provides."
         ),
     ]
 

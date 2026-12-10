@@ -54,7 +54,15 @@ CHECKED = (
     f'max by (component) (label_replace(timestamp({PROCESSES}), "component", "$1", "job", "(.*)"))'
     f" or max by (component) (timestamp({COMPONENT_UP}))"
 )
-VERSIONS = f"max by (component, version) ({COMPONENT_VERSION})"
+# The version of each component: those the API announces by ``waterfall_component_version``, and
+# that of the object storage by the build metric Garage serves itself, which Prometheus collects
+# under the job ``storage`` and which is given the component the screen presents (US-4400).
+STORAGE_BUILD = 'garage_build_info{job="storage"}'
+VERSIONS = (
+    f"max by (component, version) ({COMPONENT_VERSION})"
+    f' or max by (component, version) (label_replace({STORAGE_BUILD}, "component",'
+    f' "object_storage", "job", "storage"))'
+)
 USED = f"max by (component) ({STORAGE_USED})"
 AVAILABLE = f"max by (component) ({STORAGE_AVAILABLE})"
 # The alert whose parameters are the space of its component when it was raised (``Alert.params``).
@@ -224,7 +232,9 @@ class Prometheus:
         checked = {labels.get("component"): value for labels, value in self.query(CHECKED)}
         said: dict[str, list[str]] = {}
         for labels, _ in self.query(VERSIONS):
-            said.setdefault(labels.get("component", ""), []).append(labels.get("version", ""))
+            # A component that says no version, or an empty one, has none: never an empty string.
+            if version := labels.get("version"):
+                said.setdefault(labels.get("component", ""), []).append(version)
         availabilities = {
             component: Availability(
                 component,
