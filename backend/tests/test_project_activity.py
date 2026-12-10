@@ -47,7 +47,7 @@ from waterfall.core.cost_settings.interface import (
     create_cost_category,
     set_hourly_rate,
 )
-from waterfall.core.cost_settings.tables import CostCategory, HourlyRate
+from waterfall.core.cost_settings.tables import Activity, CostCategory, HourlyRate
 from waterfall.core.estimate.exporting import read_reference
 from waterfall.core.estimate.tables import RevisionRate
 from waterfall.core.exchanges.interface import ExportOrder
@@ -257,8 +257,10 @@ def test_the_remaining_of_a_line_of_ten_hours_is_worth_1200_on_a_project_of_a_an
 ) -> None:
     # « le même calcul vaut pour le reste à engager » : on a project In progress, a line of five
     # hours of a category its reference does not employ, so that the revision keeps no rate of it,
-    # brought to ten hours by the entry of the remaining (``setLineRemaining``, ``basis_of`` of
-    # the writing) and by a block pasted in the grid of the remaining (``basis_of`` of the paste).
+    # brought to ten hours by the entry of the remaining (``setLineRemaining``) and by a block
+    # pasted in the grid of the remaining: both read the rate of labour where the line is written
+    # (``basis_of`` of ``writing.py``, then ``rates_of`` of ``costing.py``), the paste by that same
+    # writing, not by the basis of the paste (#6101).
     role = supervision(apart.stage.database, apart)
     review = in_progress_of(api, apart, apart.a if of_a else None)
     tree = review.tree
@@ -417,12 +419,13 @@ def test_the_reference_an_export_is_read_on_holds_the_rate_of_the_activity_of_th
 
 
 @pytest.mark.requirement("WF-REF-0200-A")
-def test_a_deactivation_waits_for_the_write_that_entered_the_activity_and_leaves_it_to_it(
+def test_a_deactivation_waits_for_the_write_that_entered_the_activity(
     apart: SetApart, database: Database
 ) -> None:
     # The activity entered by a creation is read ``FOR SHARE`` and held to the commit: the
     # deactivation, which takes the row, waits for that write instead of passing between its
-    # judgment and its commit, and the project keeps the activity it was written with.
+    # judgment and its commit, then deactivates it (#6101: what the project keeps of an activity
+    # deactivated since is ``test_a_project_keeps_its_activity_deactivated_since…``'s).
     with ThreadPoolExecutor(1) as pool, Session(database.engine) as creating:
         assert activity_fault(creating, apart.a, "/activity_id") is None
         deactivating = pool.submit(deactivate, database, apart.a)
@@ -430,3 +433,6 @@ def test_a_deactivation_waits_for_the_write_that_entered_the_activity_and_leaves
         assert not deactivating.done()
         creating.commit()
         deactivating.result(timeout=10)
+    with database.transaction() as session:
+        state = session.scalars(select(Activity.is_active).where(Activity.id == apart.a)).one()
+    assert state is False

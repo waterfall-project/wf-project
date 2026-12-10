@@ -14775,6 +14775,27 @@ Exemples : `revisions_activity_changed` (`listRevisions` : l'offre 141 garde NUC
 cours 142 suit FER) et `rate_update_activity_changed` (`getRateUpdateProposal` : les études de 120 à
 100, les essais de 80 à 90).
 
+### L'activité quittée, gardée par la révision en cours, et trois exemples (US-4180/L1, #6028, #6054)
+
+Décision de l'auteur du 2026-12-09 (#6028) : la révision en cours garde l'activité des taux qu'elle
+garde d'une activité quittée, dès le premier changement, si bien que la proposition se lit de même
+après un redémarrage du service. La description de `getRateUpdateProposal` dit les règles : de A à B
+puis à C sans acceptation, `previous` est A ; de A à B puis à A, les taux gardés restent proposés
+contre ceux de A et `activity_change` est omis ; il l'est aussi, et l'activité quittée oubliée, quand
+plus aucun taux n'en est gardé — toutes les catégories acceptées —, une catégorie refusée le gardant
+présent ; un projet sans activité qui en prend une n'a pas de `previous`. Un taux projeté par un
+changement d'année se présente contre celui de l'activité du projet, sans nommer d'activité
+quittée. Aucune forme ne change : `info.version` reste `1.4.0`, le contrat d'EP-43, que `main` n'a pas
+encore reçu.
+
+Décision de l'auteur du 2026-12-09 (#6054) : trois exemples du jeu à part, pour que les tests de la
+présentation passent par le faux back. `rate_update_activity_taken` (`getRateUpdateProposal` : un
+projet sans activité qui prend NUC, `activity_change` à `current` seul, les études de 100 à 120),
+`rate_update_activity_withdrawn` (variante de `rate_update_activity_changed` où le projet 41 quitte
+NUC sans en prendre une autre, `activity_change` à `previous` seul, les essais de 80 à 80 et les
+études de 120 à 100) et `revisions_marked_without_activity` (`listRevisions` : le projet 42, passé à
+NUC, son avant-projet 143 marqué sans activité et son offre 144 marquée sous NUC).
+
 ## Organisation des fichiers
 
 **Les schémas sont groupés par famille**, un fichier par famille, et non un fichier par schéma —

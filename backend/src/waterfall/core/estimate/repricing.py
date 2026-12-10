@@ -28,14 +28,18 @@ ways (#2104, #2615):
 
 1. the lock of the natures of cost (``NATURES_LOCK``), for a rate written: ``setHourlyRate`` takes
    it before anything else, and no path that holds the lock of a revision or of a structure takes
-   it after;
+   it after; a change of the activity of a project shares it first (``updateProject``, #6095), so
+   that the projects a rate reaches (``rate_followers``) are never read during that change;
 2. the current revision, shared (``FOR SHARE``): a rate written reads the current revisions so
    (``current_structures``), those of the projects priced at it alone, the designation, the change
    of the rate of inflation and the writing of the work breakdown share it before they lock the
    project (``hold_current_revision``, #3654), as a write of the tree does before its structure;
-   the marking and the abandonment, which lock it ``FOR UPDATE``, wait for it, or are waited for;
-3. the project, for the designation, the change of the rate of inflation and the writing of the
-   work breakdown, after the revision — the order of the marking and of the abandonment;
+   the marking and the abandonment, which lock it ``FOR UPDATE``, wait for it, or are waited for,
+   and so does a change of the activity of a project (``seize_revision``), which keeps its rates
+   under that lock (``keep_left_rates``, US-4180): a rate written after it reads them kept;
+3. the project, for the designation, the change of the rate of inflation or of the activity and the
+   writing of the work breakdown, after the revision — the order of the marking and of the
+   abandonment;
 4. each structure of the revision, ``FOR UPDATE``, in the order of its identifier, the revisions in
    the order of their project: the lines are read under it, then priced.
 

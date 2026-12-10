@@ -1,0 +1,254 @@
+{
+  "summary": "Variante du projet 42 du jeu à part, créé sans activité, qui a pris l'activité NUC : ses révisions marquées ; l'avant-projet, marqué le 12 mai avant que le projet ne prenne NUC, n'en affiche aucune ; l'offre, marquée le 27 mai sous NUC, affiche NUC « Nucléaire » (WF-REV-0030, WF-REV-0090, WF-PRJ-0100 ; #6054).",
+  "value": {
+    "items": [
+      {
+        "revision_id": "01926f3a-7c00-7000-8000-000000000144",
+        "project_id": "01926f3a-7c00-7000-8000-000000000042",
+        "version_name": "Offre",
+        "description": null,
+        "status": "marked",
+        "marked_at": "2026-05-27T16:00:00Z",
+        "is_reference": false,
+        "reference_year": 2026,
+        "inflation_rate": "0.03",
+        "win_probability": "0.5",
+        "activity": {
+          "code": "NUC",
+          "label": "Nucléaire"
+        },
+        "source_revision_id": "01926f3a-7c00-7000-8000-000000000143",
+        "source_version_name": "Avant-projet",
+        "available_commands": [
+          {
+            "command": "edit_planning",
+            "is_available": false,
+            "missing_conditions": [
+              "revision_draft"
+            ]
+          },
+          {
+            "command": "generate_skeleton",
+            "is_available": false,
+            "missing_conditions": [
+              "revision_draft"
+            ]
+          },
+          {
+            "command": "edit_estimate",
+            "is_available": false,
+            "missing_conditions": [
+              "revision_draft"
+            ]
+          },
+          {
+            "command": "edit_remaining",
+            "is_available": false,
+            "missing_conditions": [
+              "revision_draft"
+            ]
+          },
+          {
+            "command": "create_structure",
+            "is_available": false,
+            "missing_conditions": [
+              "revision_draft"
+            ]
+          },
+          {
+            "command": "merge_structure",
+            "is_available": false,
+            "missing_conditions": [
+              "revision_draft"
+            ]
+          },
+          {
+            "command": "apply_rate_update",
+            "is_available": false,
+            "missing_conditions": [
+              "revision_draft"
+            ]
+          },
+          {
+            "command": "mark",
+            "is_available": false,
+            "missing_conditions": [
+              "revision_draft"
+            ]
+          },
+          {
+            "command": "designate_reference",
+            "is_available": true,
+            "missing_conditions": []
+          },
+          {
+            "command": "abandon",
+            "is_available": false,
+            "missing_conditions": [
+              "revision_draft"
+            ]
+          },
+          {
+            "command": "export_planning",
+            "is_available": true,
+            "missing_conditions": []
+          },
+          {
+            "command": "export_estimate",
+            "is_available": true,
+            "missing_conditions": []
+          },
+          {
+            "command": "export_remaining",
+            "is_available": true,
+            "missing_conditions": []
+          },
+          {
+            "command": "export_task_tree_image",
+            "is_available": true,
+            "missing_conditions": []
+          }
+        ],
+        "audit": {
+          "created_at": "2026-05-13T09:00:00Z",
+          "created_by": {
+            "kind": "user",
+            "user_id": "01926f3a-7c00-7000-8000-000000000301",
+            "display_name": "Camille Martin"
+          },
+          "updated_at": "2026-05-27T16:00:00Z",
+          "updated_by": {
+            "kind": "user",
+            "user_id": "01926f3a-7c00-7000-8000-000000000301",
+            "display_name": "Camille Martin"
+          }
+        },
+        "lock_version": 2
+      },
+      {
+        "revision_id": "01926f3a-7c00-7000-8000-000000000143",
+        "project_id": "01926f3a-7c00-7000-8000-000000000042",
+        "version_name": "Avant-projet",
+        "description": null,
+        "status": "marked",
+        "marked_at": "2026-05-12T16:00:00Z",
+        "is_reference": false,
+        "reference_year": 2026,
+        "inflation_rate": "0.03",
+        "win_probability": "0.5",
+        "source_revision_id": null,
+        "source_version_name": null,
+        "available_commands": [
+          {
+            "command": "edit_planning",
+            "is_available": false,
+            "missing_conditions": [
+              "revision_draft"
+            ]
+          },
+          {
+            "command": "generate_skeleton",
+            "is_available": false,
+            "missing_conditions": [
+              "revision_draft"
+            ]
+          },
+          {
+            "command": "edit_estimate",
+            "is_available": false,
+            "missing_conditions": [
+              "revision_draft"
+            ]
+          },
+          {
+            "command": "edit_remaining",
+            "is_available": false,
+            "missing_conditions": [
+              "revision_draft"
+            ]
+          },
+          {
+            "command": "create_structure",
+            "is_available": false,
+            "missing_conditions": [
+              "revision_draft"
+            ]
+          },
+          {
+            "command": "merge_structure",
+            "is_available": false,
+            "missing_conditions": [
+              "revision_draft"
+            ]
+          },
+          {
+            "command": "apply_rate_update",
+            "is_available": false,
+            "missing_conditions": [
+              "revision_draft"
+            ]
+          },
+          {
+            "command": "mark",
+            "is_available": false,
+            "missing_conditions": [
+              "revision_draft"
+            ]
+          },
+          {
+            "command": "designate_reference",
+            "is_available": true,
+            "missing_conditions": []
+          },
+          {
+            "command": "abandon",
+            "is_available": false,
+            "missing_conditions": [
+              "revision_draft"
+            ]
+          },
+          {
+            "command": "export_planning",
+            "is_available": true,
+            "missing_conditions": []
+          },
+          {
+            "command": "export_estimate",
+            "is_available": true,
+            "missing_conditions": []
+          },
+          {
+            "command": "export_remaining",
+            "is_available": true,
+            "missing_conditions": []
+          },
+          {
+            "command": "export_task_tree_image",
+            "is_available": true,
+            "missing_conditions": []
+          }
+        ],
+        "audit": {
+          "created_at": "2026-05-04T09:00:00Z",
+          "created_by": {
+            "kind": "user",
+            "user_id": "01926f3a-7c00-7000-8000-000000000301",
+            "display_name": "Camille Martin"
+          },
+          "updated_at": "2026-05-12T16:00:00Z",
+          "updated_by": {
+            "kind": "user",
+            "user_id": "01926f3a-7c00-7000-8000-000000000301",
+            "display_name": "Camille Martin"
+          }
+        },
+        "lock_version": 2
+      }
+    ],
+    "meta": {
+      "limit": 50,
+      "offset": 0,
+      "total": 2
+    }
+  }
+}

@@ -246,6 +246,12 @@ def described(
                 "reference_year": view.reference_year,
                 "inflation_rate": _plain(view.inflation_rate),
                 "win_probability": _plain(view.win_probability),
+                # Omitted, never null, without one (WF-REV-0030, WF-PRJ-0100).
+                **(
+                    {}
+                    if view.activity is None
+                    else {"activity": {"code": view.activity.code, "label": view.activity.label}}
+                ),
                 "source_revision_id": view.source_revision_id,
                 "source_version_name": view.source_version_name,
                 "available_commands": _commands(view.commands),

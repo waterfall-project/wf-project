@@ -234,3 +234,29 @@ def test_a_change_of_activity_waits_for_the_task_and_is_proposed_as_a_rate_updat
         ("marked", "NUC"),
     ]
     assert "single" in _said("getRateUpdateProposal")
+
+
+@pytest.mark.story("US-4180")
+def test_the_activity_left_is_kept_by_the_revision_and_either_side_of_the_change_may_lack() -> None:
+    # The rules of the activity left (#6028) are those of the description of the proposal, and the
+    # examples of #6054 serve each side alone and a revision marked without an activity.
+    said = _said("getRateUpdateProposal")
+    for rule in ("#6028", "after a restart", "`previous` is A", "`previous` is absent"):
+        assert rule in said, rule
+    assert _cited("getRateUpdateProposal", "200")[-2:] == [
+        "rate_update_activity_taken",
+        "rate_update_activity_withdrawn",
+    ]
+    nuc = {"code": "NUC", "label": "Nucléaire"}
+    assert fixture("activities/rate_update_activity_taken")["activity_change"] == {"current": nuc}
+    withdrawn = fixture("activities/rate_update_activity_withdrawn")
+    assert withdrawn["activity_change"] == {"previous": nuc}
+    assert "revisions_marked_without_activity" in _cited("listRevisions", "200")
+    listed = fixture("activities/revisions_marked_without_activity")["items"]
+    revisions = cast("list[Entry]", listed)
+    assert [(each["status"], each.get("activity")) for each in revisions] == [
+        ("marked", nuc),
+        ("marked", None),
+    ]
+    for issue in ("#6028", "#6054"):
+        assert issue in _decision("L'activité quittée, gardée par la révision en cours"), issue

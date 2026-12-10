@@ -135,7 +135,7 @@ export interface Examples {
     200: "startable_tasks" | "startable_tasks_awaiting_own_lines" | "startable_tasks_milestone";
   };
   "GET /projects/{project_id}/revisions": {
-    200: "activities/revisions_activity_changed" | "revisions" | "revisions_designation_open" | "revisions_empty" | "revisions_marked" | "revisions_project_created";
+    200: "activities/revisions_activity_changed" | "activities/revisions_marked_without_activity" | "revisions" | "revisions_designation_open" | "revisions_empty" | "revisions_marked" | "revisions_project_created";
   };
   "GET /projects/{project_id}/revisions/comparison": {
     200: "comparison" | "comparison_current" | "comparison_differences" | "comparison_identical" | "comparison_moved" | "comparison_planning" | "volume/comparison_volume";
@@ -144,7 +144,7 @@ export interface Examples {
     200: "revision" | "revision_completed_project" | "revision_estimator" | "revision_importing" | "revision_marked" | "revision_marked_merge_offered" | "revision_marking" | "revision_offer" | "revision_rate_update_offered" | "revision_reader" | "revision_without_tasks";
   };
   "GET /projects/{project_id}/revisions/{revision_id}/rate-update": {
-    200: "activities/rate_update_activity_changed" | "rate_update" | "rate_update_none";
+    200: "activities/rate_update_activity_changed" | "activities/rate_update_activity_taken" | "activities/rate_update_activity_withdrawn" | "rate_update" | "rate_update_none";
   };
   "GET /projects/{project_id}/revisions/{revision_id}/structures": {
     200: "structures" | "structures_amendments" | "structures_estimator" | "structures_next_revision" | "structures_without_tasks";

@@ -119,6 +119,7 @@ class ProjectUpdateBody(ContractModel):
     inflation_rate: Percent | None = None
     win_probability: Percent | None = None
     order_received_on: PlanningDate | None = None
+    activity_id: UUID | None = None
     lock_version: LockVersion
 
 
@@ -361,6 +362,8 @@ def change_of(body: ProjectUpdateBody) -> ProjectChange:
         "order_received_on": (
             None if body.order_received_on is None else body.order_received_on.root
         ),
+        # Null withdraws the activity of the project (WF-PRJ-0100).
+        "activity_id": body.activity_id,
     }
     values.update({name: value for name, value in plain.items() if name in carried})
     return ProjectChange(values, body.lock_version.root)

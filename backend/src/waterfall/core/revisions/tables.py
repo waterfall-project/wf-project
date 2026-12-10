@@ -128,6 +128,12 @@ class Revision(Audited):
             unique=True,
             postgresql_where=text("is_reference"),
         ),
+        # The activity a revision keeps is named whole or not at all: its key, its code, its label.
+        CheckConstraint(
+            "(activity_id IS NULL) = (activity_code IS NULL)"
+            " AND (activity_id IS NULL) = (activity_label IS NULL)",
+            name="activity_whole",
+        ),
         counted(),
     )
 
@@ -148,6 +154,13 @@ class Revision(Audited):
     # (EP-07); null on a current revision, which follows its project, and on one marked before.
     inflation_rate: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
     win_probability: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
+    # The activity of the project kept at the marking, its code and its label of that day
+    # (WF-REV-0030, EP-43); on a current revision, the activity whose rates it keeps from before a
+    # change of the activity of its project, which its proposal names (#6028) — never its pricing.
+    # Null without one; a key that refuses the deletion of the activity, which is never deleted.
+    activity_id: Mapped[UUID | None] = mapped_column(ForeignKey("activity.id", ondelete="RESTRICT"))
+    activity_code: Mapped[str | None] = mapped_column(Text(collation=CODE_POINTS))
+    activity_label: Mapped[str | None] = mapped_column(Text(collation=CODE_POINTS))
 
 
 class CostStructure(Audited):
