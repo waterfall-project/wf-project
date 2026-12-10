@@ -116,7 +116,9 @@ Modifications du contrat, que la conception arrête ; le contrat est figé (`doc
 - le refus déclaré du lien de fixation et du renvoi de l'invitation pour un compte que le
   fournisseur d'identité ne connaît pas (`createPasswordSetupLink`, `resendInvitation`, US-4380) ;
 - la condition qui manque aux deux mêmes commandes quand le compte détient une permission que
-  l'appelant n'a pas (`listUsers`, US-4390).
+  l'appelant n'a pas (`listUsers`, US-4390) ;
+- un filtre optionnel sur la nature des imports, `kind`, dont `meta.total` tient compte
+  (`listImports`, US-4260/L3, #6132, auteur, 2026-12-10).
 
 ## Préalables
 
@@ -850,7 +852,7 @@ ni retrouver mon fichier parmi quatre natures (#5657).
 - propre à l'US : il ouvre la page des échanges sur la nature de la grille d'où l'on vient : seuls son import, ses exports et l'historique de ses imports y sont présentés ; un sélecteur en tête mène aux autres natures, et l'adresse porte la nature.
 - propre à l'US : l'entrée du menu latéral reste, et ouvre la page entière, les quatre natures.
 - propre à l'US : à côté, un bouton « Exporter » exporte sans quitter la grille : un menu propose les formats que le service liste pour cette grille et la structure lue ; le fichier se télécharge quand il est prêt, l'attente et le refus sont dits sur place. Une grille dont le service ne liste aucun export — les coûts réels aujourd'hui — n'a pas ce bouton.
-- propre à l'US : sur une révision marquée, l'import n'est pas offert et l'export le reste.
+- propre à l'US : sur une révision marquée, les imports du planning, du devis et du reste à engager ne sont pas offerts et l'export le reste ; l'import des coûts réels, qui n'écrit pas dans la révision, reste offert (WF-INTF-0140) (#6148).
 
 **Notes de réalisation.** EP-31 réécrit les exports de l'annexe B et la page des échanges : l'US
 part de ce qu'il livre.
