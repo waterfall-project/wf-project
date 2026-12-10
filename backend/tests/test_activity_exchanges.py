@@ -444,7 +444,8 @@ def test_an_export_whose_savepoint_is_not_released_is_never_counted_succeeded(
 ) -> None:
     # [US-4420] #6122: the handler returned and left its success to count, then the release of its
     # savepoint failed — a write PostgreSQL refuses at the flush, or a deadlock —: the task fails,
-    # or is taken again, and the export is never counted ``succeeded``.
+    # or is taken again, and the export is never counted ``succeeded`` — nor ``failed``: the
+    # handler returned, and the counter of the tasks alone says the task failed (``attempted``).
     def unreleased(session: Session, *_args: object) -> dict[str, str]:
         if cause == "deadlock":
             event.listen(session, "before_flush", raising_deadlock, once=True)
@@ -462,7 +463,7 @@ def test_an_export_whose_savepoint_is_not_released_is_never_counted_succeeded(
         )
     ended = worker.run_task(task_id)
     assert ended is (attempt == MAX_ATTEMPTS or cause == "refused")
-    assert exported(counted, "succeeded") == 0
+    assert (exported(counted, "succeeded"), exported(counted, "failed")) == (0, 0)
     assert status_of(worker, task_id) == ("failed" if ended else "running")
 
 

@@ -11,6 +11,7 @@ a table sorts is compared code point by code point, and a search ignores case an
 """
 
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -385,6 +386,53 @@ def create_observation_engine(url: URL) -> Engine:
     )
 
 
+@dataclass
+class _Waiting:
+    """An action left for the end of a root transaction, and what has happened to it since."""
+
+    root: SessionTransaction
+    within: list[SessionTransaction]
+    action: Callable[[], None]
+    context: dict[str, Any]
+    undone: bool = False
+    committed: bool = False
+
+
+_WAITING = "once_committed"
+
+
+def _follow(session: Session) -> list[_Waiting]:
+    """Give the actions waiting on a session, and listen to it, once, on the first."""
+    waiting: list[_Waiting] | None = session.info.get(_WAITING)
+    if waiting is not None:
+        return waiting
+    waiting = session.info[_WAITING] = []
+
+    def undo(_session: Session, rolled_back: SessionTransaction) -> None:
+        for each in waiting:
+            each.undone = each.undone or rolled_back in each.within
+
+    def note(committing: Session) -> None:
+        if committing.get_nested_transaction() is None:
+            for each in waiting:
+                each.committed = True
+
+    def run(_session: Session, ended: SessionTransaction) -> None:
+        due = [each for each in waiting if each.root is ended]
+        if not due:
+            return
+        waiting[:] = [each for each in waiting if each.root is not ended]
+        for each in due:
+            if each.committed and not each.undone:
+                with logging_context(**each.context):
+                    each.action()
+
+    event.listen(session, "after_soft_rollback", undo)
+    event.listen(session, "after_commit", note)
+    event.listen(session, "after_transaction_end", run)
+    return waiting
+
+
 def once_committed(session: Session, action: Callable[[], None]) -> None:
     """Run an action once the root transaction of a session is committed, under the logs' context.
 
@@ -396,10 +444,13 @@ def once_committed(session: Session, action: Callable[[], None]) -> None:
     another component holds no connection of the database (#977). It runs once: the root ends once.
     The one way the platform, the core and the worker wait for a commit.
 
+    A session keeps three listeners, however many actions it is given, and an action it waited
+    for, run or dropped, is not kept: SQLAlchemy cannot take a listener off while it dispatches
+    the event that ends the root, so one set serves them all (a planning, a script, live on).
+
     A session with no transaction begun has no end to wait for: the action would never run, so it
     is refused (``RuntimeError``) rather than dropped in silence.
     """
-    context = get_contextvars()
     registered = session.get_nested_transaction() or session.get_transaction()
     within: list[SessionTransaction] = []
     while registered is not None:
@@ -408,27 +459,7 @@ def once_committed(session: Session, action: Callable[[], None]) -> None:
     if not within:
         message = "once_committed is registered in a session with no transaction begun"
         raise RuntimeError(message)
-    root = within[-1]
-    undone = False
-    committed = False
-
-    def undo(_session: Session, rolled_back: SessionTransaction) -> None:
-        nonlocal undone
-        undone = undone or rolled_back in within
-
-    def note(committing: Session) -> None:
-        nonlocal committed
-        committed = committed or committing.get_nested_transaction() is None
-
-    def run(_session: Session, ended: SessionTransaction) -> None:
-        if ended is not root or undone or not committed:
-            return
-        with logging_context(**context):
-            action()
-
-    event.listen(session, "after_soft_rollback", undo)
-    event.listen(session, "after_commit", note)
-    event.listen(session, "after_transaction_end", run)
+    _follow(session).append(_Waiting(within[-1], within, action, get_contextvars()))
 
 
 @contextmanager

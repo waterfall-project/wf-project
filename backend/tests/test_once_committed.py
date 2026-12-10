@@ -16,26 +16,26 @@ from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 import pytest
+from sqlalchemy.orm import Session
 from task_handlers import deposit, task
 
 from waterfall.core.exchanges.records import remove_once_committed
 from waterfall.platform.database import once_committed, utc_now
+from waterfall.platform.errors import UnavailableError
 from waterfall.platform.logs import logging_context
-from waterfall.platform.tasks import submit
+from waterfall.platform.tasks import RetriedError, Task, submit
 from waterfall.worker import purge as purge_module
 from waterfall.worker.purge import ARCHIVE_DELAY, PurgeTask
-from waterfall.worker.runner import Worker
+from waterfall.worker.runner import AFTER_END, RETRIED, Worker, after_end, settle
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+    from typing import Never
     from uuid import UUID
-
-    from sqlalchemy.orm import Session
 
     from waterfall.platform.database import Database
     from waterfall.platform.queue import TaskQueue
     from waterfall.platform.storage import Bucket
-    from waterfall.platform.tasks import Task
 
 pytestmark = pytest.mark.story("US-4420")
 
@@ -137,3 +137,49 @@ def test_an_action_left_for_the_commit_runs_once_the_root_commits_after_savepoin
     with pytest.raises(UndoneByTestError):
         rolled_back()
     assert ran == ["root", "released", "within"]
+
+
+@pytest.mark.parametrize("ending", ["committed", "rolled back"])
+def test_a_session_that_lives_on_gathers_no_listener_and_keeps_no_action_waited_for(
+    database: Database, ending: str
+) -> None:
+    # [US-4420] Actions left for the commit, run or dropped, add no listener to the session and are
+    # not kept once their root has ended: a session that lives on (a planning, a script) does not
+    # gather them.
+    ran: list[int] = []
+    names = ("after_soft_rollback", "after_commit", "after_transaction_end")
+    with Session(database.engine) as session:
+        counts: set[tuple[int, ...]] = set()
+        for turn in range(5):
+            with suppress(UndoneByTestError), session.begin():
+                once_committed(session, lambda turn=turn: ran.append(turn))
+                if ending == "rolled back":
+                    raise UndoneByTestError
+            counts.add(tuple(len(getattr(session.dispatch, name)) for name in names))
+            assert session.info["once_committed"] == []
+    assert len(counts) == 1
+    assert ran == ([] if ending == "rolled back" else [0, 1, 2, 3, 4])
+
+
+def test_what_a_handler_left_for_its_end_is_dropped_when_the_task_is_taken_again(
+    database: Database, queue: TaskQueue
+) -> None:
+    # [US-4420] #6122: a handler left a hook for the success of its task, then stalled on a failure
+    # that may pass: the task is taken again (``RETRIED``), and nothing of this attempt is left on
+    # the session to run, whatever ends the task.
+    ran: list[str] = []
+
+    def stalling(session: Session, _given: Task) -> Never:
+        after_end(session, lambda: ran.append("success"))
+        raise RetriedError(UnavailableError("COMPONENT_UNAVAILABLE"), lambda _session: None)
+
+    queue.prepare()
+    worker = Worker(database, queue, {"purge": stalling}, "worker")
+    task_id = deposit(database, queue, "purge")
+    started = worker.start(task_id)
+    assert isinstance(started, Task)
+    with database.transaction() as session:
+        assert worker.execute(session, started) == RETRIED
+        assert AFTER_END not in session.info
+        settle(session)
+    assert ran == []

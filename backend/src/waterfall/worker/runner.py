@@ -442,6 +442,11 @@ class Worker:
         A handler that returned, and whose savepoint fails to be released — a write refused at the
         flush, a deadlock —, did not succeed: what it left for its end (``after_end``), which is
         its success, is dropped (#6122). One that raised keeps what it left: its failure.
+
+        The outcome of the export is left uncounted in that case, neither ``succeeded`` nor
+        ``failed`` in ``waterfall_exports_total`` (its handler did return); the count of the
+        tasks, by kind, says the task failed. Counting it ``failed`` would take the handler out
+        of the savepoint, for a rare release that fails.
         """
         returned = False
         try:
