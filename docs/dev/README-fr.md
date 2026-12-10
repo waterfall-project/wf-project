@@ -2648,7 +2648,8 @@ ligne », « Indenter », « Désindenter », « Monter », « Descendre », « 
 contextuel des cellules et aux touches Insert, Alt+Insert, Ctrl+Insert, Alt+Maj+→, Alt+Maj+←,
 Alt+Maj+↑, Alt+Maj+↓ et Ctrl+Suppr (`structure-gestures.tsx`, règles pures dans
 `structure-rules.ts`) ; la barre, tenue sur une ligne, n'offre que la première tâche d'une grille
-sans ligne. Ces gestes sont l'adaptateur des nœuds d'une structure pour le moteur des gestes
+sans ligne, et rien sur la ligne vide de la grille de planning, qui est elle-même la saisie d'une
+tâche (ci-dessous). Ces gestes sont l'adaptateur des nœuds d'une structure pour le moteur des gestes
 (`gesture-engine.tsx`, US-3700) : un adaptateur par grille dit quels gestes une ligne offre, comment
 ils se montrent et s'écrivent ; le moteur les offre dans la barre, le menu et aux touches, envoie
 leurs écritures, dit leurs réponses et dépose les lignes que les poignées de `DenseGrid` glissent.
@@ -2666,6 +2667,18 @@ nœud qu'elle suit parmi ses frères (`after_node_id`), jamais par un rang qu'un
 saurait compter : la ligne active pour « Insérer au-dessous » et pour une ligne sous une ligne ;
 sans lui, une sous-tâche va après la dernière sous-tâche, une ligne sous une tâche après sa dernière
 ligne, les lignes d'une tâche précédant toujours ses sous-tâches (#1183, #1187).
+
+La grille de planning pose sous sa dernière ligne une ligne vide (`entry-row.tsx`, US-4450) : on y
+tape les libellés d'une suite de tâches l'un sous l'autre, sans geste d'insertion ni dialogue. Le
+planning la pose (`planning-grid.tsx`) quand la structure offre la création d'une tâche, et la grille
+dense la reçoit en propriété (`DenseGrid.entry`), sans la compter parmi ses lignes. Le libellé validé
+est une tâche, feuille, automatique, d'un jour, sans prédécesseur, que le moteur des gestes écrit
+sans dialogue, comptée avec ses autres écritures et les attendant ; sa place, le frère suivant de la
+dernière ligne montrée sous le même parent, est celle que `typedBodyOf` (`structure-rules.ts`) donne
+au corps de la création. Un refus se dit par l'alerte des gestes, le libellé reste dans la ligne et
+le compte de ceux qui l'attendent est annoncé par son `role="status"`. Un bloc collé depuis cette
+ligne se colle en insérant sous la dernière ligne montrée, et son dialogue le dit « après la ligne N »
+(`Pasting.fromEntry`), non « après la tâche active » : la ligne active n'est pas une tâche.
 
 La cellule du numéro de chaque ligne en est la poignée (`row-selection.tsx`), dans une grille dont
 l'écran déplace des lignes (`RowCommands.drag`) : nommée par le numéro de sa ligne, décrite par la

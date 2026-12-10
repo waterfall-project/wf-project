@@ -488,6 +488,7 @@
       "created": "{count, plural, one {# task will be created} other {# tasks will be created}} after the last task.",
       "createdLines": "{count, plural, one {# line will be created} other {# lines will be created}} under the last task.",
       "insertedTasks": "{count, plural, one {# task will be created} other {# tasks will be created}} after the active task and its subordinates.",
+      "insertedTasksAfterRow": "{count, plural, one {# task will be created} other {# tasks will be created}} after row {row} and its subordinates.",
       "insertedLines": "{count, plural, one {# line will be created} other {# lines will be created}} after the active line.",
       "ignoredDates": "{count, plural, one {# row creates an automatic task: its dates are ignored, the scheduling sets them.} other {# rows create automatic tasks: their dates are ignored, the scheduling sets them.}}",
       "foreignRows": "These rows come from another project: they are pasted as a block of a spreadsheet, by their displayed columns.",
