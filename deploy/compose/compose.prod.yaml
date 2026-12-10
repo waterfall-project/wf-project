@@ -977,7 +977,11 @@ services:
     volumes:
       - ./grafana-datasource.yml:/etc/grafana/provisioning/datasources/waterfall.yml:ro
       - ./grafana-dashboards.yml:/etc/grafana/provisioning/dashboards/waterfall.yml:ro
-      - ./grafana-dashboard.json:/var/lib/waterfall-dashboards/waterfall.json:ro
+      - ./grafana-dashboard-platform.json:/var/lib/waterfall-dashboards/platform.json:ro
+      - ./grafana-dashboard-storage.json:/var/lib/waterfall-dashboards/storage.json:ro
+      - ./grafana-dashboard-identity.json:/var/lib/waterfall-dashboards/identity.json:ro
+      - ./grafana-dashboard-postgresql.json:/var/lib/waterfall-dashboards/postgresql.json:ro
+      - ./grafana-dashboard-redis.json:/var/lib/waterfall-dashboards/redis.json:ro
       - *trust
       - certificates-grafana:/tls:ro
     depends_on:

@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 import yaml
 from dockerdaemon import answers, mirrored
-from test_notification import COMPOSE, DASHBOARD, PRODUCTION
+from test_notification import COMPOSE, DASHBOARDS, PRODUCTION, board
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -218,20 +218,29 @@ def test_grafana_refuses_a_connection_in_the_clear(grafana: int) -> None:
 
 
 @pytest.mark.story("US-2880")
-def test_grafana_loads_the_dashboard_and_the_one_source_the_platform_delivers(grafana: int) -> None:
-    # Proper to US-2880: the provisioning is read at the start: the dashboard of the file is there,
-    # under its uid, and the only source is Prometheus; the panel of the alerts in progress is the
-    # one whose expression the test of the alert plays (test_notification.py).
-    delivered = json.loads(DASHBOARD.read_text(encoding="utf-8"))
-    _, loaded = until(f"/grafana/api/dashboards/uid/{delivered['uid']}", grafana, PHRASE)
-    assert loaded["dashboard"]["title"] == delivered["title"]
+@pytest.mark.story("US-4430")
+def test_grafana_loads_the_dashboards_and_the_one_source_the_platform_delivers(
+    grafana: int,
+) -> None:
+    # The provisioning is read at the start: each dashboard of the files is there, under its uid,
+    # with the expressions of its file, and the only source is Prometheus; the panel of the alerts
+    # in progress is the one whose expression the test of the alert plays (test_notification.py).
+    for name in DASHBOARDS:
+        delivered = board(name)
+        _, loaded = until(f"/grafana/api/dashboards/uid/{delivered['uid']}", grafana, PHRASE)
+        assert loaded["dashboard"]["title"] == delivered["title"]
+        expressions = {
+            panel["title"]: [target["expr"] for target in panel.get("targets", [])]
+            for panel in loaded["dashboard"]["panels"]
+        }
+        assert expressions == {
+            panel["title"]: [target["expr"] for target in panel.get("targets", [])]
+            for panel in delivered["panels"]
+        }
+    _, loaded = until(f"/grafana/api/dashboards/uid/{board('platform')['uid']}", grafana, PHRASE)
     expressions = {
-        panel["title"]: [target["expr"] for target in panel["targets"]]
+        panel["title"]: [target["expr"] for target in panel.get("targets", [])]
         for panel in loaded["dashboard"]["panels"]
-    }
-    assert expressions == {
-        panel["title"]: [target["expr"] for target in panel["targets"]]
-        for panel in delivered["panels"]
     }
     assert expressions["Alertes en cours"]
     _, sources = until("/grafana/api/datasources", grafana, PHRASE)

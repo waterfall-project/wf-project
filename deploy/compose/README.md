@@ -12,7 +12,7 @@ développement et la plateforme de service, sauf ceux qu'il monte : `Caddyfile.p
 `garage.toml`, `storage-buckets.sh`, `postgres-volume.sh`, les scripts SQL des rôles et des
 bases, ceux de Prometheus : `prometheus.sh`, `prometheus.yml` et `prometheus-alerts.yml`, ceux
 d'Alertmanager, `alertmanager.sh`, `alertmanager-web.yml` et `alertmanager-client.yml`, ceux de
-Grafana : `grafana-datasource.yml`, `grafana-dashboards.yml` et `grafana-dashboard.json`, et ceux
+Grafana : `grafana-datasource.yml`, `grafana-dashboards.yml` et les cinq `grafana-dashboard-*.json`, et ceux
 du chiffrement : `pg_hba.conf`, `Caddyfile.storage`, `Caddyfile.front`, `prometheus-web.yml` et
 `prometheus-client.yml`.
 
@@ -385,9 +385,14 @@ les compteurs des imports, des exports et des cellules saisies — se collectent
 points ; `docs/exploitation/metriques-metier.md` en donne la liste, les étiquettes et ce que chacune
 compte.
 
-Grafana porte le tableau de bord de l'exploitant, livré par `grafana-dashboard.json` : les composants,
-la file, les espaces, le taux d'erreur et les alertes en cours, lus sur la seule source Prometheus. Il
-se sert à `https://<domaine>/grafana`, par la porte, avec son compte propre, hors de Keycloak :
+Grafana porte les tableaux de bord de l'exploitant, lus sur la seule source Prometheus et livrés par
+cinq fichiers, `grafana-dashboard-*.json`, que `grafana-dashboards.yml` provisionne : « Plateforme
+Waterfall », en six rangées (la santé, l'API, le front, les tâches de fond, l'activité, le stockage et
+les versions), qui montre ce que collecte Waterfall et présente toujours les alertes en cours, et un
+tableau par composant — « Stockage objet » (Garage), « Fournisseur d'identité » (Keycloak),
+« PostgreSQL » et « Redis », ces deux-là par leurs exportateurs, qui sont toujours livrés sous
+Compose. Un test des outils confronte la requête de chaque panneau aux métriques que les composants
+exposent. Il se sert à `https://<domaine>/grafana`, par la porte, avec son compte propre, hors de Keycloak :
 `WATERFALL_GRAFANA_ADMIN_USER` (`operator` par défaut) et `WATERFALL_GRAFANA_ADMIN_PASSWORD`, sans
 lequel Grafana ne démarre pas. Il ne lit ni PostgreSQL ni Redis, et n'a pas de volume : son compte
 est réécrit à chaque démarrage, si bien que le mot de passe de `.env` est celui qui l'ouvre. Pendant

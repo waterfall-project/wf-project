@@ -1233,7 +1233,7 @@ non les trois premiers seuls.
 
 ## US-4430 — Le tableau de bord de Grafana montre tout ce que Prometheus collecte
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-OBS-0030 est tenue telle qu'elle est : le tableau de bord présente toujours les alertes en cours
 - **opérations** : aucune
 - **issue** : 5973
@@ -1252,6 +1252,15 @@ voir ce qui est déjà collecté (#5641).
 
 **Notes de réalisation.** Le tableau se refait à partir de #5641 : il n'y a pas de prototype à
 reprendre (décision de l'auteur du 2026-12-08).
+
+**Réalisé par le lot unique.** Cinq fichiers, `deploy/compose/grafana-dashboard-{platform,storage,
+identity,postgresql,redis}.json`, que Compose monte un à un et que le chart lit par des liens ; les
+tableaux de PostgreSQL et de Redis suivent `postgresql.enabled` et `redis.enabled`, comme leurs
+exportateurs. Les noms des métriques des quatre composants sont relevés des images épinglées
+(Garage v2.6.0, Keycloak 26.8.2, `postgres_exporter` v0.21.1, `redis_exporter` v1.99.0) et déclarés
+dans `tools/tests/test_notification.py`, qui confronte à eux et à ceux de `platform/metrics.py` et du
+front la requête de chaque panneau. Grafana ne lit ni PostgreSQL ni Redis : il reste servi pendant
+leur arrêt, et l'alerte de `component_unavailable` s'y lit par la série `ALERTS` de Prometheus.
 
 **Hors périmètre.** Des tableaux par projet ou par utilisateur.
 
