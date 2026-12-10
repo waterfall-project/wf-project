@@ -203,10 +203,9 @@ const CARRIED_BY_ACTIVE_ROLES: Readonly<
 };
 
 /**
- * The conditions a refusal names for a fact no command of the screen undoes — a project terminal, a
- * revision marked (`STATE_FORBIDS_OPERATION`, US-0702/L1), an account the identity provider no
- * longer knows, whose link or email it refuses (US-4380) —, said as that fact rather than as a
- * condition unmet.
+ * The conditions a refusal names for facts it states — a project terminal, a revision marked
+ * (`STATE_FORBIDS_OPERATION`, US-0702/L1), an account the identity provider no longer knows, whose
+ * link or email it refuses (US-4380) —, said as those facts rather than as a condition unmet.
  */
 const SETTLED: Readonly<
   Record<string, "project_terminal" | "revision_marked" | "unknown_to_identity_provider">
