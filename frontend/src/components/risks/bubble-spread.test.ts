@@ -7,8 +7,8 @@ import { type Bounds, GAP, type Place, type SpreadBubble, spreadBubbles } from "
 /** The matrix, four levels each way. */
 const MATRIX: Bounds = { left: 0, right: 4, bottom: 0, top: 4 };
 
-/** The scale of the least room the chart is laid out in: 115 pixels a level across, 58 up. */
-const SCALE = { x: 115, y: 58 } as const;
+/** The scale of the least room the chart is laid out in: 115 pixels a level across, 38 up. */
+const SCALE = { x: 115, y: 38 } as const;
 
 /** A bubble of the matrix, in the cell of its exact value. */
 function bubble(id: string, x: number, y: number, diameter: number): SpreadBubble {

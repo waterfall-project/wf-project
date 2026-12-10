@@ -742,11 +742,6 @@ export interface ChartProps {
    * element named for it, which the pointer goes through. Memoised by the caller.
    */
   readonly marks?: readonly ChartMark[];
-  /**
-   * Whether the drawing is taller than a curve's (24 rem rather than 18): a chart that lays out a
-   * grid of cells in height — the risk matrix — needs the room.
-   */
-  readonly tall?: boolean;
 }
 
 /**
@@ -789,7 +784,6 @@ export function Chart({
   exported,
   onPoint,
   marks,
-  tall = false,
 }: ChartProps) {
   const t = useTranslations("chart");
   const drawing = useRef<HTMLDivElement>(null);
@@ -895,12 +889,7 @@ export function Chart({
         <Probes />
       </span>
       <div className="relative">
-        <div
-          ref={drawing}
-          role="img"
-          aria-label={description}
-          className={cn("w-full", tall ? "h-96" : "h-72")}
-        />
+        <div ref={drawing} role="img" aria-label={description} className="h-72 w-full" />
         {/* Over the drawing, never in its way: the pointer reaches the points under them. */}
         {placed.length > 0 ? (
           <div role="group" aria-label={t("marks")}>

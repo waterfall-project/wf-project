@@ -96,12 +96,12 @@ const BUBBLE = { smallest: 12, largest: 40 } as const;
 const GRID = { left: 76, right: 24, top: 60, bottom: 44 } as const;
 
 /**
- * The room the bubbles are moved apart in, in pixels: the height of the drawing (`tall` of
- * `Chart`, 24 rem), and the narrowest width it is shown at, the window of 911 points with the
- * navigation open. A wider drawing, or the exported image, only sets them further apart: the room
- * is the least, so no two bubbles moved apart cover each other at any width above it.
+ * The room the bubbles are moved apart in, in pixels: the height of the drawing of `Chart`
+ * (18 rem), and the narrowest width it is shown at, the window of 911 points with the navigation
+ * open. A wider drawing, or the exported image, only sets them further apart: the room is the
+ * least, so no two bubbles moved apart cover each other at any width above it.
  */
-const ROOM = { width: 560, height: 384 } as const;
+const ROOM = { width: 560, height: 288 } as const;
 
 /**
  * The band of the opportunities, in the units of the axis of severity: under the matrix — which
@@ -632,7 +632,6 @@ export function RiskBubbleChart({ matrix, exported, onOpen }: RiskBubbleChartPro
       exported={exported}
       onPoint={open}
       marks={marks}
-      tall
     >
       <RiskCountsTable matrix={matrix} />
     </Chart>
