@@ -249,8 +249,8 @@ def test_the_readings_carry_the_figures_computed_by_hand() -> None:
     # The order book: PRJ-001's reference budget kept by its reference, and those of the four
     # projects in progress of the slice, 33,730 + 50,595 + 32,850 + 14,425.
     assert value["order_book"] == "70447996.56"
-    # The one offer marked: 120 h at 80, 15,000 and 60 h at 75 = 29,100, at 60 %.
-    assert (value["pipeline_gross"], value["pipeline_weighted"]) == ("29100.00", "17460.00")
+    # The one offer marked: 120 h at 80, 15,000 and 60 h at 80 = 29,400, at 60 %.
+    assert (value["pipeline_gross"], value["pipeline_weighted"]) == ("29400.00", "17640.00")
     # PRJ-305, completed on 16 March 2026: 3,800 + 12,500 + 2,900.
     assert value["delivered"] == "19200.00"
     # Won in the period: PRJ-001, PRJ-301 to PRJ-305; lost: PRJ-309; PRJ-310 abandoned counts not.
@@ -290,6 +290,21 @@ def _amounts(items: list[dict[str, Any]]) -> Decimal:
 
 
 @pytest.mark.requirement(REQUIREMENT)
+def test_the_workload_of_the_witness_shows_its_three_zones_and_every_role_works_us_4440() -> None:
+    # [US-4440] The capacities of the roles are those of the twelve projects: on the horizon of the
+    # reading, a month nominal, a month over the capacity, a month under the threshold, and no
+    # role without an hour.
+    roles = _readings()["portfolio_workload"]["roles"]
+    zones = {month["zone"] for role in roles for month in role["months"]}
+    assert zones == {"nominal", "alert", "watch"}
+    for role in roles:
+        assert sum(Decimal(month["hours"]) for month in role["months"]) > 0, role["label"]
+    capacities = sum(Decimal(role["capacity_monthly_hours"]) for role in roles)
+    assert capacities < Decimal(100) * max(
+        Decimal(total["hours"]) for total in _readings()["portfolio_workload"]["monthly_totals"]
+    )
+
+
 def test_each_total_of_the_readings_is_the_sum_of_its_lines() -> None:
     found = _readings()
     listed = found["portfolio_projects"]

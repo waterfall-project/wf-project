@@ -19,6 +19,7 @@ volumes of the reference are the full ones.
 import re
 from dataclasses import replace
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -117,6 +118,15 @@ def test_two_draws_of_the_set_give_the_same_reference_and_the_same_projects() ->
     assert drawn_projects(first) == drawn_projects(second)
     assert drawn_projects(first, 600)[: len(drawn_projects(first))] == drawn_projects(first)
     assert Draw("x", 1).below(10**9) == Draw("x", 1).below(10**9) != Draw("x", 2).below(10**9)
+
+
+@pytest.mark.story(STORY)
+def test_the_roles_drawn_keep_the_capacities_of_the_set_us_4440() -> None:
+    # [US-4440] The roles of the witness are sized to its twelve projects; the roles the set draws
+    # for its three hundred are drawn from the seed alone, a headcount of one to twelve each.
+    reference = draw_reference(base())
+    assert reference.roles
+    assert {role.headcount for role in reference.roles} <= {Decimal(each) for each in range(1, 13)}
 
 
 @pytest.mark.story(STORY)

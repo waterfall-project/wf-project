@@ -12255,6 +12255,17 @@ contrat change avant le code.
   (`tools/tests/test_mockuniverse.py`) tient chaque rôle à la règle. Les heures suivent le
   calendrier : en changer, ou changer ses heures, change la capacité à la lecture suivante. Une
   révision marquée garde, dans son image, les heures de son marquage (WF-REF-0130).
+- **Les capacités des trois rôles du témoin sont à la mesure de ses douze projets** (US-4440,
+  #5645). L'ingénieur électricien compte 14 personnes (2 426,67 h par mois), le technicien de mise
+  en service 10 (1 733,33 h), le monteur câbleur 4 (693,33 h) : sur l'horizon du plan de charge
+  agrégé du témoin, des mois nominaux, deux au-dessus de 100 % et des mois en sous-charge. Le
+  monteur câbleur n'est plus sans heure : deux lignes de la tranche du portefeuille — « Montage »
+  de PRJ-304, « Réception » de PRJ-303 — et la « Mise en service » de l'offre PRJ-306 lui sont
+  confiées, de la même catégorie que l'ingénieur, donc au même taux. Le jeu de référence ne change
+  pas de taille : les cent cinquante rôles qu'il tire ont un effectif de un à douze, et l'exemple
+  des trois cents projets (`portfolio_workload*.json`) garde les capacités qu'il avait (1 360 666,67
+  h), que le faux back porte en constante (`REFERENCE_CAPACITIES`) plutôt que de les lire des
+  rôles du témoin.
 - **L'écriture ne porte que l'effectif.** `createResourceRole` et `updateResourceRole` écrivent
   `RoleCapacityWrite`, `headcount` seul. Le contrat ne refusait jusqu'ici aucune propriété inconnue
   d'un corps : ses objets sont ouverts, et le service ignore ce qu'ils ne déclarent pas. Pour que

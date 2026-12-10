@@ -43,6 +43,7 @@ from wftools.mockids import (
 from wftools.mockportfolio import generated_label
 from wftools.mockstructure import LABOUR_RATES, JsonObject, JsonValue, decimal, hourly_rate, money
 from wftools.mockwitness import (
+    CABLE_FITTER,
     COMMISSIONING,
     COMMISSIONING_TECHNICIAN,
     ELECTRICAL_ENGINEERING,
@@ -56,8 +57,15 @@ CREATED, PRICING, IN_PROGRESS = "created", "pricing", "in_progress"
 COMPLETED, LOST, ABANDONED = "completed", "lost", "abandoned"
 IDENTIFIED, DISMISSED, OCCURRED = "identified", "dismissed", "occurred"
 
-ROLE_CATEGORIES = {ENGINEER: ELECTRICAL_ENGINEERING, COMMISSIONING_TECHNICIAN: COMMISSIONING}
-"""The category each role of the slice holds (``resource_roles``), whose rate prices its lines."""
+ROLE_CATEGORIES = {
+    ENGINEER: ELECTRICAL_ENGINEERING,
+    COMMISSIONING_TECHNICIAN: COMMISSIONING,
+    CABLE_FITTER: ELECTRICAL_ENGINEERING,
+}
+"""The category each role of the slice holds (``resource_roles``), whose rate prices its lines.
+
+The cable fitter holds the category of the engineer, so that a line of his is priced as it was
+when the engineer held it (US-4440)."""
 
 PLATFORM: JsonObject = {"kind": "platform"}
 """The author of every write of the witness: the platform (EP-05, « Le chargeur du témoin »)."""
@@ -410,7 +418,7 @@ R3 = Project(
             "2026-06-26",
             _bought("Travaux de génie électrique", SUBCONTRACTING, "25000.00"),
         ),
-        _task("Réception", "2026-10-05", "2026-10-23", _labour("Réception", ENGINEER, 40)),
+        _task("Réception", "2026-10-05", "2026-10-23", _labour("Réception", CABLE_FITTER, 40)),
     ),
     (
         _offer("2025-11-03", "2025-12-01"),
@@ -447,7 +455,7 @@ R4 = Project(
             (_bought("Charpente métallique", SUBCONTRACTING, "1500.00"),),
             started_on=_d("2026-02-02"),
         ),
-        _task("Montage", "2026-08-03", "2026-08-21", _labour("Montage", ENGINEER, 50)),
+        _task("Montage", "2026-08-03", "2026-08-21", _labour("Montage", CABLE_FITTER, 50)),
     ),
     (
         _offer("2025-10-13", "2025-11-03"),
@@ -528,7 +536,7 @@ O1 = Project(
             "Mise en service",
             "2027-01-11",
             "2027-01-29",
-            _labour("Mise en service", COMMISSIONING_TECHNICIAN, 60),
+            _labour("Mise en service", CABLE_FITTER, 60),
         ),
     ),
     (_offer("2026-03-02", "2026-04-20"),),

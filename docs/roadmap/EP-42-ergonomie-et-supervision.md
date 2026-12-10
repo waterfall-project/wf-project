@@ -1259,7 +1259,7 @@ reprendre (décision de l'auteur du 2026-12-08).
 
 ## US-4440 — Les capacités des rôles du témoin sont à la mesure de ses douze projets
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — jeu de données (WF-QUA-0040 est close par EP-13)
 - **opérations** : `getPortfolioWorkload`, `listResourceRoles`
 - **issue** : 5974
