@@ -26,7 +26,15 @@ from nodes_support import Tree, mark, signed_in
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 from rebases_support import rebased
-from risk_own_estimate_support import DESIGNATED, PLANS, declared, provision_line, reestimated
+from risk_own_estimate_support import (
+    DESIGNATED,
+    PLANS,
+    adding,
+    consumed,
+    declared,
+    provision_line,
+    reestimated,
+)
 from risks_support import STUDY, Costed, Risks, costed, recomposed
 from sqlalchemy import select, update
 from test_own_estimates_whole import HOURS, WIRING, designated
@@ -258,3 +266,53 @@ def test_the_recomposition_of_an_own_estimate_pruned_writes_no_date(
     answer = recomposed(api, project, (revision, undated_own))
     assert (answer["is_pruned"], answer["is_up_to_date"], since(answer)) == (False, False, None)
     assert kept(project, undated_own).out_of_date_since is None
+
+
+def _renamed(risks: Risks, risk: dict[str, Any]) -> dict[str, Any]:
+    """Rename a risk: its provision line is written again under its label (``rename_provision``)."""
+    answer = risks.update(risk, label="Grue à louer")
+    assert answer.status_code == 200, answer.text
+    return answer.json()
+
+
+def _reviewed(risks: Risks, risk: dict[str, Any]) -> dict[str, Any]:
+    """Review a risk at another probability: the amount of its line moves (``set_provision``)."""
+    return risks.reviewed(risk, probability="0.6")
+
+
+@pytest.mark.parametrize("act", [_renamed, _reviewed], ids=["rename_provision", "review"])
+def test_a_write_of_a_provision_line_dates_a_differential_at_the_instant_of_its_act(
+    api: ContractClient, project: Costed, act: Any
+) -> None:
+    # The instant of the act is passed down the signatures to the write of the counter of the main
+    # structure: the date is the one the risk bears as its last update, not one read again there.
+    risk = adding(api, project)
+    amendment = opened_amendment(api, project)
+    answered = act(risk.risks, risk.read())
+    instant = datetime.fromisoformat(answered["audit"]["updated_at"])
+    assert since(served(project, amendment)) == instant
+    assert kept(project, amendment).out_of_date_since == instant
+
+
+def test_a_differential_merged_and_an_own_estimate_consumed_are_served_without_date(
+    api: ContractClient, project: Costed
+) -> None:
+    # « À jour ou à actualiser » is said of a structure still to update: the row of one merged, or
+    # consumed, out of date keeps its date, which nothing clears, and its reading says none.
+    risk = adding(api, project)
+    late = out_of_date(api, project)
+    dated = since(served(project, late.structure_id))
+    own = since(served(project, risk.structure_id))
+    assert dated is not None
+    assert own is not None
+    with project.stage.owner.begin() as connection:
+        connection.execute(
+            update(CostStructure)
+            .where(CostStructure.id == UUID(late.structure_id))
+            .values(is_merged=True)
+        )
+    consumed(project, risk)
+    assert served(project, late.structure_id)["out_of_date_since"] is None
+    assert served(project, risk.structure_id)["out_of_date_since"] is None
+    assert kept(project, late.structure_id).out_of_date_since == dated
+    assert kept(project, risk.structure_id).out_of_date_since == own

@@ -155,9 +155,14 @@ def date_out_of_date(
         .values(out_of_date_since=at)
         .execution_options(synchronize_session=False)
     )
-    # The statement does not synchronize the session: a structure it holds reads its date again.
+    # The statement does not synchronize the session: a structure of the revision it holds reads
+    # its date again, the others being left as they are.
     for held in tuple(session.identity_map.values()):
-        if isinstance(held, CostStructure) and held.kind in kinds:
+        if (
+            isinstance(held, CostStructure)
+            and (held.project_id, held.revision_id) == revision
+            and held.kind in kinds
+        ):
             session.expire(held, ["out_of_date_since"])
 
 
