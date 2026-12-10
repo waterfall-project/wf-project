@@ -25,8 +25,8 @@ sees it, writing nothing.
   coefficient: the mean of the coefficients of the years of the task weighted by their shares
   (``task_coefficient``), the one the analysis converts an amount typed by, so that the formula of
   the workbook gives the amount the application does (#2848).
-- **The header.** As the estimate's (``exporting``): the company, the client, the revision by its
-  version, the structure by its label, the currency, and the date of the review the order carries,
+- **The header.** As the estimate's (``exporting``): the company, the client, the activity, the revision
+  by its version, the structure by its label, the currency, and the date of the review the order carries,
   the day of the request when it carries none.
 """
 
@@ -205,6 +205,9 @@ def remaining_of(
         company=settings.company_name,
         client=project.client or "",
         project=project.label,
+        activity=exporting.activity_of(
+            session, project_id, revision_id, marked=revision.status == "marked"
+        ),
         revision=revision.version_name or exporting.IN_PROGRESS_VERSION,
         structure=structure.label,
         review_date=order.review_date or current_day(at),

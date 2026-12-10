@@ -84,6 +84,27 @@ def test_the_presentation_opens_with_the_format_and_the_version() -> None:
     ]
 
 
+@pytest.mark.story("US-4190")
+@pytest.mark.requirement("WF-INTF-0110-A")
+def test_the_presentation_says_the_activity_after_the_project_and_moves_nothing_else() -> None:
+    # [US-4190] « une ligne d'activité » à la présentation, après le projet ; sans activité, aucune.
+    said = open_workbook(write_workbook(make_estimate(activity="NUC Nucléaire")))["Présentation"]
+    bare = open_workbook(write_workbook(make_estimate()))["Présentation"]
+    assert [said["A4"].value, said["A5"].value, said["B5"].value] == [
+        bare["A4"].value,
+        "Activité",
+        "NUC Nucléaire",
+    ]
+    assert (bare["A5"].value, bare["B5"].value) == (None, None)
+    # Every other cell of the sheet is the same with or without the activity.
+    cells = {
+        (cell.coordinate, cell.value) for row in said.iter_rows() for cell in row if cell.row != 5
+    }
+    assert cells == {
+        (cell.coordinate, cell.value) for row in bare.iter_rows() for cell in row if cell.row != 5
+    }
+
+
 def test_the_presentation_shows_the_project_and_the_breakdown_by_nature() -> None:
     content = write_workbook(make_estimate())
     sheet = open_workbook(content)["Présentation"]

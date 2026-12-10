@@ -152,3 +152,5 @@ class Estimate:
     subprojects: tuple[Subproject, ...]
     lots: tuple[Lot, ...]
     outside_lot: Tab | None = None
+    # « code label » of the activity of the revision, none without one (US-4190).
+    activity: str | None = None
