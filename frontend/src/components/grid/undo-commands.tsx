@@ -35,7 +35,7 @@ import type { Outcome } from "@/api/problem";
 import { OutcomeNotice } from "@/components/commands/outcome-notice";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { MenuCommand } from "@/components/commands/menu-command";
-import { shortcutKeys } from "@/components/commands/shortcuts";
+import { pressesKey, type ShortcutId, shortcutKeys } from "@/components/commands/shortcuts";
 import { UNAVAILABLE } from "@/components/commands/offer";
 import { Button } from "@/components/ui/button";
 import {
@@ -93,6 +93,9 @@ export interface UndoControl {
   readonly clear: () => void;
 }
 
+/** The entry of the register each command is pressed by. */
+const UNDO_KEYS: Readonly<Record<UndoCommand, ShortcutId>> = { undo: "undo", redo: "redo" };
+
 /** The command a key asks for: Ctrl+Z undoes, Ctrl+Shift+Z redoes — Cmd on a Mac. */
 export function undoShortcut(event: {
   readonly key: string;
@@ -102,10 +105,13 @@ export function undoShortcut(event: {
   readonly shiftKey: boolean;
 }): UndoCommand | undefined {
   // Alt aside: AltGr, which Windows reports as Ctrl and Alt together, types a character.
-  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== "z") {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) {
     return undefined;
   }
-  return event.shiftKey ? "redo" : "undo";
+  if (event.shiftKey) {
+    return pressesKey("redo", event.key) ? "redo" : undefined;
+  }
+  return pressesKey("undo", event.key) ? "undo" : undefined;
 }
 
 /** Whether an element is a field being entered, whose own undo is the browser's. */
@@ -216,7 +222,7 @@ export function UndoCommands({ control }: { readonly control?: UndoControl | und
           key={command}
           label={t(command)}
           help={said(`${command}.help`)}
-          keys={shortcutKeys(command)}
+          keys={shortcutKeys(UNDO_KEYS[command])}
           {...(control === undefined ? { unavailable: t("unavailable"), describedBy: reason } : {})}
         >
           <Button
@@ -288,7 +294,7 @@ function UnavailableReason({ id }: { readonly id: string }) {
 
 /** Whether a key opens the menu of a cell: Shift+F10, or the Menu key. */
 function opensMenu(event: KeyboardEvent<HTMLElement>): boolean {
-  return (event.key === "F10" && event.shiftKey) || event.key === "ContextMenu";
+  return (pressesKey("openMenu", event.key) && event.shiftKey) || event.key === "ContextMenu";
 }
 
 /** The `contextmenu` events the keyboard sent, which the browser did not. */
@@ -706,7 +712,7 @@ function UndoMenuItems({
           item={ContextMenuItem}
           label={t(command)}
           help={said(`${command}.help`)}
-          keys={shortcutKeys(command)}
+          keys={shortcutKeys(UNDO_KEYS[command])}
           {...(control === undefined ? { unavailable: t("unavailable"), describedBy: reason } : {})}
           icon={command === "undo" ? <Undo2 aria-hidden="true" /> : <Redo2 aria-hidden="true" />}
           {...(control === undefined ? { className: UNAVAILABLE } : {})}

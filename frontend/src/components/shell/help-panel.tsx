@@ -42,7 +42,7 @@ import {
 
 import { readHelp } from "@/api/actions/help";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
-import { shortcutKeys } from "@/components/commands/shortcuts";
+import { pressesKey, shortcutKeys } from "@/components/commands/shortcuts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -375,7 +375,7 @@ function ScreenHelp({ code }: { readonly code: string }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (
-        event.key !== "F1" ||
+        !pressesKey("help", event.key) ||
         event.ctrlKey ||
         event.altKey ||
         event.metaKey ||

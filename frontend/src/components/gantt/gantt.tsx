@@ -55,7 +55,7 @@ import {
   useState,
 } from "react";
 
-import { shortcutKeys } from "@/components/commands/shortcuts";
+import { characterOfCode, pressesKey, shortcutKeys } from "@/components/commands/shortcuts";
 import type { ChartProvenance } from "@/components/chart/chart";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { MenuCommand } from "@/components/commands/menu-command";
@@ -189,10 +189,12 @@ function keyZoom(event: KeyboardEvent): 1 | -1 | undefined {
   if (!(event.ctrlKey || event.metaKey) || event.altKey) {
     return undefined;
   }
-  if (["+", "="].includes(event.key) || event.code === "NumpadAdd") {
+  // The character typed, or that of the numeric keypad, which types it whatever the layout.
+  const keypad = event.code.startsWith("Numpad") ? characterOfCode(event.code) : undefined;
+  if (pressesKey("zoomIn", event.key) || pressesKey("zoomIn", keypad)) {
     return 1;
   }
-  return event.key === "-" || event.code === "NumpadSubtract" ? -1 : undefined;
+  return pressesKey("zoomOut", event.key) || pressesKey("zoomOut", keypad) ? -1 : undefined;
 }
 
 /**

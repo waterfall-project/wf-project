@@ -47,7 +47,13 @@ import {
 import type { CommandHelp } from "@/components/commands/command-tooltip";
 import { MenuCommand } from "@/components/commands/menu-command";
 import { onMac } from "@/components/commands/shortcut";
-import { SHORTCUTS, shortcutKeys } from "@/components/commands/shortcuts";
+import {
+  characterOfCode,
+  pressesKey,
+  SHORTCUTS,
+  type ShortcutId,
+  shortcutKeys,
+} from "@/components/commands/shortcuts";
 import { ContextMenuItem } from "@/components/ui/context-menu";
 import { cn } from "@/components/ui/utils";
 
@@ -518,23 +524,19 @@ export function rowAfterFold<Row>(
 /** What the folding of a grid does at a key: fold the row, unfold it, or unfold the whole tree. */
 export type FoldCommand = "collapse" | "expand" | "expandAll";
 
-/** Each command of the folding, and the characters of its keys. */
-const FOLD_CHARACTERS: readonly (readonly [FoldCommand, readonly string[]])[] = [
-  ["collapse", ["-", "_"]],
-  ["expand", ["+", "="]],
-  ["expandAll", ["*"]],
+/**
+ * Each command of the folding, and the entry of the register its key is: its character, or the
+ * twin the same key types with Shift or without ("_" beside "-", "=" beside "+").
+ */
+const FOLD_ENTRIES: readonly (readonly [FoldCommand, ShortcutId])[] = [
+  ["collapse", "collapseRow"],
+  ["expand", "expandRow"],
+  ["expandAll", "expandAll"],
 ];
-
-/** The keys of the numeric keypad, which type the same character whatever the layout. */
-const KEYPAD: Readonly<Record<string, FoldCommand>> = {
-  NumpadSubtract: "collapse",
-  NumpadAdd: "expand",
-  NumpadMultiply: "expandAll",
-};
 
 /** The command a character asks for, if any. */
 function commandOf(character: string | undefined): FoldCommand | undefined {
-  return FOLD_CHARACTERS.find(([, characters]) => characters.includes(character ?? ""))?.[0];
+  return FOLD_ENTRIES.find(([, id]) => pressesKey(id, character))?.[0];
 }
 
 /** What the browser says of the layout of the keyboard: the character of each key, by its place. */
@@ -589,7 +591,10 @@ export function foldShortcut(
   if (!event.altKey || altGraph || event.ctrlKey || event.metaKey) {
     return undefined;
   }
-  const keypad = KEYPAD[event.code];
+  // The numeric keypad types the same character whatever the layout.
+  const keypad = event.code.startsWith("Numpad")
+    ? commandOf(characterOfCode(event.code))
+    : undefined;
   if (keypad !== undefined) {
     return keypad;
   }

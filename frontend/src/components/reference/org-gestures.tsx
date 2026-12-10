@@ -18,7 +18,7 @@ import { CornerDownRight, CornerUpLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
-import { shortcutKeys } from "@/components/commands/shortcuts";
+import { characterOfCode, pressesKey, shortcutKeys } from "@/components/commands/shortcuts";
 import { updateReferenceObject } from "@/api/actions/reference";
 import type { Outcome } from "@/api/problem";
 import { refocus } from "@/components/grid/gesture-dialog";
@@ -258,15 +258,13 @@ export function useOrgGestures(
               return undefined;
             }
             // By its place on the keyboard, which Alt changes the character of on some layouts.
-            const gesture = ["KeyM", "m"].some(
-              (name) => name === event.code || name === event.key.toLowerCase(),
-            )
-              ? "under"
-              : ["KeyR", "r"].some(
-                    (name) => name === event.code || name === event.key.toLowerCase(),
-                  )
-                ? "root"
-                : undefined;
+            const placed = characterOfCode(event.code);
+            const gesture =
+              pressesKey("putUnder", event.key) || pressesKey("putUnder", placed)
+                ? "under"
+                : pressesKey("putAtRoot", event.key) || pressesKey("putAtRoot", placed)
+                  ? "root"
+                  : undefined;
             if (gesture === undefined || row === undefined) {
               return undefined;
             }

@@ -14,11 +14,22 @@
  * - a control that tells its keys (`aria-keyshortcuts`) itself rather than through its tooltip,
  *   which shows them: only the cells of a grid, which bear no tooltip, and the trigger of a tooltip
  *   set it;
- * - an entry of the register no source reads: a key the panel would list for nothing.
+ * - a handler that compares the key pressed to a key of the register written in place — an
+ *   `event.key` or `event.code` compared to a string, a case of a `switch` on it, a list or a table
+ *   it is looked up in —, rather than asking the register (`pressesKey`), so that the key the
+ *   register declares is the key the handler takes; the keys a widget takes of its own, which no
+ *   command declares, are listed below with their reason (`WIDGET_KEYS`);
+ * - an entry of the register no source reads — as the keys of a control (`shortcutKeys`), as the
+ *   keys of a handler (`pressedKeys`, `pressesKey`), as `SHORTCUTS.x`, or as the value of a table
+ *   typed by `ShortcutId` —: a key the panel would list for nothing;
+ * - an entry a handler takes that no control shows, but those no command bears (`UNBORNE`): a
+ *   command mounted without the keys of its handler.
  *
- * What it cannot see stays with the review: a key compared to `event.key` by a handler whose
- * command declares none — a handler is no declaration —, a list of keys built from a function of
- * another module, and keys given through the props a component receives.
+ * What it cannot see stays with the review: the modifiers a handler asks, which it judges itself
+ * (Ctrl or Cmd, Shift that a layout asks, AltGr); a key compared to a name bound elsewhere than to
+ * a string, a list or a table (a parameter, a function of another module); keys given through the
+ * props a component receives; a table typed by `ShortcutId` read by a handler only, which counts as
+ * shown.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -27,7 +38,7 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 import { isNamedKey } from "./shortcut";
-import { SHORTCUTS } from "./shortcuts";
+import { characterOfCode, pressedKeys, SHORTCUTS, type ShortcutId } from "./shortcuts";
 
 const SOURCES = join(import.meta.dirname, "..", "..");
 
@@ -173,6 +184,153 @@ function toldFaults(
 }
 
 /**
+ * The keys a widget takes of its own, by its source: none is a command, and the register lists
+ * none of them as such, though the register names the same key for a command elsewhere.
+ */
+const WIDGET_KEYS: ReadonlyMap<string, readonly string[]> = new Map([
+  // The Enter that ends a composition validates nothing; Tab tells which way the entry validated
+  // by the register's keys (`validateEntry`) goes; Space opens a list, as the browser's does.
+  [join("components", "grid", "cell-editor.tsx"), ["Enter", "Tab", " "]],
+  // Enter follows the link a cell holds, as a click would; Space does not scroll the page.
+  [join("components", "grid", "grid-keyboard.ts"), ["Enter", " "]],
+  // The arrows go into a folded run and out of it, as they move the cursor of the grid (`moved`).
+  [join("components", "grid", "folded-runs.tsx"), ["ArrowDown", "ArrowUp"]],
+  // A field validates by Enter, a popover or a pane closes by Escape, a list moves by Tab.
+  [join("components", "grid", "picker-editor.tsx"), ["Enter", "Tab"]],
+  [join("components", "grid", "period-filter.tsx"), ["Enter"]],
+  [join("components", "grid", "range-filter.tsx"), ["Enter"]],
+  [join("components", "grid", "details-pane.tsx"), ["Escape"]],
+  [join("components", "grid", "selection-bar.tsx"), ["Escape"]],
+  [join("components", "reference", "entry-picker.tsx"), ["Escape", "Enter", "Tab"]],
+  [join("components", "markdown", "link-form.tsx"), ["Escape", "Enter"]],
+  [join("components", "remaining", "kanban-card.tsx"), ["Escape", "Enter", " "]],
+  // Space presses a tab, as the browser's button does.
+  [join("components", "ui", "tab-list.tsx"), [" "]],
+  // The arrows, Home and End walk the options of a list, the radios of a menu, the bars of a
+  // chronology, as the patterns of WAI-ARIA do; Escape drops a bar dragged. Alt with Up or Down
+  // moves a bar to another lane: a key the register does not hold yet, which the review notes.
+  [join("components", "admin", "user-cells.tsx"), ["ArrowDown", "ArrowUp", "Home", "End"]],
+  [
+    join("components", "grid", "check-menu.tsx"),
+    ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"],
+  ],
+  [join("components", "projects", "contributor-search.tsx"), ["ArrowDown", "ArrowUp"]],
+  [
+    join("components", "gantt", "timeline-chart.tsx"),
+    ["Escape", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"],
+  ],
+]);
+
+/** A key as a handler compares it: a letter whatever its case, a place by its character. */
+function asPressed(text: string): string {
+  const placed = characterOfCode(text) ?? text;
+  return placed.length === 1 ? placed.toLowerCase() : placed;
+}
+
+/** The keys of the register as a handler compares them, the twins of its signs included. */
+const REGISTERED: ReadonlySet<string> = new Set(
+  (Object.keys(SHORTCUTS) as ShortcutId[])
+    .flatMap((id) => pressedKeys(id))
+    .flatMap((key) => [key, ...(key === "+" ? ["="] : key === "-" ? ["_"] : [])])
+    .map(asPressed),
+);
+
+/** Whether a node is the key of an event: `event.key`, `x.code`, `event.key.toLowerCase()`. */
+function isEventKey(node: ts.Node): boolean {
+  if (ts.isParenthesizedExpression(node)) {
+    return isEventKey(node.expression);
+  }
+  if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+    return (
+      ["toLowerCase", "toUpperCase"].includes(node.expression.name.text) &&
+      isEventKey(node.expression.expression)
+    );
+  }
+  return ts.isPropertyAccessExpression(node) && ["key", "code"].includes(node.name.text);
+}
+
+/** The expression a node stands for: itself, or what the name it is is bound to. */
+function boundOf(node: ts.Expression): ts.Expression {
+  return ts.isIdentifier(node) ? (scoped(node.text, node) ?? node) : node;
+}
+
+/** The keys a list or a table a key is looked up in names: its strings, or its properties. */
+function namedIn(node: ts.Expression): ts.Node[] {
+  const bound = boundOf(node);
+  if (ts.isArrayLiteralExpression(bound)) {
+    return bound.elements.filter((element) => ts.isStringLiteral(element));
+  }
+  if (ts.isObjectLiteralExpression(bound)) {
+    return bound.properties.flatMap((property) =>
+      property.name === undefined ? [] : [property.name],
+    );
+  }
+  return [];
+}
+
+/** The operators that compare two values. */
+const EQUALITIES: ReadonlySet<ts.SyntaxKind> = new Set([
+  ts.SyntaxKind.EqualsEqualsEqualsToken,
+  ts.SyntaxKind.ExclamationEqualsEqualsToken,
+  ts.SyntaxKind.EqualsEqualsToken,
+  ts.SyntaxKind.ExclamationEqualsToken,
+]);
+
+/** The keys a comparison or an `in` holds the key of an event to: a string, a table's names. */
+function binaryKeys(node: ts.BinaryExpression): ts.Node[] {
+  const kind = node.operatorToken.kind;
+  if (EQUALITIES.has(kind)) {
+    const other = isEventKey(node.left) ? node.right : isEventKey(node.right) ? node.left : null;
+    return other !== null && ts.isStringLiteral(other) ? [other] : [];
+  }
+  return kind === ts.SyntaxKind.InKeyword && isEventKey(node.left) ? namedIn(node.right) : [];
+}
+
+/** Whether a node looks the key of an event up in a list: `KEYS.includes(event.key)`. */
+function looksUp(node: ts.Node): node is ts.CallExpression & {
+  readonly expression: ts.PropertyAccessExpression;
+} {
+  return (
+    ts.isCallExpression(node) &&
+    ts.isPropertyAccessExpression(node.expression) &&
+    node.expression.name.text === "includes" &&
+    node.arguments.some(isEventKey)
+  );
+}
+
+/** The keys a node compares the key of an event to, written in place: the nodes that write them. */
+function comparedKeys(node: ts.Node): ts.Node[] {
+  if (ts.isBinaryExpression(node)) {
+    return binaryKeys(node);
+  }
+  if (ts.isCaseClause(node) && ts.isSwitchStatement(node.parent.parent)) {
+    return isEventKey(node.parent.parent.expression) && ts.isStringLiteral(node.expression)
+      ? [node.expression]
+      : [];
+  }
+  if (ts.isElementAccessExpression(node) && isEventKey(node.argumentExpression)) {
+    return namedIn(node.expression);
+  }
+  return looksUp(node) ? namedIn(node.expression.expression) : [];
+}
+
+/** The text of a node that writes a key: a string, or the name of a property. */
+function keyText(node: ts.Node): string | undefined {
+  return ts.isStringLiteral(node) || ts.isIdentifier(node) ? node.text : undefined;
+}
+
+/** What a node of a handler does against the register: the keys of the register it writes. */
+function handledFaults(node: ts.Node, path: string, at: (node: ts.Node) => string): string[] {
+  const own = WIDGET_KEYS.get(path) ?? [];
+  return comparedKeys(node).flatMap((written) => {
+    const text = keyText(written);
+    return text === undefined || own.includes(text) || !REGISTERED.has(asPressed(text))
+      ? []
+      : [`${at(written)} takes the key « ${text} » outside the register`];
+  });
+}
+
+/**
  * What a source does against the register, by its path below `src/`: each fault, with its line.
  */
 function faults(path: string, source: string): string[] {
@@ -196,6 +354,7 @@ function faults(path: string, source: string): string[] {
     if (ts.isJsxAttribute(node) || ts.isPropertyAssignment(node)) {
       found.push(...toldFaults(node, path, at(node)));
     }
+    found.push(...handledFaults(node, path, at));
     ts.forEachChild(node, visit);
   };
   visit(file);
@@ -221,15 +380,104 @@ function sources(): Map<string, string> {
   );
 }
 
+/** How the sources read the entries of the register: those shown, those pressed, all read. */
+interface Readings {
+  readonly shown: Set<string>;
+  readonly pressed: Set<string>;
+  readonly read: Set<string>;
+}
+
+/** The names of the entries a node writes: the strings in it that are entries of the register. */
+function entriesIn(node: ts.Node): string[] {
+  return strings(node).filter((text) => Object.hasOwn(SHORTCUTS, text));
+}
+
 /**
- * Whether a source reads an entry of the register: it imports the register and names the entry, as
- * a string (`shortcutKeys("undo")`, a table of the entries) or a property (`SHORTCUTS.undo`).
+ * How sources read the entries of the register, by the parser: the arguments of `shortcutKeys`,
+ * `SHORTCUTS.x` and the values of a table typed by `ShortcutId` show an entry; the first argument
+ * of `pressedKeys` and `pressesKey` presses it. A string elsewhere, the name of a gesture that is
+ * also that of an entry, reads nothing.
  */
-function reads(id: string, source: string): boolean {
-  return (
-    /from "(?:@\/components\/commands|\.)\/shortcuts"/.test(source) &&
-    new RegExp(`["']${id}["']|SHORTCUTS\\.${id}\\b`).test(source)
-  );
+function readings(all: ReadonlyMap<string, string>): Readings {
+  const found: Readings = { shown: new Set(), pressed: new Set(), read: new Set() };
+  const add = (into: Set<string>, ids: readonly string[]) => {
+    for (const id of ids) {
+      into.add(id);
+      found.read.add(id);
+    }
+  };
+  for (const [path, source] of all) {
+    if (path === REGISTER) {
+      continue;
+    }
+    const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const visit = (node: ts.Node) => {
+      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+        const callee = node.expression.text;
+        if (callee === "shortcutKeys") {
+          add(found.shown, node.arguments.flatMap(entriesIn));
+        } else if (["pressedKeys", "pressesKey"].includes(callee) && node.arguments[0]) {
+          add(found.pressed, entriesIn(node.arguments[0]));
+        }
+      }
+      if (
+        ts.isPropertyAccessExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        node.expression.text === "SHORTCUTS"
+      ) {
+        add(
+          found.shown,
+          [node.name.text].filter((id) => Object.hasOwn(SHORTCUTS, id)),
+        );
+      }
+      if (
+        ts.isVariableDeclaration(node) &&
+        node.initializer !== undefined &&
+        node.type?.getText().includes("ShortcutId") === true
+      ) {
+        add(found.shown, tableValues(node.initializer).flatMap(entriesIn));
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(file);
+  }
+  return found;
+}
+
+/** The values of a table: those of its properties, or the elements of a list, its pairs' too. */
+function tableValues(table: ts.Expression): ts.Node[] {
+  if (ts.isObjectLiteralExpression(table)) {
+    return table.properties.flatMap((property) =>
+      ts.isPropertyAssignment(property) ? [property.initializer] : [],
+    );
+  }
+  return ts.isArrayLiteralExpression(table) ? [...table.elements] : [];
+}
+
+/**
+ * The entries no command bears, which a handler takes and the panel alone tells: moving in a grid,
+ * entering a cell, validating or abandoning an entry.
+ */
+const UNBORNE: ReadonlySet<string> = new Set([
+  "moveCell",
+  "movePage",
+  "moveRowEnds",
+  "moveGridEnds",
+  "enterCell",
+  "validateEntry",
+  "cancelEntry",
+]);
+
+/** The entries of the register no source reads. */
+function unread(all: ReadonlyMap<string, string>): string[] {
+  const { read } = readings(all);
+  return Object.keys(SHORTCUTS).filter((id) => !read.has(id));
+}
+
+/** The entries a handler takes that no control shows, those no command bears aside. */
+function unshown(all: ReadonlyMap<string, string>): string[] {
+  const { shown, pressed } = readings(all);
+  return [...pressed].filter((id) => !shown.has(id) && !UNBORNE.has(id)).sort();
 }
 
 describe("the reading of the sources by the guard of the keys [US-4340]", () => {
@@ -250,12 +498,36 @@ describe("the reading of the sources by the guard of the keys [US-4340]", () => 
   });
 
   it.each([
+    ['if (event.key === "Insert") {}', "« Insert »"],
+    ['if (pressed.key.toLowerCase() !== "z") {}', "« z »"],
+    ['switch (event.key) {\n  case "Delete":\n}', "« Delete »"],
+    ['const ARROWS = { ArrowUp: "up" };\nconst gesture = ARROWS[event.key];', "« ArrowUp »"],
+    ['const asked = event.key in { F2: "details" };', "« F2 »"],
+    ['const KEYS = ["Enter"];\nif (KEYS.includes(event.key)) {}', "« Enter »"],
+    ['const under = event.code === "KeyM";', "« KeyM »"],
+  ])("refuses the handler %s", (source, key) => {
+    expect(faults(join("components", "x.tsx"), source)).toEqual([
+      expect.stringContaining(`takes the key ${key} outside the register`),
+    ]);
+  });
+
+  it.each([
     '<CommandTooltip label={l} help={h} keys={shortcutKeys("details")}><b /></CommandTooltip>',
     'const keys = [shortcutKeys("unfoldRun")].join(" ");\nconst x = <TableCell aria-keyshortcuts={keys} />;',
-    'if (event.key === "Insert" || event.key === "F2") {}',
+    'if (pressesKey("help", event.key) || event.key === "ContextMenu") {}',
+    'if (event.key === "Dead") {}',
+    'const failed = problem.code === "VALIDATION_FAILED";',
     'const pointer = { keys: "[MouseRight]" };',
   ])("lets %s pass", (source) => {
     expect(faults(join("components", "x.tsx"), source)).toEqual([]);
+  });
+
+  it("lets a widget take its own keys, and no other", () => {
+    const field = join("components", "markdown", "link-form.tsx");
+    expect(faults(field, 'if (event.key === "Escape") {}')).toEqual([]);
+    expect(faults(field, 'if (event.key === "Insert") {}')).toEqual([
+      expect.stringContaining("« Insert »"),
+    ]);
   });
 
   it("lets the register write its keys, and the attributes of a cell tell them", () => {
@@ -263,6 +535,42 @@ describe("the reading of the sources by the guard of the keys [US-4340]", () => 
     expect(
       faults(CELL_ATTRIBUTES, 'const attributes = { "aria-keyshortcuts": shortcutKeys("copy") };'),
     ).toEqual([]);
+  });
+});
+
+describe("the reading of the entries by the guard of the keys [US-4340]", () => {
+  const shown = 'const x = <MenuCommand keys={shortcutKeys("undo")} />;';
+  const pressed = 'const undo = pressesKey("undo", event.key);';
+
+  it("counts as read the arguments of the register, its properties and its typed tables", () => {
+    const all = new Map([
+      [join("components", "a.tsx"), 'shortcutKeys("help", "sidebar");\npressedKeys("details");'],
+      [join("components", "b.ts"), "const k = SHORTCUTS.copy.keys;"],
+      [
+        join("components", "c.ts"),
+        'const T: Record<G, ShortcutId> = { a: "indent", b: "outdent" };',
+      ],
+    ]);
+    expect(unread(all)).not.toEqual(expect.arrayContaining(["help", "sidebar", "details"]));
+    expect(unread(all)).not.toEqual(expect.arrayContaining(["copy", "indent", "outdent"]));
+  });
+
+  it("counts as read no name of an entry written elsewhere: a gesture, a key of a table", () => {
+    const all = new Map([
+      [join("components", "a.ts"), 'const T: Record<G, string> = { indent: "indent" };'],
+      [join("components", "b.ts"), 'shortcutKeys(GESTURE);\nconst g = "undo";'],
+    ]);
+    expect(unread(all)).toEqual(expect.arrayContaining(["indent", "undo"]));
+  });
+
+  it("refuses an entry a handler takes that no control shows", () => {
+    expect(unshown(new Map([[join("components", "a.tsx"), pressed]]))).toEqual(["undo"]);
+    expect(unshown(new Map([[join("components", "a.tsx"), `${pressed}\n${shown}`]]))).toEqual([]);
+  });
+
+  it("lets a handler take an entry no command bears", () => {
+    const moves = 'const keys = pressedKeys("moveCell");';
+    expect(unshown(new Map([[join("components", "a.ts"), moves]]))).toEqual([]);
   });
 });
 
@@ -274,9 +582,18 @@ describe("the keys of the front [US-4340]", () => {
   });
 
   it("are each read by a source: the register lists no key for nothing", () => {
-    const unread = Object.keys(SHORTCUTS).filter(
-      (id) => ![...all].some(([path, source]) => path !== REGISTER && reads(id, source)),
-    );
-    expect(unread).toEqual([]);
+    expect(unread(all)).toEqual([]);
+  });
+
+  it("are shown by a control wherever a handler takes them, those no command bears aside", () => {
+    expect(unshown(all)).toEqual([]);
+    const { shown, pressed } = readings(all);
+    for (const id of UNBORNE) {
+      expect({ id, pressed: pressed.has(id), shown: shown.has(id) }).toEqual({
+        id,
+        pressed: true,
+        shown: false,
+      });
+    }
   });
 });

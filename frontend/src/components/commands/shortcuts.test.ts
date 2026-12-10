@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 
 import { isNamedKey } from "./shortcut";
 import {
+  characterOfCode,
   pressedKeys,
+  pressesKey,
   SHORTCUT_GROUPS,
   SHORTCUTS,
   type ShortcutId,
@@ -68,6 +70,25 @@ describe("the register of the keys [US-4340]", () => {
     expect(pressedKeys("enterCell")).toEqual(["Enter", "F2"]);
     expect(pressedKeys("flipMode")).toEqual(["Enter", "F2", " "]);
     expect(pressedKeys("expandRow")).toEqual(["+"]);
+  });
+
+  it("tells a handler whether a key is an entry's, its modifiers aside: a letter whatever its case, a sign or its twin", () => {
+    expect(pressesKey("undo", "z")).toBe(true);
+    expect(pressesKey("redo", "Z")).toBe(true);
+    expect(pressesKey("undo", "y")).toBe(false);
+    expect(pressesKey("selectRow", " ")).toBe(true);
+    expect(pressesKey("expandRow", "=")).toBe(true);
+    expect(pressesKey("collapseRow", "_")).toBe(true);
+    expect(pressesKey("insertTask", undefined)).toBe(false);
+    expect(pressesKey("insertTask", "")).toBe(false);
+  });
+
+  it("reads the character a place types where the place says it: a letter, a sign of the keypad", () => {
+    expect(characterOfCode("KeyM")).toBe("m");
+    expect(characterOfCode("NumpadAdd")).toBe("+");
+    expect(characterOfCode("NumpadMultiply")).toBe("*");
+    expect(characterOfCode("Digit8")).toBeUndefined();
+    expect(characterOfCode(undefined)).toBeUndefined();
   });
 });
 

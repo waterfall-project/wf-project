@@ -9,7 +9,7 @@
  * server judges the rest.
  */
 import type { components } from "@/api/generated/schema";
-import { type ShortcutId, shortcutKeys } from "@/components/commands/shortcuts";
+import { pressesKey, type ShortcutId, shortcutKeys } from "@/components/commands/shortcuts";
 
 import { type GridNode, isRemoved, type StructurePath } from "./nodes";
 import type { DropPlace } from "./row-selection";
@@ -514,20 +514,22 @@ interface Pressed {
   readonly metaKey?: boolean | undefined;
 }
 
-/** The moves the arrows ask with Alt and Shift, as MS Project does. */
-const ARROWS: Readonly<Partial<Record<string, Moving>>> = {
-  ArrowRight: "indent",
-  ArrowLeft: "outdent",
-  ArrowUp: "up",
-  ArrowDown: "down",
-};
+/** The moves Alt and Shift with an arrow ask, as MS Project does, each by its entry's arrow. */
+const MOVES: readonly (readonly [Moving, ShortcutId])[] = [
+  ["indent", "indent"],
+  ["outdent", "outdent"],
+  ["up", "moveUp"],
+  ["down", "moveDown"],
+];
 
-/** The move an arrow asks with Alt and Shift, Ctrl and Cmd aside. */
-function movingKey(pressed: Pressed): Moving | undefined {
-  if (!pressed.altKey || !pressed.shiftKey || pressed.ctrlKey || pressed.metaKey === true) {
-    return undefined;
-  }
-  return ARROWS[pressed.key];
+/** The move a key asks, its modifiers aside: the arrow of an entry of the moves. */
+function moveAsked(key: string): Moving | undefined {
+  return MOVES.find(([, id]) => pressesKey(id, key))?.[0];
+}
+
+/** Whether the modifiers of a key ask a move: Alt and Shift, Ctrl and Cmd aside. */
+function movesBy(pressed: Pressed): boolean {
+  return pressed.altKey && pressed.shiftKey && !pressed.ctrlKey && pressed.metaKey !== true;
 }
 
 /**
@@ -547,10 +549,11 @@ export function gestureOfKey(
   pressed: Pressed,
   layout: GestureLayout,
 ): Gesture | undefined {
-  if (pressed.key in ARROWS) {
-    return movingKey(pressed);
+  const move = moveAsked(pressed.key);
+  if (move !== undefined) {
+    return movesBy(pressed) ? move : undefined;
   }
-  if (pressed.key.toLowerCase() === "d") {
+  if (pressesKey("duplicate", pressed.key)) {
     return (pressed.ctrlKey || pressed.metaKey === true) && !pressed.altKey && !pressed.shiftKey
       ? "duplicate"
       : undefined;
@@ -558,16 +561,29 @@ export function gestureOfKey(
   if (pressed.shiftKey) {
     return undefined;
   }
-  if (pressed.key === "Delete") {
+  if (pressesKey("deleteRows", pressed.key)) {
     return pressed.ctrlKey && !pressed.altKey ? "delete" : undefined;
   }
-  if (pressed.key !== "Insert") {
-    return undefined;
-  }
+  return insertAsked(row, pressed, layout);
+}
+
+/**
+ * The gesture Insert asks, Shift aside: Alt+Insert a sub-task; Insert and Ctrl+Insert by the
+ * entries of the layout, which ask the same key (`insertKey`).
+ */
+function insertAsked(
+  row: GridNode | undefined,
+  pressed: Pressed,
+  layout: GestureLayout,
+): Gesture | undefined {
   if (pressed.altKey) {
-    return pressed.ctrlKey ? undefined : "child";
+    return !pressed.ctrlKey && pressesKey("insertSubtask", pressed.key) ? "child" : undefined;
   }
-  return insertKey(row, pressed.ctrlKey, layout);
+  const lines = layout.insert === "line";
+  const inserts = pressed.ctrlKey
+    ? pressesKey(lines ? "insertTaskSecond" : "insertLine", pressed.key)
+    : pressesKey(lines ? "insertLineFirst" : "insertTask", pressed.key);
+  return inserts ? insertKey(row, pressed.ctrlKey, layout) : undefined;
 }
 
 /**

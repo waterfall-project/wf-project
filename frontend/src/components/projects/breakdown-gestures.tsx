@@ -29,7 +29,7 @@ import { ArrowDown, ArrowUp, CornerDownRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-import { shortcutKeys } from "@/components/commands/shortcuts";
+import { pressesKey, shortcutKeys } from "@/components/commands/shortcuts";
 import { setWorkBreakdown } from "@/api/actions/projects";
 import { rejectedWrite } from "@/components/commands/rejection";
 import {
@@ -70,11 +70,13 @@ interface Under {
   readonly target: BreakdownRow;
 }
 
-/** The keys that ask a rank, with Alt and Shift as MS Project does. */
-const KEYS: Readonly<Partial<Record<string, "up" | "down">>> = {
-  ArrowUp: "up",
-  ArrowDown: "down",
-};
+/** The rank a key asks, with Alt and Shift as MS Project does: the key the register gives it. */
+function rankAsked(key: string): "up" | "down" | undefined {
+  if (pressesKey("moveUp", key)) {
+    return "up";
+  }
+  return pressesKey("moveDown", key) ? "down" : undefined;
+}
 
 /** The key of each gesture, as `aria-keyshortcuts` names it; none for a gesture the handles ask. */
 const GESTURE_KEYS: Readonly<Record<Gesture, string>> = {
@@ -287,7 +289,7 @@ function breakdownAdapter(
     key: (row, event, acted) => {
       const gesture =
         event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey
-          ? KEYS[event.key]
+          ? rankAsked(event.key)
           : undefined;
       if (gesture === undefined || row === undefined) {
         return undefined;

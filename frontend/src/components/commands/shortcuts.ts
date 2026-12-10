@@ -334,3 +334,47 @@ export function pressedKeys(id: ShortcutId): readonly string[] {
     return EVENT_KEYS[key] ?? key;
   });
 }
+
+/**
+ * The character the same key types with Shift or without, for a sign whose Shift depends on the
+ * layout: "=" beside "+", "_" beside "-" on a QWERTY keyboard. A handler that takes the sign
+ * whatever Shift takes its twin too.
+ */
+const TWINS: Readonly<Partial<Record<string, string>>> = { "+": "=", "-": "_" };
+
+/** The signs of the numeric keypad, which type the same character whatever the layout. */
+const KEYPAD: Readonly<Partial<Record<string, string>>> = {
+  NumpadAdd: "+",
+  NumpadSubtract: "-",
+  NumpadMultiply: "*",
+};
+
+/**
+ * The character a key types by its place, as `event.code` names it, where the place says it: the
+ * letter a QWERTY keyboard bears there (`KeyM`), the sign of the numeric keypad (`NumpadAdd`). What
+ * a handler reads when Alt or Option changes the character the key types.
+ */
+export function characterOfCode(code: string | undefined): string | undefined {
+  const letter = /^Key([A-Z])$/.exec(code ?? "")?.[1];
+  if (letter !== undefined) {
+    return letter.toLowerCase();
+  }
+  return code === undefined ? undefined : KEYPAD[code];
+}
+
+/**
+ * Whether a key, as `event.key` names it, is one an entry is pressed by, its modifiers aside: a
+ * letter whatever its case, a sign or its twin (`TWINS`). What a handler compares the key pressed
+ * to, its modifiers judged by itself — Ctrl or Cmd, Shift that a layout asks to type a sign, AltGr
+ * that types a character —, so that the key the register declares is the key the handler takes.
+ */
+export function pressesKey(id: ShortcutId, key: string | undefined): boolean {
+  if (key === undefined || key === "") {
+    return false;
+  }
+  const pressed = key.length === 1 ? key.toLowerCase() : key;
+  return pressedKeys(id).some((each) => {
+    const declared = each.length === 1 ? each.toLowerCase() : each;
+    return declared === pressed || TWINS[declared] === pressed;
+  });
+}

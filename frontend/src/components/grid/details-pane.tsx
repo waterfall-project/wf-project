@@ -25,6 +25,8 @@ import {
   useState,
 } from "react";
 
+import { pressesKey } from "@/components/commands/shortcuts";
+
 import {
   boundedHeight,
   DETAILS_HEIGHT,
@@ -97,7 +99,11 @@ export function useDetailsPane(
   };
   const onKeyDown = (event: KeyboardEvent<HTMLElement>): boolean => {
     const taken =
-      event.key === "F2" && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey;
+      pressesKey("details", event.key) &&
+      event.shiftKey &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !event.metaKey;
     if (taken) {
       wantedRef.current = true;
       if (current.current.open) {
