@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { streamUntil } from "@/test/page-stream";
 import { estimateGrid } from "@/components/grid/estimate";
 import type { EstimateGridProps } from "@/components/grid/estimate-grid";
+import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { filtersOf, menuText } from "@/test/filter-menu";
 import { example, type FakeAnswers, type FakeClient, fakeClient, held } from "@/test/fixtures";
@@ -116,7 +117,7 @@ async function estimatePage(
   // each written in its place whatever its size.
   const stream = await renderToReadableStream(
     <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
-      {page}
+      <TaskTracker>{page}</TaskTracker>
     </NextIntlClientProvider>,
     { progressiveChunkSize: Infinity },
   );
@@ -554,7 +555,7 @@ describe("the filter of the estimate on the rows a risk occurred merged", () => 
     });
     const streamed = await streamUntil(
       <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
-        {page}
+        <TaskTracker>{page}</TaskTracker>
       </NextIntlClientProvider>,
       'data-slot="grid-card"',
     );

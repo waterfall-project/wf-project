@@ -1,0 +1,149 @@
+// SPDX-FileCopyrightText: 2026 waterfall-project
+// SPDX-License-Identifier: AGPL-3.0-only
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { NextIntlClientProvider } from "next-intl";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { ApiClient } from "@/api/client";
+import type { Revision } from "@/components/context/read-only";
+import { EndCards } from "@/components/tasks/end-cards";
+import { POLL_INTERVAL } from "@/components/tasks/task-entry";
+import { TaskPanel, TasksButton, TaskTracker } from "@/components/tasks/task-tracker";
+import { CATALOGUES } from "@/i18n/catalogues";
+import { heldFrames } from "@/test/download-frames";
+import { example, type FakeAnswers, fakeClient } from "@/test/fixtures";
+
+import { exportMenuView } from "./exchanges-link";
+import { ExportMenu } from "./export-menu";
+
+// The button « Exporter » of a grid (US-4260), on the server of Next as far as the export needs it.
+const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
+
+vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => window.location.pathname,
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+
+const REVISION = "01926f3a-7c00-7000-8000-000000000102";
+const STRUCTURE = "01926f3a-7c00-7000-8000-000000000201";
+const EXPORT = "POST /projects/{project_id}/exports";
+const TASK = "GET /tasks/{task_id}";
+const SHOWN = window.location.href;
+
+/** Serve the fake back, and give it back to read its calls. */
+function serve(answers: FakeAnswers) {
+  const client = fakeClient(answers);
+  server.client = client;
+  return client;
+}
+
+/** The menu of a nature on a revision, in the shell. */
+function open(kind: "ms_project_schedule" | "estimate", revision: Revision | undefined) {
+  const view = exportMenuView(revision, kind, STRUCTURE);
+  if (view === undefined) {
+    throw new Error("no export listed");
+  }
+  return render(
+    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+      <TaskTracker>
+        <TasksButton />
+        <TaskPanel />
+        <ExportMenu {...view.menu} />
+        <EndCards />
+      </TaskTracker>
+    </NextIntlClientProvider>,
+  );
+}
+
+let frames: readonly HTMLIFrameElement[] = [];
+
+beforeEach(() => {
+  frames = heldFrames();
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  window.sessionStorage.clear();
+  window.history.replaceState(null, "", "/projects/p/revisions/r/estimate");
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  window.history.replaceState(null, "", SHOWN);
+  vi.useRealTimers();
+});
+
+describe("the button « Exporter » of a grid [US-4260]", () => {
+  it("offers in its menu the formats the service lists for the grid, and asks the one chosen for the structure read", async () => {
+    const client = serve({ [EXPORT]: { example: "task_export_queued", status: 202 } });
+    open("ms_project_schedule", example("revision") as Revision);
+    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
+    const items = screen.getAllByRole("menuitem").map((item) => item.textContent);
+    expect(items).toHaveLength(2);
+    await userEvent.click(screen.getByRole("menuitem", { name: /MS Project/ }));
+    await waitFor(() => {
+      expect(client.calls.map((call) => call.body)).toEqual([
+        { kind: "ms_project_schedule", revision_id: REVISION, structure_id: STRUCTURE },
+      ]);
+    });
+  });
+
+  it("waits, saying so, until the task ends, and downloads the file by itself once it has succeeded", async () => {
+    const client = serve({
+      [EXPORT]: { example: "task_export_queued", status: 202 },
+      [TASK]: "task_export_succeeded",
+    });
+    open("estimate", example("revision") as Revision);
+    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
+    await userEvent.click(screen.getByRole("menuitem"));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Exporter" })).toHaveAttribute("aria-busy", "true");
+    });
+    await waitFor(() => {
+      expect(client.calls).toHaveLength(1);
+    });
+    await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL));
+    await waitFor(() => {
+      expect(client.calls.some((call) => call.route === TASK)).toBe(true);
+    });
+    await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL));
+    await waitFor(() => {
+      expect(frames).toHaveLength(1);
+    });
+    expect(frames[0]?.getAttribute("src")).toContain("/result");
+  });
+
+  it("tells a refusal on the spot, under the button", async () => {
+    serve({ [EXPORT]: { problem: { code: "PERMISSION_MISSING", status: 403 } } });
+    open("estimate", example("revision") as Revision);
+    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
+    await userEvent.click(screen.getByRole("menuitem"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      CATALOGUES.fr.errors.PERMISSION_MISSING,
+    );
+  });
+
+  it("is offered on a revision marked, which lists its exports", async () => {
+    serve({});
+    open("estimate", example("revision_marked") as Revision);
+    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
+    expect(screen.getByRole("menuitem")).toBeVisible();
+  });
+
+  it("says what an export lacks when it is listed unavailable, and asks nothing", async () => {
+    const revision = structuredClone(example("revision") as Revision);
+    for (const command of revision.available_commands) {
+      if (command.command === "export_estimate") {
+        command.is_available = false;
+        command.missing_conditions = ["revision_marked"];
+      }
+    }
+    const client = serve({});
+    open("estimate", revision);
+    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
+    await userEvent.click(screen.getByRole("menuitem"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("révision marquée");
+    expect(client.calls).toEqual([]);
+  });
+});

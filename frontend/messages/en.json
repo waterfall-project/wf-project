@@ -1406,6 +1406,11 @@
     "exportRequest": {
       "help": "Asks for the file of the chosen kind; it downloads by itself once it is ready."
     },
+    "exportMenu": {
+      "help": "Offers the export formats of this grid; the file downloads by itself once it is ready.",
+      "name": "Export the grid",
+      "short": "Export"
+    },
     "exchanges": {
       "help": "Opens the imports and exports of the revision.",
       "short": "Import / Export"

@@ -36,7 +36,7 @@ import type { ProjectReading } from "@/components/context/reading";
 import { type CardsSource, indicatorCards } from "@/components/indicator-cards";
 import { startReading } from "@/components/start-reading";
 import { EstimateSummaryLoading } from "@/components/estimate/estimate-summary";
-import { exchangesView } from "@/components/exchanges/exchanges-link";
+import { exchangesView, exportMenuView } from "@/components/exchanges/exchanges-link";
 import { breakdownChip } from "@/components/grid/breakdown-filter";
 import { CardsReading, ReadCardsAnew } from "@/components/grid/cards-reading";
 import { TreeFilters } from "@/components/grid/tree-filters";
@@ -299,6 +299,11 @@ export default async function EstimatePage({
                 "estimate",
                 at.context,
                 EXCHANGES,
+              ),
+              exportMenu: exportMenuView(
+                screen.reading.revision,
+                "estimate",
+                screen.read.structure_id,
               ),
             }}
           />

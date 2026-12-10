@@ -18,6 +18,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { CommandTooltip } from "@/components/commands/command-tooltip";
+import { ExportMenu } from "@/components/exchanges/export-menu";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/components/ui/utils";
 
@@ -212,8 +213,15 @@ function ViewLink({ view, collapse }: { readonly view: ShownView; readonly colla
   const shown = HEADER_VIEWS[view.kind];
   const keys = viewKeys(view.kind);
   const Icon = shown.icon;
+  if (view.menu !== undefined) {
+    return <ExportMenu {...view.menu} className={collapse.link} labelClassName={collapse.label} />;
+  }
   const name =
-    "function" in shown.title ? functions(shown.title.function) : account(shown.title.account);
+    "function" in shown.title
+      ? functions(shown.title.function)
+      : "account" in shown.title
+        ? account(shown.title.account)
+        : said(`${shown.title.named}.name`);
   const content = (
     <>
       <Icon aria-hidden="true" />

@@ -1406,6 +1406,11 @@
     "exportRequest": {
       "help": "Demande le fichier du type choisi ; il se télécharge de lui-même une fois prêt."
     },
+    "exportMenu": {
+      "help": "Propose les formats d’export de cette grille ; le fichier se télécharge de lui-même une fois prêt.",
+      "name": "Exporter la grille",
+      "short": "Exporter"
+    },
     "exchanges": {
       "help": "Ouvre les imports et exports de la révision.",
       "short": "Importer / Exporter"

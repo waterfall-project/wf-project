@@ -12,9 +12,10 @@
  * Neither server nor client: the header of a screen of the server and the screen of a failure in
  * the browser read it alike.
  */
-import type { LucideIcon } from "lucide-react";
+import { FileDown, type LucideIcon } from "lucide-react";
 
 import type { CommandOffer } from "@/components/commands/offer";
+import type { ExportMenuProps } from "@/components/exchanges/export-menu";
 import type { Catalogue } from "@/i18n/catalogues";
 
 import { ACCOUNT_ICONS, LEAF_ICONS } from "./function-display";
@@ -27,7 +28,8 @@ interface HeaderViewDisplay {
   /** The full name of the view: a function of the FBS (`functions`), or a page of the account. */
   readonly title:
     | { readonly function: keyof Catalogue["functions"] }
-    | { readonly account: keyof Catalogue["accountMenu"] };
+    | { readonly account: keyof Catalogue["accountMenu"] }
+    | { readonly named: "exportMenu" };
 }
 
 /** Every view a header links to, in the order a header shows them. */
@@ -41,6 +43,7 @@ export const HEADER_VIEWS = {
     title: { function: "actualCostMapping" },
   },
   avatar: { icon: ACCOUNT_ICONS.avatar, command: "avatar", title: { account: "avatar" } },
+  exportMenu: { icon: FileDown, command: "exportMenu", title: { named: "exportMenu" } },
   exchanges: {
     icon: LEAF_ICONS["FBS-4.3.4"],
     command: "exchanges",
@@ -68,21 +71,42 @@ export interface UnavailableView {
   readonly unavailable: CommandOffer;
 }
 
+/** The button « Exporter » a header holds instead of a link: its menu of formats (US-4260). */
+export interface ExportMenuView {
+  readonly menu: ExportMenuProps;
+}
+
 /**
  * The views of a header: the address of each it offers, or that it is unavailable; one absent or
- * `undefined` is not offered.
+ * `undefined` is not offered. The export is a menu, not a link: the one view given as `menu`.
  */
 export type HeaderViews = Readonly<
-  Partial<Record<HeaderViewKind, string | UnavailableView | undefined>>
+  Partial<
+    Record<Exclude<HeaderViewKind, "exportMenu">, string | UnavailableView | undefined> & {
+      exportMenu: ExportMenuView | undefined;
+    }
+  >
 >;
 
 /** A view the header shows, and its address — or what it lacks, unavailable. */
 export type ShownView =
-  | { readonly kind: HeaderViewKind; readonly href: string; readonly unavailable?: undefined }
+  | {
+      readonly kind: HeaderViewKind;
+      readonly href: string;
+      readonly unavailable?: undefined;
+      readonly menu?: undefined;
+    }
   | {
       readonly kind: HeaderViewKind;
       readonly href?: undefined;
       readonly unavailable: CommandOffer;
+      readonly menu?: undefined;
+    }
+  | {
+      readonly kind: HeaderViewKind;
+      readonly href?: undefined;
+      readonly unavailable?: undefined;
+      readonly menu: ExportMenuProps;
     };
 
 /** The views a header shows, in the order of `HEADER_VIEWS`, whatever order they are given in. */
@@ -90,12 +114,15 @@ export function shownViews(views: HeaderViews | undefined): readonly ShownView[]
   if (views === undefined) {
     return [];
   }
-  return (Object.keys(HEADER_VIEWS) as HeaderViewKind[]).flatMap((kind) => {
+  return (Object.keys(HEADER_VIEWS) as HeaderViewKind[]).flatMap((kind): ShownView[] => {
     const target = views[kind];
     if (target === undefined) {
       return [];
     }
-    return [typeof target === "string" ? { kind, href: target } : { kind, ...target }];
+    if (typeof target === "string") {
+      return [{ kind, href: target }];
+    }
+    return ["menu" in target ? { kind, menu: target.menu } : { kind, ...target }];
   });
 }
 
@@ -109,12 +136,12 @@ export interface Collapse {
 
 /**
  * Under what width of the header (`@container/header`) its links become icons alone, by how many
- * there are — the first for one, the last for four or more —, all together, never one in two: the
+ * there are — the first for one, the last for five or more —, all together, never one in two: the
  * title at 24 rem at least (`commandsKeepWidth`), the gap beside it, and the links with their short
  * labels at their widest, in the language whose labels are the longest — « Importer / Exporter »,
- * 11 rem with its icon; « Dépenses », 7 rem; « Charge », « Kanban », 6 rem —, and the gaps between
- * them. Written whole, for Tailwind to find each class in the source; a CSS query, no script
- * (decision of EP-42).
+ * 11 rem with its icon; « Dépenses », 7 rem; « Charge », « Kanban », « Exporter », 6 rem —, and the
+ * gaps between them. Written whole, for Tailwind to find each class in the source; a CSS query, no
+ * script (decision of EP-42).
  */
 export const COLLAPSE: readonly [Collapse, ...Collapse[]] = [
   {
@@ -132,6 +159,10 @@ export const COLLAPSE: readonly [Collapse, ...Collapse[]] = [
   {
     label: "@max-[59rem]/header:sr-only",
     link: "@max-[59rem]/header:w-8 @max-[59rem]/header:px-0",
+  },
+  {
+    label: "@max-[66rem]/header:sr-only",
+    link: "@max-[66rem]/header:w-8 @max-[66rem]/header:px-0",
   },
 ];
 

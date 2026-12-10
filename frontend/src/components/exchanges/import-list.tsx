@@ -71,7 +71,7 @@ export function ImportList({
     <SectionCard title={title} icon={History}>
       <div className="flex min-w-0 flex-col gap-2">
         {purged ? <PurgedImport listed /> : null}
-        {total === 0 ? (
+        {total === 0 || read === 0 ? (
           <p className="text-sm text-muted-foreground">{t("exchanges.list.none")}</p>
         ) : imports.length === 0 && read !== undefined ? (
           <p className="text-sm text-muted-foreground">{t("exchanges.list.noneHere", { read })}</p>
