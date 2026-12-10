@@ -4632,6 +4632,10 @@
     }
   },
   "exchanges": {
+    "kinds": {
+      "label": "Kind of file",
+      "all": "All"
+    },
     "subtitle": "Import a file in two steps — the analysis, then the confirmed application — or request an export.",
     "refused": "Refused at the application, the file is deleted: restart the import to take it up again.",
     "import": {

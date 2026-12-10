@@ -800,7 +800,7 @@ lisent au panneau d'US-4230.
 
 ## US-4260 — Le même accès aux imports et aux exports sur chaque grille, et l'export sans la quitter
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — accès aux échanges de fichiers, que la spécification ne place pas
 - **opérations** : `getProject`, `getRevision`, `requestExport`, `getBackgroundTask`, `getBackgroundTaskResult`, `openImport`, `listImports`, `listCostImports`
 - **issue** : 5944

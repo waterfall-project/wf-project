@@ -28,6 +28,7 @@ import { readOrFail, readOrRefused } from "@/api/problem";
 import { serverClient } from "@/api/server";
 import { findOffer } from "@/components/commands/offer";
 import { ContextBanner } from "@/components/context/context-banner";
+import { exchangesView } from "@/components/exchanges/exchanges-link";
 import { askSubprojects, readProjectContext } from "@/components/context/reading";
 import {
   type CostFilters,
@@ -59,9 +60,10 @@ import { refusedPeriod } from "@/components/grid/period";
 import { CONTRACT_ADDRESS, type GridQuery, readGridQuery } from "@/components/grid/query";
 import type { GridPreferences } from "@/components/grid/settings";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
+import type { HeaderViews } from "@/components/shell/header-views";
 import { PageHeader, Screen } from "@/components/shell/page-header";
+import { leafOf } from "@/navigation/functions";
 import type { PageSearchParams } from "@/navigation/context";
-import { functionHref, leafOf } from "@/navigation/functions";
 import { requestSession } from "@/session/request";
 
 import { screenMetadata } from "../../../../../title";
@@ -166,10 +168,7 @@ async function readSubprojects({ revision }: GridAddress) {
   return subprojects.map(({ subproject_id, code, label }) => ({ id: subproject_id, code, label }));
 }
 
-/**
- * The imports and exports of the project, a leaf of the planning with a screen of its own, where
- * the actual costs are imported (`import_actual_costs`).
- */
+/** The imports and exports of the project, a leaf of the planning with a screen of its own. */
 const EXCHANGES = leafOf("FBS-4.3.4");
 
 /**
@@ -177,7 +176,7 @@ const EXCHANGES = leafOf("FBS-4.3.4");
  * of the lines retained (EP-25, US-2140/L2) —; and the link to the imports and exports of the
  * project, in the same context.
  */
-function CostsHeader({ exchanges }: { readonly exchanges: string | undefined }) {
+function CostsHeader({ exchanges }: { readonly exchanges: HeaderViews["exchanges"] }) {
   const t = useTranslations();
   return (
     <PageHeader
@@ -259,7 +258,15 @@ export default async function ActualCostsPage({
       <PendingAddress>
         <ContextBanner reading={reading} />
         <Screen density={FUNCTION_DENSITY.actual_costs} fillWide>
-          <CostsHeader exchanges={functionHref(EXCHANGES, at.context)} />
+          <CostsHeader
+            exchanges={exchangesView(
+              reading.project,
+              reading.revision,
+              "actual_costs",
+              at.context,
+              EXCHANGES,
+            )}
+          />
           {"refused" in costs ? null : (
             <CostSummary totals={costs.costs.totals} lastImport={costs.lastImport} />
           )}

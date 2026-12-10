@@ -31,6 +31,7 @@ import {
   viewKeys,
 } from "./header-views";
 import { HelpPanel } from "./help-panel";
+import { UnavailableViewLink } from "./unavailable-view-link";
 
 /**
  * The family of a screen, by its density: `dense`, a screen of work — the planning, the estimate,
@@ -213,14 +214,31 @@ function ViewLink({ view, collapse }: { readonly view: ShownView; readonly colla
   const Icon = shown.icon;
   const name =
     "function" in shown.title ? functions(shown.title.function) : account(shown.title.account);
+  const content = (
+    <>
+      <Icon aria-hidden="true" />
+      <span className={collapse.label}>{said(keys.short)}</span>
+    </>
+  );
+  if (view.unavailable !== undefined) {
+    return (
+      <UnavailableViewLink
+        name={name}
+        help={said(keys.help)}
+        offer={view.unavailable}
+        className={cn(buttonVariants({ variant: "outline", size: "sm" }), collapse.link)}
+      >
+        {content}
+      </UnavailableViewLink>
+    );
+  }
   return (
     <CommandTooltip label={name} help={said(keys.help)}>
       <Link
         href={view.href}
         className={cn(buttonVariants({ variant: "outline", size: "sm" }), collapse.link)}
       >
-        <Icon aria-hidden="true" />
-        <span className={collapse.label}>{said(keys.short)}</span>
+        {content}
       </Link>
     </CommandTooltip>
   );

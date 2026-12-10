@@ -49,6 +49,26 @@ export const EXPORT_KINDS: readonly FileExportKind[] = [
   "task_tree_image",
 ];
 
+/**
+ * The exports of each nature of file, which its import and these make the screen of the nature
+ * (US-4260): the planning, with the image of its tree; the estimate; the remaining to commit; the
+ * actual costs, which no export makes.
+ */
+export const EXPORTS_OF: Readonly<Record<ExchangeKind, readonly FileExportKind[]>> = {
+  ms_project_schedule: ["ms_project_schedule", "task_tree_image"],
+  estimate: ["estimate"],
+  remaining: ["remaining"],
+  actual_costs: [],
+};
+
+/** The parameter of the address that names the nature of file the screen presents (US-4260). */
+export const KIND_PARAMETER = "kind";
+
+/** Whether a text names a nature of file. */
+export function isExchangeKind(value: string | null | undefined): value is ExchangeKind {
+  return (EXCHANGE_KINDS as readonly (string | null | undefined)[]).includes(value);
+}
+
 /** The command of the project that imports each kind of file. */
 export const IMPORT_COMMAND: Readonly<
   Record<
@@ -89,9 +109,16 @@ export type ImportOffers = Readonly<Record<ExchangeKind, CommandOffer | undefine
 /** The export of each kind, as the server offers it; `undefined` where it is not offered. */
 export type ExportOffers = Readonly<Record<FileExportKind, CommandOffer | undefined>>;
 
-/** What the project offers of each import, whether it has a current revision or not. */
-export function importOffers(project: Project): ImportOffers {
-  const offer = (kind: ExchangeKind) => findOffer(project.available_commands, IMPORT_COMMAND[kind]);
+/**
+ * What the project offers of each import, whether it has a current revision or not — and none on a
+ * revision marked, which an import does not write (US-4260): `revision` is the one the screen
+ * reads in.
+ */
+export function importOffers(project: Project, revision?: Revision): ImportOffers {
+  const offer = (kind: ExchangeKind) =>
+    revision?.status === "marked"
+      ? undefined
+      : findOffer(project.available_commands, IMPORT_COMMAND[kind]);
   return {
     ms_project_schedule: offer("ms_project_schedule"),
     estimate: offer("estimate"),
@@ -117,6 +144,20 @@ export function listsAnImport(project: Project): boolean {
  */
 export function listsImport(project: Project, kind: ExchangeKind): boolean {
   return importOffers(project)[kind] !== undefined;
+}
+
+/** The offers of the screen kept to the kinds that are the nature's own. */
+export function only<K extends string>(
+  offers: Readonly<Record<K, CommandOffer | undefined>>,
+  kinds: readonly K[],
+): Readonly<Record<K, CommandOffer | undefined>> {
+  const kept = Object.fromEntries(
+    (Object.keys(offers) as K[]).map((kind) => [
+      kind,
+      kinds.includes(kind) ? offers[kind] : undefined,
+    ]),
+  );
+  return kept as Record<K, CommandOffer | undefined>;
 }
 
 /** What the revision read offers of each export; none without a revision. */

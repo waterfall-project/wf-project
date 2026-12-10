@@ -38,7 +38,13 @@ test("shows the links of its header with their labels where there is room, and a
   // Whether the label of each link is out of sight (`sr-only`): absolute, a point wide.
   const hidden = () =>
     links.evaluateAll((all) =>
-      all.map((link) => getComputedStyle(link.querySelector("span") as Element).position),
+      all.map((link) => {
+        const label = link.querySelector("span");
+        if (label === null) {
+          throw new Error(`the link ${link.getAttribute("href") ?? ""} has no label`);
+        }
+        return getComputedStyle(label).position;
+      }),
     );
   const widths = { 1366: "static", 1280: "static", 1100: "absolute", 900: "absolute" } as const;
   for (const [width, position] of Object.entries(widths)) {
@@ -89,7 +95,10 @@ test.describe("measures the switch of the links of a header to icons alone at ev
           const room = header?.getBoundingClientRect().right ?? 0;
           return all.map((link) => {
             const box = link.getBoundingClientRect();
-            const label = link.querySelector("span") as Element;
+            const label = link.querySelector("span");
+            if (label === null) {
+              throw new Error(`the link ${link.getAttribute("href") ?? ""} has no label`);
+            }
             return {
               position: getComputedStyle(label).position,
               height: box.height,

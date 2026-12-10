@@ -147,11 +147,11 @@ describe("the screen of the actual costs", () => {
     expect(text(page)).not.toContain("28 lines retained");
   });
 
-  it("leads from its head to the imports and exports of the project, where the actual costs are imported, in the same context", async () => {
+  it("leads from its head to the imports and exports of the project, on the actual costs, in the same context [US-4260]", async () => {
     const page = await costsAt({ subproject_id: "unassigned", as_of: "2026-05-31" });
     expect(page).toMatch(
       new RegExp(
-        `<a [^>]*href="/projects/${PROJECT}/revisions/${REVISION}/exchanges\\?subproject_id=unassigned&amp;as_of=2026-05-31"[^>]*>.*?Import / Export</span></a>`,
+        `<a [^>]*href="/projects/${PROJECT}/revisions/${REVISION}/exchanges\\?subproject_id=unassigned&amp;as_of=2026-05-31&amp;kind=actual_costs"[^>]*>.*?Import / Export</span></a>`,
       ),
     );
   });

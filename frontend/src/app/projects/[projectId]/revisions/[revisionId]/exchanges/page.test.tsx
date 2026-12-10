@@ -259,18 +259,12 @@ describe("the screen of the imports and exports", () => {
     expect(page).not.toContain(CATALOGUES.en.mockup.notFiltered);
   });
 
-  it("reads no revision but the one of its route, whose exports it offers, the imports being the project's", async () => {
+  it("reads no revision but the one of its route, whose exports it offers, and no import when it is marked [US-4260]", async () => {
     server.answers = { ...server.answers, [GET_REVISION]: "revision_marked" };
     const page = await exchangesAt({}, "en", MARKED);
     expect(calls(GET_REVISION)).toEqual([`/projects/${PROJECT}/revisions/${MARKED}?`]);
-    expect(buttons(page)).toEqual([
-      "Help",
-      "Import an MS Project planning",
-      "Import an estimate",
-      "Import a remaining to commit",
-      "Import actual costs",
-      "Request the export",
-    ]);
+    // A revision marked takes no import; its exports stay (US-4260).
+    expect(buttons(page)).toEqual(["Help", "Request the export"]);
   });
 
   it("offers a reader who modifies nothing the exports of what it reads", async () => {
@@ -296,7 +290,9 @@ describe("the screen of the imports and exports", () => {
     // The help of the screen first, in its header.
     expect(buttons(page).slice(0, 3)).toEqual(["Help", "Apply the import", "Abandon the import"]);
     const current = [...page.matchAll(/<a aria-current="page"[^>]*href="([^"]*)"/g)];
+    // The screen as a whole, and the import shown in the list.
     expect(current.map((match) => match[1])).toEqual([
+      `${PATHNAME}?as_of=2026-05-31`,
       `${PATHNAME}?as_of=2026-05-31&amp;import=${IMPORT}`,
     ]);
   });
@@ -436,4 +432,55 @@ describe("the screen of the imports and exports", () => {
       expect(Object.fromEntries(call?.query ?? []).limit).toBe(limit);
     },
   );
+});
+
+describe("the screen of the imports and exports on a nature of file [US-4260]", () => {
+  it("mounts the four natures when the address names none, as the menu opens it", async () => {
+    const page = await exchangesAt();
+    expect(buttons(page)).toEqual([
+      "Help",
+      "Import an MS Project planning",
+      "Import an estimate",
+      "Import a remaining to commit",
+      "Import actual costs",
+      "Request the export",
+    ]);
+    // An address that names none of the four natures is the screen as a whole.
+    expect(buttons(await exchangesAt({ kind: "nothing" }))).toEqual(buttons(page));
+  });
+
+  it("mounts only the import and the exports of the nature the address names, and the imports of its kind in the list", async () => {
+    const page = await exchangesAt({ kind: "estimate" });
+    expect(buttons(page)).toEqual(["Help", "Import an estimate", "Request the export"]);
+    const markup = text(page);
+    expect(markup).toContain("devis-avenant-2-reprise-des-essais.xlsx");
+    expect(markup).not.toContain("couts-reels-2026-05.xlsx");
+  });
+
+  it("leaves the export out for a nature that has none, the actual costs", async () => {
+    const page = await exchangesAt({ kind: "actual_costs" });
+    expect(buttons(page)).toEqual(["Help", "Import actual costs"]);
+    expect(text(page)).not.toContain("Request the export");
+  });
+
+  it("puts a choice of the natures at its head, which names the nature in the address, the one presented current", async () => {
+    const page = await exchangesAt({ kind: "remaining", as_of: "2026-05-31" });
+    const nav = /<nav aria-label="Kind of file">(.*?)<\/nav>/.exec(page)?.[1] ?? "";
+    expect([...nav.matchAll(/href="([^"]*)"/g)].map((match) => match[1])).toEqual([
+      `${PATHNAME}?as_of=2026-05-31`,
+      `${PATHNAME}?as_of=2026-05-31&amp;kind=ms_project_schedule`,
+      `${PATHNAME}?as_of=2026-05-31&amp;kind=estimate`,
+      `${PATHNAME}?as_of=2026-05-31&amp;kind=remaining`,
+      `${PATHNAME}?as_of=2026-05-31&amp;kind=actual_costs`,
+    ]);
+    const current = [...nav.matchAll(/aria-current="page"[^>]*href="([^"]*)"/g)];
+    expect(current.map((match) => match[1])).toEqual([
+      `${PATHNAME}?as_of=2026-05-31&amp;kind=remaining`,
+    ]);
+  });
+
+  it("keeps the nature in the address of the report of an import it shows", async () => {
+    const page = await exchangesAt({ kind: "estimate", import: IMPORT });
+    expect(links(page)).toContain(`${PATHNAME}?kind=estimate&amp;import=${IMPORT}`);
+  });
 });

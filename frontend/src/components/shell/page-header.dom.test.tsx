@@ -107,3 +107,21 @@ describe("the links of the header of a screen to other views (US-4320, #5681)", 
     ).toBeNull();
   });
 });
+
+describe("a view offered but unavailable (US-4260, WF-IHM-0090)", () => {
+  it("is drawn as the others, no link, marked unavailable and described by what it lacks [US-4260]", () => {
+    const { container } = header({
+      kanban: "/p/kanban",
+      exchanges: {
+        unavailable: { is_available: false, missing_conditions: ["may_create_revision"] },
+      },
+    });
+    const links = within(commands(container)).getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual(["Kanban", "Importer / Exporter"]);
+    const [, exchanges] = links;
+    expect(exchanges).toHaveAttribute("aria-disabled", "true");
+    expect(exchanges).not.toHaveAttribute("href");
+    expect(exchanges).toHaveAccessibleName("Importer / Exporter");
+    expect(exchanges).toHaveAccessibleDescription(/Condition non remplie/);
+  });
+});

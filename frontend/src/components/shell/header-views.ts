@@ -14,6 +14,7 @@
  */
 import type { LucideIcon } from "lucide-react";
 
+import type { CommandOffer } from "@/components/commands/offer";
 import type { Catalogue } from "@/i18n/catalogues";
 
 import { ACCOUNT_ICONS, LEAF_ICONS } from "./function-display";
@@ -62,16 +63,27 @@ export function viewKeys(kind: HeaderViewKind): {
   return { short: `${command}.short`, help: `${command}.help` };
 }
 
-/**
- * The views of a header: the address of each it offers; one absent or `undefined` is not offered.
- */
-export type HeaderViews = Readonly<Partial<Record<HeaderViewKind, string | undefined>>>;
-
-/** A view the header shows, and its address. */
-export interface ShownView {
-  readonly kind: HeaderViewKind;
-  readonly href: string;
+/** A view offered but unavailable: not a link, and what it lacks (WF-IHM-0090). */
+export interface UnavailableView {
+  readonly unavailable: CommandOffer;
 }
+
+/**
+ * The views of a header: the address of each it offers, or that it is unavailable; one absent or
+ * `undefined` is not offered.
+ */
+export type HeaderViews = Readonly<
+  Partial<Record<HeaderViewKind, string | UnavailableView | undefined>>
+>;
+
+/** A view the header shows, and its address — or what it lacks, unavailable. */
+export type ShownView =
+  | { readonly kind: HeaderViewKind; readonly href: string; readonly unavailable?: undefined }
+  | {
+      readonly kind: HeaderViewKind;
+      readonly href?: undefined;
+      readonly unavailable: CommandOffer;
+    };
 
 /** The views a header shows, in the order of `HEADER_VIEWS`, whatever order they are given in. */
 export function shownViews(views: HeaderViews | undefined): readonly ShownView[] {
@@ -79,8 +91,11 @@ export function shownViews(views: HeaderViews | undefined): readonly ShownView[]
     return [];
   }
   return (Object.keys(HEADER_VIEWS) as HeaderViewKind[]).flatMap((kind) => {
-    const href = views[kind];
-    return href === undefined ? [] : [{ kind, href }];
+    const target = views[kind];
+    if (target === undefined) {
+      return [];
+    }
+    return [typeof target === "string" ? { kind, href: target } : { kind, ...target }];
   });
 }
 

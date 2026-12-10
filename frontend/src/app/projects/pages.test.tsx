@@ -675,8 +675,11 @@ describe("the grid of the planning", () => {
     // The float, hidden by default, is not among the headers (US-3720).
     expect(html).not.toMatch(/<th[^>]*>(?:(?!<\/th>).)*Float/);
     expect(html).not.toContain("aria-sort");
-    // [US-3790] Its head carries no button for the imports and exports: the menu leads there.
-    expect(html).not.toContain(`/projects/${PROJECT}/revisions/${REVISION}/exchanges`);
+    // [US-4260] Its head carries the button « Importer / Exporter », on the nature of the planning,
+    // the menu leading to the whole screen.
+    expect(html).toContain(
+      `href="/projects/${PROJECT}/revisions/${REVISION}/exchanges?subproject_id=unassigned&amp;kind=ms_project_schedule"`,
+    );
   });
 
   it("asks no sort the planning does not offer, such as an amount of the estimate", async () => {

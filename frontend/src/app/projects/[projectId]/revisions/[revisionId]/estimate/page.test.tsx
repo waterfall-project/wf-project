@@ -311,7 +311,9 @@ describe("the reference data the estimate is entered from", () => {
 describe("the way from the estimate to the imports and exports (#521)", () => {
   it("leads a costing engineer who does not read the planning to the screen of the imports, the import of an estimate listed", async () => {
     const page = await estimatePage("me_estimator");
-    expect(page).toContain(`href="/projects/${PROJECT}/revisions/${REVISION}/exchanges"`);
+    expect(page).toContain(
+      `href="/projects/${PROJECT}/revisions/${REVISION}/exchanges?kind=estimate"`,
+    );
     expect(page).toContain(">Import / Export</span></a>");
   });
 
@@ -324,10 +326,11 @@ describe("the way from the estimate to the imports and exports (#521)", () => {
     expect(await estimatePage("me_estimator")).toContain("/exchanges");
   });
 
-  it("offers no way there when the project lists no import of an estimate", async () => {
-    // A manager reads the estimate, and may import nothing: the project lists him no command.
+  it("leads there for the exports the revision lists, when the project lists no import of an estimate [US-4260]", async () => {
+    // A manager reads the estimate, and may import nothing: the project lists him no command, the
+    // revision its exports.
     server.answers = { ...server.answers, "GET /projects/{project_id}": "project_reader" };
-    expect(await estimatePage("me_manager")).not.toContain("/exchanges");
+    expect(await estimatePage("me_manager")).toContain("/exchanges?kind=estimate");
   });
 });
 

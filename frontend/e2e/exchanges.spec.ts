@@ -156,12 +156,13 @@ test("imports a file in two steps: the report lists the lines rejected with thei
     await route.fallback();
   });
   // The screen reached by a click, compiled first; the menu leads to it, under the planning, the
-  // context kept (US-3790: the head of the planning carries no button for it).
+  // context kept, whole — the four natures —, where the head of the planning leads to the nature
+  // of the planning alone (US-4260).
   await compile(page.request, START);
   await openHydrated(page, PLANNING);
   await expect(
     page.getByRole("main").getByRole("link", { name: "Importer / Exporter", exact: true }),
-  ).toHaveCount(0);
+  ).toHaveAttribute("href", /\/exchanges\?.*kind=ms_project_schedule/);
   await page
     .getByRole("navigation", { name: "Fonctions" })
     .getByRole("link", { name: "Imports et exports", exact: true })
@@ -275,12 +276,15 @@ test("the estimate and the remaining to commit lead to the one screen of the imp
     .getByRole("main")
     .getByRole("link", { name: "Importer / Exporter", exact: true })
     .click();
-  await expect(page).toHaveURL(START);
+  await expect(page).toHaveURL(`${START}&kind=estimate`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Imports et exports");
+  // Only the import of its nature, with a choice that leads to the others [US-4260].
+  await expect(page.getByRole("button", { name: "Importer un devis" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Importer un reste à engager" })).toHaveCount(0);
   await page.goto(remaining);
   await expect(
     page.getByRole("main").getByRole("link", { name: "Importer / Exporter", exact: true }),
-  ).toHaveAttribute("href", `/projects/${PROJECT}/revisions/${REVISION}/exchanges`);
+  ).toHaveAttribute("href", `/projects/${PROJECT}/revisions/${REVISION}/exchanges?kind=remaining`);
 });
 
 test("exports the planning as MS Project XML, downloads it once, and imports it back with no difference, as the project manager of the run (FLX-01, FLX-02) @shared [WF-DAT-0120-A] [WF-INTF-0010-A] [WF-PLA-0160-A] [WF-QUA-0050-A]", async ({

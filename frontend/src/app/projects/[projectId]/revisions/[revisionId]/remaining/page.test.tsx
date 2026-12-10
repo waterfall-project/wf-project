@@ -314,14 +314,15 @@ describe("the screen of the remaining to commit", () => {
   it("leads to the imports and exports, in the same context, when the project lists the import of a remaining to commit (#521)", async () => {
     const page = await remainingAt({ subproject_id: SUBPROJECT });
     expect(page).toContain(
-      `href="/projects/${PROJECT}/revisions/${REVISION}/exchanges?subproject_id=${SUBPROJECT}"`,
+      `href="/projects/${PROJECT}/revisions/${REVISION}/exchanges?subproject_id=${SUBPROJECT}&amp;kind=remaining"`,
     );
     server.clients = [];
     server.answers = {
       ...server.answers,
       "GET /projects/{project_id}": "project_pricing_estimator",
     };
-    expect(await remainingAt()).not.toContain("/exchanges");
+    // The revision still lists the export of the remaining to commit: the button stays (US-4260).
+    expect(await remainingAt()).toContain("/exchanges?kind=remaining");
   });
 
   it("leads to the Kanban of the start of the tasks, in the same context", async () => {
