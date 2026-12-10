@@ -19,9 +19,9 @@ from waterfall.core.exchanges.interface import exporters, formats
 
 # What registers the formats and the exporters: the entry points of the API and of the worker.
 ENTRY_POINTS = ("waterfall.api.app", "waterfall.worker.main")
-# The kinds the contract declares before an exporter serves them: the monthly breakdown tables of
-# the contract of EP-42 (US-4230/L1), whose exporters the lots of US-4270 register.
-DECLARED_AHEAD = {"spending_detail", "workload_detail", "portfolio_workload_detail"}
+# The kind the contract declares before an exporter serves it: the detail of the aggregated workload
+# of the portfolio (US-4230/L1), whose exporter US-4270/L2 registers.
+DECLARED_AHEAD = {"portfolio_workload_detail"}
 
 
 @pytest.fixture(scope="module", autouse=True)

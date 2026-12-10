@@ -743,19 +743,26 @@ def test_a_depth_below_the_first_level_is_refused_naming_the_bound(
         assert session.scalars(select(BackgroundTask.id)).all() == []
 
 
-@pytest.mark.story("US-4230")
+@pytest.mark.story("US-4270")
 @pytest.mark.parametrize(
-    "kind", ["spending_detail", "workload_detail", "portfolio_workload_detail"]
+    ("body", "pointer"),
+    [
+        ({"kind": "portfolio_workload_detail"}, "/kind"),
+        ({"kind": "spending_detail"}, "/reading"),
+        ({"kind": "workload_detail", "reading": None}, "/reading"),
+        ({"kind": "spending_detail", "reading": {"payment_delays": True}}, "/reading/basis"),
+    ],
+    ids=["portfolio", "spending_without_reading", "workload_reading_null", "reading_no_basis"],
 )
-def test_a_kind_the_service_does_not_export_is_refused_at_its_field_and_deposits_nothing(
-    api: ContractClient, stage: Scene, database: Database, kind: str
+def test_a_breakdown_without_its_reading_or_of_the_portfolio_is_refused_at_its_field(
+    api: ContractClient, stage: Scene, database: Database, body: dict[str, Any], pointer: str
 ) -> None:
-    # The monthly breakdown tables the contract of EP-42 declares (US-4230/L1), refused until the
-    # lots of US-4270 serve them; the aggregated workload always, `requestPortfolioExport` asks it.
+    # The aggregated workload has no revision, `requestPortfolioExport` asks it; a monthly breakdown
+    # table of the project is asked with the reading it presents, and its basis (#5977).
     revision_id, _ = opened(api, stage)
-    answer = ask(api, stage, revision_id, kind=kind)
-    assert answer.status_code == 422
-    assert answer.json()["fields"] == [{"pointer": "/kind", "code": "VALIDATION_FAILED"}]
+    answer = ask(api, stage, revision_id, **body)
+    assert answer.status_code == 422, answer.text
+    assert [each["pointer"] for each in answer.json()["fields"]] == [pointer]
     with database.transaction() as session:
         assert session.scalars(select(BackgroundTask.id)).all() == []
 

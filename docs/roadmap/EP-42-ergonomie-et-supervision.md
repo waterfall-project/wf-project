@@ -838,7 +838,7 @@ d'en-tête (US-4320).
 
 ## US-4270 — Les tables de ventilation mensuelle s'exportent en fichier Excel
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-IHM-0130-A`
 - **opérations** : `requestExport`, `getBackgroundTask`, `getBackgroundTaskResult`, `getProjectSpending`, `getProjectWorkload`, `getPortfolioWorkload`
 - **issue** : 5947
