@@ -9,7 +9,7 @@ Opening a project does not go through this screen: the page of the project leads
 From top to bottom:
 
 - the **Report** of the import the address names, when there is one;
-- the **Revision history**, the one card of the screen: for each one, its version, its state, its date of marking, its description, the link that opens it, and the mark of the reference.
+- the **Revision history**, the one card of the screen: for each one, its version, its state, its date of marking, its description, its amendments, the link that opens it, and the mark of the reference.
 
 The comparison of two revisions is no longer read here: it is read in the grids of the planning, of the estimate and of the remaining to commit, from the **Compare to the revision read** command of the history. The cost structures of the revision read are chosen in the banner of the grids, not on this screen.
 
@@ -32,7 +32,10 @@ In the sections:
 
 ## Its columns and computed values
 
-The history is read as the server renders it, in its order.
+The history is read as the server renders it, in its order, the most recent revision at the top.
+
+- **Course**, at the head of the table, draws the life of the amendments: a point per revision on the trunk — the reference ringed, the current revision hollow —, and a lane per amendment, from the revision where it was born, where it leaves the trunk in a curve, to that of its merge, where it joins it again, or of its abandonment, where it stops on a cross. Four lanes at most; beyond, “+n” says, on the row of a revision, the number of its amendments not drawn.
+- **Amendments** says the same in words, for each revision: each amendment by its label, created, carried, merged or abandoned, with the revision of its creation and that of its merge or of its abandonment. An abandoned amendment appears up to the last marked revision that carried it, then is said abandoned in the revision that deleted it; abandoned in the revision where it was born, before any marking, it appears nowhere.
 
 ## Keyboard gestures
 

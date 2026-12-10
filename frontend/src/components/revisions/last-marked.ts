@@ -1,8 +1,13 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /** The last revision marked of a project (US-4220), which the marking compares with. */
-import type { LastMarked } from "@/components/commands/mark-command";
 import type { Revision } from "@/components/context/read-only";
+
+/** The last marked revision of a project: where it is, and the version name it was marked with. */
+export interface LastMarked {
+  readonly revisionId: string;
+  readonly versionName: string;
+}
 
 /**
  * The last revision marked of the project, by its instant of marking — compared as instants, not

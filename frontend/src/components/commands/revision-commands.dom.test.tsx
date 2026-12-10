@@ -267,6 +267,19 @@ describe("the opening of the current revision", () => {
   });
 });
 
+/** The cell of the description of the first revision of the history. */
+function descriptionOfFirst(): HTMLElement {
+  const table = screen.getByRole("table", { name: "Historique des révisions" });
+  const column = within(table)
+    .getAllByRole("columnheader")
+    .findIndex((header) => header.textContent === "Description");
+  const cell = within(table).getAllByRole("row")[1]?.querySelectorAll("td")[column];
+  if (cell === undefined) {
+    throw new Error("the history has no row");
+  }
+  return cell;
+}
+
 describe("the description of a revision in the history", () => {
   it("shows a description written with a title, a list and a link formatted, and no mark of the Markdown [WF-REV-0090-A]", () => {
     const [first, ...others] = history("revisions");
@@ -282,11 +295,7 @@ describe("the description of a revision in the history", () => {
         permissions={[]}
       />,
     );
-    const table = screen.getByRole("table", { name: "Historique des révisions" });
-    const row = within(table).getAllByRole("row")[1];
-    if (row === undefined) {
-      throw new Error("the history has no row");
-    }
+    const row = descriptionOfFirst();
     expect(within(row).getByRole("heading", { level: 3, name: "Avenant 3" })).toBeInTheDocument();
     expect(within(row).getAllByRole("listitem")).toHaveLength(2);
     expect(within(row).getByRole("link", { name: "la note" })).toHaveAttribute(
@@ -311,8 +320,7 @@ describe("the description of a revision in the history", () => {
         permissions={[]}
       />,
     );
-    const row = within(screen.getByRole("table")).getAllByRole("row")[1];
-    expect(row?.querySelector("h3, ul, a[target]")).toBeNull();
+    expect(descriptionOfFirst().querySelector("h3, ul, a[target]")).toBeNull();
   });
 });
 

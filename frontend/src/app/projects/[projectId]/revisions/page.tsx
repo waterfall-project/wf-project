@@ -26,7 +26,6 @@
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 
-import type { LastMarked } from "@/components/commands/mark-command";
 import { RevisionCommands } from "@/components/commands/object-commands";
 import { ContextBanner } from "@/components/context/context-banner";
 import type { Revision } from "@/components/context/read-only";
@@ -35,7 +34,7 @@ import { PurgedImport } from "@/components/exchanges/import-list";
 import { readEntry, readShownImport } from "@/components/exchanges/shown-import";
 import { PendingAddress } from "@/components/grid/pending-address";
 import type { Project } from "@/components/context/reading";
-import { lastMarkedOf } from "@/components/revisions/last-marked";
+import { type LastMarked, lastMarkedOf } from "@/components/revisions/last-marked";
 import { RevisionHistory, revisionCreation } from "@/components/revisions/revision-history";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";

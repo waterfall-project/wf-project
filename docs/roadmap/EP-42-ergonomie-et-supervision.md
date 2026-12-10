@@ -769,7 +769,7 @@ change. La mise à jour n'est pas annulable (WF-IHM-0110).
 
 ## US-4250 — L'historique des révisions montre le parcours des avenants, dessiné et en mots
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-REV-0070-A`
 - **opérations** : `listRevisions`, `listCostStructures`
 - **issue** : 5933
@@ -792,6 +792,16 @@ avenants sans ouvrir chaque révision (#5676, #5678).
 **Notes de réalisation.** Le contrat ne rend pas aujourd'hui les structures à l'historique, et
 `CostStructure` ne porte pas la lignée d'un différentiel d'une révision à la suivante : c'est une
 modification du contrat (« Opérations du contrat »).
+
+Réalisation de L2 : le tronc est en haut à la révision la plus récente, dans l'ordre du service ;
+chaque ligne dessine son SVG sur toute sa cellule, un pixel au-delà de ses bords, ses traits tirés
+depuis le milieu de la ligne jusqu'au-delà de la cellule, qui les coupe. La révision de référence
+porte un anneau, la révision en cours un point creux ; un avenant abandonné s'arrête sur une croix
+dans la révision qui le dit abandonné. Les quatre couloirs prennent les teintes des séries des
+courbes (`chart-1` à `chart-4`), déjà mesurées dans les deux modes. La colonne « Avenants » nomme,
+en plus de l'état, la révision de création et celle de la fin du parcours, lue sur la mention de la
+révision où il finit. La table n'a ni tri ni filtre autre que l'ordre du service : le graphe y est
+toujours présenté.
 
 **Hors périmètre.** Les survenances de risque sur le tronc et les devis propres des risques, qui se
 lisent au panneau d'US-4230.
