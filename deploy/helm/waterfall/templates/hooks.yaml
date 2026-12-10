@@ -42,7 +42,7 @@ metadata:
     helm.sh/hook-weight: "-20"
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
 data:
-  {{- range $name := list "waterfall-database.sql" "keycloak-database.sql" "backup-database-role.sql" "service-database-role.sql" }}
+  {{- range $name := list "waterfall-database.sql" "keycloak-database.sql" "backup-database-role.sql" "monitor-database-role.sql" "service-database-role.sql" }}
   {{ $name }}: |-
     {{- $.Files.Get (printf "files/%s" $name) | trimSuffix "\n" | nindent 4 }}
   {{- end }}
@@ -69,7 +69,7 @@ spec:
         {{- include "waterfall.transportInit" (list .) | nindent 8 }}
         # The database of Waterfall and its owner, no superuser, and the role of the service,
         # without the right to sign in yet; the database of Keycloak and its role; the role of the
-        # backup — each created when missing.
+        # backup; the role of the exporter — each created when missing.
         - name: waterfall-database
           image: {{ include "waterfall.thirdParty" (list . .Values.postgresql.image) }}
           imagePullPolicy: IfNotPresent
@@ -117,6 +117,25 @@ spec:
             - name: files
               mountPath: /files
             {{- include "waterfall.trustMount" . | nindent 12 }}
+        {{- if .Values.postgresql.enabled }}
+        # The role of the exporter of PostgreSQL, a member of pg_monitor that reads no table
+        # (US-4410), with the PostgreSQL of the chart alone, which has the exporter: before each
+        # upgrade too, so that a platform installed before has it.
+        - name: monitor-database-role
+          image: {{ include "waterfall.thirdParty" (list . .Values.postgresql.image) }}
+          imagePullPolicy: IfNotPresent
+          {{- include "waterfall.containerSecurity" (dict "runAsUser" 999 "runAsGroup" 999) | nindent 10 }}
+          command: [psql, --no-psqlrc, --set=ON_ERROR_STOP=1, --file=/files/monitor-database-role.sql]
+          env:
+            {{- include "waterfall.administrator" . | nindent 12 }}
+            - name: PGDATABASE
+              value: postgres
+            {{- include "waterfall.secretEnv" (list . "WATERFALL_MONITOR_DATABASE_PASSWORD" "MONITOR_DATABASE_PASSWORD") | nindent 12 }}
+          volumeMounts:
+            - name: files
+              mountPath: /files
+            {{- include "waterfall.trustMount" . | nindent 12 }}
+        {{- end }}
         # The components the Job can reach, before the migrations (WF-CMP-0020-A, US-2810):
         # PostgreSQL, made above, and the Redis of the operator when it provides one, are of the
         # version Waterfall requires, or the Job fails and its log says which is not (service

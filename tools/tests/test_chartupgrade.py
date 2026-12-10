@@ -602,6 +602,8 @@ class Cluster:
         if chartupgrade.MIGRATE in command:
             return 0, f"uid-{self.jobs}|1|2026-11-25T10:{self.jobs:02d}:00Z"
         if chartupgrade.DATA_PODS in command:
+            # The fixed pod of PostgreSQL, unless it is the one each passage renews: a listing
+            # never holds two pods of one name (#6083).
             postgres = a_pod(
                 "waterfall-postgres-0",
                 OF_N,
@@ -609,7 +611,8 @@ class Cluster:
                 owner="StatefulSet",
                 restarts=self.restarted,
             )
-            return 0, json.dumps({"items": [postgres, *self.renewed()]})
+            fixed = [] if self.renews == "postgres" else [postgres]
+            return 0, json.dumps({"items": [*fixed, *self.renewed()]})
         if chartupgrade.SERVING_PODS in command:
             return 0, "front-1 the API dropped the connection"
         if "wide" in command:
@@ -733,7 +736,9 @@ def test_only_the_storage_is_spared_when_its_configuration_changes(
 ) -> None:
     """US-4410, #4089: Redis and PostgreSQL stay held, whatever their checksum."""
     cluster = Cluster(renews=component, renews_configuration=True)
-    with pytest.raises(ProductionError, match=f"waterfall-{component}-0 was restarted"):
+    # Refused for the pod the passage made anew, the only one of its name in the listing (#6083).
+    refused = rf"waterfall-{component}-0 was restarted by the passage: \('uid-{component}-\d+'"
+    with pytest.raises(ProductionError, match=refused):
         upgrade_on(cluster, tmp_path).hold({})
 
 

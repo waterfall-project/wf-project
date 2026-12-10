@@ -122,6 +122,9 @@ paths = [
     # The script of the production that makes the owner NOSUPERUSER, which
     # backend/tests/test_migrations_as_owner.py reads to migrate a new base as that owner (#958).
     "deploy/compose/waterfall-database.sql",
+    # The script of the role of the exporter of PostgreSQL, which
+    # backend/tests/test_monitor_role_script.py plays on the server of the tests (US-4410).
+    "deploy/compose/monitor-database-role.sql",
     ".github/workflows/back.yml",
     # The thresholds of the coverage.
     "tools/src/wftools/codecoverage.py",
@@ -309,6 +312,7 @@ paths = [
     "deploy/compose/keycloak-database.sql",
     "deploy/compose/service-database-role.sql",
     "deploy/compose/backup-database-role.sql",
+    "deploy/compose/monitor-database-role.sql",
     "deploy/compose/waterfall-database.sql",
     "deploy/compose/prometheus.sh",
     "deploy/compose/prometheus.yml",
@@ -331,6 +335,7 @@ paths = [
     "tools/src/wftools/slots.py",
     "tools/src/wftools/heavyturns.py",
     "tools/src/wftools/production.py",
+    "tools/src/wftools/productionmetrics.py",
     "tools/src/wftools/bounded.py",
     "tools/src/wftools/trialregistry.py",
     "tools/src/wftools/restoration_trial.py",
@@ -358,6 +363,7 @@ paths = [
     "deploy/compose/keycloak-database.sql",
     "deploy/compose/service-database-role.sql",
     "deploy/compose/backup-database-role.sql",
+    "deploy/compose/monitor-database-role.sql",
     "deploy/compose/waterfall-database.sql",
     # The databases of the test of a restoration, which its Job makes as the Compose does (US-2930).
     "deploy/compose/restore-test-database.sql",
@@ -404,6 +410,7 @@ paths = [
     "tools/src/wftools/charttrial.py",
     "tools/src/wftools/chartupgrade.py",
     "tools/src/wftools/production.py",
+    "tools/src/wftools/productionmetrics.py",
     # What production.py reads the sink of the names by (US-3010).
     "tools/src/wftools/egress.py",
     "tools/src/wftools/trialregistry.py",

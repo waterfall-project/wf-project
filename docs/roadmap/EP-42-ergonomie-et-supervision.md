@@ -420,6 +420,28 @@ ne sont pas des métriques de Waterfall : elles viennent de Keycloak (US-4410).
   et le chart ; le total relevé s'écrit dans le commentaire de `compose.prod.yaml`.
 - **Tableau des flux** : la notice (`docs/exploitation/`) nomme les quatre flux de collecte
   nouveaux sous TFX-09.
+- **Réalisé par US-4410/L2, vérifié sur les images épinglées le 2026-12-09** :
+  `prometheuscommunity/postgres-exporter` v0.21.1 et `oliver006/redis_exporter` v1.99.0, de Docker
+  Hub, épinglés par l'empreinte de leur index. La licence de `redis_exporter` est MIT, et non
+  Apache-2.0 (son `LICENSE` et l'étiquette `org.opencontainers.image.licenses` de l'image) ; aucun
+  inventaire des licences des images de tiers n'existant, les deux licences sont dites à côté de
+  celle de Redis, dans `deploy/compose/README.md`. Vérifié à côté d'un PostgreSQL 18 et d'un Redis 8
+  en TLS : `pg_up 1` et `redis_up 1`, chaque collecteur par défaut de `postgres_exporter` réussi par
+  le rôle `waterfall_monitor`, la connexion de l'exportateur en TLSv1.3 (`pg_stat_ssl`), et
+  `pg_up 0` et `redis_up 0` avec une autre racine — le certificat est bien vérifié. L'exportateur de
+  PostgreSQL se connecte à la base `postgres`, qui ne porte aucune table de Waterfall : ses
+  collecteurs par table ne nomment aucune partition, donc aucun projet. Le rôle est créé par un
+  service `monitor-database-role` sous Compose, et par un conteneur du Job des migrations,
+  `pre-upgrade` compris, dans le chart, avec un mot de passe de plus,
+  `WATERFALL_MONITOR_DATABASE_PASSWORD`, que le chart ne demande qu'avec son PostgreSQL. Les
+  exportateurs du chart sont des Deployments à part, sous des Services sans tête, qui montent la
+  seule clé `ca.crt` du Secret de l'autorité, sans conteneur d'initialisation : rien de leur pod ne
+  suit l'image de Waterfall, et ni le pod de PostgreSQL ni celui de Redis ne changent (le gabarit du
+  premier ne porte aucune empreinte du ConfigMap `files`, auquel le script s'ajoute). Mémoire
+  mesurée en tour exclusif (`slots.py run --exclusive`), vingt relevés de `docker stats` : 8,3 à
+  9,8 Mio pour `postgres_exporter`, 7,2 à 9,3 Mio pour `redis_exporter`, bornés à 64 Mio chacun ;
+  5,9 Gio au pic pour la plateforme à ses limites. L'essai de production lit `pg_up` et `redis_up`
+  là où Prometheus les collecte.
 
 Le tableau de bord (`deploy/compose/grafana-dashboard.json`, que le chart lit par un lien) devient
 cinq fichiers : « Plateforme Waterfall » et un par composant, provisionnés par
@@ -1135,7 +1157,7 @@ l'obtenir et comment faire (#5647).
 
 ## US-4410 — Prometheus collecte Garage, Keycloak, PostgreSQL et Redis
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — au-delà de WF-OBS-0010, qui ne demande que les métriques du front, de l'API et du worker
 - **opérations** : aucune
 - **issue** : 5966

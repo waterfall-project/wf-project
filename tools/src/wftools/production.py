@@ -32,6 +32,8 @@ gives them; no file holds them. Then it holds that:
 - the first administrator sets their password by the link, signs in through the front, at the root
   of the domain, and Keycloak under ``/auth``, and the front opens the session: its cookie set, a
   page of the front that names them;
+- the exporters of PostgreSQL and Redis reach their components, which accept no connection in the
+  clear, and say them up where Prometheus collects them, ``pg_up`` and ``redis_up`` (US-4410);
 - Keycloak counts the sign-ins, a refused one — a wrong password tried first — and the successful
   one, in the metrics of the events of the users, ``keycloak_user_events_total`` of the realm
   waterfall, which Prometheus reads on its interface of management (US-4410);
@@ -79,8 +81,16 @@ from pathlib import Path
 from typing import cast
 from urllib.parse import urlencode, urljoin, urlsplit
 
-from wftools import REPOSITORY, bounded, egress, transport, trialregistry
+from wftools import REPOSITORY, bounded, egress, productionmetrics, transport, trialregistry
 from wftools.images import DIGEST, IMAGES, digest_variable
+from wftools.productionmetrics import (
+    EXPORTERS,
+    USER_EVENTS,
+    check_exporters,
+    check_sign_in_events,
+    events_command,
+)
+from wftools.productionmetrics import output_of as _output
 from wftools.restoration_trial import (
     API_REACHED,
     Administrator,
@@ -96,6 +106,9 @@ from wftools.restoretest_trial import GRACE, Run, restore_test, scheduled_backup
 from wftools.transport import SERVED, TransportError, check_clear_refused
 from wftools.trialregistry import RegistryError
 
+ProductionError = productionmetrics.ProductionError
+"""What the production platform does not do as it must, raised here and by what it reads."""
+Read = productionmetrics.Read
 COMPOSE = REPOSITORY / "deploy" / "compose"
 LOCAL = COMPOSE / "compose.prod.local.yaml"
 """The file that makes Caddy certify a local name from its own authority, the trial's alone."""
@@ -114,6 +127,7 @@ ENDED = (
     "keycloak-database",
     "install",
     "storage-buckets",
+    "monitor-database-role",
 )
 """The services that run once and leave, by the order of their fixed address, from ``.0.101``.
 
@@ -194,24 +208,10 @@ METRICS = ("/metrics", "/api/v1/metrics")
 answers 404 to both, the metrics being served on a port of their own inside the network (TFX-09)."""
 WRONG_GUESS = "not-the-password-of-the-trial"
 """The password a refused sign-in tries: Keycloak counts it as an event login in error."""
-USER_EVENTS = "keycloak_user_events_total"
-"""The counter of the events of the users of Keycloak, by realm, event and error (US-4410)."""
-REFUSED_ERROR = "invalid_user_credentials"
-"""The label error of a sign-in refused for its password, read on Keycloak 26.8.2."""
-EVENTS_ADDRESS = "http://keycloak-management:9000/auth/metrics"
-"""Where Prometheus collects the metrics of Keycloak, on the network they alone join."""
 TIMEOUT = 30.0
 _LINK = re.compile(r"^https://\S+$", re.MULTILINE)
 _FORM_ACTION = re.compile(r'<form[^>]*\baction="([^"]*)"')
 _CONFIRMATION = re.compile(r'href="([^"]*login-actions/action-token[^"]*)"')
-_SAMPLE = re.compile(r"^(\w+)\{([^}]*)\} (\S+)$", re.MULTILINE)
-_LABEL = re.compile(r'(\w+)="([^"]*)"')
-
-Read = Callable[[list[str]], tuple[int, str]]
-
-
-class ProductionError(Exception):
-    """What the production platform does not do as it must."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -452,30 +452,6 @@ def refuse_sign_in(browser: Browser, platform: Platform, email: str) -> None:
         raise ProductionError(message)
 
 
-def check_sign_in_events(metrics: str) -> None:
-    """Hold that Keycloak counted a successful sign-in and a refused one, in the realm waterfall."""
-    counted: dict[str, float] = {}
-    for name, labels, value in _SAMPLE.findall(metrics):
-        read = dict(_LABEL.findall(labels))
-        login = (read.get("realm"), read.get("event")) == ("waterfall", "login")
-        if name == USER_EVENTS and login:
-            counted[read.get("error", "")] = float(value)
-    missing = [
-        said
-        for error, said in (("", "successful"), (REFUSED_ERROR, "refused"))
-        if counted.get(error, 0) < 1
-    ]
-    if missing:
-        counts = f"{USER_EVENTS} counts no {' and no '.join(missing)}"
-        message = f"{counts} sign-in of the realm waterfall"
-        raise ProductionError(message)
-
-
-def events_command(compose: list[str]) -> list[str]:
-    """Return the command that reads the metrics of Keycloak where Prometheus collects them."""
-    return [*compose, "exec", "-T", "prometheus", "wget", "-qO-", EVENTS_ADDRESS]
-
-
 def check_signed_in(browser: Browser, platform: Platform, email: str) -> None:
     """Hold that the front names the first administrator on their own account."""
     account, url = browser.open(f"{platform.address}/account")
@@ -499,15 +475,6 @@ def compose_command(project: str, override: Path | None = None, *, local: bool =
         for word in ("--file", str(path))
     ]
     return ["docker", "compose", "--project-name", project, *files]
-
-
-def _output(read: Read, command: list[str]) -> str:
-    """Run a command that must succeed, and return what it wrote on its standard output."""
-    code, output = read(command)
-    if code != 0:
-        message = f"{' '.join(command[:2])} … {' '.join(command[-3:])} failed ({code})"
-        raise ProductionError(message)
-    return output
 
 
 def check_bounded(compose: list[str], read: Read, parent: str) -> None:
@@ -547,6 +514,8 @@ def trial(
     rights = [*psql, "--tuples-only", "--no-align", f"--command={OWNER_RIGHTS}"]
     check_owner(_output(read, rights))
     print("  the owner of the tables, waterfall, is no superuser")
+    check_exporters(compose, read)
+    print(f"  the exporters read PostgreSQL and Redis ({', '.join(EXPORTERS.values())})")
     try:
         check_clear_refused(_output(read, transport_command(compose)))
     except TransportError as error:

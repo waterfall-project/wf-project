@@ -66,6 +66,7 @@ STAND_IN = {
             "STORAGE_SECRET",
             "STORAGE_RPC_SECRET",
             "STORAGE_METRICS_TOKEN",
+            "MONITOR_DATABASE_PASSWORD",
             "GRAFANA_ADMIN_PASSWORD",
         )
     },

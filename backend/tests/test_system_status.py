@@ -8,6 +8,7 @@ hold — the API's own exposition is the subject of ``test_metrics.py``, the rul
 of the tests of the chart and the Compose. Every answer is checked against the contract.
 """
 
+import re
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
@@ -32,6 +33,7 @@ from waterfall.platform.prometheus import (
     AVAILABILITY,
     AVAILABLE,
     CHECKED,
+    PROCESSES,
     USED,
     VERSIONS,
     FiringAlert,
@@ -182,6 +184,21 @@ def test_a_component_stopped_appears_on_the_screen_at_the_next_check(
     assert after["database"]["is_available"] is False
     assert after["database"]["checked_at"] == "2026-06-03T14:04:45Z"
     assert [c for c, each in after.items() if not each["is_available"]] == ["database"]
+
+
+@pytest.mark.story("US-4410")
+def test_the_availability_on_the_screen_is_never_that_of_an_exporter() -> None:
+    # « l'arrêt d'un exportateur ne fait tomber ni l'écran d'état […] : la disponibilité reste celle
+    # que l'API sonde » : the processes are read by the up of their own jobs alone, api and
+    # worker, never by that of the jobs of the exporters, postgres and redis
+    # (deploy/compose/prometheus.yml); PostgreSQL and Redis by what the API probed.
+    (jobs,) = re.findall(r'job=~"([^"]+)"', PROCESSES)
+    assert [job for job in ("api", "worker", "postgres", "redis") if re.fullmatch(jobs, job)] == [
+        "api",
+        "worker",
+    ]
+    assert "waterfall_component_up" in AVAILABILITY
+    assert "waterfall_component_up" in CHECKED
 
 
 @pytest.mark.requirement("WF-ADM-0130-A")

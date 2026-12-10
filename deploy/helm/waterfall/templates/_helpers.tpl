@@ -175,9 +175,12 @@ securityContext:
 {{- .Values.secrets.existingSecret | default (include "waterfall.name" (list . "secrets")) -}}
 {{- end -}}
 
-{{/* The keys of that Secret: the names of production.env.example. */}}
+{{/* The keys of that Secret: the names of production.env.example. The password of the role of the
+exporter of PostgreSQL is one with the PostgreSQL of the chart alone, which has the exporter
+(US-4410): an operator who provides theirs is asked nothing more. */}}
 {{- define "waterfall.secretKeys" -}}
 WATERFALL_POSTGRES_ADMIN_PASSWORD WATERFALL_POSTGRES_PASSWORD WATERFALL_SERVICE_DATABASE_PASSWORD WATERFALL_BACKUP_DATABASE_PASSWORD WATERFALL_KEYCLOAK_DATABASE_PASSWORD WATERFALL_REDIS_PASSWORD WATERFALL_KEYCLOAK_ADMIN_PASSWORD WATERFALL_FRONT_CLIENT_SECRET WATERFALL_SERVICE_CLIENT_SECRET WATERFALL_INSTALLATION_CLIENT_SECRET WATERFALL_SERVER_ACTIONS_KEY WATERFALL_STORAGE_SECRET WATERFALL_STORAGE_RPC_SECRET WATERFALL_STORAGE_METRICS_TOKEN WATERFALL_GRAFANA_ADMIN_PASSWORD
+{{- if .Values.postgresql.enabled }} WATERFALL_MONITOR_DATABASE_PASSWORD{{ end }}
 {{- end -}}
 
 {{/* A variable read from that Secret, under its own name or another: (list $ "KEY") or

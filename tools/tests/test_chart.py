@@ -209,6 +209,9 @@ def test_the_chart_describes_the_services_the_ingress_the_secrets_and_the_volume
         "front-metrics": {"metrics": 9100},
         "api-metrics": {"metrics": 8000},
         "worker-metrics": {"metrics": 9100},
+        # Headless too, the exporters of PostgreSQL and Redis (US-4410).
+        "postgres-exporter": {"metrics": 9187},
+        "redis-exporter": {"metrics": 9121},
     }
     secret = of_kind(objects, "Secret")["secrets"]
     assert set(secret["stringData"]) == set(chart.SECRET_KEYS)
@@ -284,6 +287,7 @@ def test_the_migrations_run_in_the_order_of_the_compose_as_the_roles_it_names(
         "waterfall-database",
         "keycloak-database",
         "backup-database-role",
+        "monitor-database-role",
         "components",
         "migrate",
         "service-database-role",

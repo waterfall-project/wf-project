@@ -1,0 +1,1 @@
+../../../compose/monitor-database-role.sql

@@ -196,6 +196,27 @@ def test_the_stop_of_a_component_produces_an_alert_that_ends_when_it_answers_aga
     )
 
 
+@pytest.mark.story("US-4410")
+def test_the_stop_of_an_exporter_produces_no_alert_of_a_component(tmp_path: Path) -> None:
+    # Proper to US-4410: « l'arrêt d'un exportateur ne fait tomber […] ni une alerte de composant :
+    # la disponibilité reste celle que l'API sonde ». The exporters of PostgreSQL and Redis gone
+    # from minute 4, their jobs down; PostgreSQL and Redis, which the API probes, up throughout:
+    # nothing.
+    play(
+        by_compose(tmp_path),
+        {
+            'up{job="front",instance="a"}': "1x12",
+            'up{job="api",instance="a"}': "1x12",
+            'up{job="worker",instance="a"}': "1x12",
+            'up{job="postgres",instance="postgres-exporter:9187"}': "1x3 0x8",
+            'up{job="redis",instance="redis-exporter:9121"}': "1x3 0x8",
+            'waterfall_component_up{component="database",instance="a"}': "1x12",
+            'waterfall_component_up{component="cache",instance="a"}': "1x12",
+        },
+        [(minute, "component_unavailable", []) for minute in (5, 8, 11)],
+    )
+
+
 def outcome_played(tmp_path: Path, run: str, alert: str) -> None:
     """Play the latest outcome of a scheduled run, the others succeeding throughout.
 

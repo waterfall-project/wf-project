@@ -67,8 +67,9 @@ of the object storage (x-capacities). */}}
 worker each found by its headless Service in the namespace of the release, in HTTP (TFX-09); Garage,
 when the chart deploys it, and Keycloak (US-4410) at their Services, in HTTPS, their certificates
 checked against the root written beside its own — Garage through its proxy, with the token of the
-metrics, a key of the Secret of the platform that the pod mounts (prometheus.yaml); and the
-Alertmanager it sends the alerts to, in HTTPS too (US-2840). */}}
+metrics, a key of the Secret of the platform that the pod mounts (prometheus.yaml); PostgreSQL and
+Redis, when the chart deploys them, through their exporters, in HTTP (TFX-09); and the Alertmanager
+it sends the alerts to, in HTTPS too (US-2840). */}}
 {{- define "waterfall.prometheusConfiguration" -}}
 {{- $port := include "waterfall.wholeNumber" (list "metrics.port" .Values.metrics.port) -}}
 global:
@@ -111,6 +112,16 @@ scrape_configs:
       ca_file: /tls/ca.crt
     static_configs:
       - targets: [{{ printf "%s:9000" (include "waterfall.name" (list $ "keycloak")) }}]
+{{- if .Values.postgresql.enabled }}
+  - job_name: postgres
+    static_configs:
+      - targets: [{{ printf "%s:9187" (include "waterfall.name" (list $ "postgres-exporter")) }}]
+{{- end }}
+{{- if .Values.redis.enabled }}
+  - job_name: redis
+    static_configs:
+      - targets: [{{ printf "%s:9121" (include "waterfall.name" (list $ "redis-exporter")) }}]
+{{- end }}
 {{- end -}}
 
 {{/* Where Prometheus reads the token of the metrics of Garage, the Compose's path. */}}
