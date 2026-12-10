@@ -133,20 +133,26 @@ function project(matrix: RiskMatrix = MATRIX) {
 }
 
 /**
- * The option the chart drew, in the palette above, with the series of zones, of the grid and of
- * bubbles.
+ * The option the chart drew, in the palette above, with the series of zones, of the grid, of the
+ * bubbles of each zone — the three of them, bubbles or none —, of the size and of the band of the
+ * opportunities, both entries of the legend.
  */
 function drawn() {
   const option = charts.props.at(-1)?.option(PALETTE);
   const series = [option?.series].flat() as ScatterSeriesOption[];
-  const [zones, grid, ...bubbles] = series;
-  return { option, zones, grid, bubbles };
+  const [zones, grid] = series;
+  return { option, zones, grid, bubbles: series.slice(2, 5), size: series[5], band: series[6] };
 }
 
-/** The `[probability, severity ratio]` of each bubble of a series, by the risk it stands for. */
+/** The series of bubbles that draw at least one. */
+function filled(bubbles: readonly ScatterSeriesOption[]) {
+  return bubbles.filter((each) => (each.data as unknown[]).length > 0);
+}
+
+/** The `[probability, severity]` position of each bubble of a series, by the risk it stands for. */
 function placed(series: ScatterSeriesOption | undefined) {
   return Object.fromEntries(
-    (series?.data as { id: string; value: string[]; symbolSize: number }[] | undefined)?.map(
+    (series?.data as { id: string; value: number[]; symbolSize: number }[] | undefined)?.map(
       (each) => [each.id, each.value] as const,
     ) ?? [],
   );
@@ -163,20 +169,23 @@ afterEach(() => {
 });
 
 describe("the risk matrix as a bubble chart", () => {
-  it("is a figure named « Risk matrix » that lays each risk identified at its exact probability and severity ratio, one series for each zone [WF-RIS-0040-A]", () => {
+  it("is a figure named « Risk matrix » that lays each risk identified between the bounds of its cell, on the scales by levels, one series for each zone [WF-RIS-0040-A] [US-4350]", () => {
     project();
     expect(screen.getByRole("figure", { name: "Risk matrix" })).toBeInTheDocument();
     const { option, bubbles } = drawn();
     // The one risk identified of the example is in the watch zone: the occurred and the dismissed
     // ones are not drawn, and the colour is the one of the zone the server rendered (WF-ARC-0020).
-    expect(bubbles.map((each) => [each.type, each.name, each.symbol, each.color])).toEqual([
+    expect(filled(bubbles).map((each) => [each.type, each.name, each.symbol, each.color])).toEqual([
       ["scatter", "Watch", "circle", "zone-watch"],
     ]);
-    // Placed at the values of the point, the strings of the API as they are, never rounded to a
-    // cell nor read as floats.
-    expect(placed(bubbles[0])).toEqual({ [CABLING]: ["0.4", "0.0178"] });
-    // No legend of the states: a zone is told by its shape, its stroke and its name.
-    expect(option?.legend).toBeUndefined();
+    // A probability of 40 %, a third of the way from 30 % to 60 % — the third level, from 2 to 3 —,
+    // and a share of 1.78 %, 0.78 of the 4 points from 1 % to 5 % — the second level, from 1 to 2.
+    const [across, up] = placed(filled(bubbles)[0])[CABLING] ?? [];
+    expect(across).toBeCloseTo(2 + 1 / 3, 10);
+    expect(up).toBeCloseTo(1 + 0.0078 / 0.04, 10);
+    // No legend of the states: the legend tells the zones, the size and the opportunity.
+    const legend = option?.legend as { data: { name: string }[] };
+    expect(legend.data.map(({ name }) => name)).not.toContain("Identified");
   });
 
   it("reads the matrix by light dashes across the plot, its ordinate without line nor tick, and makes the zone under the pointer stand out [US-2160]", () => {
@@ -192,7 +201,7 @@ describe("the risk matrix as a bubble chart", () => {
     }
   });
 
-  it("puts the dashes of the grid on the levels of the ordinate, where its labels are, even when the levels are uneven [US-2160]", () => {
+  it("puts the dashes of the grid on the bounds of the levels of the ordinate, where its labels are, a level apart however uneven the bounds [US-2160] [US-4350]", () => {
     const uneven = ["0", "0.1", "0.4", "0.7"];
     project({
       ...IDENTIFIED,
@@ -202,22 +211,29 @@ describe("the risk matrix as a bubble chart", () => {
       })),
     });
     const { option, grid, bubbles } = drawn();
+    const axis = option?.yAxis as { axisLabel: { formatter: (value: number) => string } };
     expect(option?.yAxis).toMatchObject({
       splitLine: { show: false },
-      axisLabel: { customValues: [0, 0.1, 0.4, 0.7] },
+      axisLabel: { customValues: [0, 1, 2, 3] },
     });
+    expect([0, 1, 2, 3].map((value) => axis.axisLabel.formatter(value))).toEqual([
+      "0%",
+      "10%",
+      "40%",
+      "70%",
+    ]);
     expect(grid?.markLine).toMatchObject({
       lineStyle: { color: PALETTE.grid, type: "dashed" },
-      data: [{ yAxis: 0 }, { yAxis: 0.1 }, { yAxis: 0.4 }, { yAxis: 0.7 }],
+      data: [{ yAxis: 0 }, { yAxis: 1 }, { yAxis: 2 }, { yAxis: 3 }],
     });
     expect(grid).toMatchObject({ silent: true, data: [] });
     const gridZ = (grid?.markLine as { z: number }).z;
     // Bubbles to compare with: an empty list would let the loop check nothing (#3293).
     expect(bubbles.length).toBeGreaterThan(0);
-    for (const bubble of bubbles) expect(gridZ).toBeLessThan((bubble as { z: number }).z);
+    for (const bubble of filled(bubbles)) expect(gridZ).toBeLessThan((bubble as { z: number }).z);
   });
 
-  it("gives the bubbles of each zone the colour of the zone the server rendered, all of them round: the zone is told without its colour by its name and its stroke [WF-RIS-0040-A, WF-IHM-0070-A, US-3810]", () => {
+  it("gives the bubbles of each zone the colour of the zone the server rendered, all of them round: the zone is told without its colour by its name and its stroke [WF-RIS-0040-A, WF-IHM-0070-A, US-3810] [US-4350]", () => {
     project(IDENTIFIED);
     const { bubbles } = drawn();
     expect(bubbles.map((each) => [each.name, each.symbol, each.color])).toEqual([
@@ -243,7 +259,7 @@ describe("the risk matrix as a bubble chart", () => {
     expect(tooltip.formatter({ data: { id: AUTOMATON } })).toBe("");
   });
 
-  it("sizes the diameter of a bubble in proportion to the severity in amount, the heaviest risk the largest bubble, none under the minimum [WF-RIS-0040-A, US-3810]", () => {
+  it("sizes the diameter of a bubble in proportion to the severity in amount, the heaviest risk the largest bubble, none under the minimum [WF-RIS-0040-A, US-3810] [US-4350]", () => {
     // 1 000, 2 000 and 3 000: the heaviest is 40, the second two thirds of it, the lightest a third
     // of it, 13.33, above the minimum of 12.
     project(IDENTIFIED);
@@ -274,9 +290,9 @@ describe("the risk matrix as a bubble chart", () => {
     expect(Math.max(...small)).toBe(40);
   });
 
-  it("draws an opportunity by the absolute value of its severity, at the lowest level of severity, never under the minimum nor off the chart [US-3140, US-3160, WF-RIS-0040-A]", () => {
-    // The opportunity of the contract, of severity −6 018 and share −0.0001: drawn at the foot of
-    // the axis, the lower bound of the lowest level, its negative share under the first bound.
+  it("draws an opportunity by the absolute value of its severity, in the band under the matrix, never under the minimum nor off the chart [US-3140, US-3160, WF-RIS-0040-A] [US-4350]", () => {
+    // The opportunity of the contract, of severity −6 018 and share −0.0001: drawn in the middle of
+    // the band of the opportunities, under the matrix (WF-RIS-0080).
     const opportunity = example("risk_matrix_opportunity") as RiskMatrix;
     const negative = opportunity.points.findIndex(
       (point) => Number(point.severity_ratio.value) < 0,
@@ -284,11 +300,11 @@ describe("the risk matrix as a bubble chart", () => {
     expect(negative).toBeGreaterThanOrEqual(0);
     project(opportunity);
     const bubbles = drawn().bubbles.flatMap(
-      (each) => each.data as { id: string; value: string[]; symbolSize: number }[],
+      (each) => each.data as { id: string; value: number[]; symbolSize: number }[],
     );
     const by = Object.fromEntries(bubbles.map((each) => [each.id, each] as const));
     const drawnOpportunity = by[opportunity.points[negative]?.risk_id ?? ""];
-    expect(drawnOpportunity?.value[1]).toBe(opportunity.severity_levels[0]?.lower);
+    expect(drawnOpportunity?.value[1]).toBe(-0.5);
     // The mark that names the bubble is where the bubble is drawn, not at the raw negative share.
     const marks = charts.props.at(-1)?.marks ?? [];
     const mark = marks.find((each) =>
@@ -297,16 +313,16 @@ describe("the risk matrix as a bubble chart", () => {
     expect(mark?.value[1]).toBe(drawnOpportunity?.value[1]);
     expect(drawnOpportunity?.symbolSize).toBeGreaterThanOrEqual(12);
     expect(drawnOpportunity?.symbolSize).toBeLessThanOrEqual(40);
-    // The others stay at the share the server gave.
+    // The others are in the matrix, at its foot or above.
     for (const point of opportunity.points) {
       const each = by[point.risk_id];
       if (each !== undefined && point !== opportunity.points[negative]) {
-        expect(each.value[1]).toBe(ratioOf(point));
+        expect(each.value[1]).toBeGreaterThanOrEqual(0);
       }
     }
   });
 
-  it("does not take a share written « -0.0000 » for an opportunity [US-3140, US-3160, WF-RIS-0040-A]", () => {
+  it("does not take a share written « -0.0000 » for an opportunity: at the foot of the matrix, not in the band [US-3140, US-3160, WF-RIS-0040-A] [US-4350]", () => {
     const base = example("risk_matrix_opportunity") as RiskMatrix;
     const nought: RiskMatrix = {
       ...base,
@@ -318,10 +334,10 @@ describe("the risk matrix as a bubble chart", () => {
     };
     project(nought);
     const bubbles = drawn().bubbles.flatMap(
-      (each) => each.data as { id: string; value: string[] }[],
+      (each) => each.data as { id: string; value: number[] }[],
     );
     const written = nought.points.find((point) => point.severity_ratio.value === "-0.0000");
-    expect(bubbles.find((each) => each.id === written?.risk_id)?.value[1]).toBe("-0.0000");
+    expect(bubbles.find((each) => each.id === written?.risk_id)?.value[1]).toBe(0);
   });
 
   it("gives each bubble an accessible name, its risk and its zone, over the drawing and out of the way of the pointer, the same for the portfolio [US-3810, WF-RIS-0040-A]", () => {
@@ -344,7 +360,7 @@ describe("the risk matrix as a bubble chart", () => {
     }
   });
 
-  it("draws the sixteen zones as areas under the bubbles, from the bounds of the levels the server gives, the last level up to the end of the axis [WF-RIS-0040-A]", () => {
+  it("draws the sixteen zones as areas under the bubbles, a level each way, the same size whatever the bounds, the last level up to the end of the axis [WF-RIS-0040-A] [US-4350]", () => {
     project(THREE);
     const { option, zones } = drawn();
     const areas = zones?.markArea?.data as unknown as [
@@ -352,24 +368,26 @@ describe("the risk matrix as a bubble chart", () => {
       { xAxis: number; yAxis: number },
     ][];
     expect(areas).toHaveLength(16);
-    // The first cell: probability level 1 (0 to 10 %), severity level 1 (0 to 1 %), nominal.
+    // The first cell: probability level 1 (0 to 10 %), severity level 1 (0 to 1 %), nominal — a
+    // level each way, as every other.
     expect(areas[0]).toMatchObject([
       { name: "Nominal", xAxis: 0, yAxis: 0 },
-      { xAxis: 0.1, yAxis: 0.01 },
+      { xAxis: 1, yAxis: 1 },
     ]);
     // The last: the highest levels, unbounded, up to the end of both axes.
     const axis = option?.yAxis as { max: number };
     expect(areas[15]).toMatchObject([
-      { name: "Alert", xAxis: 0.6, yAxis: 0.1 },
-      { xAxis: 1, yAxis: axis.max },
+      { name: "Alert", xAxis: 3, yAxis: 3 },
+      { xAxis: 4, yAxis: axis.max },
     ]);
-    // The axis reaches over the heaviest bubble of all, the dismissed one included (the automation
-    // engineer, 17.07 %), and the end of the last level.
-    expect(axis.max).toBeGreaterThan(0.1707);
+    expect(axis.max).toBe(4);
+    for (const [from, to] of areas) {
+      expect([to.xAxis - from.xAxis, to.yAxis - from.yAxis]).toEqual([1, 1]);
+    }
     expect(zones).toMatchObject({ silent: true, data: [] });
   });
 
-  it("tells the zones apart without their colour: each is named in its area, its sides have a stroke of its own, two sides each [WF-IHM-0070-A]", () => {
+  it("tells the zones apart without their colour: each is named in its area, its sides have a stroke of its own, two sides each [WF-IHM-0070-A] [US-4350]", () => {
     project();
     const { zones } = drawn();
     const areas = zones?.markArea?.data as unknown as [
@@ -400,11 +418,8 @@ describe("the risk matrix as a bubble chart", () => {
     expect(new Set(edges.map(([edge]) => [edge.name, edge.lineStyle.type].join(" ")))).toEqual(
       new Set(["Nominal solid", "Watch dashed", "Alert dotted"]),
     );
-    // Named in its area when the band has room for a line: the four thinner bands of the lowest
-    // severity level are not, and the stroke of their sides tells their zone.
-    expect(looks.map(([, shown]) => shown)).toEqual(
-      Array.from({ length: 16 }, (_, cell) => cell % 4 !== 0),
-    );
+    // Named in its area, every one: the cells are the same size, each with room for a line.
+    expect(looks.map(([, shown]) => shown)).toEqual(Array.from({ length: 16 }, () => true));
     expect(new Set(looks.filter(([, shown]) => shown === true).map(([name]) => name))).toEqual(
       new Set(["Nominal", "Watch", "Alert"]),
     );
@@ -441,14 +456,14 @@ describe("the risk matrix as a bubble chart", () => {
     ]);
     // The opportunity (probability 50 %, level 3) is in the cell of the lowest level of severity,
     // the first of its row, as the screen shows the count the server gave; and its bubble is drawn
-    // at the foot of the axis, the lower bound of that level.
+    // in the band of the opportunities, under the matrix (US-4350).
     const row = within(counts).getByRole("row", { name: /30% to under 60%/, hidden: true });
     expect(within(row).getAllByRole("cell", { hidden: true })[0]).toHaveTextContent(/^1$/);
     const bubbles = drawn().bubbles.flatMap(
-      (each) => each.data as { id: string; value: string[] }[],
+      (each) => each.data as { id: string; value: number[] }[],
     );
     const risk = opportunity.points.find((point) => point.severity_ratio.value?.startsWith("-"));
-    expect(bubbles.find((each) => each.id === risk?.risk_id)?.value[1]).toBe("0");
+    expect(bubbles.find((each) => each.id === risk?.risk_id)?.value[1]).toBe(-0.5);
   });
 
   it("keeps the bounds of the lowest level of severity when the matrix counts no opportunity [US-3140] [WF-RIS-0040-A]", () => {
@@ -476,32 +491,45 @@ describe("the risk matrix as a bubble chart", () => {
     expect(total).toBe(1);
   });
 
-  it("does not let a risk dismissed, of a ratio above the identified one, raise the top of the axis [WF-RIS-0040-A]", () => {
-    const identifiedOnly = {
-      ...MATRIX,
-      points: MATRIX.points.filter((point) => point.state === "identified"),
-    };
-    project(identifiedOnly);
-    const alone = (drawn().option?.yAxis as { max: number }).max;
-    // The dismissed risk of the example would set the top higher, were it counted (0.1707 × 1.15).
-    const dismissed = MATRIX.points.find((point) => point.state === "dismissed");
-    expect(Number(dismissed === undefined ? 0 : ratioOf(dismissed)) * 1.15).toBeGreaterThan(alone);
-    project();
-    expect((drawn().option?.yAxis as { max: number }).max).toBe(alone);
-  });
+  /** The ordinate a bubble is drawn at, by the risk it stands for. */
+  function heightOf(id: string): number | undefined {
+    const bubbles = drawn().bubbles.flatMap(
+      (each) => each.data as { id: string; value: number[] }[],
+    );
+    return bubbles.find((each) => each.id === id)?.value[1];
+  }
 
-  it("leaves a ratio it cannot read out of the top of the axis, which stays a number", () => {
-    project();
-    const reference = (drawn().option?.yAxis as { max: number }).max;
+  it("does not let a risk dismissed, of a ratio above the identified one, raise the end of the last level [WF-RIS-0040-A] [US-4350]", () => {
+    // The risk identified at 12 %, in the last level: alone, it ends the level at 15 % — the level
+    // as tall as the one before it, 5 points —, two fifths of the way. The dismissed risk, at
+    // 17.07 %, would end it at 18.13 % were it counted.
     project({
       ...MATRIX,
-      points: MATRIX.points.map((point, rank) =>
-        rank === 0
+      points: MATRIX.points.map((point) =>
+        point.risk_id === CABLING
+          ? { ...point, severity_ratio: { ...point.severity_ratio, value: "0.12" } }
+          : point,
+      ),
+    });
+    expect(heightOf(CABLING)).toBeCloseTo(3.4, 10);
+    expect((drawn().option?.yAxis as { max: number }).max).toBe(4);
+  });
+
+  it("ends the last level a little above the highest value drawn, a ratio it cannot read left out [US-4350]", () => {
+    // The automation engineer, at 17.07 %, the highest of the three: the last level ends 15 % of
+    // its height above it, and it sits at 1 / 1.15 of the level.
+    project(THREE);
+    expect(heightOf(AUTOMATON)).toBeCloseTo(3 + 1 / 1.15, 10);
+    project({
+      ...THREE,
+      points: THREE.points.map((point) =>
+        point.risk_id === CABLING
           ? { ...point, severity_ratio: { is_computable: true, value: "n/a", reason: null } }
           : point,
       ),
     });
-    expect((drawn().option?.yAxis as { max: number }).max).toBe(reference);
+    expect(heightOf(AUTOMATON)).toBeCloseTo(3 + 1 / 1.15, 10);
+    expect(heightOf(CABLING)).toBe(0);
   });
 
   /**
@@ -524,14 +552,14 @@ describe("the risk matrix as a bubble chart", () => {
     const noBasis = example("risk_matrix_no_basis") as RiskMatrix;
     project(noBasis);
     const { bubbles, option, zones } = drawn();
-    expect(bubbles.map((each) => each.data)).toEqual([[]]);
+    expect(bubbles.map((each) => each.data)).toEqual([[], [], []]);
     expect(zones?.markArea?.data).toHaveLength(16);
     // The lowest level of severity holds the risks at probabilities 0.4 and 0.3 (level 3), and 0.05
     // (level 1); a cell counts only the identified ones (#1395): one at level 3, none at level 1.
     expect(countAtLowestSeverity(3)).toBe("1");
     expect(countAtLowestSeverity(1)).toBe("0");
-    // No ratio to lay out: the top of the axis is the one of the last level alone, a number.
-    expect((option?.yAxis as { max: number }).max).toBeCloseTo(0.15);
+    // No ratio to lay out: the axis still runs over its four levels.
+    expect((option?.yAxis as { max: number }).max).toBe(4);
   });
 
   it("says how many risks have no bubble, and why, and no more once every risk has a share [WF-RIS-0040-A]", () => {
@@ -548,11 +576,6 @@ describe("the risk matrix as a bubble chart", () => {
 
   it("keeps the bubble of a risk with a share beside a risk without one, which it counts apart [WF-RIS-0040-A]", () => {
     const top = THREE.points.reduce((a, b) => (Number(ratioOf(b)) > Number(ratioOf(a)) ? b : a));
-    // Before it loses its share, the risk of the highest ratio sets the top of the axis, above the
-    // last level's: the fall back below is the removal's, not the matrix's.
-    project(THREE);
-    expect((drawn().option?.yAxis as { max: number }).max).toBeGreaterThan(0.15);
-    cleanup();
     project({
       ...THREE,
       points: THREE.points.map((point) =>
@@ -582,10 +605,6 @@ describe("the risk matrix as a bubble chart", () => {
         "1 risk is not drawn: its severity cannot be set as a share of the base of the project — No reference budget.",
       ),
     ).toBeInTheDocument();
-    // The highest ratio is gone from the axis, which falls back on the last level and stays a
-    // number.
-    const max = (drawn().option?.yAxis as { max: number }).max;
-    expect(max).toBeCloseTo(0.15);
     // The tooltip of the risk without a bubble says nothing.
     const tooltip = drawn().option?.tooltip as { formatter: (params: unknown) => string };
     expect(tooltip.formatter({ data: { id: top.risk_id } })).toBe("");
@@ -598,7 +617,12 @@ describe("the risk matrix as a bubble chart", () => {
     });
     expect(screen.getByText("No risk identified to draw.")).toBeInTheDocument();
     const { zones, bubbles } = drawn();
-    expect(bubbles).toEqual([]);
+    // The three series of the zones stay, without a bubble, so that the legend names them.
+    expect(bubbles.map((each) => [each.name, each.data])).toEqual([
+      ["Nominal", []],
+      ["Watch", []],
+      ["Alert", []],
+    ]);
     expect(zones?.markArea?.data).toHaveLength(16);
   });
 
