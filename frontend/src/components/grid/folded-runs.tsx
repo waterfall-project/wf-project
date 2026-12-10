@@ -33,6 +33,7 @@ import {
   useState,
 } from "react";
 
+import { shortcutKeys } from "@/components/commands/shortcuts";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { cn } from "@/components/ui/utils";
 
@@ -293,7 +294,7 @@ export function FoldedRunRow({
   readonly commands: RunCommands;
 }) {
   const t = useTranslations("grid.differenceFold");
-  const keys = ["Enter", "Space", ...unfoldKeys(useFoldReach())].join(" ");
+  const keys = [shortcutKeys("unfoldRun"), ...unfoldKeys(useFoldReach())].join(" ");
   return (
     <TableRow aria-rowindex={index + 2} className={`${BODY_ROW} h-7`}>
       <TableCell

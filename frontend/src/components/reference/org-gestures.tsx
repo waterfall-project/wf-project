@@ -18,6 +18,7 @@ import { CornerDownRight, CornerUpLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 
+import { shortcutKeys } from "@/components/commands/shortcuts";
 import { updateReferenceObject } from "@/api/actions/reference";
 import type { Outcome } from "@/api/problem";
 import { refocus } from "@/components/grid/gesture-dialog";
@@ -239,7 +240,7 @@ export function useOrgGestures(
               ) : (
                 <CornerUpLeft aria-hidden="true" />
               ),
-            keys: gesture === "under" ? "Alt+Shift+M" : "Alt+Shift+R",
+            keys: shortcutKeys(gesture === "under" ? "putUnder" : "putAtRoot"),
           }),
           menu: (row, acted) => {
             const moved = actedOn(row, acted);

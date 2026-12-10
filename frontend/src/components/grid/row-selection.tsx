@@ -56,6 +56,7 @@ import {
   useState,
 } from "react";
 
+import { shortcutKeys } from "@/components/commands/shortcuts";
 import { TableCell } from "@/components/ui/table";
 import { cn } from "@/components/ui/utils";
 
@@ -831,9 +832,9 @@ function allOf(chosen: number, shown: number): "all" | "some" | "none" {
 export type RowSelection<Row> = ReturnType<typeof useRowSelection<Row>>;
 
 /** The keys of a handle, as `aria-keyshortcuts` names them. */
-const HANDLE_KEYS = "Space Shift+ArrowUp Shift+ArrowDown Escape";
-/** The same, for a grid whose rows are picked one by one. */
-const PICK_KEYS = "Space Control+Space Control+A Meta+A Shift+ArrowUp Shift+ArrowDown Escape";
+const HANDLE_KEYS = shortcutKeys("selectRow", "extendRows", "liftSelection");
+/** The same, for a grid whose rows are picked one by one: Ctrl+Space and Ctrl+A besides. */
+const PICK_KEYS = `${HANDLE_KEYS} ${shortcutKeys("toggleRow", "selectAllRows")}`;
 
 /** The classes of a row by what is dropped beside it: a line before or after it, or its shade. */
 const DROP_CLASSES: Readonly<Record<DropPlace, string>> = {

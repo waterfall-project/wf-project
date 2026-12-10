@@ -1276,6 +1276,9 @@
     "label": "Commandes",
     "unmet": "{count, plural, one {Condition non remplie} other {Conditions non remplies}} : {conditions}.",
     "or": " ou ",
+    "sidebar": {
+      "help": "Replie la barre latérale à ses icônes, ou la déplie."
+    },
     "keys": {
       "Control": "Ctrl",
       "Meta": "Méta",
@@ -1290,7 +1293,13 @@
       "Plus": "+",
       "ContextMenu": "Menu",
       "Escape": "Échap",
-      "Enter": "Entrée"
+      "Enter": "Entrée",
+      "Space": "Espace",
+      "Tab": "Tab",
+      "Home": "Début",
+      "End": "Fin",
+      "PageUp": "Pg. préc.",
+      "PageDown": "Pg. suiv."
     },
     "macKeys": {
       "Control": "⌃",
@@ -1625,6 +1634,70 @@
       "pasteReplace": {
         "help": "Colle le bloc du presse-papiers sur les lignes à partir de la ligne, sans en créer ; l’aperçu s’ouvre avant toute écriture."
       }
+    }
+  },
+  "shortcuts": {
+    "groups": {
+      "move": "Déplacement",
+      "entry": "Saisie",
+      "structure": "Structure",
+      "selection": "Sélection",
+      "display": "Affichage"
+    },
+    "names": {
+      "help": "Ouvrir l’aide de l’écran",
+      "sidebar": "Replier ou déplier la barre latérale",
+      "moveCell": "Passer à la cellule voisine",
+      "movePage": "Monter ou descendre d’un écran de lignes",
+      "moveRowEnds": "Aller à la première ou à la dernière cellule de la ligne",
+      "moveGridEnds": "Aller à la première ou à la dernière ligne",
+      "enterCell": "Entrer en saisie dans la cellule, comme en tapant un caractère ou par un double-clic",
+      "validateEntry": "Valider la saisie et passer à la cellule suivante",
+      "cancelEntry": "Abandonner la saisie",
+      "paste": "Coller un bloc de tableur",
+      "undo": "Annuler la dernière saisie",
+      "redo": "Rétablir la saisie annulée",
+      "flipMode": "Basculer le mode de planification, comme par un double-clic",
+      "automaticMode": "Passer la tâche en mode automatique",
+      "manualMode": "Passer la tâche en mode manuel",
+      "insertFirstTask": "Créer la première tâche",
+      "insertTask": "Insérer une tâche en dessous",
+      "insertLine": "Insérer une ligne de coût",
+      "insertLineFirst": "Insérer une ligne de coût",
+      "insertTaskSecond": "Insérer une tâche en dessous",
+      "insertSubtask": "Insérer une sous-tâche",
+      "duplicate": "Dupliquer la ligne ou la sélection",
+      "indent": "Abaisser la ligne d’un niveau",
+      "outdent": "Remonter la ligne d’un niveau",
+      "moveUp": "Monter la ligne d’un rang",
+      "moveDown": "Descendre la ligne d’un rang",
+      "deleteRows": "Supprimer la ligne ou la sélection",
+      "putUnder": "Rattacher le nœud à un autre",
+      "putAtRoot": "Remettre le nœud à la racine",
+      "selectRow": "Sélectionner la ligne",
+      "toggleRow": "Ajouter la ligne à la sélection, ou l’en retirer",
+      "selectAllRows": "Sélectionner toutes les lignes",
+      "extendRows": "Étendre la sélection à la ligne voisine",
+      "liftSelection": "Lever la sélection",
+      "selectShown": "Sélectionner les lignes affichées, depuis l’en-tête des poignées",
+      "copy": "Copier la ligne ou la sélection",
+      "sortColumn": "Trier la colonne, depuis son en-tête",
+      "resizeColumn": "Élargir ou rétrécir la colonne, depuis son en-tête",
+      "openMenu": "Ouvrir le menu de la cellule",
+      "details": "Ouvrir le volet « Détails »",
+      "collapseRow": "Plier la ligne",
+      "expandRow": "Déplier la ligne",
+      "expandAll": "Tout déplier",
+      "unfoldRun": "Déplier les lignes sans écart",
+      "zoomIn": "Resserrer l’échelle du temps",
+      "zoomOut": "Élargir l’échelle du temps",
+      "heading1": "Titre de niveau 1",
+      "heading2": "Titre de niveau 2",
+      "heading3": "Titre de niveau 3",
+      "bold": "Gras",
+      "italic": "Italique",
+      "bulletList": "Liste à puces",
+      "orderedList": "Liste numérotée"
     }
   },
   "columns": {

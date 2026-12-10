@@ -42,6 +42,7 @@ import {
 
 import { readHelp } from "@/api/actions/help";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
+import { shortcutKeys } from "@/components/commands/shortcuts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -422,7 +423,11 @@ function ScreenHelp({ code }: { readonly code: string }) {
 
   return (
     <>
-      <CommandTooltip label={t("help.button")} help={t("commands.help.help")} keys="F1">
+      <CommandTooltip
+        label={t("help.button")}
+        help={t("commands.help.help")}
+        keys={shortcutKeys("help")}
+      >
         <Button
           ref={button}
           type="button"

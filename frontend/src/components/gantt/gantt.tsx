@@ -55,6 +55,7 @@ import {
   useState,
 } from "react";
 
+import { shortcutKeys } from "@/components/commands/shortcuts";
 import type { ChartProvenance } from "@/components/chart/chart";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { MenuCommand } from "@/components/commands/menu-command";
@@ -525,12 +526,6 @@ export function GanttRows({
   );
 }
 
-/** The keys that zoom in the grid or the frieze, as `aria-keyshortcuts` names them (`keyZoom`). */
-const ZOOM_KEYS = {
-  zoomIn: "Control+Plus Meta+Plus",
-  zoomOut: "Control+- Meta+-",
-} as const;
-
 /**
  * The commands of the zoom of the Gantt, their icon, their step, whether each goes anywhere, and
  * the keys that ask it.
@@ -542,14 +537,14 @@ export function zoomCommands(view: GanttView) {
       icon: <ZoomIn aria-hidden="true" />,
       step: 1,
       offered: view.can.in,
-      keys: ZOOM_KEYS.zoomIn,
+      keys: shortcutKeys("zoomIn"),
     },
     {
       key: "zoomOut",
       icon: <ZoomOut aria-hidden="true" />,
       step: -1,
       offered: view.can.out,
-      keys: ZOOM_KEYS.zoomOut,
+      keys: shortcutKeys("zoomOut"),
     },
     {
       key: "fit",

@@ -47,6 +47,7 @@ import {
 import type { CommandHelp } from "@/components/commands/command-tooltip";
 import { MenuCommand } from "@/components/commands/menu-command";
 import { onMac } from "@/components/commands/shortcut";
+import { SHORTCUTS, shortcutKeys } from "@/components/commands/shortcuts";
 import { ContextMenuItem } from "@/components/ui/context-menu";
 import { cn } from "@/components/ui/utils";
 
@@ -627,14 +628,16 @@ export function useFoldReach(): FoldReach {
 
 /** The keys of the folding of a row, as `aria-keyshortcuts` names them, as far as they reach. */
 export const FOLD_KEYS: Readonly<Record<FoldReach, string | undefined>> = {
-  all: "Alt+- Alt+Plus Alt+*",
-  row: "Alt+- Alt+Plus",
+  all: shortcutKeys("collapseRow", "expandRow", "expandAll"),
+  row: shortcutKeys("collapseRow", "expandRow"),
   none: undefined,
 };
 
 /** The keys that unfold, as `aria-keyshortcuts` names them, as far as they reach. */
 export function unfoldKeys(reach: FoldReach): string[] {
-  return (FOLD_KEYS[reach] ?? "").split(" ").filter((key) => key !== "" && key !== "Alt+-");
+  return (FOLD_KEYS[reach] ?? "")
+    .split(" ")
+    .filter((key) => key !== "" && key !== SHORTCUTS.collapseRow.keys);
 }
 
 /** The folding a key asks for, in the layout of the keyboard the browser told, if it did. */
@@ -837,9 +840,9 @@ export function useFoldCommands<Row>({
 export const MENU_KEYS: Readonly<
   Record<FoldCommand, Readonly<Record<FoldReach, string | undefined>>>
 > = {
-  collapse: { all: "Alt+-", row: "Alt+-", none: undefined },
-  expand: { all: "Alt+Plus", row: "Alt+Plus", none: undefined },
-  expandAll: { all: "Alt+*", row: undefined, none: undefined },
+  collapse: { all: SHORTCUTS.collapseRow.keys, row: SHORTCUTS.collapseRow.keys, none: undefined },
+  expand: { all: SHORTCUTS.expandRow.keys, row: SHORTCUTS.expandRow.keys, none: undefined },
+  expandAll: { all: SHORTCUTS.expandAll.keys, row: undefined, none: undefined },
 };
 
 /**

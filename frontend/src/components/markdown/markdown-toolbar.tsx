@@ -24,6 +24,7 @@ import {
 import { useTranslations } from "next-intl";
 import { type KeyboardEvent, useRef, useState } from "react";
 
+import { shortcutKeys } from "@/components/commands/shortcuts";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { Button } from "@/components/ui/button";
 
@@ -53,43 +54,43 @@ const TOOLS: readonly Tool[] = [
   {
     command: "heading1",
     icon: Heading1,
-    keys: "Control+Alt+1 Meta+Alt+1",
+    keys: shortcutKeys("heading1"),
     run: (editor) => editor.chain().focus().toggleHeading({ level: 1 }).run(),
   },
   {
     command: "heading2",
     icon: Heading2,
-    keys: "Control+Alt+2 Meta+Alt+2",
+    keys: shortcutKeys("heading2"),
     run: (editor) => editor.chain().focus().toggleHeading({ level: 2 }).run(),
   },
   {
     command: "heading3",
     icon: Heading3,
-    keys: "Control+Alt+3 Meta+Alt+3",
+    keys: shortcutKeys("heading3"),
     run: (editor) => editor.chain().focus().toggleHeading({ level: 3 }).run(),
   },
   {
     command: "bold",
     icon: Bold,
-    keys: "Control+B Meta+B",
+    keys: shortcutKeys("bold"),
     run: (editor) => editor.chain().focus().toggleBold().run(),
   },
   {
     command: "italic",
     icon: Italic,
-    keys: "Control+I Meta+I",
+    keys: shortcutKeys("italic"),
     run: (editor) => editor.chain().focus().toggleItalic().run(),
   },
   {
     command: "bulletList",
     icon: List,
-    keys: "Control+Shift+8 Meta+Shift+8",
+    keys: shortcutKeys("bulletList"),
     run: (editor) => editor.chain().focus().toggleBulletList().run(),
   },
   {
     command: "orderedList",
     icon: ListOrdered,
-    keys: "Control+Shift+7 Meta+Shift+7",
+    keys: shortcutKeys("orderedList"),
     run: (editor) => editor.chain().focus().toggleOrderedList().run(),
   },
   { command: "link", icon: LinkIcon },

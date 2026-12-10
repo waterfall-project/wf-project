@@ -37,6 +37,7 @@ import {
   useRef,
 } from "react";
 
+import { shortcutKeys } from "@/components/commands/shortcuts";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { ComputedMark } from "@/components/computed-mark";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -477,9 +478,9 @@ export function HeaderCell<Row extends RowData>({
     }
   };
   const shortcuts = [
-    sorts ? "Enter Space" : undefined,
-    selectAll === undefined ? undefined : "Space",
-    resizes ? "Shift+ArrowLeft Shift+ArrowRight" : undefined,
+    sorts ? shortcutKeys("sortColumn") : undefined,
+    selectAll === undefined ? undefined : shortcutKeys("selectShown"),
+    resizes ? shortcutKeys("resizeColumn") : undefined,
   ].filter((each) => each !== undefined);
   const head = (
     <TableHead

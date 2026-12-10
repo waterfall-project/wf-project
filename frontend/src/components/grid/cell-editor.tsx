@@ -20,6 +20,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { type KeyboardEvent, useLayoutEffect, useRef } from "react";
 
+import { pressedKeys } from "@/components/commands/shortcuts";
 import { useCurrency } from "@/currency/context";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
@@ -36,6 +37,10 @@ const SEARCH_PAUSE = 1_000;
 /** Where the cursor goes once an entry is validated: below, along the row, or nowhere. */
 export type EntryMove = "down" | "next" | "previous" | "none";
 
+/** The keys that abandon an entry, and those that validate it, from the register. */
+const ABANDONING_KEYS = pressedKeys("cancelEntry");
+const VALIDATING_KEYS = pressedKeys("validateEntry");
+
 /** What a key asks of an entry: to validate it and go somewhere, to abandon it, or nothing. */
 function keyMove(event: KeyboardEvent): EntryMove | "abandon" | undefined {
   // The Enter that ends a composition of characters (a dead key, an input method) validates
@@ -45,16 +50,16 @@ function keyMove(event: KeyboardEvent): EntryMove | "abandon" | undefined {
   if (event.key === "Enter" && event.nativeEvent.isComposing) {
     return undefined;
   }
-  switch (event.key) {
-    case "Escape":
-      return "abandon";
-    case "Enter":
-      return "down";
-    case "Tab":
-      return event.shiftKey ? "previous" : "next";
-    default:
-      return undefined;
+  if (ABANDONING_KEYS.includes(event.key)) {
+    return "abandon";
   }
+  if (!VALIDATING_KEYS.includes(event.key)) {
+    return undefined;
+  }
+  if (event.key === "Tab") {
+    return event.shiftKey ? "previous" : "next";
+  }
+  return "down";
 }
 
 /** What an entry is, where it starts, and what it does once validated or abandoned. */

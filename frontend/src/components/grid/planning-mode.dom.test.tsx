@@ -151,6 +151,20 @@ describe("the mode of a task flipped in its cell", () => {
     expect(icon.querySelector("title")).toHaveTextContent("Automatique");
   });
 
+  it("tells the keys of the flip from the register, but where the cell takes no entry [US-4290]", () => {
+    serve({});
+    const { unmount } = render(grid(nested));
+    const keys = cellAt(rowOf(nested, "Mise en service"), "scheduling_mode").getAttribute(
+      "aria-keyshortcuts",
+    );
+    expect(keys?.split(" ")).toEqual(expect.arrayContaining(["Enter", "F2", "Space", "A", "M"]));
+    unmount();
+    render(grid(planning));
+    expect(
+      cellAt(rowOf(planning, "Études"), "scheduling_mode").getAttribute("aria-keyshortcuts") ?? "",
+    ).not.toContain("Space");
+  });
+
   it("only selects the cell on a single click, writing nothing [US-4290]", async () => {
     const client = serve({ [TASK]: "task_mode_changed" });
     render(grid(nested));

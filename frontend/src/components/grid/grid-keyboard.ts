@@ -10,7 +10,8 @@
  * clear of the header and of the totals, and the cell takes the focus once rendered: the rows are
  * virtualized, and the row of the active cell stays rendered however far the grid scrolls
  * (`kept`, `useRowWindow`), so that the focus never falls to the page. The cell focused, by the
- * keyboard or the pointer, is the active one; Space scrolls nothing.
+ * keyboard or the pointer, is the active one; Space scrolls nothing. The keys that move and enter
+ * are read from the register of the keys (`shortcuts.ts`, US-4340), which the panel lists.
  *
  * Enter or F2 enters a cell that takes an entry, a character typed starts its entry with it, and
  * a double click enters it. Once validated, the cursor goes on (`CellEditor`): Tab along the row,
@@ -54,6 +55,7 @@ import {
   useState,
 } from "react";
 
+import { pressedKeys } from "@/components/commands/shortcuts";
 import { noteMessage } from "@/components/notices/message-history";
 import { useShownProjectLabel } from "@/components/shell/shown-project";
 import { isPadDecimal, padDecimalPoint } from "@/i18n/format";
@@ -142,6 +144,17 @@ function clamp(value: number, low: number, high: number): number {
   return Math.max(low, Math.min(value, high));
 }
 
+/**
+ * The keys that move the cursor, as `event.key` names them, from the register: by a cell, by a
+ * screenful, to the ends of the row, to the first and the last row (`shortcuts.ts`).
+ */
+const MOVING_KEYS: ReadonlySet<string> = new Set([
+  ...pressedKeys("moveCell"),
+  ...pressedKeys("movePage"),
+  ...pressedKeys("moveRowEnds"),
+  ...pressedKeys("moveGridEnds"),
+]);
+
 /** The keys that move the cursor by a step, and how far: rows, columns. */
 function stepOf(key: string, page: number): { readonly rows: number; readonly columns: number } {
   const steps: Readonly<Record<string, { readonly rows: number; readonly columns: number }>> = {
@@ -166,7 +179,24 @@ export function moved(
   key: string,
   ctrl: boolean,
   at: CellPosition,
-  bounds: { readonly rows: number; readonly columns: readonly string[]; readonly page: number },
+  bounds: GridBounds,
+): CellPosition | undefined {
+  return MOVING_KEYS.has(key) ? movedBy(key, ctrl, at, bounds) : undefined;
+}
+
+/** The rows, the columns shown and the rows of a screenful of a grid the cursor moves in. */
+interface GridBounds {
+  readonly rows: number;
+  readonly columns: readonly string[];
+  readonly page: number;
+}
+
+/** Where a key of those that move takes the cursor (`moved`). */
+function movedBy(
+  key: string,
+  ctrl: boolean,
+  at: CellPosition,
+  bounds: GridBounds,
 ): CellPosition | undefined {
   const last = bounds.columns.length - 1;
   // Ctrl+Home and Page Up stop at the first row, as in a spreadsheet: only the up arrow reaches the
@@ -188,6 +218,9 @@ export function moved(
     : to(at.row + step.rows, bounds.columns.indexOf(at.column) + step.columns);
 }
 
+/** The keys that enter a cell, as `event.key` names them: Enter, F2 (`SHORTCUTS.enterCell`). */
+const ENTRY_KEYS = pressedKeys("enterCell");
+
 /** What `event.key` is for a dead key, which waits for the next key to compose a character. */
 const DEAD_KEY = "Dead";
 
@@ -201,7 +234,7 @@ export function triesEntry(event: {
   readonly altKey: boolean;
   readonly getModifierState: (key: "AltGraph") => boolean;
 }): boolean {
-  if (event.key === "Enter" || event.key === "F2") {
+  if (ENTRY_KEYS.includes(event.key)) {
     return true;
   }
   // A dead key (« ^ », « ¨ ») types nothing yet: it opens the entry, which the character composed
@@ -757,7 +790,7 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
     }
     const bounds = { rows: rows.length, columns, page: page() };
     const target = moved(event.key, event.ctrlKey || event.metaKey, at, bounds);
-    const typed = /^(Enter|F2)$/.test(event.key) ? undefined : typedOn(event, at);
+    const typed = ENTRY_KEYS.includes(event.key) ? undefined : typedOn(event, at);
     if (target !== undefined) {
       origin.current = undefined;
       moveTo(target);

@@ -9,6 +9,7 @@
  * server judges the rest.
  */
 import type { components } from "@/api/generated/schema";
+import { type ShortcutId, shortcutKeys } from "@/components/commands/shortcuts";
 
 import { type GridNode, isRemoved, type StructurePath } from "./nodes";
 import type { DropPlace } from "./row-selection";
@@ -476,31 +477,32 @@ function createdOn(row: GridNode, scope: StructureGestures): readonly Gesture[] 
 }
 
 /**
- * The keys a gesture is asked by, as `aria-keyshortcuts` names them, where Insert inserts a task:
- * the grid that inserts lines swaps those of the task below and of the line (`keysOf`).
+ * The entry of the register each gesture is asked by, where Insert inserts a task: the grid that
+ * inserts lines swaps those of the task below and of the line (`keysOf`).
  */
-const GESTURE_KEYS: Readonly<Record<Gesture, string>> = {
-  first: "Insert",
-  below: "Insert",
-  child: "Alt+Insert",
-  line: "Control+Insert",
-  duplicate: "Control+D Meta+D",
-  indent: "Alt+Shift+ArrowRight",
-  outdent: "Alt+Shift+ArrowLeft",
-  up: "Alt+Shift+ArrowUp",
-  down: "Alt+Shift+ArrowDown",
-  delete: "Control+Delete",
+const GESTURE_KEYS: Readonly<Record<Gesture, ShortcutId>> = {
+  first: "insertFirstTask",
+  below: "insertTask",
+  child: "insertSubtask",
+  line: "insertLine",
+  duplicate: "duplicate",
+  indent: "indent",
+  outdent: "outdent",
+  up: "moveUp",
+  down: "moveDown",
+  delete: "deleteRows",
 };
 
 /**
- * The keys a gesture is asked by in a grid: where Insert inserts a line, the line has Insert and
- * the task below Ctrl+Insert, the other gestures of the tasks keeping theirs (US-3670).
+ * The keys a gesture is asked by in a grid, as `aria-keyshortcuts` names them: where Insert inserts
+ * a line, the line has Insert and the task below Ctrl+Insert, the other gestures of the tasks
+ * keeping theirs (US-3670).
  */
 export function keysOf(gesture: Gesture, layout: GestureLayout): string {
   if (layout.insert === "line" && (gesture === "line" || gesture === "below")) {
-    return gesture === "line" ? "Insert" : "Control+Insert";
+    return shortcutKeys(gesture === "line" ? "insertLineFirst" : "insertTaskSecond");
   }
-  return GESTURE_KEYS[gesture];
+  return shortcutKeys(GESTURE_KEYS[gesture]);
 }
 
 /** A key pressed. */

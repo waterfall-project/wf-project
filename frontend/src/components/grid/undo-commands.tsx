@@ -35,6 +35,7 @@ import type { Outcome } from "@/api/problem";
 import { OutcomeNotice } from "@/components/commands/outcome-notice";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { MenuCommand } from "@/components/commands/menu-command";
+import { shortcutKeys } from "@/components/commands/shortcuts";
 import { UNAVAILABLE } from "@/components/commands/offer";
 import { Button } from "@/components/ui/button";
 import {
@@ -60,12 +61,6 @@ import type { RowDrag } from "./row-selection";
 export type UndoCommand = "undo" | "redo";
 
 const COMMANDS: readonly UndoCommand[] = ["undo", "redo"];
-
-/** The shortcuts of each command, as `aria-keyshortcuts` names them: Ctrl, or Cmd on a Mac. */
-const KEYS: Readonly<Record<UndoCommand, string>> = {
-  undo: "Control+Z Meta+Z",
-  redo: "Control+Shift+Z Meta+Shift+Z",
-};
 
 /** A command the server did: which, how many changes remain to undo or to redo, and how often. */
 export interface UndoneCommand {
@@ -221,7 +216,7 @@ export function UndoCommands({ control }: { readonly control?: UndoControl | und
           key={command}
           label={t(command)}
           help={said(`${command}.help`)}
-          keys={KEYS[command]}
+          keys={shortcutKeys(command)}
           {...(control === undefined ? { unavailable: t("unavailable"), describedBy: reason } : {})}
         >
           <Button
@@ -711,7 +706,7 @@ function UndoMenuItems({
           item={ContextMenuItem}
           label={t(command)}
           help={said(`${command}.help`)}
-          keys={KEYS[command]}
+          keys={shortcutKeys(command)}
           {...(control === undefined ? { unavailable: t("unavailable"), describedBy: reason } : {})}
           icon={command === "undo" ? <Undo2 aria-hidden="true" /> : <Redo2 aria-hidden="true" />}
           {...(control === undefined ? { className: UNAVAILABLE } : {})}

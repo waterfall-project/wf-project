@@ -20,6 +20,7 @@ import { Columns3, ListTree, PanelBottom, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { isValidElement, type ReactNode, type SubmitEvent, useRef } from "react";
 
+import { shortcutKeys } from "@/components/commands/shortcuts";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { MenuCommand } from "@/components/commands/menu-command";
 import { Button } from "@/components/ui/button";
@@ -217,7 +218,7 @@ function DetailsButton({ details }: { readonly details: DetailsToggle | undefine
     return null;
   }
   return (
-    <CommandTooltip label={t("open")} help={t("help")} keys="Shift+F2">
+    <CommandTooltip label={t("open")} help={t("help")} keys={shortcutKeys("details")}>
       <Button
         type="button"
         variant="outline"

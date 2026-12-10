@@ -65,6 +65,14 @@ function shownContent<Row extends RowData, Sort extends string, Totals>(
   return base === undefined ? content : <BaseMark base={base}>{content}</BaseMark>;
 }
 
+/** The keys the entry of a cell tells, where the cell of the row takes it (`CellEntry.keys`). */
+function entryKeys<Row extends RowData, Sort extends string, Totals>(
+  column: GridColumn<Row, Sort, Totals> | undefined,
+  row: Row,
+): string | undefined {
+  return column?.entry?.in(row) === true ? column.entry.keys : undefined;
+}
+
 /**
  * What a cell holding a list entered needs: the list opens over the cells around it, pinned ones
  * included, not clipped by its cell (US-4290). A pinned cell is positioned already.
@@ -140,7 +148,13 @@ function BodyCell<Row extends RowData, Sort extends string, Totals>({
         state,
         column?.entry?.in(row) === true,
         computed,
-        cellKeys(cells.menu, { folds, keys: cells.foldKeys }, position.column, labelColumn(config)),
+        cellKeys(
+          cells.menu,
+          { folds, keys: cells.foldKeys },
+          position.column,
+          labelColumn(config),
+          entryKeys(column, row),
+        ),
       )}
       style={{ left: pinning.left, right: pinning.right }}
       className={cn(

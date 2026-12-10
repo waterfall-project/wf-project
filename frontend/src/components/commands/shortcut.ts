@@ -5,7 +5,8 @@
  * each way of pressing it apart by a space, each key of a way by a plus (WAI-ARIA 1.2) —, and what
  * the screen shows of them: the same text read for the eye, the way of the workstation alone — Cmd
  * on a Mac, Ctrl elsewhere — and each key by its name in the catalogue (`commands.keys`). Whoever
- * sets the attribute shows these keys, and the two cannot part (US-0580, #1071).
+ * sets the attribute shows these keys, and the two cannot part (US-0580, #1071). The keys
+ * themselves are declared once, in the register (`shortcuts.ts`, US-4340).
  */
 
 /** The workstation, as far as its keys are written differently: a Mac, or any other. */
@@ -27,6 +28,12 @@ export const NAMED_KEYS = [
   "ContextMenu",
   "Escape",
   "Enter",
+  "Space",
+  "Tab",
+  "Home",
+  "End",
+  "PageUp",
+  "PageDown",
 ] as const;
 
 /** A key the catalogue names. */

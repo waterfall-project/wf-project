@@ -7,6 +7,8 @@
  */
 "use client";
 
+import { shortcutKeys } from "@/components/commands/shortcuts";
+
 import {
   type CellDraft,
   type CellPosition,
@@ -79,7 +81,7 @@ export function invalidRing(invalid: string | undefined): string | null {
 }
 
 /** The key that opens the menu of a cell, as `aria-keyshortcuts` names it (`CellMenu`). */
-const MENU_KEY = "Shift+F10";
+const MENU_KEY = shortcutKeys("openMenu");
 
 /**
  * The attributes of a cell of the body: its place in the grid, and what it says of itself — the
@@ -111,14 +113,20 @@ export function cellAttributes(
 
 /**
  * The keys a cell tells, as `aria-keyshortcuts` names them: those of the menu of the cells, where
- * the grid offers it, and in the column of the labels of a row that folds, those of the folding.
+ * the grid offers it, in the column of the labels of a row that folds, those of the folding, and
+ * those of its entry (`CellEntry.keys`), where it takes one.
  */
 export function cellKeys(
   menu: boolean,
   folding: { readonly folds: boolean; readonly keys: string | undefined },
   column: string,
   label: { readonly key: string } | undefined,
+  entered?: string,
 ): string[] {
   const told = folding.folds && column === label?.key ? folding.keys : undefined;
-  return [...(menu ? [MENU_KEY] : []), ...(told === undefined ? [] : [told])];
+  return [
+    ...(menu ? [MENU_KEY] : []),
+    ...(told === undefined ? [] : [told]),
+    ...(entered === undefined ? [] : [entered]),
+  ];
 }

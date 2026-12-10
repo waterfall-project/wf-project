@@ -29,6 +29,7 @@ import { ArrowDown, ArrowUp, CornerDownRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { shortcutKeys } from "@/components/commands/shortcuts";
 import { setWorkBreakdown } from "@/api/actions/projects";
 import { rejectedWrite } from "@/components/commands/rejection";
 import {
@@ -76,10 +77,10 @@ const KEYS: Readonly<Partial<Record<string, "up" | "down">>> = {
 };
 
 /** The key of each gesture, as `aria-keyshortcuts` names it; none for a gesture the handles ask. */
-const SHORTCUTS: Readonly<Record<Gesture, string>> = {
-  up: "Alt+Shift+ArrowUp",
-  down: "Alt+Shift+ArrowDown",
-  under: "",
+const GESTURE_KEYS: Readonly<Record<Gesture, string>> = {
+  up: shortcutKeys("moveUp"),
+  down: shortcutKeys("moveDown"),
+  under: shortcutKeys(),
 };
 
 /** The icon of each gesture. */
@@ -268,7 +269,7 @@ function breakdownAdapter(
       help:
         gesture === "under" ? t("underHint") : helps(gesture === "down" ? "down.help" : "up.help"),
       icon: ICONS[gesture],
-      keys: SHORTCUTS[gesture],
+      keys: GESTURE_KEYS[gesture],
     }),
     menu: (row, acted) =>
       row === undefined
