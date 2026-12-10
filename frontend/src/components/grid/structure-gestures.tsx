@@ -274,6 +274,14 @@ function nodesAdapter<Row extends GridNode>(
     down: t("down"),
     delete: t("delete"),
   };
+  /** The creation of a node as the body places it, through the guard: its anchors must exist. */
+  const creating = (body: Parameters<typeof createNode>[1]) =>
+    guard({
+      // The nodes it rests on, which the update may have removed.
+      nodes: [body.parent_id, body.after_node_id].filter((id) => typeof id === "string"),
+      fields: [],
+      send: () => createNode(scope.structure, body),
+    });
   const remove = (
     tools: GestureTools<Row, Written>,
     row: Row,
@@ -383,13 +391,7 @@ function nodesAdapter<Row extends GridNode>(
             },
           };
     const write: GestureWrite<Row, NodesWritten, Written> = {
-      call: () =>
-        guard({
-          // The nodes it rests on, which the update may have removed.
-          nodes: [body.parent_id, body.after_node_id].filter((id) => typeof id === "string"),
-          fields: [],
-          send: () => createNode(scope.structure, body),
-        }),
+      call: () => creating(body),
       row: () => current.row,
       label: named,
       done: unnamed ? t("createdUnnamed") : t("created", { label: entered.label }),
@@ -643,14 +645,7 @@ function nodesAdapter<Row extends GridNode>(
             const body = typedBodyOf(shown, label);
             tools.send(
               {
-                call: () =>
-                  guard({
-                    nodes: [body.parent_id, body.after_node_id].filter(
-                      (id) => typeof id === "string",
-                    ),
-                    fields: [],
-                    send: () => createNode(scope.structure, body),
-                  }),
+                call: () => creating(body),
                 row: () => undefined,
                 label,
                 done: t("created", { label }),

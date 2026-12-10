@@ -319,7 +319,8 @@
     "empty": "Aucune ligne ne répond à la demande.",
     "entryRow": {
       "name": "Nouvelle tâche",
-      "firstTask": "Le collage attend une première tâche : tapez son libellé dans cette ligne, puis collez à nouveau."
+      "firstTask": "Le collage attend une première tâche : tapez son libellé dans cette ligne, puis collez à nouveau.",
+      "behind": "{count, plural, one {# libellé attend} other {# libellés attendent}} la ressaisie de celui-ci."
     },
     "search": {
       "label": "Rechercher un libellé",

@@ -408,7 +408,7 @@ function GestureNotice<Row>({
  * writes it — sent as the engine sends a write typed, whose refusal marks that row —, whether the
  * gestures wait, and the refusal told of the last one typed; none for an adapter that types none.
  */
-function typedEntry<Row, After>(
+function rowEntryOf<Row, After>(
   typed:
     | ((
         label: string,
@@ -428,11 +428,13 @@ function typedEntry<Row, After>(
   busy: boolean,
   told: { readonly typed: boolean; readonly refusal: Refusal<Row> } | undefined,
   noticeId: string,
+  target: string,
 ): RowEntry<Row> | undefined {
   if (typed === undefined) {
     return undefined;
   }
   return {
+    target,
     create: (label, shown, cell) => {
       const { tools, send } = lend();
       let done = Promise.resolve(false);
@@ -857,7 +859,7 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
         )}
       </>
     ),
-    entry: typedEntry(
+    entry: rowEntryOf(
       adapter.typed,
       () => ({
         tools,
@@ -866,6 +868,7 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
       busy,
       shown,
       noticeId,
+      target,
     ),
     refused:
       shown?.refusal.row === undefined

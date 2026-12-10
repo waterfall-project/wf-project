@@ -260,3 +260,16 @@ export function PasteNotices({
     </>
   );
 }
+
+/**
+ * The main button of the bar for the active row: none on the empty row at the end of a grid with
+ * rows (US-4450), which is no row and acts on none; the first task, in a grid with none.
+ */
+export function barOf(
+  commands: { readonly bar: (index: number) => ReactNode },
+  entry: boolean,
+  rows: number,
+  active: number,
+): ReactNode {
+  return entry && rows > 0 && active === rows ? null : commands.bar(active);
+}

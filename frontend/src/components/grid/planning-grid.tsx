@@ -215,7 +215,7 @@ function unnarrowed(whole: boolean, query: GridQuery<NodeSortColumn>): boolean {
  * The creation of the tasks typed in the empty row at the end of the grid (US-4450), where the
  * gestures offer it and the grid shows it; none elsewhere.
  */
-function typedEntry(
+function entryWhere(
   gestures: RowCommands<PlanningNode> | undefined,
   whole: boolean,
   comparing: boolean | undefined,
@@ -666,7 +666,7 @@ export function PlanningGrid({
   // The empty row at the end of the grid, where a suite of tasks is typed (US-4450): where the
   // structure offers the creation of a task — none on a revision marked —, the reading whole, and
   // compared to nothing; under a filter or a search the task created could leave the view.
-  const typing = typedEntry(gestures, unnarrowed(whole, query), comparing);
+  const typing = entryWhere(gestures, unnarrowed(whole, query), comparing);
   // The row of a task of the rows read, by its node, which a link in conflict is named by.
   const rowNumbers = useMemo(() => {
     const numbers = new Map(shown.items.map((node) => [node.node_id, node.row_number]));

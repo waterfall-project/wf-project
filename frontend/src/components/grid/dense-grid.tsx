@@ -124,6 +124,7 @@ import {
   commandRefusal,
   comparedTotals,
   gridBusy,
+  barOf,
   held,
   keepingUndo,
   menuRowsOf,
@@ -746,7 +747,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
         undoable={undoable}
         undo={keptUndo}
         outline={folding.outline}
-        commands={screenCommands.bar(cursor.active.row)}
+        commands={barOf(screenCommands, entry !== undefined, model.length, cursor.active.row)}
         treeFilters={withFoldToggle(treeFilters, runs.toggle)}
         filters={filtering}
         open={filtersOpen}

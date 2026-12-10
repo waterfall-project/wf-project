@@ -18,8 +18,9 @@
  * under the task created (`useCursor`), so that the next label is typed at once. Escape abandons
  * the entry, and a label left blank creates nothing. A creation refused is told above the grid by
  * the alert of the gestures, which names the task tried and describes the label of the empty row,
- * marked; the label is kept in the row, entered again from it, and the labels typed after it wait
- * until it is.
+ * marked; the label is kept in the row, entered again from it — Escape on that entry leaves it
+ * kept, a label left blank drops it —, and the labels typed after it wait until it is, the row
+ * counting them.
  *
  * The row is named, reached by the arrows under the last row (`useGridKeyboard`), and holds no row
  * number: it is out of the rows the grid counts (`aria-rowcount`) and of its totals, out of the
@@ -60,6 +61,8 @@ import { ROW_SHADE } from "./row-selection";
  * under way, and the refusal of the last one typed, while it is told.
  */
 export interface RowEntry<Row> {
+  /** What the row creates in, as the gestures name it: what a label typed belongs to. */
+  readonly target: string;
   /** Create a task of this label beside the rows shown: whether it was created. */
   readonly create: (
     label: string,
@@ -140,7 +143,8 @@ export function EntryRow<Row extends RowData, Sort extends string, Totals>({
 }: Omit<EntryRowProps<Row, Sort, Totals>, "entry"> & {
   readonly entry: RowEntry<Row> | undefined;
 }) {
-  return entry === undefined ? null : <TypedRow entry={entry} {...props} />;
+  // What is typed belongs to the structure it was typed for: another structure starts afresh.
+  return entry === undefined ? null : <TypedRow key={entry.target} entry={entry} {...props} />;
 }
 
 /** What the label of the empty row shows and says. */
@@ -150,6 +154,8 @@ interface LabelState {
   readonly kept: string | undefined;
   /** The first label waiting its creation. */
   readonly waiting: string | undefined;
+  /** How many labels wait behind the label refused, which they wait to be entered again. */
+  readonly behind: number;
   /** The identifier of the sentence of the refusal of the label kept, while it is told. */
   readonly refused: string | undefined;
   /** Whether the row says a paste waits for a first task, and the identifier of what says it. */
@@ -185,7 +191,7 @@ function LabelCell<Row extends RowData, Sort extends string, Totals>({
   readonly onAbandon: (refocus: boolean) => void;
 }) {
   const t = useTranslations("grid.entryRow");
-  const { opened, kept, waiting, refused, waits, told } = state;
+  const { opened, kept, waiting, behind, refused, waits, told } = state;
   return (
     <TableCell
       ref={cell}
@@ -217,6 +223,9 @@ function LabelCell<Row extends RowData, Sort extends string, Totals>({
       <span id={told} role="status" className="text-muted-foreground empty:sr-only">
         {waits ? t("firstTask") : null}
       </span>
+      {kept !== undefined && behind > 0 && opened === undefined ? (
+        <span className="ml-2 text-muted-foreground">{t("behind", { count: behind })}</span>
+      ) : null}
     </TableCell>
   );
 }
@@ -315,7 +324,8 @@ function TypedRow<Row extends RowData, Sort extends string, Totals>({
   const state: LabelState = {
     opened,
     kept,
-    waiting: queue[0],
+    waiting: kept === undefined ? queue[0] : undefined,
+    behind: kept === undefined ? 0 : queue.length,
     refused: kept === undefined ? undefined : entry.refused,
     waits,
     told,

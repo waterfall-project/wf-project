@@ -13,11 +13,13 @@ import {
   type FakeAnswers,
   type FakeClient,
   fakeClient,
+  held,
   type Problem,
 } from "@/test/fixtures";
 import { APPLY, PREVIEW } from "@/test/paste-grid";
 
 import type { NodeFilters, NodeList, NodeSortColumn } from "./nodes";
+import { ROW_NUMBER_KEY } from "./columns";
 import { PlanningGrid } from "./planning-grid";
 import type { GridQuery } from "./query";
 import { forgetEntry } from "./structure-entry";
@@ -63,6 +65,7 @@ function serve(answers: FakeAnswers = { [CREATE]: { example: "node_created", sta
 
 /** What a grid of the planning is rendered with, besides its rows. */
 interface Shown {
+  readonly structure?: typeof STRUCTURE;
   readonly editable?: boolean;
   readonly comparing?: boolean;
   readonly filters?: NodeFilters;
@@ -71,12 +74,12 @@ interface Shown {
 
 /** The grid of the planning over the rows given, entered unless said otherwise, in French. */
 function grid(nodes: NodeList = planning, shown: Shown = {}) {
-  const { editable = true, comparing, filters = {}, search } = shown;
+  const { editable = true, comparing, filters = {}, search, structure = STRUCTURE } = shown;
   return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
       <PlanningGrid
         nodes={nodes}
-        structure={STRUCTURE}
+        structure={structure}
         structureVersion={1}
         filters={{ kinds: ["task"], ...filters, ...(search === undefined ? {} : { search }) }}
         query={{ ...NO_QUERY, search }}
@@ -87,6 +90,90 @@ function grid(nodes: NodeList = planning, shown: Shown = {}) {
       />
     </NextIntlClientProvider>
   );
+}
+
+/**
+ * The rows read anew once the labels given were created, each as the next sibling of the last row:
+ * the nodes the back created, which the fake back cannot name one by one.
+ */
+function created(labels: readonly string[]): NodeList {
+  if (LAST === undefined) {
+    throw new Error("no row in the planning");
+  }
+  const last = LAST;
+  const items = labels.map((label, index) => {
+    const node = structuredClone(last);
+    node.node_id = madeAs(index);
+    node.row_number = last.row_number + index + 1;
+    if (node.task != null) {
+      node.task.label = label;
+    }
+    return node;
+  });
+  return { ...planning, items: [...planning.items, ...items] };
+}
+
+/** The identifier of the node the nth task typed was created as, once the grid read it. */
+function madeAs(index: number): string {
+  return `01926f3a-7c00-7000-8000-00000000090${String(index)}`;
+}
+
+/**
+ * Make each reading anew the page asks (`router.refresh`) bring one more of the tasks created, as
+ * Next applies the tree it reads once the write answered (défaut n° 22 of the rules).
+ */
+function readsAnew(
+  view: { rerender: (ui: React.ReactElement) => void },
+  labels: readonly string[],
+) {
+  let read = 0;
+  router.refresh.mockImplementation(() => {
+    read += 1;
+    act(() => {
+      view.rerender(grid(created(labels.slice(0, read))));
+    });
+  });
+}
+
+/** The cell of a row of the answer, by its index and the key of its column. */
+function cellAt(row: number, column: string): HTMLElement {
+  const found = screen
+    .getByRole("treegrid")
+    .querySelector<HTMLElement>(`td[data-row="${String(row)}"][data-column="${column}"]`);
+  if (found === null) {
+    throw new Error(`no cell ${column} in the row ${String(row)}`);
+  }
+  return found;
+}
+
+/** The rows the grid shows selected, as the elements the readers of the screen find. */
+function selectedRows(): HTMLElement[] {
+  return within(screen.getByRole("treegrid")).queryAllByRole("row", { selected: true });
+}
+
+/** The cell of the empty row that is not its label: its duration. */
+function otherCell(): HTMLElement {
+  const found = [...entryRow().querySelectorAll<HTMLElement>("td")].find(
+    (cell) => cell !== entryLabel() && cell.dataset.column === "duration",
+  );
+  if (found === undefined) {
+    throw new Error("no duration in the empty row");
+  }
+  return found;
+}
+
+/**
+ * A fake back that refuses the first creation, answered once the labels that follow it are typed
+ * (`release`), and creates the others.
+ */
+function refusedFirst() {
+  const wait = held();
+  const client = fakeClient(
+    { [CREATE]: [REFUSED, { example: "node_created", status: 201 }] },
+    { hold: (route, index) => (route === CREATE && index === 0 ? wait.until : undefined) },
+  );
+  server.client = client;
+  return Object.assign(client, { release: wait.release });
 }
 
 /** The empty row at the end of the grid. */
@@ -153,7 +240,8 @@ describe("the empty row at the end of the grid of the planning [US-4450]", () =>
 
   it("creates the task typed with no dialog, after the last row under its parent, and stays on the empty row [US-4450]", async () => {
     const client = serve();
-    render(grid());
+    const view = render(grid());
+    readsAnew(view, ["Note de calcul des protections"]);
     await reach();
     await userEvent.keyboard("Note de calcul des protections{Enter}");
     expect(await screen.findByText("« Note de calcul des protections » créée.")).toBeVisible();
@@ -167,22 +255,40 @@ describe("the empty row at the end of the grid of the planning [US-4450]", () =>
       },
     ]);
     expect(router.refresh).toHaveBeenCalled();
+    // The grid read anew with the task created: the empty row one position lower, the focus on it.
+    await waitFor(() => {
+      expect(entryLabel()).toHaveAttribute("data-row", String(planning.items.length + 1));
+    });
+    expect(screen.getByText("Note de calcul des protections")).toBeInTheDocument();
     expect(entryLabel()).toHaveFocus();
   });
 
   it("creates three labels typed one after the other as three tasks, in their order, each one write [US-4450]", async () => {
     const client = serve();
-    render(grid());
+    const view = render(grid());
+    readsAnew(view, ["Relevé", "Réglages", "Essais"]);
     await reach();
     await userEvent.keyboard("Relevé{Enter}Réglages{Enter}Essais{Enter}");
     await waitFor(() => {
       expect(sent(client)).toHaveLength(3);
     });
-    expect(sent(client).map((body) => (body as { task: { label: string } }).task.label)).toEqual([
-      "Relevé",
-      "Réglages",
-      "Essais",
+    const bodies = sent(client) as {
+      task: { label: string };
+      parent_id: string | null;
+      after_node_id: string;
+    }[];
+    expect(bodies.map((body) => body.task.label)).toEqual(["Relevé", "Réglages", "Essais"]);
+    // Each one follows the task created before it: the grid read anew between the writes.
+    expect(bodies.map((body) => body.after_node_id)).toEqual([LAST?.node_id, madeAs(0), madeAs(1)]);
+    expect(bodies.map((body) => body.parent_id)).toEqual([
+      LAST?.parent_id,
+      LAST?.parent_id,
+      LAST?.parent_id,
     ]);
+    await waitFor(() => {
+      expect(entryLabel()).toHaveAttribute("data-row", String(planning.items.length + 3));
+    });
+    expect(entryLabel()).toHaveFocus();
   });
 
   it("creates nothing for an entry abandoned by Escape, nor for a label left blank [US-4450]", async () => {
@@ -232,14 +338,102 @@ describe("the empty row at the end of the grid of the planning [US-4450]", () =>
     expect(last).toHaveFocus();
   });
 
-  it("opens no menu of the cells, and is not selected with the rows [US-4450]", async () => {
+  it("opens no menu of the cells where a row opens one [US-4450]", async () => {
     serve();
     render(grid());
+    // The control: a row of the answer opens its menu.
+    fireEvent.contextMenu(cellAt(1, "label"), { clientX: 300, clientY: 200 });
+    expect(await screen.findByRole("menu", { name: "Menu de la cellule" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("menu", { name: "Menu de la cellule" })).toBeNull();
+    });
     fireEvent.contextMenu(entryLabel(), { clientX: 300, clientY: 200 });
     expect(screen.queryByRole("menu", { name: "Menu de la cellule" })).toBeNull();
-    await reach();
-    await userEvent.keyboard("{Control>}a{/Control}");
+  });
+
+  it("is not selected with the rows: the selection stays as it was after Shift+Space and Ctrl+A on it [US-4450]", async () => {
+    serve();
+    render(grid());
+    // The control: Shift and Space on the handle of a row extends the selection to it, never to
+    // the empty row.
+    fireEvent.click(cellAt(1, ROW_NUMBER_KEY));
+    await act(async () => {
+      cellAt(3, ROW_NUMBER_KEY).focus();
+      await Promise.resolve();
+    });
+    await userEvent.keyboard("{Shift>} {/Shift}");
+    expect(selectedRows()).toHaveLength(3);
+    expect(selectedRows()).not.toContain(entryRow());
+    fireEvent.click(cellAt(1, ROW_NUMBER_KEY));
+    const before = selectedRows();
+    expect(before).toHaveLength(1);
+    // From its label and from its handle, the empty row takes none of the keys of the selection.
+    for (const at of [
+      entryLabel,
+      () => entryRow().querySelector<HTMLElement>(`td[data-column="${ROW_NUMBER_KEY}"]`),
+    ]) {
+      await act(async () => {
+        at()?.focus();
+        await Promise.resolve();
+      });
+      await userEvent.keyboard("{Shift>} {/Shift}");
+      expect(selectedRows()).toEqual(before);
+      await userEvent.keyboard("{Control>}a{/Control}");
+      expect(selectedRows()).toEqual(before);
+    }
     expect(entryRow()).not.toHaveAttribute("aria-selected", "true");
+  });
+
+  it("is not copied: Ctrl+C from it takes no cell, and the rows selected only [US-4450]", async () => {
+    serve();
+    render(grid());
+    // The control: from a row, the copy takes the value of the cell.
+    const row = cellAt(1, "label");
+    row.focus();
+    const control = new DataTransfer();
+    expect(fireEvent.copy(row, { clipboardData: control })).toBe(false);
+    expect(control.getData("text/plain")).toBe("Études de détail");
+    // From the empty row, with no selection, nothing is copied.
+    await reach();
+    const none = new DataTransfer();
+    expect(fireEvent.copy(entryLabel(), { clipboardData: none })).toBe(true);
+    expect(none.getData("text/plain")).toBe("");
+    // With a row selected, the copy is the selection's: the empty row is none of its rows.
+    fireEvent.click(cellAt(2, ROW_NUMBER_KEY));
+    await reach();
+    const selected = new DataTransfer();
+    fireEvent.copy(entryLabel(), { clipboardData: selected });
+    const lines = selected.getData("text/plain").trimEnd().split("\n");
+    expect(lines).toHaveLength(2);
+    expect(lines.at(-1)).toContain("Pupitres opérateurs");
+  });
+
+  it("takes no entry in its other cells, and the Gantt draws nothing for it [US-4450]", async () => {
+    serve();
+    render(grid());
+    // The control: a row of the answer draws its bar in the Gantt.
+    expect(cellAt(1, "label").closest("tr")?.querySelector("[data-gantt] svg")).not.toBeNull();
+    expect(entryRow().querySelector("[data-gantt] svg")).toBeNull();
+    // The control: Enter on the duration of a row opens its editor.
+    await act(async () => {
+      cellAt(1, "duration").focus();
+      await Promise.resolve();
+    });
+    await userEvent.keyboard("{Enter}");
+    expect(cellAt(1, "duration").querySelector("input, textarea")).not.toBeNull();
+    await userEvent.keyboard("{Escape}");
+    const other = otherCell();
+    await act(async () => {
+      other.focus();
+      await Promise.resolve();
+    });
+    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard("7");
+    await userEvent.keyboard("{F2}");
+    fireEvent.doubleClick(other);
+    expect(entryRow().querySelector("input, textarea, [contenteditable]")).toBeNull();
+    expect(other).toBeEmptyDOMElement();
   });
 
   it.each<[string, NodeList, Shown]>([
@@ -268,8 +462,11 @@ describe("the empty row at the end of the grid of the planning [US-4450]", () =>
     expect(sent(client)).toEqual([]);
   });
 
-  it("pastes a block on it in inserting, under the last row shown [US-4450]", async () => {
-    const client = serve({ [PREVIEW]: "paste_plan", [APPLY]: "paste_applied" });
+  it("pastes a block on it in inserting, under the last row shown, and applies it there [US-4450]", async () => {
+    const client = serve({
+      [PREVIEW]: "paste_plan_inserting_headers",
+      [APPLY]: "paste_applied_inserting",
+    });
     render(grid());
     await reach();
     await userEvent.paste("Relevé\nRéglages\n");
@@ -280,13 +477,28 @@ describe("the empty row at the end of the grid of the planning [US-4450]", () =>
       }),
     ).toBeChecked();
     const previews = client.calls.filter((call) => call.route === PREVIEW);
-    expect(previews.map((call) => call.body)).toEqual([
-      expect.objectContaining({
-        mode: "insert",
-        target_node_id: LAST?.node_id,
-        target_column: "label",
-      }),
+    const target = {
+      mode: "insert",
+      target_node_id: LAST?.node_id,
+      target_column: "label",
+    };
+    expect(previews.map((call) => call.body)).toEqual([expect.objectContaining(target)]);
+    // The dialog says the block starts at the last row shown, and the tasks it creates after it.
+    expect(dialog).toHaveTextContent(`à partir de la ligne ${String(LAST?.row_number)}`);
+    expect(dialog).toHaveTextContent(
+      "2 tâches seront créées après la tâche active et ses subordonnées.",
+    );
+    await userEvent.click(within(dialog).getByRole("button", { name: "Appliquer le collage" }));
+    await waitFor(() => {
+      expect(client.calls.filter((call) => call.route === APPLY)).toHaveLength(1);
+    });
+    const applied = client.calls.filter((call) => call.route === APPLY).map((call) => call.body);
+    // The write confirms the plan the preview made for that target: the one it judged.
+    const plan = example("paste_plan_inserting_headers") as { paste_id: string };
+    expect(applied).toEqual([
+      expect.objectContaining({ paste_id: plan.paste_id, confirmed: true }),
     ]);
+    expect(router.refresh).toHaveBeenCalled();
   });
 
   it("in a grid with no task, creates the first at the root, and a paste opens nothing but says it waits for one [US-4450]", async () => {
@@ -307,17 +519,169 @@ describe("the empty row at the end of the grid of the planning [US-4450]", () =>
     });
   });
 
-  it("is undone by the undo of the grid, one task at a time [US-4450]", async () => {
-    const client = serve({
-      [CREATE]: { example: "node_created", status: 201 },
-      [UNDO]: "undo_task_renamed",
-    });
+  it("is undone by the undo of the grid, one task at a time, once its write is done [US-4450]", async () => {
+    const wait = held();
+    const client = fakeClient(
+      { [CREATE]: { example: "node_created", status: 201 }, [UNDO]: "undo_task_renamed" },
+      { hold: (route) => (route === CREATE ? wait.until : undefined) },
+    );
+    server.client = client;
     render(grid());
     await reach();
     await userEvent.keyboard("Note de calcul des protections{Enter}");
+    await waitFor(() => {
+      expect(sent(client)).toHaveLength(1);
+    });
+    // The undo is held while the creation is under way: pressed, it undoes nothing before it.
+    const undo = screen.getByRole("button", { name: "Annuler" });
+    expect(undo).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(undo);
+    expect(client.calls.filter((call) => call.route === UNDO)).toEqual([]);
+    wait.release();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Annuler" })).not.toHaveAttribute("aria-disabled");
+    });
     await screen.findByText("« Note de calcul des protections » créée.");
     await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
     await screen.findByText("Modification annulée. Aucune autre modification à annuler.");
-    expect(client.calls.filter((call) => call.route === UNDO)).toHaveLength(1);
+    const routes = client.calls.map((call) => call.route);
+    expect(routes.filter((route) => route === UNDO)).toHaveLength(1);
+    expect(routes.indexOf(CREATE)).toBeGreaterThanOrEqual(0);
+    expect(routes.indexOf(CREATE)).toBeLessThan(routes.indexOf(UNDO));
+  });
+
+  it("creates after a summary folded, the last row shown, at its level [US-4450]", async () => {
+    const client = serve();
+    render(grid());
+    const summary = planning.items[0];
+    // « Études » folded, its five tasks leave: it is the last row shown.
+    fireEvent.keyDown(cellAt(0, "label"), {
+      key: "_",
+      code: "Minus",
+      altKey: true,
+      shiftKey: true,
+    });
+    await waitFor(() => {
+      expect(entryLabel()).toHaveAttribute("data-row", "1");
+    });
+    await reach();
+    await userEvent.keyboard("Phase suivante{Enter}");
+    await waitFor(() => {
+      expect(sent(client)).toHaveLength(1);
+    });
+    expect(sent(client)).toEqual([
+      {
+        kind: "task",
+        parent_id: summary?.parent_id,
+        after_node_id: summary?.node_id,
+        task: { label: "Phase suivante" },
+      },
+    ]);
+  });
+
+  it("keeps the labels typed after a label refused, says so, and sends them after it is entered again, in order [US-4450]", async () => {
+    const client = refusedFirst();
+    render(grid());
+    await reach();
+    await userEvent.keyboard("Premier{Enter}Deuxième{Enter}Troisième{Enter}");
+    client.release();
+    await waitFor(() => {
+      expect(entryLabel()).toHaveAttribute("aria-invalid", "true");
+    });
+    // The two typed after it wait, and the row counts them.
+    expect(entryLabel()).toHaveTextContent("Premier");
+    expect(entryLabel()).toHaveTextContent("2 libellés attendent la ressaisie de celui-ci.");
+    expect(sent(client)).toHaveLength(1);
+    // Entered again, as it stands: it leaves first, then the two after it.
+    await userEvent.keyboard("{Enter}{Enter}");
+    await waitFor(() => {
+      expect(sent(client)).toHaveLength(4);
+    });
+    expect(sent(client).map((body) => (body as { task: { label: string } }).task.label)).toEqual([
+      "Premier",
+      "Premier",
+      "Deuxième",
+      "Troisième",
+    ]);
+    expect(entryLabel()).not.toHaveTextContent("attendent");
+  });
+
+  it("drops the label refused when it is entered again blank, and lets the others leave [US-4450]", async () => {
+    const client = refusedFirst();
+    render(grid());
+    await reach();
+    await userEvent.keyboard("Premier{Enter}Deuxième{Enter}");
+    client.release();
+    await waitFor(() => {
+      expect(entryLabel()).toHaveAttribute("aria-invalid", "true");
+    });
+    expect(entryLabel()).toHaveTextContent("1 libellé attend la ressaisie de celui-ci.");
+    // Escape on the entry leaves the label kept, and what waits behind it.
+    await userEvent.keyboard("{Enter}{Escape}");
+    expect(entryLabel()).toHaveTextContent("Premier");
+    expect(sent(client)).toHaveLength(1);
+    await userEvent.keyboard("{Enter}{Control>}a{/Control}{Backspace}{Enter}");
+    await waitFor(() => {
+      expect(sent(client)).toHaveLength(2);
+    });
+    expect(sent(client).map((body) => (body as { task: { label: string } }).task.label)).toEqual([
+      "Premier",
+      "Deuxième",
+    ]);
+  });
+
+  it("sends a label waiting to no other structure than the one it was typed for [US-4450]", async () => {
+    const wait = held();
+    const client = fakeClient(
+      { [CREATE]: { example: "node_created", status: 201 } },
+      { hold: (route) => (route === CREATE ? wait.until : undefined) },
+    );
+    server.client = client;
+    const view = render(grid());
+    await reach();
+    await userEvent.keyboard("Première{Enter}En attente{Enter}");
+    await waitFor(() => {
+      expect(sent(client)).toHaveLength(1);
+    });
+    expect(entryLabel()).toHaveTextContent("Première");
+    // The page shows another structure: what waited is not carried to it.
+    const other = { ...STRUCTURE, structure_id: "01926f3a-7c00-7000-8000-000000000202" };
+    view.rerender(grid(planning, { structure: other }));
+    expect(entryLabel()).toHaveTextContent("");
+    wait.release();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(sent(client)).toHaveLength(1);
+  });
+
+  it("offers no first task on the bar from the empty row of a grid with tasks, and does in a grid with none [US-4450]", async () => {
+    serve();
+    const view = render(grid());
+    await act(async () => {
+      cellAt(1, "label").focus();
+      await Promise.resolve();
+    });
+    await reach();
+    expect(screen.queryByRole("button", { name: /^Insérer une tâche/ })).toBeNull();
+    view.unmount();
+    serve();
+    render(grid(empty));
+    await reach();
+    expect(screen.getByRole("button", { name: /^Insérer une tâche/ })).toBeInTheDocument();
+  });
+
+  it("is named, holds no row number, and the grid does not count it [US-4450]", () => {
+    serve();
+    render(grid());
+    const table = screen.getByRole("treegrid", { name: "Grille de planning" });
+    expect(entryRow()).toHaveAccessibleName("Nouvelle tâche");
+    expect(entryRow()).not.toHaveAttribute("aria-rowindex");
+    const indexes = within(table)
+      .getAllByRole("row")
+      .filter((row) => row !== entryRow())
+      .map((row) => Number(row.getAttribute("aria-rowindex")));
+    expect(Math.max(...indexes)).toBe(Number(table.getAttribute("aria-rowcount")));
+    expect(entryLabel().closest("tbody")).not.toBeNull();
   });
 });
