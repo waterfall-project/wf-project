@@ -16,6 +16,7 @@ import { useCurrency } from "@/currency/context";
 import type { Locale } from "@/i18n/locale";
 
 import { BaseMark } from "./base-mark";
+import { flipKeys } from "./cell-values";
 import {
   BODY_ROW,
   cellAttributes,
@@ -65,12 +66,17 @@ function shownContent<Row extends RowData, Sort extends string, Totals>(
   return base === undefined ? content : <BaseMark base={base}>{content}</BaseMark>;
 }
 
-/** The keys the entry of a cell tells, where the cell of the row takes it (`CellEntry.keys`). */
-function entryKeys<Row extends RowData, Sort extends string, Totals>(
+/**
+ * Whether the cell of a row takes an entry, and the keys its entry tells there: those of the flip,
+ * where it flips between two choices (`flipKeys`).
+ */
+function entryOf<Row extends RowData, Sort extends string, Totals>(
   column: GridColumn<Row, Sort, Totals> | undefined,
   row: Row,
-): string | undefined {
-  return column?.entry?.in(row) === true ? column.entry.keys : undefined;
+): { readonly entered: boolean; readonly keys: string | undefined } {
+  const entry = column?.entry;
+  const entered = entry?.in(row) === true;
+  return { entered, keys: entered ? flipKeys(entry) : undefined };
 }
 
 /**
@@ -112,6 +118,7 @@ function BodyCell<Row extends RowData, Sort extends string, Totals>({
   const currency = useCurrency();
   const column = configColumn(config, position.column);
   const computed = computedIn(column, row);
+  const { entered, keys } = entryOf(column, row);
   const pinning = pinningOf(table, position.column, "z-10");
   const state = cellStateOf(cells, config.rowKey(row), position);
   const over = listOverClasses(
@@ -146,14 +153,14 @@ function BodyCell<Row extends RowData, Sort extends string, Totals>({
       {...cellAttributes(
         position,
         state,
-        column?.entry?.in(row) === true,
+        entered,
         computed,
         cellKeys(
           cells.menu,
           { folds, keys: cells.foldKeys },
           position.column,
           labelColumn(config),
-          entryKeys(column, row),
+          keys,
         ),
       )}
       style={{ left: pinning.left, right: pinning.right }}

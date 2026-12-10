@@ -468,7 +468,8 @@ function taskColumns(writes: PlanningWrites): Readonly<Record<string, TaskEntere
     },
     scheduling_mode: {
       kind: { type: "choice", choices: () => modes, nullable: false, flips: true },
-      // Enter, F2 or Space flips the mode, « A » and « M » set it: the cell tells them (US-4290).
+      // Enter, F2 or Space flips the mode, « A » and « M » set it: the cell tells them where it
+      // flips between two modes active (`flipsBetween`), a list of one aside (US-4290).
       keys: shortcutKeys("flipMode", "automaticMode", "manualMode"),
       field: "task.scheduling_mode",
       value: (node) => node.task?.scheduling_mode,

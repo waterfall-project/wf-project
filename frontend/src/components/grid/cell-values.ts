@@ -16,7 +16,7 @@ import {
 } from "@/i18n/format";
 import type { Locale } from "@/i18n/locale";
 
-import type { CellValue, Choice, DurationUnit, EntryKind } from "./columns";
+import type { CellEntry, CellValue, Choice, DurationUnit, EntryKind } from "./columns";
 import type { PredecessorsProblem } from "./predecessors-entry";
 
 /**
@@ -270,6 +270,17 @@ export function flipsBetween(kind: EntryKind): boolean {
     kind.flips === true &&
     kind.choices().filter((choice) => choice.active).length === 2
   );
+}
+
+/**
+ * The keys the cell of an entry tells (`CellEntry.keys`): where it flips between two choices
+ * (`flipsBetween`); none for a list — a list of one mode active —, which the keys of the flip
+ * do not press.
+ */
+export function flipKeys(
+  entry: Pick<CellEntry<never>, "kind" | "keys"> | undefined,
+): string | undefined {
+  return entry?.keys !== undefined && flipsBetween(entry.kind) ? entry.keys : undefined;
 }
 
 /**

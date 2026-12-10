@@ -415,9 +415,10 @@ export interface CellEntry<Row, Totals = unknown> {
    */
   readonly refuses?: ((problem: Problem) => boolean) | undefined;
   /**
-   * The keys a cell of the column tells where it takes an entry, as `aria-keyshortcuts` names them,
-   * read from the register (`shortcuts.ts`): those that flip the scheduling mode (US-4290). None,
-   * and the cell tells those of the grid alone.
+   * The keys a cell of the column tells where it takes an entry and flips between two choices
+   * (`flipsBetween`), as `aria-keyshortcuts` names them, read from the register (`shortcuts.ts`):
+   * those that flip the scheduling mode (US-4290). None, or a list, and the cell tells those of the
+   * grid alone.
    */
   readonly keys?: string | undefined;
 }

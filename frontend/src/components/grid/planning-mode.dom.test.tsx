@@ -7,10 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiClient } from "@/api/client";
 import { forgetMessages } from "@/components/notices/message-history";
+import { shortcutKeys } from "@/components/commands/shortcuts";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { PREVIEW, bodies } from "@/test/paste-grid";
 import { example, type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
 
+import { flipKeys } from "./cell-values";
 import type { NodeList, NodeSortColumn } from "./nodes";
 import { breakdownItems, type WorkBreakdownReading } from "./planning-attachment";
 import { PLANNING_GRID } from "./planning";
@@ -163,6 +165,20 @@ describe("the mode of a task flipped in its cell", () => {
     expect(
       cellAt(rowOf(planning, "Études"), "scheduling_mode").getAttribute("aria-keyshortcuts") ?? "",
     ).not.toContain("Space");
+  });
+
+  it("tells no key of the flip where one mode alone is active: the cell is a list, which they do not press [US-4290]", () => {
+    const keys = shortcutKeys("flipMode", "automaticMode", "manualMode");
+    const modes = (manual: boolean) => [
+      { id: "automatic", label: "Automatique", active: true },
+      { id: "manual", label: "Manuel", active: manual },
+    ];
+    const entry = (manual: boolean) => ({
+      kind: { type: "choice", choices: () => modes(manual), nullable: false, flips: true } as const,
+      keys,
+    });
+    expect(flipKeys(entry(true))).toBe(keys);
+    expect(flipKeys(entry(false))).toBeUndefined();
   });
 
   it("only selects the cell on a single click, writing nothing [US-4290]", async () => {
