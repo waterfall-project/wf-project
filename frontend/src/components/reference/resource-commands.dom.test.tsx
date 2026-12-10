@@ -854,7 +854,7 @@ describe("the resource roles", () => {
     );
     // Les heures par mois, calculées, se lisent sans se saisir (WF-IHM-0030-A).
     const hours = within(form).getByRole("textbox", { name: "Heures par mois" });
-    expect(hours).toHaveValue("485333,33");
+    expect(hours).toHaveValue("1733,33");
     expect(hours).toHaveAttribute("readonly");
     expect(hours).toHaveAccessibleDescription(
       "Calculées\u00a0: effectif × heures hebdomadaires du calendrier × 52 ÷ 12, arrondi au centième. Elles ne se saisissent pas ; la valeur affichée est celle enregistrée, recalculée à l’enregistrement.",
@@ -878,7 +878,7 @@ describe("the resource roles", () => {
         label: "Technicien de mise en service",
         cost_category_id: technician?.cost_category_id,
         calendar_id: technician?.calendar_id,
-        capacity: { headcount: "2800" },
+        capacity: { headcount: "10" },
         lock_version: 1,
       },
     });
