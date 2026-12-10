@@ -1,0 +1,187 @@
+// SPDX-FileCopyrightText: 2026 waterfall-project
+// SPDX-License-Identifier: AGPL-3.0-only
+import { render, screen, within } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import { describe, expect, it, vi } from "vitest";
+
+import type { components } from "@/api/generated/schema";
+import { CATALOGUES } from "@/i18n/catalogues";
+import { example } from "@/test/fixtures";
+
+import { dependentRows, isDependent, needsReport } from "./dependents";
+import { DependentsPanel } from "./dependents-panel";
+
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => "/projects/p/revisions",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+type CostStructure = components["schemas"]["CostStructure"];
+type Report = components["schemas"]["StructureRebaseReport"];
+
+const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
+const REVISION = "01926f3a-7c00-7000-8000-000000000102";
+
+/** The structures of the current revision, as the contract's example lists them. */
+const STRUCTURES = example("structures") as CostStructure[];
+/** The structure of the example, by its label. */
+function named(label: string, from: readonly CostStructure[] = STRUCTURES): CostStructure {
+  const found = from.find((structure) => structure.label.startsWith(label));
+  if (found === undefined) {
+    throw new Error(`the example has no structure ${label}`);
+  }
+  return found;
+}
+const OWN_LATE = named("Indisponibilité");
+const OWN_UP_TO_DATE = named("Risque de reprise");
+const AMENDMENT = named("Avenant 2");
+/** A value the example is known to carry. */
+function present<T>(value: T | null | undefined): T {
+  if (value === undefined || value === null) {
+    throw new Error("the example lacks a value the test reads");
+  }
+  return value;
+}
+const OWN_PRUNED = present(
+  (example("structures_next_revision") as CostStructure[]).find(
+    (structure) => structure.kind === "risk",
+  ),
+);
+const KEEPS = example("structure_rebase_report_risk") as Report;
+const CLEAN = example("structure_rebase_report_risk_clean") as Report;
+const IDENTIFIED = new Set(
+  [OWN_LATE, OWN_UP_TO_DATE, OWN_PRUNED].map(({ risk_id: id }) => present(id)),
+);
+
+/** A structure of the example, out of date from before the date was kept. */
+function undated(structure: CostStructure): CostStructure {
+  return { ...structure, out_of_date_since: null };
+}
+
+/** The panel of the lines, in French. */
+function panel(structures: readonly CostStructure[], reports = new Map<string, Report>()) {
+  const rows = dependentRows(structures, IDENTIFIED, reports);
+  return render(
+    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+      <DependentsPanel projectId={PROJECT} revisionId={REVISION} rows={rows} />
+    </NextIntlClientProvider>,
+  );
+}
+
+/** The row of the table that names a structure. */
+function row(label: string): HTMLElement {
+  return screen.getByRole("link", { name: label }).closest("tr") as HTMLElement;
+}
+
+describe("the panel of what depends on the project", () => {
+  it("lists a line per amendment not merged and per own estimate of a risk identified, with a link to its grid [US-4230]", () => {
+    panel(STRUCTURES);
+    expect(screen.getByRole("table", { name: "Ce qui dépend du projet" })).toBeTruthy();
+    const link = screen.getByRole("link", { name: AMENDMENT.label });
+    expect(link.getAttribute("href")).toBe(
+      `/projects/${PROJECT}/revisions/${REVISION}/planning?structure=${AMENDMENT.structure_id}`,
+    );
+    expect(within(row(AMENDMENT.label)).getByText("Avenant")).toBeTruthy();
+    expect(within(row(OWN_LATE.label)).getByText("Devis propre d’un risque")).toBeTruthy();
+    // The main structure, and the own estimate a risk occurred consumed, are no line.
+    expect(screen.queryByRole("link", { name: "Structure principale" })).toBeNull();
+    expect(screen.queryByRole("link", { name: named("Retard de livraison").label })).toBeNull();
+    expect(screen.getAllByRole("row")).toHaveLength(1 + 3);
+  });
+
+  it("leaves out the own estimate of a risk that is not identified, and all of them when the risks are not readable [US-4230]", () => {
+    expect(
+      dependentRows(STRUCTURES, new Set([present(OWN_UP_TO_DATE.risk_id)]), new Map()).map(
+        (line) => line.label,
+      ),
+    ).toEqual([AMENDMENT.label, OWN_UP_TO_DATE.label]);
+    expect(dependentRows(STRUCTURES, undefined, new Map()).map((line) => line.label)).toEqual([
+      AMENDMENT.label,
+    ]);
+    expect(isDependent(named("Structure principale"), IDENTIFIED)).toBe(false);
+  });
+
+  it("says each line up to date or out of date, and since when for one out of date with a date [US-4230]", () => {
+    panel(STRUCTURES);
+    expect(within(row(OWN_UP_TO_DATE.label)).getByText("À jour")).toBeTruthy();
+    const late = row(OWN_LATE.label);
+    expect(within(late).getByText(/À actualiser depuis le/)).toBeTruthy();
+    expect(late.querySelector("time")?.getAttribute("datetime")).toBe("2026-02-01T09:00:00Z");
+  });
+
+  it("says out of date, without a date, a structure that has none [US-4230]", () => {
+    panel([undated(OWN_LATE)]);
+    const late = row(OWN_LATE.label);
+    expect(within(late).getByText("À actualiser")).toBeTruthy();
+    expect(late.querySelector("time")).toBeNull();
+    expect(late.textContent).not.toContain("depuis");
+  });
+
+  it("offers « Mettre à jour » available on a line out of date, and nothing on one up to date [US-4230]", () => {
+    panel(STRUCTURES);
+    const late = within(row(OWN_LATE.label)).getByRole("button", {
+      name: /Mettre à jour le devis propre/,
+    });
+    expect(late.getAttribute("aria-disabled")).not.toBe("true");
+    expect(within(row(OWN_UP_TO_DATE.label)).queryByRole("button")).toBeNull();
+    expect(within(row(AMENDMENT.label)).queryByRole("button")).toBeNull();
+  });
+
+  it("presents « Mettre à jour » unavailable with the condition it lacks, and not at all when the structure does not list it [WF-IHM-0090-A] [US-4230]", () => {
+    const amendments = example("structures_amendments") as CostStructure[];
+    const marked = named("Avenant 2", amendments);
+    panel([marked]);
+    const button = within(row(marked.label)).getByRole("button", {
+      name: /Mettre à jour l’avenant/,
+    });
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(within(row(marked.label)).getByText(/\S/, { selector: "[id$='-unmet']" })).toBeTruthy();
+    document.body.innerHTML = "";
+    const unlisted: CostStructure = {
+      ...marked,
+      available_commands: marked.available_commands.filter(({ command }) => command !== "rebase"),
+    };
+    panel([unlisted]);
+    expect(within(row(marked.label)).queryByRole("button")).toBeNull();
+  });
+
+  it("says what an amendment out of date prevents, its contractualisation [US-4230]", () => {
+    const amendments = example("structures_amendments") as CostStructure[];
+    panel([named("Avenant 2", amendments)]);
+    expect(screen.getByText("Empêche sa contractualisation.")).toBeTruthy();
+  });
+
+  it("says that an own estimate out of date whose update keeps a value prevents the marking, and nothing when it signals nothing [US-4230]", () => {
+    const kept = dependentRows([OWN_LATE], IDENTIFIED, new Map([[OWN_LATE.structure_id, KEEPS]]));
+    expect(kept[0]?.prevents).toBe("marking");
+    const clean = dependentRows([OWN_LATE], IDENTIFIED, new Map([[OWN_LATE.structure_id, CLEAN]]));
+    expect(clean[0]?.prevents).toBeUndefined();
+    expect(needsReport(OWN_LATE)).toBe(true);
+    expect(needsReport(OWN_UP_TO_DATE)).toBe(false);
+    expect(needsReport(AMENDMENT)).toBe(false);
+    panel([OWN_LATE], new Map([[OWN_LATE.structure_id, KEEPS]]));
+    expect(
+      screen.getByText("Empêche le marquage de la révision et la contractualisation d’un avenant."),
+    ).toBeTruthy();
+  });
+
+  it("says a pruned own estimate so, with its recomposition command, and no update [US-4230]", () => {
+    panel([OWN_PRUNED]);
+    const line = row(OWN_PRUNED.label);
+    expect(within(line).getByText("Réduit à ce qu’il désigne")).toBeTruthy();
+    expect(within(line).getByRole("button", { name: /Recomposer le devis propre/ })).toBeTruthy();
+    expect(within(line).queryByRole("button", { name: /Mettre à jour/ })).toBeNull();
+  });
+
+  it("uses no word of branch, merge or base [US-4230]", () => {
+    panel(STRUCTURES, new Map([[OWN_LATE.structure_id, KEEPS]]));
+    expect(screen.getByRole("table").textContent).not.toMatch(/branche|fusion|base\b/i);
+  });
+
+  it("shows no panel when nothing depends on the project [US-4230]", () => {
+    const { container } = panel([named("Structure principale")]);
+    expect(container.textContent).toBe("");
+  });
+});

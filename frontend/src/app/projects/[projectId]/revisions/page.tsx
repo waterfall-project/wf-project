@@ -16,6 +16,8 @@
  * The opening of the current revision is the principal command of the card of the history, filled
  * (US-2130); the commands of the revision it reads in stay at the right of the title of the screen.
  *
+ * Above the history, the panel of what depends on the project (US-4230), for the current revision.
+ *
  * The report of the import the address names (`?import=`, which the screen of the project carries
  * here when no revision is readable) stands above the history, as on the screen of the project
  * (`readShownImport`, #1922); an address without it is read as before.
@@ -34,6 +36,8 @@ import { PurgedImport } from "@/components/exchanges/import-list";
 import { readEntry, readShownImport } from "@/components/exchanges/shown-import";
 import { PendingAddress } from "@/components/grid/pending-address";
 import type { Project } from "@/components/context/reading";
+import { readDependents } from "@/components/revisions/dependents-read";
+import { DependentsPanel } from "@/components/revisions/dependents-panel";
 import { type LastMarked, lastMarkedOf } from "@/components/revisions/last-marked";
 import { RevisionHistory, revisionCreation } from "@/components/revisions/revision-history";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
@@ -107,6 +111,8 @@ export default async function RevisionsPage(props: ProjectPageProps) {
     readShownImport(address.projectId, search),
   ]);
   const shown = readEntry(named);
+  const currentId = read.project.current_revision_id;
+  const dependents = currentId == null ? [] : await readDependents(address.projectId, currentId);
   return (
     <PendingAddress>
       <ContextBanner reading={read} />
@@ -127,6 +133,9 @@ export default async function RevisionsPage(props: ProjectPageProps) {
           />
         )}
         {named.kind === "purged" ? <PurgedImport /> : null}
+        {currentId == null ? null : (
+          <DependentsPanel projectId={address.projectId} revisionId={currentId} rows={dependents} />
+        )}
         <RevisionHistory
           revisions={revisions}
           context={read.context}

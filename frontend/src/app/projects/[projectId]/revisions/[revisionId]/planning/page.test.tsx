@@ -464,7 +464,7 @@ describe("the structure the planning reads", () => {
       "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures_amendments",
     };
     const page = await planning({ structure: "01926f3a-7c00-7000-8000-000000000213" });
-    expect(page).toContain("is late");
+    expect(page).toContain("is out of date");
     expect(page).not.toContain("Contractualise the amendment</button>");
   });
 
@@ -771,7 +771,9 @@ describe("the own estimate of a risk on the grid of the planning [US-3140]", () 
 
   it("names the own estimate it reads, says it is late, offers its update and opens the grid to entry, the first one updating it [US-3140] [WF-IHM-0020-A] [WF-RIS-0070-A]", async () => {
     const page = await planning({ structure: LATE });
-    expect(page).toContain("The own estimate “Indisponibilité de l&#x27;automaticien” is late");
+    expect(page).toContain(
+      "The own estimate “Indisponibilité de l&#x27;automaticien” is out of date",
+    );
     expect(page).toContain("Update the own estimate");
     expect(grid.given.at(-1)?.editable).toBe(true);
     expect(grid.given.at(-1)?.differential).toBe(true);
@@ -779,7 +781,7 @@ describe("the own estimate of a risk on the grid of the planning [US-3140]", () 
 
   it("opens an own estimate up to date to entry without a word of delay [US-3140]", async () => {
     const page = await planning({ structure: UP_TO_DATE });
-    expect(page).not.toContain("is late");
+    expect(page).not.toContain("is out of date");
     expect(page).not.toContain("Update the own estimate");
     expect(grid.given.at(-1)?.editable).toBe(true);
   });

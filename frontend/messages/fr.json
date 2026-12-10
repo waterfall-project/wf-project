@@ -1562,6 +1562,9 @@
       "rebase": {
         "help": "Met l’avenant à jour : reporte dans le différentiel ce que la structure principale a reçu depuis son ouverture, après le compte rendu et confirmation. Il se fusionne ensuite."
       },
+      "recompose": {
+        "help": "Recompose le devis propre réduit à ce qu’il désigne par un marquage : il redevient entier, sans rien changer de ce qu’il désigne."
+      },
       "rebaseOwn": {
         "help": "Met le devis propre à jour : reporte ce que la structure principale a reçu depuis sa dernière mise à jour, après le compte rendu et confirmation."
       }
@@ -2362,10 +2365,10 @@
     "done": "L’avenant « {label} » est abandonné."
   },
   "amendmentLate": {
-    "note": "L’avenant « {label} » est en retard : la structure principale a reçu des écritures depuis son ouverture. Mettez-le à jour avant de le contractualiser."
+    "note": "L’avenant « {label} » est à actualiser : la structure principale a reçu des écritures depuis son ouverture. Mettez-le à jour avant de le contractualiser."
   },
   "ownEstimateLate": {
-    "note": "Le devis propre « {label} » est en retard : la structure principale a changé depuis sa dernière mise à jour. À la première saisie, il est mis à jour ; l’écran ne demande rien si la mise à jour ne signale rien."
+    "note": "Le devis propre « {label} » est à actualiser : la structure principale a changé depuis sa dernière mise à jour. À la première saisie, il est mis à jour ; l’écran ne demande rien si la mise à jour ne signale rien."
   },
   "ownEstimateEntry": {
     "recomposing": "Recomposition du devis propre « {label} »…",
@@ -2392,7 +2395,7 @@
     "refused": "La mise à jour du devis propre « {label} » est refusée : corrigez le devis propre dans la grille, puis recommencez.",
     "confirm": "Confirmer la mise à jour du devis propre",
     "skip": "Écarter le risque sans mise à jour",
-    "ask": "Le devis propre « {label} » est en retard sur le projet : mettez-le à jour pour réexaminer le risque, ou écartez le risque sans mise à jour.",
+    "ask": "Le devis propre « {label} » est à actualiser sur le projet : mettez-le à jour pour réexaminer le risque, ou écartez le risque sans mise à jour.",
     "update": "Mettre à jour le devis propre",
     "openGrid": "Corriger le devis propre dans sa grille",
     "reread": "Relire le compte rendu de la mise à jour",
@@ -2708,7 +2711,30 @@
       "reason": "Motif"
     }
   },
+  "recomposeCommand": {
+    "label": "Recomposer le devis propre"
+  },
   "revisionScreen": {
+    "dependents": {
+      "title": "Ce qui dépend du projet",
+      "label": "Libellé",
+      "kind": "Nature",
+      "state": "État",
+      "blocks": "Ce que cela empêche",
+      "commands": "Commandes",
+      "kinds": {
+        "amendment": "Avenant",
+        "risk": "Devis propre d’un risque"
+      },
+      "upToDate": "À jour",
+      "outOfDate": "À actualiser",
+      "outOfDateSince": "À actualiser depuis le",
+      "pruned": "Réduit à ce qu’il désigne",
+      "prevents": {
+        "contract": "Empêche sa contractualisation.",
+        "marking": "Empêche le marquage de la révision et la contractualisation d’un avenant."
+      }
+    },
     "history": {
       "title": "Historique des révisions",
       "none": "Ce projet n’a aucune révision.",
@@ -3528,7 +3554,7 @@
     "RESOURCE_ROLE_REQUIRED": "Un rôle de ressource est requis.",
     "LABOUR_CATEGORY_REQUIRED": "Une catégorie de coût de main-d’œuvre est requise.",
     "HOURLY_RATE_MISSING": "Aucun taux horaire n’est défini pour ce rôle et cette année.",
-    "OWN_ESTIMATES_OUT_OF_DATE": "Le devis propre de certains risques est en retard sur la structure principale et sa mise à jour garde une valeur ou est refusée : rien n’a été écrit. Mettez-les à jour depuis leur devis propre, puis recommencez.",
+    "OWN_ESTIMATES_OUT_OF_DATE": "Le devis propre de certains risques est à actualiser sur la structure principale et sa mise à jour garde une valeur ou est refusée : rien n’a été écrit. Mettez-les à jour depuis leur devis propre, puis recommencez.",
     "PASTE_TOO_WIDE": "Les données collées ont plus de colonnes que la grille.",
     "FILE_FORMAT_UNREADABLE": "Le format du fichier est illisible.",
     "TASK_WITHOUT_WORKING_HOURS": "Une tâche n’aurait plus aucune heure travaillée dans la semaine.",
@@ -4066,7 +4092,7 @@
       "subproject_without_estimate_lines": "aucune ligne de devis de la révision en cours portant le sous-projet",
       "main_structure": "opération permise sur la structure principale seulement",
       "structure_up_to_date": "avenant à jour de la structure principale",
-      "structure_out_of_date": "avenant en retard sur la structure principale",
+      "structure_out_of_date": "avenant à actualiser sur la structure principale",
       "own_estimate_whole": "devis propre entier",
       "own_estimate_up_to_date": "devis propre à jour de la structure principale",
       "own_estimate_pruned": "devis propre élagué",

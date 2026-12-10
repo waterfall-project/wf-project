@@ -434,14 +434,14 @@ describe("the note of an amendment in arrears (US-2640)", () => {
   const GESTURES = ["Mettre à jour l’avenant", "Abandonner l’avenant", "Contractualiser l’avenant"];
 
   it.each([PLANNING, ESTIMATE])(
-    "says on the $name that the amendment read is late [US-2640]",
+    "says on the $name that the amendment read is out of date [US-2640]",
     async (shown) => {
       server.answers = {
         ...server.answers,
         "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures_amendments",
       };
       render(await tree({ ...shown, nodes: "nodes_amendment" }, `structure=${LATE}`));
-      expect(screen.getByRole("note")).toHaveTextContent(/L’avenant .* est en retard/);
+      expect(screen.getByRole("note")).toHaveTextContent(/L’avenant .* est à actualiser/);
     },
   );
 
