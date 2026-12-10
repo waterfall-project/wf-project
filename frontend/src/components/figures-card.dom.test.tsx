@@ -109,8 +109,9 @@ describe("the rows of cards [US-4310]", () => {
       </FiguresGrid>,
     );
     const grid = container.firstElementChild as HTMLElement;
-    expect(grid.className).not.toContain("items-start");
-    expect(grid.className).toContain("*:h-full");
+    const classes = grid.className.split(/\s+/);
+    expect(classes).not.toContain("items-start");
+    expect(classes).toContain("*:h-full");
   });
 
   it("stretches the sections of a CardRow, and their cards, only where they stand side by side", () => {
@@ -126,9 +127,13 @@ describe("the rows of cards [US-4310]", () => {
     if (!(row instanceof HTMLElement)) {
       throw new Error("the row is not rendered");
     }
-    expect(row.className).not.toContain("items-start");
-    expect(row.className).toContain("lg:*:h-full");
-    expect(row.className).toContain("lg:[&>*>[data-slot=card]]:h-full");
+    const classes = row.className.split(/\s+/);
+    expect(classes).not.toContain("items-start");
+    expect(classes).toContain("lg:*:h-full");
+    expect(classes).toContain("lg:[&>*>[data-slot=card]]:h-full");
+    // below the breakpoint nothing changes: no unprefixed height
+    expect(classes).not.toContain("*:h-full");
+    expect(classes).not.toContain("h-full");
     // the selector reaches the visible card: child of the section, child of the row
     expect(row.querySelector(":scope > * > [data-slot=card]")).not.toBeNull();
   });
