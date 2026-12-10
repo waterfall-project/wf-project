@@ -14,7 +14,8 @@
  *
  * The nature of file the address names (`kind`, US-4260) is the only part it mounts — its import,
  * its exports, the imports of its kind in the list —, a choice at its head leading to the others;
- * without it, the four natures. A revision marked takes no import of a grid, its exports stay; the actual costs are imported on it.
+ * without it, the four natures. A revision marked takes no import of a grid, its exports stay; the
+ * actual costs are imported on it.
  *
  * The screen is guarded by the commands it exercises, not by the read of the planning alone (#521):
  * it shows to a session that reads the planning, whose leaf it is, or to which the project lists an
@@ -241,7 +242,8 @@ export default async function ExchangesPage({
   if (!readsPlanning && !listsAnImport(reading.project)) {
     notFound();
   }
-  // A revision marked takes no import of a grid (planning, estimate, remaining), but the actual costs.
+  // A revision marked takes no import of a grid (planning, estimate, remaining), but the actual
+  // costs.
   const all = importOffers(reading.project, reading.revision);
   const offers = kind === undefined ? all : only(all, [kind]);
   const exports = exportOffers(reading.revision);
