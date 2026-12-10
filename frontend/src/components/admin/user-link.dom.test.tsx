@@ -285,9 +285,7 @@ describe("the email of the link to set the password", () => {
     });
     await userEvent.click(command);
     await waitFor(() => {
-      expect(told().textContent).toBe(
-        RESENT,
-      );
+      expect(told().textContent).toBe(RESENT);
     });
     expect(writes(client).map(([, path]) => path)).toEqual([
       `/users/${account("Martin").user_id}/invitation`,
@@ -315,9 +313,7 @@ describe("the email of the link to set the password", () => {
     await waitFor(() => {
       expect(screen.getByRole("alert")).toBeVisible();
     });
-    expect(told().textContent).not.toBe(
-      RESENT,
-    );
+    expect(told().textContent).not.toBe(RESENT);
     // The way out the contract names: the link, to hand over by another channel.
     await waitFor(() => {
       expect(told().textContent).toBe(
@@ -356,9 +352,7 @@ describe("the email of the link to set the password", () => {
       expect(await screen.findByRole("alert")).toHaveTextContent(
         new RegExp(`Condition non remplie\\s*: ${condition}\\.`),
       );
-      expect(told().textContent).not.toBe(
-        RESENT,
-      );
+      expect(told().textContent).not.toBe(RESENT);
       expect(writes(client)).toHaveLength(1);
     },
   );
@@ -378,9 +372,7 @@ describe("the email of the link to set the password", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(UNKNOWN_TO_IDENTITY_PROVIDER);
     expect(alert).not.toHaveTextContent("Erreur inattendue");
-    expect(told().textContent).not.toBe(
-      RESENT,
-    );
+    expect(told().textContent).not.toBe(RESENT);
   });
 
   it("asks one email per account at a time: a second press while the first waits asks nothing [WF-ADM-0140-A]", async () => {
