@@ -46,6 +46,7 @@ secrets:
   values: {}
   # WATERFALL_POSTGRES_ADMIN_PASSWORD, WATERFALL_POSTGRES_PASSWORD,
   # WATERFALL_SERVICE_DATABASE_PASSWORD, WATERFALL_BACKUP_DATABASE_PASSWORD,
+  # WATERFALL_MONITOR_DATABASE_PASSWORD (with the PostgreSQL of the chart alone),
   # WATERFALL_KEYCLOAK_DATABASE_PASSWORD, WATERFALL_REDIS_PASSWORD,
   # WATERFALL_KEYCLOAK_ADMIN_PASSWORD, WATERFALL_FRONT_CLIENT_SECRET,
   # WATERFALL_SERVICE_CLIENT_SECRET, WATERFALL_INSTALLATION_CLIENT_SECRET,
@@ -152,6 +153,9 @@ keycloak:
 # migrations before the installation (hooks.yaml) as `adminUser`, whose password is the key
 # WATERFALL_POSTGRES_ADMIN_PASSWORD of the Secret — `secrets.existingSecret`, which the operator makes
 # beforehand, is required then. What the server must have is in docs/exploitation/postgresql-fourni.md.
+# With the PostgreSQL of the chart comes its exporter, postgres_exporter (US-4410), which Prometheus
+# collects, and its role, waterfall_monitor, a member of pg_monitor that reads no table, whose
+# password is the key WATERFALL_MONITOR_DATABASE_PASSWORD of the Secret; with the operator's, neither.
 postgresql:
   enabled: true
   host: ""
@@ -168,15 +172,28 @@ postgresql:
   # naming it. Without effect when the operator provides PostgreSQL.
   maxConnections: 300
   resources: {}
+  exporterImage: prometheuscommunity/postgres-exporter:v0.21.1@sha256:3b8e05a84282cd1199ad2fb6c66f362738bf4c68c1547d8f4226a34a7dd6d8d7
+  # Measured at 10 MiB at most (compose.prod.yaml, « What the supervision weighs »); its GOMEMLIMIT,
+  # 48MiB, is three quarters of this limit.
+  exporterResources:
+    limits:
+      memory: 64Mi
 
 # Redis: nothing durable is kept in it. `enabled: false` leaves it to the operator's, at `host` and
-# `port`, with the password WATERFALL_REDIS_PASSWORD of the Secret.
+# `port`, with the password WATERFALL_REDIS_PASSWORD of the Secret. With the Redis of the chart comes
+# its exporter, redis_exporter (US-4410), which Prometheus collects; with the operator's, none.
 redis:
   enabled: true
   host: ""
   port: 6379
   image: redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
   resources: {}
+  exporterImage: oliver006/redis_exporter:v1.99.0@sha256:2c0cdc2452096b5af460d870e72fa6ee2ebb971780f443a616885685d2c0ebad
+  # Measured at 10 MiB at most (compose.prod.yaml, « What the supervision weighs »); its GOMEMLIMIT,
+  # 48MiB, is three quarters of this limit.
+  exporterResources:
+    limits:
+      memory: 64Mi
 
 # The object storage, Garage on one node, its memory bounded (WF-CMP-0020), and the buckets the
 # platform makes. `enabled: false` leaves it to the operator's, an S3 at `address` (a URL), with the

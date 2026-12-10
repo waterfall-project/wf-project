@@ -11,7 +11,7 @@ metadata:
   labels:
     {{- include "waterfall.labels" (list . "files") | nindent 4 }}
 data:
-  {{- range $name := list "waterfall-database.sql" "keycloak-database.sql" "backup-database-role.sql" "service-database-role.sql" "storage-buckets.sh" "postgres-volume.sh" "pg_hba.conf" }}
+  {{- range $name := list "waterfall-database.sql" "keycloak-database.sql" "backup-database-role.sql" "monitor-database-role.sql" "service-database-role.sql" "storage-buckets.sh" "postgres-volume.sh" "pg_hba.conf" }}
   {{ $name }}: |-
     {{- $.Files.Get (printf "files/%s" $name) | trimSuffix "\n" | nindent 4 }}
   {{- end }}

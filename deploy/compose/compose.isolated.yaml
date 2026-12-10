@@ -122,6 +122,11 @@ services:
     networks:
       default:
         ipv4_address: ${WATERFALL_ISOLATED_NETWORK:-10.213}.0.108
+  monitor-database-role:
+    <<: *resolved
+    networks:
+      default:
+        ipv4_address: ${WATERFALL_ISOLATED_NETWORK:-10.213}.0.112
   redis: *resolved
   migrate:
     <<: *resolved
@@ -155,6 +160,8 @@ services:
         ipv4_address: ${WATERFALL_ISOLATED_NETWORK:-10.213}.0.109
   keycloak: *resolved
   keycloak-realm: *resolved
+  postgres-exporter: *resolved
+  redis-exporter: *resolved
   prometheus: *resolved
   alertmanager: *resolved
   grafana: *resolved

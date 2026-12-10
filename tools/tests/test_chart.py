@@ -209,6 +209,9 @@ def test_the_chart_describes_the_services_the_ingress_the_secrets_and_the_volume
         "front-metrics": {"metrics": 9100},
         "api-metrics": {"metrics": 8000},
         "worker-metrics": {"metrics": 9100},
+        # Headless too, the exporters of PostgreSQL and Redis (US-4410).
+        "postgres-exporter": {"metrics": 9187},
+        "redis-exporter": {"metrics": 9121},
     }
     secret = of_kind(objects, "Secret")["secrets"]
     assert set(secret["stringData"]) == set(chart.SECRET_KEYS)
@@ -260,6 +263,8 @@ def test_the_realm_is_applied_by_a_hook_after_each_installation_and_upgrade(
         "certificates": ("pre-install,pre-upgrade", -26),
         "migrate": ("post-install,pre-upgrade", -10),
         "buckets": ("post-install,pre-upgrade", -10),
+        # The role of the exporter of PostgreSQL, once the Secret holds its password (US-4410).
+        "monitor-role": ("post-install,post-upgrade", -5),
         "realm": ("post-install,post-upgrade", 0),
         "components": ("post-install,post-upgrade", 5),
         "install": ("post-install", 10),
@@ -301,6 +306,66 @@ def test_the_migrations_run_in_the_order_of_the_compose_as_the_roles_it_names(
         deployment = of_kind(objects, "Deployment")[name]
         wait = next(c for c in containers(deployment) if c["name"] == "wait-for-database")
         assert environment(wait)["PGUSER"] == role, name
+
+
+KEYS_OF_AN_INSTALLATION_BEFORE = frozenset(
+    {
+        "WATERFALL_POSTGRES_ADMIN_PASSWORD",
+        "WATERFALL_POSTGRES_PASSWORD",
+        "WATERFALL_SERVICE_DATABASE_PASSWORD",
+        "WATERFALL_BACKUP_DATABASE_PASSWORD",
+        "WATERFALL_KEYCLOAK_DATABASE_PASSWORD",
+        "WATERFALL_REDIS_PASSWORD",
+        "WATERFALL_KEYCLOAK_ADMIN_PASSWORD",
+        "WATERFALL_FRONT_CLIENT_SECRET",
+        "WATERFALL_SERVICE_CLIENT_SECRET",
+        "WATERFALL_INSTALLATION_CLIENT_SECRET",
+        "WATERFALL_SERVER_ACTIONS_KEY",
+        "WATERFALL_STORAGE_SECRET",
+        "WATERFALL_STORAGE_RPC_SECRET",
+        "WATERFALL_GRAFANA_ADMIN_PASSWORD",
+    }
+)
+"""The keys of the Secret of the chart on main before EP-42, which a platform installed has."""
+KEYS_GAINED = frozenset(
+    {
+        # US-4410/L1, the token of the metrics of the storage; US-4410/L2, the role of the exporter.
+        "WATERFALL_STORAGE_METRICS_TOKEN",
+        "WATERFALL_MONITOR_DATABASE_PASSWORD",
+    }
+)
+"""The keys the Secret of the chart gained since, which a platform installed before has not."""
+
+
+@pytest.mark.story("US-4410")
+def test_a_hook_before_an_upgrade_reads_no_key_the_secret_gained(objects: Objects) -> None:
+    # The Secret of the chart is no hook: Helm applies it after the hooks pre-upgrade, so
+    # that a key it gained is not in the Secret in place when they run, and a container that reads
+    # it never starts (CreateContainerConfigError) — the upgrade fails before the Secret is written.
+    # A key the Secret gains is thus named in KEYS_GAINED, and read after the upgrade alone.
+    (secret,) = [item for item in objects if item["kind"] == "Secret" and "stringData" in item]
+    name = secret["metadata"]["name"]
+    keys = set(secret["stringData"]) - {"WATERFALL_ALERT_SMTP_PASSWORD"}
+    assert keys == KEYS_OF_AN_INSTALLATION_BEFORE | KEYS_GAINED
+    read: dict[str, set[str]] = {}
+    for item in objects:
+        events = item["metadata"].get("annotations", {}).get("helm.sh/hook", "").split(",")
+        if "pre-upgrade" not in events or item["kind"] != "Job":
+            continue
+        component = item["metadata"]["labels"]["app.kubernetes.io/component"]
+        for each in containers(item):
+            for variable in each.get("env", []):
+                reference = variable.get("valueFrom", {}).get("secretKeyRef", {})
+                if reference.get("name") == name:
+                    read.setdefault(component, set()).add(reference["key"])
+        for volume in pod(item).get("volumes", []):
+            if volume.get("secret", {}).get("secretName") == name:
+                keys_of = {entry["key"] for entry in volume["secret"].get("items", [])}
+                read.setdefault(component, set()).update(keys_of or keys)
+    # The migrations read the Secret before an upgrade: the check reads something.
+    assert read["migrate"]
+    for component, found in read.items():
+        assert not found & KEYS_GAINED, component
 
 
 @pytest.mark.story("US-2800")

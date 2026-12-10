@@ -89,7 +89,7 @@ def test_keycloak_is_built_with_its_metrics_and_those_of_the_sign_ins() -> None:
     # Read on Keycloak 26.8.2: the refusals of a sign-in are the events login in error, under the
     # label error of keycloak_user_events_total; the image counts these events alone, with no
     # listener declared in the realm. The trial of the production holds that a refused sign-in and
-    # a successful one are counted (wftools.production.check_sign_in_events).
+    # a successful one are counted (wftools.productionmetrics.check_sign_in_events).
     dockerfile = KEYCLOAK.read_text(encoding="utf-8")
     built = re.compile(r"^RUN /opt/keycloak/bin/kc\.sh build ((?:.*\\\n)*.*)$", re.MULTILINE)
     (build,) = built.findall(dockerfile)
@@ -283,7 +283,9 @@ def test_garage_and_its_proxy_listen_on_ports_of_their_own_in_the_pod_of_the_ope
     ]
     garage = garage_ports(data["garage.toml"])
     proxy = proxy_ports(data["Caddyfile.storage"])
+    assert proxy == {3900, 3903}
     assert not garage & proxy, garage & proxy
+    assert "reverse_proxy 127.0.0.1:3904" in data["Caddyfile.storage"]
     assert "garage:" not in data["Caddyfile.storage"]
 
 
@@ -298,7 +300,7 @@ def test_without_the_storage_of_the_chart_garage_is_not_collected() -> None:
         }
     )
     configuration = named(objects, "ConfigMap", "prometheus")["data"]["prometheus.yml"]
-    assert set(jobs(configuration)) == {"front", "api", "worker", "keycloak"}
+    assert set(jobs(configuration)) == {"front", "api", "worker", "keycloak", "postgres", "redis"}
     prometheus = named(objects, "StatefulSet", "prometheus")["spec"]["template"]["spec"]
     assert "storage-metrics-token" not in {each["name"] for each in prometheus["volumes"]}
 

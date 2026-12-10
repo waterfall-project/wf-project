@@ -21,7 +21,15 @@ import pytest
 import yaml
 from test_supervision import GIVEN_DIGESTS, TAG
 
-from wftools import REPOSITORY, images, paths, production, restoration_trial, transport
+from wftools import (
+    REPOSITORY,
+    images,
+    paths,
+    production,
+    productionmetrics,
+    restoration_trial,
+    transport,
+)
 from wftools.production import Answer, Browser, Platform, ProductionError
 
 COMPOSE = REPOSITORY / "deploy" / "compose"
@@ -313,8 +321,12 @@ def test_nothing_of_the_development_enters_the_production_platform() -> None:
 
 
 def test_the_third_party_images_are_those_of_the_service_platform() -> None:
+    # But the exporters of PostgreSQL and Redis, which the conception of EP-42 gives to the
+    # production alone, the Compose and the chart (US-4410).
     pinned = set(PINNED.findall(PRODUCTION.read_text(encoding="utf-8")))
-    assert pinned <= set(PINNED.findall(SERVICE.read_text(encoding="utf-8")))
+    exporters = {image for image in pinned if re.search(r"/(postgres-|redis_)exporter:", image)}
+    assert len(exporters) == 2
+    assert pinned - exporters <= set(PINNED.findall(SERVICE.read_text(encoding="utf-8")))
 
 
 def test_the_worker_backs_up_as_the_role_of_the_backup_and_the_owner_migrates_alone() -> None:
@@ -352,6 +364,7 @@ def test_the_owner_of_the_tables_is_no_superuser_and_the_administrator_initialis
         "waterfall-database",
         "service-database-role",
         "backup-database-role",
+        "monitor-database-role",
         "keycloak-database",
     }
     holders = {
@@ -820,6 +833,14 @@ http_server_active_connections{server_port="9000"} 1.0
 """
 
 
+# What postgres_exporter 0.21.1 and redis_exporter 1.99.0 served, each beside its component in TLS
+# (read on 2026-12-09).
+EXPORTED = {
+    "http://postgres-exporter:9187/metrics": "# TYPE pg_up gauge\npg_up 1\n",
+    "http://redis-exporter:9121/metrics": "# TYPE redis_up gauge\nredis_up 1\nredis_uptime 3\n",
+}
+
+
 class Docker:
     """A Compose that answers as a test tells it, and records what it is asked."""
 
@@ -835,6 +856,8 @@ class Docker:
         self.failing = failing
         # What Keycloak serves on its interface of management, which a test may change.
         self.events = EVENTS
+        # What the exporters of PostgreSQL and Redis serve, each having read its component.
+        self.exporters = dict(EXPORTED)
         self.rights = rights
         self.up = up
         self.installed = installed
@@ -857,7 +880,11 @@ class Docker:
             kinds = {"restore_test": "t\n", "background_task": "0\n"}
             return 0, next((v for k, v in kinds.items() if k in command[-1]), "1\n")
         if "exec" in command:
-            said = {production.EVENTS_ADDRESS: self.events, "postgres": self.rights}
+            said = {
+                productionmetrics.EVENTS_ADDRESS: self.events,
+                "postgres": self.rights,
+                **self.exporters,
+            }
             return 0, next((v for k, v in said.items() if k in command), self.live)
         if "cp" in command:
             Path(command[-1]).write_text("root", encoding="utf-8")
@@ -892,11 +919,16 @@ def test_the_trial_starts_bootstraps_holds_and_removes_the_platform(
     docker = Docker()
     fake = FakePlatform(realm_routes())
     assert production.main(GIVEN, docker.run, docker.read, platform_sender(fake)) == 0
-    assert docker.verbs() == ["up", "run", "exec", "exec", "exec", "cp", "exec", "logs", "down"]
+    verbs = ["up", "run", "exec", "exec", "exec", "exec", "exec", "cp", "exec", "logs", "down"]
+    assert docker.verbs() == verbs
     assert docker.ran[-2][-2:] == ["--no-log-prefix", production.SINK]
-    assert docker.ran[4][-4:] == transport.COMPOSE.command()
+    # [US-4410] The exporters, read where Prometheus collects them.
+    assert [command[-1] for command in docker.ran[4:6]] == list(EXPORTED)
+    for command in docker.ran[4:6]:
+        assert command[-6:-1] == ["exec", "-T", "prometheus", "wget", "-qO-"]
+    assert docker.ran[6][-4:] == transport.COMPOSE.command()
     # The metrics of Keycloak, read where Prometheus collects them, after the two sign-ins.
-    assert docker.ran[6][-6:] == [
+    assert docker.ran[8][-6:] == [
         "exec",
         "-T",
         "prometheus",
@@ -917,6 +949,7 @@ def test_the_trial_starts_bootstraps_holds_and_removes_the_platform(
     assert f"{', '.join(transport.SERVED)} refuse a connection in the clear" in said
     assert "signs in at https://waterfall.localhost, and the front names them" in said
     assert "a wrong password is refused" in said
+    assert "the exporters read PostgreSQL and Redis (pg_up, redis_up)" in said
     assert "Keycloak counts the sign-in and the refusal (keycloak_user_events_total) for" in said
     assert "the backup and its restoration are left out (WATERFALL_TRIAL_RESTORATION)" in said
 

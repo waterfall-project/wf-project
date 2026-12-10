@@ -134,4 +134,74 @@ spec:
         resources:
           requests:
             storage: {{ .Values.postgresql.persistence.size }}
+{{- /* The exporter of PostgreSQL (compose.prod.yaml, postgres-exporter, US-4410): the statistics of
+the server, as waterfall_monitor, a member of pg_monitor that reads no table, made by the hook
+monitor-role after each installation and upgrade (monitor-database-role.sql), on the database
+postgres, in TLS, the certificate of
+PostgreSQL and its name checked against the root of the platform. A Deployment of its own, never a
+container of the pod of PostgreSQL, which an upgrade must not restart (#4089); the root alone of the
+Secret of the authority, which changes with no version. Its metrics in HTTP on its port, which no
+ingress routes, where Prometheus collects them (TFX-09). Its stop takes down neither the status
+screen nor an alert of a component, which read what the API probes. */}}
+{{- $exporter := include "waterfall.name" (list . "postgres-exporter") }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $exporter }}
+  labels:
+    {{- include "waterfall.labels" (list . "postgres-exporter") | nindent 4 }}
+spec:
+  # Headless, as the Services of the metrics of the front, the API and the worker: Prometheus finds
+  # the pod by it, and nothing else is routed there.
+  clusterIP: None
+  selector:
+    {{- include "waterfall.selector" (list . "postgres-exporter") | nindent 4 }}
+  ports:
+    - name: metrics
+      port: 9187
+      targetPort: metrics
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $exporter }}
+  labels:
+    {{- include "waterfall.labels" (list . "postgres-exporter") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "waterfall.selector" (list . "postgres-exporter") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "waterfall.selector" (list . "postgres-exporter") | nindent 8 }}
+    spec:
+      # The user nobody of the image, by its number, which the kubelet holds against runAsNonRoot.
+      {{- include "waterfall.podDefaults" (list . (dict "runAsUser" 65534 "runAsGroup" 65534)) | nindent 6 }}
+      containers:
+        - name: postgres-exporter
+          image: {{ include "waterfall.thirdParty" (list . .Values.postgresql.exporterImage) }}
+          imagePullPolicy: IfNotPresent
+          {{- include "waterfall.containerSecurity" (dict) | nindent 10 }}
+          env:
+            # Three quarters of its limit of 64Mi (values.yaml), as under Compose: the Go runtime
+            # collects before the kernel kills.
+            - name: GOMEMLIMIT
+              value: 48MiB
+            - name: DATA_SOURCE_URI
+              value: {{ printf "%s:5432/postgres?sslmode=verify-full&sslrootcert=%s" $name (include "waterfall.roots" .) | quote }}
+            - name: DATA_SOURCE_USER
+              value: waterfall_monitor
+            {{- include "waterfall.secretEnv" (list . "WATERFALL_MONITOR_DATABASE_PASSWORD" "DATA_SOURCE_PASS") | nindent 12 }}
+          ports:
+            - name: metrics
+              containerPort: 9187
+          volumeMounts:
+            {{- include "waterfall.exporterTrustMount" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.postgresql.exporterResources | nindent 12 }}
+      volumes:
+        {{- include "waterfall.exporterTrustVolume" . | nindent 8 }}
 {{- end }}

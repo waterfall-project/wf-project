@@ -416,10 +416,45 @@ ne sont pas des métriques de Waterfall : elles viennent de Keycloak (US-4410).
   ceux des deux exportateurs.
 - **Images** : épinglées par empreinte, ajoutées à la liste que `wftools.images` et le miroir du
   réseau isolé recopient, et à l'inventaire des licences (Apache-2.0 pour les deux exportateurs).
+  Constaté par L2 : `redis_exporter` est sous licence MIT, lue de son `LICENSE` et de l'étiquette
+  `org.opencontainers.image.licenses` de l'image ; le dépôt n'a aucun inventaire des licences, et
+  celles des images de tiers sont écrites dans `deploy/compose/README.md`, à la suite de celle de
+  Redis.
 - **Mémoire** : mesurée comme en US-2810 (`make` de mesure exclusif), bornes posées dans le Compose
   et le chart ; le total relevé s'écrit dans le commentaire de `compose.prod.yaml`.
 - **Tableau des flux** : la notice (`docs/exploitation/`) nomme les quatre flux de collecte
   nouveaux sous TFX-09.
+- **Réalisé par US-4410/L2, vérifié sur les images épinglées le 2026-12-09** :
+  `prometheuscommunity/postgres-exporter` v0.21.1 et `oliver006/redis_exporter` v1.99.0, de Docker
+  Hub, épinglés par l'empreinte de leur index. La licence de `redis_exporter` est MIT, et non
+  Apache-2.0 (son `LICENSE` et l'étiquette `org.opencontainers.image.licenses` de l'image) ; aucun
+  inventaire des licences des images de tiers n'existant, les deux licences sont dites à côté de
+  celle de Redis, dans `deploy/compose/README.md`. Vérifié à côté d'un PostgreSQL 18 et d'un Redis 8
+  en TLS : `pg_up 1` et `redis_up 1`, chaque collecteur par défaut de `postgres_exporter` réussi par
+  le rôle `waterfall_monitor`, la connexion de l'exportateur en TLSv1.3 (`pg_stat_ssl`), et
+  `pg_up 0` et `redis_up 0` avec une autre racine — le certificat est bien vérifié. L'exportateur de
+  PostgreSQL se connecte à la base `postgres`, qui ne porte aucune table de Waterfall : ses
+  collecteurs par table ne nomment aucune partition, donc aucun projet. `pg_monitor` lui donne
+  pourtant `pg_read_all_stats` — le texte des requêtes en cours des autres sessions — et `CONNECT`,
+  donné à `PUBLIC`, lui ouvre chaque base, son catalogue et non ses tables : la notice le dit. Le
+  rôle est créé par un service `monitor-database-role` sous Compose, et dans le chart par un Job
+  `post-install,post-upgrade` à lui, avec un mot de passe de plus,
+  `WATERFALL_MONITOR_DATABASE_PASSWORD`, que le chart ne demande qu'avec son PostgreSQL : non par le
+  Job des migrations, `pre-upgrade`, qui tourne avant que le Secret du chart, qui n'est pas un hook,
+  reçoive la clé — une plateforme installée avant ne serait pas montée. Un test du chart veut qu'un
+  hook `pre-upgrade` ne lise que les clés d'une installation antérieure. `redis_exporter` sert
+  `/scrape?target=`, qui envoie le mot de passe de Redis à une adresse quelconque, en clair pour
+  `redis://` (vu sur l'image épinglée) : il est fermé (`REDIS_EXPORTER_DISABLE_SCRAPE_ENDPOINT`) ;
+  le `/probe` de `postgres_exporter` n'envoie, lui, aucun mot de passe. Les
+  exportateurs du chart sont des Deployments à part, sous des Services sans tête, qui montent la
+  seule clé `ca.crt` du Secret de l'autorité, sans conteneur d'initialisation : rien de leur pod ne
+  suit l'image de Waterfall, et ni le pod de PostgreSQL ni celui de Redis ne changent (le gabarit du
+  premier ne porte aucune empreinte du ConfigMap `files`, auquel le script s'ajoute). Mémoire
+  mesurée en tour exclusif (`slots.py run --exclusive`), vingt relevés de `docker stats` : 8,3 à
+  9,8 Mio pour `postgres_exporter`, 7,2 à 9,3 Mio pour `redis_exporter`, bornés à 64 Mio chacun,
+  `GOMEMLIMIT` à 48 Mio sous Compose comme dans le chart ;
+  5,9 Gio au pic pour la plateforme à ses limites. L'essai de production lit `pg_up` et `redis_up`
+  là où Prometheus les collecte.
 
 Le tableau de bord (`deploy/compose/grafana-dashboard.json`, que le chart lit par un lien) devient
 cinq fichiers : « Plateforme Waterfall » et un par composant, provisionnés par
@@ -1135,7 +1170,7 @@ l'obtenir et comment faire (#5647).
 
 ## US-4410 — Prometheus collecte Garage, Keycloak, PostgreSQL et Redis
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — au-delà de WF-OBS-0010, qui ne demande que les métriques du front, de l'API et du worker
 - **opérations** : aucune
 - **issue** : 5966

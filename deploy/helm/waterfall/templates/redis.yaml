@@ -71,4 +71,73 @@ spec:
             {{- toYaml .Values.redis.resources | nindent 12 }}
       volumes:
         {{- include "waterfall.certificateVolume" (list . "redis") | nindent 8 }}
+{{- /* The exporter of Redis (compose.prod.yaml, redis-exporter, US-4410): its clients, its memory,
+its commands, never a key nor a value; in rediss://, the certificate of Redis and its name checked
+against the root of the platform, with its password. A Deployment of its own, as the exporter of
+PostgreSQL, so that the pod of Redis and the sessions it holds stay through an upgrade (#4089). Its
+metrics in HTTP on its port, which no ingress routes, where Prometheus collects them (TFX-09). */}}
+{{- $exporter := include "waterfall.name" (list . "redis-exporter") }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $exporter }}
+  labels:
+    {{- include "waterfall.labels" (list . "redis-exporter") | nindent 4 }}
+spec:
+  # Headless, as the Services of the metrics of the front, the API and the worker: Prometheus finds
+  # the pod by it, and nothing else is routed there.
+  clusterIP: None
+  selector:
+    {{- include "waterfall.selector" (list . "redis-exporter") | nindent 4 }}
+  ports:
+    - name: metrics
+      port: 9121
+      targetPort: metrics
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $exporter }}
+  labels:
+    {{- include "waterfall.labels" (list . "redis-exporter") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "waterfall.selector" (list . "redis-exporter") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "waterfall.selector" (list . "redis-exporter") | nindent 8 }}
+    spec:
+      # The user of the image, 59000.
+      {{- include "waterfall.podDefaults" (list . (dict "runAsUser" 59000 "runAsGroup" 59000)) | nindent 6 }}
+      containers:
+        - name: redis-exporter
+          image: {{ include "waterfall.thirdParty" (list . .Values.redis.exporterImage) }}
+          imagePullPolicy: IfNotPresent
+          {{- include "waterfall.containerSecurity" (dict) | nindent 10 }}
+          env:
+            - name: REDIS_ADDR
+              value: {{ printf "rediss://%s:6379" $name | quote }}
+            {{- include "waterfall.secretEnv" (list . "WATERFALL_REDIS_PASSWORD" "REDIS_PASSWORD") | nindent 12 }}
+            - name: REDIS_EXPORTER_TLS_CA_CERT_FILE
+              value: {{ include "waterfall.roots" . }}
+            # Its /scrape?target= not served, which would reach any address with the password.
+            - name: REDIS_EXPORTER_DISABLE_SCRAPE_ENDPOINT
+              value: "true"
+            # Three quarters of its limit of 64Mi (values.yaml), as under Compose: the Go runtime
+            # collects before the kernel kills.
+            - name: GOMEMLIMIT
+              value: 48MiB
+          ports:
+            - name: metrics
+              containerPort: 9121
+          volumeMounts:
+            {{- include "waterfall.exporterTrustMount" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.redis.exporterResources | nindent 12 }}
+      volumes:
+        {{- include "waterfall.exporterTrustVolume" . | nindent 8 }}
 {{- end }}
