@@ -8,9 +8,9 @@
 # the API, the worker and the schedule of its tasks, the service of the restoration; PostgreSQL
 # with two databases, Waterfall's and Keycloak's; Redis; Garage, the object storage, and the buckets
 # it makes; Keycloak and the application of its realm; Prometheus, which collects the metrics — those
-# of PostgreSQL and Redis through their exporters — and evaluates the alerts, Alertmanager, which notifies them, and Grafana, the dashboard of the
-# operator; the data in named volumes. How to install, bootstrap, update, back up and
-# stop it: README.md.
+# of PostgreSQL and Redis through their exporters — and evaluates the alerts, Alertmanager, which
+# notifies them, and Grafana, the dashboard of the operator; the data in named volumes. How to
+# install, bootstrap, update, back up and stop it: README.md.
 #
 # The third-party images are Docker Hub's unless WATERFALL_MIRROR names the registry and the path
 # that hold copies of them, a slash at its end: the chain's mirror on ghcr.io (US-1900), or the
@@ -822,7 +822,9 @@ services:
   # The exporter of Redis (US-4410): its clients, its memory, its commands, never a key nor a value.
   # In rediss://, the certificate of Redis and its name checked against the root of the platform,
   # with its password. Its metrics in HTTP on its port, 9121, published nowhere, where Prometheus
-  # collects them (TFX-09). Nothing waits for it, as for the exporter of PostgreSQL.
+  # collects them (TFX-09). Nothing waits for it, as for the exporter of PostgreSQL. Its /scrape is
+  # not served: given ?target=, it reaches any address with the password of Redis, in the clear for
+  # a redis:// one — seen on the image pinned —, for whoever reaches its port.
   redis-exporter:
     image: ${WATERFALL_MIRROR:-}oliver006/redis_exporter:v1.99.0@sha256:2c0cdc2452096b5af460d870e72fa6ee2ebb971780f443a616885685d2c0ebad
     mem_limit: 64m
@@ -831,6 +833,7 @@ services:
       REDIS_ADDR: rediss://redis:6379
       REDIS_PASSWORD: ${WATERFALL_REDIS_PASSWORD:?set WATERFALL_REDIS_PASSWORD in .env}
       REDIS_EXPORTER_TLS_CA_CERT_FILE: /trust/root.crt
+      REDIS_EXPORTER_DISABLE_SCRAPE_ENDPOINT: "true"
     volumes:
       - *trust
     depends_on:

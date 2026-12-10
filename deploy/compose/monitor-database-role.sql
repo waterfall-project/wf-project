@@ -5,8 +5,12 @@
 -- server as it — connections, transactions, locks, sizes of the databases — and nothing else. A
 -- member of pg_monitor alone, it reads the views and the functions of the statistics and the
 -- settings, and no table of a database: it is granted nothing on those of Waterfall or of Keycloak,
--- and owns nothing. Created when missing, at each start of the platform, so that a platform installed
--- before has it too; its password follows the environment, read by psql from
+-- and owns nothing. What pg_monitor gives beyond what the exporter exports: pg_read_all_stats, the
+-- text of the queries the other sessions are running (pg_stat_activity), values written in a query
+-- included; and CONNECT, which PostgreSQL grants PUBLIC on every database, lets it sign in to
+-- Waterfall's and Keycloak's, whose catalogs it reads, not their tables. Created when missing, at
+-- each start of the Compose and after each installation and upgrade of the chart, so that a
+-- platform installed before has it too; its password follows the environment, read by psql from
 -- MONITOR_DATABASE_PASSWORD, never from a command line. Not by a migration: on a PostgreSQL the
 -- operator provides, no exporter is deployed, and the platform makes no such role there.
 \getenv monitor_password MONITOR_DATABASE_PASSWORD

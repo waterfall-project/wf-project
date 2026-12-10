@@ -173,7 +173,8 @@ postgresql:
   maxConnections: 300
   resources: {}
   exporterImage: prometheuscommunity/postgres-exporter:v0.21.1@sha256:3b8e05a84282cd1199ad2fb6c66f362738bf4c68c1547d8f4226a34a7dd6d8d7
-  # Measured at 10 MiB at most (compose.prod.yaml, « What the supervision weighs »).
+  # Measured at 10 MiB at most (compose.prod.yaml, « What the supervision weighs »); its GOMEMLIMIT,
+  # 48MiB, is three quarters of this limit.
   exporterResources:
     limits:
       memory: 64Mi
@@ -188,7 +189,8 @@ redis:
   image: redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
   resources: {}
   exporterImage: oliver006/redis_exporter:v1.99.0@sha256:2c0cdc2452096b5af460d870e72fa6ee2ebb971780f443a616885685d2c0ebad
-  # Measured at 10 MiB at most (compose.prod.yaml, « What the supervision weighs »).
+  # Measured at 10 MiB at most (compose.prod.yaml, « What the supervision weighs »); its GOMEMLIMIT,
+  # 48MiB, is three quarters of this limit.
   exporterResources:
     limits:
       memory: 64Mi

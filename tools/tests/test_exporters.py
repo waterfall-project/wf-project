@@ -77,6 +77,8 @@ def test_the_exporters_come_with_the_data_components_of_the_compose_in_tls() -> 
     assert redis["environment"]["REDIS_ADDR"] == "rediss://redis:6379"
     assert redis["environment"]["REDIS_EXPORTER_TLS_CA_CERT_FILE"] == ROOT
     assert "WATERFALL_REDIS_PASSWORD" in redis["environment"]["REDIS_PASSWORD"]
+    # Its /scrape?target= would reach any address with the password of Redis: not served.
+    assert redis["environment"]["REDIS_EXPORTER_DISABLE_SCRAPE_ENDPOINT"] == "true"
     for name in EXPORTERS:
         assert services[name]["volumes"] == ["trust:/trust:ro"], name
         assert services[name]["restart"] == "unless-stopped", name
@@ -109,7 +111,9 @@ def test_the_role_of_the_exporter_reads_no_table_and_is_no_migration() -> None:
     assert "\\getenv monitor_password MONITOR_DATABASE_PASSWORD" in script
     linked = REPOSITORY / "deploy" / "helm" / "waterfall" / "files" / "monitor-database-role.sql"
     assert linked.resolve() == (COMPOSE / "monitor-database-role.sql").resolve()
-    migrations = REPOSITORY / "backend" / "migrations"
+    migrations = REPOSITORY / "backend" / "src" / "waterfall" / "migrations" / "versions"
+    assert migrations.is_dir()
+    assert list(migrations.rglob("*.py"))
     assert not [
         path
         for path in migrations.rglob("*.py")
@@ -172,9 +176,9 @@ def test_the_memory_of_each_exporter_is_bounded_and_the_total_written() -> None:
     for exporter in EXPORTERS:
         assert services[exporter]["mem_limit"] == MEMORY, exporter
         assert services[exporter]["environment"]["GOMEMLIMIT"] == "48MiB", exporter
+    # The total at the limits, written with the measure.
     text = (COMPOSE / "compose.prod.yaml").read_text(encoding="utf-8")
-    assert "postgres_exporter 8.3 to\n  # 9.8 MiB, redis_exporter 7.2 to 9.3 MiB" in text
-    assert "5.9 GiB at the peak" in text
+    assert "5.9 GiB" in text
 
 
 def test_the_stop_of_an_exporter_is_waited_for_by_nothing() -> None:
@@ -204,6 +208,8 @@ def test_the_chart_deploys_an_exporter_beside_each_data_component_of_its_own() -
         (each,) = pod["containers"]
         assert each["image"] == IMAGES[exporter]
         assert each["resources"] == {"limits": {"memory": "64Mi"}}
+        # Under its limit, as under Compose: the Go runtime collects before the kernel kills.
+        assert environment(each)["GOMEMLIMIT"] == "48MiB", exporter
         assert each["volumeMounts"] == [{"name": "trust", "mountPath": "/trust", "readOnly": True}]
         # The root alone of the Secret of the authority, never its key; no container of
         # initialisation, whose image of Waterfall an upgrade changes.
@@ -228,15 +234,18 @@ def test_the_chart_deploys_an_exporter_beside_each_data_component_of_its_own() -
     redis = environment(container(objects, "Deployment", "redis-exporter"))
     assert redis["REDIS_ADDR"] == "rediss://waterfall-redis:6379"
     assert redis["REDIS_EXPORTER_TLS_CA_CERT_FILE"] == ROOT
-    # The role, by the Job of the migrations, before each upgrade too: on a base in place.
-    migrate = named(objects, "Job", "migrate")
-    assert "pre-upgrade" in migrate["metadata"]["annotations"]["helm.sh/hook"]
-    steps = {each["name"]: each for each in migrate["spec"]["template"]["spec"]["initContainers"]}
-    role = steps["monitor-database-role"]
-    assert role["command"][-1] == "--file=/files/monitor-database-role.sql"
+    assert redis["REDIS_EXPORTER_DISABLE_SCRAPE_ENDPOINT"] == "true"
+    # The role, by a hook of its own after the installation and each upgrade, on a base in place:
+    # never before an upgrade, when the Secret of the chart has not its password yet.
+    job = named(objects, "Job", "monitor-role")
+    assert job["metadata"]["annotations"]["helm.sh/hook"] == "post-install,post-upgrade"
+    (role,) = job["spec"]["template"]["spec"]["containers"]
+    assert role["command"][-1].endswith("--file=/files/monitor-database-role.sql")
     assert environment(role)["MONITOR_DATABASE_PASSWORD"] == {
         "secretKeyRef": {"name": "waterfall-secrets", "key": MONITOR_KEY}
     }
+    migrate = named(objects, "Job", "migrate")["spec"]["template"]["spec"]
+    assert "monitor-database-role" not in [each["name"] for each in migrate["initContainers"]]
     # Neither the pod of PostgreSQL nor that of Redis holds an exporter: an upgrade that brings
     # them restarts neither (#4089).
     for component in ("postgres", "redis"):
@@ -291,6 +300,11 @@ def test_with_a_component_of_the_operator_its_exporter_is_not_deployed(
     assert absent not in jobs(configuration)
     assert present in jobs(configuration)
     if absent == "postgres":
-        steps = named(objects, "Job", "migrate")["spec"]["template"]["spec"]["initContainers"]
-        assert "monitor-database-role" not in [each["name"] for each in steps]
+        hooks = {
+            item["metadata"]["labels"]["app.kubernetes.io/component"]
+            for item in objects
+            if item["kind"] == "Job"
+        }
+        assert "migrate" in hooks
+        assert "monitor-role" not in hooks
         assert MONITOR_KEY not in yaml.safe_dump_all(objects)

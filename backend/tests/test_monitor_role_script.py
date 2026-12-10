@@ -3,7 +3,7 @@
 """The role of the exporter of PostgreSQL reads the statistics of the server, no data (US-4410).
 
 The script the platform runs at each start (``deploy/compose/monitor-database-role.sql``), and the
-hook of the chart before each upgrade, makes ``waterfall_monitor``, a member of ``pg_monitor``, by
+hook of the chart after each upgrade, makes ``waterfall_monitor``, a member of ``pg_monitor``, by
 which ``postgres_exporter`` signs in. Here it runs by ``psql``, as the administrator does, on the
 server of the tests, the role renamed for the run, then the role signs in to a database migrated,
 as Waterfall's is: it reads the statistics, and no table of a project.

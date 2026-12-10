@@ -124,6 +124,13 @@ spec:
             {{- include "waterfall.secretEnv" (list . "WATERFALL_REDIS_PASSWORD" "REDIS_PASSWORD") | nindent 12 }}
             - name: REDIS_EXPORTER_TLS_CA_CERT_FILE
               value: {{ include "waterfall.roots" . }}
+            # Its /scrape?target= not served, which would reach any address with the password.
+            - name: REDIS_EXPORTER_DISABLE_SCRAPE_ENDPOINT
+              value: "true"
+            # Three quarters of its limit of 64Mi (values.yaml), as under Compose: the Go runtime
+            # collects before the kernel kills.
+            - name: GOMEMLIMIT
+              value: 48MiB
           ports:
             - name: metrics
               containerPort: 9121

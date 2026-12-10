@@ -15,6 +15,8 @@
 #   (docs/exploitation/mise-a-jour.md);
 # - the buckets of the object storage, once it is there, after the installation and before each
 #   upgrade;
+# - the role of the exporter of PostgreSQL, with the PostgreSQL of the chart, after the installation
+#   and after each upgrade, once the Secret of the chart holds its password (US-4410);
 # - the application of the realm, after the installation and after each upgrade, as the service
 #   keycloak-realm applies it at each start of the Compose;
 # - the components Keycloak and the Redis of the chart, read once the realm is applied (the Job
@@ -42,7 +44,7 @@ metadata:
     helm.sh/hook-weight: "-20"
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
 data:
-  {{- range $name := list "waterfall-database.sql" "keycloak-database.sql" "backup-database-role.sql" "monitor-database-role.sql" "service-database-role.sql" }}
+  {{- range $name := list "waterfall-database.sql" "keycloak-database.sql" "backup-database-role.sql" "service-database-role.sql" }}
   {{ $name }}: |-
     {{- $.Files.Get (printf "files/%s" $name) | trimSuffix "\n" | nindent 4 }}
   {{- end }}
@@ -69,7 +71,7 @@ spec:
         {{- include "waterfall.transportInit" (list .) | nindent 8 }}
         # The database of Waterfall and its owner, no superuser, and the role of the service,
         # without the right to sign in yet; the database of Keycloak and its role; the role of the
-        # backup; the role of the exporter — each created when missing.
+        # backup — each created when missing.
         - name: waterfall-database
           image: {{ include "waterfall.thirdParty" (list . .Values.postgresql.image) }}
           imagePullPolicy: IfNotPresent
@@ -117,25 +119,6 @@ spec:
             - name: files
               mountPath: /files
             {{- include "waterfall.trustMount" . | nindent 12 }}
-        {{- if .Values.postgresql.enabled }}
-        # The role of the exporter of PostgreSQL, a member of pg_monitor that reads no table
-        # (US-4410), with the PostgreSQL of the chart alone, which has the exporter: before each
-        # upgrade too, so that a platform installed before has it.
-        - name: monitor-database-role
-          image: {{ include "waterfall.thirdParty" (list . .Values.postgresql.image) }}
-          imagePullPolicy: IfNotPresent
-          {{- include "waterfall.containerSecurity" (dict "runAsUser" 999 "runAsGroup" 999) | nindent 10 }}
-          command: [psql, --no-psqlrc, --set=ON_ERROR_STOP=1, --file=/files/monitor-database-role.sql]
-          env:
-            {{- include "waterfall.administrator" . | nindent 12 }}
-            - name: PGDATABASE
-              value: postgres
-            {{- include "waterfall.secretEnv" (list . "WATERFALL_MONITOR_DATABASE_PASSWORD" "MONITOR_DATABASE_PASSWORD") | nindent 12 }}
-          volumeMounts:
-            - name: files
-              mountPath: /files
-            {{- include "waterfall.trustMount" . | nindent 12 }}
-        {{- end }}
         # The components the Job can reach, before the migrations (WF-CMP-0020-A, US-2810):
         # PostgreSQL, made above, and the Redis of the operator when it provides one, are of the
         # version Waterfall requires, or the Job fails and its log says which is not (service
@@ -241,6 +224,62 @@ spec:
           configMap:
             name: {{ $files }}
         {{- include "waterfall.transportVolumes" (list .) | nindent 8 }}
+{{- if .Values.postgresql.enabled }}
+---
+# The role of the exporter of PostgreSQL, waterfall_monitor (US-4410), created when missing and its
+# password set, after the installation and after each upgrade, with the PostgreSQL of the chart
+# alone, which has the exporter. After, never before: its password is a key the Secret of the chart
+# gained with US-4410, and that Secret is no hook — it is applied after the hooks pre-upgrade, so
+# that a platform installed before has not the key yet when they run, and a container that read it
+# there would never start (CreateContainerConfigError), failing the upgrade before the Secret is
+# written. Until the role is there the exporter retries alone, pg_up at 0 a moment, which no alert
+# reads. A hook pre-upgrade reads only the keys an installation before has (test_chart.py).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "waterfall.name" (list . "monitor-role") }}
+  labels:
+    {{- include "waterfall.labels" (list . "monitor-role") | nindent 4 }}
+  annotations:
+    {{- include "waterfall.hook" (list "post-install,post-upgrade" -5) | nindent 4 }}
+spec:
+  backoffLimit: 6
+  template:
+    metadata:
+      labels:
+        {{- include "waterfall.selector" (list . "monitor-role") | nindent 8 }}
+    spec:
+      {{- include "waterfall.podDefaults" . | nindent 6 }}
+      # PostgreSQL not ready yet is run again.
+      restartPolicy: OnFailure
+      initContainers:
+        {{- include "waterfall.transportInit" (list .) | nindent 8 }}
+      containers:
+        - name: monitor-database-role
+          image: {{ include "waterfall.thirdParty" (list . .Values.postgresql.image) }}
+          imagePullPolicy: IfNotPresent
+          {{- include "waterfall.containerSecurity" (dict "runAsUser" 999 "runAsGroup" 999) | nindent 10 }}
+          command:
+            - sh
+            - -c
+            - |-
+              until pg_isready --quiet; do sleep 2; done
+              exec psql --no-psqlrc --set=ON_ERROR_STOP=1 --file=/files/monitor-database-role.sql
+          env:
+            {{- include "waterfall.administrator" . | nindent 12 }}
+            - name: PGDATABASE
+              value: postgres
+            {{- include "waterfall.secretEnv" (list . "WATERFALL_MONITOR_DATABASE_PASSWORD" "MONITOR_DATABASE_PASSWORD") | nindent 12 }}
+          volumeMounts:
+            - name: files
+              mountPath: /files
+            {{- include "waterfall.trustMount" . | nindent 12 }}
+      volumes:
+        - name: files
+          configMap:
+            name: {{ $files }}
+        {{- include "waterfall.transportVolumes" (list .) | nindent 8 }}
+{{- end }}
 ---
 # The realm of the image applied to Keycloak, once it is ready — its realm master served at 8443, its
 # interface of management being Prometheus's alone (US-4410): a setting changed by hand in the

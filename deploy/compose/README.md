@@ -154,10 +154,15 @@ la plateforme, comme tout autre client ; seul leur point de métriques est en HT
 la plateforme, publié nulle part. L'exportateur de PostgreSQL se connecte à la base `postgres`, qui
 ne porte aucune table de Waterfall, par le rôle `waterfall_monitor`, membre de `pg_monitor` : il lit
 les statistiques du serveur — connexions, transactions, verrous, taille des bases — et aucune table,
-ni de Waterfall ni de Keycloak. Le service `monitor-database-role` crée ce rôle à chaque démarrage
+ni de Waterfall ni de Keycloak. `pg_monitor` lui donne aussi `pg_read_all_stats`, qui lit le texte
+des requêtes en cours des autres sessions (`pg_stat_activity`), valeurs écrites dans une requête
+comprises, que l'exportateur n'exporte pas ; et le droit `CONNECT`, que PostgreSQL donne à `PUBLIC`
+sur chaque base, lui ouvre celles de Waterfall et de Keycloak, dont il lit le catalogue, non les
+tables. Le service `monitor-database-role` crée ce rôle à chaque démarrage
 (`monitor-database-role.sql`), une plateforme installée avant comprise, avec le mot de passe
 `WATERFALL_MONITOR_DATABASE_PASSWORD` de `.env`. L'exportateur de Redis lit ses clients, sa mémoire
-et ses commandes, jamais une clé ni une valeur. Rien n'attend les exportateurs : l'arrêt de l'un ne
+et ses commandes, jamais une clé ni une valeur ; il ne sert pas `/scrape?target=`, qui joindrait une
+cible quelconque avec le mot de passe de Redis (`REDIS_EXPORTER_DISABLE_SCRAPE_ENDPOINT`). Rien n'attend les exportateurs : l'arrêt de l'un ne
 fait tomber ni l'écran d'état ni une alerte de composant, qui lisent ce que l'API sonde.
 
 Cette autorité est celle de l'exploitant s'il la fournit : son certificat, `ca.crt` — suivi au
@@ -309,8 +314,9 @@ swap (`.github/actions/bound-platform`, `wftools.bounded`). Mesuré sur le Compo
 repos, 4,9 Gio au démarrage, où Keycloak et l'application du royaume sont deux JVM à la fois ; la
 supervision en pèse 5 %, et ses limites de mémoire (`mem_limit`) sont fixées dans `compose.prod.yaml`,
 avec la mesure. Les exportateurs de PostgreSQL et de Redis (US-4410) en pèsent 10 Mio chacun au
-plus, mesurés de même, bornés à 64 Mio : 5,9 Gio au pic, toutes les limites atteintes. Le nombre de processus de l'API (`WATERFALL_API_PROCESSES`) se choisit avec cette
-mémoire : un processus tient de 0,6 à 1,2 Go.
+plus, mesurés de même, bornés à 64 Mio : 5,9 Gio au pic, toutes les limites atteintes. Le nombre
+de processus de l'API (`WATERFALL_API_PROCESSES`) se choisit avec cette mémoire : un processus
+tient de 0,6 à 1,2 Go.
 
 Le service `migrate` applique ensuite les migrations sous le rôle propriétaire avant que l'API, qui ne
 tient que le rôle du service, ne démarre (#701, WF-DAT-0140) ; `keycloak-realm` applique de
