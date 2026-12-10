@@ -1033,7 +1033,7 @@ nouveaux raccourcis.
 
 ## US-4350 — Le nuage des risques sur une échelle par niveaux, avec sa légende
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-RIS-0040 est tenue telle qu'elle est ; l'US change l'échelle des axes du graphique, que la spécification ne fixe pas
 - **opérations** : `listRisks`, `getProjectRiskMatrix`, `getPortfolioRisks`, `getReferenceSettings`
 - **issue** : 5961

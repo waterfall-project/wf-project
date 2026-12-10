@@ -3,27 +3,36 @@
 /**
  * The risk matrix as a bubble chart (WF-RIS-0040, US-0550), shared by the screen of the risks of a
  * project and by the risks of the portfolio: the probability across, the severity — in percent of
- * the assessed base of the project — up, each risk a bubble at its exact values, as large as its
- * severity in amount (bounded), on the sixteen zones of the matrix. Every number is the server's:
- * the position of a bubble is the probability and the severity ratio of its point, its zone the one
- * the server classes (`zone`), the count of the cells the server's (`cells`, the table under the
- * chart); the front only lays out, it computes and classes nothing (WF-ARC-0020). The sixteen
- * areas are on the white of the page, a colour over them burying the bubbles (#1395): the colour is
- * the bubble's, the one of its zone, and every bubble is round. Only the risks identified are
- * drawn, whatever the filter of the grid on the same screen, as the cells count only them. A zone
- * is told apart without its colour (WF-IHM-0100, WF-IHM-0070): it is named in its area, and its
- * sides have a stroke of its own, so that a copy of the screen in greys tells the zone of each
- * bubble. A tooltip tells a bubble in words; a click leads to the risk, or to its project in the
- * portfolio. The chart is exported as a PNG image with its provenance (WF-IHM-0130). Each bubble
- * bears an accessible name, its risk and its zone, which the tests of the screen read, and not an
- * attribute of the drawing (#4633); no bubble is reached from the keyboard: the grid of the
- * risks, on the same screen, gives the keyboard the same data, and the axes stay linear, at the
- * exact values (#1253). The chart is always drawn (US-3810): the page scrolls to reach the grid
- * under it.
+ * the assessed base of the project — up, each risk a bubble as large as its severity in amount
+ * (bounded), on the sixteen zones of the matrix. Both axes are scales by levels (US-4350,
+ * `level-scale.ts`): each of the four levels takes a quarter of the axis whatever its bounds, so
+ * the sixteen cells are the same size, and a bubble is placed in proportion between the two bounds
+ * of its cell; the ticks bear the bounds, and the last level, open above, ends a little over the
+ * highest value drawn. The opportunities, of negative severity (WF-RIS-0080), are in a band of
+ * their own under the matrix. Bubbles that would cover one another are moved apart
+ * (`bubble-spread.ts`), a thin line leading each one moved to its exact value. Every number is the
+ * server's: the tooltip and the table of the counts give the exact values, the zone of a bubble is
+ * the one the server classes (`zone`), the count of the cells the server's (`cells`); the front
+ * only lays out, it computes and classes nothing (WF-ARC-0020). The sixteen areas are on the white
+ * of the page, a colour over them burying the bubbles (#1395): the colour is the bubble's, the one
+ * of its zone, and every bubble is round. Only the risks identified are drawn, whatever the filter
+ * of the grid on the same screen, as the cells count only them. A zone is told apart without its
+ * colour (WF-IHM-0100, WF-IHM-0070): it is named in its area, and its sides have a stroke of its
+ * own, which the legend shows with its colour, beside what the size of a bubble measures and where
+ * an opportunity is; the legend is in the drawing, and the exported PNG image (WF-IHM-0130) bears
+ * it. A tooltip tells a bubble in words; a click leads to the risk, or to its project in the
+ * portfolio. Each bubble bears an accessible name, its risk and its zone, which the tests of the
+ * screen read, and not an attribute of the drawing (#4633); no bubble is reached from the
+ * keyboard: the grid of the risks, on the same screen, gives the keyboard the same data (#1253).
+ * The chart is always drawn (US-3810): the page scrolls to reach the grid under it.
  */
 "use client";
 
-import type { MarkAreaComponentOption, MarkLineComponentOption } from "echarts/components";
+import type {
+  LegendComponentOption,
+  MarkAreaComponentOption,
+  MarkLineComponentOption,
+} from "echarts/components";
 import { usePathname, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo } from "react";
@@ -43,17 +52,18 @@ import {
 } from "@/components/chart/chart";
 import { usePendingAddress } from "@/components/grid/pending-address";
 import { useCurrency } from "@/currency/context";
-import { formatMoney, formatPercent, formatLocale } from "@/i18n/format";
+import { formatMoney, formatPercent } from "@/i18n/format";
 import type { PortfolioScope } from "@/components/portfolio/address";
 import { usePortfolioExport } from "@/components/portfolio/provenance";
 
 import { riskHref } from "./address";
+import { type Bounds, spreadBubbles } from "./bubble-spread";
+import { type Level, levelPosition, levelTop } from "./level-scale";
 import { isOpportunity } from "./opportunity";
 import { type RiskMatrix, RiskCountsTable } from "./risk-matrix";
 
 type Point = components["schemas"]["RiskMatrixPoint"];
 type Reason = NonNullable<Point["severity_ratio"]["reason"]>;
-type Level = components["schemas"]["RiskMatrixLevel"];
 type AlertZone = components["schemas"]["AlertZone"];
 
 /** A zone of the matrix: the corner it starts at, with its look, and the corner it ends at. */
@@ -61,6 +71,9 @@ type Area = Extract<NonNullable<MarkAreaComponentOption["data"]>[number], readon
 
 /** A side of a zone: the corner it starts at, with its stroke, and the corner it ends at. */
 type Edge = Extract<NonNullable<MarkLineComponentOption["data"]>[number], readonly unknown[]>;
+
+/** An entry of the legend. */
+type Entry = Exclude<NonNullable<LegendComponentOption["data"]>[number], string>;
 
 /** The zones in the order their bubbles are drawn: the series of the chart. */
 const ZONES: readonly AlertZone[] = ["nominal", "watch", "alert"];
@@ -79,11 +92,25 @@ const ZONE_STROKE: Readonly<Record<AlertZone, "solid" | "dashed" | "dotted">> = 
  */
 const BUBBLE = { smallest: 12, largest: 40 } as const;
 
+/** The margins of the plot in the drawing, in pixels: the legend above, in two lines at most. */
+const GRID = { left: 76, right: 24, top: 60, bottom: 44 } as const;
+
 /**
- * The least share of the height of the chart a zone takes to be named in its area: a thinner band
- * has no room for a line of text, and its stroke and its signal in the table still tell it.
+ * The room the bubbles are moved apart in, in pixels: the height of the drawing (`tall` of
+ * `Chart`, 24 rem), and the narrowest width it is shown at, the window of 911 points with the
+ * navigation open. A wider drawing, or the exported image, only sets them further apart: the room
+ * is the least, so no two bubbles moved apart cover each other at any width above it.
  */
-const LABELLED = 0.08;
+const ROOM = { width: 560, height: 384 } as const;
+
+/**
+ * The band of the opportunities, in the units of the axis of severity: under the matrix — which
+ * runs from 0 to the number of its levels —, apart from it by a fifth of a level.
+ */
+const BAND = { bottom: -0.8, top: -0.2 } as const;
+
+/** The ordinate of an opportunity: the middle of its band. */
+const IN_BAND = (BAND.bottom + BAND.top) / 2;
 
 /** Whether a number laid out is one that can be read (neither `NaN` nor infinite). */
 function isReadable(value: number): boolean {
@@ -105,33 +132,9 @@ function bubbleSize(amount: string, largest: number): number {
   return Math.max(BUBBLE.smallest, BUBBLE.largest * share);
 }
 
-/**
- * The ordinate of a bubble: the severity share of its point as the server gives it, and for an
- * opportunity, whose share is negative, the lower bound of the lowest level of severity, where the
- * matrix classes it (WF-RIS-0080) — the axis starts there.
- */
-function ordinateOf(ratio: string, lowest: Level | undefined): string {
-  // « -0.0000 » is nought, not an opportunity.
-  return isOpportunity(ratio) ? (lowest?.lower ?? "0") : ratio;
-}
-
-/**
- * The ordinate a point is drawn at, for the series and for the marks that name its bubble alike;
- * none when its share cannot be computed.
- */
-function plottedAt(point: Point, lowest: Level | undefined): string | undefined {
-  const ratio = ratioOf(point);
-  return ratio === undefined ? undefined : ordinateOf(ratio, lowest);
-}
-
-/** The bounds of a level on an axis that ends at `top`: its lower bound, its upper one or `top`. */
-function span({ lower, upper }: Level, top: number): readonly [number, number] {
-  return [Number(lower), upper === null ? top : Number(upper)];
-}
-
-/** The ticks of an axis: the lower bound of each level. */
-function ticks(levels: readonly Level[]): number[] {
-  return levels.map(({ lower }) => Number(lower));
+/** The levels of an axis in their order, the first at the foot of the axis. */
+function inOrder(levels: readonly Level[]): readonly Level[] {
+  return [...levels].sort((a, b) => a.level - b.level);
 }
 
 /**
@@ -175,6 +178,112 @@ function shownPoints(points: readonly Point[]): readonly Point[] {
   return points.filter(({ state }) => state === "identified");
 }
 
+/** A bubble laid out: its point, its exact position, where it is drawn, and its diameter. */
+interface Bubble {
+  readonly point: Point;
+  readonly exact: readonly [number, number];
+  readonly at: readonly [number, number];
+  readonly size: number;
+}
+
+/** The matrix laid out on its scales by levels. */
+interface Layout {
+  readonly probability: readonly Level[];
+  readonly severity: readonly Level[];
+  readonly bubbles: readonly Bubble[];
+}
+
+/**
+ * The matrix laid out: each risk with a share placed on the two scales by levels — an opportunity
+ * in its band —, then the bubbles that would cover one another moved apart, in the least room the
+ * drawing has.
+ */
+function layOut(matrix: RiskMatrix, points: readonly Point[]): Layout {
+  const probability = inOrder(matrix.probability_levels);
+  const severity = inOrder(matrix.severity_levels);
+  const shares = points.flatMap((point) => {
+    const ratio = ratioOf(point);
+    return ratio === undefined ? [] : [[point, ratio] as const];
+  });
+  // Layout: the highest share drawn — an opportunity is in its band — sets where the last level
+  // ends; one that cannot be read leaves it.
+  const highest = Math.max(
+    ...shares
+      .filter(([, ratio]) => !isOpportunity(ratio))
+      .map(([, ratio]) => Number(ratio))
+      .filter(isReadable),
+  );
+  const probabilityTop = levelTop(probability, undefined, 1);
+  const severityTop = levelTop(severity, isReadable(highest) ? highest : undefined);
+  const across = probability.length;
+  const up = severity.length;
+  const largest = largestOf(points);
+  const matrixRegion: Bounds = { left: 0, right: across, bottom: 0, top: up };
+  const bandRegion: Bounds = { left: 0, right: across, bottom: BAND.bottom, top: BAND.top };
+  const exact = shares.map(([point, ratio]) => {
+    const x = levelPosition(Number(point.probability), probability, probabilityTop);
+    const opportunity = isOpportunity(ratio);
+    const y = opportunity ? IN_BAND : levelPosition(Number(ratio), severity, severityTop);
+    const column = Math.min(Math.floor(x), across - 1);
+    const row = Math.min(Math.floor(y), up - 1);
+    return {
+      point,
+      x,
+      y,
+      size: bubbleSize(point.severity_amount, largest),
+      region: opportunity ? bandRegion : matrixRegion,
+      cell: opportunity
+        ? { ...bandRegion, left: column, right: column + 1 }
+        : { left: column, right: column + 1, bottom: row, top: row + 1 },
+    };
+  });
+  const places = spreadBubbles(
+    exact.map(({ point, x, y, size, region, cell }) => ({
+      id: point.risk_id,
+      x,
+      y,
+      diameter: size,
+      region,
+      cell,
+    })),
+    {
+      x: (ROOM.width - GRID.left - GRID.right) / across,
+      y: (ROOM.height - GRID.top - GRID.bottom) / (up - BAND.bottom),
+    },
+  );
+  return {
+    probability,
+    severity,
+    bubbles: exact.map(({ point, x, y, size }) => {
+      const place = places.get(point.risk_id) ?? { x, y };
+      return { point, exact: [x, y], at: [place.x, place.y], size };
+    }),
+  };
+}
+
+/**
+ * The labels of an axis by levels, by their position: the lower bound of each level at its foot,
+ * and at the end of the axis the upper bound of the last level when it has one, or the ceiling of
+ * the axis — the end of an open last level, which is no bound, bears none.
+ */
+function boundLabels(
+  levels: readonly Level[],
+  format: (value: string) => string,
+  ceiling?: string,
+): ReadonlyMap<number, string> {
+  const labels = new Map(levels.map(({ lower }, rank) => [rank, format(lower)] as const));
+  const end = levels.at(-1)?.upper ?? ceiling;
+  if (end !== undefined) {
+    labels.set(levels.length, format(end));
+  }
+  return labels;
+}
+
+/** Whether a bubble is drawn away from its exact value, which a thin line then leads to. */
+function moved({ exact, at }: Bubble): boolean {
+  return exact[0] !== at[0] || exact[1] !== at[1];
+}
+
 /** What the bubble chart draws, and what a click on a bubble does. */
 export interface RiskBubbleChartProps {
   /** The matrix, as the contract gives it: its levels, its cells and its points. */
@@ -192,26 +301,21 @@ export function RiskBubbleChart({ matrix, exported, onOpen }: RiskBubbleChartPro
   const currency = useCurrency();
   const points = useMemo(() => shownPoints(matrix.points), [matrix.points]);
   const missing = useMemo(() => unplotted(points), [points]);
-  // The bubbles drawn, each named by its risk and its zone: what the screen offers to a reader of
-  // the screen and to the tests, over the drawing (#4633).
-  const marks = useMemo((): readonly ChartMark[] => {
-    const largest = largestOf(points);
-    return points.flatMap((point) => {
-      const ordinate = plottedAt(point, matrix.severity_levels[0]);
-      return ordinate === undefined
-        ? []
-        : [
-            {
-              name: t("risks.matrix.bubble", {
-                label: point.label,
-                zone: t(`enums.AlertZone.${point.zone}`),
-              }),
-              value: [point.probability, ordinate] as const,
-              size: bubbleSize(point.severity_amount, largest),
-            },
-          ];
-    });
-  }, [points, matrix.severity_levels, t]);
+  const layout = useMemo(() => layOut(matrix, points), [matrix, points]);
+  // The bubbles drawn, each named by its risk and its zone, where it is drawn: what the screen
+  // offers to a reader of the screen and to the tests, over the drawing (#4633).
+  const marks = useMemo(
+    (): readonly ChartMark[] =>
+      layout.bubbles.map(({ point, at, size }) => ({
+        name: t("risks.matrix.bubble", {
+          label: point.label,
+          zone: t(`enums.AlertZone.${point.zone}`),
+        }),
+        value: at,
+        size,
+      })),
+    [layout, t],
+  );
   const open = useCallback(
     (id: string) => {
       const point = points.find((each) => each.risk_id === id);
@@ -224,30 +328,18 @@ export function RiskBubbleChart({ matrix, exported, onOpen }: RiskBubbleChartPro
 
   const option = useCallback(
     (palette: ChartPalette): ChartOption => {
-      const percent = new Intl.NumberFormat(formatLocale(locale), {
-        style: "percent",
-        maximumFractionDigits: 2,
-      });
-      const lastSeverity = matrix.severity_levels.at(-1);
-      // The axes reach the end of the last level, which ECharts does not do for an area: the last
-      // level is unbounded, and is drawn up to a bit above the highest bubble drawn.
-      // `Number` is for this layout alone, never for a value drawn; a ratio that cannot be read
-      // leaves the axis alone.
-      const top = Math.max(
-        Number(lastSeverity?.lower ?? 0) * 1.5,
-        ...points.map((point) => Number(ratioOf(point)) * 1.15).filter(isReadable),
-      );
-      const right = 1;
+      const percent = (value: string) => formatPercent(value, locale);
+      const right = layout.probability.length;
+      const top = layout.severity.length;
       const zones = matrix.cells.flatMap((cell) => {
-        const across = matrix.probability_levels.find(
+        const column = layout.probability.findIndex(
           ({ level }) => level === cell.probability_level,
         );
-        const up = matrix.severity_levels.find(({ level }) => level === cell.severity_level);
-        if (across === undefined || up === undefined) {
+        const row = layout.severity.findIndex(({ level }) => level === cell.severity_level);
+        if (column < 0 || row < 0) {
           return [];
         }
-        const [left, over] = span(across, right);
-        const [bottom, high] = span(up, top);
+        const [left, over, bottom, high] = [column, column + 1, row, row + 1];
         const colour = palette.zones[cell.zone];
         const name = t(`enums.AlertZone.${cell.zone}`);
         const area: Area = [
@@ -259,7 +351,7 @@ export function RiskBubbleChart({ matrix, exported, onOpen }: RiskBubbleChartPro
             // its name and the shape of its bubbles.
             itemStyle: { color: palette.background, opacity: 1 },
             label: {
-              show: (high - bottom) / top >= LABELLED,
+              show: true,
               color: palette.text,
               fontFamily: palette.font,
               fontSize: 11,
@@ -287,11 +379,57 @@ export function RiskBubbleChart({ matrix, exported, onOpen }: RiskBubbleChartPro
       });
       const areas = zones.map(({ area }) => area);
       const edges = zones.flatMap((zone) => zone.edges);
-      const largest = largestOf(points);
-      const present = ZONES.filter((zone) => points.some((point) => point.zone === zone));
+      const across = boundLabels(layout.probability, percent, "1");
+      const upward = boundLabels(layout.severity, percent);
+      const sizeName = t("risks.matrix.legend.size");
+      const opportunityName = t("risks.matrix.legend.opportunity");
+      // The band of the opportunities: like the zones, not coloured, its border a light dash.
+      const bandLook = {
+        color: palette.background,
+        borderColor: palette.axis,
+        borderWidth: 1,
+        borderType: "dashed" as const,
+      };
+      const legend: Entry[] = [
+        // A zone: a frame in its colour and its stroke, as its sides are drawn.
+        ...ZONES.map((zone): Entry => ({
+          name: t(`enums.AlertZone.${zone}`),
+          icon: "rect",
+          itemStyle: {
+            color: palette.background,
+            borderColor: palette.zones[zone],
+            borderWidth: 2,
+            borderType: ZONE_STROKE[zone],
+            opacity: 1,
+          },
+        })),
+        {
+          name: sizeName,
+          icon: "circle",
+          itemStyle: {
+            color: palette.background,
+            borderColor: palette.mark,
+            borderWidth: 1,
+            opacity: 1,
+          },
+        },
+        { name: opportunityName, icon: "rect", itemStyle: { ...bandLook, opacity: 1 } },
+      ];
       return {
         textStyle: { fontFamily: palette.font, color: palette.text },
-        grid: { left: 76, right: 24, top: 36, bottom: 44 },
+        grid: { ...GRID },
+        // In the drawing, so that the exported image bears it; inert, as every legend (`Chart`),
+        // the exported image drawing the option as it is.
+        legend: {
+          top: 0,
+          left: 0,
+          itemGap: 16,
+          itemWidth: 22,
+          itemHeight: 14,
+          selectedMode: false,
+          textStyle: { color: palette.text, fontFamily: palette.font },
+          data: legend,
+        },
         xAxis: {
           type: "value",
           min: 0,
@@ -300,35 +438,36 @@ export function RiskBubbleChart({ matrix, exported, onOpen }: RiskBubbleChartPro
           nameLocation: "middle",
           nameGap: 28,
           nameTextStyle: { color: palette.text },
-          axisLine: { show: true, lineStyle: { color: palette.axis } },
-          axisTick: { customValues: ticks(matrix.probability_levels) },
+          // At the foot of the drawing, under the band of the opportunities, not at nought.
+          axisLine: { show: true, onZero: false, lineStyle: { color: palette.axis } },
+          axisTick: { customValues: [...across.keys()] },
           axisLabel: {
             color: palette.text,
             hideOverlap: true,
-            customValues: ticks(matrix.probability_levels),
-            formatter: (value: number) => percent.format(value),
+            customValues: [...across.keys()],
+            formatter: (value: number) => across.get(value) ?? "",
           },
           splitLine: { show: false },
         },
         yAxis: {
           type: "value",
-          min: 0,
+          min: BAND.bottom,
           max: top,
           name: t("risks.matrix.axisSeverity"),
           nameLocation: "middle",
           nameGap: 54,
           nameTextStyle: { color: palette.text },
           // The ordinate has no line nor tick, and is read across the plot by a grid of light
-          // dashes, as every chart (#3097); its values stay on the levels of the matrix, and so
-          // do the dashes (the series of the grid below: the grid of an axis follows its own
+          // dashes, as every chart (#3097); its values are the bounds of the levels, and so are
+          // the dashes (the series of the grid below: the grid of an axis follows its own
           // intervals, not the levels).
           axisLine: { show: false },
           axisTick: { show: false },
           axisLabel: {
             color: palette.text,
             hideOverlap: true,
-            customValues: ticks(matrix.severity_levels),
-            formatter: (value: number) => percent.format(value),
+            customValues: [...upward.keys()],
+            formatter: (value: number) => upward.get(value) ?? "",
           },
           splitLine: { show: false },
         },
@@ -375,7 +514,7 @@ export function RiskBubbleChart({ matrix, exported, onOpen }: RiskBubbleChartPro
             markLine: { silent: true, symbol: "none", label: { show: false }, data: edges },
           },
           {
-            // The grid of the ordinate: a dash across the plot at each level, where its labels are.
+            // The grid of the ordinate: a dash across the plot at each bound, where its labels are.
             type: "scatter" as const,
             silent: true,
             data: [],
@@ -387,41 +526,83 @@ export function RiskBubbleChart({ matrix, exported, onOpen }: RiskBubbleChartPro
               symbol: "none",
               label: { show: false },
               lineStyle: { color: palette.grid, type: "dashed" as const },
-              data: ticks(matrix.severity_levels).map((level) => ({ yAxis: level })),
+              data: layout.severity.map((_, rank) => ({ yAxis: rank })),
             },
           },
-          ...present.map((zone) => ({
+          ...ZONES.map((zone) => {
+            const own = layout.bubbles.filter(({ point }) => point.zone === zone);
+            return {
+              // Every zone has its series, bubbles or none, so that the legend names the three.
+              type: "scatter" as const,
+              name: t(`enums.AlertZone.${zone}`),
+              color: palette.zones[zone],
+              symbol: "circle",
+              itemStyle: { borderColor: palette.mark, borderWidth: 1, opacity: 0.85 },
+              z: 3,
+              // Under the pointer, the zone stands out and the others fade.
+              emphasis: { focus: "series" as const },
+              blur: { itemStyle: { opacity: FADED } },
+              data: own.map(({ point, at, size }) => ({
+                id: point.risk_id,
+                name: point.label,
+                value: [...at],
+                symbolSize: size,
+              })),
+              // A bubble moved apart from the others is led to its exact value by a thin line, a
+              // dot at the value, under the bubbles.
+              markLine: {
+                silent: true,
+                z: 2,
+                symbol: ["circle", "none"],
+                symbolSize: 4,
+                label: { show: false },
+                lineStyle: { color: palette.text, width: 1, type: "solid" as const },
+                data: own
+                  .filter(moved)
+                  .map(({ exact, at }): Edge => [{ coord: [...exact] }, { coord: [...at] }]),
+              },
+            };
+          }),
+          {
+            // What the size of a bubble measures: an entry of the legend, nothing drawn.
             type: "scatter" as const,
-            name: t(`enums.AlertZone.${zone}`),
-            color: palette.zones[zone],
-            symbol: "circle",
-            itemStyle: { borderColor: palette.mark, borderWidth: 1, opacity: 0.85 },
-            z: 3,
-            // Under the pointer, the zone stands out and the others fade.
-            emphasis: { focus: "series" as const },
-            blur: { itemStyle: { opacity: FADED } },
-            data: points
-              .filter((point) => point.zone === zone)
-              .flatMap((point) => {
-                const ordinate = plottedAt(point, matrix.severity_levels[0]);
-                // A risk without a ratio has no ordinate: no bubble, its cell still counting it.
-                return ordinate === undefined
-                  ? []
-                  : [
-                      {
-                        id: point.risk_id,
-                        name: point.label,
-                        // The strings of the API as they are: ECharts reads the position from them.
-                        value: [point.probability, ordinate],
-                        symbolSize: bubbleSize(point.severity_amount, largest),
-                      },
-                    ];
-              }),
-          })),
+            name: sizeName,
+            silent: true,
+            data: [],
+          },
+          {
+            // The band of the opportunities, under the matrix, named in its area, and its entry of
+            // the legend.
+            type: "scatter" as const,
+            name: opportunityName,
+            silent: true,
+            data: [],
+            markArea: {
+              silent: true,
+              data: [
+                [
+                  {
+                    name: t("risks.matrix.opportunities"),
+                    xAxis: 0,
+                    yAxis: BAND.bottom,
+                    itemStyle: { ...bandLook, opacity: 1 },
+                    label: {
+                      show: true,
+                      color: palette.text,
+                      fontFamily: palette.font,
+                      fontSize: 11,
+                      position: "insideLeft" as const,
+                    },
+                  },
+                  { xAxis: right, yAxis: BAND.top },
+                ],
+              ],
+            },
+          },
         ],
       };
     },
-    [matrix, points, locale, currency, t],
+    [matrix, layout, points, locale, currency, t],
   );
 
   return (
@@ -451,6 +632,7 @@ export function RiskBubbleChart({ matrix, exported, onOpen }: RiskBubbleChartPro
       exported={exported}
       onPoint={open}
       marks={marks}
+      tall
     >
       <RiskCountsTable matrix={matrix} />
     </Chart>

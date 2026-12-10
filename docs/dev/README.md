@@ -997,23 +997,40 @@ cumulative of the two references at the end of the month of the amendment, null 
 a second point at the same date —, and the table writes them through `src/i18n/format.ts`, the
 zones through `Signal`. The risk matrix is a bubble cloud (`risks/risk-bubble-chart.tsx`,
 `RiskBubbleChart`, shared by the project
-and the portfolio): one `scatter` per risk state — the circle, the diamond, the triangle, which
-the legend shows —, over sixteen `markArea` of a separate series, one per cell, which
-`ChartPalette.zones` colours with the tokens of the zones (`ZoneProbes` of `signal/signal.tsx`,
-the only file that names these tokens); a zone is named in its area when its band has room for a
-line, and its edge has a stroke of its own (solid, dashed, dotted), the colour never carrying it
-alone. The axes run from zero to the end of the last level — which the server leaves without an
-upper bound, and which ECharts does not extend for an area —, to the highest bubble at most; a
-bubble is at the exact probability and share of severity of its point, and its size, bounded,
-follows the severity upwards; the tooltip says the risk, its project in the portfolio, and the
-click (`onPoint` of `Chart`, by the `id` of the datum) opens the detail of the risk in the address
-of a project, or the project of a point that `can_open` allows to open. The table of the count per
-cell (`RiskCountsTable`, `cells`) is that of the values of the figure. No bubble is reachable by
-keyboard, and it is said: the risks grid, on the same screen (project), gives the keyboard access
-to the same data, through the link of the label of each row, and in the portfolio the table of the
-heaviest and `/portfolio/projects` suffice for it (#1253). The axes stay linear, at the exact
-values (WF-IHM-0100), even if the band from 0 to 1 % of severity measures only some fifteen points
-there: a piecewise scale would distort the reading of the positions. A figure that receives
+and the portfolio): one `scatter` per zone — the three of them always, bubbles or none, so that the
+legend names them —, over sixteen `markArea` of a separate series, one per cell, with no background
+colour (#1395), their edge in the colour of the zone (`ChartPalette.zones`, from the tokens of
+`ZoneProbes` of `signal/signal.tsx`, the only file that names these tokens) and in a stroke of its
+own (solid, dashed, dotted), the zone named in its area, the colour never carrying it alone. **Both
+axes are scales by levels** (US-4350, #5684, which revises the decision of #1253):
+`risks/level-scale.ts`, a pure function, places a value from the bounds the server returns with the
+matrix (WF-REF-0160) — each level takes one unit whatever its bounds, and a value is placed in
+proportion between the two bounds of its level —, and ECharts keeps linear axes from 0 to 4, whose
+ticks (`customValues`) bear the bounds, written by `formatPercent` from the strings of the contract.
+The last level, without an upper bound, ends at 100 % for the probability, and for the severity at
+15 % of its height above the highest value drawn (`HEADROOM`), never lower than a level as tall as
+the one before it, where it ends when no value passes its lower bound; that end, which is no bound,
+bears no tick of severity. The opportunities (WF-RIS-0080) are in a band of their own, under the
+matrix (from −0.8 to −0.2 on the severity axis), the probability axis at the foot of the drawing
+(`onZero: false`). Bubbles that would cover one another are moved apart (`risks/bubble-spread.ts`, a
+pure and deterministic function): placed from the largest to the smallest, then by identifier, each
+keeps its exact place if it covers none, otherwise takes the first free place on rings around it,
+in its cell first, in its region (the matrix or the band) next, and failing that the one that
+covers the others least; covering is measured in pixels in the least room the drawing is shown in
+(560 points by 384), so that no bubble moved apart covers another at a greater width, nor in the
+exported image. A thin line (`markLine` of the series of its zone) leads a bubble moved apart to its
+exact value, and its accessible name is laid where it is drawn. The size of a bubble, bounded,
+follows the severity upwards, its colour is that of the zone the server classes; the tooltip and
+the table of the count per cell (`RiskCountsTable`, `cells`) give the exact values. The legend is
+in the option (`legend`), hence in the exported image: a frame in the colour and the stroke of each
+zone, what the size of a bubble measures, and the band of the opportunities, these last two entries
+being series without a point; the drawing is taller than a curve's (`tall` of `Chart`, 24 rem).
+The tooltip says the risk, its project in the portfolio, and the click (`onPoint` of `Chart`, by
+the `id` of the datum) opens the detail of the risk in the address of a project, or the project of
+a point that `can_open` allows to open. No bubble is reachable by keyboard, and it is said: the
+risks grid, on the same screen (project), gives the keyboard access to the same data, through the
+link of the label of each row, and in the portfolio the table of the heaviest and
+`/portfolio/projects` suffice for it (#1253). A figure that receives
 `exported` offers the « Export as PNG » command (WF-IHM-0130): `exportPng` redraws it in an
 off-screen instance, in canvas rendering, at the size of an image, its title and its provenance
 (`useProvenance`) — project, revision of the calculation, what the figure is otherwise calculated on

@@ -261,13 +261,13 @@ test("places the risks as bubbles that a hover tells and a click opens, the zone
   const figure = page.getByRole("figure", { name: "Matrice des risques" });
   const drawing = figure.getByRole("img", { name: /^Nuage de bulles des risques/ });
   await expect(drawing.locator("svg")).toBeVisible();
-  // The zones are named in their areas, not told by their colour alone: the twelve zones that have
-  // room for a line — the four thinner bands of the lowest severity are not named — are, each one,
-  // three of the nominal zone, six of the watch zone and three of the alert zone.
+  // The zones are named in their areas, not told by their colour alone: the sixteen cells, the same
+  // size on the scales by levels, are each named — six of the nominal zone, seven of the watch zone
+  // and three of the alert zone —, and the legend names each zone once more (US-4350).
   for (const [zone, count] of [
-    ["Nominal", 3],
-    ["Vigilance", 6],
-    ["Alerte", 3],
+    ["Nominal", 7],
+    ["Vigilance", 8],
+    ["Alerte", 4],
   ] as const) {
     const names = drawing.locator("text", { hasText: new RegExp(`^${zone}$`) });
     await expect(names, `the zones named ${zone}`).toHaveCount(count);
