@@ -96,6 +96,10 @@ spec:
             - --web.config.file=/etc/prometheus/web.yml
             - --storage.tsdb.path=/prometheus
             - --storage.tsdb.retention.time={{ .Values.prometheus.retention }}
+          {{- with include "waterfall.goMemoryLimit" (list "prometheus.resources" .Values.prometheus.resources) }}
+          env:
+            {{- . | nindent 12 }}
+          {{- end }}
           ports:
             - name: https
               containerPort: 9090

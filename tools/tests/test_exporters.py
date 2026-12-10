@@ -19,7 +19,8 @@ import pytest
 import yaml
 from test_chartprometheus import container, environment, named, rendered
 
-from wftools import REPOSITORY
+from wftools import REPOSITORY, chart, charttrial
+from wftools.chart import ChartError
 
 pytestmark = [pytest.mark.story("US-4410")]
 
@@ -308,3 +309,135 @@ def test_with_a_component_of_the_operator_its_exporter_is_not_deployed(
         assert "migrate" in hooks
         assert "monitor-role" not in hooks
         assert MONITOR_KEY not in yaml.safe_dump_all(objects)
+    policies = {
+        item["metadata"]["labels"]["app.kubernetes.io/component"]
+        for item in objects
+        if item["kind"] == "NetworkPolicy"
+    }
+    assert JOBS[present] in policies
+    assert JOBS[absent] not in policies
+
+
+PROMETHEUS_PODS = {
+    "podSelector": {
+        "matchLabels": {
+            "app.kubernetes.io/name": "waterfall",
+            "app.kubernetes.io/instance": "waterfall",
+            "app.kubernetes.io/component": "prometheus",
+        }
+    }
+}
+PEERS = [
+    {
+        "namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "monitoring"}},
+        "podSelector": {"matchLabels": {"app.kubernetes.io/name": "prometheus"}},
+    }
+]
+"""The pods of a Prometheus of the operator, in a namespace of their own."""
+OPERATOR_PROMETHEUS = {"prometheus": {"enabled": False}, "grafana": {"prometheusUrl": "https://p"}}
+
+
+def exporter_policies(objects: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Give the specification of the NetworkPolicy of each exporter, by its name."""
+    return {exporter: named(objects, "NetworkPolicy", exporter)["spec"] for exporter in EXPORTERS}
+
+
+@pytest.mark.chart
+def test_the_chart_opens_the_port_of_each_exporter_to_its_prometheus_alone() -> None:
+    # #6103: as the management of Keycloak, the metrics of an exporter, and the /probe?target= of
+    # postgres_exporter, which reaches any address it is given, are reached by Prometheus alone.
+    for exporter, found in exporter_policies(rendered()).items():
+        assert found["podSelector"]["matchLabels"]["app.kubernetes.io/component"] == exporter
+        assert found["policyTypes"] == ["Ingress"]
+        port = [{"protocol": "TCP", "port": EXPORTERS[exporter]}]
+        assert found["ingress"] == [{"from": [PROMETHEUS_PODS], "ports": port}], exporter
+    # The trial of the chart holds that the API, another pod, does not reach them.
+    plan = charttrial.chart_plan(dict.fromkeys(charttrial.PODS, "10.244.0.9"))
+    for exporter, port in EXPORTERS.items():
+        assert plan.closed[exporter] == (f"waterfall-{exporter}", port)
+    # With the Prometheus of the chart, the peers of the operator are not read.
+    ignored = exporter_policies(rendered({"prometheus": {"exportersFrom": PEERS}}))
+    assert all(found["ingress"][0]["from"] == [PROMETHEUS_PODS] for found in ignored.values())
+
+
+@pytest.mark.chart
+def test_with_the_prometheus_of_the_operator_the_exporters_open_to_the_peers_given() -> None:
+    # None given, the default: no pod reaches them.
+    for found in exporter_policies(rendered(OPERATOR_PROMETHEUS)).values():
+        assert found["ingress"] == []
+    operator = {**OPERATOR_PROMETHEUS, "prometheus": {"enabled": False, "exportersFrom": PEERS}}
+    for exporter, found in exporter_policies(rendered(operator)).items():
+        port = [{"protocol": "TCP", "port": EXPORTERS[exporter]}]
+        assert found["ingress"] == [{"from": PEERS, "ports": port}], exporter
+
+
+GO = {
+    ("StatefulSet", "prometheus", "prometheus"): "prometheus.resources",
+    ("Deployment", "alertmanager", "alertmanager"): "alertmanager.resources",
+    ("Deployment", "grafana", "grafana"): "grafana.resources",
+    ("Deployment", "front", "front-proxy"): "front.proxyResources",
+    ("StatefulSet", "storage", "storage-proxy"): "storage.proxyResources",
+    ("Deployment", "postgres-exporter", "postgres-exporter"): "postgresql.exporterResources",
+    ("Deployment", "redis-exporter", "redis-exporter"): "redis.exporterResources",
+}
+"""The containers of the chart written in Go — Prometheus, Alertmanager, Grafana, Caddy, the
+exporters —, by their workload, their component and their name, with the value of their
+resources."""
+
+
+def go_limits(objects: list[dict[str, Any]]) -> dict[str, str | None]:
+    """Give the GOMEMLIMIT of each container in Go, None when it has none, by its name."""
+    limits: dict[str, str | None] = {}
+    for kind, component, name in GO:
+        pod = named(objects, kind, component)["spec"]["template"]["spec"]
+        (each,) = [item for item in pod["containers"] if item["name"] == name]
+        limits[name] = {item["name"]: item.get("value") for item in each.get("env", [])}.get(
+            "GOMEMLIMIT"
+        )
+    return limits
+
+
+def given(path: str, memory: str | int) -> dict[str, Any]:
+    """Give the values that set the limit of memory of the resources a dotted path names."""
+    section, key = path.split(".")
+    return {section: {key: {"limits": {"memory": memory}}}}
+
+
+@pytest.mark.chart
+def test_each_component_in_go_collects_under_three_quarters_of_its_limit_of_memory() -> None:
+    # #6100: the Go runtime does not see the limit of its cgroup; told three quarters of it, as
+    # under Compose (GOMEMLIMIT beside each mem_limit), it collects before the kernel kills. A
+    # container without a limit, the default but for the exporters, is told none.
+    assert go_limits(rendered()) == {
+        "prometheus": None,
+        "alertmanager": None,
+        "grafana": None,
+        "front-proxy": None,
+        "storage-proxy": None,
+        "postgres-exporter": "48MiB",
+        "redis-exporter": "48MiB",
+    }
+    values: dict[str, Any] = {}
+    for path, memory in zip(
+        GO.values(), ("512Mi", "128Mi", "1.5Gi", "100M", "64Mi", "128Mi", "1Gi"), strict=True
+    ):
+        values = chart.merged(values, given(path, memory))
+    assert go_limits(rendered(values)) == {
+        "prometheus": "384MiB",
+        "alertmanager": "96MiB",
+        "grafana": "1152MiB",
+        # Three quarters of 100 MB fall on no MiB: in bytes.
+        "front-proxy": "75000000",
+        "storage-proxy": "48MiB",
+        "postgres-exporter": "96MiB",
+        "redis-exporter": "768MiB",
+    }
+    # A number of bytes written bare, which YAML reads as a number.
+    bare = go_limits(rendered(given("grafana.resources", 536870912)))
+    assert bare["grafana"] == "384MiB"
+
+
+@pytest.mark.chart
+def test_a_limit_of_memory_that_is_no_quantity_of_bytes_stops_the_rendering() -> None:
+    with pytest.raises(ChartError, match=r"grafana\.resources\.limits\.memory.*\"512 MB\""):
+        rendered(given("grafana.resources", "512 MB"))

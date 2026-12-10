@@ -251,7 +251,8 @@ def chart_plan(pods: Mapping[str, str]) -> Plan:
     Services do not route these ports, the addresses do. ``pods`` gives the address of a pod of
     each of ``PODS``. The management of Keycloak, which serves in TLS and which its Service routes,
     for Prometheus, is closed to every other pod by its NetworkPolicy (US-4410), as under Compose:
-    it is tried at its Service, where Prometheus reaches it, and the API must not.
+    it is tried at its Service, where Prometheus reaches it, and the API must not. So are the ports
+    of the metrics of the exporters, by theirs (#6103).
     """
 
     def service(component: str) -> str:
@@ -279,6 +280,8 @@ def chart_plan(pods: Mapping[str, str]) -> Plan:
             "garage-rpc": (pods["storage"], 3901),
             "garage-admin": (pods["storage"], 3904),
             "front-http": (pods["front"], 3000),
+            "postgres-exporter": (service("postgres-exporter"), 9187),
+            "redis-exporter": (service("redis-exporter"), 9121),
         },
         metrics=(pods["api"], 8000),
     )

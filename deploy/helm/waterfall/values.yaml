@@ -174,7 +174,8 @@ postgresql:
   resources: {}
   exporterImage: prometheuscommunity/postgres-exporter:v0.21.1@sha256:3b8e05a84282cd1199ad2fb6c66f362738bf4c68c1547d8f4226a34a7dd6d8d7
   # Measured at 10 MiB at most (compose.prod.yaml, « What the supervision weighs »); its GOMEMLIMIT,
-  # 48MiB, is three quarters of this limit.
+  # 48MiB, is three quarters of this limit, and follows it. Prometheus alone reaches it
+  # (prometheus.exportersFrom).
   exporterResources:
     limits:
       memory: 64Mi
@@ -190,7 +191,8 @@ redis:
   resources: {}
   exporterImage: oliver006/redis_exporter:v1.99.0@sha256:2c0cdc2452096b5af460d870e72fa6ee2ebb971780f443a616885685d2c0ebad
   # Measured at 10 MiB at most (compose.prod.yaml, « What the supervision weighs »); its GOMEMLIMIT,
-  # 48MiB, is three quarters of this limit.
+  # 48MiB, is three quarters of this limit, and follows it. Prometheus alone reaches it
+  # (prometheus.exportersFrom).
   exporterResources:
     limits:
       memory: 64Mi
@@ -268,7 +270,15 @@ prometheus:
     storageUsage: "0.85"
     errorRate: "0.05"
     errorRateWindowSeconds: 300
+  # Its GOMEMLIMIT, as that of Alertmanager, Grafana, the exporters and the proxies in TLS, written in
+  # Go, is three quarters of its limit of memory, when it is given one (compose.prod.yaml).
   resources: {}
+  # The Prometheus of the operator (`enabled: false`), as the peers of a NetworkPolicy — a
+  # namespaceSelector and a podSelector of its pods —: the only pods that reach the exporters of
+  # PostgreSQL and Redis, at 9187 and 9121, and collect their metrics there (#6103), as
+  # keycloak.metricsFrom names them for Keycloak. Empty, no pod reaches them. With the Prometheus of
+  # the chart, its pods alone reach them, and this is not read.
+  exportersFrom: []
 
 # Alertmanager, which notifies each alert of Prometheus by e-mail (US-2880, WF-OBS-0030), through the
 # mail server `smtp` names; without a `host`, it notifies nothing, and the alerts stay on the status

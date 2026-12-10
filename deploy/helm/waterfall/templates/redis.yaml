@@ -75,7 +75,8 @@ spec:
 its commands, never a key nor a value; in rediss://, the certificate of Redis and its name checked
 against the root of the platform, with its password. A Deployment of its own, as the exporter of
 PostgreSQL, so that the pod of Redis and the sessions it holds stay through an upgrade (#4089). Its
-metrics in HTTP on its port, which no ingress routes, where Prometheus collects them (TFX-09). */}}
+metrics in HTTP on its port, which no ingress routes, where Prometheus alone collects them (TFX-09,
+its NetworkPolicy). */}}
 {{- $exporter := include "waterfall.name" (list . "redis-exporter") }}
 ---
 apiVersion: v1
@@ -127,10 +128,9 @@ spec:
             # Its /scrape?target= not served, which would reach any address with the password.
             - name: REDIS_EXPORTER_DISABLE_SCRAPE_ENDPOINT
               value: "true"
-            # Three quarters of its limit of 64Mi (values.yaml), as under Compose: the Go runtime
-            # collects before the kernel kills.
-            - name: GOMEMLIMIT
-              value: 48MiB
+            # Three quarters of its limit (values.yaml), as under Compose: the Go runtime collects
+            # before the kernel kills.
+            {{- include "waterfall.goMemoryLimit" (list "redis.exporterResources" .Values.redis.exporterResources) | nindent 12 }}
           ports:
             - name: metrics
               containerPort: 9121
@@ -140,4 +140,6 @@ spec:
             {{- toYaml .Values.redis.exporterResources | nindent 12 }}
       volumes:
         {{- include "waterfall.exporterTrustVolume" . | nindent 8 }}
+---
+{{ include "waterfall.exporterPolicy" (list . "redis-exporter" 9121) }}
 {{- end }}
