@@ -277,9 +277,11 @@ function readQueries(
 async function chosenActivity(
   client: ReturnType<typeof serverClient>,
   { rateActivity, editable }: CostQueries,
-  actives: readonly Activity[],
+  actives: readonly Activity[] | undefined,
 ): Promise<Activity | undefined> {
-  if (rateActivity === undefined) {
+  // A list refused (undefined) is not an empty one: the read with the deactivated ones, a
+  // superset of it, is refused too, and is not asked.
+  if (rateActivity === undefined || actives === undefined) {
     return undefined;
   }
   const named = ({ activity_id }: Activity) => activity_id === rateActivity;
@@ -306,11 +308,13 @@ async function readCosts(queries: CostQueries) {
   const { editable } = queries;
   // Every active activity, read whole as a list of choices is: what the selector above the grid of
   // the rates offers, and what an installation without any activity leaves empty (WF-REF-0200).
-  // A refusal of the list (404) leaves it empty, as everywhere the activities are read.
+  // A refusal of the list (404) leaves it empty, as everywhere the activities are read, but stays
+  // distinct from an empty list for the activity the address names.
   const everyActive = readEveryPageUnlessRefused("listActivities", OPTIONAL_READ_REFUSALS, (page) =>
     client.GET("/reference/activities", { params: { query: page } }),
-  ).then((read) => read ?? []);
-  const chosen = await chosenActivity(client, queries, await everyActive);
+  );
+  const actives = await everyActive;
+  const chosen = await chosenActivity(client, queries, actives);
   const read = await Promise.all([
     readOrRefused("getHourlyRateGrid", BOUNDS_REFUSED, () =>
       client.GET("/reference/hourly-rates", {
@@ -367,14 +371,12 @@ async function readCosts(queries: CostQueries) {
         )
       : undefined,
   ]);
-  const choices = offered(await everyActive, chosen).map(
-    ({ activity_id, code, label, is_active }) => ({
-      id: activity_id,
-      code,
-      label,
-      active: is_active,
-    }),
-  );
+  const choices = offered(actives ?? [], chosen).map(({ activity_id, code, label, is_active }) => ({
+    id: activity_id,
+    code,
+    label,
+    active: is_active,
+  }));
   return [...read, { choices, chosen: chosen?.activity_id }] as const;
 }
 
