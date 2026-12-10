@@ -13,6 +13,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { type ReactNode, startTransition } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
 import type { PageSearchParams } from "@/navigation/context";
 import { type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
@@ -100,7 +101,7 @@ async function tree({ Page, route, nodes }: Screen, search: string): Promise<Rea
   });
   return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
-      {read}
+      <TaskTracker>{read}</TaskTracker>
     </NextIntlClientProvider>
   );
 }

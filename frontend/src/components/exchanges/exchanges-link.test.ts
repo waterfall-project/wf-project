@@ -8,7 +8,7 @@ import type { ProjectContext } from "@/navigation/context";
 import { leafOf } from "@/navigation/functions";
 import { example } from "@/test/fixtures";
 
-import { exchangesView } from "./exchanges-link";
+import { exchangesView, exportMenuView } from "./exchanges-link";
 
 const EXCHANGES = leafOf("FBS-4.3.4");
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
@@ -84,5 +84,32 @@ describe("the button « Importer / Exporter » of a grid [US-4260]", () => {
     expect(exchangesView(project(), marked, "actual_costs", CONTEXT, EXCHANGES)).toBe(
       `${ADDRESS}?kind=actual_costs`,
     );
+  });
+});
+
+describe("the button « Exporter » of a grid [US-4260]", () => {
+  const STRUCTURE = "01926f3a-7c00-7000-8000-000000000201";
+
+  it("holds the exports of the nature the revision lists, for the structure read", () => {
+    const view = exportMenuView(revision(), "ms_project_schedule", STRUCTURE);
+    expect(view?.menu.formats.map(({ kind }) => kind)).toEqual([
+      "ms_project_schedule",
+      "task_tree_image",
+    ]);
+    expect(view?.menu).toMatchObject({
+      projectId: PROJECT,
+      revisionId: REVISION,
+      structureId: STRUCTURE,
+    });
+  });
+
+  it("is absent on the actual costs, which no export makes, and when the service lists none", () => {
+    expect(exportMenuView(revision(), "actual_costs", STRUCTURE)).toBeUndefined();
+    expect(exportMenuView(withoutExports(), "estimate", STRUCTURE)).toBeUndefined();
+    expect(exportMenuView(undefined, "estimate", STRUCTURE)).toBeUndefined();
+  });
+
+  it("stays on a revision marked", () => {
+    expect(exportMenuView(revision("revision_marked"), "estimate", STRUCTURE)).toBeDefined();
   });
 });

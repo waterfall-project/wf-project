@@ -52,7 +52,7 @@ import {
   PLANNING_KINDS,
   PLANNING_SORT_COLUMNS,
 } from "@/components/grid/planning";
-import { exchangesView } from "@/components/exchanges/exchanges-link";
+import { exchangesView, exportMenuView } from "@/components/exchanges/exchanges-link";
 import type { ProjectReading } from "@/components/context/reading";
 import { hoursOfDay } from "@/components/gantt/scale";
 import { PlanningGrid, type PlanningGridProps } from "@/components/grid/planning-grid";
@@ -91,10 +91,12 @@ function PlanningHeader({
   label,
   totals,
   exchanges,
+  exportMenu,
 }: {
   readonly label: string;
   readonly totals: NodeTotals;
   readonly exchanges: HeaderViews["exchanges"];
+  readonly exportMenu: HeaderViews["exportMenu"];
 }) {
   const t = useTranslations();
   return (
@@ -102,7 +104,7 @@ function PlanningHeader({
       title={t("functions.planning")}
       icon={FUNCTION_ICONS.planning}
       subtitle={t("planningGrid.summary", { structure: label, tasks: totals.task_count })}
-      views={{ exchanges }}
+      views={{ exchanges, exportMenu }}
     />
   );
 }
@@ -206,6 +208,11 @@ export default async function PlanningPage({
             "ms_project_schedule",
             at.context,
             EXCHANGES,
+          )}
+          exportMenu={exportMenuView(
+            screen.reading.revision,
+            "ms_project_schedule",
+            screen.read.structure_id,
           )}
         />
         <StructureCommands

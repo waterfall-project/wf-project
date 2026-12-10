@@ -110,6 +110,18 @@ export type ImportOffers = Readonly<Record<ExchangeKind, CommandOffer | undefine
 export type ExportOffers = Readonly<Record<FileExportKind, CommandOffer | undefined>>;
 
 /**
+ * The kinds of import that write into a revision — the planning, the estimate, the remaining to
+ * commit —, which a revision marked, frozen, does not take (WF-INTF-0090). The actual costs are
+ * imported at the level of the project, not into a revision (WF-INTF-0140): they stay offered on
+ * a revision marked.
+ */
+const REVISION_WRITING_KINDS: readonly ExchangeKind[] = [
+  "ms_project_schedule",
+  "estimate",
+  "remaining",
+];
+
+/**
  * What the project offers of each import, whether it has a current revision or not — and none of a
  * grid's own (planning, estimate, remaining to commit) on a revision marked, which they do not
  * write (US-4260): `revision` is the one the screen reads in. The actual costs are imported on the
@@ -117,7 +129,7 @@ export type ExportOffers = Readonly<Record<FileExportKind, CommandOffer | undefi
  */
 export function importOffers(project: Project, revision?: Revision): ImportOffers {
   const offer = (kind: ExchangeKind) =>
-    revision?.status === "marked" && kind !== "actual_costs"
+    revision?.status === "marked" && REVISION_WRITING_KINDS.includes(kind)
       ? undefined
       : findOffer(project.available_commands, IMPORT_COMMAND[kind]);
   return {

@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { nodeFieldNames } from "@/components/grid/nodes";
 import { REMAINING_FIELDS } from "@/components/grid/remaining";
 import type { RemainingGridProps } from "@/components/grid/remaining-grid";
+import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { streamUntil, textOfMarkup } from "@/test/page-stream";
 import { filtersOf, menuText } from "@/test/filter-menu";
@@ -96,7 +97,7 @@ function text(markup: string): string {
 async function html(page: ReactNode): Promise<string> {
   const stream = await renderToReadableStream(
     <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
-      {page}
+      <TaskTracker>{page}</TaskTracker>
     </NextIntlClientProvider>,
     // A boundary settled is written in its place, whatever its size: no fallback is left.
     { progressiveChunkSize: Infinity },
@@ -213,7 +214,7 @@ describe("the screen of the remaining to commit", () => {
     });
     const page = await streamUntil(
       <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
-        {rendered}
+        <TaskTracker>{rendered}</TaskTracker>
       </NextIntlClientProvider>,
       'aria-label="Remaining to commit grid"',
     );

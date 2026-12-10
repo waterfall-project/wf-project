@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { leafOf } from "@/navigation/functions";
 import { type FakeAnswers, fakeClient } from "@/test/fixtures";
@@ -36,7 +37,7 @@ const NODES = "GET /projects/{project_id}/revisions/{revision_id}/structures/{st
 function html(page: ReactNode): string {
   return renderToStaticMarkup(
     <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
-      {page}
+      <TaskTracker>{page}</TaskTracker>
     </NextIntlClientProvider>,
   );
 }
