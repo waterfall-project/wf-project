@@ -63,6 +63,7 @@ import { type EntryMove, useProblemText } from "./cell-editor";
 import {
   type EntryProblem,
   firstChoice,
+  flipsBetween,
   parsedEntry,
   shownEntry,
   startingText,
@@ -506,6 +507,10 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
   ) => {
     const underWay = writes.latest(config.rowKey(row), at.column);
     const current = underWay === undefined ? entry.value(row) : underWay.value;
+    // A dead key types nothing yet: it picks no choice, and the key is the cell's all the same.
+    if (typed === "") {
+      return;
+    }
     const choices = kind.choices().filter((choice) => choice.active);
     const target =
       typed === undefined || typed === " "
@@ -527,7 +532,8 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
     }
     const { kind, value } = cell.entry;
     const key = config.rowKey(cell.row);
-    if (kind.type === "choice" && kind.flips === true) {
+    // Only a list of two choices is flipped; any other opens its list, as before US-4290.
+    if (kind.type === "choice" && flipsBetween(kind)) {
       flip(at, cell.row, cell.entry, kind, typed);
       return true;
     }

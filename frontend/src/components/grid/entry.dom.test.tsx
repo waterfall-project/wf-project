@@ -478,6 +478,20 @@ describe("the keyboard of a grid", () => {
     expect(written(client)).toEqual([]);
   });
 
+  it("opens the native list of a category wide enough to be read, over the cells around it, as the list of any column [US-4290]", async () => {
+    serve();
+    // Without the search of the reference data, the category is a native list.
+    render(
+      grid("fr", estimate, true, true, NO_QUERY, {}, { ...estimateReference(), entry: undefined }),
+    );
+    cell(DISBURSEMENT, "cost_category").focus();
+    await userEvent.keyboard("{F2}");
+    const list = screen.getByRole("combobox", { name: "Catégorie" });
+    const box = list.closest("[data-slot='native-select-wrapper']")?.parentElement;
+    expect(box).toHaveClass("absolute", "min-w-[max(100%,12rem)]");
+    expect(list.closest("td")).toHaveClass("z-20", "overflow-visible");
+  });
+
   it("leaves a choice at its value before when its entry under way is abandoned [WF-IHM-0040-A]", async () => {
     const client = serve();
     render(grid());

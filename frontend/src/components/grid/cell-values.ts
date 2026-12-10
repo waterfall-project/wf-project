@@ -261,6 +261,18 @@ export function firstChoice(
 }
 
 /**
+ * Whether a cell flips between its choices rather than opens a list (US-4290): its column says so
+ * and offers two choices, those active; a list of any other length is a list.
+ */
+export function flipsBetween(kind: EntryKind): boolean {
+  return (
+    kind.type === "choice" &&
+    kind.flips === true &&
+    kind.choices().filter((choice) => choice.active).length === 2
+  );
+}
+
+/**
  * The choice a list starts from when a character opened it: the first whose name it starts; a
  * search in a cell (US-3660) starts from the value of the cell, the character typed being its
  * query.

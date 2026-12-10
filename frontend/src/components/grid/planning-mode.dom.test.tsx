@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "@/api/client";
 import { forgetMessages } from "@/components/notices/message-history";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { PREVIEW, bodies } from "@/test/paste-grid";
 import { example, type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
 
 import type { NodeList, NodeSortColumn } from "./nodes";
@@ -100,6 +101,13 @@ async function focusCell(row: number, column: string): Promise<HTMLElement> {
   return cell;
 }
 
+/** Select two rows by their handles, the second extending it by Shift. */
+function selectRows(first: number, second: number) {
+  fireEvent.click(cellAt(first, "row_number"));
+  fireEvent.click(cellAt(second, "row_number"), { shiftKey: true });
+  expect(screen.getByRole("treegrid").querySelectorAll("tr[aria-selected='true']")).toHaveLength(2);
+}
+
 /** The bodies of the writes of a task the grid sent. */
 function written(client: FakeClient) {
   return client.calls.filter((call) => call.route === TASK).map((call) => call.body);
@@ -154,23 +162,68 @@ describe("the mode of a task flipped in its cell", () => {
     expect(within(cell).getByRole("img", { name: "Automatique" })).toBeInTheDocument();
   });
 
-  it("poses the manual mode on M and the automatic one on A, the mode it has already sending nothing [US-4290]", async () => {
-    const client = serve({ [TASK]: ["task_mode_changed", "task_mode_changed"] });
+  it("poses the manual mode on M, and sends nothing for the mode the cell has already [US-4290]", async () => {
+    const client = serve({ [TASK]: "task_mode_changed" });
     render(grid(planning));
     await focusCell(rowOf(planning, "Pupitres opérateurs"), "scheduling_mode");
     await userEvent.keyboard("m");
     expect(written(client)).toEqual([]);
+    await focusCell(rowOf(planning, "Revue de conception"), "scheduling_mode");
+    await userEvent.keyboard("M");
+    await vi.waitFor(() => {
+      expect(written(client)).toHaveLength(1);
+    });
+    expect(written(client)[0]).toMatchObject({ scheduling_mode: "manual" });
+  });
+
+  it("poses the automatic mode on A, on a task that is manual [US-4290]", async () => {
+    const client = serve({ [TASK]: "task_mode_changed" });
+    render(grid(planning));
+    await focusCell(rowOf(planning, "Pupitres opérateurs"), "scheduling_mode");
     await userEvent.keyboard("A");
     await vi.waitFor(() => {
       expect(written(client)).toHaveLength(1);
     });
     expect(written(client)[0]).toMatchObject({ scheduling_mode: "automatic" });
-    await focusCell(rowOf(planning, "Revue de conception"), "scheduling_mode");
-    await userEvent.keyboard("M");
+  });
+
+  it("writes nothing on a dead key, which picks no mode, the key being the cell's [US-4290]", async () => {
+    const client = serve({ [TASK]: "task_mode_changed" });
+    render(grid(planning));
+    const cell = await focusCell(rowOf(planning, "Pupitres opérateurs"), "scheduling_mode");
+    fireEvent.keyDown(cell, { key: "Dead" });
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(written(client)).toEqual([]);
+    expect(within(cell).getByRole("img", { name: "Manuel" })).toBeInTheDocument();
+  });
+
+  it("keeps the behaviour of a typed key over a selection of several rows: the active cell alone is written [US-4290]", async () => {
+    const client = serve({ [TASK]: "task_mode_changed" });
+    render(grid(planning));
+    selectRows(rowOf(planning, "Pupitres opérateurs"), rowOf(planning, "Revue de conception"));
+    await focusCell(rowOf(planning, "Pupitres opérateurs"), "scheduling_mode");
+    await userEvent.keyboard("A");
     await vi.waitFor(() => {
-      expect(written(client)).toHaveLength(2);
+      expect(written(client)).toHaveLength(1);
     });
-    expect(written(client)[1]).toMatchObject({ scheduling_mode: "manual" });
+    // One write, of the active cell's task alone: the selection does not fan the key out.
+    expect(written(client)).toEqual([{ scheduling_mode: "automatic", lock_version: 1 }]);
+  });
+
+  it("keeps a block of modes pasted over two cells of the mode a paste, asked to the server from the cell, never a flip [US-4290]", async () => {
+    const client = serve({ [PREVIEW]: "paste_plan", [TASK]: "task_mode_changed" });
+    render(grid(planning));
+    selectRows(rowOf(planning, "Pupitres opérateurs"), rowOf(planning, "Revue de conception"));
+    await focusCell(rowOf(planning, "Pupitres opérateurs"), "scheduling_mode");
+    await userEvent.paste("Manuel\nAutomatique\n");
+    await vi.waitFor(() => {
+      expect(bodies(client, PREVIEW)).toHaveLength(1);
+    });
+    expect(bodies(client, PREVIEW)[0]).toMatchObject({
+      target_column: "scheduling_mode",
+      rows: [["Manuel"], ["Automatique"]],
+    });
+    expect(written(client)).toEqual([]);
   });
 
   it("does not flip a mode the server computes, which refuses it as an entry [US-4290]", async () => {
@@ -184,7 +237,9 @@ describe("the mode of a task flipped in its cell", () => {
     expect(cell).toHaveAttribute("aria-readonly", "true");
   });
 
-  it("is undone by the undo of the grid, which asks the server for the change it wrote [US-4290]", async () => {
+  // Only the request is proved: no example of the contract undoes a mode (`undo_task_renamed`
+  // renames a task), so what the grid shows once undone is left to the service (contract finding).
+  it("sends the undo of the grid for the flip it wrote, one write being one entry of the history [US-4290]", async () => {
     const client = serve({ [TASK]: "task_mode_changed", [UNDO]: "undo_task_renamed" });
     render(grid(nested));
     const cell = await focusCell(rowOf(nested, "Mise en service"), "scheduling_mode");

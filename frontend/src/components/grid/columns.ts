@@ -310,7 +310,7 @@ export type EntryKind =
       /**
        * Whether the cell flips between its two choices rather than opens a list: Enter, F2, Space
        * or a double click pass to the other, a character typed picks the choice it starts
-       * (US-4290). Only a list of two choices is flipped.
+       * (US-4290). Only a list of two active choices is flipped (`flipsBetween`).
        */
       readonly flips?: boolean | undefined;
       /**
