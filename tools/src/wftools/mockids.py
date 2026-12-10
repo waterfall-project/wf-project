@@ -150,7 +150,7 @@ example of an error being derived from its name (``wftools.mockcorrelations``, #
 of the amendment 2 have identifiers of their own, apart from those of the main structure whose
 lineages they share, so that one identifier at one version names one content (#421, US-0500/L1).
 The set apart of the activities (EP-43, US-4150/L1) lies outside the witness, which declares no
-activity: its two activities, 3100 and 3101, its projects 41 and 42, its revisions 141 to 143 and
+activity: its two activities, 3100 and 3101, its projects 41 and 42, its revisions 141 to 144 and
 its labour categories 441 to 443, each in the range of its kind."""
 
 

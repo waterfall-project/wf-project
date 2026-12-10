@@ -133,6 +133,8 @@ PROJECT_INTERFACES: dict[str, set[str]] = {
         "pruning",
         # The recomposition of an own estimate pruned, judged and opened (US-3070/L5).
         "composing",
+        # The activity a current revision keeps when the project changes it (US-4180/L1, EP-43).
+        "activity",
     },
 }
 # The modules of the planning, the history, the exchanges (EP-06), the indicators (EP-10), the risks

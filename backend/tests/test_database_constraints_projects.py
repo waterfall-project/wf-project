@@ -284,6 +284,18 @@ REFUSALS: list[Refusal] = [
     (Revision, {"project_id": uuid4()}, "fk_revision_project_id_project"),
     (Revision, {"source_revision_id": uuid4()}, "fk_revision_project_id_revision"),
     (Revision, {"id": SELF, "source_revision_id": SELF}, "ck_revision_source_not_self"),
+    # The activity a revision keeps, named whole or not at all, one that exists (US-4180).
+    (Revision, {"activity_code": "NUC"}, "ck_revision_activity_whole"),
+    (
+        Revision,
+        {"activity_id": uuid4(), "activity_code": "NUC"},
+        "ck_revision_activity_whole",
+    ),
+    (
+        Revision,
+        {"activity_id": uuid4(), "activity_code": "NUC", "activity_label": "Nucléaire"},
+        "fk_revision_activity_id_activity",
+    ),
     (CostStructure, {"kind": "baseline"}, "ck_cost_structure_kind_known"),
     # The risk of an own estimate, there for that kind alone, and known with its project (EP-08).
     (CostStructure, {"kind": "risk", "main_lock_version": 1}, "ck_cost_structure_risk_of_its_kind"),

@@ -70,6 +70,7 @@ from waterfall.core.projects.interface.days import current_day
 
 # ``estimate_facts`` (US-1490/L4): what the estimate tells of its lines, by its registry.
 from waterfall.core.projects.interface.estimate_facts import (
+    ActivityShift,
     EstimatedLine,
     EstimateFacts,
     register_estimate_facts,
@@ -236,6 +237,7 @@ __all__ = [
     "RISK_ENTRIES",
     "SUBPROJECT_CODE_LENGTH",
     "TERMINAL",
+    "ActivityShift",
     "Attachments",
     "ClosedOffer",
     "CommandAvailability",

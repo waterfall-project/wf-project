@@ -55,6 +55,7 @@ from waterfall.core.projects.interface import (
 )
 from waterfall.core.resource_settings.interface import share_reference
 from waterfall.core.revisions.commands import NO_CURRENT_REVISION, REVISION_DRAFT, revision_commands
+from waterfall.core.revisions.interface.activity import KeptActivity, kept_in, named_activity
 from waterfall.core.revisions.interface.bases import keep_differential_states
 from waterfall.core.revisions.interface.closing import close_revision
 from waterfall.core.revisions.interface.own_estimates import copy_abandonments
@@ -117,6 +118,8 @@ class RevisionView:
     is_reference: bool
     inflation_rate: Decimal
     win_probability: Decimal
+    # The activity it keeps once marked, its project's while current; none without one (US-4180).
+    activity: KeptActivity | None
     source_revision_id: UUID | None
     source_version_name: str | None
     commands: tuple[CommandAvailability, ...]
@@ -366,6 +369,9 @@ def _views(
             select(Revision.id, Revision.version_name).where(Revision.id.in_(sources))
         )
     }
+    # The current revision follows the activity of its project; its columns name the activity of
+    # the rates it keeps from before a change, which its proposal alone reads (#6028).
+    followed = named_activity(session, project.activity_id)
     return [
         RevisionView(
             revision_id=row.id,
@@ -382,6 +388,7 @@ def _views(
             win_probability=(
                 project.win_probability if row.win_probability is None else row.win_probability
             ),
+            activity=followed if row.status == "draft" else kept_in(row),
             source_revision_id=row.source_revision_id,
             source_version_name=(
                 None if row.source_revision_id is None else names.get(row.source_revision_id)

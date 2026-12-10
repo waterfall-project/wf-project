@@ -448,6 +448,11 @@ from waterfall.core.estimate.interface.workload import (
     workload as workload,
 )
 
+# ``keeping`` (US-4180/L1): the change of the activity of a project, its rates kept and proposed.
+from waterfall.core.estimate.keeping import (
+    ActivityChange as ActivityChange,
+)
+
 # ``keeping`` (US-1500/L1): the rates a revision keeps, their copy, proposal and update.
 from waterfall.core.estimate.keeping import (
     RateProposal as RateProposal,
@@ -459,7 +464,13 @@ from waterfall.core.estimate.keeping import (
     close_rates as close_rates,
 )
 from waterfall.core.estimate.keeping import (
+    keep_left_rates as keep_left_rates,
+)
+from waterfall.core.estimate.keeping import (
     rate_update_offered as rate_update_offered,
+)
+from waterfall.core.estimate.keeping import (
+    seize_revision as seize_revision,
 )
 
 # ``loading`` (US-1570/L2): what the loader of the witness describes of a line.
@@ -665,6 +676,8 @@ register_estimate_facts(
         marked_revision_has_lines,
         reinflate_project,
         hold_revision,
+        seize_revision,
+        keep_left_rates,
     )
 )
 register_idle_task_guard(idle_tasks_for_role_calendar)

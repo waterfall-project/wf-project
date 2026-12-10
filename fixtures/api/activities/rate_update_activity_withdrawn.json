@@ -1,0 +1,28 @@
+{
+  "summary": "Variante de rate_update_activity_changed : le projet « Banc d'essais de pompes » quitte l'activité NUC sans en prendre une autre, l'année de référence 2026 inchangée ; les taux par défaut sont proposés en regard de ceux que la révision a gardés de NUC — les essais de 80 à 80, NUC n'en portant pas de propre, les études de 120 à 100 ; `current` est absent (WF-PRJ-0100, WF-REV-0060 ; #6054).",
+  "value": {
+    "target_year": 2026,
+    "activity_change": {
+      "previous": {
+        "code": "NUC",
+        "label": "Nucléaire"
+      }
+    },
+    "categories": [
+      {
+        "cost_category_id": "01926f3a-7c00-7000-8000-000000000441",
+        "label": "Essais",
+        "previous_amount": "80.00",
+        "proposed_amount": "80.00",
+        "source": "reference_rate"
+      },
+      {
+        "cost_category_id": "01926f3a-7c00-7000-8000-000000000442",
+        "label": "Études",
+        "previous_amount": "120.00",
+        "proposed_amount": "100.00",
+        "source": "reference_rate"
+      }
+    ]
+  }
+}

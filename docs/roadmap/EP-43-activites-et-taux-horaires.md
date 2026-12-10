@@ -466,7 +466,7 @@ par différentiel — écartée (décision du 2026-12-04). Un filtre du portefeu
 
 ## US-4180 — Changer l'activité d'un projet se présente comme une mise à jour des taux, et une révision marquée garde son activité
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-PRJ-0100-A`, `WF-REV-0060-A`, `WF-REV-0030-A`
 - **opérations** : `updateProject`, `getProject`, `getRateUpdateProposal`, `applyRateUpdate`, `createRevision`, `listRevisions`, `getRevision`
 - **issue** : 5799
