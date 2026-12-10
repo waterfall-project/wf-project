@@ -30,6 +30,7 @@ import { type SubmitEvent, useEffect, useId, useRef, useState } from "react";
 
 import { markRevision } from "@/api/actions/revisions";
 import type { components } from "@/api/generated/schema";
+import type { LastMarked } from "@/components/revisions/last-marked";
 import type { Outcome } from "@/api/problem";
 import type { Revision } from "@/components/context/read-only";
 import { comparisonTargets } from "@/components/revisions/comparison-grids";
@@ -64,12 +65,6 @@ export interface MarkCommandProps {
 }
 
 type PermissionCode = components["schemas"]["PermissionCode"];
-
-/** The last marked revision of a project: where it is, and the version name it was marked with. */
-export interface LastMarked {
-  readonly revisionId: string;
-  readonly versionName: string;
-}
 
 /** What the form asks the API to mark the revision with. */
 type Marking = Parameters<typeof markRevision>[2];
@@ -149,10 +144,8 @@ function MarkForm({
   // not written again (`RevisionMark.description`): the editor starts on it.
   const kept = revision.description ?? "";
   // Without one, the editor starts on the template of the description (US-4220), which the
-  // catalogue holds, by language.
-  // The template is read once, at the opening: the editor holds it in the language of that moment,
-  // and a language changed while the form is open must not make it differ from itself, which would
-  // save it as a description.
+  // catalogue holds by language: read once, at the opening, so that a language changed while the
+  // form is open does not make it differ from itself, which would save it as a description.
   const [template] = useState(() => t("markRevision.template"));
   const [description, setDescription] = useState(kept === "" ? template : kept);
   // The comparison reads in the first grid of the planning, the estimate and the remaining the

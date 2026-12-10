@@ -28,6 +28,7 @@ import type { ReactNode } from "react";
 import type { components } from "@/api/generated/schema";
 import type { Revision } from "@/components/context/read-only";
 import type { Project } from "@/components/context/reading";
+import type { LastMarked } from "@/components/revisions/last-marked";
 import { buttonVariants } from "@/components/ui/button";
 import type { ProjectContext } from "@/navigation/context";
 import { functionHref, functionOf } from "@/navigation/functions";
@@ -37,7 +38,7 @@ import { CommandTooltip } from "./command-tooltip";
 import { ExitCommands } from "./exit-command";
 import { isExit } from "./exits";
 import { commandIcon, REVISION_COMMAND_ICONS } from "./icons";
-import { type LastMarked, MarkCommand } from "./mark-command";
+import { MarkCommand } from "./mark-command";
 import { ApplyRateUpdateCommand } from "@/components/revisions/rate-update-command";
 
 import { AbandonCommand, PrepareAmendmentCommand } from "./revision-commands";
