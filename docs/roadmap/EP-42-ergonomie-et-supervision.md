@@ -945,7 +945,7 @@ Les couleurs du Gantt.
 
 ## US-4310 — Les cartes d'une même rangée ont la même hauteur
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — mise en page
 - **opérations** : aucune
 - **issue** : 5956
