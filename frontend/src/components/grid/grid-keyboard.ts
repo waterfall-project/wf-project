@@ -62,6 +62,8 @@ import type { Locale } from "@/i18n/locale";
 import { type EntryMove, useProblemText } from "./cell-editor";
 import {
   type EntryProblem,
+  firstChoice,
+  flipsBetween,
   parsedEntry,
   shownEntry,
   startingText,
@@ -474,6 +476,51 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
       ? padDecimalPoint(locale)
       : event.key;
   };
+  /**
+   * Whether a value validated in a cell leaves for the server: unless the cell carries it already,
+   * judged against the value under way included (#4430) — 100 under way over a row of 10, 10 typed
+   * anew leaves, the queue judging it against the row it leaves from (#819.8) —; a cell refused,
+   * typed anew as its row holds it, leaves all the same, and the queue lifts the refusal.
+   */
+  const writesAnew = (
+    row: Row,
+    column: string,
+    entry: CellEntry<Row, Totals>,
+    value: string | null,
+  ): boolean => {
+    const key = config.rowKey(row);
+    const underWay = writes.latest(key, column);
+    const carried = underWay === undefined ? (entry.value(row) ?? null) : underWay.value;
+    return value !== carried || writes.refused(key, column);
+  };
+  /**
+   * Flip a cell of two choices (US-4290): Enter, F2, Space or a double click pass to the other, a
+   * character typed picks the choice whose name it starts, none if it starts none. The value goes
+   * as an entry validated does, so that its undo and its refusal are those of a cell entered.
+   */
+  const flip = (
+    at: CellPosition,
+    row: Row,
+    entry: CellEntry<Row, Totals>,
+    kind: Extract<EntryKind, { readonly type: "choice" }>,
+    typed: string | undefined,
+  ) => {
+    const underWay = writes.latest(config.rowKey(row), at.column);
+    const current = underWay === undefined ? entry.value(row) : underWay.value;
+    // A dead key types nothing yet: it picks no choice, and the key is the cell's all the same.
+    if (typed === "") {
+      return;
+    }
+    const choices = kind.choices().filter((choice) => choice.active);
+    const target =
+      typed === undefined || typed === " "
+        ? choices.find((choice) => choice.id !== current)
+        : firstChoice(choices, typed, locale);
+    if (target !== undefined && writesAnew(row, at.column, entry, target.id)) {
+      const shown = shownEntry(kind, target.id, locale, currency);
+      writes.write({ row, column: at.column, entry, value: target.id, shown });
+    }
+  };
   /** Enter a cell, or open its refusal if the server computes it: whether anything opened. */
   const start = (at: CellPosition, typed: string | undefined): boolean => {
     if (refuse(at)) {
@@ -485,6 +532,11 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
     }
     const { kind, value } = cell.entry;
     const key = config.rowKey(cell.row);
+    // Only a list of two choices is flipped; any other opens its list, as before US-4290.
+    if (kind.type === "choice" && flipsBetween(kind)) {
+      flip(at, cell.row, cell.entry, kind, typed);
+      return true;
+    }
     // A cell under way is entered from the value its last write carries, the one it shows.
     const underWay = writes.latest(key, at.column);
     const text = startingText(
@@ -549,23 +601,6 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
       }
     });
     return move === "none";
-  };
-  /**
-   * Whether a value validated in a cell leaves for the server: unless the cell carries it already,
-   * judged against the value under way included (#4430) — 100 under way over a row of 10, 10 typed
-   * anew leaves, the queue judging it against the row it leaves from (#819.8) —; a cell refused,
-   * typed anew as its row holds it, leaves all the same, and the queue lifts the refusal.
-   */
-  const writesAnew = (
-    row: Row,
-    column: string,
-    entry: CellEntry<Row, Totals>,
-    value: string | null,
-  ): boolean => {
-    const key = config.rowKey(row);
-    const underWay = writes.latest(key, column);
-    const carried = underWay === undefined ? (entry.value(row) ?? null) : underWay.value;
-    return value !== carried || writes.refused(key, column);
   };
   /**
    * Keep a value validated while the grid is read anew after a write lost once sent. Entered by

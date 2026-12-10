@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -199,11 +199,9 @@ describe("the cells of a task entered in the grid of the planning", () => {
       cellAt(commissioning, "scheduling_mode").focus();
       await Promise.resolve();
     });
+    // The mode is flipped by its cell, no list opened (US-4290).
     await userEvent.keyboard("{Enter}");
-    const mode = screen.getByRole("combobox", { name: "Mode de planification" });
-    expect(mode).toHaveValue("automatic");
-    fireEvent.change(mode, { target: { value: "manual" } });
-    await userEvent.keyboard("{Enter}");
+    expect(screen.queryByRole("combobox")).toBeNull();
     expect(
       await within(cellAt(commissioning, "scheduling_mode")).findByRole("img", { name: "Manuel" }),
     ).toBeInTheDocument();

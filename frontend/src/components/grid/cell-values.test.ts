@@ -11,6 +11,7 @@ import { estimateReference } from "@/test/reference";
 import {
   durationEntered,
   firstChoice,
+  flipsBetween,
   parseDuration,
   parsedEntry,
   shownEntry,
@@ -146,5 +147,23 @@ describe("a date of planning typed", () => {
     expect(parsedEntry(kind, "30/02/2027", "fr")).toEqual({ problem: "notADate" });
     expect(parsedEntry(kind, "04/01/27", "fr")).toEqual({ problem: "notADate" });
     expect(parsedEntry(kind, "", "fr")).toEqual({ problem: "required" });
+  });
+});
+
+describe("a cell that flips rather than opens a list [US-4290]", () => {
+  const choice = (id: string, active = true) => ({ id, label: id, active });
+  const kind = (choices: ReturnType<typeof choice>[], flips = true) =>
+    ({ type: "choice", choices: () => choices, nullable: false, flips }) as const;
+
+  it("flips a list of two active choices whose column says to flip", () => {
+    expect(flipsBetween(kind([choice("a"), choice("b")]))).toBe(true);
+    expect(flipsBetween(kind([choice("a"), choice("b"), choice("c", false)]))).toBe(true);
+  });
+
+  it("opens its list with a third active choice, with one alone, or when its column does not flip", () => {
+    expect(flipsBetween(kind([choice("a"), choice("b"), choice("c")]))).toBe(false);
+    expect(flipsBetween(kind([choice("a")]))).toBe(false);
+    expect(flipsBetween(kind([choice("a"), choice("b")], false))).toBe(false);
+    expect(flipsBetween({ type: "text", maxLength: undefined })).toBe(false);
   });
 });

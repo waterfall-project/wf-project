@@ -246,20 +246,27 @@ export function CellEditor({
   }
   if (kind.type === "choice") {
     return (
-      <NativeSelect {...common} className="h-6 rounded-sm text-xs">
-        {kind.nullable || text === "" ? <option value="">{t("none")}</option> : null}
-        {/* The choices that may be chosen, and the one made if it was deactivated since. */}
-        {kind
-          .choices()
-          .filter((choice) => choice.active || choice.id === text)
-          .map((choice) => (
-            <option key={choice.id} value={choice.id}>
-              {choice.code === undefined
-                ? choice.label
-                : t("codedChoice", { code: choice.code, label: choice.label })}
-            </option>
-          ))}
-      </NativeSelect>
+      // The list is as wide as its values need, at least 12rem, and lies over the cells
+      // around it, a pinned column included, whatever the width of its column (US-4290): the cell
+      // it opens in lets it overflow (`BodyCell`).
+      <div className="relative h-6 w-full">
+        <div className="absolute top-0 left-0 w-max min-w-[max(100%,12rem)]">
+          <NativeSelect {...common} className="h-6 rounded-sm text-xs">
+            {kind.nullable || text === "" ? <option value="">{t("none")}</option> : null}
+            {/* The choices that may be chosen, and the one made if it was deactivated since. */}
+            {kind
+              .choices()
+              .filter((choice) => choice.active || choice.id === text)
+              .map((choice) => (
+                <option key={choice.id} value={choice.id}>
+                  {choice.code === undefined
+                    ? choice.label
+                    : t("codedChoice", { code: choice.code, label: choice.label })}
+                </option>
+              ))}
+          </NativeSelect>
+        </div>
+      </div>
     );
   }
   return (
