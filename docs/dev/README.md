@@ -2636,7 +2636,8 @@ structure of an In progress project the estimate is read-only, the remaining to 
 line », « Indent », « Outdent », « Move up », « Move down », « Delete » — are in the context menu of
 the cells and on the keys Insert, Alt+Insert, Ctrl+Insert, Alt+Shift+→, Alt+Shift+←, Alt+Shift+↑,
 Alt+Shift+↓ and Ctrl+Delete (`structure-gestures.tsx`, pure rules in `structure-rules.ts`); the
-bar, held on one line, only offers the first task of a grid without a row, and nothing on the empty row of the grid of the planning (below). These gestures are the
+bar, held on one line, only offers the first task of a grid without a row, and nothing on the empty
+row of the planning grid, which is itself the entry of a task (below). These gestures are the
 adapter of the nodes of a structure for the engine of the gestures (`gesture-engine.tsx`,
 US-3700): an adapter per grid says which gestures a row offers, how they show and are written; the
 engine offers them in the bar, the menu and on the keys, sends their writes, tells their answers and

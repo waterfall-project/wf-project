@@ -2648,7 +2648,8 @@ ligne », « Indenter », « Désindenter », « Monter », « Descendre », « 
 contextuel des cellules et aux touches Insert, Alt+Insert, Ctrl+Insert, Alt+Maj+→, Alt+Maj+←,
 Alt+Maj+↑, Alt+Maj+↓ et Ctrl+Suppr (`structure-gestures.tsx`, règles pures dans
 `structure-rules.ts`) ; la barre, tenue sur une ligne, n'offre que la première tâche d'une grille
-sans ligne, et rien sur la ligne vide de la grille de planning (ci-dessous). Ces gestes sont l'adaptateur des nœuds d'une structure pour le moteur des gestes
+sans ligne, et rien sur la ligne vide de la grille de planning, qui est elle-même la saisie d'une
+tâche (ci-dessous). Ces gestes sont l'adaptateur des nœuds d'une structure pour le moteur des gestes
 (`gesture-engine.tsx`, US-3700) : un adaptateur par grille dit quels gestes une ligne offre, comment
 ils se montrent et s'écrivent ; le moteur les offre dans la barre, le menu et aux touches, envoie
 leurs écritures, dit leurs réponses et dépose les lignes que les poignées de `DenseGrid` glissent.
