@@ -80,7 +80,9 @@ describe("the button « Importer / Exporter » of a grid [US-4260]", () => {
     expect(exchangesView(project(), marked, "estimate", CONTEXT, EXCHANGES)).toBe(
       `${ADDRESS}?kind=estimate`,
     );
-    // No export of the actual costs: nothing is left to offer.
-    expect(exchangesView(project(), marked, "actual_costs", CONTEXT, EXCHANGES)).toBeUndefined();
+    // The actual costs are imported on a revision marked: their import stays offered.
+    expect(exchangesView(project(), marked, "actual_costs", CONTEXT, EXCHANGES)).toBe(
+      `${ADDRESS}?kind=actual_costs`,
+    );
   });
 });

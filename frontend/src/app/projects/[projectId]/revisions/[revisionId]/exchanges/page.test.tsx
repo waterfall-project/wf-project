@@ -259,12 +259,13 @@ describe("the screen of the imports and exports", () => {
     expect(page).not.toContain(CATALOGUES.en.mockup.notFiltered);
   });
 
-  it("reads no revision but the one of its route, whose exports it offers, and no import when it is marked [US-4260]", async () => {
+  it("reads no revision but the one of its route, whose exports it offers, and no import of a grid when it is marked, the actual costs excepted [US-4260]", async () => {
     server.answers = { ...server.answers, [GET_REVISION]: "revision_marked" };
     const page = await exchangesAt({}, "en", MARKED);
     expect(calls(GET_REVISION)).toEqual([`/projects/${PROJECT}/revisions/${MARKED}?`]);
-    // A revision marked takes no import; its exports stay (US-4260).
-    expect(buttons(page)).toEqual(["Help", "Request the export"]);
+    // A revision marked takes no import of a grid; its exports stay (US-4260), and the actual costs
+    // are imported on it (WF-INTF-0140).
+    expect(buttons(page)).toEqual(["Help", "Import actual costs", "Request the export"]);
   });
 
   it("offers a reader who modifies nothing the exports of what it reads", async () => {

@@ -110,13 +110,14 @@ export type ImportOffers = Readonly<Record<ExchangeKind, CommandOffer | undefine
 export type ExportOffers = Readonly<Record<FileExportKind, CommandOffer | undefined>>;
 
 /**
- * What the project offers of each import, whether it has a current revision or not — and none on a
- * revision marked, which an import does not write (US-4260): `revision` is the one the screen
- * reads in.
+ * What the project offers of each import, whether it has a current revision or not — and none of a
+ * grid's own (planning, estimate, remaining to commit) on a revision marked, which they do not
+ * write (US-4260): `revision` is the one the screen reads in. The actual costs are imported on the
+ * revision marked — the one In progress — and stay as the project lists them (WF-INTF-0140).
  */
 export function importOffers(project: Project, revision?: Revision): ImportOffers {
   const offer = (kind: ExchangeKind) =>
-    revision?.status === "marked"
+    revision?.status === "marked" && kind !== "actual_costs"
       ? undefined
       : findOffer(project.available_commands, IMPORT_COMMAND[kind]);
   return {
