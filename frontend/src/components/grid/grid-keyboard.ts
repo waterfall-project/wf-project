@@ -55,7 +55,7 @@ import {
   useState,
 } from "react";
 
-import { pressedKeys } from "@/components/commands/shortcuts";
+import { pressedKeys, pressesKey } from "@/components/commands/shortcuts";
 import { noteMessage } from "@/components/notices/message-history";
 import { useShownProjectLabel } from "@/components/shell/shown-project";
 import { isPadDecimal, padDecimalPoint } from "@/i18n/format";
@@ -236,6 +236,16 @@ export function triesEntry(event: {
 }): boolean {
   if (ENTRY_KEYS.includes(event.key)) {
     return true;
+  }
+  // The key of the panel of the shortcuts is the panel's, not a character typed: it opens the panel
+  // over the cell, and no entry.
+  if (
+    pressesKey("shortcutsPanel", event.key) &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey
+  ) {
+    return false;
   }
   // A dead key (« ^ », « ¨ ») types nothing yet: it opens the entry, which the character composed
   // with the next key then fills.

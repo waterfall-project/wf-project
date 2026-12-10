@@ -463,6 +463,10 @@ function ScreenHelp({ code }: { readonly code: string }) {
               setQuery("");
             }
           }}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            title.current?.focus();
+          }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             const handOver = toShortcuts.current;
@@ -506,18 +510,8 @@ function ScreenHelp({ code }: { readonly code: string }) {
                 <House aria-hidden="true" />
               </Button>
             )}
-            <SheetClose asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="order-last"
-                aria-label={t("help.close")}
-              >
-                <X aria-hidden="true" />
-              </Button>
-            </SheetClose>
-            {/* After the close button, which takes the focus: no tooltip opens over Escape. */}
+            {/* Before the close button, as the eye reads them; the title takes the focus on opening,
+                so that no tooltip opens over Escape. */}
             <CommandTooltip
               label={t("help.shortcuts")}
               help={t("commands.shortcuts.help")}
@@ -541,6 +535,11 @@ function ScreenHelp({ code }: { readonly code: string }) {
                 <Keyboard aria-hidden="true" />
               </Button>
             </CommandTooltip>
+            <SheetClose asChild>
+              <Button type="button" variant="ghost" size="sm" aria-label={t("help.close")}>
+                <X aria-hidden="true" />
+              </Button>
+            </SheetClose>
           </SheetHeader>
           <div className="border-b px-4 py-2">
             <Input

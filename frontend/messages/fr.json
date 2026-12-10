@@ -1682,6 +1682,7 @@
       "toggleRow": "Ajouter la ligne à la sélection, ou l’en retirer",
       "selectAllRows": "Sélectionner toutes les lignes",
       "extendRows": "Étendre la sélection à la ligne voisine",
+      "extendRowsHere": "Étendre la sélection jusqu’à la ligne active",
       "liftSelection": "Lever la sélection",
       "selectShown": "Sélectionner les lignes affichées, depuis l’en-tête des poignées",
       "copy": "Copier la ligne ou la sélection",

@@ -12,6 +12,7 @@ import { example, type FakeClient, fakeClient } from "@/test/fixtures";
 import { pressPadDecimal } from "@/test/numpad";
 import { estimateReference } from "@/test/reference";
 
+import { ShortcutsPanel } from "../shell/shortcuts-panel";
 import { ROW_REM } from "./grid-floor";
 import { EstimateGrid } from "./estimate-grid";
 import { triesEntry } from "./grid-keyboard";
@@ -111,6 +112,18 @@ function gridOf(nodes: NodeList = estimate) {
         preferences={undefined}
       />
     </NextIntlClientProvider>
+  );
+}
+
+/** The grid of the estimate on an answer, in French, with the panel of the shortcuts beside it. */
+function gridWithPanel() {
+  return (
+    <>
+      {gridOf()}
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <ShortcutsPanel />
+      </NextIntlClientProvider>
+    </>
   );
 }
 
@@ -403,6 +416,20 @@ describe("the keyboard of a grid", () => {
     expect(cell(LABOUR, "hours")).not.toHaveAttribute("aria-readonly");
   });
 
+  it("leaves « ? » to the panel of the shortcuts on an editable cell: the panel opens, no entry, Escape gives the focus back [US-4340]", async () => {
+    serve();
+    render(gridWithPanel());
+    const target = cell(LABOUR, "hours");
+    expect(target).not.toHaveAttribute("aria-readonly");
+    target.focus();
+    await userEvent.keyboard("?");
+    expect(await screen.findByRole("dialog", { name: "Raccourcis clavier" })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(target).toHaveFocus();
+  });
+
   it("scrolls nothing on Space, whatever the cell", () => {
     serve();
     renderGrid();
@@ -577,6 +604,8 @@ describe("a key that tries an entry", () => {
     expect(triesEntry(key("7"))).toBe(true);
     expect(triesEntry(key("é"))).toBe(true);
     expect(triesEntry(key("Tab"))).toBe(false);
+    // The key of the panel of the shortcuts is not a character typed [US-4340].
+    expect(triesEntry(key("?"))).toBe(false);
     expect(triesEntry(key("c", { ctrl: true }))).toBe(false);
     expect(triesEntry(key("c", { meta: true }))).toBe(false);
     expect(triesEntry(key("c", { alt: true }))).toBe(false);

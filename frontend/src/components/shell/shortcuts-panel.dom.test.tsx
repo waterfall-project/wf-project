@@ -125,6 +125,18 @@ describe("the panel of the keyboard shortcuts", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it.each(["alertdialog", "menu"])("stays closed over an open %s [US-4340]", async (role) => {
+    const user = userEvent.setup();
+    renderScreen();
+    const over = document.createElement("div");
+    over.setAttribute("role", role);
+    document.body.append(over);
+    await user.click(screen.getByRole("button", { name: "Cellule" }));
+    await user.keyboard("?");
+    expect(screen.queryByRole("dialog", { name: "Raccourcis clavier" })).not.toBeInTheDocument();
+    over.remove();
+  });
+
   it("opens from the panel of the help, which gives way to it, Escape giving the focus back to the help's button [US-4340]", async () => {
     const user = userEvent.setup();
     renderScreen();
@@ -147,7 +159,13 @@ describe("the panel of the keyboard shortcuts", () => {
       const { baseElement } = renderScreen(locale);
       await user.keyboard("?");
       const dialog = await screen.findByRole("dialog", { name: title });
-      expect(within(dialog).getByRole("region", { name: title })).toHaveAttribute("tabindex", "0");
+      const region = within(dialog).getByRole("region", { name: title });
+      expect(region).toHaveAttribute("tabindex", "0");
+      // Tab goes from the close button to the region that scrolls.
+      const close = within(dialog).getByRole("button", { name: /^(Fermer|Close)/ });
+      close.focus();
+      await user.tab();
+      expect(region).toHaveFocus();
       expect(within(dialog).getByRole("heading", { name: group })).toBeInTheDocument();
       // The keys are not hidden from a screen reader, as the tooltips' are.
       expect(

@@ -1682,6 +1682,7 @@
       "toggleRow": "Add the row to the selection, or take it out",
       "selectAllRows": "Select all the rows",
       "extendRows": "Extend the selection to the next row",
+      "extendRowsHere": "Extend the selection to the active row",
       "liftSelection": "Lift the selection",
       "selectShown": "Select the rows shown, from the header of the handles",
       "copy": "Copy the row or the selection",

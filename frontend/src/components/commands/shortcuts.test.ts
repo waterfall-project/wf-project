@@ -56,7 +56,8 @@ describe("the register of the keys [US-4340]", () => {
     expect(SHORTCUTS.moveCell.keys).toContain("ArrowDown");
     expect(SHORTCUTS.enterCell).toMatchObject({ keys: "Enter F2", group: "entry" });
     expect(SHORTCUTS.selectRow).toMatchObject({ keys: "Space", group: "selection" });
-    expect(SHORTCUTS.extendRows.keys).toBe("Shift+Space Shift+ArrowUp Shift+ArrowDown");
+    expect(SHORTCUTS.extendRowsHere.keys).toBe("Shift+Space");
+    expect(SHORTCUTS.extendRows.keys).toBe("Shift+ArrowUp Shift+ArrowDown");
     expect(SHORTCUTS.openMenu).toMatchObject({ keys: "Shift+F10", screens: ["grids"] });
   });
 

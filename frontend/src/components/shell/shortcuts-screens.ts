@@ -27,7 +27,7 @@ const SCREENS_AT: readonly (readonly [RegExp, readonly ShortcutScreen[]])[] = [
   [/\/revisions\/[^/]+\/estimate$/, ["grids", "estimate"]],
   [/\/revisions\/[^/]+\/remaining$/, ["grids", "remaining"]],
   [/\/revisions\/[^/]+\/timelines$/, ["timelines"]],
-  [/\/revisions\/[^/]+\/(?:spending|actual-costs|risks)$/, ["grids"]],
+  [/\/revisions\/[^/]+\/(?:spending|actual-costs|risks|workload)$/, ["grids"]],
   [/^\/projects\/[^/]+\/settings$/, ["grids", "breakdown"]],
   [/^\/reference\/resources$/, ["grids", "organisation"]],
   [/^\/(?:reference|admin)\/.+$/, ["grids"]],

@@ -226,9 +226,15 @@ export const SHORTCUTS = {
     screens: ["grids"],
   },
   extendRows: {
-    keys: "Shift+Space Shift+ArrowUp Shift+ArrowDown",
+    keys: "Shift+ArrowUp Shift+ArrowDown",
     group: "selection",
     name: "names.extendRows",
+    screens: ["grids"],
+  },
+  extendRowsHere: {
+    keys: "Shift+Space",
+    group: "selection",
+    name: "names.extendRowsHere",
     screens: ["grids"],
   },
   liftSelection: {

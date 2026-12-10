@@ -106,7 +106,7 @@ export function ShortcutsPanel() {
         event.metaKey ||
         event.defaultPrevented ||
         takesText(event.target) ||
-        document.querySelector('[role="dialog"]') !== null
+        document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]') !== null
       ) {
         return;
       }
