@@ -20,6 +20,7 @@ from uuid import uuid4
 import pytest
 
 from waterfall.api.hourly_rates import hourly_rate
+from waterfall.core.access_roles import evaluation
 from waterfall.core.cost_settings.interface import HourlyRateView
 from waterfall.core.cost_settings.records import Audit
 from waterfall.core.cost_settings.tables import HourlyRate
@@ -30,8 +31,9 @@ from waterfall.core.estimate.spreading.rounding import MONEY
 from waterfall.core.estimate.subtracting import deltas_of
 from waterfall.core.estimate.tables import EstimateLine, RevisionRate
 from waterfall.core.planning.interface import UnitConstants
-from waterfall.core.projects import interface as projects
+from waterfall.core.projects import tables as project_tables
 from waterfall.core.projects.interface import contributors
+from waterfall.core.projects.interface import projects as project_files
 from waterfall.core.risks import commands as risk_commands
 from waterfall.core.risks import occurring
 from waterfall.core.risks.commands import RiskStanding, risk_conditions
@@ -206,16 +208,51 @@ def test_a_share_is_no_amount_and_keeps_its_four_decimals() -> None:
 
 
 def _assigned_names(path: Path) -> list[str]:
+    """Give the names a file assigns, and those it imports under another name (#6019)."""
     names: list[str] = []
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
         if isinstance(node, ast.Assign):
             targets = node.targets
         elif isinstance(node, ast.AnnAssign):
             targets = [node.target]
+        elif isinstance(node, ast.Import | ast.ImportFrom):
+            names.extend(
+                alias.asname
+                for alias in node.names
+                if alias.asname is not None and alias.asname != alias.name.rpartition(".")[2]
+            )
+            continue
         else:
             continue
         names.extend(target.id for target in targets if isinstance(target, ast.Name))
     return names
+
+
+def _imported_from(path: Path, name: str) -> list[str]:
+    """Give the modules a file imports ``name`` from, under its own name."""
+    return [
+        node.module or ""
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, ast.ImportFrom)
+        for alias in node.names
+        if alias.name == name and alias.asname in {None, name}
+    ]
+
+
+def _literals(path: Path, value: str) -> list[int]:
+    """Give the lines a file writes ``value`` on, but in a ``type`` alias, which cannot import."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    typed = {
+        id(each)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.TypeAlias)
+        for each in ast.walk(node)
+    }
+    return [
+        node.lineno
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant) and node.value == value and id(node) not in typed
+    ]
 
 
 @pytest.mark.requirement("WF-ARC-0010-A")
@@ -227,6 +264,37 @@ def test_the_risks_assign_no_kind_of_the_project_manager(module: Any) -> None:
 
 @pytest.mark.requirement("WF-ARC-0010-A")
 @pytest.mark.story("US-4170")
-def test_the_risks_import_the_one_kind_of_the_project_manager_of_the_projects() -> None:
-    assert risk_commands.PROJECT_MANAGER is projects.PROJECT_MANAGER
-    assert contributors.MANAGER is projects.PROJECT_MANAGER
+def test_an_import_under_another_name_counts_as_an_assignment(tmp_path: Path) -> None:
+    renamed = tmp_path / "renamed.py"
+    renamed.write_text(
+        "from waterfall.core.projects.interface import IS_PROJECT_MANAGER as PROJECT_MANAGER\n"
+        "from waterfall.core.projects.interface import TERMINAL as TERMINAL\n"
+        "import waterfall.core.projects as projects\n",
+        encoding="utf-8",
+    )
+    assert _assigned_names(renamed) == ["PROJECT_MANAGER"]
+
+
+@pytest.mark.requirement("WF-ARC-0010-A")
+@pytest.mark.story("US-4170")
+@pytest.mark.parametrize(
+    ("module", "source"),
+    [
+        (risk_commands, "waterfall.core.projects.interface"),
+        (occurring, "waterfall.core.projects.interface"),
+        (evaluation, "waterfall.core.projects.interface"),
+        (project_tables, "waterfall.core.projects.commands"),
+        (project_files, "waterfall.core.projects.commands"),
+        (contributors, "waterfall.core.projects.commands"),
+    ],
+    ids=lambda each: getattr(each, "__name__", each),
+)
+def test_the_kind_of_the_project_manager_is_imported_from_its_one_definition(
+    module: Any, source: str
+) -> None:
+    # The provenance of the name, read in the code (#6019): an identity of strings proves nothing,
+    # CPython interning equal literals. The other modules read the interface of the projects; the
+    # files of the projects, the commands that define it (#6013).
+    path = Path(module.__file__)
+    assert _imported_from(path, "PROJECT_MANAGER") == [source]
+    assert _literals(path, "project_manager") == []

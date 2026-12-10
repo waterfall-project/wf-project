@@ -4,7 +4,8 @@
 
 The base amount of a line is its quantity times its hours times the hourly rate of its category
 for the reference year of its revision — the rate the revision keeps (``revision_rate``), that of
-the reference otherwise — for a labour line, its quantity times its unit disbursement otherwise;
+the reference otherwise, the own rate of the activity of the project before the default one
+(WF-PRJ-0100, WF-REF-0210) — for a labour line, its quantity times its unit disbursement otherwise;
 without a rate, the entry is refused, each category without one named with its year
 (``HOURLY_RATE_MISSING``, WF-DEV-0010). The hours worked of the task that bears it are shared among
 the years on the calendar of its role — the task's for another line —, each share projected once a
@@ -60,12 +61,16 @@ class Basis:
 
     ``has_reference`` tells whether the project has a reference revision: the budgeted amount of a
     line created then is nought, and confounded with the re-estimated one otherwise (WF-DEV-0020).
+    ``activity_id`` is the activity of the project, ``None`` without one: the rates of the
+    reference a revision follows are the activity's (WF-PRJ-0100) — a differential carries none,
+    and is priced at its project's.
     """
 
     revision_id: UUID
     reference_year: int
     inflation_rate: Decimal
     has_reference: bool
+    activity_id: UUID | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,6 +106,7 @@ def basis_of(session: Session, project_id: UUID, revision_id: UUID) -> Basis:
         reference_year_of(session, revision_id),
         facts.inflation_rate if kept is None else kept,
         facts.reference_revision_id is not None,
+        facts.activity_id,
     )
 
 
@@ -112,17 +118,29 @@ def rates_of(
     The rate the revision keeps, that of the reference for the year otherwise; a category without
     either is left out.
     """
-    return held_rates(session, (project_id, basis.revision_id, basis.reference_year), category_ids)
+    return held_rates(
+        session,
+        (project_id, basis.revision_id, basis.reference_year),
+        category_ids,
+        activity_id=basis.activity_id,
+    )
 
 
 def held_rates(
-    session: Session, revision: tuple[UUID, UUID, int], category_ids: Collection[UUID]
+    session: Session,
+    revision: tuple[UUID, UUID, int],
+    category_ids: Collection[UUID],
+    *,
+    activity_id: UUID | None,
 ) -> dict[UUID, Decimal]:
     """Give the rate each category named is priced at in a revision, of its year of reference.
 
     ``revision`` is its project, itself and its year: the rate it keeps (``revision_rate``), the
-    one the reference resolves for the year otherwise (``resolved_rates``; EP-07, "Le calcul des
-    montants"), the rates kept and the others read in two statements.
+    one the reference resolves for the year and ``activity_id``, its project's, otherwise
+    (``resolved_rates``; EP-07, "Le calcul des montants"; WF-PRJ-0100) — the own rate of the
+    activity, the default one without it —, the rates kept and the others read in two statements.
+    A marked revision keeps the rate of each category it employs (``imaging``): the activity of its
+    project, changed since, reaches none of them (WF-REV-0030).
     """
     project_id, revision_id, year = revision
     if not category_ids:
@@ -136,8 +154,9 @@ def held_rates(
             )
         ).all()
     )
-    # TODO(#5806): the activity of the project, which US-4170/L1 gives the basis of a revision.
-    reference = resolved_rates(session, set(category_ids) - kept.keys(), year, activity_id=None)
+    reference = resolved_rates(
+        session, set(category_ids) - kept.keys(), year, activity_id=activity_id
+    )
     return {**reference, **kept}
 
 

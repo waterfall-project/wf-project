@@ -768,11 +768,16 @@ def _bounds(model: type[Any]) -> dict[str, tuple[Any, ...]]:
 def test_the_bodies_of_the_routes_redeclare_the_fields_and_bounds_of_the_contract(
     body: type[Any], generated: type[Any]
 ) -> None:
-    # The activity of the project is in the contract before the route serves it (EP-43, #5812):
-    # the route refuses it, as any field it does not know, until US-4170 declares it.
-    contract = {name: each for name, each in _bounds(generated).items() if name != "activity_id"}
+    # The activity of the project is in the contract before the change serves it (EP-43, #5812):
+    # the update refuses it, as any field it does not know, until US-4180 declares it; the
+    # creation declares it (US-4170).
+    contract = {
+        name: each
+        for name, each in _bounds(generated).items()
+        if not (name == "activity_id" and body is ProjectUpdateBody)
+    }
     assert _bounds(body) == contract, (
-        "the body of the route lacks the activity of the contract: US-4170 declares it, "
-        "and removes the exclusion of activity_id above"
+        "the body of the route lacks the activity of the contract: US-4180 declares it in the "
+        "update, and removes the exclusion of activity_id above"
     )
     assert _bounds(body)["label"][2], "the label carries its bounds"

@@ -10,6 +10,10 @@ compared character by character: a code another activity holds is refused naming
 or a label that is missing, too long or blank is refused by the contract before it gets here; the
 table refuses them anyway. The deactivation of an activity is never refused: the project that
 carries it keeps it (WF-REF-0200), and the reactivation is always available. Nothing is deleted.
+
+The other modules name an activity by its code and its label (``activities_named``), and judge the
+one a project is created with (``activity_fault``, US-4170): unknown or deactivated, it is refused
+at its field.
 """
 
 from dataclasses import dataclass
@@ -31,10 +35,11 @@ from waterfall.core.cost_settings.records import (
 )
 from waterfall.core.cost_settings.tables import Activity
 from waterfall.platform.database import contains, unique_violated
+from waterfall.platform.errors import FieldError
 from waterfall.platform.identifiers import new_id
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Collection, Sequence
     from uuid import UUID
 
     from sqlalchemy import SQLColumnExpression
@@ -44,6 +49,8 @@ if TYPE_CHECKING:
 
 CODE_INDEX = "uq_activity_code"
 IDENTIFIER_INDEX = "pk_activity"
+UNKNOWN_ACTIVITY = "UNKNOWN_ACTIVITY"
+INACTIVE_REFERENCE_OBJECT = "INACTIVE_REFERENCE_OBJECT"
 
 type ActivityColumn = Literal["code", "label", "is_active"]
 
@@ -85,6 +92,16 @@ class ActivityPage:
 
     activities: list[ActivityView]
     total: int
+
+
+@dataclass(frozen=True, slots=True)
+class ActivityNamed:
+    """An activity as another object names it: its code, its label of the day, its state."""
+
+    activity_id: UUID
+    code: str
+    label: str
+    is_active: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -246,3 +263,35 @@ def set_activity_activation(
     if activity.is_active != is_active:
         change_row(session, Activity, activity_id, {"is_active": is_active}, (lock_version, act))
     return _read_view(session, activity_id)
+
+
+def activities_named(session: Session, activity_ids: Collection[UUID]) -> dict[UUID, ActivityNamed]:
+    """Give the code, the label and the state of each activity named, deactivated included.
+
+    In one statement; an identifier of no activity is absent from the result.
+    """
+    if not activity_ids:
+        return {}
+    rows = session.execute(
+        select(Activity.id, Activity.code, Activity.label, Activity.is_active).where(
+            Activity.id.in_(activity_ids)
+        )
+    )
+    return {row[0]: ActivityNamed(*row) for row in rows}
+
+
+def activity_fault(session: Session, activity_id: UUID, pointer: str) -> FieldError | None:
+    """Judge an activity entered at ``pointer``: none if it is active, the refusal otherwise.
+
+    Unknown, ``UNKNOWN_ACTIVITY``; deactivated, ``INACTIVE_REFERENCE_OBJECT``: it is no longer
+    offered for entry (WF-REF-0200). The row is read ``FOR SHARE`` and held to the commit: a
+    deactivation waits for the write that entered it, which it then leaves to its project.
+    """
+    active = session.scalar(
+        select(Activity.is_active).where(Activity.id == activity_id).with_for_update(read=True)
+    )
+    if active is None:
+        return FieldError(pointer, UNKNOWN_ACTIVITY)
+    if not active:
+        return FieldError(pointer, INACTIVE_REFERENCE_OBJECT)
+    return None

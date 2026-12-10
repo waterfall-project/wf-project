@@ -27,6 +27,8 @@ from sqlalchemy import ColumnElement, SQLColumnExpression, case, false, func, or
 from sqlalchemy.exc import IntegrityError
 
 from waterfall.core.cost_settings.interface import (
+    activities_named,
+    activity_fault,
     missing_prerequisites,
     provision_category_active,
     read_actual_cost_mapping,
@@ -35,6 +37,7 @@ from waterfall.core.projects.commands import (
     BEFORE_IN_PROGRESS,
     NO_BACKGROUND_TASK_RUNNING,
     PROJECT_BEFORE_IN_PROGRESS,
+    PROJECT_MANAGER,
     PROJECT_NOT_TERMINAL,
     TERMINAL,
     Running,
@@ -79,8 +82,10 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Generator, Iterable, Mapping
     from datetime import date, datetime
 
+    from sqlalchemy import Select
     from sqlalchemy.orm import Session
 
+    from waterfall.core.cost_settings.interface import ActivityNamed
     from waterfall.platform.audit import Act
 
 # The six states of the cycle of life, as the contract says them (``ProjectState``).
@@ -96,6 +101,8 @@ RISKS_WRITE = "risks.write"
 # The unique index of the code of a project (migration of the tables of the projects).
 CODE_INDEX = "uq_project_code"
 RATIOS = ("win_probability", "inflation_rate")
+# Where the contract names the activity of a project created (``ProjectCreate.activity_id``).
+ACTIVITY_POINTER = "/activity_id"
 # The decimals the columns of the rates keep (``Numeric(5, 4)``): a value that has more would be
 # rounded by the base, which WF-DAT-0100 forbids, so it is refused.
 RATIO_DECIMALS = 4
@@ -218,6 +225,8 @@ class ProjectView:
     reference_revision_id: UUID | None
     current_revision_id: UUID | None
     commands: tuple[CommandAvailability, ...]
+    # Its activity, deactivated included, ``None`` without one (WF-PRJ-0100, WF-REF-0200).
+    activity: ActivityNamed | None
     created_at: datetime
     created_by: UUID | None
     updated_at: datetime
@@ -230,14 +239,18 @@ class ProjectFacts:
     """What the revisions read of a project: its state, its current revision, its rates.
 
     The rates are those a current revision follows until its marking (``Revision.inflation_rate``,
-    ``Revision.win_probability``).
+    ``Revision.win_probability``), and so is its activity, whose hourly rates price its labour
+    lines, the default ones without one (WF-PRJ-0100, WF-REF-0210).
+
+    No field has a default: a fact left out would read as « no activity » without a word.
     """
 
     state: str
     current_revision_id: UUID | None
     inflation_rate: Decimal
     win_probability: Decimal
-    reference_revision_id: UUID | None = None
+    reference_revision_id: UUID | None
+    activity_id: UUID | None
 
 
 def _facts(project: Project) -> ProjectFacts:
@@ -247,6 +260,7 @@ def _facts(project: Project) -> ProjectFacts:
         project.inflation_rate,
         project.win_probability,
         project.reference_revision_id,
+        project.activity_id,
     )
 
 
@@ -258,6 +272,7 @@ class ProjectDraft:
     description: str | None = None
     client: str | None = None
     code: str | None = None
+    activity_id: UUID | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -387,6 +402,10 @@ def _views(session: Session, projects: Iterable[Project], viewer: Viewer) -> lis
         and any(row.state not in TERMINAL for row in rows)
         else True
     )
+    # The activities the projects carry, named in one read (WF-PRJ-0100).
+    activities = activities_named(
+        session, {row.activity_id for row in rows if row.activity_id is not None}
+    )
     # The category of provision the declaration of a risk asks, read once (WF-RIS-0010).
     provision_active = (
         provision_category_active(session)
@@ -406,6 +425,7 @@ def _views(session: Session, projects: Iterable[Project], viewer: Viewer) -> lis
             order_received_on=row.order_received_on,
             reference_revision_id=row.reference_revision_id,
             current_revision_id=row.current_revision_id,
+            activity=None if row.activity_id is None else activities.get(row.activity_id),
             commands=tuple(
                 CommandAvailability(command, missing)
                 for command, missing in commands_of(
@@ -476,6 +496,28 @@ def project_facts(session: Session, project_id: UUID) -> ProjectFacts:
     if project is None:
         raise NotFoundError(NOT_FOUND)
     return _facts(project)
+
+
+def rate_followers(written: UUID | None, rated: Collection[UUID]) -> Select[UUID] | None:
+    """Give the query of the projects priced at a rate of the reference just written or removed.
+
+    ``written`` is the activity whose own rate it is, ``None`` for the default rate; ``rated`` the
+    activities that bear an own rate for its category and its year. An own rate prices the projects
+    of its activity alone; the default rate, the projects without an activity and those whose
+    activity bears no own rate for the category and the year (WF-REF-0210) — every project when no
+    activity bears one, ``None`` then: there is nothing to keep out.
+
+    The rule of the rate that prices a project is written twice, here for the projects it reaches
+    and in ``cost_settings.interface.hourly_rates.resolved_rates`` for the rate a project reads: the
+    layers forbid one module to hold both, so that they change together.
+    """
+    if written is not None:
+        return select(Project.id).where(Project.activity_id == written)
+    if not rated:
+        return None
+    return select(Project.id).where(
+        or_(Project.activity_id.is_(None), Project.activity_id.not_in(rated))
+    )
 
 
 def set_current_revision(
@@ -618,6 +660,10 @@ def _create(
     missing = missing_prerequisites(session)
     if missing:
         raise ConflictError(REFERENCE_INCOMPLETE, {"missing_prerequisites": list(missing)})
+    if draft.activity_id is not None:
+        fault = activity_fault(session, draft.activity_id, ACTIVITY_POINTER)
+        if fault is not None:
+            raise UnprocessableError(VALIDATION_FAILED, fields=(fault,))
     stamp = {
         "created_at": act.at,
         "created_by": act.author,
@@ -635,6 +681,7 @@ def _create(
         work_breakdown_lock_version=BORN_LOCK_VERSION,
         inflation_rate=Decimal(0),
         win_probability=Decimal(0),
+        activity_id=draft.activity_id,
         **stamp,
     )
     with _unique_code(session, identifier, draft.code):
@@ -660,7 +707,7 @@ def _create(
             Contributor(
                 project_id=project.id,
                 user_account_id=act.author,
-                kind="project_manager",
+                kind=PROJECT_MANAGER,
                 **stamp,
             )
         )
@@ -693,7 +740,8 @@ def create_project(
     """Create a project, and what is born with it (``createProject``).
 
     Refused while the minimal reference misses a prerequisite, each named (409
-    ``REFERENCE_INCOMPLETE``), and if the code is borne by another project (409
+    ``REFERENCE_INCOMPLETE``), if its activity is unknown or deactivated (422 at
+    ``/activity_id``, WF-PRJ-0100), and if the code is borne by another project (409
     ``ALREADY_EXISTS``). The creator is inscribed project manager; the default work package and
     order item bear the label of the project; the project is born ``created``, its transition
     written from no state; the creation is inscribed in the journal (WF-SEC-0030). Its partitions

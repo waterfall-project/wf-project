@@ -17,7 +17,7 @@ calcul des montants"), each in its own transaction, under the lock of each struc
   priced again (WF-REF-0050); one that keeps a rate is not, and a marked one keeps the rates of its
   marking. The own rate of an activity set, corrected or removed prices those of the projects of the
   activity; the default rate, those of the projects without one and of the projects whose activity
-  has no own rate for the category and the year (``follows_rate``, WF-REF-0210).
+  has no own rate for the category and the year (``rate_followers``, WF-REF-0210, WF-PRJ-0100).
 
 The last two leave the own estimates of the risks and their bases as they are: each is put out of
 date, as a re-estimate of the main structure does, its severity and its provision unchanged, and
@@ -30,17 +30,17 @@ ways (#2104, #2615):
    it before anything else, and no path that holds the lock of a revision or of a structure takes
    it after;
 2. the current revision, shared (``FOR SHARE``): a rate written reads the current revisions so
-   (``current_structures``), the designation, the change of the rate of inflation and the writing
-   of the work breakdown share it before they lock the project (``hold_current_revision``, #3654),
-   as a write of the tree does before its structure; the marking and the abandonment, which lock
-   it ``FOR UPDATE``, wait for it, or are waited for;
+   (``current_structures``), those of the projects priced at it alone, the designation, the change
+   of the rate of inflation and the writing of the work breakdown share it before they lock the
+   project (``hold_current_revision``, #3654), as a write of the tree does before its structure;
+   the marking and the abandonment, which lock it ``FOR UPDATE``, wait for it, or are waited for;
 3. the project, for the designation, the change of the rate of inflation and the writing of the
    work breakdown, after the revision — the order of the marking and of the abandonment;
 4. each structure of the revision, ``FOR UPDATE``, in the order of its identifier, the revisions in
    the order of their project: the lines are read under it, then priced.
 
 Written by US-1500/L2; the own estimates left to their update by US-3090/L4; the rates of the
-activities by US-4160/L1.
+activities by US-4160/L1, the projects of an activity by US-4170/L1.
 """
 
 from decimal import Decimal
@@ -54,7 +54,7 @@ from waterfall.core.estimate.reading import budgeted_of, rows_of
 from waterfall.core.estimate.tables import RevisionRate
 from waterfall.core.estimate.writing import write_budgeted
 from waterfall.core.planning.interface import lines_of_revision, refused_at, revision_lines
-from waterfall.core.projects.interface import project_facts
+from waterfall.core.projects.interface import project_facts, rate_followers
 from waterfall.core.revisions.interface import (
     current_structures,
     hold_current_revision,
@@ -63,7 +63,6 @@ from waterfall.core.revisions.interface import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Collection
     from datetime import datetime
     from uuid import UUID
 
@@ -128,28 +127,15 @@ def reinflate_project(session: Session, project_id: UUID, at: datetime) -> None:
             reprice_revision(session, (project_id, current), at, own_estimates=False)
 
 
-def follows_rate(written: UUID | None, carried: UUID | None, rated: Collection[UUID]) -> bool:
-    """Tell whether a project is priced at a rate just written for a category and a year.
-
-    ``written`` is the activity whose own rate was written or removed, ``None`` for the default
-    rate; ``carried`` the activity of the project, ``None`` without one; ``rated`` the activities
-    that bear an own rate for the category and the year. An own rate prices the projects of its
-    activity alone; the default rate, the projects without an activity and those whose activity
-    bears no own rate for the category and the year (WF-REF-0210).
-    """
-    if written is not None:
-        return carried == written
-    return carried is None or carried not in rated
-
-
 def reprice_after_rate(session: Session, written: RateWritten) -> None:
     """Price again the current revisions a rate of the reference just written or removed changes.
 
-    Those of the year of the rate whose project is priced at it (``follows_rate``) and whose lines
-    of the category keep no rate of their own: those of the year alone are read ``FOR SHARE`` (the
-    year is judged in the query) after the lock of the natures, then priced under the lock of each
-    structure. The own rates of the category and the year are read under the lock of the natures,
-    which every rate written holds. The employment of the category is judged under the locks, not
+    Those of the year of the rate whose project is priced at it (``rate_followers``) and whose lines
+    of the category keep no rate of their own: those alone are read ``FOR SHARE`` — the year and the
+    activity of the project are judged in the query, so that no other revision is shared (#5806) —
+    after the lock of the natures, then priced under the lock of each structure. The own rates of
+    the category and the year are read under the lock of the natures, which every rate written
+    holds. The employment of the category is judged under the locks, not
     before: a line created meanwhile would escape a judgement made without them. The rates kept
     (``RevisionRate``) are read once the revision is shared: they are inserted by the copy that
     opens a revision (``keep_rates``, not seen before its commit) and by the marking, deleted at its
@@ -161,13 +147,13 @@ def reprice_after_rate(session: Session, written: RateWritten) -> None:
         if written.activity_id is None
         else frozenset()
     )
+    followers = rate_followers(written.activity_id, rated)
     revisions: dict[UUID, UUID] = {}
-    for each in current_structures(session, lock=True, reference_year=written.year):
+    for each in current_structures(
+        session, lock=True, reference_year=written.year, projects=followers
+    ):
         revisions.setdefault(each.revision_id, each.project_id)
     for revision_id, project_id in revisions.items():
-        # TODO(#5806): the activity of the project, which US-4170/L1 gives the projects.
-        if not follows_rate(written.activity_id, None, rated):
-            continue
         kept = session.scalar(
             select(RevisionRate.id).where(
                 RevisionRate.project_id == project_id,

@@ -8,9 +8,10 @@ task, before its indicators (``register_marking``), keeps the images of what its
 role of a labour line, the calendar of each such role and the default calendar, each category of a
 line —, every field as the reference holds it then, its state, its audit and its counter included
 (``ResourceRoleImage``, ``CalendarImage``, ``CostCategoryImage``); a rate of the reference for its
-year (``reference``) for each category of labour its lines employ without a rate of its own, so
-that the rates it was priced at are all its own (WF-REF-0130); and the rate of inflation and the
-probability of winning of its project, on the revision (WF-REV-0030, WF-REV-0070). Nothing is read
+year and the activity of its project (``reference``; WF-PRJ-0100) for each category of labour its
+lines employ without a rate of its own, so that the rates it was priced at are all its own
+(WF-REF-0130); and the rate of inflation and the probability of winning of its project, on the
+revision (WF-REV-0030, WF-REV-0070). Nothing is read
 under a lock of the reference: the marking holds the lock of the revision, which every write that
 prices its lines waits for, and a rate of the reference written meanwhile is either committed
 before — the lines priced at it — or after, the revision then marked and left as it is
@@ -44,6 +45,7 @@ from waterfall.core.estimate.tables import (
     RevisionRole,
 )
 from waterfall.core.planning.interface import revision_line_nodes
+from waterfall.core.projects.interface import project_facts
 from waterfall.core.resource_settings.interface import (
     CalendarFilters,
     CalendarSort,
@@ -324,8 +326,9 @@ def _keep_rates(session: Session, marking: RevisionMarking) -> None:
         )
     )
     year = reference_year_of(session, revision_id)
-    # TODO(#5806): the rates of the activity of the project (US-4170/L1).
-    rates = resolved_rates(session, employed - held, year, activity_id=None)
+    # The rates of the activity of the project at the marking, which the revision keeps (0030).
+    activity_id = project_facts(session, project_id).activity_id
+    rates = resolved_rates(session, employed - held, year, activity_id=activity_id)
     if not rates:
         return
     session.execute(

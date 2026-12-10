@@ -430,7 +430,7 @@ fournit — piste A de #4939, écartée.
 
 ## US-4170 — Un projet porte une activité, choisie à sa création, et se chiffre à ses taux
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-PRJ-0100-A`, `WF-DEV-0010-A`
 - **opérations** : `createProject`, `getProject`, `listProjects`, `listNodes`, `getEstimateIndicators`, et `listActivities` — à créer
 - **issue** : 5798

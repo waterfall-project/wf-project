@@ -62,6 +62,7 @@ from waterfall.core.projects.interface import (
     SubprojectSort,
     WorkBreakdownFilters,
     list_subprojects,
+    project_facts,
     read_project,
     read_work_breakdown,
     work_breakdown_items,
@@ -222,7 +223,8 @@ def read_reference(session: Session, order: ExportOrder, year: int, *, marked: b
             for each in held.categories.values()
         }
     labour = [key for key, each in categories.items() if each.kind == "labour"]
-    rates = held_rates(session, (project_id, revision_id, year), labour)
+    activity_id = project_facts(session, project_id).activity_id
+    rates = held_rates(session, (project_id, revision_id, year), labour, activity_id=activity_id)
     return Reference(roles, categories, rates)
 
 

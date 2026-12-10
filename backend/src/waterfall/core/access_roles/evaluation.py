@@ -39,6 +39,7 @@ from waterfall.core.access_roles.tables import (
 from waterfall.core.projects.interface import (
     IS_CONTRIBUTOR,
     IS_PROJECT_MANAGER,
+    PROJECT_MANAGER,
     ContributorKind,
     Viewer,
     contributor_kind,
@@ -230,7 +231,7 @@ def judge_project(
         require(actor, permission)
         if not CONSULTATION[permission] and standing.kind is None:
             raise ForbiddenError(NOT_CONTRIBUTOR, {"missing_condition": IS_CONTRIBUTOR})
-    if manager and standing.kind != "project_manager":
+    if manager and standing.kind != PROJECT_MANAGER:
         if standing.kind is None:
             raise ForbiddenError(NOT_CONTRIBUTOR, {"missing_condition": IS_CONTRIBUTOR})
         raise ForbiddenError(NOT_PROJECT_MANAGER, {"missing_condition": IS_PROJECT_MANAGER})
