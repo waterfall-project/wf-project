@@ -146,6 +146,12 @@ US-4170b #6007, sonnet, « Pas avec » US-4170/L1 et US-4180/L1 :
 - #6001 — `core/risks/commands.py` redéfinit `PROJECT_MANAGER` (WF-ARC-0010-A) : il importe le
   genre de rôle de `projects.interface`.
 
+Relevé à la revue d'US-4160/L2, le 2026-12-10 ; un lot ajouté, US-4160b #6119, sonnet, sans
+dépendance, avant la livraison dans `main` (décision de l'auteur) :
+
+- #6091 — la page « Coûts » relit la liste des activités avec `include_inactive` après un refus, et
+  deux tests de page disent mal ce qu'ils prouvent.
+
 ## Conception
 
 Écrite contre `main` du 2026-12-06 (spécification 1.0.12). EP-35 et EP-30 réécrivent d'ici la
