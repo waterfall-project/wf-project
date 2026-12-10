@@ -81,7 +81,7 @@ from waterfall.core.users.tables import UserAccount
 from waterfall.platform.audit import AuditEntry
 from waterfall.platform.database import Database, utc_now
 from waterfall.platform.keycloak import IdentityProviderError, Keycloak
-from waterfall.platform.keycloak_admin import KeycloakAdmin
+from waterfall.platform.keycloak_admin import KeycloakAdmin, PasswordLink
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterator
@@ -890,7 +890,7 @@ def test_a_link_read_from_the_extension_never_shows_itself() -> None:
     answer = {"url": "https://example.org/x?key=secret", "expires_at": "2026-10-11T12:00:00Z"}
     with closing(Answering(answer)) as keycloak:
         link = KeycloakAdmin(keycloak, served_settings()).make_password_link(NOBODY)
-    assert link is not None
+    assert isinstance(link, PasswordLink)
     assert (link.url, link.expires_at) == (
         "https://example.org/x?key=secret",
         datetime(2026, 10, 11, 12, tzinfo=UTC),

@@ -1106,7 +1106,7 @@ réexamen précédent — écartées (#5684).
 
 ## US-4380 — Le lien de fixation d'un compte que le fournisseur d'identité ne connaît pas est refusé en le disant
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-ADM-0140 est tenue telle qu'elle est ; l'US déclare un refus que le service rendait en erreur
 - **opérations** : `createPasswordSetupLink`, `resendInvitation`, `listUsers`
 - **issue** : 5964

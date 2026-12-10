@@ -65,7 +65,7 @@ class Granting(Watching):
         super().__init__(keycloak, settings, database)
         self.meanwhile: Callable[[], object] = lambda: None
 
-    def make_password_link(self, subject: str) -> PasswordLink | None:
+    def make_password_link(self, subject: str) -> PasswordLink:
         """Note, then give a link valid one hour."""
         del subject
         self._note("make_password_link")

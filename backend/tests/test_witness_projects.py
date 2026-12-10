@@ -412,7 +412,8 @@ def test_a_second_loading_finds_the_projects_there_and_writes_nothing(
     logs.clear()
     assert load_witness(settings) == 0
     assert [record["event"] for record in logs.records if "witness." in record["event"]] == [
-        "witness.already_loaded"
+        "witness.already_loaded",
+        "witness.accounts_cannot_sign_in",
     ]
     assert counts(witness) == before
     # PRJ-001 and PRJ-002, and the ten projects of the slice of the portfolio.

@@ -69,9 +69,21 @@ IDENTITY_POINTERS = {
 }
 
 # Why the invitation of an account did not leave: the realm has no mail server, its server did not
-# take the mail, Keycloak does not answer, or the realm holds the account as no local one — linked
-# since to an identity of an external provider, or read from a directory (#2226).
-type InvitationFailure = Literal["no_mail_server", "not_sent", "provider_unavailable", "not_local"]
+# take the mail, Keycloak does not answer, the realm holds the account as no local one — linked
+# since to an identity of an external provider, or read from a directory (#2226) —, or the realm
+# does not hold it at all: removed in its console, or never created there (US-4380).
+type InvitationFailure = Literal[
+    "no_mail_server", "not_sent", "provider_unavailable", "not_local", "unknown_account"
+]
+
+# The refusals of the invitation by the extension, by their status and their error, and what each
+# says of it: the 502 of a proxy, which carries no such error, is Keycloak failing.
+INVITATION_REFUSALS: dict[tuple[int, str], InvitationFailure] = {
+    (HTTPStatus.CONFLICT, "not_local"): "not_local",
+    (HTTPStatus.NOT_FOUND, "unknown_user"): "unknown_account",
+    (HTTPStatus.CONFLICT, "no_mail_server"): "no_mail_server",
+    (HTTPStatus.BAD_GATEWAY, "not_sent"): "not_sent",
+}
 
 logger = get_logger(__name__)
 
@@ -88,6 +100,15 @@ class NoInstallationLink(Enum):
 
 
 REFUSALS_OF_THE_INSTALLATION_LINK = frozenset(why.value for why in NoInstallationLink)
+
+
+class NoPasswordLink(Enum):
+    """Why the extension made no link that sets the password of an account (US-4380)."""
+
+    # The realm holds the account as no local one: read from a directory, or relayed.
+    NOT_LOCAL = "not_local"
+    # The realm does not hold the account: removed in its console, or never created there.
+    UNKNOWN_ACCOUNT = "unknown_account"
 
 
 @dataclass(frozen=True, slots=True)
@@ -198,6 +219,18 @@ def _not_local(response: httpx2.Response) -> bool:
     return (
         response.status_code == HTTPStatus.CONFLICT
         and _document(response).get("error") == "not_local"
+    )
+
+
+def _unknown_account(response: httpx2.Response) -> bool:
+    """Tell whether the extension refused a link to an account the realm does not hold (US-4380).
+
+    Only its own 404, which names the account unknown: a 404 without it — the extension absent, a
+    proxy — is a defect of the platform, not a refusal.
+    """
+    return (
+        response.status_code == HTTPStatus.NOT_FOUND
+        and _document(response).get("error") == "unknown_user"
     )
 
 
@@ -376,7 +409,8 @@ class KeycloakAdmin:
         is given: the realm has no mail server — an installation without one gives the link by
         hand (WF-CMP-0030) —, its server did not take the mail, or Keycloak does not answer. The
         account exists all the same, and its link may be asked for again. ``not_local`` if the
-        realm holds the account as no local one, which has no link (#2226).
+        realm holds the account as no local one, which has no link (#2226), ``unknown_account`` if
+        it does not hold it at all (US-4380): neither is a failure of the provider.
         """
         path = f"{self._extension}/users/{quote(subject, safe='')}/invitation"
         try:
@@ -384,31 +418,31 @@ class KeycloakAdmin:
             response = self._as_service("POST", path, answered={HTTPStatus.BAD_GATEWAY})
         except UnavailableError:
             return "provider_unavailable"
-        if _not_local(response):
-            return "not_local"
-        error = _document(response).get("error")
+        refused = (response.status_code, _text(_document(response), "error"))
+        failure = INVITATION_REFUSALS.get(refused)
+        if failure is not None:
+            return failure
         if response.status_code == HTTPStatus.BAD_GATEWAY:
-            if error == "not_sent":
-                return "not_sent"
             # Not the extension's: a proxy says Keycloak failed, as ``Keycloak.send`` logs it.
             logger.warning("identity_provider.failed", status=response.status_code)
             return "provider_unavailable"
-        if response.status_code == HTTPStatus.CONFLICT and error == "no_mail_server":
-            return "no_mail_server"
         expect(response, HTTPStatus.NO_CONTENT)
         return None
 
-    def make_password_link(self, subject: str) -> PasswordLink | None:
+    def make_password_link(self, subject: str) -> PasswordLink | NoPasswordLink:
         """Have the extension make the link that sets the password of a local account.
 
-        Valid one hour and once, it replaces the one made before it (WF-ADM-0140). ``None`` if the
-        realm holds the account as no local one: read from a directory, or relayed by an external
-        provider since Waterfall created it. An account the realm no longer holds is a defect.
+        Valid one hour and once, it replaces the one made before it (WF-ADM-0140). Why it made
+        none, if the realm holds the account as no local one — read from a directory, or relayed
+        by an external provider since Waterfall created it —, or does not hold it at all: removed
+        in its console, or never created there, as the accounts of the witness (US-4380).
         """
         path = f"{self._extension}/users/{quote(subject, safe='')}"
         response = self._as_service("POST", path)
         if _not_local(response):
-            return None
+            return NoPasswordLink.NOT_LOCAL
+        if _unknown_account(response):
+            return NoPasswordLink.UNKNOWN_ACCOUNT
         made = _document(expect(response, HTTPStatus.OK))
         url, expires_at = _text(made, "url"), _text(made, "expires_at")
         try:

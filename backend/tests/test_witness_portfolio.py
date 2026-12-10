@@ -263,7 +263,8 @@ def test_a_second_loading_of_the_slice_finds_it_there_and_writes_nothing(
     logs.clear()
     assert load(service_database_url) == 0
     assert [record["event"] for record in logs.records if "witness." in record["event"]] == [
-        "witness.already_loaded"
+        "witness.already_loaded",
+        "witness.accounts_cannot_sign_in",
     ]
     assert counts(witness) == before
     assert identifying(witness) == identified
