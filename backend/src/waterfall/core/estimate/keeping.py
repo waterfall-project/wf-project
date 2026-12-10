@@ -396,6 +396,11 @@ def keep_left_rates(session: Session, project_id: UUID, shift: ActivityShift) ->
     it is: proposed already, against the rates of the new activity. Nothing is priced again: the
     amounts are those before (WF-PRJ-0100). The first change keeps the activity left beside these
     rates; a next one leaves it while a rate kept from it stays (#6028).
+
+    Two limits, put to the author with #6028 and fixed by tests: an A → B → A keeps the columns
+    reading A until no rate kept from A remains; and, a rate of B accepted while another rate stays
+    kept from A, a B → C turns the rate of B into one kept ``previous_activity`` under the name of
+    A, as the categories employed since and without a rate are frozen at the rate of B.
     """
     current = seize_current_revision(session, project_id)
     if current is None:
@@ -543,6 +548,8 @@ def apply_update(session: Session, project_id: UUID, update: RateUpdate, act: Ac
         session.flush()
         if not any(row.origin == PREVIOUS_ACTIVITY for row in rows.values()):
             # No rate is kept from the activity left any more: the revision keeps it no longer.
+            # A limit case: the rows ``previous_activity`` of a category the new activity gives no
+            # rate are not listed in the proposal, so they cannot be accepted and keep the columns.
             keep_activity(session, project_id, rating.revision_id, None)
         with refused_at((CATEGORIES,)):
             reprice_revision(session, (project_id, rating.revision_id), act.at, frozenset(proposed))

@@ -34,8 +34,9 @@ from project_activity_support import (
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 from remaining_support import line_named
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from statements_support import heard, tables_of
 from support import ContractClient, nowhere, wait_for_a_lock
 
 from waterfall.api.app import create_app
@@ -49,6 +50,7 @@ from waterfall.core.cost_settings.interface import (
     set_hourly_rate,
     update_activity,
 )
+from waterfall.core.cost_settings.records import NATURES_LOCK
 from waterfall.core.cost_settings.tables import Activity, CostCategory, HourlyRate
 from waterfall.core.costs.interface import PROJECT
 from waterfall.core.estimate.interface import ActivityChange, rate_update_proposal
@@ -66,6 +68,7 @@ from waterfall.core.resource_settings.tables import ResourceRole
 from waterfall.core.revisions.interface import KeptActivity, kept_activity, open_revision_by_task
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
+from waterfall.platform.errors import ForbiddenError, NotFoundError
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 from waterfall.platform.logs import logging_context
 from waterfall.platform.tasks import PROJECT as TASK_PROJECT
@@ -393,6 +396,7 @@ def test_the_proposal_after_a_change_of_activity_is_read_the_same_after_a_restar
     )
 
 
+@pytest.mark.requirement("WF-REV-0060-A")
 @pytest.mark.story("US-4180")
 def test_a_to_b_then_c_without_acceptance_names_a_the_activity_of_the_rates_kept(
     api: ContractClient, apart: SetApart, database: Database
@@ -410,6 +414,7 @@ def test_a_to_b_then_c_without_acceptance_names_a_the_activity_of_the_rates_kept
     assert offered(api, tree) == [("Ingénierie", "120.00", "100.00", "reference_rate")]
 
 
+@pytest.mark.requirement("WF-REV-0060-A")
 @pytest.mark.story("US-4180")
 def test_a_to_b_and_back_to_a_proposes_the_rates_kept_against_a_and_names_no_change(
     api: ContractClient, apart: SetApart, database: Database
@@ -427,6 +432,69 @@ def test_a_to_b_and_back_to_a_proposes_the_rates_kept_against_a_and_names_no_cha
     assert worth(tree, "ING") == "1200.00"
 
 
+@pytest.mark.requirement("WF-REV-0060-A")
+@pytest.mark.story("US-4180")
+def test_a_to_b_back_to_a_then_c_names_a_the_activity_of_the_rates_kept(
+    api: ContractClient, apart: SetApart, database: Database
+) -> None:
+    # « A → B → A → C » : the rates kept stay those of A through the return, so ``previous`` is A.
+    c = activity(database, "AER", "Aéronautique")
+    tree = priced(api, apart, apart.a)
+    changed(api, tree.stage, apart.b)
+    changed(api, tree.stage, apart.a)
+    changed(api, tree.stage, c)
+    read = proposal(api, tree)
+    assert read["activity_change"] == {
+        "previous": NUC,
+        "current": {"code": "AER", "label": "Aéronautique"},
+    }
+    assert kept_by(tree.stage, tree.revision) == [(Decimal("120.00"), "previous_activity")]
+
+
+@pytest.mark.requirement("WF-REV-0060-A")
+@pytest.mark.story("US-4180")
+def test_a_to_b_and_back_to_a_keeps_a_in_the_columns_of_the_revision_choice_put_to_the_author_6028(
+    api: ContractClient, apart: SetApart
+) -> None:
+    # The choice made, put to the author (#6028): the design reads the columns null again when the
+    # activity returns to the one of the rates kept; the code keeps them non null until no rate
+    # kept from the activity left remains. This test fixes what the code does, so that a change
+    # of the choice is a small one: the revision still reads A, though the project is of A.
+    tree = priced(api, apart, apart.a)
+    changed(api, tree.stage, apart.b)
+    changed(api, tree.stage, apart.a)
+    assert left_by(tree) == "NUC"
+    assert kept_by(tree.stage, tree.revision) == [(Decimal("120.00"), "previous_activity")]
+
+
+@pytest.mark.requirement("WF-REV-0060-A")
+@pytest.mark.story("US-4180")
+def test_a_rate_accepted_at_b_is_kept_as_the_rate_of_a_when_the_project_passes_on_to_c(
+    api: ContractClient, apart: SetApart, database: Database
+) -> None:
+    # A → B, the update accepted at the rate of B (100), then B → C: the rate of B becomes the one
+    # kept ``previous_activity``, while the columns of the revision read A, the activity of the
+    # first change (the rule follows « previous = A », put to the author with #6028): the amount
+    # kept under the name of A is the rate of B.
+    c = activity(database, "AER", "Aéronautique")
+    tree = priced(api, apart, apart.a)
+    # A second category, rated for A alone, stays kept from A, so the columns still read A.
+    written(tree, unrated(database, apart, "ELE", "Électricité"), "ELE")
+    changed(api, tree.stage, apart.b)
+    accept(api, tree, apart.costs.labour)
+    assert kept_by(tree.stage, tree.revision) == [
+        (Decimal("90.00"), "previous_activity"),
+        (Decimal("100.00"), "reference"),
+    ]
+    changed(api, tree.stage, c)
+    assert kept_by(tree.stage, tree.revision) == [
+        (Decimal("90.00"), "previous_activity"),
+        (Decimal("100.00"), "previous_activity"),
+    ]
+    assert left_by(tree) == "NUC"
+
+
+@pytest.mark.requirement("WF-REV-0060-A")
 @pytest.mark.story("US-4180")
 def test_a_project_without_activity_that_takes_one_names_no_activity_left(
     api: ContractClient, apart: SetApart
@@ -441,6 +509,7 @@ def test_a_project_without_activity_that_takes_one_names_no_activity_left(
     assert (left_by(tree), worth(tree, "ING")) == (None, "1000.00")
 
 
+@pytest.mark.requirement("WF-REV-0060-A")
 @pytest.mark.story("US-4180")
 def test_a_change_of_activity_while_an_update_of_the_year_is_proposed_gives_one_presentation(
     api: ContractClient, apart: SetApart, monkeypatch: pytest.MonkeyPatch
@@ -474,6 +543,7 @@ def test_a_change_of_activity_while_an_update_of_the_year_is_proposed_gives_one_
     assert "activity_change" not in read
 
 
+@pytest.mark.requirement("WF-REV-0060-A")
 @pytest.mark.story("US-4180")
 @pytest.mark.parametrize("accepted", [False, True], ids=["proposed", "accepted"])
 def test_without_a_current_revision_the_next_one_presents_the_change_at_its_creation(
@@ -502,6 +572,7 @@ def test_without_a_current_revision_the_next_one_presents_the_change_at_its_crea
     assert worth(tree, "ING") == "1200.00"
 
 
+@pytest.mark.requirement("WF-REV-0060-A")
 @pytest.mark.story("US-4180")
 def test_a_revision_a_task_opens_after_the_change_keeps_the_rates_and_the_proposal_stays(
     api: ContractClient, apart: SetApart
@@ -575,6 +646,8 @@ def test_a_revision_marked_without_activity_shows_none_beside_one_that_keeps_one
 # --- The task, the locks and the cache ------------------------------------------------------------
 
 
+@pytest.mark.requirement("WF-PRJ-0100-A")
+@pytest.mark.requirement("WF-ARC-0100-A")
 @pytest.mark.story("US-4180")
 def test_a_change_of_activity_waits_for_the_end_of_a_background_task_and_the_same_one_does_not(
     api: ContractClient, apart: SetApart, queue: TaskQueue
@@ -601,6 +674,7 @@ def test_a_change_of_activity_waits_for_the_end_of_a_background_task_and_the_sam
     assert kept_by(tree.stage, tree.revision) == []
 
 
+@pytest.mark.requirement("WF-PRJ-0100-A")
 @pytest.mark.story("US-4180")
 def test_a_rate_written_during_a_change_of_activity_waits_for_it_and_finds_the_rates_kept(
     api: ContractClient, apart: SetApart, database: Database
@@ -631,9 +705,108 @@ def test_a_rate_written_during_a_change_of_activity_waits_for_it_and_finds_the_r
     assert offered(api, tree) == [("Ingénierie", "120.00", "100.00", "reference_rate")]
 
 
+@pytest.mark.requirement("WF-PRJ-0100-A")
+@pytest.mark.story("US-4180")
+def test_a_change_of_activity_locks_the_revision_before_the_project_and_a_line_written_waits(
+    api: ContractClient, apart: SetApart, database: Database
+) -> None:
+    # The change seizes the current revision ``FOR UPDATE`` before the project (#6095): read in the
+    # statements it sends. The write of a line, which shares the revision, waits for its commit
+    # and then goes through.
+    tree = priced(api, apart, apart.a)
+    project_id = UUID(tree.stage.project["project_id"])
+    manager = Viewer(tree.stage.manager.user_id, PROJECT_MANAGER)
+    lock_version = api.get(project_path(tree.stage), headers=tree.stage.manager.headers).json()[
+        "lock_version"
+    ]
+    task = tree.made("Tâche concurrente")
+    role = str(apart.costs.role)
+    with ThreadPoolExecutor(1) as pool, Session(database.engine) as changing:
+        with heard(database.engine) as sent:
+            update_project(
+                changing,
+                project_id,
+                ProjectChange({"activity_id": apart.b}, lock_version),
+                Act(tree.stage.manager.user_id, utc_now()),
+                manager,
+            )
+        locking = [tables_of(each) for each in sent if "FOR UPDATE" in each.upper()]
+        first = {
+            name: next(at for at, tables in enumerate(locking) if name in tables)
+            for name in ("revision", "project")
+        }
+        assert first["revision"] < first["project"]
+        writing = pool.submit(
+            Lines(tree).create, task, label="NEW", quantity="1", hours="5", resource_role_id=role
+        )
+        wait_for_a_lock(database)
+        assert not writing.done()
+        changing.commit()
+        answer = writing.result(timeout=30)
+    assert answer.status_code == 201, answer.text
+
+
+@pytest.mark.requirement("WF-PRJ-0100-A")
+@pytest.mark.story("US-4180")
+def test_an_account_that_manages_nothing_waits_for_no_write_before_its_refusal(
+    api: ContractClient, apart: SetApart, database: Database
+) -> None:
+    # The locks of a new activity are taken after the right is judged: while a change of a nature
+    # holds its lock, an account that is no manager of the project, sending an activity that
+    # differs, is refused at once and waits for nothing.
+    tree = priced(api, apart, apart.a)
+    project_id = UUID(tree.stage.project["project_id"])
+    outsider = Viewer(tree.stage.outsider.user_id, PROJECT_MANAGER)
+    lock_version = tree.stage.project["lock_version"]
+
+    def attempt() -> None:
+        with Session(database.engine) as session:
+            update_project(
+                session,
+                project_id,
+                ProjectChange({"activity_id": apart.b}, lock_version),
+                Act(outsider.user_id, utc_now()),
+                outsider,
+            )
+
+    with ThreadPoolExecutor(1) as pool, tree.stage.owner.begin() as connection:
+        connection.execute(select(func.pg_advisory_xact_lock(NATURES_LOCK)))
+        refused = pool.submit(attempt)
+        with pytest.raises((ForbiddenError, NotFoundError)):
+            refused.result(timeout=10)
+
+
+@pytest.mark.requirement("WF-PRJ-0100-A")
+@pytest.mark.story("US-4180")
+def test_an_activity_sent_back_unchanged_takes_no_lock_of_the_revision_nor_of_the_natures(
+    api: ContractClient, apart: SetApart, database: Database
+) -> None:
+    # The activity the project carries, sent again: no ``FOR UPDATE`` of the revision and no lock
+    # of the natures; the project alone is locked.
+    tree = priced(api, apart, apart.a)
+    project_id = UUID(tree.stage.project["project_id"])
+    manager = Viewer(tree.stage.manager.user_id, PROJECT_MANAGER)
+    path = project_path(tree.stage)
+    lock_version = api.get(path, headers=tree.stage.manager.headers).json()["lock_version"]
+    with Session(database.engine) as session, heard(database.engine) as sent:
+        update_project(
+            session,
+            project_id,
+            ProjectChange({"activity_id": apart.a}, lock_version),
+            Act(tree.stage.manager.user_id, utc_now()),
+            manager,
+        )
+        session.commit()
+    locking = [each for each in sent if "FOR UPDATE" in each.upper()]
+    assert locking
+    assert all("revision" not in tables_of(each) for each in locking)
+    assert not any("pg_advisory_xact_lock_shared" in each for each in sent)
+
+
+@pytest.mark.requirement("WF-PRJ-0100-A")
 @pytest.mark.story("US-4180")
 def test_the_key_of_the_day_of_the_indicators_follows_the_activity_of_the_project(
-    api: ContractClient, apart: SetApart
+    api: ContractClient, apart: SetApart, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # The indicators are computed at the rates of the activity of the project: the key of their
     # entry of the day reads it (#6095), so that no entry of an activity left is served. A project
@@ -669,3 +842,16 @@ def test_the_key_of_the_day_of_the_indicators_follows_the_activity_of_the_projec
     before = key()
     changed(api, tree.stage, apart.b)
     assert key() != before
+    # Apart from the counter of the project, which a change moves too: held still, the key differs
+    # by the activity alone, and the activity sent back brings the first key again.
+
+    def still(*_arguments: object) -> int:
+        return 0
+
+    monkeypatch.setattr("waterfall.core.indicators.caching.stored_lock_version", still)
+    at_b = key()
+    changed(api, tree.stage, apart.a)
+    at_a = key()
+    assert at_a != at_b
+    changed(api, tree.stage, apart.b)
+    assert key() == at_b
