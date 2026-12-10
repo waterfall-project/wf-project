@@ -31,7 +31,7 @@ import { OPTIONAL_READ_REFUSALS, readUnlessRefused } from "@/api/problem";
 import { serverClient } from "@/api/server";
 import { ContextBanner, type Restrictions } from "@/components/context/context-banner";
 import { askSubprojects } from "@/components/context/reading";
-import { exchangesHref } from "@/components/exchanges/exchanges-href";
+import { exchangesView } from "@/components/exchanges/exchanges-link";
 import { breakdownChip } from "@/components/grid/breakdown-filter";
 import { CardsReading, ReadCardsAnew } from "@/components/grid/cards-reading";
 import { TreeFilters } from "@/components/grid/tree-filters";
@@ -122,6 +122,9 @@ const KANBAN = leafOf("FBS-4.5.3");
  * The workload of the project (FBS-4.4.4): the remaining to commit is what it is computed on here.
  */
 const WORKLOAD = leafOf("FBS-4.4.4");
+
+/** The imports and exports of the project, a leaf of the planning with a screen of its own. */
+const EXCHANGES = leafOf("FBS-4.3.4");
 
 /** The spending projection of the project (FBS-4.4.5), on the same remaining to commit. */
 const SPENDING = leafOf("FBS-4.4.5");
@@ -217,7 +220,13 @@ export default async function RemainingPage({
               kanban: functionHref(KANBAN, at.context),
               workload: onBasis(functionHref(WORKLOAD, at.context), "current_remaining"),
               spending: onBasis(functionHref(SPENDING, at.context), "current_remaining"),
-              exchanges: exchangesHref(screen.reading.project, "remaining", at.context),
+              exchanges: exchangesView(
+                screen.reading.project,
+                screen.reading.revision,
+                "remaining",
+                at.context,
+                EXCHANGES,
+              ),
             }}
           />
           <Suspense fallback={<RemainingSummaryLoading />}>

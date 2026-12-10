@@ -63,7 +63,7 @@ and realised ahead of the revision of the specification that draws it. The revis
 tree and removes it from this table, and the check fails until then to say so. None today: FBS-1.6
 (#3197) and FBS-4.4.5 (#3643) are in the tree since the specification 1.0.7."""
 
-LED_BY_THE_MENU: frozenset[str] = frozenset({"FBS-4.3.1", "FBS-4.3.4", "FBS-4.3.5"})
+LED_BY_THE_MENU: frozenset[str] = frozenset({"FBS-4.3.1", "FBS-4.3.5"})
 """The leaves with a screen of their own that the page of their function does not link to: the
 menu, which shows each under its function, is their one path (US-3790, #3544)."""
 

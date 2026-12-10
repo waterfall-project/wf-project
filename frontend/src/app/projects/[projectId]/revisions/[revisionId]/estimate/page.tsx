@@ -36,7 +36,7 @@ import type { ProjectReading } from "@/components/context/reading";
 import { type CardsSource, indicatorCards } from "@/components/indicator-cards";
 import { startReading } from "@/components/start-reading";
 import { EstimateSummaryLoading } from "@/components/estimate/estimate-summary";
-import { exchangesHref } from "@/components/exchanges/exchanges-href";
+import { exchangesView } from "@/components/exchanges/exchanges-link";
 import { breakdownChip } from "@/components/grid/breakdown-filter";
 import { CardsReading, ReadCardsAnew } from "@/components/grid/cards-reading";
 import { TreeFilters } from "@/components/grid/tree-filters";
@@ -175,6 +175,9 @@ const RESTRICTS: Restrictions = {
 /** The workload of the project, a leaf of the estimate with a screen of its own (FBS-4.4.4). */
 const WORKLOAD = leafOf("FBS-4.4.4");
 
+/** The imports and exports of the project, a leaf of the planning with a screen of its own. */
+const EXCHANGES = leafOf("FBS-4.3.4");
+
 /** The spending projection of the project, the other leaf of the estimate (FBS-4.4.5). */
 const SPENDING = leafOf("FBS-4.4.5");
 
@@ -290,7 +293,13 @@ export default async function EstimatePage({
                 functionHref(SPENDING, at.context),
                 estimateBasis(screen.reading.project),
               ),
-              exchanges: exchangesHref(screen.reading.project, "estimate", at.context),
+              exchanges: exchangesView(
+                screen.reading.project,
+                screen.reading.revision,
+                "estimate",
+                at.context,
+                EXCHANGES,
+              ),
             }}
           />
           <StructureLateNote structure={screen.read} />

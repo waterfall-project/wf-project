@@ -2368,8 +2368,11 @@ command is offered.
 ### The imports and exports screen
 
 The imports and exports screen, `…/revisions/[r]/exchanges` (`frontend/src/components/exchanges/`,
-US-0260), is the FBS-4.3.4 sheet of the planning, whose header leads to it in the same context,
-like the one of the actual costs screen; an import nevertheless applies to the current revision,
+US-0260), is the FBS-4.3.4 sheet of the planning, which the « Import / Export » button of the four grids
+(planning, estimate, remaining to commit, actual costs) opens in the same context, on the nature of
+the grid (`kind`, US-4260): the screen then mounts only the import, the exports and the listed
+imports of that nature, under a choice of the natures; without `kind`, the four. An import
+nevertheless applies to the current revision,
 created if needed (WF-INTF-0090), whatever the revision read. An import is done in two steps
 (WF-ARC-0100): the command of its nature opens in the page the choice of the file — and, for an
 extraction of actual costs, the period it covers —, which a server action uploads for an import
@@ -2401,8 +2404,8 @@ screen (`ImportPart`), and shows there the report of the import its address name
 screen is guarded by the commands it exercises, and not by the mere reading of the planning (#521):
 it shows itself to a session that reads the planning, of which it is the sheet, or to which the
 project lists an import (`listsAnImport`) — an estimator, whom the estimate and the remaining to
-commit lead there when the project lists their import, available or not, the screen then
-presenting it with its conditions (`exchangesHref`, WF-IHM-0090); it is not found for anyone else.
+commit lead there when the project lists their import, available or not, the button then
+presenting it with its conditions (`exchangesView`, `exchanges-link.ts`, WF-IHM-0090); it is not found for anyone else.
 The list of the imports, paginated by the server (`offset`, `ListPages` of
 `components/grid/list-pages.tsx`), leads to the report of each; the export request only offers the
 natures that the revision read offers to export (`exportOffers`, `export_*`) — an export, guarded

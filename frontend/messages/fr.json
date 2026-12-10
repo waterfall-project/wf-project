@@ -4632,6 +4632,10 @@
     }
   },
   "exchanges": {
+    "kinds": {
+      "label": "Type de fichier",
+      "all": "Toutes"
+    },
     "subtitle": "Importer un fichier en deux temps — l’analyse, puis l’application confirmée — ou demander un export.",
     "refused": "Refusé à l’application, le fichier est supprimé : relancez l’import pour le reprendre.",
     "import": {
@@ -4770,6 +4774,8 @@
       "purgedListed": "L’import que l’adresse nomme n’existe plus : il a été supprimé à l’échéance de sa conservation ou à son abandon. Les imports du projet sont listés ci-dessous.",
       "title": "Imports du projet",
       "none": "Aucun import n’a encore été ouvert sur ce projet.",
+      "noneHere": "Aucun des {read, plural, one {# import} other {# imports}} de cette page n’est de ce type de fichier ; les autres pages en comptent peut-être.",
+      "someHere": "{shown, plural, one {# import} other {# imports}} sur les {read} de cette page {shown, plural, one {est} other {sont}} de ce type de fichier.",
       "file": "Fichier",
       "kind": "Nature",
       "status": "État",

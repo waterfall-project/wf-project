@@ -30,7 +30,7 @@ import { FUNCTION_GROUPS, path, text } from "./routes";
  * The leaves of the planning that its screen does not link to: the menu, which shows each under its
  * function, is their one path (US-3790); `LED_BY_THE_MENU` of `tools/src/wftools/screens.py`.
  */
-const LED_BY_THE_MENU: ReadonlySet<string> = new Set(["FBS-4.3.1", "FBS-4.3.4", "FBS-4.3.5"]);
+const LED_BY_THE_MENU: ReadonlySet<string> = new Set(["FBS-4.3.1", "FBS-4.3.5"]);
 
 /** An address whose path is the one given, whatever its query: the context a link carries. */
 function at(route: string): RegExp {
@@ -140,10 +140,11 @@ for (const group of FUNCTION_GROUPS) {
           await start(page, path(fn.route));
           // The screen is rendered before its lack of a link is believed.
           await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: WORKING });
-          const name = text(leaf.label);
-          await expect(page.getByRole("main").getByRole("link", { name, exact: true })).toHaveCount(
-            0,
-          );
+          // Found by its address, not by its name: a link of a header bears a short label, which
+          // a search by the full name of the function would never meet (#6065).
+          await expect(
+            page.getByRole("main").locator(`a[href^="${path(leaf.route)}"]`),
+          ).toHaveCount(0);
         });
         continue;
       }

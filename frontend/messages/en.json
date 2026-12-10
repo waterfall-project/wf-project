@@ -4632,6 +4632,10 @@
     }
   },
   "exchanges": {
+    "kinds": {
+      "label": "Kind of file",
+      "all": "All"
+    },
     "subtitle": "Import a file in two steps — the analysis, then the confirmed application — or request an export.",
     "refused": "Refused at the application, the file is deleted: restart the import to take it up again.",
     "import": {
@@ -4770,6 +4774,8 @@
       "purgedListed": "The import the address names no longer exists: it was deleted at the end of its retention or on its abandonment. The imports of the project are listed below.",
       "title": "Imports of the project",
       "none": "No import has been opened on this project yet.",
+      "noneHere": "None of the {read, plural, one {# import} other {# imports}} of this page is of this kind of file; the other pages may hold some.",
+      "someHere": "{shown, plural, one {# import} other {# imports}} of the {read} on this page {shown, plural, one {is} other {are}} of this kind of file.",
       "file": "File",
       "kind": "Kind",
       "status": "Status",

@@ -879,3 +879,16 @@ message = 'TestTimeoutError: Test timed out in 5000ms'
 runs = [48460127528]
 frequency = "1 passage (48460127528, file d'`epic/EP-42`, pr-6107, `front / tests (1/2)`, deux tests de `shortcuts-guard.test.ts` à 5000 ms)"
 cause = "hypothèse : la garde lit et analyse les sources du front en une passe synchrone qui dépasse 5 s sous la charge de la couverture, sur un runner de la file"
+
+# L'arrêt de Redis dans le parcours du mode dégradé : le réseau Docker du runner change pendant que Chromium charge la page de connexion (#6145).
+[[known]]
+class = "known flakiness"
+family = "l'arrêt de Redis change le réseau Docker du runner pendant que Chromium charge la page de connexion"
+issue = "#6145"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+step = 'e2e-service'
+test = 'e2e/service/degraded-mode\.spec\.ts:73\b'
+message = 'net::ERR_NETWORK_CHANGED'
+runs = [48511428358]
+frequency = "1 passage (48511428358, file d'`epic/EP-42`, pr-6139, `service / paths (4/4)`, `degraded-mode.spec.ts:73` « Redis stopped, every request of the front is refused naming the cache », `net::ERR_NETWORK_CHANGED`)"
+cause = "hypothèse : l'arrêt ou la reprise du conteneur Redis modifie le réseau Docker du runner pendant que Chromium charge la page de connexion"
