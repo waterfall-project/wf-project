@@ -55,6 +55,7 @@ import {
   useState,
 } from "react";
 
+import { characterOfCode, pressesKey, shortcutKeys } from "@/components/commands/shortcuts";
 import type { ChartProvenance } from "@/components/chart/chart";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { MenuCommand } from "@/components/commands/menu-command";
@@ -188,10 +189,12 @@ function keyZoom(event: KeyboardEvent): 1 | -1 | undefined {
   if (!(event.ctrlKey || event.metaKey) || event.altKey) {
     return undefined;
   }
-  if (["+", "="].includes(event.key) || event.code === "NumpadAdd") {
+  // The character typed, or that of the numeric keypad, which types it whatever the layout.
+  const keypad = event.code.startsWith("Numpad") ? characterOfCode(event.code) : undefined;
+  if (pressesKey("zoomIn", event.key) || pressesKey("zoomIn", keypad)) {
     return 1;
   }
-  return event.key === "-" || event.code === "NumpadSubtract" ? -1 : undefined;
+  return pressesKey("zoomOut", event.key) || pressesKey("zoomOut", keypad) ? -1 : undefined;
 }
 
 /**
@@ -525,12 +528,6 @@ export function GanttRows({
   );
 }
 
-/** The keys that zoom in the grid or the frieze, as `aria-keyshortcuts` names them (`keyZoom`). */
-const ZOOM_KEYS = {
-  zoomIn: "Control+Plus Meta+Plus",
-  zoomOut: "Control+- Meta+-",
-} as const;
-
 /**
  * The commands of the zoom of the Gantt, their icon, their step, whether each goes anywhere, and
  * the keys that ask it.
@@ -542,14 +539,14 @@ export function zoomCommands(view: GanttView) {
       icon: <ZoomIn aria-hidden="true" />,
       step: 1,
       offered: view.can.in,
-      keys: ZOOM_KEYS.zoomIn,
+      keys: shortcutKeys("zoomIn"),
     },
     {
       key: "zoomOut",
       icon: <ZoomOut aria-hidden="true" />,
       step: -1,
       offered: view.can.out,
-      keys: ZOOM_KEYS.zoomOut,
+      keys: shortcutKeys("zoomOut"),
     },
     {
       key: "fit",

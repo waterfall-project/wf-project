@@ -2895,7 +2895,13 @@ portent de même. L'infobulle dit :
 - **ses touches**, en `<kbd>`, écrites selon le poste — ⌘ sur un Mac, Ctrl ailleurs —, chaque touche
   par son nom du catalogue (`commands.keys`, `commands.macKeys`). Elles n'ont qu'une source : la
   prop `keys`, écrite comme `aria-keyshortcuts` la nomme (`"Control+Z Meta+Z"`), que
-  `CommandTooltip` pose sur le contrôle et montre à la fois (`shortcut.ts`) ;
+  `CommandTooltip` pose sur le contrôle et montre à la fois (`shortcut.ts`). Cette prop se lit au
+  registre des touches (`components/commands/shortcuts.ts`, US-4340), qui déclare chaque touche une
+  fois, avec son groupe, son nom au catalogue (`shortcuts.names`) et les écrans où elle vaut, celles
+  qu'aucun bouton ne porte comprises — se déplacer dans une grille, entrer en saisie, sélectionner des
+  lignes ; `shortcuts-guard.test.ts` refuse une touche écrite ailleurs, un contrôle qui pose
+  `aria-keyshortcuts` sans son infobulle — hors les cellules d'une grille — et une entrée du registre
+  que rien ne lit ;
 - **la condition qui manque**, pour une commande indisponible (WF-IHM-0090) : `unavailable`, qui
   marque le contrôle `aria-disabled` — jamais `disabled`, qui l'ôterait du survol et du clavier. La
   condition décrit le contrôle, infobulle fermée comme ouverte : par le texte qui la dit déjà à côté

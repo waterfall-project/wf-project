@@ -33,6 +33,7 @@ import {
   useState,
 } from "react";
 
+import { pressesKey, shortcutKeys } from "@/components/commands/shortcuts";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { cn } from "@/components/ui/utils";
 
@@ -230,11 +231,7 @@ export function useRunCommands<Row>({
     onRunKey: (event, run, before) => {
       const command = foldShortcutHere(event);
       const column = cursor.active.column;
-      if (
-        event.key === "Enter" ||
-        event.key === " " ||
-        (command !== undefined && command !== "collapse")
-      ) {
+      if (pressesKey("unfoldRun", event.key) || (command !== undefined && command !== "collapse")) {
         open(run);
       } else if (event.key === "ArrowDown" && !modified(event)) {
         // Past the last run the arrow moves nothing, and the page does not scroll.
@@ -293,7 +290,7 @@ export function FoldedRunRow({
   readonly commands: RunCommands;
 }) {
   const t = useTranslations("grid.differenceFold");
-  const keys = ["Enter", "Space", ...unfoldKeys(useFoldReach())].join(" ");
+  const keys = [shortcutKeys("unfoldRun"), ...unfoldKeys(useFoldReach())].join(" ");
   return (
     <TableRow aria-rowindex={index + 2} className={`${BODY_ROW} h-7`}>
       <TableCell

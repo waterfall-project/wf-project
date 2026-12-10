@@ -45,6 +45,7 @@ import { GanttAxis, GanttCell, GanttRunCell, GanttZoom } from "@/components/gant
 
 import type { components } from "@/api/generated/schema";
 import type { Outcome } from "@/api/problem";
+import { shortcutKeys } from "@/components/commands/shortcuts";
 
 import { durationEntered, durationOf } from "./cell-values";
 import {
@@ -427,6 +428,8 @@ interface TaskEntered {
   readonly field: EditableField;
   readonly value: (node: PlanningNode) => CellValue;
   readonly change: (task: PlanningTask, value: string | null) => TaskChange;
+  /** The keys its cells tell, where they take an entry (`CellEntry.keys`). */
+  readonly keys?: string;
 }
 
 /** The task of a node of the planning, which a cell of a task is entered from. */
@@ -465,6 +468,9 @@ function taskColumns(writes: PlanningWrites): Readonly<Record<string, TaskEntere
     },
     scheduling_mode: {
       kind: { type: "choice", choices: () => modes, nullable: false, flips: true },
+      // Enter, F2 or Space flips the mode, « A » and « M » set it: the cell tells them where it
+      // flips between two modes active (`flipsBetween`), a list of one aside (US-4290).
+      keys: shortcutKeys("flipMode", "automaticMode", "manualMode"),
       field: "task.scheduling_mode",
       value: (node) => node.task?.scheduling_mode,
       // A value that is no mode is no change to send: it would leave with the version alone
@@ -524,6 +530,7 @@ function taskColumn(
         node.editable_fields.includes(spec.field) &&
         column.computed?.in(node) !== true,
       value: spec.value,
+      keys: spec.keys,
       // A node without its task never gets here, its cells refusing the entry (`in`), nor does a
       // value its column cannot write (`change`). Should a path bypass that, nothing is sent: an
       // empty change would carry the version alone (#819.8), and the write fails as unexpected,

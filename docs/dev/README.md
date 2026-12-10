@@ -2876,7 +2876,13 @@ tooltip says:
 - **its keys**, in `<kbd>`, written according to the workstation — ⌘ on a Mac, Ctrl elsewhere —,
   each key by its name from the catalogue (`commands.keys`, `commands.macKeys`). They have only one
   source: the `keys` prop, written as `aria-keyshortcuts` names it (`"Control+Z Meta+Z"`), which
-  `CommandTooltip` sets on the control and shows at the same time (`shortcut.ts`);
+  `CommandTooltip` sets on the control and shows at the same time (`shortcut.ts`). That prop is read
+  from the register of the keys (`components/commands/shortcuts.ts`, US-4340), which declares each
+  key once, with its group, its name in the catalogue (`shortcuts.names`) and the screens where it
+  holds, those no button bears included — moving in a grid, entering a cell, selecting rows;
+  `shortcuts-guard.test.ts` refuses a key written elsewhere, a control that sets
+  `aria-keyshortcuts` without its tooltip — the cells of a grid aside — and an entry of the register
+  nothing reads;
 - **the missing condition**, for an unavailable command (WF-IHM-0090): `unavailable`, which marks
   the control `aria-disabled` — never `disabled`, which would take it out of hover and keyboard. The
   condition describes the control, tooltip closed as well as open: by the text that already says it

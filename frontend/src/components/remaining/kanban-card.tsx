@@ -30,6 +30,7 @@ import { type CommandHelp, CommandTooltip } from "@/components/commands/command-
 import { MenuCommand } from "@/components/commands/menu-command";
 import { UNAVAILABLE } from "@/components/commands/offer";
 import { OutcomeNotice } from "@/components/commands/outcome-notice";
+import { pressesKey } from "@/components/commands/shortcuts";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -566,7 +567,7 @@ export function Card({
           event.key === "Enter" ||
           event.key === " " ||
           event.key === "ContextMenu" ||
-          (event.key === "F10" && event.shiftKey);
+          (pressesKey("openMenu", event.key) && event.shiftKey);
         if (
           event.target !== event.currentTarget ||
           event.ctrlKey ||

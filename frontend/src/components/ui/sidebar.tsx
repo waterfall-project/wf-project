@@ -36,6 +36,9 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { CommandTooltip } from "@/components/commands/command-tooltip";
+import { pressesKey, shortcutKeys } from "@/components/commands/shortcuts";
+
 import { Button } from "./button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "./sheet";
 import { sidebarCookie } from "./sidebar-state";
@@ -44,9 +47,6 @@ import { cn } from "./utils";
 
 /** A window narrower than this — the `md` of Tailwind — shows the bar as a sheet. */
 const MOBILE = "(max-width: 767px)";
-
-/** The key that folds and unfolds the bar, with Ctrl or Cmd. */
-const SHORTCUT = "b";
 
 /** What the rail hides: the functions of a block, the logo. */
 const RAIL_HIDDEN = "data-rail-hidden";
@@ -119,7 +119,7 @@ function keepFocus() {
 function useShortcut(toggle: () => void) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === SHORTCUT && (event.metaKey || event.ctrlKey)) {
+      if (pressesKey("sidebar", event.key) && (event.metaKey || event.ctrlKey)) {
         event.preventDefault();
         toggle();
       }
@@ -272,24 +272,27 @@ export function useSidebarToggleLabel(): string {
 export function SidebarTrigger({ className, onClick, ...props }: ComponentProps<typeof Button>) {
   const { isMobile, open, openMobile, toggleSidebar } = useSidebar();
   const label = useSidebarToggleLabel();
+  const said = useTranslations("commands");
   return (
-    <Button
-      type="button"
-      data-sidebar="trigger"
-      data-slot="sidebar-trigger"
-      variant="ghost"
-      size="icon"
-      aria-label={label}
-      aria-expanded={isMobile ? openMobile : open}
-      className={cn("size-7", className)}
-      onClick={(event: MouseEvent<HTMLButtonElement>) => {
-        onClick?.(event);
-        toggleSidebar();
-      }}
-      {...props}
-    >
-      <PanelLeft aria-hidden="true" />
-    </Button>
+    <CommandTooltip label={label} help={said("sidebar.help")} keys={shortcutKeys("sidebar")}>
+      <Button
+        type="button"
+        data-sidebar="trigger"
+        data-slot="sidebar-trigger"
+        variant="ghost"
+        size="icon"
+        aria-label={label}
+        aria-expanded={isMobile ? openMobile : open}
+        className={cn("size-7", className)}
+        onClick={(event: MouseEvent<HTMLButtonElement>) => {
+          onClick?.(event);
+          toggleSidebar();
+        }}
+        {...props}
+      >
+        <PanelLeft aria-hidden="true" />
+      </Button>
+    </CommandTooltip>
   );
 }
 

@@ -212,12 +212,15 @@ describe("the planning start date of the grid of the planning", () => {
     await screen.findByText("La date de début de planning est le 23/02/2026.");
     // The menu is modal: while it is open, it hides the rest of the page from the tree of access.
     const button = screen.getByRole("button", { name: "Réglages du planning", hidden: true });
+    // What proves it modal, and not merely open (#6081): the page around it is hidden.
+    expect(button.closest('[aria-hidden="true"]')).not.toBeNull();
     // Escape closes the form first, the menu then.
     await userEvent.keyboard("{Escape}{Escape}");
     // Radix unmounts the content: the status goes, the date written stays where the menu says it.
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: "Réglages du planning" })).toBeNull();
     });
+    expect(button.closest('[aria-hidden="true"]')).toBeNull();
     expect(screen.queryByText("La date de début de planning est le 23/02/2026.")).toBeNull();
     await userEvent.unhover(button);
     await userEvent.hover(button);
