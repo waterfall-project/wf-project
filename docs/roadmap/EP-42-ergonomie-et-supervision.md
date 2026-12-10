@@ -913,7 +913,7 @@ illisible, **afin de** passer d'automatique à manuel d'une touche (#5680).
 
 ## US-4300 — L'utilisateur donne une couleur aux tâches et aux jalons d'une chronologie
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-PLA-0140-A`
 - **opérations** : `listTimelines`, `getMe`, `updateMyPreferences`
 - **issue** : 5953

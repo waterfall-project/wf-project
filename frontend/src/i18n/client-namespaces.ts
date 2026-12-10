@@ -72,6 +72,7 @@ export const CLIENT_NAMESPACES = [
   "exitProject",
   "failure",
   "combobox",
+  "colorPicker",
   "entryPicker",
   "reference",
   "admin",
