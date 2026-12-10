@@ -136,6 +136,8 @@ test("reads the accounts, the matrix of the permissions, the state of the platfo
   if (!inService) {
     await page.goto("/system");
     await expect(page.getByText(/^Version installée\s: 1\.0\.0$/)).toBeVisible();
+    // The storage version, announced by Garage, shown like the others (US-4400, WF-CMP-0020-A).
+    await expect(page.getByRole("row", { name: /^Stockage des fichiers/ })).toContainText("2.6.0");
     const operations = page.getByRole("table", { name: "Dernières opérations" });
     // Each instant in the local time of the workstation, once the browser has written it.
     await expect(

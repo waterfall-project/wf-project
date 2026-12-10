@@ -3228,6 +3228,7 @@
       "unavailable": "Indisponible",
       "checkedAt": "Dernière vérification",
       "componentVersion": "Version",
+      "storageVersionUnannounced": "non annoncée par le stockage",
       "parameters": {
         "title": "Paramètres d’exploitation",
         "cacheValidity": "Durée de validité du cache",

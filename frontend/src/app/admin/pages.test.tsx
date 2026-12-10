@@ -878,7 +878,10 @@ describe("the state of the system", () => {
     expect(rows(page, "Dernières opérations")[2]).toBe(
       "Sauvegarde Échouée Un composant du service est indisponible. Composant indisponible : Stockage des fichiers.",
     );
-    expect(rows(page, "Composants")).toContain("Stockage des fichiers Indisponible");
+    // Unavailable, the storage announces no version: the screen says so [US-4400].
+    expect(rows(page, "Composants")).toContain(
+      "Stockage des fichiers Indisponible non annoncée par le stockage",
+    );
   });
 
   it("signal the failure of the external copy of a scheduled backup as an alert under way, with its location and its motive [WF-ADM-0170-A]", async () => {
