@@ -177,7 +177,7 @@ def test_the_eight_operations_of_the_portfolio_are_reads_and_the_portfolio_serve
     # « Aucune vue ne propose de modifier une donnée » : the contract declares the eight under GET,
     # and under the portfolio no other operation but the export of the detail of the aggregated
     # workload, which modifies nothing and deposits a task (US-4270, #5977); the service serves
-    # the eight routes and no other, the export to be served by the lots of US-4270.
+    # the eight routes and the export (US-4270/L2), no other.
     declared = operations(contract)
     assert {declared[name][0] for name in VIEWS.values()} == {"GET"}
     below = {
@@ -192,7 +192,7 @@ def test_the_eight_operations_of_the_portfolio_are_reads_and_the_portfolio_serve
         if path.startswith("/api/v1/portfolio/")
         for method, operation in item.items()
     }
-    assert served_below == dict.fromkeys(VIEWS.values(), "get")
+    assert served_below == {**dict.fromkeys(VIEWS.values(), "get"), EXPORT: "post"}
 
 
 @pytest.mark.requirement("WF-PTF-0030-A")

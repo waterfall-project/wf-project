@@ -14,12 +14,15 @@ The portfolio sits above every module of the domain, and none imports it: it rea
 the indicators, the risks, the estimate, the actual costs, the planning, the revisions, the projects
 and the settings. It fills, at the import of this interface, ``register_indicators`` of the
 revisions: ``store_contribution``, after ``store_indicators``, which keeps the documents of the
-portfolio of a revision in the transaction of its marking (US-2680/L2). The entry points that mark a
-revision — the API, the worker and the loader of the witness — import it from US-2670/L1 on, so that
-none lacks its part once that story registers it (#2180).
+portfolio of a revision in the transaction of its marking (US-2680/L2); and ``register_exporter``
+of the exchanges: the exporter of the detail of the aggregated workload (US-4270/L2). The entry
+points that mark a revision — the API, the worker and the loader of the witness — import it from
+US-2670/L1 on, so that none lacks its part once that story registers it (#2180).
 """
 
 # ``contribution`` (US-2670/L1; US-2680/L2, US-2680/L3): what a marking keeps for the portfolio.
+# The registries the portfolio fills.
+from waterfall.core.exchanges.interface import register_exporter
 from waterfall.core.portfolio.interface.contribution import (
     store_contribution as store_contribution,
 )
@@ -96,9 +99,17 @@ from waterfall.core.portfolio.interface.workload import (
     read_portfolio_workload as read_portfolio_workload,
 )
 
-# The registries the portfolio fills.
+# ``workload_detail`` (US-4270/L2): the export of the detail of the workload, and its permission.
+from waterfall.core.portfolio.interface.workload_detail import (
+    PORTFOLIO_WORKLOAD_DETAIL_EXPORTER as PORTFOLIO_WORKLOAD_DETAIL_EXPORTER,
+)
+from waterfall.core.portfolio.interface.workload_detail import (
+    WORKLOAD_READ as WORKLOAD_READ,
+)
 from waterfall.core.revisions.interface import register_indicators
 
 # The registration, once, at the import: what a marking keeps for the portfolio, after the
-# indicators, whose interface ``contribution`` imports first (US-2680/L2).
+# indicators, whose interface ``contribution`` imports first (US-2680/L2); the exporter of the
+# detail of its aggregated workload (US-4270/L2).
 register_indicators(store_contribution)
+register_exporter("portfolio_workload_detail", PORTFOLIO_WORKLOAD_DETAIL_EXPORTER)

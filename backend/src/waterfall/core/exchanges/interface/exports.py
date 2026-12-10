@@ -8,9 +8,13 @@ under ``exports/<task_id>.<ext>`` (EP-06, "Les exports"). The exchanges find the
 interface — the planning for ``ms_project_schedule`` and ``task_tree_image`` (US-1430, US-1440),
 EP-07 and EP-09 for theirs, the estimate for the monthly breakdown tables of a project
 (``spending_detail``, ``workload_detail``, US-4270/L1), which the order hands the parameters of the
-reading the screen presented (``ExportReading``). ``request_export`` deposits the task
-(``requestExport``), the worker runs it through ``run_export``, and ``result_of`` and ``consumed``
-serve its file once (``getBackgroundTaskResult``).
+reading the screen presented (``ExportReading``), and the portfolio for the detail of its
+aggregated workload (``portfolio_workload_detail``, US-4270/L2), which has neither project nor
+revision: its exporter is a ``PortfolioExporter``, handed the parameters of the reading
+(``PortfolioExportReading``) and the account that asked. ``request_export`` and
+``request_portfolio_export`` deposit the task (``requestExport``, ``requestPortfolioExport``), the
+worker runs it through ``run_export``, and ``result_of`` and ``consumed`` serve its file once
+(``getBackgroundTaskResult``).
 
 Declared by US-1380/L1; US-1430/L2 fills the mechanics. The purge of the exports whose file nobody
 downloaded is US-1420/L2's.
@@ -18,8 +22,9 @@ downloaded is US-1420/L2's.
 
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 from pathlib import PurePosixPath
-from typing import TYPE_CHECKING, Any, Literal, Protocol
+from typing import TYPE_CHECKING, Any, Literal, Protocol, runtime_checkable
 from uuid import UUID
 
 from waterfall.core.projects.interface import current_day
@@ -50,7 +55,7 @@ if TYPE_CHECKING:
 
 # The kinds of an export, as the contract says them (``ExportKind``). The detail of the aggregated
 # workload of the portfolio has no revision, and no command of one: ``request_export`` refuses it at
-# ``/kind`` (US-4270).
+# ``/kind``, ``request_portfolio_export`` asks it (US-4270).
 type ExportKind = Literal[
     "ms_project_schedule",
     "estimate",
@@ -78,6 +83,12 @@ EXPORT_COMMANDS: Mapping[ExportKind, tuple[str, str]] = {
 # The kinds that export a reading of the project, recomputed from the parameters it was read with:
 # they are asked with them (``ExportRequest.reading``), refused without at ``/reading``.
 READ_KINDS: frozenset[ExportKind] = frozenset({"spending_detail", "workload_detail"})
+# The kinds of an export of the portfolio, without project nor revision, which
+# ``requestPortfolioExport`` asks: it refuses any other at ``/kind`` (US-4270/L2).
+PORTFOLIO_KINDS: frozenset[ExportKind] = frozenset({"portfolio_workload_detail"})
+# The defaults of the parameters of ``getPortfolioWorkload`` an export of the portfolio repeats.
+DEFAULT_HORIZON = 6
+DEFAULT_THRESHOLD = Decimal("0.5")
 # The key of the result of a task ``export`` that says its file is gone — downloaded to the end, or
 # expired — and its link with it.
 CONSUMED = "consumed"
@@ -147,6 +158,57 @@ class ExportOrder:
 
 
 @dataclass(frozen=True, slots=True)
+class PortfolioExportReading:
+    """The parameters of ``getPortfolioWorkload`` an export of the portfolio repeats, as asked.
+
+    ``states`` empty for the default, the projects in progress; ``as_of`` none for the current day
+    of the reading; ``org_node_id`` none for every role (``PortfolioExportRequest``, US-4270/L2).
+    The states are the values of the parameter (``ProjectState``), which the reading judges.
+    """
+
+    states: tuple[str, ...] = ()
+    as_of: date | None = None
+    org_node_id: UUID | None = None
+    horizon_months: int = DEFAULT_HORIZON
+    under_load_threshold: Decimal = DEFAULT_THRESHOLD
+
+    def written(self) -> dict[str, Any]:
+        """Give the reading as the payload of a task keeps it, the threshold as its text."""
+        return {
+            "states": list(self.states),
+            "as_of": None if self.as_of is None else self.as_of.isoformat(),
+            "org_node_id": None if self.org_node_id is None else str(self.org_node_id),
+            "horizon_months": self.horizon_months,
+            "under_load_threshold": str(self.under_load_threshold),
+        }
+
+    @classmethod
+    def kept(cls, written: Mapping[str, Any]) -> PortfolioExportReading:
+        """Read the reading the payload of a task of the portfolio keeps."""
+        as_of = written["as_of"]
+        node = written["org_node_id"]
+        return cls(
+            states=tuple(written["states"]),
+            as_of=None if as_of is None else date.fromisoformat(as_of),
+            org_node_id=None if node is None else UUID(node),
+            horizon_months=int(written["horizon_months"]),
+            under_load_threshold=Decimal(written["under_load_threshold"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class PortfolioExportOrder:
+    """What an export of the portfolio is asked of: the reading, and the account that asks.
+
+    The exporter reads the portfolio as that account may read it when the task runs, not as it could
+    when it asked (WF-ADM-0110).
+    """
+
+    requested_by: UUID
+    reading: PortfolioExportReading
+
+
+@dataclass(frozen=True, slots=True)
 class ExportedFile:
     """The file of an export: its content, its type and the name it is downloaded under."""
 
@@ -164,6 +226,19 @@ class Exporter(Protocol):
 
     def export(self, session: Session, order: ExportOrder) -> ExportedFile:
         """Give the file of an export, writing nothing."""
+        ...
+
+
+@runtime_checkable
+class PortfolioExporter(Protocol):
+    """What gives the file of a kind of export of the portfolio, for the task ``export``.
+
+    It reads in a transaction frozen at its first read, as an ``Exporter`` does, and judges the
+    account that asked as it stands then (US-4270/L2).
+    """
+
+    def export_portfolio(self, session: Session, order: PortfolioExportOrder) -> ExportedFile:
+        """Give the file of an export of the portfolio, writing nothing."""
         ...
 
 
@@ -189,18 +264,26 @@ class ExportResult:
 
 
 # The exporter of each kind of export, in the order of their registration.
-_EXPORTERS: Registry[tuple[ExportKind, Exporter]] = Registry("exchanges.exporters")
+_EXPORTERS: Registry[tuple[ExportKind, Exporter | PortfolioExporter]] = Registry(
+    "exchanges.exporters"
+)
 
 
-def register_exporter(kind: ExportKind, exporter: Exporter) -> Callable[[], None]:
-    """Add the exporter of a kind of export; give its withdrawal; refused if the kind has one."""
+def register_exporter(
+    kind: ExportKind, exporter: Exporter | PortfolioExporter
+) -> Callable[[], None]:
+    """Add the exporter of a kind of export; give its withdrawal; refused if the kind has one.
+
+    The exporter of a kind of the portfolio is a ``PortfolioExporter``, that of a kind of a project
+    an ``Exporter``.
+    """
     if kind in exporters():
         msg = f"the kind {kind} has an exporter already"
         raise ValueError(msg)
     return _EXPORTERS.register((kind, exporter))
 
 
-def exporters() -> Mapping[ExportKind, Exporter]:
+def exporters() -> Mapping[ExportKind, Exporter | PortfolioExporter]:
     """Give the exporter of each kind of export registered, by kind."""
     return dict(_EXPORTERS.entries())
 
@@ -258,31 +341,67 @@ def request_export(
     return submit(session, queue, "export", viewer.user_id, payload)
 
 
+def request_portfolio_export(
+    session: Session,
+    queue: TaskQueue,
+    kind: ExportKind,
+    reading: PortfolioExportReading,
+    requested_by: UUID,
+) -> UUID:
+    """Deposit the task of an export of the portfolio, without project nor revision; give it.
+
+    A kind of a project is refused at ``/kind`` (422). No revision judges it: the caller is judged
+    by the permission of the reading it exports before it asks (``requestPortfolioExport``), and
+    again, with the scope it reads, by the exporter when the task runs (WF-ADM-0110). Nothing is
+    written but the task, which makes no project wait (US-4270/L2).
+    """
+    if kind not in PORTFOLIO_KINDS:
+        raise UnprocessableError(
+            VALIDATION_FAILED, fields=(FieldError("/kind", VALIDATION_FAILED),)
+        )
+    payload = {"kind": kind, "reading": reading.written()}
+    return submit(session, queue, "export", requested_by, payload)
+
+
+def _project_order(task: Task, requested_by: UUID) -> ExportOrder:
+    """Read the order of an export of a project its task keeps."""
+    payload = task.payload
+    review_date = payload["review_date"]
+    return ExportOrder(
+        project_id=UUID(payload[PROJECT]),
+        revision_id=UUID(payload["revision_id"]),
+        structure_id=UUID(payload["structure_id"]),
+        requested_by=requested_by,
+        depth=payload["depth"],
+        review_date=None if review_date is None else date.fromisoformat(review_date),
+        reading=ExportReading.kept(payload.get("reading")),
+    )
+
+
 def run_export(session: Session, task: Task, bucket: Bucket) -> Mapping[str, Any]:
     """Write the file of an export under ``exports/<task_id>.<ext>``, in the task's transaction.
 
     The exporter of the kind gives the file, reading in a frozen transaction of its own
     (``frozen_reading``: a structure, its tree and its links as they stood together, #2679), and
-    the task keeps where it lies. The object is written before the transaction commits: a task run
-    again writes the same key.
+    the task keeps where it lies; an exporter of the portfolio is given the reading the task keeps
+    and the account that asked (US-4270/L2). The object is written before the transaction commits:
+    a task run again writes the same key.
     """
     payload = task.payload
-    if task.requested_by is None:
+    requested_by = task.requested_by
+    if requested_by is None:
         message = "an export is asked by an account"
         raise ValueError(message)
     kind: ExportKind = payload["kind"]
-    review_date = payload["review_date"]
-    order = ExportOrder(
-        project_id=UUID(payload[PROJECT]),
-        revision_id=UUID(payload["revision_id"]),
-        structure_id=UUID(payload["structure_id"]),
-        requested_by=task.requested_by,
-        depth=payload["depth"],
-        review_date=None if review_date is None else date.fromisoformat(review_date),
-        reading=ExportReading.kept(payload.get("reading")),
-    )
+    exporter = exporters()[kind]
     with frozen_reading(session) as frozen:
-        made = exporters()[kind].export(frozen, order)
+        if isinstance(exporter, PortfolioExporter):
+            order = PortfolioExportOrder(
+                requested_by, PortfolioExportReading.kept(payload["reading"])
+            )
+            made = exporter.export_portfolio(frozen, order)
+        else:
+            made = exporter.export(frozen, _project_order(task, requested_by))
     key = f"{EXPORTS_PREFIX}{task.task_id}{PurePosixPath(made.filename).suffix}"
     bucket.put(key, made.content, made.media_type)
     return {"object_key": key, "filename": made.filename, "media_type": made.media_type}
