@@ -345,7 +345,9 @@ class Write:
         """
         session, place = self.session, self.place
         session.flush()
-        counter = structure_counted(session, place.project_id, place.structure_id)
+        counter = structure_counted(
+            session, place.project_id, place.structure_id, self.writer.act.at
+        )
         if self.inert is None:
             return self._counted(self.tree, counter)
         return self._counted(self.inert.tree, counter)

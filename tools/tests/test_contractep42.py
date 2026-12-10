@@ -29,7 +29,6 @@ API = REPOSITORY / "docs" / "api"
 type Entry = dict[str, Any]
 
 MERGE_OF_AMENDMENT_1 = "2026-02-01T09:00:00Z"
-OCCURRENCE_OF_752 = "2026-02-20T16:00:00Z"
 OFFER, REFERENCE, CURRENT = universe(100), universe(101), universe(102)
 AMENDMENT_1, AMENDMENT_2 = universe(212), universe(213)
 
@@ -155,8 +154,11 @@ def test_a_structure_says_since_when_it_is_out_of_date() -> None:
     # the amendment 1, which updated the own estimates before it wrote the main structure.
     for number in (213, 214, 215, 216):
         assert amendments[universe(number)]["out_of_date_since"] == MERGE_OF_AMENDMENT_1, number
+    # The own estimate of the dismissed risk, taken up out of date by the revision 102: the copy
+    # keeps the instant it was out of date since in the reference, which the occurrence of 752
+    # does not change (US-4230/L2).
     current = {each["structure_id"]: each for each in fixture("structures")}
-    assert current[universe(206)]["out_of_date_since"] == OCCURRENCE_OF_752
+    assert current[universe(206)]["out_of_date_since"] == MERGE_OF_AMENDMENT_1
     assert fixture("structure_recomposed_late")["out_of_date_since"] is None
 
 

@@ -315,6 +315,14 @@ REFUSALS: list[Refusal] = [
         "ck_cost_structure_main_counter_of_its_kind",
     ),
     (CostStructure, {"pruned_revision_id": uuid4()}, "ck_cost_structure_pruned_of_its_kind"),
+    # Only a differential or an own estimate is out of date since an instant (US-4230): never the
+    # main structure, nor a base.
+    (CostStructure, {"out_of_date_since": AT}, "ck_cost_structure_out_of_date_of_its_kind"),
+    (
+        CostStructure,
+        {"kind": "base", "differential_id": uuid4(), "out_of_date_since": AT},
+        "ck_cost_structure_out_of_date_of_its_kind",
+    ),
     (
         CostStructure,
         {"kind": "amendment", "main_lock_version": -1},

@@ -528,7 +528,7 @@ def _remove(scope: _Scope, items: list[OrderItem], packages: list[WorkPackage]) 
     for table in (WorkPackage, OrderItem):  # the order of ``work_breakdown_items``: no deadlock
         session.execute(select(table.id).where(table.id.in_(leaving)).with_for_update())
     for item_id in leaving:
-        detach_item(session, scope.project_id, item_id)
+        detach_item(session, scope.project_id, item_id, act.at)
     for item in items:
         _drop(session, item, act, kept=item_cited(session, item.id))
     session.flush()

@@ -121,7 +121,7 @@ def follow_own_estimate(counted: OwnEstimateCounted) -> None:
     if evaluation.state != IDENTIFIED or line is None or main is None:
         return
     amount = provision_of(severity, evaluation.probability)
-    set_provision(session, Place(project_id, counted.revision_id, main), line, amount)
+    set_provision(session, Place(project_id, counted.revision_id, main), line, amount, counted.at)
 
 
 def name_provision_owners(

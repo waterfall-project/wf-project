@@ -195,7 +195,7 @@ def test_the_attachments_registered_tell_share_hold_and_detach_an_element_of_the
             register_attachments(
                 Attachments(
                     lambda _session, item: item == item_id,
-                    lambda _session, project, item: detached.append((project, item)),
+                    lambda _session, project, item, _at: detached.append((project, item)),
                     lambda _session, project, items: held.append((project, tuple(items))),
                     lambda _session, project: shared.append(project),
                 )
@@ -204,7 +204,7 @@ def test_the_attachments_registered_tell_share_hold_and_detach_an_element_of_the
         assert (item_cited(session, item_id), item_cited(session, uuid4())) == (True, False)
         share_items(session, project_id)
         hold_items(session, project_id, [item_id])
-        detach_item(session, project_id, item_id)
+        detach_item(session, project_id, item_id, utc_now())
     assert shared == [project_id]
     assert held == [(project_id, (item_id,))]
     assert detached == [(project_id, item_id)]

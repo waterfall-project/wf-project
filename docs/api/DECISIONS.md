@@ -14680,9 +14680,14 @@ l'est sans date.
 Les exemples : dans `structures_amendments`, l'avenant 2 et les devis propres des trois risques de la
 référence 101, à actualiser depuis la fusion de l'avenant 1, le 1er février 2026 à 9 h, qui les a mis
 à jour avant d'écrire la structure principale ; dans `structures`, le devis propre de
-l'indisponibilité de l'automaticien, à actualiser depuis la survenance du retard de livraison, le 20
-février à 16 h ; `structure_recomposed_late`, à actualiser sans date. Toute autre structure des
-exemples porte la date nulle.
+l'indisponibilité de l'automaticien, repris en retard de la référence et à actualiser depuis le même
+instant, que la copie reprend — la survenance du retard de livraison, le 20 février à 16 h, ne le
+change pas ; `structure_recomposed_late`, à actualiser sans date. Toute autre structure des exemples
+porte la date nulle.
+
+Correction d'US-4230/L2 (#5931) : l'exemple `structures` datait ce devis propre de la survenance du
+retard de livraison, ce que la copie, qui reprend la date avec l'état, ne peut pas rendre : le témoin,
+chargé par le service et comparé à l'exemple, le date de la fusion de l'avenant 1.
 
 ### Le parcours des différentiels à l'historique (US-4250, #5976)
 

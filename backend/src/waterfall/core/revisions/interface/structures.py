@@ -76,6 +76,7 @@ from waterfall.core.revisions.interface.shared import (
     NEVER_BORNE,
     RISK,
     bears_main_counter,
+    date_out_of_date,
     inscribe_structure,
     writing_provision,
 )
@@ -127,6 +128,10 @@ class StructureView:
     is_up_to_date: bool | None = None
     # Whether the own estimate of a risk is pruned; ``None`` for any other structure (EP-30).
     is_pruned: bool | None = None
+    # The instant since which a differential or an own estimate is out of date; ``None`` while it
+    # is up to date, merged or consumed, and for one out of date since before the service kept it
+    # (US-4230).
+    out_of_date_since: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -152,7 +157,8 @@ class OpenedDifferential:
 class OwnEstimateCounted:
     """The own estimate of a risk whose counter just advanced, in the transaction of the write.
 
-    Under the lock of the structure, once the write has written and priced its lines. ``base``
+    Under the lock of the structure, once the write has written and priced its lines, made at
+    ``at``: what the followers write of the main structure is of that write (US-4230). ``base``
     tells that the structure written is its base, priced again or redated (EP-30): what the risk
     designates does not change.
     """
@@ -162,6 +168,7 @@ class OwnEstimateCounted:
     revision_id: UUID
     structure_id: UUID
     risk_id: UUID
+    at: datetime
     base: bool = False
 
 
@@ -182,17 +189,20 @@ def register_own_estimate_counted(
 
 
 def _counted(
-    session: Session, project_id: UUID, structure_id: UUID, values: dict[str, object]
+    session: Session, place: tuple[UUID, UUID], at: datetime, values: dict[str, object]
 ) -> int:
     """Advance the counter of a structure with the values given; give it, its followers told.
 
-    The own estimate of a risk tells what follows it (``register_own_estimate_counted``). The main
-    structure, written for a provision line (``provision_written``), carries the own estimates of
-    its revision that were up to date over to its new counter: the counter advances by one under
-    the lock of the structure, so those that bore the one before were up to date until now (EP-30).
-    A consumed own estimate, which its risk's occurrence merged, has no update left and is not
-    carried over, as ``keep_differential_states`` leaves it.
+    ``place`` the project and the structure, ``at`` the instant of the write. The own estimate of a
+    risk tells what follows it (``register_own_estimate_counted``). The main structure, written for
+    a provision line (``provision_written``), carries the own estimates of its revision that were up
+    to date over to its new counter: the counter advances by one under the lock of the structure, so
+    those that bore the one before were up to date until now (EP-30). A consumed own estimate, which
+    its risk's occurrence merged, has no update left and is not carried over, as
+    ``keep_differential_states`` leaves it. Those the write puts out of date are dated by it
+    (``date_out_of_date``).
     """
+    project_id, structure_id = place
     row = session.execute(
         update(CostStructure)
         .where(CostStructure.project_id == project_id, CostStructure.id == structure_id)
@@ -208,6 +218,8 @@ def _counted(
     if row is None:
         raise NotFoundError(NOT_FOUND)
     counter, revision_id, risk_id, kind = row
+    if kind == MAIN:
+        date_out_of_date(session, (project_id, revision_id), counter, at)
     if kind == MAIN and writing_provision(session):
         session.execute(
             update(CostStructure)
@@ -244,7 +256,7 @@ def _counted(
             followed, risk_id = held
     if risk_id is not None:
         counted = OwnEstimateCounted(
-            session, project_id, revision_id, followed, risk_id, base=kind == BASE
+            session, project_id, revision_id, followed, risk_id, at, base=kind == BASE
         )
         for follower in _OWN_ESTIMATES.entries():
             follower(counted)
@@ -465,6 +477,9 @@ def copy_structures(copy: RevisionCopy) -> None:
                 else copy.identifiers[row.differential_id],
                 main_lock_version=None if row.main_lock_version is None else NEVER_BORNE,
                 pruned_revision_id=row.pruned_revision_id,
+                # Taken up with its state (``keep_differential_states``): one out of date stays so
+                # since the same write (US-4230).
+                out_of_date_since=row.out_of_date_since,
                 planning_start_on=row.planning_start_on,
                 scheduled_at=row.scheduled_at or row.created_at,
                 lock_version=FIRST_VERSION,
@@ -580,6 +595,16 @@ def _up_to_date(row: CostStructure, main_counter: int | None) -> bool | None:
     return bears_main_counter(row, main_counter)
 
 
+def _out_of_date_since(row: CostStructure, main_counter: int | None) -> datetime | None:
+    """Give the instant since which a structure is out of date, as its reading says it (US-4230).
+
+    The column, for a differential or an own estimate out of date; ``None`` for any other
+    structure, the main one, one up to date, merged or consumed, as the contract says it: the row
+    of a structure merged or consumed out of date keeps the date it had, which nothing clears.
+    """
+    return row.out_of_date_since if _up_to_date(row, main_counter) is False else None
+
+
 def _nature(row: CostStructure, main_counter: int | None) -> StructureNature | OwnEstimateUpdate:
     """Tell what the commands of a structure read of it: the main one, a differential not merged.
 
@@ -634,6 +659,7 @@ def list_cost_structures(
             risk_id=row.risk_id,
             is_up_to_date=_up_to_date(row, main_counter),
             is_pruned=None if row.kind != RISK else row.pruned_revision_id is not None,
+            out_of_date_since=_out_of_date_since(row, main_counter),
         )
         for row, born in rows
     ]
@@ -835,18 +861,19 @@ def structure_rescheduled(
     To be called under the lock of the structure (``structure_facts``), by a write that redates it,
     once it has priced its lines: the own estimate of a risk tells what follows it.
     """
-    return _counted(session, project_id, structure_id, {"scheduled_at": at})
+    return _counted(session, (project_id, structure_id), at, {"scheduled_at": at})
 
 
-def structure_counted(session: Session, project_id: UUID, structure_id: UUID) -> int:
+def structure_counted(session: Session, project_id: UUID, structure_id: UUID, at: datetime) -> int:
     """Advance the counter of a structure, the instant of its dates left as it is; give it.
 
     To be called under the lock of the structure (``structure_facts``), by a write that can move
-    no date (US-2250): the front leans every write on the counter, and ``scheduled_at`` is the
-    instant of the last write that redated the structure, which this one does not. The own
-    estimate of a risk tells what follows it.
+    no date (US-2250), made at ``at``: the front leans every write on the counter, and
+    ``scheduled_at`` is the instant of the last write that redated the structure, which this one
+    does not. The own estimate of a risk tells what follows it; a write of the main structure dates
+    the structures it puts out of date (US-4230).
     """
-    return _counted(session, project_id, structure_id, {})
+    return _counted(session, (project_id, structure_id), at, {})
 
 
 def write_structure(
