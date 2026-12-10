@@ -250,6 +250,7 @@ def test_the_abandonment_of_a_whole_revision_abandons_no_differential(
     ]
 
 
+@pytest.mark.story("US-4250")
 def test_the_courses_name_the_differentials_alone_not_the_own_estimates_of_the_risks(
     api: ContractClient, project: Costed
 ) -> None:

@@ -14726,6 +14726,10 @@ fusionné. Deux variantes, la suite d'une écriture faite aujourd'hui (`wftools.
 marquée « Avenant 2 » et devenue la référence — un avenant créé, repris et fusionné — ;
 `revisions_amendment_abandoned`, l'avenant 2 supprimé de la 102, qui le nomme abandonné.
 
+Réalisé par US-4250/L1 (#5934) : le service rend le parcours des différentiels sur `listRevisions` et
+`getRevision`, et les tests du témoin ne l'écartent plus ; le paragraphe de « La version 1.4.0 » qui
+le disait vide jusqu'à cette US décrit l'état d'avant le lot.
+
 ### Le détail des ventilations mensuelles exporté en Excel (US-4270, #5977)
 
 Trois valeurs d'`ExportKind` : `spending_detail` (`getProjectSpending`), `workload_detail`
