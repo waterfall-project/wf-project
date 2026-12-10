@@ -290,10 +290,12 @@ Décisions :
   là, ce qui tient après un redémarrage ; `current` est l'activité du projet. Ainsi :
   - A, B, puis C sans acceptation : `previous` est A, l'activité des taux gardés ;
   - A, B, puis A : les taux figés restent proposés contre ceux de A, mais `activity_change` est
-    omis, l'activité quittée et la nouvelle étant la même ;
+    omis, l'activité quittée et la nouvelle étant la même ; les colonnes `activity_id`,
+    `activity_code` et `activity_label` restent écrites, elles gardent A, de sorte que A, B, A, puis
+    C nomme toujours A comme `previous` ;
   - `activity_change` disparaît, et les trois colonnes reviennent à nul, quand plus aucun taux de la
-    révision n'a l'origine nouvelle — toutes ses catégories acceptées — ou quand l'activité revient
-    à celle des taux gardés ; une catégorie refusée reste proposée, et l'objet avec elle ;
+    révision n'a l'origine nouvelle — toutes ses catégories acceptées ; une catégorie refusée reste
+    proposée, et l'objet avec elle ;
   - un projet sans activité qui en prend une gèle les taux par défaut : les colonnes restent nulles,
     des taux gardés existent, `previous` est absent.
 
