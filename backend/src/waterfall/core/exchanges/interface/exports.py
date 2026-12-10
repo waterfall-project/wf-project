@@ -6,9 +6,11 @@ An exporter gives the file of a kind of export, its type and its name, which the
 under ``exports/<task_id>.<ext>`` (EP-06, "Les exports"). The exchanges find the one of a kind
 (``ExportKind``) in their registry, filled by the module that serves it at the import of its
 interface — the planning for ``ms_project_schedule`` and ``task_tree_image`` (US-1430, US-1440),
-EP-07 and EP-09 for theirs. ``request_export`` deposits the task (``requestExport``), the worker
-runs it through ``run_export``, and ``result_of`` and ``consumed`` serve its file once
-(``getBackgroundTaskResult``).
+EP-07 and EP-09 for theirs, the estimate for the monthly breakdown tables of a project
+(``spending_detail``, ``workload_detail``, US-4270/L1), which the order hands the parameters of the
+reading the screen presented (``ExportReading``). ``request_export`` deposits the task
+(``requestExport``), the worker runs it through ``run_export``, and ``result_of`` and ``consumed``
+serve its file once (``getBackgroundTaskResult``).
 
 Declared by US-1380/L1; US-1430/L2 fills the mechanics. The purge of the exports whose file nobody
 downloaded is US-1420/L2's.
@@ -26,9 +28,12 @@ from waterfall.platform.database import frozen_reading, utc_now
 from waterfall.platform.errors import (
     NOT_FOUND,
     STATE_FORBIDS_OPERATION,
+    VALIDATION_FAILED,
     ConflictError,
+    FieldError,
     ForbiddenError,
     NotFoundError,
+    UnprocessableError,
 )
 from waterfall.platform.registry import Registry
 from waterfall.platform.tasks import BackgroundTask, read_task, submit
@@ -43,8 +48,18 @@ if TYPE_CHECKING:
     from waterfall.platform.storage import Bucket
     from waterfall.platform.tasks import Task
 
-# The kinds of an export, as the contract says them (``ExportKind``).
-type ExportKind = Literal["ms_project_schedule", "estimate", "remaining", "task_tree_image"]
+# The kinds of an export, as the contract says them (``ExportKind``). The detail of the aggregated
+# workload of the portfolio has no revision, and no command of one: ``request_export`` refuses it at
+# ``/kind`` (US-4270).
+type ExportKind = Literal[
+    "ms_project_schedule",
+    "estimate",
+    "remaining",
+    "task_tree_image",
+    "spending_detail",
+    "workload_detail",
+    "portfolio_workload_detail",
+]
 
 # The exports live in the bucket the settings name, under this prefix (EP-06, "Ce que le cadrage
 # décide").
@@ -56,7 +71,13 @@ EXPORT_COMMANDS: Mapping[ExportKind, tuple[str, str]] = {
     "estimate": ("export_estimate", "estimate.read"),
     "remaining": ("export_remaining", "remaining.read"),
     "task_tree_image": ("export_task_tree_image", "planning.read"),
+    # The monthly breakdown tables of a project, under the permission of their readings (US-4270).
+    "spending_detail": ("export_estimate", "estimate.read"),
+    "workload_detail": ("export_estimate", "estimate.read"),
 }
+# The kinds that export a reading of the project, recomputed from the parameters it was read with:
+# they are asked with them (``ExportRequest.reading``), refused without at ``/reading``.
+READ_KINDS: frozenset[ExportKind] = frozenset({"spending_detail", "workload_detail"})
 # The key of the result of a task ``export`` that says its file is gone — downloaded to the end, or
 # expired — and its link with it.
 CONSUMED = "consumed"
@@ -68,11 +89,52 @@ PROJECT = "project"
 
 
 @dataclass(frozen=True, slots=True)
+class ExportReading:
+    """The parameters of the reading a monthly breakdown table exports, as the screen asked them.
+
+    Those of ``getProjectSpending`` and ``getProjectWorkload``, the revision apart, which the order
+    names (``ExportRequest.reading``); each reading ignores the parameters it does not take:
+    ``payment_delays`` and ``subproject_id`` the workload, ``org_node_id`` the spending projection.
+    ``subproject_id`` is ``unassigned`` or the identifier of a subproject as the query writes it,
+    none for the whole project; ``basis`` is the value of the parameter (``Basis``).
+    """
+
+    basis: str
+    payment_delays: bool = False
+    subproject_id: str | None = None
+    org_node_id: UUID | None = None
+
+    def written(self) -> dict[str, Any]:
+        """Give the reading as the payload of a task keeps it."""
+        return {
+            "basis": self.basis,
+            "payment_delays": self.payment_delays,
+            "subproject_id": self.subproject_id,
+            "org_node_id": None if self.org_node_id is None else str(self.org_node_id),
+        }
+
+    @classmethod
+    def kept(cls, written: Mapping[str, Any] | None) -> ExportReading | None:
+        """Read the reading a payload keeps; none for a task without (another kind, or before)."""
+        if written is None:
+            return None
+        node = written.get("org_node_id")
+        return cls(
+            basis=written["basis"],
+            payment_delays=bool(written.get("payment_delays", False)),
+            subproject_id=written.get("subproject_id"),
+            org_node_id=None if node is None else UUID(node),
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class ExportOrder:
     """What an export is asked of: the revision, its structure, and the account that asks.
 
     ``depth`` is the level an image of the task tree keeps (null, the whole depth), and the account
-    names the language of a header; ``review_date`` is the one of a remaining to commit (EP-09).
+    names the language of a header; ``review_date`` is the one of a remaining to commit (EP-09);
+    ``reading`` the parameters of the reading a monthly breakdown table exports, as asked, none for
+    another kind (US-4270).
     """
 
     project_id: UUID
@@ -81,6 +143,7 @@ class ExportOrder:
     requested_by: UUID
     depth: int | None
     review_date: date | None
+    reading: ExportReading | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,6 +176,7 @@ class ExportAsked:
     structure_id: UUID | None
     depth: int | None
     review_date: date | None
+    reading: ExportReading | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -149,9 +213,20 @@ def request_export(
     The revision is the project's, and so is the structure, the main one by default, or 404. The
     command of the kind lacks no condition: it is listed to whoever holds the permission to consult
     the function and absent otherwise, which is refused naming that permission (403). The review
-    date of a remaining to commit is the day of the request unless it is named. Nothing is written
-    but the task, which makes no project wait.
+    date of a remaining to commit is the day of the request unless it is named. A kind without a
+    command of a revision — the portfolio's — is refused at ``/kind``, a monthly breakdown table of
+    the project without its reading at ``/reading`` (422), before anything is read. What the
+    reading itself refuses, the task does, when it runs (US-4270). Nothing is written but the task,
+    which makes no project wait.
     """
+    if asked.kind not in EXPORT_COMMANDS:
+        raise UnprocessableError(
+            VALIDATION_FAILED, fields=(FieldError("/kind", VALIDATION_FAILED),)
+        )
+    if asked.kind in READ_KINDS and asked.reading is None:
+        raise UnprocessableError(
+            VALIDATION_FAILED, fields=(FieldError("/reading", VALIDATION_FAILED),)
+        )
     revision = read_revision(session, project_id, asked.revision_id, viewer)
     structures = list_cost_structures(session, project_id, asked.revision_id, viewer)
     if asked.structure_id is None:
@@ -169,7 +244,7 @@ def request_export(
     review_date = asked.review_date
     if asked.kind == "remaining" and review_date is None:
         review_date = current_day(utc_now())
-    payload = {
+    payload: dict[str, Any] = {
         PROJECT: project_id,
         "kind": asked.kind,
         "revision_id": asked.revision_id,
@@ -177,6 +252,9 @@ def request_export(
         "depth": asked.depth,
         "review_date": review_date,
     }
+    if asked.kind in READ_KINDS and asked.reading is not None:
+        # Kept for the kinds that read it alone, another ignoring it: its payload is as it was.
+        payload["reading"] = asked.reading.written()
     return submit(session, queue, "export", viewer.user_id, payload)
 
 
@@ -201,6 +279,7 @@ def run_export(session: Session, task: Task, bucket: Bucket) -> Mapping[str, Any
         requested_by=task.requested_by,
         depth=payload["depth"],
         review_date=None if review_date is None else date.fromisoformat(review_date),
+        reading=ExportReading.kept(payload.get("reading")),
     )
     with frozen_reading(session) as frozen:
         made = exporters()[kind].export(frozen, order)

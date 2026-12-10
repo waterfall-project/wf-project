@@ -3,7 +3,7 @@
 """The exports, and the file a background task produced (WF-INTF-0050, WF-PLA-0120).
 
 ``requestExport`` and ``getBackgroundTaskResult`` (US-1430/L2); the image of the tree
-(US-1440/L2).
+(US-1440/L2); the monthly breakdown tables of a project, with the reading they export (US-4270/L1).
 
 ``requestExport`` deposits the task of an export (202) under the command ``export_*`` of the
 revision it names. The file the worker wrote is read by the account that asked for it alone, through
@@ -21,7 +21,6 @@ covered (#3977, the question is put to the author).
 import unicodedata
 from collections.abc import Callable, Iterator, Mapping
 from itertools import chain
-from typing import TypeIs, get_args
 from urllib.parse import quote
 from uuid import UUID
 
@@ -31,25 +30,19 @@ from starlette.concurrency import run_in_threadpool
 from starlette.types import Message, Receive, Scope, Send
 
 from waterfall.api.authentication import Caller, ServicesOf, Transaction
-from waterfall.api.contract.models import BackgroundTaskRef, ExportRequest
+from waterfall.api.contract.models import BackgroundTaskRef, ExportRequest, Uuid
 from waterfall.api.evaluation import Acting, RequiresProject
 from waterfall.api.streams import ObjectResponse
 from waterfall.api.tasks import task_ref
 from waterfall.core.exchanges.interface import (
     ExportAsked,
-    ExportKind,
+    ExportReading,
     consumed,
     request_export,
     result_of,
 )
 from waterfall.core.projects.interface import Viewer
-from waterfall.platform.errors import (
-    NOT_FOUND,
-    VALIDATION_FAILED,
-    FieldError,
-    NotFoundError,
-    UnprocessableError,
-)
+from waterfall.platform.errors import NOT_FOUND, NotFoundError
 from waterfall.platform.storage import MissingObjectError, ObjectStream
 from waterfall.platform.tasks import BackgroundTask
 
@@ -152,14 +145,22 @@ def disposition(filename: str) -> str:
     return f"{quoted}; filename*=UTF-8''{quote(filename, safe='')}"
 
 
-def _served(kind: str) -> TypeIs[ExportKind]:
-    """Whether the service exports a kind the contract declares.
-
-    The monthly breakdown tables of the contract of EP-42 (``spending_detail``,
-    ``workload_detail``, US-4230/L1) are refused at ``/kind`` until the lots of US-4270 serve them;
-    ``portfolio_workload_detail`` always is, ``requestPortfolioExport`` asking for it.
-    """
-    return kind in get_args(ExportKind.__value__)
+def reading_of(body: ExportRequest) -> ExportReading | None:
+    """Give the parameters of the reading a monthly breakdown table exports, as asked (US-4270)."""
+    asked = body.reading
+    if asked is None:
+        return None
+    subproject = asked.subproject_id
+    if isinstance(subproject, Uuid):
+        subproject = str(subproject.root)
+    elif subproject is not None:
+        subproject = subproject.value
+    return ExportReading(
+        basis=asked.basis.value,
+        payment_delays=bool(asked.payment_delays),
+        subproject_id=subproject,
+        org_node_id=None if asked.org_node_id is None else asked.org_node_id.root,
+    )
 
 
 @router.post(
@@ -185,17 +186,13 @@ def post_export(
     The task is written in the transaction of the request, and deposited in the queue once that is
     committed.
     """
-    kind = body.kind.value
-    if not _served(kind):
-        raise UnprocessableError(
-            VALIDATION_FAILED, fields=(FieldError("/kind", VALIDATION_FAILED),)
-        )
     asked = ExportAsked(
-        kind=kind,
+        kind=body.kind.value,
         revision_id=body.revision_id.root,
         structure_id=None if body.structure_id is None else body.structure_id.root,
         depth=None if body.depth is None else body.depth.root,
         review_date=None if body.review_date is None else body.review_date.root,
+        reading=reading_of(body),
     )
     viewer = Viewer(actor.user_id, actor.permissions)
     task_id = request_export(session, services.queue, project_id, asked, viewer)

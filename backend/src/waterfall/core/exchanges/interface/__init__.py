@@ -22,6 +22,17 @@ from waterfall.core.exchanges.interface.abandoning import (
     expire_structure_deposits as expire_structure_deposits,
 )
 
+# ``breakdowns`` (US-4270/L1): the sheet of a monthly breakdown table, which its exporters fill.
+from waterfall.core.exchanges.interface.breakdowns import (
+    BreakdownRow as BreakdownRow,
+)
+from waterfall.core.exchanges.interface.breakdowns import (
+    MonthlyBreakdown as MonthlyBreakdown,
+)
+from waterfall.core.exchanges.interface.breakdowns import (
+    monthly_breakdown_sheet as monthly_breakdown_sheet,
+)
+
 # ``damages`` (US-1940): what a damaged workbook raises, one list for every reader of a workbook.
 from waterfall.core.exchanges.interface.damages import (
     DAMAGES as DAMAGES,
@@ -42,6 +53,11 @@ from waterfall.core.exchanges.interface.exports import (
 )
 from waterfall.core.exchanges.interface.exports import (
     ExportOrder as ExportOrder,
+)
+
+# ``exports`` (US-4270/L1): the reading a monthly breakdown table of a project exports, as asked.
+from waterfall.core.exchanges.interface.exports import (
+    ExportReading as ExportReading,
 )
 from waterfall.core.exchanges.interface.exports import (
     ExportResult as ExportResult,
