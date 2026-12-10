@@ -124,6 +124,7 @@ spec:
               value: "false"
             - name: GF_PLUGINS_PREINSTALL_DISABLED
               value: "true"
+            {{- include "waterfall.goMemoryLimit" (list "grafana.resources" .Values.grafana.resources) | nindent 12 }}
           ports:
             - name: https
               containerPort: 3000

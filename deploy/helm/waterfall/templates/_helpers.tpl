@@ -159,6 +159,32 @@ securityContext:
   {{- toYaml $security | nindent 2 }}
 {{- end -}}
 
+{{/* The variable GOMEMLIMIT of a container written in Go — Prometheus, Alertmanager, Grafana, the
+exporters, Caddy —, three quarters of its limit of memory, as compose.prod.yaml sets it beside each
+mem_limit (#6100): the Go runtime does not see the limit of its cgroup, and collects before the
+kernel kills only when told. In MiB when the three quarters fall on one, in bytes otherwise. A
+container without a limit is given none, as before. A limit that is no quantity of bytes — 512Mi,
+1.5Gi, 600M, 2e9, 536870912 — stops the rendering, naming it, as does one whose three quarters
+fall on no byte (0, 1) — the runtime would collect without ceasing; milli-bytes (500m) are refused: (list "name.of.the.value" resources). */}}
+{{- define "waterfall.goMemoryLimit" -}}
+{{- $given := dig "limits" "memory" "" (index . 1 | default dict) -}}
+{{- /* A number of bytes written bare, which YAML reads as a float. */ -}}
+{{- $limit := ternary (int64 $given | toString) (toString $given) (kindIs "float64" $given) -}}
+{{- if $limit -}}
+{{- if not (regexMatch "^[0-9]+(\\.[0-9]+)?([eE][0-9]+|Ki|Mi|Gi|Ti|Pi|Ei|k|M|G|T|P|E)?$" $limit) -}}
+{{- fail (printf "%s.limits.memory: a quantity of bytes, or followed by Ki, Mi, Gi, Ti, Pi, Ei, k, M, G, T, P or E, or in the exponent form (2e9), not %q" (index . 0) $limit) -}}
+{{- end -}}
+{{- $units := dict "" 1 "Ki" 1024 "Mi" 1048576 "Gi" 1073741824 "Ti" 1099511627776 "Pi" 1125899906842624 "Ei" 1152921504606846976 "k" 1000 "M" 1000000 "G" 1000000000 "T" 1000000000000 "P" 1000000000000000 "E" 1000000000000000000 -}}
+{{- $number := regexFind "^[0-9]+(\\.[0-9]+)?([eE][0-9]+)?" $limit -}}
+{{- $bytes := mulf (float64 $number) (get $units (trimPrefix $number $limit)) 0.75 | floor | int64 -}}
+{{- if lt $bytes 1 -}}
+{{- fail (printf "%s.limits.memory: three quarters of %q fall on no byte, and GOMEMLIMIT of 0 makes the runtime collect without ceasing" (index . 0) $limit) -}}
+{{- end -}}
+- name: GOMEMLIMIT
+  value: {{ if eq (mod $bytes 1048576) 0 }}{{ printf "%dMiB" (div $bytes 1048576) | quote }}{{ else }}{{ printf "%d" $bytes | quote }}{{ end }}
+{{- end -}}
+{{- end -}}
+
 {{/* The address the browser reaches the platform at. */}}
 {{- define "waterfall.address" -}}
 {{- $platform := .Values.platform -}}

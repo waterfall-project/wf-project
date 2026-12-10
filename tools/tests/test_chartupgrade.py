@@ -564,6 +564,8 @@ class Cluster:
     verbs: list[str] = field(default_factory=list[str])
     given: list[dict[str, str]] = field(default_factory=list[dict[str, str]])
     """The digests of the images each installation or upgrade was given."""
+    unmonitored: int = 0
+    """The upgrade, first or second, after which the exporter of PostgreSQL does not sign in."""
 
     def run(self, command: list[str]) -> int:
         if command[0] != "helm":
@@ -599,8 +601,8 @@ class Cluster:
     def read(self, command: list[str]) -> tuple[int, str]:
         if "psql" in command:
             return 0, self.sql(command[-1].removeprefix("--command="))
-        if chartupgrade.MIGRATE in command:
-            return 0, f"uid-{self.jobs}|1|2026-11-25T10:{self.jobs:02d}:00Z"
+        if (said := self.job_or_exporter(command)) is not None:
+            return 0, said
         if chartupgrade.DATA_PODS in command:
             # The fixed pod of PostgreSQL, unless it is the one each passage renews: a listing
             # never holds two pods of one name (#6083).
@@ -621,6 +623,16 @@ class Cluster:
             made = f"2026-11-25T10:{self.jobs:02d}:30Z"
             return 0, json.dumps({"items": [a_pod("api-1", self.digests, made)]})
         raise AssertionError(command)
+
+    def job_or_exporter(self, command: list[str]) -> str | None:
+        """Say the Job of the migrations, or the metrics of the exporter Prometheus reads."""
+        if chartupgrade.MIGRATE in command:
+            return f"uid-{self.jobs}|1|2026-11-25T10:{self.jobs:02d}:00Z"
+        if chartupgrade.EXPORTER_METRICS not in command:
+            return None
+        assert command[command.index("exec") + 1] == chartupgrade.PROMETHEUS
+        up = 0 if self.upgrades == self.unmonitored else 1
+        return f"# TYPE pg_up gauge\npg_up {up}\npg_up_seconds 10\n"
 
     def renewed(self) -> list[dict[str, Any]]:
         """Return the pod of ``renews``, made anew by each passage, its checksum changed or not."""
@@ -694,6 +706,26 @@ def test_n_is_upgraded_under_load_rolled_back_on_the_schema_of_n1_and_upgraded_a
     assert "the rollback replaced and restarted no pod of postgres, redis, storage" in said
     assert "runs again on the schema of the branch, 0055_n1" in said
     assert "none already applied ran again" in said
+
+
+@pytest.mark.story("US-4410")
+@pytest.mark.parametrize("upgrade", [1, 2])
+def test_each_upgrade_holds_that_the_exporter_of_postgresql_signs_in(
+    tmp_path: Path, loaded: list[int], capsys: pytest.CaptureFixture[str], upgrade: int
+) -> None:
+    # #6106: a platform installed before US-4410 has no waterfall_monitor until the hook makes it;
+    # pg_up 1, read where Prometheus collects it, says the role signs in with the Secret's password.
+    upgrade_on(Cluster(), tmp_path).hold({})
+    said = capsys.readouterr().out
+    assert "after the upgrade, the exporter of PostgreSQL signs in" in said
+    assert "after the second upgrade, the exporter of PostgreSQL signs in" in said
+    passage = "the upgrade" if upgrade == 1 else "the second upgrade"
+    with pytest.raises(UpgradeError, match=f"^after {passage}, pg_up is not 1"):
+        upgrade_on(Cluster(unmonitored=upgrade), tmp_path).hold({})
+    assert len(loaded) == 3 + (1 if upgrade == 1 else 3)
+    for metrics in ("", "pg_up 10\n", 'pg_up{server="a"} 1\n'):
+        with pytest.raises(UpgradeError, match="pg_up is not 1"):
+            chartupgrade.check_monitored(metrics, passage)
 
 
 @pytest.mark.requirement("WF-EXP-0030-A")

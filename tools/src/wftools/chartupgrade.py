@@ -28,12 +28,25 @@ out (WF-EXP-0030-A) —, and the pods of the data components, PostgreSQL, Redis 
 same through all, none replaced nor restarted:
 
 - the upgrade to N+1: its migrations first, by the hook of the chart, then the instances one by
-  one — every pod of the platform's images is of N+1, and was made after the migrations ended;
+  one — every pod of the platform's images is of N+1, and was made after the migrations ended —;
+  and the exporter of PostgreSQL signs in as ``waterfall_monitor``, which a platform installed
+  before US-4410 has not until the hook ``monitor-role`` makes it: ``pg_up 1``, read from the pod
+  of Prometheus (#6106);
 - the rollback to N, on the schema of N+1: the pods are of N again, and the schema is the one N+1
   left, no migration undone nor run;
 - the upgrade to N+1 again: its hook of migrations runs anew, and no migration already applied runs
   a second time (WF-DAT-0140-A) — what is seen, not supposed: a trigger of the trial on the table in
-  which Alembic stamps each migration it applies records every write to it, and there is none.
+  which Alembic stamps each migration it applies records every write to it, and there is none —;
+  the exporter of PostgreSQL signs in again.
+
+``pg_up`` is read rather than the role in ``pg_roles``: the role there says the hook ran, ``pg_up
+1`` says what the platform needs of it — that the exporter signs in with the password of the
+Secret, in TLS, its certificate checked, and that the pod of Prometheus reaches it through its
+NetworkPolicy, which a role whose password the Secret does not hold, or a policy closed to
+Prometheus, would fail. It is read after each upgrade, once Helm has waited for the hook, the
+exporter running already: ``postgres_exporter`` signs in anew at each collection, so ``pg_up`` is 1
+at the first read after the role is there, with no wait, as ``wftools.production`` reads it under
+Compose.
 
 The sessions live in Redis, whose restart would sign everyone out: no data component is restarted
 by an upgrade (the author's decision of 2026-11-26, #4089, option C) — the chart's own changes,
@@ -136,6 +149,9 @@ STAMPS = (
 CLEAR = "TRUNCATE upgrade_trial.stamp"
 SCHEMA = "SELECT version_num FROM public.alembic_version"
 MIGRATE = f"job/{chart.RELEASE}-migrate"
+PROMETHEUS = f"statefulset/{chart.RELEASE}-prometheus"
+EXPORTER_METRICS = f"http://{chart.RELEASE}-postgres-exporter:9187/metrics"
+"""Where the Prometheus of the chart collects the exporter of PostgreSQL (US-4410)."""
 JOB = "jsonpath={.metadata.uid}|{.status.succeeded}|{.status.completionTime}"
 
 Read = Callable[[list[str]], tuple[int, str]]
@@ -432,6 +448,16 @@ def check_none_stamped(writes: list[str], passage: str) -> None:
         raise UpgradeError(message)
 
 
+def check_monitored(metrics: str, passage: str) -> None:
+    """Hold that the exporter of PostgreSQL signed in, by the metrics it served Prometheus."""
+    if not re.search(r"^pg_up 1$", metrics, re.MULTILINE):
+        message = (
+            f"after {passage}, pg_up is not 1: the exporter of PostgreSQL does not sign in "
+            "as waterfall_monitor"
+        )
+        raise UpgradeError(message)
+
+
 def check_schema(found: str, expected: str, passage: str) -> None:
     """Hold that the schema is at the revision a passage must leave it at."""
     if found.strip() != expected:
@@ -615,6 +641,28 @@ class Upgrade:
             print(f"  {passage} replaced and restarted no pod of {', '.join(DATA)}", flush=True)
         return now
 
+    def check_monitored(self, passage: str) -> None:
+        """Hold that the exporter of PostgreSQL signs in, read where Prometheus collects it."""
+        metrics = self.output(
+            [
+                *self.trial.kubectl,
+                "exec",
+                PROMETHEUS,
+                "--container",
+                "prometheus",
+                "--",
+                "wget",
+                "-qO-",
+                EXPORTER_METRICS,
+            ],
+            "read the metrics of the exporter of PostgreSQL from the pod of Prometheus",
+        )
+        check_monitored(metrics, passage)
+        print(
+            f"  after {passage}, the exporter of PostgreSQL signs in as waterfall_monitor, pg_up 1",
+            flush=True,
+        )
+
     def stamps(self) -> list[str]:
         """Return the writes to the stamp of Alembic since the last read, and clear them."""
         writes = stamped(self.sql(STAMPS, "read the writes to the stamp of the migrations"))
@@ -722,6 +770,7 @@ class Upgrade:
         check_migrated_anew(installed, upgraded, "the upgrade")
         check_serving(self.pods(), self.images, "the branch", upgraded.completed)
         seen = self.check_data_untouched(seen, "the upgrade")
+        self.check_monitored("the upgrade")
         applied = self.stamps()
         head = self.sql(SCHEMA, "read the schema of N+1")
         print(
@@ -744,6 +793,7 @@ class Upgrade:
         check_migrated_anew(upgraded, again, "the second upgrade")
         check_serving(self.pods(), self.images, "the branch", again.completed)
         seen = self.check_data_untouched(seen, "the second upgrade")
+        self.check_monitored("the second upgrade")
         check_none_stamped(self.stamps(), "the second upgrade")
         check_schema(self.sql(SCHEMA, "read the schema"), head, "the second upgrade")
         print(

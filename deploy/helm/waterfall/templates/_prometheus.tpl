@@ -128,3 +128,38 @@ scrape_configs:
 {{- define "waterfall.storageMetricsToken" -}}
 /run/secrets/storage-metrics-token
 {{- end -}}
+
+{{/* The NetworkPolicy of an exporter (#6103), as the one of Keycloak keeps its management: its port
+of metrics, in HTTP, opened to the pods of the Prometheus of the chart alone — or, when the
+operator's collects (prometheus.enabled false), to the peers prometheus.exportersFrom gives, and to
+no pod without them. Its /probe?target=, which reaches any address it is given, and its metrics are
+thus nobody else's: (list $ "postgres-exporter" 9187). */}}
+{{- define "waterfall.exporterPolicy" -}}
+{{- $ := index . 0 -}}
+{{- $component := index . 1 -}}
+{{- $collectors := $.Values.prometheus.exportersFrom -}}
+{{- if $.Values.prometheus.enabled -}}
+{{- $collectors = list (dict "podSelector" (dict "matchLabels" (include "waterfall.selector" (list $ "prometheus") | fromYaml))) -}}
+{{- end -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "waterfall.name" (list $ $component) }}
+  labels:
+    {{- include "waterfall.labels" (list $ $component) | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "waterfall.selector" (list $ $component) | nindent 6 }}
+  policyTypes: [Ingress]
+  {{- if $collectors }}
+  ingress:
+    - from:
+        {{- toYaml $collectors | nindent 8 }}
+      ports:
+        - { protocol: TCP, port: {{ index . 2 }} }
+  {{- else }}
+  # No rule: nothing enters.
+  ingress: []
+  {{- end }}
+{{- end -}}

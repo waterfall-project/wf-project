@@ -162,8 +162,9 @@ tables. Le service `monitor-database-role` crée ce rôle à chaque démarrage
 (`monitor-database-role.sql`), une plateforme installée avant comprise, avec le mot de passe
 `WATERFALL_MONITOR_DATABASE_PASSWORD` de `.env`. L'exportateur de Redis lit ses clients, sa mémoire
 et ses commandes, jamais une clé ni une valeur ; il ne sert pas `/scrape?target=`, qui joindrait une
-cible quelconque avec le mot de passe de Redis (`REDIS_EXPORTER_DISABLE_SCRAPE_ENDPOINT`). Rien n'attend les exportateurs : l'arrêt de l'un ne
-fait tomber ni l'écran d'état ni une alerte de composant, qui lisent ce que l'API sonde.
+cible quelconque avec le mot de passe de Redis (`REDIS_EXPORTER_DISABLE_SCRAPE_ENDPOINT`). Rien
+n'attend les exportateurs : l'arrêt de l'un ne fait tomber ni l'écran d'état ni une alerte de
+composant, qui lisent ce que l'API sonde.
 
 Cette autorité est celle de l'exploitant s'il la fournit : son certificat, `ca.crt` — suivi au
 besoin de ceux qui mènent à la racine —, et sa clé, `ca.key`, non chiffrée, dans le répertoire

@@ -129,6 +129,7 @@ spec:
               value: /tmp/caddy/config
             - name: XDG_DATA_HOME
               value: /tmp/caddy/data
+            {{- include "waterfall.goMemoryLimit" (list "front.proxyResources" .Values.front.proxyResources) | nindent 12 }}
           ports:
             - name: https
               containerPort: 3443
