@@ -7,7 +7,10 @@
  *
  * Redis stopped: every request of the front is refused, since its session can be neither read nor
  * created again — the screen names the cache, never an unexpected error, never a screen read as
- * if it had succeeded —, and the front serves again once Redis is back.
+ * if it had succeeded —, and the front serves again once Redis is back. The worker and the service
+ * of the restoration, which end with Redis, are stopped before it and started after it
+ * (`TAKEN_DOWN`, `components.ts`): left to their policy, they started again while the browser
+ * opened a page, which failed with `net::ERR_NETWORK_CHANGED` (#6145).
  *
  * The directory of the enterprise stopped: the local accounts go on — the connection in progress
  * keeps its screen, and a local account signs in —, while the account of the directory is refused
