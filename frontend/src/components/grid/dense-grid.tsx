@@ -42,6 +42,10 @@
  * A grid that reads a comparison folds away, at « Écarts seulement », its rows without difference
  * (WF-IHM-0170, `folded-runs.tsx`): each run so folded is a row of its own among those it renders,
  * which the arrows stop on and which unfolds it — no row of the answer, the totals the answer's.
+ *
+ * A grid its screen gives the creation of a typed row ends with an empty row (US-4450, `EntryRow`):
+ * one position more under the last row, which the arrows reach, outside of the rows counted, the
+ * menu, the selection, the copy and the drag; a paste from it inserts under the last row shown.
  */
 "use client";
 
@@ -120,17 +124,19 @@ import {
   commandRefusal,
   comparedTotals,
   gridBusy,
+  barOf,
   held,
   keepingUndo,
   menuRowsOf,
+  PasteNotices,
   runEnds,
   sharedName,
   Spacer,
   useComparedReread,
 } from "./dense-grid-parts";
 import { useGridCopy } from "./copy";
+import { EntryRow, type RowEntry } from "./entry-row";
 import { useGridPaste } from "./paste";
-import { PasteAppliedNotice, PasteDialog } from "./paste-dialog";
 import { TotalsRow } from "./totals-row";
 import { PendingAddress, usePendingAddress } from "./pending-address";
 import { endPinnedWidth, pinnedWidth, pinningOf, useFrameRoom } from "./pinning";
@@ -280,6 +286,12 @@ export interface DenseGridProps<Row extends RowData, Sort extends string, Totals
    * the grid's: its state is a preference of the account kept with the settings of the grid.
    */
   readonly details?: ((view: DetailsView<Row, Totals>) => ReactNode) | undefined;
+  /**
+   * The creation of a row typed in an empty row at the end of the grid (US-4450, `EntryRow`): the
+   * arrows reach it under the last row, its label is typed there, and a paste from it inserts under
+   * the last row. None, and the grid ends with its last row.
+   */
+  readonly entry?: RowEntry<Row> | undefined;
 }
 
 /**
@@ -320,6 +332,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   filtering,
   ending,
   details,
+  entry,
 }: DenseGridProps<Row, Sort, Totals>) {
   const t = useTranslations("grid");
   const { config: selected, pick } = useSelectedConfig(given, selecting);
@@ -373,6 +386,18 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
     [shape, keptSize, preferences, recordShown, shown],
   );
   const kept = useKeptFilters(config, preferences, recordFilters);
+  // What the account keeps of the grid now: its settings, its sort, its filters, the size of its
+  // pages and its panels.
+  const keptNow = () =>
+    recordedPreferences(
+      preferences,
+      currentSettings.current,
+      keptSort.current,
+      kept.current,
+      keptSize,
+      shape,
+      extra.current,
+    );
   // The size of the pages the address asks, recorded as the filters are (`kept-size.ts`).
   const recordSize = useCallback(
     (size: number) => {
@@ -420,32 +445,12 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
       request((query) => sortHref(pathname, query, next, config.address));
     });
     keptSort.current = next === undefined ? null : { column: next.column, order: next.order };
-    writer.recordShown(() =>
-      recordedPreferences(
-        preferences,
-        currentSettings.current,
-        keptSort.current,
-        kept.current,
-        keptSize,
-        shape,
-        extra.current,
-      ),
-    );
+    writer.recordShown(keptNow);
   };
   // Written as a column is: after a pause, and not before the page shows a sort asked — what waits
   // for it is built from `extra` when it goes (défaut n° 15).
   const recordKept = () => {
-    writer.recordLater(() =>
-      recordedPreferences(
-        preferences,
-        currentSettings.current,
-        keptSort.current,
-        kept.current,
-        keptSize,
-        shape,
-        extra.current,
-      ),
-    );
+    writer.recordLater(keptNow);
   };
   // The panel opened or closed is recorded at once: a discrete choice, found again on the next
   // visit.
@@ -522,17 +527,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
       const next = change(currentSettings.current);
       setSettings(next);
       currentSettings.current = next;
-      writer.record(
-        recordedPreferences(
-          preferences,
-          next,
-          keptSort.current,
-          kept.current,
-          keptSize,
-          shape,
-          extra.current,
-        ),
-      );
+      writer.record(keptNow());
     },
   });
 
@@ -552,7 +547,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   // What the other columns leave the one that takes the rest, which its handle goes no narrower
   // than.
   const rest = restOf(table, stretched, room);
-  const cursor = useCursor(config, model.length, columns);
+  const cursor = useCursor(config, model.length, columns, entry !== undefined);
   // The row of the active cell stays rendered however far the grid scrolls: it holds the focus.
   // So does the run whose row holds it.
   const { items, gaps, after, scrollToIndex } = useRowWindow({
@@ -594,6 +589,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
     reading: readingCells,
     locale,
     currency,
+    entry: entry !== undefined,
   });
   const paste = useGridPaste({
     config,
@@ -610,6 +606,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
     busy: busyOf(commands, readingCells),
     locale,
     moveTo: keyboard.moveTo,
+    entry: entry !== undefined,
   });
   const runs = useRunCommands({
     fold,
@@ -750,7 +747,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
         undoable={undoable}
         undo={keptUndo}
         outline={folding.outline}
-        commands={screenCommands.bar(cursor.active.row)}
+        commands={barOf(screenCommands, entry !== undefined, model.length, cursor.active.row)}
         treeFilters={withFoldToggle(treeFilters, runs.toggle)}
         filters={filtering}
         open={filtersOpen}
@@ -801,30 +798,12 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
         onDismissed={keyboard.refocus}
         dismissible
       />
-      <OutcomeNotice
-        outcome={paste.outcome}
-        reading={paste.reading}
-        onClear={paste.clear}
-        onDismissed={keyboard.refocus}
-        dismissible
+      <PasteNotices
+        paste={paste}
+        around={commands?.around}
+        lines={config.creates === "lines"}
+        refocus={keyboard.refocus}
       />
-      {commands?.around}
-      <PasteAppliedNotice
-        applied={paste.applied}
-        onClear={paste.clear}
-        onDismissed={keyboard.refocus}
-      />
-      {paste.pasting === undefined ? null : (
-        <PasteDialog
-          pasting={paste.pasting}
-          waiting={paste.waiting}
-          lines={config.creates === "lines"}
-          onApply={paste.apply}
-          onAbandon={paste.abandon}
-          onMode={paste.choose}
-          onClosed={paste.refocus}
-        />
-      )}
       <EntryProblemNotice
         id={invalid}
         draft={keyboard.draft}
@@ -848,7 +827,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
           ref: scroller,
           className: "w-full max-h-svh rounded-md border",
           style: {
-            minHeight: floorOf(slots.length),
+            minHeight: floorOf(slots.length + Number(entry !== undefined)),
             maxHeight: roomBelow,
             scrollPaddingBlock: edge,
             scrollPaddingInlineStart: pinnedWidth(table),
@@ -973,6 +952,15 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
             ) : null}
           </TableBody>
         </CellMenu>
+        <EntryRow
+          entry={entry}
+          table={table}
+          config={config}
+          rows={shownRows}
+          active={cursor.active}
+          keys={keyboard}
+          heading={heading}
+        />
         <TableFooter>
           <TotalsRow
             table={table}

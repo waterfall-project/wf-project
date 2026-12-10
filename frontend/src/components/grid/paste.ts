@@ -207,6 +207,29 @@ interface Landed<Row, Sort extends string, Totals> {
   readonly named: Sort;
 }
 
+/**
+ * Where a block pasted on a cell lands, and whether it is pasted in inserting whatever it comes
+ * from: from the empty row at the end of the grid (US-4450), on the label of the last row shown,
+ * which the paste in inserting creates its rows under — in a grid with no row, past any, where no
+ * node is there to name (`PastePreview.target_node_id`) —; from another cell, on that cell.
+ */
+export function pastedOn<Row, Sort extends string, Totals>(
+  at: CellPosition | undefined,
+  rows: number,
+  entry: boolean,
+  config: GridConfig<Row, Sort, Totals>,
+): { readonly at: CellPosition | undefined; readonly inserting: boolean } {
+  const label = labelColumn(config)?.key;
+  return entry && at?.row === rows && label !== undefined
+    ? { at: { row: rows - 1, column: label }, inserting: true }
+    : { at, inserting: false };
+}
+
+/** The mode a paste opens on: in inserting from the empty row, as it comes otherwise. */
+function modeOf(inserting: boolean, copied: CopiedSource | undefined, project: string | undefined) {
+  return inserting ? "insert" : openingMode(fromProject(copied, project));
+}
+
 /** The cell a paste landed on, among the rows shown; none when it holds no row or no column. */
 function landedAt<Row extends RowData, Sort extends string, Totals>(
   config: GridConfig<Row, Sort, Totals>,
@@ -386,6 +409,11 @@ export interface GridPasteOptions<Row extends RowData, Sort extends string, Tota
   readonly locale: Locale;
   /** Make a cell the active one and focus it: the copy a duplication wrote, once shown. */
   readonly moveTo: (at: CellPosition) => void;
+  /**
+   * Whether the grid ends with its empty row (US-4450): a block pasted from it is pasted in
+   * inserting under the last row shown, whatever it comes from.
+   */
+  readonly entry?: boolean | undefined;
 }
 
 /** The row a duplication wrote, by its key, and the column its cell is focused in. */
@@ -411,6 +439,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
   busy = false,
   locale,
   moveTo,
+  entry = false,
 }: GridPasteOptions<Row, Sort, Totals>) {
   const [pasting, setPasting] = useState<Pasting>();
   const [outcome, setOutcome] = useState<Outcome<unknown>>();
@@ -579,11 +608,14 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
       });
   };
   // The cell pasted on is the one that holds the focus in this grid; an entry under way holds
-  // it in its field, which has no position, and keeps what is pasted for itself.
+  // it in its field, which has no position, and keeps what is pasted for itself. Pasted from the
+  // empty row, it lands on the last row shown, in inserting; in a grid with no row it lands
+  // nowhere, and the empty row says it waits for a first task (`EntryRow`).
   const onPaste = (event: ClipboardEvent) => {
     const focused = scroller.current?.ownerDocument.activeElement ?? null;
     const within = scroller.current?.contains(focused) === true;
-    const landed = within ? landedAt(config, rows, positionOf(focused)) : undefined;
+    const pasted = pastedOn(within ? positionOf(focused) : undefined, rows.length, entry, config);
+    const landed = landedAt(config, rows, pasted.at);
     if (paste === undefined || landed === undefined) {
       return;
     }
@@ -598,7 +630,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     ask(
       paste,
       { ...landed, block, copied },
-      openingMode(fromProject(copied, config.copied?.project_id)),
+      modeOf(pasted.inserting, copied, config.copied?.project_id),
     );
   };
 

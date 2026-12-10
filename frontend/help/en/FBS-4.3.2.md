@@ -15,6 +15,8 @@ The gestures of structure, in the menu of a cell and at their keys:
 - **Delete** (`Ctrl+Delete`) deletes the active row; a summary task, once confirmed, with its subordinates, their lines and their links.
 - **Timelines** checks the timelines the task is inscribed to; **Time/time tracking** inscribes a milestone to the tracking of the contractual milestones. **Create a timeline…** creates one, when the project has none.
 
+**The empty row**, under the last row of the grid, creates tasks one after the other with no dialog: type a label in its _Label_ cell, then `Enter`; the task is created as by `Insert` under the last row shown — after a folded summary, at its level; at the root in a grid with no task —, and a new empty row awaits the next, the active cell staying in it. `Escape`, or a label left blank, creates nothing; a creation refused is reported at the empty row, which keeps the label typed, and the labels typed after it wait until it is entered again (the row counts them). Each task so created is undone one at a time by **Undo**. A block pasted on the empty row opens the paste in inserting, under the last row shown; in a grid with no task, the screen says it waits for a first task. The empty row has no number, is neither selected, copied nor moved, and is not offered under a comparison, on a marked revision, under a filter or a search.
+
 The gestures and the entry are offered only where the structure read lists “Edit the planning” available. A write in progress holds the following gestures until the grid is read again, which says it is busy.
 
 ## Its columns and computed values

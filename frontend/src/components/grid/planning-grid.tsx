@@ -25,7 +25,9 @@
  * is offered as the revision lists it (`generate_skeleton`, WF-PRJ-0030): unavailable, with its
  * condition, once the structure bears a task; generated, its tasks fill the grid as long as the
  * version the structure moved on to is more recent than the one read — a page read anew that reads
- * it prevails —, and the screen says so where the command stood, the focus there.
+ * it prevails —, and the screen says so where the command stood, the focus there. The grid ends
+ * with an empty row where a suite of tasks is typed (`EntryRow`, US-4450), where the gestures offer
+ * the creation of a task and the reading is whole — no filter, no search — and compared to nothing.
  */
 "use client";
 
@@ -69,6 +71,7 @@ import { editableDecimal } from "@/i18n/format";
 import { withDifference } from "./compared";
 import { DenseGrid } from "./dense-grid";
 import { DetailsPanel, useDescriptionLedger } from "./details-panel";
+import type { RowEntry } from "./entry-row";
 import type { DetailsView } from "./details-pane";
 import { RowNumbers } from "./link-conflicts";
 import { nodeDependencies } from "./node-dependencies";
@@ -206,6 +209,18 @@ export interface PlanningGantt {
  */
 function unnarrowed(whole: boolean, query: GridQuery<NodeSortColumn>): boolean {
   return whole && (query.search ?? "") === "";
+}
+
+/**
+ * The creation of the tasks typed in the empty row at the end of the grid (US-4450), where the
+ * gestures offer it and the grid shows it; none elsewhere.
+ */
+function entryWhere(
+  gestures: RowCommands<PlanningNode> | undefined,
+  whole: boolean,
+  comparing: boolean | undefined,
+): RowEntry<PlanningNode> | undefined {
+  return whole && comparing !== true ? gestures?.entry : undefined;
 }
 
 /** The skeleton generated on a structure: its tasks as the grid reads them, and its version. */
@@ -600,6 +615,7 @@ export function PlanningGrid({
           version,
           layout: TASKS_FIRST,
           duplicates: true,
+          typed: true,
         }
       : undefined,
     account,
@@ -647,6 +663,10 @@ export function PlanningGrid({
   // empty grid that says so, with its totals (#819.4), and the skeleton filling it would ignore
   // them.
   const offered = (nodes.items.length === 0 && unnarrowed(whole, query)) || ours !== undefined;
+  // The empty row at the end of the grid, where a suite of tasks is typed (US-4450): where the
+  // structure offers the creation of a task — none on a revision marked —, the reading whole, and
+  // compared to nothing; under a filter or a search the task created could leave the view.
+  const typing = entryWhere(gestures, unnarrowed(whole, query), comparing);
   // The row of a task of the rows read, by its node, which a link in conflict is named by.
   const rowNumbers = useMemo(() => {
     const numbers = new Map(shown.items.map((node) => [node.node_id, node.row_number]));
@@ -674,6 +694,7 @@ export function PlanningGrid({
             undoable={undoable}
             undo={undo}
             commands={zoomed}
+            entry={typing}
             treeFilters={treeFilters}
             ending={
               planningStart === undefined

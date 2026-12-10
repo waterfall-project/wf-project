@@ -21,6 +21,7 @@ import {
   shownOn,
   type StructureGestures,
   topsOf,
+  typedBodyOf,
 } from "./structure-rules";
 
 const estimate = example("nodes_estimate") as NodeList;
@@ -679,5 +680,41 @@ describe("the duplication of rows [US-4000]", () => {
     expect(gestureOfKey(LEAF, { ...d, altKey: true }, LINES_FIRST)).toBeUndefined();
     expect(gestureOfKey(LEAF, { ...d, shiftKey: true }, LINES_FIRST)).toBeUndefined();
     expect(keysOf("duplicate", LINES_FIRST)).toBe("Control+D Meta+D");
+  });
+});
+
+describe("the place of a task typed in the empty row at the end of the grid [US-4450]", () => {
+  it("is the next sibling of the last row shown, under its parent, a label alone sent [US-4450]", () => {
+    expect(typedBodyOf([SUMMARY, LEAF], "Étude")).toEqual({
+      kind: "task",
+      parent_id: LEAF.parent_id,
+      after_node_id: LEAF.node_id,
+      task: { label: "Étude" },
+    });
+  });
+
+  it("follows a summary folded, the last row shown, at its level [US-4450]", () => {
+    expect(typedBodyOf([LEAF, SUMMARY], "Étude")).toEqual({
+      kind: "task",
+      parent_id: SUMMARY.parent_id,
+      after_node_id: SUMMARY.node_id,
+      task: { label: "Étude" },
+    });
+  });
+
+  it("is at the root in a grid with no task, with no node to follow [US-4450]", () => {
+    expect(typedBodyOf([], "Étude")).toEqual({
+      kind: "task",
+      parent_id: null,
+      task: { label: "Étude" },
+    });
+  });
+
+  it("follows the last row the structure still holds, not a row a differential shows removed [US-4450]", () => {
+    const removed = { ...SUMMARY, difference: "removed" } as const;
+    expect(typedBodyOf([LEAF, removed], "Étude")).toMatchObject({
+      parent_id: LEAF.parent_id,
+      after_node_id: LEAF.node_id,
+    });
   });
 });

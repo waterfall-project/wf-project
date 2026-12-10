@@ -184,11 +184,25 @@ export function moved(
   return MOVING_KEYS.has(key) ? movedBy(key, ctrl, at, bounds) : undefined;
 }
 
-/** The rows, the columns shown and the rows of a screenful of a grid the cursor moves in. */
+/**
+ * The rows, the columns shown and the rows of a screenful of a grid the cursor moves in, and
+ * whether the grid ends with its empty row, one position more under the last row (US-4450).
+ */
 interface GridBounds {
   readonly rows: number;
   readonly columns: readonly string[];
   readonly page: number;
+  readonly entry?: boolean | undefined;
+}
+
+/**
+ * The last row a key moves the cursor to: the empty row of a grid that ends with one (US-4450) by
+ * the down arrow alone, and from it by the keys that move within it; Page Down and Ctrl+End stop at
+ * the last row of the answer, as Page Up and Ctrl+Home at the first.
+ */
+function lastRow(key: string, at: CellPosition, bounds: GridBounds): number {
+  const entered = bounds.entry === true && (key === "ArrowDown" || at.row >= bounds.rows);
+  return entered ? bounds.rows : bounds.rows - 1;
 }
 
 /** Where a key of those that move takes the cursor (`moved`). */
@@ -204,8 +218,9 @@ function movedBy(
   // the grid, the header's.
   const toRows = key === "PageDown" || (ctrl && (key === "Home" || key === "End"));
   const header = key === "ArrowUp" || bounds.rows === 0 || (at.row === HEADER_ROW && !toRows);
+  const bottom = lastRow(key, at, bounds);
   const to = (row: number, column: number): CellPosition => ({
-    row: clamp(row, header ? HEADER_ROW : 0, bounds.rows - 1),
+    row: clamp(row, header ? HEADER_ROW : 0, bottom),
     column: bounds.columns[clamp(column, 0, last)] ?? at.column,
   });
   if (key === "Home" || key === "End") {
@@ -277,6 +292,9 @@ export interface Cursor {
   readonly set: Dispatch<SetStateAction<CellPosition>>;
 }
 
+/** Where the cursor set on the empty row is kept: past any row, which its bounds bring back. */
+const ENTRY_ROW = Number.MAX_SAFE_INTEGER;
+
 /**
  * The active cell of a grid, first on the first row, at its first column; it stays within the
  * answer — in the header when the answer has no row — and among the columns shown, whatever they
@@ -286,18 +304,27 @@ export function useCursor<Row extends RowData, Sort extends string, Totals>(
   config: GridConfig<Row, Sort, Totals>,
   rows: number,
   columns: readonly { readonly id: string }[],
+  entry = false,
 ): Cursor {
   const [cursor, set] = useState<CellPosition>(() => ({
     row: 0,
     column: labelColumn(config)?.key ?? "",
   }));
   const shown = columns.some((column) => column.id === cursor.column);
+  // The empty row of a grid that ends with one (US-4450) is one position more, under the last row;
+  // set on it, the cursor stays on it whatever rows a reading anew adds or removes above it.
+  const positions = rows + (entry ? 1 : 0);
   return {
     active: {
-      row: rows === 0 ? HEADER_ROW : clamp(cursor.row, HEADER_ROW, rows - 1),
+      row: positions === 0 ? HEADER_ROW : clamp(cursor.row, HEADER_ROW, positions - 1),
       column: shown ? cursor.column : (columns[0]?.id ?? cursor.column),
     },
-    set,
+    set: (action) => {
+      set((before) => {
+        const next = typeof action === "function" ? action(before) : action;
+        return entry && next.row === rows ? { ...next, row: ENTRY_ROW } : next;
+      });
+    },
   };
 }
 
@@ -325,6 +352,8 @@ export interface GridKeyboardOptions<Row extends RowData, Sort extends string, T
   readonly locale: Locale;
   /** The currency of the amounts it shows, when it is known. */
   readonly currency: string | undefined;
+  /** Whether the grid ends with its empty row, which the arrows reach under the last (US-4450). */
+  readonly entry?: boolean | undefined;
 }
 
 /** What a cell of the body is: its row, whether the server computes it, how it is entered. */
@@ -368,6 +397,7 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
   reading = false,
   locale,
   currency,
+  entry,
 }: GridKeyboardOptions<Row, Sort, Totals>) {
   const grid = useTranslations("grid");
   const problemText = useProblemText();
@@ -798,7 +828,7 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
     if (at === undefined || event.defaultPrevented) {
       return;
     }
-    const bounds = { rows: rows.length, columns, page: page() };
+    const bounds = { rows: rows.length, columns, page: page(), entry };
     const target = moved(event.key, event.ctrlKey || event.metaKey, at, bounds);
     const typed = ENTRY_KEYS.includes(event.key) ? undefined : typedOn(event, at);
     if (target !== undefined) {

@@ -1271,7 +1271,7 @@ zones (#5645).
 
 ## US-4450 — Une suite de tâches se saisit dans une ligne vide en bas de la grille de planning
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-PLA-0080 est tenue telle qu'elle est ; l'US ajoute une façon de créer une tâche
 - **opérations** : `createNode`, `listNodes`, `previewPaste`, `applyPaste`, `undoLastChange`
 - **issue** : 6011

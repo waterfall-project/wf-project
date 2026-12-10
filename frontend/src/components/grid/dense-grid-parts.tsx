@@ -3,13 +3,15 @@
 /**
  * The small parts of a dense grid (`dense-grid.tsx`): the spacer of the rows not rendered, what the
  * cells of the body are doing, whether the grid is busy, the name of a grid among several on its
- * screen, and what holds the grid.
+ * screen, what a paste tells above the grid, and what holds the grid.
  */
 "use client";
 
 import type { RowData } from "@tanstack/react-table";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
+
+import { OutcomeNotice } from "@/components/commands/outcome-notice";
 
 import type { RowSelection } from "./row-selection";
 import { type GridColumn, type GridConfig, type GridName, labelColumn } from "./columns";
@@ -19,6 +21,8 @@ import { pinningOf } from "./pinning";
 import type { ComparedTotals } from "./totals-row";
 import type { ComputedColumn } from "./computed-cell";
 import type { CellDraft, CellPosition, CellRefusal } from "./grid-keyboard";
+import type { useGridPaste } from "./paste";
+import { PasteAppliedNotice, PasteDialog } from "./paste-dialog";
 import type { MenuRows, UndoControl } from "./undo-commands";
 
 /** A spacer for the rows not rendered, before or after those in view. */
@@ -197,4 +201,75 @@ export function menuRowsOf<Row>(
       return found < 0 ? undefined : found;
     },
   };
+}
+
+/** What a paste of the grid tells above it, as `useGridPaste` holds it. */
+type PasteTold = Pick<
+  ReturnType<typeof useGridPaste>,
+  | "outcome"
+  | "reading"
+  | "clear"
+  | "applied"
+  | "pasting"
+  | "waiting"
+  | "apply"
+  | "abandon"
+  | "choose"
+  | "refocus"
+>;
+
+/**
+ * What a paste tells above the grid: its refusal, what the commands of the screen put around the
+ * grid, what the last paste applied did not write, and the preview of the paste under way; the
+ * focus back on the active cell once a notice is dismissed.
+ */
+export function PasteNotices({
+  paste,
+  around,
+  lines,
+  refocus,
+}: {
+  readonly paste: PasteTold;
+  readonly around: ReactNode;
+  /** Whether the paste creates lines rather than tasks (`GridConfig.creates`). */
+  readonly lines: boolean;
+  readonly refocus: () => void;
+}) {
+  return (
+    <>
+      <OutcomeNotice
+        outcome={paste.outcome}
+        reading={paste.reading}
+        onClear={paste.clear}
+        onDismissed={refocus}
+        dismissible
+      />
+      {around}
+      <PasteAppliedNotice applied={paste.applied} onClear={paste.clear} onDismissed={refocus} />
+      {paste.pasting === undefined ? null : (
+        <PasteDialog
+          pasting={paste.pasting}
+          waiting={paste.waiting}
+          lines={lines}
+          onApply={paste.apply}
+          onAbandon={paste.abandon}
+          onMode={paste.choose}
+          onClosed={paste.refocus}
+        />
+      )}
+    </>
+  );
+}
+
+/**
+ * The main button of the bar for the active row: none on the empty row at the end of a grid with
+ * rows (US-4450), which is no row and acts on none; the first task, in a grid with none.
+ */
+export function barOf(
+  commands: { readonly bar: (index: number) => ReactNode },
+  entry: boolean,
+  rows: number,
+  active: number,
+): ReactNode {
+  return entry && rows > 0 && active === rows ? null : commands.bar(active);
 }

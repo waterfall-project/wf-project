@@ -317,6 +317,11 @@
     },
     "resizeGantt": "Width of the Gantt",
     "empty": "No row matches the request.",
+    "entryRow": {
+      "name": "New task",
+      "firstTask": "The paste waits for a first task: type its label in this row, then paste again.",
+      "behind": "{count, plural, one {# label waits} other {# labels wait}} for this one to be entered again."
+    },
     "search": {
       "label": "Search a label",
       "labelIn": "Search in “{grid}”",
