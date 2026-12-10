@@ -18,7 +18,6 @@ from estimate_support import costing
 from fastapi.testclient import TestClient
 from imports_trial import (
     AT_ONCE,
-    ROWS,
     TrialFormat,
     analysed,
     apply,
@@ -26,20 +25,22 @@ from imports_trial import (
     run,
     stand_in,
     stored,
-    trial_file,
     withdraw,
 )
 from metrics_reading import Samples, samples, value
 from nodes_support import Tree, opened
 from projects_support import Scene
 from projects_support import scene as make_scene
-from sqlalchemy import event, select
+from psycopg.errors import DeadlockDetected
+from sqlalchemy import event, select, update
+from sqlalchemy.exc import OperationalError
 from support import ContractClient
 
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
 from waterfall.core.exchanges.interface import counted_import
 from waterfall.core.exchanges.tables import ImportReport
+from waterfall.platform.errors import UnavailableError
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 from waterfall.platform.logs import logging_context
 from waterfall.platform.metrics import (
@@ -50,16 +51,19 @@ from waterfall.platform.metrics import (
     WorkerMetrics,
 )
 from waterfall.platform.settings import load_worker_settings
-from waterfall.platform.tasks import PROJECT, BackgroundTask, Task, submit
+from waterfall.platform.tasks import PROJECT, BackgroundTask, RetriedError, Task, submit
 from waterfall.worker import exchanges
 from waterfall.worker.main import handlers
-from waterfall.worker.runner import Worker
+from waterfall.worker.runner import MAX_ATTEMPTS, Worker, after_end
 
 if TYPE_CHECKING:
+    from typing import Never
+
     from openapi_core import OpenAPI
     from realm import TestRealm
     from sqlalchemy import Engine
     from sqlalchemy.orm import Session
+    from support import Logs
 
     from waterfall.platform.database import Database
     from waterfall.platform.keycloak import Keycloak
@@ -70,6 +74,8 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.story("US-4420")
 
 ACTIVITY = ("waterfall_imports", "waterfall_exports", "waterfall_imported_rows")
+# The code of a component that does not answer, which a stall carries.
+COMPONENT_UNAVAILABLE = "COMPONENT_UNAVAILABLE"
 
 
 @pytest.fixture
@@ -254,9 +260,10 @@ def test_an_application_whose_end_is_lost_counts_nothing_then_once_when_it_runs_
     with pytest.raises(RuntimeError, match="the end is lost"):
         run(worker)
     assert counted.read() == {}
-    # The file of the import goes with the release of the savepoint of the handler, before the end
-    # is committed (``remove_once_committed``): put it back, as the task that runs again reads it.
-    backups_bucket.put(stored(stage.database, found["import_id"]).object_key, trial_file(*ROWS))
+    # #6121: the file of the import goes once the end of the task is committed, not at the release
+    # of the savepoint of the handler: the task that runs again finds it where it was.
+    key = stored(stage.database, found["import_id"]).object_key
+    assert backups_bucket.size(key) is not None
     worker.handlers = {**worker.handlers, "import_apply": served}
     run(worker)
     assert read(api, stage, found["import_id"])["status"] == "applied"
@@ -335,3 +342,153 @@ def test_an_export_through_the_handlers_of_the_worker_is_counted_once_committed(
         assert row is not None
         assert row.status == "succeeded"
     assert value(counted.read(), f"{EXPORTS}_total", kind="estimate", outcome="succeeded") == 1
+
+
+def submitted_export(worker: Worker) -> UUID:
+    """Submit an export of the estimate, as a request does, to a worker; give its task."""
+    with logging_context(correlation_id="request-3f6a"), worker.database.transaction() as session:
+        return submit(session, worker.queue, "export", None, {"kind": "estimate"})
+
+
+def status_of(worker: Worker, task_id: UUID) -> str:
+    """Read the status of a task, in the database of a worker."""
+    with worker.database.transaction() as session:
+        row = session.get(BackgroundTask, task_id)
+        assert row is not None
+        return row.status
+
+
+def exported(counted: Counted, outcome: str) -> float:
+    """Read the exports of the estimate ended with an outcome."""
+    return value(counted.read(), f"{EXPORTS}_total", kind="estimate", outcome=outcome) or 0
+
+
+def deadlocked() -> OperationalError:
+    """Give the error a statement PostgreSQL aborted to resolve a deadlock raises."""
+    return OperationalError("SELECT", {}, DeadlockDetected("deadlock detected"))
+
+
+def passing(cause: str) -> Exception:
+    """Give a failure that may pass: a stall of a component, or a deadlock."""
+    if cause == "deadlock":
+        return deadlocked()
+    return RetriedError(UnavailableError(COMPONENT_UNAVAILABLE), untraced)
+
+
+def untraced(_session: Session) -> None:
+    """Leave no trace of a failure."""
+
+
+def raising_deadlock(*_args: object) -> Never:
+    """Abort a flush as PostgreSQL aborts a statement to resolve a deadlock."""
+    raise deadlocked()
+
+
+@pytest.mark.parametrize("cause", ["stall", "deadlock"])
+def test_an_export_that_never_passes_is_counted_failed_once_on_its_last_attempt(
+    worker: Worker,
+    counted: Counted,
+    monkeypatch: pytest.MonkeyPatch,
+    cause: str,
+) -> None:
+    # [US-4420] #6122: through ``Worker.run_task``, an attempt the worker takes again (``retries``)
+    # counts nothing; the last fails the task, and the export is counted ``failed`` once.
+    def failing(*_args: object) -> Never:
+        raise passing(cause)
+
+    monkeypatch.setattr(exchanges, "run_export", failing)
+    task_id = submitted_export(worker)
+    for _ in range(MAX_ATTEMPTS - 1):
+        assert not worker.run_task(task_id)
+        assert counted.read() == {}
+    assert worker.run_task(task_id)
+    assert status_of(worker, task_id) == "failed"
+    assert (exported(counted, "failed"), exported(counted, "succeeded")) == (1, 0)
+
+
+@pytest.mark.parametrize("cause", ["stall", "deadlock"])
+def test_an_export_taken_again_after_a_failure_that_passes_is_counted_once_it_succeeds(
+    worker: Worker,
+    counted: Counted,
+    monkeypatch: pytest.MonkeyPatch,
+    cause: str,
+) -> None:
+    # [US-4420] #6122: the attempt that failed and is taken again counts nothing; the one that
+    # succeeds counts the export ``succeeded``, once.
+    attempts: list[int] = []
+
+    def once_failing(_session: Session, task: Task, _bucket: Bucket) -> dict[str, str]:
+        attempts.append(task.attempt)
+        if task.attempt == 1:
+            raise passing(cause)
+        return {"object_key": "exports/x"}
+
+    monkeypatch.setattr(exchanges, "run_export", once_failing)
+    task_id = submitted_export(worker)
+    assert not worker.run_task(task_id)
+    assert counted.read() == {}
+    assert worker.run_task(task_id)
+    assert attempts == [1, 2]
+    assert status_of(worker, task_id) == "succeeded"
+    assert (exported(counted, "succeeded"), exported(counted, "failed")) == (1, 0)
+
+
+@pytest.mark.parametrize("attempt", [1, MAX_ATTEMPTS])
+@pytest.mark.parametrize("cause", ["refused", "deadlock"])
+def test_an_export_whose_savepoint_is_not_released_is_never_counted_succeeded(
+    worker: Worker,
+    counted: Counted,
+    monkeypatch: pytest.MonkeyPatch,
+    attempt: int,
+    cause: str,
+) -> None:
+    # [US-4420] #6122: the handler returned and left its success to count, then the release of its
+    # savepoint failed — a write PostgreSQL refuses at the flush, or a deadlock —: the task fails,
+    # or is taken again, and the export is never counted ``succeeded`` — nor ``failed``: the
+    # handler returned, and the counter of the tasks alone says the task failed (``attempted``).
+    def unreleased(session: Session, *_args: object) -> dict[str, str]:
+        if cause == "deadlock":
+            event.listen(session, "before_flush", raising_deadlock, once=True)
+        session.add(BackgroundTask(id=uuid4()))
+        return {"object_key": "exports/x"}
+
+    monkeypatch.setattr(exchanges, "run_export", unreleased)
+    task_id = submitted_export(worker)
+    with worker.database.transaction() as session:
+        attempts = BackgroundTask.attempts
+        session.execute(
+            update(BackgroundTask)
+            .where(BackgroundTask.id == task_id)
+            .values({attempts: attempt - 1})
+        )
+    ended = worker.run_task(task_id)
+    assert ended is (attempt == MAX_ATTEMPTS or cause == "refused")
+    assert (exported(counted, "succeeded"), exported(counted, "failed")) == (0, 0)
+    assert status_of(worker, task_id) == ("failed" if ended else "running")
+
+
+def test_a_hook_that_fails_after_the_commit_is_logged_and_the_others_still_run(
+    database: Database, queue: TaskQueue, logs: Logs
+) -> None:
+    # [US-4420] #6122: what a handler left for the end of its task (``after_end``) runs once the
+    # end is committed; one that raises is logged under the task, alone, and stops neither the
+    # worker nor the hooks after it.
+    ran: list[str] = []
+
+    def broken() -> None:
+        message = "the counter is gone"
+        raise RuntimeError(message)
+
+    def handler(session: Session, _task: Task) -> dict[str, str]:
+        after_end(session, broken)
+        after_end(session, lambda: ran.append("after"))
+        return {}
+
+    hooked = Worker(database, queue, {"export": handler}, "worker")
+    task_id = submitted_export(hooked)
+    assert hooked.run_task(task_id)
+    assert status_of(hooked, task_id) == "succeeded"
+    assert ran == ["after"]
+    [failed] = logs.named("task.hook_failed")
+    assert (failed["task_id"], failed["level"]) == (str(task_id), "error")
+    assert "the counter is gone" in failed["exception"]

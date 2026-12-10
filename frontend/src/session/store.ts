@@ -33,6 +33,8 @@ import {
   ReconnectStrategyError,
   SocketClosedUnexpectedlyError,
   SocketTimeoutError,
+  TimeoutError,
+  TimeoutReadError,
 } from "@redis/client";
 
 import { LOST_CONNECTION, UNMADE_CONNECTION } from "./network";
@@ -91,6 +93,17 @@ return redis.call("del", KEYS[1])`;
 const RECONNECTIONS = 5;
 
 /**
+ * How long a command may wait for its reply, in milliseconds, once sent. Past it the command fails
+ * as Redis out of reach: a step of the scan that never answers ends the count of the open sessions
+ * (`waterfall_front_open_sessions`) within this delay, and the gauge is absent, instead of waiting
+ * for the reply. Under the 3 seconds the whole count is given (`SESSIONS_TIMEOUT_MS`). The delay
+ * frees the caller, not the connection: a command without a reply stays in flight in its queue,
+ * the next ones pass behind it, and `closeStore()` waits for it; a process stopping should prefer
+ * `destroy()`.
+ */
+export const COMMAND_TIMEOUT_MS = 2000;
+
+/**
  * The client of the Redis of the platform at its address, not connected yet. An address the client
  * cannot read fails naming the variable, and only it: the failure of the client quotes the address,
  * password included, and the log of the server would keep it (WF-SEC-0010).
@@ -102,6 +115,8 @@ function clientOf(address: string) {
       // A command fails at once while Redis is out of reach, rather than wait in a queue; and a
       // connection that cannot be made fails, rather than keep the request waiting for ever.
       disableOfflineQueue: true,
+      // Without `rejectInFlight` the timeout holds only while a command waits to be sent.
+      commandOptions: { timeout: COMMAND_TIMEOUT_MS, rejectInFlight: true },
       socket: {
         reconnectStrategy: (retries: number, cause: Error) =>
           retries < RECONNECTIONS ? 100 : cause,
@@ -157,6 +172,8 @@ const CONNECTION_FAILURES = [
   ClientOfflineError,
   SocketClosedUnexpectedlyError,
   SocketTimeoutError,
+  TimeoutError,
+  TimeoutReadError,
 ];
 
 /**
@@ -205,11 +222,13 @@ export function unreached(error: unknown, depth = 0): boolean {
 }
 
 /**
- * Redis could not be reached — a connection refused, lost, or not made in time —: nothing was read,
- * and nothing written but, perhaps, a write in flight when the connection was lost. A refusal of
- * Redis itself, an answer — a password or a database refused at the connection included —, is not
- * this but a defect, except the replies of a Redis that cannot serve for now (`UNAVAILABLE_REPLY`);
- * nor is an address missing or badly written.
+ * Redis could not be reached — a connection refused, lost, or not made in time, or a command
+ * without a reply within its delay —: nothing was read, and nothing written but, perhaps, a write
+ * in flight when the connection was lost, or one applied while the connection stayed alive and the
+ * reply did not come in time (the `GETDEL` of `takeSignIn`, the `EVAL`, the `MULTI` of
+ * `openSession`). A refusal of Redis itself, an answer — a password or a database refused at the
+ * connection included —, is not this but a defect, except the replies of a Redis that cannot serve
+ * for now (`UNAVAILABLE_REPLY`); nor is an address missing or badly written.
  */
 export class StoreUnreachable extends Error {
   /** The failure of the client, kept as the cause. */

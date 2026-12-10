@@ -43,11 +43,11 @@ from waterfall.core.users.interface import (
 )
 from waterfall.core.users.tables import IdentitySyncReport, UserAccount
 from waterfall.platform.audit import Act
-from waterfall.platform.database import Database, utc_now
+from waterfall.platform.database import Database, once_committed, utc_now
 from waterfall.platform.keycloak import Keycloak, unavailable
 from waterfall.platform.keycloak_admin import KeycloakAdmin, LocalIdentity, ProviderAccount
 from waterfall.platform.tasks import BackgroundTask, Task
-from waterfall.worker.identity_sync import IdentitySync, after_commit, write_accounts
+from waterfall.worker.identity_sync import IdentitySync, write_accounts
 from waterfall.worker.runner import Worker
 
 if TYPE_CHECKING:
@@ -439,15 +439,15 @@ def test_what_waits_for_the_commit_is_dropped_with_the_savepoint_rolled_back(
     ran: list[str] = []
     with database.transaction() as session:
         with suppress(UndoneError), session.begin_nested():
-            after_commit(session, lambda: ran.append("savepoint"))
+            once_committed(session, lambda: ran.append("savepoint"))
             with session.begin_nested():
-                after_commit(session, lambda: ran.append("within"))
+                once_committed(session, lambda: ran.append("within"))
             undone()
-        after_commit(session, lambda: ran.append("root"))
+        once_committed(session, lambda: ran.append("root"))
     assert ran == ["root"]
 
     def failing(session: Session, _task: Task) -> None:
-        after_commit(session, lambda: ran.append("task"))
+        once_committed(session, lambda: ran.append("task"))
         undone()
 
     task_id = deposit(database, queue)
@@ -462,7 +462,7 @@ def test_what_waits_for_the_commit_runs_once_after_it_and_never_after_a_rollback
     ran: list[str] = []
     with database.transaction() as session:
         with session.begin_nested():
-            after_commit(session, lambda: ran.append("released"))
+            once_committed(session, lambda: ran.append("released"))
         assert ran == []
         with suppress(UndoneError), session.begin_nested():
             undone()
@@ -470,9 +470,9 @@ def test_what_waits_for_the_commit_runs_once_after_it_and_never_after_a_rollback
 
     def rolled_back() -> None:
         with database.transaction() as session:
-            after_commit(session, lambda: ran.append("root"))
+            once_committed(session, lambda: ran.append("root"))
             with session.begin_nested():
-                after_commit(session, lambda: ran.append("savepoint"))
+                once_committed(session, lambda: ran.append("savepoint"))
             undone()
 
     with pytest.raises(UndoneError):
@@ -491,13 +491,13 @@ def test_what_waits_for_the_commit_runs_with_no_connection_of_the_database_lent(
     assert isinstance(pool, QueuePool)
     lent: list[int] = []
     with database.transaction() as session:
-        after_commit(session, lambda: lent.append(pool.checkedout()))
+        once_committed(session, lambda: lent.append(pool.checkedout()))
         assert session.scalar(select(func.count()).select_from(UserAccount)) is not None
         assert pool.checkedout() == 1
     assert lent == [0]
 
     def reading(session: Session, _task: Task) -> dict[str, int]:
-        after_commit(session, lambda: lent.append(pool.checkedout()))
+        once_committed(session, lambda: lent.append(pool.checkedout()))
         return {}
 
     task_id = deposit(database, queue)
@@ -513,4 +513,4 @@ def test_what_is_registered_in_a_session_with_no_transaction_begun_is_refused(
     # #977: a session that has begun nothing has no end to wait for; the action would never run, and
     # is refused rather than dropped in silence.
     with Session(database.engine) as session, pytest.raises(RuntimeError, match="no transaction"):
-        after_commit(session, lambda: None)
+        once_committed(session, lambda: None)
