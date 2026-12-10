@@ -45,6 +45,9 @@ vi.mock("next/navigation", async (original) => ({
 
 type Schemas = components["schemas"];
 
+/** The announcement of a resent invitation, as the catalogue words it (quotation marks included). */
+const RESENT = fr.admin.users.resent.replace("{name}", "Camille Martin");
+
 /** The refusal of an account the identity provider no longer knows, as the screen says it. */
 const UNKNOWN_TO_IDENTITY_PROVIDER =
   /Le compte n’existe plus chez le fournisseur d’identité\s*: il ne peut plus s’y connecter\./;
@@ -283,7 +286,7 @@ describe("the email of the link to set the password", () => {
     await userEvent.click(command);
     await waitFor(() => {
       expect(told().textContent).toBe(
-        "Courriel de fixation du mot de passe renvoyé à « Camille Martin ».",
+        RESENT,
       );
     });
     expect(writes(client).map(([, path]) => path)).toEqual([
@@ -313,7 +316,7 @@ describe("the email of the link to set the password", () => {
       expect(screen.getByRole("alert")).toBeVisible();
     });
     expect(told().textContent).not.toBe(
-      fr.admin.users.resent.replace("{name}", "« Camille Martin »"),
+      RESENT,
     );
     // The way out the contract names: the link, to hand over by another channel.
     await waitFor(() => {
@@ -354,7 +357,7 @@ describe("the email of the link to set the password", () => {
         new RegExp(`Condition non remplie\\s*: ${condition}\\.`),
       );
       expect(told().textContent).not.toBe(
-        fr.admin.users.resent.replace("{name}", "« Camille Martin »"),
+        RESENT,
       );
       expect(writes(client)).toHaveLength(1);
     },
@@ -376,7 +379,7 @@ describe("the email of the link to set the password", () => {
     expect(alert).toHaveTextContent(UNKNOWN_TO_IDENTITY_PROVIDER);
     expect(alert).not.toHaveTextContent("Erreur inattendue");
     expect(told().textContent).not.toBe(
-      fr.admin.users.resent.replace("{name}", "« Camille Martin »"),
+      RESENT,
     );
   });
 
