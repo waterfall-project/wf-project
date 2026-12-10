@@ -705,7 +705,7 @@
       "opportunities": "Opportunities",
       "legend": {
         "size": "Size: severity in amount",
-        "opportunity": "Opportunity: band under the matrix"
+        "opportunity": "Opportunity: lower band"
       },
       "tooltip": {
         "project": "Project",

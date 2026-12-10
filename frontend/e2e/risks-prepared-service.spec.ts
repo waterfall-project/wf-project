@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect } from "@playwright/test";
 
+import { BAND, GRID, IN_BAND } from "../src/components/risks/bubble-frame";
 import { MARKING, WORKING } from "./bounds";
 import { columnsOf } from "./columns";
 import { openHydrated } from "./hydration";
@@ -222,9 +223,9 @@ test("prepares an opportunity — a task abandoned in the own estimate of a risk
     await expect(bubble).toHaveCount(1);
     // Its position, read in the page without the canvas: the mark is the centre of the bubble, in
     // the middle of the band of the opportunities, under the matrix (US-4350). The plot runs from
-    // 60 px under the top of the drawing (its `grid.top`, the legend above) to 44 px above its foot
-    // (`grid.bottom`), over 4.8 units of the severity axis, from −0.8 to 4: the middle of the band,
-    // at −0.5, is 0.3 of a unit above the foot of the plot (#5842).
+    // `GRID.top` under the top of the drawing (the legend above) to `GRID.bottom` above its foot,
+    // over the severity axis from the foot of the band to the top of the matrix (4 levels): the
+    // middle of the band is `IN_BAND − BAND.bottom` units above the foot of the plot (#5842).
     await expect(drawing).toBeVisible();
     await expect
       .poll(async () => {
@@ -232,8 +233,9 @@ test("prepares an opportunity — a task abandoned in the own estimate of a risk
         if (plot === null || mark === null) {
           return undefined;
         }
-        const unit = (plot.height - 60 - 44) / 4.8;
-        return Math.abs(mark.y + mark.height / 2 - (plot.y + plot.height - 44 - 0.3 * unit)) <= 1;
+        const unit = (plot.height - GRID.top - GRID.bottom) / (4 - BAND.bottom);
+        const foot = plot.y + plot.height - GRID.bottom;
+        return Math.abs(mark.y + mark.height / 2 - (foot - (IN_BAND - BAND.bottom) * unit)) <= 1;
       })
       .toBe(true);
   } finally {

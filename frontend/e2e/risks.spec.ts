@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 
 import { WORKING } from "./bounds";
+import { GRID } from "../src/components/risks/bubble-frame";
 import { menuButton, openFilters, pick } from "./check-menu";
 import { type Download, expect, type Locator } from "@playwright/test";
 
@@ -297,6 +298,55 @@ test("places the risks as bubbles that a hover tells and a click opens, the zone
     timeout: WORKING,
   });
 });
+
+for (const width of [911, 360]) {
+  test(`keeps the legend of the matrix, five entries, above the plot at ${String(width)} points, the navigation open @shared [US-4350]`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openHydrated(page, RISKS);
+    const figure = page.getByRole("figure", { name: "Matrice des risques" });
+    const drawing = figure.getByRole("img", { name: /^Nuage de bulles des risques/ });
+    await expect(drawing.locator("svg")).toBeVisible();
+    const entries = [
+      "Nominal",
+      "Vigilance",
+      "Alerte",
+      "Taille : gravité en montant",
+      "Opportunité : bande du bas",
+    ];
+    // The legend is in the drawing: its texts, one by entry, are all there, each wholly in the
+    // drawing and above the top of the plot (`grid.top`, under the legend), not over the matrix.
+    await expect
+      .poll(async () => {
+        const frame = await drawing.boundingBox();
+        if (frame === null) {
+          return undefined;
+        }
+        const placed: boolean[] = [];
+        for (const entry of entries) {
+          // The zones are named in the matrix too: the entry is the text that starts in the band
+          // of the legend, above the top of the plot; the names of the cells start under it.
+          const all = await drawing.locator("text", { hasText: new RegExp(`^${entry}$`) }).all();
+          const boxes = (await Promise.all(all.map((each) => each.boundingBox()))).filter(
+            (box): box is NonNullable<typeof box> => box !== null && box.y < frame.y + GRID.top,
+          );
+          placed.push(
+            boxes.length === 1 &&
+              boxes.every(
+                (box) =>
+                  box.y >= frame.y - 1 &&
+                  box.x >= frame.x - 1 &&
+                  box.x + box.width <= frame.x + frame.width + 1 &&
+                  box.y + box.height <= frame.y + GRID.top + 1,
+              ),
+          );
+        }
+        return placed;
+      })
+      .toEqual(entries.map(() => true));
+  });
+}
 
 test("exports the matrix as a PNG image named after the project and its revision @shared [WF-IHM-0130-A]", async ({
   page,

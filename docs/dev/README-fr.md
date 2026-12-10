@@ -1017,14 +1017,18 @@ sinon la première place libre sur des anneaux autour d'elle, dans sa case d'abo
 (la matrice ou la bande) ensuite, et à défaut celle qui recouvre le moins les autres ; le
 recouvrement se mesure en pixels dans la plus petite place où le dessin s'affiche (560 points sur
 288), si bien qu'aucune bulle écartée n'en recouvre une autre à une largeur plus grande, ni dans
-l'image exportée. Un trait fin (`markLine` de la série de sa zone) relie une bulle écartée à sa
+l'image exportée, sauf foule trop dense pour la place. Un trait fin (`markLine` de la série de sa zone) relie une bulle écartée à sa
 valeur exacte, et son nom accessible est posé où elle est dessinée. La taille d'une bulle, bornée,
 suit la gravité en montant, sa couleur est celle de la zone que le serveur classe ; l'infobulle et
 la table du décompte par case (`RiskCountsTable`, `cells`) donnent les valeurs exactes. La légende
 est dans l'option (`legend`), donc dans l'image exportée : un cadre de la couleur et du trait de
 chaque zone, ce que mesure la taille d'une bulle, et la bande des opportunités, ces deux dernières
-entrées étant des séries sans point, en haut du dessin, sur deux lignes au plus (`grid.top` de 60
-points). L'infobulle dit le risque, son projet au portefeuille, et le clic (`onPoint` de
+entrées étant des séries sans point, en haut du dessin, sur trois lignes au plus à 360 points
+(`grid.top` de 76 points, libellés courts : une entrée plus large que le dessin serait coupée ;
+le parcours de `risks.spec.ts` vérifie les cinq textes au-dessus du tracé à 911 et à 360
+points). Une opportunité garde son diamètre dans sa bande (`opportunityLargest`), pour ne
+déborder ni sur l'axe ni sur la matrice ; ces cotes sont dans `risks/bubble-frame.ts`, que le
+parcours lit au lieu de les recopier. L'infobulle dit le risque, son projet au portefeuille, et le clic (`onPoint` de
 `Chart`, par l'`id` de la donnée) ouvre le détail du risque dans l'adresse d'un projet, ou le
 projet d'un point que `can_open` permet d'ouvrir. Aucune bulle n'est atteignable au clavier, et
 c'est dit : la grille des risques, sur le même écran (projet), donne au clavier l'accès aux mêmes

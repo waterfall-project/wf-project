@@ -1018,13 +1018,17 @@ keeps its exact place if it covers none, otherwise takes the first free place on
 in its cell first, in its region (the matrix or the band) next, and failing that the one that
 covers the others least; covering is measured in pixels in the least room the drawing is shown in
 (560 points by 288), so that no bubble moved apart covers another at a greater width, nor in the
-exported image. A thin line (`markLine` of the series of its zone) leads a bubble moved apart to its
+exported image, short of a crowd too dense for the place. A thin line (`markLine` of the series of its zone) leads a bubble moved apart to its
 exact value, and its accessible name is laid where it is drawn. The size of a bubble, bounded,
 follows the severity upwards, its colour is that of the zone the server classes; the tooltip and
 the table of the count per cell (`RiskCountsTable`, `cells`) give the exact values. The legend is
 in the option (`legend`), hence in the exported image: a frame in the colour and the stroke of each
 zone, what the size of a bubble measures, and the band of the opportunities, these last two entries
-being series without a point, at the top of the drawing, on two lines at most (`grid.top` of 60).
+being series without a point, at the top of the drawing, on three lines at most at 360 points (`grid.top` of 76, short
+labels: an entry wider than the drawing would be cut off; the parcours of `risks.spec.ts` checks
+the five texts above the plot at 911 and 360 points). An opportunity keeps its diameter within
+its band (`opportunityLargest`), so as not to spill over onto the axis or the matrix; these
+figures are in `risks/bubble-frame.ts`, which the parcours reads instead of copying them.
 The tooltip says the risk, its project in the portfolio, and the click (`onPoint` of `Chart`, by
 the `id` of the datum) opens the detail of the risk in the address of a project, or the project of
 a point that `can_open` allows to open. No bubble is reachable by keyboard, and it is said: the

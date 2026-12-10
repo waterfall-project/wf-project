@@ -58,6 +58,7 @@ import { usePortfolioExport } from "@/components/portfolio/provenance";
 
 import { riskHref } from "./address";
 import { type Bounds, spreadBubbles } from "./bubble-spread";
+import { BAND, BUBBLE, GRID, IN_BAND, ROOM, opportunityLargest } from "./bubble-frame";
 import { type Level, levelPosition, levelTop } from "./level-scale";
 import { isOpportunity } from "./opportunity";
 import { type RiskMatrix, RiskCountsTable } from "./risk-matrix";
@@ -85,33 +86,6 @@ const ZONE_STROKE: Readonly<Record<AlertZone, "solid" | "dashed" | "dotted">> = 
   alert: "dotted",
 };
 
-/**
- * The diameter of the bubble of the heaviest risk, and the least a bubble measures, in pixels: the
- * diameter is proportional to the severity in amount, never under what leaves a bubble visible and
- * a target a pointer reaches.
- */
-const BUBBLE = { smallest: 12, largest: 40 } as const;
-
-/** The margins of the plot in the drawing, in pixels: the legend above, in two lines at most. */
-const GRID = { left: 76, right: 24, top: 60, bottom: 44 } as const;
-
-/**
- * The room the bubbles are moved apart in, in pixels: the height of the drawing of `Chart`
- * (18 rem), and the narrowest width it is shown at, the window of 911 points with the navigation
- * open. A wider drawing, or the exported image, only sets them further apart: the room is the
- * least, so no two bubbles moved apart cover each other at any width above it.
- */
-const ROOM = { width: 560, height: 288 } as const;
-
-/**
- * The band of the opportunities, in the units of the axis of severity: under the matrix — which
- * runs from 0 to the number of its levels —, apart from it by a fifth of a level.
- */
-const BAND = { bottom: -0.8, top: -0.2 } as const;
-
-/** The ordinate of an opportunity: the middle of its band. */
-const IN_BAND = (BAND.bottom + BAND.top) / 2;
-
 /** Whether a number laid out is one that can be read (neither `NaN` nor infinite). */
 function isReadable(value: number): boolean {
   return Number.isFinite(value);
@@ -121,7 +95,7 @@ function isReadable(value: number): boolean {
  * The diameter of the bubble of a severity in amount: proportional to it, the largest shown being
  * the largest bubble, and no less than the smallest.
  */
-function bubbleSize(amount: string, largest: number): number {
+function bubbleSize(amount: string, largest: number, cap = Infinity): number {
   if (largest <= 0) {
     return BUBBLE.smallest;
   }
@@ -129,7 +103,9 @@ function bubbleSize(amount: string, largest: number): number {
   // opportunity, of negative severity, is drawn by the absolute value of its severity.
   const ratio = Math.abs(Number(amount)) / largest;
   const share = Number.isFinite(ratio) ? Math.min(1, Math.max(0, ratio)) : 0;
-  return Math.max(BUBBLE.smallest, BUBBLE.largest * share);
+  const diameter = Math.max(BUBBLE.smallest, BUBBLE.largest * share);
+  // An opportunity stays within its band (`cap`), not spilling over onto the axis and the matrix.
+  return Math.min(diameter, Math.max(BUBBLE.smallest, cap));
 }
 
 /** The levels of an axis in their order, the first at the foot of the axis. */
@@ -230,7 +206,11 @@ function layOut(matrix: RiskMatrix, points: readonly Point[]): Layout {
       point,
       x,
       y,
-      size: bubbleSize(point.severity_amount, largest),
+      size: bubbleSize(
+        point.severity_amount,
+        largest,
+        opportunity ? opportunityLargest(up) : undefined,
+      ),
       region: opportunity ? bandRegion : matrixRegion,
       cell: opportunity
         ? { ...bandRegion, left: column, right: column + 1 }
@@ -423,7 +403,7 @@ export function RiskBubbleChart({ matrix, exported, onOpen }: RiskBubbleChartPro
         legend: {
           top: 0,
           left: 0,
-          itemGap: 16,
+          itemGap: 10,
           itemWidth: 22,
           itemHeight: 14,
           selectedMode: false,

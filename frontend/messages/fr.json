@@ -705,7 +705,7 @@
       "opportunities": "Opportunités",
       "legend": {
         "size": "Taille : gravité en montant",
-        "opportunity": "Opportunité : bande sous la matrice"
+        "opportunity": "Opportunité : bande du bas"
       },
       "tooltip": {
         "project": "Projet",

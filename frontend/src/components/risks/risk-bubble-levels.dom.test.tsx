@@ -16,6 +16,7 @@ import { CATALOGUES } from "@/i18n/catalogues";
 import { roomForCharts } from "@/test/chart-room";
 import { example } from "@/test/fixtures";
 
+import { BAND, GRID, ROOM, opportunityLargest } from "./bubble-frame";
 import { PortfolioRiskMatrix, ProjectRiskMatrix } from "./risk-bubble-chart";
 import type { RiskMatrix } from "./risk-matrix";
 
@@ -185,7 +186,7 @@ describe("the risk matrix on a scale by levels", () => {
       ["Watch", "rect"],
       ["Alert", "rect"],
       ["Size: severity in amount", "circle"],
-      ["Opportunity: band under the matrix", "rect"],
+      ["Opportunity: lower band", "rect"],
     ]);
     // A zone: a frame in its colour and in the stroke of its sides, on the ground of the page.
     expect(legend.data.slice(0, 3).map(({ itemStyle }) => itemStyle)).toEqual(
@@ -207,7 +208,7 @@ describe("the risk matrix on a scale by levels", () => {
     expect([size?.name, size?.data, band?.name, band?.data]).toEqual([
       "Size: severity in amount",
       [],
-      "Opportunity: band under the matrix",
+      "Opportunity: lower band",
       [],
     ]);
   });
@@ -234,6 +235,26 @@ describe("the risk matrix on a scale by levels", () => {
     // The one opportunity is in the band, every other risk above the foot of the matrix.
     const opportunities = Object.values(bubblesById()).filter(({ value }) => (value[1] ?? 0) < 0);
     expect(opportunities.map(({ value }) => value[1])).toEqual([-0.5]);
+  });
+
+  it("keeps the bubble of an opportunity, even the heaviest of the chart, within its band: not larger than the band is high in the least room, so as not to spill over onto the axis nor the matrix [US-4350]", () => {
+    const matrix = example("risk_matrix_opportunity") as RiskMatrix;
+    // The opportunity weighs the most of the chart: it would be drawn 40 points across.
+    const heavy: RiskMatrix = {
+      ...matrix,
+      points: matrix.points.map((point) =>
+        Number(point.severity_ratio.value) < 0
+          ? { ...point, severity_amount: "-999999999.00" }
+          : point,
+      ),
+    };
+    project(heavy);
+    const opportunity = Object.values(bubblesById()).find(({ value }) => (value[1] ?? 0) < 0);
+    const unit = (ROOM.height - GRID.top - GRID.bottom) / (4 - BAND.bottom);
+    const band = unit * (BAND.top - BAND.bottom);
+    expect(opportunity?.symbolSize).toBe(opportunityLargest(4));
+    expect(opportunity?.symbolSize).toBeLessThan(band);
+    expect(opportunity?.symbolSize).toBeGreaterThanOrEqual(12);
   });
 
   it("moves apart two bubbles that would cover each other, the lighter one led to its exact value by a thin line, both named where they are drawn [US-4350]", () => {
@@ -294,11 +315,11 @@ describe("the risk matrix on a scale by levels", () => {
     fireEvent.click(screen.getByRole("button", { name: "Export as PNG" }));
     const [image] = exports.options;
     const legend = image?.legend as { data: { name: string }[]; top: number };
-    expect(legend.data.map(({ name }) => name)).toContain("Opportunity: band under the matrix");
+    expect(legend.data.map(({ name }) => name)).toContain("Opportunity: lower band");
     expect(legend.data.map(({ name }) => name)).toContain("Size: severity in amount");
     // Moved down under the title and the provenance of the image, as the plot.
     expect(legend.top).toBeGreaterThan(0);
     const series = [image?.series].flat() as ScatterSeriesOption[];
-    expect(series.map(({ name }) => name)).toContain("Opportunity: band under the matrix");
+    expect(series.map(({ name }) => name)).toContain("Opportunity: lower band");
   });
 });
