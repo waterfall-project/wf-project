@@ -517,7 +517,7 @@ de la nouvelle activité. La conception dit comment. EP-35 réécrit la mise à 
 
 ## US-4190 — Le devis et le reste à engager exportés disent l'activité de la révision
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-INTF-0110-A`, `WF-INTF-0130-A`
 - **opérations** : `requestExport`
 - **issue** : 5800
