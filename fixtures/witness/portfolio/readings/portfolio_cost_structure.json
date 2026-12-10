@@ -9,17 +9,17 @@
   "value": {
     "scope": {"states":["in_progress","pricing","completed"],"as_of":"2026-06-03","from":"2025-06-04","to":"2026-06-03","org_node_id":null,"org_node_label":null,"project_count":9},
     "budget_by_cost_type": [
-      {"key":"01926f3a-7c00-7000-8000-000000000461","label":"Main-d'œuvre","amount":"9692035.67","share":{"is_computable":true,"value":"0.1375","reason":null}},
+      {"key":"01926f3a-7c00-7000-8000-000000000461","label":"Main-d'œuvre","amount":"9692215.67","share":{"is_computable":true,"value":"0.1375","reason":null}},
       {"key":"01926f3a-7c00-7000-8000-000000000462","label":"Débours","amount":"60792285.89","share":{"is_computable":true,"value":"0.8625","reason":null}}
     ],
     "remaining_by_cost_type": [
-      {"key":"01926f3a-7c00-7000-8000-000000000461","label":"Main-d'œuvre","amount":"9562435.31","share":{"is_computable":true,"value":"0.1344","reason":null}},
+      {"key":"01926f3a-7c00-7000-8000-000000000461","label":"Main-d'œuvre","amount":"9562615.31","share":{"is_computable":true,"value":"0.1344","reason":null}},
       {"key":"01926f3a-7c00-7000-8000-000000000462","label":"Débours","amount":"60721288.38","share":{"is_computable":true,"value":"0.8536","reason":null}},
       {"key":"01926f3a-7c00-7000-8000-000000000463","label":"Provision","amount":"855360.00","share":{"is_computable":true,"value":"0.012","reason":null}}
     ],
     "labor_by_org_node": [
-      {"key":"01926f3a-7c00-7000-8000-000000000471","label":"Bureau d'études électricité","amount":"8568269.75","share":{"is_computable":true,"value":"0.8841","reason":null}},
-      {"key":"01926f3a-7c00-7000-8000-000000000472","label":"Atelier de câblage","amount":"1123765.92","share":{"is_computable":true,"value":"0.1159","reason":null}}
+      {"key":"01926f3a-7c00-7000-8000-000000000471","label":"Bureau d'études électricité","amount":"8558504.75","share":{"is_computable":true,"value":"0.883","reason":null}},
+      {"key":"01926f3a-7c00-7000-8000-000000000472","label":"Atelier de câblage","amount":"1133710.92","share":{"is_computable":true,"value":"0.117","reason":null}}
     ]
   }
 }

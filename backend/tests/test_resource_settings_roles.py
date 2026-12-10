@@ -265,7 +265,7 @@ def test_the_roles_are_searched_filtered_bounded_sorted_and_counted_by_the_serve
     assert codes(api, headers, f"cost_category_id={MISE_EN_SERVICE}") == ["TECH-MES"]
     assert codes(api, headers, f"{every}&calendar_id={THIRTY_NINE}") == ["AUTOM"]
     assert codes(api, headers, f"{every}&headcount_min=2&headcount_max=3") == ["AUTOM", "PROG-AUTO"]
-    bounded = listed(api, headers, f"{every}&monthly_hours_min=485333.33")
+    bounded = listed(api, headers, f"{every}&monthly_hours_min=1733.33")
     assert shape(bounded["items"]) == shape(example("resource_roles_bounded")["items"])
     assert bounded["meta"] == example("resource_roles_bounded")["meta"]
     page = listed(api, headers, f"{every}&limit=2&offset=1")
@@ -446,7 +446,7 @@ def test_the_hours_per_month_sent_with_a_role_are_refused_as_a_property_the_capa
     with database.transaction() as session:
         assert session.scalar(select(func.count()).where(ResourceRole.code == "DESS-ELEC")) == 0
         kept = session.get_one(ResourceRole, UUID(TECH_MES))
-        assert (kept.headcount, kept.lock_version) == (Decimal(2800), read["lock_version"])
+        assert (kept.headcount, kept.lock_version) == (Decimal(10), read["lock_version"])
 
 
 @pytest.mark.requirement("WF-REF-0090-A")

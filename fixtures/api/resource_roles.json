@@ -51,8 +51,8 @@
         "calendar_id": "01926f3a-7c00-7000-8000-000000000481",
         "calendar_label": "Semaine standard",
         "capacity": {
-          "monthly_hours": "658666.67",
-          "headcount": "3800"
+          "monthly_hours": "2426.67",
+          "headcount": "14"
         },
         "is_active": true,
         "available_commands": [
@@ -89,8 +89,8 @@
         "calendar_id": "01926f3a-7c00-7000-8000-000000000482",
         "calendar_label": "Semaine de quatre jours",
         "capacity": {
-          "monthly_hours": "216666.67",
-          "headcount": "1250"
+          "monthly_hours": "693.33",
+          "headcount": "4"
         },
         "is_active": true,
         "available_commands": [
@@ -167,8 +167,8 @@
         "calendar_id": "01926f3a-7c00-7000-8000-000000000481",
         "calendar_label": "Semaine standard",
         "capacity": {
-          "monthly_hours": "485333.33",
-          "headcount": "2800"
+          "monthly_hours": "1733.33",
+          "headcount": "10"
         },
         "is_active": true,
         "available_commands": [

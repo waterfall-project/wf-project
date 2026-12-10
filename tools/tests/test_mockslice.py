@@ -249,8 +249,8 @@ def test_the_readings_carry_the_figures_computed_by_hand() -> None:
     # The order book: PRJ-001's reference budget kept by its reference, and those of the four
     # projects in progress of the slice, 33,730 + 50,595 + 32,850 + 14,425.
     assert value["order_book"] == "70447996.56"
-    # The one offer marked: 120 h at 80, 15,000 and 60 h at 75 = 29,100, at 60 %.
-    assert (value["pipeline_gross"], value["pipeline_weighted"]) == ("29100.00", "17460.00")
+    # The one offer marked: 120 h at 80, 15,000 and 60 h at 80 = 29,400, at 60 %.
+    assert (value["pipeline_gross"], value["pipeline_weighted"]) == ("29400.00", "17640.00")
     # PRJ-305, completed on 16 March 2026: 3,800 + 12,500 + 2,900.
     assert value["delivered"] == "19200.00"
     # Won in the period: PRJ-001, PRJ-301 to PRJ-305; lost: PRJ-309; PRJ-310 abandoned counts not.
@@ -287,6 +287,35 @@ def test_the_readings_carry_the_figures_computed_by_hand() -> None:
 
 def _amounts(items: list[dict[str, Any]]) -> Decimal:
     return sum((Decimal(item["amount"]) for item in items), Decimal(0))
+
+
+@pytest.mark.story("US-4440")
+def test_the_workload_of_the_witness_is_at_the_scale_of_its_projects_us_4440() -> None:
+    # [US-4440] The capacities of the roles are those of the twelve projects: of the order of the
+    # monthly load, not a hundred times above it, and no role without an hour.
+    plan = _readings()["portfolio_workload"]
+    for role in plan["roles"]:
+        assert sum(Decimal(month["hours"]) for month in role["months"]) > 0, role["label"]
+    capacities = sum(Decimal(role["capacity_monthly_hours"]) for role in plan["roles"])
+    totals = [Decimal(total["hours"]) for total in plan["monthly_totals"]]
+    assert max(totals) / 10 <= capacities <= 10 * max(totals)
+
+
+@pytest.mark.story("US-4440")
+def test_the_workload_of_the_witness_shows_each_of_its_three_zones_us_4440() -> None:
+    # [US-4440] On the horizon of the reading, a month nominal, a month over the capacity of its
+    # role, and a month under the threshold of under-load.
+    plan = _readings()["portfolio_workload"]
+    months = [month for role in plan["roles"] for month in role["months"]]
+    threshold = Decimal(plan["under_load_threshold"])
+    ratios = {
+        zone: [Decimal(month["load_ratio"]["value"]) for month in months if month["zone"] == zone]
+        for zone in ("nominal", "alert", "watch")
+    }
+    assert all(ratios.values())
+    assert all(threshold <= ratio <= 1 for ratio in ratios["nominal"])
+    assert all(ratio > 1 for ratio in ratios["alert"])
+    assert all(ratio < threshold for ratio in ratios["watch"])
 
 
 @pytest.mark.requirement(REQUIREMENT)

@@ -12255,6 +12255,36 @@ contrat change avant le code.
   (`tools/tests/test_mockuniverse.py`) tient chaque rôle à la règle. Les heures suivent le
   calendrier : en changer, ou changer ses heures, change la capacité à la lecture suivante. Une
   révision marquée garde, dans son image, les heures de son marquage (WF-REF-0130).
+- **Les capacités des trois rôles du témoin sont à la mesure de ses douze projets** (US-4440,
+  #5645). L'ingénieur électricien compte 14 personnes (2 426,67 h par mois), le technicien de mise
+  en service 10 (1 733,33 h), le monteur câbleur 4 (693,33 h) : sur l'horizon du plan de charge
+  agrégé du témoin, des mois nominaux, deux au-dessus de 100 % et des mois en sous-charge. Le
+  monteur câbleur n'est plus sans heure : deux lignes de la tranche du portefeuille — « Montage »
+  de PRJ-304, « Réception » de PRJ-303 — et la « Mise en service » de l'offre PRJ-306 lui sont
+  confiées, de la même catégorie que l'ingénieur, donc au même taux : le monteur câbleur garde la
+  catégorie de l'ingénieur, comme le rôle la tient dans `resource_roles` : sa ligne « Mise en
+  service » de PRJ-306 est chiffrée en génie électrique, au taux qu'elle avait quand l'ingénieur
+  l'occupait. Le jeu de
+  référence ne change pas de taille : les cent cinquante rôles qu'il tire ont un effectif de un à
+  douze, et l'exemple des trois cents projets (`portfolio_workload*.json`) garde les capacités qu'il
+  avait (1 360 666,67 h), que le faux back porte en constante (`REFERENCE_CAPACITIES`) plutôt que
+  de les lire des rôles du témoin : **exception assumée**, que la description engendrée de ces
+  exemples dit — leurs capacités ne sont pas celles que `listResourceRoles` donne au témoin. Le
+  faux back charge ses trois cents projets sur les trois rôles du témoin, le service sur cent
+  cinquante rôles tirés (capacité tirée de l'ordre de vingt fois la charge de pointe des projets
+  tirés, mesurée par `backend/tests/test_witness_reference.py`) : cet écart préexiste et se suit à
+  part.
+- **Le critère des trois zones se lit à la date du témoin.** Les lectures du témoin sont toutes
+  datées au 2026-06-03 (horizon de juin à novembre 2026), et c'est là que le critère est tenu :
+  un mois nominal, deux au-dessus de 100 % (juillet et novembre, l'ingénieur) et des mois en
+  sous-charge (le technicien en juin et en août, le monteur câbleur). Mesuré au 2026-12-10, sur
+  l'horizon par défaut d'un service qui part du mois courant (décembre 2026 à mai 2027), les mêmes
+  capacités tiennent encore les trois zones : l'ingénieur à 2 088,17 h en décembre (nominal), 1 905,76
+  en janvier, 1 206,68 en février (sous-charge), 1 830,15 en mars, 2 619,59 en avril (au-dessus de
+  2 426,67 : alerte), 1 851,50 en mai ; le technicien en alerte nulle part, en sous-charge en
+  février (727,21) et en mai (839,17), nominal les autres mois ; le monteur câbleur, 36 h en
+  janvier, sous-charge. Le critère tient donc aussi à l'horizon courant, mais un horizon plus
+  tardif, les projets du témoin s'achevant, le perdrait : la date du témoin fait foi.
 - **L'écriture ne porte que l'effectif.** `createResourceRole` et `updateResourceRole` écrivent
   `RoleCapacityWrite`, `headcount` seul. Le contrat ne refusait jusqu'ici aucune propriété inconnue
   d'un corps : ses objets sont ouverts, et le service ignore ce qu'ils ne déclarent pas. Pour que
