@@ -214,6 +214,19 @@ Relevés à la revue locale d'US-4200/L3, le 2026-12-09 ; un lot ajouté, US-420
 - #6058 — front : les tests `.dom` d'« Écarts seulement » ne prouvent ni `DenseGrid` ni le `dd` de
   `FoldSlot` : compter les `dd`, et rendre `DenseGrid` ou renvoyer à l'e2e en le disant.
 
+Relevés en livraison, le 2026-12-10 ; quatre lots ajoutés (décision de l'auteur) :
+
+- US-4420b #6123, opus, sans dépendance : #6121 — un écouteur `after_commit` se déclenche à la
+  libération d'un point de sauvegarde, et le fichier d'un import est supprimé avant le commit de fin
+  de la tâche (même mécanisme dans `platform/tasks.py` et `worker/identity_sync.py`) ; #6122 — quatre
+  mineurs de la revue d'US-4420/L2 ;
+- US-4410b #6124, opus, après US-4410/L2, « Pas avec » US-4430 : #6103 — aucune NetworkPolicy ne
+  réserve les ports des exportateurs à Prometheus ; #6100 — `GOMEMLIMIT` ; #6106 — l'essai de
+  montée ne lit pas l'exportateur ;
+- US-4340b #6125, sonnet : #6112, #6110, #6114 — le panneau des raccourcis ;
+- US-4450b #6126, sonnet, après US-4450 : #6115, #6116, #6117 — la ligne vide de la grille de
+  planning.
+
 ## Conception
 
 Écrite le 2026-12-08, contre `main` à b16ccc7c0 — EP-30 livré, la spécification 1.0.13 fusionnée —,
@@ -270,6 +283,14 @@ La colonne est écrite en trois endroits de `core/revisions/interface`, et nulle
 - la copie d'une révision (`bases`, `structures.copy_structures`) la reprend avec l'état : une
   structure copiée à actualiser (`NEVER_BORNE`) garde sa date.
 
+Trois passages restent hors de ces écritures, et c'est voulu (décision de l'auteur du 2026-12-10,
+#6097) : le changement du taux d'une catégorie que seul un devis propre emploie
+(`own_estimates.py`, #5083) le pose à actualiser sans écrire la principale, donc **sans date** ; le
+rétablissement d'un devis propre supprimé (`risks/undoing.py`, `own_estimate_birth.py`) reprend
+`main_lock_version` et non la date, et sort **sans date** ; la recomposition d'un devis propre
+élagué (#6025) n'écrit pas la date et **garde** celle qu'il portait. « À actualiser sans date » est
+un état que l'écran sait dire.
+
 La date et l'état « à actualiser » tiennent au même compteur : une structure cesse d'être à jour
 quand la structure principale ne porte plus le compteur qu'elle a retenu (`bears_main_counter`), et
 c'est `_counted` qui le fait avancer. Vérifié dans `main` le 2026-12-08, chemin par chemin — tous
@@ -286,7 +307,7 @@ ou par `structure_counted` (une écriture qui ne déplace aucune date, `Write.co
 | fusion d'un avenant | `replayed` sur la structure principale (`planning/merging_writing.py`) |
 | survenance d'un risque | la même fusion, en mode survenance (`merge_parts`, `risks/applying.py`) |
 | annulation et rétablissement | `redated_structure` (`planning/restoring.py`) |
-| mise à jour des taux, changement de calendrier ou d'inflation du référentiel et du projet | `reschedule` (`estimate/keeping.py`, `planning/interface/reference.py`) |
+| mise à jour des taux, changement de calendrier ou d'inflation du référentiel et du projet | `reschedule` (`estimate/keeping.py`, `planning/interface/reference.py`) — sauf le taux d'une catégorie que seul un devis propre emploie (#6097, ci-dessus) |
 
 Les trois écritures directes de `lock_version` hors de `_counted` ne visent jamais une structure
 principale : le devis propre consommé par sa survenance et son renommage (`structures.py`), le
@@ -415,7 +436,8 @@ ne sont pas des métriques de Waterfall : elles viennent de Keycloak (US-4410).
   garde (décision de l'auteur du 2026-12-09, #5967). L1 ajoute les jobs `storage` et `keycloak`, L2
   ceux des deux exportateurs.
 - **Images** : épinglées par empreinte, ajoutées à la liste que `wftools.images` et le miroir du
-  réseau isolé recopient, et à l'inventaire des licences (Apache-2.0 pour les deux exportateurs).
+  réseau isolé recopient, et à l'inventaire des licences, que `deploy/compose/README.md` tient (Apache-2.0 pour
+  `postgres_exporter`, MIT pour `redis_exporter` ; décision de l'auteur du 2026-12-10, #6099).
   Constaté par L2 : `redis_exporter` est sous licence MIT, lue de son `LICENSE` et de l'étiquette
   `org.opencontainers.image.licenses` de l'image ; le dépôt n'a aucun inventaire des licences, et
   celles des images de tiers sont écrites dans `deploy/compose/README.md`, à la suite de celle de
