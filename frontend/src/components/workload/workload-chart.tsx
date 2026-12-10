@@ -38,6 +38,7 @@ import {
   useProvenance,
   valueAxis,
 } from "@/components/chart/chart";
+import { capacityAxis } from "@/components/chart/capacity-axis";
 import { CalculationDate } from "@/components/context/indicator";
 import { Signal } from "@/components/signal/signal";
 import { formatDecimal, formatLocale, formatMonth } from "@/i18n/format";
@@ -123,6 +124,12 @@ export function WorkloadChart({ workload, provenance }: WorkloadChartProps) {
       // The stack reads a value where the contract names hours: the same strings, only aligned.
       const stacked = alignedLoad(roles, "hours");
       const monthly = totals.map(({ month, hours }) => ({ month, value: hours }));
+      // The capacity of the project is not drawn: the axis is the shared rule's with none to
+      // reach (US-4330), so it stops with the load.
+      const axis = capacityAxis(
+        totals.map((each) => each.hours),
+        undefined,
+      );
       return {
         // Its axis of time is in UTC: its ticks too (`timeAxis`).
         useUTC: true,
@@ -137,6 +144,7 @@ export function WorkloadChart({ workload, provenance }: WorkloadChartProps) {
           // A load is never negative: its axis starts at zero. The scale is not broken: a month far
           // above the others crushes them, which the tooltip and the table give.
           min: 0,
+          ...(axis.max === undefined ? {} : { max: axis.max }),
         },
         tooltip: monthTooltip(palette, locale, (hours) => t("workload.hoursUnit", { hours })),
         series: [

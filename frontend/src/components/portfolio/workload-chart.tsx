@@ -25,6 +25,7 @@ import {
   timeAxis,
   valueAxis,
 } from "@/components/chart/chart";
+import { capacityAxis } from "@/components/chart/capacity-axis";
 import {
   alignedLoad,
   monthTooltip,
@@ -52,6 +53,10 @@ export function PortfolioWorkloadChart({ workload }: { readonly workload: Portfo
       // The stack reads a value where the contract names hours: the same strings, only aligned.
       const stacked = alignedLoad(roles, "hours");
       const monthly = totals.map(({ month, hours }) => ({ month, value: hours }));
+      const axis = capacityAxis(
+        totals.map((each) => each.hours),
+        capacity,
+      );
       return {
         // Its axis of time is in UTC: its ticks too (`timeAxis`).
         useUTC: true,
@@ -67,12 +72,12 @@ export function PortfolioWorkloadChart({ workload }: { readonly workload: Portfo
         ),
         yAxis: {
           ...valueAxis(palette, (value) => tick.format(value)),
-          // A load is never negative: its axis starts at zero. It reaches the capacity too, which
-          // ECharts does not do for a marked line: it would be cut when no month gets there. The
-          // scale is not broken: a month far above the others crushes them, which the tooltip and
-          // the table give.
+          // A load is never negative: its axis starts at zero. It reaches the capacity, which
+          // ECharts does not do for a marked line, unless the capacity is far above the bars: the
+          // axis is then bound by the load (`capacityAxis`, US-4330). The scale is not broken: a
+          // month far above the others crushes them, which the tooltip and the table give.
           min: 0,
-          max: ({ max }: { readonly max: number }) => Math.max(max, Number(capacity)),
+          ...(axis.max === undefined ? {} : { max: axis.max }),
         },
         tooltip: monthTooltip(palette, locale, (hours) => t("hours", { hours })),
         series: [
@@ -90,12 +95,22 @@ export function PortfolioWorkloadChart({ workload }: { readonly workload: Portfo
               silent: true,
               label: { color: palette.mark, position: "insideEndTop" as const },
               data: [
-                {
-                  yAxis: capacity,
-                  name: capacityLine,
-                  label: { formatter: capacityLine },
-                  lineStyle: { color: palette.mark, type: "dashed" as const },
-                },
+                axis.far && typeof axis.max === "number"
+                  ? {
+                      // Far above the bars: no line out of the field, the capacity is said by a
+                      // label at the top of the chart, on its right, where the axis stops; the
+                      // line itself is not drawn. The screen and the exported image share it.
+                      yAxis: axis.max,
+                      name: capacityLine,
+                      label: { formatter: capacityLine },
+                      lineStyle: { color: palette.mark, opacity: 0 },
+                    }
+                  : {
+                      yAxis: capacity,
+                      name: capacityLine,
+                      label: { formatter: capacityLine },
+                      lineStyle: { color: palette.mark, type: "dashed" as const },
+                    },
               ],
             },
           },

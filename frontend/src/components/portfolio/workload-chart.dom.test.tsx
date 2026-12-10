@@ -289,3 +289,47 @@ describe("the export of the aggregated workload", () => {
     },
   );
 });
+
+describe("the aggregated workload far below its capacity [US-4330]", () => {
+  /** The case of #5644: 1,360,666.67 h of capacity, a load of 1,900 to 22,189.02 h a month. */
+  const LIGHT: Workload = {
+    ...WORKLOAD,
+    capacity_monthly_hours: "1360666.67",
+    monthly_totals: [
+      { month: "2026-06", hours: "1900.00" },
+      { month: "2026-07", hours: "22189.02" },
+      { month: "2026-08", hours: "9000.50" },
+    ],
+  };
+
+  it("binds the axis by the load and says the capacity by a label at the top, no line out of the field [US-4330]", () => {
+    aggregated(LIGHT);
+    const { option, series } = drawn();
+    const { max } = option?.yAxis as { max: number };
+    // Every bar is visible: the axis stops a little above the tallest, 22,189.02 h.
+    expect(max).toBeGreaterThan(22_189.02);
+    expect(max).toBeLessThan(22_189.02 * 2);
+    const mark = (series[4] as LineSeriesOption).markLine?.data?.[0] as {
+      yAxis: number;
+      label: { formatter: string };
+      lineStyle: { opacity?: number; type?: string };
+    };
+    expect(mark.label.formatter).toBe("Capacity: 1,360,666.67 h per month");
+    expect(mark.yAxis).toBe(max);
+    expect(mark.lineStyle.opacity).toBe(0);
+    expect(mark.lineStyle.type).toBeUndefined();
+  });
+
+  it("draws the same label and axis in the exported image [US-4330]", async () => {
+    canvas.options = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    aggregated(LIGHT);
+    await userEvent.click(screen.getByRole("button", { name: "Export as PNG" }));
+    const option = canvas.options[0] as ChartOption;
+    const line = (option.series as LineSeriesOption[]).find((each) => each.markLine !== undefined);
+    expect(line?.markLine?.data?.[0]).toMatchObject({
+      label: { formatter: "Capacity: 1,360,666.67 h per month" },
+    });
+    expect((option.yAxis as { max: number }).max).toBeLessThan(50_000);
+  });
+});
