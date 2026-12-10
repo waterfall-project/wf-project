@@ -846,7 +846,7 @@ ligne permanente au-dessus de la grille, **afin de** rendre cette ligne au plann
 
 ## US-4290 — Le mode de planification se bascule dans sa cellule, et une liste n'est plus bornée par sa colonne
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — saisie dans une grille
 - **opérations** : `updateTaskFacet`, `listNodes`
 - **issue** : 5952

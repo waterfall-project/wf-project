@@ -66,6 +66,17 @@ function shownContent<Row extends RowData, Sort extends string, Totals>(
 }
 
 /**
+ * What a cell holding a list entered needs: the list opens over the cells around it, pinned ones
+ * included, not clipped by its cell (US-4290). A pinned cell is positioned already.
+ */
+function listOverClasses(listed: boolean, pinned: boolean): string | undefined {
+  if (!listed) {
+    return undefined;
+  }
+  return pinned ? "z-20 overflow-visible" : "relative z-20 overflow-visible";
+}
+
+/**
  * A cell of a row: the active one in the order of tabulation, the others reached by the arrows;
  * its entry while entered; what was validated while the server has not answered. A cell the
  * server computes in this row is shaded and marked (WF-IHM-0030), and refuses an entry.
@@ -95,6 +106,10 @@ function BodyCell<Row extends RowData, Sort extends string, Totals>({
   const computed = computedIn(column, row);
   const pinning = pinningOf(table, position.column, "z-10");
   const state = cellStateOf(cells, config.rowKey(row), position);
+  const over = listOverClasses(
+    state.draft !== undefined && column?.entry?.kind.type === "choice",
+    pinning.className !== "",
+  );
   const marks = position.column === DIFF_MARK_KEY;
   const content = shownContent(config, column, row, { pending: state.pending, marks }, [
     locale,
@@ -134,6 +149,7 @@ function BodyCell<Row extends RowData, Sort extends string, Totals>({
         computed ? "bg-muted" : ROW_HOVER,
         column === undefined || state.pending !== undefined ? "text-muted-foreground" : null,
         state.draft === undefined ? null : "py-0",
+        over,
         invalidRing(state.invalid),
         marks ? "text-center" : alignClass(column),
       )}

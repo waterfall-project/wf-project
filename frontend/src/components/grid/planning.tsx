@@ -464,7 +464,7 @@ function taskColumns(writes: PlanningWrites): Readonly<Record<string, TaskEntere
       change: (_, value) => ({ description: value }),
     },
     scheduling_mode: {
-      kind: { type: "choice", choices: () => modes, nullable: false },
+      kind: { type: "choice", choices: () => modes, nullable: false, flips: true },
       field: "task.scheduling_mode",
       value: (node) => node.task?.scheduling_mode,
       // A value that is no mode is no change to send: it would leave with the version alone
