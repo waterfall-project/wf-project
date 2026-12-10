@@ -25,9 +25,9 @@ sees it, writing nothing.
   coefficient: the mean of the coefficients of the years of the task weighted by their shares
   (``task_coefficient``), the one the analysis converts an amount typed by, so that the formula of
   the workbook gives the amount the application does (#2848).
-- **The header.** As the estimate's (``exporting``): the company, the client, the activity, the revision
-  by its version, the structure by its label, the currency, and the date of the review the order carries,
-  the day of the request when it carries none.
+- **The header.** As the estimate's (``exporting``): the company, the client, the activity, the
+  revision by its version, the structure by its label, the currency, and the date of the review the
+  order carries, the day of the request when it carries none.
 """
 
 from dataclasses import dataclass, field
