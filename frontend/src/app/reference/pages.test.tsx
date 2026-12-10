@@ -383,7 +383,7 @@ describe("the settings of the costs", () => {
       );
     });
 
-    it("reads the default rates for a deactivated activity to a session that may not read the deactivated ones [WF-REF-0210-A]", async () => {
+    it("reads the default rates for an unknown activity to a session that may not read the deactivated ones [WF-REF-0210-A]", async () => {
       server.answers = {
         ...server.answers,
         ...declared,
@@ -401,7 +401,10 @@ describe("the settings of the costs", () => {
     it("serves the grid, with no choice of activity, when the list of the activities is refused [WF-REF-0200-A]", async () => {
       server.answers = {
         ...server.answers,
-        // The selector's read is refused; the block of the activities reads its own list.
+        // An editing session: it is the one that would relaunch the refused read.
+        "GET /me": "me",
+        // The first read, the selector's, is refused; the second serves the block of the
+        // activities' own list.
         "GET /reference/activities": [
           { problem: example("activities/activities_not_readable") as Problem & { status: 404 } },
           "activities",
@@ -411,6 +414,8 @@ describe("the settings of the costs", () => {
       expect(page).toContain("Taux horaires");
       expect(text(page)).not.toContain("Taux par défaut");
       expect(queriesOf(RATES).every((query) => !("activity_id" in query))).toBe(true);
+      // The refusal is not relaunched with the deactivated ones: two reads, not three.
+      expect(queriesOf("GET /reference/activities")).toHaveLength(2);
     });
   });
 
