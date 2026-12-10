@@ -562,8 +562,9 @@ superposées est une seconde fonction pure, déterministe. Le détail passe de l
 à `ui/sheet.tsx`, piloté par le même paramètre d'adresse.
 
 **Le reste.** `CardRow` (`portfolio/portfolio-value.tsx`) et `FiguresGrid` (`figures-card.tsx`)
-perdent `items-start`, leurs cartes prenant `h-full`. Les deux graphiques de charge partagent une
-fonction `chart/capacity-axis.ts`. `planning-cells.tsx` bascule le mode ; `cell-editor.tsx` donne à
+perdent `items-start`, leurs cartes prenant `h-full`. L'histogramme de la charge agrégée borne son
+axe par `chart/capacity-axis.ts` ; le graphique d'un projet, qui ne dessine pas de capacité (#375,
+option b), garde son axe borné par la charge (#5957). `planning-cells.tsx` bascule le mode ; `cell-editor.tsx` donne à
 `NativeSelect` une largeur minimale en position absolue au-dessus de la grille. La chronologie
 (`gantt/timeline-chart.tsx`, `timeline-commands.tsx`, `gantt-image.ts`) lit `colors` à côté de
 `lanes` ; le sélecteur est `ui/color-picker.tsx`, la teinte du libellé une fonction de la luminance
@@ -612,6 +613,7 @@ relative (WCAG).
 | Aucune alerte nouvelle | des alertes sur les métriques des composants : WF-OBS-0030 nomme les siennes, et leurs seuils sont une décision d'exploitation à part |
 | L'échelle par niveaux est calculée par le front, de bornes que le service rend | des positions rendues par le service : de la mise en page dans le contrat ; les valeurs exactes restent celles du service |
 | Le sélecteur de couleur : palette en pastilles et champ natif (auteur, 2026-12-08) | une bibliothèque, un composant d'un registre tiers |
+| Le garde des couleurs de la charte (`COLOUR_SYNTAX`) exempte `ui/color-palette.ts` et `ui/color-swatch.tsx`, et eux seuls, un test le prouvant (auteur, 2026-12-10, #5954) : la couleur d'une tâche est une donnée de l'utilisateur, pas de la charte | une couleur d'exécution permise partout : un mécanisme à concevoir, qui ouvrirait la porte aux couleurs hors charte dans tout le front ; un `eslint-disable` : interdit (`noInlineConfig`) |
 | La saisie d'une suite de tâches en bas du planning entre dans EP-42 (auteur, 2026-12-09), contre la décision du 2026-11-30 qui la tenait hors du MVP (README de la roadmap, EP-31) | la laisser « à trancher, selon les retours des utilisateurs » : EP-31 livré, l'auteur ne les attend plus |
 | La tâche de la ligne vide suit la dernière tâche affichée, à son niveau (auteur, 2026-12-09) | toujours à la racine : la ligne vide se trouverait sous une sous-tâche sans la suivre |
 | Une ligne vide, en bas, dans le planning seul, absente sous un filtre ou une recherche (auteur, 2026-12-09) | sous chaque récapitulative dépliée : une ligne de plus par récapitulative ; dans le devis et le reste à engager : Inser y crée une ligne, qui demande une catégorie et une quantité ; présente sous un filtre : la tâche créée pourrait disparaître de la vue |
@@ -999,7 +1001,7 @@ périmètre la dépasse de loin, **afin de** lire la charge et non un graphique 
 - propre à l'US : sinon, l'axe monte jusqu'à la capacité et sa ligne est dessinée, comme aujourd'hui.
 - propre à l'US : le seuil qui fait passer de l'un à l'autre est une constante nommée du graphique, éprouvée de part et d'autre.
 - propre à l'US : avec une capacité de 1 360 666,67 h et une charge de 1 900 à 22 189,02 h par mois, chaque barre est visible.
-- propre à l'US : le graphique du plan de charge d'un projet suit la même règle ; l'image PNG exportée rend ce que l'écran montre, l'étiquette de la capacité comprise.
+- propre à l'US : le graphique du plan de charge d'un projet, qui ne dessine pas de capacité (#375, option b), garde son axe borné par la charge, sans ligne hors champ ni étiquette ; l'image PNG exportée de l'histogramme rend ce que l'écran montre, l'étiquette de la capacité comprise (#5957).
 - propre à l'US : le signalement d'un mois au-dessus de 100 % et celui d'une sous-charge ne changent pas.
 
 **Hors périmètre.** Une bascule d'échelle et le taux de charge à la place des heures — écartés
