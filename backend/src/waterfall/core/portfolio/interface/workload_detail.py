@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, TypeIs, get_args
 
 from waterfall.core.access_roles.interface import actor_of, require
 from waterfall.core.exchanges.interface import (
+    EXPORT_PERMISSIONS,
     BreakdownRow,
     ExportedFile,
     MonthlyBreakdown,
@@ -45,11 +46,18 @@ if TYPE_CHECKING:
 
     from sqlalchemy.orm import Session
 
-    from waterfall.core.exchanges.interface import PortfolioExportOrder, PortfolioExportReading
+    from waterfall.core.exchanges.interface import (
+        ExportKind,
+        PortfolioExportOrder,
+        PortfolioExportReading,
+    )
     from waterfall.core.indicators.interface import Document
 
-# The permission of the reading the export repeats, which judges it (``getPortfolioWorkload``).
+# The permission of the reading the export repeats (``getPortfolioWorkload``); the export is judged
+# by the one the exchanges name for its kind, the same (``EXPORT_PERMISSIONS``, #6164).
 WORKLOAD_READ = "portfolio_workload.read"
+# The kind of the export, under which its exporter is registered.
+WORKLOAD_DETAIL_KIND: ExportKind = "portfolio_workload_detail"
 MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 # The fixed labels of the file (WF-INTF-0180): the provenance, the states of the cycle of life.
 VIEW = "Vue"
@@ -96,12 +104,13 @@ def _judge_requester(session: Session, user_id: UUID) -> None:
     """Refuse an account that may not read the aggregated workload now, as the reading does (404).
 
     An account deactivated, or that no longer holds the permission of the reading, is refused as the
-    reading refuses it: the workload does not exist for it (WF-ADM-0110).
+    reading refuses it: the workload does not exist for it (WF-ADM-0110). The permission is the one
+    the exchanges name for the kind, which judges the file again when it is served (#6164).
     """
     account = read_account_label(session, user_id)
     if account is None or not account.is_active:
         raise NotFoundError(NOT_FOUND)
-    require(actor_of(session, user_id), WORKLOAD_READ)
+    require(actor_of(session, user_id), EXPORT_PERMISSIONS[WORKLOAD_DETAIL_KIND])
 
 
 def _hours(entries: list[Document]) -> tuple[tuple[str, Decimal], ...]:

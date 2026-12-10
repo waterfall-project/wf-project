@@ -8,7 +8,9 @@
 
 ``requestExport`` deposits the task of an export (202) under the command ``export_*`` of the
 revision it names. The file the worker wrote is read by the account that asked for it alone, through
-the task: streamed as an attachment and, once its last byte is sent, deleted from the storage with
+the task, judged again when it is served — the permission of the reading of its kind and, for an
+export of a project, the project open to it, as they stand then (WF-ADM-0110, #6164) —: streamed as
+an attachment and, once its last byte is sent, deleted from the storage with
 the result marked consumed; a download that stops before leaves both (WF-DAT-0120). "Its last
 byte" is the end of the answer, accepted by the server, not the last piece of the file: a
 connection that breaks while the answer closes leaves the file to be downloaded again (#3977).
@@ -43,7 +45,9 @@ from waterfall.api.portfolio_workload import DEFAULT_THRESHOLD, threshold_fault
 from waterfall.api.queries import DEFAULT_HORIZON
 from waterfall.api.streams import ObjectResponse
 from waterfall.api.tasks import task_ref
+from waterfall.core.access_roles.interface import actor_of, require, require_project
 from waterfall.core.exchanges.interface import (
+    EXPORT_PERMISSIONS,
     ExportAsked,
     ExportReading,
     PortfolioExportReading,
@@ -52,7 +56,7 @@ from waterfall.core.exchanges.interface import (
     request_portfolio_export,
     result_of,
 )
-from waterfall.core.portfolio.interface import WORKLOAD_READ
+from waterfall.core.portfolio.interface import WORKLOAD_DETAIL_KIND
 from waterfall.core.projects.interface import Viewer
 from waterfall.platform.errors import (
     NOT_FOUND,
@@ -222,7 +226,7 @@ def post_export(
     "/portfolio/exports",
     operation_id="requestPortfolioExport",
     tags=["portfolio"],
-    dependencies=[Depends(Requires(WORKLOAD_READ))],
+    dependencies=[Depends(Requires(EXPORT_PERMISSIONS[WORKLOAD_DETAIL_KIND]))],
     status_code=202,
     response_model_exclude_unset=True,
 )
@@ -233,8 +237,9 @@ def post_portfolio_export(
 
     Asked under the permission of the reading it exports, ``portfolio_workload.read``, refused as
     that reading is (404); the worker judges the caller again, and reads the scope in its name, when
-    it runs the task (WF-ADM-0110). The parameters are those of ``getPortfolioWorkload``, kept as
-    asked: an ``as_of`` absent is the current day of the reading.
+    it runs the task, and the file is judged again when it is served (WF-ADM-0110). The parameters
+    are those of ``getPortfolioWorkload``, kept as asked: an ``as_of`` absent is the current day of
+    the reading when the task runs, the live contributions the screen reads then (#6165).
     """
     sent = body.under_load_threshold
     threshold = Decimal(DEFAULT_THRESHOLD if sent is None else sent.root.root)
@@ -266,15 +271,30 @@ def get_background_task_result(
 ) -> DeliveredResponse:
     """Stream the file an export produced, to the account that asked for it (WF-DAT-0120).
 
-    The task is read in a transaction of its own, closed before the file streams: no connection is
-    held while the storage is read. The file is deleted, and the result marked consumed, once the
-    answer has been sent to its end, the closing of the stream included: it runs after the response,
-    which the server never reaches when the connection breaks before. A stream that stops before,
-    or while it closes, leaves both, and is resumed (WF-DAT-0120, #3977). The API sees its own
-    peer only: behind the relay of the front, the hand-over to the browser is not observed by it.
+    The account is judged again as it stands now, its permissions read again, on the reading the
+    kind exports: an export of a project asks for the permission of its kind on the project, open
+    to the account, one of the portfolio for the permission of its reading; a right withdrawn since
+    the request — removed from the project, a role changed — refuses the file as that reading
+    refuses it, 404, the file kept (WF-ADM-0110, #6164).
+
+    The task is read, and the account judged, in a transaction of their own, closed before the file
+    streams: no connection is held while the storage is read. The file is deleted, and the result
+    marked consumed, once the answer has been sent to its end, the closing of the stream included:
+    it runs after the response, which the server never reaches when the connection breaks before.
+    A stream that stops before, or while it closes, leaves both, and is resumed (WF-DAT-0120,
+    #3977). The API sees its own peer only: behind the relay of the front, the hand-over to the
+    browser is not observed by it.
     """
     with services.database.transaction() as session:
-        found = result_of(session, task_id, account.user_id)
+        actor = actor_of(session, account.user_id)
+
+        def judge(permission: str, project_id: UUID | None) -> None:
+            if project_id is None:
+                require(actor, permission)
+            else:
+                require_project(session, actor, project_id, permission)
+
+        found = result_of(session, task_id, account.user_id, judge)
     # The size is read before the stream is opened: a file that is gone opens nothing, and a body
     # opened is never left behind by a failure that follows (#4680).
     length = services.backups.size(found.object_key)

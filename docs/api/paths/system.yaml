@@ -303,6 +303,10 @@
       WF-ARC-0040). A deleted result — already downloaded to the end, or expired — is a 404,
       and the task then returns a null `result_url`; likewise a task that produces no file,
       such as a marking. A task that has not succeeded has no result yet: 409 (WF-ARC-0090).
+      The caller is judged again when the file is served, as it stands then: an account that may
+      no longer read what the export gives — the permission of the reading of its kind withdrawn,
+      or, for an export of a project, the project no longer open to it — is answered 404, as by
+      that reading, whatever the state of the task, and the file is kept (WF-ADM-0110).
     parameters:
       - $ref: ../components/parameters.yaml#/TaskId
     responses:

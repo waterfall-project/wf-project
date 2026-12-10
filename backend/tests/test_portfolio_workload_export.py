@@ -28,13 +28,15 @@ from test_portfolio_workload import keep, second_project
 
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
-from waterfall.core.access_roles.tables import AccessRolePermission, UserAccessRole
+from waterfall.core.access_roles.tables import AccessRolePermission, Permission, UserAccessRole
 from waterfall.core.exchanges.interface import (
+    EXPORT_PERMISSIONS,
     ExportedFile,
     PortfolioExportReading,
     exporters,
     register_exporter,
 )
+from waterfall.core.portfolio.interface import WORKLOAD_DETAIL_KIND, WORKLOAD_READ
 from waterfall.core.projects.interface import (
     ExitRequest,
     Viewer,
@@ -69,6 +71,8 @@ JUNE = "2026-06"
 D = Decimal
 # The instant the worker exports at on the current day, after the whole chronology of the fabrics.
 NOW = datetime(2026, 11, 19, 12, 0, tzinfo=UTC)
+# The day after, at the same hour, whatever the time zone of the installation.
+NEXT_DAY = datetime(2026, 11, 20, 12, 0, tzinfo=UTC)
 # The exporter, whose clock the reading of the current day reads.
 WORKLOAD_DETAIL = "waterfall.core.portfolio.interface.workload_detail"
 
@@ -405,3 +409,87 @@ def test_an_exporter_is_registered_for_a_kind_of_its_own_nature_alone() -> None:
     with pytest.raises(ValueError, match="nature"):
         register_exporter("portfolio_workload_detail", OfAProject())
     assert dict(exporters()) == before
+
+
+@pytest.mark.requirement("WF-ADM-0110-A")
+def test_the_kind_of_the_portfolio_is_judged_by_the_permission_of_its_reading() -> None:
+    # The permission that judges the file, named once for the kind (#6164), is the one of the
+    # reading it repeats, ``getPortfolioWorkload``: the request, the task and the download ask it.
+    assert WORKLOAD_DETAIL_KIND == KIND
+    assert EXPORT_PERMISSIONS[WORKLOAD_DETAIL_KIND] == WORKLOAD_READ
+
+
+def reading_withdrawn(database: Database, who: Person) -> None:
+    """Withdraw the permission of the reading from the roles of an account; they keep the rest."""
+    with database.transaction() as session:
+        held = select(UserAccessRole.access_role_id).where(
+            UserAccessRole.user_account_id == who.user_id
+        )
+        reading = select(Permission.id).where(Permission.code == WORKLOAD_READ)
+        session.execute(
+            delete(AccessRolePermission).where(
+                AccessRolePermission.access_role_id.in_(held),
+                AccessRolePermission.permission_id.in_(reading),
+            )
+        )
+
+
+@pytest.mark.requirement("WF-ADM-0110-A")
+def test_an_account_that_lost_the_reading_after_the_task_succeeded_does_not_download_its_file(
+    api: ContractClient,
+    fabrics: Portfolio,
+    worker: Worker,
+    realm: TestRealm,
+    backups_bucket: Bucket,
+) -> None:
+    # « Ce qui est servi après avoir été demandé — le fichier d'un export — est évalué de nouveau
+    # quand il est servi : un retrait de droits […] survenu entre-temps le refuse » (WF-ADM-0110,
+    # #6164): the reading withdrawn from her role once the file is written, Lou keeps the role, its
+    # other permission and her session, and still follows her task; the file is refused as the
+    # reading is (404), and kept, the result not consumed.
+    database = fabrics.stage.database
+    lou = person(database, realm, WORKLOAD_READ, "planning.read", name="Lou")
+    task = asked_and_ran(api, worker, lou, as_of="2026-06-03")
+    assert task["status"] == "succeeded", task
+    reading_withdrawn(database, lou)
+    refused = api.get(f"{TASKS}/{task['task_id']}/result", headers=lou.headers)
+    assert refused.status_code == 404, refused.text
+    assert refused.json()["code"] == "NOT_FOUND"
+    followed = api.get(f"{TASKS}/{task['task_id']}", headers=lou.headers)
+    assert followed.status_code == 200, followed.text
+    assert followed.json()["result_url"] == task["result_url"]
+    assert backups_bucket.size(f"exports/{task['task_id']}.xlsx") is not None
+
+
+@pytest.mark.requirement("WF-IHM-0130-A")
+def test_an_export_without_as_of_asked_the_day_before_bears_the_day_it_runs(
+    api: ContractClient, fabrics: Portfolio, worker: Worker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # « Null or absent, the day the task runs » (#6165): asked on 19 November without `as_of`, run
+    # on the 20th, the file reads the live contributions as the screen reads them on the 20th, and
+    # bears that day; the task keeps no day of its request.
+    clock = [NOW]
+    for module in ("waterfall.api.portfolio_workload", WORKLOAD_DETAIL):
+        monkeypatch.setattr(f"{module}.utc_now", lambda: clock[0])
+    reader = fabrics.stage.reader
+    eve = served(api, reader, "workload", "horizon_months=24")
+    assert eve["scope"]["as_of"] == "2026-11-19"
+    answer = ask(api, reader, horizon_months=24)
+    assert answer.status_code == 202, answer.text
+    task_id = answer.json()["task_id"]
+    with fabrics.stage.database.transaction() as session:
+        payload = session.get_one(BackgroundTask, UUID(task_id)).payload
+        assert payload["reading"]["as_of"] is None
+    clock[0] = NEXT_DAY
+    task = ran(api, worker, reader, task_id)
+    file = downloaded(api, reader, task)
+    disposition = file.headers["content-disposition"]
+    assert 'filename="portefeuille-plan-de-charge-2026-11-20.xlsx"' in disposition
+    sheet = sheet_of(file.content)
+    head = head_of(sheet)
+    assert head["Date de calcul"] == "2026-11-20"
+    assert head["Calculé le (UTC)"] == NEXT_DAY.replace(tzinfo=None)
+    shown = served(api, reader, "workload", "horizon_months=24")
+    assert shown["scope"]["as_of"] == "2026-11-20"
+    assert head["Projets retenus"] == str(shown["scope"]["project_count"])
+    assert_table(sheet, shown)

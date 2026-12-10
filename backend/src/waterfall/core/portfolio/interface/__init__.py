@@ -104,6 +104,9 @@ from waterfall.core.portfolio.interface.workload_detail import (
     PORTFOLIO_WORKLOAD_DETAIL_EXPORTER as PORTFOLIO_WORKLOAD_DETAIL_EXPORTER,
 )
 from waterfall.core.portfolio.interface.workload_detail import (
+    WORKLOAD_DETAIL_KIND as WORKLOAD_DETAIL_KIND,
+)
+from waterfall.core.portfolio.interface.workload_detail import (
     WORKLOAD_READ as WORKLOAD_READ,
 )
 from waterfall.core.revisions.interface import register_indicators
@@ -112,4 +115,4 @@ from waterfall.core.revisions.interface import register_indicators
 # indicators, whose interface ``contribution`` imports first (US-2680/L2); the exporter of the
 # detail of its aggregated workload (US-4270/L2).
 register_indicators(store_contribution)
-register_exporter("portfolio_workload_detail", PORTFOLIO_WORKLOAD_DETAIL_EXPORTER)
+register_exporter(WORKLOAD_DETAIL_KIND, PORTFOLIO_WORKLOAD_DETAIL_EXPORTER)

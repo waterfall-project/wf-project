@@ -1268,7 +1268,8 @@ PortfolioExportRequest:
       anyOf: [{ $ref: ../common.yaml#/PlanningDate }, { type: 'null' }]
       description: >-
         The calculation date, as the parameter `as_of` of `getPortfolioWorkload` (WF-PTF-0010).
-        Null or absent, the day of the request.
+        Null or absent, the day the task runs: the live contributions are read, as the screen
+        reads them at that instant, and the file bears that day (#6165).
     org_node_id:
       anyOf: [{ $ref: ../common.yaml#/Uuid }, { type: 'null' }]
       description: >-
