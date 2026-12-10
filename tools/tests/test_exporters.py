@@ -342,6 +342,7 @@ def exporter_policies(objects: list[dict[str, Any]]) -> dict[str, dict[str, Any]
     return {exporter: named(objects, "NetworkPolicy", exporter)["spec"] for exporter in EXPORTERS}
 
 
+@pytest.mark.requirement("WF-SEC-0010-A")
 @pytest.mark.chart
 def test_the_chart_opens_the_port_of_each_exporter_to_its_prometheus_alone() -> None:
     # #6103: as the management of Keycloak, the metrics of an exporter, and the /probe?target= of
@@ -360,6 +361,7 @@ def test_the_chart_opens_the_port_of_each_exporter_to_its_prometheus_alone() -> 
     assert all(found["ingress"][0]["from"] == [PROMETHEUS_PODS] for found in ignored.values())
 
 
+@pytest.mark.requirement("WF-SEC-0010-A")
 @pytest.mark.chart
 def test_with_the_prometheus_of_the_operator_the_exporters_open_to_the_peers_given() -> None:
     # None given, the default: no pod reaches them.
@@ -441,3 +443,27 @@ def test_each_component_in_go_collects_under_three_quarters_of_its_limit_of_memo
 def test_a_limit_of_memory_that_is_no_quantity_of_bytes_stops_the_rendering() -> None:
     with pytest.raises(ChartError, match=r"grafana\.resources\.limits\.memory.*\"512 MB\""):
         rendered(given("grafana.resources", "512 MB"))
+
+
+@pytest.mark.chart
+def test_every_suffix_kubernetes_reads_as_bytes_is_given_its_three_quarters() -> None:
+    # A limit the cluster accepts must not fail `helm upgrade`: the binary and decimal suffixes up
+    # to the exa, and the exponent form.
+    for memory, expected in (
+        ("1Ei", "824633720832MiB"),
+        ("1Pi", "805306368MiB"),
+        ("1E", "750000000000000000"),
+        ("1P", "750000000000000"),
+        ("2e9", "1500000000"),
+    ):
+        assert go_limits(rendered(given("grafana.resources", memory)))["grafana"] == expected
+
+
+@pytest.mark.chart
+@pytest.mark.parametrize("memory", ["0", "1", "500m"])
+def test_a_limit_whose_three_quarters_fall_on_no_byte_or_in_milli_stops_the_rendering(
+    memory: str,
+) -> None:
+    # GOMEMLIMIT of 0 makes the Go runtime collect without ceasing; milli-bytes are no memory.
+    with pytest.raises(ChartError, match=rf"grafana\.resources\.limits\.memory.*\"{memory}\""):
+        rendered(given("grafana.resources", memory))
