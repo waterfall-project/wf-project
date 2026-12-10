@@ -165,21 +165,40 @@ def test_the_capacity_of_the_cable_fitter_alone_is_that_of_his_workshop(rows: li
     assert {month["hours"] for month in workshop["monthly_totals"]} == {"0"}
 
 
-def test_the_three_hundred_projects_keep_the_capacities_of_the_reference_set_us_4440() -> None:
-    # [US-4440] The roles of the witness are sized to its twelve projects; the three hundred are
-    # a hundred times as loaded, and their example keeps the capacities of the reference set.
-    plan = mockwitness.fixture("portfolio_workload")
-    held = {role["resource_role_id"]: role["capacity_monthly_hours"] for role in plan["roles"]}
-    assert held == {
-        ENGINEER: "658666.67",
-        TECHNICIAN: "485333.33",
-        FITTER: "216666.67",
+@pytest.mark.story("US-4440")
+def test_the_reference_capacities_are_those_of_the_roles_of_the_universe_us_4440() -> None:
+    # [US-4440] The constant the fake back serves the three hundred projects with names exactly the
+    # active roles of the universe, each with its monthly hours and its headcount.
+    active = {
+        role["resource_role_id"]
+        for role in mockwitness.by_identifier("resource_roles", "resource_role_id")
+        if role["is_active"]
     }
+    assert set(views.REFERENCE_CAPACITIES) == active == {ENGINEER, TECHNICIAN, FITTER}
+    for hours, headcount in views.REFERENCE_CAPACITIES.values():
+        assert hours > 0
+        assert headcount >= 1
+
+
+@pytest.mark.story("US-4440")
+def test_the_reference_capacities_match_the_load_of_the_three_hundred_projects_us_4440() -> None:
+    # [US-4440] The example of the three hundred projects serves capacities of the order of their
+    # monthly load: not all in alert, not a hundred times above (the roles of the witness, sized to
+    # twelve projects, would be a hundred times below).
+    plan = mockwitness.fixture("portfolio_workload")
+    capacity = Decimal(plan["capacity_monthly_hours"])
+    totals = [Decimal(total["hours"]) for total in plan["monthly_totals"]]
+    assert max(totals) / 10 <= capacity <= 10 * max(totals)
+    zones = {month["zone"] for role in plan["roles"] for month in role["months"]}
+    assert zones - {"alert"}
     witness = {
         role["resource_role_id"]: Decimal(role["capacity"]["monthly_hours"])
         for role in mockwitness.fixture("resource_roles")["items"]
     }
-    assert all(witness[role] * 100 < Decimal(hours) for role, hours in held.items())
+    held = {
+        role["resource_role_id"]: Decimal(role["capacity_monthly_hours"]) for role in plan["roles"]
+    }
+    assert all(witness[role] * 100 < hours for role, hours in held.items())
 
 
 def test_the_examples_give_the_capacity_of_the_whole_portfolio() -> None:

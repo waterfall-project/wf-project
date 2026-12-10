@@ -905,7 +905,10 @@ def examples() -> dict[str, JsonObject]:
             f"probabilité de gain ; {_roles_said(plan)}. La capacité d'un rôle est ses heures "
             f"mensuelles, tout son effectif compris, seules comparées à la charge — l'effectif "
             f"n'est qu'une information (WF-REF-0100) — ; chaque mois porte sa zone, que le serveur "
-            f"classe (WF-PTF-0060, WF-IHM-0070). La capacité du périmètre, "
+            f"classe (WF-PTF-0060, WF-IHM-0070). Ces capacités, et ces effectifs, sont ceux du jeu "
+            f"de référence, à la mesure de ses trois cents projets : non ceux que "
+            f"listResourceRoles donne au projet témoin, dimensionnés à ses douze projets "
+            f"(US-4440). La capacité du périmètre, "
             f"{_hours_said(plan['capacity_monthly_hours'])} heures par mois, est la somme de "
             f"celles des rôles retenus, le monteur câbleur sans charge compris, et chaque mois "
             f"porte le total de ses heures, {_totals_said(plan)} : la droite et le sommet des "
@@ -918,7 +921,8 @@ def examples() -> dict[str, JsonObject]:
             f"électricité et l'atelier de câblage, et restent retenus, avec les mêmes charges ; "
             f"l'en-tête de la vue nomme le nœud (WF-PTF-0010, WF-PTF-0060, WF-REF-0070) ; la "
             f"capacité du périmètre, la somme de celles des rôles du nœud, et le total de chaque "
-            f"mois sont donc ceux du plan entier (#1051).",
+            f"mois sont donc ceux du plan entier (#1051) ; les capacités sont celles du jeu de "
+            f"référence, non celles que listResourceRoles donne au projet témoin (US-4440).",
             filtered,
         ),
         "portfolio_workload_horizon_refused.json": mocktext.example(
