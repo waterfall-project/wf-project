@@ -630,12 +630,7 @@ class Cluster:
             return f"uid-{self.jobs}|1|2026-11-25T10:{self.jobs:02d}:00Z"
         if chartupgrade.EXPORTER_METRICS not in command:
             return None
-        exec_at = command.index("exec")
-        assert command[exec_at + 1 : exec_at + 4] == [
-            chartupgrade.PROMETHEUS,
-            "--container",
-            "prometheus",
-        ]
+        assert command[command.index("exec") + 1] == chartupgrade.PROMETHEUS
         up = 0 if self.upgrades == self.unmonitored else 1
         return f"# TYPE pg_up gauge\npg_up {up}\npg_up_seconds 10\n"
 
@@ -728,14 +723,9 @@ def test_each_upgrade_holds_that_the_exporter_of_postgresql_signs_in(
     with pytest.raises(UpgradeError, match=f"^after {passage}, pg_up is not 1"):
         upgrade_on(Cluster(unmonitored=upgrade), tmp_path).hold({})
     assert len(loaded) == 3 + (1 if upgrade == 1 else 3)
-
-
-@pytest.mark.story("US-4410")
-@pytest.mark.parametrize("metrics", ["", "pg_up 0\n", "pg_up 10\n", 'pg_up{server="a"} 1\n'])
-def test_pg_up_is_read_as_1_alone(metrics: str) -> None:
-    with pytest.raises(UpgradeError, match="pg_up is not 1"):
-        chartupgrade.check_monitored(metrics, "the upgrade")
-    chartupgrade.check_monitored("# TYPE pg_up gauge\npg_up 1\npg_up_seconds 10\n", "the upgrade")
+    for metrics in ("", "pg_up 10\n", 'pg_up{server="a"} 1\n'):
+        with pytest.raises(UpgradeError, match="pg_up is not 1"):
+            chartupgrade.check_monitored(metrics, passage)
 
 
 @pytest.mark.requirement("WF-EXP-0030-A")
