@@ -132,6 +132,8 @@ PROJECT_INTERFACES: dict[str, set[str]] = {
         "pruning",
         # The recomposition of an own estimate pruned, judged and opened (US-3070/L5).
         "composing",
+        # The course of the differentials through the history (US-4250/L1).
+        "courses",
     },
 }
 # The modules of the planning, the history, the exchanges (EP-06), the indicators (EP-10), the risks
@@ -284,6 +286,8 @@ DESIGNED: dict[str, set[str]] = {
         # EP-11, "Modules": the revisions the portfolio retains at an instant (US-2670/L3).
         "last_marked_at_instant",
         "marked_revisions_of",
+        # EP-42, "Modules": the course of the differentials through the history (US-4250/L1).
+        "differential_courses",
     },
     # EP-06, "Modules": what each story calls of another before it fills its own.
     "planning": {
