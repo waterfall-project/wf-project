@@ -404,7 +404,10 @@ Reçu d'EP-42 le 2026-12-09 (décision de l'auteur), relevé à la file de fusio
   `manual`) sont écrits en littéral hors de leur définition unique (`core/estimate/workloading.py`,
   `revisions/states.py`, `revisions/interface/rates.py`, `api/risk_coverage.py`,
   `remaining_indicators.py`, `core/backups/interface.py`) ; les brancher sur la définition de leur
-  module, par l'interface hors du module.
+  module, par l'interface hors du module ;
+- #6089 — front : le focus rendu sans info-bulle n'est tenu que pour le menu déroulant et le
+  popover, et n'est prouvé que pour Échap (reçu le 2026-12-10) ; le corps de l'issue est celui d'un
+  autre constat : en retrouver les lieux à la revue locale d'US-4200/L1 #5938, premier tour.
 
 ## Conception
 
