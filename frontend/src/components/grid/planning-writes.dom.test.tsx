@@ -359,9 +359,10 @@ describe("the skeleton of the planning", () => {
     expect(client.calls.map((call) => call.path)).toEqual([
       `/projects/${EMPTY.project_id}/revisions/${EMPTY.revision_id}/skeleton`,
     ]);
-    // The summaries of the post and of its lot, each attached to its own, and their two milestones.
+    // The summaries of the post and of its lot, each attached to its own, and their two milestones,
+    // between the header and the totals, the empty row where a task is typed under them (US-4450).
     const filled = screen.getByRole("treegrid", { name: "Grille de planning" });
-    expect(within(filled).getAllByRole("row")).toHaveLength(6);
+    expect(within(filled).getAllByRole("row")).toHaveLength(7);
     expect(within(filled).getAllByText("Rénovation du poste de livraison")).toHaveLength(4);
     expect(within(filled).getAllByText("Fin de « Rénovation du poste de livraison »")).toHaveLength(
       2,

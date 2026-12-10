@@ -40,7 +40,9 @@
  * created from the bar, with no row, names the task tried; that of the deletion of a task started
  * links to its line in the grid of the remaining to commit. The rest — the writes under way that
  * hold the commands, the answer that closes only its dialog and belongs to its structure, the row
- * a move was asked from that the active cell follows — is the engine's.
+ * a move was asked from that the active cell follows — is the engine's. Where the screen asks it
+ * (`typed`, the planning), a label typed in the empty row at the end of the grid is created as
+ * « Insert below » creates a task under the last row shown, with no dialog (US-4450).
  */
 "use client";
 
@@ -105,6 +107,7 @@ import {
   refusalsOn,
   type StructureGestures,
   topsOf,
+  typedBodyOf,
 } from "./structure-rules";
 import type { StructureAccount } from "./structure-version";
 import type { RowCommands } from "./undo-commands";
@@ -626,6 +629,39 @@ function nodesAdapter<Row extends GridNode>(
     dismiss: () => {
       setNaming(undefined);
     },
+    // A task typed in the empty row at the end of the planning (US-4450): created with no dialog,
+    // after the last row shown — as « Insert below » makes it —, counted with the other writes and
+    // waiting for them as a creation by Insert does; its refusal names the task tried.
+    ...(scope.typed === true && scope.tasks
+      ? {
+          typed: (
+            label: string,
+            shown: readonly Row[],
+            tools: GestureTools<Row, Written>,
+            cell: HTMLElement | undefined,
+          ) => {
+            const body = typedBodyOf(shown, label);
+            tools.send(
+              {
+                call: () =>
+                  guard({
+                    nodes: [body.parent_id, body.after_node_id].filter(
+                      (id) => typeof id === "string",
+                    ),
+                    fields: [],
+                    send: () => createNode(scope.structure, body),
+                  }),
+                row: () => undefined,
+                label,
+                done: t("created", { label }),
+                reached,
+              },
+              undefined,
+              cell,
+            );
+          },
+        }
+      : {}),
     dialog: (opened, tools) => (
       <GestureDialog
         gesture={opened.gesture}

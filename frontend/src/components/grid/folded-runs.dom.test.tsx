@@ -105,11 +105,11 @@ function planningGrid(nodes: NodeRows<PlanningNode>, comparing = true, undoable 
   );
 }
 
-/** The labels of the tasks the grid renders, in their order. */
+/** The labels of the tasks the grid renders, in their order — not its empty row (US-4450). */
 function labels(): string[] {
-  return [...document.querySelectorAll<HTMLElement>('td[data-column="label"]')].map((cell) =>
-    cell.textContent.trim(),
-  );
+  return [
+    ...document.querySelectorAll<HTMLElement>('tr[aria-rowindex] > td[data-column="label"]'),
+  ].map((cell) => cell.textContent.trim());
 }
 
 /** The cell of the label of a task. */

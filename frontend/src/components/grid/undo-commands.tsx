@@ -50,6 +50,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 import type { MenuCopy } from "./copy";
 import { ClipboardMenuItems } from "./copy-menu";
+import type { RowEntry } from "./entry-row";
 import { type CellFolding, FoldMenuItems } from "./fold";
 import { type CellPosition, positionOf } from "./grid-keyboard";
 import type { Duplicate } from "./gesture-engine";
@@ -397,6 +398,11 @@ interface RowCommandsOf<Row> {
    * commands wait for their own writes alone.
    */
   readonly writing?: ((write: Promise<unknown>) => void) | undefined;
+  /**
+   * The creation of what is typed in the empty row at the end of the grid (US-4450), which the
+   * screen gives the grid where it ends with that row (`DenseGrid.entry`); none, no such creation.
+   */
+  readonly entry?: RowEntry<Row> | undefined;
 }
 
 /**

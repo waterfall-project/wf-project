@@ -317,6 +317,10 @@
     },
     "resizeGantt": "Largeur du Gantt",
     "empty": "Aucune ligne ne répond à la demande.",
+    "entryRow": {
+      "name": "Nouvelle tâche",
+      "firstTask": "Le collage attend une première tâche : tapez son libellé dans cette ligne, puis collez à nouveau."
+    },
     "search": {
       "label": "Rechercher un libellé",
       "labelIn": "Rechercher dans « {grid} »",

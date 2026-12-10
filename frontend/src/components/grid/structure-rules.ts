@@ -99,6 +99,11 @@ export interface StructureGestures {
    * is the paste of the rows acted on, in inserting, after the last one. Absent, none.
    */
   readonly duplicates?: boolean | undefined;
+  /**
+   * Whether a task typed in the empty row at the end of the grid is created (US-4450): the planning
+   * alone. Absent, none.
+   */
+  readonly typed?: boolean | undefined;
 }
 
 /**
@@ -655,6 +660,19 @@ export function bodyOf(
     return { kind: "task", parent_id: row.parent_id, after_node_id: row.node_id, task };
   }
   return { kind: "task", parent_id: gesture === "child" ? (row?.node_id ?? null) : null, task };
+}
+
+/**
+ * The body of the task typed in the empty row at the end of the planning (US-4450): the next
+ * sibling of the last row shown, under the same parent, as « Insert below » makes it — a summary
+ * folded included, which it follows at its level —; no row shown, last at the root. A row a
+ * differential removes is no more of the structure, and nothing is created beside it: the task
+ * follows the last row shown that is. The place is named by the node it follows, never by a rank
+ * (#1183).
+ */
+export function typedBodyOf(shown: readonly GridNode[], label: string): NodeCreate {
+  const last = shown.findLast((row) => !isRemoved(row));
+  return bodyOf(last === undefined ? "first" : "below", last, { label, line: undefined });
 }
 
 /**
