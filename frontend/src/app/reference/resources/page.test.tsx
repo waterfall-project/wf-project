@@ -428,18 +428,21 @@ describe("the settings of the resources", () => {
       ...server.answers,
       "GET /reference/resource-roles": "resource_roles_bounded",
     };
+    // The bound is the technician's capacity, as the fixture says.
+    const bound = ROLE_PAGE.items.find((role) => role.code === "TECH-MES")?.capacity.monthly_hours;
+    expect(bound).toBeDefined();
     const page = await resourcesAt({
       role_is_active: "all",
-      role_monthly_hours_min: "485333.33",
+      role_monthly_hours_min: bound,
     });
     expect(queriesOf("GET /reference/resource-roles")).toEqual([
-      { include_inactive: "true", monthly_hours_min: "485333.33" },
+      { include_inactive: "true", monthly_hours_min: bound },
     ]);
     const shown = rows(page, "Rôles de ressources");
     expect(shown).toHaveLength(4);
     expect(shown.at(-1)).toBe("2 rôles");
     // The bound shown as French writes a number to enter it.
-    expect(page).toContain('value="485333,33"');
+    expect(page).toContain(`value="${(bound ?? "").replace(".", ",")}"`);
   });
 
   it("say at its field the upper bound the server refuses for preceding the lower one, the roles unread and the rest of the screen read", async () => {
