@@ -125,7 +125,7 @@ def test_a_backup_verified_turns_the_list_and_its_deleted_archive_leaves_the_buc
     pool = installation.database.engine.pool
     assert isinstance(pool, QueuePool)
     lent: list[int] = []
-    registering = backup_module.after_commit
+    registering = backup_module.once_committed
 
     def noting(session: Session, action: Callable[[], None]) -> None:
         def noted() -> None:
@@ -134,7 +134,7 @@ def test_a_backup_verified_turns_the_list_and_its_deleted_archive_leaves_the_buc
 
         registering(session, noted)
 
-    monkeypatch.setattr(backup_module, "after_commit", noting)
+    monkeypatch.setattr(backup_module, "once_committed", noting)
     set_retention(installation.database, 1)
     first = take()
     assert installation.bucket.size(archive_of(first)) is not None

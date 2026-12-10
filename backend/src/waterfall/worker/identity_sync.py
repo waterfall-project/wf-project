@@ -36,10 +36,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import Connection, Engine, event
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session, SessionTransaction
-from structlog.contextvars import get_contextvars
+from sqlalchemy.orm import Session
 
 from waterfall.core.access_roles.interface import (
     administrators,
@@ -64,14 +62,14 @@ from waterfall.core.users.interface import (
     record_report,
     unheld_accounts,
 )
-from waterfall.platform.database import utc_now
+from waterfall.platform.database import once_committed, utc_now
 from waterfall.platform.errors import ConflictError, UnavailableError, UnprocessableError
 from waterfall.platform.keycloak import IdentityProviderError, Keycloak
 from waterfall.platform.keycloak_admin import KeycloakAdmin, ProviderAccount, RealmAccount
-from waterfall.platform.logs import get_logger, logging_context
+from waterfall.platform.logs import get_logger
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from sqlalchemy import Connection, Engine
 
     from waterfall.platform.metrics import WorkerMetrics
     from waterfall.platform.settings import ServiceSettings
@@ -151,11 +149,11 @@ class IdentitySync:
         record_report(session, report)
         bind = session.get_bind()
 
-        def once_committed() -> None:
+        def write_provider() -> None:
             self.remove(removable)
             self.restore(bind, written.restorable)
 
-        after_commit(session, once_committed)
+        once_committed(session, write_provider)
         return {
             "created": report.created,
             "updated": report.updated,
@@ -315,48 +313,3 @@ def write_accounts(
         else:
             written.counts["deactivated"] += deactivated
     return written
-
-
-def after_commit(session: Session, action: Callable[[], None]) -> None:
-    """Run an action once the transaction of a session is committed, under the logs' context.
-
-    Not at the release of a savepoint of it, nor if the transaction it is registered in is rolled
-    back: neither the savepoint active then, nor any it is within, nor the root. A savepoint rolled
-    back under a root then committed — the worker's run of a task that fails — undoes the action.
-    It runs once the root transaction has ended, its connection given back to the pool: what it
-    asks of Keycloak holds no connection of the database (#977), where the event ``after_commit``
-    fires before SQLAlchemy gives it back. It runs once: the root ends once.
-
-    A session with no transaction begun has no end to wait for: the action would never run, so it
-    is refused (``RuntimeError``) rather than dropped in silence.
-    """
-    context = get_contextvars()
-    registered = session.get_nested_transaction() or session.get_transaction()
-    within: list[SessionTransaction] = []
-    while registered is not None:
-        within.append(registered)
-        registered = registered.parent
-    if not within:
-        message = "after_commit is registered in a session with no transaction begun"
-        raise RuntimeError(message)
-    root = within[-1]
-    undone = False
-    committed = False
-
-    def undo(_session: Session, rolled_back: SessionTransaction) -> None:
-        nonlocal undone
-        undone = undone or rolled_back in within
-
-    def note(committing: Session) -> None:
-        nonlocal committed
-        committed = committed or committing.get_nested_transaction() is None
-
-    def run(_session: Session, ended: SessionTransaction) -> None:
-        if ended is not root or undone or not committed:
-            return
-        with logging_context(**context):
-            action()
-
-    event.listen(session, "after_soft_rollback", undo)
-    event.listen(session, "after_commit", note)
-    event.listen(session, "after_transaction_end", run)

@@ -31,6 +31,7 @@ from sqlalchemy import (
     bindparam,
     column,
     create_engine,
+    event,
     func,
     literal,
     select,
@@ -40,11 +41,14 @@ from sqlalchemy import (
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
-from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, Session, SessionTransaction, sessionmaker
 from sqlalchemy.types import TypeDecorator
+from structlog.contextvars import get_contextvars
+
+from waterfall.platform.logs import logging_context
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, Iterable, Mapping, Sequence
+    from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
     from uuid import UUID
 
     from sqlalchemy.exc import IntegrityError
@@ -379,6 +383,52 @@ def create_observation_engine(url: URL) -> Engine:
         max_overflow=0,
         pool_timeout=OBSERVATION_SECONDS,
     )
+
+
+def once_committed(session: Session, action: Callable[[], None]) -> None:
+    """Run an action once the root transaction of a session is committed, under the logs' context.
+
+    Never at the release of a savepoint — where SQLAlchemy fires ``after_commit`` too, and the
+    worker runs each handler in one (#6121) —, nor if the transaction it is registered in is
+    rolled back: neither the savepoint active then, nor any it is within, nor the root. A savepoint
+    rolled back under a root then committed — the worker's run of a task that fails — drops the
+    action. It runs once the root has ended, its connection given back to the pool: what it asks of
+    another component holds no connection of the database (#977). It runs once: the root ends once.
+    The one way the platform, the core and the worker wait for a commit.
+
+    A session with no transaction begun has no end to wait for: the action would never run, so it
+    is refused (``RuntimeError``) rather than dropped in silence.
+    """
+    context = get_contextvars()
+    registered = session.get_nested_transaction() or session.get_transaction()
+    within: list[SessionTransaction] = []
+    while registered is not None:
+        within.append(registered)
+        registered = registered.parent
+    if not within:
+        message = "once_committed is registered in a session with no transaction begun"
+        raise RuntimeError(message)
+    root = within[-1]
+    undone = False
+    committed = False
+
+    def undo(_session: Session, rolled_back: SessionTransaction) -> None:
+        nonlocal undone
+        undone = undone or rolled_back in within
+
+    def note(committing: Session) -> None:
+        nonlocal committed
+        committed = committed or committing.get_nested_transaction() is None
+
+    def run(_session: Session, ended: SessionTransaction) -> None:
+        if ended is not root or undone or not committed:
+            return
+        with logging_context(**context):
+            action()
+
+    event.listen(session, "after_soft_rollback", undo)
+    event.listen(session, "after_commit", note)
+    event.listen(session, "after_transaction_end", run)
 
 
 @contextmanager

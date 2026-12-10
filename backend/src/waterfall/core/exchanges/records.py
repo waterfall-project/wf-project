@@ -11,10 +11,11 @@ deposits); a storage out of reach then leaves the file to the purge (US-1420/L2)
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import event, select, update
+from sqlalchemy import select, update
 
 from waterfall.core.exchanges.tables import ImportReport
 from waterfall.core.revisions.interface import aimed_structure, structure_in_revision
+from waterfall.platform.database import once_committed
 from waterfall.platform.errors import NOT_FOUND, NotFoundError, UnavailableError
 from waterfall.platform.logs import get_logger
 from waterfall.platform.storage import MissingObjectError
@@ -73,17 +74,18 @@ def locked_import(session: Session, import_id: UUID) -> ImportReport | None:
 def remove_once_committed(session: Session, files: Bucket, key: str) -> None:
     """Delete the file of an import from the storage once the transaction of ``session`` commits.
 
-    Not if it is rolled back. A storage out of reach then, or a file gone already, is said in the
-    journal of the service and leaves nothing to undo: the transaction is committed.
+    Its root, not a savepoint of it: a task whose end is lost runs again on the file (#6121). Not if
+    it is rolled back. A storage out of reach then, or a file gone already, is said in the journal
+    of the service and leaves nothing to undo: the transaction is committed.
     """
 
-    def remove(_session: Session) -> None:
+    def remove() -> None:
         try:
             files.remove(key)
         except UnavailableError, MissingObjectError:
             logger.warning("import.file_kept", object_key=key)
 
-    event.listen(session, "after_commit", remove, once=True)
+    once_committed(session, remove)
 
 
 def end_unwritten(session: Session, row: ImportReport, files: Bucket) -> None:
