@@ -14674,8 +14674,13 @@ actualiser depuis avant que le service ne la garde : l'écran la dit à actualis
 par la conception : la date de la dernière mise à jour du différentiel, qui ne dit pas depuis quand
 il est en écart ; `updated_at` pour les structures déjà à actualiser, une date fausse présentée comme
 exacte. La recomposition d'un devis propre élagué n'écrit pas la date, que la conception ne range
-pas parmi ses trois écritures (`_counted`, la mise à jour, la copie) : recomposé à actualiser, il
-l'est sans date.
+pas parmi ses trois écritures (`_counted`, la mise à jour, la copie) : elle garde celle que le
+devis propre portait. Recomposé à actualiser, il est daté s'il l'a été par une écriture de la
+principale, élagué ou non, et sans date s'il était à actualiser avant que le service ne garde la
+date (`structure_recomposed_late`). Deux autres passages laissent un devis propre à actualiser sans
+date, faute d'une écriture de la principale : le changement du taux d'une catégorie que seul un
+devis propre emploie (#5083), et le rétablissement d'un devis propre supprimé, qui reprend
+`main_lock_version` et non la date (décision de l'auteur du 2026-12-10, #6097).
 
 Les exemples : dans `structures_amendments`, l'avenant 2 et les devis propres des trois risques de la
 référence 101, à actualiser depuis la fusion de l'avenant 1, le 1er février 2026 à 9 h, qui les a mis
