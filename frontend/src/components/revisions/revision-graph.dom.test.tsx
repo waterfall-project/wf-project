@@ -92,7 +92,7 @@ function words(): string[][] {
 }
 
 describe("the graph of the history of the revisions", () => {
-  it("heads the table with a column of the graph, an `<svg>` per row hidden from a screen reader, laid over its whole cell [US-4250]", async () => {
+  it("heads the table with a column of the graph, an `<svg>` per row hidden from a screen reader, laid over its whole cell [US-4250] [WF-IHM-0070]", async () => {
     const { container } = show(history("revisions"));
     const headers = within(screen.getByRole("table", { name: NAME })).getAllByRole("columnheader");
     expect(headers[0]).toHaveTextContent("Parcours");
@@ -187,7 +187,7 @@ describe("the graph of the history of the revisions", () => {
 });
 
 describe("the column « Avenants » of the history of the revisions", () => {
-  it("says for each revision each amendment by its label, created, carried, merged, with the revisions of its course [US-4250]", () => {
+  it("says for each revision each amendment by its label, created, carried, merged, with the revisions of its course [US-4250] [WF-IHM-0070]", () => {
     show(history("revisions_amendment_merged"));
     expect(words()).toEqual([
       ["Avenant 2 — reprise des essais\u00a0: fusionné, créé dans «\u00a0Référence\u00a0»"],
@@ -199,14 +199,14 @@ describe("the column « Avenants » of the history of the revisions", () => {
     ]);
   });
 
-  it("says an amendment carried by the current revision, its merge to come [US-4250]", () => {
+  it("says an amendment carried by the current revision, its merge to come [US-4250] [WF-IHM-0070]", () => {
     show(history("revisions"));
     expect(words()[0]).toEqual([
       "Avenant 2 — reprise des essais\u00a0: repris, créé dans «\u00a0Référence\u00a0»",
     ]);
   });
 
-  it("says an abandoned amendment up to the last marked revision that carried it, abandoned after, then abandoned [US-4250]", () => {
+  it("says an abandoned amendment up to the last marked revision that carried it, abandoned after, then abandoned [US-4250] [WF-IHM-0070]", () => {
     show(history("revisions_amendment_abandoned"));
     expect(words()).toEqual([
       ["Avenant 2 — reprise des essais\u00a0: abandonné, créé dans «\u00a0Référence\u00a0»"],

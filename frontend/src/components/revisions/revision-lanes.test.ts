@@ -194,4 +194,21 @@ describe("the amendments of a revision in words", () => {
       ["carried", undefined],
     ]);
   });
+
+  it("say an amendment ended in a revision the bounded history does not show as ended, neither merged nor abandoned [US-4250]", () => {
+    const rows = history("revisions");
+    const [current] = rows;
+    const gone = "01926f3a-7c00-7000-8000-00000000ffff";
+    const bounded = current
+      ? [{ ...current, differentials: [variant(1, current.revision_id, "carried", gone)] }]
+      : [];
+    const [only] = bounded;
+    expect(
+      only && amendmentWords(only, bounded).map(({ state, end, ended }) => [state, end, ended]),
+    ).toEqual([["created", "unseen", gone]]);
+    // The lane stops at the newest revision that mentions it: it does not run on, nor end.
+    expect(revisionLanes(bounded).rows[0]?.lanes).toEqual([
+      { lane: 0, above: false, below: false, born: true, end: undefined, carried: true },
+    ]);
+  });
 });

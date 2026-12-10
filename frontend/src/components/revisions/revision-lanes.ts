@@ -155,8 +155,11 @@ export interface AmendmentWords {
   readonly state: AmendmentState;
   /** The revision it was created in. */
   readonly created: string;
-  /** How its course ended, where, when it has ended; read on the revision it ended in. */
-  readonly end: "merged" | "abandoned" | undefined;
+  /**
+   * How its course ended, where, when it has ended; read on the revision it ended in. `unseen`:
+   * it ended in a revision the history, bounded, does not show, so how is not known.
+   */
+  readonly end: "merged" | "abandoned" | "unseen" | undefined;
   readonly ended: string | null;
 }
 
@@ -179,15 +182,22 @@ export function amendmentWords(
         : mention.outcome === "merged" && here
           ? "createdMerged"
           : mention.outcome;
-    const last = rows
-      .find((one) => one.revision_id === mention.ended_revision_id)
-      ?.differentials.find((one) => one.lineage_id === mention.lineage_id)?.outcome;
+    const endRow = rows.find((one) => one.revision_id === mention.ended_revision_id);
+    const last = endRow?.differentials.find(
+      (one) => one.lineage_id === mention.lineage_id,
+    )?.outcome;
+    const end =
+      last === "merged" || last === "abandoned"
+        ? last
+        : mention.ended_revision_id !== null && endRow === undefined
+          ? "unseen"
+          : undefined;
     return {
       lineage: mention.lineage_id,
       label: mention.label,
       state,
       created: mention.created_revision_id,
-      end: last === "merged" || last === "abandoned" ? last : undefined,
+      end,
       ended: mention.ended_revision_id,
     };
   });

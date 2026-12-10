@@ -22,8 +22,8 @@
  * column « Avenants », which says the same in words for each revision: each amendment by its label,
  * created, carried, merged or abandoned there, and the revisions of its creation and of the end of
  * its course (WF-REV-0070, WF-IHM-0070). The graph follows the order of the server, the only one
- * the table has: the history is neither sorted nor filtered otherwise — a table that would be
- * would not present it, its lanes running from one revision to the next.
+ * the table has: the history is neither sorted nor filtered otherwise — a table sorted or
+ * filtered otherwise would not present it, its lanes running from one revision to the next.
  */
 import { ArrowUpRight, GitBranch, GitMerge, Star } from "lucide-react";
 import Link from "next/link";
