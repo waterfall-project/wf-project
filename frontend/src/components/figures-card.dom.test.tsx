@@ -14,6 +14,7 @@ import { expectAccessible } from "@/test/axe";
 import { example } from "@/test/fixtures";
 
 import { FiguresCard, FiguresGrid, FiguresList } from "./figures-card";
+import { CardRow, ViewSection } from "./portfolio/portfolio-value";
 
 type Totals = Parameters<typeof ProvisionSummary>[0]["totals"];
 type Coverage = Parameters<typeof RiskCoverageSummary>[0]["coverage"];
@@ -94,5 +95,41 @@ describe("the cards of the risks", () => {
     expect(within(covered).getAllByRole("term")[0]?.textContent).toBe("Risk reserve");
     expect(within(provisions).queryByText("Risk reserve")).toBeNull();
     await expectAccessible(container);
+  });
+});
+
+describe("the rows of cards [US-4310]", () => {
+  it("stretches the cards of a FiguresGrid to the tallest of the row, none aligned at the start", () => {
+    const { container } = renderIn(
+      "en",
+      <FiguresGrid>
+        <FiguresCard title="A">
+          <p>short</p>
+        </FiguresCard>
+      </FiguresGrid>,
+    );
+    const grid = container.firstElementChild as HTMLElement;
+    expect(grid.className).not.toContain("items-start");
+    expect(grid.className).toContain("*:h-full");
+  });
+
+  it("stretches the sections of a CardRow, and their cards, only where they stand side by side", () => {
+    const { container } = renderIn(
+      "en",
+      <CardRow>
+        <ViewSection title="A">
+          <p>x</p>
+        </ViewSection>
+      </CardRow>,
+    );
+    const row = container.firstElementChild;
+    if (!(row instanceof HTMLElement)) {
+      throw new Error("the row is not rendered");
+    }
+    expect(row.className).not.toContain("items-start");
+    expect(row.className).toContain("lg:*:h-full");
+    expect(row.className).toContain("lg:[&>*>[data-slot=card]]:h-full");
+    // the selector reaches the visible card: child of the section, child of the row
+    expect(row.querySelector(":scope > * > [data-slot=card]")).not.toBeNull();
   });
 });
