@@ -486,8 +486,9 @@ describe("the empty row at the end of the grid of the planning [US-4450]", () =>
     // The dialog says the block starts at the last row shown, and the tasks it creates after it.
     expect(dialog).toHaveTextContent(`à partir de la ligne ${String(LAST?.row_number)}`);
     expect(dialog).toHaveTextContent(
-      "2 tâches seront créées après la tâche active et ses subordonnées.",
+      `2 tâches seront créées après la ligne ${String(LAST?.row_number)} et ses subordonnées.`,
     );
+    expect(dialog).not.toHaveTextContent("la tâche active");
     await userEvent.click(within(dialog).getByRole("button", { name: "Appliquer le collage" }));
     await waitFor(() => {
       expect(client.calls.filter((call) => call.route === APPLY)).toHaveLength(1);
@@ -579,6 +580,29 @@ describe("the empty row at the end of the grid of the planning [US-4450]", () =>
     ]);
   });
 
+  it("pastes from the empty row after a summary folded, and the dialog names that row, not the active task [US-4450b]", async () => {
+    serve({ [PREVIEW]: "paste_plan_inserting_headers", [APPLY]: "paste_applied_inserting" });
+    render(grid());
+    fireEvent.keyDown(cellAt(0, "label"), {
+      key: "_",
+      code: "Minus",
+      altKey: true,
+      shiftKey: true,
+    });
+    await waitFor(() => {
+      expect(entryLabel()).toHaveAttribute("data-row", "1");
+    });
+    await reach();
+    await userEvent.paste("Relevé\nRéglages\n");
+    const dialog = await screen.findByRole("dialog", { name: "Coller depuis un tableur" });
+    const row = String(planning.items[0]?.row_number);
+    expect(dialog).toHaveTextContent(`à partir de la ligne ${row}`);
+    expect(dialog).toHaveTextContent(
+      `2 tâches seront créées après la ligne ${row} et ses subordonnées.`,
+    );
+    expect(dialog).not.toHaveTextContent("la tâche active");
+  });
+
   it("keeps the labels typed after a label refused, says so, and sends them after it is entered again, in order [US-4450]", async () => {
     const client = refusedFirst();
     render(grid());
@@ -616,6 +640,13 @@ describe("the empty row at the end of the grid of the planning [US-4450]", () =>
       expect(entryLabel()).toHaveAttribute("aria-invalid", "true");
     });
     expect(entryLabel()).toHaveTextContent("1 libellé attend la ressaisie de celui-ci.");
+    // The count is announced: the status of the cell says it, and describes the cell (#6117).
+    expect(within(entryLabel()).getByRole("status")).toHaveTextContent(
+      "1 libellé attend la ressaisie de celui-ci.",
+    );
+    expect(entryLabel()).toHaveAccessibleDescription(
+      /1 libellé attend la ressaisie de celui-ci\./u,
+    );
     // Escape on the entry leaves the label kept, and what waits behind it.
     await userEvent.keyboard("{Enter}{Escape}");
     expect(entryLabel()).toHaveTextContent("Premier");

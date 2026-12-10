@@ -164,6 +164,18 @@ interface LabelState {
 }
 
 /**
+ * What the status of the label says besides a paste waiting for a first task: how many labels wait
+ * behind the label refused, kept in the row (#6117); and what describes the cell: the refusal, and
+ * the status when it says something.
+ */
+function describing(state: LabelState): { counting: boolean; describedBy: string | undefined } {
+  const counting = state.kept !== undefined && state.behind > 0 && state.opened === undefined;
+  const ids = [state.refused, state.waits || counting ? state.told : undefined];
+  const described = ids.filter((id) => id !== undefined).join(" ");
+  return { counting, describedBy: described === "" ? undefined : described };
+}
+
+/**
  * The cell of the label of the empty row: its entry while open, the label kept or waiting
  * otherwise, and what the row says of a paste in a grid with no task.
  */
@@ -192,6 +204,9 @@ function LabelCell<Row extends RowData, Sort extends string, Totals>({
 }) {
   const t = useTranslations("grid.entryRow");
   const { opened, kept, waiting, behind, refused, waits, told } = state;
+  // What the status says: that a paste waits for a first task, or how many labels wait behind the
+  // label refused, kept in the row (#6117). The cell is described by it, besides the refusal.
+  const { counting, describedBy } = describing(state);
   return (
     <TableCell
       ref={cell}
@@ -200,7 +215,7 @@ function LabelCell<Row extends RowData, Sort extends string, Totals>({
       tabIndex={active && opened === undefined ? 0 : -1}
       aria-busy={waiting === undefined ? undefined : true}
       aria-invalid={refused === undefined ? undefined : true}
-      aria-describedby={refused ?? (waits ? told : undefined)}
+      aria-describedby={describedBy}
       onDoubleClick={onOpen}
       style={{ left: pinning.left, right: pinning.right }}
       className={cellClasses(pinning.className, opened !== undefined, refused)}
@@ -220,12 +235,13 @@ function LabelCell<Row extends RowData, Sort extends string, Totals>({
           onAbandon={onAbandon}
         />
       )}
-      <span id={told} role="status" className="text-muted-foreground empty:sr-only">
-        {waits ? t("firstTask") : null}
+      <span
+        id={told}
+        role="status"
+        className={cn("text-muted-foreground empty:sr-only", counting ? "ml-2" : null)}
+      >
+        {waits ? t("firstTask") : counting ? t("behind", { count: behind }) : null}
       </span>
-      {kept !== undefined && behind > 0 && opened === undefined ? (
-        <span className="ml-2 text-muted-foreground">{t("behind", { count: behind })}</span>
-      ) : null}
     </TableCell>
   );
 }

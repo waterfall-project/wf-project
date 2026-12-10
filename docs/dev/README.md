@@ -2636,7 +2636,7 @@ structure of an In progress project the estimate is read-only, the remaining to 
 line », « Indent », « Outdent », « Move up », « Move down », « Delete » — are in the context menu of
 the cells and on the keys Insert, Alt+Insert, Ctrl+Insert, Alt+Shift+→, Alt+Shift+←, Alt+Shift+↑,
 Alt+Shift+↓ and Ctrl+Delete (`structure-gestures.tsx`, pure rules in `structure-rules.ts`); the
-bar, held on one line, only offers the first task of a grid without a row. These gestures are the
+bar, held on one line, only offers the first task of a grid without a row, and nothing on the empty row of the grid of the planning (below). These gestures are the
 adapter of the nodes of a structure for the engine of the gestures (`gesture-engine.tsx`,
 US-3700): an adapter per grid says which gestures a row offers, how they show and are written; the
 engine offers them in the bar, the menu and on the keys, sends their writes, tells their answers and
@@ -2656,6 +2656,19 @@ siblings (`after_node_id`), never by a rank that a filtered grid could not count
 for « Insert below » and for a line under a line; without it, a sub-task goes after the last
 sub-task, a line under a task after its last line, the lines of a task always preceding its
 sub-tasks (#1183, #1187).
+
+The grid of the planning puts an empty row under its last row (`entry-row.tsx`, US-4450): the labels
+of a suite of tasks are typed there one under the other, with no gesture of insertion and no dialog.
+The planning places it (`planning-grid.tsx`) when the structure offers the creation of a task, and
+the dense grid receives it as a property (`DenseGrid.entry`), without counting it among its rows. A
+label validated is a task, a leaf, automatic, of one day, with no predecessor, which the engine of
+the gestures writes with no dialog, counted with its other writes and waiting for them; its place,
+the next sibling of the last row shown under the same parent, is what `typedBodyOf`
+(`structure-rules.ts`) gives to the body of the creation. A refusal is told by the alert of the
+gestures, the label stays in the row, and the count of those waiting for it is announced by its
+`role="status"`. A block pasted from that row is pasted in inserting under the last row shown, and
+its dialog says « after row N » (`Pasting.fromEntry`), not « after the active task »: the active row
+is not a task.
 
 The number cell of each row is its handle (`row-selection.tsx`), in a grid whose screen moves rows
 (`RowCommands.drag`): named by the number of its row, described by the way to select and to move,
