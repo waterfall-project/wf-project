@@ -228,13 +228,13 @@
         {
           "datasource": {"type": "prometheus", "uid": "prometheus"},
           "expr": "sum(rate(pg_stat_database_tup_returned[$__rate_interval]))",
-          "legendFormat": "lues",
+          "legendFormat": "parcourues",
           "refId": "A"
         },
         {
           "datasource": {"type": "prometheus", "uid": "prometheus"},
           "expr": "sum(rate(pg_stat_database_tup_fetched[$__rate_interval]))",
-          "legendFormat": "rendues",
+          "legendFormat": "renvoyées",
           "refId": "B"
         },
         {

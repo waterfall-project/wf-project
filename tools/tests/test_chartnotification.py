@@ -207,8 +207,22 @@ def test_grafana_reads_neither_postgresql_nor_redis_and_keeps_nothing(
     assert "initContainers" not in pod
     # The files of the dashboards of the two components are mounted, and named so: they are read by
     # Prometheus, not by Grafana.
-    text = yaml.safe_dump(pod).replace("redis.json", "").replace("postgresql.json", "")
-    assert "postgres" not in text.lower().replace("postgresql", "")
+    read = {
+        **pod,
+        "containers": [
+            {
+                **each,
+                "volumeMounts": [
+                    mount
+                    for mount in each.get("volumeMounts", [])
+                    if not mount.get("subPath", "").endswith(".json")
+                ],
+            }
+            for each in pod["containers"]
+        ],
+    }
+    text = yaml.safe_dump(read)
+    assert "postgres" not in text.lower()
     assert "redis" not in text.lower()
     assert [volume for volume in pod["volumes"] if "emptyDir" in volume]
     assert "persistentVolumeClaim" not in text
@@ -237,18 +251,27 @@ def test_without_its_prometheus_grafana_reads_the_one_the_values_name_and_alertm
     assert manager["static_configs"] == [{"targets": [f"{alertmanager}:9093"]}]
 
 
+OPERATOR_STORAGE = {
+    "secrets": {"existingSecret": "operator", "values": None},
+    "storage": {"enabled": False, "address": "https://storage.data.svc:3900"},
+    "restoreTest": {"egress": {"storage": [{"ipBlock": {"cidr": "10.0.0.5/32"}}]}},
+    "transport": {"providedAuthority": "operator-roots"},
+}
+
+
 @pytest.mark.story("US-4430")
 @pytest.mark.parametrize(
     ("values", "absent"),
-    [(OPERATOR_POSTGRESQL, "postgresql"), (OPERATOR_REDIS, "redis")],
-    ids=["postgresql", "redis"],
+    [(OPERATOR_POSTGRESQL, "postgresql"), (OPERATOR_REDIS, "redis"), (OPERATOR_STORAGE, "storage")],
+    ids=["postgresql", "redis", "storage"],
 )
 def test_the_dashboard_of_a_component_the_operator_provides_is_not_delivered(
     values: dict[str, Any], absent: str
 ) -> None:
     # « ceux de PostgreSQL et de Redis ne sont pas livrés quand leurs exportateurs sont
-    # désactivés » : the exporters follow the values that deliver the component, and so do the
-    # dashboards, which would show a component nothing collects; the others stay, the dashboard of
+    # désactivés » : the collection follows the values that deliver the component (the storage's
+    # too: Garage is collected under storage.enabled), and so do the dashboards, which would show a
+    # component nothing collects; the others stay, the dashboard of
     # the platform with its alerts among them, served as before (WF-OBS-0030).
     objects = rendered(values)
     data = named(objects, "ConfigMap", "grafana")["data"]

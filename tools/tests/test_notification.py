@@ -453,8 +453,19 @@ def test_the_platform_dashboard_shows_the_percentiles_the_statuses_and_the_tasks
         queries["Ancienneté de la dernière exécution réussie"]
     )
     # The probes of health are not the traffic: they would weigh on every rate and every quantile.
-    for title in ("Trafic par opération", "Réponses par statut", "Taux d'erreur de l'API"):
+    for title in (
+        "Trafic par opération",
+        "Réponses par statut",
+        "Taux d'erreur de l'API",
+        "Temps de réponse de l'API",
+        "Les dix opérations les plus lentes (p95)",
+    ):
         assert "getLiveness" in " ".join(queries[title]), title
+    # The front: the sessions open, and the median and the p95 of its pages and actions.
+    assert "max(waterfall_front_open_sessions)" in queries["Sessions ouvertes"]
+    rendering = " ".join(queries["Temps de rendu du front"])
+    for quantile in ("0.5", "0.95"):
+        assert f"histogram_quantile({quantile}," in rendering
 
 
 @pytest.mark.story("US-2880")
@@ -747,8 +758,8 @@ def test_grafana_reads_neither_postgresql_nor_redis_so_the_dashboard_stands_when
     assert "Alertes en cours" in shown
     assert "Alertes en cours" in rows_of("platform")["Santé"]
     # The dashboards of PostgreSQL and of Redis read their exporters through Prometheus alone.
-    for name in ("postgresql", "redis"):
-        assert {"pg_up", "redis_up"} & {
+    for name, up in (("postgresql", "pg_up"), ("redis", "redis_up")):
+        assert up in {
             found
             for each in queries_of(name).values()
             for item in each

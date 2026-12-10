@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 # Grafana (compose.prod.yaml, grafana; US-2880, WF-OBS-0030): the dashboards of the operator, which the
-# chart delivers (files/grafana-dashboard-*.json, the Compose's files): the platform's, the object
-# storage's and the identity provider's always, those of PostgreSQL and of Redis with the components
-# the chart delivers, their exporters following them (US-4430), on the one source that is the Prometheus of the chart
+# chart delivers (files/grafana-dashboard-*.json, the Compose's files): the platform's and the identity
+# provider's always, those of the object storage, of PostgreSQL and of Redis with the components
+# the chart delivers, their collection following them (US-4430), on the one source that is the Prometheus of the chart
 # or the one grafana.prometheusUrl names. It has an account of its own, outside Keycloak (TFX-15),
 # whose password is the key WATERFALL_GRAFANA_ADMIN_PASSWORD of the Secret of the platform. It reads
 # neither PostgreSQL nor Redis, and keeps nothing: its account is written at each start, so that the
@@ -22,9 +22,11 @@
 {{- $source = required "grafana.prometheusUrl: the Prometheus the dashboard reads, since prometheus.enabled is false" $source }}
 {{- end }}
 {{- $providers := .Files.Get "files/grafana-dashboards.yml" | trimSuffix "\n" }}
-{{- /* The dashboards, by the name of their file: those of PostgreSQL and of Redis follow the values
-that deliver the component and its exporter, a component the operator provides having neither. */}}
-{{- $names := list "platform" "storage" "identity" }}
+{{- /* The dashboards, by the name of their file: those of the storage, of PostgreSQL and of Redis follow
+the values that deliver the component, as its collection does (_prometheus.tpl), a component the
+operator provides having neither. */}}
+{{- $names := list "platform" "identity" }}
+{{- if .Values.storage.enabled }}{{ $names = append $names "storage" }}{{ end }}
 {{- if .Values.postgresql.enabled }}{{ $names = append $names "postgresql" }}{{ end }}
 {{- if .Values.redis.enabled }}{{ $names = append $names "redis" }}{{ end }}
 {{- $dashboards := dict }}
