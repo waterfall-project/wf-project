@@ -1622,6 +1622,9 @@
     "help": {
       "help": "Opens, beside the screen, the help that describes it: what it shows, its commands, its columns, its keyboard gestures and the notions of the method."
     },
+    "shortcuts": {
+      "help": "Opens, beside the screen, the list of the keys that press its commands, those that have no button included."
+    },
     "spending": {
       "help": "Opens the spending projection of the revision, by cost type and by month.",
       "short": "Spending"
@@ -1647,6 +1650,7 @@
     "names": {
       "help": "Open the help of the screen",
       "sidebar": "Collapse or expand the side bar",
+      "shortcutsPanel": "Open the keyboard shortcuts of the screen",
       "moveCell": "Move to the next cell",
       "movePage": "Move up or down by a screenful of rows",
       "moveRowEnds": "Go to the first or the last cell of the row",
@@ -1698,6 +1702,11 @@
       "italic": "Italic",
       "bulletList": "Bulleted list",
       "orderedList": "Numbered list"
+    },
+    "panel": {
+      "title": "Keyboard shortcuts",
+      "description": "The keys of the screen you are on, by group.",
+      "close": "Close the keyboard shortcuts"
     }
   },
   "columns": {
@@ -2238,7 +2247,8 @@
     "failed": "The help could not be read. Try again in a moment.",
     "pending": "The help of this page is to come.",
     "sections": "The parts of the screen",
-    "computed": "(value computed by the server)"
+    "computed": "(value computed by the server)",
+    "shortcuts": "Keyboard shortcuts"
   },
   "markdownEditor": {
     "toolbar": "Formatting",

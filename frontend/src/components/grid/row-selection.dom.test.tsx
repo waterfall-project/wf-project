@@ -240,6 +240,18 @@ describe("the selection of rows by their handles", () => {
     expect(selectedRows()).toEqual([]);
   });
 
+  it("extends the selection to the row of the active cell by Shift and Space, the key the register declares with the arrows [US-4340]", async () => {
+    serve();
+    render(planningGrid());
+    await focus(handleAt(DESKS));
+    await userEvent.keyboard(" ");
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    expect(selectedRows()).toEqual([DESKS]);
+    await userEvent.keyboard("{Shift>} {/Shift}");
+    expect(selectedRows()).toEqual([DESKS, REVIEW, MILESTONE]);
+    expect(handleAt(DESKS).getAttribute("aria-keyshortcuts")).toContain("Shift+Space");
+  });
+
   it("names each handle by the number of its row, describes how it selects and moves, and passes axe [WF-IHM-0100-A]", async () => {
     serve();
     const { container } = render(planningGrid());

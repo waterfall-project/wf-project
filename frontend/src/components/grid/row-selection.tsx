@@ -184,8 +184,8 @@ function selectionKey(
   if (pressesKey("liftSelection", event.key)) {
     return "lift";
   }
-  // Shift and an arrow extend it: the register's arrows, up then down.
-  return event.shiftKey ? UP_DOWN[pressedKeys("extendRows").indexOf(event.key)] : undefined;
+  const arrows = pressedKeys("extendRows").slice(1); // after Shift+Space, taken above: up, down
+  return event.shiftKey ? UP_DOWN[arrows.indexOf(event.key)] : undefined;
 }
 
 /** Where, beside the row of a cell, a pointer at a height drops: by the quarters of the row. */

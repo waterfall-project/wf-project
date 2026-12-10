@@ -369,6 +369,24 @@ describe("the frieze of a timeline", () => {
     expect(axis?.scrollLeft).toBe(scrolled);
   });
 
+  it("zooms in and out by Ctrl and the signs « = » and « _ », which a layout types as the plus and the minus of the register [US-4340]", () => {
+    const { container } = renderFrieze();
+    const drawing = () => container.querySelector<SVGElement>("figure svg.block");
+    const fitted = drawing()?.style.width;
+    // « = » is the plus of a QWERTY keyboard without Shift, « _ » its minus with it (`TWINS`).
+    fireEvent.keyDown(frieze(), { key: "=", ctrlKey: true });
+    const once = drawing()?.style.width;
+    expect(once).not.toBe(fitted);
+    fireEvent.keyDown(frieze(), { key: "_", ctrlKey: true });
+    const out = drawing()?.style.width;
+    expect(out).not.toBe(once);
+    fireEvent.keyDown(frieze(), { key: "=", metaKey: true });
+    expect(drawing()?.style.width).toBe(once);
+    // Without Ctrl or Cmd the sign zooms nothing.
+    fireEvent.keyDown(frieze(), { key: "=" });
+    expect(drawing()?.style.width).toBe(once);
+  });
+
   it("reads the scroll of the frame itself, not the offset last recorded, to reach a rectangle [WF-IHM-0100-A]", async () => {
     // Le focus reste visible.
     const user = userEvent.setup();

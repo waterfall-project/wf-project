@@ -56,7 +56,7 @@ describe("the register of the keys [US-4340]", () => {
     expect(SHORTCUTS.moveCell.keys).toContain("ArrowDown");
     expect(SHORTCUTS.enterCell).toMatchObject({ keys: "Enter F2", group: "entry" });
     expect(SHORTCUTS.selectRow).toMatchObject({ keys: "Space", group: "selection" });
-    expect(SHORTCUTS.extendRows.keys).toBe("Shift+ArrowUp Shift+ArrowDown");
+    expect(SHORTCUTS.extendRows.keys).toBe("Shift+Space Shift+ArrowUp Shift+ArrowDown");
     expect(SHORTCUTS.openMenu).toMatchObject({ keys: "Shift+F10", screens: ["grids"] });
   });
 
@@ -79,6 +79,12 @@ describe("the register of the keys [US-4340]", () => {
     expect(pressesKey("selectRow", " ")).toBe(true);
     expect(pressesKey("expandRow", "=")).toBe(true);
     expect(pressesKey("collapseRow", "_")).toBe(true);
+    // The signs of a layout: « = » beside « + », « _ » beside « - » (the zoom of a chronology).
+    expect(pressesKey("zoomIn", "+")).toBe(true);
+    expect(pressesKey("zoomIn", "=")).toBe(true);
+    expect(pressesKey("zoomOut", "-")).toBe(true);
+    expect(pressesKey("zoomOut", "_")).toBe(true);
+    expect(pressesKey("zoomIn", "_")).toBe(false);
     expect(pressesKey("insertTask", undefined)).toBe(false);
     expect(pressesKey("insertTask", "")).toBe(false);
   });

@@ -14,7 +14,8 @@
  *
  * The shell follows the background tasks the screens start, and, for an account, those of its user
  * the API says still run, whatever screen the user goes to meanwhile (WF-IHM-0080), in a panel its
- * bar opens, which carries the history of the messages of the session too (#1043).
+ * bar opens, which carries the history of the messages of the session too (#1043); and it lists
+ * the keyboard shortcuts of the screen in a panel that « ? » opens (US-4340).
  */
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
@@ -32,6 +33,7 @@ import type { ThemePreference } from "@/theme/theme";
 import type { MenuAccount } from "./account-menu";
 import { Navigation, type NavigationProps } from "./navigation";
 import { ShellFrame } from "./shell-frame";
+import { ShortcutsPanel } from "./shortcuts-panel";
 import { ShownProjectProvider } from "./shown-project";
 import { TopBar } from "./top-bar";
 
@@ -104,6 +106,7 @@ export function Shell({
               >
                 {children}
               </ShellFrame>
+              <ShortcutsPanel />
             </SidebarProvider>
           </ShownProjectProvider>
         </TaskTracker>

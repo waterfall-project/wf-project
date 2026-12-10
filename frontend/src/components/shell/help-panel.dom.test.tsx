@@ -254,8 +254,11 @@ describe("the panel of the help", () => {
     await within(dialog).findAllByRole("heading", { level: 3 });
     const body = within(dialog).getByRole("region", { name: "Planification" });
     expect(body).toHaveAttribute("tabindex", "0");
-    // Tab goes from the title's neighbours — the close button — to the search, then to the body.
+    // Tab goes from the title's neighbours — the close button, the keyboard shortcuts — to the
+    // search, then to the body.
     within(dialog).getByRole("button", { name: "Fermer l’aide" }).focus();
+    await user.tab();
+    expect(within(dialog).getByRole("button", { name: "Raccourcis clavier" })).toHaveFocus();
     await user.tab();
     expect(within(dialog).getByRole("searchbox", { name: "Chercher dans l’aide" })).toHaveFocus();
     await user.tab();

@@ -44,6 +44,7 @@ export const CLIENT_NAMESPACES = [
   "projectIndicators",
   "workload",
   "commands",
+  "shortcuts",
   "columns",
   "help",
   "markdownEditor",
