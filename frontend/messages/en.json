@@ -3253,6 +3253,7 @@
       "unavailable": "Unavailable",
       "checkedAt": "Last checked",
       "componentVersion": "Version",
+      "storageVersionUnannounced": "not announced by the storage",
       "parameters": {
         "title": "Operating parameters",
         "cacheValidity": "Cache validity",

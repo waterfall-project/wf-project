@@ -1152,7 +1152,7 @@ l'obtenir et comment faire (#5647).
 
 ## US-4400 — L'écran d'état présente la version du stockage des fichiers
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-CMP-0020-A`
 - **opérations** : `getSystemStatus`, `getMetrics`
 - **issue** : 5972
