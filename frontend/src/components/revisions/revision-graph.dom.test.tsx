@@ -6,7 +6,7 @@
  * words. The continuity of the strokes from one row to the next, which only a laid-out page shows,
  * and the two themes are played in `e2e/revisions.spec.ts`.
  */
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 
@@ -41,9 +41,9 @@ function history(name: string): HistoryRevision[] {
 }
 
 /** Render the history given, in French. */
-function show(revisions: readonly HistoryRevision[]) {
+function show(revisions: readonly HistoryRevision[], locale: "fr" | "en" = "fr") {
   return render(
-    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+    <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC">
       <RevisionHistory
         revisions={revisions}
         context={CONTEXT}
@@ -216,5 +216,19 @@ describe("the column « Avenants » of the history of the revisions", () => {
       ],
       [],
     ]);
+  });
+
+  it("says an amendment ended in a revision not shown, in French and in English [US-4250] [WF-IHM-0070]", () => {
+    // The revision the amendment 2 was merged in is left out of the rows shown.
+    show(history("revisions_amendment_merged").slice(1));
+    expect(words()[0]?.[1]).toBe(
+      "Avenant 2 — reprise des essais\u00a0: créé, terminé dans une révision qui n’est pas affichée",
+    );
+    cleanup();
+    show(history("revisions_amendment_merged").slice(1), "en");
+    const english = within(screen.getByRole("table")).getAllByRole("listitem");
+    expect(english.map((item) => item.textContent)).toContainEqual(
+      expect.stringMatching(/created, ended in a revision that is not shown$/),
+    );
   });
 });

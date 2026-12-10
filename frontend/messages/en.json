@@ -2719,8 +2719,8 @@
       "amendments": "Amendments",
       "hiddenAmendments": "+{count}",
       "amendment": {
-        "created": "{label}: created{end, select, merged {, merged in “{ended}”} abandoned {, abandoned in “{ended}”} ounseen {, ended in a revision that is not shown} other {}}",
-        "carried": "{label}: carried, created in “{created}”{end, select, merged {, merged in “{ended}”} abandoned {, abandoned in “{ended}”} ounseen {, ended in a revision that is not shown} other {}}",
+        "created": "{label}: created{end, select, merged {, merged in “{ended}”} abandoned {, abandoned in “{ended}”} unseen {, ended in a revision that is not shown} other {}}",
+        "carried": "{label}: carried, created in “{created}”{end, select, merged {, merged in “{ended}”} abandoned {, abandoned in “{ended}”} unseen {, ended in a revision that is not shown} other {}}",
         "merged": "{label}: merged, created in “{created}”",
         "createdMerged": "{label}: created and merged",
         "abandoned": "{label}: abandoned, created in “{created}”",
