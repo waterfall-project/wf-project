@@ -483,4 +483,36 @@ describe("the screen of the imports and exports on a nature of file [US-4260]", 
     const page = await exchangesAt({ kind: "estimate", import: IMPORT });
     expect(links(page)).toContain(`${PATHNAME}?kind=estimate&amp;import=${IMPORT}`);
   });
+
+  it("says the page read holds no import of the nature, keeps its pages to the others, and counts what it shows (#6132) [US-4260]", async () => {
+    // A page of two imports of actual costs, among six: none is an estimate.
+    server.answers = { ...server.answers, [IMPORTS]: { example: "imports_page", status: 200 } };
+    const page = await exchangesAt({ kind: "estimate", offset: "2", limit: "2" });
+    const words = text(page);
+    expect(words).toContain("None of the 2 imports of this page is of this kind of file");
+    expect(words).not.toContain("No import has been opened on this project yet.");
+    expect(page).not.toContain("couts-reels");
+    // The pager still leads to the other pages, and counts the page read.
+    expect(page).toContain('aria-label="Pages of the imports of the project"');
+    // (The pages turn from the address the browser shows, which the test gives without a query.)
+    expect(links(page)).toContain(`${PATHNAME}?offset=4`);
+    expect(words).toContain("3–4 of 6");
+  });
+
+  it("counts the imports of the nature among those of the page it reads [US-4260]", async () => {
+    const page = await exchangesAt({ kind: "estimate" });
+    expect(text(page)).toContain("1 import of the 6 on this page is of this kind of file.");
+    expect(text(await exchangesAt({}))).not.toContain("of this kind of file.");
+  });
+
+  it("shows the report of an import only on the screen of its nature, or on the whole [US-4260]", async () => {
+    // The import named is an estimate.
+    expect(text(await exchangesAt({ kind: "estimate", import: IMPORT }))).toContain(
+      "Report of the import",
+    );
+    expect(text(await exchangesAt({ import: IMPORT }))).toContain("Report of the import");
+    expect(text(await exchangesAt({ kind: "actual_costs", import: IMPORT }))).not.toContain(
+      "Report of the import",
+    );
+  });
 });

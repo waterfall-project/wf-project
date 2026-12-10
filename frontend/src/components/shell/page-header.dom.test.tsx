@@ -124,4 +124,25 @@ describe("a view offered but unavailable (US-4260, WF-IHM-0090)", () => {
     expect(exchanges).toHaveAccessibleName("Importer / Exporter");
     expect(exchanges).toHaveAccessibleDescription(/Condition non remplie/);
   });
+
+  it("collapses to an icon alone with the others, its name and its description kept, as the container narrows [US-4260]", () => {
+    // The query of the container is measured in a browser only where the fake back can make a view
+    // unavailable, which it does on no screen: here, that the unavailable view takes the very
+    // classes of the available ones, its label out of sight (`sr-only`) but in the tree, which
+    // names it and which its description follows.
+    const { container } = header({
+      kanban: "/p/kanban",
+      exchanges: {
+        unavailable: { is_available: false, missing_conditions: ["may_create_revision"] },
+      },
+    });
+    const [kanban, exchanges] = within(commands(container)).getAllByRole("link");
+    const { label, link } = collapseOf(2);
+    for (const each of [kanban, exchanges]) {
+      expect(each).toHaveClass(...link.split(" "));
+      expect(each?.querySelector("span")).toHaveClass(label);
+    }
+    expect(exchanges).toHaveAccessibleName("Importer / Exporter");
+    expect(exchanges).toHaveAccessibleDescription(/Condition non remplie/);
+  });
 });

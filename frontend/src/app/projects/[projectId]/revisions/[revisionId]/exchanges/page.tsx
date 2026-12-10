@@ -153,7 +153,11 @@ function KindChoice({
   );
 }
 
-/** The imports of a page that are of the nature the screen presents; all, for none. */
+/**
+ * The imports of a page that are of the nature the screen presents; all, for none. The contract
+ * has no filter on the kind of `listImports` (#6132): only the page read is kept, and the list
+ * says so where the nature leaves it short.
+ */
 function ofNature<T extends { readonly kind: ExchangeKind }>(
   imports: readonly T[],
   kind: ExchangeKind | undefined,
@@ -228,8 +232,12 @@ export default async function ExchangesPage({
   if (reading === "not_found") {
     notFound();
   }
-  const shown = readEntry(named);
+  // The report of an import is shown on the screen of its own nature, or on the screen as a whole.
+  const read = readEntry(named);
+  const shown = read !== undefined && (kind === undefined || read.kind === kind) ? read : undefined;
   const readsPlanning = account?.permissions.includes("planning.read") === true;
+  // Not `importOffers(project, revision)`: the guard asks whether the caller lists an import at
+  // all, which a revision marked does not change — its exports stay the screen's to offer.
   if (!readsPlanning && !listsAnImport(reading.project)) {
     notFound();
   }
@@ -256,7 +264,8 @@ export default async function ExchangesPage({
         {/* The pages of the list keep the import shown, and turn from the address last asked. */}
         <ImportList
           imports={listed}
-          total={kind === undefined ? imports.meta.total : listed.length}
+          total={imports.meta.total}
+          read={kind === undefined ? undefined : imports.items.length}
           current={shown?.import_id}
           purged={named.kind === "purged"}
           start={start}

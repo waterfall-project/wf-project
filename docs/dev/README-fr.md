@@ -2376,8 +2376,10 @@ filtres par son enveloppe (`problemMessage`) ; aucune commande n'est offerte.
 ### L'écran des imports et exports
 
 L'écran des imports et exports, `…/revisions/[r]/exchanges` (`frontend/src/components/exchanges/`,
-US-0260), est la feuille FBS-4.3.4 du planning, dont l'en-tête y mène dans le même contexte, comme
-celui de l'écran des coûts réels ; un import s'applique pourtant à la révision en cours, créée au
+US-0260), est la feuille FBS-4.3.4 du planning, que le bouton « Importer / Exporter » des quatre grilles
+(planning, devis, reste à engager, coûts réels) ouvre dans le même contexte, sur la nature de la
+grille (`kind`, US-4260) : l'écran ne monte alors que l'import, les exports et les imports listés de
+cette nature, sous un choix des natures ; sans `kind`, les quatre. Un import s'applique pourtant à la révision en cours, créée au
 besoin (WF-INTF-0090), quelle que soit la révision lue. Un import se fait en deux temps
 (WF-ARC-0100) : la commande de sa nature ouvre dans la page le choix du fichier — et, pour une
 extraction de coûts réels, la période qu'elle couvre —, qu'une action serveur dépose pour un import
@@ -2409,7 +2411,8 @@ compte rendu de l'import que son adresse nomme (#332). L'écran est gardé par l
 exerce, et non par la seule lecture du planning (#521) : il se montre à une session qui lit le
 planning, dont il est la feuille, ou à laquelle le projet liste un import (`listsAnImport`) — un
 chiffreur, que le devis et le reste à engager y mènent quand le projet liste leur import, disponible
-ou non, l'écran le présentant alors avec ses conditions (`exchangesHref`, WF-IHM-0090) ; il est
+ou non, le bouton le présentant alors avec ses conditions (`exchangesView`, `exchanges-link.ts`,
+WF-IHM-0090) ; il est
 introuvable pour tout autre. La liste des imports, paginée par le serveur (`offset`, `ListPages` de
 `components/grid/list-pages.tsx`), mène au compte rendu de chacun ; la demande d'export n'offre que
 les natures que la révision lue offre d'exporter (`exportOffers`, `export_*`) — un export, gardé par
