@@ -35,7 +35,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import ts from "typescript";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { isNamedKey } from "./shortcut";
 import { listedShortcuts, screensAt } from "../shell/shortcuts-screens";
@@ -373,6 +373,26 @@ function handledFaults(node: ts.Node, path: string, at: (node: ts.Node) => strin
   });
 }
 
+/** The syntax trees already parsed, by source text: each source is parsed once for all readings. */
+const PARSED = new Map<string, ts.SourceFile>();
+
+/** The syntax tree of a source, parsed the first time it is asked for. */
+function parsed(path: string, source: string): ts.SourceFile {
+  const key = `${path}\0${source}`;
+  let file = PARSED.get(key);
+  if (file === undefined) {
+    file = ts.createSourceFile(
+      path,
+      source,
+      ts.ScriptTarget.Latest,
+      true,
+      path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+    );
+    PARSED.set(key, file);
+  }
+  return file;
+}
+
 /**
  * What a source does against the register, by its path below `src/`: each fault, with its line.
  */
@@ -380,13 +400,7 @@ function faults(path: string, source: string): string[] {
   if (path === REGISTER) {
     return [];
   }
-  const file = ts.createSourceFile(
-    path,
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-  );
+  const file = parsed(path, source);
   const found: string[] = [];
   const at = (node: ts.Node) =>
     `${path}:${(file.getLineAndCharacterOfPosition(node.getStart()).line + 1).toString()}`;
@@ -442,6 +456,10 @@ function entriesIn(node: ts.Node): string[] {
  * also that of an entry, reads nothing.
  */
 function readings(all: ReadonlyMap<string, string>): Readings {
+  const known = READINGS.get(all);
+  if (known !== undefined) {
+    return known;
+  }
   const found: Readings = { shown: new Set(), pressed: new Set(), read: new Set() };
   const add = (into: Set<string>, ids: readonly string[]) => {
     for (const id of ids) {
@@ -453,7 +471,7 @@ function readings(all: ReadonlyMap<string, string>): Readings {
     if (path === REGISTER) {
       continue;
     }
-    const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    const file = parsed(path, source);
     const visit = (node: ts.Node) => {
       if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
         const callee = node.expression.text;
@@ -484,8 +502,12 @@ function readings(all: ReadonlyMap<string, string>): Readings {
     };
     visit(file);
   }
+  READINGS.set(all, found);
   return found;
 }
+
+/** The readings already made, by the sources they read. */
+const READINGS = new WeakMap<ReadonlyMap<string, string>, Readings>();
 
 /** The values of a table: those of its properties, or the elements of a list, its pairs' too. */
 function tableValues(table: ts.Expression): ts.Node[] {
@@ -667,7 +689,17 @@ describe("the panel of the keys, in the guard [US-4340]", () => {
 });
 
 describe("the keys of the front [US-4340]", () => {
-  const all = sources();
+  let all: Map<string, string>;
+
+  // The 600 sources are read and parsed once, for the three tests: 1.3 s on a developer's
+  // machine, 2.5 times that under coverage in the chain, which the default 5 s of a test did not
+  // hold with the walk of the first. Built here, on a budget of its own: no test carries it.
+  beforeAll(() => {
+    all = sources();
+    for (const [path, source] of all) {
+      parsed(path, source);
+    }
+  }, 60_000);
 
   it("are declared in the register alone, and shown by the tooltip or the menu of their command", () => {
     expect([...all].flatMap(([path, source]) => faults(path, source))).toEqual([]);
