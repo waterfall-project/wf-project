@@ -44,6 +44,9 @@ function State({ row }: { readonly row: DependentRow }) {
   if (row.state === "pruned") {
     return <>{t("pruned")}</>;
   }
+  if (row.state === "unstated") {
+    return null;
+  }
   if (row.state === "upToDate") {
     return <>{t("upToDate")}</>;
   }

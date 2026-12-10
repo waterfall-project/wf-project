@@ -120,7 +120,10 @@ test("the panel of what depends on the project stands above the history, each li
   await expect(panel).toBeVisible();
   const amendment = panel.getByRole("row").filter({ hasText: "Avenant 2 — reprise des essais" });
   await expect(amendment.getByRole("link")).toBeVisible();
-  await expect(amendment).toContainText(/À jour|À actualiser/);
+  // Up to date on both sides: the fake back's example says so, and the witness took the amendment 2
+  // over out of date, then updated it after the last write of the main structure (mockwitness).
+  await expect(amendment).toContainText("À jour");
+  await expect(amendment).not.toContainText("À actualiser");
   // Above the history: the panel is read first.
   const above = await panel.boundingBox();
   const below = await main.getByRole("table", { name: "Historique des révisions" }).boundingBox();

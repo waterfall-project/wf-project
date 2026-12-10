@@ -151,6 +151,48 @@ describe("the screen of the revisions of a project", () => {
     expect(offered(page, "Mettre à jour l’avenant")).toBe("unavailable");
   });
 
+  it("lists no own estimate, and keeps the amendments, when the risks are refused in 403 [US-4230] [WF-RIS-0070]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures_amendments",
+      // The contract of `listRisks` does not declare the 403 the screen expects of it: cast.
+      "GET /projects/{project_id}/risks": {
+        problem: { code: "PERMISSION_MISSING", status: 403 },
+      } as never,
+    };
+    const page = html(await RevisionsPage(at()));
+    const panel = table(page, "Ce qui dépend du projet");
+    expect(panel).toContain("Avenant 2 — reprise des essais");
+    expect(panel).not.toContain("Devis propre d’un risque");
+    expect(
+      callTo("GET /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rebase"),
+    ).toBeUndefined();
+  });
+
+  it("reads every page of the risks identified, one after the other [US-4230]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /projects/{project_id}/risks": ["risks_page", "risks_opportunity"],
+    };
+    html(await RevisionsPage(at()));
+    const asked = calls().filter((call) => call.route === "GET /projects/{project_id}/risks");
+    expect(asked.map((call) => call.query.get("offset"))).toEqual(["0", "2"]);
+  });
+
+  it("says that what an own estimate out of date prevents could not be determined, when its report cannot be read [US-4230]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures_amendments",
+      "GET /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rebase": {
+        problem: { code: "INTERNAL_ERROR", status: 500 },
+      },
+    };
+    const markup = html(await RevisionsPage(at()));
+    const panel = table(markup, "Ce qui dépend du projet");
+    expect(panel).toContain("Risque de reprise");
+    expect(panel).toContain("Ce qu’il empêche n’a pas pu être déterminé.");
+  });
+
   it("shows no panel without a current revision [US-4230]", async () => {
     server.answers = {
       ...server.answers,

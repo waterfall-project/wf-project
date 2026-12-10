@@ -1,16 +1,22 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 
+import type { ApiClient } from "@/api/client";
 import type { components } from "@/api/generated/schema";
 import { CATALOGUES } from "@/i18n/catalogues";
-import { example } from "@/test/fixtures";
+import { TaskTracker } from "@/components/tasks/task-tracker";
+import { example, fakeClient } from "@/test/fixtures";
 
 import { dependentRows, isDependent, needsReport } from "./dependents";
 import { DependentsPanel } from "./dependents-panel";
 
+const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
+vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
@@ -65,7 +71,9 @@ function panel(structures: readonly CostStructure[], reports = new Map<string, R
   const rows = dependentRows(structures, IDENTIFIED, reports);
   return render(
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
-      <DependentsPanel projectId={PROJECT} revisionId={REVISION} rows={rows} />
+      <TaskTracker>
+        <DependentsPanel projectId={PROJECT} revisionId={REVISION} rows={rows} />
+      </TaskTracker>
     </NextIntlClientProvider>,
   );
 }
@@ -165,6 +173,60 @@ describe("the panel of what depends on the project", () => {
     expect(
       screen.getByText("Empêche le marquage de la révision et la contractualisation d’un avenant."),
     ).toBeTruthy();
+  });
+
+  it("presents the report of an update that keeps a value against the project, to confirm, from the line of an own estimate [US-4230] [WF-RIS-0070-A]", async () => {
+    const REPORT =
+      "GET /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rebase";
+    const REBASE =
+      "POST /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rebase";
+    const client = fakeClient({ [REPORT]: "structure_rebase_report_risk" });
+    server.client = client;
+    panel([OWN_LATE], new Map([[OWN_LATE.structure_id, KEEPS]]));
+    await userEvent.click(
+      within(row(OWN_LATE.label)).getByRole("button", { name: /Mettre à jour le devis propre/ }),
+    );
+    const form = await screen.findByRole("form", { name: "Mettre à jour le devis propre" });
+    expect(
+      await within(form).findByRole("list", { name: "Gravité et provision recalculées" }),
+    ).toBeTruthy();
+    const confirm = await within(form).findByRole("button", { name: "Confirmer la mise à jour" });
+    expect(confirm.getAttribute("aria-disabled")).not.toBe("true");
+    await waitFor(() => {
+      expect(client.calls.some((call) => call.route === REPORT)).toBe(true);
+    });
+    // Nothing is written until the user confirms.
+    expect(client.calls.some((call) => call.route === REBASE)).toBe(false);
+  });
+
+  it("does not say up to date a structure whose state the service does not give [US-4230]", () => {
+    const unsaid: CostStructure = { ...OWN_UP_TO_DATE, is_up_to_date: null };
+    const [line] = dependentRows([unsaid], IDENTIFIED, new Map());
+    expect(line?.state).toBe("unstated");
+    panel([unsaid]);
+    expect(within(row(unsaid.label)).queryByText("À jour")).toBeNull();
+    expect(within(row(unsaid.label)).queryByText(/À actualiser/)).toBeNull();
+  });
+
+  it("reads the report of an own estimate out of date whose update is listed unavailable [US-4230]", () => {
+    const unavailable: CostStructure = {
+      ...OWN_LATE,
+      available_commands: OWN_LATE.available_commands.map((offer) =>
+        offer.command === "rebase" ? { ...offer, is_available: false } : offer,
+      ),
+    };
+    expect(needsReport(unavailable)).toBe(true);
+  });
+
+  it("says that what an own estimate out of date prevents could not be determined, when its report is missing, update unavailable or unlisted [US-4230]", () => {
+    const unlisted: CostStructure = {
+      ...OWN_LATE,
+      available_commands: OWN_LATE.available_commands.filter(({ command }) => command !== "rebase"),
+    };
+    expect(needsReport(unlisted)).toBe(false);
+    expect(dependentRows([unlisted], IDENTIFIED, new Map())[0]?.prevents).toBe("unknown");
+    panel([unlisted]);
+    expect(screen.getByText("Ce qu’il empêche n’a pas pu être déterminé.")).toBeTruthy();
   });
 
   it("says a pruned own estimate so, with its recomposition command, and no update [US-4230]", () => {

@@ -21,11 +21,18 @@ import { signals } from "./rebase-signals";
 type CostStructure = components["schemas"]["CostStructure"];
 type Report = components["schemas"]["StructureRebaseReport"];
 
-/** How a structure stands: up to date, out of date, or reduced to what it designates. */
-export type DependentState = "upToDate" | "outOfDate" | "pruned";
+/**
+ * How a structure stands: up to date, out of date, reduced to what it designates, or unstated when
+ * the service does not say whether it is up to date (the front deduces no state).
+ */
+export type DependentState = "upToDate" | "outOfDate" | "pruned" | "unstated";
 
-/** What an out of date structure prevents: the contract of an amendment, the marking. */
-export type Prevents = "contract" | "marking";
+/**
+ * What an out of date structure prevents: the contract of an amendment, the marking; or `unknown`
+ * for an own estimate whose report of update could not be read, so that what it prevents could not
+ * be determined.
+ */
+export type Prevents = "contract" | "marking" | "unknown";
 
 /** A line of the panel. */
 export interface DependentRow {
@@ -69,7 +76,10 @@ export function stateOf(structure: CostStructure): DependentState {
   if (structure.is_pruned === true) {
     return "pruned";
   }
-  return structure.is_up_to_date === false ? "outOfDate" : "upToDate";
+  if (structure.is_up_to_date === true) {
+    return "upToDate";
+  }
+  return structure.is_up_to_date === false ? "outOfDate" : "unstated";
 }
 
 /**
@@ -80,7 +90,7 @@ export function needsReport(structure: CostStructure): boolean {
   return (
     structure.kind === "risk" &&
     stateOf(structure) === "outOfDate" &&
-    findOffer(structure.available_commands, "rebase")?.is_available === true
+    findOffer(structure.available_commands, "rebase") !== undefined
   );
 }
 
@@ -99,6 +109,9 @@ export function dependentRows(
       let prevents: Prevents | undefined;
       if (state === "outOfDate" && nature === "amendment") {
         prevents = "contract";
+      } else if (state === "outOfDate" && report === undefined) {
+        // The report could not be had (no update listed, or unreadable): not said, not hidden.
+        prevents = "unknown";
       } else if (state === "outOfDate" && report !== undefined && signals(report)) {
         prevents = "marking";
       }

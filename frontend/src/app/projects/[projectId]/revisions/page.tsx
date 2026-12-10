@@ -103,8 +103,16 @@ function RevisionsHeader({
 export default async function RevisionsPage(props: ProjectPageProps) {
   const address = await projectAddress(props, "revisions");
   const search = pageSearch(await props.searchParams);
-  const [read, revisions, session, named] = await Promise.all([
-    readProjectScreen(address),
+  const [{ read, dependents }, revisions, session, named] = await Promise.all([
+    // What depends on the project follows the project read (it names the current revision), but
+    // runs alongside the other reads.
+    readProjectScreen(address).then(async (screen) => {
+      const id = screen.project.current_revision_id;
+      return {
+        read: screen,
+        dependents: id == null ? [] : await readDependents(address.projectId, id),
+      };
+    }),
     // The same read as the banner's, once per request.
     listProjectRevisions(address.projectId),
     requestSession(),
@@ -112,7 +120,6 @@ export default async function RevisionsPage(props: ProjectPageProps) {
   ]);
   const shown = readEntry(named);
   const currentId = read.project.current_revision_id;
-  const dependents = currentId == null ? [] : await readDependents(address.projectId, currentId);
   return (
     <PendingAddress>
       <ContextBanner reading={read} />

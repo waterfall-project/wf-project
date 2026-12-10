@@ -2732,7 +2732,8 @@
       "pruned": "Reduced to what it designates",
       "prevents": {
         "contract": "Prevents making it contractual.",
-        "marking": "Prevents marking the revision and making an amendment contractual."
+        "marking": "Prevents marking the revision and making an amendment contractual.",
+        "unknown": "What it prevents could not be determined."
       }
     },
     "history": {
