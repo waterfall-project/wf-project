@@ -769,7 +769,7 @@ change. La mise à jour n'est pas annulable (WF-IHM-0110).
 
 ## US-4250 — L'historique des révisions montre le parcours des avenants, dessiné et en mots
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-REV-0070-A`
 - **opérations** : `listRevisions`, `listCostStructures`
 - **issue** : 5933

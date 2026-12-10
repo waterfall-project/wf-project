@@ -57,6 +57,7 @@ from waterfall.core.resource_settings.interface import share_reference
 from waterfall.core.revisions.commands import NO_CURRENT_REVISION, REVISION_DRAFT, revision_commands
 from waterfall.core.revisions.interface.bases import keep_differential_states
 from waterfall.core.revisions.interface.closing import close_revision
+from waterfall.core.revisions.interface.courses import differential_courses
 from waterfall.core.revisions.interface.own_estimates import copy_abandonments
 from waterfall.core.revisions.interface.reference import reference_correctable
 from waterfall.core.revisions.interface.shared import (
@@ -89,6 +90,7 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from waterfall.core.projects.interface import ProjectFacts, Viewer
+    from waterfall.core.revisions.interface.courses import DifferentialCourse
     from waterfall.platform.audit import Act
 
 # The two statuses of a revision, as the contract says them (``RevisionStatus``).
@@ -104,7 +106,9 @@ class RevisionView:
 
     The rates are those of the project, which a current revision follows until its marking; a
     marked one keeps those of its marking once EP-07 keeps them (WF-REV-0030). The authors are the
-    identifiers of accounts, or ``None`` for the platform: the API names them.
+    identifiers of accounts, or ``None`` for the platform: the API names them. ``differentials``
+    the course of the differentials it carries or names abandoned (``differential_courses``,
+    US-4250).
     """
 
     revision_id: UUID
@@ -120,6 +124,7 @@ class RevisionView:
     source_revision_id: UUID | None
     source_version_name: str | None
     commands: tuple[CommandAvailability, ...]
+    differentials: tuple[DifferentialCourse, ...]
     created_at: datetime
     created_by: UUID | None
     updated_at: datetime
@@ -346,7 +351,7 @@ def _criteria(project_id: UUID, filters: RevisionFilters) -> list[ColumnElement[
 def _views(
     session: Session, rows: list[Revision], project_id: UUID, viewer: Viewer
 ) -> list[RevisionView]:
-    """Describe revisions of a project, with their source's name and their commands.
+    """Describe revisions of a project: their source's name, their commands, their differentials.
 
     Whether a background task writes in the project is the project's: read once for them all.
     """
@@ -359,6 +364,7 @@ def _views(
         opening_of(session, project_id, project),
     )
     kind = contributor_kind(session, project_id, viewer.user_id)
+    courses = differential_courses(session, project_id)
     sources = {row.source_revision_id for row in rows if row.source_revision_id is not None}
     names: dict[UUID, str | None] = {
         row[0]: row[1]
@@ -395,6 +401,7 @@ def _views(
                     state_of(session, (project_id, row.id), row.status, standing),
                 )
             ),
+            differentials=courses.get(row.id, ()),
             created_at=row.created_at,
             created_by=row.created_by,
             updated_at=row.updated_at,

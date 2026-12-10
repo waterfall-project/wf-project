@@ -251,9 +251,18 @@ def described(
                 "win_probability": _plain(view.win_probability),
                 "source_revision_id": view.source_revision_id,
                 "source_version_name": view.source_version_name,
-                # The course of the differentials, which the service reads from US-4250 on: empty
-                # until then, the field the contract requires since EP-42 (#5976).
-                "differentials": [],
+                # The course of the differentials, as the revisions read it (US-4250, #5976).
+                "differentials": [
+                    {
+                        "lineage_id": each.lineage_id,
+                        "structure_id": each.structure_id,
+                        "label": each.label,
+                        "created_revision_id": each.created_revision_id,
+                        "outcome": each.outcome,
+                        "ended_revision_id": each.ended_revision_id,
+                    }
+                    for each in view.differentials
+                ],
                 "available_commands": _commands(view.commands),
                 "audit": {
                     "created_at": view.created_at,
