@@ -52,6 +52,7 @@ export const CLIENT_NAMESPACES = [
   "tasks",
   "markRevision",
   "abandonAmendment",
+  "amendmentUpdate",
   "ownEstimateEntry",
   "ownEstimatesOutOfDate",
   "ownEstimateFirst",

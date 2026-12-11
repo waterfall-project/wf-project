@@ -18,6 +18,16 @@
  * and shows it — it is the report shown that the user confirms (WF-IHM-0110), as for the occurrence
  * of a risk (#1682).
  *
+ * An amendment in arrears that lists its update available (US-4240, WF-REV-0110) is merged all the
+ * same, the update first: the form runs it before it reads the report of the merge — through the
+ * screen of the grid, whose entries made meanwhile wait for it (`useStructureUpdate`,
+ * `own-estimate-entry.tsx`), or by itself outside one (`settleStructure`). The update that signals
+ * nothing is applied without a question, said, and the report of the merge read on the amendment up
+ * to date; one that keeps a value or is refused is not applied: the contractualisation does not go
+ * through, the form says why with the report of the update, and the update stays offered by its own
+ * command (`rebase-structure-command.tsx`). Done once by opening of the form, and again on a report
+ * read anew only while the page still says the amendment in arrears.
+ *
  * The front computes nothing of the report: the lists are in the order received, the counts are the
  * lengths of what the server rendered.
  */
@@ -25,7 +35,7 @@
 
 import Link from "next/link";
 import { useLocale, useMessages, useTranslations } from "next-intl";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 import { type AmendmentMerge, mergeAmendment, readMergeReport } from "@/api/actions/revisions";
 import type { components } from "@/api/generated/schema";
@@ -42,7 +52,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { problemMessage } from "@/i18n/problem";
 
+import { useStructureUpdate } from "./entry-guard";
+import { type Settled, settleStructure, upToDateAlready } from "./own-estimate-settle";
 import { OwnEstimatesOutOfDate } from "./own-estimates-out-of-date";
+import { ReportBody } from "./rebase-report";
 
 type Report = components["schemas"]["StructureMergeReport"];
 type Change = Report["differences"][number]["change"];
@@ -75,6 +88,54 @@ const COUNTED_CHANGES: readonly {
 ];
 
 const FIELD = "max-w-sm";
+
+/** Where the update run before the merge is: under way, or how it settled. */
+type UpdateFirst = { readonly kind: "updating" } | Settled;
+
+/** Whether the merge goes on after the update run first: applied, or nothing left to update. */
+function goesOn(update: UpdateFirst | undefined): boolean {
+  return (
+    update === undefined ||
+    update.kind === "updated" ||
+    (update.kind === "failed" && upToDateAlready(update.outcome))
+  );
+}
+
+/** What the form says of the update run before the merge. */
+function UpdateFirstNotice({
+  update,
+  label,
+  names,
+  onClear,
+}: {
+  readonly update: UpdateFirst | undefined;
+  readonly label: string;
+  readonly names: ObjectNames;
+  readonly onClear: () => void;
+}) {
+  const t = useTranslations("mergeReport");
+  if (update === undefined) {
+    return null;
+  }
+  if (update.kind === "updating") {
+    return <p role="status">{t("updating", { label })}</p>;
+  }
+  if (update.kind === "updated") {
+    return <p role="status">{t("updatedFirst", { label })}</p>;
+  }
+  if (update.kind === "presented") {
+    const refused = update.report.refusals.length > 0;
+    return (
+      <div className="space-y-2">
+        <p role="alert">{t(refused ? "refusedFirst" : "keepsFirst", { label })}</p>
+        <ReportBody report={update.report} nature="amendment" />
+      </div>
+    );
+  }
+  return upToDateAlready(update.outcome) ? null : (
+    <OutcomeNotice outcome={update.outcome} names={names} subject={label} onClear={onClear} />
+  );
+}
 const HEADING = "text-sm font-semibold";
 
 /** The counts of what the merge adds, modifies and removes, by object, in the marks of the diff. */
@@ -149,6 +210,9 @@ function ReportPanel({
   attempt,
   report,
   onRead,
+  updateFirst,
+  update,
+  onUpdate,
   name,
   onName,
   description,
@@ -159,6 +223,10 @@ function ReportPanel({
   readonly attempt: number;
   readonly report: Outcome<Report> | undefined;
   readonly onRead: (report: Outcome<Report> | undefined) => void;
+  /** Run the update the merge waits for, none when it waits for none. */
+  readonly updateFirst: () => Promise<Settled> | undefined;
+  readonly update: UpdateFirst | undefined;
+  readonly onUpdate: (update: UpdateFirst | undefined) => void;
   readonly name: string;
   readonly onName: (name: string) => void;
   readonly description: string;
@@ -168,23 +236,57 @@ function ReportPanel({
   const t = useTranslations("mergeReport");
   const field = useId();
   const { projectId, revisionId, structureId } = amendment;
+  // The update of this reading, kept by attempt: the effect may run twice for one, and the update
+  // must not be asked twice.
+  const runs = useRef<{ readonly attempt: number; readonly running: Promise<Settled> | undefined }>(
+    undefined,
+  );
   useEffect(() => {
-    let current = true;
+    // Whether this reading is still the form's: read across the awaits, not narrowed.
+    const reading = { current: true };
     onRead(undefined);
-    void readMergeReport(projectId, revisionId, structureId).then((read) => {
-      if (current) {
+    const known = runs.current;
+    const running = known?.attempt === attempt ? known.running : updateFirst();
+    runs.current = { attempt, running };
+    onUpdate(running === undefined ? undefined : { kind: "updating" });
+    void (async () => {
+      if (running !== undefined) {
+        const settled = await running;
+        if (!reading.current) {
+          return;
+        }
+        onUpdate(settled);
+        if (!goesOn(settled)) {
+          return;
+        }
+      }
+      const read = await readMergeReport(projectId, revisionId, structureId);
+      if (reading.current) {
         onRead(read);
       }
-    });
+    })();
     return () => {
-      current = false;
+      reading.current = false;
     };
-  }, [projectId, revisionId, structureId, attempt, onRead]);
+  }, [projectId, revisionId, structureId, attempt, onRead, updateFirst, onUpdate]);
+  const stopped = !goesOn(update);
   return (
     <div className="space-y-3">
-      <section aria-label={t("title")} aria-busy={report === undefined} className="space-y-2">
+      <UpdateFirstNotice
+        update={update}
+        label={amendment.label}
+        names={names}
+        onClear={() => {
+          onUpdate(undefined);
+        }}
+      />
+      <section
+        aria-label={t("title")}
+        aria-busy={report === undefined && !stopped}
+        className="space-y-2"
+      >
         <h2 className={HEADING}>{t("title")}</h2>
-        {report === undefined ? <p role="status">{t("reading")}</p> : null}
+        {report === undefined && !stopped ? <p role="status">{t("reading")}</p> : null}
         {report?.kind === "done" ? <MergeReportBody report={report.data} /> : null}
         {report !== undefined && report.kind !== "done" ? (
           <OutcomeNotice
@@ -248,17 +350,21 @@ export function MergeAmendmentCommand({
   offer,
   amendment,
   merged,
+  updateFirst = false,
   names,
 }: {
   readonly offer: CommandOffer | undefined;
   readonly amendment: MergedAmendment;
   /** Whether the amendment is merged already: the command is then no more presented. */
   readonly merged: boolean;
+  /** Whether the amendment is in arrears and lists its update: the merge runs it first. */
+  readonly updateFirst?: boolean | undefined;
   readonly names: ObjectNames;
 }) {
   const t = useTranslations("mergeReport");
   const helps = useTranslations("commands");
   const [report, setReport] = useState<Outcome<Report>>();
+  const [update, setUpdate] = useState<UpdateFirst>();
   const [attempt, setAttempt] = useState(0);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -297,6 +403,30 @@ export function MergeAmendmentCommand({
   const onRead = useCallback((next: Outcome<Report> | undefined) => {
     setReport(next);
   }, []);
+  const onUpdate = useCallback((next: UpdateFirst | undefined) => {
+    setUpdate(next);
+  }, []);
+  // Whether the page says the amendment in arrears now, and whether the update was applied since:
+  // read when a report is read, kept at the commit, the page read anew resetting it.
+  const live = useRef({ late: updateFirst, updated: false });
+  useLayoutEffect(() => {
+    if (live.current.late !== updateFirst) {
+      live.current = { late: updateFirst, updated: false };
+    }
+  }, [updateFirst]);
+  const screenUpdate = useStructureUpdate();
+  const runUpdate = useCallback((): Promise<Settled> | undefined => {
+    if (!live.current.late || live.current.updated) {
+      return undefined;
+    }
+    const settling = screenUpdate?.() ?? settleStructure(projectId, revisionId, structureId);
+    return settling.then((settled) => {
+      if (settled.kind === "updated") {
+        live.current.updated = true;
+      }
+      return settled;
+    });
+  }, [screenUpdate, projectId, revisionId, structureId]);
   if (offer === undefined) {
     return null;
   }
@@ -330,6 +460,9 @@ export function MergeAmendmentCommand({
           attempt={attempt}
           report={report}
           onRead={onRead}
+          updateFirst={runUpdate}
+          update={update}
+          onUpdate={onUpdate}
           name={name}
           onName={setName}
           description={description}

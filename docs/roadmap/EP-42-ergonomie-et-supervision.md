@@ -763,7 +763,7 @@ sans compte rendu (WF-RIS-0070).
 
 ## US-4240 — Un avenant à actualiser dont la mise à jour ne signale rien se met à jour sans confirmation
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-REV-0110-A`
 - **opérations** : `listCostStructures`, `getStructureRebaseReport`, `rebaseCostStructure`, `getStructureMergeReport`, `mergeCostStructure`
 - **issue** : 5936

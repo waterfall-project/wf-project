@@ -29,9 +29,30 @@
  * pending: it may create a timeline before it writes, which would be created twice if it were
  * replayed.
  *
+ * **An amendment** (US-4240, WF-REV-0110) is entered in arrears as up to date — the service refuses
+ * none of its entries —, and its update is run ahead of the entries instead, by the same reading of
+ * the report (`settleStructure`):
+ *
+ * - **at its opening**, when it is in arrears and lists `rebase` available — not for whoever may
+ *   not update it, nor in a marked revision, where it is not listed —, the update that signals
+ *   nothing is applied without a question, and a notice says so; one that keeps a value is
+ *   presented to confirm, one that is refused names its motives, the amendment staying to be
+ *   updated. A grid opened before the main structure moved is not updated as it is read anew: it
+ *   says the amendment to be updated (`structure-late-note.tsx`);
+ * - **at its contractualisation**, the command asks the same update of this screen first
+ *   (`useStructureUpdate`, `merge-amendment-command.tsx`), without presenting its report here.
+ *
+ * An entry made while the update runs ahead waits for it, and is not lost: the update applied, it
+ * is written from the nodes read again after it, in turn, as above — and so is every entry until
+ * the page, read anew, says the amendment up to date and hands the grid the counters the update
+ * wrote —;
+ * the update not applied, it goes as it was made, from the counters of the grid, which nothing
+ * changed. A write of a function is held back once the update is applied, as above.
+ *
  * The front decides none of it but by the word of the structure and of the report (`signals`). The
  * component is mounted for one structure — its parent keys it by the structure —, and renders what
- * it says above its children, the grid.
+ * it says above its children, the grid, under what its parent puts at its head (`head`), the
+ * commands of the structure.
  */
 "use client";
 
@@ -59,19 +80,28 @@ import {
   type EntryGuard,
   EntryGuardProvider,
   type FreshNode,
+  type StructureUpdate,
+  StructureUpdateProvider,
   notAccepted,
   notFound,
   withheld,
 } from "./entry-guard";
-import { type Refused, type Settled, settleOwnEstimate, type Updated } from "./own-estimate-settle";
-import { type Report, ReportBody } from "./rebase-report";
+import {
+  type Refused,
+  type Settled,
+  settleStructure,
+  type Updated,
+  upToDateAlready,
+} from "./own-estimate-settle";
+import { type RebaseNature, type Report, ReportBody } from "./rebase-report";
 
-/** The own estimate, and where it is. */
+/** The own estimate of a risk, or the amendment, and where it is. */
 export interface OwnEstimate {
   readonly projectId: string;
   readonly revisionId: string;
   readonly structureId: string;
   readonly label: string;
+  readonly nature: RebaseNature;
 }
 
 type NodesWritten = components["schemas"]["NodesWritten"];
@@ -95,6 +125,13 @@ export interface OwnEstimateEntryProps {
   readonly late: boolean;
   /** Whether the structure lists `recompose` available. */
   readonly recompose: boolean;
+  /**
+   * Whether the amendment is in arrears and lists `rebase` available: it is updated at its opening,
+   * and its contractualisation updates it first. Read at the opening alone for the former.
+   */
+  readonly update?: boolean | undefined;
+  /** What goes above all the screen says, the commands of the structure. */
+  readonly head?: ReactNode;
   readonly children: ReactNode;
 }
 
@@ -115,9 +152,18 @@ function refusedAsLate(outcome: Outcome<unknown>): boolean {
 }
 
 /** Guard the entries of an own estimate in arrears, and recompose one that is pruned. */
-export function OwnEstimateEntry({ estimate, late, recompose, children }: OwnEstimateEntryProps) {
-  const t = useTranslations("ownEstimateEntry");
-  const { projectId, revisionId, structureId, label } = estimate;
+export function OwnEstimateEntry({
+  estimate,
+  late,
+  recompose,
+  update = false,
+  head,
+  children,
+}: OwnEstimateEntryProps) {
+  const own = useTranslations("ownEstimateEntry");
+  const amendment = useTranslations("amendmentUpdate");
+  const { projectId, revisionId, structureId, label, nature } = estimate;
+  const t = nature === "risk" ? own : amendment;
   const [prompt, setPrompt] = useState<Prompt>();
   const [failed, setFailed] = useState<Outcome<unknown>>();
   const [working, setWorking] = useState<"recomposing" | "updating">();
@@ -141,7 +187,7 @@ export function OwnEstimateEntry({ estimate, late, recompose, children }: OwnEst
   }, []);
 
   const settle = useCallback(async (): Promise<Settled> => {
-    const settled = await settleOwnEstimate(projectId, revisionId, structureId);
+    const settled = await settleStructure(projectId, revisionId, structureId);
     if (settled.kind === "presented" && alive.current) {
       setPrompt({ report: settled.report, outcome: undefined });
     }
@@ -240,15 +286,85 @@ export function OwnEstimateEntry({ estimate, late, recompose, children }: OwnEst
     [reread],
   );
 
+  // The update of an amendment run ahead of the entries — at the opening, or for the
+  // contractualisation —, which the entries made meanwhile wait for; and, once applied, the update
+  // the entries are written after until the page read anew says the amendment up to date.
+  const ahead = useRef<Promise<Settled>>(undefined);
+  const applied = useRef<Updated>(undefined);
+  useLayoutEffect(() => {
+    if (!update) {
+      applied.current = undefined;
+    }
+  }, [update]);
+  const runAhead = useCallback(
+    (present: boolean): Promise<Settled> => {
+      let running = ahead.current;
+      if (running === undefined) {
+        const started = settleStructure(projectId, revisionId, structureId);
+        running = started;
+        ahead.current = started;
+        // Registered first: the entries that wait find it settled, and the update said applied.
+        const over = (settled?: Settled) => {
+          if (ahead.current === started) {
+            ahead.current = undefined;
+          }
+          if (settled?.kind === "updated") {
+            applied.current = settled;
+          }
+        };
+        started.then(over, () => {
+          over();
+        });
+      }
+      return running.then((settled) => {
+        if (present && settled.kind === "presented" && alive.current) {
+          setPrompt({ report: settled.report, outcome: undefined });
+        }
+        return settled;
+      });
+    },
+    [projectId, revisionId, structureId],
+  );
+  const updateFirst = useCallback<StructureUpdate>(() => runAhead(false), [runAhead]);
+
   /** Hold back a write that cannot go again from the counters read, and say to enter it again. */
   const holdBack = useCallback((): Outcome<never> => {
     if (alive.current) {
       setDone({ title: t("done", { label }) });
     }
-    return withheld();
-  }, [t, label]);
+    return withheld(nature === "risk" ? "own_estimate_up_to_date" : "structure_up_to_date");
+  }, [t, label, nature]);
 
-  const guard = useCallback(
+  /**
+   * The entry made while the amendment's update runs ahead, or once it is applied and before the
+   * grid is read anew: it waits for the update, then is written from the counters the update wrote,
+   * or as it was made when nothing was applied. None when neither is so.
+   */
+  const behindUpdate = useCallback(
+    (
+      entry: (() => Promise<Outcome<NodesWritten>>) | Entry<NodesWritten>,
+    ): Promise<Outcome<NodesWritten>> | undefined => {
+      const running = ahead.current;
+      if (running === undefined && applied.current === undefined) {
+        return undefined;
+      }
+      return (async () => {
+        if (running !== undefined) {
+          // Settled after the update is said applied or not (`runAhead`): `applied` is read then.
+          await running.catch(() => undefined);
+        }
+        const from = applied.current;
+        if (from === undefined) {
+          return typeof entry === "function" ? entry() : entry.send();
+        }
+        return typeof entry === "function" ? holdBack() : write(entry, from);
+      })();
+    },
+    [holdBack, write],
+  );
+
+  /** The entry into an own estimate, which waits for its update when it is in arrears. */
+  const guardOwn = useCallback(
     async (
       entry: (() => Promise<Outcome<NodesWritten>>) | Entry<NodesWritten>,
     ): Promise<Outcome<NodesWritten>> => {
@@ -291,6 +407,13 @@ export function OwnEstimateEntry({ estimate, late, recompose, children }: OwnEst
       return rewrites ? write(entry, settled) : withheld();
     },
     [settleOnce, write, holdBack, t, label],
+  );
+
+  const guard = useCallback(
+    (
+      entry: (() => Promise<Outcome<NodesWritten>>) | Entry<NodesWritten>,
+    ): Promise<Outcome<NodesWritten>> => behindUpdate(entry) ?? guardOwn(entry),
+    [behindUpdate, guardOwn],
   ) as EntryGuard;
 
   const opened = useRef(false);
@@ -321,6 +444,32 @@ export function OwnEstimateEntry({ estimate, late, recompose, children }: OwnEst
     })();
   }, [recompose, projectId, revisionId, structureId, settleOnce]);
 
+  // The amendment in arrears is updated at its opening, by whoever may: once, though the effect may
+  // run twice, and not when it falls in arrears afterwards — the grid read anew then says it.
+  const openedAhead = useRef(false);
+  useEffect(() => {
+    if (openedAhead.current) {
+      return;
+    }
+    openedAhead.current = true;
+    if (!update) {
+      return;
+    }
+    void (async () => {
+      setWorking("updating");
+      const settled = await runAhead(true);
+      if (!alive.current) {
+        return;
+      }
+      setWorking(undefined);
+      if (settled.kind === "updated") {
+        setDone({ title: amendment("opened", { label }) });
+      } else if (settled.kind === "failed" && !upToDateAlready(settled.outcome)) {
+        setFailed(settled.outcome);
+      }
+    })();
+  }, [update, runAhead, amendment, label]);
+
   const confirm = () => {
     if (prompt === undefined || busy) {
       return;
@@ -338,7 +487,9 @@ export function OwnEstimateEntry({ estimate, late, recompose, children }: OwnEst
       if (outcome.kind === "done") {
         live.current.updated = true;
         setPrompt(undefined);
-        setDone({ title: t("done", { label }) });
+        setDone({
+          title: nature === "risk" ? own("done", { label }) : amendment("confirmed", { label }),
+        });
       } else {
         setPrompt({ report, outcome });
       }
@@ -348,61 +499,68 @@ export function OwnEstimateEntry({ estimate, late, recompose, children }: OwnEst
   const names = useMemo(() => ({ [structureId]: label }), [structureId, label]);
   return (
     <EntryGuardProvider value={guard}>
-      {working === undefined ? null : <p role="status">{t(working, { label })}</p>}
-      {failed === undefined ? null : (
-        <OutcomeNotice
-          outcome={failed}
-          names={names}
-          subject={label}
-          onClear={() => {
-            setFailed(undefined);
-          }}
-        />
-      )}
-      {prompt === undefined ? null : (
-        <section
-          aria-label={t("title")}
-          className="max-w-xl space-y-2 rounded-md border p-3 text-sm"
-        >
-          <h2 className="text-sm font-semibold">{t("title")}</h2>
-          <p>{t(prompt.report.refusals.length === 0 ? "keeps" : "refused", { label })}</p>
-          <ReportBody report={prompt.report} nature="risk" />
-          {prompt.outcome === undefined ? null : (
-            <OutcomeNotice
-              outcome={prompt.outcome}
-              names={names}
-              subject={label}
-              onClear={() => {
-                setPrompt({ report: prompt.report, outcome: undefined });
-              }}
-            />
-          )}
-          <div className="flex gap-2">
-            {prompt.report.refusals.length === 0 ? (
+      <StructureUpdateProvider value={nature === "amendment" ? updateFirst : undefined}>
+        {head}
+        {working === undefined ? null : (
+          <p role="status">
+            {working === "recomposing" ? own("recomposing", { label }) : t("updating", { label })}
+          </p>
+        )}
+        {failed === undefined ? null : (
+          <OutcomeNotice
+            outcome={failed}
+            names={names}
+            subject={label}
+            onClear={() => {
+              setFailed(undefined);
+            }}
+          />
+        )}
+        {prompt === undefined ? null : (
+          <section
+            aria-label={t("title")}
+            className="max-w-xl space-y-2 rounded-md border p-3 text-sm"
+          >
+            <h2 className="text-sm font-semibold">{t("title")}</h2>
+            <p>{t(prompt.report.refusals.length === 0 ? "keeps" : "refused", { label })}</p>
+            <ReportBody report={prompt.report} nature={nature} />
+            {prompt.outcome === undefined ? null : (
+              <OutcomeNotice
+                outcome={prompt.outcome}
+                names={names}
+                subject={label}
+                onClear={() => {
+                  setPrompt({ report: prompt.report, outcome: undefined });
+                }}
+              />
+            )}
+            <div className="flex gap-2">
+              {prompt.report.refusals.length === 0 ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  aria-disabled={busy ? true : undefined}
+                  onClick={confirm}
+                >
+                  {t("confirm")}
+                </Button>
+              ) : null}
               <Button
                 type="button"
+                variant="outline"
                 size="sm"
-                aria-disabled={busy ? true : undefined}
-                onClick={confirm}
+                onClick={() => {
+                  setPrompt(undefined);
+                }}
               >
-                {t("confirm")}
+                {t("close")}
               </Button>
-            ) : null}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setPrompt(undefined);
-              }}
-            >
-              {t("close")}
-            </Button>
-          </div>
-        </section>
-      )}
-      <DoneNotice title={done?.title} of={done} subject={label} />
-      {children}
+            </div>
+          </section>
+        )}
+        <DoneNotice title={done?.title} of={done} subject={label} />
+        {children}
+      </StructureUpdateProvider>
     </EntryGuardProvider>
   );
 }

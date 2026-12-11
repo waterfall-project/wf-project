@@ -6,9 +6,12 @@
  * other structure. The own estimate has the note of its delay and its update alone: it is neither
  * merged nor abandoned, its risk occurring or being deleted. For an amendment: « Contractualiser
  * l’avenant », « Mettre à jour l’avenant » and « Abandonner l’avenant ». A differential in arrears
- * (`is_up_to_date` false) says so, offers its update, and does not offer the merge, which the
- * service refuses (409) before the update (#4034): the front deduces none of it but the word of the
- * structure.
+ * (`is_up_to_date` false) says so and offers its update; the service refuses its merge (409,
+ * `structure_up_to_date`) before the update (#4034), so the merge is offered only where the update
+ * is listed available too, and the contractualisation then updates it first, without a question
+ * when the update signals nothing (US-4240) — as « Réexaminer » updates the own estimate of a risk
+ * first —; for whoever may not update it, or in a marked revision, the merge is not offered. The
+ * front deduces none of it but the word of the structure.
  *
  * A server component: it reads nothing, hands the client commands their data.
  */
@@ -31,6 +34,21 @@ type StructureCommand = components["schemas"]["StructureCommand"];
  * is not offered at all, which is the word of the structure, not a deduction of the front.
  */
 const AVAILABLE: CommandOffer = { is_available: true, missing_conditions: [] };
+
+/**
+ * The merge of an amendment as the screen offers it: as the revision lists it, but on an amendment
+ * in arrears that does not list its update, which the merge would wait for; only the update stands
+ * between the merge and an amendment in arrears that lists it, and the merge runs it first.
+ */
+function mergeOf(
+  amendment: ListedStructure | undefined,
+  commands: ReadonlySet<StructureCommand>,
+  mergeOffer: CommandOffer | undefined,
+): { readonly updateFirst: boolean; readonly offered: CommandOffer | undefined } {
+  const late = isStructureLate(amendment);
+  const updateFirst = late && commands.has("rebase");
+  return { updateFirst, offered: late && !updateFirst ? undefined : mergeOffer };
+}
 
 /** Where the amendment is. */
 export interface AmendmentAddress {
@@ -62,7 +80,7 @@ export function StructureCommands({
   if (read === undefined) {
     return null;
   }
-  const late = isStructureLate(amendment);
+  const { updateFirst, offered } = mergeOf(amendment, commands, mergeOffer);
   const names = { [read.structure_id]: read.label };
   const where = {
     projectId: revision.projectId,
@@ -77,8 +95,9 @@ export function StructureCommands({
       {amendment === undefined ? null : (
         <MergeAmendmentCommand
           key={`merge:${amendment.structure_id}`}
-          offer={late ? undefined : mergeOffer}
+          offer={offered}
           amendment={where}
+          updateFirst={updateFirst}
           merged={amendment.is_merged}
           names={names}
         />
