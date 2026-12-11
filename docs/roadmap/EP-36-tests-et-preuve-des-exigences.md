@@ -459,7 +459,14 @@ Reçu d'EP-42 le 2026-12-11 (décision de l'auteur), relevé aux revues locales 
   l'adresse `risk=`, et visent le dialogue sans `.first()` (reçus le 2026-12-11, revue d'US-4360) ;
 - #6271 — front : le commentaire du test d'Échap sur deux infobulles (`marks.dom.test.tsx`,
   l. 126) affirme « whatever the order » pour un seul ordre éprouvé ; « Σ goes first. » seul
-  (reçu le 2026-12-11, revue d'US-4370).
+  (reçu le 2026-12-11, revue d'US-4370) ;
+- #6224 — front : les couloirs et les couleurs de la frise (`gantt/timeline-chart.tsx`) sont
+  initialisés par `useState(prop)` et ne suivent pas une relecture de la page ; sans conséquence
+  tant que la frise est remontée par `key={timeline_id}` ; dériver l'état de la propriété, avec un
+  test qui relit la page (reçu le 2026-12-11, revue d'US-4300/L2) ;
+- #6277 — outil : le commentaire de l'attente du rapport dans `copy-service.spec.ts` (l. 151-157)
+  à resserrer, et l'entrée #6033 de `tools/queue-known.toml` dont `frequency` cite la ligne 152
+  d'avant US-3990b (reçu le 2026-12-11, revue d'US-3990b).
 
 ## Conception
 
