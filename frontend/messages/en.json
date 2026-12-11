@@ -620,6 +620,7 @@
       "bottom": "“{task}” is alone in the last lane.",
       "restack": "Automatic layout",
       "restacked": "The tasks of the timeline are laid out automatically.",
+      "milestoneFixed": "A milestone does not change lane.",
       "zoom": "Timeline zoom",
       "table": "Read as a table",
       "lane": "Lane",

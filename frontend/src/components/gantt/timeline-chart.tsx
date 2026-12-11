@@ -41,6 +41,7 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   type KeyboardEvent,
   type PointerEvent,
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -49,6 +50,7 @@ import {
 } from "react";
 
 import type { components } from "@/api/generated/schema";
+import type { Settled } from "@/api/problem";
 import { updateTimelinePreferences } from "@/api/actions/preferences";
 import {
   type ChartOption,
@@ -62,9 +64,9 @@ import {
   useProvenance,
 } from "@/components/chart/chart";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
-import { pressesKey } from "@/components/commands/shortcuts";
 import { UNAVAILABLE } from "@/components/commands/offer";
 import { OutcomeNotice } from "@/components/commands/outcome-notice";
+import { pressesKey, shortcutKeys } from "@/components/commands/shortcuts";
 import { useKeptWriter } from "@/components/grid/settings";
 import { Button } from "@/components/ui/button";
 import { ColorFill, ColorLine } from "@/components/ui/color-swatch";
@@ -371,7 +373,24 @@ function Frieze({
   // What was said last, counted: the same sentence said twice is replaced in the live region, and
   // so read again.
   const [message, setMessage] = useState<{ readonly text: string; readonly count: number }>();
-  const writer = useKeptWriter<TimelinePreferences | null>(timeline, updateTimelinePreferences);
+  // The colours held, and those the account accepted: a write it refuses gives the colours back.
+  const [coloured, setColoured] = useState(colors);
+  const accepted = useRef(colors);
+  const settled = useCallback(
+    (sent: TimelinePreferences | null, result: Settled, current: boolean) => {
+      if (result.kind === "done") {
+        accepted.current = sent?.colors ?? {};
+      } else if (current) {
+        setColoured(accepted.current);
+      }
+    },
+    [],
+  );
+  const writer = useKeptWriter<TimelinePreferences | null>(
+    timeline,
+    updateTimelinePreferences,
+    settled,
+  );
   const exported = useProvenance(provenance, name, scheduledAt, t("file"));
   const ids = useId();
   const frame = useRef<HTMLDivElement>(null);
@@ -401,7 +420,8 @@ function Frieze({
     setMessage((last) => ({ text, count: (last?.count ?? 0) + 1 }));
   };
   const colouring = useColours({
-    colors,
+    colors: coloured,
+    setColors: setColoured,
     inscribed,
     reachable,
     active,
@@ -448,7 +468,11 @@ function Frieze({
     } else if (event.key === "Escape" && selected.size > 0) {
       event.preventDefault();
       select(new Set());
-    } else if (pressesKey("selectItem", event.key) && active !== undefined && !event.altKey) {
+    } else if (
+      pressesKey("selectItem", event.key) &&
+      active !== undefined &&
+      !(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+    ) {
       event.preventDefault();
       toggle(active);
     } else if (pressesKey("selectAllItems", event.key) && (event.ctrlKey || event.metaKey)) {
@@ -466,10 +490,12 @@ function Frieze({
     const step = { ArrowUp: -1, ArrowDown: 1 }[event.key] as -1 | 1 | undefined;
     if (event.altKey && step !== undefined) {
       event.preventDefault();
-      // A milestone has no lane: only a rectangle moves.
+      // A milestone has no lane: only a rectangle moves, and the milestone says so.
       if (spans.some((span) => span.id === active)) {
         apply(active ?? "", movedBy(spans, lanes, active ?? "", step));
         show(active);
+      } else {
+        say(t("milestoneFixed"));
       }
       return;
     }
@@ -501,6 +527,10 @@ function Frieze({
         toggle(id);
         return;
       }
+      // A plain click replaces the selection: it is lifted, and this item is the one aimed at.
+      if (selected.size > 0) {
+        select(new Set());
+      }
       setDrag({ id, lane: lanes.get(id) ?? 0 });
       event.currentTarget.setPointerCapture(event.pointerId);
     },
@@ -531,6 +561,8 @@ function Frieze({
       setActive(id);
       if (event.ctrlKey || event.metaKey || event.shiftKey) {
         toggle(id);
+      } else if (selected.size > 0) {
+        select(new Set());
       }
     },
   });
@@ -629,6 +661,7 @@ function Frieze({
             tabIndex={0}
             aria-label={t("name", { name })}
             aria-describedby={`${ids}hint`}
+            aria-keyshortcuts={shortcutKeys("selectItem", "selectAllItems")}
             aria-activedescendant={active === undefined ? undefined : `${ids}${active}`}
             data-gantt=""
             data-timeline=""

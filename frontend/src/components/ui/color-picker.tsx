@@ -50,34 +50,32 @@ export function ColorPicker({ value, onChange, className }: ColorPickerProps) {
     setDraft(null);
   }
   const native = useRef<HTMLInputElement>(null);
-  // What the native `change` reads: the caller as it is now, which the listener below never holds.
-  const said = useRef({ value, onChange });
-  useEffect(() => {
-    said.current = { value, onChange };
-  });
   useEffect(() => {
     const field = native.current;
     if (field === null) {
       return undefined;
     }
+    // Read as the caller is now: the listener goes with each render, so that it never holds a
+    // caller of the past.
     const closed = () => {
       const colour = field.value.toLowerCase();
-      if (colour !== said.current.value) {
-        said.current.onChange(colour);
+      if (colour !== value) {
+        onChange(colour);
       }
     };
     field.addEventListener("change", closed);
     return () => {
       field.removeEventListener("change", closed);
     };
-  }, []);
+  }, [value, onChange]);
   useEffect(() => {
-    // The field follows the colour held, a swatch or the hexadecimal field changing it; setting its
-    // value says nothing, so nothing is written for it.
+    // The field follows the colour held, whoever changed it — a swatch, the hexadecimal field —,
+    // and goes back to it at each render, the caller having refused the colour chosen (the same
+    // `value` comes back); setting its value says nothing, so nothing is written for it.
     if (native.current !== null) {
       native.current.value = value ?? NO_COLOUR;
     }
-  }, [value]);
+  });
   const invalid = draft !== null && draft !== "" && normalizeHexColor(draft) === undefined;
 
   function commit(text: string): void {

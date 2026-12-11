@@ -643,6 +643,7 @@ describe("the colours of the frieze [US-4300]", () => {
     expect(rectangle("Études de détail")).toHaveTextContent("Études de détail");
   });
 
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
   it("colours several tasks in one gesture: Space, Ctrl and click, and Ctrl and A select, one write follows", async () => {
     const user = userEvent.setup();
     renderFrieze();
@@ -668,6 +669,7 @@ describe("the colours of the frieze [US-4300]", () => {
     );
   });
 
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
   it("selects everything by Ctrl and A, and gives the selection up by Escape", () => {
     renderFrieze();
     frieze().focus();
@@ -678,6 +680,7 @@ describe("the colours of the frieze [US-4300]", () => {
     expect(rectangle("Études")).toHaveAccessibleName(/couloir 1$/);
   });
 
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
   it("colours a milestone as a task, which keeps its line and its name", async () => {
     const user = userEvent.setup();
     renderFrieze();
@@ -703,6 +706,7 @@ describe("the colours of the frieze [US-4300]", () => {
     );
   });
 
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
   it("takes the colour away by « Couleur par défaut », and gives the timeline back its default when nothing else is kept", async () => {
     const user = userEvent.setup();
     renderFrieze(STUDIES, undefined, { [node(1)]: NAVY });
@@ -719,6 +723,7 @@ describe("the colours of the frieze [US-4300]", () => {
     );
   });
 
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
   it("keeps the colours when the lanes change or return to the automatic layout, and the lanes when a colour changes", async () => {
     const user = userEvent.setup();
     renderFrieze(STUDIES, { [node(8)]: 1 }, { [node(1)]: NAVY });
@@ -740,6 +745,7 @@ describe("the colours of the frieze [US-4300]", () => {
     expect(recorded()[1]).toMatchObject({ colors: { [node(1)]: NAVY } });
   });
 
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
   it("writes once for a colour dragged in the field of the browser, when its box closes, not at each step [#6153]", async () => {
     const user = userEvent.setup();
     renderFrieze();
@@ -762,6 +768,7 @@ describe("the colours of the frieze [US-4300]", () => {
     expect(writes()).toHaveLength(1);
   });
 
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
   it("refuses a sixty-fifth coloured task, says it, and changes nothing", async () => {
     const user = userEvent.setup();
     const template = rowOf(1);
@@ -786,6 +793,7 @@ describe("the colours of the frieze [US-4300]", () => {
     expect(writes()).toEqual([]);
   });
 
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
   it("says a refusal of the service, the colour not kept", async () => {
     const user = userEvent.setup();
     server.client = fakeClient({
@@ -805,11 +813,73 @@ describe("the colours of the frieze [US-4300]", () => {
     renderFrieze();
     fireEvent.keyDown(frieze(), { key: "Home" });
     await colour(user, "Rouge");
+    expect(rectangle("Études")).toHaveStyle({ backgroundColor: "#dc2626" });
     expect(await screen.findByRole("alert", {}, { timeout: WRITE_DELAY * 4 })).toHaveTextContent(
       "Les données saisies ne sont pas valides.",
     );
+    // The colour refused is given back: not drawn, not exported, not sent with the next write.
+    await waitFor(() => {
+      expect(rectangle("Études").style.backgroundColor).toBe("");
+    });
+    frieze().focus();
+    fireEvent.keyDown(frieze(), { key: "ArrowDown", altKey: true });
+    await waitFor(
+      () => {
+        expect(recorded().length).toBeGreaterThan(1);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+    expect(JSON.stringify(recorded().at(-1))).not.toContain("#dc2626");
   });
 
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
+  // aucune exigence : propre à l'US (US-4300, la sélection d'une chronologie).
+  it("replaces the selection by a plain click, so that « Couleur » aims at the item clicked", async () => {
+    const user = userEvent.setup();
+    renderFrieze();
+    fireEvent.keyDown(frieze(), { key: "Home" });
+    fireEvent.keyDown(frieze(), { key: " " });
+    fireEvent.pointerDown(rectangle("Études de détail"), { button: 0, ctrlKey: true });
+    expect(screen.getByRole("status")).toHaveTextContent("2 éléments sélectionnés.");
+    fireEvent.pointerDown(rectangle("Poste de commande"), { button: 0 });
+    fireEvent.pointerUp(rectangle("Poste de commande"), { button: 0 });
+    expect(screen.getByRole("status")).toHaveTextContent("Aucune sélection.");
+    await colour(user, "Vert");
+    expect(rectangle("Poste de commande")).toHaveStyle({ backgroundColor: "#16a34a" });
+    expect(rectangle("Études").style.backgroundColor).toBe("");
+    expect(rectangle("Études de détail").style.backgroundColor).toBe("");
+  });
+
+  // aucune exigence : propre à l'US (US-4300, la sélection d'une chronologie).
+  it("selects by Space alone: Ctrl, Cmd and Shift with Space select nothing", () => {
+    renderFrieze();
+    fireEvent.keyDown(frieze(), { key: "Home" });
+    for (const modifier of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }]) {
+      fireEvent.keyDown(frieze(), { key: " ", ...modifier });
+    }
+    expect(rectangle("Études")).toHaveAccessibleName(/couloir 1$/);
+    fireEvent.keyDown(frieze(), { key: " " });
+    expect(rectangle("Études")).toHaveAccessibleName(/sélectionnée$/);
+  });
+
+  // aucune exigence : propre à l'US (US-4300, un jalon n'a pas de couloir).
+  it("says that a milestone does not change lane when Alt and an arrow are pressed on it", () => {
+    renderFrieze();
+    frieze().focus();
+    for (const key of ["Home", "ArrowRight", "ArrowRight", "ArrowRight"]) {
+      fireEvent.keyDown(frieze(), { key });
+    }
+    fireEvent.keyDown(frieze(), { key: "ArrowDown", altKey: true });
+    expect(screen.getByRole("status")).toHaveTextContent("Un jalon ne change pas de couloir.");
+  });
+
+  // aucune exigence : propre à l'US (US-4300, les touches de la frise sont dites à la lecture).
+  it("names the keys that select in the frame of the frieze", () => {
+    renderFrieze();
+    expect(frieze()).toHaveAttribute("aria-keyshortcuts", "Space Control+A Meta+A");
+  });
+
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
   it("offers no colour when the timeline draws nothing, saying why", () => {
     renderFrieze([]);
     expect(screen.getByRole("button", { name: "Couleur" })).toHaveAttribute(

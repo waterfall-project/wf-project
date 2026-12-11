@@ -46,7 +46,9 @@ export interface Colouring<T extends Item> {
  * preferences are recorded once the colours change (`lanes` are the frieze's).
  */
 export interface ColoursOf<T extends Item> {
+  /** The colours the frieze holds, and how it changes them: it goes back to those accepted. */
   readonly colors: Colors | undefined;
+  readonly setColors: (colors: Colors | undefined) => void;
   readonly inscribed: ReadonlySet<string>;
   readonly reachable: readonly T[];
   readonly active: string | undefined;
@@ -58,11 +60,10 @@ export interface ColoursOf<T extends Item> {
 /** The selection, the colours shown and the gesture of the frieze that gives a colour. */
 export function useColours<T extends Item>(of: ColoursOf<T>): Colouring<T> {
   const t = useTranslations("timelines.chart");
-  const { colors, inscribed, reachable, active, say, record, lanes } = of;
+  const { colors, setColors, inscribed, reachable, active, say, record, lanes } = of;
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
-  const [coloured, setColoured] = useState(colors);
   // The colours of the tasks still inscribed: a colour kept for another is ignored.
-  const shown = useMemo(() => shownColors(coloured, inscribed), [coloured, inscribed]);
+  const shown = useMemo(() => shownColors(colors, inscribed), [colors, inscribed]);
   // What the selection holds still among what is drawn, or else the item the keyboard is on.
   const picked = reachable.filter((each) => selected.has(each.id));
   const targets = picked.length > 0 ? picked : reachable.filter((each) => each.id === active);
@@ -88,7 +89,7 @@ export function useColours<T extends Item>(of: ColoursOf<T>): Colouring<T> {
       say(t("colorsFull"));
       return;
     }
-    setColoured(next);
+    setColors(next);
     record(timelinePreferences(lanes, next));
     say(t(colour === undefined ? "uncolored" : "colored", { count: targets.length }));
   };

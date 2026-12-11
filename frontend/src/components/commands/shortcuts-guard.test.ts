@@ -59,6 +59,12 @@ const CELL_ATTRIBUTES = join("components", "grid", "cell-attributes.ts");
 /** The elements that tell their keys themselves: the cells of a grid, the trigger of a tooltip. */
 const TELLING = new Set(["TableCell", "TableHead", "TooltipTrigger"]);
 
+/**
+ * The frame of a frieze, the one stop of the keyboard over its items, which has no command of its
+ * own to carry a tooltip: it tells the keys it takes itself (Space, Ctrl+A; `timeline-chart.tsx`).
+ */
+const TELLING_FRAME = join("components", "gantt", "timeline-chart.tsx");
+
 /** What tells the keys of a command or of a cell. */
 const KEY_NAMES = new Set(["keys", "aria-keyshortcuts"]);
 
@@ -182,7 +188,7 @@ function toldFaults(
   }
   if (ts.isJsxAttribute(node)) {
     const tag = tagOf(node);
-    return TELLING.has(tag)
+    return TELLING.has(tag) || (path === TELLING_FRAME && tag === "div")
       ? given
       : [...given, `${at} tells its keys on <${tag}> without its tooltip`];
   }
@@ -531,8 +537,6 @@ const UNBORNE: ReadonlySet<string> = new Set([
   "enterCell",
   "validateEntry",
   "cancelEntry",
-  "selectItem",
-  "selectAllItems",
 ]);
 
 /** The entries of the register no source reads. */

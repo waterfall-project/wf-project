@@ -620,6 +620,7 @@
       "bottom": "« {task} » est seule dans le dernier couloir.",
       "restack": "Disposition automatique",
       "restacked": "Les tâches de la chronologie sont rangées automatiquement.",
+      "milestoneFixed": "Un jalon ne change pas de couloir.",
       "zoom": "Zoom de la chronologie",
       "table": "Lecture en table",
       "lane": "Couloir",
