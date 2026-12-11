@@ -80,6 +80,7 @@ def test_sixty_four_coloured_tasks_are_kept_and_a_sixty_fifth_is_refused_and_not
     assert preferences_of(database, user_id) == kept.json()
 
 
+@pytest.mark.requirement("WF-PLA-0140-A")
 @pytest.mark.story("US-4300")
 def test_a_key_of_sixty_five_characters_is_refused_and_nothing_is_written(
     api: ContractClient, database: Database, realm: TestRealm
@@ -90,9 +91,14 @@ def test_a_key_of_sixty_five_characters_is_refused_and_nothing_is_written(
     sent = {"timelines": {"t1": {"lanes": {}, "colors": {key: "#ffffff"}}}}
     response = api.patch(PREFERENCES, headers=headers, json=sent)
     assert refusal(response)[:2] == (422, "VALIDATION_FAILED")
-    # Refused by 422, but the pointer is the object of the colours, not the key: the refusal of a
-    # key too long is not pointed at the key (to be settled outside this lot).
-    assert [field["pointer"] for field in refusal(response)[2]] == ["/timelines/t1/colors"]
+    # As under `lanes`: the key is no field of its own, the refusal is pointed at the object of the
+    # colours, `VALUE_TOO_LONG` with the bound (#6265).
+    [field] = refusal(response)[2]
+    assert (field["pointer"], field["code"], field["params"]) == (
+        "/timelines/t1/colors",
+        "VALUE_TOO_LONG",
+        {"max_length": 64},
+    )
     assert preferences_of(database, user_id) == held
 
 

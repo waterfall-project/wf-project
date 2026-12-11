@@ -471,8 +471,11 @@ TimelinePreferences:
         the view of another user (WF-PLA-0140, WF-ADM-0040). A task without a colour takes the
         default one; a colour kept for a task that is no longer registered is ignored. Sixty-four
         coloured tasks at most, as for `lanes` (`VALUE_TOO_LONG` beyond, `DisplayPreferences`).
-        A value that is not such a colour is refused with 422, `VALIDATION_FAILED` on
-        `/timelines/<timeline>/colors/<task>`, nothing being kept. Absent, no task has a colour
+        A key of more than 64 characters is refused likewise, as under `lanes`: 422,
+        `VALUE_TOO_LONG` on `/timelines/<timeline>/colors`, the object that holds the key,
+        `fields[].params.max_length` at `64`. A value that is not such a colour is refused with
+        422, `VALIDATION_FAILED` on `/timelines/<timeline>/colors/<task>`, nothing being kept.
+        Absent, no task has a colour
         of its own (US-4300; #5978).
       additionalProperties: { type: string, pattern: '^#[0-9a-f]{6}$' }
 
