@@ -246,6 +246,7 @@ __all__ = [
     "read_sync_schedule",
     "record_report",
     "refuse",
+    "require_active_account",
     "search_active_accounts",
     "set_account_activation",
     "shown_preferences",
@@ -331,6 +332,17 @@ def read_account_label(session: Session, user_id: UUID) -> AccountLabel | None:
     """Read the label of an account, or ``None`` if there is none."""
     account = find_account(session, user_id)
     return None if account is None else _label(account)
+
+
+def require_active_account(session: Session, user_id: UUID) -> None:
+    """Refuse an account that is absent or deactivated, as a reading refuses it (404).
+
+    The account of a requester is judged as it stands now: one deactivated since its request, or
+    that no longer exists, finds the thing it asked for absent (WF-ADM-0110-A).
+    """
+    account = read_account_label(session, user_id)
+    if account is None or not account.is_active:
+        raise NotFoundError(NOT_FOUND)
 
 
 def read_account_labels(session: Session, user_ids: Collection[UUID]) -> dict[UUID, AccountLabel]:
