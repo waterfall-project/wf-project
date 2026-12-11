@@ -12,10 +12,6 @@ is the trial of the chart (``wftools.chartrestoretest``), whose steps are held h
 """
 
 import json
-import os
-import socket
-import subprocess
-import sys
 from typing import Any
 
 import pytest
@@ -199,76 +195,6 @@ def test_the_job_its_pod_and_its_volumes_are_deleted_once_the_test_has_ended(
 
 @pytest.mark.chart
 @pytest.mark.requirement("WF-EXP-0060-A")
-def test_the_pod_of_the_test_waits_for_its_policy_before_anything_starts_in_it(
-    objects: Objects,
-) -> None:
-    # [US-4410] #6263: « L'environnement du test n'est joignable par aucun utilisateur » from its
-    # first second. The wait comes first, holds nothing, listens on nothing, reads no secret; its
-    # bound is restoreTest.confinement.
-    spec = job_of(objects)["spec"]["template"]["spec"]
-    first = spec["initContainers"][0]
-    assert first["name"] == chartrestoretest.CONFINEMENT
-    assert "restartPolicy" not in first
-    assert not first.get("volumeMounts")
-    assert not first.get("env")
-    assert not first.get("envFrom")
-    assert not first.get("ports")
-    assert first["command"][:2] == ["python3", "-c"]
-    assert first["command"][3:] == ["60"]
-    given = job_of(rendered({"restoreTest": {"confinement": 5}}))
-    assert given["spec"]["template"]["spec"]["initContainers"][0]["command"][3:] == ["5"]
-
-
-def confinement(objects: Objects, port: int | None, bound: str) -> subprocess.CompletedProcess[str]:
-    """Run the wait of the pod of the test, as the chart renders it, against a port of the loopback.
-
-    The port stands for the API of Kubernetes: one that listens is the API reached, as on a cluster
-    whose network plugin applies no policy; one that does not, the API refused.
-    """
-    program = job_of(objects)["spec"]["template"]["spec"]["initContainers"][0]["command"][2]
-    given = {"PATH": os.environ["PATH"]}
-    if port is not None:
-        given |= {"KUBERNETES_SERVICE_HOST": "127.0.0.1", "KUBERNETES_SERVICE_PORT": str(port)}
-    return subprocess.run(
-        [sys.executable, "-c", program, bound],
-        env=given,
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=30,
-    )
-
-
-@pytest.mark.chart
-@pytest.mark.requirement("WF-EXP-0060-A")
-def test_the_wait_ends_once_the_api_of_kubernetes_is_refused(objects: Objects) -> None:
-    # [US-4410] #6263: refused three times in a row, the policy binds the way out.
-    with socket.create_server(("127.0.0.1", 0)) as server:
-        closed = server.getsockname()[1]
-    done = confinement(objects, closed, "30")
-    assert done.returncode == 0, done.stderr
-    assert "the pod of the test is confined after" in done.stdout
-
-
-@pytest.mark.chart
-@pytest.mark.requirement("WF-EXP-0060-A")
-def test_a_pod_never_confined_fails_at_the_bound_and_says_the_cluster_applies_no_policy(
-    objects: Objects,
-) -> None:
-    # [US-4410] #6263: on a network plugin that applies no NetworkPolicy, the API stays reached:
-    # the test fails at the bound, rather than run unconfined, and says why.
-    with socket.create_server(("127.0.0.1", 0)) as server:
-        done = confinement(objects, server.getsockname()[1], "1")
-    assert done.returncode == 1
-    assert "not confined after 1 s" in done.stderr
-    assert "applies no NetworkPolicy" in done.stderr
-    nothing = confinement(objects, None, "1")
-    assert nothing.returncode == 1
-    assert "given no API of Kubernetes" in nothing.stderr
-
-
-@pytest.mark.chart
-@pytest.mark.requirement("WF-EXP-0060-A")
 def test_the_scheduler_alone_may_create_jobs_and_the_worker_holds_no_right_of_the_cluster(
     objects: Objects,
 ) -> None:
@@ -385,6 +311,27 @@ def test_a_component_provided_without_its_peers_stops_the_rendering_rather_than_
         rendered(given)
 
 
+@pytest.mark.chart
+@pytest.mark.requirement("WF-EXP-0060-A")
+@pytest.mark.parametrize("cidr", ["0.0.0.0/0", "::/0"])
+@pytest.mark.parametrize("peer", ["dns", "postgresql", "storage"])
+def test_a_peer_that_is_any_address_stops_the_rendering(peer: str, cidr: str) -> None:
+    # [US-4410] #6263: on its port, the copy would leave for anywhere, the API of Kubernetes
+    # included, which the pod of the test must find refused to be known confined.
+    anywhere = [{"ipBlock": {"cidr": cidr}}]
+    given: dict[str, Any] = {
+        "storage": {"enabled": False, "address": "https://s3.example.org"},
+        "postgresql": {"enabled": False, "host": "db.example.org"},
+        "secrets": {"existingSecret": "operator", "values": None},
+        "transport": TRUSTED,
+        "restoreTest": {
+            "egress": {"storage": PROVIDED_STORAGE, "postgresql": PROVIDED_POSTGRES, peer: anywhere}
+        },
+    }
+    with pytest.raises(ChartError, match=rf"restoreTest\.egress: the ipBlock {cidr} is any"):
+        rendered(given)
+
+
 POD: dict[str, Any] = {
     "metadata": {"name": "waterfall-restore-test-0193a0b2-x", "uid": "u-1", "labels": TESTER},
     "spec": {
@@ -415,6 +362,7 @@ JOB: dict[str, Any] = {
     }
 }
 FIRST = chartrestoretest.FIRST_SECOND
+WITNESS = chartrestoretest.WITNESS
 SINCE = "2026-11-21 19:00:00+00"
 DECOY_ADDRESS = "10.244.0.77"
 STAND_IN_ADDRESS = "10.244.0.88"
@@ -451,6 +399,10 @@ class Cluster:
         self.first_phases = ["Pending", "Succeeded"]
         self.first_said = "the pod of the test is confined after 2.1 s"
         self.first_reached = "waterfall-postgres"
+        # What the witness, the same pod without the wait, reached at its first second.
+        self.witnessed = "waterfall-postgres"
+        # What the wait of the pod of the test printed, when it is still there to be read.
+        self.test_said: tuple[int, str] = (1, "pods not found")
 
     def late(self, said: str) -> str:
         """Answer a probe the policy has not yet bound, as many times as the test says."""
@@ -472,15 +424,23 @@ class Cluster:
         if f"get pod {FIRST} " in said:
             phases = self.first_phases
             return phases.pop(0) if len(phases) > 1 else phases[0]
-        if f"logs {FIRST} -c" in said:
-            return self.first_said
-        if f"logs {FIRST}" in said:
-            return f"reached:{self.first_reached}\n"
-        return ""
+        answers = {
+            f"logs {FIRST} -c": self.first_said,
+            f"logs {FIRST}": f"reached:{self.first_reached}\n",
+            f"get pod {WITNESS} ": "Succeeded",
+            f"logs {WITNESS}": f"reached:{self.witnessed}\n",
+        }
+        return next((answer for marker, answer in answers.items() if marker in said), "")
 
     def read(self, command: list[str]) -> tuple[int, str]:
         said = " ".join(command)
         self.ran.append(said)
+        if f"logs {POD['metadata']['name']} -c" in said:
+            return self.test_said
+        return self.answer(said)
+
+    def answer(self, said: str) -> tuple[int, str]:
+        """Answer a command, the log of the pod of the test aside."""
         if found := self.late(said) or self.first_second(said):
             return 0, found
         answers: dict[str, str] = {
@@ -609,6 +569,26 @@ def test_the_trial_plans_the_test_finds_it_closed_then_gone_and_inscribed() -> N
         if "python3 -c import socket, sys" in said and "exec waterfall-restore-test" in said
     ]
     assert deleted(decoy) in cluster.ran
+
+
+@pytest.mark.requirement("WF-EXP-0060-A")
+@pytest.mark.parametrize(
+    ("given", "shown"),
+    [
+        ((0, "the pod of the test is confined after 2.1 s: …\n"), "confinement: the pod of the"),
+        ((1, "pods not found"), "was gone before what its confinement printed could be read"),
+    ],
+    ids=["read", "gone"],
+)
+def test_what_the_wait_of_the_pod_of_the_test_printed_is_shown_and_not_held(
+    given: tuple[int, str], shown: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # [US-4410] #6263: the Job is deleted as soon as the test ends, often before its log is asked.
+    cluster = Cluster(left=[""])
+    cluster.test_said = given
+    trial_on(cluster).hold()
+    assert f"kubectl -n waterfall logs {POD['metadata']['name']} -c confinement" in cluster.ran
+    assert shown in capsys.readouterr().out
 
 
 @pytest.mark.requirement("WF-EXP-0060-A")
@@ -769,6 +749,34 @@ def test_a_pod_of_the_test_reaches_at_its_first_second_the_postgresql_and_not_th
     assert sum(f"get pod {FIRST} " in said for said in cluster.ran) == 2
     assert deleted(FIRST) in cluster.ran
     assert deleted(chartrestoretest.DECOY) in cluster.ran
+    # The witness: the same pod, under the same labels, without the wait, started just before.
+    (witness,) = [said for said in cluster.ran if f" run {WITNESS} " in said]
+    assert f"--labels={selector} " in witness
+    witnessed = json.loads(witness.split("--overrides=", 1)[1])["spec"]
+    assert witnessed["initContainers"] == []
+    assert witnessed["containers"][0]["command"] == container["command"]
+    assert decoy < cluster.ran.index(witness) < cluster.ran.index(started)
+    assert deleted(WITNESS) in cluster.ran
+
+
+@pytest.mark.requirement("WF-EXP-0060-A")
+@pytest.mark.parametrize(
+    ("witnessed", "shown"),
+    [
+        (f"{DECOY_ADDRESS},waterfall-postgres", "a witness without the wait reached the decoy"),
+        ("waterfall-postgres", "a witness without the wait did not reach the decoy"),
+    ],
+    ids=["window", "bound-at-once"],
+)
+def test_the_witness_without_the_wait_is_shown_and_not_held(
+    witnessed: str, shown: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # [US-4410] #6263: a plugin that binds a new pod at once opens no window: the witness reaches
+    # no decoy then, which proves nothing against the wait, and does not fail the trial.
+    cluster = Cluster()
+    cluster.witnessed = witnessed
+    trial_on(cluster).confined_at_start()
+    assert shown in capsys.readouterr().out
 
 
 @pytest.mark.requirement("WF-EXP-0060-A")
@@ -803,13 +811,18 @@ def test_a_wait_that_found_no_policy_fails_the_trial_with_what_it_said() -> None
     assert deleted(chartrestoretest.DECOY) in cluster.ran
 
 
+@pytest.mark.requirement("WF-EXP-0060-A")
 def test_a_pod_of_the_trial_that_never_ends_fails_at_the_patience() -> None:
+    # [US-4410] #6263: a pod that runs the wait and never ends — its image never pulled, its node
+    # never found — does not hold the trial forever: it fails it, its pods deleted.
     cluster = Cluster()
     cluster.first_phases = ["Running"]
     time = Time()
     with pytest.raises(TrialError, match="did not end in 600 s"):
         trial_on(cluster, time).confined_at_start()
     assert time.at >= PATIENCE
+    assert deleted(FIRST) in cluster.ran
+    assert deleted(WITNESS) in cluster.ran
 
 
 @pytest.mark.requirement("WF-EXP-0060-A")

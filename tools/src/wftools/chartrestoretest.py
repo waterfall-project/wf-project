@@ -18,10 +18,15 @@ does not outlive it:
   PostgreSQL of the production, not a pod of the namespace that listens on the same port;
 - a pod just created is bound some seconds late (#6263; up to 3 s out, 12 s in, in run 48753699296
   of the merge queue), and a test may end in six: the pod of the test waits for its policy first,
-  by its first init container, ``confinement``. The trial holds that the pod of the test ran it
-  first and ended it well, and that a pod under the labels of the test that runs that very
-  container, taken from the Job the scheduler makes, reaches the decoy no more at its first second
-  (``confined_at_start``, held on kind and on k3s alike: it is the network plugin's);
+  by its first init container, ``confinement``. What the trial holds of it is narrower than the
+  pod of the test confined from its first second, which may end in seconds and cannot be probed
+  from: on kind, the status of the pod the scheduler made says that ``confinement`` is its first
+  init container and that it ended with 0 — what it printed is shown when the pod is still there
+  to be read; on kind and on k3s alike, since it is the network plugin's, a pod of the trial under
+  the labels of the test, which runs that very container as the Job describes it — its program
+  and its arguments —, then connects at once, reaches the PostgreSQL and not the decoy
+  (``confined_at_start``). A witness, the same pod without the wait, is shown and not held: on a
+  plugin that binds a new pod at once, it reaches no decoy either;
 - the test ends, and neither its Job nor its pod remains; the production holds a test that
   succeeded, inscribed since the trial began.
 """
@@ -120,6 +125,8 @@ AT_ONCE = (
     "print('reached:' + ','.join(reached))\n"
 )
 """What the container of ``FIRST_SECOND`` runs as it starts: the hosts it reaches on 5432."""
+WITNESS = "trial-restore-test-witness"
+"""``FIRST_SECOND`` without the wait: what it reaches at its first second is shown, not held."""
 TEST_PATIENCE = 2400.0
 """How long, in seconds, the test may take on the cluster: a restoration, Keycloak and the API."""
 
@@ -171,10 +178,12 @@ def check_closed(pod: Mapping[str, Any], services: list[Mapping[str, Any]]) -> N
 
 
 def check_confined_first(pod: Mapping[str, Any]) -> None:
-    """Hold that the pod of the test waited for its policy before anything else ran in it (#6263).
+    """Hold that the pod of the test ran its wait first, and that the wait ended well (#6263).
 
-    Its first init container is ``CONFINEMENT``, and it ended well: the pod listed has its API
-    listening, or has ended, so that every init container before the test has run.
+    By its spec and its status alone: its first init container is ``CONFINEMENT``, which ended
+    with 0, the pod listed having its API listening, or having ended, so that every init container
+    before the test has run. That the wait proved the policy bound is what its exit says, by the
+    program ``confined_at_start`` runs in a pod of the trial; this pod is not probed itself.
     """
     spec = cast("dict[str, Any]", pod["spec"])
     first = spec.get("initContainers", [{}])[0].get("name")
@@ -247,9 +256,10 @@ class RestoreTestTrial:
             for command in self.schedule("trial-schedule-restore-test"):
                 _output(self.read, command, "the schedule of the test")
             pod = self.running()
+            self.said(pod)
             # Both hold the policy on pods of their own under the labels of the test, whatever
-            # became of the pod of the test, which may have ended in seconds (#6146); that it is
-            # confined from its first second is ``confined_at_start`` (#6263).
+            # became of the pod of the test, which may have ended in seconds (#6146); what is held
+            # of its first second is in ``check_confined_first`` and ``confined_at_start`` (#6263).
             self.unreachable(pod)
             self.confined(pod, decoy)
         finally:
@@ -277,7 +287,7 @@ class RestoreTestTrial:
         name thirty seconds, and a trial played again would fail on ``AlreadyExists``. Forced, the
         name is free at once; the pods hold nothing to save.
         """
-        for name in (DECOY, STAND_IN, PROBER, CONFINED, FIRST_SECOND):
+        for name in (DECOY, STAND_IN, PROBER, CONFINED, FIRST_SECOND, WITNESS):
             self.read(
                 [
                     *self.kubectl,
@@ -355,6 +365,19 @@ class RestoreTestTrial:
             self.clock.pause(PAUSE)
         message = f"no pod of the test ran its API in {TEST_PATIENCE:.0f} s"
         raise TrialError(message)
+
+    def said(self, pod: Mapping[str, Any]) -> None:
+        """Show what the wait of the pod of the test printed, if the pod is still there to be read.
+
+        Shown, not held: the Job is deleted as soon as the test ends (``ttlSecondsAfterFinished:
+        0``), which may be before its log is asked.
+        """
+        name = pod["metadata"]["name"]
+        code, output = self.read([*self.kubectl, "logs", name, "-c", CONFINEMENT])
+        if code == 0 and output.strip():
+            print(f"  {name}, {CONFINEMENT}: {output.strip()}")
+        else:
+            print(f"  {name} was gone before what its {CONFINEMENT} printed could be read")
 
     def decoy(self) -> str:
         """Start a pod of the namespace listening on the port of PostgreSQL; return its address."""
@@ -434,13 +457,19 @@ class RestoreTestTrial:
         )
 
     def confined_at_start(self) -> None:
-        """Hold that a pod of the test reaches the decoy no more at its first second (#6263).
+        """Hold that a pod which runs the wait of the test reaches no decoy at its first second.
 
-        The pod of the test may end in seconds and runs nothing that can be asked: a pod of the
-        trial bears its labels and runs its first init container, ``CONFINEMENT``, as the Job the
-        scheduler makes describes it (the ConfigMap of the test); then, as its container starts, it
-        connects to the decoy, which the policy closes, and to the PostgreSQL of the production,
-        which it opens — lest a network not yet up be taken for a confinement.
+        Not the pod of the test (#6263), which may end in seconds and runs nothing that can be
+        asked: a pod of the trial bears its labels and runs its first init container,
+        ``CONFINEMENT``, as the Job the scheduler makes describes it (the ConfigMap of the test),
+        program and arguments; then, as its container starts, it connects to the decoy, which the
+        policy closes, and to the PostgreSQL of the production, which it opens — lest a network not
+        yet up be taken for a confinement. The pod of the test, under the same labels and the same
+        policy, runs the same container first (``check_confined_first``).
+
+        A witness, the same pod without the wait, started just before it, is shown and not held:
+        whether it reached the decoy says whether this run met the window the wait closes, which a
+        plugin that binds a new pod at once does not open.
         """
         described = _output(
             self.read,
@@ -458,32 +487,26 @@ class RestoreTestTrial:
         wait = cast("dict[str, Any]", template["spec"]["initContainers"][0])
         decoy = self.decoy()
         try:
-            container = {
-                "name": FIRST_SECOND,
-                "image": self.image,
-                "command": ["python3", "-c", AT_ONCE, decoy, f"{chart.RELEASE}-postgres"],
-            }
-            spec = {"automountServiceAccountToken": False, "initContainers": [wait]}
-            overrides = {"spec": {**spec, "containers": [container]}}
-            _output(
-                self.read,
-                [
-                    *self.kubectl,
-                    "run",
-                    FIRST_SECOND,
-                    f"--image={self.image}",
-                    f"--labels={_labels(template)}",
-                    "--restart=Never",
-                    f"--overrides={json.dumps(overrides)}",
-                ],
-                f"start {FIRST_SECOND}",
-            )
-            self.ended(FIRST_SECOND)
+            self.at_once(WITNESS, _labels(template), decoy, [])
+            self.at_once(FIRST_SECOND, _labels(template), decoy, [wait])
+            self.ended(WITNESS, WITNESS)
+            self.ended(FIRST_SECOND, CONFINEMENT)
+            witnessed = reached(_output(self.read, [*self.kubectl, "logs", WITNESS], "read it"))
             logs = [*self.kubectl, "logs", FIRST_SECOND]
             print(f"  {_output(self.read, [*logs, '-c', CONFINEMENT], 'read the confinement')}")
             found = reached(_output(self.read, logs, f"read what {FIRST_SECOND} reached"))
         finally:
             self.delete()
+        if decoy in witnessed:
+            print(
+                "  a witness without the wait reached the decoy at its first second: here the"
+                " policy binds a new pod late, the window the wait closes"
+            )
+        else:
+            print(
+                "  a witness without the wait did not reach the decoy at its first second: the"
+                " policy bound it at once, and this run shows no window the wait closes"
+            )
         if decoy in found:
             message = (
                 "a pod of the test reaches, at its first second, a pod the policy does not name"
@@ -494,16 +517,43 @@ class RestoreTestTrial:
             raise TrialError(message)
         print("  a pod of the test, at its first second, reaches the PostgreSQL, not the decoy")
 
-    def ended(self, name: str) -> None:
+    def at_once(self, name: str, labels: str, decoy: str, first: list[dict[str, Any]]) -> None:
+        """Start a pod that connects as it starts to the decoy and the PostgreSQL of the production.
+
+        Under the labels given, after the init containers given, if any.
+        """
+        container = {
+            "name": name,
+            "image": self.image,
+            "command": ["python3", "-c", AT_ONCE, decoy, f"{chart.RELEASE}-postgres"],
+        }
+        spec = {"automountServiceAccountToken": False, "initContainers": first}
+        overrides = {"spec": {**spec, "containers": [container]}}
+        _output(
+            self.read,
+            [
+                *self.kubectl,
+                "run",
+                name,
+                f"--image={self.image}",
+                f"--labels={labels}",
+                "--restart=Never",
+                f"--overrides={json.dumps(overrides)}",
+            ],
+            f"start {name}",
+        )
+
+    def ended(self, name: str, container: str) -> None:
         """Wait for a pod of the trial to have succeeded, within ``PATIENCE``; fail if it failed.
 
-        A pod whose ``CONFINEMENT`` found no policy fails at its bound, and what it said is told.
+        A pod that failed says why by the log of the container given: one whose ``CONFINEMENT``
+        proved no policy fails at its bound, and what it said is told.
         """
         deadline = self.clock.now() + PATIENCE
         phase = [*self.kubectl, "get", "pod", name, "--output", "jsonpath={.status.phase}"]
         while (found := _output(self.read, phase, f"read the phase of {name}")) != "Succeeded":
             if found == "Failed":
-                said = self.read([*self.kubectl, "logs", name, "-c", CONFINEMENT])[1].strip()
+                said = self.read([*self.kubectl, "logs", name, "-c", container])[1].strip()
                 message = f"{name} failed: {said}"
                 raise TrialError(message)
             if self.clock.now() >= deadline:

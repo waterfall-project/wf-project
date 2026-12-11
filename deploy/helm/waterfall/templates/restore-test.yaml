@@ -55,6 +55,24 @@
 {{- $storagePort = 443 }}
 {{- end }}
 {{- end }}
+{{- /* A peer of /0 is anywhere: on its port, the copy could leave for any address, and the API of
+Kubernetes, which the pod must not reach to be known confined, would be among them (#6263). A
+narrower block may cover that API too: the chart cannot know its address, the pod says it at its
+bound. */}}
+{{- range $peer := concat (default list $egress.dns) $postgres $storagePeers }}
+{{- if and (kindIs "map" $peer) $peer.ipBlock (hasSuffix "/0" (toString $peer.ipBlock.cidr)) }}
+{{- fail (printf "restoreTest.egress: the ipBlock %s is any address: the pod of the test would leave for anywhere on its port, the API of Kubernetes included, and could not be known confined — give the address of the server, as a /32" $peer.ipBlock.cidr) }}
+{{- end }}
+{{- end }}
+{{- /* How long the pod of the test waits for its policy, in whole seconds, one at least: 0 or a
+word would make it a bound of 0, and the test fail at its first round (#6263). */}}
+{{- $confinement := .Values.restoreTest.confinement }}
+{{- if not (or (kindIs "int" $confinement) (kindIs "int64" $confinement) (kindIs "float64" $confinement)) }}
+{{- fail (printf "restoreTest.confinement: how long, in whole seconds, the pod of the test waits for its NetworkPolicy, 1 at least — not %v" $confinement) }}
+{{- end }}
+{{- if or (lt (float64 $confinement) 1.0) (ne (float64 $confinement) (floor $confinement)) }}
+{{- fail (printf "restoreTest.confinement: how long, in whole seconds, the pod of the test waits for its NetworkPolicy, 1 at least — not %v" $confinement) }}
+{{- end }}
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -161,13 +179,20 @@ spec:
       initContainers:
         # Confined first (#6263): a NetworkPolicy binds a pod just created some seconds late — up to
         # 3 s out and 12 s in, measured on kind in the merge queue —, and a test may end in 6. Before
-        # anything else starts, this container, which holds nothing and listens on nothing, connects
-        # to the API of Kubernetes, which every pod is given and which is always up, but which the
-        # policy does not let the test reach: refused three times in a row, the policy binds the
-        # pod's way out, and the copy may come in. Still reached after restoreTest.confinement
-        # seconds, the test fails rather than run unconfined: the network plugin of the cluster
-        # applies no NetworkPolicy, or another policy lets the pod reach that API. The way in may
-        # bind later still; nothing of the pod listens but on its loopback.
+        # anything else starts, this container, which holds nothing, reads no secret and listens on
+        # nothing, asks two things in each round: the PostgreSQL of the production, which the policy
+        # lets the test reach, must answer — its name resolved by the DNS of the cluster, which the
+        # policy lets it reach too —, and the API of Kubernetes, which every pod is given but which
+        # the policy does not let the test reach, must be refused as a policy refuses: the
+        # connection timed out, reset, or its host said unreachable. Both, three rounds in a row,
+        # and the policy binds the pod's way out: the copy may come in. A refusal while nothing the
+        # policy allows answers — a network not yet up, a node whose Services are not yet routed, a
+        # DNS not yet reached — proves nothing and starts the count again, as the API reached does.
+        # Not proven after restoreTest.confinement seconds, the test fails rather than run
+        # unconfined, and says which failed: the API still reached is a network plugin that applies
+        # no NetworkPolicy, or a rule that lets the pod reach that API — a peer of
+        # restoreTest.egress whose ipBlock covers its address, or another policy of the namespace.
+        # The way in may bind later still; nothing of the pod listens but on its loopback.
         - name: confinement
           image: {{ include "waterfall.image" (list . "waterfall") }}
           imagePullPolicy: {{ .Values.images.pullPolicy }}
@@ -176,25 +201,41 @@ spec:
             - python3
             - -c
             - |-
-              import os, socket, sys, time
+              import errno, os, socket, sys, time
               bound = float(sys.argv[1])
+              allowed = (sys.argv[2], int(sys.argv[3]))
               host = os.environ.get("KUBERNETES_SERVICE_HOST")
               port = os.environ.get("KUBERNETES_SERVICE_PORT")
               if not host or not port:
                   sys.exit("the pod of the test is given no API of Kubernetes to probe its confinement by: the test does not start")
-              begun = time.monotonic()
-              refused = 0
-              while refused < 3:
-                  if time.monotonic() - begun > bound:
-                      sys.exit(f"the pod of the test is not confined after {bound:.0f} s: it still reaches the API of Kubernetes, which its NetworkPolicy forbids. The network plugin of the cluster applies no NetworkPolicy, or another policy lets the pod out: the test does not start, rather than hold a copy of the production unconfined")
+              forbidden = (host, int(port))
+              def attempt(address, timeout):
                   try:
-                      socket.create_connection((host, int(port)), timeout=1).close()
-                      refused = 0
-                  except OSError:
-                      refused += 1
-                  time.sleep(0.2)
-              print(f"the pod of the test is confined after {time.monotonic() - begun:.1f} s")
+                      socket.create_connection(address, timeout=timeout).close()
+                  except OSError as error:
+                      return error
+                  return None
+              def refused(error):
+                  return isinstance(error, TimeoutError) or getattr(error, "errno", None) in (errno.ECONNREFUSED, errno.EHOSTUNREACH)
+              begun = time.monotonic()
+              rounds = 0
+              while True:
+                  reached = attempt(allowed, 3)
+                  forbade = attempt(forbidden, 1)
+                  rounds = rounds + 1 if reached is None and refused(forbade) else 0
+                  if rounds == 3:
+                      break
+                  if time.monotonic() - begun > bound:
+                      if forbade is None:
+                          sys.exit(f"the pod of the test is not confined after {bound:.0f} s: it still reaches the API of Kubernetes at {host}:{port}, which its NetworkPolicy forbids. Either the network plugin of the cluster applies no NetworkPolicy, or a rule lets the pod reach that API: a peer of restoreTest.egress whose ipBlock covers its address on that port, or another NetworkPolicy of the namespace. The test does not start, rather than hold a copy of the production unconfined")
+                      if reached is not None:
+                          sys.exit(f"the confinement of the pod of the test is not proven after {bound:.0f} s: the PostgreSQL of the production at {allowed[0]}:{allowed[1]}, which its NetworkPolicy allows, does not answer ({reached!r}). The network of the pod is not up, the DNS of the cluster is not reached (restoreTest.egress.dns), or the policy shuts that PostgreSQL out (restoreTest.egress.postgresql): a refusal of the API of Kubernetes proves nothing then. The test does not start")
+                      sys.exit(f"the confinement of the pod of the test is not proven after {bound:.0f} s: the API of Kubernetes at {host}:{port} fails otherwise than a NetworkPolicy refuses ({forbade!r}). The test does not start")
+                  time.sleep(0.5)
+              print(f"the pod of the test is confined after {time.monotonic() - begun:.1f} s: the PostgreSQL of the production answers, the API of Kubernetes is refused, three rounds in a row")
             - {{ $test.confinement | int | toString | quote }}
+            - {{ include "waterfall.postgresHost" . | quote }}
+            - {{ include "waterfall.postgresPort" . | quote }}
         # The roots of the production, which the test trusts to reach its PostgreSQL and its storage.
         {{- include "waterfall.transportInit" (list .) | nindent 8 }}
         # The password of the test, drawn at each test, in memory, which dies with the pod.

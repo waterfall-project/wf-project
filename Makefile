@@ -358,12 +358,12 @@ chart-trial: kube-tools ## Install the chart on a throwaway cluster of kind from
 
 # The same chart on the second distribution, k3s in a container, by the very same values: that the
 # chart installs on two distributions without modification (WF-CMP-0020-A, US-2810). It holds the
-# installation, the sign-in of the first administrator, the transport and the pod of the test of a
-# restoration confined from its first second, which is the network plugin's (#6263); the rest is
-# held on kind.
+# installation, the sign-in of the first administrator, the transport and that a pod which runs the
+# wait of the test of a restoration, under its labels, reaches no decoy from its first second, which
+# is the network plugin's (#6263); the rest is held on kind.
 chart-trial-k3s: export WATERFALL_CHART_CLUSTER ?= waterfall-chart-k3s-s$(call slot-value,WATERFALL_SLOT)
 chart-trial-k3s: export WATERFALL_CHART_DISTRIBUTION = k3s
-chart-trial-k3s: kube-tools ## Install the chart on a throwaway cluster of k3s, by the values of kind, from the images of WATERFALL_IMAGE_TAG (make images first), bootstrap it, hold its liveness, the sign-in of its first administrator, its transport and the pod of the test of a restoration confined from its first second, then delete the cluster (WF-CMP-0020-A)
+chart-trial-k3s: kube-tools ## Install the chart on a throwaway cluster of k3s, by the values of kind, from the images of WATERFALL_IMAGE_TAG (make images first), bootstrap it, hold its liveness, the sign-in of its first administrator, its transport and that a pod which runs the wait of the test of a restoration reaches no decoy from its first second, then delete the cluster (WF-CMP-0020-A)
 	@$(heavy) $(WFTOOLS).charttrial
 
 # The upgrade of the chart under load (US-2850): the version N — the last published version that

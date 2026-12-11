@@ -50,9 +50,9 @@ Given ``WATERFALL_CHART_DISTRIBUTION=k3s`` (``make chart-trial-k3s``), the clust
 (``wftools.chartk3s``), a Kubernetes of another make, and the chart is installed on it by the same
 values, then holds the first three of these, the installation, the sign-in and the transport: the
 chart installs on two distributions without modification (WF-CMP-0020-A, US-2810). The rest holds
-the chart and the platform, not the cluster, and is held once, on kind — but that a pod of the test
-of a restoration is confined by its NetworkPolicy from its first second, which is the network
-plugin's, and is held on both, right after the transport (#6263).
+the chart and the platform, not the cluster, and is held once, on kind — but that a pod which runs
+the wait of the test of a restoration, under its labels, reaches no decoy from its first second,
+which is the network plugin's, and is held on both, right after the transport (#6263).
 
 The node of kind runs the oldest version of Kubernetes the chart declares, its ``kubeVersion``, read
 from ``Chart.yaml`` and not copied (``wftools.kubeversions``, WF-CMP-0020-A, US-2810/L3); k3s runs a
@@ -725,9 +725,10 @@ class Trial:
         chartstateless.Stateless(self.kubectl, self.read, ask, chartstateless.started).hold(token)
 
     def hold_confined_at_start(self, tag: str) -> None:
-        """Hold that a pod of the test is confined by its policy from its first second (#6263).
+        """Hold that a pod which runs the wait of the test reaches no decoy at its first second.
 
-        The network plugin applies the policy: held on each distribution, by the image of the tag.
+        Under the labels of the test, by its first init container as the Job describes it (#6263):
+        the network plugin applies the policy, held on each distribution, by the image of the tag.
         """
         image = reference(image_of("waterfall"), tag)
         chartrestoretest.RestoreTestTrial(self.kubectl, self.read, image).confined_at_start()
