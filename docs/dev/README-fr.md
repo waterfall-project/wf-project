@@ -2939,7 +2939,7 @@ portent de même. L'infobulle dit :
   fois, avec son groupe, son nom au catalogue (`shortcuts.names`) et les écrans où elle vaut, celles
   qu'aucun bouton ne porte comprises — se déplacer dans une grille, entrer en saisie, sélectionner des
   lignes ; `shortcuts-guard.test.ts` refuse une touche écrite ailleurs, un contrôle qui pose
-  `aria-keyshortcuts` sans son infobulle — hors les cellules d'une grille — et une entrée du registre
+  `aria-keyshortcuts` sans son infobulle — hors les cellules d'une grille et le cadre d'une frise — et une entrée du registre
   que rien ne lit ;
 - **la condition qui manque**, pour une commande indisponible (WF-IHM-0090) : `unavailable`, qui
   marque le contrôle `aria-disabled` — jamais `disabled`, qui l'ôterait du survol et du clavier. La

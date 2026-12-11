@@ -11,7 +11,7 @@ import { WRITE_DELAY } from "@/components/grid/settings";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { formatTimestamp } from "@/i18n/format";
 import { expectAccessible } from "@/test/axe";
-import { example, type FakeClient, fakeClient } from "@/test/fixtures";
+import { example, type FakeClient, fakeClient, held } from "@/test/fixtures";
 
 import type { TimelineTask } from "./timeline";
 import { TimelineChart } from "./timeline-chart";
@@ -591,6 +591,15 @@ const RED = "#dc2626";
 const NAVY = "#1e3a8a";
 const SAND = "#d6b98c";
 
+/** The refusal of the service to keep the colour of the first task. */
+const refusal = {
+  problem: {
+    code: "VALIDATION_FAILED",
+    status: 422,
+    fields: [{ pointer: `/timelines/${STEERING}/colors/${node(1)}`, code: "VALIDATION_FAILED" }],
+  },
+} as const;
+
 describe("the colours of the frieze [US-4300]", () => {
   it("gives a task a colour from the command « Couleur », its name staying written in the ink that reads on it, and records it with its lanes after a pause [WF-PLA-0140-A]", async () => {
     // La couleur donnée à une tâche d'une chronologie se retrouve d'une session à l'autre [...] et
@@ -830,6 +839,79 @@ describe("the colours of the frieze [US-4300]", () => {
       { timeout: WRITE_DELAY * 4 },
     );
     expect(JSON.stringify(recorded().at(-1))).not.toContain("#dc2626");
+  });
+
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
+  it("keeps on screen the colour that waits for its pause when the write before it is refused: the screen and the last body agree", async () => {
+    const user = userEvent.setup({ delay: null });
+    const first = held();
+    server.client = fakeClient(
+      { "PATCH /me/preferences": [refusal, "preferences_timeline_lanes"] },
+      { hold: (_route, index) => (index === 0 ? first.until : undefined) },
+    );
+    renderFrieze();
+    fireEvent.keyDown(frieze(), { key: "Home" });
+    await colour(user, "Rouge");
+    await waitFor(
+      () => {
+        expect(recorded()).toHaveLength(1);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+    // The first write is in flight, refused when released; a second colour waits for its pause.
+    await colour(user, "Vert");
+    first.release();
+    await waitFor(
+      () => {
+        expect(recorded()).toHaveLength(2);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+    expect(rectangle("Études")).toHaveStyle({ backgroundColor: "#16a34a" });
+    expect(recorded().at(-1)).toEqual({ lanes: {}, colors: { [node(1)]: "#16a34a" } });
+  });
+
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
+  it("gives back the colours of the latest write the service accepted, not those of the write that ended last", async () => {
+    const user = userEvent.setup({ delay: null });
+    const slow = held();
+    server.client = fakeClient(
+      {
+        "PATCH /me/preferences": [
+          "preferences_timeline_lanes",
+          "preferences_timeline_lanes",
+          refusal,
+        ],
+      },
+      { hold: (_route, index) => (index === 0 ? slow.until : undefined) },
+    );
+    renderFrieze();
+    fireEvent.keyDown(frieze(), { key: "Home" });
+    await colour(user, "Rouge");
+    await waitFor(
+      () => {
+        expect(recorded()).toHaveLength(1);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+    // The second write, the latest, is accepted first; the first, held, ends after it.
+    await colour(user, "Vert");
+    await waitFor(
+      () => {
+        expect(recorded()).toHaveLength(2);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+    slow.release();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    // A third is refused: the screen goes back to the green of the latest accepted, not the red.
+    await colour(user, "Orange");
+    await waitFor(
+      () => {
+        expect(rectangle("Études")).toHaveStyle({ backgroundColor: "#16a34a" });
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
   });
 
   // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).

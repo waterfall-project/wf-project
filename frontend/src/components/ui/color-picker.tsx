@@ -62,6 +62,9 @@ export function ColorPicker({ value, onChange, className }: ColorPickerProps) {
       if (colour !== value) {
         onChange(colour);
       }
+      // Back to the colour held: a caller that refuses it does not render, and the field would
+      // keep showing it; one that takes it renders, and the field follows.
+      field.value = value ?? NO_COLOUR;
     };
     field.addEventListener("change", closed);
     return () => {

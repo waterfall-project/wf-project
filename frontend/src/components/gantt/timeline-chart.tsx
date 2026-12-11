@@ -377,10 +377,15 @@ function Frieze({
   const [coloured, setColoured] = useState(colors);
   const accepted = useRef(colors);
   const settled = useCallback(
-    (sent: TimelinePreferences | null, result: Settled, current: boolean) => {
+    (sent: TimelinePreferences | null, result: Settled, current: boolean, idle: boolean) => {
+      // Only the latest write tells what the account holds; and the colours go back only when no
+      // change waits, which would leave with the colour refused all the same.
+      if (!current) {
+        return;
+      }
       if (result.kind === "done") {
         accepted.current = sent?.colors ?? {};
-      } else if (current) {
+      } else if (idle) {
         setColoured(accepted.current);
       }
     },

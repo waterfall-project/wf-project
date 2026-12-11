@@ -219,4 +219,19 @@ describe("le sélecteur de couleur", () => {
     expect(screen.queryByRole("radio", { checked: true })).not.toBeInTheDocument();
     expect(button).toBeDisabled();
   });
+
+  it("ramène le champ du navigateur à la couleur tenue quand l'appelant refuse celle choisie [US-4300]", () => {
+    const onChange = vi.fn();
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <ColorPicker value="#112233" onChange={onChange} />
+      </NextIntlClientProvider>,
+    );
+    const field = screen.getByLabelText<HTMLInputElement>("Choisir une couleur");
+    expect(field.value).toBe("#112233");
+    field.value = "#aa0000";
+    fireEvent.change(field);
+    expect(onChange).toHaveBeenCalledWith("#aa0000");
+    expect(field.value).toBe("#112233");
+  });
 });

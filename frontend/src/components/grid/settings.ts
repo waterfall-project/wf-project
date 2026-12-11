@@ -265,12 +265,13 @@ export function useSettingsWriter(grid: string): SettingsWriter {
 /**
  * Record the preferences of one key — a grid, a chart — with the action that writes them: after a
  * pause, or once the page is shown, the outcome of the last write alone being told. `settled`,
- * which must be stable, hears each write end, and whether it was the last.
+ * which must be stable, hears each write end, whether it was the last sent (`current`), and whether
+ * no change waits for its pause (`idle`).
  */
 export function useKeptWriter<P>(
   grid: string,
   write: (key: string, preferences: P) => Promise<Settled>,
-  settled?: (sent: P, result: Settled, current: boolean) => void,
+  settled?: (sent: P, result: Settled, current: boolean, idle: boolean) => void,
 ): KeptWriter<P> {
   const [outcome, setOutcome] = useState<Settled>();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -285,7 +286,7 @@ export function useKeptWriter<P>(
       const order = latest.current;
       const result = await write(grid, sent).catch(rejectedWrite());
       // Told to the screen that keeps a copy of what it sent, to go back to what was accepted.
-      settled?.(sent, result, order === latest.current);
+      settled?.(sent, result, order === latest.current, waiting.current === undefined);
       if (order === latest.current) {
         setOutcome(result.kind === "done" ? undefined : result);
       }
