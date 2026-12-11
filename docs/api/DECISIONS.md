@@ -14781,7 +14781,9 @@ Les quatre lectures sœurs déclarent le même refus, avec le même exemple (US-
 `getRisk`, `listRiskReviews`, `getProjectRiskCoverage` et `getProjectRiskMatrix`, dont les routes passent
 toutes par `RequiresProject("risks.read")` (`risks.py`, `risk_reviews.py`, `risk_coverage.py`,
 `risk_register.py`). Le service les refusait déjà ainsi ; aucun écran ne s'en défendait, le contrat dit
-seulement ce qu'il rend.
+seulement ce qu'il rend. Le faux back sert ce refus (`Prefer: code=403, example=permission_missing`), vérifié sur
+`getRisk` et `listRiskReviews` ; la description du 403 de ces deux-là dit que le 404 d'un projet inconnu
+n'est pas celui d'un risque ou d'une révision inconnus.
 
 ### Le détail des ventilations mensuelles exporté en Excel (US-4270, #5977)
 
