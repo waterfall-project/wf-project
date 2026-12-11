@@ -17,8 +17,13 @@
  * by its kind, and read again in the formats listed: the refusal goes when a page read anew makes
  * it available, and can be dismissed.
  *
- * The formats are given, not deduced: the grid names its nature (`exportMenuView`), which
- * leaves the menu to the exports of the monthly breakdown tables (US-4270).
+ * The formats are given, not deduced: the grid names its nature (`exportMenuView`). The monthly
+ * breakdown tables — the spending projection and the workload of a project, the aggregated workload
+ * of the portfolio — use the same menu with their one format (US-4270): the project's two send the
+ * parameters of the reading the screen holds (`reading`: basis, payment delays, sub-project, node
+ * of organisation), the portfolio's the parameters of its view (`portfolio`), it having no
+ * revision (`requestPortfolioExport`); the worker recomputes the table from them, the front
+ * computes nothing (WF-ARC-0020).
  */
 "use client";
 
@@ -40,21 +45,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-import type { FileExportKind } from "./offers";
-import { useExportRequest } from "./use-export-request";
+import type { ExportRequest } from "@/api/actions/exchanges";
+
+import type { ExportKind } from "./offers";
+import { type ExportTarget, useExportRequest } from "./use-export-request";
 
 /** A format the server lists for the grid, with what it says of its availability. */
 export interface ExportFormat {
-  readonly kind: FileExportKind;
+  readonly kind: ExportKind;
   readonly offer: CommandOffer;
 }
 
-/** What the button reads: the revision and the structure it exports, and the formats listed. */
-export interface ExportMenuProps {
-  readonly projectId: string;
-  readonly revisionId: string;
-  /** The structure the grid reads, which the file presents; the main one when none is given. */
-  readonly structureId?: string | undefined;
+/** What every button « Exporter » holds: the formats listed, and its classes. */
+interface ExportMenuCommon {
   readonly formats: readonly ExportFormat[];
   /** Classes of the button, which the header sets to make it an icon alone under a width. */
   readonly className?: string | undefined;
@@ -62,20 +65,51 @@ export interface ExportMenuProps {
   readonly labelClassName?: string | undefined;
 }
 
+/** The button of a revision: a grid, or a monthly breakdown table of a project. */
+export interface RevisionExportMenuProps extends ExportMenuCommon {
+  readonly projectId: string;
+  readonly revisionId: string;
+  /** The structure the grid reads, which the file presents; the main one when none is given. */
+  readonly structureId?: string | undefined;
+  /** The parameters of the reading of a monthly breakdown table, as the screen holds them. */
+  readonly reading?: ExportRequest["reading"];
+}
+
+/** The button of the aggregated workload of the portfolio, with the parameters of its view. */
+export interface PortfolioExportMenuProps extends ExportMenuCommon {
+  readonly portfolio: Extract<ExportTarget, { portfolio: unknown }>["portfolio"];
+}
+
+/** What the button reads: the revision or the portfolio it exports, and the formats listed. */
+export type ExportMenuProps = RevisionExportMenuProps | PortfolioExportMenuProps;
+
+/** What the button reads, and what a request of a revision names besides its kind and revision. */
+function targetOf(props: ExportMenuProps): {
+  readonly target: ExportTarget;
+  readonly more: Partial<ExportRequest>;
+} {
+  if ("portfolio" in props) {
+    return { target: { portfolio: props.portfolio }, more: {} };
+  }
+  const { projectId, revisionId, structureId, reading } = props;
+  return {
+    target: { projectId, revisionId },
+    more: {
+      ...(structureId === undefined ? {} : { structure_id: structureId }),
+      ...(reading === undefined ? {} : { reading }),
+    },
+  };
+}
+
 /** Render the button « Exporter » and its menu; nothing when the server lists no format. */
-export function ExportMenu({
-  projectId,
-  revisionId,
-  structureId,
-  formats,
-  className,
-  labelClassName,
-}: ExportMenuProps) {
+export function ExportMenu(props: ExportMenuProps) {
+  const { formats, className, labelClassName } = props;
   const t = useTranslations();
   const unmet = useUnmet();
-  const { ask, waiting, outcome, reading, clear } = useExportRequest(projectId, revisionId);
+  const { target, more } = targetOf(props);
+  const { ask, waiting, outcome, reading, clear } = useExportRequest(target);
   // The format pressed while it is unavailable, and how many times: each press says what it lacks.
-  const [pressed, setPressed] = useState<FileExportKind>();
+  const [pressed, setPressed] = useState<ExportKind>();
   const [presses, setPresses] = useState(0);
   // The menu does not open while an export is awaited.
   const [open, setOpen] = useState(false);
@@ -91,7 +125,7 @@ export function ExportMenu({
       return;
     }
     setPressed(undefined);
-    ask(format.kind, structureId === undefined ? {} : { structure_id: structureId });
+    ask(format.kind, more);
   };
   return (
     <div className="relative">

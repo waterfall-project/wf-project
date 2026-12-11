@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UnexpectedAnswer } from "@/api/problem";
+import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
 import {
   example,
@@ -63,7 +64,7 @@ function text(markup: string): string {
 function html(page: ReactNode): string {
   return renderToStaticMarkup(
     <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
-      {page}
+      <TaskTracker>{page}</TaskTracker>
     </NextIntlClientProvider>,
   );
 }
