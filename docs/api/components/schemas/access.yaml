@@ -475,8 +475,7 @@ TimelinePreferences:
         `VALUE_TOO_LONG` on `/timelines/<timeline>/colors`, the object that holds the key,
         `fields[].params.max_length` at `64`. A value that is not such a colour is refused with
         422, `VALIDATION_FAILED` on `/timelines/<timeline>/colors/<task>`, nothing being kept.
-        Absent, no task has a colour
-        of its own (US-4300; #5978).
+        Absent, no task has a colour of its own (US-4300; #5978).
       additionalProperties: { type: string, pattern: '^#[0-9a-f]{6}$' }
 
 GridPreferences:

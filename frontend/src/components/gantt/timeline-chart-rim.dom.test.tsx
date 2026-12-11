@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -45,7 +45,7 @@ const TASKS = ITEMS.filter((item) => item.row_number === 1 || item.row_number ==
 const MILESTONE = TASKS.find((item) => item.row_number === 6)?.node_id ?? "";
 
 /** The frieze of a timeline, the reception of the studies given a colour. */
-function friezeWith(colour: string) {
+function friezeWith(colour: string | undefined) {
   return render(
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
       <TimelineChart
@@ -53,7 +53,7 @@ function friezeWith(colour: string) {
         timeline="01926f3a-7c00-7000-8000-000000001000"
         tasks={TASKS}
         kept={undefined}
-        colors={{ [MILESTONE]: colour }}
+        colors={colour === undefined ? {} : { [MILESTONE]: colour }}
         provenance={{ project: "Projet", code: "PRJ-001", revision: "Révision en cours" }}
         scheduledAt="2026-06-03T08:30:00Z"
         scope="timelines:test"
@@ -67,16 +67,26 @@ function milestone(): HTMLElement {
   return screen.getByRole("img", { name: /^Réception des études, jalon le 24\/04\/2026/ });
 }
 
-/** The kinds of what the image draws for the milestone, once the frieze is exported. */
-async function drawn(): Promise<string[]> {
+/** What the image draws for the milestone, once the frieze is exported. */
+interface Piece {
+  readonly type: string;
+  readonly style?: { stroke?: string; lineWidth?: number };
+}
+
+/** The pieces the image draws for the milestone, in order. */
+async function pieces(): Promise<Piece[]> {
   canvas.options = [];
   await userEvent.click(screen.getByRole("button", { name: "Exporter en PNG" }));
   const { series } = canvas.options[0] as {
     series: { renderItem: (params: object, api: object) => unknown }[];
   };
   const api = { value: () => 10, coord: ([x, lane]: number[]) => [x, 30 * (lane ?? 0)] };
-  const item = series[1]?.renderItem({ dataIndex: 0 }, api) as { children: { type: string }[] };
-  return item.children.map((child) => child.type);
+  return (series[1]?.renderItem({ dataIndex: 0 }, api) as { children: Piece[] }).children;
+}
+
+/** The kinds of what the image draws for the milestone. */
+async function drawn(): Promise<string[]> {
+  return (await pieces()).map((piece) => piece.type);
 }
 
 beforeEach(() => {
@@ -91,16 +101,27 @@ afterEach(() => {
 });
 
 describe("the line of a coloured milestone against the background of the frieze", () => {
-  it("is rimmed with the ink when its colour is a light one, on the screen and in the image [WF-PLA-0140-A]", async () => {
+  it("is rimmed with the ink when its colour is a light one, on the screen and in the image [US-4300] (WCAG 1.4.11, #6225)", async () => {
     friezeWith("#facc15");
     expect(milestone().querySelectorAll("line")).toHaveLength(2);
     expect(milestone().querySelector("line[data-rim]")).toHaveClass("stroke-foreground");
     expect(milestone().querySelector("line:not([data-rim])")).toHaveStyle({ stroke: "#facc15" });
     // A line of the ink of the charter first, then the line of the colour, then the name.
-    expect(await drawn()).toEqual(["line", "line", "text"]);
+    const image = await pieces();
+    expect(image.map((piece) => piece.type)).toEqual(["line", "line", "text"]);
+    // The rim is of the ink of the charter, which the line of a milestone without a colour is
+    // drawn in, not of the colour of the line, and wider than it.
+    const [rim, line] = image;
+    expect(line?.style?.stroke).toBe("#facc15");
+    expect(rim?.style?.stroke).not.toBe(line?.style?.stroke);
+    expect(rim?.style?.lineWidth).toBeGreaterThan(line?.style?.lineWidth ?? Infinity);
+    cleanup();
+    friezeWith(undefined);
+    const plain = await pieces();
+    expect(rim?.style?.stroke).toBe(plain[0]?.style?.stroke);
   });
 
-  it("is not rimmed when its colour holds 3:1 against the background, on the screen or in the image [WF-PLA-0140-A]", async () => {
+  it("is not rimmed when its colour holds 3:1 against the background, on the screen or in the image [US-4300] (WCAG 1.4.11, #6225)", async () => {
     friezeWith("#2563eb");
     expect(milestone().querySelectorAll("line")).toHaveLength(1);
     expect(await drawn()).toEqual(["line", "text"]);
