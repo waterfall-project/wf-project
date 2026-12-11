@@ -11,8 +11,8 @@
     "calendar_id": "01926f3a-7c00-7000-8000-000000000481",
     "calendar_label": "Semaine standard",
     "capacity": {
-      "monthly_hours": "658666.67",
-      "headcount": "3800"
+      "monthly_hours": "2426.67",
+      "headcount": "14"
     },
     "is_active": false,
     "available_commands": [

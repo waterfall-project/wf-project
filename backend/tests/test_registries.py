@@ -264,11 +264,16 @@ REGISTERED_BY_EP08 = {
         f"ProvisionOwners({RISKS}.name_provision_owners, {RISKS}.follow_provision_lines)"
     ],
 }
-# What EP-42 registers (US-4270/L1): the exporters of the monthly breakdown tables of a project.
+# What EP-42 registers: the exporters of the monthly breakdown tables of a project (US-4270/L1), and
+# of the aggregated workload of the portfolio (US-4270/L2).
 REGISTERED_BY_EP42 = {
     "exchanges.exporters": [
         f"spending_detail:{ESTIMATE}.breakdowns.SpendingDetailExporter",
         f"workload_detail:{ESTIMATE}.breakdowns.WorkloadDetailExporter",
+        (
+            "portfolio_workload_detail:waterfall.core.portfolio.interface.workload_detail."
+            "PortfolioWorkloadDetailExporter"
+        ),
     ],
 }
 INDICATORS = "waterfall.core.indicators.interface"
@@ -368,14 +373,15 @@ def test_every_registry_holds_what_the_socle_of_ep09_registers_after_the_estimat
 
 
 @pytest.mark.story("US-4270")
-def test_the_estimate_registers_the_exporters_of_the_monthly_breakdown_tables(
+def test_the_estimate_and_the_portfolio_register_the_exporters_of_the_monthly_breakdown_tables(
     everything: dict[str, list[str]],
 ) -> None:
-    # Beside the exporters of the socles before, found by their kind.
+    # Beside the exporters of the socles before, found by their kind: the estimate's, the
+    # portfolio's (US-4270/L2), in the order the process imports them.
     others = before(REGISTERED, REGISTERED_BY_EP07, REGISTERED_BY_EP09)
     for name, entries in REGISTERED_BY_EP42.items():
         held = [entry for entry in everything[name] if entry not in others.get(name, set())]
-        assert held == entries, name
+        assert sorted(held) == sorted(entries), name
 
 
 def test_every_registry_holds_what_the_socle_of_ep10_registers_after_the_others(

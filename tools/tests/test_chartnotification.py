@@ -18,7 +18,8 @@ import pytest
 import yaml
 from test_alerts import by_compose, checked_configuration
 from test_chartprometheus import PRODUCTION, configuration, container, environment, named, rendered
-from test_notification import DASHBOARD, accepted
+from test_exporters import OPERATOR_POSTGRESQL, OPERATOR_REDIS
+from test_notification import DASHBOARDS, accepted, board
 
 from wftools.chart import SECRET_KEYS, ChartError
 
@@ -148,7 +149,15 @@ def test_the_chart_runs_the_grafana_of_the_compose_on_its_dashboard_and_its_one_
     grafana = container(objects, "Deployment", "grafana")
     assert grafana["image"] == image_of("grafana")
     data = named(objects, "ConfigMap", "grafana")["data"]
-    assert json.loads(data["waterfall.json"]) == json.loads(DASHBOARD.read_text(encoding="utf-8"))
+    # The five dashboards of the Compose, the same files (US-4430), each under its own key.
+    for name in DASHBOARDS:
+        assert json.loads(data[f"{name}.json"]) == board(name)
+    mounted = {
+        mount["mountPath"]
+        for mount in grafana["volumeMounts"]
+        if mount["mountPath"].startswith("/var/lib/waterfall-dashboards/")
+    }
+    assert mounted == {f"/var/lib/waterfall-dashboards/{name}.json" for name in DASHBOARDS}
     (source,) = yaml.safe_load(data["datasource.yml"])["datasources"]
     prometheus = named(objects, "Service", "prometheus")["metadata"]["name"]
     # In HTTPS, its certificate checked against the root of the platform, which the Secret of its
@@ -161,7 +170,7 @@ def test_the_chart_runs_the_grafana_of_the_compose_on_its_dashboard_and_its_one_
     assert source["jsonData"] == {"tlsAuthWithCACert": True}
     assert source["secureJsonData"] == {"tlsCACert": "$__file{/tls/ca.crt}"}
     mounted = {mount["mountPath"] for mount in grafana["volumeMounts"]}
-    assert "/var/lib/waterfall-dashboards/waterfall.json" in mounted
+    assert "/var/lib/waterfall-dashboards/platform.json" in mounted
     other = rendered({"grafana": {"prometheusUrl": "http://prometheus.operator:9090"}})
     (source,) = yaml.safe_load(named(other, "ConfigMap", "grafana")["data"]["datasource.yml"])[
         "datasources"
@@ -196,8 +205,24 @@ def test_grafana_reads_neither_postgresql_nor_redis_and_keeps_nothing(
     # a Secret (US-2850) —, no address of theirs.
     pod = named(objects, "Deployment", "grafana")["spec"]["template"]["spec"]
     assert "initContainers" not in pod
-    text = yaml.safe_dump(pod)
-    assert "postgres" not in text.lower().replace("postgresql", "")
+    # The files of the dashboards of the two components are mounted, and named so: they are read by
+    # Prometheus, not by Grafana.
+    read = {
+        **pod,
+        "containers": [
+            {
+                **each,
+                "volumeMounts": [
+                    mount
+                    for mount in each.get("volumeMounts", [])
+                    if not mount.get("subPath", "").endswith(".json")
+                ],
+            }
+            for each in pod["containers"]
+        ],
+    }
+    text = yaml.safe_dump(read)
+    assert "postgres" not in text.lower()
     assert "redis" not in text.lower()
     assert [volume for volume in pod["volumes"] if "emptyDir" in volume]
     assert "persistentVolumeClaim" not in text
@@ -224,3 +249,47 @@ def test_without_its_prometheus_grafana_reads_the_one_the_values_name_and_alertm
     sent = yaml.safe_load(named(objects, "ConfigMap", "prometheus")["data"]["prometheus.yml"])
     (manager,) = sent["alerting"]["alertmanagers"]
     assert manager["static_configs"] == [{"targets": [f"{alertmanager}:9093"]}]
+
+
+OPERATOR_STORAGE = {
+    "secrets": {"existingSecret": "operator", "values": None},
+    "storage": {"enabled": False, "address": "https://storage.data.svc:3900"},
+    "restoreTest": {"egress": {"storage": [{"ipBlock": {"cidr": "10.0.0.5/32"}}]}},
+    "transport": {"providedAuthority": "operator-roots"},
+}
+
+
+@pytest.mark.story("US-4430")
+@pytest.mark.parametrize(
+    ("values", "absent"),
+    [(OPERATOR_POSTGRESQL, "postgresql"), (OPERATOR_REDIS, "redis"), (OPERATOR_STORAGE, "storage")],
+    ids=["postgresql", "redis", "storage"],
+)
+def test_the_dashboard_of_a_component_the_operator_provides_is_not_delivered(
+    values: dict[str, Any], absent: str
+) -> None:
+    # « ceux de PostgreSQL et de Redis ne sont pas livrés quand leurs exportateurs sont
+    # désactivés » : the collection follows the values that deliver the component (the storage's
+    # too: Garage is collected under storage.enabled), and so do the dashboards, which would show a
+    # component nothing collects; the others stay, the dashboard of
+    # the platform with its alerts among them, served as before (WF-OBS-0030).
+    objects = rendered(values)
+    data = named(objects, "ConfigMap", "grafana")["data"]
+    delivered = {key.removesuffix(".json") for key in data if key.endswith(".json")}
+    assert delivered == set(DASHBOARDS) - {absent}
+    grafana = container(objects, "Deployment", "grafana")
+    mounted = {
+        mount["subPath"]
+        for mount in grafana["volumeMounts"]
+        if mount.get("subPath", "").endswith(".json")
+    }
+    assert mounted == {f"{name}.json" for name in delivered}
+    assert json.loads(data["platform.json"]) == board("platform")
+    # The pod is the same but for them: its checksum follows what it delivers.
+    annotation = "checksum/configuration"
+    template = named(objects, "Deployment", "grafana")["spec"]["template"]
+    complete = named(rendered(), "Deployment", "grafana")["spec"]["template"]
+    assert (
+        template["metadata"]["annotations"][annotation]
+        != complete["metadata"]["annotations"][annotation]
+    )

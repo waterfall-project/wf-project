@@ -116,7 +116,9 @@ Modifications du contrat, que la conception arrête ; le contrat est figé (`doc
 - le refus déclaré du lien de fixation et du renvoi de l'invitation pour un compte que le
   fournisseur d'identité ne connaît pas (`createPasswordSetupLink`, `resendInvitation`, US-4380) ;
 - la condition qui manque aux deux mêmes commandes quand le compte détient une permission que
-  l'appelant n'a pas (`listUsers`, US-4390).
+  l'appelant n'a pas (`listUsers`, US-4390) ;
+- un filtre optionnel sur la nature des imports, `kind`, dont `meta.total` tient compte
+  (`listImports`, US-4260/L3, #6132, auteur, 2026-12-10).
 
 ## Préalables
 
@@ -214,6 +216,19 @@ Relevés à la revue locale d'US-4200/L3, le 2026-12-09 ; un lot ajouté, US-420
 - #6058 — front : les tests `.dom` d'« Écarts seulement » ne prouvent ni `DenseGrid` ni le `dd` de
   `FoldSlot` : compter les `dd`, et rendre `DenseGrid` ou renvoyer à l'e2e en le disant.
 
+Relevés en livraison, le 2026-12-10 ; quatre lots ajoutés (décision de l'auteur) :
+
+- US-4420b #6123, opus, sans dépendance : #6121 — un écouteur `after_commit` se déclenche à la
+  libération d'un point de sauvegarde, et le fichier d'un import est supprimé avant le commit de fin
+  de la tâche (même mécanisme dans `platform/tasks.py` et `worker/identity_sync.py`) ; #6122 — quatre
+  mineurs de la revue d'US-4420/L2 ;
+- US-4410b #6124, opus, après US-4410/L2, « Pas avec » US-4430 : #6103 — aucune NetworkPolicy ne
+  réserve les ports des exportateurs à Prometheus ; #6100 — `GOMEMLIMIT` ; #6106 — l'essai de
+  montée ne lit pas l'exportateur ;
+- US-4340b #6125, sonnet : #6112, #6110, #6114 — le panneau des raccourcis ;
+- US-4450b #6126, sonnet, après US-4450 : #6115, #6116, #6117 — la ligne vide de la grille de
+  planning.
+
 ## Conception
 
 Écrite le 2026-12-08, contre `main` à b16ccc7c0 — EP-30 livré, la spécification 1.0.13 fusionnée —,
@@ -270,6 +285,14 @@ La colonne est écrite en trois endroits de `core/revisions/interface`, et nulle
 - la copie d'une révision (`bases`, `structures.copy_structures`) la reprend avec l'état : une
   structure copiée à actualiser (`NEVER_BORNE`) garde sa date.
 
+Trois passages restent hors de ces écritures, et c'est voulu (décision de l'auteur du 2026-12-10,
+#6097) : le changement du taux d'une catégorie que seul un devis propre emploie
+(`own_estimates.py`, #5083) le pose à actualiser sans écrire la principale, donc **sans date** ; le
+rétablissement d'un devis propre supprimé (`risks/undoing.py`, `own_estimate_birth.py`) reprend
+`main_lock_version` et non la date, et sort **sans date** ; la recomposition d'un devis propre
+élagué (#6025) n'écrit pas la date et **garde** celle qu'il portait. « À actualiser sans date » est
+un état que l'écran sait dire.
+
 La date et l'état « à actualiser » tiennent au même compteur : une structure cesse d'être à jour
 quand la structure principale ne porte plus le compteur qu'elle a retenu (`bears_main_counter`), et
 c'est `_counted` qui le fait avancer. Vérifié dans `main` le 2026-12-08, chemin par chemin — tous
@@ -286,7 +309,7 @@ ou par `structure_counted` (une écriture qui ne déplace aucune date, `Write.co
 | fusion d'un avenant | `replayed` sur la structure principale (`planning/merging_writing.py`) |
 | survenance d'un risque | la même fusion, en mode survenance (`merge_parts`, `risks/applying.py`) |
 | annulation et rétablissement | `redated_structure` (`planning/restoring.py`) |
-| mise à jour des taux, changement de calendrier ou d'inflation du référentiel et du projet | `reschedule` (`estimate/keeping.py`, `planning/interface/reference.py`) |
+| mise à jour des taux, changement de calendrier ou d'inflation du référentiel et du projet | `reschedule` (`estimate/keeping.py`, `planning/interface/reference.py`) — sauf le taux d'une catégorie que seul un devis propre emploie (#6097, ci-dessus) |
 
 Les trois écritures directes de `lock_version` hors de `_counted` ne visent jamais une structure
 principale : le devis propre consommé par sa survenance et son renommage (`structures.py`), le
@@ -415,7 +438,8 @@ ne sont pas des métriques de Waterfall : elles viennent de Keycloak (US-4410).
   garde (décision de l'auteur du 2026-12-09, #5967). L1 ajoute les jobs `storage` et `keycloak`, L2
   ceux des deux exportateurs.
 - **Images** : épinglées par empreinte, ajoutées à la liste que `wftools.images` et le miroir du
-  réseau isolé recopient, et à l'inventaire des licences (Apache-2.0 pour les deux exportateurs).
+  réseau isolé recopient, et à l'inventaire des licences, que `deploy/compose/README.md` tient (Apache-2.0 pour
+  `postgres_exporter`, MIT pour `redis_exporter` ; décision de l'auteur du 2026-12-10, #6099).
   Constaté par L2 : `redis_exporter` est sous licence MIT, lue de son `LICENSE` et de l'étiquette
   `org.opencontainers.image.licenses` de l'image ; le dépôt n'a aucun inventaire des licences, et
   celles des images de tiers sont écrites dans `deploy/compose/README.md`, à la suite de celle de
@@ -562,8 +586,9 @@ superposées est une seconde fonction pure, déterministe. Le détail passe de l
 à `ui/sheet.tsx`, piloté par le même paramètre d'adresse.
 
 **Le reste.** `CardRow` (`portfolio/portfolio-value.tsx`) et `FiguresGrid` (`figures-card.tsx`)
-perdent `items-start`, leurs cartes prenant `h-full`. Les deux graphiques de charge partagent une
-fonction `chart/capacity-axis.ts`. `planning-cells.tsx` bascule le mode ; `cell-editor.tsx` donne à
+perdent `items-start`, leurs cartes prenant `h-full`. L'histogramme de la charge agrégée borne son
+axe par `chart/capacity-axis.ts` ; le graphique d'un projet, qui ne dessine pas de capacité (#375,
+option b), garde son axe borné par la charge (#5957). `planning-cells.tsx` bascule le mode ; `cell-editor.tsx` donne à
 `NativeSelect` une largeur minimale en position absolue au-dessus de la grille. La chronologie
 (`gantt/timeline-chart.tsx`, `timeline-commands.tsx`, `gantt-image.ts`) lit `colors` à côté de
 `lanes` ; le sélecteur est `ui/color-picker.tsx`, la teinte du libellé une fonction de la luminance
@@ -612,6 +637,7 @@ relative (WCAG).
 | Aucune alerte nouvelle | des alertes sur les métriques des composants : WF-OBS-0030 nomme les siennes, et leurs seuils sont une décision d'exploitation à part |
 | L'échelle par niveaux est calculée par le front, de bornes que le service rend | des positions rendues par le service : de la mise en page dans le contrat ; les valeurs exactes restent celles du service |
 | Le sélecteur de couleur : palette en pastilles et champ natif (auteur, 2026-12-08) | une bibliothèque, un composant d'un registre tiers |
+| Le garde des couleurs de la charte (`COLOUR_SYNTAX`) exempte `ui/color-palette.ts` et `ui/color-swatch.tsx`, et eux seuls, un test le prouvant (auteur, 2026-12-10, #5954) : la couleur d'une tâche est une donnée de l'utilisateur, pas de la charte | une couleur d'exécution permise partout : un mécanisme à concevoir, qui ouvrirait la porte aux couleurs hors charte dans tout le front ; un `eslint-disable` : interdit (`noInlineConfig`) |
 | La saisie d'une suite de tâches en bas du planning entre dans EP-42 (auteur, 2026-12-09), contre la décision du 2026-11-30 qui la tenait hors du MVP (README de la roadmap, EP-31) | la laisser « à trancher, selon les retours des utilisateurs » : EP-31 livré, l'auteur ne les attend plus |
 | La tâche de la ligne vide suit la dernière tâche affichée, à son niveau (auteur, 2026-12-09) | toujours à la racine : la ligne vide se trouverait sous une sous-tâche sans la suivre |
 | Une ligne vide, en bas, dans le planning seul, absente sous un filtre ou une recherche (auteur, 2026-12-09) | sous chaque récapitulative dépliée : une ligne de plus par récapitulative ; dans le devis et le reste à engager : Inser y crée une ligne, qui demande une catégorie et une quantité ; présente sous un filtre : la tâche créée pourrait disparaître de la vue |
@@ -826,7 +852,7 @@ ni retrouver mon fichier parmi quatre natures (#5657).
 - propre à l'US : il ouvre la page des échanges sur la nature de la grille d'où l'on vient : seuls son import, ses exports et l'historique de ses imports y sont présentés ; un sélecteur en tête mène aux autres natures, et l'adresse porte la nature.
 - propre à l'US : l'entrée du menu latéral reste, et ouvre la page entière, les quatre natures.
 - propre à l'US : à côté, un bouton « Exporter » exporte sans quitter la grille : un menu propose les formats que le service liste pour cette grille et la structure lue ; le fichier se télécharge quand il est prêt, l'attente et le refus sont dits sur place. Une grille dont le service ne liste aucun export — les coûts réels aujourd'hui — n'a pas ce bouton.
-- propre à l'US : sur une révision marquée, l'import n'est pas offert et l'export le reste.
+- propre à l'US : sur une révision marquée, les imports du planning, du devis et du reste à engager ne sont pas offerts et l'export le reste ; l'import des coûts réels, qui n'écrit pas dans la révision, reste offert (WF-INTF-0140) (#6148).
 
 **Notes de réalisation.** EP-31 réécrit les exports de l'annexe B et la page des échanges : l'US
 part de ce qu'il livre.
@@ -999,7 +1025,7 @@ périmètre la dépasse de loin, **afin de** lire la charge et non un graphique 
 - propre à l'US : sinon, l'axe monte jusqu'à la capacité et sa ligne est dessinée, comme aujourd'hui.
 - propre à l'US : le seuil qui fait passer de l'un à l'autre est une constante nommée du graphique, éprouvée de part et d'autre.
 - propre à l'US : avec une capacité de 1 360 666,67 h et une charge de 1 900 à 22 189,02 h par mois, chaque barre est visible.
-- propre à l'US : le graphique du plan de charge d'un projet suit la même règle ; l'image PNG exportée rend ce que l'écran montre, l'étiquette de la capacité comprise.
+- propre à l'US : le graphique du plan de charge d'un projet, qui ne dessine pas de capacité (#375, option b), garde son axe borné par la charge, sans ligne hors champ ni étiquette ; l'image PNG exportée de l'histogramme rend ce que l'écran montre, l'étiquette de la capacité comprise (#5957).
 - propre à l'US : le signalement d'un mois au-dessus de 100 % et celui d'une sous-charge ne changent pas.
 
 **Hors périmètre.** Une bascule d'échelle et le taux de charge à la place des heures — écartés
@@ -1152,7 +1178,7 @@ l'obtenir et comment faire (#5647).
 
 ## US-4400 — L'écran d'état présente la version du stockage des fichiers
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-CMP-0020-A`
 - **opérations** : `getSystemStatus`, `getMetrics`
 - **issue** : 5972
@@ -1233,7 +1259,7 @@ non les trois premiers seuls.
 
 ## US-4430 — Le tableau de bord de Grafana montre tout ce que Prometheus collecte
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-OBS-0030 est tenue telle qu'elle est : le tableau de bord présente toujours les alertes en cours
 - **opérations** : aucune
 - **issue** : 5973
@@ -1253,13 +1279,22 @@ voir ce qui est déjà collecté (#5641).
 **Notes de réalisation.** Le tableau se refait à partir de #5641 : il n'y a pas de prototype à
 reprendre (décision de l'auteur du 2026-12-08).
 
+**Réalisé par le lot unique.** Cinq fichiers, `deploy/compose/grafana-dashboard-{platform,storage,
+identity,postgresql,redis}.json`, que Compose monte un à un et que le chart lit par des liens ; les
+tableaux de PostgreSQL et de Redis suivent `postgresql.enabled` et `redis.enabled`, comme leurs
+exportateurs. Les noms des métriques des quatre composants sont relevés des images épinglées
+(Garage v2.6.0, Keycloak 26.8.2, `postgres_exporter` v0.21.1, `redis_exporter` v1.99.0) et déclarés
+dans `tools/tests/test_notification.py`, qui confronte à eux et à ceux de `platform/metrics.py` et du
+front la requête de chaque panneau. Grafana ne lit ni PostgreSQL ni Redis : il reste servi pendant
+leur arrêt, et l'alerte de `component_unavailable` s'y lit par la série `ALERTS` de Prometheus.
+
 **Hors périmètre.** Des tableaux par projet ou par utilisateur.
 
 ---
 
 ## US-4440 — Les capacités des rôles du témoin sont à la mesure de ses douze projets
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — jeu de données (WF-QUA-0040 est close par EP-13)
 - **opérations** : `getPortfolioWorkload`, `listResourceRoles`
 - **issue** : 5974

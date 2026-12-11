@@ -3,7 +3,8 @@
 """The exports, and the file a background task produced (WF-INTF-0050, WF-PLA-0120).
 
 ``requestExport`` and ``getBackgroundTaskResult`` (US-1430/L2); the image of the tree
-(US-1440/L2); the monthly breakdown tables of a project, with the reading they export (US-4270/L1).
+(US-1440/L2); the monthly breakdown tables of a project, with the reading they export (US-4270/L1);
+``requestPortfolioExport``, the detail of the aggregated workload of the portfolio (US-4270/L2).
 
 ``requestExport`` deposits the task of an export (202) under the command ``export_*`` of the
 revision it names. The file the worker wrote is read by the account that asked for it alone, through
@@ -20,6 +21,7 @@ covered (#3977, the question is put to the author).
 
 import unicodedata
 from collections.abc import Callable, Iterator, Mapping
+from decimal import Decimal
 from itertools import chain
 from urllib.parse import quote
 from uuid import UUID
@@ -30,25 +32,42 @@ from starlette.concurrency import run_in_threadpool
 from starlette.types import Message, Receive, Scope, Send
 
 from waterfall.api.authentication import Caller, ServicesOf, Transaction
-from waterfall.api.contract.models import BackgroundTaskRef, ExportRequest, Uuid
-from waterfall.api.evaluation import Acting, RequiresProject
+from waterfall.api.contract.models import (
+    BackgroundTaskRef,
+    ExportRequest,
+    PortfolioExportRequest,
+    Uuid,
+)
+from waterfall.api.evaluation import Acting, Requires, RequiresProject
+from waterfall.api.portfolio_workload import DEFAULT_THRESHOLD, threshold_fault
+from waterfall.api.queries import DEFAULT_HORIZON
 from waterfall.api.streams import ObjectResponse
 from waterfall.api.tasks import task_ref
 from waterfall.core.exchanges.interface import (
     ExportAsked,
     ExportReading,
+    PortfolioExportReading,
     consumed,
     request_export,
+    request_portfolio_export,
     result_of,
 )
+from waterfall.core.portfolio.interface import WORKLOAD_READ
 from waterfall.core.projects.interface import Viewer
-from waterfall.platform.errors import NOT_FOUND, NotFoundError
+from waterfall.platform.errors import (
+    NOT_FOUND,
+    VALIDATION_FAILED,
+    NotFoundError,
+    UnprocessableError,
+)
 from waterfall.platform.storage import MissingObjectError, ObjectStream
 from waterfall.platform.tasks import BackgroundTask
 
-# Each route its tag, as the contract has them: ``exchanges`` for ``requestExport``, ``tasks`` for
-# ``getBackgroundTaskResult``.
+# Each route its tag, as the contract has them: ``exchanges`` for ``requestExport``, ``portfolio``
+# for ``requestPortfolioExport``, ``tasks`` for ``getBackgroundTaskResult``.
 router = APIRouter()
+# The field of the threshold of under-load of an export of the portfolio.
+THRESHOLD_POINTER = "/under_load_threshold"
 
 
 class DeliveredResponse(ObjectResponse):
@@ -196,6 +215,42 @@ def post_export(
     )
     viewer = Viewer(actor.user_id, actor.permissions)
     task_id = request_export(session, services.queue, project_id, asked, viewer)
+    return task_ref(session.get_one(BackgroundTask, task_id))
+
+
+@router.post(
+    "/portfolio/exports",
+    operation_id="requestPortfolioExport",
+    tags=["portfolio"],
+    dependencies=[Depends(Requires(WORKLOAD_READ))],
+    status_code=202,
+    response_model_exclude_unset=True,
+)
+def post_portfolio_export(
+    body: PortfolioExportRequest, actor: Acting, session: Transaction, services: ServicesOf
+) -> BackgroundTaskRef:
+    """Deposit the export of the detail of the aggregated workload for the worker (US-4270/L2).
+
+    Asked under the permission of the reading it exports, ``portfolio_workload.read``, refused as
+    that reading is (404); the worker judges the caller again, and reads the scope in its name, when
+    it runs the task (WF-ADM-0110). The parameters are those of ``getPortfolioWorkload``, kept as
+    asked: an ``as_of`` absent is the current day of the reading.
+    """
+    sent = body.under_load_threshold
+    threshold = Decimal(DEFAULT_THRESHOLD if sent is None else sent.root.root)
+    fault = threshold_fault(threshold, THRESHOLD_POINTER)
+    if fault:
+        raise UnprocessableError(VALIDATION_FAILED, fields=(fault,))
+    reading = PortfolioExportReading(
+        states=tuple(dict.fromkeys(state.value for state in body.states or ())),
+        as_of=None if body.as_of is None else body.as_of.root,
+        org_node_id=None if body.org_node_id is None else body.org_node_id.root,
+        horizon_months=DEFAULT_HORIZON if body.horizon_months is None else body.horizon_months,
+        under_load_threshold=threshold,
+    )
+    task_id = request_portfolio_export(
+        session, services.queue, body.kind.value, reading, actor.user_id
+    )
     return task_ref(session.get_one(BackgroundTask, task_id))
 
 

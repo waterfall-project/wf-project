@@ -1063,8 +1063,8 @@ e2e-service: export WATERFALL_ADMIN_EMAIL := $(E2E_ADMIN_EMAIL)
 e2e-service: export E2E_ADMIN_EMAIL := $(E2E_ADMIN_EMAIL)
 e2e-service: export E2E_BUILT = 1
 # What the paths against the service are given, once the platform is up: the containers of the proxy, of
-# PostgreSQL, of Redis, of the directory and of the worker, the address of the API the front reaches
-# (the proxy), the address and the authority of Keycloak, the Redis of the sessions — and what runs
+# PostgreSQL, of Redis, of the directory, of the worker and of the restoration, the address of the API
+# the front reaches (the proxy), the address and the authority of Keycloak, the Redis of the sessions — and what runs
 # them, then searches the logs and the files for the secrets (WF-OBS-0020, US-2900, WF-SEC-0010,
 # US-2840): make e2e-service and make e2e-reference play the same harness, on a platform that is not the
 # same.
@@ -1073,11 +1073,12 @@ service-harness-env = E2E_CONTRACT_PROXY=$$($(COMPOSE_SERVICE) ps --quiet contra
 	E2E_SERVICE_CACHE=$$($(COMPOSE_SERVICE) ps -a --quiet redis) && \
 	E2E_SERVICE_DIRECTORY=$$($(COMPOSE_SERVICE) ps -a --quiet openldap) && \
 	E2E_SERVICE_WORKER=$$($(COMPOSE_SERVICE) ps -a --quiet worker) && \
+	E2E_SERVICE_RESTORE=$$($(COMPOSE_SERVICE) ps -a --quiet restore) && \
 	WATERFALL_API_ADDRESS=http://127.0.0.1:$(WATERFALL_PROXY_PORT) && \
 	WATERFALL_KEYCLOAK_ADDRESS=$(KEYCLOAK_ADDRESS) && \
 	WATERFALL_REDIS_URL=redis://:$${WATERFALL_REDIS_PASSWORD}@127.0.0.1:$${WATERFALL_REDIS_PORT:-6379}/0 && \
 	NODE_EXTRA_CA_CERTS=$(KEYCLOAK_AUTHORITY) && \
-	export E2E_CONTRACT_PROXY E2E_SERVICE_DATABASE E2E_SERVICE_CACHE E2E_SERVICE_DIRECTORY E2E_SERVICE_WORKER WATERFALL_API_ADDRESS WATERFALL_KEYCLOAK_ADDRESS WATERFALL_REDIS_URL NODE_EXTRA_CA_CERTS
+	export E2E_CONTRACT_PROXY E2E_SERVICE_DATABASE E2E_SERVICE_CACHE E2E_SERVICE_DIRECTORY E2E_SERVICE_WORKER E2E_SERVICE_RESTORE WATERFALL_API_ADDRESS WATERFALL_KEYCLOAK_ADDRESS WATERFALL_REDIS_URL NODE_EXTRA_CA_CERTS
 service-harness-play = mkdir -p $(FRONT)/.e2e && : > $(FRONT_LOG) && \
 	{ ( cd $(FRONT) && { $(e2e-browser) $(PNPM_ENV) pnpm exec playwright test $$part $(TESTS); } ); played=$$?; \
 	echo 'Searching the logs of the platform and of the front for the secrets and tokens known (WF-OBS-0020, US-2900).'; \

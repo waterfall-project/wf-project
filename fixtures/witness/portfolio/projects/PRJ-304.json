@@ -25,7 +25,7 @@
     "lines": [
       {"node_id":"01926f3a-7c00-7000-8000-001300004011","node":{"kind":"estimate_line","parent_id":"01926f3a-7c00-7000-8000-001300004001","estimate_line":{"label":"Dalle et fondations","cost_category_id":"01926f3a-7c00-7000-8000-000000000401","quantity":"1","resource_role_id":null,"hours":null,"unit_disbursement":"9000.00","payment_delay_days":0}}},
       {"node_id":"01926f3a-7c00-7000-8000-001300004021","node":{"kind":"estimate_line","parent_id":"01926f3a-7c00-7000-8000-001300004002","estimate_line":{"label":"Charpente métallique","cost_category_id":"01926f3a-7c00-7000-8000-000000000401","quantity":"1","resource_role_id":null,"hours":null,"unit_disbursement":"1500.00","payment_delay_days":0}}},
-      {"node_id":"01926f3a-7c00-7000-8000-001300004031","node":{"kind":"estimate_line","parent_id":"01926f3a-7c00-7000-8000-001300004003","estimate_line":{"label":"Montage","cost_category_id":"01926f3a-7c00-7000-8000-000000000402","quantity":"1","resource_role_id":"01926f3a-7c00-7000-8000-000000000451","hours":"50","unit_disbursement":null,"payment_delay_days":0}}}
+      {"node_id":"01926f3a-7c00-7000-8000-001300004031","node":{"kind":"estimate_line","parent_id":"01926f3a-7c00-7000-8000-001300004003","estimate_line":{"label":"Montage","cost_category_id":"01926f3a-7c00-7000-8000-000000000402","quantity":"1","resource_role_id":"01926f3a-7c00-7000-8000-000000000454","hours":"50","unit_disbursement":null,"payment_delay_days":0}}}
     ],
     "risks": [],
     "imports": [

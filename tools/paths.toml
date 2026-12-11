@@ -242,7 +242,11 @@ paths = [
     "deploy/compose/alertmanager.sh",
     "deploy/compose/grafana-datasource.yml",
     "deploy/compose/grafana-dashboards.yml",
-    "deploy/compose/grafana-dashboard.json",
+    "deploy/compose/grafana-dashboard-platform.json",
+    "deploy/compose/grafana-dashboard-storage.json",
+    "deploy/compose/grafana-dashboard-identity.json",
+    "deploy/compose/grafana-dashboard-postgresql.json",
+    "deploy/compose/grafana-dashboard-redis.json",
     # In TLS, as in production (US-2840).
     "deploy/compose/prometheus-web.yml",
     "deploy/compose/prometheus-client.yml",
@@ -321,7 +325,11 @@ paths = [
     "deploy/compose/alertmanager.sh",
     "deploy/compose/grafana-datasource.yml",
     "deploy/compose/grafana-dashboards.yml",
-    "deploy/compose/grafana-dashboard.json",
+    "deploy/compose/grafana-dashboard-platform.json",
+    "deploy/compose/grafana-dashboard-storage.json",
+    "deploy/compose/grafana-dashboard-identity.json",
+    "deploy/compose/grafana-dashboard-postgresql.json",
+    "deploy/compose/grafana-dashboard-redis.json",
     # The encryption between the services the chart serves as the Compose does (US-2840): the proxies
     # in TLS of the front and of the storage, the access to PostgreSQL, and the servers of the
     # supervision in TLS.
@@ -377,7 +385,11 @@ paths = [
     "deploy/compose/alertmanager.sh",
     "deploy/compose/grafana-datasource.yml",
     "deploy/compose/grafana-dashboards.yml",
-    "deploy/compose/grafana-dashboard.json",
+    "deploy/compose/grafana-dashboard-platform.json",
+    "deploy/compose/grafana-dashboard-storage.json",
+    "deploy/compose/grafana-dashboard-identity.json",
+    "deploy/compose/grafana-dashboard-postgresql.json",
+    "deploy/compose/grafana-dashboard-redis.json",
     # The encryption between the services the chart serves as the Compose does (US-2840): the proxies
     # in TLS of the front and of the storage, the access to PostgreSQL, and the servers of the
     # supervision in TLS.
