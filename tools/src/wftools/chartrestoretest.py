@@ -66,6 +66,24 @@ TESTED = (
     "ORDER BY finished_at DESC LIMIT 1"
 )
 """Whether the latest test inscribed since an instant succeeded: ``t``."""
+STAND_IN = "trial-restore-test-standin"
+"""A pod under the labels of the test that listens on its ports, which the trial probes."""
+STAND_IN_LISTEN = (
+    "import selectors, socket\n"
+    "chosen = selectors.DefaultSelector()\n"
+    f"for port in {PORTS!r}:\n"
+    "    chosen.register(socket.create_server(('0.0.0.0', port)), selectors.EVENT_READ)\n"
+    "while True:\n"
+    "    for key, _ in chosen.select():\n"
+    "        key.fileobj.accept()[0].close()\n"
+)
+"""What the stand-in runs: it accepts every connection on the ports of the test."""
+STANDS_IN = (
+    "import socket\n"
+    f"for port in {PORTS!r}:\n"
+    "    socket.create_connection(('127.0.0.1', port), timeout=3).close()\n"
+)
+"""Whether the stand-in listens on all of them, asked inside it."""
 TEST_PATIENCE = 2400.0
 """How long, in seconds, the test may take on the cluster: a restoration, Keycloak and the API."""
 
@@ -78,6 +96,15 @@ def _output(read: Read, command: list[str], what: str) -> str:
         message = f"{what} failed ({code})"
         raise TrialError(message)
     return output.strip()
+
+
+def _labels(pod: Mapping[str, Any]) -> str:
+    """Return the labels the policy selects the pod of the test by, as ``--labels`` takes them."""
+    return ",".join(
+        f"{key}={value}"
+        for key, value in sorted(pod["metadata"].get("labels", {}).items())
+        if key.startswith("app.kubernetes.io/")
+    )
 
 
 def selected(selector: Mapping[str, str], labels: Mapping[str, str]) -> bool:
@@ -162,13 +189,12 @@ class RestoreTestTrial:
             for command in self.schedule("trial-schedule-restore-test"):
                 _output(self.read, command, "the schedule of the test")
             pod = self.running()
-            # What needs the pod of the test alive comes first, straight after it is seen to
-            # listen: the test may end in seconds, and the address read in `running` is then no
-            # one's, where nothing listens and every port looks unreachable.
+            # Both probe from pods of their own under the labels of the test, whatever became of
+            # the pod of the test, which may have ended in seconds (#6146).
             self.unreachable(pod)
             self.confined(pod, decoy)
         finally:
-            for name in (DECOY, *CONFINED_PROBES):
+            for name in (DECOY, STAND_IN, *CONFINED_PROBES):
                 self.read(
                     [*self.kubectl, "delete", "pod", name, "--wait=false", "--ignore-not-found"]
                 )
@@ -196,13 +222,21 @@ class RestoreTestTrial:
         return cast("list[dict[str, Any]]", json.loads(listing)["items"])
 
     def running(self) -> dict[str, Any]:
-        """Wait for the pod of the test to run its API, listening; return the pod."""
+        """Wait for the pod of the test to run its API, or to have ended well; return the pod.
+
+        A test that lasts seconds is over before it is looked at: a pod that succeeded is taken,
+        not asked into (nothing runs in it), its labels and its spec being all that is read.
+        """
         deadline = self.clock.now() + TEST_PATIENCE
         while self.clock.now() < deadline:
             for pod in self.pods():
                 name = pod["metadata"]["name"]
                 probe = [*self.kubectl, "exec", name, "-c", "api", "--", "python3", "-c", LISTENING]
-                if pod.get("status", {}).get("phase") == "Running" and self.read(probe)[0] == 0:
+                phase = pod.get("status", {}).get("phase")
+                if phase == "Succeeded":
+                    print(f"  the scheduler made the Job of the test; {name} has ended well")
+                    return pod
+                if phase == "Running" and self.read(probe)[0] == 0:
                     print(f"  the scheduler made the Job of the test; {name} runs its API")
                     return pod
             self.clock.pause(PAUSE)
@@ -249,11 +283,7 @@ class RestoreTestTrial:
         test is selected by them, whatever it runs —, not in the pod of the test, which may have
         ended by the time it is probed (137 on a fast workstation, #6146).
         """
-        labels = ",".join(
-            f"{key}={value}"
-            for key, value in sorted(pod["metadata"].get("labels", {}).items())
-            if key.startswith("app.kubernetes.io/")
-        )
+        labels = _labels(pod)
 
         def probe(name: str, address: str) -> list[str]:
             command = [
@@ -289,12 +319,43 @@ class RestoreTestTrial:
         )
 
     def unreachable(self, pod: Mapping[str, Any]) -> None:
-        """Hold that a pod of the namespace reaches none of the ports of the test, its API up.
+        """Hold that a pod of the namespace reaches none of the ports of a pod of the test's labels.
 
-        An unreached port proves nothing if no one listens: the pod of the test is checked to be
-        the same, running and listening, after the probe, else the trial fails — it cannot prove.
+        The policy selects by labels, in as out, not by how long a pod lives: the test may end in
+        seconds (#6146), and a port unreached where no one listens proves nothing. A stand-in under
+        the labels of the test, started here, listens on every interface on the ports of the test
+        and is waited for; if a pod of the namespace reaches none of them, the policy alone closed
+        them.
         """
-        address = cast("str", pod["status"]["podIP"])
+        _output(
+            self.read,
+            [
+                *self.kubectl,
+                "run",
+                STAND_IN,
+                f"--image={self.image}",
+                f"--labels={_labels(pod)}",
+                "--restart=Never",
+                "--command",
+                "--",
+                "python3",
+                "-c",
+                STAND_IN_LISTEN,
+            ],
+            "start the stand-in of the test",
+        )
+        deadline = self.clock.now() + PATIENCE
+        listens = [*self.kubectl, "exec", STAND_IN, "--", "python3", "-c", STANDS_IN]
+        while self.read(listens)[0] != 0:
+            if self.clock.now() >= deadline:
+                message = f"the stand-in of the test did not listen in {PATIENCE:.0f} s"
+                raise TrialError(message)
+            self.clock.pause(PAUSE)
+        address = _output(
+            self.read,
+            [*self.kubectl, "get", "pod", STAND_IN, "--output", "jsonpath={.status.podIP}"],
+            "read the address of the stand-in",
+        )
         probe = [
             *self.kubectl,
             "run",
@@ -312,30 +373,10 @@ class RestoreTestTrial:
             address,
             *(str(port) for port in PORTS),
         ]
-        if found := reached(_output(self.read, probe, "probe the pod of the test")):
+        if found := reached(_output(self.read, probe, "probe the stand-in of the test")):
             message = f"a pod of the namespace reaches the ports {', '.join(found)} of the test"
             raise TrialError(message)
-        self.alive(pod)
-        print(f"  a pod of the namespace reaches none of the ports {PORTS} of the test")
-
-    def alive(self, pod: Mapping[str, Any]) -> None:
-        """Hold that the pod of the test still listens, else the probe proved nothing."""
-        name = pod["metadata"]["name"]
-        message = (
-            f"the pod {name} of the test ended before the probe: the trial cannot prove it closed"
-        )
-        code, said = self.read([*self.kubectl, "get", "pod", name, "--output", "json"])
-        if code != 0:
-            raise TrialError(message)
-        now = json.loads(said)
-        if (
-            now["metadata"].get("uid") != pod["metadata"].get("uid")
-            or now.get("status", {}).get("phase") != "Running"
-        ):
-            raise TrialError(message)
-        listens = [*self.kubectl, "exec", name, "-c", "api", "--", "python3", "-c", LISTENING]
-        if self.read(listens)[0] != 0:
-            raise TrialError(message)
+        print(f"  a pod of the namespace reaches none of the ports {PORTS} of a pod of the test")
 
     def gone(self) -> None:
         """Wait for the Job of the test and its pod to be deleted once the test has ended."""

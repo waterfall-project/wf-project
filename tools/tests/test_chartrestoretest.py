@@ -322,6 +322,7 @@ POD = {
 }
 SINCE = "2026-11-21 19:00:00+00"
 DECOY_ADDRESS = "10.244.0.77"
+STAND_IN_ADDRESS = "10.244.0.88"
 
 
 class Cluster:
@@ -336,7 +337,7 @@ class Cluster:
         services: list[dict[str, Any]] | None = None,
         confined: tuple[str, str] = ("5432", ""),
     ) -> None:
-        # The phase the pod of the test has once seen listening: set to end the test meanwhile.
+        # The phase of the pod of the test when it is listed: "Succeeded" for a test that is over.
         self.phase = "Running"
         self.reached = reached
         # What the pod of the test reaches on 5432: the PostgreSQL of the production, the decoy.
@@ -353,10 +354,10 @@ class Cluster:
             restoretest_trial.NOW: SINCE,
             restoretest_trial.VERIFIED: "1",
             restoretest_trial.OPEN: "0",
-            "get pods --selector": json.dumps({"items": [POD]}),
-            f"get pod {POD['metadata']['name']} ": json.dumps(
-                {**POD, "status": {**POD["status"], "phase": self.phase}}
+            "get pods --selector": json.dumps(
+                {"items": [{**POD, "status": {**POD["status"], "phase": self.phase}}]}
             ),
+            f"get pod {chartrestoretest.STAND_IN}": STAND_IN_ADDRESS,
             "get services": json.dumps({"items": self.services}),
             "trial-restore-test-probe": f"reached:{self.reached}\n",
             "restore_test WHERE": self.tested,
@@ -391,7 +392,7 @@ def test_the_trial_plans_the_test_finds_it_closed_then_gone_and_inscribed() -> N
         f"kubectl -n waterfall create job trial-schedule-restore-test {scheduler}",
     ]
     (probe,) = [said for said in cluster.ran if "trial-restore-test-probe" in said]
-    assert probe.endswith("10.244.0.42 5432 8000 8080 9000")
+    assert probe.endswith(f"{STAND_IN_ADDRESS} 5432 8000 8080 9000")
     assert "--image=image:tag" in probe
     assert sum("get jobs,pods" in said for said in cluster.ran) == 2
     assert any(f"finished_at >= '{SINCE}'" in said for said in cluster.ran)
@@ -400,6 +401,20 @@ def test_the_trial_plans_the_test_finds_it_closed_then_gone_and_inscribed() -> N
     started = next(i for i, said in enumerate(cluster.ran) if f"run {decoy}" in said)
     scheduled = next(i for i, said in enumerate(cluster.ran) if "schedule-restore-test" in said)
     assert started < scheduled
+    # [US-4410] #6146: the ports are probed on a stand-in under the labels of the test, which
+    # listens and is waited for, started before the probe and deleted with the others.
+    stand_in = chartrestoretest.STAND_IN
+    standing = next(i for i, said in enumerate(cluster.ran) if f"run {stand_in} " in said)
+    waited = next(i for i, said in enumerate(cluster.ran) if f"exec {stand_in} " in said)
+    probed = next(i for i, said in enumerate(cluster.ran) if "run trial-restore-test-probe" in said)
+    assert standing < waited < probed
+    assert (
+        f"--labels={','.join(f'{k}={v}' for k, v in sorted(TESTER.items()))} "
+        in cluster.ran[standing]
+    )
+    assert (
+        f"kubectl -n waterfall delete pod {stand_in} --wait=false --ignore-not-found" in cluster.ran
+    )
     # [US-4410] #6146: from a pod of its own under the labels of the test, not by `kubectl exec` in
     # the pod of the test, which has often ended: it is not exec'd but for its API to listen.
     probes = [said for said in cluster.ran if f"run {chartrestoretest.CONFINED}-" in said]
@@ -430,16 +445,32 @@ def test_a_pod_of_the_test_that_reaches_a_pod_the_policy_does_not_name_fails_the
 
 
 @pytest.mark.requirement("WF-EXP-0060-A")
-def test_a_test_that_ends_before_the_probe_proves_nothing_and_fails_the_trial() -> None:
-    # Else its ports, where no one listens, would pass for closed.
+def test_a_test_that_ends_before_the_probes_does_not_change_what_they_prove() -> None:
+    # [US-4410] #6146: a test of a few seconds is over when it is looked at; its ports are proved
+    # closed on a stand-in under its labels, and nothing is asked into its pod.
     cluster = Cluster()
     cluster.phase = "Succeeded"
-    with pytest.raises(TrialError, match="ended before the probe"):
+    trial_on(cluster).hold()
+    assert not [said for said in cluster.ran if said.split()[3:4] == ["exec"] and "-c api" in said]
+    assert any("run trial-restore-test-probe" in said for said in cluster.ran)
+    assert any(f"finished_at >= '{SINCE}'" in said for said in cluster.ran)
+
+
+@pytest.mark.requirement("WF-EXP-0060-A")
+def test_a_stand_in_that_never_listens_fails_the_trial_and_is_deleted() -> None:
+    class Deaf(Cluster):
+        def read(self, command: list[str]) -> tuple[int, str]:
+            if f"exec {chartrestoretest.STAND_IN} " in " ".join(command):
+                self.ran.append(" ".join(command))
+                return 1, ""
+            return super().read(command)
+
+    cluster = Deaf()
+    with pytest.raises(TrialError, match="stand-in of the test did not listen"):
         trial_on(cluster).hold()
-    assert not [said for said in cluster.ran if "succeeded since" in said]
+    stand_in = chartrestoretest.STAND_IN
     assert (
-        f"kubectl -n waterfall delete pod {chartrestoretest.DECOY} --wait=false --ignore-not-found"
-        in cluster.ran
+        f"kubectl -n waterfall delete pod {stand_in} --wait=false --ignore-not-found" in cluster.ran
     )
 
 
