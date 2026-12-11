@@ -948,3 +948,15 @@ test = 'e2e/risks\.spec\.ts:233\b'
 message = "Test timeout of 30000ms exceeded"
 frequency = "1 passage : 48856709377 (2026-12-11, pr-6305, file d'`epic/EP-42`, `service / paths (3/4)`), 33,7 s"
 cause = "hypothèse : la borne de 30 s du parcours, qui ouvre le panneau, passe d'un risque à l'autre et rend le focus, est trop juste sous la charge de la file"
+
+# Le déplacement concurrent d'un rôle dépasse son attente de 10 s dans un morceau de `back / tests` (#6309).
+[[known]]
+class = "known flakiness"
+family = "déplacement concurrent d'un rôle au-delà de son attente"
+issue = "#6309"
+job = '^back / tests(?: \(\d+/\d+\))?$'
+test = 'tests/test_resource_settings_role_locks\.py.*test_a_role_changed_without_its_category_does_not_wait_for_the_natures_but_a_move_does'
+message = 'TimeoutError'
+runs = [48861343685]
+frequency = "1 passage de la file : le 2026-12-11 (48861343685, file d'`epic/EP-42`, pr-6306, `back / tests (4/6)`, job 150253332000, l. 373, morceau de 1457 tests en 1187,67 s)"
+cause = "hypothèse : l'attente fixe de 10 s de la requête concurrente est mal bornée sous la charge de la file"

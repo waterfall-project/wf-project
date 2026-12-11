@@ -19,6 +19,8 @@ const RED = "#dc2626";
 const GREEN = "#16a34a";
 const ORANGE = "#ea580c";
 
+const LOST: Settled = { kind: "unreachable", sent: true };
+const NOT_SENT: Settled = { kind: "unreachable" };
 const DONE: Settled = { kind: "done", data: null };
 const REFUSED: Settled = {
   kind: "refused",
@@ -72,15 +74,24 @@ function frieze() {
         await Promise.resolve();
       });
     },
+    /** Take every colour away, written at once. */
+    clear: () => {
+      act(() => {
+        result.current.setColours({});
+        result.current.writer.writeNow(timelinePreferences(undefined, {}));
+      });
+    },
     /** The colour of the task on the screen, which the image and the next write read. */
     shown: () => result.current.colours?.[TASK],
     sent: () => writes.map((each) => each.sent?.colors?.[TASK]),
   };
 }
 
-// aucune exigence : propre à l'US (US-4300, la couleur refusée rendue, quel que soit l'ordre des
-// réponses).
-describe("the colours a frieze holds against those its account keeps [US-4300]", () => {
+// Le Vérif de WF-PLA-0140-A : la couleur donnée « se retrouve d'une session à l'autre » et
+// « figure dans le fichier PNG exporté ». L'écran et l'image lisent les mêmes couleurs ; une
+// couleur que le compte n'a pas gardée, montrée à l'écran, ne se retrouverait pas à la session
+// suivante : ces tests éprouvent donc ce Vérif, quel que soit l'ordre des réponses.
+describe("the colours a frieze holds against those its account keeps [WF-PLA-0140-A]", () => {
   it("goes back to the colours read when the only write is refused", async () => {
     const at = frieze();
     at.paint(RED);
@@ -170,5 +181,57 @@ describe("the colours a frieze holds against those its account keeps [US-4300]",
     expect(at.shown()).toBe(ORANGE);
     at.pause();
     expect(at.sent().at(-1)).toBe(ORANGE);
+  });
+
+  it("leaves the screen as it is when the last write is lost after it left: the account may hold it", async () => {
+    const at = frieze();
+    at.paint(RED);
+    await at.end(1, LOST);
+    expect(at.shown()).toBe(RED);
+  });
+
+  it("goes back to the colours read when the last write did not leave", async () => {
+    const at = frieze();
+    at.paint(RED);
+    await at.end(1, NOT_SENT);
+    expect(at.shown()).toBe(SAND);
+  });
+
+  it("does not go back to the colours of a write accepted before one that is lost", async () => {
+    const at = frieze();
+    at.paint(RED);
+    at.paint(GREEN);
+    await at.end(1, DONE);
+    await at.end(2, LOST);
+    expect(at.shown()).toBe(GREEN);
+  });
+
+  it("does not go back when a write is refused after one that is lost: what it left is unknown", async () => {
+    const at = frieze();
+    at.paint(RED);
+    at.paint(GREEN);
+    await at.end(1, LOST);
+    await at.end(2, REFUSED);
+    expect(at.shown()).toBe(GREEN);
+  });
+
+  it("goes back to the colours of the write accepted after the lost one, when a later one is refused", async () => {
+    const at = frieze();
+    at.paint(RED);
+    at.paint(GREEN);
+    await at.end(1, LOST);
+    await at.end(2, DONE);
+    at.paint(ORANGE);
+    await at.end(3, REFUSED);
+    expect(at.shown()).toBe(GREEN);
+  });
+
+  it("goes back to no colour when a write that took them all away is accepted, then a refusal comes", async () => {
+    const at = frieze();
+    at.clear();
+    await at.end(1, DONE);
+    at.paint(RED);
+    await at.end(2, REFUSED);
+    expect(at.shown()).toBeUndefined();
   });
 });

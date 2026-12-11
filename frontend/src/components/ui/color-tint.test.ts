@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
 
-import { DARK_INK, LIGHT_INK, NO_COLOUR, PALETTE } from "./color-palette";
+import { DARK_INK, FRIEZE_BACKGROUNDS, LIGHT_INK, NO_COLOUR, PALETTE } from "./color-palette";
 import {
   contrastRatio,
   isHexColor,
   labelInk,
   labelTint,
+  needsRim,
   normalizeHexColor,
   relativeLuminance,
 } from "./color-tint";
@@ -71,6 +72,22 @@ describe("la teinte du libellé", () => {
     expect(normalizeHexColor("#f0a")).toBe("#ff00aa");
     expect(normalizeHexColor("#12345")).toBeUndefined();
     expect(normalizeHexColor("#gggggg")).toBeUndefined();
+  });
+
+  it("borde d'un liseré le trait d'une teinte claire, non celui d'une teinte sombre [US-4300] (WCAG 1.4.11, #6225)", () => {
+    // Le jaune, la menthe, le rose clair et le vert clair de la palette s'effacent sur le fond
+    // clair de la frise ; le bleu, le rouge, le violet et le fuchsia tiennent 3:1 sur les deux.
+    for (const colour of ["#facc15", "#99f6e4", "#f9a8d4", "#86efac"]) {
+      expect(needsRim(colour), colour).toBe(true);
+    }
+    for (const colour of ["#2563eb", "#dc2626", "#8b5cf6", "#c026d3"]) {
+      expect(needsRim(colour), colour).toBe(false);
+    }
+    // Un bleu marine tient 3:1 sur le fond clair, non sur le fond sombre `#0b111b` : le retrait de
+    // celui-ci de `FRIEZE_BACKGROUNDS` ferait échouer ce test.
+    expect(contrastRatio("#1e3a8a", FRIEZE_BACKGROUNDS[0] ?? "")).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio("#1e3a8a", "#0b111b")).toBeLessThan(3);
+    expect(needsRim("#1e3a8a")).toBe(true);
   });
 
   it("offre une trentaine de teintes, de noms et de valeurs distincts", () => {

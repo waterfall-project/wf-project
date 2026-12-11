@@ -11,6 +11,10 @@
  * goes back to it when the last write sent is refused and no change waits: a change that waits
  * leaves with the screen, and is the next write, which the account judges in turn. An earlier
  * write accepted after that refusal moves what the account holds, and the screen with it.
+ *
+ * A write may also end without an answer, after it left (`unreachable` with `sent`): the account
+ * may hold what it sent. What it holds is then unknown until a write sent after it is accepted;
+ * the screen is left as it is, and never goes back to colours that may no longer be the account's.
  */
 "use client";
 
@@ -33,30 +37,36 @@ export interface ColourLedger {
   readonly acceptedAt: number;
   /** The rank of the latest write refused; 0, none. */
   readonly refusedAt: number;
+  /** The rank of the latest write that ended without an answer after it left; 0, none. */
+  readonly unknownAt: number;
 }
 
 /** The ledger of a frieze before any write: the colours the page read. */
 export function readLedger(kept: Colors | undefined): ColourLedger {
-  return { accepted: kept, acceptedAt: 0, refusedAt: 0 };
+  return { accepted: kept, acceptedAt: 0, refusedAt: 0, unknownAt: 0 };
 }
 
 /**
- * The ledger once a write ended, which sent `sent`, accepted (`done`) or not, and the colours the
- * screen goes back to — those the account holds —, or `keep` when it keeps its own.
+ * The ledger once a write ended, which sent `sent`, and how it ended (`result`), and the colours
+ * the screen goes back to — those the account holds —, or `keep` when it keeps its own.
  */
 export function settleColours(
   ledger: ColourLedger,
   sent: Colors | undefined,
-  done: boolean,
+  result: Settled,
   write: KeptWrite,
 ): { readonly ledger: ColourLedger; readonly shown: Colors | undefined | "keep" } {
+  const unknown = result.kind === "unreachable" && result.sent === true;
   const next =
-    done && write.order > ledger.acceptedAt
+    result.kind === "done" && write.order > ledger.acceptedAt
       ? { ...ledger, accepted: sent, acceptedAt: write.order }
-      : !done && write.order > ledger.refusedAt
-        ? { ...ledger, refusedAt: write.order }
-        : ledger;
-  const refused = next.refusedAt === write.latest && write.idle;
+      : unknown && write.order > ledger.unknownAt
+        ? { ...ledger, unknownAt: write.order }
+        : result.kind !== "done" && !unknown && write.order > ledger.refusedAt
+          ? { ...ledger, refusedAt: write.order }
+          : ledger;
+  const refused =
+    next.refusedAt === write.latest && write.idle && next.unknownAt <= next.acceptedAt;
   return { ledger: next, shown: refused ? next.accepted : "keep" };
 }
 
@@ -69,7 +79,7 @@ export function useKeptColours(kept: Colors | undefined) {
   const ledger = useRef(readLedger(kept));
   const settled = useCallback(
     (sent: TimelinePreferences | null, result: Settled, write: KeptWrite) => {
-      const ended = settleColours(ledger.current, sent?.colors, result.kind === "done", write);
+      const ended = settleColours(ledger.current, sent?.colors, result, write);
       ledger.current = ended.ledger;
       if (ended.shown !== "keep") {
         setColours(ended.shown);

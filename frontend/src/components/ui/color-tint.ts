@@ -8,7 +8,7 @@
  * where the two inks meet), so the inks are the two ends.
  */
 
-import { DARK_INK, LIGHT_INK } from "./color-palette";
+import { DARK_INK, FRIEZE_BACKGROUNDS, GRAPHIC_CONTRAST, LIGHT_INK } from "./color-palette";
 
 /** A colour the contract accepts: `#rrggbb`, in lower case (`^#[0-9a-f]{6}$`). */
 export const HEX_COLOR = /^#[0-9a-f]{6}$/;
@@ -61,6 +61,16 @@ export function labelTint(background: string): LabelTint {
   return contrastRatio(background, LIGHT_INK) >= contrastRatio(background, DARK_INK)
     ? "light"
     : "dark";
+}
+
+/**
+ * Whether a line of a `#rrggbb` colour needs a rim of the ink of the charter: its contrast with
+ * the background of the frieze, in either mode, is under 3:1 (WCAG 1.4.11).
+ */
+export function needsRim(colour: string): boolean {
+  return FRIEZE_BACKGROUNDS.some(
+    (background) => contrastRatio(colour, background) < GRAPHIC_CONTRAST,
+  );
 }
 
 /** The ink of a label on a `#rrggbb` colour. */
