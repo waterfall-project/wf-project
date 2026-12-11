@@ -82,10 +82,14 @@ export async function generateMetadata({
   return screenMetadata("functions.exchanges", projectId);
 }
 
-/** A page of the imports of the project, from the place the address asks. */
+/**
+ * A page of the imports of the project, from the place the address asks, those of the nature it
+ * names alone, `meta.total` counting them (US-4260, #6132).
+ */
 async function readImports(
   { revision, address }: GridAddress,
   offset: number,
+  kind: ExchangeKind | undefined,
   kept: Promise<GridPreferences | undefined>,
 ) {
   const { size } = readGridQuery(address, [], undefined, CONTRACT_ADDRESS, (await kept)?.page_size);
@@ -94,6 +98,7 @@ async function readImports(
       params: {
         path: { project_id: revision.projectId },
         query: {
+          ...(kind === undefined ? {} : { kind }),
           ...(size === undefined ? {} : { limit: size }),
           ...(offset === 0 ? {} : { offset }),
         },
@@ -152,18 +157,6 @@ function KindChoice({
       </ul>
     </nav>
   );
-}
-
-/**
- * The imports of a page that are of the nature the screen presents; all, for none. The contract
- * has no filter on the kind of `listImports` (#6132): only the page read is kept, and the list
- * says so where the nature leaves it short.
- */
-function ofNature<T extends { readonly kind: ExchangeKind }>(
-  imports: readonly T[],
-  kind: ExchangeKind | undefined,
-): readonly T[] {
-  return kind === undefined ? imports : imports.filter((entry) => entry.kind === kind);
 }
 
 /** The request of an export of the revision read, or that none is offered. */
@@ -225,7 +218,7 @@ export default async function ExchangesPage({
   const [reading, imports, named, account, kept] = await Promise.all([
     // The imports take neither a sub-project nor a date: the banner shows no filter (#302).
     readProjectContext(at.pathname, at.context, []),
-    readImports(at, offset, preferences),
+    readImports(at, offset, kind, preferences),
     readShownImport(revision.projectId, at.address),
     session,
     preferences,
@@ -249,7 +242,6 @@ export default async function ExchangesPage({
   const exports = exportOffers(reading.revision);
   const gap = await readMappingGap(offers, account?.permissions);
   const start = startOf(at, offset, kind);
-  const listed = ofNature(imports.items, kind);
   const { projectId } = revision;
   return (
     // The banner and the pages of the list compose the changes they make to the address: a filter
@@ -265,11 +257,11 @@ export default async function ExchangesPage({
         <ImportPart projectId={projectId} offers={offers} start={start} gap={gap} />
         {/* The pages of the list keep the import shown, and turn from the address last asked. */}
         <ImportList
-          imports={listed}
+          imports={imports.items}
           total={imports.meta.total}
-          read={kind === undefined ? undefined : imports.items.length}
           current={shown?.import_id}
           purged={named.kind === "purged"}
+          ofKind={kind !== undefined}
           start={start}
         >
           <ListPages

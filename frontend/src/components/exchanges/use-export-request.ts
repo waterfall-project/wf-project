@@ -15,7 +15,12 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { type ExportRequest, requestFileExport } from "@/api/actions/exchanges";
+import {
+  type ExportRequest,
+  type PortfolioExportRequest,
+  requestFileExport,
+  requestPortfolioExport,
+} from "@/api/actions/exchanges";
 import type { Outcome } from "@/api/problem";
 import { useHeldCommand } from "@/components/commands/held";
 import { useReadAnew } from "@/components/commands/outcome-notice";
@@ -27,15 +32,40 @@ import {
 } from "@/components/tasks/task-tracker";
 import { taskAim } from "@/components/tasks/tracking";
 
-import type { FileExportKind } from "./offers";
+import type { ExportKind } from "./offers";
+
+/**
+ * What an export reads: a revision of a project — the grids, and the monthly breakdown tables of a
+ * project —, or the portfolio, which has no revision, with the parameters of its view (US-4270).
+ */
+export type ExportTarget =
+  | { readonly projectId: string; readonly revisionId: string }
+  | { readonly portfolio: Omit<PortfolioExportRequest, "kind"> };
+
+/** What the task of an export of the portfolio aims at: its one table. */
+const PORTFOLIO = "portfolio";
+
+/**
+ * The request of the kind the menu chose, for what the target reads; none when the kind is not
+ * the one of the portfolio's own table.
+ */
+function commandOf(target: ExportTarget, kind: ExportKind, more: Partial<ExportRequest>) {
+  if ("portfolio" in target) {
+    return kind === "portfolio_workload_detail"
+      ? () => requestPortfolioExport({ ...target.portfolio, kind })
+      : undefined;
+  }
+  return () =>
+    requestFileExport(target.projectId, { ...more, kind, revision_id: target.revisionId });
+}
 
 /** What a request of an export gives to the screen that draws it. */
 export interface ExportRequestState {
   /**
    * Ask for an export of the kind, with what the kind takes besides the revision (`depth`,
-   * `review_date`, `structure_id`); nothing while the last one is awaited.
+   * `review_date`, `structure_id`, `reading`); nothing while the last one is awaited.
    */
-  readonly ask: (kind: FileExportKind, more?: Partial<ExportRequest>) => void;
+  readonly ask: (kind: ExportKind, more?: Partial<ExportRequest>) => void;
   /** Whether the request is on its way to the server, not yet answered. */
   readonly busy: boolean;
   /** Whether an export is awaited: asked, running, or lost once sent until the screen is read. */
@@ -49,7 +79,7 @@ export interface ExportRequestState {
 }
 
 /** Ask for exports of the revision read, and wait for them. */
-export function useExportRequest(projectId: string, revisionId: string): ExportRequestState {
+export function useExportRequest(target: ExportTarget): ExportRequestState {
   const t = useTranslations();
   const track = useTrackTask();
   const [outcome, setOutcome] = useState<Outcome<unknown>>();
@@ -58,7 +88,7 @@ export function useExportRequest(projectId: string, revisionId: string): ExportR
   const [busy, setBusy] = useState(false);
   // The task of the last export asked — else, mounted anew, the export of the revision that runs
   // (#3404): the request waits while it runs, given back at its end.
-  const aim = taskAim("export", revisionId);
+  const aim = taskAim("export", "portfolio" in target ? PORTFOLIO : target.revisionId);
   const [exporting, setExporting] = useState<string>();
   const found = useRunningTask(aim);
   const running = useTaskRunning(exporting ?? found);
@@ -71,12 +101,14 @@ export function useExportRequest(projectId: string, revisionId: string): ExportR
   const waiting = busy || running || reading;
   // A link clicked while the export is asked waits for it, and is not followed when refused.
   const held = useHeldCommand();
-  const ask = (kind: FileExportKind, more: Partial<ExportRequest> = {}) => {
+  const ask = (kind: ExportKind, more: Partial<ExportRequest> = {}) => {
     if (waiting) {
       return;
     }
-    const request: ExportRequest = { ...more, kind, revision_id: revisionId };
-    const command = () => requestFileExport(projectId, request);
+    const command = commandOf(target, kind, more);
+    if (command === undefined) {
+      return;
+    }
     setBusy(true);
     void held(command()).then((result) => {
       setBusy(false);

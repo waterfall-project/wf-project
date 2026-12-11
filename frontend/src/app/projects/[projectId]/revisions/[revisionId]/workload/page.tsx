@@ -28,6 +28,7 @@ import { OPTIONAL_READ_REFUSALS, readOrRefused, readUnlessRefused } from "@/api/
 import { serverClient } from "@/api/server";
 import { ContextBanner } from "@/components/context/context-banner";
 import { type ProjectReading, readProjectContext } from "@/components/context/reading";
+import { projectBreakdownExportView } from "@/components/exchanges/breakdown-export";
 import { LEAF_DENSITY, LEAF_ICONS } from "@/components/shell/function-display";
 import { DETAIL_GRID_KEY } from "@/components/workload/detail-rows";
 import { planningOf, WorkloadDetailSection } from "@/components/workload/detail-section";
@@ -181,7 +182,21 @@ function WorkloadScreen({
   const { project } = reading;
   return (
     <Screen density={LEAF_DENSITY["FBS-4.4.4"]}>
-      <PageHeader title={t("functions.workload")} icon={LEAF_ICONS["FBS-4.4.4"]} />
+      <PageHeader
+        title={t("functions.workload")}
+        icon={LEAF_ICONS["FBS-4.4.4"]}
+        views={{
+          // A basis the API refuses has no table to export (US-4270).
+          exportMenu:
+            read.workload.kind === "refused"
+              ? undefined
+              : projectBreakdownExportView(reading.revision, "workload_detail", {
+                  basis: asked.basis,
+                  markedRevision: asked.revision,
+                  orgNode: asked.orgNode,
+                }),
+        }}
+      />
       <WorkloadSection
         workload={read.workload}
         asked={asked}

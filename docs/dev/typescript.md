@@ -161,20 +161,22 @@ qu'un bouton qui ouvre un dialogue le dise, la revue.
 
 L'en-tête d'un écran (`PageHeader`) mène à d'autres vues par sa liste déclarée, `views` : l'écran
 nomme les vues qu'il offre et leurs adresses, et l'en-tête les dessine d'après `HEADER_VIEWS`
-(`components/shell/header-views.ts`). Chaque vue y porte une icône et un libellé court, de deux
-mots au plus (`commands.<commande>.short` : « Kanban », « Charge », « Dépenses », « Importer /
+(`components/shell/header-views.ts`). Chaque vue y porte une icône et un libellé court, de deux mots
+au plus (`commands.<commande>.short` : « Kanban », « Charge », « Dépenses », « Importer /
 Exporter ») ; le nom complet de la fonction est dans son infobulle, et en titre de la page
 d'arrivée. L'ordre est celui de la table, le même partout : les vues liées — Kanban, Charge,
-Dépenses —, les autres vues, puis le menu « Exporter » (`exportMenu`,
-d'une grille qui liste ses exports), et « Importer / Exporter » en dernier. Une vue nouvelle s'ajoute à
-la table, jamais en lien écrit dans un écran. Quand la place manque, toutes les vues passent ensemble
-en icône seule, par une requête de conteneur CSS sur l'en-tête (`@container/header`, seuils de
-`COLLAPSE` selon leur nombre : cinq, le dernier à 66 rem), sans script ; le libellé reste lu (`sr-only`), qui est le nom
-accessible, et l'infobulle reste. Une vue est un lien, hormis `exportMenu`, un menu : le bouton « Exporter » d'une grille, qui exporte
-sans la quitter — la seule exception. `actions` ne porte que les commandes de l'objet de l'écran :
-aucun lien — hors le choix d'une chronologie, qui est l'écran même (`TimelineChoice`) —, et aucun
-filtre de la grille, qui va dans « Filtres », à la barre de la grille, où son état se voit sans
-rien ouvrir (« Tâches non démarrées » du reste à engager, `TreeFilters`).
+Dépenses —, les autres vues, puis le menu « Exporter » (`exportMenu`, d'une grille qui liste ses
+exports ou d'une table de ventilation), et « Importer / Exporter » en dernier. Une vue nouvelle
+s'ajoute à la table, jamais en lien écrit dans un écran. Quand la place manque, toutes les vues
+passent ensemble en icône seule, par une requête de conteneur CSS sur l'en-tête
+(`@container/header`, seuils de `COLLAPSE` selon leur nombre : cinq, le dernier à 66 rem), sans
+script ; le libellé reste lu (`sr-only`), qui est le nom accessible, et l'infobulle reste. Une vue
+est un lien, hormis `exportMenu`, un menu : le bouton « Exporter » d'une grille ou d'une table de
+ventilation mensuelle (dépenses, charge d'un projet, charge agrégée du portefeuille, US-4270), qui
+exporte sans quitter l'écran — la seule exception. `actions` ne porte que les commandes de l'objet
+de l'écran : aucun lien — hors le choix d'une chronologie, qui est l'écran même (`TimelineChoice`)
+—, et aucun filtre de la grille, qui va dans « Filtres », à la barre de la grille, où son état se
+voit sans rien ouvrir (« Tâches non démarrées » du reste à engager, `TreeFilters`).
 
 *Pourquoi* : des boutons d'en-tête arbitrés un à un — texte long, icône et texte, icône seule — ne
 se reconnaissent pas d'un écran à l'autre (#5681, US-4320). *Contrôle* :

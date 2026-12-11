@@ -10,6 +10,7 @@ import {
   applyFileImport,
   openFileImport,
   requestFileExport,
+  requestPortfolioExport,
   setFileImportDurationRule,
 } from "./exchanges";
 
@@ -126,6 +127,24 @@ describe("the server actions of the exchanges", () => {
         undefined,
       ],
       ["POST /projects/{project_id}/exports", `/projects/${PROJECT}/exports`, request],
+    ]);
+  });
+
+  it("ask the export of the aggregated workload of the portfolio, which has no revision [US-4270]", async () => {
+    const client = serve({
+      "POST /portfolio/exports": { example: "task_portfolio_export_queued", status: 202 },
+    });
+    const request = {
+      kind: "portfolio_workload_detail",
+      horizon_months: 12,
+      under_load_threshold: "0.3",
+    } as const;
+    expect(await requestPortfolioExport(request)).toEqual({
+      kind: "done",
+      data: example("task_portfolio_export_queued"),
+    });
+    expect(client.calls.map(({ route, path, body }) => [route, path, body])).toEqual([
+      ["POST /portfolio/exports", "/portfolio/exports", request],
     ]);
   });
 

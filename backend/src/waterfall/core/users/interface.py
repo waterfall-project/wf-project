@@ -85,6 +85,7 @@ from waterfall.core.users.password_link import (
     lock_link_holder,
     no_judge,
     not_local,
+    unknown_to_identity_provider,
 )
 from waterfall.core.users.personal import (
     Avatar,
@@ -232,6 +233,7 @@ __all__ = [
     "origin_of",
     "password_link_holder",
     "password_link_not_local",
+    "password_link_unknown_to_identity_provider",
     "put_avatar",
     "read_account",
     "read_account_label",
@@ -700,6 +702,11 @@ def password_link_holder(session: Session, user_id: UUID, judge: Callable[[], ob
 def password_link_not_local() -> ConflictError:
     """Refuse a link to an account the provider says is not local after all (409)."""
     return not_local()
+
+
+def password_link_unknown_to_identity_provider() -> ConflictError:
+    """Refuse a link to an account the provider says it does not hold (409, US-4380)."""
+    return unknown_to_identity_provider()
 
 
 def inscribe_password_link(

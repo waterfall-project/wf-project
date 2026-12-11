@@ -2368,7 +2368,19 @@
     "done": "The amendment “{label}” is abandoned."
   },
   "amendmentLate": {
-    "note": "The amendment “{label}” is out of date: the main structure has received writes since it was opened. Update it before making it contractual."
+    "note": "The amendment “{label}” is out of date: the main structure has received writes since its last update. Contractualising it updates it first, asking nothing when the update signals nothing."
+  },
+  "amendmentUpdate": {
+    "updating": "Updating the amendment “{label}”…",
+    "title": "Update of the amendment",
+    "keeps": "The update of the amendment “{label}” keeps a value against the project: it is not applied automatically, and the amendment stays out of date. Confirm it to apply it.",
+    "refused": "The update of the amendment “{label}” is refused: the amendment stays out of date. Correct it, then update it.",
+    "confirm": "Confirm the update of the amendment",
+    "close": "Close",
+    "done": "The amendment “{label}” was updated. Enter again.",
+    "updated": "The amendment “{label}” was updated.",
+    "opened": "The amendment “{label}” was out of date: it was updated automatically, without changing anything it designates, and the grid shows what the project received.",
+    "confirmed": "The amendment “{label}” is up to date."
   },
   "ownEstimateLate": {
     "note": "The own estimate “{label}” is out of date: the main structure has changed since its last update. At the first entry it is updated; the screen asks nothing when the update signals nothing."
@@ -2452,7 +2464,11 @@
     "reread": "Read the report again",
     "queued": "The merge is handed to the background worker under the version name “{version}”; it is followed in “Background tasks”.",
     "reference": "The merge is done: “{version}” is the new reference revision.",
-    "seeRevisions": "See the revisions"
+    "seeRevisions": "See the revisions",
+    "updating": "The amendment “{label}” is out of date: updating it before the merge…",
+    "updatedFirst": "The amendment “{label}” was out of date: it was updated automatically before the merge, without changing anything it designates.",
+    "keepsFirst": "The contractualisation does not go through: the update of the amendment “{label}” keeps a value against the project, and the amendment stays out of date. Confirm it first with “Update the amendment”.",
+    "refusedFirst": "The contractualisation does not go through: the update of the amendment “{label}” is refused, and the amendment stays out of date. Correct it, then update it with “Update the amendment”."
   },
   "revisionCommands": {
     "create": "Open a current revision",
@@ -2734,7 +2750,7 @@
       "outOfDateSince": "Out of date since",
       "pruned": "Reduced to what it designates",
       "prevents": {
-        "contract": "Prevents making it contractual.",
+        "contract": "Making it contractual starts with its update.",
         "marking": "Prevents marking the revision and making an amendment contractual.",
         "unknown": "What it prevents could not be determined."
       }
@@ -3717,6 +3733,7 @@
     "duplicate_rows": "{count, plural, one {Other line} other {Other lines}} of the file with the same document and item: {rows}.",
     "project_terminal": "The project is closed: it no longer changes.",
     "revision_marked": "The revision is marked: it no longer changes.",
+    "unknown_to_identity_provider": "The account no longer exists at the identity provider: it can no longer sign in.",
     "subordinates": "{count, plural, one {It takes this value from its subordinate} other {It takes this value from its subordinates}}: {tasks}.",
     "subordinates_unnamed": "{count, plural, one {It takes this value from its subordinate.} other {It takes this value from its # subordinates.}}",
     "missing_rates": "Without an hourly rate: {categories}.",
@@ -4871,8 +4888,7 @@
       "purgedListed": "The import the address names no longer exists: it was deleted at the end of its retention or on its abandonment. The imports of the project are listed below.",
       "title": "Imports of the project",
       "none": "No import has been opened on this project yet.",
-      "noneHere": "None of the {read, plural, one {# import} other {# imports}} of this page is of this kind of file; the other pages may hold some.",
-      "someHere": "{shown, plural, one {# import} other {# imports}} of the {read} on this page {shown, plural, one {is} other {are}} of this kind of file.",
+      "noneOfKind": "No import of this kind of file on this project.",
       "file": "File",
       "kind": "Kind",
       "status": "Status",

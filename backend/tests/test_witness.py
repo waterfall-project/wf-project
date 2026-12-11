@@ -179,8 +179,36 @@ def test_a_loading_that_writes_nothing_succeeds_and_says_the_witness_is_there(
 
     monkeypatch.setattr(loader, "SLICES", tuple((name, held) for name in ORDER))
     assert load_witness(settings) == 0
-    assert events(logs) == ["witness.already_loaded"]
+    assert events(logs) == ["witness.already_loaded", "witness.accounts_cannot_sign_in"]
     assert {record["correlation_id"] for record in logs.records} != {None}
+
+
+@pytest.mark.story("US-4380")
+def test_a_loading_ends_saying_the_accounts_of_the_witness_cannot_sign_in(
+    settings: WitnessSettings,
+    logs: Logs,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # « load-witness termine en disant que les comptes du témoin n'existent pas chez le
+    # fournisseur d'identité et ne peuvent pas se connecter » : the last thing it says, as a
+    # notice, not an error — whether it wrote or found the witness there.
+    def writing(session: Session, witness: Witness) -> bool:
+        del session, witness
+        return True
+
+    monkeypatch.setattr(loader, "SLICES", tuple((name, writing) for name in ORDER))
+    assert load_witness(settings) == 0
+    assert events(logs) == ["witness.loaded", "witness.accounts_cannot_sign_in"]
+    (notice,) = logs.named("witness.accounts_cannot_sign_in")
+    assert notice["level"] == "info"
+    assert notice["correlation_id"] is not None
+    said = capsys.readouterr().err
+    assert said.endswith(
+        "waterfall-api load-witness: notice: the accounts of the witness do not exist in the"
+        " identity provider and cannot sign in; create an account from the screen of the"
+        " accounts to sign in (INSTALL.md)\n"
+    )
 
 
 def test_a_slice_refused_writes_nothing_of_the_slices_before_it(
@@ -664,7 +692,7 @@ def test_a_second_loading_on_the_same_platform_writes_nothing_and_says_the_witne
     before, held = audited(), identifying(witness)
     logs.clear()
     assert load(service_database_url) == 0
-    assert events(logs) == ["witness.already_loaded"]
+    assert events(logs) == ["witness.already_loaded", "witness.accounts_cannot_sign_in"]
     assert audited() == before
     assert identifying(witness) == held
 

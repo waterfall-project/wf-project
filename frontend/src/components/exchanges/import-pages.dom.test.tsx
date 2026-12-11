@@ -26,10 +26,10 @@ vi.mock("next/navigation", async (original) => ({
 }));
 
 describe("the list of the imports of a nature", () => {
-  it("says the usual empty list, not « none of the 0 », for a page past the end read with a nature [US-4260]", () => {
+  it("says the usual empty list, not « none of the 0 », for a page past the end [US-4260]", () => {
     render(
       <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
-        <ImportList imports={[]} total={7} read={0} current={undefined} start={PATHNAME} />
+        <ImportList imports={[]} total={7} current={undefined} start={PATHNAME} />
       </NextIntlClientProvider>,
     );
     expect(screen.queryByRole("table")).toBeNull();

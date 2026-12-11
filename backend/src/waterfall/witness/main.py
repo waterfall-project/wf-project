@@ -9,7 +9,9 @@ loadings apart, each slice in its order (``loader``), every identifier the witne
 drawn in order (``drawn_in_order``), so that two loadings give the same ones: a failure — a file
 that strays from the contract, an identifier already held — writes nothing and ends it (1), said in
 the structured logs. Run again on a platform that holds the witness, it writes nothing and succeeds,
-saying so.
+saying so. A success ends with a notice: the accounts of the witness exist in Waterfall alone, the
+identity provider does not hold them, and they cannot sign in (US-4380) — they are not created
+there, by a decision of 2026-12-08; ``INSTALL.md`` says how to create an account that signs in.
 
 The command ``waterfall-api`` starts here: ``load-witness`` loads, ``load-reference`` loads the
 witness then the reference set (``reference_load``, US-2950), ``check-reference`` checks it
@@ -46,6 +48,11 @@ if TYPE_CHECKING:
 COMMAND = "load-witness"
 # The key of the advisory lock of the transaction that loads the witness.
 WITNESS_LOCK = 4_200_810
+# The notice a loading ends with, on the error output, as the warnings of ``load-reference`` are.
+ACCOUNTS_NOTICE = (
+    "the accounts of the witness do not exist in the identity provider and cannot sign in;"
+    " create an account from the screen of the accounts to sign in (INSTALL.md)"
+)
 # The instant the identifiers the loader draws bear: the installation of the witness, before any
 # identifier the service draws afterwards (US-2650/L1).
 DRAWN_AT = datetime(2025, 9, 1, 9, 0, tzinfo=UTC)
@@ -112,6 +119,17 @@ def _load(database: Database, directory: Path) -> int:
             logger.info("witness.loaded", slices=written)
         else:
             logger.info("witness.already_loaded")
+        _say_accounts_cannot_sign_in()
         return 0
     logger.error("witness.refused", code=refusal[0], params=refusal[1])
     return 1
+
+
+def _say_accounts_cannot_sign_in() -> None:
+    """End a loading by saying its accounts cannot sign in: the provider does not hold them.
+
+    Neither a failure nor a fault of the platform: a notice, logged as such and written for the
+    operator who reads the command's output (US-4380).
+    """
+    logger.info("witness.accounts_cannot_sign_in")
+    sys.stderr.write(f"{api.NAME} {COMMAND}: notice: {ACCOUNTS_NOTICE}\n")

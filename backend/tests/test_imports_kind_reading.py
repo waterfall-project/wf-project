@@ -162,6 +162,44 @@ def test_the_list_of_the_imports_gives_and_counts_the_kinds_its_caller_reads_alo
     assert refusal(api.get(path(stage), headers=stage.outsider.headers))[:2] == (404, "NOT_FOUND")
 
 
+# The criterion is the US's own (#6132): none of the Vérif of WF-INTF-0080 states a filter of the
+# list by nature of import.
+@pytest.mark.story("US-4260")
+@pytest.mark.usefixtures("kinds")
+def test_the_list_of_the_imports_filters_by_kind_and_counts_the_kind_alone(
+    api: ContractClient, stage: Scene, realm: TestRealm
+) -> None:
+    # The history of one kind reads page by page: the total counts the imports of that
+    # kind, a page past the first still full of them, and without ``kind`` the list is unchanged.
+    remaining = [opened_as(api, stage, stage.manager, "remaining") for _ in range(3)]
+    schedule = [opened_as(api, stage, stage.manager, "ms_project_schedule") for _ in range(2)]
+    whole = listed(api, stage, stage.manager)
+    assert whole["meta"] == {"limit": 50, "offset": 0, "total": 5}
+    assert [each["import_id"] for each in whole["items"]] == [*schedule[::-1], *remaining[::-1]]
+
+    def page(who: Person, **query: Any) -> dict[str, Any]:
+        response = api.get(path(stage), headers=who.headers, params=query)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    first = page(stage.manager, kind="remaining", limit=2)
+    assert [each["import_id"] for each in first["items"]] == remaining[::-1][:2]
+    assert first["meta"] == {"limit": 2, "offset": 0, "total": 3}
+    second = page(stage.manager, kind="remaining", limit=2, offset=2)
+    assert [each["import_id"] for each in second["items"]] == remaining[::-1][2:]
+    assert second["meta"] == {"limit": 2, "offset": 2, "total": 3}
+    other = page(stage.manager, kind="ms_project_schedule")
+    assert [each["import_id"] for each in other["items"]] == schedule[::-1]
+    assert other["meta"]["total"] == 2
+    assert page(stage.manager, kind="estimate")["meta"]["total"] == 0
+    # A kind its caller does not read stays neither listed nor counted.
+    assert page(planner(stage, realm), kind="remaining")["meta"]["total"] == 0
+    # A kind outside the enumeration is refused as any malformed query is.
+    refused = api.get(path(stage), headers=stage.manager.headers, params={"kind": "invoices"})
+    assert refusal(refused)[:2] == (422, "VALIDATION_FAILED")
+    assert [each["pointer"] for each in refused.json()["fields"]] == ["/query/kind"]
+
+
 @pytest.mark.requirement("WF-ADM-0110-A")
 @pytest.mark.usefixtures("kinds")
 def test_an_import_of_a_kind_its_caller_does_not_read_is_answered_as_an_unknown_import(

@@ -280,6 +280,16 @@ précédent, tant que l'administrateur n'a pas de mot de passe.
 (`fixtures/api`), celui que sert le faux back. Elle demande une plateforme amorcée ; relancée, elle
 n'écrit rien. Sans le témoin, la plateforme ne porte que ce que l'amorçage écrit.
 
+Les comptes du témoin n'existent que dans Waterfall : Keycloak, le fournisseur d'identité, ne les
+connaît pas, et ils ne peuvent pas se connecter. La commande le dit en finissant
+(`witness.accounts_cannot_sign_in`). Leur lien de fixation et le renvoi de leur invitation sont
+refusés : le compte n'existe pas chez le fournisseur d'identité (US-4380). On ne les y crée pas.
+Pour se connecter sous un autre compte que le premier administrateur, on en crée un, une fois le
+front lancé (étape 4) : connecté en administrateur, dans « Comptes utilisateurs », « Créer un
+compte local » crée le compte dans Keycloak et dans Waterfall, et lui envoie son invitation, qui
+arrive dans Mailpit. Le lien de l'invitation, ou celui que donne la commande « Lien » de l'écran,
+fixe son mot de passe. On lui donne ensuite ses rôles, sur le même écran.
+
 ### 4. Lancer le front et se connecter
 
 Depuis la racine, avant d'ouvrir le lien de l'étape 3 : à la fin de l'amorçage, Keycloak renvoie

@@ -306,6 +306,7 @@ class ImportPage:
 
     limit: int
     offset: int
+    kind: ExchangeKind | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -708,10 +709,15 @@ def list_imports(
 
     Only the imports of the kinds ``viewer`` consults are listed, and counted (#2473). Each is read
     as ``getImport`` reads it, its expiry and the end of its task judged at ``now``; its report is
-    not loaded, a list not saying it (US-3250).
+    not loaded, a list not saying it (US-3250). A page that names a kind keeps the imports of that
+    kind alone, among those the viewer consults, and the total counts them alone (US-4260; #6132).
     """
     limit, offset = page.limit, page.offset
-    kinds = [kind for kind in formats() if _readable(kind, viewer)]
+    kinds = [
+        kind
+        for kind in formats()
+        if _readable(kind, viewer) and (page.kind is None or kind == page.kind)
+    ]
     kept = (ImportReport.project_id == project_id) & ImportReport.kind.in_(kinds)
     total = session.scalar(select(func.count()).select_from(ImportReport).where(kept)) or 0
     rows = session.execute(
