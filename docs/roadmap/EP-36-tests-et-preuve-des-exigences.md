@@ -427,6 +427,33 @@ Reçu d'EP-42 le 2026-12-10 (décision de l'auteur), relevé aux revues locales 
   150 rôles tirés ; des rôles propres aux 300 projets du faux back, pour que l'exemple de
   `getPortfolioWorkload` et `listResourceRoles` se recoupent.
 
+Reçu d'EP-42 le 2026-12-11 (décision de l'auteur), relevé aux revues locales de ses lots :
+
+- #6180 — outil : le test du chart sans stockage (`test_chartnotification.py`) ne vérifie pas le
+  tableau de la plateforme ;
+- #6182 — front : le commentaire de `health` (`e2e/service/components.ts`) dit que le worker
+  n'expose aucun port, alors qu'il sert ses métriques ;
+- #6183 — outil : `test_the_roles_of_the_workload_are_those_of_the_universe`
+  (`test_mockdata.py`) n'éprouve plus que des capacités positives ;
+- #6185 — front : le test des bornes des rôles (`reference/resources/page.test.tsx`) lit sa borne
+  dans une autre fixture que celle qu'il sert ;
+- #6186 — front : la capacité attendue du technicien (`resource-commands.dom.test.tsx`) se forme
+  par un remplacement du point, sans le format français ;
+- #6188 — back : `EXTENSION_REFUSALS` (`platform/keycloak_admin.py`) n'est pas liée par le typage
+  à `InvitationFailure` ;
+- #6192 — front : le diagnostic et le commentaire de l'attente d'un conteneur relancé
+  (`e2e/service/components.ts`, `ready`) ;
+- #6204 — front : une page au-delà de la fin de l'historique des imports (`import-list.tsx`) dit
+  qu'aucun import n'a été ouvert ;
+- #6205 — front : l'absence du bouton « Exporter » sans `export_estimate` n'est plus éprouvée par
+  les tests des pages des dépenses et du plan de charge ;
+- #6209 — front : `tellRefusal` (`gesture-engine.tsx`) efface un refus déjà affiché quand l'écran
+  a dit la retenue ;
+- #6213 — outil : quatre défauts mineurs de l'essai du test de restauration du chart
+  (`chartrestoretest.py`, `test_chartrestoretest.py`) ;
+- #6214 — outil : l'essai du test de restauration attend 2 400 s si le pod du test a disparu
+  avant d'être listé.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
