@@ -1,13 +1,13 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The vertical axis of a chart of load (US-4330, #5644), shared by the aggregated workload and the
- * workload of a project: the axis of hours reaches the capacity when it is within the reach of the
- * bars, so that its dashed line is drawn above them; when the capacity is far above the tallest
- * bar, the axis stops a little above that bar — the bars would be crushed into a line otherwise —
- * and the capacity is recalled by a label at the top of the chart, with its value, in place of a
- * line out of the field. The hours are the server's strings: only the tallest total is read here,
- * nothing is summed (WF-ARC-0020).
+ * The vertical axis of a chart of load (US-4330, #5644), used by the aggregated workload: the axis
+ * of hours reaches the capacity when it is within the reach of the bars, so that its dashed line
+ * is drawn above them; when the capacity is far above the tallest bar, the axis stops a little
+ * above that bar — the bars would be crushed into a line otherwise — and the capacity is recalled
+ * by a label at the top of the chart, with its value, in place of a line out of the field. The
+ * chart of a project draws no capacity, so it does not use this rule (#375 b). The hours are the
+ * server's strings: only the tallest total is read here, nothing is summed (WF-ARC-0020).
  */
 
 /** The capacity is "far" when it is more than this many times the tallest bar. */
