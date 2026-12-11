@@ -466,7 +466,16 @@ Reçu d'EP-42 le 2026-12-11 (décision de l'auteur), relevé aux revues locales 
   test qui relit la page (reçu le 2026-12-11, revue d'US-4300/L2) ;
 - #6277 — outil : le commentaire de l'attente du rapport dans `copy-service.spec.ts` (l. 151-157)
   à resserrer, et l'entrée #6033 de `tools/queue-known.toml` dont `frequency` cite la ligne 152
-  d'avant US-3990b (reçu le 2026-12-11, revue d'US-3990b).
+  d'avant US-3990b (reçu le 2026-12-11, revue d'US-3990b) ;
+- #6300 — front : le test du fond sombre du liseré (`ui/color-tint.test.ts`) lit
+  `FRIEZE_BACKGROUNDS[1]` au lieu de recopier `#0b111b` (reçu le 2026-12-11, revue
+  d'US-4300/L2b) ;
+- #6301 — outil : deux lignes trop longues à recouper, `restore-test.yaml:347` (commentaire du
+  conteneur `api`) et `docs/exploitation/test-de-restauration.md:85` (reçu le 2026-12-11, revue
+  d'US-4410/L4b) ;
+- #6302 — outil : vérifier qu'un test de `confined_at_start` (`test_chartrestoretest.py`)
+  constate encore que le pod avec l'attente est attendu jusqu'à sa fin, et sinon l'ajouter par une
+  assertion de comportement (reçu le 2026-12-11, revue d'US-4410/L4b).
 
 ## Conception
 
