@@ -69,7 +69,7 @@ import { pressesKey, shortcutKeys } from "@/components/commands/shortcuts";
 import { useKeptWriter } from "@/components/grid/settings";
 import { Button } from "@/components/ui/button";
 import { ColorFill, ColorLine } from "@/components/ui/color-swatch";
-import { labelInk } from "@/components/ui/color-tint";
+import { labelInk, needsRim } from "@/components/ui/color-tint";
 import {
   Table,
   TableBody,
@@ -249,6 +249,16 @@ function friezeOption(
     return {
       type: "group",
       children: [
+        // A colour too close to the background to be a graphic of its own gets a rim of the ink.
+        ...(colour !== undefined && needsRim(colour)
+          ? [
+              {
+                type: "line" as const,
+                shape: { x1: x, y1: top, x2: x, y2: bottom },
+                style: { stroke: palette.mark, lineDash: [4, 3], lineWidth: 4 },
+              },
+            ]
+          : []),
         {
           type: "line",
           shape: { x1: x, y1: top, x2: x, y2: bottom },
@@ -710,6 +720,18 @@ function Frieze({
                     {...choose(each.id)}
                   >
                     <title>{each.label}</title>
+                    {colour !== undefined && needsRim(colour) ? (
+                      <line
+                        data-rim=""
+                        x1="0"
+                        x2="0"
+                        y1="0"
+                        y2={shownLanes * LANE}
+                        className="stroke-foreground"
+                        strokeWidth={5}
+                        strokeDasharray="4 3"
+                      />
+                    ) : null}
                     <ColorLine
                       colour={colour}
                       x1="0"

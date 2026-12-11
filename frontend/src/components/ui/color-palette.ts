@@ -23,6 +23,16 @@ export const LIGHT_INK = "#ffffff";
  */
 export const DARK_INK = "#000000";
 
+/**
+ * The backgrounds of the frieze in the charter, light and dark mode (`--background`,
+ * `theme/globals.css`; `contrast.test.ts` holds the two together). The line of a milestone is
+ * judged against both, as no component asks which mode shows.
+ */
+export const FRIEZE_BACKGROUNDS: readonly string[] = ["#f3f5f8", "#0b111b"];
+
+/** The least contrast a graphic that carries meaning keeps with its background (WCAG 1.4.11). */
+export const GRAPHIC_CONTRAST = 3;
+
 /** One hue of the palette. */
 export interface Hue {
   /** The key of its name in the catalogue. */

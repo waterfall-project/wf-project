@@ -16,6 +16,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { components } from "@/api/generated/schema";
+import { FRIEZE_BACKGROUNDS } from "@/components/ui/color-palette";
 import type { ProjectState } from "@/api/project-state";
 
 const CSS = readFileSync(join(import.meta.dirname, "globals.css"), "utf-8");
@@ -324,6 +325,13 @@ describe("the side bar", () => {
 });
 
 describe("the colours of the charter of EP-25", () => {
+  it("keep the backgrounds of the frieze that a milestone is judged against", () => {
+    expect(FRIEZE_BACKGROUNDS).toEqual([
+      colour("background", "light"),
+      colour("background", "dark"),
+    ]);
+  });
+
   it("paint the page, the cards and the primary in light mode as the mock-up does", () => {
     // En mode clair, la page a un fond gris pâle (#f3f5f8) ; la couleur primaire est le bleu
     // nuit (#14233b), le bleu du logo ne servant plus qu'au logo (#3079).

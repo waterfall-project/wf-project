@@ -706,8 +706,8 @@ describe("the colours of the frieze [US-4300]", () => {
     }
     expect(frieze()).toHaveAttribute("aria-activedescendant", milestone().id);
     await colour(user, "Orange");
-    expect(milestone().querySelector("line")).toHaveStyle({ stroke: "#f97316" });
-    expect(milestone().querySelector("line")).toHaveAttribute("stroke-dasharray", "4 3");
+    const line = milestone().querySelector('line:not([data-rim])[stroke-dasharray="4 3"]');
+    expect(line).toHaveStyle({ stroke: "#f97316" }); // dashed, a rim lying under it
     expect(milestone()).toHaveTextContent("Réception des études");
     await waitFor(
       () => {
