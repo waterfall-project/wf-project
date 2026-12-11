@@ -1603,8 +1603,14 @@ la case de matrice une colonne de `Signal` ; la matrice des risques, un nuage de
 de droite n'existe plus —, dont les bulles sont les risques des états du filtre, et sous lui la
 table du décompte par case, ses axes nommés par les bornes que rend le serveur, chaque case par son
 signal et son nombre de risques ; et, quand l'adresse nomme un risque (`risk`) — d'un clic sur sa
-bulle ou sur son libellé —, son détail, dans une colonne à côté de la grille qui garde de quoi le
-lire (la page défile dans une fenêtre trop basse) : notes, ligne de provision présente ou retirée à
+bulle ou sur son libellé —, son détail, dans un panneau glissant depuis la droite, par-dessus la page
+(`risk-sheet.tsx`, `ui/sheet.tsx`, US-4360) : la page garde sa largeur, le panneau — plus large que
+l'ancienne colonne — la recouvre. Il est monté tant que l'adresse nomme le risque ; Échap et sa commande
+de fermeture écrivent l'adresse sans lui et rendent le focus à la cellule du libellé du risque dans la
+table ; « Risque précédent » et « Risque suivant », dans son en-tête, parcourent les risques de la page
+de la table telle que le serveur la rend — filtre, tri et page compris — sans le fermer, et sont
+indisponibles (`aria-disabled`) aux deux bouts. Les dialogues de ses commandes s'ouvrent au-dessus
+de lui (portails de Radix, empilés après le sien). Il porte : notes, ligne de provision présente ou retirée à
 la survenance, avec la catégorie et le sous-projet que le risque désigne pour elle, par les libellés
 que le serveur résout — la catégorie dite désactivée quand elle ou sa nature l'est
 (`provision_cost_category_is_active`), la provision hors sous-projet quand il n'en désigne aucun

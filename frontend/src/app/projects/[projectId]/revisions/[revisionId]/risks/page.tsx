@@ -10,10 +10,10 @@
  * filter by state; the grid of the risks, a page of them, sorted, searched, filtered and paged by
  * the server as the address asks (`sort_by`, `search`, `states`, `limit`, `offset`, under the names
  * of the contract), with its pages and « Lignes par page » under it; the risk matrix
- * of the revision; and, when the address names one (`risk`), the detail of a risk — its notes, its
- * provision line, the history of its reviews. Every figure as the API gives it: the front
- * computes, sorts and filters nothing. A read the API refuses, or cannot answer, is thrown for the
- * pages of the shell to say.
+ * of the revision; and, when the address names one (`risk`), the detail of a risk in a sheet over
+ * the page — its notes, its provision line, the history of its reviews. Every figure as the API
+ * gives it: the front computes, sorts and filters nothing. A read the API refuses, or cannot
+ * answer, is thrown for the pages of the shell to say.
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -74,6 +74,7 @@ import {
 } from "@/components/risks/risk-grid";
 import { ProjectRiskMatrix } from "@/components/risks/risk-bubble-chart";
 import type { RiskMatrix } from "@/components/risks/risk-matrix";
+import { RiskSheet } from "@/components/risks/risk-sheet";
 import { RisksGrid } from "@/components/risks/risks-grid";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";
@@ -477,11 +478,7 @@ export default async function RisksPage({
         <Suspense fallback={<RiskMatrixLoading />}>
           <Streamed content={drawing} />
         </Suspense>
-        {/* The detail of a risk, beside the grid, keeps the height to read it in: the window too
-              low for the chart, the grid and the detail scrolls the page. */}
-        <div
-          className={`flex flex-col gap-4 lg:flex-1 lg:flex-row ${detail === undefined ? "lg:min-h-0" : "lg:min-h-96"}`}
-        >
+        <div className="flex flex-col gap-4 lg:min-h-0 lg:flex-1 lg:flex-row">
           <RisksBlock
             risks={risks}
             query={query}
@@ -494,19 +491,28 @@ export default async function RisksPage({
               <RiskFilterPanel states={states} filters={filters} fields={refusedFields(risks)} />
             }
           />
-          {detail === undefined ? null : (
-            <aside className="flex shrink-0 flex-col gap-4 lg:w-96 lg:overflow-y-auto">
-              <RiskDetail
-                {...detail}
-                projectId={at.revision.projectId}
-                revisionId={at.revision.revisionId}
-                options={choices}
-                estimate={estimate}
-                inProgress={read.revision?.status === "draft"}
-              />
-            </aside>
-          )}
         </div>
+        {/* The detail of a risk slides over the page from the right (US-4360): the page keeps its
+            width, and « précédent » and « suivant » go through the risks of the register shown. */}
+        {detail === undefined ? null : (
+          <RiskSheet
+            risk={{ id: readRisk(at.address) ?? detail.risk.risk_id, label: detail.risk.label }}
+            order={
+              risks.kind === "read"
+                ? risks.items.map((each) => ({ id: each.risk_id, label: each.label }))
+                : []
+            }
+          >
+            <RiskDetail
+              {...detail}
+              projectId={at.revision.projectId}
+              revisionId={at.revision.revisionId}
+              options={choices}
+              estimate={estimate}
+              inProgress={read.revision?.status === "draft"}
+            />
+          </RiskSheet>
+        )}
       </Screen>
     </PendingAddress>
   );

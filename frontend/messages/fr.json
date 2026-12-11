@@ -718,6 +718,9 @@
     },
     "detail": {
       "close": "Fermer le détail du risque",
+      "previous": "Risque précédent",
+      "next": "Risque suivant",
+      "steps": "Risques du registre",
       "description": "Description",
       "mitigation": "Actions de mitigation",
       "notSet": "Non renseignée",

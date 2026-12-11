@@ -81,13 +81,13 @@ test("reads the risks of a revision: the register and its totals, the detail of 
   // The detail of a risk, from its label: its notes, its provision line, its reviews.
   await grid.getByRole("link", { name: "Risque de reprise du câblage" }).click();
   await expect(page).toHaveURL(`${RISKS}?risk=${CABLING}`, { timeout: WORKING });
-  const detail = page.getByRole("region", { name: "Risque de reprise du câblage" });
+  const detail = page.getByRole("dialog", { name: "Risque de reprise du câblage", exact: true });
   await expect(detail).toContainText("Contrôle du câblage en atelier avant expédition");
   await expect(detail).toContainText("Présente dans la structure principale");
   await expect(
     detail.getByRole("table", { name: "Historique des réexamens" }).getByRole("row"),
   ).toHaveCount(5);
-  await detail.getByRole("link", { name: "Fermer le détail du risque" }).click();
+  await detail.getByRole("button", { name: "Fermer le détail du risque" }).click();
   await expect(page).toHaveURL(RISKS, { timeout: WORKING });
   await expect(detail).toHaveCount(0);
 
@@ -191,17 +191,19 @@ test("keeps the register within its pane at 1366 points, the trend column among 
   expect(await pane.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
 });
 
-test("keeps the pane of the register, and the page, from scrolling sideways at 1366 points with the detail of a risk open: the grid scrolls in its own box, which it cannot avoid at that width @shared [WF-IHM-0100-A] [US-3140] (#5558)", async ({
+test("keeps the pane of the register, and the page, from scrolling sideways at 1366 points with the detail of a risk open over them @shared [WF-IHM-0100-A] [US-3140] (#5558)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await openHydrated(page, `${RISKS}?risk=${CABLING}`);
-  await expect(page.getByRole("region", { name: "Risque de reprise du câblage" })).toBeVisible();
-  const pane = page.getByRole("region", { name: "Volet du registre" });
+  await expect(
+    page.getByRole("dialog", { name: "Risque de reprise du câblage", exact: true }),
+  ).toBeVisible();
+  // The page under the sheet is out of the accessibility tree while it is open: by its attribute.
+  const pane = page.locator('section[aria-label="Volet du registre"]');
   await expect(pane).toBeVisible();
-  // The detail takes a column beside the register, so the columns no longer fit: the grid scrolls
-  // in its own box (a table wider than its pane is the case, not a defect), never the pane or
-  // the page.
+  // The detail slides over the register, which keeps its width: neither the pane nor the page
+  // scrolls sideways (#5558).
   expect(await pane.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
   expect(
     await page.evaluate(() => {
@@ -223,7 +225,49 @@ test("leads from the label of a risk to its detail from the keyboard alone @shar
   await expect(page).toHaveURL(RISKS);
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(`${RISKS}?risk=${CABLING}`, { timeout: WORKING });
-  await expect(page.getByRole("region", { name: "Risque de reprise du câblage" })).toBeVisible();
+  await expect(
+    page.getByRole("dialog", { name: "Risque de reprise du câblage", exact: true }),
+  ).toBeVisible();
+});
+
+test("slides the detail of a risk over the page, goes through the risks from its header and gives the focus back to the row @shared [US-4360]", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await openHydrated(page, RISKS);
+  const grid = page.getByRole("grid", { name: "Registre des risques" });
+  const before = await boxOf(grid);
+  await grid.getByRole("link", { name: "Risque de reprise du câblage" }).click();
+  // The page under the sheet is out of the accessibility tree while it is open.
+  const under = page.locator('[role="grid"]');
+  const sheet = page.getByRole("dialog", { name: "Risque de reprise du câblage", exact: true });
+  await expect(sheet).toBeVisible({ timeout: WORKING });
+  // Over the page, from its right edge, wider than the 24 rem column it replaces; the page keeps
+  // its width.
+  const shown = await boxOf(sheet);
+  expect(shown.width).toBeGreaterThan(384);
+  expect(shown.x + shown.width).toBeCloseTo(1366, 0);
+  const during = await boxOf(under);
+  expect(during.width).toBeCloseTo(before.width, 0);
+  // The steps go through the register without closing the sheet, the address following.
+  const steps = sheet.getByRole("group", { name: "Risques du registre" });
+  const step = steps.getByRole("link").first();
+  await step.click();
+  await expect(page).not.toHaveURL(`${RISKS}?risk=${CABLING}`, { timeout: WORKING });
+  await expect(page).toHaveURL(/risk=/);
+  await expect(page.getByRole("dialog").first()).toBeVisible();
+  // Escape closes it, and the focus is the row of the risk shown.
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(RISKS, { timeout: WORKING });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const active = document.activeElement;
+        return active?.matches('[role="grid"] td[data-row]') === true && active.textContent;
+      }),
+    )
+    .toBeTruthy();
 });
 
 test("names the category and the sub-project a risk designates for its provision, in its detail (EP-14/L42p) @shared [WF-RIS-0010-A] [US-2640]", async ({
@@ -231,7 +275,7 @@ test("names the category and the sub-project a risk designates for its provision
 }) => {
   await openHydrated(page, `${RISKS}?risk=${CABLING}`);
   const provision = page
-    .getByRole("region", { name: "Risque de reprise du câblage" })
+    .getByRole("dialog", { name: "Risque de reprise du câblage", exact: true })
     .getByRole("region", { name: "Ligne de provision" });
   await expect(provision).toContainText(
     /Catégorie\s*Provisions pour risques\s*Sous-projet\s*Hors sous-projet/,
@@ -397,7 +441,7 @@ test("walks the screens of the cycle of a risk: identify it, open an estimate, r
 
   // Review: confirmed with no change, the status says it.
   await openHydrated(page, `${RISKS}?risk=${CABLING}`);
-  const detail = page.getByRole("region", { name: "Risque de reprise du câblage" });
+  const detail = page.getByRole("dialog", { name: "Risque de reprise du câblage", exact: true });
   await detail.getByRole("button", { name: "Réexaminer" }).click();
   const review = page.getByRole("dialog", { name: "Réexaminer « Risque de reprise du câblage »" });
   await expect(review.getByRole("textbox", { name: "Probabilité (%)" })).toHaveValue("40");
@@ -431,7 +475,7 @@ test("shows the report of the occurrence in the marks before confirming, and aba
     `declaring a risk occurred is reserved to the project managers, and the account of the run is none of PRJ-001 (#2193): its twin plays the service on a project of the run (\`risks-service.spec.ts\`)`,
   );
   await openHydrated(page, `${RISKS}?risk=${CABLING}`);
-  const detail = page.getByRole("region", { name: "Risque de reprise du câblage" });
+  const detail = page.getByRole("dialog", { name: "Risque de reprise du câblage", exact: true });
   await detail.getByRole("button", { name: "Déclarer survenu" }).click();
   const declare = detail.getByRole("form", { name: "Déclarer survenu" });
   const table = declare.getByRole("table", { name: /écarts/i });

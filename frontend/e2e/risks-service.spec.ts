@@ -36,11 +36,14 @@ test("writes the risk after a cell of its own estimate was entered and the detai
     // one the entry below will advance.
     await openHydrated(page, risks);
     await page.getByRole("link", { name: "Fuite du toit" }).click();
-    const detail = page.getByRole("region", { name: "Fuite du toit" });
+    const detail = page.getByRole("dialog", { name: "Fuite du toit", exact: true });
     await expect(detail.getByRole("button", { name: "Réexaminer" })).toBeVisible();
     // A first review, which advances the counter of the risk the detail holds.
     await detail.getByRole("button", { name: "Réexaminer" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Réexaminer" }).click();
+    await page
+      .getByRole("dialog", { name: /Réexaminer/ })
+      .getByRole("button", { name: "Réexaminer" })
+      .click();
     await expect(detail.getByRole("status").filter({ hasText: "réexaminé" })).toBeVisible({
       timeout: WORKING,
     });
@@ -105,7 +108,7 @@ test("declares a risk occurred against the service: the report, the task succeed
     // The register lists it; its detail declares it occurred, from the report the service computed.
     await openHydrated(page, risks);
     await page.getByRole("link", { name: "Grue indisponible" }).click();
-    const detail = page.getByRole("region", { name: "Grue indisponible" });
+    const detail = page.getByRole("dialog", { name: "Grue indisponible", exact: true });
     await detail.getByRole("button", { name: "Déclarer survenu" }).click();
     const declare = detail.getByRole("form", { name: "Déclarer survenu" });
     // The report of the service names the difference the path wrote (WF-RIS-0060-A, US-3100).

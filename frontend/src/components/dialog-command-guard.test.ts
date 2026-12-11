@@ -45,6 +45,8 @@ const OTHERWISE_OPENED: Readonly<Record<string, string>> = {
     "the dialogs are mounted by the commands of user-commands.tsx and user-cells.tsx, which bear aria-haspopup",
   "components/admin/role-creation.tsx":
     "the dialog is mounted by the command « Nouveau rôle » of role-commands.tsx, which bears aria-haspopup",
+  "components/risks/risk-sheet.tsx":
+    "the sheet is mounted by the page while the address names a risk, which the link of its label in the register, a bubble of the chart or a step of its header write — not by a button",
   "components/admin/restore-dialog.tsx":
     "the dialog is mounted by the command of backup-commands.tsx, which bears aria-haspopup",
 };
