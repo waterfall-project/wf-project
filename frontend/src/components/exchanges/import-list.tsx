@@ -5,7 +5,8 @@
  * WF-ARC-0100): of each, its file — a link to its report —, its kind, the status where it stopped
  * and when it was opened, in the local time of the workstation; in the order received, a page of
  * them, the way through the others under it. The list says that it is empty when no import was
- * ever opened. A section named by its label, as a server component has no identifier to give.
+ * ever opened, or none of the nature the address names. A section named by its label, as a
+ * server component has no identifier to give.
  */
 import { History } from "lucide-react";
 import Link from "next/link";
@@ -32,6 +33,8 @@ export interface ImportListProps {
   readonly start: string;
   /** Whether the address names an import that is gone, which the list says. */
   readonly purged?: boolean;
+  /** Whether the address names a nature of file, which the list is then of. */
+  readonly ofKind?: boolean;
   /** The way through the pages of the list. */
   readonly children?: ReactNode;
 }
@@ -57,6 +60,7 @@ export function ImportList({
   current,
   start,
   purged = false,
+  ofKind = false,
   children,
 }: ImportListProps) {
   const t = useTranslations();
@@ -66,7 +70,9 @@ export function ImportList({
       <div className="flex min-w-0 flex-col gap-2">
         {purged ? <PurgedImport listed /> : null}
         {total === 0 || imports.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("exchanges.list.none")}</p>
+          <p className="text-sm text-muted-foreground">
+            {t(ofKind ? "exchanges.list.noneOfKind" : "exchanges.list.none")}
+          </p>
         ) : (
           <ListTable
             label={title}

@@ -261,6 +261,7 @@ export default async function ExchangesPage({
           total={imports.meta.total}
           current={shown?.import_id}
           purged={named.kind === "purged"}
+          ofKind={kind !== undefined}
           start={start}
         >
           <ListPages

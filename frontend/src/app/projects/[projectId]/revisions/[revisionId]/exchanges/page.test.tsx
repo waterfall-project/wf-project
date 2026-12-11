@@ -44,11 +44,13 @@ vi.mock("@/session/request", async (original) => {
     },
   };
 });
+// The query of the address the browser shows, which the links of the pages are built from.
+const browser = vi.hoisted(() => ({ search: "" }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   useRouter: () => ({ push: () => undefined, refresh: () => undefined }),
   usePathname: () => PATHNAME,
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(browser.search),
 }));
 // The tracker of the shell, which a screen hands its tasks over to, is above the page.
 vi.mock("@/components/tasks/task-tracker", () => ({
@@ -124,6 +126,7 @@ function calls(route: string): string[] {
 
 beforeEach(() => {
   kept.grids = {};
+  browser.search = "";
   server.clients = [];
   server.answers = {
     "GET /me": "me",
@@ -508,6 +511,21 @@ describe("the screen of the imports and exports on a nature of file [US-4260]", 
     expect(words).not.toContain("of this kind of file");
     expect(words).not.toContain("on this page");
     expect(links(page)).toContain(`${PATHNAME}?offset=2`);
+  });
+
+  it("keeps the nature in the link to the next page of the list [US-4260]", async () => {
+    server.answers = { ...server.answers, [IMPORTS]: { example: "imports_filtered", status: 200 } };
+    browser.search = "kind=actual_costs";
+    const page = await exchangesAt({ kind: "actual_costs", limit: "2" });
+    expect(links(page)).toContain(`${PATHNAME}?kind=actual_costs&amp;offset=2`);
+  });
+
+  it("says no import of the nature the address names, not that none was ever opened [US-4260]", async () => {
+    server.answers = { ...server.answers, [IMPORTS]: { example: "imports_empty", status: 200 } };
+    const kind = text(await exchangesAt({ kind: "estimate" }));
+    expect(kind).toContain("No import of this kind of file on this project.");
+    expect(kind).not.toContain("No import has been opened on this project yet.");
+    expect(text(await exchangesAt({}))).toContain("No import has been opened on this project yet.");
   });
 
   it("shows the report of an import only on the screen of its nature, or on the whole [US-4260]", async () => {
