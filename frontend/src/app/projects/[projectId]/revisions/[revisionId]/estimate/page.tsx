@@ -321,6 +321,7 @@ export default async function EstimatePage({
             commands={screen.commands}
             gated={screen.gated}
             revision={revision}
+            version={screen.structureVersion}
           >
             <GridCard fill>
               <EstimateGrid

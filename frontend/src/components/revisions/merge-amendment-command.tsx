@@ -24,8 +24,9 @@
  * `own-estimate-entry.tsx`), or by itself outside one (`settleStructure`). The update that signals
  * nothing is applied without a question, said, and the report of the merge read on the amendment up
  * to date; one that keeps a value or is refused is not applied: the contractualisation does not go
- * through, the form says why with the report of the update, and the update stays offered by its own
- * command (`rebase-structure-command.tsx`). Done once by opening of the form, and again on a report
+ * through, the form says why — with the report of the update outside the screen of the grid, which
+ * presents that report itself, to confirm —, and the update stays offered by its own command
+ * (`rebase-structure-command.tsx`). Done once by opening of the form, and again on a report
  * read anew only while the page still says the amendment in arrears.
  *
  * The front computes nothing of the report: the lists are in the order received, the counts are the
@@ -101,16 +102,22 @@ function goesOn(update: UpdateFirst | undefined): boolean {
   );
 }
 
-/** What the form says of the update run before the merge. */
+/**
+ * What the form says of the update run before the merge: its report, when it keeps a value or is
+ * refused, only outside the screen of the grid, which presents it itself, to confirm or to correct
+ * (`own-estimate-entry.tsx`) — not twice.
+ */
 function UpdateFirstNotice({
   update,
   label,
   names,
+  presentedAbove,
   onClear,
 }: {
   readonly update: UpdateFirst | undefined;
   readonly label: string;
   readonly names: ObjectNames;
+  readonly presentedAbove: boolean;
   readonly onClear: () => void;
 }) {
   const t = useTranslations("mergeReport");
@@ -128,7 +135,7 @@ function UpdateFirstNotice({
     return (
       <div className="space-y-2">
         <p role="alert">{t(refused ? "refusedFirst" : "keepsFirst", { label })}</p>
-        <ReportBody report={update.report} nature="amendment" />
+        {presentedAbove ? null : <ReportBody report={update.report} nature="amendment" />}
       </div>
     );
   }
@@ -213,6 +220,7 @@ function ReportPanel({
   updateFirst,
   update,
   onUpdate,
+  presentedAbove,
   name,
   onName,
   description,
@@ -227,6 +235,8 @@ function ReportPanel({
   readonly updateFirst: () => Promise<Settled> | undefined;
   readonly update: UpdateFirst | undefined;
   readonly onUpdate: (update: UpdateFirst | undefined) => void;
+  /** Whether the screen of the grid runs the update, and presents its report itself. */
+  readonly presentedAbove: boolean;
   readonly name: string;
   readonly onName: (name: string) => void;
   readonly description: string;
@@ -276,6 +286,7 @@ function ReportPanel({
         update={update}
         label={amendment.label}
         names={names}
+        presentedAbove={presentedAbove}
         onClear={() => {
           onUpdate(undefined);
         }}
@@ -461,6 +472,7 @@ export function MergeAmendmentCommand({
           report={report}
           onRead={onRead}
           updateFirst={runUpdate}
+          presentedAbove={screenUpdate !== undefined}
           update={update}
           onUpdate={onUpdate}
           name={name}

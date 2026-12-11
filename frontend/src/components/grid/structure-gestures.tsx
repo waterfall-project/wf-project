@@ -72,6 +72,7 @@ import {
   type Entry,
   type EntryGuard,
   type Fresh,
+  toldByScreen,
   useEntryGuard,
 } from "@/components/revisions/entry-guard";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -579,6 +580,7 @@ function nodesAdapter<Row extends GridNode>(
     },
     follow: (refusal) => startedRefusal(refusal, scope.structure, t("toRemaining")),
     stale: readsStale,
+    toldAbove: toldByScreen,
     more: (row, { cell, took, rows, applied, separated }, tools) =>
       row === undefined || choices === undefined ? null : (
         <ChoiceMenuItems

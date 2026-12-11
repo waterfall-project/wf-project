@@ -12,8 +12,9 @@
  * none of it but by the word of the report (`signals`).
  *
  * The update applied without a question is the very request the user confirms otherwise — the
- * same operation, the same two counters read, under the same session —: the service records it
- * alike (US-4240). It is not undoable (WF-IHM-0110).
+ * same operation, the same two counters read, under the same session. The service records no
+ * update in the audit log, whether applied here or confirmed (#6206). It is not undoable
+ * (WF-IHM-0110).
  */
 "use client";
 

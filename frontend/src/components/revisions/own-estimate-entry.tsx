@@ -40,14 +40,17 @@
  *   updated. A grid opened before the main structure moved is not updated as it is read anew: it
  *   says the amendment to be updated (`structure-late-note.tsx`);
  * - **at its contractualisation**, the command asks the same update of this screen first
- *   (`useStructureUpdate`, `merge-amendment-command.tsx`), without presenting its report here.
+ *   (`useStructureUpdate`, `merge-amendment-command.tsx`); its report, when it keeps a value or is
+ *   refused, is presented here as at the opening, the command saying only that the
+ *   contractualisation does not go through.
  *
  * An entry made while the update runs ahead waits for it, and is not lost: the update applied, it
- * is written from the nodes read again after it, in turn, as above — and so is every entry until
- * the page, read anew, says the amendment up to date and hands the grid the counters the update
- * wrote —;
+ * is written from the nodes read again after it, in turn, as above — and so is every entry while
+ * the grid is behind the update, until the page read anew says the amendment up to date or reads
+ * the counter the update moved on to, or until the service finds one of those counters stale —;
  * the update not applied, it goes as it was made, from the counters of the grid, which nothing
- * changed. A write of a function is held back once the update is applied, as above.
+ * changed. A write of a function is held back meanwhile, said by this screen alone, and the grid
+ * is read anew.
  *
  * The front decides none of it but by the word of the structure and of the report (`signals`). The
  * component is mounted for one structure — its parent keys it by the structure —, and renders what
@@ -82,6 +85,7 @@ import {
   type FreshNode,
   type StructureUpdate,
   StructureUpdateProvider,
+  heldBack,
   notAccepted,
   notFound,
   withheld,
@@ -130,6 +134,11 @@ export interface OwnEstimateEntryProps {
    * and its contractualisation updates it first. Read at the opening alone for the former.
    */
   readonly update?: boolean | undefined;
+  /**
+   * The counter of the structure the page read (`lock_version`): once it reaches the one the update
+   * moved on to, the grid holds the counters the update wrote.
+   */
+  readonly version?: number | undefined;
   /** What goes above all the screen says, the commands of the structure. */
   readonly head?: ReactNode;
   readonly children: ReactNode;
@@ -139,6 +148,25 @@ export interface OwnEstimateEntryProps {
 interface Prompt {
   readonly report: Report;
   readonly outcome: Outcome<unknown> | undefined;
+}
+
+/** What the page said last: whether the amendment is to update, and the counter it read. */
+interface PageSays {
+  readonly update: boolean;
+  readonly version: number | undefined;
+}
+
+/**
+ * Whether the grid is still behind the update applied: the page, read anew, has neither said the
+ * amendment up to date nor read the counter the update moved on to.
+ */
+function behind(page: PageSays, from: Updated): boolean {
+  return page.update && (page.version === undefined || page.version < from.structureLockVersion);
+}
+
+/** Whether a write was refused for a counter gone stale (`STALE_LOCK_VERSION`). */
+function refusedAsStale(outcome: Outcome<unknown>): boolean {
+  return outcome.kind === "stale";
 }
 
 /** Whether a write was refused for the own estimate being out of date: the service says it late. */
@@ -157,6 +185,7 @@ export function OwnEstimateEntry({
   late,
   recompose,
   update = false,
+  version,
   head,
   children,
 }: OwnEstimateEntryProps) {
@@ -241,6 +270,35 @@ export function OwnEstimateEntry({
   const turns = useRef<Promise<unknown>>(Promise.resolve());
   const replay = useRef<Replay>(undefined);
   const announced = useRef(new WeakSet<Settled>());
+
+  // The update of an amendment run ahead of the entries — at the opening, or for the
+  // contractualisation —, which the entries made meanwhile wait for; and, once applied, the update
+  // the entries are written after while the grid is behind it (`behind`). What the page says is
+  // kept at the commit, before any event can follow it (défaut n° 2).
+  const ahead = useRef<Promise<Settled>>(undefined);
+  const applied = useRef<Updated>(undefined);
+  const page = useRef<PageSays>({ update, version });
+  useLayoutEffect(() => {
+    page.current = { update, version };
+    const from = applied.current;
+    if (from !== undefined && !behind(page.current, from)) {
+      applied.current = undefined;
+    }
+  }, [update, version]);
+
+  /**
+   * Stop writing from the counters read after an update, the service having found one stale: they
+   * no longer stand for the structure — the page read anew failed, or the structure moved since —,
+   * and the entries that follow go from the grid's, the service judging them.
+   */
+  const forget = useCallback((settled: Updated) => {
+    if (applied.current === settled) {
+      applied.current = undefined;
+    }
+    if (replay.current?.settled === settled) {
+      replay.current = undefined;
+    }
+  }, []);
   const write = useCallback(
     <T extends NodesWritten>(entry: Entry<T>, settled: Updated): Promise<Outcome<T>> => {
       if (replay.current?.settled !== settled) {
@@ -274,6 +332,8 @@ export function OwnEstimateEntry({
             }
           }
           fresh.structureLockVersion = outcome.data.structure_lock_version;
+        } else if (refusedAsStale(outcome)) {
+          forget(settled);
         }
         return outcome;
       });
@@ -283,56 +343,50 @@ export function OwnEstimateEntry({
       turns.current = answered.catch(() => undefined);
       return answered;
     },
-    [reread],
+    [reread, forget],
   );
 
-  // The update of an amendment run ahead of the entries — at the opening, or for the
-  // contractualisation —, which the entries made meanwhile wait for; and, once applied, the update
-  // the entries are written after until the page read anew says the amendment up to date.
-  const ahead = useRef<Promise<Settled>>(undefined);
-  const applied = useRef<Updated>(undefined);
-  useLayoutEffect(() => {
-    if (!update) {
-      applied.current = undefined;
-    }
-  }, [update]);
-  const runAhead = useCallback(
-    (present: boolean): Promise<Settled> => {
-      let running = ahead.current;
-      if (running === undefined) {
-        const started = settleStructure(projectId, revisionId, structureId);
-        running = started;
-        ahead.current = started;
-        // Registered first: the entries that wait find it settled, and the update said applied.
-        const over = (settled?: Settled) => {
-          if (ahead.current === started) {
-            ahead.current = undefined;
-          }
-          if (settled?.kind === "updated") {
-            applied.current = settled;
-          }
-        };
-        started.then(over, () => {
-          over();
-        });
-      }
-      return running.then((settled) => {
-        if (present && settled.kind === "presented" && alive.current) {
-          setPrompt({ report: settled.report, outcome: undefined });
+  const runAhead = useCallback((): Promise<Settled> => {
+    let running = ahead.current;
+    if (running === undefined) {
+      const started = settleStructure(projectId, revisionId, structureId);
+      running = started;
+      ahead.current = started;
+      // Registered first: the entries that wait find it settled, and the update said applied —
+      // unless the page, read anew before this continuation ran, holds its counters already
+      // (`behind`): the entries then go from the grid's.
+      const over = (settled?: Settled) => {
+        if (ahead.current === started) {
+          ahead.current = undefined;
         }
-        return settled;
+        if (settled?.kind === "updated" && behind(page.current, settled)) {
+          applied.current = settled;
+        }
+      };
+      started.then(over, () => {
+        over();
       });
-    },
-    [projectId, revisionId, structureId],
-  );
-  const updateFirst = useCallback<StructureUpdate>(() => runAhead(false), [runAhead]);
+    }
+    // The report that keeps a value or is refused is presented here alone, to confirm or to
+    // correct, beside the grid: the contractualisation says only that it does not go through.
+    return running.then((settled) => {
+      if (settled.kind === "presented" && alive.current) {
+        setPrompt({ report: settled.report, outcome: undefined });
+      }
+      return settled;
+    });
+  }, [projectId, revisionId, structureId]);
+  const updateFirst = useCallback<StructureUpdate>(() => runAhead(), [runAhead]);
 
-  /** Hold back a write that cannot go again from the counters read, and say to enter it again. */
+  /**
+   * Hold back a write that cannot go again from the counters read, and say to enter it again: said
+   * here alone, the grid telling no refusal of it, and reading its page anew (`heldBack`).
+   */
   const holdBack = useCallback((): Outcome<never> => {
     if (alive.current) {
       setDone({ title: t("done", { label }) });
     }
-    return withheld(nature === "risk" ? "own_estimate_up_to_date" : "structure_up_to_date");
+    return heldBack(nature === "risk" ? "own_estimate_up_to_date" : "structure_up_to_date");
   }, [t, label, nature]);
 
   /**
@@ -399,12 +453,15 @@ export function OwnEstimateEntry({
         // The report is presented to confirm or to correct, beside the grid: nothing is updated.
         return withheld();
       }
-      const rewrites = typeof entry !== "function";
+      if (typeof entry === "function") {
+        announced.current.add(settled);
+        return holdBack();
+      }
       if (alive.current && !announced.current.has(settled)) {
         announced.current.add(settled);
-        setDone({ title: t(rewrites ? "updated" : "done", { label }) });
+        setDone({ title: t("updated", { label }) });
       }
-      return rewrites ? write(entry, settled) : withheld();
+      return write(entry, settled);
     },
     [settleOnce, write, holdBack, t, label],
   );
@@ -457,7 +514,7 @@ export function OwnEstimateEntry({
     }
     void (async () => {
       setWorking("updating");
-      const settled = await runAhead(true);
+      const settled = await runAhead();
       if (!alive.current) {
         return;
       }

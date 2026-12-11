@@ -121,6 +121,28 @@ export function withheld<T>(
   };
 }
 
+/** The writes held back that the screen tells itself (`heldBack`), by their identity. */
+const toldAbove = new WeakSet<Outcome<unknown>>();
+
+/**
+ * The refusal of a write held back once the update is applied — a write of a function, which
+ * cannot go again from the counters read: the screen says itself that the structure was updated
+ * and to enter it again, and the grid tells nothing of it but reads its page anew (`toldByScreen`),
+ * so that the one notice is not contradicted by a refusal saying the structure not up to date.
+ */
+export function heldBack<T>(
+  condition: "own_estimate_up_to_date" | "structure_up_to_date",
+): Outcome<T> {
+  const outcome = withheld<T>(condition);
+  toldAbove.add(outcome);
+  return outcome;
+}
+
+/** Whether a refusal is a write held back that the screen tells itself (`heldBack`). */
+export function toldByScreen(outcome: Outcome<unknown>): boolean {
+  return toldAbove.has(outcome);
+}
+
 /**
  * The refusal of an entry whose node the update removed, as the service tells a node it does not
  * have (`NOT_FOUND`): nothing is written, and the grid tells it where the entry was made — the one

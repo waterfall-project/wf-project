@@ -107,7 +107,13 @@ function written(lockVersion: number, structureLockVersion: number): NodesWritte
 /** An entry into the quantity of the line, which notes the counters it is sent with. */
 function quantity(
   sent: (Fresh | undefined)[],
-  options: { readonly node?: string; readonly field?: string; readonly moved?: number } = {},
+  options: {
+    readonly node?: string;
+    readonly field?: string;
+    readonly moved?: number;
+    /** Answered with a counter gone stale. */
+    readonly stale?: boolean;
+  } = {},
 ): Entry<NodesWritten> {
   const node = options.node ?? LINE;
   return {
@@ -116,6 +122,10 @@ function quantity(
     send: (fresh) => {
       // A copy: the guard moves the counters on as the answers come.
       sent.push(fresh === undefined ? undefined : { ...fresh, nodes: new Map(fresh.nodes) });
+      if (options.stale === true) {
+        const problem = example("org_node_update_stale") as Problem;
+        return Promise.resolve({ kind: "stale" as const, problem, conflictingObjectId: null });
+      }
       return Promise.resolve({
         kind: "done" as const,
         data: written(options.moved ?? 9, 7),
@@ -217,6 +227,8 @@ interface Mounting {
   readonly nature?: "risk" | "amendment";
   readonly label?: string;
   readonly update?: boolean;
+  /** The counter of the structure the page read. */
+  readonly version?: number;
   readonly late?: boolean;
   readonly recompose?: boolean;
   readonly write?: () => Promise<Outcome<string>>;
@@ -242,6 +254,7 @@ function page(options: Mounting, write: () => Promise<Outcome<string>>) {
           late={options.late ?? true}
           recompose={options.recompose ?? false}
           update={options.update}
+          version={options.version}
           head={<Merge during={options.during} />}
         >
           <Cell write={write} />
@@ -680,8 +693,16 @@ const AMENDMENT = "01926f3a-7c00-7000-8000-000000000213";
 const AMENDMENT_LABEL = "Avenant 2 — reprise des essais";
 const AMENDMENT_LINE = "01926f3a-7c00-7000-8000-000000001263";
 // No example of the contract reports the update of an amendment that signals nothing: the risk's
-// stands for it, the front reading nothing of a report but whether it signals (`signals`).
+// stands for it, the front reading nothing of a report but whether it signals (`signals`). None is
+// added: the generator of the fake back writes them (`tools/src/wftools/mockownestimate.py`) and
+// the contract cites them, which this lot of the front alone does not change.
 const CLEAN = "structure_rebase_report_risk_clean";
+/** The update that signals nothing, applied, and the nodes read again after it. */
+const AHEAD: FakeAnswers = {
+  [REPORT]: CLEAN,
+  [REBASE]: "structure_rebased",
+  [NODES]: "nodes_amendment",
+};
 
 /** The amendment in arrears, mounted as the page mounts it, updated at the opening. */
 const AMENDMENT_PAGE: Mounting = {
@@ -729,11 +750,7 @@ describe("the opening of an amendment in arrears", () => {
   });
 
   it("writes an entry made while the update runs after it, from the counters read again, then as it is once the page is read anew [US-4240] [WF-REV-0110-A]", async () => {
-    const client = serve({
-      [REPORT]: CLEAN,
-      [REBASE]: "structure_rebased",
-      [NODES]: "nodes_amendment",
-    });
+    const client = serve(AHEAD);
     const sent: (Fresh | undefined)[] = [];
     const opened: Mounting = {
       ...AMENDMENT_PAGE,
@@ -774,6 +791,55 @@ describe("the opening of an amendment in arrears", () => {
     });
     expect(sent[1]).toBeUndefined();
     expect(client.calls).toHaveLength(3);
+  });
+
+  it("writes the entries as they are when the page, read anew before the update is said applied, says the amendment up to date [US-4240] [WF-REV-0110-A]", async () => {
+    serve(AHEAD);
+    const write = entry(AMENDMENT_PAGE);
+    // `rebaseStructure` refreshes the page before the screen hears that the update was applied.
+    readAnew({ ...AMENDMENT_PAGE, update: false }, write);
+    expect(await screen.findByText(/mis à jour d’office/)).toBeVisible();
+    // A write of a function goes, not held back: the grid holds the counters of the update.
+    await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/Saisissez de nouveau/)).toBeNull();
+  });
+
+  it("writes the entries as they are once the page read anew holds the counter the update moved on to, though the amendment fell in arrears again [US-4240] [WF-REV-0110-A]", async () => {
+    serve(AHEAD);
+    const opened: Mounting = { ...AMENDMENT_PAGE, version: 1 };
+    const write = entry(opened);
+    expect(await screen.findByText(/mis à jour d’office/)).toBeVisible();
+    // The main structure moved again: to update, at the counter the update wrote.
+    const rebased = (example("structure_rebased") as { lock_version: number }).lock_version;
+    readAnew({ ...opened, version: rebased }, write);
+    await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
+    expect(write).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops writing from the counters read after the update once the service finds one stale, the page never said up to date [US-4240] [WF-REV-0110-A]", async () => {
+    const client = serve(AHEAD);
+    const sent: (Fresh | undefined)[] = [];
+    const stale = quantity(sent, { node: AMENDMENT_LINE, stale: true });
+    const write = entry({ ...AMENDMENT_PAGE, entries: [stale] });
+    // Made while the update runs: written after it, from the counters read again, found stale.
+    await userEvent.click(screen.getByRole("button", { name: "Saisir la quantité" }));
+    await waitFor(() => {
+      expect(screen.getByRole("status", { name: "Saisies" })).toHaveTextContent(
+        "STALE_LOCK_VERSION",
+      );
+    });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toBeDefined();
+    // Still said to update: the entries go from the grid's counters, a function not held back.
+    await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
+    expect(write).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole("button", { name: "Saisir la quantité" }));
+    await waitFor(() => {
+      expect(sent).toHaveLength(2);
+    });
+    expect(sent[1]).toBeUndefined();
+    expect(client.calls.map((call) => call.route)).toEqual([REPORT, REBASE, NODES]);
   });
 
   it("presents the update that keeps a value against the project, to confirm, without applying it; the entries go as they are [US-4240] [WF-REV-0110-A]", async () => {
@@ -868,18 +934,16 @@ describe("the opening of an amendment in arrears", () => {
 });
 
 describe("the update the contractualisation of an amendment asks first", () => {
-  it("is run by the screen of the grid, without presenting its report there, and an entry made meanwhile waits for it [US-4240] [WF-REV-0110-A]", async () => {
-    const client = serve({
-      [REPORT]: CLEAN,
-      [REBASE]: "structure_rebased",
-      [NODES]: "nodes_amendment",
-    });
+  it("is run by the screen of the grid, and an entry made meanwhile waits for it [US-4240] [WF-REV-0110-A]", async () => {
+    const client = serve(AHEAD);
     const sent: (Fresh | undefined)[] = [];
-    entry({
+    // Opened up to date, then read anew in arrears: not updated at the opening.
+    const during: Mounting = {
       ...AMENDMENT_PAGE,
-      update: false,
       during: quantity(sent, { node: AMENDMENT_LINE }),
-    });
+    };
+    const write = entry({ ...during, update: false });
+    readAnew(during, write);
     await userEvent.click(screen.getByRole("button", { name: "Contractualiser" }));
     await waitFor(() => {
       expect(screen.getByRole("status", { name: "Mise à jour d’abord" })).toHaveTextContent(
@@ -900,10 +964,15 @@ describe("the update the contractualisation of an amendment asks first", () => {
     expect(screen.queryByText(/mis à jour d’office/)).toBeNull();
   });
 
-  it("hands back the report that keeps a value without presenting it in the grid, the entry made meanwhile going as it is [US-4240] [WF-REV-0110-A]", async () => {
+  it("presents the report that keeps a value on the screen alone, to confirm, the entry made meanwhile going as it is [US-4240] [WF-REV-0110-A]", async () => {
     const client = serve({ [REPORT]: "structure_rebase_report" });
     const sent: (Fresh | undefined)[] = [];
-    entry({ ...AMENDMENT_PAGE, update: false, during: quantity(sent, { node: AMENDMENT_LINE }) });
+    const during: Mounting = {
+      ...AMENDMENT_PAGE,
+      during: quantity(sent, { node: AMENDMENT_LINE }),
+    };
+    const write = entry({ ...during, update: false });
+    readAnew(during, write);
     await userEvent.click(screen.getByRole("button", { name: "Contractualiser" }));
     await waitFor(() => {
       expect(screen.getByRole("status", { name: "Mise à jour d’abord" })).toHaveTextContent(
@@ -915,7 +984,11 @@ describe("the update the contractualisation of an amendment asks first", () => {
       expect(enteredMeanwhile()).toHaveTextContent("done");
     });
     expect(sent).toEqual([undefined]);
-    expect(screen.queryByRole("region", { name: "Mise à jour de l’avenant" })).toBeNull();
+    // Presented here, to confirm: the form of the merge says only that it does not go through.
+    const prompt = await screen.findByRole("region", { name: "Mise à jour de l’avenant" });
+    expect(
+      within(prompt).getByRole("button", { name: "Confirmer la mise à jour de l’avenant" }),
+    ).toBeVisible();
     expect(client.calls.map((call) => call.route)).toEqual([REPORT]);
   });
 

@@ -16,6 +16,7 @@ import { CATALOGUES } from "@/i18n/catalogues";
 import { expectAccessible } from "@/test/axe";
 import { example, type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
 
+import { OwnEstimateEntry } from "./own-estimate-entry";
 import { StructureCommands } from "./structure-commands";
 
 // The server of Next, as far as these commands need it: the fake back behind serverClient, and the
@@ -81,22 +82,49 @@ function listedAvailable(structure: CostStructure): Command[] {
     .map(({ command }) => command);
 }
 
-/** The commands of the amendment, as the screen of its grid offers them. */
-function commands(structure: CostStructure, available: readonly Command[], merge = true) {
+/**
+ * The commands of the amendment, as the screen of its grid offers them; under the screen that
+ * updates it (`own-estimate-entry.tsx`), as the page of the planning mounts them, when `screened`.
+ */
+function commands(
+  structure: CostStructure,
+  available: readonly Command[],
+  merge = true,
+  screened = false,
+) {
   const revision = example("revision") as Revision;
+  const head = (
+    <StructureCommands
+      structure={listedStructure(structure)}
+      version={structure.lock_version}
+      commands={new Set(available)}
+      mergeOffer={merge ? findOffer(revision.available_commands, "merge_structure") : undefined}
+      revision={{ projectId: PROJECT, revisionId: REVISION }}
+    />
+  );
   return render(
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
       <TaskTracker>
         <main>
-          <StructureCommands
-            structure={listedStructure(structure)}
-            version={structure.lock_version}
-            commands={new Set(available)}
-            mergeOffer={
-              merge ? findOffer(revision.available_commands, "merge_structure") : undefined
-            }
-            revision={{ projectId: PROJECT, revisionId: REVISION }}
-          />
+          {screened ? (
+            <OwnEstimateEntry
+              estimate={{
+                projectId: PROJECT,
+                revisionId: REVISION,
+                structureId: structure.structure_id,
+                label: structure.label,
+                nature: "amendment",
+              }}
+              late={false}
+              recompose={false}
+              version={structure.lock_version}
+              head={head}
+            >
+              {null}
+            </OwnEstimateEntry>
+          ) : (
+            head
+          )}
         </main>
       </TaskTracker>
     </NextIntlClientProvider>,
@@ -337,6 +365,25 @@ describe("the contractualisation of an amendment in arrears", () => {
     );
     expect(screen.getByRole("button", { name: "Mettre à jour l’avenant" })).toBeVisible();
     await expectAccessible(form);
+  });
+
+  it("presents the report of the update that keeps a value once, on the screen of the grid, to confirm, the form saying only that it does not go through [US-4240] [WF-REV-0110-A]", async () => {
+    serve({
+      [REBASE_REPORT]: "structure_rebase_report",
+      [MERGE_REPORT]: "structure_merge_report",
+    });
+    commands(amendment("structures_amendments"), ["rebase"], true, true);
+    await userEvent.click(screen.getByRole("button", { name: "Contractualiser l’avenant" }));
+    const form = screen.getByRole("form", { name: "Contractualiser l’avenant" });
+    expect(await within(form).findByRole("alert")).toHaveTextContent(
+      "La contractualisation n’aboutit pas",
+    );
+    const prompt = await screen.findByRole("region", { name: "Mise à jour de l’avenant" });
+    expect(within(prompt).getByRole("list", { name: "Écarts par changement" })).toBeVisible();
+    expect(screen.getAllByRole("list", { name: "Écarts par changement" })).toHaveLength(1);
+    expect(
+      within(prompt).getByRole("button", { name: "Confirmer la mise à jour de l’avenant" }),
+    ).toBeVisible();
   });
 
   it("does not go through when the update is refused, and names its motives [US-4240] [WF-REV-0110-A]", async () => {

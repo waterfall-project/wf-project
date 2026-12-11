@@ -222,6 +222,7 @@ export default async function PlanningPage({
           commands={screen.commands}
           gated={screen.gated}
           revision={revision}
+          version={screen.structureVersion}
           head={
             <StructureCommands
               structure={screen.structures?.read}

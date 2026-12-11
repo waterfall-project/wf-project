@@ -2747,7 +2747,7 @@
       "outOfDateSince": "Out of date since",
       "pruned": "Reduced to what it designates",
       "prevents": {
-        "contract": "Prevents making it contractual.",
+        "contract": "Making it contractual starts with its update.",
         "marking": "Prevents marking the revision and making an amendment contractual.",
         "unknown": "What it prevents could not be determined."
       }

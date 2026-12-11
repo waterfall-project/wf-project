@@ -40,6 +40,7 @@ export function OwnEstimateScope({
   commands,
   gated,
   revision,
+  version,
   head,
   children,
 }: {
@@ -50,6 +51,8 @@ export function OwnEstimateScope({
   /** The entry commands it lists unavailable for the sole reason that it is out of date. */
   readonly gated: Commands;
   readonly revision: OwnEstimateAddress;
+  /** The counter of the structure read (`lock_version`). */
+  readonly version: number;
   /** What goes above the grid, under the same update: the commands of the structure. */
   readonly head?: ReactNode;
   readonly children: ReactNode;
@@ -75,6 +78,7 @@ export function OwnEstimateScope({
       late={gated.size > 0}
       recompose={commands.has("recompose")}
       update={amendment && isStructureLate(structure) && commands.has("rebase")}
+      version={version}
       head={head}
     >
       {children}

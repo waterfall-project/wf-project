@@ -2747,7 +2747,7 @@
       "outOfDateSince": "À actualiser depuis le",
       "pruned": "Réduit à ce qu’il désigne",
       "prevents": {
-        "contract": "Empêche sa contractualisation.",
+        "contract": "Sa contractualisation commence par sa mise à jour.",
         "marking": "Empêche le marquage de la révision et la contractualisation d’un avenant.",
         "unknown": "Ce qu’il empêche n’a pas pu être déterminé."
       }
