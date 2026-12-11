@@ -22,7 +22,8 @@ answer, nothing is written (WF-ADM-0060). What gives an account away — its pas
 invitation, a new address for a local one — is refused to a caller it outranks, holding a
 permission he lacks, his own account excepted (403, US-3560, #3342): judged after his permissions
 and before the state of the account, before the provider is asked, and again under the lock once
-it has answered; such an account does not list its link nor its invitation to him.
+it has answered; such an account lists its link and its invitation to him unavailable, lacking
+``holds_account_permissions`` (US-4390).
 
 Every transaction of a route of this module that changes an account (``updateUser``,
 ``anonymizeUser``, ``createPasswordSetupLink``, ``resendInvitation``, ``createUser``) takes first
@@ -220,8 +221,9 @@ def account_fields(account: Account, roles: Sequence[HeldRole]) -> dict[str, obj
 def users(session: Session, actor: Actor, accounts: Sequence[Account]) -> list[User]:
     """Describe accounts for the table, each with its roles and the commands its reader may use.
 
-    The link and the invitation of an account that holds a permission its reader lacks are not
-    listed (US-3560): the permissions of the accounts are read at once, not one account at a time.
+    The link and the invitation of an account that holds a permission its reader lacks are listed
+    unavailable (US-3560, US-4390): the permissions of the accounts are read at once, not one
+    account at a time.
     """
     user_ids = [account.user_id for account in accounts]
     held = roles_held_by(session, user_ids)

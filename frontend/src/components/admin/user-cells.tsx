@@ -21,7 +21,8 @@
  *   no right;
  * - the link by which the holder of a local account sets its password (`createPasswordSetupLink`),
  *   and the resending of the invitation, each as the account lists it: none for another account or
- *   an anonymised one, unavailable while it is deactivated (`is_active_account`);
+ *   an anonymised one, unavailable while it is deactivated (`is_active_account`) or while it holds
+ *   a permission the reader lacks (`holds_account_permissions`, #3342, US-4390);
  * - the anonymisation, offered to a deactivated account only and unavailable once it is anonymised,
  *   its reactivation unavailable too (WF-ADM-0060): confirmed first, being irreversible
  *   (`AnonymizeCommand`).
@@ -478,12 +479,12 @@ export function AttachmentCell({
 /**
  * The command that asks the link of a local account, as the account lists it
  * (`create_password_link`), named after it — unavailable, by the condition it lacks, while the
- * account is deactivated —; none when the account does not list it: another account sets no
- * password in Waterfall, an anonymised one is withdrawn from the identity provider (WF-ADM-0060), a
- * session without `users.write` reads none. Marked busy while a write of its row is under way, or a
- * link asked or shown — one at a time —, and unavailable the while, or while a deactivation asked
- * is unanswered: no link is given for an account being deactivated (WF-ADM-0140), and a press asks
- * nothing.
+ * account is deactivated or holds a permission the reader lacks (US-4390) —; none when the account
+ * does not list it: another account sets no password in Waterfall, an anonymised one is withdrawn
+ * from the identity provider (WF-ADM-0060), a session without `users.write` reads none. Marked busy
+ * while a write of its row is under way, or a link asked or shown — one at a time —, and
+ * unavailable the while, or while a deactivation asked is unanswered: no link is given for an
+ * account being deactivated (WF-ADM-0140), and a press asks nothing.
  */
 export function SetupLinkCommand({ user }: { readonly user: User }) {
   const t = useTranslations("admin.users");
@@ -529,7 +530,8 @@ export function SetupLinkCommand({ user }: { readonly user: User }) {
 /**
  * The command that has the email of the link sent again to a local account, as the account lists it
  * (`resend_invitation`), named after it — unavailable, by the condition it lacks, while the account
- * is deactivated —; none when it does not list it (WF-ADM-0140). Marked busy while a write of its
+ * is deactivated or holds a permission the reader lacks (US-4390) —; none when it does not list it
+ * (WF-ADM-0140). Marked busy while a write of its
  * row is under way or the email is asked, and unavailable the while: a press asks nothing.
  */
 export function ResendInvitationCommand({ user }: { readonly user: User }) {
