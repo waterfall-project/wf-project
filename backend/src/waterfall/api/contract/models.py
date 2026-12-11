@@ -7701,7 +7701,7 @@ class PortfolioExportRequest(ContractModel):
     as_of: Annotated[
         PlanningDate | None,
         Field(
-            description="The calculation date, as the parameter `as_of` of `getPortfolioWorkload` (WF-PTF-0010). Null or absent, the day of the request."
+            description="The calculation date, as the parameter `as_of` of `getPortfolioWorkload` (WF-PTF-0010). Null or absent, the day the task runs: the live contributions are read, as the screen reads them at that instant, and the file bears that day (#6165)."
         ),
     ] = None
     org_node_id: Annotated[

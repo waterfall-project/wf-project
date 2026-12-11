@@ -265,8 +265,9 @@
         description: >-
           `VALIDATION_FAILED`, `fields` designating the field at fault: a kind other than
           `portfolio_workload_detail`, `/kind`; a horizon or an under-load threshold outside its
-          bounds, `/horizon_months` or `/under_load_threshold` by `VALUE_OUT_OF_RANGE`, the
-          bound crossed in `params`, as `getPortfolioWorkload` refuses them (WF-PTF-0060).
+          bounds, `/horizon_months` or `/under_load_threshold` by `VALUE_OUT_OF_RANGE`, as
+          `getPortfolioWorkload` refuses them (WF-PTF-0060): in `params`, the bound crossed for
+          the horizon; for the threshold, both its bounds, as the read does.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }

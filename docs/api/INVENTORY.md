@@ -22,7 +22,7 @@ Le contrat cite **200 des 227 exigences** de la spécification.
 | GET | `/system/status` | System status screen | WF-ADM-0100, WF-ADM-0130, WF-ADM-0170, WF-EXP-0030, WF-OBS-0030 |
 | GET | `/tasks` | The caller's background tasks | WF-ARC-0090, WF-IHM-0080 |
 | GET | `/tasks/{task_id}` | Progress of a background task | WF-ARC-0090, WF-IHM-0080 |
-| GET | `/tasks/{task_id}/result` | Result of a background task | WF-ARC-0040, WF-ARC-0090, WF-DAT-0120 |
+| GET | `/tasks/{task_id}/result` | Result of a background task | WF-ADM-0110, WF-ARC-0040, WF-ARC-0090, WF-DAT-0120 |
 
 ## Compte courant, préférences et avatar
 

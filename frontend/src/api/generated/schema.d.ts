@@ -153,7 +153,7 @@ export interface paths {
         };
         /**
          * Result of a background task
-         * @description Downloads the file a task has produced — MS Project export, Excel or tree image. The worker has placed it on the object storage, where it awaits its download: it is deleted at the end of its first complete download, or after twenty-four hours if it has not been downloaded; an interrupted download leaves it in place, and is resumed (WF-DAT-0120, WF-ARC-0040). A deleted result — already downloaded to the end, or expired — is a 404, and the task then returns a null `result_url`; likewise a task that produces no file, such as a marking. A task that has not succeeded has no result yet: 409 (WF-ARC-0090).
+         * @description Downloads the file a task has produced — MS Project export, Excel or tree image. The worker has placed it on the object storage, where it awaits its download: it is deleted at the end of its first complete download, or after twenty-four hours if it has not been downloaded; an interrupted download leaves it in place, and is resumed (WF-DAT-0120, WF-ARC-0040). A deleted result — already downloaded to the end, or expired — is a 404, and the task then returns a null `result_url`; likewise a task that produces no file, such as a marking. A task that has not succeeded has no result yet: 409 (WF-ARC-0090). The caller is judged again when the file is served, as it stands then: an account that may no longer read what the export gives — the permission of the reading of its kind withdrawn, or, for an export of a project, the project no longer open to it — is answered 404, as by that reading, whatever the state of the task, and the file is kept (WF-ADM-0110).
          */
         get: operations["getBackgroundTaskResult"];
         put?: never;
@@ -6533,7 +6533,7 @@ export interface components {
             kind: "portfolio_workload_detail";
             /** @description The states retained in the scope, as the parameter `states` of `getPortfolioWorkload` (WF-PTF-0010, WF-PTF-0060). Absent, the projects in progress. */
             states?: components["schemas"]["ProjectState"][];
-            /** @description The calculation date, as the parameter `as_of` of `getPortfolioWorkload` (WF-PTF-0010). Null or absent, the day of the request. */
+            /** @description The calculation date, as the parameter `as_of` of `getPortfolioWorkload` (WF-PTF-0010). Null or absent, the day the task runs: the live contributions are read, as the screen reads them at that instant, and the file bears that day (#6165). */
             as_of?: components["schemas"]["PlanningDate"] | null;
             /** @description The organisation node the labour lines are restricted to, as the parameter `org_node_id` of `getPortfolioWorkload` (WF-PTF-0010). Null or absent, every role. */
             org_node_id?: components["schemas"]["Uuid"] | null;
@@ -15035,7 +15035,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
-            /** @description `VALIDATION_FAILED`, `fields` designating the field at fault: a kind other than `portfolio_workload_detail`, `/kind`; a horizon or an under-load threshold outside its bounds, `/horizon_months` or `/under_load_threshold` by `VALUE_OUT_OF_RANGE`, the bound crossed in `params`, as `getPortfolioWorkload` refuses them (WF-PTF-0060). */
+            /** @description `VALIDATION_FAILED`, `fields` designating the field at fault: a kind other than `portfolio_workload_detail`, `/kind`; a horizon or an under-load threshold outside its bounds, `/horizon_months` or `/under_load_threshold` by `VALUE_OUT_OF_RANGE`, as `getPortfolioWorkload` refuses them (WF-PTF-0060): in `params`, the bound crossed for the horizon; for the threshold, both its bounds, as the read does. */
             422: {
                 headers: {
                     [name: string]: unknown;

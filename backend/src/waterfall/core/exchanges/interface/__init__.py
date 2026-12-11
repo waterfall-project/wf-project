@@ -38,6 +38,14 @@ from waterfall.core.exchanges.interface.damages import (
     DAMAGES as DAMAGES,
 )
 
+# ``exports`` (US-4270/L2b): the permission of the reading each kind exports, in one place (#6164).
+from waterfall.core.exchanges.interface.exports import (
+    EXPORT_COMMANDS as EXPORT_COMMANDS,
+)
+from waterfall.core.exchanges.interface.exports import (
+    EXPORT_PERMISSIONS as EXPORT_PERMISSIONS,
+)
+
 # ``exports`` (US-1380/L1; US-1430/L2): the exporters, the task that runs one, and its result.
 from waterfall.core.exchanges.interface.exports import (
     ExportAsked as ExportAsked,
@@ -63,7 +71,8 @@ from waterfall.core.exchanges.interface.exports import (
     ExportResult as ExportResult,
 )
 
-# ``exports`` (US-4270/L2): the export of the portfolio, without project nor revision.
+# ``exports`` (US-4270/L2): the export of the portfolio, without project nor revision; (US-4270/L2b)
+# the judge of the file served (#6164).
 from waterfall.core.exchanges.interface.exports import (
     PortfolioExporter as PortfolioExporter,
 )
@@ -72,6 +81,9 @@ from waterfall.core.exchanges.interface.exports import (
 )
 from waterfall.core.exchanges.interface.exports import (
     PortfolioExportReading as PortfolioExportReading,
+)
+from waterfall.core.exchanges.interface.exports import (
+    ServedJudge as ServedJudge,
 )
 from waterfall.core.exchanges.interface.exports import (
     consumed as consumed,
