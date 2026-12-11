@@ -1069,7 +1069,8 @@ assertion de WF-REF-0150-A, que #3342 et #3960 (EP-29) réécrivent. Les branche
 
 ## US-3470 — Les bornes des corps que le service redéclare sont tenues au contrat par un test
 
-- **statut** : à faire
+- **statut** : reportée : EP-38 (décision de l'auteur du 2026-12-11, au cadrage d'EP-38 : elle y
+  précède le lot qui resserre les bornes, #4464 ; son issue #4612 et le constat #4452 la suivent)
 - **exigences** : aucune — test de conformité au contrat
 - **opérations** : `createProject`, `updateProject`, `createSubproject`, `updateSubproject`,
   `updateReferenceSettings`, et les écritures des calendriers, des types de coût, des nœuds
