@@ -1011,7 +1011,7 @@ pages, **afin de** les reconnaître sans les déchiffrer un à un (#5681).
 
 ## US-4330 — L'histogramme de la charge se lit quand la charge est très en dessous de la capacité
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-PTF-0060 est tenue telle qu'elle est ; seule l'échelle du graphique change
 - **opérations** : `getPortfolioWorkload`, `getProjectWorkload`
 - **issue** : 5957
