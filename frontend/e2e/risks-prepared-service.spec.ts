@@ -60,7 +60,7 @@ test("prepares a risk as a differential — a task added, a line modified, a tas
     await abandonOwnTask(page, grid, "Revue de conception");
     await idle();
 
-    // An entry of the project, in the main structure: the own estimate is late.
+    // An entry of the project, in the main structure: the own estimate is to be updated.
     // The revision the risk is declared on is the current one, not the marked one the seed holds.
     const current = /\/revisions\/([0-9a-f-]{36})\/risks$/.exec(risks)?.[1];
     if (current === undefined) {
@@ -85,7 +85,7 @@ test("prepares a risk as a differential — a task added, a line modified, a tas
     });
     expect(written.status(), "POST nodes of the main structure").toBe(201);
     await openHydrated(page, own);
-    await expect(page.getByRole("note").filter({ hasText: "est en retard" })).toBeVisible({
+    await expect(page.getByRole("note").filter({ hasText: "est à actualiser" })).toBeVisible({
       timeout: WORKING,
     });
 
