@@ -253,11 +253,22 @@
       (`created_at`), like the other logs. An import expired or abandoned is listed until the
       pass of the purge that follows deletes it, its report included (§4.4.1, WF-DAT-0080): the
       list then neither lists nor counts it (`meta.total`). An import applied, failed or refused
-      stays (#4425).
+      stays (#4425). The list can be restricted to one nature of import (`kind`), `meta.total`
+      then counting the imports of that nature alone, so that the history of a nature reads
+      page by page without the pager counting what it does not show (US-4260; #6132); without
+      it, every nature the caller consults is listed. A nature outside `ExchangeKind` is refused
+      with 422 `VALIDATION_FAILED`, `fields[]` designating `/query/kind`.
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/Limit
       - $ref: ../components/parameters.yaml#/Offset
+      - name: kind
+        in: query
+        description: >-
+          Retains the imports of this nature (`ExchangeKind`); when absent, those of every
+          nature the caller consults (US-4260; #6132). A nature the caller does not consult
+          gives an empty list, as the others are neither listed nor counted (#2473).
+        schema: { $ref: ../components/schemas/exchanges.yaml#/ExchangeKind }
     responses:
       '200':
         description: >-
@@ -277,6 +288,7 @@
               imports: { $ref: ../../../fixtures/api/imports.json }
               page: { $ref: ../../../fixtures/api/imports_page.json }
               empty: { $ref: ../../../fixtures/api/imports_empty.json }
+              filtered: { $ref: ../../../fixtures/api/imports_filtered.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '422': { $ref: ../components/responses.yaml#/UnprocessableEntity }

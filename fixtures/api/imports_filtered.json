@@ -1,0 +1,36 @@
+{
+  "summary": "Les imports du projet au 3 juin 2026 restreints à une nature, `kind=actual_costs`, lus deux par deux, la première page : les deux extractions de coûts réels les plus récentes, sur cinq. `meta.total` compte les imports de cette nature seuls, le devis de l'avenant 2 n'y figurant pas (WF-INTF-0080, US-4260).",
+  "value": {
+    "items": [
+      {
+        "import_id": "01926f3a-7c00-7000-8000-000000000a14",
+        "kind": "actual_costs",
+        "filename": "couts-reels-2026-05.xlsx",
+        "structure_id": null,
+        "revision_id": null,
+        "period_from": "2026-05-01",
+        "period_to": null,
+        "status": "applied",
+        "created_at": "2026-06-03T08:25:00Z",
+        "expires_at": "2026-06-04T08:26:00Z"
+      },
+      {
+        "import_id": "01926f3a-7c00-7000-8000-000000000a09",
+        "kind": "actual_costs",
+        "filename": "couts-reels-2026-04-reextraction.xlsx",
+        "structure_id": null,
+        "revision_id": null,
+        "period_from": null,
+        "period_to": "2026-04-30",
+        "status": "applied",
+        "created_at": "2026-05-11T08:55:00Z",
+        "expires_at": "2026-05-12T08:56:00Z"
+      }
+    ],
+    "meta": {
+      "limit": 2,
+      "offset": 0,
+      "total": 5
+    }
+  }
+}

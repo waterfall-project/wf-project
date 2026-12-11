@@ -44,11 +44,13 @@ vi.mock("@/session/request", async (original) => {
     },
   };
 });
+// The query of the address the browser shows, which the links of the pages are built from.
+const browser = vi.hoisted(() => ({ search: "" }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   useRouter: () => ({ push: () => undefined, refresh: () => undefined }),
   usePathname: () => PATHNAME,
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(browser.search),
 }));
 // The tracker of the shell, which a screen hands its tasks over to, is above the page.
 vi.mock("@/components/tasks/task-tracker", () => ({
@@ -124,6 +126,7 @@ function calls(route: string): string[] {
 
 beforeEach(() => {
   kept.grids = {};
+  browser.search = "";
   server.clients = [];
   server.answers = {
     "GET /me": "me",
@@ -450,12 +453,9 @@ describe("the screen of the imports and exports on a nature of file [US-4260]", 
     expect(buttons(await exchangesAt({ kind: "nothing" }))).toEqual(buttons(page));
   });
 
-  it("mounts only the import and the exports of the nature the address names, and the imports of its kind in the list", async () => {
+  it("mounts only the import and the exports of the nature the address names [US-4260]", async () => {
     const page = await exchangesAt({ kind: "estimate" });
     expect(buttons(page)).toEqual(["Help", "Import an estimate", "Request the export"]);
-    const markup = text(page);
-    expect(markup).toContain("devis-avenant-2-reprise-des-essais.xlsx");
-    expect(markup).not.toContain("couts-reels-2026-05.xlsx");
   });
 
   it("leaves the export out for a nature that has none, the actual costs", async () => {
@@ -485,25 +485,47 @@ describe("the screen of the imports and exports on a nature of file [US-4260]", 
     expect(links(page)).toContain(`${PATHNAME}?kind=estimate&amp;import=${IMPORT}`);
   });
 
-  it("says the page read holds no import of the nature, keeps its pages to the others, and counts what it shows (#6132) [US-4260]", async () => {
-    // A page of two imports of actual costs, among six: none is an estimate.
-    server.answers = { ...server.answers, [IMPORTS]: { example: "imports_page", status: 200 } };
-    const page = await exchangesAt({ kind: "estimate", offset: "2", limit: "2" });
-    const words = text(page);
-    expect(words).toContain("None of the 2 imports of this page is of this kind of file");
-    expect(words).not.toContain("No import has been opened on this project yet.");
-    expect(page).not.toContain("couts-reels");
-    // The pager still leads to the other pages, and counts the page read.
-    expect(page).toContain('aria-label="Pages of the imports of the project"');
-    // (The pages turn from the address the browser shows, which the test gives without a query.)
-    expect(links(page)).toContain(`${PATHNAME}?offset=4`);
-    expect(words).toContain("3–4 of 6");
+  it("asks the imports of the nature the address names, and of no nature for the screen as a whole [US-4260]", async () => {
+    await exchangesAt({ kind: "estimate" });
+    const asked = server.clients
+      .flatMap((client) => client.calls)
+      .filter((call) => call.route === IMPORTS)
+      .map((call) => Object.fromEntries(call.query).kind);
+    expect(asked).toEqual(["estimate"]);
+    server.clients.length = 0;
+    await exchangesAt({});
+    const whole = server.clients
+      .flatMap((client) => client.calls)
+      .filter((call) => call.route === IMPORTS)
+      .map((call) => Object.fromEntries(call.query).kind);
+    expect(whole).toEqual([undefined]);
   });
 
-  it("counts the imports of the nature among those of the page it reads [US-4260]", async () => {
-    const page = await exchangesAt({ kind: "estimate" });
-    expect(text(page)).toContain("1 import of the 6 on this page is of this kind of file.");
-    expect(text(await exchangesAt({}))).not.toContain("of this kind of file.");
+  it("lists what the API gives for the nature and counts its total, without a word on the limit of the page read (#6132) [US-4260]", async () => {
+    // The example of the contract: the two latest actual costs, of the five the nature holds.
+    server.answers = { ...server.answers, [IMPORTS]: { example: "imports_filtered", status: 200 } };
+    const page = await exchangesAt({ kind: "actual_costs", limit: "2" });
+    const words = text(page);
+    expect(words).toContain("couts-reels-2026-05.xlsx");
+    expect(words).toContain("1–2 of 5");
+    expect(words).not.toContain("of this kind of file");
+    expect(words).not.toContain("on this page");
+    expect(links(page)).toContain(`${PATHNAME}?offset=2`);
+  });
+
+  it("keeps the nature in the link to the next page of the list [US-4260]", async () => {
+    server.answers = { ...server.answers, [IMPORTS]: { example: "imports_filtered", status: 200 } };
+    browser.search = "kind=actual_costs";
+    const page = await exchangesAt({ kind: "actual_costs", limit: "2" });
+    expect(links(page)).toContain(`${PATHNAME}?kind=actual_costs&amp;offset=2`);
+  });
+
+  it("says no import of the nature the address names, not that none was ever opened [US-4260]", async () => {
+    server.answers = { ...server.answers, [IMPORTS]: { example: "imports_empty", status: 200 } };
+    const kind = text(await exchangesAt({ kind: "estimate" }));
+    expect(kind).toContain("No import of this kind of file on this project.");
+    expect(kind).not.toContain("No import has been opened on this project yet.");
+    expect(text(await exchangesAt({}))).toContain("No import has been opened on this project yet.");
   });
 
   it("shows the report of an import only on the screen of its nature, or on the whole [US-4260]", async () => {
