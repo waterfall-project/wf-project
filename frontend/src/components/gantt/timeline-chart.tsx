@@ -23,7 +23,8 @@
  * and a click, Ctrl and A for all — or over that one when none is selected; the milestones are
  * coloured as the tasks, and keep their line; the name stays written, in the ink that reads on the
  * colour (`labelInk`, contrast AA), and the image exported draws the colours shown. A colour kept
- * for a task no longer inscribed is ignored.
+ * for a task no longer inscribed is ignored; one the service refuses leaves the screen, which goes
+ * back to the colours the account holds (`kept-colours.ts`).
  *
  * The frieze is one stop of the keyboard, named after the timeline, which moves among its
  * rectangles and milestones by the left and right arrows (`aria-activedescendant`), the axis
@@ -41,7 +42,6 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   type KeyboardEvent,
   type PointerEvent,
-  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -50,7 +50,6 @@ import {
 } from "react";
 
 import type { components } from "@/api/generated/schema";
-import type { Settled } from "@/api/problem";
 import { updateTimelinePreferences } from "@/api/actions/preferences";
 import {
   type ChartOption,
@@ -84,6 +83,7 @@ import type { Locale } from "@/i18n/locale";
 
 import { type Colors, timelinePreferences } from "./colors";
 import { GanttAxis, GanttRows, percent, useGanttView, zoomCommands } from "./gantt";
+import { useKeptColours } from "./kept-colours";
 import {
   type LaneMove,
   laneCount,
@@ -373,24 +373,8 @@ function Frieze({
   // What was said last, counted: the same sentence said twice is replaced in the live region, and
   // so read again.
   const [message, setMessage] = useState<{ readonly text: string; readonly count: number }>();
-  // The colours held, and those the account accepted: a write it refuses gives the colours back.
-  const [coloured, setColoured] = useState(colors);
-  const accepted = useRef(colors);
-  const settled = useCallback(
-    (sent: TimelinePreferences | null, result: Settled, current: boolean, idle: boolean) => {
-      // Only the latest write tells what the account holds; and the colours go back only when no
-      // change waits, which would leave with the colour refused all the same.
-      if (!current) {
-        return;
-      }
-      if (result.kind === "done") {
-        accepted.current = sent?.colors ?? {};
-      } else if (idle) {
-        setColoured(accepted.current);
-      }
-    },
-    [],
-  );
+  // The colours held, which go back to those the account holds when it refuses a write.
+  const { colours: coloured, setColours: setColoured, settled } = useKeptColours(colors);
   const writer = useKeptWriter<TimelinePreferences | null>(
     timeline,
     updateTimelinePreferences,

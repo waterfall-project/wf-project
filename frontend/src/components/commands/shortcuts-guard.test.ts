@@ -160,7 +160,6 @@ function nameOf(name: ts.Node | undefined): string | undefined {
     : undefined;
 }
 
-/** The tag of the element an attribute is written on. */
 /** Whether an attribute is on the frame of a frieze: the element bearing `data-timeline` too. */
 function isFrame(attribute: ts.JsxAttribute): boolean {
   return attribute.parent.parent.attributes.properties.some(
@@ -168,6 +167,7 @@ function isFrame(attribute: ts.JsxAttribute): boolean {
   );
 }
 
+/** The tag of the element an attribute is written on. */
 function tagOf(attribute: ts.JsxAttribute): string {
   const element = attribute.parent.parent;
   return element.tagName.getText();

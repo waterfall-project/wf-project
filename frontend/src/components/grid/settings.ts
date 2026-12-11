@@ -263,15 +263,27 @@ export function useSettingsWriter(grid: string): SettingsWriter {
 }
 
 /**
+ * A write that ended, as `useKeptWriter` tells it: its rank among the writes sent (`order`, from
+ * 1), the rank of the last one sent when it ends (`latest`), and whether no change waits then for
+ * its pause or for the page (`idle`). The writes of a key reach the account in the order they are
+ * sent: the one accepted of highest rank holds what the account keeps.
+ */
+export interface KeptWrite {
+  readonly order: number;
+  readonly latest: number;
+  readonly idle: boolean;
+}
+
+/**
  * Record the preferences of one key — a grid, a chart — with the action that writes them: after a
  * pause, or once the page is shown, the outcome of the last write alone being told. `settled`,
- * which must be stable, hears each write end, whether it was the last sent (`current`), and whether
- * no change waits for its pause (`idle`).
+ * which must be stable, hears each write end — every one, in the order they end, the earlier ones
+ * too —, with what it sent and its rank (`KeptWrite`).
  */
 export function useKeptWriter<P>(
   grid: string,
   write: (key: string, preferences: P) => Promise<Settled>,
-  settled?: (sent: P, result: Settled, current: boolean, idle: boolean) => void,
+  settled?: (sent: P, result: Settled, write: KeptWrite) => void,
 ): KeptWriter<P> {
   const [outcome, setOutcome] = useState<Settled>();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -286,7 +298,11 @@ export function useKeptWriter<P>(
       const order = latest.current;
       const result = await write(grid, sent).catch(rejectedWrite());
       // Told to the screen that keeps a copy of what it sent, to go back to what was accepted.
-      settled?.(sent, result, order === latest.current, waiting.current === undefined);
+      settled?.(sent, result, {
+        order,
+        latest: latest.current,
+        idle: waiting.current === undefined,
+      });
       if (order === latest.current) {
         setOutcome(result.kind === "done" ? undefined : result);
       }
