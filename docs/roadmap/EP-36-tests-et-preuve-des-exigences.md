@@ -452,7 +452,11 @@ Reçu d'EP-42 le 2026-12-11 (décision de l'auteur), relevé aux revues locales 
 - #6213 — outil : quatre défauts mineurs de l'essai du test de restauration du chart
   (`chartrestoretest.py`, `test_chartrestoretest.py`) ;
 - #6214 — outil : l'essai du test de restauration attend 2 400 s si le pod du test a disparu
-  avant d'être listé.
+  avant d'être listé ;
+- #6226 et #6268 — front, ensemble : les e2e du panneau des risques (`risks.spec.ts`,
+  `risks-service.spec.ts`) visent la ligne exacte du risque au retour du focus et l'infobulle du
+  pas par son nom, remontent l'historique par trois `goBack()` explicites suivis d'une attente de
+  l'adresse `risk=`, et visent le dialogue sans `.first()` (reçus le 2026-12-11, revue d'US-4360).
 
 ## Conception
 
