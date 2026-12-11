@@ -414,7 +414,9 @@ def run_export(
     The account that asked is judged again first, as it stands when the task runs, by the rule that
     judges the file when it is served (``judge_of`` gives it, ``EXPORT_PERMISSIONS``): one that may
     no longer read what the export gives fails the task with that refusal, no file written
-    (WF-ADM-0110).
+    (WF-ADM-0110). The exporter of the workload detail of the portfolio judges the account again
+    in its turn (``_judge_requester``): it also keeps the account active, and may be called outside
+    ``run_export``.
 
     The exporter of the kind gives the file, reading in a frozen transaction of its own
     (``frozen_reading``: a structure, its tree and its links as they stood together, #2679), and
