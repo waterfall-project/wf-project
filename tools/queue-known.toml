@@ -854,7 +854,7 @@ cause = "hypothèse : sous la charge de la file, la navigation vers la révision
 # Le choix « Remplacer les valeurs » du dialogue « Coller depuis un tableur » ne prend pas le clic (#6033).
 [[known]]
 class = "known flakiness"
-family = "le choix du dialogue de collage cliqué avant que le dialogue ait fini de se rendre"
+family = "le choix « Remplacer les valeurs » du dialogue de collage ne prend pas le clic"
 issue = "#6033"
 job = '^service / paths(?: \(\d+/\d+\))?$'
 step = 'e2e-service'
@@ -862,7 +862,7 @@ test = 'e2e/copy-service\.spec\.ts:27\b'
 message = 'locator\.check: Clicking the checkbox did not change its state'
 runs = [48269464266, 48753699296]
 frequency = "2 passages (48269464266, file d'`epic/EP-42`, pr-6027 ; 48753699296, file d'`epic/EP-42`, pr-6223 ; `service / paths (3/4)`, `copy-service.spec.ts:27` à la ligne 152)"
-cause = "hypothèse : le dialogue se rend encore quand le choix `getByRole('radio', { name: /Remplacer les valeurs/ })` est cliqué, et le clic ne change pas son état"
+cause = "hypothèse : le plan du premier jugement arrive entre la vérification de stabilité et le clic, le dialogue centré grandit et les radios se déplacent, le clic tombe à côté ou sur « Insérer », que `onValueChange` ignore ; non mesurée faute de trace ; le parcours attend le plan rendu (US-3990b, #6273)"
 
 # Le clic sur « Créer » ne soumet pas le formulaire du premier parcours d'un worker froid (#6034).
 [[known]]
