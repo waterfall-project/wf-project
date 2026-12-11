@@ -3,6 +3,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { components } from "@/api/generated/schema";
@@ -339,6 +340,12 @@ describe("the grid of the risks", () => {
     const cols = [...container.querySelectorAll("col")].map((col) => col.style.width);
     expect(cols[OCCURRENCE]).toBe("120px");
     expect(cols[REESTIMATED]).toBe("120px");
+    // The label has no width on its `<col>`, it stretches: its 144 shows in the table, which is no
+    // narrower than the sum of the columns (144 + 80 + 104 + 104 + 120 + 120 + 88 + 88 + 80 + 44).
+    // The test document drops a width it cannot compute: the page as the server writes it says it.
+    expect(renderToStaticMarkup(risksGrid(risksOf("risks"), "fr"))).toContain(
+      'style="width:max(100%, 972px)"',
+    );
     const link = screen.getByRole("link", { name: label });
     expect(link).toHaveClass("truncate");
     expect(link).toHaveAttribute("title", label);

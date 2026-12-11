@@ -123,7 +123,7 @@ describe("the marks and icons of state of the screens", () => {
     await waitFor(() => {
       expect(screen.getAllByRole("tooltip")).toHaveLength(1);
     });
-    // Σ mounts after the base of its cell, so it is on top of it: it goes first.
+    // Σ goes first, whatever the order in which the two listeners of the cell open them.
     expect(texts()).toEqual(["Base: 15/04/2026"]);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => {
