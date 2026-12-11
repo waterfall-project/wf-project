@@ -858,23 +858,25 @@ def _hold_followers(
     and waits for (#6095). A new rate of inflation shares the current revision, which it prices
     again. Each before the project, the order of the marking.
 
-    The locks of an activity are taken for a project manager only, and only if the activity sent
+    The locks are taken for a project manager only, and only if the activity or the rate sent
     differs from the one read: whoever may not write waits for no write of a rate or of a line
-    before its refusal, and an activity sent unchanged waits for none. The activity is read again
+    before its refusal, and a value sent unchanged waits for none (the seizure of the revision
+    of a new activity holds the share of a new rate as well). The activity is read again
     under the lock of the project, which decides (``update_project``): an activity changed in
     between has raised the version, and the write is refused at 412 before it keeps any rate.
     """
-    if "activity_id" in values:
-        read = session.execute(
-            select(Project.activity_id).where(Project.id == project_id)
-        ).one_or_none()
-        if read is None:
-            raise NotFoundError(NOT_FOUND)
-        require_project_manager(session, project_id, viewer)
-        if read[0] != values["activity_id"]:
-            share_natures(session)
-            seize_estimate(session, project_id)
-    elif "inflation_rate" in values:
+    if "activity_id" not in values and "inflation_rate" not in values:
+        return
+    read = session.execute(
+        select(Project.activity_id, Project.inflation_rate).where(Project.id == project_id)
+    ).one_or_none()
+    if read is None:
+        raise NotFoundError(NOT_FOUND)
+    require_project_manager(session, project_id, viewer)
+    if "activity_id" in values and read[0] != values["activity_id"]:
+        share_natures(session)
+        seize_estimate(session, project_id)
+    elif "inflation_rate" in values and read[1] != values["inflation_rate"]:
         hold_estimate(session, project_id)
 
 
@@ -930,7 +932,8 @@ def update_project(
     current revision keeps the rates it is priced at (``keep_estimate_rates``), then the activity
     is written: nothing is priced again. The locks are those of a rate written, in its order: the
     natures of cost shared, the current revision seized ``FOR UPDATE``, then the project (#6095),
-    for a project manager only and an activity that differs from the one read.
+    for a project manager only, and an activity or a rate that differs from the one read; the
+    shared lock of the rate is taken after the right, and only if the rate changes.
     """
     values = change.values
     faults = _ratio_faults(values)
