@@ -837,7 +837,9 @@ http_server_active_connections{server_port="9000"} 1.0
 # (read on 2026-12-09).
 EXPORTED = {
     "http://postgres-exporter-metrics:9187/metrics": "# TYPE pg_up gauge\npg_up 1\n",
-    "http://redis-exporter-metrics:9121/metrics": "# TYPE redis_up gauge\nredis_up 1\n",
+    "http://redis-exporter-metrics:9121/metrics": (
+        "# TYPE redis_up gauge\nredis_up 1\nredis_uptime 3\n"
+    ),
 }
 
 
