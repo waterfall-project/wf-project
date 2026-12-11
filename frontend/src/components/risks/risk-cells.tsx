@@ -5,12 +5,11 @@
  * a link to its detail on the same screen — its description, its mitigation, the history of its
  * reviews (WF-RIS-0040) —, out of the order of tabulation, the grid being one stop, which follows
  * it on Enter (`grid-keyboard.ts`); its state, by the catalogue; the cell of the matrix it falls
- * in, by the one signal of the application (WF-IHM-0070), whose zone the server gives. And the
- * link that closes the detail, which keeps the rest of the address as the label's does.
+ * in, by the one signal of the application (WF-IHM-0070), whose zone the server gives.
  */
 "use client";
 
-import { Equal, type LucideIcon, Sparkles, TrendingDown, TrendingUp, X } from "lucide-react";
+import { Equal, type LucideIcon, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -20,7 +19,6 @@ import { usePendingLink } from "@/components/grid/pending-address";
 import { MarkTip } from "@/components/mark-tip";
 import { Signal } from "@/components/signal/signal";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/components/ui/utils";
 
 import { originHref, readRisk, type RiskTrend, riskHref } from "./address";
@@ -160,23 +158,4 @@ export function RiskTrendCell({ risk }: { readonly risk: RiskRow }) {
 /** Render the cell of the matrix a risk falls in, by its signal. */
 export function RiskZoneCell({ risk }: { readonly risk: RiskRow }) {
   return <Signal zone={risk.matrix_cell.zone} variant="icon" />;
-}
-
-/**
- * Render the link that closes the detail of a risk: the same screen, its query kept, without it.
- */
-export function CloseRiskDetail() {
-  const t = useTranslations("risks.detail");
-  const { href, onClick } = useRiskNavigation(undefined);
-  return (
-    <Link
-      href={href}
-      onClick={onClick}
-      scroll={false}
-      aria-label={t("close")}
-      className={buttonVariants({ variant: "ghost", size: "icon" })}
-    >
-      <X aria-hidden="true" className="size-4" />
-    </Link>
-  );
 }

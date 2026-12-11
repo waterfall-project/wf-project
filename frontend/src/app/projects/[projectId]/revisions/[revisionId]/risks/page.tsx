@@ -10,10 +10,10 @@
  * filter by state; the grid of the risks, a page of them, sorted, searched, filtered and paged by
  * the server as the address asks (`sort_by`, `search`, `states`, `limit`, `offset`, under the names
  * of the contract), with its pages and « Lignes par page » under it; the risk matrix
- * of the revision; and, when the address names one (`risk`), the detail of a risk — its notes, its
- * provision line, the history of its reviews. Every figure as the API gives it: the front
- * computes, sorts and filters nothing. A read the API refuses, or cannot answer, is thrown for the
- * pages of the shell to say.
+ * of the revision; and, when the address names one (`risk`), the detail of a risk in a sheet over
+ * the page — its notes, its provision line, the history of its reviews. Every figure as the API
+ * gives it: the front computes, sorts and filters nothing. A read the API refuses, or cannot
+ * answer, is thrown for the pages of the shell to say.
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -69,11 +69,14 @@ import {
   RISK_GRID,
   RISK_SORT_COLUMNS,
   riskRow,
+  type RiskRow,
   type RiskRows,
   type RiskSortColumn,
 } from "@/components/risks/risk-grid";
 import { ProjectRiskMatrix } from "@/components/risks/risk-bubble-chart";
 import type { RiskMatrix } from "@/components/risks/risk-matrix";
+import { RiskSheet } from "@/components/risks/risk-sheet";
+import { readRiskSteps, type RiskSteps } from "@/components/risks/risk-steps";
 import { RisksGrid } from "@/components/risks/risks-grid";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";
@@ -109,27 +112,28 @@ type RisksRead =
   | ({ readonly kind: "read"; readonly page: ListPage } & RiskRows)
   | { readonly kind: "refused"; readonly fields: readonly FieldProblem[] };
 
+/** What a read of the risks of the register is asked for, besides its window. */
+interface RisksAsk {
+  readonly at: GridAddress;
+  readonly states: readonly RiskState[];
+  readonly filters: RiskFilters;
+  readonly query: GridQuery<RiskSortColumn>;
+}
+
 /**
- * A page of the risks of the revision as the address asks it — sorted, searched, filtered on
- * states, from its place —, and the totals of their provisions, those of every risk retained, not
- * of the page; of each risk, the fields the grid reads alone (`riskRow`).
+ * A window of the risks of the revision as the address asks them — sorted, searched, filtered on
+ * states — from a place, `limit` risks (the size of the page when none).
  */
-async function readRisks(
-  { revision, address }: GridAddress,
-  states: readonly RiskState[],
-  filters: RiskFilters,
-  asked: Promise<GridQuery<RiskSortColumn>>,
-): Promise<RisksRead> {
-  const query = await asked;
+function askRisks({ at, states, filters, query }: RisksAsk, offset: number, limit?: number) {
+  const { revision } = at;
   const { sort, search } = query;
-  const offset = readPage(address, OFFSET);
-  const answer = await readOrRefused("listRisks", FILTERS_REFUSED, () =>
+  return readOrRefused("listRisks", FILTERS_REFUSED, () =>
     serverClient().GET("/projects/{project_id}/risks", {
       params: {
         path: { project_id: revision.projectId },
         query: {
           revision_id: revision.revisionId,
-          ...limited(query),
+          ...(limit === undefined ? limited(query) : { limit }),
           ...(offset === 0 ? {} : { offset }),
           ...(states.length === 0 ? {} : { states: [...states] }),
           ...riskFilterQuery(filters),
@@ -139,11 +143,52 @@ async function readRisks(
       },
     }),
   );
+}
+
+/**
+ * A page of the risks of the revision as the address asks it — sorted, searched, filtered on
+ * states, from its place —, and the totals of their provisions, those of every risk retained, not
+ * of the page; of each risk, the fields the grid reads alone (`riskRow`).
+ */
+async function readRisks(
+  at: GridAddress,
+  states: readonly RiskState[],
+  filters: RiskFilters,
+  asked: Promise<GridQuery<RiskSortColumn>>,
+): Promise<RisksRead> {
+  const query = await asked;
+  const answer = await askRisks({ at, states, filters, query }, readPage(at.address, OFFSET));
   if (answer.kind === "refused") {
     return { kind: "refused", fields: answer.problem.fields ?? [] };
   }
   const { items, totals, meta } = answer.data;
   return { kind: "read", items: items.map(riskRow), totals, page: meta };
+}
+
+/**
+ * The risks before and after the one shown in the register — the same filter, the same sort —
+ * whatever the page the address shows (`readRiskSteps`): a window the server refuses leaves the
+ * commands unavailable; one it cannot answer is thrown, as the page throws its own reads.
+ */
+async function readSteps(
+  ask: RisksAsk,
+  page: Extract<RisksRead, { kind: "read" }>,
+  risk: string,
+): Promise<RiskSteps> {
+  const stops = (items: readonly RiskRow[]) =>
+    items.map((each) => ({ id: each.risk_id, label: each.label }));
+  return readRiskSteps({
+    risk,
+    page: {
+      offset: readPage(ask.at.address, OFFSET),
+      items: stops(page.items),
+      total: page.page.total,
+    },
+    read: async (offset, limit) => {
+      const answer = await askRisks(ask, offset, limit);
+      return answer.kind === "refused" ? undefined : stops(answer.data.items.map(riskRow));
+    },
+  });
 }
 
 /** The day of the last marking of the project, the latest revision marked (`listRevisions`). */
@@ -448,6 +493,15 @@ export default async function RisksPage({
   if (read === "not_found") {
     notFound();
   }
+  // The steps of the sheet, from the risk the address names; none while it shows none.
+  const steps =
+    detail === undefined || risks.kind !== "read"
+      ? {}
+      : await readSteps(
+          { at, states, filters, query: await asked },
+          risks,
+          readRisk(at.address) ?? detail.risk.risk_id,
+        );
   const { estimate, occurred: occurredGrid } = gridsOf(kept?.permissions, at);
   const drawing = startReading(matrixOf({ coverage, reading: read, matrix }));
   return (
@@ -477,11 +531,7 @@ export default async function RisksPage({
         <Suspense fallback={<RiskMatrixLoading />}>
           <Streamed content={drawing} />
         </Suspense>
-        {/* The detail of a risk, beside the grid, keeps the height to read it in: the window too
-              low for the chart, the grid and the detail scrolls the page. */}
-        <div
-          className={`flex flex-col gap-4 lg:flex-1 lg:flex-row ${detail === undefined ? "lg:min-h-0" : "lg:min-h-96"}`}
-        >
+        <div className="flex flex-col gap-4 lg:min-h-0 lg:flex-1 lg:flex-row">
           <RisksBlock
             risks={risks}
             query={query}
@@ -494,19 +544,24 @@ export default async function RisksPage({
               <RiskFilterPanel states={states} filters={filters} fields={refusedFields(risks)} />
             }
           />
-          {detail === undefined ? null : (
-            <aside className="flex shrink-0 flex-col gap-4 lg:w-96 lg:overflow-y-auto">
-              <RiskDetail
-                {...detail}
-                projectId={at.revision.projectId}
-                revisionId={at.revision.revisionId}
-                options={choices}
-                estimate={estimate}
-                inProgress={read.revision?.status === "draft"}
-              />
-            </aside>
-          )}
         </div>
+        {/* The detail of a risk slides over the page from the right (US-4360): the page keeps its
+            width, and « précédent » and « suivant » go through the risks of the register shown. */}
+        {detail === undefined ? null : (
+          <RiskSheet
+            risk={{ id: readRisk(at.address) ?? detail.risk.risk_id, label: detail.risk.label }}
+            {...steps}
+          >
+            <RiskDetail
+              {...detail}
+              projectId={at.revision.projectId}
+              revisionId={at.revision.revisionId}
+              options={choices}
+              estimate={estimate}
+              inProgress={read.revision?.status === "draft"}
+            />
+          </RiskSheet>
+        )}
       </Screen>
     </PendingAddress>
   );

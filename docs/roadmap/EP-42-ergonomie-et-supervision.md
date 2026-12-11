@@ -1089,7 +1089,7 @@ réexamen précédent — écartées (#5684).
 
 ## US-4360 — Le détail d'un risque s'ouvre dans un panneau glissant
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-RIS-0040 est tenue telle qu'elle est ; seul l'emplacement du détail change
 - **opérations** : `listRisks`, `getRisk`, `listRiskReviews`
 - **issue** : 5962

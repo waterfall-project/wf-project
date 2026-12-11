@@ -718,6 +718,9 @@
     },
     "detail": {
       "close": "Close the detail of the risk",
+      "previous": "Previous risk",
+      "next": "Next risk",
+      "steps": "Risks of the register",
       "description": "Description",
       "mitigation": "Mitigation actions",
       "notSet": "Not set",

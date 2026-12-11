@@ -36,15 +36,21 @@ test("writes the risk after a cell of its own estimate was entered and the detai
     // one the entry below will advance.
     await openHydrated(page, risks);
     await page.getByRole("link", { name: "Fuite du toit" }).click();
-    const detail = page.getByRole("region", { name: "Fuite du toit" });
+    const detail = page.getByRole("dialog", { name: "Fuite du toit", exact: true });
     await expect(detail.getByRole("button", { name: "Réexaminer" })).toBeVisible();
     // A first review, which advances the counter of the risk the detail holds.
     await detail.getByRole("button", { name: "Réexaminer" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Réexaminer" }).click();
+    await page
+      .getByRole("dialog", { name: /Réexaminer/ })
+      .getByRole("button", { name: "Réexaminer" })
+      .click();
     await expect(detail.getByRole("status").filter({ hasText: "réexaminé" })).toBeVisible({
       timeout: WORKING,
     });
-    // Left for the own estimate in the same tab, by the links of the shell; a cell is entered.
+    // The sheet is modal: closed, to leave for the own estimate in the same tab, by the links of
+    // the shell; a cell is entered.
+    await detail.getByRole("button", { name: "Fermer le détail du risque" }).click();
+    await expect(detail).toBeHidden({ timeout: WORKING });
     await page.getByRole("link", { name: "Chiffrage et devis", exact: true }).click();
     await expect(page).toHaveURL(/\/estimate/, { timeout: WORKING });
     // #1369: the structure of the own estimate of the risk created is listed, and opens (against
@@ -62,8 +68,10 @@ test("writes the risk after a cell of its own estimate was entered and the detai
     // advanced (#1626). The browser of this run reads the page anew on the way back by itself: the
     // case proves the journey holds, the unit tests (`risk-lifecycle.dom.test.tsx`) prove the
     // reading.
-    await page.goBack();
-    await page.goBack();
+    // Closing the sheet wrote the address: the way back goes to the one that names the risk.
+    for (let back = 0; back < 4 && !page.url().includes("risk="); back += 1) {
+      await page.goBack();
+    }
     await expect(detail).toBeVisible({ timeout: WORKING });
     await detail.getByRole("button", { name: "Réexaminer" }).click();
     const review = page.getByRole("dialog", { name: /Réexaminer/ });
@@ -105,7 +113,7 @@ test("declares a risk occurred against the service: the report, the task succeed
     // The register lists it; its detail declares it occurred, from the report the service computed.
     await openHydrated(page, risks);
     await page.getByRole("link", { name: "Grue indisponible" }).click();
-    const detail = page.getByRole("region", { name: "Grue indisponible" });
+    const detail = page.getByRole("dialog", { name: "Grue indisponible", exact: true });
     await detail.getByRole("button", { name: "Déclarer survenu" }).click();
     const declare = detail.getByRole("form", { name: "Déclarer survenu" });
     // The report of the service names the difference the path wrote (WF-RIS-0060-A, US-3100).
@@ -125,6 +133,15 @@ test("declares a risk occurred against the service: the report, the task succeed
     await expect(
       detail.getByText(/La survenance de « Grue indisponible » est confiée/),
     ).toBeVisible({ timeout: WORKING });
+    // The success of the task itself, in its message (#1830): the detail says the occurrence done.
+    await expect(
+      detail.getByText(
+        "La survenance de « Grue indisponible » est terminée : son devis propre est fusionné dans la structure principale.",
+      ),
+    ).toBeVisible({ timeout: MARKING });
+    // The sheet is modal: closed, to reach the tracker of the shell under it.
+    await detail.getByRole("button", { name: "Fermer le détail du risque" }).click();
+    await expect(detail).toBeHidden({ timeout: WORKING });
     // The task succeeded, the service says it, and the risk is read anew, occurred.
     await page.getByRole("button", { name: /^Tâches et messages/ }).click();
     const task = page
@@ -133,13 +150,11 @@ test("declares a risk occurred against the service: the report, the task succeed
       .getByRole("listitem")
       .filter({ hasText: "Survenance d’un risque « Grue indisponible »" });
     await expect(task.getByText("Réussie")).toBeVisible({ timeout: MARKING });
-    // The success of the task itself, in its message (#1830): the detail says the occurrence done.
-    await expect(
-      detail.getByText(
-        "La survenance de « Grue indisponible » est terminée : son devis propre est fusionné dans la structure principale.",
-      ),
-    ).toBeVisible({ timeout: WORKING });
     await task.getByRole("button", { name: "Recharger l’écran" }).click();
+    await page
+      .getByRole("grid", { name: "Registre des risques" })
+      .getByRole("link", { name: "Grue indisponible", exact: true })
+      .click();
     // Read anew, the risk is occurred: no command of entry is offered, « Réexaminer » says why.
     await expect(detail.getByRole("button", { name: "Réexaminer" })).toHaveAccessibleDescription(
       /risque non survenu/,
@@ -176,7 +191,7 @@ test("shows the report of the occurrence before confirming, as the project manag
     // offered, and the report of the diff is read before anything is confirmed.
     await openHydrated(page, risks);
     await page.getByRole("link", { name: "Grue abandonnée" }).click();
-    const detail = page.getByRole("region", { name: "Grue abandonnée" });
+    const detail = page.getByRole("dialog", { name: "Grue abandonnée", exact: true });
     await detail.getByRole("button", { name: "Déclarer survenu" }).click();
     const declare = detail.getByRole("form", { name: "Déclarer survenu" });
     // Its own estimate, born whole, designates nothing (US-3070): the report is read, with no
@@ -198,7 +213,7 @@ test("shows the report of the occurrence before confirming, as the project manag
     // The state of the risk, read anew: the abandon wrote nothing, the risk is not occurred, and
     // the command is still offered (#5498).
     await page.reload();
-    const reread = page.getByRole("region", { name: "Grue abandonnée" });
+    const reread = page.getByRole("dialog", { name: "Grue abandonnée", exact: true });
     await expect(reread).toBeVisible({ timeout: WORKING });
     const again = reread.getByRole("button", { name: "Déclarer survenu" });
     await expect(again).toBeVisible({ timeout: WORKING });

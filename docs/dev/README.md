@@ -1596,8 +1596,21 @@ chart (`RiskBubbleChart`, « Curves ») over the whole width between the cards a
 right-hand column no longer exists —, whose bubbles are the risks of the states of the filter, and
 under it the table of the count per cell, its axes named by the bounds the server renders, each
 cell by its signal and its number of risks; and, when the address names a risk (`risk`) — from a
-click on its bubble or on its label —, its detail, in a column beside the grid that keeps enough
-room to read it (the page scrolls in a window too low): notes, provision line present or withdrawn
+click on its bubble or on its label —, its detail, in a sliding panel from the right edge, over the page
+(`risk-sheet.tsx`, `ui/sheet.tsx`, US-4360): the page keeps its width, and the panel — wider than the
+old column — covers it. It is mounted while the address names the risk; Escape and its close command
+write the address without it and give the focus back to the cell of the label of the risk in the table;
+« Previous risk » and « Next risk », in its header, go through the risks of the whole list — filter
+and sort included, from one page of the table to the next — without closing it, and are unavailable
+(`aria-disabled`) at either end of the whole list, not of the page: the page reads the neighbour from
+the server (`listRisks`, same filter, same sort, one risk at `offset` ± 1); for a risk the page shown
+does not hold (direct link, bubble), the contract allowing neither to situate a risk nor to filter on
+its identifier, it reads the list by windows of 500, in the server's order, up to it. The panel is
+modal (a Radix Dialog: the focus trap and its return want it): the table and the chart underneath are
+inert, and a click outside closes it; one changes risk by previous and next, and the table and the
+chart are active again when it closes. The dialogs of its commands (« Review », « Modify ») open above
+it (Radix portals, stacked after its own, same `z-50` layer); the in-place confirmations of « Declare
+occurred » and « Delete the risk » (`ConfirmedCommand`) stay in the panel. It carries: notes, provision line present or withdrawn
 at the occurrence, with the category and the subproject the risk designates for it, by the labels
 the server resolves — the category said deactivated when it or its cost type is
 (`provision_cost_category_is_active`), the provision outside any subproject when it designates
