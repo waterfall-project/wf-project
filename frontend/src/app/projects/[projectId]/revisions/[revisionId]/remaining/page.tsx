@@ -31,7 +31,7 @@ import { OPTIONAL_READ_REFUSALS, readUnlessRefused } from "@/api/problem";
 import { serverClient } from "@/api/server";
 import { ContextBanner, type Restrictions } from "@/components/context/context-banner";
 import { askSubprojects } from "@/components/context/reading";
-import { exchangesView } from "@/components/exchanges/exchanges-link";
+import { exchangesView, exportMenuView } from "@/components/exchanges/exchanges-link";
 import { breakdownChip } from "@/components/grid/breakdown-filter";
 import { CardsReading, ReadCardsAnew } from "@/components/grid/cards-reading";
 import { TreeFilters } from "@/components/grid/tree-filters";
@@ -226,6 +226,11 @@ export default async function RemainingPage({
                 "remaining",
                 at.context,
                 EXCHANGES,
+              ),
+              exportMenu: exportMenuView(
+                screen.reading.revision,
+                "remaining",
+                screen.read.structure_id,
               ),
             }}
           />

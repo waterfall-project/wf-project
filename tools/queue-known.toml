@@ -628,6 +628,16 @@ runs = [42739027879, 43046175348, 46012877699, 46016622523, 46179239904, 4728474
 frequency = "6 passages : 2 du 2026-11-05 au 2026-11-12 (#2950), 2 le 2026-11-27 (`back / tests (3/6)` puis `(2/6)`, annulés à 98 % après 20 minutes), 1 le 2026-11-28 (`back / tests (5/6)`, 1237 passés en 19 min 33 s, annulé au délai, pr-5219), 1 le 2026-12-04 (47284741926, `back / tests (2/6)` annulé à 92 % au délai de 25 minutes, sans échec, pr-5683)"
 cause = "hypothèse : le morceau dépasse son délai de 20 minutes, les tests passant ; US-1910/L2 (#2950) avait coupé `back / tests` en morceaux, l'écart revient (#5155)"
 
+[[known]]
+class = "known flakiness"
+family = "délai de service / paths"
+issue = "#6174"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+message = 'The operation was canceled\.'
+runs = [48626332752]
+frequency = "1 passage : 48626332752 (2026-12-10, file d'`epic/EP-42`, pr-6169, `service / paths (3/4)` annulé au délai de 25 minutes : 12 min de mise en place, 97 parcours sur 118 passés en 13 min, aucun en échec)"
+cause = "hypothèse : sous la charge de la file, la mise en place du morceau (images, plateforme) prend près de la moitié du délai du job, et le morceau 3/4 ne finit plus ses parcours dans les 25 minutes (#6174)"
+
 # Famille A, à défaut des entrées ci-dessus : tout autre parcours de ces 17 passages qui crée son
 # projet et échoue au même endroit. En dernier, pour que l'inventaire nomme d'abord ce qu'il a relevé.
 
@@ -880,15 +890,15 @@ runs = [48460127528]
 frequency = "1 passage (48460127528, file d'`epic/EP-42`, pr-6107, `front / tests (1/2)`, deux tests de `shortcuts-guard.test.ts` à 5000 ms)"
 cause = "hypothèse : la garde lit et analyse les sources du front en une passe synchrone qui dépasse 5 s sous la charge de la couverture, sur un runner de la file"
 
-# L'arrêt de Redis dans le parcours du mode dégradé : le réseau Docker du runner change pendant que Chromium charge la page de connexion (#6145).
+# L'arrêt de Redis dans le parcours du mode dégradé : le worker et la restauration, qui s'arrêtent avec Redis, sont relancés par Docker pendant que Chromium suit la redirection de la page de connexion (#6145).
 [[known]]
 class = "known flakiness"
-family = "l'arrêt de Redis change le réseau Docker du runner pendant que Chromium charge la page de connexion"
+family = "l'arrêt de Redis fait relancer le worker et la restauration par Docker pendant que Chromium charge la page de connexion"
 issue = "#6145"
 job = '^service / paths(?: \(\d+/\d+\))?$'
 step = 'e2e-service'
 test = 'e2e/service/degraded-mode\.spec\.ts:73\b'
 message = 'net::ERR_NETWORK_CHANGED'
-runs = [48511428358]
-frequency = "1 passage (48511428358, file d'`epic/EP-42`, pr-6139, `service / paths (4/4)`, `degraded-mode.spec.ts:73` « Redis stopped, every request of the front is refused naming the cache », `net::ERR_NETWORK_CHANGED`)"
-cause = "hypothèse : l'arrêt ou la reprise du conteneur Redis modifie le réseau Docker du runner pendant que Chromium charge la page de connexion"
+runs = [48511428358, 48555973231]
+frequency = "2 passages (48511428358, file d'`epic/EP-42`, pr-6139 ; 48555973231, file d'`epic/EP-42`, pr-6158 ; tous deux `service / paths (4/4)`, `degraded-mode.spec.ts:73` « Redis stopped, every request of the front is refused naming the cache », `net::ERR_NETWORK_CHANGED`)"
+cause = "établie : le worker et le service de la restauration s'arrêtent sur la perte de Redis (`worker.failed`, 1) et Docker les relance (`restart: unless-stopped`) ; chaque relance retire l'interface de leur conteneur sur l'hôte et en branche une autre, dont l'adresse de lien n'arrive que 1,2 à 1,6 s après `docker start`. Chromium, sur le réseau de l'hôte, y voit un changement d'adresses (`NETWORK_IP_ADDRESSES_CHANGED`) et annule la requête qu'il ouvre alors (`HttpStreamPool::OnIPAddressChanged`) : la redirection de `/login` vers `/login/unavailable`, en 6 ms, 1,2 s après `worker.failed` aux deux passages (09:22:25.63 / 09:22:26.78 ; 13:41:58.93 / 13:42:00.17). US-2860b (#6170) corrige : `whileStopped` arrête le worker et la restauration avant Redis, les relance après lui, et attend que l'hôte ait fini de régler l'interface de chaque conteneur relancé. Que cette attente suffise n'est établi que par une mesure locale : la correction est à confirmer par les passages suivants de la file, et l'entrée reste pour que `make queue-report` classe une récidive"

@@ -44,10 +44,18 @@ export function ViewSection({
 
 /**
  * The cards of a view that stand side by side from the large breakpoint, one under the other
- * below it, the space between them that of the cards of a screen.
+ * below it, the space between them that of the cards of a screen. Side by side, the cards take the
+ * height of the tallest (US-4310): the section holding a card, and the card itself, fill their row.
  */
 export function CardRow({ children }: { readonly children: ReactNode }) {
-  return <div className="grid min-w-0 items-start gap-7 lg:grid-cols-2">{children}</div>;
+  return (
+    <div
+      data-slot="card-row"
+      className="grid min-w-0 gap-7 lg:grid-cols-2 lg:*:h-full lg:[&>*>[data-slot=card]]:h-full"
+    >
+      {children}
+    </div>
+  );
 }
 
 /** A figure of a list of terms: its name, and its value. */

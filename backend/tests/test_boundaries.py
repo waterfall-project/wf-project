@@ -196,6 +196,7 @@ PLANNING_INTERFACES: dict[str, set[str]] = {
     "history": {"closing", "plans", "purge", "recording", "undo", "undoable"},
     "exchanges": {
         "abandoning",
+        "breakdowns",
         "damages",
         "exports",
         "imports",
@@ -245,6 +246,8 @@ PLANNING_INTERFACES: dict[str, set[str]] = {
         "scope",
         "value",
         "workload",
+        # The export of the detail of the aggregated workload (US-4270/L2, EP-42).
+        "workload_detail",
     },
 }
 # What the design names of each (EP-04, "Modules"), declared from US-0910/L1 on, which the other
@@ -351,6 +354,8 @@ DESIGNED: dict[str, set[str]] = {
         "remove_purged",
         "stored_before",
         "hardened_parser",
+        # EP-42, "Modules": the sheet of a monthly breakdown table (US-4270/L1).
+        "monthly_breakdown_sheet",
     },
     # EP-10, "Modules": what the API, the marking, the planning and the readings of EP-07 and EP-09
     # call before the story that fills each.

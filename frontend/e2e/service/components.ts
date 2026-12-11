@@ -11,18 +11,38 @@
  * `@platform-wide` and play alone (`playwright.config.ts`).
  */
 import { execFileSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
 
-/** The components the paths stop, and the variable of the environment that names each container. */
+import { settled } from "./interface-settled";
+
+/**
+ * The components the paths stop, and the variable of the environment that names each container:
+ * started again in this order (`startAllAgain`), Redis before the processes that need it.
+ */
 const CONTAINERS = {
   cache: "E2E_SERVICE_CACHE",
   directory: "E2E_SERVICE_DIRECTORY",
   worker: "E2E_SERVICE_WORKER",
+  restore: "E2E_SERVICE_RESTORE",
 } as const;
 
 /**
- * A component of the platform the paths stop: Redis, the directory of the enterprise, the worker.
+ * A component of the platform the paths stop: Redis, the directory of the enterprise, the worker,
+ * the service of the restoration.
  */
 export type Stoppable = keyof typeof CONTAINERS;
+
+/**
+ * What a component takes down with it: the processes that end when it stops — the worker and the
+ * service of the restoration end on the loss of Redis (`serve`, `waterfall.worker.main`) —, which
+ * their policy (`restart: unless-stopped`) would start again in the middle of the path. Each of
+ * these restarts takes an interface of the host away, then plugs a new one, and Chromium, which
+ * runs on the network of the host, fails a request it is opening then with
+ * `net::ERR_NETWORK_CHANGED` (#6145). They are stopped before the component, and started after it.
+ */
+const TAKEN_DOWN: Partial<Record<Stoppable, readonly Stoppable[]>> = {
+  cache: ["worker", "restore"],
+};
 
 /** The identifier of the container of a component, as `make e2e-service` gave it. */
 export function container(component: Stoppable): string {
@@ -51,7 +71,7 @@ function health(id: string): string {
   }).trim();
 }
 
-/** The longest `untilHealthy` waits for one container. */
+/** The longest `untilReady` waits for one container. */
 const HEALTHY_WITHIN = 60_000;
 
 /**
@@ -60,18 +80,103 @@ const HEALTHY_WITHIN = 60_000;
  */
 export const START_ALL_AGAIN_TIMEOUT = Object.keys(CONTAINERS).length * HEALTHY_WITHIN + 20_000;
 
-/** Wait, up to a minute, for a container whose health check passes. */
-async function untilHealthy(id: string): Promise<void> {
-  const until = Date.now() + HEALTHY_WITHIN;
-  while (health(id) !== "healthy") {
-    if (Date.now() > until) {
-      throw new Error(`the container ${id} is not healthy a minute after it started`);
-    }
-    await new Promise((resolve) => setTimeout(resolve, 500));
+/**
+ * A file of the kernel, or nothing for one gone: another platform of the workstation plugs and
+ * unplugs its own interfaces at any moment.
+ */
+function kernelFile(path: string): string | undefined {
+  try {
+    return readFileSync(path, "utf8").trim();
+  } catch {
+    return undefined;
   }
 }
 
-/** Start a container again and wait for its health check; nothing to do for one that runs. */
+/**
+ * The names, on the host, of the interfaces a container is plugged into: the other end of each of
+ * its own but its loopback, by the index the container reads (`iflink`). None when Docker does not
+ * plug it into the network of this host — a namespace the host does not show, rootless Docker.
+ */
+function hostInterfaces(id: string): string[] {
+  const listed = execFileSync(
+    "docker",
+    [
+      "exec",
+      id,
+      "sh",
+      "-c",
+      'for i in /sys/class/net/*; do echo "$(cat "$i/ifindex") $(cat "$i/iflink")"; done',
+    ],
+    { encoding: "utf8" },
+  );
+  const ends = new Set(
+    listed
+      .trim()
+      .split("\n")
+      .map((line) => line.split(" "))
+      .filter(([index, link]) => index !== link)
+      .map(([, link]) => link),
+  );
+  return readdirSync("/sys/class/net").filter((name) =>
+    ends.has(kernelFile(`/sys/class/net/${name}/ifindex`) ?? ""),
+  );
+}
+
+/**
+ * Whether the host has settled an interface (`interface-settled.ts`): its address of the link made,
+ * its duplicate detection over — the last change of the interface, which the kernel says about a
+ * second and a half after the container started (measured on a workstation, 1.2 to 1.6 s after
+ * `docker start` returned, #6145), and which Chromium takes for a change of the network.
+ */
+function settledOnHost(name: string): boolean {
+  const setting = (key: string): string | undefined =>
+    kernelFile(`/proc/sys/net/ipv6/conf/${name}/${key}`);
+  return settled(name, {
+    disableIpv6: setting("disable_ipv6"),
+    addrGenMode: setting("addr_gen_mode"),
+    inet6: kernelFile("/proc/net/if_inet6"),
+  });
+}
+
+/**
+ * Whether the container is healthy and its interfaces settled. A container that ended since it
+ * started (the worker and the restoration have no health check: `health` says healthy while they
+ * run) cannot be asked for its interfaces: that is not ready yet, and `untilReady` says so at its
+ * bound, as for any container that is not healthy.
+ */
+function ready(id: string): boolean {
+  if (health(id) !== "healthy") {
+    return false;
+  }
+  try {
+    // Read again at each try: a container that restarts is plugged into a new interface.
+    return hostInterfaces(id).every(settledOnHost);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Wait, up to a minute, for a container whose health check passes and whose interfaces the host has
+ * settled: until then, the kernel still changes them, and a request Chromium opens at that moment
+ * fails with `net::ERR_NETWORK_CHANGED` (#6145).
+ */
+async function untilReady(id: string): Promise<void> {
+  const until = Date.now() + HEALTHY_WITHIN;
+  while (!ready(id)) {
+    if (Date.now() > until) {
+      throw new Error(`the container ${id} is not healthy a minute after it started`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+}
+
+/** Stop a container, and with it its interface on the host, before `docker stop` returns. */
+function stop(id: string): void {
+  execFileSync("docker", ["stop", "--time", "10", id], { stdio: "ignore" });
+}
+
+/** Start a container again and wait until it is ready; nothing to do for one that runs. */
 function startAgain(id: string): Promise<void> {
   const running = execFileSync("docker", ["inspect", "--format", "{{.State.Running}}", id], {
     encoding: "utf8",
@@ -79,7 +184,7 @@ function startAgain(id: string): Promise<void> {
   if (running !== "true") {
     execFileSync("docker", ["start", id], { stdio: "ignore" });
   }
-  return untilHealthy(id);
+  return untilReady(id);
 }
 
 /**
@@ -109,25 +214,39 @@ export async function startAllAgain(): Promise<void> {
   }
 }
 
+/** Start a component again, then what it took down: these need it, and would end again without. */
+async function startAgainWithTaken(component: Stoppable): Promise<void> {
+  await startAgain(container(component));
+  for (const taken of TAKEN_DOWN[component] ?? []) {
+    await startAgain(container(taken));
+  }
+}
+
 /**
  * Run a path while a component is stopped, then start it again and wait for it, so that a path
- * that failed leaves the platform whole for the paths after it. A failure of the path stays the
- * error thrown: the one of the restart is said on the console, never in its place.
+ * that failed leaves the platform whole for the paths after it. What the component takes down with
+ * it is stopped before it and started after it (`TAKEN_DOWN`): nothing of the platform starts or
+ * stops while the path runs. A failure of the path stays the error thrown: the one of the restart
+ * is said on the console, never in its place.
  */
 export async function whileStopped<T>(component: Stoppable, run: () => Promise<T>): Promise<T> {
-  const id = container(component);
-  execFileSync("docker", ["stop", "--time", "10", id], { stdio: "ignore" });
   let result: T;
   try {
+    // A stop that fails leaves what was stopped before it stopped: it is started again below, in
+    // the reverse order, and `startAgain` leaves alone what runs.
+    for (const taken of TAKEN_DOWN[component] ?? []) {
+      stop(container(taken));
+    }
+    stop(container(component));
     result = await run();
   } catch (error) {
     try {
-      await startAgain(id);
+      await startAgainWithTaken(component);
     } catch (restart) {
-      console.error(`the container ${id} did not start again after the path failed:`, restart);
+      console.error(`the ${component} did not start again after the path failed:`, restart);
     }
     throw error;
   }
-  await startAgain(id);
+  await startAgainWithTaken(component);
   return result;
 }

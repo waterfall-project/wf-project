@@ -123,7 +123,10 @@ export function ComponentList({
             <TableCell className={CELL}>
               <LocalTime value={health.checked_at} />
             </TableCell>
-            <TableCell className={`${CELL} tabular-nums`}>{health.version ?? null}</TableCell>
+            <TableCell className={`${CELL} tabular-nums`}>
+              {health.version ??
+                (health.component === "object_storage" ? t("storageVersionUnannounced") : null)}
+            </TableCell>
           </TableRow>
         ))}
       </ListTable>

@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PlanningGridProps } from "@/components/grid/planning-grid";
 import type { StructureChoiceProps } from "@/components/context/structure-choice";
+import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { filtersOf, menuText } from "@/test/filter-menu";
 import { example, type FakeAnswers, type FakeClient, fakeClient, held } from "@/test/fixtures";
@@ -74,7 +75,7 @@ const SKELETON = /<button(?:(?!<button).)*?Generate the planning skeleton<\/butt
 function html(page: ReactNode): string {
   return renderToStaticMarkup(
     <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
-      {page}
+      <TaskTracker>{page}</TaskTracker>
     </NextIntlClientProvider>,
   );
 }

@@ -133,6 +133,34 @@ describe("the state of the platform and its backups", () => {
   });
 
   it.each([
+    ["fr", "2.6.0", "non annoncée par le stockage"],
+    ["en", "2.6.0", "not announced by the storage"],
+  ] as const)(
+    "presents the version of the storage like the others, or says it is not announced (%s) [US-4400] [WF-CMP-0020-A]",
+    (locale, version, unannounced) => {
+      const base = example("system_status") as Schemas["SystemStatus"];
+      const withStorage = (announced: string | null) =>
+        base.components.map((health) =>
+          health.component === "object_storage" ? { ...health, version: announced } : health,
+        );
+      const row = () =>
+        screen
+          .getAllByRole("row")
+          .find(
+            (r) =>
+              r.firstElementChild?.textContent ===
+              (locale === "fr" ? "Stockage des fichiers" : "File storage"),
+          );
+      const { unmount } = rendered(<ComponentList components={withStorage(version)} />, locale);
+      expect(row()).toHaveTextContent(version);
+      expect(row()).not.toHaveTextContent(unannounced);
+      unmount();
+      rendered(<ComponentList components={withStorage(null)} />, locale);
+      expect(row()).toHaveTextContent(unannounced);
+    },
+  );
+
+  it.each([
     ["fr", "Composant indisponible", "Interface web"],
     ["en", "Component unavailable", "Web interface"],
   ] as const)(

@@ -3,6 +3,7 @@
 # The worksheet of XlsxWriter, as the writer of the estimate uses it.
 
 from collections.abc import Iterable
+from datetime import datetime
 from decimal import Decimal
 from io import BytesIO
 from typing import overload
@@ -86,6 +87,21 @@ class Worksheet:
     def insert_image(
         self, cell: str, source: str | BytesIO, options: dict[str, object] | None = None
     ) -> int: ...
+    @overload
+    def write_datetime(
+        self, row: int, col: int, date: datetime, cell_format: Format | None = None
+    ) -> int: ...
+    @overload
+    def write_datetime(
+        self, cell: str, date: datetime, cell_format: Format | None = None
+    ) -> int: ...
+    def outline_settings(
+        self,
+        visible: bool = True,
+        symbols_below: bool = True,
+        symbols_right: bool = True,
+        auto_style: bool = False,
+    ) -> None: ...
     def set_column(
         self,
         first_col: int,

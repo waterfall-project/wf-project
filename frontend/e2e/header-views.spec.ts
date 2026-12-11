@@ -46,7 +46,8 @@ test("shows the links of its header with their labels where there is room, and a
         return getComputedStyle(label).position;
       }),
     );
-  const widths = { 1366: "static", 1280: "static", 1100: "absolute", 900: "absolute" } as const;
+  // Five views with the button « Exporter »: the labels need more than 1280 points (US-4260).
+  const widths = { 1366: "static", 1280: "absolute", 1100: "absolute", 900: "absolute" } as const;
   for (const [width, position] of Object.entries(widths)) {
     await page.setViewportSize({ width: Number(width), height: 800 });
     await openHydrated(page, `${IN_REVISION}/remaining?subproject_id=${SUBPROJECT}`);

@@ -190,6 +190,20 @@ function Columns({ plan, shown }: { readonly plan: PastePlan; readonly shown: Pa
 }
 
 /**
+ * The sentence that tells the rows a paste creates: after the row it was pasted from, said by its
+ * number, when the block came from the empty row of the grid, whose active row is no task (#6116).
+ */
+function createdSentence(mode: PasteMode, lines: boolean, fromEntry: boolean) {
+  if (mode !== "insert") {
+    return lines ? "createdLines" : "created";
+  }
+  if (lines) {
+    return "insertedLines";
+  }
+  return fromEntry ? "insertedTasksAfterRow" : "insertedTasks";
+}
+
+/**
  * What the server would write and refuse of the block: the rows to be written, the rows refused,
  * and, when it refuses some and writes others, that the confirmation writes the valid rows alone.
  */
@@ -199,31 +213,29 @@ function Report({
   shown,
   lines,
   mode,
+  fromEntry,
+  row,
 }: {
   readonly plan: PastePlan;
   readonly block: PastedBlock;
   readonly shown: Pasting["shown"];
   readonly lines: boolean;
   readonly mode: PasteMode;
+  /** Whether the block was pasted from the empty row of the grid, after the row `row`. */
+  readonly fromEntry: boolean | undefined;
+  readonly row: number;
 }) {
   const t = useTranslations("grid.paste");
   const refused = plan.rejected.length > 0;
   // Inserting creates after the active row, each row its node: that sentence says it all, and
   // the count of rows written would repeat it. Replacing creates only past the rows shown.
   const inserting = mode === "insert" && plan.created > 0;
-  const created =
-    mode === "insert"
-      ? lines
-        ? "insertedLines"
-        : "insertedTasks"
-      : lines
-        ? "createdLines"
-        : "created";
+  const created = createdSentence(mode, lines, fromEntry === true);
   return (
     <>
       <Columns plan={plan} shown={shown} />
       {inserting ? null : <p>{t("accepted", { count: plan.accepted })}</p>}
-      {plan.created > 0 ? <p>{t(created, { count: plan.created })}</p> : null}
+      {plan.created > 0 ? <p>{t(created, { count: plan.created, row })}</p> : null}
       {/* Rows copied from a grid leave behind the links and the provision lines the copy drops. */}
       {plan.dropped.links > 0 ? <p>{t("droppedLinks", { count: plan.dropped.links })}</p> : null}
       {plan.dropped.provision_lines > 0 ? (
@@ -444,6 +456,8 @@ export function PasteDialog({
               shown={pasting.shown}
               lines={lines}
               mode={pasting.mode}
+              fromEntry={pasting.fromEntry}
+              row={target.row}
             />
           )}
           {applicable && waiting ? <p id={why}>{t("paste.waiting")}</p> : null}

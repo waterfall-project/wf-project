@@ -264,6 +264,18 @@ REGISTERED_BY_EP08 = {
         f"ProvisionOwners({RISKS}.name_provision_owners, {RISKS}.follow_provision_lines)"
     ],
 }
+# What EP-42 registers: the exporters of the monthly breakdown tables of a project (US-4270/L1), and
+# of the aggregated workload of the portfolio (US-4270/L2).
+REGISTERED_BY_EP42 = {
+    "exchanges.exporters": [
+        f"spending_detail:{ESTIMATE}.breakdowns.SpendingDetailExporter",
+        f"workload_detail:{ESTIMATE}.breakdowns.WorkloadDetailExporter",
+        (
+            "portfolio_workload_detail:waterfall.core.portfolio.interface.workload_detail."
+            "PortfolioWorkloadDetailExporter"
+        ),
+    ],
+}
 INDICATORS = "waterfall.core.indicators.interface"
 # What the socle of EP-10 registers (US-1660/L1): what a marking keeps of the indicators, which
 # US-1670/L1 fills; and the physical progress of the summaries a reading gives (US-1680).
@@ -335,7 +347,7 @@ def test_every_registry_holds_what_the_socle_of_ep07_registers_after_the_plannin
 ) -> None:
     # The extensions of the estimate, each after those of EP-06 in its registry; the marking and the
     # designation filled by US-1500/L2.
-    others = before(REGISTERED, REGISTERED_BY_EP09, REGISTERED_BY_EP08)
+    others = before(REGISTERED, REGISTERED_BY_EP09, REGISTERED_BY_EP08, REGISTERED_BY_EP42)
     for name, entries in REGISTERED_BY_EP07.items():
         held = [entry for entry in everything[name] if entry not in others.get(name, set())]
         assert held == entries, name
@@ -348,7 +360,7 @@ def test_every_registry_holds_what_the_socle_of_ep09_registers_after_the_estimat
     # EP-07; the remaining of the review before is no copy of its own: the copy of the lines writes
     # it (US-2240/L2), and the redating of the copy comes last. The risks answer the coverage
     # (``REGISTERED_BY_EP08``).
-    others = before(REGISTERED, REGISTERED_BY_EP07, REGISTERED_BY_EP08)
+    others = before(REGISTERED, REGISTERED_BY_EP07, REGISTERED_BY_EP08, REGISTERED_BY_EP42)
     for name, entries in REGISTERED_BY_EP09.items():
         held = [entry for entry in everything[name] if entry not in others.get(name, set())]
         assert held == entries, name
@@ -358,6 +370,18 @@ def test_every_registry_holds_what_the_socle_of_ep09_registers_after_the_estimat
     copies = everything["revisions.copy"]
     assert copies[copies.index(f"{RISKS}.copy_evaluations") - 1] == f"{PLANNING}.copying.copy_nodes"
     assert everything["revisions.copy_end"] == [f"{PLANNING}.reference.redate_copy"]
+
+
+@pytest.mark.story("US-4270")
+def test_the_estimate_and_the_portfolio_register_the_exporters_of_the_monthly_breakdown_tables(
+    everything: dict[str, list[str]],
+) -> None:
+    # Beside the exporters of the socles before, found by their kind: the estimate's, the
+    # portfolio's (US-4270/L2), in the order the process imports them.
+    others = before(REGISTERED, REGISTERED_BY_EP07, REGISTERED_BY_EP09)
+    for name, entries in REGISTERED_BY_EP42.items():
+        held = [entry for entry in everything[name] if entry not in others.get(name, set())]
+        assert sorted(held) == sorted(entries), name
 
 
 def test_every_registry_holds_what_the_socle_of_ep10_registers_after_the_others(

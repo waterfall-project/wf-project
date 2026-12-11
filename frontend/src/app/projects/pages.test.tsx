@@ -23,6 +23,7 @@ import {
 } from "@/components/grid/nodes";
 import { PLANNING_FIELDS, PLANNING_KINDS } from "@/components/grid/planning";
 import type { PlanningGridProps } from "@/components/grid/planning-grid";
+import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
 import {
   example,
@@ -240,7 +241,7 @@ function callOf(end: string) {
 function inEnglish(page: ReactNode) {
   return (
     <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
-      {page}
+      <TaskTracker>{page}</TaskTracker>
     </NextIntlClientProvider>
   );
 }
@@ -715,7 +716,7 @@ describe("the indicators and the missing rates of the estimate", () => {
     const html = await streamed(inEnglish(await EstimatePage({ params, searchParams: NO_SEARCH })));
     // « Help »: the button the address of the mock, a project's page, puts in each header (#1439).
     expect(text(html)).toMatch(
-      /Costing and estimate Help Structure principale · 6 tasks, 1 line Workload Spending Import \/ Export Key figures Estimate indicators Computed on Estimate total €70,718,198.69 .*No\. Label/,
+      /Costing and estimate Help Structure principale · 6 tasks, 1 line Workload Spending Export Import \/ Export Key figures Estimate indicators Computed on Estimate total €70,718,198.69 .*No\. Label/,
     );
     // Its head leads to the workload of the project, a leaf of the estimate, in the same context,
     // on the reference budget of a project in progress (#1069).

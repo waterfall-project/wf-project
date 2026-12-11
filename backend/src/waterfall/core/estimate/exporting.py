@@ -147,7 +147,8 @@ def file_name(
 ) -> str:
     """Name the file of an export: ``<code or label of the project>-<version>-<kind>.xlsx``.
 
-    ``kind`` is ``devis`` for the estimate, ``reste-a-engager`` for the remaining to commit.
+    ``kind`` is ``devis`` for the estimate, ``reste-a-engager`` for the remaining to commit,
+    ``depenses`` and ``plan-de-charge`` for the monthly breakdown tables (US-4270).
 
     ``version`` is the name of the version of the revision, none if it is the current one, and the
     identifier of the revision: a version whose name leaves nothing in a file name, or reads as the

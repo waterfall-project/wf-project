@@ -23,7 +23,7 @@
     "lines": [
       {"node_id":"01926f3a-7c00-7000-8000-001300006011","node":{"kind":"estimate_line","parent_id":"01926f3a-7c00-7000-8000-001300006001","estimate_line":{"label":"Études","cost_category_id":"01926f3a-7c00-7000-8000-000000000402","quantity":"1","resource_role_id":"01926f3a-7c00-7000-8000-000000000451","hours":"120","unit_disbursement":null,"payment_delay_days":0}}},
       {"node_id":"01926f3a-7c00-7000-8000-001300006021","node":{"kind":"estimate_line","parent_id":"01926f3a-7c00-7000-8000-001300006002","estimate_line":{"label":"Serveurs de supervision","cost_category_id":"01926f3a-7c00-7000-8000-000000000403","quantity":"1","resource_role_id":null,"hours":null,"unit_disbursement":"15000.00","payment_delay_days":0}}},
-      {"node_id":"01926f3a-7c00-7000-8000-001300006031","node":{"kind":"estimate_line","parent_id":"01926f3a-7c00-7000-8000-001300006003","estimate_line":{"label":"Mise en service","cost_category_id":"01926f3a-7c00-7000-8000-000000000405","quantity":"1","resource_role_id":"01926f3a-7c00-7000-8000-000000000452","hours":"60","unit_disbursement":null,"payment_delay_days":0}}}
+      {"node_id":"01926f3a-7c00-7000-8000-001300006031","node":{"kind":"estimate_line","parent_id":"01926f3a-7c00-7000-8000-001300006003","estimate_line":{"label":"Mise en service","cost_category_id":"01926f3a-7c00-7000-8000-000000000402","quantity":"1","resource_role_id":"01926f3a-7c00-7000-8000-000000000454","hours":"60","unit_disbursement":null,"payment_delay_days":0}}}
     ],
     "risks": [],
     "imports": []

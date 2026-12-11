@@ -997,23 +997,44 @@ cumulative of the two references at the end of the month of the amendment, null 
 a second point at the same date —, and the table writes them through `src/i18n/format.ts`, the
 zones through `Signal`. The risk matrix is a bubble cloud (`risks/risk-bubble-chart.tsx`,
 `RiskBubbleChart`, shared by the project
-and the portfolio): one `scatter` per risk state — the circle, the diamond, the triangle, which
-the legend shows —, over sixteen `markArea` of a separate series, one per cell, which
-`ChartPalette.zones` colours with the tokens of the zones (`ZoneProbes` of `signal/signal.tsx`,
-the only file that names these tokens); a zone is named in its area when its band has room for a
-line, and its edge has a stroke of its own (solid, dashed, dotted), the colour never carrying it
-alone. The axes run from zero to the end of the last level — which the server leaves without an
-upper bound, and which ECharts does not extend for an area —, to the highest bubble at most; a
-bubble is at the exact probability and share of severity of its point, and its size, bounded,
-follows the severity upwards; the tooltip says the risk, its project in the portfolio, and the
-click (`onPoint` of `Chart`, by the `id` of the datum) opens the detail of the risk in the address
-of a project, or the project of a point that `can_open` allows to open. The table of the count per
-cell (`RiskCountsTable`, `cells`) is that of the values of the figure. No bubble is reachable by
-keyboard, and it is said: the risks grid, on the same screen (project), gives the keyboard access
-to the same data, through the link of the label of each row, and in the portfolio the table of the
-heaviest and `/portfolio/projects` suffice for it (#1253). The axes stay linear, at the exact
-values (WF-IHM-0100), even if the band from 0 to 1 % of severity measures only some fifteen points
-there: a piecewise scale would distort the reading of the positions. A figure that receives
+and the portfolio): one `scatter` per zone — the three of them always, bubbles or none, so that the
+legend names them —, over sixteen `markArea` of a separate series, one per cell, with no background
+colour (#1395), their edge in the colour of the zone (`ChartPalette.zones`, from the tokens of
+`ZoneProbes` of `signal/signal.tsx`, the only file that names these tokens) and in a stroke of its
+own (solid, dashed, dotted), the zone named in its area, the colour never carrying it alone. **Both
+axes are scales by levels** (US-4350, #5684, which revises the decision of #1253):
+`risks/level-scale.ts`, a pure function, places a value from the bounds the server returns with the
+matrix (WF-REF-0160) — each level takes one unit whatever its bounds, and a value is placed in
+proportion between the two bounds of its level —, and ECharts keeps linear axes from 0 to 4, whose
+ticks (`customValues`) bear the bounds, written by `formatPercent` from the strings of the contract.
+The last level, without an upper bound, ends at 100 % for the probability, and for the severity at
+15 % of its height above the highest value drawn (`HEADROOM`), never lower than a level as tall as
+the one before it, where it ends when no value passes its lower bound; that end, which is no bound,
+bears no tick of severity. The opportunities (WF-RIS-0080) are in a band of their own, under the
+matrix (from −0.8 to −0.2 on the severity axis), the probability axis at the foot of the drawing
+(`onZero: false`). Bubbles that would cover one another are moved apart (`risks/bubble-spread.ts`, a
+pure and deterministic function): placed from the largest to the smallest, then by identifier, each
+keeps its exact place if it covers none, otherwise takes the first free place on rings around it,
+in its cell first, in its region (the matrix or the band) next, and failing that the one that
+covers the others least; covering is measured in pixels in the least room the drawing is shown in
+(560 points by 288), so that no bubble moved apart covers another at a greater width, nor in the
+exported image, short of a crowd too dense for the place. A thin line (`markLine` of the series of its zone) leads a bubble moved apart to its
+exact value, and its accessible name is laid where it is drawn. The size of a bubble, bounded,
+follows the severity upwards, its colour is that of the zone the server classes; the tooltip and
+the table of the count per cell (`RiskCountsTable`, `cells`) give the exact values. The legend is
+in the option (`legend`), hence in the exported image: a frame in the colour and the stroke of each
+zone, what the size of a bubble measures, and the band of the opportunities, these last two entries
+being series without a point, at the top of the drawing, on three lines at most at 360 points (`grid.top` of 76, short
+labels: an entry wider than the drawing would be cut off; the parcours of `risks.spec.ts` checks
+the five texts above the plot at 911 and 360 points). An opportunity keeps its diameter within
+its band (`opportunityLargest`), so as not to spill over onto the axis or the matrix; these
+figures are in `risks/bubble-frame.ts`, which the parcours reads instead of copying them.
+The tooltip says the risk, its project in the portfolio, and the click (`onPoint` of `Chart`, by
+the `id` of the datum) opens the detail of the risk in the address of a project, or the project of
+a point that `can_open` allows to open. No bubble is reachable by keyboard, and it is said: the
+risks grid, on the same screen (project), gives the keyboard access to the same data, through the
+link of the label of each row, and in the portfolio the table of the heaviest and
+`/portfolio/projects` suffice for it (#1253). A figure that receives
 `exported` offers the « Export as PNG » command (WF-IHM-0130): `exportPng` redraws it in an
 off-screen instance, in canvas rendering, at the size of an image, its title and its provenance
 (`useProvenance`) — project, revision of the calculation, what the figure is otherwise calculated on
@@ -2636,7 +2657,8 @@ structure of an In progress project the estimate is read-only, the remaining to 
 line », « Indent », « Outdent », « Move up », « Move down », « Delete » — are in the context menu of
 the cells and on the keys Insert, Alt+Insert, Ctrl+Insert, Alt+Shift+→, Alt+Shift+←, Alt+Shift+↑,
 Alt+Shift+↓ and Ctrl+Delete (`structure-gestures.tsx`, pure rules in `structure-rules.ts`); the
-bar, held on one line, only offers the first task of a grid without a row. These gestures are the
+bar, held on one line, only offers the first task of a grid without a row, and nothing on the empty
+row of the planning grid, which is itself the entry of a task (below). These gestures are the
 adapter of the nodes of a structure for the engine of the gestures (`gesture-engine.tsx`,
 US-3700): an adapter per grid says which gestures a row offers, how they show and are written; the
 engine offers them in the bar, the menu and on the keys, sends their writes, tells their answers and
@@ -2656,6 +2678,19 @@ siblings (`after_node_id`), never by a rank that a filtered grid could not count
 for « Insert below » and for a line under a line; without it, a sub-task goes after the last
 sub-task, a line under a task after its last line, the lines of a task always preceding its
 sub-tasks (#1183, #1187).
+
+The grid of the planning puts an empty row under its last row (`entry-row.tsx`, US-4450): the labels
+of a suite of tasks are typed there one under the other, with no gesture of insertion and no dialog.
+The planning places it (`planning-grid.tsx`) when the structure offers the creation of a task, and
+the dense grid receives it as a property (`DenseGrid.entry`), without counting it among its rows. A
+label validated is a task, a leaf, automatic, of one day, with no predecessor, which the engine of
+the gestures writes with no dialog, counted with its other writes and waiting for them; its place,
+the next sibling of the last row shown under the same parent, is what `typedBodyOf`
+(`structure-rules.ts`) gives to the body of the creation. A refusal is told by the alert of the
+gestures, the label stays in the row, and the count of those waiting for it is announced by its
+`role="status"`. A block pasted from that row is pasted in inserting under the last row shown, and
+its dialog says « after row N » (`Pasting.fromEntry`), not « after the active task »: the active row
+is not a task.
 
 The number cell of each row is its handle (`row-selection.tsx`), in a grid whose screen moves rows
 (`RowCommands.drag`): named by the number of its row, described by the way to select and to move,
@@ -5099,7 +5134,8 @@ service authenticates, and its refusal passes as it is, checked against the cont
 launches Playwright with, in its environment — never on the command line, where the password of
 Redis could be read —, `E2E_PART=service`, `WATERFALL_API_ADDRESS` (the proxy), `E2E_CONTRACT_PROXY`
 (its container), `E2E_SERVICE_DATABASE` (PostgreSQL's), `E2E_SERVICE_CACHE` (Redis's), `E2E_SERVICE_DIRECTORY`
-(OpenLDAP's), `E2E_SERVICE_WORKER` (the worker's), `WATERFALL_KEYCLOAK_ADDRESS`,
+(OpenLDAP's), `E2E_SERVICE_WORKER` (the worker's), `E2E_SERVICE_RESTORE` (the restoration
+service's), `WATERFALL_KEYCLOAK_ADDRESS`,
 `WATERFALL_FRONT_ADDRESS`, `WATERFALL_REDIS_URL` (the Redis of the platform) and
 `NODE_EXTRA_CA_CERTS` (the root of the authority of Keycloak's front end); the secret of the front's
 client, and that of Keycloak's administrator, come from the environment. The platform stays up:

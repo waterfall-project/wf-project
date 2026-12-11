@@ -488,6 +488,7 @@
       "created": "{count, plural, one {# tâche sera créée} other {# tâches seront créées}} à la suite de la dernière tâche.",
       "createdLines": "{count, plural, one {# ligne sera créée} other {# lignes seront créées}} sous la dernière tâche.",
       "insertedTasks": "{count, plural, one {# tâche sera créée} other {# tâches seront créées}} après la tâche active et ses subordonnées.",
+      "insertedTasksAfterRow": "{count, plural, one {# tâche sera créée} other {# tâches seront créées}} après la ligne {row} et ses subordonnées.",
       "insertedLines": "{count, plural, one {# ligne sera créée} other {# lignes seront créées}} après la ligne active.",
       "ignoredDates": "{count, plural, one {# ligne crée une tâche automatique : ses dates sont ignorées, le calcul les pose.} other {# lignes créent des tâches automatiques : leurs dates sont ignorées, le calcul les pose.}}",
       "foreignRows": "Ces lignes viennent d’un autre projet : elles se collent comme un bloc de tableur, par leurs colonnes affichées.",
@@ -689,7 +690,7 @@
     },
     "matrix": {
       "title": "Matrice des risques",
-      "description": "Nuage de bulles des risques : la probabilité en abscisse et la gravité, en part de l’assiette du projet, en ordonnée ; chaque risque identifié est une bulle à ses valeurs exactes, ronde, de la couleur de sa zone, d’un diamètre proportionnel à sa gravité en montant, rapportée à la plus forte du graphique, sur les seize zones de la matrice, chacune nommée dans sa case.",
+      "description": "Nuage de bulles des risques : la probabilité en abscisse et la gravité, en part de l’assiette du projet, en ordonnée, chacune sur une échelle par niveaux où les quatre niveaux prennent la même place quelles que soient leurs bornes ; chaque risque identifié est une bulle placée entre les bornes de sa case, ronde, de la couleur de sa zone, d’un diamètre proportionnel à sa gravité en montant, rapportée à la plus forte du graphique, sur les seize zones de la matrice, chacune nommée dans sa case ; les opportunités sont dans une bande sous la matrice, et une bulle écartée d’une autre est reliée à sa valeur exacte par un trait fin ; une légende dit la couleur et le trait de chaque zone, ce que mesure la taille d’une bulle et où est une opportunité.",
       "axisSeverity": "Gravité (% de l’assiette du projet)",
       "counts": "Décompte des risques identifiés par case de la matrice",
       "bubble": "{label}, zone {zone}",
@@ -701,6 +702,11 @@
       "below": "Moins de {upper}",
       "between": "{lower} à moins de {upper}",
       "from": "{lower} et plus",
+      "opportunities": "Opportunités",
+      "legend": {
+        "size": "Taille : gravité en montant",
+        "opportunity": "Opportunité : bande du bas"
+      },
       "tooltip": {
         "project": "Projet",
         "probability": "Probabilité",
@@ -1406,6 +1412,11 @@
     "exportRequest": {
       "help": "Demande le fichier du type choisi ; il se télécharge de lui-même une fois prêt."
     },
+    "exportMenu": {
+      "help": "Propose les formats d’export de cette grille ; le fichier se télécharge de lui-même une fois prêt.",
+      "name": "Exporter la grille",
+      "short": "Exporter"
+    },
     "exchanges": {
       "help": "Ouvre les imports et exports de la révision.",
       "short": "Importer / Exporter"
@@ -1708,6 +1719,9 @@
       "italic": "Italique",
       "bulletList": "Liste à puces",
       "orderedList": "Liste numérotée"
+    },
+    "where": {
+      "details": "Seulement dans le volet des détails"
     },
     "panel": {
       "title": "Raccourcis clavier",
@@ -3280,6 +3294,7 @@
       "unavailable": "Indisponible",
       "checkedAt": "Dernière vérification",
       "componentVersion": "Version",
+      "storageVersionUnannounced": "non annoncée par le stockage",
       "parameters": {
         "title": "Paramètres d’exploitation",
         "cacheValidity": "Durée de validité du cache",

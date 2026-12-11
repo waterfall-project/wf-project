@@ -488,6 +488,7 @@
       "created": "{count, plural, one {# task will be created} other {# tasks will be created}} after the last task.",
       "createdLines": "{count, plural, one {# line will be created} other {# lines will be created}} under the last task.",
       "insertedTasks": "{count, plural, one {# task will be created} other {# tasks will be created}} after the active task and its subordinates.",
+      "insertedTasksAfterRow": "{count, plural, one {# task will be created} other {# tasks will be created}} after row {row} and its subordinates.",
       "insertedLines": "{count, plural, one {# line will be created} other {# lines will be created}} after the active line.",
       "ignoredDates": "{count, plural, one {# row creates an automatic task: its dates are ignored, the scheduling sets them.} other {# rows create automatic tasks: their dates are ignored, the scheduling sets them.}}",
       "foreignRows": "These rows come from another project: they are pasted as a block of a spreadsheet, by their displayed columns.",
@@ -689,7 +690,7 @@
     },
     "matrix": {
       "title": "Risk matrix",
-      "description": "Bubble chart of the risks: the probability across and the severity, as a share of the base of the project, up; each risk identified is a bubble at its exact values, round, in the colour of its zone, its diameter proportional to its severity in amount, relative to the heaviest of the chart, over the sixteen zones of the matrix, each named in its area.",
+      "description": "Bubble chart of the risks: the probability across and the severity, as a share of the base of the project, up, each on a scale by levels where the four levels take the same room whatever their bounds; each risk identified is a bubble placed between the bounds of its cell, round, in the colour of its zone, its diameter proportional to its severity in amount, relative to the heaviest of the chart, over the sixteen zones of the matrix, each named in its area; the opportunities are in a band under the matrix, and a bubble moved apart from another is led to its exact value by a thin line; a legend tells the colour and the stroke of each zone, what the size of a bubble measures and where an opportunity is.",
       "axisSeverity": "Severity (% of the base of the project)",
       "counts": "Count of the risks identified by cell of the matrix",
       "bubble": "{label}, {zone} zone",
@@ -701,6 +702,11 @@
       "below": "Less than {upper}",
       "between": "{lower} to under {upper}",
       "from": "{lower} and over",
+      "opportunities": "Opportunities",
+      "legend": {
+        "size": "Size: severity in amount",
+        "opportunity": "Opportunity: lower band"
+      },
       "tooltip": {
         "project": "Project",
         "probability": "Probability",
@@ -1406,6 +1412,11 @@
     "exportRequest": {
       "help": "Asks for the file of the chosen kind; it downloads by itself once it is ready."
     },
+    "exportMenu": {
+      "help": "Offers the export formats of this grid; the file downloads by itself once it is ready.",
+      "name": "Export the grid",
+      "short": "Export"
+    },
     "exchanges": {
       "help": "Opens the imports and exports of the revision.",
       "short": "Import / Export"
@@ -1708,6 +1719,9 @@
       "italic": "Italic",
       "bulletList": "Bulleted list",
       "orderedList": "Numbered list"
+    },
+    "where": {
+      "details": "Only in the details pane"
     },
     "panel": {
       "title": "Keyboard shortcuts",
@@ -3280,6 +3294,7 @@
       "unavailable": "Unavailable",
       "checkedAt": "Last checked",
       "componentVersion": "Version",
+      "storageVersionUnannounced": "not announced by the storage",
       "parameters": {
         "title": "Operating parameters",
         "cacheValidity": "Cache validity",

@@ -995,22 +995,45 @@ calculable étant un trou, un cumul d'événements datés — valeur acquise, co
 l'avenant, nul compris, sans second point à la même date —, et le tableau les écrit par
 `src/i18n/format.ts`, les zones par `Signal`. La matrice des risques est un nuage de bulles
 (`risks/risk-bubble-chart.tsx`, `RiskBubbleChart`, partagé par le projet et le portefeuille) : un
-`scatter` par état de risque — le cercle, le losange, le triangle, que la légende montre —, sur
-seize `markArea` d'une série à part, une par case, que `ChartPalette.zones` colore des jetons des
-zones (`ZoneProbes` de `signal/signal.tsx`, le seul fichier qui nomme ces jetons) ; une zone se
-nomme dans son aire quand sa bande a la place d'une ligne, et son bord a un trait à elle (plein,
-tireté, pointillé), la couleur ne la portant jamais seule. Les axes vont du zéro à la fin du dernier
-niveau — que le serveur laisse sans borne haute, et qu'ECharts ne prolonge pas pour une aire —, à la
-bulle la plus haute près ; une bulle est à la probabilité et à la part de gravité exactes de son
-point, et sa taille, bornée, suit la gravité en montant ; l'infobulle dit le risque, son projet au
-portefeuille, et le clic (`onPoint` de `Chart`, par l'`id` de la donnée) ouvre le détail du risque
-dans l'adresse d'un projet, ou le projet d'un point que `can_open` permet d'ouvrir. La table du
-décompte par case (`RiskCountsTable`, `cells`) est celle des valeurs de la figure. Aucune bulle
-n'est atteignable au clavier, et c'est dit : la grille des risques, sur le même écran (projet),
-donne au clavier l'accès aux mêmes données, par le lien du libellé de chaque ligne, et au
-portefeuille le tableau des plus lourds et `/portfolio/projects` y suffisent (#1253). Les axes
-restent linéaires, aux valeurs exactes (WF-IHM-0100), même si la bande de 0 à 1 % de gravité n'y
-mesure qu'une quinzaine de points : une échelle par morceaux fausserait la lecture des positions.
+`scatter` par zone — les trois toujours, bulles ou non, pour que la légende les nomme —, sur seize
+`markArea` d'une série à part, une par case, sans couleur de fond (#1395), leur bord de la couleur
+de la zone (`ChartPalette.zones`, des jetons de `ZoneProbes` de `signal/signal.tsx`, le seul
+fichier qui nomme ces jetons) et d'un trait à elle (plein, tireté, pointillé), la zone nommée dans
+son aire, la couleur ne la portant jamais seule. **Les deux axes sont des échelles par niveaux**
+(US-4350, #5684, qui révise la décision de #1253) : `risks/level-scale.ts`, fonction pure, place
+une valeur d'après les bornes que le serveur rend avec la matrice (WF-REF-0160) — chaque niveau
+prend une unité quelles que soient ses bornes, et une valeur se place en proportion entre les deux
+bornes de son niveau —, et ECharts garde des axes linéaires de 0 à 4, dont les graduations
+(`customValues`) portent les bornes, écrites par `formatPercent` depuis les chaînes du contrat. Le
+dernier niveau, sans borne haute, s'arrête à 100 % pour la probabilité, et pour la gravité à 15 %
+de sa hauteur au-dessus de la plus forte valeur tracée (`HEADROOM`), jamais plus bas qu'un niveau
+aussi haut que le précédent, où il s'arrête quand aucune valeur ne dépasse sa borne basse ; cette
+fin, qui n'est pas une borne, ne porte pas de graduation de gravité. Les opportunités (WF-RIS-0080)
+sont dans une bande à elles, sous la matrice (de −0,8 à −0,2 sur l'axe de gravité), l'axe des
+probabilités au pied du dessin (`onZero: false`). Les bulles qui se recouvriraient s'écartent
+(`risks/bubble-spread.ts`, fonction pure et déterministe) : placées de la plus grande à la plus
+petite, puis par identifiant, chacune garde sa place exacte si elle n'en recouvre aucune, prend
+sinon la première place libre sur des anneaux autour d'elle, dans sa case d'abord, dans sa région
+(la matrice ou la bande) ensuite, et à défaut celle qui recouvre le moins les autres ; le
+recouvrement se mesure en pixels dans la plus petite place où le dessin s'affiche (560 points sur
+288), si bien qu'aucune bulle écartée n'en recouvre une autre à une largeur plus grande, ni dans
+l'image exportée, sauf foule trop dense pour la place. Un trait fin (`markLine` de la série de sa zone) relie une bulle écartée à sa
+valeur exacte, et son nom accessible est posé où elle est dessinée. La taille d'une bulle, bornée,
+suit la gravité en montant, sa couleur est celle de la zone que le serveur classe ; l'infobulle et
+la table du décompte par case (`RiskCountsTable`, `cells`) donnent les valeurs exactes. La légende
+est dans l'option (`legend`), donc dans l'image exportée : un cadre de la couleur et du trait de
+chaque zone, ce que mesure la taille d'une bulle, et la bande des opportunités, ces deux dernières
+entrées étant des séries sans point, en haut du dessin, sur trois lignes au plus à 360 points
+(`grid.top` de 76 points, libellés courts : une entrée plus large que le dessin serait coupée ;
+le parcours de `risks.spec.ts` vérifie les cinq textes au-dessus du tracé à 911 et à 360
+points). Une opportunité garde son diamètre dans sa bande (`opportunityLargest`), pour ne
+déborder ni sur l'axe ni sur la matrice ; ces cotes sont dans `risks/bubble-frame.ts`, que le
+parcours lit au lieu de les recopier. L'infobulle dit le risque, son projet au portefeuille, et le clic (`onPoint` de
+`Chart`, par l'`id` de la donnée) ouvre le détail du risque dans l'adresse d'un projet, ou le
+projet d'un point que `can_open` permet d'ouvrir. Aucune bulle n'est atteignable au clavier, et
+c'est dit : la grille des risques, sur le même écran (projet), donne au clavier l'accès aux mêmes
+données, par le lien du libellé de chaque ligne, et au portefeuille le tableau des plus lourds et
+`/portfolio/projects` y suffisent (#1253).
 Une figure qui reçoit `exported` offre la commande « Exporter en PNG » (WF-IHM-0130) : `exportPng`
 la redessine dans une instance hors écran, en rendu canvas, à la taille d'une image, son titre et sa
 provenance (`useProvenance`) — projet, révision du calcul, ce sur quoi la figure est calculée par
@@ -2648,7 +2671,8 @@ ligne », « Indenter », « Désindenter », « Monter », « Descendre », « 
 contextuel des cellules et aux touches Insert, Alt+Insert, Ctrl+Insert, Alt+Maj+→, Alt+Maj+←,
 Alt+Maj+↑, Alt+Maj+↓ et Ctrl+Suppr (`structure-gestures.tsx`, règles pures dans
 `structure-rules.ts`) ; la barre, tenue sur une ligne, n'offre que la première tâche d'une grille
-sans ligne. Ces gestes sont l'adaptateur des nœuds d'une structure pour le moteur des gestes
+sans ligne, et rien sur la ligne vide de la grille de planning, qui est elle-même la saisie d'une
+tâche (ci-dessous). Ces gestes sont l'adaptateur des nœuds d'une structure pour le moteur des gestes
 (`gesture-engine.tsx`, US-3700) : un adaptateur par grille dit quels gestes une ligne offre, comment
 ils se montrent et s'écrivent ; le moteur les offre dans la barre, le menu et aux touches, envoie
 leurs écritures, dit leurs réponses et dépose les lignes que les poignées de `DenseGrid` glissent.
@@ -2666,6 +2690,18 @@ nœud qu'elle suit parmi ses frères (`after_node_id`), jamais par un rang qu'un
 saurait compter : la ligne active pour « Insérer au-dessous » et pour une ligne sous une ligne ;
 sans lui, une sous-tâche va après la dernière sous-tâche, une ligne sous une tâche après sa dernière
 ligne, les lignes d'une tâche précédant toujours ses sous-tâches (#1183, #1187).
+
+La grille de planning pose sous sa dernière ligne une ligne vide (`entry-row.tsx`, US-4450) : on y
+tape les libellés d'une suite de tâches l'un sous l'autre, sans geste d'insertion ni dialogue. Le
+planning la pose (`planning-grid.tsx`) quand la structure offre la création d'une tâche, et la grille
+dense la reçoit en propriété (`DenseGrid.entry`), sans la compter parmi ses lignes. Le libellé validé
+est une tâche, feuille, automatique, d'un jour, sans prédécesseur, que le moteur des gestes écrit
+sans dialogue, comptée avec ses autres écritures et les attendant ; sa place, le frère suivant de la
+dernière ligne montrée sous le même parent, est celle que `typedBodyOf` (`structure-rules.ts`) donne
+au corps de la création. Un refus se dit par l'alerte des gestes, le libellé reste dans la ligne et
+le compte de ceux qui l'attendent est annoncé par son `role="status"`. Un bloc collé depuis cette
+ligne se colle en insérant sous la dernière ligne montrée, et son dialogue le dit « après la ligne N »
+(`Pasting.fromEntry`), non « après la tâche active » : la ligne active n'est pas une tâche.
 
 La cellule du numéro de chaque ligne en est la poignée (`row-selection.tsx`), dans une grille dont
 l'écran déplace des lignes (`RowCommands.drag`) : nommée par le numéro de sa ligne, décrite par la
@@ -5153,7 +5189,8 @@ le service authentifie, et son refus passe tel quel, confronté au contrat. Il l
 avec, dans son environnement — jamais en ligne de commande, où le mot de passe de Redis se lirait —,
 `E2E_PART=service`, `WATERFALL_API_ADDRESS` (le mandataire), `E2E_CONTRACT_PROXY` (son conteneur),
 `E2E_SERVICE_DATABASE` (celui de PostgreSQL), `E2E_SERVICE_CACHE` (celui de Redis),
-`E2E_SERVICE_DIRECTORY` (celui d'OpenLDAP), `E2E_SERVICE_WORKER` (celui du worker), `WATERFALL_KEYCLOAK_ADDRESS`,
+`E2E_SERVICE_DIRECTORY` (celui d'OpenLDAP), `E2E_SERVICE_WORKER` (celui du worker),
+`E2E_SERVICE_RESTORE` (celui du service de la restauration), `WATERFALL_KEYCLOAK_ADDRESS`,
 `WATERFALL_FRONT_ADDRESS`, `WATERFALL_REDIS_URL` (le Redis de la plateforme) et
 `NODE_EXTRA_CA_CERTS` (la racine de l'autorité du frontal de Keycloak) ; le secret du client du
 front, et celui de l'administrateur de Keycloak, viennent de l'environnement. La plateforme reste

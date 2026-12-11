@@ -691,13 +691,17 @@ describe("the panel of the keys, in the guard [US-4340]", () => {
 describe("the keys of the front [US-4340]", () => {
   let all: Map<string, string>;
 
-  // The 600 sources are read and parsed once, for the three tests: 1.3 s on a developer's
-  // machine, 2.5 times that under coverage in the chain, which the default 5 s of a test did not
-  // hold with the walk of the first. Built here, on a budget of its own: no test carries it.
+  // The sources are read and parsed once, for the three tests, the register aside, which none of
+  // them reads: 0.4 s on a developer's machine, the read 10 ms of it (measured, #6114). The 1.3 s
+  // once given here was the whole file, the walk of the first test included. Under coverage in the
+  // chain it is 2.5 times that, which the default 5 s of a test did not hold with the walk of the
+  // first. Built here, on a budget of its own: no test carries it.
   beforeAll(() => {
     all = sources();
     for (const [path, source] of all) {
-      parsed(path, source);
+      if (path !== REGISTER) {
+        parsed(path, source);
+      }
     }
   }, 60_000);
 

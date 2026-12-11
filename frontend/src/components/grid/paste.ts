@@ -161,6 +161,11 @@ export interface Pasting {
   readonly plan: PastePlan | undefined;
   readonly applying: boolean;
   /**
+   * Whether the block was pasted from the empty row at the end of the grid, whose active row is
+   * not a task: the report names the row it creates after (US-4450b).
+   */
+  readonly fromEntry?: boolean | undefined;
+  /**
    * Whether the paste is a duplication (US-4000): confirmed with no preview where the plan refuses
    * nothing, shown as any paste otherwise.
    */
@@ -253,6 +258,8 @@ type Landing<Row extends RowData, Sort extends string, Totals> = Landed<Row, Sor
   readonly block: PastedBlock;
   /** The source the clipboard carries, if rows were copied from a grid. */
   readonly copied?: CopiedSource | undefined;
+  /** Whether the block was pasted from the empty row at the end of the grid (US-4450b). */
+  readonly fromEntry?: boolean | undefined;
 };
 
 /**
@@ -536,7 +543,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     duplicating = false,
     focusCopy = duplicating,
   ) => {
-    const { row, at, column, named, block, copied } = from;
+    const { row, at, column, named, block, copied, fromEntry } = from;
     // Rows copied from a grid of this project are copied by the service; those of another project
     // are a block of a spreadsheet, and the preview says so.
     const own = fromProject(copied, config.copied?.project_id);
@@ -562,6 +569,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
       foreign,
       plan: undefined,
       applying: false,
+      fromEntry,
       duplicating,
       focusCopy,
     });
@@ -629,7 +637,7 @@ export function useGridPaste<Row extends RowData, Sort extends string, Totals>({
     origin.current = focused instanceof HTMLElement ? focused : undefined;
     ask(
       paste,
-      { ...landed, block, copied },
+      { ...landed, block, copied, fromEntry: pasted.inserting },
       modeOf(pasted.inserting, copied, config.copied?.project_id),
     );
   };
