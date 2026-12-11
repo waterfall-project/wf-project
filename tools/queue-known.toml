@@ -914,3 +914,15 @@ message = 'assert 25 is None'
 runs = [48674730688]
 frequency = "1 passage de la file : le 2026-12-10 (48674730688, #6191) ; vu aussi deux fois en local le même jour, sous charge"
 cause = "hypothèse : le test lit le stockage dès que la tâche est `succeeded`, avant que le worker n'ait retiré l'objet téléversé ; une attente mal bornée"
+
+# La lecture planifiée des comptes, de nouveau due cinq minutes après son dépôt (#6200).
+[[known]]
+class = "known flakiness"
+family = "lecture des comptes manquée, due de nouveau après son dépôt"
+issue = "#6200"
+job = '^back / tests(?: \(\d+/\d+\))?$'
+test = 'tests/test_identity_sync_planned\.py.*test_a_reading_missed_is_deposited_once_and_not_once_per_occurrence_missed'
+message = 'assert not True'
+runs = [48689060952, 48689666903]
+frequency = "2 passages le 2026-12-11 vers 01:25 UTC (48689060952, #6197 ; 48689666903, #6191)"
+cause = "hypothèse : le test dépend de l'heure réelle de son exécution ; l'échéance de la lecture planifiée, calculée depuis l'installation, tombe autrement quand le passage tourne vers 1 h 25 UTC"
