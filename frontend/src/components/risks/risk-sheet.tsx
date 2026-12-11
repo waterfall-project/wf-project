@@ -5,12 +5,12 @@
  * the page, which keeps its whole width — the chart and the register are not pushed. Its address is
  * the page's (`risk`): the page mounts it while the address names a risk, so a direct link opens
  * it, and closing it — Escape, its command — writes the address without the risk and gives the
- * focus back to the row of the risk in the register. The commands of its header, « Risque
- * précédent » and « Risque suivant », go through the risks of the whole register — its filter, its
- * sort, across its pages: the page reads the neighbours — without closing it; at either end of the
- * register, the one that leads nowhere is unavailable. The dialogs of the commands of the detail
- * open above it: they are
- * dialogs of Radix inside it, which stack their focus and their Escape over the panel's.
+ * focus back to the row of the risk in the register — failing that, to the register. The commands
+ * of its header, « Risque précédent » and « Risque suivant », go through the risks of the whole
+ * register — its filter, its sort, across its pages: the page reads the neighbours — without
+ * closing it; at either end of the register, the one that leads nowhere is unavailable. The
+ * dialogs of the commands of the detail open above it: they are dialogs of Radix inside it, which
+ * stack their focus and their Escape over the panel's.
  */
 "use client";
 
@@ -43,6 +43,18 @@ function rowOf(risk: string): HTMLElement | null {
     }
   }
   return null;
+}
+
+/**
+ * The register itself, which stands for a row that is not in it — a risk of another page: made
+ * focusable if it is not, so that the focus never falls to the body.
+ */
+function registerOf(): HTMLElement | null {
+  const grid = document.querySelector<HTMLElement>('[role="grid"]');
+  if (grid !== null && !grid.hasAttribute("tabindex")) {
+    grid.tabIndex = -1;
+  }
+  return grid;
 }
 
 /**
@@ -106,6 +118,9 @@ export function RiskSheet({ risk, previous, next, children }: RiskSheetProps) {
   const { request } = usePendingAddress();
   // The risk the sheet shows when it closes: a step changes it without closing the sheet.
   const shown = useRef(risk.id);
+  // The risk the sheet opened with: its row is where the focus goes when the shown one has none
+  // in the page of the register (a step went to another page).
+  const opened = useRef(risk.id);
   useEffect(() => {
     shown.current = risk.id;
   }, [risk.id]);
@@ -123,8 +138,13 @@ export function RiskSheet({ risk, previous, next, children }: RiskSheetProps) {
         aria-describedby={undefined}
         className="w-full max-w-2xl"
         onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          rowOf(shown.current)?.focus();
+          // The row of the risk shown, else that of the risk the sheet opened with, else the
+          // register: Radix keeps its own return when the page holds none of them.
+          const target = rowOf(shown.current) ?? rowOf(opened.current) ?? registerOf();
+          if (target !== null) {
+            event.preventDefault();
+            target.focus();
+          }
         }}
       >
         <SheetHeader className="flex-row items-center gap-1 border-b">

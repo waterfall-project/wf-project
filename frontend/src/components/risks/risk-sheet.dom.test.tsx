@@ -123,6 +123,52 @@ describe("the sheet of the detail of a risk", () => {
     });
   });
 
+  it("gives the focus back to the row of the risk the sheet opened with when a step led to a risk of another page, which the register holds no row of [US-4360]", async () => {
+    const { rerender } = render(page("b"));
+    // A step to a risk of another page: the sheet shows « z », the register holds no row of it.
+    address.query = "states=identified&risk=z";
+    rerender(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+        <PendingAddress>
+          <Register />
+          <RiskSheet risk={{ id: "z", label: "Hors page" }}>
+            <Command />
+          </RiskSheet>
+        </PendingAddress>
+      </NextIntlClientProvider>,
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(router.push).toHaveBeenCalledOnce();
+    });
+    rerender(page(undefined));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(document.querySelector('td[data-row="1"]'));
+    });
+  });
+
+  it("gives the focus to the register itself when it holds no row of the risk shown nor of the one the sheet opened with, never to the body [US-4360]", async () => {
+    const lone = (
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+        <PendingAddress>
+          <Register />
+          <RiskSheet risk={{ id: "z", label: "Hors page" }}>
+            <Command />
+          </RiskSheet>
+        </PendingAddress>
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(lone);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(router.push).toHaveBeenCalledOnce();
+    });
+    rerender(page(undefined));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(document.querySelector('[role="grid"]'));
+    });
+  });
+
   it("goes to the previous and the next risk of the register, without closing [US-4360]", () => {
     render(page("b"));
     expect(screen.getByRole("link", { name: "Risque précédent" }).getAttribute("href")).toBe(
