@@ -162,13 +162,14 @@ def test_the_list_of_the_imports_gives_and_counts_the_kinds_its_caller_reads_alo
     assert refusal(api.get(path(stage), headers=stage.outsider.headers))[:2] == (404, "NOT_FOUND")
 
 
-# No requirement for this test: it closes the third criterion of US-4260/L3 (#6132), which none of
-# the Vérif of WF-INTF-0080 states (a filter of the list by nature of import).
+# The criterion is the US's own (#6132): none of the Vérif of WF-INTF-0080 states a filter of the
+# list by nature of import.
+@pytest.mark.story("US-4260")
 @pytest.mark.usefixtures("kinds")
 def test_the_list_of_the_imports_filters_by_kind_and_counts_the_kind_alone(
     api: ContractClient, stage: Scene, realm: TestRealm
 ) -> None:
-    # [US-4260] The history of one kind reads page by page: the total counts the imports of that
+    # The history of one kind reads page by page: the total counts the imports of that
     # kind, a page past the first still full of them, and without ``kind`` the list is unchanged.
     remaining = [opened_as(api, stage, stage.manager, "remaining") for _ in range(3)]
     schedule = [opened_as(api, stage, stage.manager, "ms_project_schedule") for _ in range(2)]
