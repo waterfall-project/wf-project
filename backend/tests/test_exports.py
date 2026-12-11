@@ -48,6 +48,7 @@ from waterfall.core.planning.interface import MS_PROJECT_EXPORTER
 from waterfall.core.projects.tables import Contributor
 from waterfall.core.revisions.commands import RevisionState, revision_commands
 from waterfall.core.revisions.interface import mark_revision
+from waterfall.core.users.tables import UserAccount
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
 from waterfall.platform.errors import NotFoundError
@@ -686,24 +687,24 @@ def test_a_contributor_removed_from_the_project_after_asking_an_export_does_not_
 
 @pytest.mark.requirement("WF-ADM-0110-A")
 @pytest.mark.usefixtures("trial")
-@pytest.mark.parametrize("loss", ["the_project", "the_permission_of_the_kind"])
+@pytest.mark.parametrize("loss", ["the_project", "the_permission_of_the_kind", "the_account"])
 def test_a_contributor_who_loses_the_project_or_the_permission_before_the_task_runs_gets_no_file(
-    api: ContractClient,
-    stage: Scene,
-    worker: Worker,
-    backups_bucket: Bucket,
-    loss: str,
+    api: ContractClient, stage: Scene, worker: Worker, backups_bucket: Bucket, loss: str
 ) -> None:
     # « refusée quel que soit le point d'entrée, traitement automatique compris » (WF-ADM-0110-A,
-    # #6195): she leaves the project or loses planning.read after asking; the task fails (404).
+    # #6195, #6262): she leaves the project, loses planning.read or her account after asking.
     database = stage.database
     lea = stage.participant
     project_id = stage.project["project_id"]
     task_id = asked_by(api, stage, lea)
     if loss == "the_project":
         removed(database, project_id, lea)
+    elif loss == "the_account":
+        with database.transaction() as session:
+            account = session.get_one(UserAccount, lea.user_id)
+            account.state = "deactivated"
     else:
-        stripped_of(database, lea, "planning.read")
+        stripped_of(database, lea, EXPORT_PERMISSIONS[PLANNING])
         assert api.get(f"{PROJECTS}/{project_id}", headers=lea.headers).status_code == 200
     assert worker.step()
     with database.transaction() as session:

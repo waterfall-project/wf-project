@@ -38,6 +38,8 @@ from waterfall.core.exchanges.interface import (
     run_export,
 )
 from waterfall.core.projects.interface import Viewer
+from waterfall.core.users.interface import read_account_label
+from waterfall.platform.errors import NOT_FOUND, NotFoundError
 from waterfall.platform.storage import Bucket
 from waterfall.worker.runner import after_end, retries
 
@@ -125,6 +127,11 @@ class ExportTask:
         """Write the file of the export a task asks for, and give where it is kept."""
 
         def judge_of(requested_by: UUID) -> ServedJudge:
+            # An account deactivated since the request is refused as the reading refuses it (404):
+            # the task fails and no file is written (WF-ADM-0110-A, #6262).
+            account = read_account_label(session, requested_by)
+            if account is None or not account.is_active:
+                raise NotFoundError(NOT_FOUND)
             return reader_judge(session, actor_of(session, requested_by))
 
         try:
