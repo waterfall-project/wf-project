@@ -17,6 +17,7 @@ import { redirect } from "next/navigation";
 
 import { readOrFail } from "@/api/problem";
 import { serverClient } from "@/api/server";
+import { portfolioExportView } from "@/components/exchanges/breakdown-export";
 import { PendingAddress } from "@/components/grid/pending-address";
 import {
   perimeterQuery,
@@ -87,7 +88,21 @@ export default async function PortfolioWorkloadPage({
     <PendingAddress kept={WORKLOAD_KEPT}>
       <KeptWorkload preferences={preferences} />
       <Screen density={FUNCTION_DENSITY.portfolio_workload}>
-        <PortfolioHeader fn="portfolio_workload" scope={answer.scope} />
+        <PortfolioHeader
+          fn="portfolio_workload"
+          scope={answer.scope}
+          views={{
+            // The table as the screen read it: the perimeter of the address, the horizon and the
+            // threshold the server retained (US-4270).
+            exportMenu: portfolioExportView({
+              ...(perimeter.states.length === 0 ? {} : { states: [...perimeter.states] }),
+              ...(perimeter.asOf === undefined ? {} : { as_of: perimeter.asOf }),
+              ...(perimeter.orgNode === undefined ? {} : { org_node_id: perimeter.orgNode }),
+              horizon_months: answer.months.length,
+              under_load_threshold: answer.under_load_threshold,
+            }),
+          }}
+        />
         <MockupNotice lists />
         <PerimeterBar
           perimeter={perimeter}

@@ -31,6 +31,9 @@ export type ExchangeKind = components["schemas"]["ExchangeKind"];
 /** What an export asks for. */
 export type ExportRequest = components["schemas"]["ExportRequest"];
 
+/** What the export of the aggregated workload of the portfolio asks (US-4270). */
+export type PortfolioExportRequest = components["schemas"]["PortfolioExportRequest"];
+
 /** What an import asks besides its file: its kind, and the period an extraction covers. */
 export type ImportAsked = Pick<ImportRequest, "kind" | "period_from" | "period_to">;
 
@@ -140,4 +143,15 @@ export async function requestFileExport(
       body: request,
     }),
   );
+}
+
+/**
+ * Ask for the export of the detail of the aggregated workload of the portfolio, which has no
+ * revision (`requestPortfolioExport`, US-4270): the file is made by a background task, as for any
+ * export, from the parameters of the view the screen read.
+ */
+export async function requestPortfolioExport(
+  request: PortfolioExportRequest,
+): Promise<Outcome<BackgroundTask>> {
+  return decodeTask(() => serverClient().POST("/portfolio/exports", { body: request }));
 }

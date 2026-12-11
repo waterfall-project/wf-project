@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PerimeterBarProps } from "@/components/portfolio/perimeter";
 import type { ProjectsGridProps } from "@/components/portfolio/projects-grid";
+import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
 import type { PageSearchParams } from "@/navigation/context";
 import {
@@ -134,7 +135,7 @@ async function render(page: PortfolioPage, search: PageSearchParams = {}) {
   const element = await page({ searchParams: Promise.resolve(search) });
   return renderToStaticMarkup(
     <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
-      {element as ReactNode}
+      <TaskTracker>{element as ReactNode}</TaskTracker>
     </NextIntlClientProvider>,
   );
 }
