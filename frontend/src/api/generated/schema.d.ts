@@ -2632,7 +2632,7 @@ export interface paths {
         };
         /**
          * Imports of the project
-         * @description The imports of the project, ongoing and past, with the state where each one stopped (WF-INTF-0080, WF-ARC-0100), from the most recent to the oldest by their opening (`created_at`), like the other logs. An import expired or abandoned is listed until the pass of the purge that follows deletes it, its report included (§4.4.1, WF-DAT-0080): the list then neither lists nor counts it (`meta.total`). An import applied, failed or refused stays (#4425).
+         * @description The imports of the project, ongoing and past, with the state where each one stopped (WF-INTF-0080, WF-ARC-0100), from the most recent to the oldest by their opening (`created_at`), like the other logs. An import expired or abandoned is listed until the pass of the purge that follows deletes it, its report included (§4.4.1, WF-DAT-0080): the list then neither lists nor counts it (`meta.total`). An import applied, failed or refused stays (#4425). The list can be restricted to one nature of import (`kind`), `meta.total` then counting the imports of that nature alone, so that the history of a nature reads page by page without the pager counting what it does not show (US-4260; #6132); without it, every nature the caller consults is listed. A nature outside `ExchangeKind` is refused with 422 `VALIDATION_FAILED`, `fields[]` designating `/query/kind`.
          */
         get: operations["listImports"];
         put?: never;
@@ -14544,6 +14544,8 @@ export interface operations {
                 limit?: components["parameters"]["Limit"];
                 /** @description Number of items skipped before the page, from 0, in the order of the list as sorted (WF-IHM-0060). An offset at or beyond `meta.total` gives an empty page. At most 2147483647, the bound of `LockVersion`: beyond it, the list is refused with 422 `VALIDATION_FAILED`, `fields` designating `/query/offset` with `VALUE_OUT_OF_RANGE` and `params.maximum` at `2147483647` (#2778). */
                 offset?: components["parameters"]["Offset"];
+                /** @description Retains the imports of this nature (`ExchangeKind`); when absent, those of every nature the caller consults (US-4260; #6132). A nature the caller does not consult gives an empty list, as the others are neither listed nor counted (#2473). */
+                kind?: components["schemas"]["ExchangeKind"];
             };
             header?: never;
             path: {
