@@ -250,7 +250,7 @@ function friezeOption(
       type: "group",
       children: [
         // A colour too close to the background to be a graphic of its own gets a rim of the ink.
-        // Like the rim on the screen, it is 2 wider than the line; the line is thinner here (2, not 3).
+        // As on the screen, it is 2 wider than the line, which is thinner here (2, not 3).
         ...(colour !== undefined && needsRim(colour)
           ? [
               {

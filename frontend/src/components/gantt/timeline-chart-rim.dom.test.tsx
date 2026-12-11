@@ -89,6 +89,21 @@ async function drawn(): Promise<string[]> {
   return (await pieces()).map((piece) => piece.type);
 }
 
+/** The image rims the line with the ink of the charter, wider than the line, not of its colour. */
+async function expectInkRim(): Promise<void> {
+  const image = await pieces();
+  expect(image.map((piece) => piece.type)).toEqual(["line", "line", "text"]);
+  const [rim, line] = image.map((piece) => piece.style ?? {});
+  expect(line?.stroke).toBe("#facc15");
+  expect(rim?.stroke).not.toBe(line?.stroke);
+  expect(rim?.lineWidth).toBeGreaterThan(line?.lineWidth ?? Number.POSITIVE_INFINITY);
+  // The ink of the charter is what the line of a milestone without a colour is drawn in.
+  cleanup();
+  friezeWith(undefined);
+  const [plain] = await pieces();
+  expect(plain?.style?.stroke).toBe(rim?.stroke);
+}
+
 beforeEach(() => {
   window.sessionStorage.clear();
   server.client = fakeClient({ "PATCH /me/preferences": "preferences_timeline_lanes" });
@@ -107,18 +122,7 @@ describe("the line of a coloured milestone against the background of the frieze"
     expect(milestone().querySelector("line[data-rim]")).toHaveClass("stroke-foreground");
     expect(milestone().querySelector("line:not([data-rim])")).toHaveStyle({ stroke: "#facc15" });
     // A line of the ink of the charter first, then the line of the colour, then the name.
-    const image = await pieces();
-    expect(image.map((piece) => piece.type)).toEqual(["line", "line", "text"]);
-    // The rim is of the ink of the charter, which the line of a milestone without a colour is
-    // drawn in, not of the colour of the line, and wider than it.
-    const [rim, line] = image;
-    expect(line?.style?.stroke).toBe("#facc15");
-    expect(rim?.style?.stroke).not.toBe(line?.style?.stroke);
-    expect(rim?.style?.lineWidth).toBeGreaterThan(line?.style?.lineWidth ?? Infinity);
-    cleanup();
-    friezeWith(undefined);
-    const plain = await pieces();
-    expect(rim?.style?.stroke).toBe(plain[0]?.style?.stroke);
+    await expectInkRim();
   });
 
   it("is not rimmed when its colour holds 3:1 against the background, on the screen or in the image [US-4300] (WCAG 1.4.11, #6225)", async () => {
