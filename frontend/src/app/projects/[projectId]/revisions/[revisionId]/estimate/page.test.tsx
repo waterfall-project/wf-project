@@ -446,7 +446,7 @@ describe("« Écarts seulement » on the grid of the estimate [WF-REV-0100-A]", 
 
   it("says the own estimate in arrears late, and opens its grid to entry, the first entry updating it [US-3140] [WF-RIS-0070-A]", async () => {
     const page = await estimatePage("me", { structure: "01926f3a-7c00-7000-8000-000000000206" });
-    expect(page).toContain("is late");
+    expect(page).toContain("is out of date");
     expect(grids.estimate.at(-1)?.editable).toBe(true);
   });
 });

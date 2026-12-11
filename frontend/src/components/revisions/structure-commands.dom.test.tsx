@@ -184,7 +184,7 @@ describe("an amendment in arrears", () => {
     const late = amendment("structures_amendments");
     expect(late.is_up_to_date).toBe(false);
     commands(late, ["edit_planning", "rebase", "delete"]);
-    expect(screen.getByRole("note")).toHaveTextContent("est en retard");
+    expect(screen.getByRole("note")).toHaveTextContent("est à actualiser");
     expect(screen.getByRole("button", { name: "Mettre à jour l’avenant" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Contractualiser l’avenant" })).toBeNull();
   });
@@ -291,7 +291,7 @@ describe("the own estimate of a risk in arrears", () => {
     expect(late.is_up_to_date).toBe(false);
     commands(late, listedAvailable(late));
     expect(screen.getByRole("note")).toHaveTextContent(
-      "Le devis propre « Indisponibilité de l'automaticien » est en retard",
+      "Le devis propre « Indisponibilité de l'automaticien » est à actualiser",
     );
     expect(screen.getByRole("button", { name: "Mettre à jour le devis propre" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Contractualiser l’avenant" })).toBeNull();

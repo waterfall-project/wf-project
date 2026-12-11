@@ -31,6 +31,7 @@ import {
   Star,
   UserPlus,
   Workflow,
+  Wrench,
 } from "lucide-react";
 
 import { createElement, type ReactElement } from "react";
@@ -95,10 +96,14 @@ export const REVISION_COMMAND_ICONS: Readonly<
 
 /** The icon of the commands of a structure that a button of the screen carries (US-2640). */
 export const STRUCTURE_COMMAND_ICONS: Readonly<
-  Record<Extract<components["schemas"]["StructureCommand"], "delete" | "rebase">, LucideIcon>
+  Record<
+    Extract<components["schemas"]["StructureCommand"], "delete" | "rebase" | "recompose">,
+    LucideIcon
+  >
 > = {
   delete: Ban,
   rebase: RefreshCw,
+  recompose: Wrench,
 };
 
 /** The icon of a command, drawn before its name and hidden from a screen reader. */

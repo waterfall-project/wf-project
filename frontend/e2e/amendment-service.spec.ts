@@ -55,7 +55,7 @@ test("opens the amendment « Préparer un avenant » creates, names it in the ba
   }
 });
 
-test("says an amendment in arrears is late, updates it from the report, and offers the merge once it is up to date @shared [US-2640] [WF-IHM-0110-A]", async ({
+test("says an amendment in arrears is to be updated, updates it from the report, and offers the merge once it is up to date @shared [US-2640] [WF-IHM-0110-A]", async ({
   page,
   browser,
   playwright,
@@ -72,7 +72,7 @@ test("says an amendment in arrears is late, updates it from the report, and offe
       seeded.ids.revision,
       "Avenant en retard",
     );
-    // The main structure receives a task after the amendment was opened: the amendment is late.
+    // The main structure receives a task after the amendment was opened: it is to be updated.
     const written = await calls.post(
       `${API}/projects/${seeded.ids.project}/revisions/${seeded.ids.revision}/structures/${seeded.ids.structure}/nodes`,
       {
@@ -86,7 +86,7 @@ test("says an amendment in arrears is late, updates it from the report, and offe
     );
     expect(written.status(), "POST nodes of the main structure").toBe(201);
     await openHydrated(page, amendment);
-    await expect(page.getByRole("note").filter({ hasText: "est en retard" })).toBeVisible({
+    await expect(page.getByRole("note").filter({ hasText: "est à actualiser" })).toBeVisible({
       timeout: WORKING,
     });
     await expect(page.getByRole("button", { name: "Contractualiser l’avenant" })).toHaveCount(0);
@@ -99,7 +99,7 @@ test("says an amendment in arrears is late, updates it from the report, and offe
     await expect(form.getByRole("table", { name: /écarts/i })).toContainText("Tâche reçue depuis");
     await form.getByRole("button", { name: "Confirmer la mise à jour" }).click();
     // Read anew: the amendment is up to date, and the merge is offered.
-    await expect(page.getByRole("note").filter({ hasText: "est en retard" })).toHaveCount(0, {
+    await expect(page.getByRole("note").filter({ hasText: "est à actualiser" })).toHaveCount(0, {
       timeout: WORKING,
     });
     await expect(page.getByRole("button", { name: "Contractualiser l’avenant" })).toBeVisible();

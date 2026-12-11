@@ -111,6 +111,27 @@ test("the revisions of a project, the history and the commands, no list of struc
   await expect(main.getByRole("table", { name: "Mise à jour des taux proposée" })).toHaveCount(0);
 });
 
+test("the panel of what depends on the project stands above the history, each line saying its state [US-4230] @shared", async ({
+  page,
+}) => {
+  await openHydrated(page, `/projects/${PROJECT}/revisions?revision_id=${REVISION}`);
+  const main = page.getByRole("main");
+  const panel = main.getByRole("table", { name: "Ce qui dépend du projet" });
+  await expect(panel).toBeVisible();
+  const amendment = panel.getByRole("row").filter({ hasText: "Avenant 2 — reprise des essais" });
+  await expect(amendment.getByRole("link")).toBeVisible();
+  // Up to date on both sides: the fake back's example says so, and the witness took the amendment 2
+  // over out of date, then updated it after the last write of the main structure (mockwitness).
+  await expect(amendment).toContainText("À jour");
+  await expect(amendment).not.toContainText("À actualiser");
+  // Above the history: the panel is read first.
+  const above = await panel.boundingBox();
+  const below = await main.getByRole("table", { name: "Historique des révisions" }).boundingBox();
+  expect(above?.y).toBeLessThan(below?.y ?? 0);
+  // No word of branch, merge or base in it.
+  await expect(panel).not.toContainText(/branche|fusion|base\b/i);
+});
+
 /** The colour a class of the theme paints a stroke in, as the page computes it. */
 async function stroked(page: Page, classes: string): Promise<string> {
   return page.evaluate((named) => {

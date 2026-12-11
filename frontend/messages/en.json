@@ -1562,6 +1562,9 @@
       "rebase": {
         "help": "Updates the amendment: carries into the differential what the main structure has received since it was opened, after the report and a confirmation. It can then be merged."
       },
+      "recompose": {
+        "help": "Recomposes the own estimate that a marking reduced to what it designates: it becomes whole again, what it designates unchanged."
+      },
       "rebaseOwn": {
         "help": "Updates the own estimate: carries into it what the main structure has received since its last update, after the report and a confirmation."
       }
@@ -2362,10 +2365,10 @@
     "done": "The amendment “{label}” is abandoned."
   },
   "amendmentLate": {
-    "note": "The amendment “{label}” is late: the main structure has received writes since it was opened. Update it before making it contractual."
+    "note": "The amendment “{label}” is out of date: the main structure has received writes since it was opened. Update it before making it contractual."
   },
   "ownEstimateLate": {
-    "note": "The own estimate “{label}” is late: the main structure has changed since its last update. At the first entry it is updated; the screen asks nothing when the update signals nothing."
+    "note": "The own estimate “{label}” is out of date: the main structure has changed since its last update. At the first entry it is updated; the screen asks nothing when the update signals nothing."
   },
   "ownEstimateEntry": {
     "recomposing": "Recomposing the own estimate “{label}”…",
@@ -2392,7 +2395,7 @@
     "refused": "The update of the own estimate “{label}” is refused: correct the own estimate in the grid, then start again.",
     "confirm": "Confirm the update of the own estimate",
     "skip": "Dismiss the risk without updating",
-    "ask": "The own estimate “{label}” is behind the project: update it to review the risk, or dismiss the risk without updating.",
+    "ask": "The own estimate “{label}” is out of date on the project: update it to review the risk, or dismiss the risk without updating.",
     "update": "Update the own estimate",
     "openGrid": "Correct the own estimate in its grid",
     "reread": "Read the report of the update anew",
@@ -2708,7 +2711,31 @@
       "reason": "Reason"
     }
   },
+  "recomposeCommand": {
+    "label": "Recompose the own estimate"
+  },
   "revisionScreen": {
+    "dependents": {
+      "title": "What depends on the project",
+      "label": "Label",
+      "kind": "Kind",
+      "state": "State",
+      "blocks": "What it prevents",
+      "commands": "Commands",
+      "kinds": {
+        "amendment": "Amendment",
+        "risk": "Own estimate of a risk"
+      },
+      "upToDate": "Up to date",
+      "outOfDate": "Out of date",
+      "outOfDateSince": "Out of date since",
+      "pruned": "Reduced to what it designates",
+      "prevents": {
+        "contract": "Prevents making it contractual.",
+        "marking": "Prevents marking the revision and making an amendment contractual.",
+        "unknown": "What it prevents could not be determined."
+      }
+    },
     "history": {
       "title": "Revision history",
       "none": "This project has no revision.",
@@ -3528,7 +3555,7 @@
     "RESOURCE_ROLE_REQUIRED": "A resource role is required.",
     "LABOUR_CATEGORY_REQUIRED": "A labour cost category is required.",
     "HOURLY_RATE_MISSING": "No hourly rate is set for this role and year.",
-    "OWN_ESTIMATES_OUT_OF_DATE": "The own estimate of some risks is behind the main structure and its update keeps a value or is refused: nothing was written. Update them from their own estimate, then try again.",
+    "OWN_ESTIMATES_OUT_OF_DATE": "The own estimate of some risks is out of date on the main structure and its update keeps a value or is refused: nothing was written. Update them from their own estimate, then try again.",
     "PASTE_TOO_WIDE": "The pasted data has more columns than the grid.",
     "FILE_FORMAT_UNREADABLE": "The file format cannot be read.",
     "TASK_WITHOUT_WORKING_HOURS": "A task would have no working hour left in the week.",
@@ -4066,7 +4093,7 @@
       "subproject_without_estimate_lines": "no estimate line of the current revision bearing the subproject",
       "main_structure": "operation allowed on the main structure only",
       "structure_up_to_date": "amendment up to date with the main structure",
-      "structure_out_of_date": "amendment behind the main structure",
+      "structure_out_of_date": "amendment out of date on the main structure",
       "own_estimate_whole": "own estimate whole",
       "own_estimate_up_to_date": "own estimate up to date with the main structure",
       "own_estimate_pruned": "own estimate pruned",
