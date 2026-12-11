@@ -1,10 +1,10 @@
 ---
 id: EP-38
 titre: Resserrer le contrat et le schéma — bornes des entrées, refus déclarés, enveloppe d'erreur, descriptions, contraintes et clés — et les quatre fonctions qui attendaient le contrat
-statut: prêt
+statut: en cours
 depend_de: EP-13, EP-11, EP-42, EP-43
 famille: front, back
-issue:
+issue: 6228
 ---
 
 # EP-38 — Contrat et schéma
@@ -25,8 +25,9 @@ EPIC menés de front ne touchent pas les mêmes fichiers. Depuis, quatre fonctio
 modification du contrat lui ont été reportées, une à une, par l'auteur : le rang choisi des nœuds
 d'organisation (#4945, spécification 1.0.11), l'avatar d'un compte partout où il est cité (#4322,
 #4323), la description d'une révision en cours modifiée avant son marquage (#5182), et les filtres
-des tables plates (#4468). L'EPIC n'est donc plus seulement du back : il porte leurs écrans. Ses US
-datent du cadrage du 2026-12-11 ; il passe avant le recadrage d'EP-36 (décision de l'auteur du
+des tables plates (#4468). L'EPIC n'est donc plus seulement du back : il porte leurs écrans. Ses US, sa
+conception et son plan de lots datent du cadrage du 2026-12-11, validés par l'auteur le même jour ;
+ses issues sont ouvertes depuis ; il passe avant le recadrage d'EP-36 (décision de l'auteur du
 2026-12-11), dans la fenêtre où aucun autre EPIC ne tourne.
 
 ## Ce qui en fait partie
@@ -292,7 +293,7 @@ entrée dans `docs/api/DECISIONS.md`.
 | 23 | `ProjectExit.current_revision` et `CurrentRevisionFate` : branches mutuellement exclusives, par un discriminant | #3746 | US-4540 |
 | 24 | `ImportDifference.change` et `StructureRebaseReport.differences` : la quatrième règle rend `removed` sur une cible `link` | #5526 | US-4550 |
 | 25 | `TimelinePreferences.lanes` et `colors` : clés par `lineage_id` | #4463 | US-4580 |
-| 26 | `OrgNodeWrite` et `OrgNodeUpdate` : `after_org_node_id` facultatif — nul, en tête ; absent, à la fin ; `listOrgNodes` : les frères dans l'ordre de leur rang, et non plus par libellé ; refus 422 `/after_org_node_id` d'un frère qui n'est pas sous le parent visé | à ouvrir (#4945, fermée, est l'issue de spécification) | US-4590 |
+| 26 | `OrgNodeWrite` et `OrgNodeUpdate` : `after_org_node_id` facultatif — nul, en tête ; absent, à la fin ; `listOrgNodes` : les frères dans l'ordre de leur rang, et non plus par libellé ; refus 422 `/after_org_node_id` d'un frère qui n'est pas sous le parent visé | #6259 (#4945, fermée, est l'issue de spécification) | US-4590 |
 | 27 | `avatar_version` (entier, 0 sans avatar) à côté de `has_avatar` dans `Me`, `UserAccount`, la liste des utilisateurs ; `has_avatar` et `avatar_version` dans le contributeur d'un projet ; `getUserAvatar` : en-tête `ETag`, paramètre `If-None-Match`, réponse 304 | #4322 | US-4600 |
 | 28 | `updateRevision`, `PATCH /projects/{project_id}/revisions/{revision_id}`, corps `RevisionUpdate { description, lock_version }` ; 403 sans `revisions.write`, 409 `STATE_FORBIDS_OPERATION` sur une révision marquée, 412 ; exemples | #5182 | US-4610 |
 | 29 | `listActualCosts` : `document_number`, `document_item`, `excluded_reason` (textes contenus), `amount_min`, `amount_max`, et un filtre de texte par colonne conservée ; `listCostImports` : `sort_by`, `sort_order`, `from`, `to` sur la date de l'import, `actor_id`, deux bornes par compte ; `listImports` : `sort_by`, `sort_order`, `kind`, `status`, `filename`, `from`, `to` | #4468 | US-4620 |
@@ -474,7 +475,7 @@ voulu, pour rendre les trois codes du contrat là où le modèle engendré n'en 
 - **statut** : à faire
 - **exigences** : aucune — modification du contrat, que les US suivantes tiennent au service
 - **opérations** : `updateRevision` (nouvelle), et toutes celles que « Opérations du contrat » nomme
-- **issue** :
+- **issue** : #6229
 
 **En tant que** développeur, **je veux** que toutes les modifications du contrat qu'EP-38 décide
 soient posées avant le code qui les sert, le client et les modèles régénérés d'un coup, **afin que**
@@ -513,7 +514,7 @@ encore est tenu par l'US nommée dans « Opérations du contrat ».
   `setActualCostTrackedScope`, `createProject`, `updateProject`, `exitProject`, `createRevision`,
   `markRevision`, `createNode`, `updateTaskFacet`, `updateEstimateLine`, `setPredecessors`,
   `moveNodes`, `setWorkBreakdown`, `createRisk`, `updateRisk`
-- **issue** :
+- **issue** : #6230
 
 **En tant qu'**utilisateur, **je veux** qu'une valeur hors de ses bornes soit refusée en nommant le
 champ et la borne, **afin de** ne pas recevoir une erreur 500, ni garder une valeur que rien ne sait
@@ -554,7 +555,7 @@ modèles locaux.
 - **statut** : à faire
 - **exigences** : aucune — borne des entrées (CTC-03, #4464)
 - **opérations** : `previewPaste`, et toute écriture qui porte un corps JSON
-- **issue** :
+- **issue** : #6231
 
 **En tant qu'**exploitant, **je veux** que le service refuse un corps JSON au-delà d'une borne sans
 le lire jusqu'au bout, **afin qu'**un collage démesuré ne tienne pas une transaction et le verrou
@@ -582,7 +583,7 @@ plateforme — EP-39.
 - **statut** : à faire
 - **exigences** : aucune — robustesse du moteur (BPL-09, #4464)
 - **opérations** : aucune — le moteur de planification, la copie et la restauration
-- **issue** :
+- **issue** : #6232
 
 **En tant qu'**utilisateur, **je veux** qu'un arbre de tâches très profond, importé ou saisi, se
 planifie comme un autre, **afin qu'**une structure ne devienne pas impossible à écrire.
@@ -608,7 +609,7 @@ spécification ne borne pas l'arbre des tâches.
 - **statut** : à faire
 - **exigences** : aucune — enveloppe des refus (#4465)
 - **opérations** : `putMyAvatar`, `createTimeline`, et tout refus par `Problem`
-- **issue** :
+- **issue** : #6233
 
 **En tant que** développeur du front, **je veux** que les paramètres d'un refus soient typés et
 toujours les mêmes, **afin de** rendre un refus sans cas particulier.
@@ -635,7 +636,7 @@ toujours les mêmes, **afin de** rendre un refus sans cas particulier.
 - **opérations** : `getBackgroundTask`, `getBackgroundTaskResult`, `setHourlyRate`,
   `getEstimateIndicators`, `getMissingRates`, `getRemainingIndicators`, `undoLastChange`,
   `redoLastUndo`
-- **issue** :
+- **issue** : #6234
 
 **En tant que** développeur, **je veux** lire au contrat chaque refus qu'une opération peut rendre,
 **afin de** ne pas le découvrir à l'exécution.
@@ -662,7 +663,7 @@ toujours les mêmes, **afin de** rendre un refus sans cas particulier.
 - **exigences** : aucune — descriptions et formes du contrat (#4467, #4669, #5839)
 - **opérations** : `listStartableTasks`, `getMissingRates`, `listTimelines`, `listCostStructures`,
   `getProjectWorkload`, `listActualCosts`, `getRateUpdateProposal`, `rebaseCostStructure`
-- **issue** :
+- **issue** : #6235
 
 **En tant que** développeur du front, **je veux** qu'un champ qui n'a pas de valeur soit rendu nul,
 et que chaque description dise ce que le service fait, **afin de** ne traiter qu'une absence.
@@ -696,7 +697,7 @@ l'auteur du 2026-12-11).
 - **exigences** : aucune — décisions de l'auteur reportées d'EP-11 et d'EP-33
 - **opérations** : `getPortfolioProjects`, `getPortfolioWorkload`, `getPortfolioRisks`,
   `getPortfolioPilotHealth`, `getImport`, `getBackgroundTask`
-- **issue** :
+- **issue** : #6236
 
 **En tant que** manager, **je veux** que les listes du portefeuille se lisent dans le même ordre
 d'une vue à l'autre, **afin de** retrouver un projet ou un rôle à la même place.
@@ -728,7 +729,7 @@ d'une vue à l'autre, **afin de** retrouver un projet ou un rôle à la même pl
 - **statut** : à faire
 - **exigences** : aucune — forme du contrat (#3746)
 - **opérations** : `exitProject`
-- **issue** :
+- **issue** : #6237
 
 **En tant que** développeur, **je veux** qu'une requête de sortie d'un projet ne satisfasse qu'une
 branche de son schéma, **afin qu'**un consommateur qui valide contre le contrat sache laquelle
@@ -750,7 +751,7 @@ s'applique.
 - **statut** : à faire
 - **exigences** : aucune — compte rendu de mise à jour (#5526)
 - **opérations** : `rebaseCostStructure`, `getStructureRebaseReport`
-- **issue** :
+- **issue** : #6238
 
 **En tant que** chef de projet, **je veux** lire au compte rendu de mise à jour qu'une liaison a été
 retirée, **afin de** ne pas la croire gardée.
@@ -774,7 +775,7 @@ cadrage, contre la proposition de l'issue).
 - **statut** : à faire
 - **exigences** : aucune — conformité au contrat (#4456, RMP-10)
 - **opérations** : toute création
-- **issue** :
+- **issue** : #6239
 
 **En tant que** développeur, **je veux** que le compteur d'une ressource créée vaille 1, comme le
 contrat le dit, **afin de** ne pas porter deux valeurs de naissance jusqu'à la première
@@ -803,7 +804,7 @@ installation qui garde ses données.
 - **statut** : à faire
 - **exigences** : aucune — schéma de la base (#4469)
 - **opérations** : aucune
-- **issue** :
+- **issue** : #6240
 
 **En tant qu'**exploitant, **je veux** que la base refuse ce que le service ne doit jamais écrire,
 **afin qu'**un défaut du service ne laisse pas une donnée incohérente.
@@ -834,7 +835,7 @@ emploie désormais. Les bornes de longueur, posées par US-4470.
 - **statut** : à faire
 - **exigences** : `WF-PLA-0140-A`
 - **opérations** : `getMe`, `updateMyPreferences`, `listTimelines`
-- **issue** :
+- **issue** : #6241
 
 **En tant que** chef de projet, **je veux** retrouver les couloirs et les couleurs de ma chronologie
 dans la révision suivante, **afin de** ne pas la ranger de nouveau après chaque revue (#4463,
@@ -869,7 +870,7 @@ CTB-03).
 - **statut** : à faire
 - **exigences** : `WF-REF-0070-A`
 - **opérations** : `listOrgNodes`, `createOrgNode`, `updateOrgNode`
-- **issue** :
+- **issue** : #6242
 
 **En tant qu'**administrateur, **je veux** ranger les nœuds frères de l'organisation dans l'ordre de
 l'organigramme, **afin que** l'arbre ne se lise plus dans l'ordre alphabétique (#4945,
@@ -914,7 +915,7 @@ spécification 1.0.11).
 - **exigences** : `WF-ADM-0080-A`
 - **opérations** : `getUserAvatar`, `putMyAvatar`, `deleteMyAvatar`, `getMe`, `getUser`,
   `listUsers`, `listContributors`
-- **issue** :
+- **issue** : #6243
 
 **En tant qu'**utilisateur, **je veux** voir l'avatar d'un compte à côté de son nom dans les listes,
 **afin de** reconnaître d'un coup d'œil qui a marqué une révision ou inscrit un contributeur
@@ -951,7 +952,7 @@ spécification 1.0.11).
 - **statut** : à faire
 - **exigences** : `WF-REV-0090-A`
 - **opérations** : `updateRevision` (nouvelle), `getRevision`, `listRevisions`, `markRevision`
-- **issue** :
+- **issue** : #6244
 
 **En tant que** chef de projet, **je veux** compléter la description de la révision en cours au fil
 du chiffrage, **afin de** ne pas attendre le marquage pour y consigner mes hypothèses (#5182).
@@ -980,7 +981,7 @@ du chiffrage, **afin de** ne pas attendre le marquage pour y consigner mes hypot
 - **statut** : à faire
 - **exigences** : `WF-IHM-0130-A`
 - **opérations** : `listActualCosts`, `listCostImports`, `listImports`
-- **issue** :
+- **issue** : #6245
 
 **En tant qu'**utilisateur, **je veux** filtrer et trier ces trois tables sur chacune de leurs
 colonnes, **afin de** retrouver une pièce ou un import sans parcourir les pages (#4468, CTB-11).
