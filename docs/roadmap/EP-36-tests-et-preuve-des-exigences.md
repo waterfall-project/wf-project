@@ -456,7 +456,10 @@ Reçu d'EP-42 le 2026-12-11 (décision de l'auteur), relevé aux revues locales 
 - #6226 et #6268 — front, ensemble : les e2e du panneau des risques (`risks.spec.ts`,
   `risks-service.spec.ts`) visent la ligne exacte du risque au retour du focus et l'infobulle du
   pas par son nom, remontent l'historique par trois `goBack()` explicites suivis d'une attente de
-  l'adresse `risk=`, et visent le dialogue sans `.first()` (reçus le 2026-12-11, revue d'US-4360).
+  l'adresse `risk=`, et visent le dialogue sans `.first()` (reçus le 2026-12-11, revue d'US-4360) ;
+- #6271 — front : le commentaire du test d'Échap sur deux infobulles (`marks.dom.test.tsx`,
+  l. 126) affirme « whatever the order » pour un seul ordre éprouvé ; « Σ goes first. » seul
+  (reçu le 2026-12-11, revue d'US-4370).
 
 ## Conception
 
