@@ -399,6 +399,7 @@ describe("the pages of the help", () => {
       // The paragraph of the way, the one that cites the three commands in bold.
       const steps = [
         catalogue.admin.users.create,
+        catalogue.admin.users.giveLink,
         catalogue.admin.users.link,
         catalogue.grid.columns.accessRoles,
       ];
