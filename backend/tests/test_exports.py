@@ -30,13 +30,13 @@ from waterfall.api.authentication import Services
 from waterfall.api.exports import DeliveredResponse, disposition
 from waterfall.core.access_roles.tables import AccessRolePermission, Permission, UserAccessRole
 from waterfall.core.exchanges.interface import (
+    EXPORT_COMMANDS,
     EXPORT_PERMISSIONS,
     ExportedFile,
     ExportKind,
     ExportOrder,
     exporters,
 )
-from waterfall.core.exchanges.interface.exports import EXPORT_COMMANDS
 from waterfall.core.planning.interface import MS_PROJECT_EXPORTER
 from waterfall.core.projects.tables import Contributor
 from waterfall.core.revisions.commands import RevisionState, revision_commands
@@ -623,12 +623,12 @@ def test_the_result_is_read_by_the_account_that_asked_for_it_and_for_an_export_a
     assert refusal(result(api, stage, str(synchronised)))[:2] == (404, "NOT_FOUND")
 
 
-def exported_by(api: ContractClient, stage: Scene, worker: Worker, who: Person) -> str:
-    """Have an account export the schedule of a new revision, the worker run it; give the task."""
+def exported_by(api: ContractClient, stage: Scene, worker: Worker, who: Person, **body: Any) -> str:
+    """Have an account export (the schedule unless said) of a new revision, the worker run it."""
     revision_id, _ = opened(api, stage)
     path = f"{PROJECTS}/{stage.project['project_id']}/exports"
-    body = {"kind": PLANNING, "revision_id": revision_id}
-    answer = api.post(path, headers=who.headers, json=body)
+    sent = {"kind": PLANNING, "revision_id": revision_id, **body}
+    answer = api.post(path, headers=who.headers, json=sent)
     assert answer.status_code == 202, answer.text
     task_id = answer.json()["task_id"]
     assert worker.step()
@@ -674,26 +674,41 @@ def test_a_contributor_removed_from_the_project_after_asking_an_export_does_not_
 
 @pytest.mark.requirement("WF-ADM-0110-A")
 @pytest.mark.usefixtures("trial")
+@pytest.mark.parametrize(
+    "asked",
+    [
+        ({}, "planning.read"),
+        ({"kind": "estimate"}, "estimate.read"),
+        ({"kind": "remaining"}, "remaining.read"),
+    ],
+    ids=["ms_project_schedule", "estimate", "remaining"],
+)
 def test_the_file_of_an_export_is_judged_again_by_the_permission_of_its_kind(
-    api: ContractClient, stage: Scene, worker: Worker, database: Database, realm: TestRealm
+    api: ContractClient,
+    stage: Scene,
+    worker: Worker,
+    realm: TestRealm,
+    asked: tuple[dict[str, Any], str],
 ) -> None:
     # « un retrait de droits […] survenu entre-temps le refuse » (WF-ADM-0110, #6164): Léa, a
-    # contributor, exports the schedule under ``planning.read``, which her role then loses; she
-    # keeps ``estimate.read``, the project still open to her, but no longer reads the schedule,
-    # and is refused its file as that reading refuses (404).
-    lea = person(database, realm, "planning.read", "estimate.read", name="Léa")
+    # contributor, exports under the permission of the kind, which her role then loses (the
+    # schedule, the estimate, the remaining); she keeps the others, the project still open to
+    # her, but no longer reads it, and is refused its file as that reading refuses (404).
+    body, lost = asked
+    database = stage.database
+    lea = person(database, realm, "planning.read", "estimate.read", "remaining.read", name="Léa")
     project_id = stage.project["project_id"]
     contribute(database, project_id, lea, "contributor")
-    task_id = exported_by(api, stage, worker, lea)
+    task_id = exported_by(api, stage, worker, lea, **body)
     with database.transaction() as session:
         held = select(UserAccessRole.access_role_id).where(
             UserAccessRole.user_account_id == lea.user_id
         )
-        planning = select(Permission.id).where(Permission.code == "planning.read")
+        losing = select(Permission.id).where(Permission.code == lost)
         session.execute(
             delete(AccessRolePermission).where(
                 AccessRolePermission.access_role_id.in_(held),
-                AccessRolePermission.permission_id.in_(planning),
+                AccessRolePermission.permission_id.in_(losing),
             )
         )
     assert api.get(f"{PROJECTS}/{project_id}", headers=lea.headers).status_code == 200

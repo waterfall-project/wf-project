@@ -54,10 +54,10 @@ if TYPE_CHECKING:
     from waterfall.core.indicators.interface import Document
 
 # The permission of the reading the export repeats (``getPortfolioWorkload``); the export is judged
-# by the one the exchanges name for its kind, the same (``EXPORT_PERMISSIONS``, #6164).
-WORKLOAD_READ = "portfolio_workload.read"
+# by the one the exchanges name for its kind, which this one is (``EXPORT_PERMISSIONS``, #6164).
 # The kind of the export, under which its exporter is registered.
 WORKLOAD_DETAIL_KIND: ExportKind = "portfolio_workload_detail"
+WORKLOAD_READ = EXPORT_PERMISSIONS[WORKLOAD_DETAIL_KIND]
 MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 # The fixed labels of the file (WF-INTF-0180): the provenance, the states of the cycle of life.
 VIEW = "Vue"

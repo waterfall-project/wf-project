@@ -40,6 +40,9 @@ from waterfall.core.exchanges.interface.damages import (
 
 # ``exports`` (US-4270/L2b): the permission of the reading each kind exports, in one place (#6164).
 from waterfall.core.exchanges.interface.exports import (
+    EXPORT_COMMANDS as EXPORT_COMMANDS,
+)
+from waterfall.core.exchanges.interface.exports import (
     EXPORT_PERMISSIONS as EXPORT_PERMISSIONS,
 )
 
