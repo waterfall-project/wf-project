@@ -23,7 +23,6 @@ import { type ReactNode, Suspense } from "react";
 import type { components } from "@/api/generated/schema";
 import {
   OPTIONAL_READ_REFUSALS,
-  UnexpectedAnswer,
   readOrFail,
   readOrRefused,
   readUnlessRefused,
@@ -76,7 +75,8 @@ import {
 } from "@/components/risks/risk-grid";
 import { ProjectRiskMatrix } from "@/components/risks/risk-bubble-chart";
 import type { RiskMatrix } from "@/components/risks/risk-matrix";
-import { RiskSheet, type RiskStop } from "@/components/risks/risk-sheet";
+import { RiskSheet } from "@/components/risks/risk-sheet";
+import { readRiskSteps, type RiskSteps } from "@/components/risks/risk-steps";
 import { RisksGrid } from "@/components/risks/risks-grid";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";
@@ -165,88 +165,30 @@ async function readRisks(
   return { kind: "read", items: items.map(riskRow), totals, page: meta };
 }
 
-/** The most risks a read of the register holds (`limit`, `listRisks`). */
-const WINDOW = 500;
-
-/**
- * The most windows read to situate a risk outside the page: 10, 5 000 risks. A register is read in
- * parallel, one read a window, so the bound is the number of reads a render may cost; a register
- * larger than that, or one that does not hold the risk (deleted, filtered out), leaves the
- * commands unavailable rather than reading it whole at each render.
- */
-const MAX_WINDOWS = 10;
-
-/** The risks next to the one shown, in the order of the whole register as the server gives it. */
-interface RiskSteps {
-  readonly previous?: RiskStop | undefined;
-  readonly next?: RiskStop | undefined;
-}
-
 /**
  * The risks before and after the one shown in the register — the same filter, the same sort —
- * whatever the page the address shows: from the page when it holds them, else from a read of one
- * risk at the place beside. The contract cannot situate a risk, nor filter on its identifier: one
- * outside the page — a direct link, a bubble of the matrix — is found by reading the register by
- * the largest windows, in the server's order, in parallel and at most `MAX_WINDOWS`, what the page
- * holds not read again; a register that does not hold it, or holds too many, leaves the commands
- * leading nowhere. A read the server refuses is not an absence: it is thrown, as the page throws
- * its own.
+ * whatever the page the address shows (`readRiskSteps`): a window the server refuses leaves the
+ * commands unavailable; one it cannot answer is thrown, as the page throws its own reads.
  */
 async function readSteps(
   ask: RisksAsk,
   page: Extract<RisksRead, { kind: "read" }>,
   risk: string,
 ): Promise<RiskSteps> {
-  const { total } = page.page;
-  const known = new Map<number, RiskStop>();
-  const note = (from: number, items: readonly RiskRow[]) => {
-    items.forEach((each, index) => {
-      known.set(from + index, { id: each.risk_id, label: each.label });
-    });
-  };
-  const find = () => [...known].find(([, stop]) => stop.id === risk)?.[0];
-  const window = async (from: number, limit: number) => {
-    const answer = await askRisks(ask, from, limit);
-    if (answer.kind === "refused") {
-      // The filters were accepted for the page: a refusal here is not an answer to expect.
-      throw new UnexpectedAnswer("listRisks", 422, answer.problem);
-    }
-    note(from, answer.data.items.map(riskRow));
-  };
-  note(readPage(ask.at.address, OFFSET), page.items);
-  if (find() === undefined) {
-    if (total > MAX_WINDOWS * WINDOW) {
-      return {};
-    }
-    const starts = Array.from({ length: Math.ceil(total / WINDOW) }, (_, each) => each * WINDOW);
-    await Promise.all(
-      starts
-        .filter((from) => {
-          const end = Math.min(from + WINDOW, total);
-          return Array.from({ length: end - from }, (_, at) => from + at).some(
-            (index) => !known.has(index),
-          );
-        })
-        .map((from) => window(from, WINDOW)),
-    );
-  }
-  const place = find();
-  if (place === undefined) {
-    return {};
-  }
-  const beside = async (index: number): Promise<RiskStop | undefined> => {
-    if (index < 0 || index >= total) {
-      return undefined;
-    }
-    if (!known.has(index)) {
-      await window(index, 1);
-    }
-    // The register moved between the reads: the neighbour is never the risk itself.
-    const stop = known.get(index);
-    return stop?.id === risk ? undefined : stop;
-  };
-  const [previous, next] = await Promise.all([beside(place - 1), beside(place + 1)]);
-  return { previous, next };
+  const stops = (items: readonly RiskRow[]) =>
+    items.map((each) => ({ id: each.risk_id, label: each.label }));
+  return readRiskSteps({
+    risk,
+    page: {
+      offset: readPage(ask.at.address, OFFSET),
+      items: stops(page.items),
+      total: page.page.total,
+    },
+    read: async (offset, limit) => {
+      const answer = await askRisks(ask, offset, limit);
+      return answer.kind === "refused" ? undefined : stops(answer.data.items.map(riskRow));
+    },
+  });
 }
 
 /** The day of the last marking of the project, the latest revision marked (`listRevisions`). */

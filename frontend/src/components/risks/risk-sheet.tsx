@@ -5,12 +5,12 @@
  * the page, which keeps its whole width — the chart and the register are not pushed. Its address is
  * the page's (`risk`): the page mounts it while the address names a risk, so a direct link opens
  * it, and closing it — Escape, its command — writes the address without the risk and gives the
- * focus back to the row of the risk in the register — failing that, to the register. The commands
- * of its header, « Risque précédent » and « Risque suivant », go through the risks of the whole
- * register — its filter, its sort, across its pages: the page reads the neighbours — without
- * closing it; at either end of the register, the one that leads nowhere is unavailable. The
- * dialogs of the commands of the detail open above it: they are dialogs of Radix inside it, which
- * stack their focus and their Escape over the panel's.
+ * focus back to the row of the risk in the register — failing that, to the cell the register
+ * keeps active. The commands of its header, « Risque précédent » and « Risque suivant », go
+ * through the risks of the whole register — its filter, its sort, across its pages: the page reads
+ * the neighbours — without closing it; at either end of the register, the one that leads nowhere
+ * is unavailable. The dialogs of the commands of the detail open above it: they are dialogs of
+ * Radix inside it, which stack their focus and their Escape over the panel's.
  */
 "use client";
 
@@ -46,16 +46,10 @@ function rowOf(risk: string): HTMLElement | null {
 }
 
 /**
- * The register itself, which stands for a row that is not in it — a risk of another page: made
- * focusable if it is not, so that the focus never falls to the body.
+ * The cell the register keeps active, the one stop of its tabulation, which stands for a row that
+ * is not in it — a risk of another page: the grid's own keys go on from it.
  */
-function registerOf(): HTMLElement | null {
-  const grid = document.querySelector<HTMLElement>('[role="grid"]');
-  if (grid !== null && !grid.hasAttribute("tabindex")) {
-    grid.tabIndex = -1;
-  }
-  return grid;
-}
+const ACTIVE_CELL = '[role="grid"] [tabindex="0"]';
 
 /**
  * « Précédent » or « suivant »: a link to the neighbour risk, the address kept; without one, the
@@ -138,9 +132,12 @@ export function RiskSheet({ risk, previous, next, children }: RiskSheetProps) {
         aria-describedby={undefined}
         className="w-full max-w-2xl"
         onCloseAutoFocus={(event) => {
-          // The row of the risk shown, else that of the risk the sheet opened with, else the
-          // register: Radix keeps its own return when the page holds none of them.
-          const target = rowOf(shown.current) ?? rowOf(opened.current) ?? registerOf();
+          // The row of the risk shown, else that of the risk the sheet opened with, else the cell
+          // the register keeps active: Radix keeps its own return when the page holds none of them.
+          const target =
+            rowOf(shown.current) ??
+            rowOf(opened.current) ??
+            document.querySelector<HTMLElement>(ACTIVE_CELL);
           if (target !== null) {
             event.preventDefault();
             target.focus();

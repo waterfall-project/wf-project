@@ -6,11 +6,16 @@ import { NextIntlClientProvider } from "next-intl";
 import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { components } from "@/api/generated/schema";
 import { PendingAddress } from "@/components/grid/pending-address";
+import type { GridQuery } from "@/components/grid/query";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { example } from "@/test/fixtures";
 
+import { riskRow, type RiskRows, type RiskSortColumn } from "./risk-grid";
 import { RiskSheet, type RiskStop } from "./risk-sheet";
+import { RisksGrid } from "./risks-grid";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }));
 const address = vi.hoisted(() => ({ query: "states=identified&risk=b" }));
@@ -28,6 +33,7 @@ const ORDER: readonly RiskStop[] = [
 ];
 
 const RISKS = "/projects/p/revisions/r/risks";
+const NO_QUERY: GridQuery<RiskSortColumn> = { sort: undefined, search: undefined, size: undefined };
 
 /** A command of the detail that opens a dialog, as « Réexaminer » does. */
 function Command() {
@@ -90,6 +96,7 @@ function page(risk: string | undefined, content: ReactNode = <Command />) {
 
 afterEach(() => {
   router.push.mockClear();
+  vi.restoreAllMocks();
 });
 
 describe("the sheet of the detail of a risk", () => {
@@ -147,26 +154,46 @@ describe("the sheet of the detail of a risk", () => {
     });
   });
 
-  it("gives the focus to the register itself when it holds no row of the risk shown nor of the one the sheet opened with, never to the body [US-4360]", async () => {
-    const lone = (
-      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+  it("gives the focus to the cell the register keeps active when it holds no row of the risk shown nor of the one the sheet opened with, whose keys go on from it [US-4360]", async () => {
+    // The grid of the risks itself, on the example of the contract: a risk of another page. The
+    // grid lays out the rows of the height it is given, which happy-dom gives none of.
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(560);
+    const list = example("risks") as { items: components["schemas"]["Risk"][] } & RiskRows;
+    const risks: RiskRows = { items: list.items.map(riskRow), totals: list.totals };
+    const screenOf = (sheet: boolean) => (
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
         <PendingAddress>
-          <Register />
-          <RiskSheet risk={{ id: "z", label: "Hors page" }}>
-            <Command />
-          </RiskSheet>
+          <RisksGrid risks={risks} query={NO_QUERY} preferences={undefined} />
+          {sheet ? (
+            <RiskSheet risk={{ id: "z", label: "Hors page" }}>
+              <Command />
+            </RiskSheet>
+          ) : null}
         </PendingAddress>
       </NextIntlClientProvider>
     );
-    const { rerender } = render(lone);
+    address.query = "risk=z";
+    const { rerender } = render(screenOf(true));
     await userEvent.keyboard("{Escape}");
     await waitFor(() => {
       expect(router.push).toHaveBeenCalledOnce();
     });
-    rerender(page(undefined));
+    address.query = "";
+    rerender(screenOf(false));
+    const grid = screen.getByRole("grid");
     await waitFor(() => {
-      expect(document.activeElement).toBe(document.querySelector('[role="grid"]'));
+      expect(document.activeElement).toBe(grid.querySelector('[tabindex="0"]'));
     });
+    const left = document.activeElement;
+    expect(left?.closest("td, th")).not.toBeNull();
+    // The grid is left as it renders it: nothing written on it.
+    expect(grid.hasAttribute("tabindex")).toBe(false);
+    await userEvent.keyboard("{ArrowDown}");
+    await waitFor(() => {
+      expect(document.activeElement).not.toBe(left);
+    });
+    expect(document.activeElement).toBe(grid.querySelector('[tabindex="0"]'));
+    expect(document.activeElement?.closest("td, th")).not.toBeNull();
   });
 
   it("goes to the previous and the next risk of the register, without closing [US-4360]", () => {
