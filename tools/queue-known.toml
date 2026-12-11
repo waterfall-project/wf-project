@@ -854,7 +854,7 @@ cause = "hypothèse : sous la charge de la file, la navigation vers la révision
 # Le choix « Remplacer les valeurs » du dialogue « Coller depuis un tableur » ne prend pas le clic (#6033).
 [[known]]
 class = "known flakiness"
-family = "le choix du dialogue de collage cliqué avant que le dialogue ait fini de se rendre"
+family = "le choix du dialogue de collage cliqué pendant que l'aperçu du premier jugement se calcule"
 issue = "#6033"
 job = '^service / paths(?: \(\d+/\d+\))?$'
 step = 'e2e-service'
@@ -862,7 +862,7 @@ test = 'e2e/copy-service\.spec\.ts:27\b'
 message = 'locator\.check: Clicking the checkbox did not change its state'
 runs = [48269464266, 48753699296]
 frequency = "2 passages (48269464266, file d'`epic/EP-42`, pr-6027 ; 48753699296, file d'`epic/EP-42`, pr-6223 ; `service / paths (3/4)`, `copy-service.spec.ts:27` à la ligne 152)"
-cause = "hypothèse : le dialogue se rend encore quand le choix `getByRole('radio', { name: /Remplacer les valeurs/ })` est cliqué, et le clic ne change pas son état"
+cause = "hypothèse : non établie dans les journaux (aucune trace du job `paths (3/4)` n'est conservée : le clic est fait, le radio reste `aria-checked=\"false\"`) ; le front ne réécrit pas le mode après un choix (`choose` le pose, la réponse d'un aperçu périmé est écartée) ; le parcours attend désormais la fin de l'aperçu (US-3990b, #6273) : à rouvrir si elle revient"
 
 # Le clic sur « Créer » ne soumet pas le formulaire du premier parcours d'un worker froid (#6034).
 [[known]]
