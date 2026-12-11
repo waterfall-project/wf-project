@@ -902,3 +902,13 @@ message = 'net::ERR_NETWORK_CHANGED'
 runs = [48511428358, 48555973231]
 frequency = "2 passages (48511428358, file d'`epic/EP-42`, pr-6139 ; 48555973231, file d'`epic/EP-42`, pr-6158 ; tous deux `service / paths (4/4)`, `degraded-mode.spec.ts:73` « Redis stopped, every request of the front is refused naming the cache », `net::ERR_NETWORK_CHANGED`)"
 cause = "établie : le worker et le service de la restauration s'arrêtent sur la perte de Redis (`worker.failed`, 1) et Docker les relance (`restart: unless-stopped`) ; chaque relance retire l'interface de leur conteneur sur l'hôte et en branche une autre, dont l'adresse de lien n'arrive que 1,2 à 1,6 s après `docker start`. Chromium, sur le réseau de l'hôte, y voit un changement d'adresses (`NETWORK_IP_ADDRESSES_CHANGED`) et annule la requête qu'il ouvre alors (`HttpStreamPool::OnIPAddressChanged`) : la redirection de `/login` vers `/login/unavailable`, en 6 ms, 1,2 s après `worker.failed` aux deux passages (09:22:25.63 / 09:22:26.78 ; 13:41:58.93 / 13:42:00.17). US-2860b (#6170) corrige : `whileStopped` arrête le worker et la restauration avant Redis, les relance après lui, et attend que l'hôte ait fini de régler l'interface de chaque conteneur relancé. Que cette attente suffise n'est établi que par une mesure locale : la correction est à confirmer par les passages suivants de la file, et l'entrée reste pour que `make queue-report` classe une récidive"
+
+# Le téléchargement de l'artefact `keycloak-image` par un morceau de `service / paths` échoue après cinq essais (#6203).
+[[known]]
+class = "infrastructure"
+family = "GitHub Actions, artefacts"
+issue = "#6203"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+message = 'Unable to download and extract artifact: Artifact download failed after \d+ retries'
+frequency = "1 passage (48694029999, file d'`epic/EP-42`, pr-6198, `service / paths (3/4)`, job 149677422122, `actions/download-artifact` de `keycloak-image`, de 01:58:35 à 02:11:29, « Artifact download failed after 5 retries » ; les trois autres morceaux l'ont téléchargé)"
+cause = "hypothèse : le stockage des artefacts de GitHub Actions ne sert pas le blob à un runner, cinq essais durant"
