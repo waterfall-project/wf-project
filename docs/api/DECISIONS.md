@@ -14773,7 +14773,17 @@ contributeur ou `all_projects_read` — sans porter celle des risques (`Requires
 est décrit en ligne et non par le `Forbidden` partagé, dont la description (l'écriture refusée à qui peut
 consulter l'objet) ne dit pas une lecture refusée et brouillerait la frontière avec le 404. Il porte son
 exemple, `risks_permission_missing`, que le test de la page des révisions sert pour le panneau « Ce qui
-dépend du projet » (US-4230/L3), typé par le client engendré, sans cast.
+dépend du projet » (US-4230/L3), servi depuis l'exemple, typé `Problem & { status: 403 }` comme les
+autres refus. `info.version` reste `1.4.0` : elle est déjà dans `main`, mais aucun tag ne la porte, le
+dernier étant v0.3.0, et l'ajout, sans rupture, s'y range comme les ajouts antérieurs où la version reste.
+
+Les quatre lectures sœurs déclarent le même refus, avec le même exemple (US-4230/L4, #6282, #6290) :
+`getRisk`, `listRiskReviews`, `getProjectRiskCoverage` et `getProjectRiskMatrix`, dont les routes passent
+toutes par `RequiresProject("risks.read")` (`risks.py`, `risk_reviews.py`, `risk_coverage.py`,
+`risk_register.py`). Le service les refusait déjà ainsi ; aucun écran ne s'en défendait, le contrat dit
+seulement ce qu'il rend. Le faux back sert ce refus (`Prefer: code=403, example=permission_missing`), vérifié sur
+`getRisk` et `listRiskReviews` ; la description du 403 de ces deux-là dit que le 404 d'un projet inconnu
+n'est pas celui d'un risque ou d'une révision inconnus.
 
 ### Le détail des ventilations mensuelles exporté en Excel (US-4270, #5977)
 
