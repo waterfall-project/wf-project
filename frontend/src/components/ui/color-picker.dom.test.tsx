@@ -108,6 +108,37 @@ describe("le sélecteur de couleur", () => {
     expect(onChange).toHaveBeenLastCalledWith("#abcdef");
   });
 
+  it("n'annonce la couleur libre qu'à la fermeture de la boîte du navigateur, pas à chaque mouvement du curseur [US-4300, #6153]", () => {
+    const { onChange } = renderPicker();
+    const field = screen.getByLabelText<HTMLInputElement>("Choisir une couleur");
+    // Le curseur de la boîte se déplace : le navigateur dit `input` à chaque pas.
+    for (const colour of ["#101010", "#202020", "#303030", "#404040"]) {
+      field.value = colour;
+      fireEvent.input(field);
+    }
+    expect(onChange).not.toHaveBeenCalled();
+    // La boîte se ferme sur la dernière : `change`, une seule fois.
+    fireEvent.change(field);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith("#404040");
+    // Fermée sur la même couleur, elle ne dit rien de plus.
+    fireEvent.change(field);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("marque le champ du navigateur quand aucune couleur n'est choisie, et plus quand il y en a une [US-4300, #6154]", async () => {
+    const user = userEvent.setup();
+    renderPicker();
+    const field = screen.getByLabelText("Choisir une couleur");
+    expect(field).toHaveAttribute("data-empty");
+    expect(field).toHaveClass("border-dashed");
+    await user.click(screen.getByRole("radio", { name: "Rouge" }));
+    expect(field).not.toHaveAttribute("data-empty");
+    expect(field).not.toHaveClass("border-dashed");
+    await user.click(screen.getByRole("button", { name: "Couleur par défaut" }));
+    expect(field).toHaveAttribute("data-empty");
+  });
+
   it("prend un code hexadécimal tapé, normalisé en #rrggbb minuscule [US-4300]", async () => {
     const user = userEvent.setup();
     const { onChange } = renderPicker();
@@ -187,5 +218,20 @@ describe("le sélecteur de couleur", () => {
     expect(screen.getByLabelText("Code hexadécimal de la couleur")).toHaveValue("");
     expect(screen.queryByRole("radio", { checked: true })).not.toBeInTheDocument();
     expect(button).toBeDisabled();
+  });
+
+  it("ramène le champ du navigateur à la couleur tenue quand l'appelant refuse celle choisie [US-4300]", () => {
+    const onChange = vi.fn();
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <ColorPicker value="#112233" onChange={onChange} />
+      </NextIntlClientProvider>,
+    );
+    const field = screen.getByLabelText<HTMLInputElement>("Choisir une couleur");
+    expect(field.value).toBe("#112233");
+    field.value = "#aa0000";
+    fireEvent.change(field);
+    expect(onChange).toHaveBeenCalledWith("#aa0000");
+    expect(field.value).toBe("#112233");
   });
 });

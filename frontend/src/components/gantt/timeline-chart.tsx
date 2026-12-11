@@ -16,18 +16,28 @@
  * WF-ADM-0040), recorded after a pause as the settings of a grid are; moving a lane modifies no
  * task.
  *
+ * Each rectangle and each milestone may be given a colour by the user (US-4300, WF-PLA-0140-A): a
+ * display preference too, by timeline and by task (`TimelinePreferences.colors`, `colors.ts`),
+ * recorded with the lanes, which the account replaces whole with them. The command « Colour » opens
+ * the colour picker over the items selected — Space on the one the keyboard is on, Ctrl or Shift
+ * and a click, Ctrl and A for all — or over that one when none is selected; the milestones are
+ * coloured as the tasks, and keep their line; the name stays written, in the ink that reads on the
+ * colour (`labelInk`, contrast AA), and the image exported draws the colours shown. A colour kept
+ * for a task no longer inscribed is ignored; one the service refuses leaves the screen, which goes
+ * back to the colours the account holds (`kept-colours.ts`).
+ *
  * The frieze is one stop of the keyboard, named after the timeline, which moves among its
- * rectangles by the left and right arrows (`aria-activedescendant`), the axis scrolling to keep it
- * in view; each rectangle and each milestone is named by its task, its dates and its lane, and the
- * table under the frieze reads the same (WF-IHM-0100). It is exported as a PNG image as it is laid
- * out (the days off are not tinted), with the name of the timeline, the project, the revision and
- * the date of calculation of the dates (WF-IHM-0130), drawn anew on a canvas as every chart is
- * (`exportPng`).
+ * rectangles and milestones by the left and right arrows (`aria-activedescendant`), the axis
+ * scrolling to keep it in view; each rectangle and each milestone is named by its task, its dates
+ * and its lane, and the table under the frieze reads the same (WF-IHM-0100). It is exported as a
+ * PNG image as it is laid out (the days off are not tinted), with the name of the timeline, the
+ * project, the revision and the date of calculation of the dates (WF-IHM-0130), drawn anew on a
+ * canvas as every chart is (`exportPng`).
  */
 "use client";
 
 import type { CustomSeriesOption } from "echarts/charts";
-import { ImageDown, Rows3 } from "lucide-react";
+import { Check, ImageDown, Rows3 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   type KeyboardEvent,
@@ -55,8 +65,11 @@ import {
 import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { UNAVAILABLE } from "@/components/commands/offer";
 import { OutcomeNotice } from "@/components/commands/outcome-notice";
+import { pressesKey, shortcutKeys } from "@/components/commands/shortcuts";
 import { useKeptWriter } from "@/components/grid/settings";
 import { Button } from "@/components/ui/button";
+import { ColorFill, ColorLine } from "@/components/ui/color-swatch";
+import { labelInk } from "@/components/ui/color-tint";
 import {
   Table,
   TableBody,
@@ -68,7 +81,9 @@ import {
 import { formatLocale, formatPlanningDate } from "@/i18n/format";
 import type { Locale } from "@/i18n/locale";
 
+import { type Colors, timelinePreferences } from "./colors";
 import { GanttAxis, GanttRows, percent, useGanttView, zoomCommands } from "./gantt";
+import { useKeptColours } from "./kept-colours";
 import {
   type LaneMove,
   laneCount,
@@ -77,13 +92,13 @@ import {
   keptLanes,
   movedBy,
   movedTo,
-  sentLanes,
   stackLanes,
 } from "./lanes";
 import { finishTime, startTime } from "./layout";
+import { ColourCommand, useColours } from "./timeline-colours";
 import type { TimelineTask } from "./timeline";
 
-/** The lanes of a timeline, as the account keeps them. */
+/** What the account keeps of a timeline: its lanes and its colours. */
 type TimelinePreferences = components["schemas"]["TimelinePreferences"];
 
 /**
@@ -122,10 +137,14 @@ interface Drawn {
   readonly finish: string;
 }
 
-/** The rectangles and the milestones of the tasks that have dates, in the order of the plan. */
+/**
+ * The rectangles and the milestones of the tasks that have dates, in the order of the plan, and
+ * all of them together in that order, which the keyboard walks.
+ */
 function drawnOf(tasks: readonly TimelineTask[], locale: Locale) {
   const rectangles: Drawn[] = [];
   const milestones: Drawn[] = [];
+  const all: Drawn[] = [];
   for (const node of tasks) {
     const task = node.task;
     if (task?.start == null || task.finish == null) {
@@ -140,8 +159,9 @@ function drawnOf(tasks: readonly TimelineTask[], locale: Locale) {
       finish: formatPlanningDate(task.finish.date, locale, "short"),
     };
     (task.is_milestone ? milestones : rectangles).push(drawn);
+    all.push(drawn);
   }
-  return { rectangles, milestones };
+  return { rectangles, milestones, all };
 }
 
 /** What the frieze is given: its timeline, its tasks, the lanes kept. */
@@ -154,6 +174,8 @@ export interface TimelineChartProps {
   readonly tasks: readonly TimelineTask[];
   /** The lanes the account kept for it; none, stacked automatically. */
   readonly kept: Readonly<Record<string, number>> | undefined;
+  /** The colours the account kept for it, by task; none, every task has the default colour. */
+  readonly colors?: Colors | undefined;
   /** The project and the revision, which the exported image names. */
   readonly provenance: ChartProvenance;
   /** The instant the dates were last calculated at (`scheduled_at`), which the image names. */
@@ -181,6 +203,7 @@ function friezeOption(
   drawn: { readonly rectangles: readonly Drawn[]; readonly milestones: readonly Drawn[] },
   lanes: Lanes,
   ticks: readonly number[],
+  colors: Colors,
 ): ChartOption {
   const first = ticks[0] ?? 0;
   const bounds = [first, ticks.at(-1) ?? first];
@@ -188,6 +211,7 @@ function friezeOption(
   const font = (size: number) => `${String(size)}px ${palette.font}`;
   const rectangle: NonNullable<CustomSeriesOption["renderItem"]> = (params, api) => {
     const lane = Number(api.value(2));
+    const colour = colors[drawn.rectangles[params.dataIndex]?.id ?? ""];
     const [x0 = 0, y0 = 0] = api.coord([api.value(0), lane]);
     const [x1 = 0, y1 = 0] = api.coord([api.value(1), lane + 1]);
     return {
@@ -196,7 +220,10 @@ function friezeOption(
         {
           type: "rect",
           shape: { x: x0, y: y0 + INSET, width: Math.max(x1 - x0, 2), height: y1 - y0 - 2 * INSET },
-          style: { fill: palette.background, stroke: palette.series[0] ?? palette.mark },
+          style: {
+            fill: colour ?? palette.background,
+            stroke: palette.series[0] ?? palette.mark,
+          },
         },
         {
           type: "text",
@@ -206,7 +233,7 @@ function friezeOption(
             text: drawn.rectangles[params.dataIndex]?.label ?? "",
             width: Math.max(x1 - x0 - 8, 0),
             overflow: "truncate",
-            fill: palette.mark,
+            fill: colour === undefined ? palette.mark : labelInk(colour),
             font: font(11),
             verticalAlign: "middle",
           },
@@ -216,6 +243,7 @@ function friezeOption(
   };
   const milestone: NonNullable<CustomSeriesOption["renderItem"]> = (params, api) => {
     const each = drawn.milestones[params.dataIndex];
+    const colour = colors[each?.id ?? ""];
     const [x = 0, top = 0] = api.coord([api.value(0), 0]);
     const [, bottom = 0] = api.coord([api.value(0), count]);
     return {
@@ -224,7 +252,11 @@ function friezeOption(
         {
           type: "line",
           shape: { x1: x, y1: top, x2: x, y2: bottom },
-          style: { stroke: palette.mark, lineDash: [4, 3] },
+          style: {
+            stroke: colour ?? palette.mark,
+            lineDash: [4, 3],
+            lineWidth: colour === undefined ? 1 : 2,
+          },
         },
         {
           type: "text",
@@ -310,7 +342,15 @@ function said(
 }
 
 /** The frieze, in the Gantt around it: its commands, its axis, its drawing, its table. */
-function Frieze({ name, timeline, tasks, kept, provenance, scheduledAt }: TimelineChartProps) {
+function Frieze({
+  name,
+  timeline,
+  tasks,
+  kept,
+  colors,
+  provenance,
+  scheduledAt,
+}: TimelineChartProps) {
   const t = useTranslations("timelines.chart");
   const tz = useTranslations("gantt");
   const commands = useTranslations("commands");
@@ -323,14 +363,23 @@ function Frieze({ name, timeline, tasks, kept, provenance, scheduledAt }: Timeli
   const [placed, setPlaced] = useState(kept);
   const lanes = useMemo(() => stackLanes(spans, placed), [spans, placed]);
   const count = laneCount(lanes);
-  const [chosen, setActive] = useState(spans[0]?.id);
-  // The rectangle the keyboard is on, the first when the one chosen is no longer among the tasks.
-  const active = spans.some((span) => span.id === chosen) ? chosen : spans[0]?.id;
+  // What the keyboard walks: the rectangles and the milestones, in the order of the plan.
+  const reachable = drawn.all;
+  const [chosen, setActive] = useState(reachable[0]?.id);
+  // The item the keyboard is on, the first when the one chosen is no longer among the tasks.
+  const active = reachable.some((each) => each.id === chosen) ? chosen : reachable[0]?.id;
+  const inscribed = useMemo(() => new Set(tasks.map((node) => node.node_id)), [tasks]);
   const [drag, setDrag] = useState<{ readonly id: string; readonly lane: number }>();
   // What was said last, counted: the same sentence said twice is replaced in the live region, and
   // so read again.
   const [message, setMessage] = useState<{ readonly text: string; readonly count: number }>();
-  const writer = useKeptWriter<TimelinePreferences | null>(timeline, updateTimelinePreferences);
+  // The colours held, which go back to those the account holds when it refuses a write.
+  const { colours: coloured, setColours: setColoured, settled } = useKeptColours(colors);
+  const writer = useKeptWriter<TimelinePreferences | null>(
+    timeline,
+    updateTimelinePreferences,
+    settled,
+  );
   const exported = useProvenance(provenance, name, scheduledAt, t("file"));
   const ids = useId();
   const frame = useRef<HTMLDivElement>(null);
@@ -359,9 +408,20 @@ function Frieze({ name, timeline, tasks, kept, provenance, scheduledAt }: Timeli
   const say = (text: string) => {
     setMessage((last) => ({ text, count: (last?.count ?? 0) + 1 }));
   };
+  const colouring = useColours({
+    colors: coloured,
+    setColors: setColoured,
+    inscribed,
+    reachable,
+    active,
+    say,
+    record: writer.record,
+    lanes: placed,
+  });
+  const { shown, selected, select, toggle } = colouring;
   // Scroll the axis to bring a rectangle into the frame, so that the focus stays seen.
   const show = (id: string | undefined) => {
-    const span = spans.find((each) => each.id === id);
+    const span = reachable.find((each) => each.id === id);
     if (view !== undefined && span !== undefined) {
       view.reveal(view.layout.at(span.from), view.layout.at(span.to));
     }
@@ -378,12 +438,12 @@ function Frieze({ name, timeline, tasks, kept, provenance, scheduledAt }: Timeli
     if (move.kind === "moved") {
       const recorded = keptLanes(spans, move.lanes, id, placed);
       setPlaced(recorded);
-      writer.record({ lanes: sentLanes(recorded) });
+      writer.record(timelinePreferences(recorded, shown));
     }
   };
   const restack = () => {
     setPlaced(undefined);
-    writer.record(null);
+    writer.record(timelinePreferences(undefined, shown));
     say(t("restacked"));
   };
   const laneAt = (clientY: number) =>
@@ -394,20 +454,38 @@ function Frieze({ name, timeline, tasks, kept, provenance, scheduledAt }: Timeli
       // A drag given up: the rectangle goes back to its lane, and nothing is written.
       event.preventDefault();
       setDrag(undefined);
+    } else if (event.key === "Escape" && selected.size > 0) {
+      event.preventDefault();
+      select(new Set());
+    } else if (
+      pressesKey("selectItem", event.key) &&
+      active !== undefined &&
+      !(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+    ) {
+      event.preventDefault();
+      toggle(active);
+    } else if (pressesKey("selectAllItems", event.key) && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      select(new Set(reachable.map((each) => each.id)));
     } else {
       moveByKey(event);
     }
   };
   const moveByKey = (event: KeyboardEvent) => {
-    const at = spans.findIndex((span) => span.id === active);
+    const at = reachable.findIndex((each) => each.id === active);
     if (at === -1) {
       return;
     }
     const step = { ArrowUp: -1, ArrowDown: 1 }[event.key] as -1 | 1 | undefined;
     if (event.altKey && step !== undefined) {
       event.preventDefault();
-      apply(spans[at]?.id ?? "", movedBy(spans, lanes, spans[at]?.id ?? "", step));
-      show(active);
+      // A milestone has no lane: only a rectangle moves, and the milestone says so.
+      if (spans.some((span) => span.id === active)) {
+        apply(active ?? "", movedBy(spans, lanes, active ?? "", step));
+        show(active);
+      } else {
+        say(t("milestoneFixed"));
+      }
       return;
     }
     if (event.altKey || event.ctrlKey || event.metaKey) {
@@ -417,11 +495,11 @@ function Frieze({ name, timeline, tasks, kept, provenance, scheduledAt }: Timeli
       ArrowLeft: at - 1,
       ArrowRight: at + 1,
       Home: 0,
-      End: spans.length - 1,
+      End: reachable.length - 1,
     }[event.key];
     if (next !== undefined) {
       event.preventDefault();
-      const reached = spans[Math.min(Math.max(next, 0), spans.length - 1)]?.id;
+      const reached = reachable[Math.min(Math.max(next, 0), reachable.length - 1)]?.id;
       setActive(reached);
       show(reached);
     }
@@ -434,6 +512,14 @@ function Frieze({ name, timeline, tasks, kept, provenance, scheduledAt }: Timeli
       event.preventDefault();
       frame.current?.focus();
       setActive(id);
+      if (event.ctrlKey || event.metaKey || event.shiftKey) {
+        toggle(id);
+        return;
+      }
+      // A plain click replaces the selection: it is lifted, and this item is the one aimed at.
+      if (selected.size > 0) {
+        select(new Set());
+      }
       setDrag({ id, lane: lanes.get(id) ?? 0 });
       event.currentTarget.setPointerCapture(event.pointerId);
     },
@@ -453,6 +539,23 @@ function Frieze({ name, timeline, tasks, kept, provenance, scheduledAt }: Timeli
     },
   });
 
+  // A milestone is chosen by the pointer as a rectangle is, and is never dragged.
+  const choose = (id: string) => ({
+    onPointerDown: (event: PointerEvent) => {
+      if (event.button !== 0) {
+        return;
+      }
+      event.preventDefault();
+      frame.current?.focus();
+      setActive(id);
+      if (event.ctrlKey || event.metaKey || event.shiftKey) {
+        toggle(id);
+      } else if (selected.size > 0) {
+        select(new Set());
+      }
+    },
+  });
+
   if (view === undefined) {
     return null;
   }
@@ -464,7 +567,7 @@ function Frieze({ name, timeline, tasks, kept, provenance, scheduledAt }: Timeli
   const exportImage = () => {
     exportFrieze(
       probes.current,
-      (palette) => friezeOption(palette, locale, drawn, lanes, view.layout.ticks),
+      (palette) => friezeOption(palette, locale, drawn, lanes, view.layout.ticks, shown),
       exported(),
     );
   };
@@ -523,6 +626,7 @@ function Frieze({ name, timeline, tasks, kept, provenance, scheduledAt }: Timeli
               {t("restack")}
             </Button>
           </CommandTooltip>
+          <ColourCommand colouring={colouring} />
           <Button type="button" variant="outline" size="sm" onClick={exportImage}>
             <ImageDown aria-hidden="true" />
             {tc("exportPng")}
@@ -546,6 +650,7 @@ function Frieze({ name, timeline, tasks, kept, provenance, scheduledAt }: Timeli
             tabIndex={0}
             aria-label={t("name", { name })}
             aria-describedby={`${ids}hint`}
+            aria-keyshortcuts={shortcutKeys("selectItem", "selectAllItems")}
             aria-activedescendant={active === undefined ? undefined : `${ids}${active}`}
             data-gantt=""
             data-timeline=""
@@ -589,21 +694,30 @@ function Frieze({ name, timeline, tasks, kept, provenance, scheduledAt }: Timeli
                   view.layout.at(each.to) * (view.width ?? width),
                   view.width ?? width,
                 );
+                const colour = shown[each.id];
+                const chosen = selected.has(each.id);
                 return (
                   <svg
                     key={each.id}
+                    id={`${ids}${each.id}`}
                     x={percent(view.layout.at(each.to))}
                     overflow="visible"
                     role="img"
-                    aria-label={t("milestone", { task: each.label, date: each.finish })}
+                    aria-label={t(chosen ? "milestoneSelected" : "milestone", {
+                      task: each.label,
+                      date: each.finish,
+                    })}
+                    {...choose(each.id)}
                   >
                     <title>{each.label}</title>
-                    <line
+                    <ColorLine
+                      colour={colour}
                       x1="0"
                       x2="0"
                       y1="0"
                       y2={shownLanes * LANE}
                       className="stroke-foreground"
+                      strokeWidth={colour === undefined ? 1 : 3}
                       strokeDasharray="4 3"
                     />
                     <foreignObject
@@ -612,7 +726,13 @@ function Frieze({ name, timeline, tasks, kept, provenance, scheduledAt }: Timeli
                       width={MILESTONE_NAME}
                       height={FOOT - 4}
                     >
-                      <div className={`truncate ${align} text-[10px] leading-4 text-foreground`}>
+                      <div
+                        data-active={each.id === active}
+                        className={`truncate ${align} text-[10px] leading-4 text-foreground group-focus-visible:data-[active=true]:ring-2 group-focus-visible:data-[active=true]:ring-ring ${
+                          chosen ? "underline decoration-2" : ""
+                        }`}
+                      >
+                        {chosen ? <Check aria-hidden="true" className="inline size-3" /> : null}
                         {each.label}
                       </div>
                       <div className={`${align} text-[10px] leading-4 text-muted-foreground`}>
@@ -625,6 +745,8 @@ function Frieze({ name, timeline, tasks, kept, provenance, scheduledAt }: Timeli
               {drawn.rectangles.map((each) => {
                 const dragged = drag?.id === each.id;
                 const lane = dragged ? drag.lane : (lanes.get(each.id) ?? 0);
+                const colour = shown[each.id];
+                const chosen = selected.has(each.id);
                 return (
                   <foreignObject
                     key={each.id}
@@ -636,10 +758,11 @@ function Frieze({ name, timeline, tasks, kept, provenance, scheduledAt }: Timeli
                     height={LANE - 2 * INSET}
                     className="overflow-visible"
                   >
-                    <div
+                    <ColorFill
+                      colour={colour}
                       id={`${ids}${each.id}`}
                       role="img"
-                      aria-label={t("task", {
+                      aria-label={t(chosen ? "taskSelected" : "task", {
                         task: each.label,
                         start: each.start,
                         finish: each.finish,
@@ -647,13 +770,16 @@ function Frieze({ name, timeline, tasks, kept, provenance, scheduledAt }: Timeli
                       })}
                       title={each.label}
                       data-active={each.id === active}
-                      className={`h-full min-w-2 cursor-grab touch-none truncate rounded-sm border bg-secondary px-1 text-xs leading-[22px] text-secondary-foreground select-none group-focus-visible:data-[active=true]:ring-2 group-focus-visible:data-[active=true]:ring-ring ${
+                      className={`h-full min-w-2 cursor-grab touch-none truncate rounded-sm border px-1 text-xs leading-[22px] select-none group-focus-visible:data-[active=true]:ring-2 group-focus-visible:data-[active=true]:ring-ring ${
+                        colour === undefined ? "bg-secondary text-secondary-foreground" : ""
+                      } ${chosen ? "outline-2 outline-offset-1 outline-primary" : ""} ${
                         dragged && refused ? "border-dashed border-destructive" : "border-primary"
                       }`}
                       {...pointer(each.id)}
                     >
+                      {chosen ? <Check aria-hidden="true" className="inline size-3" /> : null}
                       {each.label}
-                    </div>
+                    </ColorFill>
                   </foreignObject>
                 );
               })}

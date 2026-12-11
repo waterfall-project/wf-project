@@ -2934,7 +2934,7 @@ tooltip says:
   key once, with its group, its name in the catalogue (`shortcuts.names`) and the screens where it
   holds, those no button bears included — moving in a grid, entering a cell, selecting rows;
   `shortcuts-guard.test.ts` refuses a key written elsewhere, a control that sets
-  `aria-keyshortcuts` without its tooltip — the cells of a grid aside — and an entry of the register
+  `aria-keyshortcuts` without its tooltip — the cells of a grid and the frame of a frieze aside — and an entry of the register
   nothing reads;
 - **the missing condition**, for an unavailable command (WF-IHM-0090): `unavailable`, which marks
   the control `aria-disabled` — never `disabled`, which would take it out of hover and keyboard. The

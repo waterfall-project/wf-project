@@ -59,6 +59,12 @@ const CELL_ATTRIBUTES = join("components", "grid", "cell-attributes.ts");
 /** The elements that tell their keys themselves: the cells of a grid, the trigger of a tooltip. */
 const TELLING = new Set(["TableCell", "TableHead", "TooltipTrigger"]);
 
+/**
+ * The frame of a frieze, the one stop of the keyboard over its items, which has no command of its
+ * own to carry a tooltip: it tells the keys it takes itself (Space, Ctrl+A; `timeline-chart.tsx`).
+ */
+const TELLING_FRAME = join("components", "gantt", "timeline-chart.tsx");
+
 /** What tells the keys of a command or of a cell. */
 const KEY_NAMES = new Set(["keys", "aria-keyshortcuts"]);
 
@@ -154,6 +160,13 @@ function nameOf(name: ts.Node | undefined): string | undefined {
     : undefined;
 }
 
+/** Whether an attribute is on the frame of a frieze: the element bearing `data-timeline` too. */
+function isFrame(attribute: ts.JsxAttribute): boolean {
+  return attribute.parent.parent.attributes.properties.some(
+    (sibling) => ts.isJsxAttribute(sibling) && nameOf(sibling.name) === "data-timeline",
+  );
+}
+
 /** The tag of the element an attribute is written on. */
 function tagOf(attribute: ts.JsxAttribute): string {
   const element = attribute.parent.parent;
@@ -182,7 +195,7 @@ function toldFaults(
   }
   if (ts.isJsxAttribute(node)) {
     const tag = tagOf(node);
-    return TELLING.has(tag)
+    return TELLING.has(tag) || (path === TELLING_FRAME && tag === "div" && isFrame(node))
       ? given
       : [...given, `${at} tells its keys on <${tag}> without its tooltip`];
   }
@@ -588,6 +601,13 @@ describe("the reading of the sources by the guard of the keys [US-4340]", () => 
     ["const way = `Control+${key}`;", "writes"],
   ])("refuses %s", (source, fault) => {
     expect(faults(join("components", "x.tsx"), source)).toEqual([expect.stringContaining(fault)]);
+  });
+
+  it("lets the frame of a frieze tell its keys, and no other div of its file", () => {
+    const frame = '<div data-timeline="" aria-keyshortcuts={shortcutKeys("undo")} />';
+    const other = '<div aria-keyshortcuts={shortcutKeys("undo")} />';
+    expect(faults(TELLING_FRAME, frame)).toEqual([]);
+    expect(faults(TELLING_FRAME, other)).toEqual([expect.stringContaining("without its tooltip")]);
   });
 
   it.each([

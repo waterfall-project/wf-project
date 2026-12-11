@@ -249,6 +249,19 @@ export const SHORTCUTS = {
     name: "names.selectShown",
     screens: ["grids"],
   },
+  // Selecting the tasks and milestones of a timeline, to colour them (`timeline-chart.tsx`).
+  selectItem: {
+    keys: "Space",
+    group: "selection",
+    name: "names.selectItem",
+    screens: ["timelines"],
+  },
+  selectAllItems: {
+    keys: "Control+A Meta+A",
+    group: "selection",
+    name: "names.selectAllItems",
+    screens: ["timelines"],
+  },
   copy: { keys: "Control+C Meta+C", group: "selection", name: "names.copy", screens: ["grids"] },
 
   // What a grid shows: its sort, its columns, its menu, its pane, its tree (`fold.tsx`).

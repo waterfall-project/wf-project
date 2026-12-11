@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
 
-import { PALETTE } from "./color-palette";
+import { DARK_INK, LIGHT_INK, NO_COLOUR, PALETTE } from "./color-palette";
 import {
   contrastRatio,
   isHexColor,
@@ -23,6 +23,15 @@ describe("la teinte du libellé", () => {
     for (const colour of ["#1e3a8a", "#000000", "#f5e6c8", "#ffffff"]) {
       expect(contrastRatio(colour, labelInk(colour))).toBeGreaterThanOrEqual(AA);
     }
+  });
+
+  it("garde les deux encres aux deux bouts, que le repli du champ du navigateur change ou non [WF-PLA-0140-A]", () => {
+    // Un contraste de 4,58:1 au pire tient à ces deux encres : un noir un peu moins noir passerait
+    // sous 4,5:1 sur les tons moyens (#6156). `NO_COLOUR` est le repli du champ, qui peut changer.
+    expect(DARK_INK).toBe("#000000");
+    expect(LIGHT_INK).toBe("#ffffff");
+    expect(NO_COLOUR).toMatch(/^#[0-9a-f]{6}$/);
+    expect(contrastRatio(DARK_INK, LIGHT_INK)).toBeCloseTo(21, 10);
   });
 
   it("tient le contraste AA sur chaque teinte de la palette [WF-PLA-0140-A]", () => {

@@ -1,0 +1,174 @@
+// SPDX-FileCopyrightText: 2026 waterfall-project
+// SPDX-License-Identifier: AGPL-3.0-only
+import { act, renderHook } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import type { components } from "@/api/generated/schema";
+import type { Settled } from "@/api/problem";
+import { useKeptWriter } from "@/components/grid/settings";
+
+import { type Colors, timelinePreferences } from "./colors";
+import { useKeptColours } from "./kept-colours";
+
+/** What the account keeps of a timeline: its lanes and its colours. */
+type TimelinePreferences = components["schemas"]["TimelinePreferences"];
+
+const TASK = "01926f3a-7c00-7000-8000-000000000101";
+const SAND = "#d6b98c";
+const RED = "#dc2626";
+const GREEN = "#16a34a";
+const ORANGE = "#ea580c";
+
+const DONE: Settled = { kind: "done", data: null };
+const REFUSED: Settled = {
+  kind: "refused",
+  problem: { code: "VALIDATION_FAILED", status: 422 },
+  conflictingObjectId: null,
+};
+
+/**
+ * The colours of a frieze and their writer, over a service whose every write waits to be ended by
+ * the test, in the order it chooses: the colours the account kept are sand.
+ */
+function frieze() {
+  const writes: { readonly sent: TimelinePreferences | null; end: (r: Settled) => void }[] = [];
+  const write = (_key: string, sent: TimelinePreferences | null) =>
+    new Promise<Settled>((end) => {
+      writes.push({ sent, end });
+    });
+  const { result } = renderHook(() => {
+    const colours = useKeptColours({ [TASK]: SAND });
+    const writer = useKeptWriter("steering", write, colours.settled);
+    return { ...colours, writer };
+  });
+  const give = (colour: string, sent: (preferences: TimelinePreferences | null) => void) => {
+    const next: Colors = { [TASK]: colour };
+    result.current.setColours(next);
+    sent(timelinePreferences(undefined, next));
+  };
+  return {
+    /** Give the task a colour, written at once. */
+    paint: (colour: string) => {
+      act(() => {
+        give(colour, result.current.writer.writeNow);
+      });
+    },
+    /** Give the task a colour, which waits for its pause. */
+    paintLater: (colour: string) => {
+      act(() => {
+        give(colour, result.current.writer.record);
+      });
+    },
+    /** The pause over: what waits is written. */
+    pause: () => {
+      act(() => {
+        result.current.writer.flush();
+      });
+    },
+    /** The service answers the write of rank `rank`, from 1. */
+    end: async (rank: number, answer: Settled) => {
+      await act(async () => {
+        writes[rank - 1]?.end(answer);
+        await Promise.resolve();
+      });
+    },
+    /** The colour of the task on the screen, which the image and the next write read. */
+    shown: () => result.current.colours?.[TASK],
+    sent: () => writes.map((each) => each.sent?.colors?.[TASK]),
+  };
+}
+
+// aucune exigence : propre à l'US (US-4300, la couleur refusée rendue, quel que soit l'ordre des
+// réponses).
+describe("the colours a frieze holds against those its account keeps [US-4300]", () => {
+  it("goes back to the colours read when the only write is refused", async () => {
+    const at = frieze();
+    at.paint(RED);
+    await at.end(1, REFUSED);
+    expect(at.shown()).toBe(SAND);
+  });
+
+  it("keeps the colour that waits for its pause when the write before it is refused, and sends it", async () => {
+    const at = frieze();
+    at.paint(RED);
+    at.paintLater(GREEN);
+    await at.end(1, REFUSED);
+    expect(at.shown()).toBe(GREEN);
+    at.pause();
+    expect(at.sent()).toEqual([RED, GREEN]);
+    await at.end(2, DONE);
+    expect(at.shown()).toBe(GREEN);
+  });
+
+  it("goes back to the colours read when the change that waited is refused in turn", async () => {
+    const at = frieze();
+    at.paint(RED);
+    at.paintLater(GREEN);
+    await at.end(1, REFUSED);
+    at.pause();
+    await at.end(2, REFUSED);
+    expect(at.shown()).toBe(SAND);
+  });
+
+  it("goes back to the latest write accepted, not to an earlier one accepted after it", async () => {
+    const at = frieze();
+    at.paint(RED);
+    at.paint(GREEN);
+    await at.end(2, DONE);
+    await at.end(1, DONE);
+    at.paint(ORANGE);
+    await at.end(3, REFUSED);
+    expect(at.shown()).toBe(GREEN);
+  });
+
+  it("goes back to an earlier write accepted while the latest was in flight, when the latest is refused", async () => {
+    const at = frieze();
+    at.paint(RED);
+    at.paint(GREEN);
+    await at.end(1, DONE);
+    expect(at.shown()).toBe(GREEN);
+    await at.end(2, REFUSED);
+    expect(at.shown()).toBe(RED);
+  });
+
+  it("goes to an earlier write accepted after the latest was refused: the account holds it", async () => {
+    const at = frieze();
+    at.paint(RED);
+    at.paint(GREEN);
+    await at.end(2, REFUSED);
+    expect(at.shown()).toBe(SAND);
+    await at.end(1, DONE);
+    expect(at.shown()).toBe(RED);
+  });
+
+  it("keeps the colours of the latest write accepted when an earlier one is refused after it", async () => {
+    const at = frieze();
+    at.paint(RED);
+    at.paint(GREEN);
+    await at.end(2, DONE);
+    await at.end(1, REFUSED);
+    expect(at.shown()).toBe(GREEN);
+  });
+
+  it("keeps the colours of the latest write when an earlier one is refused while it is in flight", async () => {
+    const at = frieze();
+    at.paint(RED);
+    at.paint(GREEN);
+    await at.end(1, REFUSED);
+    expect(at.shown()).toBe(GREEN);
+    await at.end(2, DONE);
+    expect(at.shown()).toBe(GREEN);
+  });
+
+  it("keeps a change made after a refusal when an earlier write is accepted late", async () => {
+    const at = frieze();
+    at.paint(RED);
+    at.paint(GREEN);
+    await at.end(2, REFUSED);
+    at.paintLater(ORANGE);
+    await at.end(1, DONE);
+    expect(at.shown()).toBe(ORANGE);
+    at.pause();
+    expect(at.sent().at(-1)).toBe(ORANGE);
+  });
+});
