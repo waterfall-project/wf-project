@@ -902,3 +902,13 @@ message = 'net::ERR_NETWORK_CHANGED'
 runs = [48511428358, 48555973231]
 frequency = "2 passages (48511428358, file d'`epic/EP-42`, pr-6139 ; 48555973231, file d'`epic/EP-42`, pr-6158 ; tous deux `service / paths (4/4)`, `degraded-mode.spec.ts:73` « Redis stopped, every request of the front is refused naming the cache », `net::ERR_NETWORK_CHANGED`)"
 cause = "hypothèse : l'arrêt ou la reprise du conteneur Redis modifie le réseau Docker du runner pendant que Chromium charge la page de connexion"
+
+# Le téléchargement de l'artefact `keycloak-image` par un morceau de `service / paths` échoue après cinq essais (#6203).
+[[known]]
+class = "infrastructure"
+family = "GitHub Actions, artefacts"
+issue = "#6203"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+message = 'Unable to download and extract artifact: Artifact download failed after \d+ retries'
+frequency = "1 passage (48694029999, file d'`epic/EP-42`, pr-6198, `service / paths (3/4)`, job 149677422122, `actions/download-artifact` de `keycloak-image`, de 01:58:35 à 02:11:29, « Artifact download failed after 5 retries » ; les trois autres morceaux l'ont téléchargé)"
+cause = "hypothèse : le stockage des artefacts de GitHub Actions ne sert pas le blob à un runner, cinq essais durant"
