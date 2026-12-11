@@ -200,6 +200,34 @@ describe("the colour guard", { timeout: 60_000 }, () => {
     ]);
   });
 
+  it("exempts the files of the colour picker that paint a colour of the user, and no other", async () => {
+    const traps = [
+      component('<p className="bg-blue-500">{VALUE}</p>'),
+      component("<p>{VALUE}</p>", '"#027dc6"'),
+      component("<p style={{ backgroundColor: VALUE }}>{VALUE}</p>"),
+    ];
+    const exempt = ["color-palette.ts", "color-swatch.tsx"];
+    const pickerFiles = readdirSync(join(ROOT, "src/components/ui")).filter((file) =>
+      /^color-.*\.tsx?$/.test(file),
+    );
+    const trap = '/** A trap. */\nexport const TRAP = "#027dc6";';
+    const refused = async (file: string) =>
+      // A module of `.ts` holds no JSX: only the literal is laid in it.
+      (
+        await Promise.all(
+          (file.endsWith(".ts") ? [trap] : traps).map((code) =>
+            findings(code, `src/components/ui/${file}`),
+          ),
+        )
+      ).every((found) => found.length > 0);
+    for (const file of pickerFiles.filter((f) => !f.includes(".test."))) {
+      // Only the files named are exempt: the picker and the tint refuse a colour of the charter.
+      expect(await refused(file), file).toBe(!exempt.includes(file));
+    }
+    expect(pickerFiles).toContain("color-picker.tsx");
+    expect(await refused("color-picker.tsx")).toBe(true);
+  });
+
   it("holds in the server actions, whose block redefines the rule", async () => {
     const code = '"use server";\n/** A trap. */\nexport const TRAP = "#027dc6";';
     expect(await findings(code, ACTION, actions)).toEqual([["no-restricted-syntax", 2, COLOUR]]);

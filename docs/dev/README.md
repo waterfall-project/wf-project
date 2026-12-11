@@ -6359,7 +6359,12 @@ typeface or a variable, `color-mix(`, a colour written as a whole string and the
 a `style`, whatever its value, a property that paints, borders, shadows or sets a typeface, and a
 variable, whether the key is a name or a string; and, for `fill`, `stroke`, `color` and the colours
 of an SVG, any literal or template without an expression other than `currentColor`, `none` or
-`url(…)`, wherever it is in the value, a branch included. `frontend/src/theme/colour-guard.test.ts`
+`url(…)`, wherever it is in the value, a branch included.
+Two files of the colour picker (`ui/color-palette.ts`, which holds the literals, and
+`ui/color-swatch.tsx`, which paints a swatch by `style`) are exempt: they work on the colour the
+user gives, which is data and no part of the charter; `color-picker.tsx` and `color-tint.ts` are
+not, and `color-tint.test.ts` measures the contrast of each hue.
+`frontend/src/theme/colour-guard.test.ts`
 tests it on trapped extracts, and checks that no stylesheet lives outside `src/theme/`.
 `make test-front` — `contrast.test.ts` measures each pair of tokens in both modes, `brand.test.ts`
 compares the logos and the icon with those of `docs/assets`. The contrast of the rendered screens is

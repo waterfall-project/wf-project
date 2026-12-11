@@ -6501,6 +6501,10 @@ entière et la variante `dark:` ; dans un `style`, quelle que soit sa valeur, un
 peint, borde, ombre ou pose une police, et une variable, que la clé soit un nom ou une chaîne ; et,
 pour `fill`, `stroke`, `color` et les couleurs d'un SVG, tout littéral ou gabarit sans expression
 autre que `currentColor`, `none` ou `url(…)`, où qu'il soit dans la valeur, une branche comprise.
+Deux fichiers du sélecteur de couleur (`ui/color-palette.ts`, qui porte les littéraux, et
+`ui/color-swatch.tsx`, qui peint une pastille par `style`) en sont exemptés : ils travaillent sur la
+couleur que l'utilisateur donne, qui est une donnée, et non sur la charte ; `color-picker.tsx` et
+`color-tint.ts` ne le sont pas, et `color-tint.test.ts` mesure le contraste de chaque teinte.
 `frontend/src/theme/colour-guard.test.ts` l'éprouve sur des extraits piégés, et vérifie qu'aucune
 feuille de style ne vit hors de `src/theme/`. `make test-front` — `contrast.test.ts` mesure chaque
 paire de jetons dans les deux modes, `brand.test.ts` compare les logos et l'icône à ceux de

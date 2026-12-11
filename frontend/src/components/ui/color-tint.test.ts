@@ -1,0 +1,76 @@
+// SPDX-FileCopyrightText: 2026 waterfall-project
+// SPDX-License-Identifier: AGPL-3.0-only
+import { describe, expect, it } from "vitest";
+
+import { PALETTE } from "./color-palette";
+import {
+  contrastRatio,
+  isHexColor,
+  labelInk,
+  labelTint,
+  normalizeHexColor,
+  relativeLuminance,
+} from "./color-tint";
+
+const AA = 4.5;
+
+describe("la teinte du libellé", () => {
+  it("garde lisible le libellé d'une couleur sombre comme d'une couleur claire [WF-PLA-0140-A]", () => {
+    expect(labelTint("#1e3a8a")).toBe("light");
+    expect(labelTint("#000000")).toBe("light");
+    expect(labelTint("#f5e6c8")).toBe("dark");
+    expect(labelTint("#ffffff")).toBe("dark");
+    for (const colour of ["#1e3a8a", "#000000", "#f5e6c8", "#ffffff"]) {
+      expect(contrastRatio(colour, labelInk(colour))).toBeGreaterThanOrEqual(AA);
+    }
+  });
+
+  it("tient le contraste AA sur chaque teinte de la palette [WF-PLA-0140-A]", () => {
+    for (const hue of PALETTE) {
+      expect(contrastRatio(hue.value, labelInk(hue.value)), hue.key).toBeGreaterThanOrEqual(AA);
+    }
+  });
+
+  it("tient le contraste AA sur une couleur libre, quelle qu'elle soit [WF-PLA-0140-A]", () => {
+    let worst = Number.POSITIVE_INFINITY;
+    for (let red = 0; red < 256; red += 15) {
+      for (let green = 0; green < 256; green += 15) {
+        for (let blue = 0; blue < 256; blue += 15) {
+          const colour = `#${[red, green, blue].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+          worst = Math.min(worst, contrastRatio(colour, labelInk(colour)));
+        }
+      }
+    }
+    expect(worst).toBeGreaterThanOrEqual(AA);
+  });
+
+  it("calcule la luminance relative de WCAG et le contraste du noir sur le blanc", () => {
+    expect(relativeLuminance("#000000")).toBe(0);
+    expect(relativeLuminance("#ffffff")).toBeCloseTo(1, 10);
+    expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 10);
+  });
+
+  it("refuse ce qui n'est pas une couleur du contrat", () => {
+    expect(() => labelTint("rouge")).toThrow();
+    expect(isHexColor("#ABCDEF")).toBe(false);
+    expect(isHexColor("#abcdef")).toBe(true);
+  });
+
+  it("met en forme ce qu'on tape dans le champ hexadécimal", () => {
+    expect(normalizeHexColor("#ABCDEF")).toBe("#abcdef");
+    expect(normalizeHexColor(" 2563eb ")).toBe("#2563eb");
+    expect(normalizeHexColor("#f0a")).toBe("#ff00aa");
+    expect(normalizeHexColor("#12345")).toBeUndefined();
+    expect(normalizeHexColor("#gggggg")).toBeUndefined();
+  });
+
+  it("offre une trentaine de teintes, de noms et de valeurs distincts", () => {
+    expect(PALETTE.length).toBeGreaterThanOrEqual(28);
+    expect(PALETTE.length).toBeLessThanOrEqual(36);
+    expect(new Set(PALETTE.map((hue) => hue.key)).size).toBe(PALETTE.length);
+    expect(new Set(PALETTE.map((hue) => hue.value)).size).toBe(PALETTE.length);
+    for (const hue of PALETTE) {
+      expect(isHexColor(hue.value), hue.key).toBe(true);
+    }
+  });
+});
