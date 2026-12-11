@@ -592,13 +592,17 @@ const NAVY = "#1e3a8a";
 const SAND = "#d6b98c";
 
 /** The refusal of the service to keep the colour of the first task. */
-const refusal = {
-  problem: {
-    code: "VALIDATION_FAILED",
-    status: 422,
-    fields: [{ pointer: `/timelines/${STEERING}/colors/${node(1)}`, code: "VALIDATION_FAILED" }],
-  },
-} as const;
+function refusal() {
+  return {
+    problem: {
+      code: "VALIDATION_FAILED" as const,
+      status: 422 as const,
+      fields: [
+        { pointer: `/timelines/${STEERING}/colors/${node(1)}`, code: "VALIDATION_FAILED" as const },
+      ],
+    },
+  };
+}
 
 describe("the colours of the frieze [US-4300]", () => {
   it("gives a task a colour from the command « Couleur », its name staying written in the ink that reads on it, and records it with its lanes after a pause [WF-PLA-0140-A]", async () => {
@@ -846,7 +850,7 @@ describe("the colours of the frieze [US-4300]", () => {
     const user = userEvent.setup({ delay: null });
     const first = held();
     server.client = fakeClient(
-      { "PATCH /me/preferences": [refusal, "preferences_timeline_lanes"] },
+      { "PATCH /me/preferences": [refusal(), "preferences_timeline_lanes"] },
       { hold: (_route, index) => (index === 0 ? first.until : undefined) },
     );
     renderFrieze();
@@ -880,7 +884,7 @@ describe("the colours of the frieze [US-4300]", () => {
         "PATCH /me/preferences": [
           "preferences_timeline_lanes",
           "preferences_timeline_lanes",
-          refusal,
+          refusal(),
         ],
       },
       { hold: (_route, index) => (index === 0 ? slow.until : undefined) },
