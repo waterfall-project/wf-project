@@ -76,11 +76,7 @@ const NODE_WORKLOAD = example("portfolio_workload_org_node") as Workload;
  * The aggregated workload in English, as the page hands it over, for an account that asks for the
  * patterns of the series of its charts or not — by default, it never asked.
  */
-function aggregated(
-  workload: Workload = WORKLOAD,
-  patterns = false,
-  locale: "en" | "fr" = "en",
-) {
+function aggregated(workload: Workload = WORKLOAD, patterns = false, locale: "en" | "fr" = "en") {
   charts.props = [];
   return render(
     <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC">
