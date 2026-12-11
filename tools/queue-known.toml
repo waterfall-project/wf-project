@@ -890,10 +890,10 @@ runs = [48460127528]
 frequency = "1 passage (48460127528, file d'`epic/EP-42`, pr-6107, `front / tests (1/2)`, deux tests de `shortcuts-guard.test.ts` à 5000 ms)"
 cause = "hypothèse : la garde lit et analyse les sources du front en une passe synchrone qui dépasse 5 s sous la charge de la couverture, sur un runner de la file"
 
-# L'arrêt de Redis dans le parcours du mode dégradé : le réseau Docker du runner change pendant que Chromium charge la page de connexion (#6145).
+# L'arrêt de Redis dans le parcours du mode dégradé : le worker et la restauration, qui s'arrêtent avec Redis, sont relancés par Docker pendant que Chromium suit la redirection de la page de connexion (#6145).
 [[known]]
 class = "known flakiness"
-family = "l'arrêt de Redis change le réseau Docker du runner pendant que Chromium charge la page de connexion"
+family = "l'arrêt de Redis fait relancer le worker et la restauration par Docker pendant que Chromium charge la page de connexion"
 issue = "#6145"
 job = '^service / paths(?: \(\d+/\d+\))?$'
 step = 'e2e-service'
@@ -901,7 +901,7 @@ test = 'e2e/service/degraded-mode\.spec\.ts:73\b'
 message = 'net::ERR_NETWORK_CHANGED'
 runs = [48511428358, 48555973231]
 frequency = "2 passages (48511428358, file d'`epic/EP-42`, pr-6139 ; 48555973231, file d'`epic/EP-42`, pr-6158 ; tous deux `service / paths (4/4)`, `degraded-mode.spec.ts:73` « Redis stopped, every request of the front is refused naming the cache », `net::ERR_NETWORK_CHANGED`)"
-cause = "hypothèse : l'arrêt ou la reprise du conteneur Redis modifie le réseau Docker du runner pendant que Chromium charge la page de connexion"
+cause = "établie : le worker et le service de la restauration s'arrêtent sur la perte de Redis (`worker.failed`, 1) et Docker les relance (`restart: unless-stopped`) ; chaque relance retire l'interface de leur conteneur sur l'hôte et en branche une autre, dont l'adresse de lien n'arrive que 1,2 à 1,6 s après `docker start`. Chromium, sur le réseau de l'hôte, y voit un changement d'adresses (`NETWORK_IP_ADDRESSES_CHANGED`) et annule la requête qu'il ouvre alors (`HttpStreamPool::OnIPAddressChanged`) : la redirection de `/login` vers `/login/unavailable`, en 6 ms, 1,2 s après `worker.failed` aux deux passages (09:22:25.63 / 09:22:26.78 ; 13:41:58.93 / 13:42:00.17). US-2860b (#6170) corrige : `whileStopped` arrête le worker et la restauration avant Redis, les relance après lui, et attend que l'hôte ait fini de régler l'interface de chaque conteneur relancé. Que cette attente suffise n'est établi que par une mesure locale : la correction est à confirmer par les passages suivants de la file, et l'entrée reste pour que `make queue-report` classe une récidive"
 
 # Le téléchargement de l'artefact `keycloak-image` par un morceau de `service / paths` échoue après cinq essais (#6203).
 [[known]]
