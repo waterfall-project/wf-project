@@ -722,27 +722,35 @@ def test_a_change_of_activity_locks_the_revision_before_the_project_and_a_line_w
     task = tree.made("Tâche concurrente")
     role = str(apart.costs.role)
     with ThreadPoolExecutor(1) as pool, Session(database.engine) as changing:
-        with heard(database.engine) as sent:
-            update_project(
-                changing,
-                project_id,
-                ProjectChange({"activity_id": apart.b}, lock_version),
-                Act(tree.stage.manager.user_id, utc_now()),
-                manager,
+        try:
+            with heard(database.engine) as sent:
+                update_project(
+                    changing,
+                    project_id,
+                    ProjectChange({"activity_id": apart.b}, lock_version),
+                    Act(tree.stage.manager.user_id, utc_now()),
+                    manager,
+                )
+            locking = [tables_of(each) for each in sent if "FOR UPDATE" in each.upper()]
+            first = {
+                name: next(at for at, tables in enumerate(locking) if name in tables)
+                for name in ("revision", "project")
+            }
+            assert first["revision"] < first["project"]
+            writing = pool.submit(
+                Lines(tree).create,
+                task,
+                label="NEW",
+                quantity="1",
+                hours="5",
+                resource_role_id=role,
             )
-        locking = [tables_of(each) for each in sent if "FOR UPDATE" in each.upper()]
-        first = {
-            name: next(at for at, tables in enumerate(locking) if name in tables)
-            for name in ("revision", "project")
-        }
-        assert first["revision"] < first["project"]
-        writing = pool.submit(
-            Lines(tree).create, task, label="NEW", quantity="1", hours="5", resource_role_id=role
-        )
-        wait_for_a_lock(database)
-        assert not writing.done()
-        changing.commit()
-        answer = writing.result(timeout=30)
+            wait_for_a_lock(database)
+            assert not writing.done()
+            changing.commit()
+            answer = writing.result(timeout=30)
+        finally:
+            changing.rollback()
     assert answer.status_code == 201, answer.text
 
 
@@ -801,6 +809,80 @@ def test_an_activity_sent_back_unchanged_takes_no_lock_of_the_revision_nor_of_th
     assert locking
     assert all("revision" not in tables_of(each) for each in locking)
     assert not any("pg_advisory_xact_lock_shared" in each for each in sent)
+
+
+@pytest.mark.requirement("WF-PRJ-0040-A")
+@pytest.mark.story("US-4180")
+def test_an_account_that_manages_nothing_waits_for_no_write_before_the_refusal_of_a_rate_6130(
+    api: ContractClient, apart: SetApart, database: Database
+) -> None:
+    # The lock of the revision a new rate of inflation shares is taken after the right is judged:
+    # while a change of activity holds the revision ``FOR UPDATE``, an account that is no manager
+    # of the project, sending a rate, is refused at once and waits for nothing.
+    tree = priced(api, apart, apart.a)
+    project_id = UUID(tree.stage.project["project_id"])
+    manager = Viewer(tree.stage.manager.user_id, PROJECT_MANAGER)
+    outsider = Viewer(tree.stage.outsider.user_id, PROJECT_MANAGER)
+    lock_version = api.get(project_path(tree.stage), headers=tree.stage.manager.headers).json()[
+        "lock_version"
+    ]
+
+    def attempt() -> None:
+        with Session(database.engine) as session:
+            update_project(
+                session,
+                project_id,
+                ProjectChange({"inflation_rate": Decimal("0.05")}, lock_version),
+                Act(outsider.user_id, utc_now()),
+                outsider,
+            )
+
+    with ThreadPoolExecutor(1) as pool, Session(database.engine) as holding:
+        try:
+            update_project(
+                holding,
+                project_id,
+                ProjectChange({"activity_id": apart.b}, lock_version),
+                Act(manager.user_id, utc_now()),
+                manager,
+            )
+            refused = pool.submit(attempt)
+            with pytest.raises((ForbiddenError, NotFoundError)):
+                refused.result(timeout=10)
+        finally:
+            holding.rollback()
+
+
+@pytest.mark.requirement("WF-PRJ-0040-A")
+@pytest.mark.story("US-4180")
+def test_a_rate_of_inflation_sent_back_unchanged_takes_no_lock_of_the_revision_6130(
+    api: ContractClient, apart: SetApart, database: Database
+) -> None:
+    # The rate the project carries, sent again, locks the project alone; a rate that differs
+    # shares the lock of the current revision first (the control of the reading).
+    tree = priced(api, apart, apart.a)
+    project_id = UUID(tree.stage.project["project_id"])
+    manager = Viewer(tree.stage.manager.user_id, PROJECT_MANAGER)
+    path = project_path(tree.stage)
+    read = api.get(path, headers=tree.stage.manager.headers).json()
+
+    def locking_revision(rate: Decimal, lock_version: int) -> list[str]:
+        with Session(database.engine) as session, heard(database.engine) as sent:
+            update_project(
+                session,
+                project_id,
+                ProjectChange({"inflation_rate": rate}, lock_version),
+                Act(tree.stage.manager.user_id, utc_now()),
+                manager,
+            )
+            session.commit()
+        return [
+            each for each in sent if (" FOR " in each.upper()) and "revision" in tables_of(each)
+        ]
+
+    assert locking_revision(Decimal(read["inflation_rate"]), read["lock_version"]) == []
+    changed = Decimal(read["inflation_rate"]) + Decimal("0.05")
+    assert locking_revision(changed, read["lock_version"])
 
 
 @pytest.mark.requirement("WF-PRJ-0100-A")
