@@ -37,6 +37,8 @@ livre en second reprend `main`.
 - l'export Excel des tables de ventilation mensuelle des coûts et des heures ;
 - la mise en page : cartes de même hauteur, boutons des en-têtes, histogramme de la charge agrégée,
   mode de planification basculé dans sa cellule ;
+- la saisie d'une suite de tâches dans une ligne vide en bas de la grille de planning (#4328), reçue
+  d'EP-31 le 2026-12-09 ;
 - la couleur des tâches et des jalons d'une chronologie ;
 - le panneau des raccourcis clavier et son registre ;
 - le nuage des risques sur une échelle par niveaux, avec sa légende, et le détail d'un risque en
@@ -50,6 +52,8 @@ livre en second reprend `main`.
 ## Ce qui n'en fait pas partie
 
 - un taux horaire par activité — EP-43 (#4939) ;
+- une ligne vide de saisie dans la grille de devis ou celle du reste à engager, ou sous chaque
+  récapitulative dépliée — écartées le 2026-12-09 : le planning seulement, en bas seulement (#4328) ;
 - un résumé de la révision engendré à partir de la comparaison — écarté (#5673) ;
 - une mise à jour des avenants et des devis propres à chaque écriture du projet, par une tâche du
   worker — écartée le 2026-12-08 : la mise à jour d'office se fait à l'ouverture et avant la fusion ;
@@ -95,7 +99,8 @@ Consommées ou servies : `getProject`, `getRevision`, `listRevisions`, `createRe
 `getBackgroundTask`, `getBackgroundTaskResult`, `openImport`, `listImports`, `getProjectSpending`,
 `getProjectWorkload`, `getPortfolioWorkload`, `getPortfolioRisks`, `getPortfolioValue`,
 `listRisks`, `getRisk`, `listRiskReviews`, `getProjectRiskMatrix`, `listUsers`,
-`createPasswordSetupLink`, `resendInvitation`, `getSystemStatus`, `getMetrics`.
+`createPasswordSetupLink`, `resendInvitation`, `getSystemStatus`, `getMetrics`, `createNode`,
+`previewPaste`, `applyPaste`, `undoLastChange`.
 
 Modifications du contrat, que la conception arrête ; le contrat est figé (`docs/api/DECISIONS.md`,
 « La règle d'après le gel »), et chacune passe par une issue « contrat » que l'auteur tranche :
@@ -144,6 +149,8 @@ Constatée sur `epic/EP-42`, avant sa fusion dans `main`, le témoin chargé :
 - la couleur donnée à une tâche d'une chronologie se retrouve après une reconnexion et dans le
   fichier PNG exporté ;
 - « ? » ouvre le panneau des raccourcis de l'écran courant ;
+- dans la grille de planning, trois libellés saisis l'un après l'autre dans la ligne vide du bas
+  créent trois tâches à la suite de la dernière, sans dialogue ;
 - l'écran d'état présente la version de Garage ; Prometheus collecte Garage, Keycloak, PostgreSQL
   et Redis, et le tableau de bord de Grafana montre leurs métriques, celles du front, de l'API et
   du worker, et la rangée « Activité » ; la plateforme entière tient dans huit gigaoctets ;
@@ -193,15 +200,22 @@ Reporté d'EP-30 le 2026-12-06 (décision de l'auteur), relevé à la revue d'US
   1366 px, la description d'`inProgress` est recopiée à quatre endroits ; le point 1 de l'issue
   (l'étiquette de la matrice) est sans suite
 
+Reçue d'EP-31 à sa livraison, le 2026-12-09 ; hors du MVP par la décision de l'auteur du 2026-11-30,
+que celle du 2026-12-09 lève — EP-42 la réalise (US-4450) :
+
+- #4328 — discussion : grille de planning : saisir une suite de tâches dans une ligne vide en bas,
+  comme MS Project
+
 ## Conception
 
 Écrite le 2026-12-08, contre `main` à b16ccc7c0 — EP-30 livré, la spécification 1.0.13 fusionnée —,
 `epic/EP-31` et `epic/EP-35` lues pour ce qu'elles changent. Les fichiers nommés sont ceux de
-`main` ; EP-31 et EP-35 fusionnés, un lot relit ceux qu'ils ont touchés avant d'écrire.
+`main` ; EP-31 et EP-35 fusionnés, un lot relit ceux qu'ils ont touchés avant d'écrire. Complétée le
+2026-12-09, contre `main` à 999791535 — EP-31 et EP-35 livrés —, pour US-4450, reçue ce jour (#4328).
 
 ### Le principe : six chantiers qui ne se croisent que par le contrat
 
-L'EPIC rassemble vingt-cinq US presque toutes indépendantes. Ce qui les lie tient en quatre
+L'EPIC rassemble vingt-six US presque toutes indépendantes. Ce qui les lie tient en quatre
 points, et c'est eux que la conception arrête :
 
 - **un seul lot de contrat**, en tête, porte les six modifications et leurs exemples : le client
@@ -448,6 +462,38 @@ garde l'écriture des touches ; `structure-rules.ts`, `fold.tsx`, `undo-commands
 `row-selection.tsx` et `grid-keyboard.ts` y lisent leurs touches au lieu de les écrire. Le panneau
 (`shell/shortcuts-panel.tsx`, `ui/sheet.tsx`) est monté par `shell.tsx`, qui écoute « ? ».
 
+**La ligne vide du planning (US-4450).** Aucun changement du back ni du contrat : `createNode`
+crée la tâche, `listNodes` la relit. La grille de planning lit sa structure entière, et ses lignes
+affichées sont celles que les replis laissent (`fold.tsx`) : la dernière se connaît sans rien
+demander au service. Quatre pièces :
+
+- un composant nouveau, `grid/entry-row.tsx` : la ligne vide, son nom accessible, sa cellule du
+  libellé — l'éditeur de texte d'une cellule (`cell-editor.tsx`), réemployé —, ses autres cellules
+  vides. `dense-grid.tsx`, à 1 000 lignes, la limite du dépôt, ne grossit pas : il reçoit la ligne
+  par une propriété, à la manière d'`ending`, et le lot en sort ce qu'il faut pour la poser ;
+- la place de la tâche, une fonction pure à côté de `bodyOf` (`structure-rules.ts`) : la dernière
+  ligne affichée donne `parent_id` et `after_node_id`, comme le geste « tâche en dessous » ; aucune
+  ligne, la racine. La place est nommée par le nœud suivi, jamais par un rang (#1183) ;
+- l'écriture passe par le moteur des gestes (`gesture-engine.tsx`, `structure-gestures.tsx`), sans
+  dialogue : elle est comptée avec les autres écritures de la structure, attend celles en cours
+  (#1224), porte la version de la structure, et la grille se relit comme après une création par
+  Inser ; la cellule active va à la ligne vide de la lecture nouvelle. Un refus se dit par la même
+  alerte, la ligne vide marquée, son libellé gardé dans l'état du composant ;
+- le déplacement et le collage (`grid-keyboard.ts`, `paste.ts`) : la ligne vide est une position de
+  plus sous la dernière, pour les flèches seulement — ni la sélection de lignes (`row-selection.tsx`),
+  ni la copie, ni le glisser ne la connaissent —, et un collage fait depuis cette position est le
+  collage en insérant sous la dernière ligne affichée : `previewPaste` en mode `insert`,
+  `target_node_id` cette ligne, `target_column` le libellé ; le dialogue s'ouvre en mode
+  « insérer », quel que soit `openingMode`. Dans un planning sans tâche, `target_node_id`, que
+  `PastePreview` exige, n'a pas de nœud à nommer : le collage ne s'ouvre pas, et la ligne vide dit
+  qu'il attend une première tâche.
+
+`planning-grid.tsx` décide seul de la poser : la structure liste la création d'une tâche disponible
+(`tasks`), la lecture est entière (`whole`, ni filtre ni recherche), sans comparaison, et la
+révision n'est pas marquée — ce que la première condition dit déjà. La grille vide garde l'offre du
+squelette au-dessus de la ligne. `aria-rowcount` et le total des tâches ne la comptent pas. L'aide
+(`frontend/help/fr`, `en`, page du planning) gagne son paragraphe.
+
 **Les risques (US-4350, US-4360, US-4370).** L'échelle par niveaux est une fonction pure
 (`risks/level-scale.ts`) : valeur et bornes en entrée, position de 0 à 4 en sortie ; ECharts garde
 des axes linéaires de 0 à 4, dont les graduations portent les bornes. L'écartement des bulles
@@ -477,7 +523,9 @@ relative (WCAG).
    puis les échanges (US-4260), l'export des ventilations (US-4270, front), la date de début
    (US-4280).
 6. **Le registre des raccourcis** (US-4340) après US-4290 et US-4280, qui ajoutent des touches et
-   des commandes ; le panneau glissant des risques (US-4360) après US-4350.
+   des commandes ; le panneau glissant des risques (US-4360) après US-4350. **La ligne vide du
+   planning** (US-4450) après le registre, qui réécrit les touches de `structure-rules.ts` et de
+   `grid-keyboard.ts`, et après US-4290, qui touche l'éditeur d'une cellule.
 7. **La supervision** : la version du stockage (US-4400) après US-4410 ; le tableau de bord
    (US-4430) en dernier, toutes les métriques existant.
 
@@ -503,6 +551,13 @@ relative (WCAG).
 | Aucune alerte nouvelle | des alertes sur les métriques des composants : WF-OBS-0030 nomme les siennes, et leurs seuils sont une décision d'exploitation à part |
 | L'échelle par niveaux est calculée par le front, de bornes que le service rend | des positions rendues par le service : de la mise en page dans le contrat ; les valeurs exactes restent celles du service |
 | Le sélecteur de couleur : palette en pastilles et champ natif (auteur, 2026-12-08) | une bibliothèque, un composant d'un registre tiers |
+| La saisie d'une suite de tâches en bas du planning entre dans EP-42 (auteur, 2026-12-09), contre la décision du 2026-11-30 qui la tenait hors du MVP (README de la roadmap, EP-31) | la laisser « à trancher, selon les retours des utilisateurs » : EP-31 livré, l'auteur ne les attend plus |
+| La tâche de la ligne vide suit la dernière tâche affichée, à son niveau (auteur, 2026-12-09) | toujours à la racine : la ligne vide se trouverait sous une sous-tâche sans la suivre |
+| Une ligne vide, en bas, dans le planning seul, absente sous un filtre ou une recherche (auteur, 2026-12-09) | sous chaque récapitulative dépliée : une ligne de plus par récapitulative ; dans le devis et le reste à engager : Inser y crée une ligne, qui demande une catégorie et une quantité ; présente sous un filtre : la tâche créée pourrait disparaître de la vue |
+| Seul le libellé se saisit dans la ligne vide (auteur, 2026-12-09) | toute cellule : deux écritures enchaînées, un libellé par défaut à inventer, et deux annulations pour une tâche |
+| La ligne vide est un composant à part, que la grille dense reçoit, et sa création passe par le moteur des gestes | une ligne de plus dans les données de la grille : chaque colonne, la sélection, la copie, le Gantt et les totaux devraient l'écarter ; un `createNode` direct : hors du compte des écritures en cours (#1224) |
+| Un collage sur la ligne vide est le collage en insérant d'EP-31, ancré sous la dernière ligne (auteur, 2026-12-09) | un collage propre à la ligne vide : un second chemin d'écriture pour le même résultat |
+| Dans un planning sans tâche, le collage sur la ligne vide est refusé en le disant (auteur, 2026-12-09) | rendre `PastePreview.target_node_id` facultatif : une modification du contrat figé et un lot de back, pour un cas que la première tâche saisie lève |
 | Les en-têtes basculent en icônes par une requête de conteneur CSS | une mesure en script : un rendu en deux temps, et un état de plus à tester |
 
 ---
@@ -1150,3 +1205,40 @@ zones (#5645).
 - propre à l'US : les exemples du contrat (`fixtures/api/portfolio_workload*.json`) et le faux back suivent, par les deux calculs indépendants que le README de la roadmap demande ; les parcours qui lisent ces valeurs sont mis à jour.
 
 **Hors périmètre.** L'échelle du graphique (US-4330).
+
+---
+
+## US-4450 — Une suite de tâches se saisit dans une ligne vide en bas de la grille de planning
+
+- **statut** : à faire
+- **exigences** : aucune — WF-PLA-0080 est tenue telle qu'elle est ; l'US ajoute une façon de créer une tâche
+- **opérations** : `createNode`, `listNodes`, `previewPaste`, `applyPaste`, `undoLastChange`
+- **issue** : 6011
+
+**En tant que** chef de projet qui vient de MS Project, **je veux** taper les libellés d'une suite
+de tâches l'un sous l'autre en bas de la grille de planning, **afin de** saisir un planning sans un
+geste d'insertion et un dialogue par tâche (#4328).
+
+**Critères d'acceptation.**
+
+- propre à l'US : la grille de planning se termine par une ligne vide, sous sa dernière ligne, là où la structure lue offre la création d'une tâche ; seule sa cellule du libellé se saisit, ses autres cellules sont vides et ne se saisissent pas, et le Gantt n'y dessine rien.
+- propre à l'US : un libellé saisi dans cette ligne et validé par Entrée crée la tâche sans dialogue — une feuille automatique d'un jour, sans prédécesseur, comme par Inser — ; une nouvelle ligne vide apparaît dessous, et la cellule active y descend, de sorte que trois libellés saisis l'un après l'autre créent trois tâches à la suite.
+- propre à l'US : la tâche créée est la sœur suivante de la dernière tâche affichée, sous le même parent ; quand la dernière ligne affichée est une récapitulative repliée, la tâche la suit, à son niveau ; dans une grille sans tâche, elle se crée à la racine.
+- propre à l'US : une saisie abandonnée par Échap, ou validée sans libellé, ne crée rien.
+- propre à l'US : la ligne vide est absente sous une comparaison active, sur une révision marquée, pour une structure qui n'offre pas la création d'une tâche, et quand un filtre ou une recherche est actif sur la grille.
+- propre à l'US : Inser, Alt+Inser et le menu de la ligne gardent leur comportement et leur dialogue.
+- propre à l'US : un bloc collé quand la cellule active est sur la ligne vide ouvre le dialogue du collage en insérant, qui annonce les tâches créées sous la dernière ligne affichée ; confirmé, il les crée comme un collage en insérant fait depuis cette ligne.
+- propre à l'US : dans une grille sans tâche, un collage sur la ligne vide n'ouvre pas le dialogue, et l'écran dit qu'il attend une première tâche.
+- propre à l'US : chaque tâche créée par la ligne vide est une écriture de la structure, que l'annulation de la grille défait, une tâche à la fois.
+- propre à l'US : une création refusée est dite à la ligne vide, qui garde le libellé saisi.
+- propre à l'US : la ligne vide a un nom accessible, se rejoint au clavier comme une ligne de la grille, n'a pas de numéro de ligne, ne compte pas dans le nombre de lignes annoncé, et ne se sélectionne, ne se copie ni ne se déplace.
+- propre à l'US : l'aide en ligne du planning la décrit, dans les deux langues.
+
+**Notes de réalisation.** L'issue #4328 la dit « à réévaluer selon les retours des utilisateurs » ;
+le README de la roadmap et EP-31 la tenaient hors du MVP (décision du 2026-11-30). L'auteur la fait
+entrer dans EP-42 le 2026-12-09, et tranche ses questions : le niveau de la dernière tâche, en bas
+seulement, le planning seulement, absente sous un filtre, le libellé seul, le collage en insérant.
+
+**Hors périmètre.** La même ligne dans la grille de devis ou celle du reste à engager ; une ligne
+vide sous chaque récapitulative dépliée ; la saisie d'une durée ou d'une date dans la ligne vide —
+écartées (décisions de l'auteur du 2026-12-09).
