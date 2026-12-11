@@ -47,7 +47,7 @@ from waterfall.core.projects.interface import (
 from waterfall.platform.errors import NOT_FOUND, ForbiddenError, NotFoundError
 
 if TYPE_CHECKING:
-    from collections.abc import Collection
+    from collections.abc import Callable, Collection
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -245,3 +245,20 @@ def require_project(
     """
     held = standing_on(session, project_id, actor.user_id)
     judge_project(actor, held, permissions, manager=manager)
+
+
+def reader_judge(session: Session, actor: Actor) -> Callable[[str, UUID | None], None]:
+    """Give what judges the actor on the permission of a reading and the project it is of.
+
+    The one rule that judges an export again — when its file is served, and when its task runs: the
+    permission is required of the actor, on the project when there is one, none for a reading of
+    the portfolio (WF-ADM-0110).
+    """
+
+    def judge(permission: str, project_id: UUID | None) -> None:
+        if project_id is None:
+            require(actor, permission)
+        else:
+            require_project(session, actor, project_id, permission)
+
+    return judge

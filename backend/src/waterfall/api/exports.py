@@ -45,7 +45,7 @@ from waterfall.api.portfolio_workload import DEFAULT_THRESHOLD, threshold_fault
 from waterfall.api.queries import DEFAULT_HORIZON
 from waterfall.api.streams import ObjectResponse
 from waterfall.api.tasks import task_ref
-from waterfall.core.access_roles.interface import actor_of, require, require_project
+from waterfall.core.access_roles.interface import actor_of, reader_judge
 from waterfall.core.exchanges.interface import (
     EXPORT_PERMISSIONS,
     ExportAsked,
@@ -286,14 +286,7 @@ def get_background_task_result(
     browser is not observed by it.
     """
     with services.database.transaction() as session:
-        actor = actor_of(session, account.user_id)
-
-        def judge(permission: str, project_id: UUID | None) -> None:
-            if project_id is None:
-                require(actor, permission)
-            else:
-                require_project(session, actor, project_id, permission)
-
+        judge = reader_judge(session, actor_of(session, account.user_id))
         found = result_of(session, task_id, account.user_id, judge)
     # The size is read before the stream is opened: a file that is gone opens nothing, and a body
     # opened is never left behind by a failure that follows (#4680).

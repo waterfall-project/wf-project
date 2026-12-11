@@ -417,7 +417,7 @@ def test_an_export_taken_again_after_a_failure_that_passes_is_counted_once_it_su
     # succeeds counts the export ``succeeded``, once.
     attempts: list[int] = []
 
-    def once_failing(_session: Session, task: Task, _bucket: Bucket) -> dict[str, str]:
+    def once_failing(_session: Session, task: Task, *_rest: object) -> dict[str, str]:
         attempts.append(task.attempt)
         if task.attempt == 1:
             raise passing(cause)

@@ -674,6 +674,35 @@ def test_a_contributor_removed_from_the_project_after_asking_an_export_does_not_
 
 @pytest.mark.requirement("WF-ADM-0110-A")
 @pytest.mark.usefixtures("trial")
+def test_a_contributor_removed_from_the_project_before_the_task_runs_gets_no_file_written(
+    api: ContractClient, stage: Scene, worker: Worker, database: Database, backups_bucket: Bucket
+) -> None:
+    # « une demande est refusée quel que soit le point d'entrée, traitement automatique compris »
+    # (WF-ADM-0110-A, #6195): the participant asks the schedule, is removed from the project before
+    # the worker takes the task, which fails with the refusal of the project (404), no file
+    # written — the account is judged as it stands when the task runs, as the file is when served.
+    participant = stage.participant
+    project_id = stage.project["project_id"]
+    revision_id, _ = opened(api, stage)
+    path = f"{PROJECTS}/{project_id}/exports"
+    answer = api.post(
+        path, headers=participant.headers, json={"kind": PLANNING, "revision_id": revision_id}
+    )
+    assert answer.status_code == 202, answer.text
+    task_id = answer.json()["task_id"]
+    removed(database, project_id, participant)
+    assert worker.step()
+    with database.transaction() as session:
+        row = session.get_one(BackgroundTask, UUID(task_id))
+        assert row.status == "failed"
+        assert row.problem is not None
+        assert (row.problem["status"], row.problem["code"]) == (404, "NOT_FOUND")
+        assert row.result is None
+    assert stored(backups_bucket, f"exports/{task_id}.png") is None
+
+
+@pytest.mark.requirement("WF-ADM-0110-A")
+@pytest.mark.usefixtures("trial")
 @pytest.mark.parametrize(
     "asked",
     [

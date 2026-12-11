@@ -28,9 +28,10 @@ from dataclasses import dataclass
 from functools import partial
 from typing import TYPE_CHECKING
 
-from waterfall.core.access_roles.interface import actor_of, require_project
+from waterfall.core.access_roles.interface import actor_of, reader_judge, require_project
 from waterfall.core.exchanges.interface import (
     RefusedError,
+    ServedJudge,
     counted_import,
     run_analysis,
     run_apply,
@@ -122,8 +123,12 @@ class ExportTask:
 
     def __call__(self, session: Session, task: Task) -> Mapping[str, Any]:
         """Write the file of the export a task asks for, and give where it is kept."""
+
+        def judge_of(requested_by: UUID) -> ServedJudge:
+            return reader_judge(session, actor_of(session, requested_by))
+
         try:
-            written = run_export(session, task, self.bucket)
+            written = run_export(session, task, self.bucket, judge_of)
         except Exception as error:
             if self.metrics is not None and not retries(error, task):
                 kind = str(task.payload.get("kind"))

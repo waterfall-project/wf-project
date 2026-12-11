@@ -283,7 +283,7 @@ class ServedJudge(Protocol):
     the file be served. The permissions are evaluated above the exchanges.
     """
 
-    def __call__(self, permission: str, project_id: UUID | None) -> None:
+    def __call__(self, permission: str, project_id: UUID | None, /) -> None:
         """Refuse the caller who may no longer read what the export gives, or let it pass."""
         ...
 
@@ -406,8 +406,15 @@ def _project_order(task: Task, requested_by: UUID) -> ExportOrder:
     )
 
 
-def run_export(session: Session, task: Task, bucket: Bucket) -> Mapping[str, Any]:
+def run_export(
+    session: Session, task: Task, bucket: Bucket, judge_of: Callable[[UUID], ServedJudge]
+) -> Mapping[str, Any]:
     """Write the file of an export under ``exports/<task_id>.<ext>``, in the task's transaction.
+
+    The account that asked is judged again first, as it stands when the task runs, by the rule that
+    judges the file when it is served (``judge_of`` gives it, ``EXPORT_PERMISSIONS``): one that may
+    no longer read what the export gives fails the task with that refusal, no file written
+    (WF-ADM-0110).
 
     The exporter of the kind gives the file, reading in a frozen transaction of its own
     (``frozen_reading``: a structure, its tree and its links as they stood together, #2679), and
@@ -422,6 +429,8 @@ def run_export(session: Session, task: Task, bucket: Bucket) -> Mapping[str, Any
         raise ValueError(message)
     kind: ExportKind = payload["kind"]
     exporter = exporters()[kind]
+    project = payload.get(PROJECT)
+    judge_of(requested_by)(EXPORT_PERMISSIONS[kind], None if project is None else UUID(project))
     with frozen_reading(session) as frozen:
         if kind in PORTFOLIO_KINDS:
             # Fitted to its nature when it was registered (``register_exporter``).
