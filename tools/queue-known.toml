@@ -438,9 +438,10 @@ cause = "établie : un 503 de GitHub Releases au téléchargement de pandoc ; US
 [[known]]
 class = "infrastructure"
 family = "Docker Hub"
-issue = "#2946"
+issue = "#6310"
 message = 'registry-1\.docker\.io|cloudfront\.docker\.com|failed to fetch oauth token|toomanyrequests|failed to copy: read tcp .*connection reset by peer'
-frequency = "4 passages du 2026-11-05 au 2026-11-12 : `production / trial` (1), le pull des images de `keycloak / check` (3)"
+runs = [48865881765]
+frequency = "4 passages du 2026-11-05 au 2026-11-12 : `production / trial` (1), le pull des images de `keycloak / check` (3) ; puis 1 le 2026-12-11 : l'image de Caddy des tests de `tools / check` (#6310)"
 cause = "établie : le registre de Docker Hub refuse ou interrompt un pull ; US-1900/L2 tire les images d'un miroir. La conception laissait `keycloak / check` à classer : trois de ses cinq échecs sont ce pull, lu au journal"
 
 [[known]]

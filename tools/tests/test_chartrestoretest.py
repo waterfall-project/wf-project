@@ -99,8 +99,8 @@ def test_the_test_is_one_pod_whose_services_listen_on_its_loopback_and_declare_n
     assert not spec.get("hostNetwork")
     assert "listen_addresses=127.0.0.1" in container(spec, "postgres")["command"][-1]
     assert environment(container(spec, "keycloak"))["KC_HTTP_HOST"] == "127.0.0.1"
-    # The API listens on the address of WATERFALL_HOST, the loopback when it is not given.
-    assert "WATERFALL_HOST" not in environment(container(spec, "api"))
+    # The API listens on the address of WATERFALL_HOST, which the image sets to every address.
+    assert environment(container(spec, "api"))["WATERFALL_HOST"] == "127.0.0.1"
     tester = environment(container(spec, "restore-test"))
     # In TLS, under the authority of the test (US-2840).
     assert tester["WATERFALL_RESTORE_TEST_API_ADDRESS"] == "https://127.0.0.1:8000"
@@ -332,6 +332,16 @@ def test_a_peer_that_is_any_address_stops_the_rendering(peer: str, cidr: str) ->
         rendered(given)
 
 
+GONE = 'Error from server (NotFound): pods "waterfall-restore-test-0193a0b2-x" not found'
+ABSENT = 'container "confinement" not found in pod "waterfall-restore-test-0193a0b2-x"'
+READ = "the pod of the test is confined after 2.1 s: …\n"
+SHOWN = {
+    "was gone before what its confinement printed could be read",
+    "confinement printed nothing",
+    "could not read what its confinement printed",
+}
+
+
 POD: dict[str, Any] = {
     "metadata": {"name": "waterfall-restore-test-0193a0b2-x", "uid": "u-1", "labels": TESTER},
     "spec": {
@@ -401,8 +411,9 @@ class Cluster:
         self.first_reached = "waterfall-postgres"
         # What the witness, the same pod without the wait, reached at its first second.
         self.witnessed = "waterfall-postgres"
+        self.witness_phase = "Succeeded"
         # What the wait of the pod of the test printed, when it is still there to be read.
-        self.test_said: tuple[int, str] = (1, "pods not found")
+        self.test_said: tuple[int, str] = (1, GONE)
 
     def late(self, said: str) -> str:
         """Answer a probe the policy has not yet bound, as many times as the test says."""
@@ -427,7 +438,7 @@ class Cluster:
         answers = {
             f"logs {FIRST} -c": self.first_said,
             f"logs {FIRST}": f"reached:{self.first_reached}\n",
-            f"get pod {WITNESS} ": "Succeeded",
+            f"get pod {WITNESS} ": self.witness_phase,
             f"logs {WITNESS}": f"reached:{self.witnessed}\n",
         }
         return next((answer for marker, answer in answers.items() if marker in said), "")
@@ -575,20 +586,27 @@ def test_the_trial_plans_the_test_finds_it_closed_then_gone_and_inscribed() -> N
 @pytest.mark.parametrize(
     ("given", "shown"),
     [
-        ((0, "the pod of the test is confined after 2.1 s: …\n"), "confinement: the pod of the"),
-        ((1, "pods not found"), "was gone before what its confinement printed could be read"),
+        ((0, READ), "confinement: the pod of the"),
+        ((1, GONE), "was gone before what its confinement printed could be read"),
+        ((0, "\n"), "confinement printed nothing"),
+        ((1, "forbidden: no right"), "could not read what its confinement printed: forbidden"),
+        ((1, ABSENT), f"could not read what its confinement printed: {ABSENT}"),
     ],
-    ids=["read", "gone"],
+    ids=["read", "gone", "empty", "unreadable", "container-absent"],
 )
 def test_what_the_wait_of_the_pod_of_the_test_printed_is_shown_and_not_held(
     given: tuple[int, str], shown: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # [US-4410] #6263: the Job is deleted as soon as the test ends, often before its log is asked.
+    # [US-4410] #6263, #6294: the Job is deleted as soon as the test ends, often before its log is
+    # asked; only a pod gone is said gone, a container absent is one more failure to read.
     cluster = Cluster(left=[""])
     cluster.test_said = given
     trial_on(cluster).hold()
     assert f"kubectl -n waterfall logs {POD['metadata']['name']} -c confinement" in cluster.ran
-    assert shown in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert shown in out
+    # None of the other branches speaks.
+    assert [label for label in SHOWN if label in out and label not in shown] == []
 
 
 @pytest.mark.requirement("WF-EXP-0060-A")
@@ -777,6 +795,28 @@ def test_the_witness_without_the_wait_is_shown_and_not_held(
     cluster.witnessed = witnessed
     trial_on(cluster).confined_at_start()
     assert shown in capsys.readouterr().out
+
+
+@pytest.mark.requirement("WF-EXP-0060-A")
+@pytest.mark.parametrize("phase", ["Failed", "Running"], ids=["failed", "never-ends"])
+def test_a_witness_that_fails_or_never_ends_is_told_and_the_pod_with_the_wait_is_still_read(
+    phase: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # [US-4410] #6295: only the result of the witness is not held, its course is not either: the
+    # trial tells it, and goes on to read the pod that runs the wait.
+    cluster = Cluster()
+    cluster.witness_phase = phase
+    trial_on(cluster).confined_at_start()
+    shown = capsys.readouterr().out
+    assert "the witness without the wait is not held" in shown
+    assert "a witness without the wait ended in no answer" in shown
+    # The pod with the wait is read, waited for; the log of a witness that has not ended is not.
+    assert any(
+        said.endswith(f"logs {FIRST} -c {chartrestoretest.CONFINEMENT}") for said in cluster.ran
+    )
+    if phase == "Running":
+        assert not any(f"logs {WITNESS}" in said for said in cluster.ran)
+    assert deleted(WITNESS) in cluster.ran
 
 
 @pytest.mark.requirement("WF-EXP-0060-A")
