@@ -131,8 +131,8 @@ qu'aucun service ne publie (TFX-09). Prometheus les collecte sur le réseau de l
 | l'API | `api:8000`, `/api/v1/metrics` | HTTP | réseau de la plateforme |
 | le stockage objet, Garage (US-4410) | `storage:3903`, `/metrics`, par `storage-proxy` | HTTPS | jeton des métriques |
 | Keycloak (US-4410) | `keycloak-management:9000`, `/auth/metrics`, son interface de gestion | HTTP | réseau `keycloak-management`, que Prometheus seul rejoint |
-| PostgreSQL, par son exportateur (US-4410) | `postgres-exporter:9187`, `/metrics` ; l'exportateur joint PostgreSQL en TLS, `sslmode=verify-full` | HTTP | réseau de la plateforme |
-| Redis, par son exportateur (US-4410) | `redis-exporter:9121`, `/metrics` ; l'exportateur joint Redis en TLS, `rediss://` | HTTP | réseau de la plateforme |
+| PostgreSQL, par son exportateur (US-4410) | `postgres-exporter-metrics:9187`, `/metrics` ; l'exportateur joint PostgreSQL en TLS, `sslmode=verify-full` | HTTP | réseau `exporters`, que Prometheus seul rejoint |
+| Redis, par son exportateur (US-4410) | `redis-exporter-metrics:9121`, `/metrics` ; l'exportateur joint Redis en TLS, `rediss://` | HTTP | réseau `exporters`, que Prometheus seul rejoint |
 
 Garage ouvre son API d'administration (`garage.toml`, `[admin]`) sur le seul réseau `storage`, que
 nul autre service que son mandataire ne rejoint ; le mandataire n'en sert que `/metrics`, en TLS, et
@@ -150,8 +150,10 @@ appliqué par keycloak-config-cli, son seul écouteur `jboss-logging`.
 
 PostgreSQL et Redis sont collectés par un exportateur chacun, `postgres-exporter` et
 `redis-exporter`, qui les joignent en TLS, leur certificat et son nom vérifiés contre la racine de
-la plateforme, comme tout autre client ; seul leur point de métriques est en HTTP, sur le réseau de
-la plateforme, publié nulle part. L'exportateur de PostgreSQL se connecte à la base `postgres`, qui
+la plateforme, comme tout autre client ; seul leur point de métriques est en HTTP, sur le réseau `exporters`
+que Prometheus seul rejoint — l'exportateur écoute au nom qu'il y porte, `postgres-exporter-metrics` ou
+`redis-exporter-metrics`, et nul autre service ne joint 9187 ni 9121 par le réseau de la plateforme —,
+publié nulle part. L'exportateur de PostgreSQL se connecte à la base `postgres`, qui
 ne porte aucune table de Waterfall, par le rôle `waterfall_monitor`, membre de `pg_monitor` : il lit
 les statistiques du serveur — connexions, transactions, verrous, taille des bases — et aucune table,
 ni de Waterfall ni de Keycloak. `pg_monitor` lui donne aussi `pg_read_all_stats`, qui lit le texte

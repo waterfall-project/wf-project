@@ -318,9 +318,12 @@ def test_prometheus_reaches_the_metrics_of_the_api_where_its_processes_serve_the
     assert found["names"] == ["api"]
     assert str(found["port"]) == served["WATERFALL_METRICS_PORT"] != served["WATERFALL_PORT"]
     assert (job["metrics_path"], job.get("scheme", "http")) == ("/api/v1/metrics", "http")
-    # Both on the network of the platform — Prometheus on that of the management of Keycloak too
-    # (US-4410) —, and the port published nowhere.
-    for name, besides in (("api", set[str]()), ("prometheus", {"keycloak-management"})):
+    # Both on the network of the platform — Prometheus on those of the management of Keycloak
+    # and of the exporters too (US-4410) —, and the port published nowhere.
+    for name, besides in (
+        ("api", set[str]()),
+        ("prometheus", {"keycloak-management", "exporters"}),
+    ):
         joined = set(services()[name].get("networks", ["default"]))
         assert joined == {"default", *besides}, name
         assert "ports" not in services()[name], name

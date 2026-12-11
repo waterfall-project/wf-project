@@ -105,6 +105,8 @@ COMPOSE = Plan(
         "keycloak-management": ("keycloak", 9000),
         "keycloak-cluster": ("keycloak", 7800),
         "keycloak-cluster-detection": ("keycloak", 57800),
+        "postgres-exporter": ("postgres-exporter", 9187),
+        "redis-exporter": ("redis-exporter", 9121),
         "garage": ("garage", 3900),
         "garage-admin": ("garage", 3903),
         "front-http": ("front", 3000),
@@ -121,7 +123,9 @@ name in the network of the platform, front, nor that one reaches it there. The m
 served by its proxy, in TLS (US-4410); Garage itself is not reached, neither its S3 nor its API of
 administration. The interface of management of Keycloak, 9000, serves its health and its metrics in
 HTTP on the network keycloak-management alone, which Prometheus alone joins besides it (US-4410,
-TFX-09): the API, on the network of the platform, does not reach it.
+TFX-09): the API, on the network of the platform, does not reach it. Nor do the exporters of
+PostgreSQL and Redis, 9187 and 9121, listen on the network exporters alone, which Prometheus alone
+joins besides them: tried at their names on the network of the platform.
 """
 
 SERVED = COMPOSE.servers()

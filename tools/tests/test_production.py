@@ -836,8 +836,8 @@ http_server_active_connections{server_port="9000"} 1.0
 # What postgres_exporter 0.21.1 and redis_exporter 1.99.0 served, each beside its component in TLS
 # (read on 2026-12-09).
 EXPORTED = {
-    "http://postgres-exporter:9187/metrics": "# TYPE pg_up gauge\npg_up 1\n",
-    "http://redis-exporter:9121/metrics": "# TYPE redis_up gauge\nredis_up 1\nredis_uptime 3\n",
+    "http://postgres-exporter-metrics:9187/metrics": "# TYPE pg_up gauge\npg_up 1\n",
+    "http://redis-exporter-metrics:9121/metrics": "# TYPE redis_up gauge\nredis_up 1\n",
 }
 
 

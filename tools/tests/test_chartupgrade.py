@@ -566,6 +566,7 @@ class Cluster:
     """The digests of the images each installation or upgrade was given."""
     unmonitored: int = 0
     """The upgrade, first or second, after which the exporter of PostgreSQL does not sign in."""
+    redis_down: int = 0
 
     def run(self, command: list[str]) -> int:
         if command[0] != "helm":
@@ -628,6 +629,8 @@ class Cluster:
         """Say the Job of the migrations, or the metrics of the exporter Prometheus reads."""
         if chartupgrade.MIGRATE in command:
             return f"uid-{self.jobs}|1|2026-11-25T10:{self.jobs:02d}:00Z"
+        if chartupgrade.REDIS_METRICS in command:
+            return f"# TYPE redis_up gauge\nredis_up {int(self.upgrades != self.redis_down)}\n"
         if chartupgrade.EXPORTER_METRICS not in command:
             return None
         assert command[command.index("exec") + 1] == chartupgrade.PROMETHEUS

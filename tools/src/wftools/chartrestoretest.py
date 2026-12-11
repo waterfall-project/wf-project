@@ -11,9 +11,10 @@ does not outlive it:
   of its own —, and the trial waits for it listed verified;
 - the scheduler run again makes the Job of the test: its pod is found, its API listening on its
   loopback, and then held closed — it declares no port and mounts no token of the cluster, no
-  Service selects it, and a pod of the namespace reaches none of its ports — and confined: from it,
-  the PostgreSQL of the production is reached, a pod of the namespace that listens on the same port
-  is not;
+  Service selects it, and a pod of the namespace reaches none of its ports — and confined: from a
+  pod that bears its labels, so under the same NetworkPolicy, and does not depend on how long the
+  test lasts, the PostgreSQL of the production is reached, a pod of the namespace that listens on
+  the same port is not;
 - the test ends, and neither its Job nor its pod remains; the production holds a test that
   succeeded, inscribed since the trial began.
 """
@@ -44,6 +45,8 @@ PROBE = (
 """What a pod of the namespace runs against the pod of the test: the ports it reaches."""
 LISTENING = "import socket; socket.create_connection(('127.0.0.1', 8000), timeout=3).close()"
 """What the container of the API of the test runs: whether it listens, on its loopback."""
+CONFINED = "trial-restore-test-confined"
+"""The pod that probes under the NetworkPolicy of the test, bearing the labels of its pod."""
 DECOY = "trial-restore-test-decoy"
 """A pod of the namespace that listens on the port of PostgreSQL, where the test may not go."""
 LISTEN = (
@@ -230,27 +233,51 @@ class RestoreTestTrial:
         raise TrialError(message)
 
     def confined(self, pod: Mapping[str, Any], decoy: str) -> None:
-        """Hold that the test reaches the PostgreSQL of the production, and not the decoy.
+        """Hold that a pod under the policy of the test reaches the PostgreSQL, and not the decoy.
 
-        Both on the same port: the NetworkPolicy lets the test out to the pods it names alone.
+        Both on the same port: the NetworkPolicy lets the test out to the pods it names alone. The
+        probe runs in a pod of its own that bears the labels the policy selects — as the pod of the
+        test is selected by them, whatever it runs —, not in the pod of the test, which may have
+        ended by the time it is probed (137 on a fast workstation, #6146).
         """
-        name = cast("str", pod["metadata"]["name"])
+        labels = ",".join(
+            f"{key}={value}"
+            for key, value in sorted(pod["metadata"].get("labels", {}).items())
+            if key.startswith("app.kubernetes.io/")
+        )
 
         def probe(address: str) -> list[str]:
             command = [
-                *[*self.kubectl, "exec", name, "-c", "api", "--", "python3", "-c", PROBE],
+                *self.kubectl,
+                "run",
+                CONFINED,
+                f"--image={self.image}",
+                f"--labels={labels}",
+                "--restart=Never",
+                "--rm",
+                "--attach",
+                "--quiet",
+                "--command",
+                "--",
+                "python3",
+                "-c",
+                PROBE,
                 address,
                 "5432",
             ]
-            return reached(_output(self.read, command, "probe from the pod of the test"))
+            return reached(_output(self.read, command, "probe from a pod of the test's labels"))
 
         if probe(f"{chart.RELEASE}-postgres") != ["5432"]:
-            message = "the pod of the test does not reach the PostgreSQL of the production"
+            message = "a pod of the test's labels does not reach the PostgreSQL of the production"
             raise TrialError(message)
         if probe(decoy):
-            message = "the pod of the test reaches a pod of the namespace the policy does not name"
+            message = (
+                "a pod of the test's labels reaches a pod of the namespace the policy does not name"
+            )
             raise TrialError(message)
-        print("  the pod of the test reaches the PostgreSQL of the production, not the decoy")
+        print(
+            "  a pod of the test's labels reaches the PostgreSQL of the production, not the decoy"
+        )
 
     def unreachable(self, pod: Mapping[str, Any]) -> None:
         """Hold that a pod of the namespace reaches none of the ports of the test, its API up."""

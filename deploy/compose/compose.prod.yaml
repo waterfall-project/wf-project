@@ -808,6 +808,10 @@ services:
   postgres-exporter:
     image: ${WATERFALL_MIRROR:-}prometheuscommunity/postgres-exporter:v0.21.1@sha256:3b8e05a84282cd1199ad2fb6c66f362738bf4c68c1547d8f4226a34a7dd6d8d7
     mem_limit: 64m
+    # Its metrics listen at its name on the network exporters alone, where Prometheus alone joins it
+    # (US-4410), as Keycloak's management does: the network of the platform, which it keeps to
+    # reach PostgreSQL, does not reach 9187.
+    command: ["--web.listen-address=postgres-exporter-metrics:9187"]
     environment:
       GOMEMLIMIT: 48MiB
       DATA_SOURCE_URI: postgres:5432/postgres?sslmode=verify-full&sslrootcert=/trust/root.crt
@@ -815,6 +819,10 @@ services:
       DATA_SOURCE_PASS: ${WATERFALL_MONITOR_DATABASE_PASSWORD:?set WATERFALL_MONITOR_DATABASE_PASSWORD in .env}
     volumes:
       - *trust
+    networks:
+      default: {}
+      exporters:
+        aliases: [postgres-exporter-metrics]
     depends_on:
       monitor-database-role: *done
     restart: unless-stopped
@@ -830,12 +838,18 @@ services:
     mem_limit: 64m
     environment:
       GOMEMLIMIT: 48MiB
+      # Its metrics listen at its name on the network exporters alone, as postgres-exporter's.
+      REDIS_EXPORTER_WEB_LISTEN_ADDRESS: redis-exporter-metrics:9121
       REDIS_ADDR: rediss://redis:6379
       REDIS_PASSWORD: ${WATERFALL_REDIS_PASSWORD:?set WATERFALL_REDIS_PASSWORD in .env}
       REDIS_EXPORTER_TLS_CA_CERT_FILE: /trust/root.crt
       REDIS_EXPORTER_DISABLE_SCRAPE_ENDPOINT: "true"
     volumes:
       - *trust
+    networks:
+      default: {}
+      exporters:
+        aliases: [redis-exporter-metrics]
     depends_on:
       redis: *healthy
     restart: unless-stopped
@@ -892,11 +906,12 @@ services:
       - certificates-prometheus:/tls:ro
     secrets:
       - storage-metrics-token
-    # The network of the platform, and keycloak-management, where it alone reaches the interface of
-    # management of Keycloak.
+    # The network of the platform, keycloak-management, where it alone reaches the interface of
+    # management of Keycloak, and exporters, where it alone reaches the two exporters.
     networks:
       default: {}
       keycloak-management: {}
+      exporters: {}
     depends_on:
       authority: *done
     restart: unless-stopped
@@ -1011,6 +1026,10 @@ networks:
   # Where the interface of management of Keycloak listens, its health and its metrics in HTTP
   # (TFX-09): it and Prometheus alone join it (US-4410).
   keycloak-management:
+    internal: true
+  # Where the exporters of PostgreSQL and Redis listen for their metrics, in HTTP (TFX-09): they and
+  # Prometheus alone join it (US-4410).
+  exporters:
     internal: true
 
 volumes:

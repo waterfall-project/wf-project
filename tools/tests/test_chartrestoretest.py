@@ -395,9 +395,18 @@ def test_the_trial_plans_the_test_finds_it_closed_then_gone_and_inscribed() -> N
     started = next(i for i, said in enumerate(cluster.ran) if f"run {decoy}" in said)
     scheduled = next(i for i, said in enumerate(cluster.ran) if "schedule-restore-test" in said)
     assert started < scheduled
-    pod = "exec waterfall-restore-test-0193a0b2-x -c api"
-    probes = [said for said in cluster.ran if pod in said and said.endswith(" 5432")]
+    # [US-4410] #6146: from a pod of its own under the labels of the test, not by `kubectl exec` in
+    # the pod of the test, which has often ended: it is not exec'd but for its API to listen.
+    probes = [said for said in cluster.ran if f"run {chartrestoretest.CONFINED}" in said]
     assert [said.split()[-2] for said in probes] == ["waterfall-postgres", DECOY_ADDRESS]
+    selector = ",".join(f"{key}={value}" for key, value in sorted(TESTER.items()))
+    for said in probes:
+        assert f"--labels={selector} " in said
+        assert "--rm" in said
+        assert "--image=image:tag" in said
+    assert not [
+        said for said in cluster.ran if "python3 -c import socket, sys" in said and "exec" in said
+    ]
     assert f"kubectl -n waterfall delete pod {decoy} --wait=false --ignore-not-found" in cluster.ran
 
 

@@ -19,8 +19,8 @@ REFUSED_ERROR = "invalid_user_credentials"
 EVENTS_ADDRESS = "http://keycloak-management:9000/auth/metrics"
 """Where Prometheus collects the metrics of Keycloak, on the network they alone join."""
 EXPORTERS = {
-    "http://postgres-exporter:9187/metrics": "pg_up",
-    "http://redis-exporter:9121/metrics": "redis_up",
+    "http://postgres-exporter-metrics:9187/metrics": "pg_up",
+    "http://redis-exporter-metrics:9121/metrics": "redis_up",
 }
 """Where Prometheus collects the exporters of PostgreSQL and Redis, and the gauge each sets to 1
 once it has read its component (US-4410)."""
