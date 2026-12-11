@@ -611,7 +611,7 @@
     "deleted": "Chronologie « {label} » supprimée.",
     "chart": {
       "name": "Frise de la chronologie « {name} »",
-      "hint": "Les flèches gauche et droite passent d’une tâche à l’autre ; Alt et les flèches haut et bas la changent de couloir. Une tâche se glisse aussi à la souris.",
+      "hint": "Les flèches gauche et droite passent d’une tâche ou d’un jalon à l’autre ; Alt et les flèches haut et bas changent une tâche de couloir. Une tâche se glisse aussi à la souris. Espace, ou Ctrl et clic, sélectionne ; « Couleur » colore la sélection, ou l’élément où l’on est.",
       "task": "{task}, du {start} au {finish}, couloir {lane}",
       "milestone": "{task}, jalon le {date}",
       "moved": "« {task} » est dans le couloir {lane}.",
@@ -625,7 +625,16 @@
       "lane": "Couloir",
       "milestoneLane": "Jalon",
       "undrawn": "Sans dates",
-      "file": "chronologie"
+      "file": "chronologie",
+      "taskSelected": "{task}, du {start} au {finish}, couloir {lane}, sélectionnée",
+      "milestoneSelected": "{task}, jalon le {date}, sélectionné",
+      "selection": "{count, plural, =0 {Aucune sélection.} one {# élément sélectionné.} other {# éléments sélectionnés.}}",
+      "color": "Couleur",
+      "colorOne": "Couleur de « {task} »",
+      "colorMany": "Couleur des {count} éléments sélectionnés",
+      "colored": "{count, plural, one {# élément a pris cette couleur.} other {# éléments ont pris cette couleur.}}",
+      "uncolored": "{count, plural, one {# élément a repris la couleur par défaut.} other {# éléments ont repris la couleur par défaut.}}",
+      "colorsFull": "Une chronologie garde la couleur de 64 éléments au plus : rien n’a changé."
     }
   },
   "remainingGrid": {
@@ -1656,6 +1665,10 @@
       "pasteReplace": {
         "help": "Colle le bloc du presse-papiers sur les lignes à partir de la ligne, sans en créer ; l’aperçu s’ouvre avant toute écriture."
       }
+    },
+    "color": {
+      "help": "Donne une couleur aux tâches et aux jalons sélectionnés, ou à celui où l’on est.",
+      "unavailable": "Aucune tâche ni aucun jalon n’est dessiné dans la chronologie."
     }
   },
   "shortcuts": {
@@ -1721,7 +1734,9 @@
       "bold": "Gras",
       "italic": "Italique",
       "bulletList": "Liste à puces",
-      "orderedList": "Liste numérotée"
+      "orderedList": "Liste numérotée",
+      "selectItem": "Sélectionner la tâche ou le jalon, dans une chronologie",
+      "selectAllItems": "Sélectionner toutes les tâches et tous les jalons d’une chronologie"
     },
     "where": {
       "details": "Seulement dans le volet des détails"

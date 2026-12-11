@@ -122,6 +122,7 @@ function useGanttExport(view: GanttView, exporting: GanttExporting): () => void 
         labels: { upper: labels("upper"), lower: labels("lower") },
         dayWidth: view.dayWidth,
         legend: view.tinted ? t("dayOff") : undefined,
+        startLabel: t("start"),
       },
       readGanttColours(probes),
       hours ? withNote(image(), t("hoursNote")) : image(),

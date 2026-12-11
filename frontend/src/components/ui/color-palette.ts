@@ -17,8 +17,11 @@ export const NO_COLOUR = "#000000";
 
 /** The ink of a label on a dark colour. */
 export const LIGHT_INK = "#ffffff";
-/** The ink of a label on a light colour. */
-export const DARK_INK = NO_COLOUR;
+/**
+ * The ink of a label on a light colour. A literal of its own: the black of the field of the
+ * browser (`NO_COLOUR`) is a fallback that may change, the ink is a contrast that must not (#6156).
+ */
+export const DARK_INK = "#000000";
 
 /** One hue of the palette. */
 export interface Hue {

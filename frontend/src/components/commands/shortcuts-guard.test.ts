@@ -531,6 +531,8 @@ const UNBORNE: ReadonlySet<string> = new Set([
   "enterCell",
   "validateEntry",
   "cancelEntry",
+  "selectItem",
+  "selectAllItems",
 ]);
 
 /** The entries of the register no source reads. */

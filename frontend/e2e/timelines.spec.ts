@@ -442,6 +442,77 @@ test("shows two timelines of a project with distinct selections, found again by 
   }
 });
 
+test("gives a task a colour that is found again after a reload and in another session, and leaves it as it was found @shared [WF-PLA-0140-A]", async ({
+  page,
+  browser,
+  manager,
+}) => {
+  // La couleur donnée à une tâche d'une chronologie se retrouve d'une session à l'autre [...].
+  test.slow();
+  const steering = `${IN_REVISION}/timelines?timeline=${STEERING}`;
+  await openHydrated(page, steering);
+  const studies = drawn(page, STUDIES);
+  await expect(studies).toBeVisible({ timeout: WORKING });
+  const isColors = (request: Request) =>
+    isServerAction(request) && (request.postData() ?? "").includes("colors");
+  // The default colour given back writes the timeline as `null`, which names no colour.
+  const isSteering = (request: Request) =>
+    isServerAction(request) && (request.postData() ?? "").includes(STEERING);
+  const navy = "rgb(30, 58, 138)";
+  const openColours = async () => {
+    // A click without a move aims the keyboard at the rectangle, and the command colours it.
+    await studies.click();
+    await page.getByRole("button", { name: "Couleur", exact: true }).click();
+  };
+  try {
+    const recorded = page.waitForResponse((response) => isColors(response.request()));
+    recorded.catch(() => undefined);
+    await openColours();
+    await page.getByRole("radio", { name: "Bleu marine" }).click();
+    await page.keyboard.press("Escape");
+    await expect(studies).toHaveCSS("background-color", navy);
+    // Recorded after a pause: its answer is awaited before the page is read again.
+    expect((await recorded).ok()).toBe(true);
+    if (!inService) {
+      test
+        .info()
+        .annotations.push({ type: "not played on the fake back", description: ON_FAKE_BACK });
+      return;
+    }
+    // Another visit reads it again, and so does another session of the same account.
+    await page.reload();
+    await expect(studies).toHaveCSS("background-color", navy, { timeout: WORKING });
+    await expect(studies).toHaveText("Études");
+    if (manager === undefined) {
+      throw new Error("the run on the service names no manager account to sign in anew");
+    }
+    const context = await browser.newContext();
+    try {
+      const other = await context.newPage();
+      await signIn(other, manager, steering);
+      await openHydrated(other, steering);
+      await expect(drawn(other, STUDIES)).toHaveCSS("background-color", navy, {
+        timeout: WORKING,
+      });
+    } finally {
+      await context.close();
+    }
+  } finally {
+    // Left as it was found whatever happened: the default colour given back.
+    try {
+      const restored = page.waitForResponse((response) => isSteering(response.request()), {
+        timeout: WORKING,
+      });
+      restored.catch(() => undefined);
+      await openColours();
+      await page.getByRole("button", { name: "Couleur par défaut" }).click();
+      await restored;
+    } catch {
+      // The page is gone or the gesture failed: the error of the journey stands.
+    }
+  }
+});
+
 /** The address of the screens of the revision a path opened on its own project. */
 function revisionOf(own: OwnProject, opened: string): string {
   const revision = new URL(opened).searchParams.get("revision_id");

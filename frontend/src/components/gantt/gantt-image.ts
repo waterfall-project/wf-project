@@ -115,6 +115,11 @@ export interface GanttDrawing {
   readonly dayWidth: number;
   /** What the legend names the hatching; none, no day off is tinted. */
   readonly legend: string | undefined;
+  /**
+   * The name of the mark of the planning start date, « Début » (`StartMark`): the mark is drawn
+   * where `layout.start` says, when the layout has one (US-4280, #6071); none, it is not written.
+   */
+  readonly startLabel?: string | undefined;
 }
 
 /**
@@ -304,6 +309,32 @@ function axis(
     for (const [at, text] of row) {
       context.fillText(text, origin + at + 2, top + y * AXIS);
     }
+  }
+  startMark(context, drawing, top, colours);
+}
+
+/**
+ * The mark « Début » of the axis, as `StartMark` draws it: a stroke of two points from the middle
+ * of the axis to its foot where the planning start date falls, and its name beside it (#6071). A
+ * layout without a start has none.
+ */
+function startMark(
+  context: CanvasRenderingContext2D,
+  drawing: GanttDrawing,
+  top: number,
+  colours: GanttColours,
+) {
+  if (drawing.layout.start === undefined) {
+    return;
+  }
+  const at = MARGIN + namesWidth(drawing.rows) + drawing.layout.start * drawing.width;
+  context.strokeStyle = colours.primary;
+  context.lineWidth = 2;
+  line(context, [at, top + AXIS / 2], [at, top + AXIS]);
+  context.fillStyle = colours.primary;
+  context.font = `500 10px ${colours.font}`;
+  if (drawing.startLabel !== undefined) {
+    context.fillText(drawing.startLabel, at + 4, top + 0.68 * AXIS);
   }
 }
 

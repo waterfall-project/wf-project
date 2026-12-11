@@ -67,12 +67,14 @@ const TIMELINE_FIELDS = {
 
 /**
  * What the frieze of the timeline shown needs besides its tasks: the reading context, which scopes
- * its zoom and names the project and the revision in its exported image, and the lanes the account
- * keeps for it.
+ * its zoom and names the project and the revision in its exported image, and the lanes and the
+ * colours the account keeps for it.
  */
 interface TimelineDrawing {
   readonly reading: ProjectReading;
   readonly kept: Readonly<Record<string, number>> | undefined;
+  /** The colours the account keeps for it, by task. */
+  readonly colors: Readonly<Record<string, string>> | undefined;
 }
 
 /**
@@ -118,6 +120,7 @@ function TimelinesScreen({
           timeline={shown.timeline.timeline_id}
           tasks={shown.tasks}
           kept={drawing.kept}
+          colors={drawing.colors}
           provenance={provenanceOf(drawing.reading, t("contextBanner.currentRevision"))}
           scheduledAt={shown.scheduledAt}
           scope={`timelines:${drawing.reading.revision?.revision_id ?? project}`}
@@ -204,10 +207,12 @@ export default async function TimelinesPage({
     asShown === undefined
       ? { reading: context, shown: undefined }
       : await readInscribed(at, asShown);
-  const kept =
+  const preferences =
     asShown === undefined
       ? undefined
-      : (session?.display_preferences?.timelines?.[asShown.timeline_id]?.lanes ?? undefined);
+      : session?.display_preferences?.timelines?.[asShown.timeline_id];
+  const kept = preferences?.lanes ?? undefined;
+  const colors = preferences?.colors ?? undefined;
   const query = searchQuery(search);
   const href = (timeline: Timeline) => {
     const next = new URLSearchParams(query);
@@ -225,7 +230,7 @@ export default async function TimelinesPage({
         hrefs={Object.fromEntries(
           timelines.map((timeline) => [timeline.timeline_id, href(timeline)]),
         )}
-        drawing={{ reading, kept }}
+        drawing={{ reading, kept, colors }}
       />
     </>
   );

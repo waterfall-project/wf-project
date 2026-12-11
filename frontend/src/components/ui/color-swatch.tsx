@@ -3,13 +3,14 @@
 /**
  * One swatch of the colour picker (US-4300): a round of the colour of a hue, which is data and no
  * part of the charter, so it is painted by `style`; the check on the chosen one tells it without
- * its colour (WF-IHM-0070), in the ink `labelInk` gives. The only component of the picker that
- * paints a colour of the user, and so the only one the colour guard lets do it.
+ * its colour (WF-IHM-0070), in the ink `labelInk` gives. With `ColorFill` and `ColorLine`, the only
+ * components that paint a colour of the user, and so the only ones the colour guard lets do it.
  */
 "use client";
 
 import { Check } from "lucide-react";
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
+import type { ComponentProps } from "react";
 
 import { labelInk } from "./color-tint";
 import { RADIO_FOCUS } from "./radio-group";
@@ -41,4 +42,35 @@ export function ColorSwatch({ colour, name }: ColorSwatchProps) {
       </RadioGroupPrimitive.Indicator>
     </RadioGroupPrimitive.Item>
   );
+}
+
+/**
+ * A box filled with a colour of the user, its text in the ink that reads on it (`labelInk`): the
+ * rectangle of a task coloured in a timeline (US-4300). Without a colour, the box is the caller's
+ * own, painted by its classes.
+ */
+export function ColorFill({
+  colour,
+  style,
+  ...props
+}: ComponentProps<"div"> & { readonly colour: string | undefined }) {
+  return (
+    <div
+      {...props}
+      style={
+        colour === undefined
+          ? style
+          : { ...style, backgroundColor: colour, color: labelInk(colour) }
+      }
+    />
+  );
+}
+
+/** A line of an SVG stroked in a colour of the user: the milestone coloured in a timeline. */
+export function ColorLine({
+  colour,
+  style,
+  ...props
+}: ComponentProps<"line"> & { readonly colour: string | undefined }) {
+  return <line {...props} style={colour === undefined ? style : { ...style, stroke: colour }} />;
 }

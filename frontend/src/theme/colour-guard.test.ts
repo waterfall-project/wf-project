@@ -200,32 +200,80 @@ describe("the colour guard", { timeout: 60_000 }, () => {
     ]);
   });
 
-  it("exempts the files of the colour picker that paint a colour of the user, and no other", async () => {
-    const traps = [
-      component('<p className="bg-blue-500">{VALUE}</p>'),
-      component("<p>{VALUE}</p>", '"#027dc6"'),
-      component("<p style={{ backgroundColor: VALUE }}>{VALUE}</p>"),
-    ];
-    const exempt = ["color-palette.ts", "color-swatch.tsx"];
-    const pickerFiles = readdirSync(join(ROOT, "src/components/ui")).filter((file) =>
-      /^color-.*\.tsx?$/.test(file),
-    );
-    const trap = '/** A trap. */\nexport const TRAP = "#027dc6";';
-    const refused = async (file: string) =>
-      // A module of `.ts` holds no JSX: only the literal is laid in it.
-      (
-        await Promise.all(
-          (file.endsWith(".ts") ? [trap] : traps).map((code) =>
-            findings(code, `src/components/ui/${file}`),
-          ),
-        )
-      ).every((found) => found.length > 0);
-    for (const file of pickerFiles.filter((f) => !f.includes(".test."))) {
-      // Only the files named are exempt: the picker and the tint refuse a colour of the charter.
-      expect(await refused(file), file).toBe(!exempt.includes(file));
+  // The files of the colour picker, each judged on its own traps (#6155): a file that is exempt
+  // lets through, one trap at a time, what it paints a colour of the user with, and still refuses
+  // what the exemption does not name; the others refuse every trap.
+  const UI = "src/components/ui";
+  const PALETTE_FILE = `${UI}/color-palette.ts`;
+  const SWATCH_FILE = `${UI}/color-swatch.tsx`;
+  const EXEMPT = [PALETTE_FILE, SWATCH_FILE];
+  const PICKER_FILES = readdirSync(join(ROOT, UI))
+    .filter((file) => /^color-.*\.tsx?$/.test(file) && !file.includes(".test."))
+    .map((file) => `${UI}/${file}`);
+  const ZONE = "bg-signal-alert";
+
+  /** A module of `.ts` holds no JSX: a constant is laid in it, whose value is the trap. */
+  function moduleOf(value: string): string {
+    return `/** A trap. */\nexport const TRAP = ${JSON.stringify(value)};`;
+  }
+
+  /** The messages of the rule of the guard that a snippet draws in a file, whatever they say. */
+  async function refusals(code: string, file: string) {
+    const [result] = await eslint.lintText(code, { filePath: file });
+    return (result?.messages ?? [])
+      .filter((m) => m.fatal === true || m.ruleId === "no-restricted-syntax")
+      .map((m) => m.message);
+  }
+
+  it("names the files of the colour picker, so that none escapes the test", () => {
+    expect(PICKER_FILES).toEqual(expect.arrayContaining([...EXEMPT, `${UI}/color-picker.tsx`]));
+    expect(PICKER_FILES.filter((file) => !EXEMPT.includes(file)).length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ["a colour in a string", moduleOf("#027dc6")],
+    ["a colour function in a string", moduleOf("rgb(2, 125, 198)")],
+    ["a class of the palette of Tailwind", moduleOf("bg-blue-500")],
+  ])("lets the palette hold %s", async (_, code) => {
+    expect(await refusals(code, PALETTE_FILE)).toEqual([]);
+  });
+
+  it("still refuses in the palette the token of a zone, which only Signal draws", async () => {
+    expect(await refusals(moduleOf(ZONE), PALETTE_FILE)).toEqual([SIGNAL]);
+  });
+
+  it.each([
+    ["a style of a background", component("<p style={{ backgroundColor: VALUE }}>{VALUE}</p>")],
+    ["a style of a text colour", component("<p style={{ color: VALUE }}>{VALUE}</p>")],
+    ["a colour in a string", component("<p>{VALUE}</p>", '"#027dc6"')],
+  ])("lets the swatch paint with %s", async (_, code) => {
+    expect(await refusals(code, SWATCH_FILE)).toEqual([]);
+  });
+
+  it.each([
+    ["the token of a zone in a class", component(`<p className="${ZONE}">{VALUE}</p>`), SIGNAL],
+    ["a text written in an attribute", component(`<p title="written">{VALUE}</p>`), undefined],
+  ])("still refuses in the swatch %s", async (_, code, message) => {
+    const found = await refusals(code, SWATCH_FILE);
+    expect(found.length).toBeGreaterThan(0);
+    expect(found).not.toContain(COLOUR);
+    if (message !== undefined) {
+      expect(found).toEqual([message]);
     }
-    expect(pickerFiles).toContain("color-picker.tsx");
-    expect(await refused("color-picker.tsx")).toBe(true);
+  });
+
+  const OTHERS: readonly [string, string, string, string][] = PICKER_FILES.filter(
+    (file) => !EXEMPT.includes(file),
+  ).flatMap((file): [string, string, string, string][] => [
+    [file, "a class of the palette of Tailwind", '<p className="bg-blue-500">{VALUE}</p>', '""'],
+    [file, "a colour in a string", "<p>{VALUE}</p>", '"#027dc6"'],
+    [file, "a style of a background", "<p style={{ backgroundColor: VALUE }}>{VALUE}</p>", '""'],
+  ]);
+
+  it.each(OTHERS)("refuses in %s %s", async (file, _, jsx, constant) => {
+    // A module of `.ts` holds no JSX: the literal alone is laid in it.
+    const code = file.endsWith(".ts") ? moduleOf("#027dc6") : component(jsx, constant);
+    expect(await findings(code, file)).toContainEqual(["no-restricted-syntax", 2, COLOUR]);
   });
 
   it("holds in the server actions, whose block redefines the rule", async () => {
