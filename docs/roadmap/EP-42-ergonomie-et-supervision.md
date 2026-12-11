@@ -783,7 +783,7 @@ que lorsque j'ai une décision à prendre (#5675).
 - propre à l'US : à l'ouverture de la grille d'un avenant à actualiser de la révision en cours, par qui peut le mettre à jour, la mise à jour dont le compte rendu ne signale rien est appliquée sans confirmation, et la grille présente ce que le projet a reçu ; un avis dit qu'elle a eu lieu.
 - propre à l'US : à la contractualisation d'un avenant à actualiser, la même mise à jour est appliquée d'abord, puis le compte rendu de la fusion est présenté ; quand elle garde une valeur ou est refusée, la contractualisation n'aboutit pas et le dit, la mise à jour restant proposée.
 - propre à l'US : qui lit la grille sans pouvoir mettre l'avenant à jour le lit tel qu'il est, dit à actualiser ; une révision marquée n'est jamais mise à jour.
-- propre à l'US : le journal d'audit inscrit la mise à jour d'office comme celle que l'utilisateur demande, à son nom.
+- propre à l'US : le journal d'audit traite la mise à jour d'office comme celle que l'utilisateur demande : ni l'une ni l'autre n'y est inscrite, WF-SEC-0030 ne comptant pas la mise à jour d'une structure parmi les actions journalisées (#6206).
 
 **Notes de réalisation.** Le devis propre d'un risque suit déjà cette règle à l'ouverture de sa
 grille, au réexamen, à la survenance, au marquage et à la fusion (WF-RIS-0070-A, EP-30) : rien n'y
@@ -1103,7 +1103,7 @@ réexamen précédent — écartées (#5684).
 - propre à l'US : il est plus large que le volet actuel de 24 rem, pour l'historique des réexamens.
 - propre à l'US : l'adresse de la page continue de désigner le risque ouvert, et un lien direct l'ouvre ; Échap et sa commande le ferment, et le focus revient à la ligne du risque.
 - propre à l'US : deux commandes « précédent » et « suivant », dans son en-tête, parcourent les risques dans l'ordre de la table, filtre et tri compris, sans le fermer ; elles sont indisponibles aux deux bouts.
-- propre à l'US : les dialogues de ses commandes — « Réexaminer », « Déclarer survenu », « Supprimer le risque » — s'ouvrent au-dessus de lui.
+- propre à l'US : les dialogues de ses commandes — « Réexaminer », « Modifier » — s'ouvrent au-dessus de lui ; les confirmations en place de « Déclarer survenu » et de « Supprimer le risque » s'ouvrent dans le panneau (#6212).
 
 **Hors périmètre.** Une boîte de dialogue, et le volet « Détails » sous la grille — écartés
 (#5685).
