@@ -1,7 +1,7 @@
 ---
 id: EP-38
 titre: Resserrer le contrat et le schéma — bornes des entrées, refus déclarés, enveloppe d'erreur, descriptions, contraintes et clés — et les quatre fonctions qui attendaient le contrat
-statut: à planifier
+statut: prêt
 depend_de: EP-13, EP-11, EP-42, EP-43
 famille: front, back
 issue:
@@ -317,7 +317,7 @@ une seconde transaction (`docs/dev/sql.md`), et toute migration se défait.
 | `node` | une ligne de devis a un parent ; `parent_id <> id` | US-4570 |
 | `revision` | `is_reference` seulement sur une révision marquée ; `inflation_rate` et `win_probability` bornés comme au contrat | US-4570 |
 | `import_report` | `period_from <= period_to` | US-4570 |
-| `revision_rate` | clé étrangère `cost_category_id` vers `cost_category`, `RESTRICT` : une catégorie se désactive, ne se supprime pas | US-4570 |
+| `revision_rate` | clé étrangère `cost_category_id` vers `cost_category`, `RESTRICT` : une catégorie se désactive et ne se supprime pas (WF-REF-0010 ; aucune opération du contrat ni droit `DELETE` du rôle du service, vérifié au cadrage) | US-4570 |
 | `paste_plan` | clé `(project_id, structure_id)` vers la structure, `CASCADE`, sur le modèle d'`import_report` (`0041`) | US-4570 |
 | rôle du service | retrait de `UPDATE` sur `installation` | US-4570 |
 | `org_node` | `rank` entier, positif, unique par parent (un index pour les racines), initialisé par libellé puis identifiant | US-4590 |
