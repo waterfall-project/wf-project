@@ -12,6 +12,10 @@ is the trial of the chart (``wftools.chartrestoretest``), whose steps are held h
 """
 
 import json
+import os
+import socket
+import subprocess
+import sys
 from typing import Any
 
 import pytest
@@ -20,7 +24,7 @@ import yaml
 from wftools import REPOSITORY, chart, chartrestoretest, restoretest_trial
 from wftools.chart import ChartError
 from wftools.chartrestoretest import RestoreTestTrial
-from wftools.restoration_trial import PAUSE, Clock, TrialError
+from wftools.restoration_trial import PATIENCE, PAUSE, Clock, TrialError
 
 pytestmark = pytest.mark.story("US-2930")
 
@@ -195,6 +199,76 @@ def test_the_job_its_pod_and_its_volumes_are_deleted_once_the_test_has_ended(
 
 @pytest.mark.chart
 @pytest.mark.requirement("WF-EXP-0060-A")
+def test_the_pod_of_the_test_waits_for_its_policy_before_anything_starts_in_it(
+    objects: Objects,
+) -> None:
+    # [US-4410] #6263: « L'environnement du test n'est joignable par aucun utilisateur » from its
+    # first second. The wait comes first, holds nothing, listens on nothing, reads no secret; its
+    # bound is restoreTest.confinement.
+    spec = job_of(objects)["spec"]["template"]["spec"]
+    first = spec["initContainers"][0]
+    assert first["name"] == chartrestoretest.CONFINEMENT
+    assert "restartPolicy" not in first
+    assert not first.get("volumeMounts")
+    assert not first.get("env")
+    assert not first.get("envFrom")
+    assert not first.get("ports")
+    assert first["command"][:2] == ["python3", "-c"]
+    assert first["command"][3:] == ["60"]
+    given = job_of(rendered({"restoreTest": {"confinement": 5}}))
+    assert given["spec"]["template"]["spec"]["initContainers"][0]["command"][3:] == ["5"]
+
+
+def confinement(objects: Objects, port: int | None, bound: str) -> subprocess.CompletedProcess[str]:
+    """Run the wait of the pod of the test, as the chart renders it, against a port of the loopback.
+
+    The port stands for the API of Kubernetes: one that listens is the API reached, as on a cluster
+    whose network plugin applies no policy; one that does not, the API refused.
+    """
+    program = job_of(objects)["spec"]["template"]["spec"]["initContainers"][0]["command"][2]
+    given = {"PATH": os.environ["PATH"]}
+    if port is not None:
+        given |= {"KUBERNETES_SERVICE_HOST": "127.0.0.1", "KUBERNETES_SERVICE_PORT": str(port)}
+    return subprocess.run(
+        [sys.executable, "-c", program, bound],
+        env=given,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=30,
+    )
+
+
+@pytest.mark.chart
+@pytest.mark.requirement("WF-EXP-0060-A")
+def test_the_wait_ends_once_the_api_of_kubernetes_is_refused(objects: Objects) -> None:
+    # [US-4410] #6263: refused three times in a row, the policy binds the way out.
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        closed = server.getsockname()[1]
+    done = confinement(objects, closed, "30")
+    assert done.returncode == 0, done.stderr
+    assert "the pod of the test is confined after" in done.stdout
+
+
+@pytest.mark.chart
+@pytest.mark.requirement("WF-EXP-0060-A")
+def test_a_pod_never_confined_fails_at_the_bound_and_says_the_cluster_applies_no_policy(
+    objects: Objects,
+) -> None:
+    # [US-4410] #6263: on a network plugin that applies no NetworkPolicy, the API stays reached:
+    # the test fails at the bound, rather than run unconfined, and says why.
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        done = confinement(objects, server.getsockname()[1], "1")
+    assert done.returncode == 1
+    assert "not confined after 1 s" in done.stderr
+    assert "applies no NetworkPolicy" in done.stderr
+    nothing = confinement(objects, None, "1")
+    assert nothing.returncode == 1
+    assert "given no API of Kubernetes" in nothing.stderr
+
+
+@pytest.mark.chart
+@pytest.mark.requirement("WF-EXP-0060-A")
 def test_the_scheduler_alone_may_create_jobs_and_the_worker_holds_no_right_of_the_cluster(
     objects: Objects,
 ) -> None:
@@ -311,15 +385,36 @@ def test_a_component_provided_without_its_peers_stops_the_rendering_rather_than_
         rendered(given)
 
 
-POD = {
+POD: dict[str, Any] = {
     "metadata": {"name": "waterfall-restore-test-0193a0b2-x", "uid": "u-1", "labels": TESTER},
     "spec": {
         "automountServiceAccountToken": False,
-        "initContainers": [{"name": "postgres"}],
+        "initContainers": [{"name": "confinement"}, {"name": "postgres"}],
         "containers": [{"name": "restore-test"}],
     },
-    "status": {"phase": "Running", "podIP": "10.244.0.42"},
+    "status": {
+        "phase": "Running",
+        "podIP": "10.244.0.42",
+        "initContainerStatuses": [
+            {"name": "confinement", "state": {"terminated": {"exitCode": 0}}},
+            {"name": "postgres", "state": {"running": {}}},
+        ],
+    },
 }
+WAIT = {
+    "name": "confinement",
+    "image": "waterfall@sha256:1",
+    "command": ["python3", "-c", "…", "60"],
+}
+JOB: dict[str, Any] = {
+    "spec": {
+        "template": {
+            "metadata": {"labels": TESTER},
+            "spec": {"initContainers": [WAIT, {"name": "transport"}], "containers": []},
+        }
+    }
+}
+FIRST = chartrestoretest.FIRST_SECOND
 SINCE = "2026-11-21 19:00:00+00"
 DECOY_ADDRESS = "10.244.0.77"
 STAND_IN_ADDRESS = "10.244.0.88"
@@ -351,6 +446,11 @@ class Cluster:
         self.tested = tested
         self.services = services or []
         self.ran: list[str] = []
+        # The pod that runs the wait of the test: its phases as it is asked, what its wait said,
+        # and what its container reached at its first second.
+        self.first_phases = ["Pending", "Succeeded"]
+        self.first_said = "the pod of the test is confined after 2.1 s"
+        self.first_reached = "waterfall-postgres"
 
     def late(self, said: str) -> str:
         """Answer a probe the policy has not yet bound, as many times as the test says."""
@@ -365,11 +465,24 @@ class Cluster:
             return "reached:\n"
         return ""
 
+    def first_second(self, said: str) -> str:
+        """Answer what is asked of the Job of the test and of the pod that runs its wait."""
+        if "get configmap waterfall-restore-test" in said:
+            return json.dumps(JOB)
+        if f"get pod {FIRST} " in said:
+            phases = self.first_phases
+            return phases.pop(0) if len(phases) > 1 else phases[0]
+        if f"logs {FIRST} -c" in said:
+            return self.first_said
+        if f"logs {FIRST}" in said:
+            return f"reached:{self.first_reached}\n"
+        return ""
+
     def read(self, command: list[str]) -> tuple[int, str]:
         said = " ".join(command)
         self.ran.append(said)
-        if late := self.late(said):
-            return 0, late
+        if found := self.late(said) or self.first_second(said):
+            return 0, found
         answers: dict[str, str] = {
             restoretest_trial.NOW: SINCE,
             restoretest_trial.VERIFIED: "1",
@@ -634,3 +747,97 @@ def test_an_empty_selector_selects_no_pod_and_the_probe_says_what_it_reached() -
     assert chartrestoretest.reached("noise\nreached:5432,8000\n") == ["5432", "8000"]
     with pytest.raises(TrialError, match="said nothing"):
         chartrestoretest.reached("pod deleted")
+
+
+@pytest.mark.requirement("WF-EXP-0060-A")
+def test_a_pod_of_the_test_reaches_at_its_first_second_the_postgresql_and_not_the_decoy() -> None:
+    # [US-4410] #6263: a pod under the labels of the test runs its wait, as the Job the scheduler
+    # makes describes it, then connects at once: the decoy refused, the PostgreSQL reached.
+    cluster = Cluster()
+    trial_on(cluster).confined_at_start()
+    (started,) = [said for said in cluster.ran if f" run {FIRST} " in said]
+    selector = ",".join(f"{key}={value}" for key, value in sorted(TESTER.items()))
+    assert f"--labels={selector} " in started
+    overrides = json.loads(started.split("--overrides=", 1)[1])["spec"]
+    assert overrides["initContainers"] == [WAIT]
+    assert overrides["automountServiceAccountToken"] is False
+    (container,) = overrides["containers"]
+    assert container["image"] == "image:tag"
+    assert container["command"][-2:] == [DECOY_ADDRESS, "waterfall-postgres"]
+    decoy = next(i for i, said in enumerate(cluster.ran) if f"run {chartrestoretest.DECOY}" in said)
+    assert decoy < cluster.ran.index(started)
+    assert sum(f"get pod {FIRST} " in said for said in cluster.ran) == 2
+    assert deleted(FIRST) in cluster.ran
+    assert deleted(chartrestoretest.DECOY) in cluster.ran
+
+
+@pytest.mark.requirement("WF-EXP-0060-A")
+@pytest.mark.parametrize(
+    ("reached", "said"),
+    [
+        (f"{DECOY_ADDRESS},waterfall-postgres", "at its first second, a pod the policy does not"),
+        ("", "does not reach, at its first second, the PostgreSQL"),
+    ],
+    ids=["decoy", "nothing"],
+)
+def test_a_pod_of_the_test_that_escapes_or_reaches_nothing_at_its_first_second_fails_the_trial(
+    reached: str, said: str
+) -> None:
+    # [US-4410] #6263: reached nothing, the network was not up, which proves no confinement.
+    cluster = Cluster()
+    cluster.first_reached = reached
+    with pytest.raises(TrialError, match=said):
+        trial_on(cluster).confined_at_start()
+    assert deleted(FIRST) in cluster.ran
+
+
+@pytest.mark.requirement("WF-EXP-0060-A")
+def test_a_wait_that_found_no_policy_fails_the_trial_with_what_it_said() -> None:
+    # [US-4410] #6263: on a network plugin that applies no policy, the wait fails at its bound.
+    cluster = Cluster()
+    cluster.first_phases = ["Pending", "Failed"]
+    cluster.first_said = "the pod of the test is not confined after 60 s: …"
+    with pytest.raises(TrialError, match="first-second failed: the pod of the test is not"):
+        trial_on(cluster).confined_at_start()
+    assert deleted(FIRST) in cluster.ran
+    assert deleted(chartrestoretest.DECOY) in cluster.ran
+
+
+def test_a_pod_of_the_trial_that_never_ends_fails_at_the_patience() -> None:
+    cluster = Cluster()
+    cluster.first_phases = ["Running"]
+    time = Time()
+    with pytest.raises(TrialError, match="did not end in 600 s"):
+        trial_on(cluster, time).confined_at_start()
+    assert time.at >= PATIENCE
+
+
+@pytest.mark.requirement("WF-EXP-0060-A")
+@pytest.mark.parametrize(
+    ("first", "statuses", "said"),
+    [
+        ("postgres", [], "is postgres, not confinement"),
+        (
+            "confinement",
+            [{"name": "confinement", "state": {"waiting": {"reason": "x"}}}],
+            "did not end well",
+        ),
+        (
+            "confinement",
+            [{"name": "confinement", "state": {"terminated": {"exitCode": 1}}}],
+            "did not end well",
+        ),
+    ],
+    ids=["not-first", "waiting", "failed"],
+)
+def test_a_pod_of_the_test_that_did_not_wait_first_for_its_policy_fails_the_trial(
+    first: str, statuses: list[dict[str, Any]], said: str
+) -> None:
+    # [US-4410] #6263: the pod the scheduler made ran its wait first, and the wait ended well.
+    pod = {
+        **POD,
+        "spec": {**POD["spec"], "initContainers": [{"name": first}]},
+        "status": {**POD["status"], "initContainerStatuses": statuses},
+    }
+    with pytest.raises(TrialError, match=said):
+        chartrestoretest.check_confined_first(pod)

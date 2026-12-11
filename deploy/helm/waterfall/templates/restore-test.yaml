@@ -18,7 +18,8 @@
 # NetworkPolicy below lets nothing in, and lets out only to the DNS of the cluster
 # (restoreTest.egress.dns), the PostgreSQL and the storage of the production, each rule naming its
 # peers: the pods of the chart's own component, or, for a component the operator provides, the
-# peers restoreTest.egress gives for it, without which the chart does not render. Its password is
+# peers restoreTest.egress gives for it, without which the chart does not render; the pod waits for
+# that policy to bind it before anything starts in it (the init container confinement). Its password is
 # drawn at each test, in memory; its databases are on a volume of the pod: once the test has ended,
 # the sidecars stop, and Kubernetes deletes the Job, its pod and its volumes at once
 # (ttlSecondsAfterFinished: 0) — the only place out of the production where a copy not anonymised
@@ -158,6 +159,42 @@ spec:
       automountServiceAccountToken: false
       restartPolicy: Never
       initContainers:
+        # Confined first (#6263): a NetworkPolicy binds a pod just created some seconds late — up to
+        # 3 s out and 12 s in, measured on kind in the merge queue —, and a test may end in 6. Before
+        # anything else starts, this container, which holds nothing and listens on nothing, connects
+        # to the API of Kubernetes, which every pod is given and which is always up, but which the
+        # policy does not let the test reach: refused three times in a row, the policy binds the
+        # pod's way out, and the copy may come in. Still reached after restoreTest.confinement
+        # seconds, the test fails rather than run unconfined: the network plugin of the cluster
+        # applies no NetworkPolicy, or another policy lets the pod reach that API. The way in may
+        # bind later still; nothing of the pod listens but on its loopback.
+        - name: confinement
+          image: {{ include "waterfall.image" (list . "waterfall") }}
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          {{- include "waterfall.containerSecurity" (dict) | nindent 10 }}
+          command:
+            - python3
+            - -c
+            - |-
+              import os, socket, sys, time
+              bound = float(sys.argv[1])
+              host = os.environ.get("KUBERNETES_SERVICE_HOST")
+              port = os.environ.get("KUBERNETES_SERVICE_PORT")
+              if not host or not port:
+                  sys.exit("the pod of the test is given no API of Kubernetes to probe its confinement by: the test does not start")
+              begun = time.monotonic()
+              refused = 0
+              while refused < 3:
+                  if time.monotonic() - begun > bound:
+                      sys.exit(f"the pod of the test is not confined after {bound:.0f} s: it still reaches the API of Kubernetes, which its NetworkPolicy forbids. The network plugin of the cluster applies no NetworkPolicy, or another policy lets the pod out: the test does not start, rather than hold a copy of the production unconfined")
+                  try:
+                      socket.create_connection((host, int(port)), timeout=1).close()
+                      refused = 0
+                  except OSError:
+                      refused += 1
+                  time.sleep(0.2)
+              print(f"the pod of the test is confined after {time.monotonic() - begun:.1f} s")
+            - {{ $test.confinement | int | toString | quote }}
         # The roots of the production, which the test trusts to reach its PostgreSQL and its storage.
         {{- include "waterfall.transportInit" (list .) | nindent 8 }}
         # The password of the test, drawn at each test, in memory, which dies with the pod.

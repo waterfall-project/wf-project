@@ -351,7 +351,10 @@ backups:
 # test has ended; the production inscribes the result, which the status screen presents.
 # The pod holds a copy of both databases while it runs: its node must have the room for it.
 # `deadline` bounds the test, in seconds, its restoration included; `patience` is how long the
-# platform of the test has to start once restored. `enabled: false` plans no test: a planned task
+# platform of the test has to start once restored. `confinement` is how long, in seconds, its pod
+# waits for its NetworkPolicy to bind it before anything else starts in it: past it, the test fails,
+# as it does on a cluster whose network plugin applies no NetworkPolicy (#6263).
+# `enabled: false` plans no test: a planned task
 # runs deploy/compose/restore-test.sh then, as under Compose (docs/exploitation/test-de-restauration.md).
 # `egress` is where its pod may go out, as the peers of a NetworkPolicy: `dns`, the DNS of the
 # cluster (the pods k8s-app=kube-dns of kube-system; another for a cache of the node); `postgresql`
@@ -363,6 +366,7 @@ restoreTest:
   interval: 2592000
   deadline: 21600
   patience: 1800
+  confinement: 60
   resources: {}
   egress:
     dns:
