@@ -932,7 +932,8 @@ def update_project(
     current revision keeps the rates it is priced at (``keep_estimate_rates``), then the activity
     is written: nothing is priced again. The locks are those of a rate written, in its order: the
     natures of cost shared, the current revision seized ``FOR UPDATE``, then the project (#6095),
-    for a project manager only and an activity that differs from the one read.
+    for a project manager only, and an activity or a rate that differs from the one read; the
+    shared lock of the rate is taken after the right, and only if the rate changes.
     """
     values = change.values
     faults = _ratio_faults(values)

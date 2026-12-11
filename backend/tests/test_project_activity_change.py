@@ -880,8 +880,14 @@ def test_a_rate_of_inflation_sent_back_unchanged_takes_no_lock_of_the_revision_6
             each for each in sent if (" FOR " in each.upper()) and "revision" in tables_of(each)
         ]
 
-    assert locking_revision(Decimal(read["inflation_rate"]), read["lock_version"]) == []
-    changed = Decimal(read["inflation_rate"]) + Decimal("0.05")
+    rate = Decimal(read["inflation_rate"])
+    other_scale = rate.quantize(Decimal("0.0000000001"))
+    assert other_scale == rate
+    assert other_scale.as_tuple().exponent != rate.as_tuple().exponent
+    assert locking_revision(rate, read["lock_version"]) == []
+    assert locking_revision(other_scale, read["lock_version"]) == []
+    changed = Decimal("0.4321")
+    assert changed != rate
     assert locking_revision(changed, read["lock_version"])
 
 
