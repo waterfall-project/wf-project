@@ -410,6 +410,31 @@ def test_the_link_and_the_invitation_listed_unavailable_are_refused_as_before(
     assert journal(database) == []
 
 
+def outranking_account(database: Database, kind: str) -> UUID:
+    """Write an account that holds more than the caller and is not a local, living one."""
+    if kind == "anonymised":
+        gone = anonymized_account(database)
+        role(database, "Administration", permissions=ADMINISTRATION, holders=(gone,))
+        return gone
+    return administrator(database, origin=kind)
+
+
+@pytest.mark.parametrize("kind", ["directory", "identity_provider", "anonymised"])
+@pytest.mark.story("US-4390")
+def test_the_link_and_the_invitation_of_an_account_not_local_or_anonymised_are_not_listed(
+    client: ContractClient, database: Database, headers: dict[str, str], kind: str
+) -> None:
+    # WF-ADM-0140, #1737 — the commands of the link and of the invitation are offered only for a
+    # local, living account: an account of the directory, of the provider or anonymised, that
+    # holds more than the caller, lists neither one, unavailable or not.
+    gone = outranking_account(database, kind)
+    one = client.get(f"{USERS}/{gone}", headers=headers).json()
+    assert commands(one["available_commands"]) == []
+    table = client.get(USERS, headers=headers).json()["items"]
+    listed = {each["user_id"]: commands(each["available_commands"]) for each in table}
+    assert listed.get(str(gone), []) == []
+
+
 @pytest.mark.parametrize("caller_permissions", [("users.read",)])
 @pytest.mark.story("US-4390")
 def test_a_reader_who_may_not_change_the_accounts_sees_no_link_of_an_account_that_outranks_him(
