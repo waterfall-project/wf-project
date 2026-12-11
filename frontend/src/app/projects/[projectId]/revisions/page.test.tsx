@@ -157,7 +157,7 @@ describe("the screen of the revisions of a project", () => {
     expect(offered(page, "Mettre à jour l’avenant")).toBe("unavailable");
   });
 
-  it("lists no own estimate, and keeps the amendments, when the risks are refused in 403, the permission missing named [US-4230] [WF-ADM-0100] [WF-ADM-0110]", async () => {
+  it("lists no own estimate, and keeps the amendments, when the risks are refused in 403 [US-4230] [WF-ADM-0100] [WF-ADM-0110]", async () => {
     server.answers = {
       ...server.answers,
       "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures_amendments",

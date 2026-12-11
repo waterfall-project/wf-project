@@ -1,5 +1,5 @@
 {
-  "summary": "Le registre des risques du projet témoin demandé par un compte qui peut consulter une fonction du projet, la planification par exemple, mais ne porte pas la consultation des risques : refusé, la permission qui manque nommée, risks.read ; rien n'est lu (WF-ADM-0100, WF-ADM-0110, WF-RIS-0070 ; #6194).",
+  "summary": "Une lecture du registre des risques du projet témoin (la liste, un risque, ses revues, la couverture, la matrice) demandée par un compte qui peut consulter une fonction du projet, la planification par exemple, mais ne porte pas la consultation des risques : refusé, la permission qui manque nommée, risks.read ; rien n'est lu (WF-ADM-0100, WF-ADM-0110, #6194).",
   "value": {
     "code": "PERMISSION_MISSING",
     "status": 403,

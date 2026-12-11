@@ -13819,6 +13819,15 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            /** @description The caller can open the project — it holds the permission to consult one function of a project, and is a contributor of it or holds `all_projects_read` — but not the one to consult its risks: `PERMISSION_MISSING`, `params.missing_permission` at `risks.read` (WF-ADM-0100, WF-ADM-0110). Nothing is read. A caller who cannot open the project at all, holding none of the nine permissions to consult a function of a project, or neither contributor of it nor holding `all_projects_read`, has the same 404 as for a project that does not exist. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             404: components["responses"]["NotFound"];
             422: components["responses"]["UnprocessableEntity"];
             500: components["responses"]["InternalError"];
@@ -14002,6 +14011,15 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            /** @description The caller can open the project — it holds the permission to consult one function of a project, and is a contributor of it or holds `all_projects_read` — but not the one to consult its risks: `PERMISSION_MISSING`, `params.missing_permission` at `risks.read` (WF-ADM-0100, WF-ADM-0110). Nothing is read. A caller who cannot open the project at all, holding none of the nine permissions to consult a function of a project, or neither contributor of it nor holding `all_projects_read`, has the same 404 as for a project that does not exist. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             404: components["responses"]["NotFound"];
             422: components["responses"]["UnprocessableEntity"];
             500: components["responses"]["InternalError"];
@@ -14180,6 +14198,15 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            /** @description The caller can open the project — it holds the permission to consult one function of a project, and is a contributor of it or holds `all_projects_read` — but not the one to consult its risks: `PERMISSION_MISSING`, `params.missing_permission` at `risks.read` (WF-ADM-0100, WF-ADM-0110). Nothing is read. A caller who cannot open the project at all, holding none of the nine permissions to consult a function of a project, or neither contributor of it nor holding `all_projects_read`, has the same 404 as for a project that does not exist. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             404: components["responses"]["NotFound"];
             422: components["responses"]["UnprocessableEntity"];
             500: components["responses"]["InternalError"];
@@ -14210,6 +14237,15 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            /** @description The caller can open the project — it holds the permission to consult one function of a project, and is a contributor of it or holds `all_projects_read` — but not the one to consult its risks: `PERMISSION_MISSING`, `params.missing_permission` at `risks.read` (WF-ADM-0100, WF-ADM-0110). Nothing is read. A caller who cannot open the project at all, holding none of the nine permissions to consult a function of a project, or neither contributor of it nor holding `all_projects_read`, has the same 404 as for a project that does not exist. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             404: components["responses"]["NotFound"];
             422: components["responses"]["UnprocessableEntity"];
             500: components["responses"]["InternalError"];
