@@ -13819,7 +13819,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            /** @description The caller can open the project — it holds the permission to consult one function of a project, and is a contributor of it or holds `all_projects_read` — but not the one to consult its risks: `PERMISSION_MISSING`, `params.missing_permission` at `risks.read` (WF-ADM-0100, WF-ADM-0110). Nothing is read. A caller who cannot open the project at all, holding none of the nine permissions to consult a function of a project, or neither contributor of it nor holding `all_projects_read`, has the 404 of a project that does not exist, not the 404 of an unknown risk or review. */
+            /** @description The caller can open the project — it holds the permission to consult one function of a project, and is a contributor of it or holds `all_projects_read` — but not the one to consult its risks: `PERMISSION_MISSING`, `params.missing_permission` at `risks.read` (WF-ADM-0100, WF-ADM-0110). Nothing is read. A caller who cannot open the project at all, holding none of the nine permissions to consult a function of a project, or neither contributor of it nor holding `all_projects_read`, has the 404 of a project that does not exist, not the 404 of an unknown risk or revision. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14011,7 +14011,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            /** @description The caller can open the project — it holds the permission to consult one function of a project, and is a contributor of it or holds `all_projects_read` — but not the one to consult its risks: `PERMISSION_MISSING`, `params.missing_permission` at `risks.read` (WF-ADM-0100, WF-ADM-0110). Nothing is read. A caller who cannot open the project at all, holding none of the nine permissions to consult a function of a project, or neither contributor of it nor holding `all_projects_read`, has the 404 of a project that does not exist, not the 404 of an unknown risk or review. */
+            /** @description The caller can open the project — it holds the permission to consult one function of a project, and is a contributor of it or holds `all_projects_read` — but not the one to consult its risks: `PERMISSION_MISSING`, `params.missing_permission` at `risks.read` (WF-ADM-0100, WF-ADM-0110). Nothing is read. A caller who cannot open the project at all, holding none of the nine permissions to consult a function of a project, or neither contributor of it nor holding `all_projects_read`, has the 404 of a project that does not exist, not the 404 of an unknown risk or revision. */
             403: {
                 headers: {
                     [name: string]: unknown;
