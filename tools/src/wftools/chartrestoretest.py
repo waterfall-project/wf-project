@@ -46,7 +46,10 @@ PROBE = (
 LISTENING = "import socket; socket.create_connection(('127.0.0.1', 8000), timeout=3).close()"
 """What the container of the API of the test runs: whether it listens, on its loopback."""
 CONFINED = "trial-restore-test-confined"
-"""The pod that probes under the NetworkPolicy of the test, bearing the labels of its pod."""
+"""The pods that probe under the NetworkPolicy of the test, bearing the labels of its pod: each is
+named ``CONFINED-<what it probes>``."""
+CONFINED_PROBES = (f"{CONFINED}-postgres", f"{CONFINED}-decoy")
+"""The names of those two, which the trial deletes whatever came of them."""
 DECOY = "trial-restore-test-decoy"
 """A pod of the namespace that listens on the port of PostgreSQL, where the test may not go."""
 LISTEN = (
@@ -159,15 +162,21 @@ class RestoreTestTrial:
             for command in self.schedule("trial-schedule-restore-test"):
                 _output(self.read, command, "the schedule of the test")
             pod = self.running()
+            # What needs the pod of the test alive comes first, straight after it is seen to
+            # listen: the test may end in seconds, and the address read in `running` is then no
+            # one's, where nothing listens and every port looks unreachable.
+            self.unreachable(pod)
             self.confined(pod, decoy)
         finally:
-            self.read([*self.kubectl, "delete", "pod", DECOY, "--wait=false", "--ignore-not-found"])
+            for name in (DECOY, *CONFINED_PROBES):
+                self.read(
+                    [*self.kubectl, "delete", "pod", name, "--wait=false", "--ignore-not-found"]
+                )
         services = _output(
             self.read, [*self.kubectl, "get", "services", "--output", "json"], "list the Services"
         )
         check_closed(pod, json.loads(services)["items"])
         print("  the pod of the test declares no port, mounts no token, no Service selects it")
-        self.unreachable(pod)
         self.gone()
         tested = _output(
             self.read, self.sql(TESTED.format(since=since)), "read the tests of a restoration"
@@ -246,11 +255,11 @@ class RestoreTestTrial:
             if key.startswith("app.kubernetes.io/")
         )
 
-        def probe(address: str) -> list[str]:
+        def probe(name: str, address: str) -> list[str]:
             command = [
                 *self.kubectl,
                 "run",
-                CONFINED,
+                name,
                 f"--image={self.image}",
                 f"--labels={labels}",
                 "--restart=Never",
@@ -267,10 +276,10 @@ class RestoreTestTrial:
             ]
             return reached(_output(self.read, command, "probe from a pod of the test's labels"))
 
-        if probe(f"{chart.RELEASE}-postgres") != ["5432"]:
+        if probe(CONFINED_PROBES[0], f"{chart.RELEASE}-postgres") != ["5432"]:
             message = "a pod of the test's labels does not reach the PostgreSQL of the production"
             raise TrialError(message)
-        if probe(decoy):
+        if probe(CONFINED_PROBES[1], decoy):
             message = (
                 "a pod of the test's labels reaches a pod of the namespace the policy does not name"
             )
@@ -280,7 +289,11 @@ class RestoreTestTrial:
         )
 
     def unreachable(self, pod: Mapping[str, Any]) -> None:
-        """Hold that a pod of the namespace reaches none of the ports of the test, its API up."""
+        """Hold that a pod of the namespace reaches none of the ports of the test, its API up.
+
+        An unreached port proves nothing if no one listens: the pod of the test is checked to be
+        the same, running and listening, after the probe, else the trial fails — it cannot prove.
+        """
         address = cast("str", pod["status"]["podIP"])
         probe = [
             *self.kubectl,
@@ -302,7 +315,27 @@ class RestoreTestTrial:
         if found := reached(_output(self.read, probe, "probe the pod of the test")):
             message = f"a pod of the namespace reaches the ports {', '.join(found)} of the test"
             raise TrialError(message)
+        self.alive(pod)
         print(f"  a pod of the namespace reaches none of the ports {PORTS} of the test")
+
+    def alive(self, pod: Mapping[str, Any]) -> None:
+        """Hold that the pod of the test still listens, else the probe proved nothing."""
+        name = pod["metadata"]["name"]
+        message = (
+            f"the pod {name} of the test ended before the probe: the trial cannot prove it closed"
+        )
+        code, said = self.read([*self.kubectl, "get", "pod", name, "--output", "json"])
+        if code != 0:
+            raise TrialError(message)
+        now = json.loads(said)
+        if (
+            now["metadata"].get("uid") != pod["metadata"].get("uid")
+            or now.get("status", {}).get("phase") != "Running"
+        ):
+            raise TrialError(message)
+        listens = [*self.kubectl, "exec", name, "-c", "api", "--", "python3", "-c", LISTENING]
+        if self.read(listens)[0] != 0:
+            raise TrialError(message)
 
     def gone(self) -> None:
         """Wait for the Job of the test and its pod to be deleted once the test has ended."""

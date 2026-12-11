@@ -312,7 +312,7 @@ def test_a_component_provided_without_its_peers_stops_the_rendering_rather_than_
 
 
 POD = {
-    "metadata": {"name": "waterfall-restore-test-0193a0b2-x", "labels": TESTER},
+    "metadata": {"name": "waterfall-restore-test-0193a0b2-x", "uid": "u-1", "labels": TESTER},
     "spec": {
         "automountServiceAccountToken": False,
         "initContainers": [{"name": "postgres"}],
@@ -336,6 +336,8 @@ class Cluster:
         services: list[dict[str, Any]] | None = None,
         confined: tuple[str, str] = ("5432", ""),
     ) -> None:
+        # The phase the pod of the test has once seen listening: set to end the test meanwhile.
+        self.phase = "Running"
         self.reached = reached
         # What the pod of the test reaches on 5432: the PostgreSQL of the production, the decoy.
         self.production, self.escaped = confined
@@ -352,6 +354,9 @@ class Cluster:
             restoretest_trial.VERIFIED: "1",
             restoretest_trial.OPEN: "0",
             "get pods --selector": json.dumps({"items": [POD]}),
+            f"get pod {POD['metadata']['name']} ": json.dumps(
+                {**POD, "status": {**POD["status"], "phase": self.phase}}
+            ),
             "get services": json.dumps({"items": self.services}),
             "trial-restore-test-probe": f"reached:{self.reached}\n",
             "restore_test WHERE": self.tested,
@@ -397,7 +402,12 @@ def test_the_trial_plans_the_test_finds_it_closed_then_gone_and_inscribed() -> N
     assert started < scheduled
     # [US-4410] #6146: from a pod of its own under the labels of the test, not by `kubectl exec` in
     # the pod of the test, which has often ended: it is not exec'd but for its API to listen.
-    probes = [said for said in cluster.ran if f"run {chartrestoretest.CONFINED}" in said]
+    probes = [said for said in cluster.ran if f"run {chartrestoretest.CONFINED}-" in said]
+    assert [said.split()[4] for said in probes] == list(chartrestoretest.CONFINED_PROBES)
+    for name in chartrestoretest.CONFINED_PROBES:
+        assert (
+            f"kubectl -n waterfall delete pod {name} --wait=false --ignore-not-found" in cluster.ran
+        )
     assert [said.split()[-2] for said in probes] == ["waterfall-postgres", DECOY_ADDRESS]
     selector = ",".join(f"{key}={value}" for key, value in sorted(TESTER.items()))
     for said in probes:
@@ -417,6 +427,20 @@ def test_a_pod_of_the_test_that_reaches_a_pod_the_policy_does_not_name_fails_the
         trial_on(cluster).hold()
     decoy = chartrestoretest.DECOY
     assert f"kubectl -n waterfall delete pod {decoy} --wait=false --ignore-not-found" in cluster.ran
+
+
+@pytest.mark.requirement("WF-EXP-0060-A")
+def test_a_test_that_ends_before_the_probe_proves_nothing_and_fails_the_trial() -> None:
+    # Else its ports, where no one listens, would pass for closed.
+    cluster = Cluster()
+    cluster.phase = "Succeeded"
+    with pytest.raises(TrialError, match="ended before the probe"):
+        trial_on(cluster).hold()
+    assert not [said for said in cluster.ran if "succeeded since" in said]
+    assert (
+        f"kubectl -n waterfall delete pod {chartrestoretest.DECOY} --wait=false --ignore-not-found"
+        in cluster.ran
+    )
 
 
 def test_a_probe_that_reaches_not_even_the_production_fails_the_trial() -> None:
