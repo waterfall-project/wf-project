@@ -258,16 +258,18 @@ test("slides the detail of a risk over the page, goes through the risks from its
   // The sheet stays, and its page read the risk anew: from the first risk of the register,
   // « précédent » is now available (the fake back serves one detail whatever the risk, so the
   // title does not tell).
-  await expect(
-    page.getByRole("dialog").first().getByRole("link", { name: "Risque précédent" }),
-  ).toBeVisible({ timeout: WORKING });
+  const open = page.getByRole("dialog").first();
+  await expect(open.getByRole("link", { name: "Risque précédent" })).toBeVisible({
+    timeout: WORKING,
+  });
   // Escape closes it, and the focus is the row of the risk shown. The step just clicked holds the
   // focus, and its tooltip, the topmost layer, would take the first Escape. To leave one Escape
   // for the sheet, the pointer goes out of the way and the focus is given to the "previous" step
   // (a command's tooltip opens on the focus): its tooltip is awaited, dismissed by an Escape of
   // its own, and the sheet is still there before the one Escape that closes it.
   await page.mouse.move(0, 0);
-  await sheet.getByRole("link", { name: "Risque précédent" }).focus();
+  // The real service names the sheet after the risk the step went to: it is the one dialog.
+  await open.getByRole("link", { name: "Risque précédent" }).focus();
   const tooltip = page.getByRole("tooltip");
   await expect(tooltip.first()).toBeVisible({ timeout: WORKING });
   await page.keyboard.press("Escape");

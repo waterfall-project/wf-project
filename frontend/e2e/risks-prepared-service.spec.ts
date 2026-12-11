@@ -92,7 +92,7 @@ test("prepares a risk as a differential — a task added, a line modified, a tas
     // Updated from the review, which asks first, then reviewed from the severity recomputed.
     await openHydrated(page, risks);
     await page.getByRole("link", { name: "Chute de la grue" }).click();
-    const detail = page.getByRole("region", { name: "Chute de la grue" });
+    const detail = page.getByRole("dialog", { name: "Chute de la grue", exact: true });
     await detail.getByRole("button", { name: "Réexaminer" }).click();
     await page
       .getByRole("region", { name: "Mise à jour du devis propre" })
@@ -126,6 +126,13 @@ test("prepares a risk as a differential — a task added, a line modified, a tas
         .getByText(/Revue de conception/),
     ).toBeVisible();
     await declare.getByRole("button", { name: "Déclarer le risque survenu" }).click();
+    // The sheet is modal: the risk shows the success of its task, then it is closed to reach the
+    // tracker of the shell under it.
+    await expect(detail.getByText(/La survenance de « Chute de la grue » est terminée/)).toBeVisible(
+      { timeout: MARKING },
+    );
+    await detail.getByRole("button", { name: "Fermer le détail du risque" }).click();
+    await expect(detail).toBeHidden({ timeout: WORKING });
     await page.getByRole("button", { name: /^Tâches et messages/ }).click();
     const task = page
       .getByRole("dialog", { name: "Tâches et messages" })
