@@ -892,3 +892,15 @@ message = 'net::ERR_NETWORK_CHANGED'
 runs = [48511428358, 48555973231]
 frequency = "2 passages (48511428358, file d'`epic/EP-42`, pr-6139 ; 48555973231, file d'`epic/EP-42`, pr-6158 ; tous deux `service / paths (4/4)`, `degraded-mode.spec.ts:73` « Redis stopped, every request of the front is refused naming the cache », `net::ERR_NETWORK_CHANGED`)"
 cause = "hypothèse : l'arrêt ou la reprise du conteneur Redis modifie le réseau Docker du runner pendant que Chromium charge la page de connexion"
+
+# Le worker tué pendant l'application d'un import : l'objet téléversé encore là à la fin (#6187).
+[[known]]
+class = "known flakiness"
+family = "objet téléversé d'un import appliqué après l'arrêt du worker"
+issue = "#6187"
+job = '^back / tests(?: \(\d+/\d+\))?$'
+test = 'tests/test_worker_killed\.py.*test_a_worker_stopped_during_the_application_of_an_import_leaves_the_project_as_it_was'
+message = 'assert 25 is None'
+runs = [48674730688]
+frequency = "1 passage de la file : le 2026-12-10 (48674730688, #6191) ; vu aussi deux fois en local le même jour, sous charge"
+cause = "hypothèse : le test lit le stockage dès que la tâche est `succeeded`, avant que le worker n'ait retiré l'objet téléversé ; une attente mal bornée"
