@@ -128,9 +128,9 @@ test("prepares a risk as a differential — a task added, a line modified, a tas
     await declare.getByRole("button", { name: "Déclarer le risque survenu" }).click();
     // The sheet is modal: the risk shows the success of its task, then it is closed to reach the
     // tracker of the shell under it.
-    await expect(detail.getByText(/La survenance de « Chute de la grue » est terminée/)).toBeVisible(
-      { timeout: MARKING },
-    );
+    await expect(
+      detail.getByText(/La survenance de « Chute de la grue » est terminée/),
+    ).toBeVisible({ timeout: MARKING });
     await detail.getByRole("button", { name: "Fermer le détail du risque" }).click();
     await expect(detail).toBeHidden({ timeout: WORKING });
     await page.getByRole("button", { name: /^Tâches et messages/ }).click();
