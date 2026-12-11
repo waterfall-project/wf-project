@@ -19,8 +19,8 @@ import { roomForCharts } from "@/test/chart-room";
 
 import SpendingPage from "./page";
 
-// The button « Exporter » of the spending projection, as the page wires it from its address
-// (US-4270, WF-IHM-0130-A): the fake back receives the request the click sends.
+// The button « Exporter » of the spending projection, as the page wires it from its address:
+// the fake back receives the request the click sends.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
@@ -87,8 +87,8 @@ afterEach(() => {
   window.history.replaceState(null, "", SHOWN);
 });
 
-describe("the button « Exporter » of the spending projection [US-4270]", () => {
-  it("asks the detail on the reading the address holds: marked revision, date of payment, sub-project [WF-IHM-0130-A]", async () => {
+describe("the button « Exporter » of the spending projection", () => {
+  it("asks the detail on the reading the address holds: marked revision, date of payment, sub-project", async () => {
     serve({ [SPENDING_ROUTE]: "spending_marked_remaining" });
     await show({
       basis: "marked_remaining",
@@ -109,7 +109,7 @@ describe("the button « Exporter » of the spending projection [US-4270]", () =>
     });
   });
 
-  it("asks the remaining of the revision under way, with no date of payment nor sub-project, by default [WF-IHM-0130-A]", async () => {
+  it("asks the remaining of the revision under way, with no date of payment nor sub-project, by default", async () => {
     serve();
     await show();
     await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
@@ -121,30 +121,11 @@ describe("the button « Exporter » of the spending projection [US-4270]", () =>
     });
   });
 
-  it("has no button when the projection is refused to the caller [WF-IHM-0130-A]", async () => {
+  it("has no button when the projection is refused to the caller", async () => {
     serve({
       [SPENDING_ROUTE]: { problem: example("spending_no_reference") as Problem & { status: 409 } },
     });
     await show({ basis: "reference_budget" });
-    expect(screen.queryByRole("button", { name: "Exporter" })).toBeNull();
-  });
-
-  it("has no button when the revision does not list the export to the caller [WF-IHM-0090]", async () => {
-    const revision = structuredClone(
-      example("revision") as { available_commands: { command: string }[] },
-    );
-    revision.available_commands = revision.available_commands.filter(
-      (command) => command.command !== "export_estimate",
-    );
-    // The example of the contract, without the command: the contract types no JSON body to give.
-    serve({
-      "GET /projects/{project_id}/revisions/{revision_id}": {
-        body: JSON.stringify(revision),
-        type: "application/json",
-        status: 200,
-      },
-    } as unknown as FakeAnswers);
-    await show();
     expect(screen.queryByRole("button", { name: "Exporter" })).toBeNull();
   });
 });

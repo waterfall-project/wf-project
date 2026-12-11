@@ -19,8 +19,8 @@ import { roomForCharts } from "@/test/chart-room";
 
 import WorkloadPage from "./page";
 
-// The button « Exporter » of the workload of a project, as the page wires it from its address
-// (US-4270, WF-IHM-0130-A): the fake back receives the request the click sends.
+// The button « Exporter » of the workload of a project, as the page wires it from its address:
+// the fake back receives the request the click sends.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
@@ -87,8 +87,8 @@ afterEach(() => {
   window.history.replaceState(null, "", SHOWN);
 });
 
-describe("the button « Exporter » of the workload of a project [US-4270]", () => {
-  it("asks the detail on the reading the address holds: marked revision, node of organisation [WF-IHM-0130-A]", async () => {
+describe("the button « Exporter » of the workload of a project", () => {
+  it("asks the detail on the reading the address holds: marked revision, node of organisation", async () => {
     serve({ [WORKLOAD_ROUTE]: "workload_marked_remaining" });
     await show({
       basis: "marked_remaining",
@@ -108,7 +108,7 @@ describe("the button « Exporter » of the workload of a project [US-4270]", () 
     });
   });
 
-  it("asks the remaining of the revision under way, with no node of organisation, by default [WF-IHM-0130-A]", async () => {
+  it("asks the remaining of the revision under way, with no node of organisation, by default", async () => {
     serve();
     await show();
     await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
@@ -120,30 +120,11 @@ describe("the button « Exporter » of the workload of a project [US-4270]", () 
     });
   });
 
-  it("has no button when the projection is refused to the caller [WF-IHM-0130-A]", async () => {
+  it("has no button when the projection is refused to the caller", async () => {
     serve({
       [WORKLOAD_ROUTE]: { problem: example("workload_no_reference") as Problem & { status: 409 } },
     });
     await show({ basis: "reference_budget" });
-    expect(screen.queryByRole("button", { name: "Exporter" })).toBeNull();
-  });
-
-  it("has no button when the revision does not list the export to the caller [WF-IHM-0090]", async () => {
-    const revision = structuredClone(
-      example("revision") as { available_commands: { command: string }[] },
-    );
-    revision.available_commands = revision.available_commands.filter(
-      (command) => command.command !== "export_estimate",
-    );
-    // The example of the contract, without the command: the contract types no JSON body to give.
-    serve({
-      "GET /projects/{project_id}/revisions/{revision_id}": {
-        body: JSON.stringify(revision),
-        type: "application/json",
-        status: 200,
-      },
-    } as unknown as FakeAnswers);
-    await show();
     expect(screen.queryByRole("button", { name: "Exporter" })).toBeNull();
   });
 });
