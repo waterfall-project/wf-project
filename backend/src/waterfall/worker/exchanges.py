@@ -100,6 +100,12 @@ class ImportTasks:
         actor = actor_of(session, task.requested_by)
 
         def judge(session: Session, project_id: UUID, permission: str) -> None:
+            # An account deactivated since the confirmation is refused as the reading refuses it
+            # (404), like the run of an export: the import is refused, nothing applied
+            # (WF-ADM-0110-A, #6288).
+            account = read_account_label(session, actor.user_id)
+            if account is None or not account.is_active:
+                raise NotFoundError(NOT_FOUND)
             require_project(session, actor, project_id, permission)
 
         viewer = Viewer(actor.user_id, actor.permissions)

@@ -12,7 +12,7 @@ refused it. Through the service and its worker, each answer checked against the 
 
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from estimate_import_support import as_exported, two_tasks, workbook
@@ -25,6 +25,7 @@ from imports_trial import (
     apply,
     deposited,
     import_worker,
+    nodes,
     open_import,
     path,
     read,
@@ -38,11 +39,14 @@ from imports_trial import (
 from nodes_support import Tree, opened
 from projects_support import Person, Scene, contribute, person
 from projects_support import scene as make_scene
+from sqlalchemy import delete
 from support import ContractClient
 
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
 from waterfall.core.exchanges.interface import imports
+from waterfall.core.projects.tables import Contributor
+from waterfall.core.users.tables import UserAccount
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 from waterfall.platform.registry import Registry
 
@@ -281,6 +285,45 @@ def test_an_import_whose_requester_loses_its_kind_after_acceptance_is_refused_by
     row = stored(database, import_id)
     assert (row.status, row.expires_at, row.applied_at) == ("refused", None, None)
     assert backups_bucket.size(key) is None
+
+
+@pytest.mark.requirement("WF-ADM-0110-A")
+@pytest.mark.usefixtures("kinds")
+@pytest.mark.parametrize("loss", ["the_account", "the_project", "the_writing"])
+def test_an_import_whose_requester_loses_its_account_project_or_writing_after_acceptance_is_refused(
+    api: ContractClient,
+    stage: Scene,
+    worker: Worker,
+    backups_bucket: Bucket,
+    loss: str,
+) -> None:
+    # « Ce qui est servi après avoir été demandé — [...] l'application d'un import confirmé [...] —
+    # est évalué de nouveau quand il est servi » (WF-ADM-0110-A, #6288): the account is deactivated,
+    # leaves the project, or loses the writing of its kind, after the acceptance (202), before the
+    # worker; nothing is applied, nothing written to the project.
+    database = stage.database
+    import_id = analysed(api, stage, worker)["import_id"]
+    key = stored(database, import_id).object_key
+    assert apply(api, stage, import_id).status_code == 202
+    before = nodes(database)
+    if loss == "the_writing":
+        withdraw(database, stage.manager, "remaining.write")
+    with database.transaction() as session:
+        if loss == "the_account":
+            session.get_one(UserAccount, stage.manager.user_id).state = "deactivated"
+        elif loss == "the_project":
+            session.execute(
+                delete(Contributor).where(
+                    Contributor.project_id == UUID(stage.project["project_id"]),
+                    Contributor.user_account_id == stage.manager.user_id,
+                )
+            )
+    run(worker)
+    row = stored(database, import_id)
+    assert (row.status, row.expires_at, row.applied_at) == ("refused", None, None)
+    assert backups_bucket.size(key) is None
+    # The report keeps no cause of the refusal: what is checked is that no node was written.
+    assert nodes(database) == before
 
 
 @pytest.mark.usefixtures("kinds")
