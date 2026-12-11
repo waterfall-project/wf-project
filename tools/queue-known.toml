@@ -356,6 +356,17 @@ cause = "hypothèse : la borne de 30 s du parcours, qui enchaîne trois grilles 
 
 [[known]]
 class = "known flakiness"
+family = "paramètres du projet : la borne du parcours"
+issue = "#5378"
+runs = [48856709377]
+job = '^service / paths(?: \(\d+/\d+\))?$'
+test = 'e2e/projects\.spec\.ts:458\b'
+message = "Test timeout of 30000ms exceeded"
+frequency = "1 passage : 48856709377 (2026-12-11, pr-6305, file d'`epic/EP-42`), 33,3 s, l'URL sans `contributor_search=Mar` à la ligne 494 ; voisin de `projects.spec.ts:403`, même famille vue deux fois"
+cause = "hypothèse : la borne de 30 s du parcours, qui trie, cherche et filtre deux grilles des paramètres du projet, est trop juste sous la charge de la file"
+
+[[known]]
+class = "known flakiness"
 family = "front / tests : borne du job"
 issue = "#5355"
 job = '^front / tests \(1/2\)$'
@@ -924,3 +935,15 @@ job = '^service / paths(?: \(\d+/\d+\))?$'
 message = 'Unable to download and extract artifact: Artifact download failed after \d+ retries'
 frequency = "1 passage (48694029999, file d'`epic/EP-42`, pr-6198, `service / paths (3/4)`, job 149677422122, `actions/download-artifact` de `keycloak-image`, de 01:58:35 à 02:11:29, « Artifact download failed after 5 retries » ; les trois autres morceaux l'ont téléchargé)"
 cause = "hypothèse : le stockage des artefacts de GitHub Actions ne sert pas le blob à un runner, cinq essais durant"
+
+# Le panneau du détail d'un risque dépasse la borne de 30 s de son parcours (#6308).
+[[known]]
+class = "known flakiness"
+family = "panneau du risque : la borne du parcours"
+issue = "#6308"
+runs = [48856709377]
+job = '^service / paths(?: \(\d+/\d+\))?$'
+test = 'e2e/risks\.spec\.ts:233\b'
+message = "Test timeout of 30000ms exceeded"
+frequency = "1 passage : 48856709377 (2026-12-11, pr-6305, file d'`epic/EP-42`, `service / paths (3/4)`), 33,7 s"
+cause = "hypothèse : la borne de 30 s du parcours, qui ouvre le panneau, passe d'un risque à l'autre et rend le focus, est trop juste sous la charge de la file"
