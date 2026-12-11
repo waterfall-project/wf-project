@@ -13721,7 +13721,15 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            /** @description The caller can open the project — it holds the permission to consult one function of a project, and is a contributor of it or holds `all_projects_read` — but not the one to consult its risks: `PERMISSION_MISSING`, `params.missing_permission` at `risks.read` (WF-ADM-0100, WF-ADM-0110). Nothing is read. A caller who cannot open the project at all, holding none of the nine permissions to consult a function of a project, or neither contributor of it nor holding `all_projects_read`, has the same 404 as for a project that does not exist. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             404: components["responses"]["NotFound"];
             /** @description A column filter refused, following the convention of the README, `fields` on the parameter: a malformed bound with `NUMBER_INVALID`, a date with `DATE_INVALID`, an upper bound lower than the lower one with `VALUE_OUT_OF_RANGE` on `/query/<column>_max`, `params.minimum` the lower bound given, an end of period earlier than its start with `VALUE_OUT_OF_RANGE` on `/query/last_review_on_to`, `params.minimum` the start given (WF-IHM-0130; H-01, #1785). */
             422: {

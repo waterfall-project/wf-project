@@ -5,9 +5,15 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { UnexpectedAnswer } from "@/api/problem";
+import { type Problem, UnexpectedAnswer } from "@/api/problem";
 import { CATALOGUES } from "@/i18n/catalogues";
-import { type FakeAnswers, type FakeCall, type FakeClient, fakeClient } from "@/test/fixtures";
+import {
+  example,
+  type FakeAnswers,
+  type FakeCall,
+  type FakeClient,
+  fakeClient,
+} from "@/test/fixtures";
 
 import RevisionsPage, { generateMetadata } from "./page";
 
@@ -151,12 +157,12 @@ describe("the screen of the revisions of a project", () => {
     expect(offered(page, "Mettre à jour l’avenant")).toBe("unavailable");
   });
 
-  it("lists no own estimate, and keeps the amendments, when the risks are refused in 403 [US-4230] [WF-RIS-0070]", async () => {
+  it("lists no own estimate, and keeps the amendments, when the risks are refused in 403, the permission missing named [US-4230] [WF-ADM-0100] [WF-ADM-0110]", async () => {
     server.answers = {
       ...server.answers,
       "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures_amendments",
       "GET /projects/{project_id}/risks": {
-        problem: { code: "PERMISSION_MISSING", status: 403 },
+        problem: example("risks_permission_missing") as Problem & { status: 403 },
       },
     };
     const page = html(await RevisionsPage(at()));
