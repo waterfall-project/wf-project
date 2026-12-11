@@ -26,11 +26,6 @@ type Import = components["schemas"]["Import"];
 export interface ImportListProps {
   readonly imports: readonly Import[];
   readonly total: number;
-  /**
-   * How many imports the page read held, when the screen keeps those of one nature alone (#6132):
-   * the list then says what the page leaves of them. None when it shows the page as it is.
-   */
-  readonly read?: number | undefined;
   /** The import whose report the screen shows, if any. */
   readonly current: string | undefined;
   /** The address of the screen, its context kept. */
@@ -59,7 +54,6 @@ export function PurgedImport({ listed = false }: { readonly listed?: boolean }) 
 export function ImportList({
   imports,
   total,
-  read,
   current,
   start,
   purged = false,
@@ -71,10 +65,8 @@ export function ImportList({
     <SectionCard title={title} icon={History}>
       <div className="flex min-w-0 flex-col gap-2">
         {purged ? <PurgedImport listed /> : null}
-        {total === 0 || read === 0 ? (
+        {total === 0 || imports.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("exchanges.list.none")}</p>
-        ) : imports.length === 0 && read !== undefined ? (
-          <p className="text-sm text-muted-foreground">{t("exchanges.list.noneHere", { read })}</p>
         ) : (
           <ListTable
             label={title}
@@ -112,11 +104,6 @@ export function ImportList({
             ))}
           </ListTable>
         )}
-        {read !== undefined && imports.length > 0 && imports.length < read ? (
-          <p className="text-xs text-muted-foreground">
-            {t("exchanges.list.someHere", { shown: imports.length, read })}
-          </p>
-        ) : null}
         {children}
       </div>
     </SectionCard>
