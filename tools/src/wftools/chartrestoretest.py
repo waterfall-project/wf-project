@@ -32,6 +32,7 @@ does not outlive it:
 """
 
 import json
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, cast
@@ -378,7 +379,9 @@ class RestoreTestTrial:
             print(f"  {name}, {CONFINEMENT}: {output.strip()}")
         elif code == 0:
             print(f"  {name}, {CONFINEMENT} printed nothing")
-        elif "not found" in output:
+        elif re.search(rf'pods? "{re.escape(name)}" not found', output):
+            # The pod, not its container: kubectl says `container "confinement" not found in pod`
+            # for a pod that lacks one, which is a failure to read, shown with its output.
             print(f"  {name} was gone before what its {CONFINEMENT} printed could be read")
         else:
             reason = output.strip()

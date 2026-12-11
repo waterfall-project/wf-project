@@ -343,8 +343,8 @@ spec:
               mountPath: /tls
               subPath: certificates/restore-test-keycloak
               readOnly: true
-        # The API, on the database restored, as its owner, on the loopback (WATERFALL_HOST is not
-        # given), in TLS. Neither Redis nor the storage: its readiness, which the test asks alone,
+        # The API, on the database restored, as its owner, on the loopback (WATERFALL_HOST, which
+        # the image sets to every address of the container, is given here as 127.0.0.1), in TLS. Neither Redis nor the storage: its readiness, which the test asks alone,
         # needs its database, and says whether Keycloak answers.
         - name: api
           image: {{ include "waterfall.image" (list . "waterfall") }}
@@ -368,6 +368,7 @@ spec:
             - { name: WATERFALL_STORAGE_ADDRESS, value: "https://127.0.0.1:3900" }
             - { name: WATERFALL_STORAGE_ACCESS_KEY, value: restore-test }
             - { name: WATERFALL_TLS_AUTHORITY, value: {{ $root }} }
+            - { name: WATERFALL_HOST, value: 127.0.0.1 }
             - { name: WATERFALL_PORT, value: "8000" }
             - { name: WATERFALL_TLS_CERTIFICATE, value: /tls/tls.crt }
             - { name: WATERFALL_TLS_KEY, value: /tls/tls.key }
