@@ -146,11 +146,30 @@ def test_on_a_new_installation_a_reading_is_due_every_day_at_half_past_one_witho
 def test_a_reading_missed_is_deposited_once_and_not_once_per_occurrence_missed(
     database: Database,
 ) -> None:
-    installation = installed_at(database)
-    submitted(database, installation + MINUTE)
-    assert due(database, installation + 5 * DAY)
-    submitted(database, installation + 5 * DAY)
-    assert not due(database, installation + 5 * DAY + 5 * MINUTE)
+    # Anchored on the first 01:30 after the installation, whatever the hour the test runs at: no
+    # occurrence falls between the reading deposited and the instant that is checked.
+    first = half_past_one_after(installed_at(database))
+    submitted(database, first + MINUTE)
+    assert due(database, first + 5 * DAY)
+    submitted(database, first + 5 * DAY + MINUTE)
+    assert not due(database, first + 5 * DAY + 5 * MINUTE)
+
+
+@pytest.mark.requirement("WF-ADM-0070-A")
+def test_a_reading_missed_is_deposited_once_when_the_installation_is_just_before_half_past_one(
+    database: Database,
+) -> None:
+    # Installed at 01:25:40, five minutes before an occurrence: the first reading is owed at 01:30
+    # the same day. Five days on it is owed once, and deposited, no occurrence is owed after it.
+    installation = datetime(2026, 10, 1, 1, 25, 40, tzinfo=UTC)
+    set_schedule(database, written(), installation)
+    first = half_past_one_after(installation)
+    assert first == at(1, 1, 30)
+    submitted(database, first + MINUTE)
+    assert due(database, first + 5 * DAY)
+    submitted(database, first + 5 * DAY + MINUTE)
+    assert not due(database, first + 5 * DAY + 5 * MINUTE)
+    assert due(database, first + 6 * DAY)
 
 
 @pytest.mark.requirement("WF-ADM-0070-A")
