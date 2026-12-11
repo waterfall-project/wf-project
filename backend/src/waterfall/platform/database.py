@@ -46,7 +46,7 @@ from sqlalchemy.orm import DeclarativeBase, Session, SessionTransaction, session
 from sqlalchemy.types import TypeDecorator
 from structlog.contextvars import get_contextvars
 
-from waterfall.platform.logs import logging_context
+from waterfall.platform.logs import get_logger, logging_context
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
@@ -399,6 +399,12 @@ class _Waiting:
 
 
 _WAITING = "once_committed"
+logger = get_logger(__name__)
+
+
+def _named(action: Callable[[], None]) -> str:
+    """Name an action for the log: its qualified name, its type for a callable that has none."""
+    return getattr(action, "__qualname__", type(action).__qualname__)
 
 
 def _follow(session: Session) -> list[_Waiting]:
@@ -425,7 +431,12 @@ def _follow(session: Session) -> list[_Waiting]:
         for each in due:
             if each.committed and not each.undone:
                 with logging_context(**each.context):
-                    each.action()
+                    try:
+                        each.action()
+                    except Exception:
+                        logger.exception(
+                            "database.action_once_committed_failed", action=_named(each.action)
+                        )
 
     event.listen(session, "after_soft_rollback", undo)
     event.listen(session, "after_commit", note)
@@ -447,6 +458,18 @@ def once_committed(session: Session, action: Callable[[], None]) -> None:
     A session keeps three listeners, however many actions it is given, and an action it waited
     for, run or dropped, is not kept: SQLAlchemy cannot take a listener off while it dispatches
     the event that ends the root, so one set serves them all (a planning, a script, live on).
+
+    Each action runs under its own ``try``: one that raises is logged, with its name, and the
+    following ones of the same root run; the ``commit`` that ended the root is already done and
+    does not fail for it. An action laid while another runs finds no transaction begun if the
+    one running has not used the session (``RuntimeError``, which that one's ``try`` logs), and a
+    new root if it has, since the session begins one at its first use: laid there, it runs at the
+    end of that root, not of the first. Under ``with session.begin()`` the session refuses any
+    use until the block is left (``InvalidRequestError``, logged the same).
+
+    The waiting lists live in ``session.info``, one per session. A ``sessionmaker`` given
+    ``info=`` would share that dict between the sessions it makes, and so the lists: the actions
+    of one would run, or be dropped, at the end of another's root. None does today.
 
     A session with no transaction begun has no end to wait for: the action would never run, so it
     is refused (``RuntimeError``) rather than dropped in silence.

@@ -16,7 +16,9 @@ from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import text
 from sqlalchemy.orm import Session
+from structlog.testing import capture_logs
 from task_handlers import deposit, task
 
 from waterfall.core.exchanges.records import remove_once_committed
@@ -183,3 +185,54 @@ def test_what_a_handler_left_for_its_end_is_dropped_when_the_task_is_taken_again
         assert AFTER_END not in session.info
         settle(session)
     assert ran == []
+
+
+def test_an_action_that_raises_is_logged_and_the_next_of_the_root_runs(
+    database: Database,
+) -> None:
+    # [US-4420] #6140: each action runs under its own try; the failure is logged with the name of
+    # the action, the following ones of the same root run, and the commit does not fail.
+    ran: list[str] = []
+
+    def failing() -> None:
+        message = "refused"
+        raise UndoneByTestError(message)
+
+    with capture_logs() as records, database.transaction() as session:
+        once_committed(session, failing)
+        once_committed(session, lambda: ran.append("second"))
+    assert ran == ["second"]
+    failures = [r for r in records if r["event"] == "database.action_once_committed_failed"]
+    assert len(failures) == 1
+    assert failures[0]["action"].endswith("failing")
+    assert failures[0]["log_level"] == "error"
+
+
+def test_an_action_laid_while_another_runs_is_refused_or_waits_for_a_new_root(
+    database: Database,
+) -> None:
+    # [US-4420] #6140: laid by an action that has not used the session, it finds no transaction
+    # begun (logged, the next action runs); laid by one that has, in a root ended by ``commit()``,
+    # it waits for the new root the session autobegan, and runs at its end.
+    ran: list[str] = []
+    with Session(database.engine) as session:
+
+        def bare() -> None:
+            once_committed(session, lambda: ran.append("laid by bare"))
+
+        def using() -> None:
+            session.execute(text("SELECT 1"))
+            once_committed(session, lambda: ran.append("laid by using"))
+
+        session.begin()
+        once_committed(session, bare)
+        once_committed(session, using)
+        once_committed(session, lambda: ran.append("last"))
+        with capture_logs() as records:
+            session.commit()
+        assert ran == ["last"]
+        assert [r["event"] for r in records] == ["database.action_once_committed_failed"]
+        assert records[0]["action"].endswith("bare")
+        assert session.in_transaction()
+        session.commit()
+        assert ran == ["last", "laid by using"]
