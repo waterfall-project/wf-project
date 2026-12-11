@@ -383,6 +383,50 @@ Reçu d'EP-35 le 2026-12-09 (décision de l'auteur), relevé à la revue d'US-41
   (`test_wire_amounts_written.py`) est paramétré sur un glob qui, vide, le ferait ignorer sans
   erreur ; une assertion que le glob trouve des fichiers.
 
+Reçu d'EP-43 le 2026-12-09 (décision de l'auteur), relevé à la revue d'US-4150/L2 :
+
+- #6060 — back : `_collision` (`core/cost_settings/interface/activities.py` et
+  `cost_categories.py`) rend l'`IntegrityError` brute, un 500 hors de l'enveloppe, quand le
+  titulaire du code n'est pas retrouvé à la relecture ; rendre le conflit du code dans l'enveloppe
+  pour les deux modules, et l'éprouver.
+
+Reçu d'EP-42 le 2026-12-09 (décision de l'auteur), relevé à la file de fusion d'`epic/EP-42` :
+
+- #6062 — outil : `make e2e-browsers` échoue quand `security.ubuntu.com` se synchronise (« Mirror
+  sync in progress? ») ; faire reprendre son `apt-get update` (`Acquire::Retries` ou
+  `wftools.retried`), ou mettre les dépendances des navigateurs dans l'image de l'e2e ;
+- #6084 — outil : les gardes `NO_VOLUME_IN_SERVICE` (`remaining.spec.ts`, `header-views.spec.ts`,
+  et les entrées du guide qui disent « jusqu'aux volumes d'EP-13 ») citent EP-13, livré sans les
+  lever ; vérifier ce que le témoin chargé au service sert (US-3150/L1), lever la garde et rendre
+  `@shared` pour ce qui l'est, écrire la raison qui tient pour le reste, remettre le guide à jour,
+  dont l'entrée périmée de `revisions.spec.ts` (#2696, sans objet) ;
+- #6024 — back : les statuts `draft`, `failed` et les origines des sauvegardes (`scheduled`,
+  `manual`) sont écrits en littéral hors de leur définition unique (`core/estimate/workloading.py`,
+  `revisions/states.py`, `revisions/interface/rates.py`, `api/risk_coverage.py`,
+  `remaining_indicators.py`, `core/backups/interface.py`) ; les brancher sur la définition de leur
+  module, par l'interface hors du module ;
+- #6089 — front : le focus rendu sans info-bulle n'est tenu que pour le menu déroulant et le
+  popover, et n'est prouvé que pour Échap (reçu le 2026-12-10) ; le corps de l'issue est celui d'un
+  autre constat : en retrouver les lieux à la revue locale d'US-4200/L1 #5938, premier tour.
+
+Reçu d'EP-42 le 2026-12-10 (décision de l'auteur), relevé aux revues locales de ses lots :
+
+- #6135 — front : `openSession` (`session/store.ts`), une session ouverte en MULTI peut être
+  écrite après le délai de commande de Redis, sans cookie qui l'atteigne ; le dire dans le
+  commentaire d'`openSession`, ou éprouver que la clé orpheline expire sans être lue ;
+- #6141 — front : le test de `TimeoutError` du client Redis (`session/store.test.ts`) construit
+  l'erreur à la main, et le commentaire de `StoreUnreachable` énumère des commandes ; un test sur
+  un socket muet, ou le dire, et « toute commande non idempotente » ;
+- #6142 — outil : le commentaire du helper `waterfall.goMemoryLimit` (`_helpers.tpl`) à recouper,
+  et les exposants `1E9` et `1.5e3` à ajouter au test paramétré de `test_exporters.py` ;
+- #6150 — front : la docstring de `show` et l'assertion anglaise du parcours terminé hors des
+  lignes affichées (`revision-graph.dom.test.tsx`) ;
+- #6162 — front : la marge haute du nuage des risques déduite de la légende, `bandHeight(levels)`
+  exportée pour le test, le paragraphe de la légende replié dans le guide ;
+- #6168 — outil : le faux back charge ses 300 projets sur les trois rôles du témoin, le back sur
+  150 rôles tirés ; des rôles propres aux 300 projets du faux back, pour que l'exemple de
+  `getPortfolioWorkload` et `listResourceRoles` se recoupent.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
