@@ -111,6 +111,7 @@
               trend_down: { $ref: ../../../fixtures/api/risks_trend_down.json }
               trend_stable: { $ref: ../../../fixtures/api/risks_trend_stable.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '403': { $ref: ../components/responses.yaml#/Forbidden }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '422':
         description: >-

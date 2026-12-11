@@ -13721,6 +13721,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             /** @description A column filter refused, following the convention of the README, `fields` on the parameter: a malformed bound with `NUMBER_INVALID`, a date with `DATE_INVALID`, an upper bound lower than the lower one with `VALUE_OUT_OF_RANGE` on `/query/<column>_max`, `params.minimum` the lower bound given, an end of period earlier than its start with `VALUE_OUT_OF_RANGE` on `/query/last_review_on_to`, `params.minimum` the start given (WF-IHM-0130; H-01, #1785). */
             422: {

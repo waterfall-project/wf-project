@@ -155,10 +155,9 @@ describe("the screen of the revisions of a project", () => {
     server.answers = {
       ...server.answers,
       "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures_amendments",
-      // The contract of `listRisks` does not declare the 403 the screen expects of it: cast.
       "GET /projects/{project_id}/risks": {
         problem: { code: "PERMISSION_MISSING", status: 403 },
-      } as never,
+      },
     };
     const page = html(await RevisionsPage(at()));
     const panel = table(page, "Ce qui dépend du projet");
