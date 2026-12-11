@@ -35,6 +35,7 @@ from waterfall.platform.keycloak_admin import (
     InvitationFailure,
     KeycloakAdmin,
     LocalIdentity,
+    NoPasswordLink,
     PasswordLink,
     ProviderAccount,
 )
@@ -739,7 +740,7 @@ class Watching(KeycloakAdmin):
         self._note("close_sessions")
         super().close_sessions(subject)
 
-    def make_password_link(self, subject: str) -> PasswordLink | None:
+    def make_password_link(self, subject: str) -> PasswordLink | NoPasswordLink:
         """Note, then have the extension make the password link of an account."""
         self._note("make_password_link")
         return super().make_password_link(subject)

@@ -64,7 +64,9 @@ the instants it imposes — each revision opened by the rules of the opening, ma
 transaction of the worker (`load_marking`), under the name of version and the description of
 `revisions.json`, which the chronology only orders. A slice writes nothing the platform already holds: run again, it writes nothing and
 succeeds, saying the witness is there (`witness.already_loaded`); a refusal or an error writes
-nothing and stops it in failure (1). Each story of the reference and of the projects fills its
+nothing and stops it in failure (1). A success ends with a notice, in the log (`witness.accounts_cannot_sign_in`) and on the
+error output: the accounts of the witness do not exist in the identity provider and cannot
+sign in (US-4380); `INSTALL.md` says how to create one that signs in. Each story of the reference and of the projects fills its
 slice, in its file of `waterfall.witness`, without touching the order. Its module, `waterfall.witness`, is at the top of
 the layers, imported by none: `waterfall-api` starts in it, which passes any other argument to the
 bootstrap. The service Compose offers it (service `witness`, `make service-witness`), the

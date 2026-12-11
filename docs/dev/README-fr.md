@@ -70,7 +70,10 @@ création, révisions ouvertes et marquées, risques et réexamens, imports de c
 de la référence, sorties —, le chef de projet du témoin pour contributeur de chacun, les
 identifiants du témoin imposés et les autres dérivés d'eux. Une tranche n'écrit rien de ce que la
 plateforme tient déjà : relancé, il n'écrit rien et réussit, en disant le témoin là
-(`witness.already_loaded`) ; un refus ou une erreur n'écrit rien et l'arrête en échec (1). Chaque US
+(`witness.already_loaded`) ; un refus ou une erreur n'écrit rien et l'arrête en échec (1). Un
+succès finit par un avis, au journal (`witness.accounts_cannot_sign_in`) et sur la sortie
+d'erreur : les comptes du témoin n'existent pas chez le fournisseur d'identité et ne peuvent
+pas se connecter (US-4380) ; `INSTALL.md` dit comment en créer un qui se connecte. Chaque US
 du référentiel et des projets remplit sa tranche, dans son fichier de `waterfall.witness`, sans
 toucher l'ordre. Son module,
 `waterfall.witness`, est au sommet des couches, importé par aucun : `waterfall-api` commence par

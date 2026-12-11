@@ -120,6 +120,7 @@ from waterfall.core.users.interface import (
     note_sessions_closed,
     password_link_holder,
     password_link_not_local,
+    password_link_unknown_to_identity_provider,
     read_account,
     refuse,
     set_account_activation,
@@ -134,7 +135,7 @@ from waterfall.platform.errors import (
     UnprocessableError,
 )
 from waterfall.platform.keycloak import IdentityProviderError, unavailable
-from waterfall.platform.keycloak_admin import KeycloakAdmin, LocalIdentity
+from waterfall.platform.keycloak_admin import KeycloakAdmin, LocalIdentity, NoPasswordLink
 from waterfall.platform.logs import get_logger
 
 router = APIRouter(tags=["users"])
@@ -155,9 +156,9 @@ ATTRIBUTE = [Depends(Requires(CONSULTATION, CHANGE, ROLES_CHANGE))]
 DEFAULT_LIMIT = 50
 GREATEST_LIMIT = 500
 
-# What became of an invitation: the mail left, it did not, or the provider holds the account as no
-# local one, which has no link to mail (#2226).
-type Invitation = Literal["sent", "not_sent", "not_local"]
+# What became of an invitation: the mail left, it did not, the provider holds the account as no
+# local one, which has no link to mail (#2226), or does not hold it at all (US-4380).
+type Invitation = Literal["sent", "not_sent", "not_local", "unknown_account"]
 
 type UserColumn = Literal[
     "last_name",
@@ -449,8 +450,9 @@ def post_user(
         raise
     user_id = created.user_id.root
     invited = invite(admin, subject, user_id)
-    if invited == "not_local":
-        # Linked to an identity of an external provider as soon as created: no mail left.
+    if invited in {"not_local", "unknown_account"}:
+        # Linked to an identity of an external provider, or removed from the realm, as soon as
+        # created: no mail left.
         logger.warning("account.invitation_not_sent", user_id=str(user_id), reason=invited)
     return UserCreated.model_validate(
         {**created.model_dump(exclude_unset=True), "invitation_sent": invited == "sent"}
@@ -463,7 +465,8 @@ def invite(admin: KeycloakAdmin, subject: str, user_id: UUID) -> Invitation:
     The account exists whether the mail leaves or not: one that does not is said in the log with
     its reason, and the link of the account may be obtained by hand (WF-ADM-0140, WF-CMP-0030).
     An account the provider holds as no local one has no link (#2226): ``not_local``, which the
-    caller refuses or says, the log saying nothing of it here.
+    caller refuses or says, the log saying nothing of it here; nor one it does not hold at all:
+    ``unknown_account`` (US-4380), likewise.
     """
     try:
         reason = admin.send_invitation(subject)
@@ -472,12 +475,14 @@ def invite(admin: KeycloakAdmin, subject: str, user_id: UUID) -> Invitation:
             "account.invitation_not_sent", user_id=str(user_id), reason="provider_error"
         )
         return "not_sent"
-    if reason == "not_local":
-        return reason
-    if reason is not None:
-        logger.warning("account.invitation_not_sent", user_id=str(user_id), reason=reason)
-        return "not_sent"
-    return "sent"
+    match reason:
+        case None:
+            return "sent"
+        case "not_local" | "unknown_account":
+            return reason
+        case _:
+            logger.warning("account.invitation_not_sent", user_id=str(user_id), reason=reason)
+            return "not_sent"
 
 
 def identity_change(body: UserUpdate) -> IdentityChange:
@@ -751,13 +756,17 @@ def post_password_link(
     any transaction (#669), then the account read again under a lock: one deactivated meanwhile is
     refused, and its link not given. An account that holds a permission the caller lacks has none
     for him (403, US-3560), judged before its state, and again under the lock of the inscription
-    (``reread_judge``): one given a role while the provider made the link is refused too.
+    (``reread_judge``): one given a role while the provider made the link is refused too. One the
+    provider does not hold is refused last, by the condition it lacks (409, US-4380): nothing is
+    inscribed, and the log notes a refusal, not a failure.
     """
     with account_transaction(services) as session:
         holder = password_link_holder(session, user_id, outranking_judge(session, actor, user_id))
     link = services.keycloak_admin.make_password_link(holder.subject)
-    if link is None:
+    if link is NoPasswordLink.NOT_LOCAL:
         raise password_link_not_local()
+    if link is NoPasswordLink.UNKNOWN_ACCOUNT:
+        raise password_link_unknown_to_identity_provider()
     act = Act(account.user_id, utc_now())
     given = PasswordSetupLink.model_validate({"url": link.url, "expires_at": link.expires_at})
     with account_transaction(services) as session:
@@ -787,13 +796,16 @@ def post_invitation(
     answered 409 though the mail has left: the defect of the request of a link, which the design
     accepts. An account that holds a permission the caller lacks is refused as its link is (403,
     US-3560), before any mail leaves; one given a role between the sending and the inscription is
-    answered 403 though the mail has left, by the same defect.
+    answered 403 though the mail has left, by the same defect. One the provider does not hold is
+    refused as its link is (409, US-4380), no mail leaving and nothing inscribed.
     """
     with account_transaction(services) as session:
         holder = password_link_holder(session, user_id, outranking_judge(session, actor, user_id))
     invited = invite(services.keycloak_admin, holder.subject, user_id)
     if invited == "not_local":
         raise password_link_not_local()
+    if invited == "unknown_account":
+        raise password_link_unknown_to_identity_provider()
     if invited == "not_sent":
         raise unavailable()
     act = Act(account.user_id, utc_now())
