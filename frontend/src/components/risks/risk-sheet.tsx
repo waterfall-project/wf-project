@@ -6,9 +6,10 @@
  * the page's (`risk`): the page mounts it while the address names a risk, so a direct link opens
  * it, and closing it — Escape, its command — writes the address without the risk and gives the
  * focus back to the row of the risk in the register. The commands of its header, « Risque
- * précédent » and « Risque suivant », go through the risks in the order of the register as the
- * page shows it — its filter, its sort, its page — without closing it; at either end, the one that
- * leads nowhere is unavailable. The dialogs of the commands of the detail open above it: they are
+ * précédent » and « Risque suivant », go through the risks of the whole register — its filter, its
+ * sort, across its pages: the page reads the neighbours — without closing it; at either end of the
+ * register, the one that leads nowhere is unavailable. The dialogs of the commands of the detail
+ * open above it: they are
  * dialogs of Radix inside it, which stack their focus and their Escape over the panel's.
  */
 "use client";
@@ -90,14 +91,16 @@ function Step({
 /** What the sheet of a risk shows. */
 export interface RiskSheetProps {
   readonly risk: RiskStop;
-  /** The risks of the register, in its order: those of the page the address shows. */
-  readonly order: readonly RiskStop[];
+  /** The risk before this one in the whole register, filter and sort kept; none at its start. */
+  readonly previous?: RiskStop | undefined;
+  /** The risk after this one in the register; none at the end. */
+  readonly next?: RiskStop | undefined;
   /** The detail itself. */
   readonly children: ReactNode;
 }
 
 /** Render the sheet of the risk the address names, its detail inside. */
-export function RiskSheet({ risk, order, children }: RiskSheetProps) {
+export function RiskSheet({ risk, previous, next, children }: RiskSheetProps) {
   const t = useTranslations("risks.detail");
   const pathname = usePathname();
   const { request } = usePendingAddress();
@@ -106,7 +109,6 @@ export function RiskSheet({ risk, order, children }: RiskSheetProps) {
   useEffect(() => {
     shown.current = risk.id;
   }, [risk.id]);
-  const place = order.findIndex((each) => each.id === risk.id);
   return (
     <Sheet
       open
@@ -131,13 +133,10 @@ export function RiskSheet({ risk, order, children }: RiskSheetProps) {
             <span className="min-w-0 truncate">{risk.label}</span>
           </SheetTitle>
           <div role="group" aria-label={t("steps")} className="flex items-center">
-            <Step to={place > 0 ? order[place - 1] : undefined} label={t("previous")}>
+            <Step to={previous} label={t("previous")}>
               <ChevronLeft aria-hidden="true" className="size-4" />
             </Step>
-            <Step
-              to={place >= 0 && place < order.length - 1 ? order[place + 1] : undefined}
-              label={t("next")}
-            >
+            <Step to={next} label={t("next")}>
               <ChevronRight aria-hidden="true" className="size-4" />
             </Step>
           </div>

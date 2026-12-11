@@ -255,7 +255,12 @@ test("slides the detail of a risk over the page, goes through the risks from its
   await step.click();
   await expect(page).not.toHaveURL(`${RISKS}?risk=${CABLING}`, { timeout: WORKING });
   await expect(page).toHaveURL(/risk=/);
-  await expect(page.getByRole("dialog").first()).toBeVisible();
+  // The sheet stays, and its page read the risk anew: from the first risk of the register,
+  // « précédent » is now available (the fake back serves one detail whatever the risk, so the
+  // title does not tell).
+  await expect(
+    page.getByRole("dialog").first().getByRole("link", { name: "Risque précédent" }),
+  ).toBeVisible({ timeout: WORKING });
   // Escape closes it, and the focus is the row of the risk shown.
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(RISKS, { timeout: WORKING });
@@ -445,6 +450,15 @@ test("walks the screens of the cycle of a risk: identify it, open an estimate, r
   await detail.getByRole("button", { name: "Réexaminer" }).click();
   const review = page.getByRole("dialog", { name: "Réexaminer « Risque de reprise du câblage »" });
   await expect(review.getByRole("textbox", { name: "Probabilité (%)" })).toHaveValue("40");
+  // The dialog of the command opens above the sheet of the detail (US-4360): what stands at its
+  // centre is the dialog's own, not the sheet's.
+  expect(
+    await review.evaluate((dialog) => {
+      const box = dialog.getBoundingClientRect();
+      const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return top !== null && dialog.contains(top);
+    }),
+  ).toBe(true);
   await review.getByRole("button", { name: "Réexaminer" }).click();
   await expect(detail.getByRole("status").filter({ hasText: "réexaminé" })).toHaveText(
     "Risque « Risque de reprise du câblage » réexaminé.",

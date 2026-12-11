@@ -1607,10 +1607,18 @@ bulle ou sur son libellé —, son détail, dans un panneau glissant depuis la d
 (`risk-sheet.tsx`, `ui/sheet.tsx`, US-4360) : la page garde sa largeur, le panneau — plus large que
 l'ancienne colonne — la recouvre. Il est monté tant que l'adresse nomme le risque ; Échap et sa commande
 de fermeture écrivent l'adresse sans lui et rendent le focus à la cellule du libellé du risque dans la
-table ; « Risque précédent » et « Risque suivant », dans son en-tête, parcourent les risques de la page
-de la table telle que le serveur la rend — filtre, tri et page compris — sans le fermer, et sont
-indisponibles (`aria-disabled`) aux deux bouts. Les dialogues de ses commandes s'ouvrent au-dessus
-de lui (portails de Radix, empilés après le sien). Il porte : notes, ligne de provision présente ou retirée à
+table ; « Risque précédent » et « Risque suivant », dans son en-tête, parcourent les risques de toute la
+liste — filtre et tri compris, d'une page de la table à l'autre — sans le fermer, et sont indisponibles
+(`aria-disabled`) aux deux bouts de la liste entière, non de la page : la page lit le voisin au
+serveur (`listRisks`, même filtre, même tri, un risque à `offset` ± 1) ; pour un risque que la page
+affichée ne porte pas (lien direct, bulle), le contrat ne permettant ni de situer un risque ni de
+filtrer sur son identifiant, elle lit la liste par fenêtres de 500, dans l'ordre du serveur, jusqu'à
+lui. Le panneau est modal (Dialog de Radix : le piège du focus et son retour le veulent) : la table et
+le graphique dessous sont inertes, et un clic en dehors le ferme ; on change de risque par précédent et
+suivant, et la table et le graphique redeviennent actifs à la fermeture. Les dialogues de ses commandes
+(« Réexaminer », « Modifier ») s'ouvrent au-dessus de lui (portails de Radix, empilés après le sien,
+même couche `z-50`) ; les confirmations en place de « Déclarer survenu » et de « Supprimer le risque »
+(`ConfirmedCommand`) restent dans le panneau. Il porte : notes, ligne de provision présente ou retirée à
 la survenance, avec la catégorie et le sous-projet que le risque désigne pour elle, par les libellés
 que le serveur résout — la catégorie dite désactivée quand elle ou sa nature l'est
 (`provision_cost_category_is_active`), la provision hors sous-projet quand il n'en désigne aucun

@@ -22,15 +22,27 @@ const server = vi.hoisted(
     answers: FakeAnswers;
     clients: FakeClient[];
     hold?: (route: string) => Promise<unknown> | undefined;
+    reads: number;
   } => ({
     answers: {},
     clients: [],
+    reads: 0,
   }),
 );
 
 vi.mock("@/api/server", () => ({
   serverClient: () => {
-    const client = fakeClient(server.answers, { hold: (route) => server.hold?.(route) });
+    // Each read of the page takes a client of its own, which would serve a sequence from its
+    // start: the sequence of the list of the risks goes by the calls to the list, across clients.
+    const answers = new Proxy(server.answers, {
+      get(table, route) {
+        const listed: unknown = Reflect.get(table, route);
+        return route === "GET /projects/{project_id}/risks" && Array.isArray(listed)
+          ? (listed as unknown[])[Math.min(server.reads++, listed.length - 1)]
+          : listed;
+      },
+    });
+    const client = fakeClient(answers, { hold: (route) => server.hold?.(route) });
     server.clients.push(client);
     return client;
   },
@@ -217,6 +229,7 @@ beforeEach(() => {
   matrices.props = [];
   sheets.props = [];
   server.clients = [];
+  server.reads = 0;
   delete server.hold;
   server.answers = {
     "GET /me": "me",
@@ -263,14 +276,51 @@ describe("the screen of the risks", () => {
     expect(page).not.toContain("<aside");
   });
 
-  it("hands the sheet the risks of the register as the server answered them for the address — its filter, its sort, its page — for the steps to go through [US-4360]", async () => {
-    await risksAt({ risk: CABLING, sort_by: "label", sort_order: "desc" });
+  // The fake back serves the examples of the contract whole, whatever the window asked: the tests
+  // read what the page asks it, and what it does of the answers, in sequence (`server.reads`).
+  const THIRD = "01926f3a-7c00-7000-8000-000000000753";
+
+  it("hands the sheet the neighbours of the risk across the pages of the register: at the end of its page, the risk after it is read from the server for the same filter and sort [US-4360]", async () => {
+    // The page holds two of the three risks; the next of the second is the first of the answer to
+    // the read of the one risk that follows it.
+    server.answers = { ...server.answers, [LIST]: ["risks_page", "risks_filtered"] };
+    await risksAt({ risk: DELIVERY, sort_by: "label", sort_order: "desc" });
     const [sheet] = sheets.props;
-    expect(sheet?.risk.id).toBe(CABLING);
-    expect(sheet?.order.map((each) => each.id)).toEqual(
-      grids.risks[0]?.risks.items.map((each) => each.risk_id),
-    );
-    expect(sheet?.order.length).toBeGreaterThan(1);
+    expect(sheet?.risk.id).toBe(DELIVERY);
+    expect(sheet?.previous?.id).toBe(CABLING);
+    expect(sheet?.next?.id).toBe(CABLING);
+    const [, beside] = callsTo(LIST);
+    expect(Object.fromEntries(beside?.query ?? [])).toMatchObject({
+      sort_by: "label",
+      sort_order: "desc",
+      offset: "2",
+      limit: "1",
+    });
+    expect(callsTo(LIST)).toHaveLength(2);
+  });
+
+  it("leaves a step unavailable only at the end of the whole register, and reads nothing more inside the page [US-4360]", async () => {
+    await risksAt({ risk: CABLING });
+    expect(sheets.props[0]?.previous).toBeUndefined();
+    expect(sheets.props[0]?.next?.id).toBe(DELIVERY);
+    expect(callsTo(LIST)).toHaveLength(1);
+    sheets.props = [];
+    await risksAt({ risk: THIRD });
+    expect(sheets.props[0]?.previous?.id).toBe(DELIVERY);
+    expect(sheets.props[0]?.next).toBeUndefined();
+  });
+
+  it("situates a risk outside the page the address shows — a direct link, a bubble — by reading the register in the server's order, and hands the sheet its neighbours [US-4360]", async () => {
+    // The page shows other risks; the one named is found in the register read by its largest
+    // window.
+    server.answers = { ...server.answers, [LIST]: ["risks_page", "risks"] };
+    await risksAt({ risk: THIRD, offset: "2" });
+    const [sheet] = sheets.props;
+    expect(sheet?.previous?.id).toBe(DELIVERY);
+    expect(sheet?.next).toBeUndefined();
+    const [, scan] = callsTo(LIST);
+    expect(Object.fromEntries(scan?.query ?? [])).toMatchObject({ limit: "500" });
+    expect(scan?.query.has("offset")).toBe(false);
   });
 
   it("hands the grid without waiting for the coverage and the matrix, which a filter of the grid does not change: the address of a filter arrives with the grid alone (US-2290, #3630)", async () => {

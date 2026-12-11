@@ -3,7 +3,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PendingAddress } from "@/components/grid/pending-address";
@@ -70,16 +70,17 @@ function Register() {
 }
 
 /** The page, the sheet over it when the address names a risk. */
-function page(risk: string | undefined) {
+function page(risk: string | undefined, content: ReactNode = <Command />) {
   address.query = risk === undefined ? "states=identified" : `states=identified&risk=${risk}`;
-  const at = ORDER.find((each) => each.id === risk);
+  const place = ORDER.findIndex((each) => each.id === risk);
+  const at = ORDER[place];
   return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
       <PendingAddress>
         <Register />
         {at === undefined ? null : (
-          <RiskSheet risk={at} order={ORDER}>
-            <Command />
+          <RiskSheet risk={at} previous={ORDER[place - 1]} next={ORDER[place + 1]}>
+            {content}
           </RiskSheet>
         )}
       </PendingAddress>

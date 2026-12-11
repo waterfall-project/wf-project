@@ -69,12 +69,13 @@ import {
   RISK_GRID,
   RISK_SORT_COLUMNS,
   riskRow,
+  type RiskRow,
   type RiskRows,
   type RiskSortColumn,
 } from "@/components/risks/risk-grid";
 import { ProjectRiskMatrix } from "@/components/risks/risk-bubble-chart";
 import type { RiskMatrix } from "@/components/risks/risk-matrix";
-import { RiskSheet } from "@/components/risks/risk-sheet";
+import { RiskSheet, type RiskStop } from "@/components/risks/risk-sheet";
 import { RisksGrid } from "@/components/risks/risks-grid";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";
@@ -110,27 +111,28 @@ type RisksRead =
   | ({ readonly kind: "read"; readonly page: ListPage } & RiskRows)
   | { readonly kind: "refused"; readonly fields: readonly FieldProblem[] };
 
+/** What a read of the risks of the register is asked for, besides its window. */
+interface RisksAsk {
+  readonly at: GridAddress;
+  readonly states: readonly RiskState[];
+  readonly filters: RiskFilters;
+  readonly query: GridQuery<RiskSortColumn>;
+}
+
 /**
- * A page of the risks of the revision as the address asks it — sorted, searched, filtered on
- * states, from its place —, and the totals of their provisions, those of every risk retained, not
- * of the page; of each risk, the fields the grid reads alone (`riskRow`).
+ * A window of the risks of the revision as the address asks them — sorted, searched, filtered on
+ * states — from a place, `limit` risks (the size of the page when none).
  */
-async function readRisks(
-  { revision, address }: GridAddress,
-  states: readonly RiskState[],
-  filters: RiskFilters,
-  asked: Promise<GridQuery<RiskSortColumn>>,
-): Promise<RisksRead> {
-  const query = await asked;
+function askRisks({ at, states, filters, query }: RisksAsk, offset: number, limit?: number) {
+  const { revision } = at;
   const { sort, search } = query;
-  const offset = readPage(address, OFFSET);
-  const answer = await readOrRefused("listRisks", FILTERS_REFUSED, () =>
+  return readOrRefused("listRisks", FILTERS_REFUSED, () =>
     serverClient().GET("/projects/{project_id}/risks", {
       params: {
         path: { project_id: revision.projectId },
         query: {
           revision_id: revision.revisionId,
-          ...limited(query),
+          ...(limit === undefined ? limited(query) : { limit }),
           ...(offset === 0 ? {} : { offset }),
           ...(states.length === 0 ? {} : { states: [...states] }),
           ...riskFilterQuery(filters),
@@ -140,11 +142,83 @@ async function readRisks(
       },
     }),
   );
+}
+
+/**
+ * A page of the risks of the revision as the address asks it — sorted, searched, filtered on
+ * states, from its place —, and the totals of their provisions, those of every risk retained, not
+ * of the page; of each risk, the fields the grid reads alone (`riskRow`).
+ */
+async function readRisks(
+  at: GridAddress,
+  states: readonly RiskState[],
+  filters: RiskFilters,
+  asked: Promise<GridQuery<RiskSortColumn>>,
+): Promise<RisksRead> {
+  const query = await asked;
+  const answer = await askRisks({ at, states, filters, query }, readPage(at.address, OFFSET));
   if (answer.kind === "refused") {
     return { kind: "refused", fields: answer.problem.fields ?? [] };
   }
   const { items, totals, meta } = answer.data;
   return { kind: "read", items: items.map(riskRow), totals, page: meta };
+}
+
+/** The most risks a read of the register holds (`limit`, `listRisks`). */
+const WINDOW = 500;
+
+/** The risks next to the one shown, in the order of the whole register as the server gives it. */
+interface RiskSteps {
+  readonly previous?: RiskStop | undefined;
+  readonly next?: RiskStop | undefined;
+}
+
+/**
+ * The risks before and after the one shown in the register — the same filter, the same sort —
+ * whatever the page the address shows: from the page when it holds them, else from a read of one
+ * risk at the place beside. The contract cannot situate a risk, nor filter on its identifier: one
+ * outside the page — a direct link, a bubble of the matrix — is found by reading the register by
+ * the largest windows, in the server's order, up to it (as the lists read as a choice are read);
+ * a register that does not hold it leaves the commands leading nowhere.
+ */
+async function readSteps(
+  ask: RisksAsk,
+  page: Extract<RisksRead, { kind: "read" }>,
+  risk: string,
+): Promise<RiskSteps> {
+  const { total } = page.page;
+  const known = new Map<number, RiskStop>();
+  const note = (from: number, items: readonly RiskRow[]) => {
+    items.forEach((each, index) => {
+      known.set(from + index, { id: each.risk_id, label: each.label });
+    });
+  };
+  const find = () => [...known].find(([, stop]) => stop.id === risk)?.[0];
+  const window = async (from: number, limit: number) => {
+    const answer = await askRisks(ask, from, limit);
+    if (answer.kind === "read") {
+      note(from, answer.data.items.map(riskRow));
+    }
+  };
+  note(readPage(ask.at.address, OFFSET), page.items);
+  for (let from = 0; find() === undefined && from < total; from += WINDOW) {
+    await window(from, WINDOW);
+  }
+  const place = find();
+  if (place === undefined) {
+    return {};
+  }
+  const beside = async (index: number): Promise<RiskStop | undefined> => {
+    if (index < 0 || index >= total) {
+      return undefined;
+    }
+    if (!known.has(index)) {
+      await window(index, 1);
+    }
+    return known.get(index);
+  };
+  const [previous, next] = await Promise.all([beside(place - 1), beside(place + 1)]);
+  return { previous, next };
 }
 
 /** The day of the last marking of the project, the latest revision marked (`listRevisions`). */
@@ -449,6 +523,15 @@ export default async function RisksPage({
   if (read === "not_found") {
     notFound();
   }
+  // The steps of the sheet, from the risk the address names; none while it shows none.
+  const steps =
+    detail === undefined || risks.kind !== "read"
+      ? {}
+      : await readSteps(
+          { at, states, filters, query: await asked },
+          risks,
+          readRisk(at.address) ?? detail.risk.risk_id,
+        );
   const { estimate, occurred: occurredGrid } = gridsOf(kept?.permissions, at);
   const drawing = startReading(matrixOf({ coverage, reading: read, matrix }));
   return (
@@ -497,11 +580,7 @@ export default async function RisksPage({
         {detail === undefined ? null : (
           <RiskSheet
             risk={{ id: readRisk(at.address) ?? detail.risk.risk_id, label: detail.risk.label }}
-            order={
-              risks.kind === "read"
-                ? risks.items.map((each) => ({ id: each.risk_id, label: each.label }))
-                : []
-            }
+            {...steps}
           >
             <RiskDetail
               {...detail}
