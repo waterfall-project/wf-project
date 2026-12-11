@@ -112,6 +112,7 @@ IDENTIFIERS = (
     Family(
         "nœuds du devis propre du risque 752 dans la référence, le nœud 5nn en 30nn", 3000, 3099
     ),
+    Family("activités", 3100, 3109),
     Family("imports et téléversements", 0xA00, 0xAFF, hexadecimal=True),
     Family("lignes de coût réel", 0xC00, 0xC0F, hexadecimal=True),
     Family("imports de coûts réels", 0xC10, 0xCFF, hexadecimal=True),
@@ -147,7 +148,10 @@ the nodes of the amendment 2, the second being full in its turn (#1228), then on
 range being full too (US-0701/L8); no number is taken in them any more, the correlation of a new
 example of an error being derived from its name (``wftools.mockcorrelations``, #1007). The nodes
 of the amendment 2 have identifiers of their own, apart from those of the main structure whose
-lineages they share, so that one identifier at one version names one content (#421, US-0500/L1)."""
+lineages they share, so that one identifier at one version names one content (#421, US-0500/L1).
+The set apart of the activities (EP-43, US-4150/L1) lies outside the witness, which declares no
+activity: its two activities, 3100 and 3101, its projects 41 and 42, its revisions 141 to 144 and
+its labour categories 441 to 443, each in the range of its kind."""
 
 
 def hex_identifier(number: int) -> str:

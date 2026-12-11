@@ -11,7 +11,8 @@ of the code points (collation ``C``), and are bounded and never blank as the con
 
 The project names its reference revision and its current one, rows of the module of the
 revisions, by keys that refuse, added once both tables exist (``use_alter``): the revision names
-its project in return.
+its project in return. It names its activity, a row of the cost settings, by a key that refuses
+too, null without one (EP-43, migration 0066).
 """
 
 from datetime import date, datetime
@@ -32,12 +33,14 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
+from waterfall.core.projects.commands import PROJECT_MANAGER
 from waterfall.platform.database import CODE_POINTS, Base, UtcDateTime, bounded, counted
 
 # The six states of the cycle of life and the two kinds of contributor, as the contract says them
-# (``ProjectState``, ``ContributorKind``).
+# (``ProjectState``, ``ContributorKind``); the kind of the project manager is written once, in the
+# commands (WF-ARC-0010-A, #6013).
 STATES = ("created", "pricing", "in_progress", "completed", "lost", "abandoned")
-CONTRIBUTOR_KINDS = ("project_manager", "contributor")
+CONTRIBUTOR_KINDS = (PROJECT_MANAGER, "contributor")
 # The bounds the contract puts on a project's code and label (``ProjectCode``, ``Project.label``),
 # and on a subproject's code (``DeclaredSubprojectCode``): 100, the code of a project of 50, a
 # slash and a former code of 31 that the migration of the codes wrote (EP-33, US-3270).
@@ -136,6 +139,10 @@ class Project(Audited):
     )
     contributors_lock_version: Mapped[int] = mapped_column(Integer, server_default="0")
     work_breakdown_lock_version: Mapped[int] = mapped_column(Integer, server_default="0")
+    # Null for a project without an activity, priced at the default rates (WF-PRJ-0100).
+    activity_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("activity.id", ondelete="RESTRICT"), index=True
+    )
 
 
 class ProjectStateTransition(Base):

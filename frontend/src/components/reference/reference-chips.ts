@@ -16,6 +16,7 @@ import { type ChipKit, useChipKit } from "@/components/grid/chip-kit";
 import type { FilterChip } from "@/components/grid/filter-chips";
 import type { Bounds } from "@/components/grid/filters";
 
+import { ACTIVITY_STATE } from "./activity-grids";
 import { EVERY_STATE } from "./address";
 import {
   CATEGORY_COST_TYPE,
@@ -147,6 +148,13 @@ export function useRoleChips(
 export function useCalendarChips(active: boolean | undefined): FilterChip[] {
   const kit = useChipKit();
   useStateChip()(kit, CALENDAR_STATE, active);
+  return kit.chips;
+}
+
+/** The chips of the filter of the activities that is on: their state. */
+export function useActivityChips(active: boolean | undefined): FilterChip[] {
+  const kit = useChipKit();
+  useStateChip()(kit, ACTIVITY_STATE, active);
   return kit.chips;
 }
 

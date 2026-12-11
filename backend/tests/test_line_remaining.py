@@ -30,7 +30,7 @@ from projects_support import scene as make_scene
 from remaining_support import Review, in_progress, line_named, review_marked, task_named
 from sqlalchemy import delete, insert, select, update
 
-from waterfall.core.cost_settings.interface import set_hourly_rate
+from waterfall.core.cost_settings.interface import RateKey, set_hourly_rate
 from waterfall.core.cost_settings.tables import HourlyRate
 from waterfall.core.estimate.interface import (
     lines_for_indicators,
@@ -591,7 +591,7 @@ def test_a_line_not_reestimated_counts_its_amount_at_the_rate_of_the_year_its_re
         )
     with stage.database.transaction() as session:
         set_hourly_rate(
-            session, (costs.labour, YEAR + 1), Decimal("70.00"), None, Act(None, utc_now())
+            session, RateKey(costs.labour, YEAR + 1), Decimal("70.00"), None, Act(None, utc_now())
         )
     monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
     answer = api.post(

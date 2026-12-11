@@ -1,0 +1,147 @@
+{
+  "summary": "La grille des taux du jeu à part, hors du témoin, lue pour l'activité NUC « Nucléaire » (activity_id), aujourd'hui après la saisie de son taux propre des études de 2027 (hourly_rate_own_entered) : les études à 120 en 2026 et en 2027, ses taux propres, qui portent l'activité, quand le taux par défaut est de 100 ; les essais à 80 et 82, le taux par défaut repris, sans activité ; le montage à 110 en 2026, un taux propre là où le taux par défaut manque, et vide en 2027. Les colonnes 2026 et 2027 sont celles du taux par défaut et de chaque activité (WF-REF-0210).",
+  "x-examples": [
+    "WF-REF-0210-A#496c02d9857b"
+  ],
+  "value": {
+    "years": [
+      2026,
+      2027
+    ],
+    "rows": [
+      {
+        "cost_category_id": "01926f3a-7c00-7000-8000-000000000441",
+        "code": "ESS",
+        "label": "Essais",
+        "is_active": true,
+        "cells": [
+          {
+            "cost_category_id": "01926f3a-7c00-7000-8000-000000000441",
+            "year": 2026,
+            "amount": "80.00",
+            "audit": {
+              "created_at": "2026-05-04T09:00:00Z",
+              "created_by": {
+                "kind": "user",
+                "user_id": "01926f3a-7c00-7000-8000-000000000301",
+                "display_name": "Camille Martin"
+              },
+              "updated_at": "2026-05-04T09:00:00Z",
+              "updated_by": {
+                "kind": "user",
+                "user_id": "01926f3a-7c00-7000-8000-000000000301",
+                "display_name": "Camille Martin"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01926f3a-7c00-7000-8000-000000000441",
+            "year": 2027,
+            "amount": "82.00",
+            "audit": {
+              "created_at": "2026-05-04T09:00:00Z",
+              "created_by": {
+                "kind": "user",
+                "user_id": "01926f3a-7c00-7000-8000-000000000301",
+                "display_name": "Camille Martin"
+              },
+              "updated_at": "2026-05-04T09:00:00Z",
+              "updated_by": {
+                "kind": "user",
+                "user_id": "01926f3a-7c00-7000-8000-000000000301",
+                "display_name": "Camille Martin"
+              }
+            },
+            "lock_version": 1
+          }
+        ]
+      },
+      {
+        "cost_category_id": "01926f3a-7c00-7000-8000-000000000442",
+        "code": "ETU",
+        "label": "Études",
+        "is_active": true,
+        "cells": [
+          {
+            "cost_category_id": "01926f3a-7c00-7000-8000-000000000442",
+            "year": 2026,
+            "activity_id": "01926f3a-7c00-7000-8000-000000003100",
+            "amount": "120.00",
+            "audit": {
+              "created_at": "2026-05-04T09:10:00Z",
+              "created_by": {
+                "kind": "user",
+                "user_id": "01926f3a-7c00-7000-8000-000000000301",
+                "display_name": "Camille Martin"
+              },
+              "updated_at": "2026-05-06T11:00:00Z",
+              "updated_by": {
+                "kind": "user",
+                "user_id": "01926f3a-7c00-7000-8000-000000000301",
+                "display_name": "Camille Martin"
+              }
+            },
+            "lock_version": 2
+          },
+          {
+            "cost_category_id": "01926f3a-7c00-7000-8000-000000000442",
+            "year": 2027,
+            "activity_id": "01926f3a-7c00-7000-8000-000000003100",
+            "amount": "120.00",
+            "audit": {
+              "created_at": "2026-06-03T14:05:00Z",
+              "created_by": {
+                "kind": "user",
+                "user_id": "01926f3a-7c00-7000-8000-000000000301",
+                "display_name": "Camille Martin"
+              },
+              "updated_at": "2026-06-03T14:05:00Z",
+              "updated_by": {
+                "kind": "user",
+                "user_id": "01926f3a-7c00-7000-8000-000000000301",
+                "display_name": "Camille Martin"
+              }
+            },
+            "lock_version": 1
+          }
+        ]
+      },
+      {
+        "cost_category_id": "01926f3a-7c00-7000-8000-000000000443",
+        "code": "MON",
+        "label": "Montage",
+        "is_active": true,
+        "cells": [
+          {
+            "cost_category_id": "01926f3a-7c00-7000-8000-000000000443",
+            "year": 2026,
+            "activity_id": "01926f3a-7c00-7000-8000-000000003100",
+            "amount": "110.00",
+            "audit": {
+              "created_at": "2026-05-04T09:15:00Z",
+              "created_by": {
+                "kind": "user",
+                "user_id": "01926f3a-7c00-7000-8000-000000000301",
+                "display_name": "Camille Martin"
+              },
+              "updated_at": "2026-05-04T09:15:00Z",
+              "updated_by": {
+                "kind": "user",
+                "user_id": "01926f3a-7c00-7000-8000-000000000301",
+                "display_name": "Camille Martin"
+              }
+            },
+            "lock_version": 1
+          },
+          null
+        ]
+      }
+    ],
+    "meta": {
+      "limit": 50,
+      "offset": 0,
+      "total": 3
+    }
+  }
+}

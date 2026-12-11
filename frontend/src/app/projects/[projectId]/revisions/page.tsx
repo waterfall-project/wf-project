@@ -26,6 +26,7 @@
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 
+import { serverClient } from "@/api/server";
 import { RevisionCommands } from "@/components/commands/object-commands";
 import { ContextBanner } from "@/components/context/context-banner";
 import type { Revision } from "@/components/context/read-only";
@@ -40,6 +41,7 @@ import { PageHeader, Screen } from "@/components/shell/page-header";
 import { contextAddress, pageSearch, type ProjectContext } from "@/navigation/context";
 import { requestSession } from "@/session/request";
 
+import { readActiveActivities } from "../../../read-activities";
 import { screenMetadata } from "../../../title";
 import {
   listProjectRevisions,
@@ -83,12 +85,13 @@ function RevisionsHeader({
 export default async function RevisionsPage(props: ProjectPageProps) {
   const address = await projectAddress(props, "revisions");
   const search = pageSearch(await props.searchParams);
-  const [read, revisions, session, named] = await Promise.all([
+  const [read, revisions, session, named, activities] = await Promise.all([
     readProjectScreen(address),
     // The same read as the banner's, once per request.
     listProjectRevisions(address.projectId),
     requestSession(),
     readShownImport(address.projectId, search),
+    readActiveActivities(serverClient()),
   ]);
   const shown = readEntry(named);
   return (
@@ -109,6 +112,7 @@ export default async function RevisionsPage(props: ProjectPageProps) {
           revisions={revisions}
           context={read.context}
           projectLockVersion={read.project.lock_version}
+          hasActivities={activities.length > 0}
           permissions={session?.permissions ?? []}
           creation={revisionCreation(read.project)}
         />

@@ -29,6 +29,7 @@ from waterfall.core.estimate.tables import EstimateLine, RevisionCategory
 from waterfall.core.planning.interface import lines_of_structure, work_package_lines
 from waterfall.core.projects.interface import (
     WorkBreakdownFilters,
+    project_facts,
     read_work_breakdown,
     subproject_labels,
     work_breakdown_items,
@@ -138,7 +139,12 @@ def missing_rates_of(
 ) -> tuple[MissingRate, ...]:
     """Give the categories of labour a revision employs without a rate for its year, by label."""
     categories = labour_categories(session, project_id, read.revision_id)
-    rates = held_rates(session, (project_id, read.revision_id, read.reference_year), categories)
+    rates = held_rates(
+        session,
+        (project_id, read.revision_id, read.reference_year),
+        categories,
+        activity_id=project_facts(session, project_id).activity_id,
+    )
     lacking = categories - rates.keys()
     labels = category_labels(session, lacking)
     named = [

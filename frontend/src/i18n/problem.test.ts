@@ -756,6 +756,11 @@ describe("the sentence of a refusal", () => {
     );
   });
 
+  it("says an unknown activity from the code alone [US-4150]", () => {
+    expect(say({ code: "UNKNOWN_ACTIVITY" }, "fr")).toBe("Activité inconnue.");
+    expect(say({ code: "UNKNOWN_ACTIVITY" }, "en")).toBe("Unknown activity.");
+  });
+
   it("names the unavailable component", () => {
     const problem: ProblemText = {
       code: "COMPONENT_UNAVAILABLE",

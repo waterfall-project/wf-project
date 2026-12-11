@@ -113,6 +113,8 @@ class RemainingWorkbook:
     roles: tuple[Role, ...]
     subprojects: tuple[RemainingTab, ...]
     outside: RemainingTab | None = None
+    # « code label » of the activity of the revision, none without one (US-4190).
+    activity: str | None = None
 
     @property
     def tasks(self) -> tuple[RemainingTask, ...]:

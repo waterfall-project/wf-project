@@ -36,7 +36,7 @@ from risks_support import Costed, costed, recomposed_all
 from sqlalchemy import event, select
 from sqlalchemy.orm import Session
 
-from waterfall.core.cost_settings.interface import set_hourly_rate
+from waterfall.core.cost_settings.interface import RateKey, set_hourly_rate
 from waterfall.core.estimate.keeping import reprice_revision
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.planning.tables import Node
@@ -589,7 +589,7 @@ def test_the_acceptance_of_a_rate_proposal_prices_the_own_estimate_again_at_once
     monkeypatch.setattr("waterfall.api.rate_update.utc_now", lambda: later)
     with project.stage.database.transaction() as session:
         set_hourly_rate(
-            session, (costs.labour, YEAR + 1), Decimal("75.00"), None, Act(None, utc_now())
+            session, RateKey(costs.labour, YEAR + 1), Decimal("75.00"), None, Act(None, utc_now())
         )
     base = f"{PROJECTS}/{project.project_id}/revisions"
     headers = project.stage.manager.headers

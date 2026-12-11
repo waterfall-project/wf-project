@@ -81,7 +81,7 @@ export interface Examples {
     200: "projects" | "projects_default_states" | "projects_empty" | "projects_period" | "projects_planning_only" | "projects_search_code" | "projects_with_created";
   };
   "GET /projects/{project_id}": {
-    200: "project" | "project_actual_cost_mapping_incomplete" | "project_background_task_running" | "project_completed" | "project_created" | "project_participant" | "project_planning_only" | "project_pricing" | "project_pricing_estimator" | "project_reader" | "project_rescue" | "project_revision_opened" | "project_without_current_revision";
+    200: "activities/project_created_with_activity" | "project" | "project_actual_cost_mapping_incomplete" | "project_background_task_running" | "project_completed" | "project_created" | "project_participant" | "project_planning_only" | "project_pricing" | "project_pricing_estimator" | "project_reader" | "project_rescue" | "project_revision_opened" | "project_without_current_revision";
   };
   "GET /projects/{project_id}/actual-costs": {
     200: "actual_costs" | "actual_costs_after_exclusion" | "actual_costs_empty" | "actual_costs_page" | "actual_costs_subproject";
@@ -135,7 +135,7 @@ export interface Examples {
     200: "startable_tasks" | "startable_tasks_awaiting_own_lines" | "startable_tasks_milestone";
   };
   "GET /projects/{project_id}/revisions": {
-    200: "revisions" | "revisions_designation_open" | "revisions_empty" | "revisions_marked" | "revisions_project_created";
+    200: "activities/revisions_activity_changed" | "activities/revisions_marked_without_activity" | "revisions" | "revisions_designation_open" | "revisions_empty" | "revisions_marked" | "revisions_project_created";
   };
   "GET /projects/{project_id}/revisions/comparison": {
     200: "comparison" | "comparison_current" | "comparison_differences" | "comparison_identical" | "comparison_moved" | "comparison_planning" | "volume/comparison_volume";
@@ -144,7 +144,7 @@ export interface Examples {
     200: "revision" | "revision_completed_project" | "revision_estimator" | "revision_importing" | "revision_marked" | "revision_marked_merge_offered" | "revision_marking" | "revision_offer" | "revision_rate_update_offered" | "revision_reader" | "revision_without_tasks";
   };
   "GET /projects/{project_id}/revisions/{revision_id}/rate-update": {
-    200: "rate_update" | "rate_update_none";
+    200: "activities/rate_update_activity_changed" | "activities/rate_update_activity_taken" | "activities/rate_update_activity_withdrawn" | "rate_update" | "rate_update_none";
   };
   "GET /projects/{project_id}/revisions/{revision_id}/structures": {
     200: "structures" | "structures_amendments" | "structures_estimator" | "structures_next_revision" | "structures_without_tasks";
@@ -200,6 +200,9 @@ export interface Examples {
   "GET /projects/{project_id}/workload": {
     200: "workload" | "workload_marked_remaining" | "workload_org_node" | "workload_reference_budget";
   };
+  "GET /reference/activities": {
+    200: "activities" | "activities/activities_chooser" | "activities/activities_declared" | "activities/activities_with_inactive";
+  };
   "GET /reference/actual-cost-mapping": {
     200: "actual_cost_mapping" | "actual_cost_mapping_empty";
   };
@@ -210,7 +213,7 @@ export interface Examples {
     200: "volume/cost_categories" | "volume/cost_categories_page" | "volume/cost_categories_reader" | "volume/cost_categories_type_deactivated";
   };
   "GET /reference/cost-categories/{cost_category_id}/hourly-rates": {
-    200: "volume/hourly_rates";
+    200: "activities/hourly_rates_activity" | "volume/hourly_rates";
   };
   "GET /reference/cost-types": {
     200: "cost_types" | "cost_types_reader" | "cost_types_with_inactive";
@@ -219,7 +222,7 @@ export interface Examples {
     200: "duration_units";
   };
   "GET /reference/hourly-rates": {
-    200: "volume/hourly_rate_grid" | "volume/hourly_rate_grid_bounded" | "volume/hourly_rate_grid_by_rate";
+    200: "activities/hourly_rate_grid_default_taken" | "activities/hourly_rate_grid_own_rates" | "volume/hourly_rate_grid" | "volume/hourly_rate_grid_bounded" | "volume/hourly_rate_grid_by_rate";
   };
   "GET /reference/org-nodes": {
     200: "org_nodes" | "org_nodes_reader" | "org_nodes_with_inactive";
@@ -258,7 +261,7 @@ export interface Examples {
     200: "preferences" | "preferences_chart_series_patterns" | "preferences_dark" | "preferences_details_panel" | "preferences_page_size" | "preferences_project_states" | "preferences_risk_matrix_unfolded" | "preferences_timeline_lanes";
   };
   "PATCH /projects/{project_id}": {
-    200: "project_updated";
+    200: "activities/project_activity_changed" | "project_updated";
   };
   "PATCH /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}": {
     200: "structure_label_updated" | "volume/structure_planning_start_advanced";
@@ -274,6 +277,9 @@ export interface Examples {
   };
   "PATCH /projects/{project_id}/subprojects/{subproject_id}": {
     200: "subproject_updated";
+  };
+  "PATCH /reference/activities/{activity_id}": {
+    200: "activities/activity_updated";
   };
   "PATCH /reference/calendars/{calendar_id}": {
     200: "calendar_updated";
@@ -318,7 +324,7 @@ export interface Examples {
     202: "identity_sync_queued";
   };
   "POST /projects": {
-    201: "project_created";
+    201: "activities/project_created_with_activity" | "project_created";
   };
   "POST /projects/{project_id}/exit": {
     200: "project_completed";
@@ -390,6 +396,9 @@ export interface Examples {
   "POST /projects/{project_id}/timelines": {
     201: "timeline_created";
   };
+  "POST /reference/activities": {
+    201: "activities/activity_created";
+  };
   "POST /reference/calendars": {
     201: "calendar_created";
   };
@@ -457,6 +466,9 @@ export interface Examples {
   "PUT /projects/{project_id}/work-breakdown": {
     200: "work_breakdown_saved";
   };
+  "PUT /reference/activities/{activity_id}/activation": {
+    200: "activities/activity_deactivated";
+  };
   "PUT /reference/actual-cost-mapping": {
     200: "actual_cost_mapping_updated";
   };
@@ -470,7 +482,7 @@ export interface Examples {
     200: "cost_category_deactivated";
   };
   "PUT /reference/cost-categories/{cost_category_id}/hourly-rates/{year}": {
-    200: "hourly_rate_added_year" | "hourly_rate_corrected" | "hourly_rate_entered";
+    200: "activities/hourly_rate_own_entered" | "hourly_rate_added_year" | "hourly_rate_corrected" | "hourly_rate_entered";
   };
   "PUT /reference/cost-types/{cost_type_id}/activation": {
     200: "cost_type_deactivated";

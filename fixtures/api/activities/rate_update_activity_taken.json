@@ -1,0 +1,21 @@
+{
+  "summary": "La mise à jour des taux de la révision en cours d'un projet du jeu à part créé sans activité, qui prend l'activité NUC, l'année de référence 2026 inchangée : la révision garde le taux par défaut auquel elle était chiffrée, les études à 100, en regard du taux propre de NUC, 120 ; aucune activité n'est quittée, `previous` est absent (WF-PRJ-0100, WF-REV-0060 ; #6028, #6054).",
+  "value": {
+    "target_year": 2026,
+    "activity_change": {
+      "current": {
+        "code": "NUC",
+        "label": "Nucléaire"
+      }
+    },
+    "categories": [
+      {
+        "cost_category_id": "01926f3a-7c00-7000-8000-000000000442",
+        "label": "Études",
+        "previous_amount": "100.00",
+        "proposed_amount": "120.00",
+        "source": "reference_rate"
+      }
+    ]
+  }
+}

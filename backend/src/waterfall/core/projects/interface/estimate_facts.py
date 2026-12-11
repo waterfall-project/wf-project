@@ -64,7 +64,9 @@ class EstimateFacts:
     ``reinflate_project`` prices the current revision of the project again, under the lock of the
     project, at the instant given; ``hold_revision`` shares the lock of its current revision,
     before the project is locked — the order of the marking, which locks the revision, then the
-    project (US-1500).
+    project (US-1500); ``seize_revision`` locks it ``FOR UPDATE`` in that order, before a change of
+    the activity of the project, and ``keep_left_rates`` keeps in it, under the lock of the
+    project, the rates it is priced at, the activity left beside them (US-4180).
     """
 
     subproject_is_cited: Callable[[Session, UUID, Collection[UUID]], frozenset[UUID]]
@@ -77,6 +79,16 @@ class EstimateFacts:
     marked_revision_has_lines: Callable[[Session, UUID], bool]
     reinflate_project: Callable[[Session, UUID, datetime], None]
     hold_revision: Callable[[Session, UUID], None]
+    seize_revision: Callable[[Session, UUID], None]
+    keep_left_rates: Callable[[Session, UUID, ActivityShift], None]
+
+
+@dataclass(frozen=True, slots=True)
+class ActivityShift:
+    """A change of the activity of a project: the activity left and the one taken, none for none."""
+
+    left: UUID | None
+    taken: UUID | None
 
 
 # What the estimate answers of its lines, registered at the import of its interface.
@@ -161,3 +173,23 @@ def reinflate_estimate(session: Session, project_id: UUID, at: datetime) -> None
     """
     for facts in _FACTS.entries():
         facts.reinflate_project(session, project_id, at)
+
+
+def seize_estimate(session: Session, project_id: UUID) -> None:
+    """Lock the current revision of a project ``FOR UPDATE``, before the project is locked.
+
+    What a change of the activity asks first (``updateProject``, US-4180), after the lock of the
+    natures of cost: the order of the locks of a rate written and of the marking (#6095).
+    """
+    for facts in _FACTS.entries():
+        facts.seize_revision(session, project_id)
+
+
+def keep_estimate_rates(session: Session, project_id: UUID, shift: ActivityShift) -> None:
+    """Keep in the current revision of a project the rates it is priced at, its activity leaving.
+
+    Under the lock of the project, its current revision seized first (``seize_estimate``), before
+    the activity is written: nothing is priced again (WF-PRJ-0100); nothing while unregistered.
+    """
+    for facts in _FACTS.entries():
+        facts.keep_left_rates(session, project_id, shift)

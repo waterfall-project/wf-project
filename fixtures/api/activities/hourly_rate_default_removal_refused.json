@@ -1,0 +1,14 @@
+{
+  "summary": "Le retrait d'un taux sans activity_id, qui retirerait le taux par défaut : refusé, le taux par défaut ne se retirant pas, seul le taux propre d'une activité ; rien n'est retiré (WF-REF-0210, WF-REF-0050).",
+  "value": {
+    "code": "VALIDATION_FAILED",
+    "status": 422,
+    "fields": [
+      {
+        "pointer": "/query/activity_id",
+        "code": "VALUE_REQUIRED"
+      }
+    ],
+    "correlation_id": "01926f3a-7c00-7000-8000-2728bee9eb84"
+  }
+}

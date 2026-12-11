@@ -13,6 +13,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID, uuid4
 
+import asked_activities
 import asked_actual_cost_mapping
 import asked_actual_costs
 import asked_amendments
@@ -450,6 +451,7 @@ REFERENCE = (
     asked_reference,
     asked_reference_settings,
     asked_cost_types,
+    asked_activities,
     asked_hourly_rates,
     asked_org_nodes,
     asked_resource_roles,

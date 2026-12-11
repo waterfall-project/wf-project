@@ -1,0 +1,124 @@
+{
+  "summary": "Le projet « Banc d'essais de pompes » du jeu à part passé de l'activité NUC « Nucléaire » à FER « Ferroviaire » par Camille Martin le 2 juin 2026 à 10 h : rien n'est rechiffré, la révision en cours garde les taux auxquels elle était chiffrée, et ceux de FER lui sont proposés comme une mise à jour des taux (rate_update_activity_changed) ; l'offre marquée garde NUC (revisions_activity_changed) (WF-PRJ-0100, WF-REV-0060, WF-REV-0030).",
+  "value": {
+    "project_id": "01926f3a-7c00-7000-8000-000000000041",
+    "label": "Banc d'essais de pompes",
+    "code": "BEP-26001",
+    "description": null,
+    "client": null,
+    "state": "pricing",
+    "inflation_rate": "0.03",
+    "win_probability": "0.5",
+    "order_received_on": null,
+    "activity": {
+      "activity_id": "01926f3a-7c00-7000-8000-000000003101",
+      "code": "FER",
+      "label": "Ferroviaire",
+      "is_active": true
+    },
+    "reference_revision_id": null,
+    "current_revision_id": "01926f3a-7c00-7000-8000-000000000142",
+    "available_commands": [
+      {
+        "command": "update",
+        "is_available": true,
+        "missing_conditions": []
+      },
+      {
+        "command": "update_win_probability",
+        "is_available": true,
+        "missing_conditions": []
+      },
+      {
+        "command": "update_work_breakdown",
+        "is_available": true,
+        "missing_conditions": []
+      },
+      {
+        "command": "manage_contributors",
+        "is_available": true,
+        "missing_conditions": []
+      },
+      {
+        "command": "manage_timelines",
+        "is_available": true,
+        "missing_conditions": []
+      },
+      {
+        "command": "create_revision",
+        "is_available": false,
+        "missing_conditions": [
+          "no_current_revision"
+        ]
+      },
+      {
+        "command": "complete",
+        "is_available": false,
+        "missing_conditions": [
+          "project_in_progress"
+        ]
+      },
+      {
+        "command": "lose",
+        "is_available": true,
+        "missing_conditions": []
+      },
+      {
+        "command": "abandon",
+        "is_available": true,
+        "missing_conditions": []
+      },
+      {
+        "command": "declare_risk_occurrence",
+        "is_available": false,
+        "missing_conditions": [
+          "reference_revision_designated"
+        ]
+      },
+      {
+        "command": "import_actual_costs",
+        "is_available": false,
+        "missing_conditions": [
+          "project_in_progress"
+        ]
+      },
+      {
+        "command": "exclude_cost_lines",
+        "is_available": false,
+        "missing_conditions": [
+          "project_in_progress"
+        ]
+      },
+      {
+        "command": "import_planning",
+        "is_available": true,
+        "missing_conditions": []
+      },
+      {
+        "command": "import_estimate",
+        "is_available": true,
+        "missing_conditions": []
+      },
+      {
+        "command": "import_remaining",
+        "is_available": true,
+        "missing_conditions": []
+      }
+    ],
+    "audit": {
+      "created_at": "2026-05-11T09:00:00Z",
+      "created_by": {
+        "kind": "user",
+        "user_id": "01926f3a-7c00-7000-8000-000000000301",
+        "display_name": "Camille Martin"
+      },
+      "updated_at": "2026-06-02T10:00:00Z",
+      "updated_by": {
+        "kind": "user",
+        "user_id": "01926f3a-7c00-7000-8000-000000000301",
+        "display_name": "Camille Martin"
+      }
+    },
+    "lock_version": 4
+  }
+}

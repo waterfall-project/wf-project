@@ -33,6 +33,15 @@
  * waits while a write of a dialog closed is under way, for the form to open on the version its
  * answer brings (#661, #673).
  *
+ * The creation also takes the activity of the project, optional, chosen among the active
+ * activities (WF-PRJ-0100, WF-REF-0200); one refused (422, `UNKNOWN_ACTIVITY`) is said at its
+ * field. The settings read it (`SettingsFacts`) and, to a session that holds
+ * `project_settings.write`, change it or withdraw it in the form of the modification (US-4180):
+ * sent when it differs from the project's — a deactivated activity the project carries is kept in
+ * the choice, and none withdraws it (`null`) —, never to a session without the permission, to
+ * which the field is not offered; the change rechiffres nothing, the revision in progress being
+ * offered the rates of the new activity as a rate update (WF-PRJ-0100, WF-REV-0060).
+ *
  * A refusal by field is said at its field — a code another project bears (409), named by the label
  * the refusal gives it, the screen not showing the other projects; a rate out of its bounds (422),
  * the bound said in percentages as the field enters it —, any other under the form — the
@@ -51,6 +60,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { createProject, updateProject } from "@/api/actions/projects";
+import type { components } from "@/api/generated/schema";
 import type { Outcome } from "@/api/problem";
 import { Command, useUnmet } from "@/components/commands/command";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
@@ -74,6 +84,12 @@ import { Button } from "@/components/ui/button";
 import { editablePercent, percentRatio } from "@/i18n/format";
 
 import { SettingsFacts } from "./project-facts";
+
+/** What the choice of the activity of a project takes of an activity (WF-REF-0200). */
+export type ActivityChoice = Pick<
+  components["schemas"]["Activity"],
+  "activity_id" | "code" | "label"
+>;
 
 /** The longest label, code and client of a project the contract takes. */
 const LABEL_LENGTH = 300;
@@ -113,6 +129,55 @@ function useIdentityFields(codeKept = false): FormField[] {
 }
 
 /**
+ * The field of the activity of a project, optional (WF-PRJ-0100): a choice among the active
+ * activities the reference data holds, each by its code and its label. None while it holds none
+ * (WF-REF-0200): an installation that declares no activity sees no field.
+ */
+function useActivityFields(activities: readonly ActivityChoice[], note?: string): FormField[] {
+  const t = useTranslations("projectForm");
+  if (activities.length === 0) {
+    return [];
+  }
+  return [
+    {
+      name: "activity_id",
+      label: t("activity"),
+      control: "choice",
+      none: t("noActivity"),
+      choices: activities.map(({ activity_id: id, code, label }) => [
+        id,
+        t("activityChoice", { code, label }),
+      ]),
+      ...(note === undefined ? {} : { note }),
+    },
+  ];
+}
+
+/**
+ * What the modification of a project chooses its activity among: the active activities, and the one
+ * the project carries even deactivated, which it keeps (WF-REF-0200). None for a session that may
+ * not modify the settings of the project (`project_settings.write`), and none while the
+ * installation declares no activity and the project carries none.
+ */
+function activityChoices(
+  project: Project,
+  activities: readonly ActivityChoice[],
+  mayChange: boolean,
+): readonly ActivityChoice[] {
+  if (!mayChange) {
+    return [];
+  }
+  const carried = project.activity;
+  if (
+    carried === undefined ||
+    activities.some(({ activity_id: id }) => id === carried.activity_id)
+  ) {
+    return activities;
+  }
+  return [carried, ...activities];
+}
+
+/**
  * The command that creates a project, and its form, on the home; unavailable, and saying why, while
  * the minimum reference data is incomplete. The principal command of the card of the list, drawn at
  * the variant the card gives it (`SectionCard`, US-2130).
@@ -120,9 +185,15 @@ function useIdentityFields(codeKept = false): FormField[] {
 export function CreateProject({
   ready,
   configures,
+  activities,
   variant,
 }: {
   readonly ready: boolean;
+  /**
+   * The active activities the activity of the project is chosen among (`listActivities`); none,
+   * and the form has no field for it (WF-REF-0200).
+   */
+  readonly activities: readonly ActivityChoice[];
   /**
    * Whether the session reads the settings of a project (`project_settings.read`), where a
    * creation leads (US-3760). False for a session that creates projects and reads one of the
@@ -136,7 +207,7 @@ export function CreateProject({
   const form = useTranslations("reference.form");
   const errors = useTranslations("errors");
   const router = useRouter();
-  const identity = useIdentityFields();
+  const identity = [...useIdentityFields(), ...useActivityFields(activities)];
   const why = useId();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -179,12 +250,14 @@ export function CreateProject({
           creating
           fields={identity}
           initial={{}}
-          ask={({ label = "", code, client, description }) =>
+          ask={({ label = "", code, client, description, activity_id: activity }) =>
             createProject({
               label,
               code: orNull(code),
               client: orNull(client),
               description: orNull(description),
+              // Absent, never null, for a project without activity.
+              ...(activity === undefined || activity === "" ? {} : { activity_id: activity }),
             })
           }
           target={undefined}
@@ -243,6 +316,7 @@ function draftOf(project: Project, locale: ReturnType<typeof useLocale>): Draft 
     client: project.client ?? "",
     description: project.description ?? "",
     order_received_on: project.order_received_on ?? "",
+    activity_id: project.activity?.activity_id ?? "",
     inflation_rate:
       project.inflation_rate === undefined ? "" : editablePercent(project.inflation_rate, locale),
     win_probability:
@@ -255,12 +329,15 @@ function draftOf(project: Project, locale: ReturnType<typeof useLocale>): Draft 
  */
 function UpdateForm({
   project,
+  activities,
   onDone,
   onWriting,
   onClose,
   onClosed,
 }: {
   readonly project: Project;
+  /** What the activity is chosen among; none, and the form has no field for it. */
+  readonly activities: readonly ActivityChoice[];
   readonly onDone: (answer: Project) => void;
   readonly onWriting: (writing: boolean) => void;
   readonly onClose: () => void;
@@ -269,11 +346,16 @@ function UpdateForm({
   const t = useTranslations("projectForm");
   const locale = useLocale();
   const identity = useIdentityFields(!BEFORE_IN_PROGRESS.has(project.state));
+  const activity = useActivityFields(
+    activities,
+    t(project.current_revision_id === null ? "activityNoteWithoutRevision" : "activityNote"),
+  );
   const probability = useWinProbabilityField();
   const offer = findOffer(project.available_commands, "update_win_probability");
   const open = offer?.is_available === true;
   const fields: FormField[] = [
     ...identity,
+    ...activity,
     { name: "order_received_on", label: t("orderReceivedOn"), control: "date" },
     { name: "inflation_rate", label: t("inflationRate"), control: "number", required: true },
     probability(offer),
@@ -284,6 +366,7 @@ function UpdateForm({
     client,
     description,
     order_received_on: received,
+    activity_id: chosen,
     inflation_rate: inflation = "0",
     win_probability: winProbability = "0",
   }: Draft): Promise<Outcome<Project>> =>
@@ -293,6 +376,10 @@ function UpdateForm({
       client: orNull(client),
       description: orNull(description),
       order_received_on: orNull(received),
+      // Only a change is sent, and only when the field is offered: none withdraws the activity.
+      ...(activities.length === 0 || (chosen ?? "") === (project.activity?.activity_id ?? "")
+        ? {}
+        : { activity_id: orNull(chosen) }),
       inflation_rate: percentRatio(inflation),
       // Frozen as its command says: not sent, the server would refuse it.
       ...(open ? { win_probability: percentRatio(winProbability) } : {}),
@@ -335,7 +422,17 @@ interface Editing {
  * brings the version (#661); an answer closes only the opening of the form it was sent from (#660),
  * a guard the waiting command leaves without use.
  */
-export function ProjectIdentity({ project }: { readonly project: Project }) {
+export function ProjectIdentity({
+  project,
+  activities,
+  changesActivity,
+}: {
+  readonly project: Project;
+  /** The active activities of the reference data: the settings say the project's while any. */
+  readonly activities: readonly ActivityChoice[];
+  /** Whether the session holds `project_settings.write`: only then is the activity entered. */
+  readonly changesActivity: boolean;
+}) {
   const t = useTranslations("projectForm");
   const command = useTranslations("enums.ProjectCommand");
   const helps = useTranslations("commands");
@@ -418,13 +515,14 @@ export function ProjectIdentity({ project }: { readonly project: Project }) {
           >
             {said === undefined ? null : <span key={said.count}>{said.text}</span>}
           </p>
-          <SettingsFacts project={shown} />
+          <SettingsFacts project={shown} hasActivities={activities.length > 0} />
         </div>
       </SectionCard>
       {editing === undefined ? null : (
         <UpdateForm
           key={editing.opening}
           project={editing.project}
+          activities={activityChoices(editing.project, activities, changesActivity)}
           onDone={(answer) => {
             setAnswered((before) =>
               before === undefined || before.lock_version < answer.lock_version ? answer : before,

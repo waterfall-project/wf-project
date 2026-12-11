@@ -768,6 +768,10 @@ def _write_presentation(sheet: Worksheet, ctx: _Context, summary: _Summary, ment
         },
     )
     sheet.write("A4", estimate.project, fmt["title"])
+    if estimate.activity is not None:
+        # Row 5, after the project: the rows below keep their places (annex B).
+        sheet.write("A5", "Activité", fmt["bold"])
+        sheet.write("B5", estimate.activity, fmt["left"])
     infos = [
         ("Entreprise", estimate.company),
         ("Client", estimate.client),

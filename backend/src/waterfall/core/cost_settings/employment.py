@@ -6,7 +6,8 @@ One registry, ``cost_settings.employment``, filled by the estimate at the import
 which this module never imports (EP-07, "Les points d'extension"): each entry tells, of the
 categories given, those a line employs — which a change of the kind of a nature or of a category
 refuses (WF-REF-0030, WF-REF-0040) —, and prices again the current revisions a rate of the reference
-just written changes (``RateWritten``, ``setHourlyRate``; EP-07, "Le calcul des montants").
+just written or removed changes (``RateWritten``, ``setHourlyRate``, ``deleteHourlyRate``; EP-07,
+"Le calcul des montants"; EP-43).
 
 Held here, not in the file of the categories, so that the rates, which the categories read, call it
 without the two files importing each other. The interface offers it by the file of the categories
@@ -30,10 +31,15 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class RateWritten:
-    """A rate of the reference just set or corrected: its category, its year, and the instant."""
+    """A rate of the reference set, corrected or removed: its category, year, activity, instant.
+
+    ``activity_id`` is the activity whose own rate was written or removed (WF-REF-0210), ``None``
+    for the default rate (WF-REF-0050), which is never removed.
+    """
 
     cost_category_id: UUID
     year: int
+    activity_id: UUID | None
     at: datetime
 
 
@@ -74,6 +80,6 @@ def category_is_employed(session: Session, category_ids: Collection[UUID]) -> fr
 
 
 def price_after_rate(session: Session, written: RateWritten) -> None:
-    """Have each entry registered price again what a rate of the reference just written changes."""
+    """Have each entry registered price again what a rate just written or removed changes."""
     for _, repriced in _EMPLOYMENTS.entries():
         repriced(session, written)

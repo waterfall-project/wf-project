@@ -543,6 +543,10 @@ def _write_summary(sheet: Worksheet, ctx: _Context, cells: list[_Cells], mention
         },
     )
     sheet.write("A4", book.project, fmt["title"])
+    if book.activity is not None:
+        # Row 5, after the project: the facts below keep their cells, the review date in B9.
+        sheet.write("A5", "Activité", fmt["bold"])
+        sheet.write("B5", book.activity, fmt["left"])
     # The facts of the project, in the order of annex B: the date of the review falls in the
     # cell the import reads (B9, #2702).
     facts = (

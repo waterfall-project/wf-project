@@ -1,0 +1,8 @@
+{
+  "summary": "Les activités lues par Sacha Lefèvre, de l'atelier de câblage, dont le compte ne porte encore aucun rôle d'habilitation (me_without_roles) : ni la lecture des paramètres de coûts, ni la création d'un projet, ni la modification de ses paramètres ; la liste est refusée comme si elle n'existait pas, sans rien nommer (WF-ADM-0020, WF-ADM-0110).",
+  "value": {
+    "code": "NOT_FOUND",
+    "status": 404,
+    "correlation_id": "01926f3a-7c00-7000-8000-0f64661f5608"
+  }
+}
