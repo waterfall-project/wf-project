@@ -110,7 +110,7 @@ def test_the_interface_of_management_of_keycloak_is_reached_by_prometheus_alone(
         }
         assert joined <= {"keycloak", "prometheus"}, name
     services = found["services"]
-    assert set(services["prometheus"]["networks"]) == {"default", MANAGEMENT}
+    assert set(services["prometheus"]["networks"]) == {"default", MANAGEMENT, "exporters"}
     keycloak = services["keycloak"]
     assert keycloak["networks"] == {"default": {}, MANAGEMENT: {"aliases": [MANAGEMENT]}}
     # Its interface bound to its address there alone, the name it alone bears on that network:

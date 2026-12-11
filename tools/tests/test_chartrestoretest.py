@@ -20,7 +20,7 @@ import yaml
 from wftools import REPOSITORY, chart, chartrestoretest, restoretest_trial
 from wftools.chart import ChartError
 from wftools.chartrestoretest import RestoreTestTrial
-from wftools.restoration_trial import Clock, TrialError
+from wftools.restoration_trial import PAUSE, Clock, TrialError
 
 pytestmark = pytest.mark.story("US-2930")
 
@@ -312,7 +312,7 @@ def test_a_component_provided_without_its_peers_stops_the_rendering_rather_than_
 
 
 POD = {
-    "metadata": {"name": "waterfall-restore-test-0193a0b2-x", "labels": TESTER},
+    "metadata": {"name": "waterfall-restore-test-0193a0b2-x", "uid": "u-1", "labels": TESTER},
     "spec": {
         "automountServiceAccountToken": False,
         "initContainers": [{"name": "postgres"}],
@@ -322,6 +322,7 @@ POD = {
 }
 SINCE = "2026-11-21 19:00:00+00"
 DECOY_ADDRESS = "10.244.0.77"
+STAND_IN_ADDRESS = "10.244.0.88"
 
 
 class Cluster:
@@ -336,43 +337,102 @@ class Cluster:
         services: list[dict[str, Any]] | None = None,
         confined: tuple[str, str] = ("5432", ""),
     ) -> None:
+        # The phase of the pod of the test when it is listed: "Succeeded" for a test that is over.
+        self.phase = "Running"
         self.reached = reached
         # What the pod of the test reaches on 5432: the PostgreSQL of the production, the decoy.
         self.production, self.escaped = confined
+        # How many first probes the policy has not yet made what it makes, a pod just created not
+        # yet bound by it (#6263): the decoy reached, the stand-in reached, the PostgreSQL not.
+        self.late_decoy = 0
+        self.late_stand_in = 0
+        self.late_production = 0
         self.left = left or [""]
         self.tested = tested
         self.services = services or []
         self.ran: list[str] = []
 
+    def late(self, said: str) -> str:
+        """Answer a probe the policy has not yet bound, as many times as the test says."""
+        if self.late_decoy and said.endswith(f"{DECOY_ADDRESS} 5432"):
+            self.late_decoy -= 1
+            return "reached:5432\n"
+        if self.late_stand_in and f"exec {chartrestoretest.PROBER} " in said:
+            self.late_stand_in -= 1
+            return "reached:5432,8000\n"
+        if self.late_production and said.endswith("waterfall-postgres 5432"):
+            self.late_production -= 1
+            return "reached:\n"
+        return ""
+
     def read(self, command: list[str]) -> tuple[int, str]:
         said = " ".join(command)
         self.ran.append(said)
+        if late := self.late(said):
+            return 0, late
         answers: dict[str, str] = {
             restoretest_trial.NOW: SINCE,
             restoretest_trial.VERIFIED: "1",
             restoretest_trial.OPEN: "0",
-            "get pods --selector": json.dumps({"items": [POD]}),
+            "get pods --selector": json.dumps(
+                {"items": [{**POD, "status": {**POD["status"], "phase": self.phase}}]}
+            ),
+            f"get pod {chartrestoretest.STAND_IN}": STAND_IN_ADDRESS,
             "get services": json.dumps({"items": self.services}),
-            "trial-restore-test-probe": f"reached:{self.reached}\n",
+            f"exec {chartrestoretest.PROBER} ": f"reached:{self.reached}\n",
             "restore_test WHERE": self.tested,
         }
         if "get jobs,pods" in said:
             return 0, self.left.pop(0) if len(self.left) > 1 else self.left[0]
         if f"get pod {chartrestoretest.DECOY}" in said:
             return 0, DECOY_ADDRESS
-        if said.endswith(f"{DECOY_ADDRESS} 5432"):
-            return 0, f"reached:{self.escaped}\n"
-        if said.endswith("waterfall-postgres 5432"):
-            return 0, f"reached:{self.production}\n"
+        ports = {f"{DECOY_ADDRESS} 5432": self.escaped, "waterfall-postgres 5432": self.production}
+        for end, port in ports.items():
+            if said.endswith(end):
+                return 0, f"reached:{port}\n"
         for marker, answer in answers.items():
             if marker in said:
                 return 0, answer
         return 0, ""
 
 
-def trial_on(cluster: Cluster) -> RestoreTestTrial:
-    clock = Clock(now=iter(range(100_000)).__next__, pause=lambda _seconds: None)
+class Time:
+    """A time that passes by the pauses of the trial alone."""
+
+    def __init__(self) -> None:
+        self.at = 0.0
+
+    def now(self) -> float:
+        return self.at
+
+    def pause(self, seconds: float) -> None:
+        self.at += seconds
+
+
+def trial_on(cluster: Cluster, time: Time | None = None) -> RestoreTestTrial:
+    time = time or Time()
+    clock = Clock(now=time.now, pause=time.pause)
     return RestoreTestTrial(["kubectl", "-n", "waterfall"], cluster.read, "image:tag", clock)
+
+
+def deleted(name: str) -> str:
+    """Return the deletion of a pod of the trial, forced so that its name is free at once."""
+    return (
+        f"kubectl -n waterfall delete pod {name} --grace-period=0 --force --wait=false "
+        "--ignore-not-found"
+    )
+
+
+def probes_of_the_decoy(cluster: Cluster) -> list[str]:
+    return [said for said in cluster.ran if said.endswith(f"{DECOY_ADDRESS} 5432")]
+
+
+def probes_of_the_stand_in(cluster: Cluster) -> list[str]:
+    return [said for said in cluster.ran if f"exec {chartrestoretest.PROBER} " in said]
+
+
+# The probes made within POLICY_DELAY: the first, then one after each pause.
+BOUND = int(chartrestoretest.POLICY_DELAY / PAUSE) + 1
 
 
 @pytest.mark.requirement("WF-EXP-0060-A")
@@ -385,9 +445,8 @@ def test_the_trial_plans_the_test_finds_it_closed_then_gone_and_inscribed() -> N
         f"kubectl -n waterfall create job trial-schedule-backup {scheduler}",
         f"kubectl -n waterfall create job trial-schedule-restore-test {scheduler}",
     ]
-    (probe,) = [said for said in cluster.ran if "trial-restore-test-probe" in said]
-    assert probe.endswith("10.244.0.42 5432 8000 8080 9000")
-    assert "--image=image:tag" in probe
+    (probe,) = probes_of_the_stand_in(cluster)
+    assert probe.endswith(f"{STAND_IN_ADDRESS} 5432 8000 8080 9000")
     assert sum("get jobs,pods" in said for said in cluster.ran) == 2
     assert any(f"finished_at >= '{SINCE}'" in said for said in cluster.ran)
     # The decoy started before the test, probed from the pod of the test, then deleted.
@@ -395,30 +454,146 @@ def test_the_trial_plans_the_test_finds_it_closed_then_gone_and_inscribed() -> N
     started = next(i for i, said in enumerate(cluster.ran) if f"run {decoy}" in said)
     scheduled = next(i for i, said in enumerate(cluster.ran) if "schedule-restore-test" in said)
     assert started < scheduled
-    pod = "exec waterfall-restore-test-0193a0b2-x -c api"
-    probes = [said for said in cluster.ran if pod in said and said.endswith(" 5432")]
-    assert [said.split()[-2] for said in probes] == ["waterfall-postgres", DECOY_ADDRESS]
-    assert f"kubectl -n waterfall delete pod {decoy} --wait=false --ignore-not-found" in cluster.ran
+    # [US-4410] #6146: the ports are probed on a stand-in under the labels of the test, which
+    # listens and is waited for, from a durable pod of the namespace without them, waited for
+    # Ready and asked into; both deleted with the others.
+    stand_in = chartrestoretest.STAND_IN
+    prober = chartrestoretest.PROBER
+    standing = next(i for i, said in enumerate(cluster.ran) if f"run {stand_in} " in said)
+    (proving,) = [i for i, said in enumerate(cluster.ran) if f"run {prober} " in said]
+    prober_ready = cluster.ran.index(
+        f"kubectl -n waterfall wait --for=condition=Ready pod/{prober} --timeout=600s"
+    )
+    waited = next(i for i, said in enumerate(cluster.ran) if f"exec {stand_in} " in said)
+    probed = cluster.ran.index(probe)
+    assert standing < proving < prober_ready < waited < probed
+    assert (
+        f"--labels={','.join(f'{k}={v}' for k, v in sorted(TESTER.items()))} "
+        in cluster.ran[standing]
+    )
+    assert "--labels" not in cluster.ran[proving]
+    assert "--image=image:tag" in cluster.ran[proving]
+    assert deleted(stand_in) in cluster.ran
+    assert deleted(prober) in cluster.ran
+    # [US-4410] #6146: from a pod of its own under the labels of the test, not by `kubectl exec` in
+    # the pod of the test, which has often ended: it is not exec'd but for its API to listen.
+    # One durable pod under the labels of the test, waited for Ready, asked into for each probe.
+    confined = chartrestoretest.CONFINED
+    (starting,) = [said for said in cluster.ran if f"run {confined} " in said]
+    selector = ",".join(f"{key}={value}" for key, value in sorted(TESTER.items()))
+    assert f"--labels={selector} " in starting
+    assert "--rm" not in starting
+    assert "--image=image:tag" in starting
+    ready = f"wait --for=condition=Ready pod/{confined} "
+    waiting = next(i for i, said in enumerate(cluster.ran) if ready in said)
+    asked = [i for i, said in enumerate(cluster.ran) if f"exec {confined} " in said]
+    assert cluster.ran.index(starting) < waiting < asked[0]
+    assert [cluster.ran[i].split()[-2] for i in asked] == [DECOY_ADDRESS, "waterfall-postgres"]
+    assert deleted(confined) in cluster.ran
+    assert not [
+        said
+        for said in cluster.ran
+        if "python3 -c import socket, sys" in said and "exec waterfall-restore-test" in said
+    ]
+    assert deleted(decoy) in cluster.ran
 
 
 @pytest.mark.requirement("WF-EXP-0060-A")
-def test_a_pod_of_the_test_that_reaches_a_pod_the_policy_does_not_name_fails_the_trial() -> None:
+def test_a_policy_that_binds_the_decoy_late_is_waited_for_not_mistaken_for_a_leak() -> None:
+    # [US-4410] #6263: the first probes from a pod of the test's labels reach the decoy, then not.
+    cluster = Cluster()
+    cluster.late_decoy = 3
+    trial_on(cluster).hold()
+    assert len(probes_of_the_decoy(cluster)) == 4
+    assert len(probes_of_the_stand_in(cluster)) == 1
+
+
+@pytest.mark.requirement("WF-EXP-0060-A")
+def test_a_policy_that_binds_the_stand_in_late_is_waited_for_not_mistaken_for_a_leak() -> None:
+    # [US-4410] #6263: the first probes reach the stand-in, then not; the probe creates no pod.
+    cluster = Cluster()
+    cluster.late_stand_in = 3
+    trial_on(cluster).hold()
+    assert len(probes_of_the_stand_in(cluster)) == 4
+    assert sum(f"run {chartrestoretest.PROBER} " in said for said in cluster.ran) == 1
+    assert len(probes_of_the_decoy(cluster)) == 1
+
+
+@pytest.mark.requirement("WF-EXP-0060-A")
+def test_a_production_unreached_while_the_policy_is_applied_is_asked_again() -> None:
+    # [US-4410] #6263: the PostgreSQL is asked again with the decoy, within the same bound.
+    cluster = Cluster()
+    cluster.late_production = 2
+    trial_on(cluster).hold()
+    production = [said for said in cluster.ran if said.endswith("waterfall-postgres 5432")]
+    assert len(production) == 3
+    assert len(probes_of_the_decoy(cluster)) == 3
+
+
+@pytest.mark.requirement("WF-EXP-0060-A")
+def test_a_decoy_still_reached_after_the_policy_delay_fails_the_trial_and_deletes_the_pods() -> (
+    None
+):
+    # [US-4410] A real leak fails at the bound of POLICY_DELAY, not at that of a backup.
     cluster = Cluster(confined=("5432", "5432"))
+    time = Time()
     with pytest.raises(TrialError, match="does not name"):
+        trial_on(cluster, time).hold()
+    assert len(probes_of_the_decoy(cluster)) == BOUND
+    assert time.at == chartrestoretest.POLICY_DELAY
+    for name in (
+        chartrestoretest.CONFINED,
+        chartrestoretest.DECOY,
+        chartrestoretest.STAND_IN,
+        chartrestoretest.PROBER,
+    ):
+        assert deleted(name) in cluster.ran
+
+
+@pytest.mark.requirement("WF-EXP-0060-A")
+def test_a_test_that_ends_before_the_probes_does_not_change_what_they_prove() -> None:
+    # [US-4410] #6146: a test of a few seconds is over when it is looked at; its ports are proved
+    # closed on a stand-in under its labels, and nothing is asked into its pod.
+    cluster = Cluster()
+    cluster.phase = "Succeeded"
+    trial_on(cluster).hold()
+    assert not [said for said in cluster.ran if said.split()[3:4] == ["exec"] and "-c api" in said]
+    assert probes_of_the_stand_in(cluster)
+    assert any(f"finished_at >= '{SINCE}'" in said for said in cluster.ran)
+
+
+@pytest.mark.requirement("WF-EXP-0060-A")
+def test_a_stand_in_that_never_listens_fails_the_trial_and_is_deleted() -> None:
+    class Deaf(Cluster):
+        def read(self, command: list[str]) -> tuple[int, str]:
+            if f"exec {chartrestoretest.STAND_IN} " in " ".join(command):
+                self.ran.append(" ".join(command))
+                return 1, ""
+            return super().read(command)
+
+    cluster = Deaf()
+    with pytest.raises(TrialError, match="stand-in of the test did not listen"):
         trial_on(cluster).hold()
-    decoy = chartrestoretest.DECOY
-    assert f"kubectl -n waterfall delete pod {decoy} --wait=false --ignore-not-found" in cluster.ran
+    assert deleted(chartrestoretest.STAND_IN) in cluster.ran
 
 
 def test_a_probe_that_reaches_not_even_the_production_fails_the_trial() -> None:
     # Else a probe that reaches nothing would say the test confined.
+    cluster = Cluster(confined=("", ""))
     with pytest.raises(TrialError, match="does not reach the PostgreSQL"):
-        trial_on(Cluster(confined=("", ""))).hold()
+        trial_on(cluster).hold()
+    assert len(probes_of_the_decoy(cluster)) == BOUND
 
 
 def test_a_port_of_the_test_reached_from_the_namespace_fails_the_trial() -> None:
+    # [US-4410] At the bound of POLICY_DELAY, from the one pod that probes.
+    cluster = Cluster(reached="8000")
+    time = Time()
     with pytest.raises(TrialError, match="reaches the ports 8000 of the test"):
-        trial_on(Cluster(reached="8000")).hold()
+        trial_on(cluster, time).hold()
+    assert len(probes_of_the_stand_in(cluster)) == BOUND
+    assert time.at == chartrestoretest.POLICY_DELAY
+    assert sum(f"run {chartrestoretest.PROBER} " in said for said in cluster.ran) == 1
 
 
 def test_a_service_that_selects_the_pod_of_the_test_fails_the_trial() -> None:

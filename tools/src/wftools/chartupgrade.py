@@ -31,7 +31,8 @@ same through all, none replaced nor restarted:
   one — every pod of the platform's images is of N+1, and was made after the migrations ended —;
   and the exporter of PostgreSQL signs in as ``waterfall_monitor``, which a platform installed
   before US-4410 has not until the hook ``monitor-role`` makes it: ``pg_up 1``, read from the pod
-  of Prometheus (#6106);
+  of Prometheus (#6106), and the exporter of Redis reads Redis: ``redis_up 1``, read there too
+  (#6143);
 - the rollback to N, on the schema of N+1: the pods are of N again, and the schema is the one N+1
   left, no migration undone nor run;
 - the upgrade to N+1 again: its hook of migrations runs anew, and no migration already applied runs
@@ -152,6 +153,8 @@ MIGRATE = f"job/{chart.RELEASE}-migrate"
 PROMETHEUS = f"statefulset/{chart.RELEASE}-prometheus"
 EXPORTER_METRICS = f"http://{chart.RELEASE}-postgres-exporter:9187/metrics"
 """Where the Prometheus of the chart collects the exporter of PostgreSQL (US-4410)."""
+REDIS_METRICS = f"http://{chart.RELEASE}-redis-exporter:9121/metrics"
+"""Where it collects the exporter of Redis (#6143)."""
 JOB = "jsonpath={.metadata.uid}|{.status.succeeded}|{.status.completionTime}"
 
 Read = Callable[[list[str]], tuple[int, str]]
@@ -458,6 +461,16 @@ def check_monitored(metrics: str, passage: str) -> None:
         raise UpgradeError(message)
 
 
+def check_redis_monitored(metrics: str, passage: str) -> None:
+    """Hold that the exporter of Redis reads Redis, by the metrics it served Prometheus."""
+    if not re.search(r"^redis_up 1$", metrics, re.MULTILINE):
+        message = (
+            f"after {passage}, redis_up is not 1: the exporter of Redis does not read Redis, "
+            "or Prometheus does not reach it"
+        )
+        raise UpgradeError(message)
+
+
 def check_schema(found: str, expected: str, passage: str) -> None:
     """Hold that the schema is at the revision a passage must leave it at."""
     if found.strip() != expected:
@@ -642,7 +655,7 @@ class Upgrade:
         return now
 
     def check_monitored(self, passage: str) -> None:
-        """Hold that the exporter of PostgreSQL signs in, read where Prometheus collects it."""
+        """Hold that the exporters of PostgreSQL and Redis say their component up, as read."""
         metrics = self.output(
             [
                 *self.trial.kubectl,
@@ -658,8 +671,24 @@ class Upgrade:
             "read the metrics of the exporter of PostgreSQL from the pod of Prometheus",
         )
         check_monitored(metrics, passage)
+        redis = self.output(
+            [
+                *self.trial.kubectl,
+                "exec",
+                PROMETHEUS,
+                "--container",
+                "prometheus",
+                "--",
+                "wget",
+                "-qO-",
+                REDIS_METRICS,
+            ],
+            "read the metrics of the exporter of Redis from the pod of Prometheus",
+        )
+        check_redis_monitored(redis, passage)
         print(
-            f"  after {passage}, the exporter of PostgreSQL signs in as waterfall_monitor, pg_up 1",
+            f"  after {passage}, the exporter of PostgreSQL signs in as waterfall_monitor, pg_up 1,"
+            " and that of Redis reads Redis, redis_up 1",
             flush=True,
         )
 

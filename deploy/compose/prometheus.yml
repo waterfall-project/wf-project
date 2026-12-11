@@ -9,7 +9,8 @@
 # instance each: Garage, at the name its certificate bears, through its proxy in TLS, with the token
 # of the metrics, which Compose gives as a secret; Keycloak, on its interface of management, at its
 # name on the network keycloak-management, which it and Prometheus alone join; PostgreSQL and Redis,
-# through their exporters, in HTTP, each of which reaches its component in TLS.
+# through their exporters, in HTTP, at their names on the network exporters, which they and
+# Prometheus alone join, each of which reaches its component in TLS.
 # The chart collects the same (templates/_prometheus.tpl).
 global:
   scrape_interval: 15s
@@ -57,7 +58,7 @@ scrape_configs:
       - targets: [keycloak-management:9000]
   - job_name: postgres
     static_configs:
-      - targets: [postgres-exporter:9187]
+      - targets: [postgres-exporter-metrics:9187]
   - job_name: redis
     static_configs:
-      - targets: [redis-exporter:9121]
+      - targets: [redis-exporter-metrics:9121]

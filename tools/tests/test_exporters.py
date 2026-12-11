@@ -19,7 +19,7 @@ import pytest
 import yaml
 from test_chartprometheus import container, environment, named, rendered
 
-from wftools import REPOSITORY, chart, charttrial
+from wftools import REPOSITORY, chart, charttrial, transport
 from wftools.chart import ChartError
 
 pytestmark = [pytest.mark.story("US-4410")]
@@ -97,7 +97,7 @@ def test_prometheus_collects_the_exporters_of_the_compose() -> None:
     for job, service in JOBS.items():
         assert collected[job] == {
             "job_name": job,
-            "static_configs": [{"targets": [f"{service}:{EXPORTERS[service]}"]}],
+            "static_configs": [{"targets": [f"{service}-metrics:{EXPORTERS[service]}"]}],
         }
 
 
@@ -151,7 +151,7 @@ def test_the_notice_names_the_flows_of_the_exporters_under_tfx_09() -> None:
             ("Redis", "`rediss://`", 9121),
         ):
             (row,) = [row for row in table if row.startswith(f"| {component}, par son exportateur")]
-            assert f"-exporter:{port}`" in row, (notice, component)
+            assert re.search(rf"-exporter(-metrics)?:{port}`", row), (notice, component)
             assert f"en TLS, {said} | HTTP |" in row, (notice, component)
 
 
@@ -409,11 +409,12 @@ def given(path: str, memory: str | int) -> dict[str, Any]:
 def test_each_component_in_go_collects_under_three_quarters_of_its_limit_of_memory() -> None:
     # #6100: the Go runtime does not see the limit of its cgroup; told three quarters of it, as
     # under Compose (GOMEMLIMIT beside each mem_limit), it collects before the kernel kills. A
-    # container without a limit, the default but for the exporters, is told none.
+    # container without a limit, the default for the proxies, is told none; the supervision is
+    # bounded as under Compose, 512m, 128m and 512m ([US-4410], #6143).
     assert go_limits(rendered()) == {
-        "prometheus": None,
-        "alertmanager": None,
-        "grafana": None,
+        "prometheus": "384MiB",
+        "alertmanager": "96MiB",
+        "grafana": "384MiB",
         "front-proxy": None,
         "storage-proxy": None,
         "postgres-exporter": "48MiB",
@@ -467,3 +468,46 @@ def test_a_limit_whose_three_quarters_fall_on_no_byte_or_in_milli_stops_the_rend
     # GOMEMLIMIT of 0 makes the Go runtime collect without ceasing; milli-bytes are no memory.
     with pytest.raises(ChartError, match=rf"grafana\.resources\.limits\.memory.*\"{memory}\""):
         rendered(given("grafana.resources", memory))
+
+
+@pytest.mark.chart
+def test_the_chart_bounds_the_supervision_by_default_as_the_compose_does() -> None:
+    # [US-4410] #6143: without a limit, the helper gives GOMEMLIMIT to none of the three, and the
+    # fix of #6100 has no effect on them unless the operator sets one.
+    services = compose()["services"]
+    kubernetes = {"512m": "512Mi", "128m": "128Mi"}
+    objects = rendered()
+    for kind, component, _ in list(GO)[:3]:
+        pod = named(objects, kind, component)["spec"]["template"]["spec"]
+        (each,) = [item for item in pod["containers"] if item["name"] == component]
+        assert each["resources"]["limits"]["memory"] == kubernetes[services[component]["mem_limit"]]
+
+
+def test_the_exporters_listen_on_a_network_that_prometheus_alone_joins() -> None:
+    # [US-4410] #6143: the Compose has no NetworkPolicy; a network of their own, as keycloak's
+    # management, stands for it. The exporters keep the network of the platform to reach their
+    # component, and listen at their name on the other; the trial of the transport tries that the
+    # API reaches neither 9187 nor 9121.
+    found = compose()
+    assert found["networks"]["exporters"] == {"internal": True}
+    joining = {
+        name
+        for name, service in found["services"].items()
+        if "exporters" in service.get("networks", {})
+    }
+    assert joining == {"prometheus", *EXPORTERS}
+    metrics = {
+        "postgres-exporter": ("postgres-exporter-metrics", 9187),
+        "redis-exporter": ("redis-exporter-metrics", 9121),
+    }
+    for exporter, (alias, port) in metrics.items():
+        service = found["services"][exporter]
+        assert service["networks"] == {"default": {}, "exporters": {"aliases": [alias]}}
+        listened = [*service.get("command", []), *service["environment"].values()]
+        assert any(f"{alias}:{port}" in str(word) for word in listened), exporter
+    collected = jobs((COMPOSE / "prometheus.yml").read_text(encoding="utf-8"))
+    for job, exporter in JOBS.items():
+        alias, port = metrics[exporter]
+        assert collected[job]["static_configs"] == [{"targets": [f"{alias}:{port}"]}]
+    for exporter, port in EXPORTERS.items():
+        assert transport.COMPOSE.closed[exporter] == (exporter, port)

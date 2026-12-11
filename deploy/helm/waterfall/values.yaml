@@ -271,8 +271,14 @@ prometheus:
     errorRate: "0.05"
     errorRateWindowSeconds: 300
   # Its GOMEMLIMIT, as that of Alertmanager, Grafana, the exporters and the proxies in TLS, written in
-  # Go, is three quarters of its limit of memory, when it is given one (compose.prod.yaml).
-  resources: {}
+  # Go, is three quarters of its limit of memory, when it is given one (compose.prod.yaml). Those of
+  # Prometheus, Alertmanager and Grafana are the Compose's, 512m, 128m and 512m (#6143).
+  # The request is a quarter of the limit: without one, Kubernetes reserves the whole limit.
+  resources:
+    requests:
+      memory: 128Mi
+    limits:
+      memory: 512Mi
   # The Prometheus of the operator (`enabled: false`), as the peers of a NetworkPolicy — a
   # namespaceSelector and a podSelector of its pods —: the only pods that reach the exporters of
   # PostgreSQL and Redis, at 9187 and 9121, and collect their metrics there (#6103), as
@@ -297,7 +303,12 @@ alertmanager:
     recipient: ""
     requireTls: true
     user: ""
-  resources: {}
+  # The request is a quarter of the limit: without one, Kubernetes reserves the whole limit.
+  resources:
+    requests:
+      memory: 32Mi
+    limits:
+      memory: 128Mi
 
 # Grafana, the dashboard of the operator (US-2880, WF-OBS-0030): the dashboard the chart delivers,
 # on the one source that is the Prometheus of the chart, served by the ingress under /grafana, with
@@ -310,7 +321,12 @@ grafana:
   image: grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
   adminUser: operator
   prometheusUrl: ""
-  resources: {}
+  # The request is a quarter of the limit: without one, Kubernetes reserves the whole limit.
+  resources:
+    requests:
+      memory: 128Mi
+    limits:
+      memory: 512Mi
 
 # The backups planned, kept and copied outside the platform (US-2910).
 backups:
