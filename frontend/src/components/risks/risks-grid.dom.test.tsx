@@ -3,6 +3,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { components } from "@/api/generated/schema";
@@ -325,6 +326,29 @@ describe("the grid of the risks", () => {
     expect(
       RISK_GRID.columns.reduce((width, column) => width + column.width, 0),
     ).toBeLessThanOrEqual(PANE_AT_1366);
+  });
+
+  it("keeps the widths of the columns of the register — the label at 144, the cost at the occurrence and the reestimated of the occurred at 120 — and the tooltip of a label they cut [US-4370] [US-3780] (#5773)", () => {
+    const width = (key: string) => RISK_GRID.columns.find((column) => column.key === key)?.width;
+    expect(width("label")).toBe(144);
+    expect(width("occurrence_cost")).toBe(120);
+    expect(width("occurred_reestimated_amount")).toBe(120);
+    // The grid lays out the amounts at their width (the label stretches to the pane); the label
+    // it cuts says itself whole.
+    const { container } = renderRisks();
+    const label = "Retard de livraison des armoires";
+    const cols = [...container.querySelectorAll("col")].map((col) => col.style.width);
+    expect(cols[OCCURRENCE]).toBe("120px");
+    expect(cols[REESTIMATED]).toBe("120px");
+    // The label has no width on its `<col>`, it stretches: its 144 shows in the table, which is no
+    // narrower than the sum of the columns (144 + 80 + 104 + 104 + 120 + 120 + 88 + 88 + 80 + 44).
+    // The test document drops a width it cannot compute: the page as the server writes it says it.
+    expect(renderToStaticMarkup(risksGrid(risksOf("risks"), "fr"))).toContain(
+      'style="width:max(100%, 972px)"',
+    );
+    const link = screen.getByRole("link", { name: label });
+    expect(link).toHaveClass("truncate");
+    expect(link).toHaveAttribute("title", label);
   });
 
   it("sorts by the cost at the occurrence and by the reestimated amount of the occurred risks, as the contract does, and offers no sort on the cell of the matrix [WF-RIS-0050-A]", async () => {

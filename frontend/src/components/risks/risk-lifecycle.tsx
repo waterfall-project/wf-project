@@ -118,10 +118,7 @@ export function DeclareOccurrence({
   readonly risk: Risk;
   /** The address of the estimate of the revision, where a refused update is corrected. */
   readonly estimate?: string | undefined;
-  /**
-   * Whether a revision is in progress: the revision shown is the draft one. The note on a report
-   * that could not be read in time is for a project without one (#5666).
-   */
+  /** Whether a revision is in progress; see `inProgress` of `OccurrencePanel`. */
   readonly inProgress?: boolean | undefined;
 }) {
   const t = useTranslations("riskOccurrence");

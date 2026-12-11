@@ -1112,7 +1112,7 @@ réexamen précédent — écartées (#5684).
 
 ## US-4370 — Trois mineurs des écrans des risques, reçus d'EP-30
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — constats de revue (#5773)
 - **opérations** : aucune
 - **issue** : 5963
