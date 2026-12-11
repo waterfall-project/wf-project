@@ -262,13 +262,20 @@ test("slides the detail of a risk over the page, goes through the risks from its
     page.getByRole("dialog").first().getByRole("link", { name: "Risque précédent" }),
   ).toBeVisible({ timeout: WORKING });
   // Escape closes it, and the focus is the row of the risk shown. The step just clicked holds the
-  // focus and the pointer, so its tooltip is open, or opens as its delay runs: it is the topmost
-  // layer, and the first Escape dismisses it, the next closes the sheet. Which of the two the key
-  // finds depends on that delay, so press it until the sheet is closed, one key at a time.
-  await expect(async () => {
-    await page.keyboard.press("Escape");
-    await expect(page).toHaveURL(RISKS, { timeout: 1000 });
-  }).toPass({ timeout: WORKING });
+  // focus, and its tooltip, the topmost layer, would take the first Escape. To leave one Escape
+  // for the sheet, the pointer goes out of the way and the focus is given to the "previous" step
+  // (a command's tooltip opens on the focus): its tooltip is awaited, dismissed by an Escape of
+  // its own, and the sheet is still there before the one Escape that closes it.
+  await page.mouse.move(0, 0);
+  await sheet.getByRole("link", { name: "Risque précédent" }).focus();
+  const tooltip = page.getByRole("tooltip");
+  await expect(tooltip.first()).toBeVisible({ timeout: WORKING });
+  await page.keyboard.press("Escape");
+  await expect(tooltip).toHaveCount(0);
+  await expect(page).toHaveURL(/risk=/);
+  await expect(page.getByRole("dialog").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(RISKS, { timeout: WORKING });
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect
     .poll(() =>
