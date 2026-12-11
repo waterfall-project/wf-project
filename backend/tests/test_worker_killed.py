@@ -221,4 +221,6 @@ def test_a_worker_stopped_during_the_application_of_an_import_leaves_the_project
     process.stopped_then_taken_up("import_apply", stop, unchanged=unchanged, ended=ended)
     assert read(api, stage, import_id)["status"] == "applied"
     assert len(nodes(database)) == len(before) + 2
-    assert process.bucket.size(key) is None
+    # The file goes once the transaction of the task is committed (#6121): the task is seen
+    # ``succeeded`` an instant before, so the storage is waited for, not read once (#6187).
+    wait_for(lambda: process.bucket.size(key) is None)
