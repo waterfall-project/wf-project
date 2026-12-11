@@ -116,10 +116,93 @@ beforeEach(() => {
     "GET /projects/{project_id}": "project",
     "GET /projects/{project_id}/revisions": "revisions",
     "GET /projects/{project_id}/revisions/{revision_id}": "revision",
+    "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures",
+    "GET /projects/{project_id}/risks": "risks",
+    "GET /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rebase":
+      "structure_rebase_report_risk",
   };
 });
 
 describe("the screen of the revisions of a project", () => {
+  it("shows, above the history, what depends on the project in its current revision, read of the structures and of the risks [US-4230]", async () => {
+    const page = html(await RevisionsPage(at()));
+    expect(callTo("GET /projects/{project_id}/revisions/{revision_id}/structures")?.path).toBe(
+      `/projects/${PROJECT}/revisions/${DRAFT}/structures`,
+    );
+    expect(callTo("GET /projects/{project_id}/risks")?.query.get("states")).toBe("identified");
+    expect(page.indexOf("Ce qui dépend du projet")).toBeLessThan(
+      page.indexOf("Historique des révisions"),
+    );
+    const panel = table(page, "Ce qui dépend du projet");
+    expect(panel).toContain("Avenant 2 — reprise des essais Avenant À jour");
+    // The own estimate of the risk dismissed is not a line.
+    expect(panel).not.toContain("Indisponibilité de l’automaticien");
+  });
+
+  it("says out of date, and since when, an amendment the service dates, and what it prevents; the update unavailable names what it lacks [US-4230] [WF-IHM-0090-A]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures_amendments",
+    };
+    const page = html(await RevisionsPage(at()));
+    const panel = table(page, "Ce qui dépend du projet");
+    expect(panel).toContain("Avenant 2 — reprise des essais Avenant À actualiser depuis le");
+    expect(panel).toContain("Sa contractualisation commence par sa mise à jour.");
+    expect(offered(page, "Mettre à jour l’avenant")).toBe("unavailable");
+  });
+
+  it("lists no own estimate, and keeps the amendments, when the risks are refused in 403 [US-4230] [WF-RIS-0070]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures_amendments",
+      // The contract of `listRisks` does not declare the 403 the screen expects of it: cast.
+      "GET /projects/{project_id}/risks": {
+        problem: { code: "PERMISSION_MISSING", status: 403 },
+      } as never,
+    };
+    const page = html(await RevisionsPage(at()));
+    const panel = table(page, "Ce qui dépend du projet");
+    expect(panel).toContain("Avenant 2 — reprise des essais");
+    expect(panel).not.toContain("Devis propre d’un risque");
+    expect(
+      callTo("GET /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rebase"),
+    ).toBeUndefined();
+  });
+
+  it("reads every page of the risks identified, one after the other [US-4230]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /projects/{project_id}/risks": ["risks_page", "risks_opportunity"],
+    };
+    html(await RevisionsPage(at()));
+    const asked = calls().filter((call) => call.route === "GET /projects/{project_id}/risks");
+    expect(asked.map((call) => call.query.get("offset"))).toEqual(["0", "2"]);
+  });
+
+  it("says that what an own estimate out of date prevents could not be determined, when its report cannot be read [US-4230]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures_amendments",
+      "GET /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rebase": {
+        problem: { code: "INTERNAL_ERROR", status: 500 },
+      },
+    };
+    const markup = html(await RevisionsPage(at()));
+    const panel = table(markup, "Ce qui dépend du projet");
+    expect(panel).toContain("Risque de reprise");
+    expect(panel).toContain("Ce qu’il empêche n’a pas pu être déterminé.");
+  });
+
+  it("shows no panel without a current revision [US-4230]", async () => {
+    server.answers = {
+      ...server.answers,
+      "GET /projects/{project_id}": "project_without_current_revision",
+    };
+    const page = html(await RevisionsPage(at()));
+    expect(text(page)).not.toContain("Ce qui dépend du projet");
+    expect(callTo("GET /projects/{project_id}/revisions/{revision_id}/structures")).toBeUndefined();
+  });
+
   it("shows the report of the import its address names above the history, as the screen of the project does [WF-RIS-0050-A] [WF-IHM-0010-A]", async () => {
     server.answers = { ...server.answers, [GET_IMPORT]: "import_analysed" };
     const page = html(await RevisionsPage(at({ import: IMPORT })));
@@ -222,10 +305,9 @@ describe("the screen of the revisions of a project", () => {
 });
 
 describe("the screen of the revisions, the history and its commands alone (US-2370)", () => {
-  const STRUCTURES = "GET /projects/{project_id}/revisions/{revision_id}/structures";
   const PROPOSAL = "GET /projects/{project_id}/revisions/{revision_id}/rate-update";
 
-  it("reads neither the cost structures nor the rate update, whatever the revision it reads in, and lists none of them", async () => {
+  it("reads no rate update, whatever the revision it reads in, and lists no cost structures nor rates (the panel of what depends on the project reads them for the current revision, US-4230)", async () => {
     for (const revision of [DRAFT, REFERENCE]) {
       server.answers = {
         ...server.answers,
@@ -234,7 +316,6 @@ describe("the screen of the revisions, the history and its commands alone (US-23
       };
       server.clients = [];
       const page = html(await RevisionsPage(at({ revision_id: revision })));
-      expect(callTo(STRUCTURES)).toBeUndefined();
       expect(callTo(PROPOSAL)).toBeUndefined();
       expect(text(page)).not.toContain("Structures de coûts");
       expect(text(page)).not.toContain("Taux du référentiel");

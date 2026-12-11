@@ -215,21 +215,26 @@ export default async function PlanningPage({
             screen.read.structure_id,
           )}
         />
-        <StructureCommands
-          structure={screen.structures?.read}
-          version={screen.structureVersion}
-          commands={screen.commands}
-          mergeOffer={findOffer(
-            screen.reading.revision?.available_commands ?? [],
-            "merge_structure",
-          )}
-          revision={revision}
-        />
+        {/* The commands under the update of the amendment, which its contractualisation runs first
+            ahead of the entries of the grid (US-4240). */}
         <OwnEstimateScope
           structure={screen.read}
           commands={screen.commands}
           gated={screen.gated}
           revision={revision}
+          version={screen.structureVersion}
+          head={
+            <StructureCommands
+              structure={screen.structures?.read}
+              version={screen.structureVersion}
+              commands={screen.commands}
+              mergeOffer={findOffer(
+                screen.reading.revision?.available_commands ?? [],
+                "merge_structure",
+              )}
+              revision={revision}
+            />
+          }
         >
           <GridCard fill>
             <PlanningWithGantt

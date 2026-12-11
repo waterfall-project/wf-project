@@ -926,3 +926,13 @@ message = 'assert not True'
 runs = [48689060952, 48689666903]
 frequency = "2 passages le 2026-12-11 vers 01:25 UTC (48689060952, #6197 ; 48689666903, #6191)"
 cause = "hypothèse : le test dépend de l'heure réelle de son exécution ; l'échéance de la lecture planifiée, calculée depuis l'installation, tombe autrement quand le passage tourne vers 1 h 25 UTC"
+
+# Le téléchargement de l'artefact `keycloak-image` par un morceau de `service / paths` échoue après cinq essais (#6203).
+[[known]]
+class = "infrastructure"
+family = "GitHub Actions, artefacts"
+issue = "#6203"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+message = 'Unable to download and extract artifact: Artifact download failed after \d+ retries'
+frequency = "1 passage (48694029999, file d'`epic/EP-42`, pr-6198, `service / paths (3/4)`, job 149677422122, `actions/download-artifact` de `keycloak-image`, de 01:58:35 à 02:11:29, « Artifact download failed after 5 retries » ; les trois autres morceaux l'ont téléchargé)"
+cause = "hypothèse : le stockage des artefacts de GitHub Actions ne sert pas le blob à un runner, cinq essais durant"

@@ -55,7 +55,7 @@ test("opens the amendment « Préparer un avenant » creates, names it in the ba
   }
 });
 
-test("says an amendment in arrears is late, updates it from the report, and offers the merge once it is up to date @shared [US-2640] [WF-IHM-0110-A]", async ({
+test("updates at its opening, without a question, an amendment in arrears whose update signals nothing, says it, and offers the merge @shared [US-4240] [WF-REV-0110-A]", async ({
   page,
   browser,
   playwright,
@@ -72,7 +72,7 @@ test("says an amendment in arrears is late, updates it from the report, and offe
       seeded.ids.revision,
       "Avenant en retard",
     );
-    // The main structure receives a task after the amendment was opened: the amendment is late.
+    // The main structure receives a task after the amendment was opened: it is to be updated.
     const written = await calls.post(
       `${API}/projects/${seeded.ids.project}/revisions/${seeded.ids.revision}/structures/${seeded.ids.structure}/nodes`,
       {
@@ -85,23 +85,21 @@ test("says an amendment in arrears is late, updates it from the report, and offe
       },
     );
     expect(written.status(), "POST nodes of the main structure").toBe(201);
+    // Opened after it: the update only carries the task added, and signals nothing — it is applied
+    // without a question, and a notice says so.
     await openHydrated(page, amendment);
-    await expect(page.getByRole("note").filter({ hasText: "est en retard" })).toBeVisible({
+    await expect(
+      page.getByRole("status").filter({ hasText: "il a été mis à jour d’office" }),
+    ).toBeVisible({ timeout: WORKING });
+    // Read anew: the amendment is up to date, the grid presents what the project received, and the
+    // merge is offered.
+    await expect(page.getByRole("note").filter({ hasText: "est à actualiser" })).toHaveCount(0, {
       timeout: WORKING,
     });
-    await expect(page.getByRole("button", { name: "Contractualiser l’avenant" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Mettre à jour l’avenant" }).click();
-    const form = page.getByRole("form", { name: "Mettre à jour l’avenant" });
-    await expect(form.getByRole("list", { name: "Écarts par changement" })).toContainText(
-      "1 reportée comme ajout",
-      { timeout: WORKING },
-    );
-    await expect(form.getByRole("table", { name: /écarts/i })).toContainText("Tâche reçue depuis");
-    await form.getByRole("button", { name: "Confirmer la mise à jour" }).click();
-    // Read anew: the amendment is up to date, and the merge is offered.
-    await expect(page.getByRole("note").filter({ hasText: "est en retard" })).toHaveCount(0, {
-      timeout: WORKING,
-    });
+    await expect(
+      page.getByRole("treegrid", { name: "Grille de planning" }).getByText("Tâche reçue depuis"),
+    ).toBeVisible({ timeout: WORKING });
+    await expect(page.getByRole("region", { name: "Mise à jour de l’avenant" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Contractualiser l’avenant" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Mettre à jour l’avenant" })).toHaveCount(0);
     // Contractualised at last, against the service, to the end of the worker.

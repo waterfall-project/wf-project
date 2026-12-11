@@ -29,6 +29,7 @@ import {
   type ProjectReading,
   readProjectContext,
 } from "@/components/context/reading";
+import { projectBreakdownExportView } from "@/components/exchanges/breakdown-export";
 import { LEAF_DENSITY, LEAF_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";
 import { SectionCard } from "@/components/shell/section-card";
@@ -166,7 +167,22 @@ function SpendingScreen({
   const { project } = reading;
   return (
     <Screen density={LEAF_DENSITY["FBS-4.4.5"]}>
-      <PageHeader title={t("functions.spending")} icon={LEAF_ICONS["FBS-4.4.5"]} />
+      <PageHeader
+        title={t("functions.spending")}
+        icon={LEAF_ICONS["FBS-4.4.5"]}
+        views={{
+          // A projection the API refuses has no table to export (US-4270).
+          exportMenu:
+            read.spending.kind === "refused"
+              ? undefined
+              : projectBreakdownExportView(reading.revision, "spending_detail", {
+                  basis: asked.basis,
+                  markedRevision: asked.revision,
+                  paymentDelays: asked.payment,
+                  subproject: asked.subproject,
+                }),
+        }}
+      />
       <SpendingSection
         spending={read.spending}
         asked={asked}

@@ -21,6 +21,8 @@ import { CONTRACT_ADDRESS, OFFSET } from "@/components/grid/query";
 import type { PagedList } from "@/navigation/pages";
 
 type ExchangeKind = components["schemas"]["ExchangeKind"];
+/** Every kind of export, the monthly breakdown tables included (US-4270). */
+export type ExportKind = components["schemas"]["ExportKind"];
 /**
  * The kinds of file the screen of the imports and exports makes. The monthly breakdown tables
  * (`spending_detail`, `workload_detail`, `portfolio_workload_detail`) are exported from their own

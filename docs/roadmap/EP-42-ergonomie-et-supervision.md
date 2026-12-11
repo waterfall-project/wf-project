@@ -732,7 +732,7 @@ guidé par un gabarit, **afin de** dire ce qui a changé une fois que je le sais
 
 ## US-4230 — La page des révisions rassemble ce qui dépend du projet, et dit « à actualiser »
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — WF-REV-0110, WF-REV-0050 et WF-RIS-0070 sont tenues par EP-08 et EP-30 ; l'US en rassemble les états sur un écran et en reprend les termes
 - **opérations** : `listCostStructures`, `listRisks`, `rebaseCostStructure`, `getStructureRebaseReport`, `listRevisions`
 - **issue** : 5929
@@ -763,7 +763,7 @@ sans compte rendu (WF-RIS-0070).
 
 ## US-4240 — Un avenant à actualiser dont la mise à jour ne signale rien se met à jour sans confirmation
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-REV-0110-A`
 - **opérations** : `listCostStructures`, `getStructureRebaseReport`, `rebaseCostStructure`, `getStructureMergeReport`, `mergeCostStructure`
 - **issue** : 5936
@@ -864,7 +864,7 @@ d'en-tête (US-4320).
 
 ## US-4270 — Les tables de ventilation mensuelle s'exportent en fichier Excel
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-IHM-0130-A`
 - **opérations** : `requestExport`, `getBackgroundTask`, `getBackgroundTaskResult`, `getProjectSpending`, `getProjectWorkload`, `getPortfolioWorkload`
 - **issue** : 5947
@@ -939,7 +939,7 @@ illisible, **afin de** passer d'automatique à manuel d'une touche (#5680).
 
 ## US-4300 — L'utilisateur donne une couleur aux tâches et aux jalons d'une chronologie
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-PLA-0140-A`
 - **opérations** : `listTimelines`, `getMe`, `updateMyPreferences`
 - **issue** : 5953
@@ -1011,7 +1011,7 @@ pages, **afin de** les reconnaître sans les déchiffrer un à un (#5681).
 
 ## US-4330 — L'histogramme de la charge se lit quand la charge est très en dessous de la capacité
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-PTF-0060 est tenue telle qu'elle est ; seule l'échelle du graphique change
 - **opérations** : `getPortfolioWorkload`, `getProjectWorkload`
 - **issue** : 5957

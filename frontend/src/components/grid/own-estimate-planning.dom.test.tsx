@@ -102,6 +102,7 @@ describe("the predecessors entered into the planning of an own estimate in arrea
             revisionId: STRUCTURE.revision_id,
             structureId: STRUCTURE.structure_id,
             label: "Indisponibilité de l'automaticien",
+            nature: "risk",
           }}
           late
           recompose={false}
@@ -168,6 +169,7 @@ describe("the predecessors entered into the planning of an own estimate in arrea
             revisionId: STRUCTURE.revision_id,
             structureId: STRUCTURE.structure_id,
             label: "Indisponibilité de l'automaticien",
+            nature: "risk",
           }}
           late
           recompose={false}

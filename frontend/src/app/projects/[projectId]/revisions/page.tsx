@@ -16,6 +16,8 @@
  * The opening of the current revision is the principal command of the card of the history, filled
  * (US-2130); the commands of the revision it reads in stay at the right of the title of the screen.
  *
+ * Above the history, the panel of what depends on the project (US-4230), for the current revision.
+ *
  * The report of the import the address names (`?import=`, which the screen of the project carries
  * here when no revision is readable) stands above the history, as on the screen of the project
  * (`readShownImport`, #1922); an address without it is read as before.
@@ -34,6 +36,8 @@ import { PurgedImport } from "@/components/exchanges/import-list";
 import { readEntry, readShownImport } from "@/components/exchanges/shown-import";
 import { PendingAddress } from "@/components/grid/pending-address";
 import type { Project } from "@/components/context/reading";
+import { readDependents } from "@/components/revisions/dependents-read";
+import { DependentsPanel } from "@/components/revisions/dependents-panel";
 import { type LastMarked, lastMarkedOf } from "@/components/revisions/last-marked";
 import { RevisionHistory, revisionCreation } from "@/components/revisions/revision-history";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
@@ -99,14 +103,23 @@ function RevisionsHeader({
 export default async function RevisionsPage(props: ProjectPageProps) {
   const address = await projectAddress(props, "revisions");
   const search = pageSearch(await props.searchParams);
-  const [read, revisions, session, named] = await Promise.all([
-    readProjectScreen(address),
+  const [{ read, dependents }, revisions, session, named] = await Promise.all([
+    // What depends on the project follows the project read (it names the current revision), but
+    // runs alongside the other reads.
+    readProjectScreen(address).then(async (screen) => {
+      const id = screen.project.current_revision_id;
+      return {
+        read: screen,
+        dependents: id == null ? [] : await readDependents(address.projectId, id),
+      };
+    }),
     // The same read as the banner's, once per request.
     listProjectRevisions(address.projectId),
     requestSession(),
     readShownImport(address.projectId, search),
   ]);
   const shown = readEntry(named);
+  const currentId = read.project.current_revision_id;
   return (
     <PendingAddress>
       <ContextBanner reading={read} />
@@ -127,6 +140,9 @@ export default async function RevisionsPage(props: ProjectPageProps) {
           />
         )}
         {named.kind === "purged" ? <PurgedImport /> : null}
+        {currentId == null ? null : (
+          <DependentsPanel projectId={address.projectId} revisionId={currentId} rows={dependents} />
+        )}
         <RevisionHistory
           revisions={revisions}
           context={read.context}

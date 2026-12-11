@@ -12,14 +12,14 @@ downloaded is US-1420/L2's.
 import asyncio
 import contextlib
 from datetime import date
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, cast, get_args
 from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
 from projects_support import PROJECTS, Scene, contribute, create, person, put_in_state
 from projects_support import scene as make_scene
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 from starlette.requests import ClientDisconnect
 from support import ContractClient
@@ -28,8 +28,17 @@ from task_handlers import deposit
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
 from waterfall.api.exports import DeliveredResponse, disposition
-from waterfall.core.exchanges.interface import ExportedFile, ExportOrder, exporters
+from waterfall.core.access_roles.tables import AccessRolePermission, Permission, UserAccessRole
+from waterfall.core.exchanges.interface import (
+    EXPORT_COMMANDS,
+    EXPORT_PERMISSIONS,
+    ExportedFile,
+    ExportKind,
+    ExportOrder,
+    exporters,
+)
 from waterfall.core.planning.interface import MS_PROJECT_EXPORTER
+from waterfall.core.projects.tables import Contributor
 from waterfall.core.revisions.commands import RevisionState, revision_commands
 from waterfall.core.revisions.interface import mark_revision
 from waterfall.platform.audit import Act
@@ -46,6 +55,7 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
     from openapi_core import OpenAPI
+    from projects_support import Person
     from realm import TestRealm
     from sqlalchemy import Engine
     from starlette.types import ASGIApp, Message, Scope
@@ -611,6 +621,112 @@ def test_the_result_is_read_by_the_account_that_asked_for_it_and_for_an_export_a
     # A task that produces no file, as the reading of the accounts does, has no result to download.
     synchronised = deposit(database, queue, "identity_sync", stage.manager.user_id)
     assert refusal(result(api, stage, str(synchronised)))[:2] == (404, "NOT_FOUND")
+
+
+def exported_by(api: ContractClient, stage: Scene, worker: Worker, who: Person, **body: Any) -> str:
+    """Have an account export (the schedule unless said) of a new revision, the worker run it."""
+    revision_id, _ = opened(api, stage)
+    path = f"{PROJECTS}/{stage.project['project_id']}/exports"
+    sent = {"kind": PLANNING, "revision_id": revision_id, **body}
+    answer = api.post(path, headers=who.headers, json=sent)
+    assert answer.status_code == 202, answer.text
+    task_id = answer.json()["task_id"]
+    assert worker.step()
+    followed = api.get(f"{TASKS}/{task_id}", headers=who.headers)
+    assert followed.json()["status"] == "succeeded", followed.text
+    return task_id
+
+
+def removed(database: Database, project_id: str, who: Person) -> None:
+    """Remove an account from the contributors of a project, around the service; its roles kept."""
+    with database.transaction() as session:
+        session.execute(
+            delete(Contributor).where(
+                Contributor.project_id == UUID(project_id),
+                Contributor.user_account_id == who.user_id,
+            )
+        )
+
+
+@pytest.mark.requirement("WF-ADM-0110-A")
+@pytest.mark.usefixtures("trial")
+def test_a_contributor_removed_from_the_project_after_asking_an_export_does_not_download_its_file(
+    api: ContractClient, stage: Scene, worker: Worker, database: Database, backups_bucket: Bucket
+) -> None:
+    # « Un contributeur retiré du projet après avoir demandé un export n'en télécharge pas le
+    # fichier » (WF-ADM-0110, #6164): the participant asks the schedule, the file is written, and
+    # she is removed from the project, keeping her role and her session, which still follows the
+    # task. The file is refused as the project is (404), and kept; inscribed again, she has it.
+    participant = stage.participant
+    project_id = stage.project["project_id"]
+    task_id = exported_by(api, stage, worker, participant)
+    removed(database, project_id, participant)
+    download = f"{TASKS}/{task_id}/result"
+    assert refusal(api.get(download, headers=participant.headers))[:2] == (404, "NOT_FOUND")
+    followed = api.get(f"{TASKS}/{task_id}", headers=participant.headers)
+    assert followed.status_code == 200, followed.text
+    assert followed.json()["result_url"] == download
+    assert stored(backups_bucket, f"exports/{task_id}.png") == len(CONTENT)
+    contribute(database, project_id, participant, "contributor")
+    again = api.get(download, headers=participant.headers)
+    assert (again.status_code, again.content) == (200, CONTENT)
+
+
+@pytest.mark.requirement("WF-ADM-0110-A")
+@pytest.mark.usefixtures("trial")
+@pytest.mark.parametrize(
+    "asked",
+    [
+        ({}, "planning.read"),
+        ({"kind": "estimate"}, "estimate.read"),
+        ({"kind": "remaining"}, "remaining.read"),
+    ],
+    ids=["ms_project_schedule", "estimate", "remaining"],
+)
+def test_the_file_of_an_export_is_judged_again_by_the_permission_of_its_kind(
+    api: ContractClient,
+    stage: Scene,
+    worker: Worker,
+    realm: TestRealm,
+    asked: tuple[dict[str, Any], str],
+) -> None:
+    # « un retrait de droits […] survenu entre-temps le refuse » (WF-ADM-0110, #6164): Léa, a
+    # contributor, exports under the permission of the kind, which her role then loses (the
+    # schedule, the estimate, the remaining); she keeps the others, the project still open to
+    # her, but no longer reads it, and is refused its file as that reading refuses (404).
+    body, lost = asked
+    database = stage.database
+    lea = person(database, realm, "planning.read", "estimate.read", "remaining.read", name="Léa")
+    project_id = stage.project["project_id"]
+    contribute(database, project_id, lea, "contributor")
+    task_id = exported_by(api, stage, worker, lea, **body)
+    with database.transaction() as session:
+        held = select(UserAccessRole.access_role_id).where(
+            UserAccessRole.user_account_id == lea.user_id
+        )
+        losing = select(Permission.id).where(Permission.code == lost)
+        session.execute(
+            delete(AccessRolePermission).where(
+                AccessRolePermission.access_role_id.in_(held),
+                AccessRolePermission.permission_id.in_(losing),
+            )
+        )
+    assert api.get(f"{PROJECTS}/{project_id}", headers=lea.headers).status_code == 200
+    refused = api.get(f"{TASKS}/{task_id}/result", headers=lea.headers)
+    assert refusal(refused)[:2] == (404, "NOT_FOUND")
+
+
+@pytest.mark.requirement("WF-ADM-0110-A")
+def test_each_kind_of_export_names_the_one_permission_that_judges_its_file() -> None:
+    # Named once for each kind (#6164): every kind has it, and the command of the revision of a
+    # kind of a project is listed to whoever holds that permission alone, as the request judges it.
+    assert set(EXPORT_PERMISSIONS) == set(get_args(ExportKind.__value__))
+    revision = RevisionState(
+        marked=False, no_task_running=True, has_tasks_and_lines=False, reference_correctable=False
+    )
+    for kind, command in EXPORT_COMMANDS.items():
+        listed = revision_commands((EXPORT_PERMISSIONS[kind],), None, "in_progress", revision)
+        assert command in [each for each, _ in listed], kind
 
 
 @pytest.mark.requirement("WF-DAT-0120-A")

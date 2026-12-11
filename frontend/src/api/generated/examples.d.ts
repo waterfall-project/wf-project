@@ -105,7 +105,7 @@ export interface Examples {
     200: "missing_rates" | "missing_rates_none";
   };
   "GET /projects/{project_id}/imports": {
-    200: "imports" | "imports_empty" | "imports_page";
+    200: "imports" | "imports_empty" | "imports_filtered" | "imports_page";
   };
   "GET /projects/{project_id}/imports/{import_id}": {
     200: "import_actual_costs_analysed" | "import_actual_costs_column_ignored" | "import_actual_costs_dotted_code" | "import_actual_costs_duplicate_line" | "import_actual_costs_first" | "import_actual_costs_task_purged" | "import_actual_costs_unknown_elements" | "import_analysed" | "import_analysing" | "import_apply_refused_permission" | "import_estimate_task_without_hours" | "import_planning_calendar_gap" | "import_planning_mismatch" | "import_planning_non_working_day" | "import_planning_other_constants" | "import_planning_provision_moved" | "import_planning_rejected" | "import_remaining_ambiguous_label" | "import_remaining_amount_rounded" | "import_remaining_analysed" | "import_remaining_completed_task" | "import_remaining_completed_tasks" | "import_remaining_duplicate_lineage" | "import_remaining_subproject_held" | "import_remaining_unknown_subproject";

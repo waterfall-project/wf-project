@@ -69,16 +69,30 @@ type ExportKind = Literal[
 # The exports live in the bucket the settings name, under this prefix (EP-06, "Ce que le cadrage
 # décide").
 EXPORTS_PREFIX = "exports/"
-# The command of a revision that judges each kind of export (``RevisionCommand``), and the
-# permission that command asks for, which a refusal names (WF-CYC-0110).
-EXPORT_COMMANDS: Mapping[ExportKind, tuple[str, str]] = {
-    "ms_project_schedule": ("export_planning", "planning.read"),
-    "estimate": ("export_estimate", "estimate.read"),
-    "remaining": ("export_remaining", "remaining.read"),
-    "task_tree_image": ("export_task_tree_image", "planning.read"),
+# The permission of the reading each kind of export gives, the one place that names it: it judges
+# the file when it is asked — the command of the revision of a kind of a project asks for it, and a
+# refusal names it (WF-CYC-0110); the route of the portfolio asks for it —, when the task of the
+# portfolio runs, and when the file is served, judged again then (WF-ADM-0110, #6164).
+EXPORT_PERMISSIONS: Mapping[ExportKind, str] = {
+    "ms_project_schedule": "planning.read",
+    "estimate": "estimate.read",
+    "remaining": "remaining.read",
+    "task_tree_image": "planning.read",
     # The monthly breakdown tables of a project, under the permission of their readings (US-4270).
-    "spending_detail": ("export_estimate", "estimate.read"),
-    "workload_detail": ("export_estimate", "estimate.read"),
+    "spending_detail": "estimate.read",
+    "workload_detail": "estimate.read",
+    # The reading of the aggregated workload, ``getPortfolioWorkload`` (US-4270/L2).
+    "portfolio_workload_detail": "portfolio_workload.read",
+}
+# The command of a revision that judges each kind of export of a project (``RevisionCommand``),
+# listed to whoever holds the permission of the kind.
+EXPORT_COMMANDS: Mapping[ExportKind, str] = {
+    "ms_project_schedule": "export_planning",
+    "estimate": "export_estimate",
+    "remaining": "export_remaining",
+    "task_tree_image": "export_task_tree_image",
+    "spending_detail": "export_estimate",
+    "workload_detail": "export_estimate",
 }
 # The kinds that export a reading of the project, recomputed from the parameters it was read with:
 # they are asked with them (``ExportRequest.reading``), refused without at ``/reading``.
@@ -261,6 +275,19 @@ class ExportResult:
     media_type: str
 
 
+class ServedJudge(Protocol):
+    """What judges the caller again when the file of an export is served (WF-ADM-0110).
+
+    Given the permission of the reading the kind exports (``EXPORT_PERMISSIONS``) and the project
+    the export is of, none for one of the portfolio; it refuses as that reading refuses, or lets
+    the file be served. The permissions are evaluated above the exchanges.
+    """
+
+    def __call__(self, permission: str, project_id: UUID | None) -> None:
+        """Refuse the caller who may no longer read what the export gives, or let it pass."""
+        ...
+
+
 # The exporter of each kind of export, in the order of their registration.
 _EXPORTERS: Registry[tuple[ExportKind, Exporter | PortfolioExporter]] = Registry(
     "exchanges.exporters"
@@ -322,9 +349,9 @@ def request_export(
     if not named:
         raise NotFoundError(NOT_FOUND)
     structure_id = named[0]
-    command, permission = EXPORT_COMMANDS[asked.kind]
-    if command not in {each.command for each in revision.commands}:
-        raise ForbiddenError(PERMISSION_MISSING, {"missing_permission": permission})
+    if EXPORT_COMMANDS[asked.kind] not in {each.command for each in revision.commands}:
+        missing = EXPORT_PERMISSIONS[asked.kind]
+        raise ForbiddenError(PERMISSION_MISSING, {"missing_permission": missing})
     review_date = asked.review_date
     if asked.kind == "remaining" and review_date is None:
         review_date = current_day(utc_now())
@@ -414,16 +441,25 @@ def has_file(result: Mapping[str, Any] | None) -> bool:
     return result is not None and not result.get(CONSUMED)
 
 
-def result_of(session: Session, task_id: UUID, requested_by: UUID) -> ExportResult:
+def result_of(
+    session: Session, task_id: UUID, requested_by: UUID, judge: ServedJudge
+) -> ExportResult:
     """Give where the file of an export that succeeded lies, unless it was consumed.
 
     A task of another account, or one that gives no file — another kind, or an export whose file
-    was downloaded or expired — does not exist for the caller (404); an export that has not
+    was downloaded or expired — does not exist for the caller (404). The caller is then judged again
+    by ``judge``, as it stands now, on the permission of the reading the kind exports and the
+    project of the export: a right withdrawn since the request refuses the file, as the reading
+    refuses it (WF-ADM-0110, #6164), whatever the state of the task. An export that has not
     succeeded has no file yet (409 ``task_succeeded``, WF-ARC-0090).
     """
     row = read_task(session, task_id, requested_by)
     if row is None or row.kind != "export":
         raise NotFoundError(NOT_FOUND)
+    payload = row.payload
+    project = payload.get(PROJECT)
+    kind: ExportKind = payload["kind"]
+    judge(EXPORT_PERMISSIONS[kind], None if project is None else UUID(project))
     if row.status != "succeeded":
         raise ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": TASK_SUCCEEDED})
     kept = row.result

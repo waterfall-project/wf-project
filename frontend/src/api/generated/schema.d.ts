@@ -153,7 +153,7 @@ export interface paths {
         };
         /**
          * Result of a background task
-         * @description Downloads the file a task has produced — MS Project export, Excel or tree image. The worker has placed it on the object storage, where it awaits its download: it is deleted at the end of its first complete download, or after twenty-four hours if it has not been downloaded; an interrupted download leaves it in place, and is resumed (WF-DAT-0120, WF-ARC-0040). A deleted result — already downloaded to the end, or expired — is a 404, and the task then returns a null `result_url`; likewise a task that produces no file, such as a marking. A task that has not succeeded has no result yet: 409 (WF-ARC-0090).
+         * @description Downloads the file a task has produced — MS Project export, Excel or tree image. The worker has placed it on the object storage, where it awaits its download: it is deleted at the end of its first complete download, or after twenty-four hours if it has not been downloaded; an interrupted download leaves it in place, and is resumed (WF-DAT-0120, WF-ARC-0040). A deleted result — already downloaded to the end, or expired — is a 404, and the task then returns a null `result_url`; likewise a task that produces no file, such as a marking. A task that has not succeeded has no result yet: 409 (WF-ARC-0090). The caller is judged again when the file is served, as it stands then: an account that may no longer read what the export gives — the permission of the reading of its kind withdrawn, or, for an export of a project, the project no longer open to it — is answered 404, as by that reading, whatever the state of the task, and the file is kept (WF-ADM-0110).
          */
         get: operations["getBackgroundTaskResult"];
         put?: never;
@@ -2632,7 +2632,7 @@ export interface paths {
         };
         /**
          * Imports of the project
-         * @description The imports of the project, ongoing and past, with the state where each one stopped (WF-INTF-0080, WF-ARC-0100), from the most recent to the oldest by their opening (`created_at`), like the other logs. An import expired or abandoned is listed until the pass of the purge that follows deletes it, its report included (§4.4.1, WF-DAT-0080): the list then neither lists nor counts it (`meta.total`). An import applied, failed or refused stays (#4425).
+         * @description The imports of the project, ongoing and past, with the state where each one stopped (WF-INTF-0080, WF-ARC-0100), from the most recent to the oldest by their opening (`created_at`), like the other logs. An import expired or abandoned is listed until the pass of the purge that follows deletes it, its report included (§4.4.1, WF-DAT-0080): the list then neither lists nor counts it (`meta.total`). An import applied, failed or refused stays (#4425). The list can be restricted to one nature of import (`kind`), `meta.total` then counting the imports of that nature alone, so that the history of a nature reads page by page without the pager counting what it does not show (US-4260; #6132); without it, every nature the caller consults is listed. A nature outside `ExchangeKind` is refused with 422 `VALIDATION_FAILED`, `fields[]` designating `/query/kind`.
          */
         get: operations["listImports"];
         put?: never;
@@ -6533,7 +6533,7 @@ export interface components {
             kind: "portfolio_workload_detail";
             /** @description The states retained in the scope, as the parameter `states` of `getPortfolioWorkload` (WF-PTF-0010, WF-PTF-0060). Absent, the projects in progress. */
             states?: components["schemas"]["ProjectState"][];
-            /** @description The calculation date, as the parameter `as_of` of `getPortfolioWorkload` (WF-PTF-0010). Null or absent, the day of the request. */
+            /** @description The calculation date, as the parameter `as_of` of `getPortfolioWorkload` (WF-PTF-0010). Null or absent, the day the task runs: the live contributions are read, as the screen reads them at that instant, and the file bears that day (#6165). */
             as_of?: components["schemas"]["PlanningDate"] | null;
             /** @description The organisation node the labour lines are restricted to, as the parameter `org_node_id` of `getPortfolioWorkload` (WF-PTF-0010). Null or absent, every role. */
             org_node_id?: components["schemas"]["Uuid"] | null;
@@ -14544,6 +14544,8 @@ export interface operations {
                 limit?: components["parameters"]["Limit"];
                 /** @description Number of items skipped before the page, from 0, in the order of the list as sorted (WF-IHM-0060). An offset at or beyond `meta.total` gives an empty page. At most 2147483647, the bound of `LockVersion`: beyond it, the list is refused with 422 `VALIDATION_FAILED`, `fields` designating `/query/offset` with `VALUE_OUT_OF_RANGE` and `params.maximum` at `2147483647` (#2778). */
                 offset?: components["parameters"]["Offset"];
+                /** @description Retains the imports of this nature (`ExchangeKind`); when absent, those of every nature the caller consults (US-4260; #6132). A nature the caller does not consult gives an empty list, as the others are neither listed nor counted (#2473). */
+                kind?: components["schemas"]["ExchangeKind"];
             };
             header?: never;
             path: {
@@ -15035,7 +15037,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
-            /** @description `VALIDATION_FAILED`, `fields` designating the field at fault: a kind other than `portfolio_workload_detail`, `/kind`; a horizon or an under-load threshold outside its bounds, `/horizon_months` or `/under_load_threshold` by `VALUE_OUT_OF_RANGE`, the bound crossed in `params`, as `getPortfolioWorkload` refuses them (WF-PTF-0060). */
+            /** @description `VALIDATION_FAILED`, `fields` designating the field at fault: a kind other than `portfolio_workload_detail`, `/kind`; a horizon or an under-load threshold outside its bounds, `/horizon_months` or `/under_load_threshold` by `VALUE_OUT_OF_RANGE`, as `getPortfolioWorkload` refuses them (WF-PTF-0060): in `params`, the bound crossed for the horizon; for the threshold, both its bounds, as the read does. */
             422: {
                 headers: {
                     [name: string]: unknown;

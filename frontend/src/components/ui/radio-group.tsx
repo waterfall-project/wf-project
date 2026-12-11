@@ -14,6 +14,10 @@ import type { ComponentProps } from "react";
 
 import { cn } from "./utils";
 
+/** The focus of a value: the border and the ring of the charter, shared with the swatches. */
+export const RADIO_FOCUS =
+  "outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring";
+
 /** A choice among values, one of which is chosen. */
 export function RadioGroup({
   className,
@@ -37,7 +41,9 @@ export function RadioGroupItem({
     <RadioGroupPrimitive.Item
       data-slot="radio-group-item"
       className={cn(
-        "aspect-square size-4 shrink-0 rounded-full border border-input bg-background text-primary outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+        "aspect-square size-4 shrink-0 rounded-full border border-input bg-background text-primary",
+        RADIO_FOCUS,
+        "disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       {...props}

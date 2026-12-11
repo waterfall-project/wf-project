@@ -88,7 +88,10 @@ function OfferedExports({
   const [presses, setPresses] = useState(0);
   const [depth, setDepth] = useState("");
   const [reviewDate, setReviewDate] = useState("");
-  const { ask, busy, waiting, outcome, reading, clear } = useExportRequest(projectId, revisionId);
+  const { ask, busy, waiting, outcome, reading, clear } = useExportRequest({
+    projectId,
+    revisionId,
+  });
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (offer?.is_available === false) {
