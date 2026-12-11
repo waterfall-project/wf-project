@@ -17,7 +17,15 @@ from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
-from projects_support import PROJECTS, Scene, contribute, create, person, put_in_state
+from projects_support import (
+    PROJECTS,
+    Scene,
+    contribute,
+    create,
+    person,
+    put_in_state,
+    stripped_of,
+)
 from projects_support import scene as make_scene
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -28,7 +36,6 @@ from task_handlers import deposit
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
 from waterfall.api.exports import DeliveredResponse, disposition
-from waterfall.core.access_roles.tables import AccessRolePermission, Permission, UserAccessRole
 from waterfall.core.exchanges.interface import (
     EXPORT_COMMANDS,
     EXPORT_PERMISSIONS,
@@ -623,14 +630,19 @@ def test_the_result_is_read_by_the_account_that_asked_for_it_and_for_an_export_a
     assert refusal(result(api, stage, str(synchronised)))[:2] == (404, "NOT_FOUND")
 
 
-def exported_by(api: ContractClient, stage: Scene, worker: Worker, who: Person, **body: Any) -> str:
-    """Have an account export (the schedule unless said) of a new revision, the worker run it."""
+def asked_by(api: ContractClient, stage: Scene, who: Person, **body: Any) -> str:
+    """Have an account ask an export (the schedule unless said) of a new revision; its task."""
     revision_id, _ = opened(api, stage)
     path = f"{PROJECTS}/{stage.project['project_id']}/exports"
     sent = {"kind": PLANNING, "revision_id": revision_id, **body}
     answer = api.post(path, headers=who.headers, json=sent)
     assert answer.status_code == 202, answer.text
-    task_id = answer.json()["task_id"]
+    return str(answer.json()["task_id"])
+
+
+def exported_by(api: ContractClient, stage: Scene, worker: Worker, who: Person, **body: Any) -> str:
+    """Have an account export (the schedule unless said) of a new revision, the worker run it."""
+    task_id = asked_by(api, stage, who, **body)
     assert worker.step()
     followed = api.get(f"{TASKS}/{task_id}", headers=who.headers)
     assert followed.json()["status"] == "succeeded", followed.text
@@ -674,6 +686,37 @@ def test_a_contributor_removed_from_the_project_after_asking_an_export_does_not_
 
 @pytest.mark.requirement("WF-ADM-0110-A")
 @pytest.mark.usefixtures("trial")
+@pytest.mark.parametrize("loss", ["the_project", "the_permission_of_the_kind"])
+def test_a_contributor_who_loses_the_project_or_the_permission_before_the_task_runs_gets_no_file(
+    api: ContractClient,
+    stage: Scene,
+    worker: Worker,
+    backups_bucket: Bucket,
+    loss: str,
+) -> None:
+    # « refusée quel que soit le point d'entrée, traitement automatique compris » (WF-ADM-0110-A,
+    # #6195): she leaves the project or loses planning.read after asking; the task fails (404).
+    database = stage.database
+    lea = stage.participant
+    project_id = stage.project["project_id"]
+    task_id = asked_by(api, stage, lea)
+    if loss == "the_project":
+        removed(database, project_id, lea)
+    else:
+        stripped_of(database, lea, "planning.read")
+        assert api.get(f"{PROJECTS}/{project_id}", headers=lea.headers).status_code == 200
+    assert worker.step()
+    with database.transaction() as session:
+        row = session.get_one(BackgroundTask, UUID(task_id))
+        assert row.status == "failed"
+        assert row.problem is not None
+        assert (row.problem["status"], row.problem["code"]) == (404, "NOT_FOUND")
+        assert row.result is None
+    assert stored(backups_bucket, f"exports/{task_id}.png") is None
+
+
+@pytest.mark.requirement("WF-ADM-0110-A")
+@pytest.mark.usefixtures("trial")
 @pytest.mark.parametrize(
     "asked",
     [
@@ -700,17 +743,7 @@ def test_the_file_of_an_export_is_judged_again_by_the_permission_of_its_kind(
     project_id = stage.project["project_id"]
     contribute(database, project_id, lea, "contributor")
     task_id = exported_by(api, stage, worker, lea, **body)
-    with database.transaction() as session:
-        held = select(UserAccessRole.access_role_id).where(
-            UserAccessRole.user_account_id == lea.user_id
-        )
-        losing = select(Permission.id).where(Permission.code == lost)
-        session.execute(
-            delete(AccessRolePermission).where(
-                AccessRolePermission.access_role_id.in_(held),
-                AccessRolePermission.permission_id.in_(losing),
-            )
-        )
+    stripped_of(database, lea, lost)
     assert api.get(f"{PROJECTS}/{project_id}", headers=lea.headers).status_code == 200
     refused = api.get(f"{TASKS}/{task_id}/result", headers=lea.headers)
     assert refusal(refused)[:2] == (404, "NOT_FOUND")
