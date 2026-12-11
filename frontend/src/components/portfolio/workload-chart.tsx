@@ -63,7 +63,10 @@ export function PortfolioWorkloadChart({ workload }: { readonly workload: Portfo
         textStyle: { fontFamily: palette.font, color: palette.text },
         // The legend names the roles, at the top left (`Chart`).
         legend: { top: 0, data: roles.map((role) => role.label) },
-        grid: { left: 56, right: 24, top: 48, bottom: 32 },
+        // The label of a capacity far above the bars sits above the line, at the top of the axis:
+        // the grid leaves it a band of its own under the legend, so that neither touches the
+        // other, nor the total of the tallest month under the line (US-4330).
+        grid: { left: 56, right: 24, top: axis.far ? 72 : 48, bottom: 32 },
         xAxis: timeAxis(
           palette,
           formatLocale(locale),

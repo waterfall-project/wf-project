@@ -76,10 +76,14 @@ const NODE_WORKLOAD = example("portfolio_workload_org_node") as Workload;
  * The aggregated workload in English, as the page hands it over, for an account that asks for the
  * patterns of the series of its charts or not — by default, it never asked.
  */
-function aggregated(workload: Workload = WORKLOAD, patterns = false) {
+function aggregated(
+  workload: Workload = WORKLOAD,
+  patterns = false,
+  locale: "en" | "fr" = "en",
+) {
   charts.props = [];
   return render(
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+    <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC">
       <ChartPatternsProvider patterns={patterns}>
         <WorkloadView workload={workload} />
       </ChartPatternsProvider>
@@ -309,6 +313,8 @@ describe("the aggregated workload far below its capacity [US-4330]", () => {
     // Every bar is visible: the axis stops a little above the tallest, 22,189.02 h.
     expect(max).toBeGreaterThan(22_189.02);
     expect(max).toBeLessThan(22_189.02 * 2);
+    // The lowest bar, 1,900 h, is still readable: more than 5 % of the axis (#5644).
+    expect(1900 / max).toBeGreaterThan(0.05);
     const mark = (series[4] as LineSeriesOption).markLine?.data?.[0] as {
       yAxis: number;
       label: { formatter: string };
@@ -320,16 +326,37 @@ describe("the aggregated workload far below its capacity [US-4330]", () => {
     expect(mark.lineStyle.type).toBeUndefined();
   });
 
-  it("draws the same label and axis in the exported image [US-4330]", async () => {
-    canvas.options = [];
-    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+  it("leaves the label of the capacity a band of its own, under the legend and above the bars [US-4330]", () => {
     aggregated(LIGHT);
-    await userEvent.click(screen.getByRole("button", { name: "Export as PNG" }));
-    const option = canvas.options[0] as ChartOption;
-    const line = (option.series as LineSeriesOption[]).find((each) => each.markLine !== undefined);
-    expect(line?.markLine?.data?.[0]).toMatchObject({
-      label: { formatter: "Capacity: 1,360,666.67 h per month" },
-    });
-    expect((option.yAxis as { max: number }).max).toBeLessThan(50_000);
+    const far = drawn().option?.grid as { top: number };
+    // The legend takes the first 48 px (two lines of roles at most); the label, above the line at
+    // the top of the axis, takes the band under it, so that it covers neither the legend nor the
+    // total of the tallest month, which stays under the line.
+    expect(far.top).toBeGreaterThanOrEqual(48 + 16);
+    // Where the capacity is drawn as a line, the chart keeps its own margin.
+    aggregated();
+    expect((drawn().option?.grid as { top: number }).top).toBe(48);
   });
+
+  it.each([
+    ["en", "Capacity: 1,360,666.67 h per month"],
+    ["fr", "Capacité : 1\u202f360\u202f666,67 h par mois"],
+  ] as const)(
+    "draws the same label and axis in the exported image, in %s [US-4330]",
+    async (locale, label) => {
+      canvas.options = [];
+      vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+      aggregated(LIGHT, false, locale);
+      await userEvent.click(
+        screen.getByRole("button", { name: locale === "en" ? "Export as PNG" : /PNG/ }),
+      );
+      const option = canvas.options[0] as ChartOption;
+      const line = (option.series as LineSeriesOption[]).find(
+        (each) => each.markLine !== undefined,
+      );
+      expect(line?.markLine?.data?.[0]).toMatchObject({ label: { formatter: label } });
+      expect((option.yAxis as { max: number }).max).toBeLessThan(50_000);
+      expect((option.grid as { top: number }).top).toBeGreaterThanOrEqual(64);
+    },
+  );
 });
