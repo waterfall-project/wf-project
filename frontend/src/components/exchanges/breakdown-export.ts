@@ -50,6 +50,9 @@ export function projectBreakdownExportView(
   kind: "spending_detail" | "workload_detail",
   held: BreakdownReading,
 ): ExportMenuView | undefined {
+  // The offer is the one of the revision read, also on `marked_remaining`: `export_estimate` is
+  // the caller's permission on the project, the same for each of its revisions, so the marked one
+  // would be judged alike.
   const offer = exportOffers(revision).estimate;
   if (revision === undefined || offer === undefined) {
     return undefined;

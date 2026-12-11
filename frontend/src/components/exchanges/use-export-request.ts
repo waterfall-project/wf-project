@@ -45,6 +45,20 @@ export type ExportTarget =
 /** What the task of an export of the portfolio aims at: its one table. */
 const PORTFOLIO = "portfolio";
 
+/**
+ * The request of the kind the menu chose, for what the target reads; none when the kind is not
+ * the one of the portfolio's own table.
+ */
+function commandOf(target: ExportTarget, kind: ExportKind, more: Partial<ExportRequest>) {
+  if ("portfolio" in target) {
+    return kind === "portfolio_workload_detail"
+      ? () => requestPortfolioExport({ ...target.portfolio, kind })
+      : undefined;
+  }
+  return () =>
+    requestFileExport(target.projectId, { ...more, kind, revision_id: target.revisionId });
+}
+
 /** What a request of an export gives to the screen that draws it. */
 export interface ExportRequestState {
   /**
@@ -91,15 +105,10 @@ export function useExportRequest(target: ExportTarget): ExportRequestState {
     if (waiting) {
       return;
     }
-    const command =
-      "portfolio" in target
-        ? () => requestPortfolioExport({ ...target.portfolio, kind: "portfolio_workload_detail" })
-        : () =>
-            requestFileExport(target.projectId, {
-              ...more,
-              kind,
-              revision_id: target.revisionId,
-            });
+    const command = commandOf(target, kind, more);
+    if (command === undefined) {
+      return;
+    }
     setBusy(true);
     void held(command()).then((result) => {
       setBusy(false);

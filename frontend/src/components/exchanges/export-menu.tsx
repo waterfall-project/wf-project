@@ -83,11 +83,21 @@ export interface PortfolioExportMenuProps extends ExportMenuCommon {
 /** What the button reads: the revision or the portfolio it exports, and the formats listed. */
 export type ExportMenuProps = RevisionExportMenuProps | PortfolioExportMenuProps;
 
-/** What a request of a revision names besides the kind and the revision. */
-function moreOf({ structureId, reading }: RevisionExportMenuProps): Partial<ExportRequest> {
+/** What the button reads, and what a request of a revision names besides its kind and revision. */
+function targetOf(props: ExportMenuProps): {
+  readonly target: ExportTarget;
+  readonly more: Partial<ExportRequest>;
+} {
+  if ("portfolio" in props) {
+    return { target: { portfolio: props.portfolio }, more: {} };
+  }
+  const { projectId, revisionId, structureId, reading } = props;
   return {
-    ...(structureId === undefined ? {} : { structure_id: structureId }),
-    ...(reading === undefined ? {} : { reading }),
+    target: { projectId, revisionId },
+    more: {
+      ...(structureId === undefined ? {} : { structure_id: structureId }),
+      ...(reading === undefined ? {} : { reading }),
+    },
   };
 }
 
@@ -96,11 +106,8 @@ export function ExportMenu(props: ExportMenuProps) {
   const { formats, className, labelClassName } = props;
   const t = useTranslations();
   const unmet = useUnmet();
-  const { ask, waiting, outcome, reading, clear } = useExportRequest(
-    "portfolio" in props
-      ? { portfolio: props.portfolio }
-      : { projectId: props.projectId, revisionId: props.revisionId },
-  );
+  const { target, more } = targetOf(props);
+  const { ask, waiting, outcome, reading, clear } = useExportRequest(target);
   // The format pressed while it is unavailable, and how many times: each press says what it lacks.
   const [pressed, setPressed] = useState<ExportKind>();
   const [presses, setPresses] = useState(0);
@@ -118,7 +125,7 @@ export function ExportMenu(props: ExportMenuProps) {
       return;
     }
     setPressed(undefined);
-    ask(format.kind, "portfolio" in props ? {} : moreOf(props));
+    ask(format.kind, more);
   };
   return (
     <div className="relative">

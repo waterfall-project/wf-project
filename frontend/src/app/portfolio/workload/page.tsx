@@ -95,9 +95,7 @@ export default async function PortfolioWorkloadPage({
             // The table as the screen read it: the perimeter of the address, the horizon and the
             // threshold the server retained (US-4270).
             exportMenu: portfolioExportView({
-              ...(perimeter.states.length === 0 ? {} : { states: [...perimeter.states] }),
-              ...(perimeter.asOf === undefined ? {} : { as_of: perimeter.asOf }),
-              ...(perimeter.orgNode === undefined ? {} : { org_node_id: perimeter.orgNode }),
+              ...perimeterQuery(perimeter, TAKES),
               horizon_months: answer.months.length,
               under_load_threshold: answer.under_load_threshold,
             }),
