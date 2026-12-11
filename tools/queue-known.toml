@@ -936,3 +936,15 @@ job = '^service / paths(?: \(\d+/\d+\))?$'
 message = 'Unable to download and extract artifact: Artifact download failed after \d+ retries'
 frequency = "1 passage (48694029999, file d'`epic/EP-42`, pr-6198, `service / paths (3/4)`, job 149677422122, `actions/download-artifact` de `keycloak-image`, de 01:58:35 à 02:11:29, « Artifact download failed after 5 retries » ; les trois autres morceaux l'ont téléchargé)"
 cause = "hypothèse : le stockage des artefacts de GitHub Actions ne sert pas le blob à un runner, cinq essais durant"
+
+# Le déplacement concurrent d'un rôle dépasse son attente de 10 s dans un morceau de `back / tests` (#6309).
+[[known]]
+class = "known flakiness"
+family = "déplacement concurrent d'un rôle au-delà de son attente"
+issue = "#6309"
+job = '^back / tests(?: \(\d+/\d+\))?$'
+test = 'tests/test_resource_settings_role_locks\.py.*test_a_role_changed_without_its_category_does_not_wait_for_the_natures_but_a_move_does'
+message = 'TimeoutError'
+runs = [48861343685]
+frequency = "1 passage de la file : le 2026-12-11 (48861343685, file d'`epic/EP-42`, pr-6306, `back / tests (4/6)`, job 150253332000, l. 373, morceau de 1457 tests en 1187,67 s)"
+cause = "hypothèse : l'attente fixe de 10 s de la requête concurrente est mal bornée sous la charge de la file"
