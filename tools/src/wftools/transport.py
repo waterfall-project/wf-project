@@ -45,6 +45,12 @@ class Plan:
     ``served`` are the servers in HTTP, which must refuse the clear and serve in TLS; ``closed``
     what must not be reached at all from the network of the platform; ``metrics`` the port of the
     metrics of the API.
+
+    A closed point is "unreached" whatever the error — a refusal, a timeout, a name that does not
+    resolve — and not on a refusal alone: the exporters of PostgreSQL and Redis sit on a network
+    the probe is not on, so its answer there is a name that does not resolve or a filtered port,
+    never a refusal. That an exporter listens, and is not merely stopped, is proved elsewhere, by
+    ``productionmetrics`` (``pg_up`` and ``redis_up`` read at their start).
     """
 
     postgres: Address
