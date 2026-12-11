@@ -401,6 +401,7 @@ class Cluster:
         self.first_reached = "waterfall-postgres"
         # What the witness, the same pod without the wait, reached at its first second.
         self.witnessed = "waterfall-postgres"
+        self.witness_phase = "Succeeded"
         # What the wait of the pod of the test printed, when it is still there to be read.
         self.test_said: tuple[int, str] = (1, "pods not found")
 
@@ -427,7 +428,7 @@ class Cluster:
         answers = {
             f"logs {FIRST} -c": self.first_said,
             f"logs {FIRST}": f"reached:{self.first_reached}\n",
-            f"get pod {WITNESS} ": "Succeeded",
+            f"get pod {WITNESS} ": self.witness_phase,
             f"logs {WITNESS}": f"reached:{self.witnessed}\n",
         }
         return next((answer for marker, answer in answers.items() if marker in said), "")
@@ -577,8 +578,10 @@ def test_the_trial_plans_the_test_finds_it_closed_then_gone_and_inscribed() -> N
     [
         ((0, "the pod of the test is confined after 2.1 s: …\n"), "confinement: the pod of the"),
         ((1, "pods not found"), "was gone before what its confinement printed could be read"),
+        ((0, "\n"), "confinement printed nothing"),
+        ((1, "forbidden: no right"), "could not read what its confinement printed: forbidden"),
     ],
-    ids=["read", "gone"],
+    ids=["read", "gone", "empty", "unreadable"],
 )
 def test_what_the_wait_of_the_pod_of_the_test_printed_is_shown_and_not_held(
     given: tuple[int, str], shown: str, capsys: pytest.CaptureFixture[str]
@@ -777,6 +780,23 @@ def test_the_witness_without_the_wait_is_shown_and_not_held(
     cluster.witnessed = witnessed
     trial_on(cluster).confined_at_start()
     assert shown in capsys.readouterr().out
+
+
+@pytest.mark.requirement("WF-EXP-0060-A")
+@pytest.mark.parametrize("phase", ["Failed", "Running"], ids=["failed", "never-ends"])
+def test_a_witness_that_fails_or_never_ends_is_told_and_the_pod_with_the_wait_is_still_read(
+    phase: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # [US-4410] #6295: only the result of the witness is not held, its course is not either: the
+    # trial tells it, and goes on to read the pod that runs the wait.
+    cluster = Cluster()
+    cluster.witness_phase = phase
+    trial_on(cluster).confined_at_start()
+    shown = capsys.readouterr().out
+    assert "the witness without the wait is not held" in shown
+    assert "a witness without the wait ended in no answer" in shown
+    assert sum(f"get pod {FIRST} " in said for said in cluster.ran) == 2
+    assert deleted(WITNESS) in cluster.ran
 
 
 @pytest.mark.requirement("WF-EXP-0060-A")

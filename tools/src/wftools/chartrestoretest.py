@@ -376,8 +376,13 @@ class RestoreTestTrial:
         code, output = self.read([*self.kubectl, "logs", name, "-c", CONFINEMENT])
         if code == 0 and output.strip():
             print(f"  {name}, {CONFINEMENT}: {output.strip()}")
-        else:
+        elif code == 0:
+            print(f"  {name}, {CONFINEMENT} printed nothing")
+        elif "not found" in output:
             print(f"  {name} was gone before what its {CONFINEMENT} printed could be read")
+        else:
+            reason = output.strip()
+            print(f"  {name}: kubectl could not read what its {CONFINEMENT} printed: {reason}")
 
     def decoy(self) -> str:
         """Start a pod of the namespace listening on the port of PostgreSQL; return its address."""
@@ -469,7 +474,9 @@ class RestoreTestTrial:
 
         A witness, the same pod without the wait, started just before it, is shown and not held:
         whether it reached the decoy says whether this run met the window the wait closes, which a
-        plugin that binds a new pod at once does not open.
+        plugin that binds a new pod at once does not open. Nor is its course held: a witness that
+        failed, or did not end within ``PATIENCE``, is told, and the pod with the wait is read all
+        the same.
         """
         described = _output(
             self.read,
@@ -489,15 +496,22 @@ class RestoreTestTrial:
         try:
             self.at_once(WITNESS, _labels(template), decoy, [])
             self.at_once(FIRST_SECOND, _labels(template), decoy, [wait])
-            self.ended(WITNESS, WITNESS)
+            try:
+                self.ended(WITNESS, WITNESS)
+            except TrialError as error:
+                print(f"  the witness without the wait is not held: {error}")
+                witnessed = None
+            else:
+                witnessed = reached(_output(self.read, [*self.kubectl, "logs", WITNESS], "read it"))
             self.ended(FIRST_SECOND, CONFINEMENT)
-            witnessed = reached(_output(self.read, [*self.kubectl, "logs", WITNESS], "read it"))
             logs = [*self.kubectl, "logs", FIRST_SECOND]
             print(f"  {_output(self.read, [*logs, '-c', CONFINEMENT], 'read the confinement')}")
             found = reached(_output(self.read, logs, f"read what {FIRST_SECOND} reached"))
         finally:
             self.delete()
-        if decoy in witnessed:
+        if witnessed is None:
+            print("  a witness without the wait ended in no answer: this run shows no window")
+        elif decoy in witnessed:
             print(
                 "  a witness without the wait reached the decoy at its first second: here the"
                 " policy binds a new pod late, the window the wait closes"

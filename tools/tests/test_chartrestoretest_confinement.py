@@ -9,6 +9,7 @@ refused, three rounds in a row. Its program, as the chart renders it, is run her
 the loopback, and against a network of the test that answers round by round.
 """
 
+import copy
 import errno
 import os
 import runpy
@@ -16,10 +17,17 @@ import socket
 import subprocess
 import sys
 from types import SimpleNamespace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
-from test_chartrestoretest import PROVIDED_POSTGRES, TRUSTED, Objects, job_of, rendered
+from test_chartrestoretest import (
+    PROVIDED_POSTGRES,
+    TRUSTED,
+    Objects,
+    environment,
+    job_of,
+    rendered,
+)
 
 from wftools import chart, chartrestoretest
 from wftools.chart import ChartError
@@ -68,6 +76,86 @@ def test_the_pod_of_the_test_waits_for_its_policy_before_anything_starts_in_it(
     )
     command = given["spec"]["template"]["spec"]["initContainers"][0]["command"]
     assert command[3:] == ["5", "db.example.org", "6432"]
+
+
+# What proves, for each container of the Job, that nothing of it listens but on the loopback while
+# the way in of the pod is not yet bound by its policy (#6289). A container the table does not name
+# has no proof, and fails the test: an added one must be given its own.
+# Every address of the pod, the one a server binds to listen beyond its loopback.
+EVERY = ".".join(["0"] * 4)
+SILENT = "runs to its end, holds no port and is no sidecar"
+
+
+def loopback_proof(each: dict[str, Any]) -> str | None:
+    """Return what keeps a container off the other addresses of the pod, or ``None``."""
+    name = each["name"]
+    environment_of = environment(each)
+    command = " ".join(each.get("command", []))
+    if each.get("ports") or EVERY in command or EVERY in str(environment_of):
+        return None
+    if name in {"confinement", "transport", "password", "restore-test-authority", "restore-test"}:
+        return None if each.get("restartPolicy") else SILENT
+    if name == "postgres":
+        return "listen_addresses=127.0.0.1" if "listen_addresses=127.0.0.1 " in command else None
+    if name == "keycloak":
+        hosts = [environment_of.get(h) for h in ("KC_HTTP_HOST", "KC_HTTP_MANAGEMENT_HOST")]
+        return "KC_HTTP_HOST=127.0.0.1" if hosts == ["127.0.0.1"] * 2 else None
+    if name == "api":
+        return "no WATERFALL_HOST" if "WATERFALL_HOST" not in environment_of else None
+    return None
+
+
+def unproven(spec: dict[str, Any]) -> list[str]:
+    return [
+        each["name"]
+        for each in [*spec["initContainers"], *spec["containers"]]
+        if loopback_proof(each) is None
+    ]
+
+
+@pytest.mark.chart
+@pytest.mark.requirement("WF-EXP-0060-A")
+def test_every_container_of_the_job_of_the_test_listens_on_its_loopback_alone(
+    objects: Objects,
+) -> None:
+    # [US-4410] #6289: « L'environnement du test n'est joignable par aucun utilisateur » before the
+    # policy binds the way in: nothing of the pod listens but on 127.0.0.1, each container proved.
+    spec = job_of(objects)["spec"]["template"]["spec"]
+    assert unproven(spec) == []
+    names = [each["name"] for each in [*spec["initContainers"], *spec["containers"]]]
+    assert {"confinement", "postgres", "keycloak", "api", "restore-test"} <= set(names)
+
+
+def beyond_its_loopback(spec: dict[str, Any], how: str) -> None:
+    """Change the pod as a later change would: a container added, a port, an address of all."""
+    init = {each["name"]: each for each in spec["initContainers"]}
+    changes: dict[str, Callable[[], object]] = {
+        "added": lambda: spec["initContainers"].append({"name": "added", "command": ["serve"]}),
+        "bound-to-all": lambda: spec["initContainers"].append(
+            {"name": "password", "command": ["serve", "--bind", EVERY]}
+        ),
+        "port": lambda: spec["containers"][0].update(ports=[{"containerPort": 9000}]),
+        "postgres": lambda: init["postgres"].update(
+            command=["sh", "-c", "exec postgres -c listen_addresses=* -c ssl=on"]
+        ),
+        "keycloak": lambda: init["keycloak"]["env"].append(
+            {"name": "KC_HTTP_HOST", "value": EVERY}
+        ),
+        "api": lambda: init["api"]["env"].append({"name": "WATERFALL_HOST", "value": EVERY}),
+    }
+    changes[how]()
+
+
+@pytest.mark.chart
+@pytest.mark.requirement("WF-EXP-0060-A")
+@pytest.mark.parametrize("how", ["added", "bound-to-all", "port", "postgres", "keycloak", "api"])
+def test_a_container_added_or_changed_that_listens_beyond_its_loopback_fails_the_proof(
+    objects: Objects, how: str
+) -> None:
+    # [US-4410] #6289: the proof is by container of the Job, not by a list that stops at today's.
+    spec = copy.deepcopy(job_of(objects)["spec"]["template"]["spec"])
+    beyond_its_loopback(spec, how)
+    assert unproven(spec) != []
 
 
 @pytest.mark.chart
