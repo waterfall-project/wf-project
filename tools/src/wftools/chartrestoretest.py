@@ -46,10 +46,10 @@ PROBE = (
 LISTENING = "import socket; socket.create_connection(('127.0.0.1', 8000), timeout=3).close()"
 """What the container of the API of the test runs: whether it listens, on its loopback."""
 CONFINED = "trial-restore-test-confined"
-"""The pods that probe under the NetworkPolicy of the test, bearing the labels of its pod: each is
-named ``CONFINED-<what it probes>``."""
-CONFINED_PROBES = (f"{CONFINED}-postgres", f"{CONFINED}-decoy")
-"""The names of those two, which the trial deletes whatever came of them."""
+"""The pod that probes under the NetworkPolicy of the test, bearing the labels of its pod: it
+sleeps, is waited for ``Ready``, and is asked into."""
+SLEEP = "import time; time.sleep(3600)"
+"""What the pod that probes runs: nothing, for as long as the trial lasts."""
 DECOY = "trial-restore-test-decoy"
 """A pod of the namespace that listens on the port of PostgreSQL, where the test may not go."""
 LISTEN = (
@@ -194,7 +194,7 @@ class RestoreTestTrial:
             self.unreachable(pod)
             self.confined(pod, decoy)
         finally:
-            for name in (DECOY, STAND_IN, *CONFINED_PROBES):
+            for name in (DECOY, STAND_IN, CONFINED):
                 self.read(
                     [*self.kubectl, "delete", "pod", name, "--wait=false", "--ignore-not-found"]
                 )
@@ -275,28 +275,64 @@ class RestoreTestTrial:
         message = f"the decoy did not listen in {PATIENCE:.0f} s"
         raise TrialError(message)
 
+    def closed(self, probe: Callable[[], list[str]]) -> list[str]:
+        """Probe until nothing is reached, within ``PATIENCE``; return what the last probe reached.
+
+        A NetworkPolicy binds a pod a moment after it starts: the CNI of kind (kindnet's
+        kube-network-policies) judges a packet by its cache of the pods, in which a pod created
+        seconds ago is not yet selected, and everything passes (#6146). A probe that reaches
+        something is therefore asked again; the policy has failed if it still does at the end.
+        """
+        deadline = self.clock.now() + PATIENCE
+        while found := probe():
+            if self.clock.now() >= deadline:
+                break
+            self.clock.pause(PAUSE)
+        return found
+
     def confined(self, pod: Mapping[str, Any], decoy: str) -> None:
         """Hold that a pod under the policy of the test reaches the PostgreSQL, and not the decoy.
 
         Both on the same port: the NetworkPolicy lets the test out to the pods it names alone. The
         probe runs in a pod of its own that bears the labels the policy selects — as the pod of the
         test is selected by them, whatever it runs —, not in the pod of the test, which may have
-        ended by the time it is probed (137 on a fast workstation, #6146).
+        ended by the time it is probed (137 on a fast workstation, #6146). It sleeps and is waited
+        for ``Ready``, and the decoy is probed until it is unreachable (see ``closed``).
         """
-        labels = _labels(pod)
-
-        def probe(name: str, address: str) -> list[str]:
-            command = [
+        _output(
+            self.read,
+            [
                 *self.kubectl,
                 "run",
-                name,
+                CONFINED,
                 f"--image={self.image}",
-                f"--labels={labels}",
+                f"--labels={_labels(pod)}",
                 "--restart=Never",
-                "--rm",
-                "--attach",
-                "--quiet",
                 "--command",
+                "--",
+                "python3",
+                "-c",
+                SLEEP,
+            ],
+            "start the pod that probes from the test's labels",
+        )
+        _output(
+            self.read,
+            [
+                *self.kubectl,
+                "wait",
+                "--for=condition=Ready",
+                f"pod/{CONFINED}",
+                f"--timeout={PATIENCE:.0f}s",
+            ],
+            "wait for the pod that probes from the test's labels",
+        )
+
+        def probe(address: str) -> list[str]:
+            command = [
+                *self.kubectl,
+                "exec",
+                CONFINED,
                 "--",
                 "python3",
                 "-c",
@@ -306,13 +342,14 @@ class RestoreTestTrial:
             ]
             return reached(_output(self.read, command, "probe from a pod of the test's labels"))
 
-        if probe(CONFINED_PROBES[0], f"{chart.RELEASE}-postgres") != ["5432"]:
-            message = "a pod of the test's labels does not reach the PostgreSQL of the production"
-            raise TrialError(message)
-        if probe(CONFINED_PROBES[1], decoy):
+        if self.closed(lambda: probe(decoy)):
             message = (
                 "a pod of the test's labels reaches a pod of the namespace the policy does not name"
             )
+            raise TrialError(message)
+        # Asked once the decoy is shut: the policy is applied, and still lets the test through.
+        if probe(f"{chart.RELEASE}-postgres") != ["5432"]:
+            message = "a pod of the test's labels does not reach the PostgreSQL of the production"
             raise TrialError(message)
         print(
             "  a pod of the test's labels reaches the PostgreSQL of the production, not the decoy"
@@ -325,7 +362,7 @@ class RestoreTestTrial:
         seconds (#6146), and a port unreached where no one listens proves nothing. A stand-in under
         the labels of the test, started here, listens on every interface on the ports of the test
         and is waited for; if a pod of the namespace reaches none of them, the policy alone closed
-        them.
+        them — once it is applied to the stand-in, which is waited for as the probe of ``confined``.
         """
         _output(
             self.read,
@@ -373,7 +410,10 @@ class RestoreTestTrial:
             address,
             *(str(port) for port in PORTS),
         ]
-        if found := reached(_output(self.read, probe, "probe the stand-in of the test")):
+        found = self.closed(
+            lambda: reached(_output(self.read, probe, "probe the stand-in of the test"))
+        )
+        if found:
             message = f"a pod of the namespace reaches the ports {', '.join(found)} of the test"
             raise TrialError(message)
         print(f"  a pod of the namespace reaches none of the ports {PORTS} of a pod of the test")
