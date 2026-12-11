@@ -37,9 +37,9 @@ def test_the_colours_of_a_timeline_are_kept_by_timeline_and_leave_another_untouc
     assert api.get(ME, headers=other_headers).json()["display_preferences"] == {}
 
 
-@pytest.mark.requirement("WF-PLA-0140-A")
+@pytest.mark.story("US-4300")
 @pytest.mark.parametrize(
-    "value", ["#FFF", "#ABCDEF", "red", "#12345g", "#1234567", "", 123456, None]
+    "value", ["#FFF", "#ABCDEF", "red", "#12345g", "#1234567", "#0a1b2c\n", "", 123456, None]
 )
 def test_a_colour_that_is_not_a_lower_case_hexadecimal_triplet_is_refused_and_nothing_is_written(
     api: ContractClient, database: Database, realm: TestRealm, value: object
@@ -53,7 +53,7 @@ def test_a_colour_that_is_not_a_lower_case_hexadecimal_triplet_is_refused_and_no
     assert preferences_of(database, user_id) == held
 
 
-@pytest.mark.requirement("WF-PLA-0140-A")
+@pytest.mark.story("US-4300")
 def test_sixty_four_coloured_tasks_are_kept_and_a_sixty_fifth_is_refused_and_nothing_is_written(
     api: ContractClient, database: Database, realm: TestRealm
 ) -> None:
@@ -78,3 +78,32 @@ def test_sixty_four_coloured_tasks_are_kept_and_a_sixty_fifth_is_refused_and_not
         {"max_length": 64},
     )
     assert preferences_of(database, user_id) == kept.json()
+
+
+@pytest.mark.story("US-4300")
+def test_a_key_of_sixty_five_characters_is_refused_and_nothing_is_written(
+    api: ContractClient, database: Database, realm: TestRealm
+) -> None:
+    held = {"timelines": {"t1": {**STEERING, "colors": {"n1": "#0a1b2c"}}}}
+    user_id, headers = person(database, realm, display_preferences=held)
+    key = "n" * 65
+    sent = {"timelines": {"t1": {"lanes": {}, "colors": {key: "#ffffff"}}}}
+    response = api.patch(PREFERENCES, headers=headers, json=sent)
+    assert refusal(response)[:2] == (422, "VALIDATION_FAILED")
+    # Refused by 422, but the pointer is the object of the colours, not the key: the refusal of a
+    # key too long is not pointed at the key (to be settled outside this lot).
+    assert [field["pointer"] for field in refusal(response)[2]] == ["/timelines/t1/colors"]
+    assert preferences_of(database, user_id) == held
+
+
+@pytest.mark.requirement("WF-PLA-0140-A")
+def test_a_timeline_sent_without_colours_replaces_the_colours_kept_with_none(
+    api: ContractClient, database: Database, realm: TestRealm
+) -> None:
+    # The timeline is replaced whole, lanes and colours together (the contract).
+    held = {"timelines": {"t1": {**STEERING, "colors": {"n1": "#0a1b2c"}}}}
+    user_id, headers = person(database, realm, display_preferences=held)
+    response = api.patch(PREFERENCES, headers=headers, json={"timelines": {"t1": {"lanes": {}}}})
+    assert response.status_code == 200, response.text
+    assert response.json() == {"timelines": {"t1": {"lanes": {}}}}
+    assert preferences_of(database, user_id) == response.json()
