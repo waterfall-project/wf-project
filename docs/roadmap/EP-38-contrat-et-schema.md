@@ -256,7 +256,180 @@ Rattachement au cadrage du 2026-12-11 :
 
 ## Conception
 
-À écrire à l'étape 2 du cadrage.
+Écrite au cadrage du 2026-12-11. EP-38 ne construit aucun module : il resserre le contrat, le schéma
+et le service d'EPIC livrés, et finit quatre fonctions qui attendaient le contrat.
+
+### Le contrat
+
+Toutes les modifications partent dans US-4460, avant le code. `info.version` passe de `1.4.0` à
+`1.5.0`. Chacune a son issue de contrat, tranchée par l'auteur (« La règle d'après le gel »), et son
+entrée dans `docs/api/DECISIONS.md`.
+
+| # | Modification | Issue | Tenue par |
+|---|---|---|---|
+| 1 | `RiskMatrix.probability_bounds` : chaque borne dans ]0, 1[ ; `severity_bounds` : chaque borne strictement positive | #4464 | US-4470 |
+| 2 | `RoleCapacityWrite.headcount` : au plus deux décimales et la précision commune des décimaux (`MOST_WHOLE_DIGITS`) ; refus 422 `/capacity/headcount` | #4464 | US-4470 |
+| 3 | `ScopeExclusion.reason` : `maxLength` 1 000 ; `ActualCostLine.document_item` décrit borné à 200 | #4464 | US-4470 |
+| 4 | `payment_delay_days` (`EstimateLineWrite`, `EstimateLineUpdate`, `EstimateLineFacet`) : `maximum` 3 650 | #4464 | US-4470 |
+| 5 | `maxLength` 10 000 sur les descriptions d'un projet, d'une révision, d'une tâche, d'un risque et sur `mitigation_notes` ; 1 000 sur les motifs (`reason`) | #4464 | US-4470 |
+| 6 | `maxItems` 500 sur `work_packages`, `order_items`, `deliverables`, `cost_category_ids`, `node_ids` et les listes d'écriture écrites en ligne dans les chemins ; 100 sur `predecessors` | #4464 | US-4470 |
+| 7 | README du contrat : tout corps JSON au-delà de 12 Mo est refusé par 413 `FILE_TOO_LARGE` ; `previewPaste` garde son 413 déclaré | #4464 | US-4480 |
+| 8 | `ProblemParams` déclare `missing_condition` (`CommandCondition`), `missing_permission` (`PermissionCode`), `expected_lock_version` (`LockVersion`), `component` | #4465 | US-4500 |
+| 9 | `Problem.required` reçoit `correlation_id` | #4465 | US-4500 |
+| 10 | `putMyAvatar` : le corps entier se désigne par `/body` ; le README et `FieldProblem.pointer` ne disent plus d'exception | #4465 | US-4500 |
+| 11 | Descriptions des refus : 404 d'une tâche d'autrui (`getBackgroundTask`, `getBackgroundTaskResult`), 404 de `setHourlyRate` sur une année sans taux, défaut et 404 de `revision_id` (`getEstimateIndicators`, `getMissingRates`, `getRemainingIndicators`, par le paramètre `IndicatorsRevision`) | #4466 | US-4510 |
+| 12 | `undoLastChange`, `redoLastUndo` : 422 `PROJECT_HORIZON_EXCEEDED` déclaré, un exemple chacun | #4466 | US-4510 |
+| 13 | Retrait de `Conflict`, `ActiveFlag`, `ProjectSummary` et de l'exemple `grid_write_marked_refused.json` | #4467 | US-4460, US-4520 |
+| 14 | Exigés et nuls : `ActualCostLine.subproject_id`, `CostStructure.risk_id`, `EstimateLineFacet.resource_role_id` et `subproject_id`, `RateUpdateProposal.target_year`, `MissingRate.label`, `SubprojectBalance.label` ; exemples régénérés | #4467 | US-4520 |
+| 15 | La phrase du §4.6.2 sous `listStartableTasks`, `getMissingRates`, `listTimelines`, `listCostStructures` | #4467 | US-4520 |
+| 16 | `WorkloadPlan.roles` : les rôles actifs et les rôles désactivés que la révision emploie | #4467 | US-4520 |
+| 17 | Les lignes de description de `common.yaml` à 100 colonnes au plus | #4646 | US-4460 |
+| 18 | Le nœud nul de `PROJECT_HORIZON_EXCEEDED` pour une tâche d'une base que son différentiel n'a plus, aux trois passages | #4669 | US-4520 |
+| 19 | `LockVersion` : un recalcul du serveur avance le compteur de la structure, et d'aucun nœud | #5839 | US-4520 |
+| 20 | `PortfolioWorkload` (rôles), `PortfolioRisks.matrix` (points), `PilotHealth` (signaux) : rangés par libellé en points de code Unicode, puis identifiant ; exemples réordonnés | #4507 | US-4530 |
+| 21 | `PortfolioProjectRow.win_probability` : nul pour un projet qui n'est pas une offre ; exemple de volume aligné | #4137 | US-4530 |
+| 22 | Exemples : un 422 de `getPortfolioProjects` sur la période ; `portfolio_workload_completed`, `pilot_health_completed` ; un import `refused` ; une tâche d'application d'import échouée | #4164, #1714, #4904 | US-4530 |
+| 23 | `ProjectExit.current_revision` et `CurrentRevisionFate` : branches mutuellement exclusives, par un discriminant | #3746 | US-4540 |
+| 24 | `ImportDifference.change` et `StructureRebaseReport.differences` : la quatrième règle rend `removed` sur une cible `link` | #5526 | US-4550 |
+| 25 | `TimelinePreferences.lanes` et `colors` : clés par `lineage_id` | #4463 | US-4580 |
+| 26 | `OrgNodeWrite` et `OrgNodeUpdate` : `after_org_node_id` facultatif — nul, en tête ; absent, à la fin ; `listOrgNodes` : les frères dans l'ordre de leur rang, et non plus par libellé ; refus 422 `/after_org_node_id` d'un frère qui n'est pas sous le parent visé | à ouvrir (#4945, fermée, est l'issue de spécification) | US-4590 |
+| 27 | `avatar_version` (entier, 0 sans avatar) à côté de `has_avatar` dans `Me`, `UserAccount`, la liste des utilisateurs ; `has_avatar` et `avatar_version` dans le contributeur d'un projet ; `getUserAvatar` : en-tête `ETag`, paramètre `If-None-Match`, réponse 304 | #4322 | US-4600 |
+| 28 | `updateRevision`, `PATCH /projects/{project_id}/revisions/{revision_id}`, corps `RevisionUpdate { description, lock_version }` ; 403 sans `revisions.write`, 409 `STATE_FORBIDS_OPERATION` sur une révision marquée, 412 ; exemples | #5182 | US-4610 |
+| 29 | `listActualCosts` : `document_number`, `document_item`, `excluded_reason` (textes contenus), `amount_min`, `amount_max`, et un filtre de texte par colonne conservée ; `listCostImports` : `sort_by`, `sort_order`, `from`, `to` sur la date de l'import, `actor_id`, deux bornes par compte ; `listImports` : `sort_by`, `sort_order`, `kind`, `status`, `filename`, `from`, `to` | #4468 | US-4620 |
+
+Les valeurs nouvelles suivent les conventions du README du contrat : deux bornes `_min` et `_max`,
+`from` et `to`, `sort_by` et `sort_order`, une recherche qui ignore la casse et les accents.
+
+### Les tables et les migrations
+
+Les migrations partent de `0068`, après celles d'EP-42 (`0064`) et d'EP-43 (`0065` à `0067`) ; chaque
+lot prend le numéro suivant à sa fusion. Toute contrainte se pose `NOT VALID` puis se valide dans
+une seconde transaction (`docs/dev/sql.md`), et toute migration se défait.
+
+| Table | Changement | US |
+|---|---|---|
+| `reference_setting` (matrice des risques) | vérification des bornes : probabilité dans ]0, 1[, gravité positive | US-4470 |
+| `resource_role`, `revision_role` | l'effectif (`headcount`) en `Numeric` de précision déclarée, deux décimales | US-4470 |
+| `cost_line` | `document_item` borné à 200, `excluded_reason` à 1 000 | US-4470 |
+| `estimate_line` | `payment_delay_days` entre 0 et 3 650 | US-4470 |
+| `project`, `revision`, `task`, `risk` | `description` et `mitigation_notes` bornées à 10 000, motifs à 1 000 | US-4470 |
+| toutes les tables qui portent un compteur | `lock_version`, `contributors_lock_version`, `work_breakdown_lock_version` : valeur par défaut `1` ; `counted()` reste `>= 0`, les lignes existantes ne changent pas | US-4560 |
+| `node` | une ligne de devis a un parent ; `parent_id <> id` | US-4570 |
+| `revision` | `is_reference` seulement sur une révision marquée ; `inflation_rate` et `win_probability` bornés comme au contrat | US-4570 |
+| `import_report` | `period_from <= period_to` | US-4570 |
+| `revision_rate` | clé étrangère `cost_category_id` vers `cost_category`, `RESTRICT` : une catégorie se désactive, ne se supprime pas | US-4570 |
+| `paste_plan` | clé `(project_id, structure_id)` vers la structure, `CASCADE`, sur le modèle d'`import_report` (`0041`) | US-4570 |
+| rôle du service | retrait de `UPDATE` sur `installation` | US-4570 |
+| `org_node` | `rank` entier, positif, unique par parent (un index pour les racines), initialisé par libellé puis identifiant | US-4590 |
+| `user_account` | `avatar_version` entier, 0 par défaut, avancé à chaque écriture et retrait de l'avatar | US-4600 |
+
+Sans clé étrangère, et la raison s'écrit dans la docstring de la table (DON-09) :
+`import_report.task_id` et `upload_id` — la purge d'EP-13 supprime la tâche et le dépôt, le compte
+rendu reste ; `paste_plan.target_node_id` — le plan vit une heure, et son application relit le nœud
+sous le compteur de la structure ; les identifiants recopiés des images d'une révision
+(`revision_role`, `revision_calendar`, `revision_category`) — une image garde ce qu'elle a copié et
+ne dépend pas de sa source (WF-REF-0130).
+
+`updateRevision` et les couloirs par lignée ne demandent aucune migration : la description est déjà
+une colonne de `revision`, et les préférences sont un document JSON du compte
+(`core/users/personal.py`).
+
+### Les modules touchés
+
+- **`platform`** : un intergiciel borne le corps des requêtes JSON (US-4480), sur le modèle de
+  `_bounded` d'`api/imports.py`, posé avant l'authentification ; l'enveloppe (`api/problems.py`,
+  `platform/errors.py`) porte toujours `correlation_id` (US-4500).
+- **`core/planning`** : cinq récursions déroulées (`scheduling/engine.py`, `scheduling/links.py`,
+  `views.py`, `interface/nodes.py`, `restoring.py`), sans changement d'interface (US-4490) ;
+  `rebasing.py` rend `removed` pour la quatrième règle (US-4550) ; `interface/timelines.py`,
+  `max_length` (US-4500).
+- **`core/resource_settings`** : `org_tree.py` et `interface/org_nodes.py` rangent par `rank` ;
+  l'interface expose la place d'un nœud à la création et au déplacement (US-4590) ; l'effectif borné
+  (US-4470).
+- **`core/users`** : `avatar_version` avancé par les deux écritures de l'avatar, exposé par
+  l'interface des comptes et lu par `core/projects` pour les contributeurs (US-4600) ; la validation
+  des préférences de chronologie accepte toute clé au format d'un identifiant, et n'en vérifie pas
+  l'existence (US-4580).
+- **`core/revisions`** : une écriture de la description d'une révision en cours, par l'interface
+  (US-4610).
+- **`core/costs`, `core/exchanges`** : filtres et tris des trois listes, dans la requête (US-4620).
+- **`core/portfolio`** : l'ordre des signaux de la santé du pilotage, `win_probability` nul
+  (US-4530).
+- **`core/risk_settings`, `core/cost_settings`, `core/estimate`, `core/projects`, `core/risks`** :
+  les bornes (US-4470) ; partout, la naissance du compteur à 1 (US-4560).
+- **Outils** : `docs/api/tools/inventory.py` contrôle les composants non référencés (US-4520) ;
+  `wftools.mocksliceviews` suit l'ordre des trois listes (US-4530) ; le faux back sert
+  `updateRevision`, le rang des nœuds et la version de l'avatar (US-4460).
+- **Front** : `components/gantt/timeline-chart.tsx` par lignée (US-4580) ;
+  `components/reference/org-*.ts(x)` pour « avant » et « après » (US-4590) ; une route
+  `/users/[userId]/avatar` et `AvatarImage` là où un compte est cité (US-4600) ; l'éditeur Markdown
+  d'US-3740 sur la révision en cours (US-4610) ; les filtres des tables plates sur les trois écrans
+  (US-4620) ; l'écran du compte rendu de mise à jour (US-4550).
+
+### L'ordre de construction
+
+1. **US-3470**, sur le contrat de `main` : le test qui tient les corps redéclarés. Une dérive qu'il
+   découvre aujourd'hui se corrige dans ce lot si elle est une borne oubliée, et devient un constat
+   sinon.
+2. **US-4460**, le contrat, seule : elle régénère le client et les modèles. Pour que le test
+   d'US-3470 reste vert, elle porte dans les modèles locaux du service les bornes qu'elle pose au
+   contrat ; c'est le seul code du service qu'elle touche.
+3. **Tout le reste, en parallèle**, une fois US-4460 fusionnée. Les US qui posent une migration —
+   US-4470, US-4560, US-4570, US-4590, US-4600 — ne se livrent pas en même temps : elles partagent
+   la chaîne des migrations.
+4. Dans une US à deux lots, le back précède le front : US-4590, US-4600, US-4610, US-4620.
+
+### Les décisions
+
+Toutes de l'auteur, au cadrage du 2026-12-11, sauf mention.
+
+- **US-3470 passe d'EP-36 à EP-38.** Écarté : la laisser à EP-36, livrée avant ou sans ordre — le
+  lot des bornes aurait attendu EP-36, ou resserré sans filet. Revient sur le cadrage d'EP-36 du
+  2026-11-21.
+- **`correlation_id` exigé et `/body` pour l'avatar, en version mineure.** Écarté : les réserver à un
+  contrat 2.0, comme la ventilation du 2026-11-21 le notait au nom de la règle d'après le gel. Le
+  front et le service se livrent ensemble et le contrat n'a aucun client extérieur : le précédent
+  est le `1.1.0` d'EP-29.
+- **Les composants morts retirés, et l'inventaire les contrôle.** Écartés : les garder ; les retirer
+  sans contrôle.
+- **Les clés composites qui nomment le projet (DON-08, BPR-11) abandonnées.** Aucun chemin du
+  service ne produit le rattachement entre deux projets qu'elles interdisent ; neuf clés, dont deux
+  sur `task`, partitionnée, seraient le lot le plus coûteux du schéma. Écartés : toutes ; les deux
+  de `project` seules.
+- **Les trois listes de la revue, filtres et tris.** Écartés : les filtres seuls, ce que
+  WF-IHM-0130 dit mot pour mot ; le recensement de toutes les tables plates, un périmètre ouvert.
+- **Les récursions déroulées, sans borne de profondeur.** Écarté : borner à 100 niveaux, une règle
+  que la spécification ne dit pas et qui aurait demandé une révision.
+- **Une borne du corps JSON dans le service, dite une fois au README.** Écartés : le 413 déclaré sur
+  chaque écriture ; un `maxItems` sur `PastePreview.rows` à la place.
+- **Les préférences de chronologie gardées par `node_id` abandonnées.** Écarté : les traduire par
+  une migration du JSON de chaque compte — aucune installation ne garde encore de données.
+- **Le rang se lit partout où des nœuds se lisent ; les rôles restent par libellé.** Écartés :
+  l'écran de l'organisation seul, deux ordres d'un même arbre ; les rôles groupés par nœud, contre
+  #4507.
+- **Le contrat suit le service pour `WorkloadPlan.roles`.** Écarté : ne rendre que les rôles actifs,
+  qui ferait disparaître du plan une charge que le devis porte.
+- **10 000 caractères pour une description, 1 000 pour un motif.** Écartés : 5 000 et 500 ; 50 000
+  et 1 000.
+- **Le Kanban ne reçoit que sa phrase.** Écarté : `fields` sur `listStartableTasks`, une mesure de
+  performance, pour EP-40.
+- **La place d'un nœud d'organisation par le frère qu'il suit** (`after_org_node_id`), décision du
+  cadreur sur le précédent de #1183. Écarté : un rang entier à l'écriture, qu'une grille filtrée ne
+  sait pas compter.
+- **La version de l'avatar est un entier** (`avatar_version`), décision du cadreur. Écartée : une
+  date de mise à jour, qui dirait quand un compte a changé d'image, ce que rien ne demande.
+- **Les compteurs naissent à 1 sans toucher les lignes existantes**, décision du cadreur : le
+  compteur est opaque. Écarté : avancer de un les lignes nées à 0, une migration de données sans
+  effet lisible.
+- **3 650 jours pour `payment_delay_days`, 500 éléments par liste d'écriture, 100 prédécesseurs**,
+  propositions du cadreur : dix ans de délai, la taille d'une page (`limit` vaut 500 au plus), et
+  bien au-delà de ce qu'un planning réel lie à une tâche. Écarté : la borne de l'entier de la base,
+  qui ne dit rien à l'utilisateur.
+- **Les exemples et l'ordre du portefeuille, les compositions de la sortie, la phrase de
+  `lock_version`** : décisions antérieures de l'auteur (2026-11-17, 2026-11-19, 2026-11-21,
+  2026-11-24, 2026-12-07), reprises telles quelles.
+- **#5526 sans sens nouveau** : `removed` existe dans `ImportDifference.change` ; constaté au
+  cadrage, contre la proposition de l'issue.
 
 ---
 
