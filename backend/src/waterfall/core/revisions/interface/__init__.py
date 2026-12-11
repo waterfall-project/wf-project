@@ -45,6 +45,16 @@ from waterfall.core.revisions.commands import (
     UNMERGED_AMENDMENT_EXISTS,
 )
 
+# ``activity`` (US-4180/L1): the activity a revision keeps, and the current one seized for a change.
+from waterfall.core.revisions.interface.activity import (
+    KeptActivity,
+    keep_activity,
+    keep_project_activity,
+    kept_activity,
+    named_activity,
+    seize_current_revision,
+)
+
 # ``bases`` (US-3050/L2): the base of a differential; the bases left out of a count, of a reading.
 from waterfall.core.revisions.interface.bases import (
     base_differential,
@@ -322,6 +332,7 @@ __all__ = [
     "DifferentialCourse",
     "DifferentialName",
     "DifferentialOutcome",
+    "KeptActivity",
     "MarkingRequest",
     "MergeMode",
     "MergePart",
@@ -389,7 +400,10 @@ __all__ = [
     "in_no_base",
     "inflation_rate_kept",
     "is_own_estimate",
+    "keep_activity",
+    "keep_project_activity",
     "keep_project_ratios",
+    "kept_activity",
     "last_marked_at_instant",
     "last_marked_revision",
     "last_marked_revisions",
@@ -408,6 +422,7 @@ __all__ = [
     "marked_revisions_of",
     "merge_parts",
     "merge_report",
+    "named_activity",
     "not_a_base",
     "open_recomposition",
     "open_revision_by_task",
@@ -469,6 +484,7 @@ __all__ = [
     "run_marking",
     "run_merge",
     "sampled_marked_revisions",
+    "seize_current_revision",
     "structure_commands",
     "structure_counted",
     "structure_counters",

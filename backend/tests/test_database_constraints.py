@@ -27,6 +27,7 @@ from waterfall.core.access_roles.tables import (
 )
 from waterfall.core.backups.tables import Backup
 from waterfall.core.cost_settings.tables import (
+    Activity,
     ActualCostMapping,
     ActualCostMappingLabel,
     CostCategory,
@@ -690,6 +691,7 @@ VALID: dict[type[Base], dict[str, object]] = {
         "hours_per_week": Decimal(40),
         "days_per_month": Decimal(20),
     },
+    Activity: {},
     CostType: {"kind": "non_labor"},
     CostCategory: {"accounting_code": "604", "cost_type_id": NATURE},
     HourlyRate: {"cost_category_id": CATEGORY, "year": 2026, "amount": Decimal("85.00")},
@@ -706,6 +708,7 @@ VALID: dict[type[Base], dict[str, object]] = {
 }
 # What a row already held — deactivated, which leaves it its code — takes from the one tried.
 HELD: dict[type[Base], dict[str, object]] = {
+    Activity: {"code": "TAKEN", "is_active": False},
     CostType: {"code": "TAKEN", "is_active": False},
     CostCategory: {"code": "TAKEN", "accounting_code": "TAKEN", "is_active": False},
     HourlyRate: {"year": 2025},
@@ -737,6 +740,7 @@ def reference_row(table: type[Base], **columns: object) -> Executable:
 AUDITED = (
     ReferenceSetting,
     DurationUnit,
+    Activity,
     CostType,
     CostCategory,
     HourlyRate,
@@ -822,6 +826,13 @@ REFUSALS: list[tuple[type[Base], dict[str, object], str]] = [
     (DurationUnit, {"id": 2}, "ck_duration_unit_single_row"),
     (DurationUnit, {"hours_per_day": Decimal(0)}, "ck_duration_unit_constants_positive"),
     (DurationUnit, {"days_per_month": Decimal(-20)}, "ck_duration_unit_constants_positive"),
+    (Activity, {"code": "TAKEN"}, "uq_activity_code"),
+    (Activity, {"code": ""}, "ck_activity_code_length"),
+    (Activity, {"code": "x" * 21}, "ck_activity_code_length"),
+    (Activity, {"code": "  "}, "ck_activity_code_not_blank"),
+    (Activity, {"label": ""}, "ck_activity_label_length"),
+    (Activity, {"label": "x" * 201}, "ck_activity_label_length"),
+    (Activity, {"label": " "}, "ck_activity_label_not_blank"),
     (CostType, {"code": "TAKEN"}, "uq_cost_type_code"),
     (CostType, {"code": ""}, "ck_cost_type_code_length"),
     (CostType, {"code": "x" * 21}, "ck_cost_type_code_length"),
@@ -843,11 +854,8 @@ REFUSALS: list[tuple[type[Base], dict[str, object], str]] = [
     (HourlyRate, {"year": 1999}, "ck_hourly_rate_year_bound"),
     (HourlyRate, {"year": 2101}, "ck_hourly_rate_year_bound"),
     (HourlyRate, {"amount": Decimal("0.00")}, "ck_hourly_rate_amount_minimum"),
-    (
-        HourlyRate,
-        {"cost_category_id": uuid4()},
-        "fk_hourly_rate_cost_category_id_cost_category",
-    ),
+    (HourlyRate, {"cost_category_id": uuid4()}, "fk_hourly_rate_cost_category_id_cost_category"),
+    (HourlyRate, {"activity_id": uuid4()}, "fk_hourly_rate_activity_id_activity"),
     (OrgNode, {"code": "TAKEN"}, "uq_org_node_code"),
     (OrgNode, {"label": ""}, "ck_org_node_label_length"),
     (OrgNode, {"code": ""}, "ck_org_node_code_length"),

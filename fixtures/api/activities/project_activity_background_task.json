@@ -1,0 +1,11 @@
+{
+  "summary": "L'activité du projet « Banc d'essais de pompes » changée pendant le marquage de sa révision en cours : refusée tant que la tâche de fond vise le projet, comme le taux d'inflation — elle figerait les taux de la révision que le marquage fige —, et la même requête aboutit la tâche finie ; l'activité renvoyée inchangée ne l'est pas (WF-PRJ-0100, WF-ARC-0100).",
+  "value": {
+    "code": "STATE_FORBIDS_OPERATION",
+    "status": 409,
+    "params": {
+      "missing_condition": "no_background_task_running"
+    },
+    "correlation_id": "01926f3a-7c00-7000-8000-c3f12f27cb68"
+  }
+}

@@ -10,6 +10,7 @@ no value served or written changes: every amount they write is read from a colum
 following ones call the functions with a half, for what they answer now.
 """
 
+import ast
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -19,12 +20,22 @@ from uuid import uuid4
 import pytest
 
 from waterfall.api.hourly_rates import hourly_rate
+from waterfall.core.access_roles import evaluation
 from waterfall.core.cost_settings.interface import HourlyRateView
 from waterfall.core.cost_settings.records import Audit
 from waterfall.core.cost_settings.tables import HourlyRate
 from waterfall.core.estimate.interface import round_to_cent
 from waterfall.core.estimate.keeping import projected_rate
+from waterfall.core.estimate.shares import share_of
+from waterfall.core.estimate.spreading.rounding import MONEY
+from waterfall.core.estimate.subtracting import deltas_of
 from waterfall.core.estimate.tables import EstimateLine, RevisionRate
+from waterfall.core.planning.interface import UnitConstants
+from waterfall.core.projects import tables as project_tables
+from waterfall.core.projects.interface import contributors
+from waterfall.core.projects.interface import projects as project_files
+from waterfall.core.risks import commands as risk_commands
+from waterfall.core.risks import occurring
 from waterfall.core.risks.commands import RiskStanding, risk_conditions
 from waterfall.core.risks.tables import RiskReferenceShare, RiskReview
 
@@ -128,3 +139,162 @@ def test_the_risks_name_the_qualities_a_declaration_lacks_as_the_projects_do() -
     assert lacks(None) == ("is_contributor", "is_project_manager")
     assert lacks("contributor") == ("is_project_manager",)
     assert lacks("project_manager") == ()
+
+
+@pytest.mark.requirement("WF-DAT-0100-A")
+@pytest.mark.story("US-4170")
+@pytest.mark.parametrize(
+    "column",
+    [
+        EstimateLine.unit_disbursement,
+        EstimateLine.previous_unit_disbursement,
+        EstimateLine.base_amount,
+        EstimateLine.budgeted_amount,
+        EstimateLine.reestimated_amount,
+        EstimateLine.previous_reestimated_amount,
+    ],
+    ids=lambda column: f"{column.class_.__name__}.{column.key}",
+)
+def test_every_amount_a_comparison_subtracts_is_held_to_the_cent(column: Any) -> None:
+    # ``deltas_of`` subtracts these columns, which have two decimals, so does their difference:
+    # no half is left to round, and the change of the rounding (the even half to ``round_to_cent``)
+    # changes no value served. The share of a total (``shares``) is no amount and keeps its four.
+    assert column.type.scale == 2
+
+
+@pytest.mark.requirement("WF-DAT-0100-A")
+@pytest.mark.story("US-4170")
+def test_the_difference_of_an_amount_rounds_a_half_away_from_nought() -> None:
+    # What it answers now: 75.705 gives 75.71, not the even 75.70 the default context gave.
+    node = {"estimate_line": {"reestimated_amount": "75.705"}}
+    base = {"estimate_line": {"reestimated_amount": "0"}}
+    unit = UnitConstants(D(8), D(40), D(20))
+    deltas = deltas_of(["estimate_line.reestimated_amount"], base, node, unit)
+    assert deltas == {"estimate_line.reestimated_amount": "75.71"}
+    back = deltas_of(["estimate_line.reestimated_amount"], node, base, unit)
+    assert back == {"estimate_line.reestimated_amount": "-75.71"}
+
+
+@pytest.mark.requirement("WF-DAT-0100-A")
+@pytest.mark.story("US-4170")
+@pytest.mark.parametrize("name", ["base_amount", "budgeted_amount", "reestimated_amount"])
+def test_the_amount_of_a_task_sums_lines_of_the_cent_and_its_difference_keeps_it(
+    name: str,
+) -> None:
+    # ``task.*`` amounts are sums of the lines (``lines_and_subordinates``): a sum of amounts of two
+    # decimals has two, so does a difference of two sums, and no half is left to round.
+    first = sum((D("10.01"), D("20.02"), D("0.07")), start=D(0))
+    second = sum((D("33.33"), D("0.10")), start=D(0))
+    unit = UnitConstants(D(8), D(40), D(20))
+    key = f"task.{name}"
+    deltas = deltas_of([key], {"task": {name: str(first)}}, {"task": {name: str(second)}}, unit)
+    assert deltas == {key: str(second - first)}
+    assert D(deltas[key]).as_tuple().exponent == -2
+
+
+@pytest.mark.requirement("WF-DAT-0100-A")
+@pytest.mark.story("US-4170")
+@pytest.mark.parametrize(
+    "half", [D("75.705"), D("-75.705"), D("0.005"), D("-0.005"), D("0.004"), D("2.5"), D("1.015")]
+)
+def test_money_and_round_to_cent_give_the_same_cent(half: Decimal) -> None:
+    assert MONEY.of(half) == round_to_cent(half)
+
+
+@pytest.mark.requirement("WF-DAT-0100-A")
+@pytest.mark.story("US-4170")
+def test_a_share_is_no_amount_and_keeps_its_four_decimals() -> None:
+    assert share_of(D(1), D(3)) == D("0.3333")
+
+
+def _assigned_names(path: Path) -> list[str]:
+    """Give the names a file assigns, and those it imports under another name (#6019)."""
+    names: list[str] = []
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Assign):
+            targets = node.targets
+        elif isinstance(node, ast.AnnAssign):
+            targets = [node.target]
+        elif isinstance(node, ast.Import | ast.ImportFrom):
+            names.extend(
+                alias.asname
+                for alias in node.names
+                if alias.asname is not None and alias.asname != alias.name.rpartition(".")[2]
+            )
+            continue
+        else:
+            continue
+        names.extend(target.id for target in targets if isinstance(target, ast.Name))
+    return names
+
+
+def _imported_from(path: Path, name: str) -> list[str]:
+    """Give the modules a file imports ``name`` from, under its own name."""
+    return [
+        node.module or ""
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, ast.ImportFrom)
+        for alias in node.names
+        if alias.name == name and alias.asname in {None, name}
+    ]
+
+
+def _literals(path: Path, value: str) -> list[int]:
+    """Give the lines a file writes ``value`` on, but in a ``type`` alias, which cannot import."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    typed = {
+        id(each)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.TypeAlias)
+        for each in ast.walk(node)
+    }
+    return [
+        node.lineno
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant) and node.value == value and id(node) not in typed
+    ]
+
+
+@pytest.mark.requirement("WF-ARC-0010-A")
+@pytest.mark.story("US-4170")
+@pytest.mark.parametrize("module", [risk_commands, occurring], ids=lambda module: module.__name__)
+def test_the_risks_assign_no_kind_of_the_project_manager(module: Any) -> None:
+    assert "PROJECT_MANAGER" not in _assigned_names(Path(module.__file__))
+
+
+@pytest.mark.requirement("WF-ARC-0010-A")
+@pytest.mark.story("US-4170")
+def test_an_import_under_another_name_counts_as_an_assignment(tmp_path: Path) -> None:
+    renamed = tmp_path / "renamed.py"
+    renamed.write_text(
+        "from waterfall.core.projects.interface import IS_PROJECT_MANAGER as PROJECT_MANAGER\n"
+        "from waterfall.core.projects.interface import TERMINAL as TERMINAL\n"
+        "import waterfall.core.projects as projects\n",
+        encoding="utf-8",
+    )
+    assert _assigned_names(renamed) == ["PROJECT_MANAGER"]
+
+
+@pytest.mark.requirement("WF-ARC-0010-A")
+@pytest.mark.story("US-4170")
+@pytest.mark.parametrize(
+    ("module", "source"),
+    [
+        (risk_commands, "waterfall.core.projects.interface"),
+        (occurring, "waterfall.core.projects.interface"),
+        (evaluation, "waterfall.core.projects.interface"),
+        (project_tables, "waterfall.core.projects.commands"),
+        (project_files, "waterfall.core.projects.commands"),
+        (contributors, "waterfall.core.projects.commands"),
+    ],
+    ids=lambda each: getattr(each, "__name__", each),
+)
+def test_the_kind_of_the_project_manager_is_imported_from_its_one_definition(
+    module: Any, source: str
+) -> None:
+    # The provenance of the name, read in the code (#6019): an identity of strings proves nothing,
+    # CPython interning equal literals. The other modules read the interface of the projects; the
+    # files of the projects, the commands that define it (#6013).
+    path = Path(module.__file__)
+    assert _imported_from(path, "PROJECT_MANAGER") == [source]
+    assert _literals(path, "project_manager") == []

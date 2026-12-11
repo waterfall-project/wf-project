@@ -48,7 +48,9 @@ DISBURSEMENT_PRECISION, DISBURSEMENT_SCALE = 14, 2
 HOURS_PRECISION, HOURS_SCALE = 12, 2
 AMOUNT_PRECISION, AMOUNT_SCALE = 14, 2
 YEARS = (2000, 2100)
-RATE_ORIGINS = ("reference", "projected")
+# A rate kept is as of the reference, projected from the year of the source, or kept from an
+# activity the project left (``previous_activity``, EP-43, US-4180).
+RATE_ORIGINS = ("reference", "projected", "previous_activity")
 COST_TYPE_KINDS = ("labor", "non_labor", "provision")
 # The clause of the partitioning of every revised table.
 BY_PROJECT = "LIST (project_id)"
@@ -171,6 +173,9 @@ class EstimateLine(Base):
 
 class RevisionRate(Base):
     """The hourly rate of a category a revision is priced at (WF-REV-0060): kept, or projected.
+
+    Kept as of the reference, projected from the year of its source, or kept from an activity its
+    project left (WF-PRJ-0100), until an update of the rates is accepted.
 
     One per category of a revision; written while the revision is current, never after.
     """

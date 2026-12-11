@@ -1,0 +1,46 @@
+{
+  "summary": "Les taux des essais du jeu à part lus pour l'activité FER « Ferroviaire » (activity_id) : 90 en 2026, son taux propre, qui porte l'activité, et 82 en 2027, le taux par défaut repris, qui ne la porte pas (WF-REF-0210).",
+  "value": [
+    {
+      "cost_category_id": "01926f3a-7c00-7000-8000-000000000441",
+      "year": 2026,
+      "activity_id": "01926f3a-7c00-7000-8000-000000003101",
+      "amount": "90.00",
+      "audit": {
+        "created_at": "2026-05-04T09:20:00Z",
+        "created_by": {
+          "kind": "user",
+          "user_id": "01926f3a-7c00-7000-8000-000000000301",
+          "display_name": "Camille Martin"
+        },
+        "updated_at": "2026-05-04T09:20:00Z",
+        "updated_by": {
+          "kind": "user",
+          "user_id": "01926f3a-7c00-7000-8000-000000000301",
+          "display_name": "Camille Martin"
+        }
+      },
+      "lock_version": 1
+    },
+    {
+      "cost_category_id": "01926f3a-7c00-7000-8000-000000000441",
+      "year": 2027,
+      "amount": "82.00",
+      "audit": {
+        "created_at": "2026-05-04T09:00:00Z",
+        "created_by": {
+          "kind": "user",
+          "user_id": "01926f3a-7c00-7000-8000-000000000301",
+          "display_name": "Camille Martin"
+        },
+        "updated_at": "2026-05-04T09:00:00Z",
+        "updated_by": {
+          "kind": "user",
+          "user_id": "01926f3a-7c00-7000-8000-000000000301",
+          "display_name": "Camille Martin"
+        }
+      },
+      "lock_version": 1
+    }
+  ]
+}

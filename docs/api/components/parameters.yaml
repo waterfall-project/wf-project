@@ -727,6 +727,24 @@ CostCategoryId:
   required: true
   schema: { $ref: common.yaml#/Uuid }
 
+ActivityId:
+  name: activity_id
+  in: path
+  required: true
+  schema: { $ref: common.yaml#/Uuid }
+
+RateActivity:
+  name: activity_id
+  in: query
+  description: >-
+    The activity whose rates are read or written (WF-REF-0210); absent, the default rate
+    (WF-REF-0050), and the response is that of an installation without activities. An activity
+    the reference data does not have is refused with 422 `VALIDATION_FAILED`, `fields[]`
+    designating `/query/activity_id` with `UNKNOWN_ACTIVITY`. A deactivated activity is not
+    refused: the projects that carry it are still priced at its rates (WF-REF-0200), which stay
+    readable and correctable.
+  schema: { $ref: common.yaml#/Uuid }
+
 SubprojectId:
   name: subproject_id
   in: path

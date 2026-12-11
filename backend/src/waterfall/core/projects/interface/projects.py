@@ -27,14 +27,18 @@ from sqlalchemy import ColumnElement, SQLColumnExpression, case, false, func, or
 from sqlalchemy.exc import IntegrityError
 
 from waterfall.core.cost_settings.interface import (
+    activities_named,
+    activity_fault,
     missing_prerequisites,
     provision_category_active,
     read_actual_cost_mapping,
+    share_natures,
 )
 from waterfall.core.projects.commands import (
     BEFORE_IN_PROGRESS,
     NO_BACKGROUND_TASK_RUNNING,
     PROJECT_BEFORE_IN_PROGRESS,
+    PROJECT_MANAGER,
     PROJECT_NOT_TERMINAL,
     TERMINAL,
     Running,
@@ -42,7 +46,13 @@ from waterfall.core.projects.commands import (
     state_conditions,
 )
 from waterfall.core.projects.interface.contributors import require_project_manager, rescued_projects
-from waterfall.core.projects.interface.estimate_facts import hold_estimate, reinflate_estimate
+from waterfall.core.projects.interface.estimate_facts import (
+    ActivityShift,
+    hold_estimate,
+    keep_estimate_rates,
+    reinflate_estimate,
+    seize_estimate,
+)
 from waterfall.core.projects.interface.lifecycle import advance, no_background_task_running
 from waterfall.core.projects.interface.partition_reserve import take_partitions
 from waterfall.core.projects.interface.skeleton import opening_main_with_tasks
@@ -79,8 +89,10 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Generator, Iterable, Mapping
     from datetime import date, datetime
 
+    from sqlalchemy import Select
     from sqlalchemy.orm import Session
 
+    from waterfall.core.cost_settings.interface import ActivityNamed
     from waterfall.platform.audit import Act
 
 # The six states of the cycle of life, as the contract says them (``ProjectState``).
@@ -96,6 +108,8 @@ RISKS_WRITE = "risks.write"
 # The unique index of the code of a project (migration of the tables of the projects).
 CODE_INDEX = "uq_project_code"
 RATIOS = ("win_probability", "inflation_rate")
+# Where the contract names the activity of a project created (``ProjectCreate.activity_id``).
+ACTIVITY_POINTER = "/activity_id"
 # The decimals the columns of the rates keep (``Numeric(5, 4)``): a value that has more would be
 # rounded by the base, which WF-DAT-0100 forbids, so it is refused.
 RATIO_DECIMALS = 4
@@ -109,6 +123,7 @@ MODIFIABLE = (
     "inflation_rate",
     "win_probability",
     "order_received_on",
+    "activity_id",
 )
 
 # The states a list keeps unless it names some: the projects in progress alone.
@@ -218,6 +233,8 @@ class ProjectView:
     reference_revision_id: UUID | None
     current_revision_id: UUID | None
     commands: tuple[CommandAvailability, ...]
+    # Its activity, deactivated included, ``None`` without one (WF-PRJ-0100, WF-REF-0200).
+    activity: ActivityNamed | None
     created_at: datetime
     created_by: UUID | None
     updated_at: datetime
@@ -230,14 +247,18 @@ class ProjectFacts:
     """What the revisions read of a project: its state, its current revision, its rates.
 
     The rates are those a current revision follows until its marking (``Revision.inflation_rate``,
-    ``Revision.win_probability``).
+    ``Revision.win_probability``), and so is its activity, whose hourly rates price its labour
+    lines, the default ones without one (WF-PRJ-0100, WF-REF-0210).
+
+    No field has a default: a fact left out would read as « no activity » without a word.
     """
 
     state: str
     current_revision_id: UUID | None
     inflation_rate: Decimal
     win_probability: Decimal
-    reference_revision_id: UUID | None = None
+    reference_revision_id: UUID | None
+    activity_id: UUID | None
 
 
 def _facts(project: Project) -> ProjectFacts:
@@ -247,6 +268,7 @@ def _facts(project: Project) -> ProjectFacts:
         project.inflation_rate,
         project.win_probability,
         project.reference_revision_id,
+        project.activity_id,
     )
 
 
@@ -258,6 +280,7 @@ class ProjectDraft:
     description: str | None = None
     client: str | None = None
     code: str | None = None
+    activity_id: UUID | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -273,8 +296,9 @@ class ProjectChange:
     """The columns a change carries by name, at the version read; a column absent keeps its value.
 
     ``client``, ``description``, ``code`` and ``order_received_on`` carried as ``None`` are
-    emptied; the others are never null. A name outside ``MODIFIABLE`` is a programming error
-    (``ValueError``): a change cannot write the state, the counter or a column that does not exist.
+    emptied, ``activity_id`` withdrawn; the others are never null. A name outside ``MODIFIABLE``
+    is a programming error (``ValueError``): a change cannot write the state, the counter or a
+    column that does not exist.
     """
 
     values: Mapping[str, object]
@@ -387,6 +411,10 @@ def _views(session: Session, projects: Iterable[Project], viewer: Viewer) -> lis
         and any(row.state not in TERMINAL for row in rows)
         else True
     )
+    # The activities the projects carry, named in one read (WF-PRJ-0100).
+    activities = activities_named(
+        session, {row.activity_id for row in rows if row.activity_id is not None}
+    )
     # The category of provision the declaration of a risk asks, read once (WF-RIS-0010).
     provision_active = (
         provision_category_active(session)
@@ -406,6 +434,7 @@ def _views(session: Session, projects: Iterable[Project], viewer: Viewer) -> lis
             order_received_on=row.order_received_on,
             reference_revision_id=row.reference_revision_id,
             current_revision_id=row.current_revision_id,
+            activity=None if row.activity_id is None else activities.get(row.activity_id),
             commands=tuple(
                 CommandAvailability(command, missing)
                 for command, missing in commands_of(
@@ -476,6 +505,32 @@ def project_facts(session: Session, project_id: UUID) -> ProjectFacts:
     if project is None:
         raise NotFoundError(NOT_FOUND)
     return _facts(project)
+
+
+def rate_followers(written: UUID | None, rated: Collection[UUID]) -> Select[UUID] | None:
+    """Give the query of the projects priced at a rate of the reference just written or removed.
+
+    ``written`` is the activity whose own rate it is, ``None`` for the default rate; ``rated`` the
+    activities that bear an own rate for its category and its year. An own rate prices the projects
+    of its activity alone; the default rate, the projects without an activity and those whose
+    activity bears no own rate for the category and the year (WF-REF-0210) — every project when no
+    activity bears one, ``None`` then: there is nothing to keep out.
+
+    The rule of the rate that prices a project is written twice, here for the projects it reaches
+    and in ``cost_settings.interface.hourly_rates.resolved_rates`` for the rate a project reads: the
+    layers forbid one module to hold both, so that they change together.
+
+    The activity of a project is read here without its lock: a rate is written under the lock of
+    the natures of cost, which a change of the activity shares before anything else
+    (``update_project``, #6095), so that the activity read is never one a change is replacing.
+    """
+    if written is not None:
+        return select(Project.id).where(Project.activity_id == written)
+    if not rated:
+        return None
+    return select(Project.id).where(
+        or_(Project.activity_id.is_(None), Project.activity_id.not_in(rated))
+    )
 
 
 def set_current_revision(
@@ -618,6 +673,10 @@ def _create(
     missing = missing_prerequisites(session)
     if missing:
         raise ConflictError(REFERENCE_INCOMPLETE, {"missing_prerequisites": list(missing)})
+    if draft.activity_id is not None:
+        fault = activity_fault(session, draft.activity_id, ACTIVITY_POINTER)
+        if fault is not None:
+            raise UnprocessableError(VALIDATION_FAILED, fields=(fault,))
     stamp = {
         "created_at": act.at,
         "created_by": act.author,
@@ -635,6 +694,7 @@ def _create(
         work_breakdown_lock_version=BORN_LOCK_VERSION,
         inflation_rate=Decimal(0),
         win_probability=Decimal(0),
+        activity_id=draft.activity_id,
         **stamp,
     )
     with _unique_code(session, identifier, draft.code):
@@ -660,7 +720,7 @@ def _create(
             Contributor(
                 project_id=project.id,
                 user_account_id=act.author,
-                kind="project_manager",
+                kind=PROJECT_MANAGER,
                 **stamp,
             )
         )
@@ -693,7 +753,8 @@ def create_project(
     """Create a project, and what is born with it (``createProject``).
 
     Refused while the minimal reference misses a prerequisite, each named (409
-    ``REFERENCE_INCOMPLETE``), and if the code is borne by another project (409
+    ``REFERENCE_INCOMPLETE``), if its activity is unknown or deactivated (422 at
+    ``/activity_id``, WF-PRJ-0100), and if the code is borne by another project (409
     ``ALREADY_EXISTS``). The creator is inscribed project manager; the default work package and
     order item bear the label of the project; the project is born ``created``, its transition
     written from no state; the creation is inscribed in the journal (WF-SEC-0030). Its partitions
@@ -787,6 +848,59 @@ def _decimals(value: Decimal) -> int:
     return max(0, -exponent) if isinstance(exponent, int) else 0
 
 
+def _hold_followers(
+    session: Session, project_id: UUID, values: Mapping[str, object], viewer: Viewer
+) -> None:
+    """Take, before the project, the locks of what follows a new activity or rate of inflation.
+
+    A new activity takes those of a rate written (``setHourlyRate``), in its order: the natures of
+    cost shared, then the current revision seized, which a write of its lines or of a rate shares
+    and waits for (#6095). A new rate of inflation shares the current revision, which it prices
+    again. Each before the project, the order of the marking.
+
+    The locks are taken for a project manager only, and only if the activity or the rate sent
+    differs from the one read: whoever may not write waits for no write of a rate or of a line
+    before its refusal, and a value sent unchanged waits for none (the seizure of the revision
+    of a new activity holds the share of a new rate as well). The activity is read again
+    under the lock of the project, which decides (``update_project``): an activity changed in
+    between has raised the version, and the write is refused at 412 before it keeps any rate.
+    """
+    if "activity_id" not in values and "inflation_rate" not in values:
+        return
+    read = session.execute(
+        select(Project.activity_id, Project.inflation_rate).where(Project.id == project_id)
+    ).one_or_none()
+    if read is None:
+        raise NotFoundError(NOT_FOUND)
+    require_project_manager(session, project_id, viewer)
+    if "activity_id" in values and read[0] != values["activity_id"]:
+        share_natures(session)
+        seize_estimate(session, project_id)
+    elif "inflation_rate" in values and read[1] != values["inflation_rate"]:
+        hold_estimate(session, project_id)
+
+
+def _judge_followed(session: Session, project_id: UUID, changed: Mapping[str, object]) -> None:
+    """Refuse a new activity unknown or deactivated (422), then a change a task would race (409).
+
+    The activity the project carries, deactivated since, is not changed, and not judged. A new rate
+    or activity, read under the lock of the project while a background task targets it, is refused
+    for the time of the task: the rate would price the current revision again, and the activity
+    keep its rates, under the task that writes in it (WF-PRJ-0040, WF-PRJ-0100, WF-ARC-0100,
+    US-4110).
+    """
+    taken = changed.get("activity_id")
+    if isinstance(taken, UUID):
+        fault = activity_fault(session, taken, ACTIVITY_POINTER)
+        if fault is not None:
+            raise UnprocessableError(VALIDATION_FAILED, fields=(fault,))
+    following = {"inflation_rate", "activity_id"} & changed.keys()
+    if following and not no_background_task_running(session, project_id):
+        raise ConflictError(
+            STATE_FORBIDS_OPERATION, {"missing_condition": NO_BACKGROUND_TASK_RUNNING}
+        )
+
+
 def update_project(
     session: Session, project_id: UUID, change: ProjectChange, act: Act, viewer: Viewer
 ) -> ProjectView:
@@ -811,14 +925,21 @@ def update_project(
     progress is refused (409, ``project_before_in_progress``), and a rate that differs from the
     project's while a background task targets it (409, ``no_background_task_running``): nothing
     is written, and the same request goes through once the task has ended (US-4110).
+
+    A new activity, or none, changes the activity of the project (WF-PRJ-0100, US-4180): unknown
+    or deactivated, it is refused at ``/activity_id`` (422), but the one the project carries, sent
+    unchanged; while a background task targets the project, refused as the rate (409). The
+    current revision keeps the rates it is priced at (``keep_estimate_rates``), then the activity
+    is written: nothing is priced again. The locks are those of a rate written, in its order: the
+    natures of cost shared, the current revision seized ``FOR UPDATE``, then the project (#6095),
+    for a project manager only, and an activity or a rate that differs from the one read; the
+    shared lock of the rate is taken after the right, and only if the rate changes.
     """
     values = change.values
     faults = _ratio_faults(values)
     if faults:
         raise UnprocessableError(VALIDATION_FAILED, fields=tuple(faults))
-    if "inflation_rate" in values:
-        # The current revision, which a new rate prices again, is locked before the project.
-        hold_estimate(session, project_id)
+    _hold_followers(session, project_id, values, viewer)
     project = _locked(session, project_id)
     require_project_manager(session, project_id, viewer)
     if project.lock_version != change.lock_version:
@@ -843,13 +964,12 @@ def update_project(
             STATE_FORBIDS_OPERATION, {"missing_condition": PROJECT_BEFORE_IN_PROGRESS}
         )
     changed = {name: value for name, value in values.items() if getattr(project, name) != value}
-    if "inflation_rate" in changed and not no_background_task_running(session, project.id):
-        # A passing refusal, read under the lock of the project: the rate would price the current
-        # revision again under the task that writes in it (WF-PRJ-0040, WF-ARC-0100, US-4110).
-        raise ConflictError(
-            STATE_FORBIDS_OPERATION, {"missing_condition": NO_BACKGROUND_TASK_RUNNING}
-        )
+    _judge_followed(session, project.id, changed)
     _refuse_code_of_subproject(session, project.id, _written_code(changed))
+    if "activity_id" in changed:
+        sent = changed["activity_id"]
+        taken = sent if isinstance(sent, UUID) else None
+        keep_estimate_rates(session, project.id, ActivityShift(project.activity_id, taken))
     if changed:
         with _unique_code(session, project.id, _written_code(changed)):
             for name, value in changed.items():

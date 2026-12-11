@@ -22,7 +22,9 @@ writing nothing.
   that the import finds the line as it was; the role of a line of labour, the category of any
   other.
 - **The header.** The company and the currency of the installation (WF-EXP-0020, WF-REF-0140), the
-  client of the project (WF-PRJ-0080), the revision by its version — a revision in progress has
+  client of the project (WF-PRJ-0080), its activity as « code label » (``activity_of``: the
+  project's for a revision in progress, the one a marked revision keeps, no line without one;
+  US-4190), the revision by its version — a revision in progress has
   none: « En cours » —, the structure by its label.
 """
 
@@ -62,11 +64,17 @@ from waterfall.core.projects.interface import (
     SubprojectSort,
     WorkBreakdownFilters,
     list_subprojects,
+    project_facts,
     read_project,
     read_work_breakdown,
     work_breakdown_items,
 )
-from waterfall.core.revisions.interface import read_revision, structure_facts
+from waterfall.core.revisions.interface import (
+    kept_activity,
+    named_activity,
+    read_revision,
+    structure_facts,
+)
 from waterfall.platform.database import utc_now
 
 if TYPE_CHECKING:
@@ -223,8 +231,24 @@ def read_reference(session: Session, order: ExportOrder, year: int, *, marked: b
             for each in held.categories.values()
         }
     labour = [key for key, each in categories.items() if each.kind == "labour"]
-    rates = held_rates(session, (project_id, revision_id, year), labour)
+    activity_id = project_facts(session, project_id).activity_id
+    rates = held_rates(session, (project_id, revision_id, year), labour, activity_id=activity_id)
     return Reference(roles, categories, rates)
+
+
+def activity_of(
+    session: Session, project_id: UUID, revision_id: UUID, *, marked: bool
+) -> str | None:
+    """Give the activity a revision is exported under, « code label »; none without one (US-4190).
+
+    A current revision follows the activity of its project, a marked one presents the activity it
+    keeps (WF-REV-0030), with the code and the label it kept.
+    """
+    if marked:
+        kept = kept_activity(session, project_id, revision_id)
+    else:
+        kept = named_activity(session, project_facts(session, project_id).activity_id)
+    return None if kept is None else f"{kept.code} {kept.label}"
 
 
 def _numbering(session: Session, project_id: UUID, borne: Collection[UUID]) -> _Numbering:
@@ -461,6 +485,7 @@ def estimate_of(
         company=settings.company_name,
         client=project.client or "",
         project=project.label,
+        activity=activity_of(session, project_id, revision_id, marked=revision.status == "marked"),
         revision=revision.version_name or IN_PROGRESS_VERSION,
         structure=structure.label,
         reference_year=revision.reference_year,

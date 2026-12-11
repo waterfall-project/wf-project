@@ -383,6 +383,100 @@ Reçu d'EP-35 le 2026-12-09 (décision de l'auteur), relevé à la revue d'US-41
   (`test_wire_amounts_written.py`) est paramétré sur un glob qui, vide, le ferait ignorer sans
   erreur ; une assertion que le glob trouve des fichiers.
 
+Reçu d'EP-43 le 2026-12-09 (décision de l'auteur), relevé à la revue d'US-4150/L2 :
+
+- #6060 — back : `_collision` (`core/cost_settings/interface/activities.py` et
+  `cost_categories.py`) rend l'`IntegrityError` brute, un 500 hors de l'enveloppe, quand le
+  titulaire du code n'est pas retrouvé à la relecture ; rendre le conflit du code dans l'enveloppe
+  pour les deux modules, et l'éprouver.
+
+Reçu d'EP-42 le 2026-12-09 (décision de l'auteur), relevé à la file de fusion d'`epic/EP-42` :
+
+- #6062 — outil : `make e2e-browsers` échoue quand `security.ubuntu.com` se synchronise (« Mirror
+  sync in progress? ») ; faire reprendre son `apt-get update` (`Acquire::Retries` ou
+  `wftools.retried`), ou mettre les dépendances des navigateurs dans l'image de l'e2e ;
+- #6084 — outil : les gardes `NO_VOLUME_IN_SERVICE` (`remaining.spec.ts`, `header-views.spec.ts`,
+  et les entrées du guide qui disent « jusqu'aux volumes d'EP-13 ») citent EP-13, livré sans les
+  lever ; vérifier ce que le témoin chargé au service sert (US-3150/L1), lever la garde et rendre
+  `@shared` pour ce qui l'est, écrire la raison qui tient pour le reste, remettre le guide à jour,
+  dont l'entrée périmée de `revisions.spec.ts` (#2696, sans objet) ;
+- #6024 — back : les statuts `draft`, `failed` et les origines des sauvegardes (`scheduled`,
+  `manual`) sont écrits en littéral hors de leur définition unique (`core/estimate/workloading.py`,
+  `revisions/states.py`, `revisions/interface/rates.py`, `api/risk_coverage.py`,
+  `remaining_indicators.py`, `core/backups/interface.py`) ; les brancher sur la définition de leur
+  module, par l'interface hors du module ;
+- #6089 — front : le focus rendu sans info-bulle n'est tenu que pour le menu déroulant et le
+  popover, et n'est prouvé que pour Échap (reçu le 2026-12-10) ; le corps de l'issue est celui d'un
+  autre constat : en retrouver les lieux à la revue locale d'US-4200/L1 #5938, premier tour.
+
+Reçu d'EP-42 le 2026-12-10 (décision de l'auteur), relevé aux revues locales de ses lots :
+
+- #6135 — front : `openSession` (`session/store.ts`), une session ouverte en MULTI peut être
+  écrite après le délai de commande de Redis, sans cookie qui l'atteigne ; le dire dans le
+  commentaire d'`openSession`, ou éprouver que la clé orpheline expire sans être lue ;
+- #6141 — front : le test de `TimeoutError` du client Redis (`session/store.test.ts`) construit
+  l'erreur à la main, et le commentaire de `StoreUnreachable` énumère des commandes ; un test sur
+  un socket muet, ou le dire, et « toute commande non idempotente » ;
+- #6142 — outil : le commentaire du helper `waterfall.goMemoryLimit` (`_helpers.tpl`) à recouper,
+  et les exposants `1E9` et `1.5e3` à ajouter au test paramétré de `test_exporters.py` ;
+- #6150 — front : la docstring de `show` et l'assertion anglaise du parcours terminé hors des
+  lignes affichées (`revision-graph.dom.test.tsx`) ;
+- #6162 — front : la marge haute du nuage des risques déduite de la légende, `bandHeight(levels)`
+  exportée pour le test, le paragraphe de la légende replié dans le guide ;
+- #6168 — outil : le faux back charge ses 300 projets sur les trois rôles du témoin, le back sur
+  150 rôles tirés ; des rôles propres aux 300 projets du faux back, pour que l'exemple de
+  `getPortfolioWorkload` et `listResourceRoles` se recoupent.
+
+Reçu d'EP-42 le 2026-12-11 (décision de l'auteur), relevé aux revues locales de ses lots :
+
+- #6180 — outil : le test du chart sans stockage (`test_chartnotification.py`) ne vérifie pas le
+  tableau de la plateforme ;
+- #6182 — front : le commentaire de `health` (`e2e/service/components.ts`) dit que le worker
+  n'expose aucun port, alors qu'il sert ses métriques ;
+- #6183 — outil : `test_the_roles_of_the_workload_are_those_of_the_universe`
+  (`test_mockdata.py`) n'éprouve plus que des capacités positives ;
+- #6185 — front : le test des bornes des rôles (`reference/resources/page.test.tsx`) lit sa borne
+  dans une autre fixture que celle qu'il sert ;
+- #6186 — front : la capacité attendue du technicien (`resource-commands.dom.test.tsx`) se forme
+  par un remplacement du point, sans le format français ;
+- #6188 — back : `EXTENSION_REFUSALS` (`platform/keycloak_admin.py`) n'est pas liée par le typage
+  à `InvitationFailure` ;
+- #6192 — front : le diagnostic et le commentaire de l'attente d'un conteneur relancé
+  (`e2e/service/components.ts`, `ready`) ;
+- #6204 — front : une page au-delà de la fin de l'historique des imports (`import-list.tsx`) dit
+  qu'aucun import n'a été ouvert ;
+- #6205 — front : l'absence du bouton « Exporter » sans `export_estimate` n'est plus éprouvée par
+  les tests des pages des dépenses et du plan de charge ;
+- #6209 — front : `tellRefusal` (`gesture-engine.tsx`) efface un refus déjà affiché quand l'écran
+  a dit la retenue ;
+- #6213 — outil : quatre défauts mineurs de l'essai du test de restauration du chart
+  (`chartrestoretest.py`, `test_chartrestoretest.py`) ;
+- #6214 — outil : l'essai du test de restauration attend 2 400 s si le pod du test a disparu
+  avant d'être listé ;
+- #6226 et #6268 — front, ensemble : les e2e du panneau des risques (`risks.spec.ts`,
+  `risks-service.spec.ts`) visent la ligne exacte du risque au retour du focus et l'infobulle du
+  pas par son nom, remontent l'historique par trois `goBack()` explicites suivis d'une attente de
+  l'adresse `risk=`, et visent le dialogue sans `.first()` (reçus le 2026-12-11, revue d'US-4360) ;
+- #6271 — front : le commentaire du test d'Échap sur deux infobulles (`marks.dom.test.tsx`,
+  l. 126) affirme « whatever the order » pour un seul ordre éprouvé ; « Σ goes first. » seul
+  (reçu le 2026-12-11, revue d'US-4370) ;
+- #6224 — front : les couloirs et les couleurs de la frise (`gantt/timeline-chart.tsx`) sont
+  initialisés par `useState(prop)` et ne suivent pas une relecture de la page ; sans conséquence
+  tant que la frise est remontée par `key={timeline_id}` ; dériver l'état de la propriété, avec un
+  test qui relit la page (reçu le 2026-12-11, revue d'US-4300/L2) ;
+- #6277 — outil : le commentaire de l'attente du rapport dans `copy-service.spec.ts` (l. 151-157)
+  à resserrer, et l'entrée #6033 de `tools/queue-known.toml` dont `frequency` cite la ligne 152
+  d'avant US-3990b (reçu le 2026-12-11, revue d'US-3990b) ;
+- #6300 — front : le test du fond sombre du liseré (`ui/color-tint.test.ts`) lit
+  `FRIEZE_BACKGROUNDS[1]` au lieu de recopier `#0b111b` (reçu le 2026-12-11, revue
+  d'US-4300/L2b) ;
+- #6301 — outil : deux lignes trop longues à recouper, `restore-test.yaml:347` (commentaire du
+  conteneur `api`) et `docs/exploitation/test-de-restauration.md:85` (reçu le 2026-12-11, revue
+  d'US-4410/L4b) ;
+- #6302 — outil : vérifier qu'un test de `confined_at_start` (`test_chartrestoretest.py`)
+  constate encore que le pod avec l'attente est attendu jusqu'à sa fin, et sinon l'ajouter par une
+  assertion de comportement (reçu le 2026-12-11, revue d'US-4410/L4b).
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
@@ -998,7 +1092,8 @@ assertion de WF-REF-0150-A, que #3342 et #3960 (EP-29) réécrivent. Les branche
 
 ## US-3470 — Les bornes des corps que le service redéclare sont tenues au contrat par un test
 
-- **statut** : à faire
+- **statut** : reportée : EP-38 (décision de l'auteur du 2026-12-11, au cadrage d'EP-38 : elle y
+  précède le lot qui resserre les bornes, #4464 ; son issue #4612 et le constat #4452 la suivent)
 - **exigences** : aucune — test de conformité au contrat
 - **opérations** : `createProject`, `updateProject`, `createSubproject`, `updateSubproject`,
   `updateReferenceSettings`, et les écritures des calendriers, des types de coût, des nœuds

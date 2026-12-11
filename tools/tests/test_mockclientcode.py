@@ -54,6 +54,7 @@ def _examples() -> dict[str, Any]:
             path.read_text(encoding="utf-8")
         )["value"]
         for path in sorted(mockwitness.FIXTURES.rglob("*.json"))
+        if mockwitness.of_witness(path)
     }
 
 

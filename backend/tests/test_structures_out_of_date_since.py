@@ -4,7 +4,7 @@
 
 « chaque ligne dit son état, « à jour » ou « à actualiser », et, à actualiser, la date depuis
 laquelle elle l'est — la date de la première écriture de la structure principale que la ligne n'a
-pas reçue » : the service keeps it (``cost_structure.out_of_date_since``, migration ``0064``) and
+pas reçue » : the service keeps it (``cost_structure.out_of_date_since``, migration ``0068``) and
 serves it (``CostStructure.out_of_date_since``, #5975). Three writes alone touch it (EP-42, « Tables
 et migrations »): the write of the main structure that puts a structure out of date dates it — a
 differential always, an own estimate unless the write is a provision line —, the update clears it,

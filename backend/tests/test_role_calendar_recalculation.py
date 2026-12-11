@@ -31,7 +31,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 from support import wait_for_a_lock
 
-from waterfall.core.cost_settings.interface import set_hourly_rate
+from waterfall.core.cost_settings.interface import RateKey, set_hourly_rate
 from waterfall.core.resource_settings.interface import (
     CategoryAdmission,
     RoleChange,
@@ -270,7 +270,9 @@ def priced_at_2026(setting: Setting) -> None:
             select(ResourceRole.cost_category_id).where(ResourceRole.id == setting.role)
         )
         assert labour is not None
-        set_hourly_rate(session, (labour, 2026), Decimal("100.00"), None, Act(None, utc_now()))
+        set_hourly_rate(
+            session, RateKey(labour, 2026), Decimal("100.00"), None, Act(None, utc_now())
+        )
     inflated(setting, "0.03")
 
 

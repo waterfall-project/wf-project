@@ -60,6 +60,7 @@ from waterfall.core.estimate.interface import (
 from waterfall.core.planning.interface import Writer, bearers_of, lineages_of
 from waterfall.core.projects.interface import (
     NO_BACKGROUND_TASK_RUNNING,
+    PROJECT_MANAGER,
     PROJECT_NOT_TERMINAL,
     lock_project,
     no_background_task_running,
@@ -77,7 +78,6 @@ from waterfall.core.revisions.interface import (
 )
 from waterfall.core.risks.commands import (
     OCCURRED,
-    PROJECT_MANAGER,
     RiskStanding,
     is_terminal,
     risk_conditions,

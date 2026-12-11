@@ -70,6 +70,7 @@ REFERENCE_INTERFACES: dict[str, set[str]] = {
         "readiness",
         "cost_types",
         "cost_categories",
+        "activities",
         "hourly_rates",
         "actual_cost_mapping",
     },
@@ -134,6 +135,8 @@ PROJECT_INTERFACES: dict[str, set[str]] = {
         "composing",
         # The course of the differentials through the history (US-4250/L1).
         "courses",
+        # The activity a current revision keeps when the project changes it (US-4180/L1, EP-43).
+        "activity",
     },
 }
 # The modules of the planning, the history, the exchanges (EP-06), the indicators (EP-10), the risks

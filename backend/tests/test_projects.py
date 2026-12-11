@@ -768,5 +768,6 @@ def _bounds(model: type[Any]) -> dict[str, tuple[Any, ...]]:
 def test_the_bodies_of_the_routes_redeclare_the_fields_and_bounds_of_the_contract(
     body: type[Any], generated: type[Any]
 ) -> None:
+    # The activity of the project is declared by the creation (US-4170) and the update (US-4180).
     assert _bounds(body) == _bounds(generated)
     assert _bounds(body)["label"][2], "the label carries its bounds"

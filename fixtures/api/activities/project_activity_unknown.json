@@ -1,0 +1,14 @@
+{
+  "summary": "Un projet créé avec une activité que le référentiel n'a pas : refusé, le champ désigné ; rien n'est écrit (WF-PRJ-0100).",
+  "value": {
+    "code": "VALIDATION_FAILED",
+    "status": 422,
+    "fields": [
+      {
+        "pointer": "/activity_id",
+        "code": "UNKNOWN_ACTIVITY"
+      }
+    ],
+    "correlation_id": "01926f3a-7c00-7000-8000-a68e7c7793c6"
+  }
+}

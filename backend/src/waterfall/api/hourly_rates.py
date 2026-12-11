@@ -2,13 +2,15 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The hourly rates of the categories of labour (FBS-3.1).
 
-``getHourlyRateGrid``, ``listHourlyRates`` and ``setHourlyRate`` (WF-REF-0050, WF-REF-0060).
+``getHourlyRateGrid``, ``listHourlyRates``, ``setHourlyRate`` and ``deleteHourlyRate``
+(WF-REF-0050, WF-REF-0060, WF-REF-0210).
 
 The rates are close to the payroll: they are read under the permission to read the cost settings
 (``cost_settings.read``, a session without it is told 404, WF-ADM-0110) and set under the one to
 change them. The deactivated categories of the grid — ``include_inactive``, ``is_active`` false —
 ask for the permission to change, not to read (decision of the author of 2026-11-06, #2084): a
-read so asked, without it, is refused by 403 before it reads.
+read so asked, without it, is refused by 403 before it reads. The rates of an activity
+(``activity_id``) are read, set and removed under the same permissions as the default ones.
 """
 
 import re
@@ -16,7 +18,7 @@ from decimal import Decimal
 from typing import Annotated, NamedTuple, cast
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Path, Query
+from fastapi import APIRouter, Depends, Path, Query, Response
 
 from waterfall.api.actors import actor_ref
 from waterfall.api.authentication import Caller, Transaction
@@ -38,6 +40,8 @@ from waterfall.core.cost_settings.interface import (
     HourlyRateSort,
     HourlyRateView,
     Page,
+    RateKey,
+    delete_hourly_rate,
     list_hourly_rates,
     read_hourly_rate_grid,
     set_hourly_rate,
@@ -63,12 +67,17 @@ MONEY = re.compile(r"-?[0-9]+(\.[0-9]{1,2})?")
 type SortBy = Annotated[str, Query(pattern=r"^(code|label|is_active|rate\.(20[0-9]{2}|2100))$")]
 
 
+type RateActivity = Annotated[UUID | None, Query()]
+
+
 def hourly_rate(view: HourlyRateView) -> HourlyRate:
-    """Describe a rate as the contract does."""
+    """Describe a rate as the contract does: its activity omitted for a default rate."""
+    own = {} if view.activity_id is None else {"activity_id": view.activity_id}
     return HourlyRate.model_validate(
         {
             "cost_category_id": view.cost_category_id,
             "year": view.year,
+            **own,
             "amount": money_of(view.amount),
             "audit": {
                 "created_at": view.audit.created_at,
@@ -154,9 +163,13 @@ def get_hourly_rate_grid(
     filters: Annotated[HourlyRateFilters, Depends(grid_filters)],
     sort: Annotated[HourlyRateSort, Depends(grid_sort)],
     page: Annotated[Page, Depends(page_of)],
+    activity_id: RateActivity = None,
 ) -> dict[str, object]:
-    """Give a page of the grid, a row per category of labour, a column per year (WF-REF-0050)."""
-    read = read_hourly_rate_grid(session, filters, sort, page)
+    """Give a page of the grid, a row per category of labour, a column per year (WF-REF-0050).
+
+    For an activity, the rate each cell resolves: its own, the default one otherwise (WF-REF-0210).
+    """
+    read = read_hourly_rate_grid(session, filters, sort, page, activity_id=activity_id)
     grid = HourlyRateGrid.model_validate(
         {
             "years": [Year(read_year) for read_year in read.years],
@@ -182,9 +195,30 @@ def get_hourly_rate_grid(
     dependencies=READ,
     response_model_exclude_unset=True,
 )
-def get_hourly_rates(cost_category_id: UUID, session: Transaction) -> list[HourlyRate]:
-    """Give the rates of a category, one per year, the oldest first (WF-REF-0050)."""
-    return [hourly_rate(view) for view in list_hourly_rates(session, cost_category_id)]
+def get_hourly_rates(
+    cost_category_id: UUID, session: Transaction, activity_id: RateActivity = None
+) -> list[HourlyRate]:
+    """Give the rates of a category, one per year, the oldest first (WF-REF-0050, WF-REF-0210)."""
+    read = list_hourly_rates(session, cost_category_id, activity_id=activity_id)
+    return [hourly_rate(view) for view in read]
+
+
+def rate_key(
+    cost_category_id: UUID,
+    year: Annotated[int, Path(ge=2000, le=2100)],
+    activity_id: RateActivity = None,
+) -> RateKey:
+    """Read the rate a write names: the default one, or the own rate of an activity."""
+    return RateKey(cost_category_id, year, activity_id)
+
+
+def own_rate_key(
+    cost_category_id: UUID,
+    year: Annotated[int, Path(ge=2000, le=2100)],
+    activity_id: Annotated[UUID, Query()],
+) -> RateKey:
+    """Read the own rate a removal names: its activity required, the default rate never removed."""
+    return RateKey(cost_category_id, year, activity_id)
 
 
 @router.put(
@@ -194,14 +228,36 @@ def get_hourly_rates(cost_category_id: UUID, session: Transaction) -> list[Hourl
     response_model_exclude_unset=True,
 )
 def put_hourly_rate(
-    cost_category_id: UUID,
-    year: Annotated[int, Path(ge=2000, le=2100)],
+    key: Annotated[RateKey, Depends(rate_key)],
     body: HourlyRateWrite,
     account: Caller,
     session: Transaction,
 ) -> HourlyRate:
-    """Set the rate of a year once, without a version; correct it with the version read."""
+    """Set the rate of a year once, without a version; correct it with the version read.
+
+    The default rate, or the own rate of an activity (WF-REF-0210).
+    """
     version = None if body.lock_version is None else body.lock_version.root
     act = Act(account.user_id, utc_now())
     amount = Decimal(body.amount.root)
-    return hourly_rate(set_hourly_rate(session, (cost_category_id, year), amount, version, act))
+    return hourly_rate(set_hourly_rate(session, key, amount, version, act))
+
+
+@router.delete(
+    "/reference/cost-categories/{cost_category_id}/hourly-rates/{year}",
+    operation_id="deleteHourlyRate",
+    dependencies=WRITE,
+    status_code=204,
+)
+def remove_hourly_rate(
+    key: Annotated[RateKey, Depends(own_rate_key)],
+    lock_version: Annotated[int, Query(ge=0, le=2147483647)],
+    account: Caller,
+    session: Transaction,
+) -> Response:
+    """Remove the own rate of an activity at the version read; the default rate is never removed.
+
+    The category goes back to the default rate for the activity (WF-REF-0210).
+    """
+    delete_hourly_rate(session, key, lock_version, Act(account.user_id, utc_now()))
+    return Response(status_code=204)

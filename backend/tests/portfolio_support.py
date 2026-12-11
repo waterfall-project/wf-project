@@ -25,7 +25,7 @@ from nodes_support import Tree
 from projects_support import MANAGING
 from sqlalchemy import select, update
 
-from waterfall.core.cost_settings.interface import set_hourly_rate
+from waterfall.core.cost_settings.interface import RateKey, set_hourly_rate
 from waterfall.core.projects.interface import (
     ExitRequest,
     ProjectChange,
@@ -238,7 +238,7 @@ def rated(stage: Scene, costs: Costing) -> None:
             select(ResourceRole.cost_category_id).where(ResourceRole.id == costs.role)
         )
         assert labour is not None
-        rate = (labour, CHRONOLOGY_YEAR)
+        rate = RateKey(labour, CHRONOLOGY_YEAR)
         set_hourly_rate(session, rate, Decimal("65.00"), None, Act(None, OPENED))
 
 

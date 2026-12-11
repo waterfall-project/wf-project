@@ -1,0 +1,68 @@
+{
+  "summary": "Les deux activités du jeu à part, hors du témoin (EP-43) : NUC « Nucléaire » et FER « Ferroviaire », actives, dans l'ordre du code, lues par Camille Martin, qui peut modifier les paramètres de coûts : la désactivation de chacune offerte, toujours disponible — le projet qui la porte la conserve (WF-REF-0200, WF-IHM-0090).",
+  "value": {
+    "items": [
+      {
+        "activity_id": "01926f3a-7c00-7000-8000-000000003101",
+        "code": "FER",
+        "label": "Ferroviaire",
+        "is_active": true,
+        "available_commands": [
+          {
+            "command": "deactivate",
+            "is_available": true,
+            "missing_conditions": []
+          }
+        ],
+        "audit": {
+          "created_at": "2026-05-04T08:35:00Z",
+          "created_by": {
+            "kind": "user",
+            "user_id": "01926f3a-7c00-7000-8000-000000000301",
+            "display_name": "Camille Martin"
+          },
+          "updated_at": "2026-05-04T08:40:00Z",
+          "updated_by": {
+            "kind": "user",
+            "user_id": "01926f3a-7c00-7000-8000-000000000301",
+            "display_name": "Camille Martin"
+          }
+        },
+        "lock_version": 2
+      },
+      {
+        "activity_id": "01926f3a-7c00-7000-8000-000000003100",
+        "code": "NUC",
+        "label": "Nucléaire",
+        "is_active": true,
+        "available_commands": [
+          {
+            "command": "deactivate",
+            "is_available": true,
+            "missing_conditions": []
+          }
+        ],
+        "audit": {
+          "created_at": "2026-05-04T08:30:00Z",
+          "created_by": {
+            "kind": "user",
+            "user_id": "01926f3a-7c00-7000-8000-000000000301",
+            "display_name": "Camille Martin"
+          },
+          "updated_at": "2026-05-04T08:30:00Z",
+          "updated_by": {
+            "kind": "user",
+            "user_id": "01926f3a-7c00-7000-8000-000000000301",
+            "display_name": "Camille Martin"
+          }
+        },
+        "lock_version": 1
+      }
+    ],
+    "meta": {
+      "limit": 50,
+      "offset": 0,
+      "total": 2
+    }
+  }
+}

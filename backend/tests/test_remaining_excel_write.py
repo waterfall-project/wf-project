@@ -235,6 +235,27 @@ def test_the_summary_opens_with_the_format_then_the_facts_the_review_in_b9() -> 
     assert sheet["A4"].value == "A.ABC.26001 Contrôle d’accès du site de Lyon"
 
 
+@pytest.mark.story("US-4190")
+@pytest.mark.requirement("WF-INTF-0130-A")
+def test_the_summary_says_the_activity_right_after_the_project_and_the_review_stays_in_b9() -> None:
+    # [US-4190] une ligne « Activité » à la synthèse, après le projet ; sans activité, aucune ;
+    # la date de la revue reste en B9, où l'import la lit.
+    said = _open(write_workbook(_book(activity="NUC Nucléaire")))["Synthèse"]
+    bare = _open(write_workbook(_book()))["Synthèse"]
+    assert [said["A4"].value, said["A5"].value, said["B5"].value] == [
+        bare["A4"].value,
+        "Activité",
+        "NUC Nucléaire",
+    ]
+    assert (bare["A5"].value, bare["B5"].value) == (None, None)
+    assert (said["A9"].value, said["B9"].value) == ("Revue du", "2027-02-15")
+    assert {
+        (cell.coordinate, cell.value) for row in said.iter_rows() for cell in row if cell.row != 5
+    } == {
+        (cell.coordinate, cell.value) for row in bare.iter_rows() for cell in row if cell.row != 5
+    }
+
+
 @pytest.mark.requirement("WF-INTF-0130-A")
 def test_the_summary_breaks_down_each_subproject_and_the_project_by_formulas(
     content: bytes,

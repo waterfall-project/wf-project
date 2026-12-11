@@ -15,16 +15,18 @@ ReferenceCommand:
   type: string
   enum: [deactivate, reactivate]
   description: >-
-    Commands carried by a reference data object — organisation node, resource role; a calendar
-    carries them under `CalendarCommand`, which adds its designation as default to them, a cost
+    Commands carried by a reference data object — organisation node, resource role, activity; a
+    calendar carries them under `CalendarCommand`, which adds its designation as default to them, a cost
     type and a cost category under `CostTypeCommand` and `CostCategoryCommand`, which add the
     change of their kind to them (WF-IHM-0090): deactivating and reactivating it, through the
     operation that sets its activation (`setOrgNodeActivation`, `setResourceRoleActivation`,
-    `setCalendarActivation`, `setCostTypeActivation`, `setCostCategoryActivation`); none of them
-    deletes it (WF-REF-0010). An object carries only the one that changes its state: `deactivate`
-    if it is active, `reactivate` if it is deactivated. Both fall under the write permission of
-    its function — `resource_settings.write` for nodes, roles and calendars,
-    `cost_settings.write` for cost types and categories (WF-ADM-0100). Reactivating a node whose
+    `setCalendarActivation`, `setCostTypeActivation`, `setCostCategoryActivation`,
+    `setActivityActivation`); none of them deletes it (WF-REF-0010). An object carries only the
+    one that changes its state: `deactivate` if it is active, `reactivate` if it is deactivated.
+    Both fall under the write permission of its function — `resource_settings.write` for nodes,
+    roles and calendars, `cost_settings.write` for cost types, categories and activities
+    (WF-ADM-0100). Both are always available for an activity: a project that carries it keeps it
+    (WF-REF-0200). Reactivating a node whose
     parent is deactivated is unavailable, `org_node_parent_active` missing, and reactivating a
     role whose node is deactivated, `org_node_active` missing (WF-REF-0080); deactivating the
     default calendar, `calendar_not_default` missing, as long as another one has not been
@@ -700,11 +702,21 @@ HourlyRate:
   type: object
   required: [cost_category_id, year, amount, audit, lock_version]
   description: >-
-    Hourly rate of a labour category, at most one per year
-    (WF-REF-0050). Correcting it affects no marked revision (WF-REF-0130).
+    Hourly rate of a labour category, at most one per year (WF-REF-0050): the default rate, and,
+    for an activity, at most one rate of its own per category and year, which it may carry even
+    where the default rate is missing (WF-REF-0210). Correcting it affects no marked revision
+    (WF-REF-0130).
   properties:
     cost_category_id: { $ref: ../common.yaml#/Uuid }
     year: { $ref: ../common.yaml#/Year }
+    activity_id:
+      allOf: [{ $ref: ../common.yaml#/Uuid }]
+      description: >-
+        The activity whose own rate this is (WF-REF-0210); omitted — never null — for a default
+        rate (WF-REF-0050), so that an installation without activities reads its rates as
+        before. Under an activity (`activity_id` of `getHourlyRateGrid`, `listHourlyRates`), a
+        rate that carries it is the activity's own, one that does not is the default rate taken
+        over, which the activity has not overridden.
     amount: { $ref: ../common.yaml#/Money }
     audit: { $ref: ../common.yaml#/Audit }
     lock_version: { $ref: ../common.yaml#/LockVersion }
@@ -729,7 +741,8 @@ HourlyRateGrid:
     carries at least one rate (WF-REF-0050). A year without a rate for a category is an empty
     cell, and no column is created by itself: a year is added by the first rate entered in it
     (WF-REF-0060). The columns are those of the whole grid, whatever the page, the search and
-    the sort: a column does not disappear from one page to the next.
+    the sort: a column does not disappear from one page to the next. The grid is read for the
+    default rate or for an activity (`activity_id`, WF-REF-0210), with the same columns.
   properties:
     years:
       type: array
@@ -738,7 +751,11 @@ HourlyRateGrid:
         the read: the years in which an active category carries a rate, and in which an active
         or deactivated category carries one when `include_inactive` is true or `is_active`
         false. They never depend on `is_active` true, on the search, the bounds, the sort or the
-        page: a column does not disappear from one page or filter to the next.
+        page: a column does not disappear from one page or filter to the next. The years are
+        common to the default rate and to the activities (WF-REF-0210): a rate counts, default
+        or own to any activity, and the columns are the same whether the grid is read for the
+        default rate or for an activity — a column added under one is there under every other,
+        empty.
       items: { $ref: ../common.yaml#/Year }
     rows:
       type: array
@@ -763,7 +780,10 @@ HourlyRateRow:
       type: array
       description: >-
         The rate of each year of `years`, at the same position; null for a year without a rate
-        (WF-REF-0060).
+        (WF-REF-0060). Read for an activity (`activity_id`), a cell holds the rate the activity
+        resolves (WF-REF-0210): its own rate, which carries `activity_id`, or, failing it, the
+        default rate taken over, which does not; null when it has neither. Read for the default
+        rate, a cell holds the default rate alone, never an activity's.
       items:
         anyOf: [{ $ref: '#/HourlyRate' }, { type: 'null' }]
 
@@ -772,7 +792,11 @@ HourlyRateWrite:
     The lock version is absent on the first entry for the year, when the rate does not exist
     yet, and mandatory to correct a rate already entered. A first entry, without a lock
     version, for a year that already carries a rate would be a second one: refused with 409,
-    `ALREADY_EXISTS` (WF-REF-0050).
+    `ALREADY_EXISTS` (WF-REF-0050). Under an activity (`activity_id` of `setHourlyRate`), the
+    rate is the activity's own, and so is the version: a cell that shows the default rate taken
+    over carries no own rate, and its own rate is entered without a version, the default rate's
+    being no concern of it; a second own rate for the same activity, category and year is
+    refused alike (WF-REF-0210).
   type: object
   required: [amount]
   properties:
@@ -785,6 +809,91 @@ HourlyRateWrite:
         column holds, is refused likewise, `fields[].params.maximum` at `9999999999.99`
         (a `Money` has no upper bound: the schema, a string, states it here and not with `maximum`).
     lock_version: { $ref: ../common.yaml#/LockVersion }
+
+Activity:
+  type: object
+  required: [activity_id, code, label, is_active, available_commands, audit, lock_version]
+  description: >-
+    Activity of the installation (WF-REF-0200): who consumes the work — a product line, a
+    market, a business unit —, distinct from the organisation tree (WF-REF-0070), which classes
+    who supplies it; it carries no resource role, no user and no access right. A flat list, empty
+    at installation: an installation that declares none sees no activity field, column or filter
+    anywhere (WF-REF-0200). Like any reference data object, an activity is not deleted: it is
+    deactivated, which is never refused (WF-REF-0010), and a project that carries it keeps it and
+    is still priced at its rates (WF-REF-0200, WF-PRJ-0100). It may carry, for a labour category
+    and a year, an hourly rate of its own (`HourlyRate.activity_id`, WF-REF-0210).
+  properties:
+    activity_id: { $ref: ../common.yaml#/Uuid }
+    code:
+      type: string
+      minLength: 1
+      pattern: '\S'
+      maxLength: 20
+      description: >-
+        Code of the activity, unique among activities, deactivated ones included (WF-REF-0200,
+        WF-DAT-0090): a code already in use is refused with 409, `ALREADY_EXISTS` on `/code`, on
+        creation as on modification. Codes are compared as those of the cost types and categories
+        are: character by character, in the order of the Unicode code points, so that case, accents
+        and blanks count — `nuc`, `NUC` and `NUC ` are three codes — and the code stored is the one
+        sent.
+    label: { type: string, minLength: 1, pattern: '\S', maxLength: 200 }
+    is_active:
+      type: boolean
+      description: >-
+        False for a deactivated activity, which is no longer offered for entry — neither to a
+        project (`ProjectCreate.activity_id`) nor in the selector of the rate grid —, and which
+        the projects that carry it keep (WF-REF-0200).
+    available_commands: { $ref: '#/ReferenceCommands' }
+    audit: { $ref: ../common.yaml#/Audit }
+    lock_version: { $ref: ../common.yaml#/LockVersion }
+
+ActivityWrite:
+  type: object
+  required: [code, label]
+  description: >-
+    An activity as it is created (WF-REF-0200): its code and its label, both required — empty,
+    refused with 422 `VALUE_REQUIRED` at the field, too long with `VALUE_TOO_LONG`, made only of
+    blanks with the pattern's `VALIDATION_FAILED`.
+  properties:
+    code: { type: string, minLength: 1, pattern: '\S', maxLength: 20 }
+    label: { type: string, minLength: 1, pattern: '\S', maxLength: 200 }
+
+ActivityUpdate:
+  description: >-
+    Modification of an activity: its code and its label, both modifiable (WF-REF-0200), with the
+    lock version read, which a creation does not have. Renaming an activity affects no marked
+    revision, which keeps the code and the label of its marking (`Revision.activity`,
+    WF-REF-0130, WF-REV-0030).
+  allOf:
+    - $ref: '#/ActivityWrite'
+    - type: object
+      required: [lock_version]
+      properties:
+        lock_version: { $ref: ../common.yaml#/LockVersion }
+
+ActivitySummary:
+  type: object
+  required: [activity_id, code, label, is_active]
+  description: >-
+    An activity named where an object carries it, resolved on read so that the screen joins
+    nothing (WF-ARC-0020): its identifier, its code, its label and its state, deactivated
+    included — a project keeps an activity deactivated since (WF-REF-0200).
+  properties:
+    activity_id: { $ref: ../common.yaml#/Uuid }
+    code: { type: string, minLength: 1, pattern: '\S', maxLength: 20 }
+    label: { type: string, minLength: 1, pattern: '\S', maxLength: 200 }
+    is_active: { type: boolean }
+
+ActivityImage:
+  type: object
+  required: [code, label]
+  description: >-
+    An activity as a revision names it (WF-REV-0030, WF-REV-0090): its code and its label — for
+    a marked revision, those of its marking, even if the activity has been renamed or deactivated
+    since; for the current revision, those of the project's activity today.
+  properties:
+    code: { type: string, minLength: 1, pattern: '\S', maxLength: 20 }
+    label: { type: string, minLength: 1, pattern: '\S', maxLength: 200 }
 
 Installation:
   type: object

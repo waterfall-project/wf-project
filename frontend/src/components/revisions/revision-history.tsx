@@ -73,6 +73,7 @@ export type HistoryRevision = NamedRevision &
     | "inflation_rate"
     | "win_probability"
     | "differentials"
+    | "activity"
   >;
 
 /**
@@ -98,6 +99,8 @@ export interface RevisionHistoryProps {
    * The counter of the project as the page read it, which the designation of the reference carries.
    */
   readonly projectLockVersion: number;
+  /** Whether the reference data holds an active activity: the history then has its column. */
+  readonly hasActivities: boolean;
   /**
    * The permissions of the session, which the grids « Comparer à la révision lue » offers follow.
    */
@@ -204,7 +207,9 @@ function HistoryRow({
   graph,
   words,
   names,
+  withActivity,
 }: {
+  readonly withActivity: boolean;
   readonly revision: HistoryRevision;
   readonly context: ProjectContext;
   readonly projectLockVersion: number;
@@ -224,6 +229,9 @@ function HistoryRow({
   const current = revision.revision_id === context.revisionId;
   const designation = findOffer(revision.available_commands, "designate_reference");
   const global = useTranslations();
+  // What a marked revision keeps of its activity, as at the marking; the revision in progress
+  // follows the project's, which the history does not present.
+  const kept = revision.status === "marked" ? revision.activity : undefined;
   // A marked revision other than the one read, which a grid the user may read can be compared to.
   const grids =
     revision.status === "marked" && !current
@@ -264,6 +272,11 @@ function HistoryRow({
       <TableCell className={`${CELL} tabular-nums`}>
         {formatPercent(revision.win_probability, locale)}
       </TableCell>
+      {withActivity ? (
+        <TableCell className={CELL}>
+          {kept === undefined ? null : t("activityValue", { code: kept.code, label: kept.label })}
+        </TableCell>
+      ) : null}
       <TableCell className={`${CELL} whitespace-normal`}>
         {revision.description == null ? null : <MarkdownView text={revision.description} />}
       </TableCell>
@@ -310,6 +323,7 @@ export function RevisionHistory({
   revisions,
   context,
   projectLockVersion,
+  hasActivities,
   permissions,
   creation,
 }: RevisionHistoryProps) {
@@ -318,6 +332,9 @@ export function RevisionHistory({
   const graph = revisionLanes(revisions);
   const width = graphWidth(graph.width);
   const names = new Map(revisions.map((revision) => [revision.revision_id, name(revision)]));
+  // Neither a column nor a mention while no activity exists and no revision keeps one.
+  const withActivity =
+    hasActivities || revisions.some(({ status, activity }) => status === "marked" && activity);
   return (
     <ListCard
       title={t("title")}
@@ -350,6 +367,7 @@ export function RevisionHistory({
           t("source"),
           t("inflationRate"),
           t("winProbability"),
+          ...(withActivity ? [t("activity")] : []),
           t("description"),
           t("amendments"),
           t("consult"),
@@ -371,6 +389,7 @@ export function RevisionHistory({
             }}
             words={amendmentWords(revision, revisions)}
             names={names}
+            withActivity={withActivity}
           />
         ))}
       </ListTable>

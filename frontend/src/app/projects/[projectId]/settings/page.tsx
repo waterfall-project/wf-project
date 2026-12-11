@@ -75,6 +75,7 @@ import { pageSearch } from "@/navigation/context";
 import { functionHref, functionOf } from "@/navigation/functions";
 import { requestSession } from "@/session/request";
 
+import { readActiveActivities } from "../../../read-activities";
 import { screenMetadata } from "../../../title";
 import {
   type ProjectParams,
@@ -227,6 +228,11 @@ function refuseWithoutSettings(session: Awaited<ReturnType<typeof requestSession
   }
 }
 
+/** Whether the session may modify the settings of a project, its activity included (US-4180). */
+function mayWriteSettings(session: Awaited<ReturnType<typeof requestSession>>): boolean {
+  return session?.permissions.includes("project_settings.write") === true;
+}
+
 /** Render the settings of a project, its work breakdown, its sub-projects and its contributors. */
 export default async function SettingsPage(props: ProjectPageProps) {
   // An address that names no project is not found before anything is asked.
@@ -256,7 +262,7 @@ export default async function SettingsPage(props: ProjectPageProps) {
   const active = readBoolean(search, CONTRIBUTOR_ACTIVE);
   const path = { project_id: address.projectId };
   const client = serverClient();
-  const [read, breakdown, subprojects, contributors] = await Promise.all([
+  const [read, breakdown, subprojects, contributors, activities] = await Promise.all([
     readProjectScreen(address),
     readOrFail("getWorkBreakdown", () =>
       client.GET("/projects/{project_id}/work-breakdown", {
@@ -292,6 +298,7 @@ export default async function SettingsPage(props: ProjectPageProps) {
         },
       }),
     ),
+    readActiveActivities(client),
   ]);
   const offers = offersOf(read.project);
   const { update, manage } = offers;
@@ -307,7 +314,12 @@ export default async function SettingsPage(props: ProjectPageProps) {
       <Screen density={FUNCTION_DENSITY.project_settings}>
         <SettingsHeader project={read.project} />
         {/* Keyed by the project: an answer of the server never outlives its project. */}
-        <ProjectIdentity key={read.project.project_id} project={read.project} />
+        <ProjectIdentity
+          key={read.project.project_id}
+          project={read.project}
+          activities={activities}
+          changesActivity={mayWriteSettings(session)}
+        />
         <WorkBreakdownList
           breakdown={breakdown}
           project={address.projectId}

@@ -1162,7 +1162,7 @@ export interface paths {
         };
         /**
          * Hourly rate grid
-         * @description One row per labour category, one column per year that carries a rate, in a single read (WF-REF-0050): the reference data grid opens without reading the categories one by one. A year without a rate for a category is an empty cell; no column is created by itself, a year is added by the first rate entered in it (WF-REF-0060). The grid is read under the permission to read the cost settings (`cost_settings.read`, FBS-3.1, WF-ADM-0100), like the extraction mapping (`getActualCostMapping`): without it, 404, as for a grid that did not exist (WF-ADM-0110). Only the reference data screen reads it — the server calculates the amounts of the lines —, and the rates, close to the payroll, are not shown to every session (author's decision of 2026-11-01, #1745). The deactivated categories are returned only with `include_inactive` or `is_active` false (WF-REF-0150), under the permission to modify the cost settings: without it, both are refused with 403 (WF-ADM-0100). A flat table, sorted and paginated by the server like the other lists of the reference data (WF-IHM-0060): `search` retains the categories whose code or label contains the text searched for (WF-IHM-0130), the state is filtered (`is_active`), the rate of a year is bounded (`rate_year`, `rate_min`, `rate_max`), `sort_by` orders them, and `meta.total` counts the categories retained; the years remain those of the whole grid read — those of the active categories, and of the deactivated ones too when `include_inactive` is true or `is_active` false (`HourlyRateGrid.years`) —, whatever the page, the search, the rate bounds and the sort.
+         * @description One row per labour category, one column per year that carries a rate, in a single read (WF-REF-0050): the reference data grid opens without reading the categories one by one. A year without a rate for a category is an empty cell; no column is created by itself, a year is added by the first rate entered in it (WF-REF-0060). The grid is read under the permission to read the cost settings (`cost_settings.read`, FBS-3.1, WF-ADM-0100), like the extraction mapping (`getActualCostMapping`): without it, 404, as for a grid that did not exist (WF-ADM-0110). Only the reference data screen reads it — the server calculates the amounts of the lines —, and the rates, close to the payroll, are not shown to every session (author's decision of 2026-11-01, #1745). The deactivated categories are returned only with `include_inactive` or `is_active` false (WF-REF-0150), under the permission to modify the cost settings: without it, both are refused with 403 (WF-ADM-0100). A flat table, sorted and paginated by the server like the other lists of the reference data (WF-IHM-0060): `search` retains the categories whose code or label contains the text searched for (WF-IHM-0130), the state is filtered (`is_active`), the rate of a year is bounded (`rate_year`, `rate_min`, `rate_max`), `sort_by` orders them, and `meta.total` counts the categories retained; the years remain those of the whole grid read — those of the active categories, and of the deactivated ones too when `include_inactive` is true or `is_active` false (`HourlyRateGrid.years`) —, whatever the page, the search, the rate bounds and the sort. The rate of the grid is the default rate (WF-REF-0050); read for an activity (`activity_id`), each cell holds the rate the activity resolves — its own rate, which carries `activity_id`, or failing it the default rate taken over, which does not (WF-REF-0210) —, under the same columns, which are common to the default rate and to every activity, and with the same search, filters, bounds, sort and pagination, the bounds and the sort by the rate of a year applying to the rate the cell holds. Without `activity_id`, the grid is that of an installation without activities.
          */
         get: operations["getHourlyRateGrid"];
         put?: never;
@@ -1182,7 +1182,7 @@ export interface paths {
         };
         /**
          * Annual hourly rates of a category
-         * @description The rates of a category, at most one per year (WF-REF-0050): the sparse list that `getHourlyRateGrid` presents as a grid. Pricing uses only the rate of the project's reference year (WF-DEV-0010, `getMissingRates`); a year is added by its first rate (`setHourlyRate`, WF-REF-0060). The rates are read, like the grid, under the permission to read the cost settings (`cost_settings.read`, FBS-3.1, WF-ADM-0100): without it, 404, as for a category that did not exist (WF-ADM-0110). The rates, close to the payroll, are not shown to every session, like the categories themselves (`listCostCategories`) (author's addition of 2026-11-01, #1745; #3960).
+         * @description The rates of a category, at most one per year (WF-REF-0050): the sparse list that `getHourlyRateGrid` presents as a grid. Pricing uses only the rate of the project's reference year (WF-DEV-0010, `getMissingRates`); a year is added by its first rate (`setHourlyRate`, WF-REF-0060). The rates are read, like the grid, under the permission to read the cost settings (`cost_settings.read`, FBS-3.1, WF-ADM-0100): without it, 404, as for a category that did not exist (WF-ADM-0110). The rates, close to the payroll, are not shown to every session, like the categories themselves (`listCostCategories`) (author's addition of 2026-11-01, #1745; #3960). The rates are the default ones (WF-REF-0050); read for an activity (`activity_id`), each year holds the rate the activity resolves, as a cell of the grid does: its own rate, which carries `activity_id`, or failing it the default rate taken over, which does not (WF-REF-0210); a year with neither is absent.
          */
         get: operations["listHourlyRates"];
         put?: never;
@@ -1203,9 +1203,77 @@ export interface paths {
         get?: never;
         /**
          * Set the hourly rate of a year
-         * @description Reserved for labour categories: the categories of the other cost types carry no rate (WF-REF-0050). At most one rate per year: the first entry is made without a lock version, a correction with the version as read. Correcting a rate affects no marked revision (WF-REF-0050, WF-REF-0130). The rate is positive. The first rate of a category makes unavailable its attachment to a cost type of another type (`cost_category_unrated`, #577) and the modification of the type of its cost type (`cost_type_unrated`, WF-REF-0030), which the response does not carry: the client re-reads the lists of the categories and of the cost types.
+         * @description Reserved for labour categories: the categories of the other cost types carry no rate (WF-REF-0050). At most one rate per year: the first entry is made without a lock version, a correction with the version as read. Correcting a rate affects no marked revision (WF-REF-0050, WF-REF-0130). The rate is positive. The first rate of a category makes unavailable its attachment to a cost type of another type (`cost_category_unrated`, #577) and the modification of the type of its cost type (`cost_type_unrated`, WF-REF-0030), which the response does not carry: the client re-reads the lists of the categories and of the cost types. With `activity_id`, the rate is the activity's own for the category and the year (WF-REF-0210), with the same rules — at most one, reserved for labour categories, positive, the first entry without a lock version, a correction with the version of the own rate as read —, and it may be entered where the default rate is missing; its year is a column of the grid for the default rate and for every activity (WF-REF-0060, WF-REF-0210). A cell that shows the default rate taken over carries no own rate: the activity's own rate is entered there without a version. Without `activity_id`, the rate is the default one, as before. Entering or correcting a rate reprices, as before, the current revisions that follow the reference data for the category and the year (WF-REF-0050): an own rate, those of the projects of its activity; a default rate, those of the projects without an activity and of the projects whose activity has no own rate for the category and the year — a current revision that keeps its rate for the category, and a marked revision, are not affected (WF-REF-0130).
          */
         put: operations["setHourlyRate"];
+        post?: never;
+        /**
+         * Remove the own hourly rate of an activity
+         * @description Removes the rate an activity carries of its own for a category and a year: the category returns to the default rate for that activity and that year, or to no rate where the default one is missing (WF-REF-0210). The default rate is not removed: `activity_id` is required, and a cell that shows the default rate taken over has nothing to remove. The removal carries the version of the own rate as read (WF-IHM-0110); the column of the year stays in the grid as long as another rate carries it (WF-REF-0060). It reprices the current revisions of the projects of the activity that follow the reference data for the category and the year, as an entry does (`setHourlyRate`); a current revision that keeps its rate for the category, and a marked revision, are not affected (WF-REF-0130). Falls under the permission to modify the cost settings (`cost_settings.write`, WF-ADM-0100).
+         */
+        delete: operations["deleteHourlyRate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reference/activities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Activities
+         * @description The activities of the installation (WF-REF-0200): a flat list, empty at installation — an installation that declares none reads an empty list, and its screens present no activity field, column or filter (WF-REF-0200). Deactivated ones are included on request (WF-REF-0150). A flat table, sorted, filtered and paginated by the server (WF-IHM-0060, WF-IHM-0130): the search (`search`) covers the code and the label of the activity, the state is filtered, and `meta.total` counts the activities retained. The list is read under the permission to consult the cost settings (`cost_settings.read`, FBS-3.1, WF-ADM-0100), or under that to create a project (`project_create`) or to modify the settings of a project (`project_settings.write`): whoever chooses the activity of a project reads the code and the label of the active activities without reading any rate, which stay reserved (author's decision of 2026-12-06; #1745). The list belongs to no project, and no project is named: `project_settings.write` opens it for any account one of whose roles grants it, and no quality on a project (manager, member) is asked. Without any of the three, 404, as for a list that did not exist, a session without a role included (WF-ADM-0110, WF-ADM-0020). The deactivated activities (`include_inactive`, `is_active` false) and any write fall under the permission to modify the cost settings (`cost_settings.write`, WF-ADM-0100): without it, both are refused with 403 `PERMISSION_MISSING`, `params.missing_permission` naming it (WF-REF-0150). Each activity carries its commands (`available_commands`, WF-IHM-0090): the one that changes its state, always available, and only to whoever holds `cost_settings.write`.
+         */
+        get: operations["listActivities"];
+        put?: never;
+        /**
+         * Create an activity
+         * @description Activity of the installation, with a code and a label (WF-REF-0200), born active. Its code is unique: a code already held by another activity, active or deactivated, is refused with 409, `ALREADY_EXISTS` (WF-DAT-0090); codes are compared character by character, case, accents and blanks included, as those of the categories of cost are (`Activity.code`). Falls under the permission to modify the cost settings (`cost_settings.write`, WF-ADM-0100): without it, 403 `PERMISSION_MISSING`.
+         */
+        post: operations["createActivity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reference/activities/{activity_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modify an activity
+         * @description The code and the label of an activity can be modified (WF-REF-0200), without retroactive effect on the marked revisions, which keep the code and the label of their marking (`Revision.activity`, WF-REF-0130, WF-REV-0030); the projects that carry it read it under its new code and label. The code remains unique among the activities, active or deactivated: a code already held by another one — compared character by character, case, accents and blanks included — is refused with 409, `ALREADY_EXISTS`. A deactivated activity can be modified. Falls under the permission to modify the cost settings (`cost_settings.write`, WF-ADM-0100).
+         */
+        patch: operations["updateActivity"];
+        trace?: never;
+    };
+    "/reference/activities/{activity_id}/activation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Deactivate or reactivate an activity
+         * @description No deletion is offered (WF-REF-0010). A deactivated activity is no longer offered for entry — neither to the creation or the settings of a project, nor in the selector of the rate grid —, and the projects that carry it keep it and are still priced at its rates (WF-REF-0200, WF-PRJ-0100): deactivation is therefore never refused, and reactivation is always available, which the activity's `deactivate` and `reactivate` commands state (`ReferenceCommand`). Its own rates stay readable and correctable (`activity_id` of `getHourlyRateGrid`). Falls under the permission to modify the cost settings (`cost_settings.write`, WF-ADM-0100).
+         */
+        put: operations["setActivityActivation"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1252,7 +1320,7 @@ export interface paths {
         put?: never;
         /**
          * Create a project
-         * @description Refused as long as the minimal reference data is incomplete, and the refusal names each missing prerequisite (WF-CYC-0120) — among them, since EP-14/L42p, an active cost category of the risk provision type (#579). The creator is registered as project manager (WF-PRJ-0060). The project is born in the Created state (WF-CYC-0010).
+         * @description Refused as long as the minimal reference data is incomplete, and the refusal names each missing prerequisite (WF-CYC-0120) — among them, since EP-14/L42p, an active cost category of the risk provision type (#579). The creator is registered as project manager (WF-PRJ-0060). The project is born in the Created state (WF-CYC-0010). It may be created with an activity, one of the active ones, or without (`activity_id`, WF-PRJ-0100): its labour lines are then priced at the rates of that activity, failing them at the default rates (WF-REF-0210); an installation that declares no activity creates its projects as before.
          */
         post: operations["createProject"];
         delete?: never;
@@ -1270,7 +1338,7 @@ export interface paths {
         };
         /**
          * A project
-         * @description Attributes of the project, its code and its lifecycle state (WF-PRJ-0080, WF-PRJ-0010, WF-CYC-0010). Opened by whoever lists it (`listProjects`): the permission to consult one of its functions at least (FBS-4.1 to FBS-4.9), and a contributor of it or "view every project"; 404 otherwise, as for a project that did not exist (WF-ADM-0110; #3974). Without `project_settings.read`, only the identity of the project is returned — label, code, state, current and reference revisions, commands —, and neither its client, its description, its inflation rate, its win probability nor its order date, absent (author's decision of 2026-11-21; `planning_only`). Each function of the project still requires its own permission to consult.
+         * @description Attributes of the project, its code and its lifecycle state (WF-PRJ-0080, WF-PRJ-0010, WF-CYC-0010). Opened by whoever lists it (`listProjects`): the permission to consult one of its functions at least (FBS-4.1 to FBS-4.9), and a contributor of it or "view every project"; 404 otherwise, as for a project that did not exist (WF-ADM-0110; #3974). Without `project_settings.read`, only the identity of the project is returned — label, code, state, current and reference revisions, commands —, and neither its client, its description, its inflation rate, its win probability, its order date nor its activity, absent (author's decision of 2026-11-21; `planning_only`). Each function of the project still requires its own permission to consult. The activity of the project (WF-PRJ-0100), resolved on read — code, label and state, deactivated included —, is omitted when it carries none.
          */
         get: operations["getProject"];
         put?: never;
@@ -1280,7 +1348,7 @@ export interface paths {
         head?: never;
         /**
          * Edit the settings of a project
-         * @description Reserved to project managers (WF-PRJ-0060, WF-ADM-0110) and refused on a terminal project (WF-CYC-0100), as the project's `update` command states in advance. The client name is entered and cleared there at any time, no transition requiring it (WF-PRJ-0080). The win probability can no longer be modified from In progress onwards (WF-PRJ-0090): the `update_win_probability` command states it in advance, and a value sent regardless is refused with 409 `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `project_before_in_progress`. The project code is corrected at any time, but no longer cleared from In progress onwards: `code` null sent to such a project is refused the same way, `project_before_in_progress` (WF-PRJ-0010; US-4110, #3989). The inflation rate can be modified at any time and affects no marked revision (WF-PRJ-0040), except while a background task writes to its current revision or freezes it — a marking, the application of an import, a merge, an occurrence —: a rate that differs from the project's, which would reprice the current revision under the task, is then refused with 409 `STATE_FORBIDS_OPERATION`, `no_background_task_running`, read under the lock of the project, and the same request goes through once the task has ended; the other fields remain modifiable, and the rate sent unchanged is not refused (WF-ARC-0100; US-4110, BPR-08). The win probability and the inflation rate are ratios from `0` to `1`, outside of which the value is refused per field (422, `VALUE_OUT_OF_RANGE`), kept at four decimals, a fifth significant one being refused rather than rounded (`ProjectRatio`; #2305).
+         * @description Reserved to project managers (WF-PRJ-0060, WF-ADM-0110) and refused on a terminal project (WF-CYC-0100), as the project's `update` command states in advance. The client name is entered and cleared there at any time, no transition requiring it (WF-PRJ-0080). The win probability can no longer be modified from In progress onwards (WF-PRJ-0090): the `update_win_probability` command states it in advance, and a value sent regardless is refused with 409 `STATE_FORBIDS_OPERATION`, `params.missing_condition` at `project_before_in_progress`. The project code is corrected at any time, but no longer cleared from In progress onwards: `code` null sent to such a project is refused the same way, `project_before_in_progress` (WF-PRJ-0010; US-4110, #3989). The inflation rate can be modified at any time and affects no marked revision (WF-PRJ-0040), except while a background task writes to its current revision or freezes it — a marking, the application of an import, a merge, an occurrence —: a rate that differs from the project's, which would reprice the current revision under the task, is then refused with 409 `STATE_FORBIDS_OPERATION`, `no_background_task_running`, read under the lock of the project, and the same request goes through once the task has ended; the other fields remain modifiable, and the rate sent unchanged is not refused (WF-ARC-0100; US-4110, BPR-08). The win probability and the inflation rate are ratios from `0` to `1`, outside of which the value is refused per field (422, `VALUE_OUT_OF_RANGE`), kept at four decimals, a fifth significant one being refused rather than rounded (`ProjectRatio`; #2305). The activity of the project is changed or withdrawn there (`activity_id`, WF-PRJ-0100), by whoever can modify its settings: the change reprices nothing by itself — the current revision keeps, for each labour category its lines use and whose rate it does not already keep, the rate at which it was priced, and presents the rates of the new activity, or the default ones, as a rate update (`getRateUpdateProposal`, WF-REV-0060) —, and affects no marked revision (WF-REV-0030); without a current revision, the next one presents them. Like the inflation rate, an activity that differs from the project's is refused while a background task targets the project (`no_background_task_running`), the value sent unchanged is not; a deactivated activity is refused, except the one the project already carries (WF-REF-0200).
          */
         patch: operations["updateProject"];
         trace?: never;
@@ -1534,7 +1602,7 @@ export interface paths {
         };
         /**
          * Revision history
-         * @description Version name, description, state, marking date, reference year, inflation rate and probability of winning kept, reference status — the attributes of a revision (WF-REV-0090) —, and the marked revision each one is a copy of, which a screen names alongside the current revision (WF-IHM-0020); each one can be viewed in full (WF-REV-0070), the snapshot of the reference data through `getRevision` (`snapshot`, omitted here).
+         * @description Version name, description, state, marking date, reference year, inflation rate, probability of winning and, when the project carries one, activity kept, reference status — the attributes of a revision (WF-REV-0090, WF-REV-0030) —, and the marked revision each one is a copy of, which a screen names alongside the current revision (WF-IHM-0020); each one can be viewed in full (WF-REV-0070), the snapshot of the reference data through `getRevision` (`snapshot`, omitted here).
          */
         get: operations["listRevisions"];
         put?: never;
@@ -1558,7 +1626,7 @@ export interface paths {
         };
         /**
          * A revision and its snapshot
-         * @description Attributes of the revision and content of its snapshot (WF-REV-0090, WF-REV-0030): the reference data values that a marked revision has frozen (`snapshot`), omitted for the current revision, and for whoever does not hold `revisions.read` — a reader of one of the three grids, whose banner reads the revision (EP-27, US-2320).
+         * @description Attributes of the revision and content of its snapshot (WF-REV-0090, WF-REV-0030): the reference data values that a marked revision has frozen (`snapshot`), omitted for the current revision, and for whoever does not hold `revisions.read` — a reader of one of the three grids, whose banner reads the revision (EP-27, US-2320). The activity the revision keeps (`activity`, WF-PRJ-0100) is an attribute of the revision, omitted when it keeps none.
          */
         get: operations["getRevision"];
         put?: never;
@@ -1622,13 +1690,13 @@ export interface paths {
         };
         /**
          * Proposed rate difference, category by category
-         * @description Presented at the creation of a revision whose reference year differs from that of the previous revision, whether the reference data has changed or not (WF-REV-0060). A category without a rate for the year retained keeps its previous rate, projected by the inflation rate (WF-REV-0060).
+         * @description Presented at the creation of a revision whose reference year differs from that of the previous revision, whether the reference data has changed or not (WF-REV-0060). A category without a rate for the year retained keeps its previous rate, projected by the inflation rate (WF-REV-0060). The change or the withdrawal of the project's activity is presented as a rate update too (WF-PRJ-0100, WF-REV-0060): on the current revision, from the change on, each labour category its lines use, whose rate the revision keeps from the activity it left, is presented against the rate of the project's activity for the reference year of the revision — its own rate, failing it the default rate (WF-REF-0210) —, a category with neither keeping its rate; without a current revision, the next one presents them at its creation, as for a change of year. When the year and the activity change together, the presentation is single: each category, the rate the revision keeps against the rate of the new activity for the new reference year (author's decision of 2026-12-06). `activity_change` names the activity left and the new one; `source` keeps its two values. Accepting it is `applyRateUpdate`, unchanged. The activity left is the one whose rates the revision keeps, which the revision itself keeps from the first change on, so that the proposal reads the same after a restart of the service (author's decision of 2026-12-09, #6028): a later change leaves it while rates kept from it remain — from A to B then to C without acceptance, `previous` is A —; when the project's activity comes back to it — A, B, then A —, the rates kept stay proposed against those of A, and `activity_change` is omitted; it is omitted too, and the activity left forgotten, once no rate is kept from it any more, every category accepted, while a category refused keeps it presented. A project without an activity that takes one keeps the default rates it was priced at: `previous` is absent. Without a current revision, the next one, opened at the same reference year from a marked revision that keeps another activity than the project's, keeps the rates of its source as kept from that activity, and names it. A rate projected by a change of year — at the opening of a revision of another year, or kept so on the current one when the activity changes — is presented against the rate of the project's activity for the reference year, and names no activity left: `activity_change` is present while a category kept from an activity left is presented.
          */
         get: operations["getRateUpdateProposal"];
         put?: never;
         /**
          * Apply the rate update
-         * @description Carries the rates of the year over to the lines of the current revision, for the categories retained (WF-REV-0060). An update declined at the creation of the revision can be accepted later from the current revision, as long as it is not marked, and reprices it at the rate of its reference year for each accepted category (C-362); a marked revision keeps the rates and the amounts it has computed (WF-REF-0130, WF-DAT-0020). Refused with 403 for whoever lacks the `revisions.write` permission, that of revision management (see `RevisionCommand`, command `apply_rate_update`).
+         * @description Carries the rates of the year, and of the project's activity (WF-PRJ-0100), over to the lines of the current revision, for the categories retained (WF-REV-0060). An update declined at the creation of the revision can be accepted later from the current revision, as long as it is not marked, and reprices it at the rate of its reference year for each accepted category (C-362); a marked revision keeps the rates and the amounts it has computed (WF-REF-0130, WF-DAT-0020). Refused with 403 for whoever lacks the `revisions.write` permission, that of revision management (see `RevisionCommand`, command `apply_rate_update`).
          */
         post: operations["applyRateUpdate"];
         delete?: never;
@@ -2919,7 +2987,7 @@ export interface components {
          * @description Catalogue of error codes: every refusal the API can raise, every reason for rejecting a pasted or imported line, and every signal of an import report (`ImportSignal`), has its code there, which the front renders as a sentence through its own catalogue of texts (WF-ARC-0110). A new code is a modification of the contract; the front meets none that it cannot render. The parameters a code carries are named by `Problem.params`.
          * @enum {string}
          */
-        ErrorCode: "MALFORMED_REQUEST" | "CONFIRMATION_REQUIRED" | "SESSION_REQUIRED" | "SESSION_EXPIRED" | "SESSION_REVOKED" | "ACCOUNT_DEACTIVATED" | "ACCOUNT_NOT_ADMITTED" | "PERMISSION_MISSING" | "NOT_CONTRIBUTOR" | "NOT_PROJECT_MANAGER" | "SESSION_ID_MISSING" | "NOT_FOUND" | "STATE_FORBIDS_OPERATION" | "ALREADY_EXISTS" | "UNDO_CONFLICT" | "LAST_ADMINISTRATOR" | "LAST_PROJECT_MANAGER" | "ACCESS_ROLE_IN_USE" | "REFERENCE_INCOMPLETE" | "STALE_LOCK_VERSION" | "FILE_TOO_LARGE" | "VALIDATION_FAILED" | "COMPUTED_VALUE" | "SUMMARY_TASK_DERIVED" | "LINK_CYCLE" | "LINK_FORBIDDEN" | "RESOURCE_ROLE_REQUIRED" | "LABOUR_CATEGORY_REQUIRED" | "HOURLY_RATE_MISSING" | "OWN_ESTIMATES_OUT_OF_DATE" | "PASTE_TOO_WIDE" | "PASTE_TARGET_REMOVED" | "PASTE_ROW_NOT_SHOWN" | "PASTE_KIND_NOT_SHOWN" | "PASTE_SOURCE_UNKNOWN" | "FILE_FORMAT_UNREADABLE" | "TASK_WITHOUT_WORKING_HOURS" | "VALUE_REQUIRED" | "VALUE_TOO_LONG" | "VALUE_OUT_OF_RANGE" | "NUMBER_INVALID" | "DATE_INVALID" | "UNKNOWN_COST_CATEGORY" | "UNKNOWN_COST_TYPE" | "UNKNOWN_CALENDAR" | "UNKNOWN_RESOURCE_ROLE" | "EMAIL_MISSING" | "UNKNOWN_ACCESS_ROLE" | "UNKNOWN_ORG_NODE" | "FIELD_READ_ONLY" | "UNKNOWN_SUBPROJECT" | "UNKNOWN_TASK" | "INACTIVE_REFERENCE_OBJECT" | "ORG_NODE_CYCLE" | "NODE_CYCLE" | "NODE_NOT_SIBLING" | "MILESTONE_HAS_NO_SUBTASK" | "MILESTONE_REQUIRED" | "UNKNOWN_TIMELINE" | "UNKNOWN_RISK" | "DUPLICATE_PREDECESSOR" | "UPLOAD_PURPOSE_MISMATCH" | "BACKUP_FROM_NEWER_VERSION" | "TASK_INTERRUPTED_BY_RESTORE" | "TASK_TREE_IMAGE_TOO_LARGE" | "PROVISION_CATEGORY_RESERVED" | "PROVISION_CATEGORY_REQUIRED" | "PROVISION_LINE_MOVED_BY_RISK" | "PROVISION_WITHOUT_TASK" | "COMPLETION_DATE_REQUIRED" | "UNKNOWN_USER" | "USER_INACTIVE" | "UNKNOWN_EXTERNAL_BACKUP_LOCATION" | "PATH_INVALID" | "BOUNDS_NOT_ORDERED" | "THRESHOLD_NOT_BELOW_WATCH" | "THRESHOLD_NOT_BETWEEN_ZERO_AND_ONE" | "DURATION_UNIT_NOT_POSITIVE" | "UNKNOWN_WORK_BREAKDOWN_ITEM" | "WORK_BREAKDOWN_ITEMS_EXCLUSIVE" | "WORK_BREAKDOWN_ITEM_ALREADY_ATTACHED" | "ORDER_ITEM_OUTSIDE_WORK_PACKAGE" | "WORK_BREAKDOWN_MAIN_STRUCTURE_ONLY" | "DUPLICATE_WORK_BREAKDOWN_ITEM" | "PROJECT_HORIZON_EXCEEDED" | "FIELD_NOT_ACCEPTED" | "NON_WORKING_DAY" | "WBS_ELEMENT_OUTSIDE_PROJECT" | "AMBIGUOUS_TASK_LABEL" | "SUBPROJECT_HAS_ACTUAL_COSTS" | "SUBPROJECT_CODE_INVALID" | "DUPLICATE_COLUMN_LABEL" | "DUPLICATE_COST_LINE" | "DUPLICATE_LINEAGE" | "AMOUNT_ROUNDED" | "COMPONENT_UNAVAILABLE" | "INTERNAL_ERROR" | "WRITE_INTERRUPTED";
+        ErrorCode: "MALFORMED_REQUEST" | "CONFIRMATION_REQUIRED" | "SESSION_REQUIRED" | "SESSION_EXPIRED" | "SESSION_REVOKED" | "ACCOUNT_DEACTIVATED" | "ACCOUNT_NOT_ADMITTED" | "PERMISSION_MISSING" | "NOT_CONTRIBUTOR" | "NOT_PROJECT_MANAGER" | "SESSION_ID_MISSING" | "NOT_FOUND" | "STATE_FORBIDS_OPERATION" | "ALREADY_EXISTS" | "UNDO_CONFLICT" | "LAST_ADMINISTRATOR" | "LAST_PROJECT_MANAGER" | "ACCESS_ROLE_IN_USE" | "REFERENCE_INCOMPLETE" | "STALE_LOCK_VERSION" | "FILE_TOO_LARGE" | "VALIDATION_FAILED" | "COMPUTED_VALUE" | "SUMMARY_TASK_DERIVED" | "LINK_CYCLE" | "LINK_FORBIDDEN" | "RESOURCE_ROLE_REQUIRED" | "LABOUR_CATEGORY_REQUIRED" | "HOURLY_RATE_MISSING" | "OWN_ESTIMATES_OUT_OF_DATE" | "PASTE_TOO_WIDE" | "PASTE_TARGET_REMOVED" | "PASTE_ROW_NOT_SHOWN" | "PASTE_KIND_NOT_SHOWN" | "PASTE_SOURCE_UNKNOWN" | "FILE_FORMAT_UNREADABLE" | "TASK_WITHOUT_WORKING_HOURS" | "VALUE_REQUIRED" | "VALUE_TOO_LONG" | "VALUE_OUT_OF_RANGE" | "NUMBER_INVALID" | "DATE_INVALID" | "UNKNOWN_COST_CATEGORY" | "UNKNOWN_COST_TYPE" | "UNKNOWN_ACTIVITY" | "UNKNOWN_CALENDAR" | "UNKNOWN_RESOURCE_ROLE" | "EMAIL_MISSING" | "UNKNOWN_ACCESS_ROLE" | "UNKNOWN_ORG_NODE" | "FIELD_READ_ONLY" | "UNKNOWN_SUBPROJECT" | "UNKNOWN_TASK" | "INACTIVE_REFERENCE_OBJECT" | "ORG_NODE_CYCLE" | "NODE_CYCLE" | "NODE_NOT_SIBLING" | "MILESTONE_HAS_NO_SUBTASK" | "MILESTONE_REQUIRED" | "UNKNOWN_TIMELINE" | "UNKNOWN_RISK" | "DUPLICATE_PREDECESSOR" | "UPLOAD_PURPOSE_MISMATCH" | "BACKUP_FROM_NEWER_VERSION" | "TASK_INTERRUPTED_BY_RESTORE" | "TASK_TREE_IMAGE_TOO_LARGE" | "PROVISION_CATEGORY_RESERVED" | "PROVISION_CATEGORY_REQUIRED" | "PROVISION_LINE_MOVED_BY_RISK" | "PROVISION_WITHOUT_TASK" | "COMPLETION_DATE_REQUIRED" | "UNKNOWN_USER" | "USER_INACTIVE" | "UNKNOWN_EXTERNAL_BACKUP_LOCATION" | "PATH_INVALID" | "BOUNDS_NOT_ORDERED" | "THRESHOLD_NOT_BELOW_WATCH" | "THRESHOLD_NOT_BETWEEN_ZERO_AND_ONE" | "DURATION_UNIT_NOT_POSITIVE" | "UNKNOWN_WORK_BREAKDOWN_ITEM" | "WORK_BREAKDOWN_ITEMS_EXCLUSIVE" | "WORK_BREAKDOWN_ITEM_ALREADY_ATTACHED" | "ORDER_ITEM_OUTSIDE_WORK_PACKAGE" | "WORK_BREAKDOWN_MAIN_STRUCTURE_ONLY" | "DUPLICATE_WORK_BREAKDOWN_ITEM" | "PROJECT_HORIZON_EXCEEDED" | "FIELD_NOT_ACCEPTED" | "NON_WORKING_DAY" | "WBS_ELEMENT_OUTSIDE_PROJECT" | "AMBIGUOUS_TASK_LABEL" | "SUBPROJECT_HAS_ACTUAL_COSTS" | "SUBPROJECT_CODE_INVALID" | "DUPLICATE_COLUMN_LABEL" | "DUPLICATE_COST_LINE" | "DUPLICATE_LINEAGE" | "AMOUNT_ROUNDED" | "COMPONENT_UNAVAILABLE" | "INTERNAL_ERROR" | "WRITE_INTERRUPTED";
         /**
          * @description The name of the contract enumeration of which `Problem.params.state` is a value, returned with it, so that the front names the state through its own catalogue (WF-ARC-0110). An additional enumeration that a refusal would name is a modification of the contract.
          * @enum {string}
@@ -3773,7 +3841,7 @@ export interface components {
             lock_version: components["schemas"]["LockVersion"];
         };
         /**
-         * @description Commands carried by a reference data object — organisation node, resource role; a calendar carries them under `CalendarCommand`, which adds its designation as default to them, a cost type and a cost category under `CostTypeCommand` and `CostCategoryCommand`, which add the change of their kind to them (WF-IHM-0090): deactivating and reactivating it, through the operation that sets its activation (`setOrgNodeActivation`, `setResourceRoleActivation`, `setCalendarActivation`, `setCostTypeActivation`, `setCostCategoryActivation`); none of them deletes it (WF-REF-0010). An object carries only the one that changes its state: `deactivate` if it is active, `reactivate` if it is deactivated. Both fall under the write permission of its function — `resource_settings.write` for nodes, roles and calendars, `cost_settings.write` for cost types and categories (WF-ADM-0100). Reactivating a node whose parent is deactivated is unavailable, `org_node_parent_active` missing, and reactivating a role whose node is deactivated, `org_node_active` missing (WF-REF-0080); deactivating the default calendar, `calendar_not_default` missing, as long as another one has not been designated (WF-REF-0120); reactivating a category whose cost type is deactivated, `cost_type_active` missing (WF-REF-0010; EP-14/L42s, C-291); deactivating a category, a cost type or a calendar that active resource roles carry — a cost type through one of its categories —, `cost_category_without_active_role`, `cost_type_without_active_role` or `calendar_without_active_role` missing (WF-REF-0010; US-4100). Any other one is available as soon as it is listed: no requirement makes reactivating a role depend on its category or on its calendar.
+         * @description Commands carried by a reference data object — organisation node, resource role, activity; a calendar carries them under `CalendarCommand`, which adds its designation as default to them, a cost type and a cost category under `CostTypeCommand` and `CostCategoryCommand`, which add the change of their kind to them (WF-IHM-0090): deactivating and reactivating it, through the operation that sets its activation (`setOrgNodeActivation`, `setResourceRoleActivation`, `setCalendarActivation`, `setCostTypeActivation`, `setCostCategoryActivation`, `setActivityActivation`); none of them deletes it (WF-REF-0010). An object carries only the one that changes its state: `deactivate` if it is active, `reactivate` if it is deactivated. Both fall under the write permission of its function — `resource_settings.write` for nodes, roles and calendars, `cost_settings.write` for cost types, categories and activities (WF-ADM-0100). Both are always available for an activity: a project that carries it keeps it (WF-REF-0200). Reactivating a node whose parent is deactivated is unavailable, `org_node_parent_active` missing, and reactivating a role whose node is deactivated, `org_node_active` missing (WF-REF-0080); deactivating the default calendar, `calendar_not_default` missing, as long as another one has not been designated (WF-REF-0120); reactivating a category whose cost type is deactivated, `cost_type_active` missing (WF-REF-0010; EP-14/L42s, C-291); deactivating a category, a cost type or a calendar that active resource roles carry — a cost type through one of its categories —, `cost_category_without_active_role`, `cost_type_without_active_role` or `calendar_without_active_role` missing (WF-REF-0010; US-4100). Any other one is available as soon as it is listed: no requirement makes reactivating a role depend on its category or on its calendar.
          * @enum {string}
          */
         ReferenceCommand: "deactivate" | "reactivate";
@@ -4028,10 +4096,12 @@ export interface components {
         };
         /** @description Amount in the installation's single currency (WF-REF-0140), with two decimals. An amount the server computes, a projected amount included, is rounded to the cent, to nearest, a half going away from zero; the server computes on the exact quantities and rounds only the value returned (WF-DAT-0100). */
         Money: components["schemas"]["Decimal"];
-        /** @description Hourly rate of a labour category, at most one per year (WF-REF-0050). Correcting it affects no marked revision (WF-REF-0130). */
+        /** @description Hourly rate of a labour category, at most one per year (WF-REF-0050): the default rate, and, for an activity, at most one rate of its own per category and year, which it may carry even where the default rate is missing (WF-REF-0210). Correcting it affects no marked revision (WF-REF-0130). */
         HourlyRate: {
             cost_category_id: components["schemas"]["Uuid"];
             year: components["schemas"]["Year"];
+            /** @description The activity whose own rate this is (WF-REF-0210); omitted — never null — for a default rate (WF-REF-0050), so that an installation without activities reads its rates as before. Under an activity (`activity_id` of `getHourlyRateGrid`, `listHourlyRates`), a rate that carries it is the activity's own, one that does not is the default rate taken over, which the activity has not overridden. */
+            activity_id?: components["schemas"]["Uuid"];
             amount: components["schemas"]["Money"];
             audit: components["schemas"]["Audit"];
             lock_version: components["schemas"]["LockVersion"];
@@ -4042,22 +4112,43 @@ export interface components {
             code: string;
             label: string;
             is_active: boolean;
-            /** @description The rate of each year of `years`, at the same position; null for a year without a rate (WF-REF-0060). */
+            /** @description The rate of each year of `years`, at the same position; null for a year without a rate (WF-REF-0060). Read for an activity (`activity_id`), a cell holds the rate the activity resolves (WF-REF-0210): its own rate, which carries `activity_id`, or, failing it, the default rate taken over, which does not; null when it has neither. Read for the default rate, a cell holds the default rate alone, never an activity's. */
             cells: (components["schemas"]["HourlyRate"] | null)[];
         };
-        /** @description A page of the hourly rate grid: one row per labour category, one column per year that carries at least one rate (WF-REF-0050). A year without a rate for a category is an empty cell, and no column is created by itself: a year is added by the first rate entered in it (WF-REF-0060). The columns are those of the whole grid, whatever the page, the search and the sort: a column does not disappear from one page to the next. */
+        /** @description A page of the hourly rate grid: one row per labour category, one column per year that carries at least one rate (WF-REF-0050). A year without a rate for a category is an empty cell, and no column is created by itself: a year is added by the first rate entered in it (WF-REF-0060). The columns are those of the whole grid, whatever the page, the search and the sort: a column does not disappear from one page to the next. The grid is read for the default rate or for an activity (`activity_id`, WF-REF-0210), with the same columns. */
         HourlyRateGrid: {
-            /** @description The years of the whole grid, ascending; the columns. They depend only on the scope of the read: the years in which an active category carries a rate, and in which an active or deactivated category carries one when `include_inactive` is true or `is_active` false. They never depend on `is_active` true, on the search, the bounds, the sort or the page: a column does not disappear from one page or filter to the next. */
+            /** @description The years of the whole grid, ascending; the columns. They depend only on the scope of the read: the years in which an active category carries a rate, and in which an active or deactivated category carries one when `include_inactive` is true or `is_active` false. They never depend on `is_active` true, on the search, the bounds, the sort or the page: a column does not disappear from one page or filter to the next. The years are common to the default rate and to the activities (WF-REF-0210): a rate counts, default or own to any activity, and the columns are the same whether the grid is read for the default rate or for an activity — a column added under one is there under every other, empty. */
             years: components["schemas"]["Year"][];
             /** @description The labour categories of the page, in the order requested (`sort_by`) — when absent, the order of the code. */
             rows: components["schemas"]["HourlyRateRow"][];
             meta: components["schemas"]["PaginationMeta"];
         };
-        /** @description The lock version is absent on the first entry for the year, when the rate does not exist yet, and mandatory to correct a rate already entered. A first entry, without a lock version, for a year that already carries a rate would be a second one: refused with 409, `ALREADY_EXISTS` (WF-REF-0050). */
+        /** @description The lock version is absent on the first entry for the year, when the rate does not exist yet, and mandatory to correct a rate already entered. A first entry, without a lock version, for a year that already carries a rate would be a second one: refused with 409, `ALREADY_EXISTS` (WF-REF-0050). Under an activity (`activity_id` of `setHourlyRate`), the rate is the activity's own, and so is the version: a cell that shows the default rate taken over carries no own rate, and its own rate is entered without a version, the default rate's being no concern of it; a second own rate for the same activity, category and year is refused alike (WF-REF-0210). */
         HourlyRateWrite: {
             /** @description The hourly rate, positive and bounded: a zero or negative amount is refused with 422, `VALUE_OUT_OF_RANGE` on `/amount`, `fields[].params.minimum` at `0.01`, the smallest positive amount a `Money` writes; an amount beyond `9999999999.99`, what the rate column holds, is refused likewise, `fields[].params.maximum` at `9999999999.99` (a `Money` has no upper bound: the schema, a string, states it here and not with `maximum`). */
             amount: components["schemas"]["Money"];
             lock_version?: components["schemas"]["LockVersion"];
+        };
+        /** @description Activity of the installation (WF-REF-0200): who consumes the work — a product line, a market, a business unit —, distinct from the organisation tree (WF-REF-0070), which classes who supplies it; it carries no resource role, no user and no access right. A flat list, empty at installation: an installation that declares none sees no activity field, column or filter anywhere (WF-REF-0200). Like any reference data object, an activity is not deleted: it is deactivated, which is never refused (WF-REF-0010), and a project that carries it keeps it and is still priced at its rates (WF-REF-0200, WF-PRJ-0100). It may carry, for a labour category and a year, an hourly rate of its own (`HourlyRate.activity_id`, WF-REF-0210). */
+        Activity: {
+            activity_id: components["schemas"]["Uuid"];
+            /** @description Code of the activity, unique among activities, deactivated ones included (WF-REF-0200, WF-DAT-0090): a code already in use is refused with 409, `ALREADY_EXISTS` on `/code`, on creation as on modification. Codes are compared as those of the cost types and categories are: character by character, in the order of the Unicode code points, so that case, accents and blanks count — `nuc`, `NUC` and `NUC ` are three codes — and the code stored is the one sent. */
+            code: string;
+            label: string;
+            /** @description False for a deactivated activity, which is no longer offered for entry — neither to a project (`ProjectCreate.activity_id`) nor in the selector of the rate grid —, and which the projects that carry it keep (WF-REF-0200). */
+            is_active: boolean;
+            available_commands: components["schemas"]["ReferenceCommands"];
+            audit: components["schemas"]["Audit"];
+            lock_version: components["schemas"]["LockVersion"];
+        };
+        /** @description An activity as it is created (WF-REF-0200): its code and its label, both required — empty, refused with 422 `VALUE_REQUIRED` at the field, too long with `VALUE_TOO_LONG`, made only of blanks with the pattern's `VALIDATION_FAILED`. */
+        ActivityWrite: {
+            code: string;
+            label: string;
+        };
+        /** @description Modification of an activity: its code and its label, both modifiable (WF-REF-0200), with the lock version read, which a creation does not have. Renaming an activity affects no marked revision, which keeps the code and the label of its marking (`Revision.activity`, WF-REF-0130, WF-REV-0030). */
+        ActivityUpdate: components["schemas"]["ActivityWrite"] & {
+            lock_version: components["schemas"]["LockVersion"];
         };
         /** @description A column label of the ERP extraction, as the user declares it: from 1 to 200 characters, never blank. It is compared with the file's header, and with the other labels of the mapping, ignoring case, accents and leading or trailing spaces (WF-REF-0190): "Elément d'OTP" designates the column "Élément d'OTP". */
         ActualCostColumnLabel: string;
@@ -4109,6 +4200,13 @@ export interface components {
          * @description Date without time, in ISO 8601 (WF-DAT-0100).
          */
         PlanningDate: string;
+        /** @description An activity named where an object carries it, resolved on read so that the screen joins nothing (WF-ARC-0020): its identifier, its code, its label and its state, deactivated included — a project keeps an activity deactivated since (WF-REF-0200). */
+        ActivitySummary: {
+            activity_id: components["schemas"]["Uuid"];
+            code: string;
+            label: string;
+            is_active: boolean;
+        };
         /**
          * @description Commands carried by the project: modify its settings — `update` covers the settings of the project, reserved to its project managers (WF-PRJ-0060): its attributes (WF-PRJ-0080), its work breakdown (WF-PRJ-0020) and its subprojects (WF-PRJ-0050), which each subproject details (`Subproject.available_commands`) —, and among them the win probability, of which `update_win_probability`, always listed with `update`, states in advance that it is frozen from In progress onwards, `project_before_in_progress` missing (WF-PRJ-0090), and the work breakdown, of which `update_work_breakdown`, always listed with `update`, states the conditions: those of `update` first — the capacity of the caller —, then `no_background_task_running` during a background task that writes to the current revision or freezes it — its entry removes the attachment of the tasks of the current revision (`setWorkBreakdown`, WF-PLA-0170; EP-14/L42s); its contributors — `manage_contributors`, reserved to project managers, and listed in addition, when no project manager of the project has an active account, to the non-contributor who holds the permission for the project settings (`project_settings.write`) and "view every project" (`all_projects_read`): the only command open to them, to register a project manager in it (WF-PRJ-0060), which they read with its lock version through `listContributors`; on a terminal project, the only command listed, available to its project managers, the registration of participants alone being accepted there (`setContributors`, WF-CYC-0100; #3990); its timelines — create one, delete one (`createTimeline`, `deleteTimeline`): `manage_timelines`, guarded by `planning.write`, the permission of the planning of which they are a view (FBS-4.3.1, WF-PLA-0140), without being reserved to project managers, and absent from a terminal project like every command but `manage_contributors` (WF-CYC-0100) —; open a revision; the three exits from the lifecycle (`exitProject`, WF-CYC-0060), each listed as long as it can become available and absent as soon as it never will — "an exit that will never become available — Declare lost from In progress — does not appear" (Vérif of WF-CYC-0060): `complete` listed in every non-terminal state, unavailable before In progress, `project_in_progress` missing; `lose` listed in the Created state, unavailable, `project_in_pricing` missing, and in Pricing, absent from In progress onwards, from where no return leads to Pricing (WF-CYC-0080); `abandon` listed in every non-terminal state. A terminal project lists none of them: no transition leaves it (WF-CYC-0080). Each then names `no_background_task_running` during a background task that writes to the current revision or freezes it, like `update_work_breakdown`; declare an occurred risk (WF-RIS-0060) — guarded by `risk_occurrence` alone: the occurrence carries with it the merge it triggers and does not require the permission to merge, `structure_merge` (WF-ADM-0100) — and reserved to project managers, a structuring action (WF-PRJ-0060; #5404); the conditions of the project are named there (`reference_revision_designated`, `no_background_task_running`), those of the risk on the risk (`RiskCommand.declare_occurrence`); import the actual costs — `import_actual_costs` names `actual_cost_mapping_complete` as long as the extraction mapping of the installation is incomplete, after the conditions of the project state (`project_in_progress`; WF-REF-0190) —, exclude a line from the tracked scope (WF-CRE-0030), under `cost_line_exclude` and reserved to project managers, a structuring action (WF-ADM-0100, WF-PRJ-0060; #5404); import an MS Project planning, an estimate, a remaining to commit — one command per kind, each guarded by its permission —, which the import applies to the current revision and creates if needed (WF-INTF-0090): carried by the project, they are also stated when it has no current revision, and then name `may_create_revision` to whoever cannot create it. `import_estimate` remains available on an In progress project, the estimate import remaining open on a differential structure and on a risk's own estimate; on the main structure, it is refused (`openImport`), which its `edit_estimate` command states in advance (`StructureCommand`, WF-INTF-0100; C-358). The entry of the risks is a command of the revision (`RevisionCommand.edit_risks`, WF-RIS-0020), and each risk carries its own (`Risk.available_commands`); the project carries `edit_risks` as long as it has no current revision, whether or not it has marked revisions, like the imports: the entry of a risk creates the current revision (WF-RIS-0020), and names `may_create_revision` to whoever lacks the permission to create it. The modification of the identity of a risk does not fall under it: data of the project, it creates no revision (`updateRisk`, `RiskCommand.update`; H-02, #1782). As soon as a revision is in progress, the command is no longer listed on the project, but on it. `declare_risk` follows it, as on the revision (`RevisionCommand.declare_risk`), and names its conditions in the same order: those of the state first, `project_not_terminal` — which only the 409 names, a terminal project listing no other command than `manage_contributors` — then `no_background_task_running`, then `at_least_one_task` and `active_provision_category`, then `may_create_revision`. The revision that the declaration would create copies the last marked revision, and has no task if the project has no marked revision, `at_least_one_task` then missing (WF-REV-0010, WF-RIS-0010; EP-14/L42s). `generate_skeleton` states in advance, as long as the project has no current revision, whether the planning skeleton would be generated on the revision that would be opened (WF-PRJ-0030, WF-REV-0010): this is what the offer to start the planning of a just-created project reads (EP-15/US-0490/L4). It is guarded by the planning permission, `planning.write`, like `RevisionCommand.generate_skeleton`, and listed just before the imports; as soon as a revision is in progress, it is no longer listed on the project, but on it. The generation does not open the revision: the screen opens it first (`createRevision`), then generates the skeleton on the revision that the creation returns (`generatePlanningSkeleton`), which in turn lists `generate_skeleton`. Its conditions, in the order of `declare_risk`: those of the state first, `project_not_terminal`, on which no revision opens and which only the 409 of `createRevision` names (WF-CYC-0100), then `no_background_task_running` during the application of an import, the processing of an occurrence or the merge of a differential of the last marked revision, which create the current revision; then `main_structure_without_tasks`, judged on the revision that the opening would create — a copy of the last marked revision, without a task if the project has none —; then `may_create_revision` to whoever lacks the permission to open it (`revisions.write`). On the revision, the specific condition comes first (`RevisionCommand.generate_skeleton`): the structure judged exists there, whereas here it does not exist yet, and the running background task creates another revision.
          * @enum {string}
@@ -4120,7 +4218,7 @@ export interface components {
             /** @description Empty when the command is available. */
             missing_conditions: components["schemas"]["CommandCondition"][];
         };
-        /** @description Attributes of a project (WF-PRJ-0080). Its identity — label, code, state, current and reference revisions, commands, audit and lock version — is returned to whoever opens the project; its attributes of settings — description, client, inflation rate, win probability, order date — only with the permission to consult the project settings (`project_settings.read`, FBS-4.2), and are absent without it, never null, null saying "not entered" (WF-ADM-0110; author's decision of 2026-11-21, #3974). This holds for every response that carries a project — `createProject`, `updateProject`, `exitProject`, the designation of the reference revision, as well as `listProjects` and `getProject`. */
+        /** @description Attributes of a project (WF-PRJ-0080). Its identity — label, code, state, current and reference revisions, commands, audit and lock version — is returned to whoever opens the project; its attributes of settings — description, client, inflation rate, win probability, order date, activity — only with the permission to consult the project settings (`project_settings.read`, FBS-4.2), and are absent without it, never null, null saying "not entered" (WF-ADM-0110; author's decision of 2026-11-21, #3974). This holds for every response that carries a project — `createProject`, `updateProject`, `exitProject`, the designation of the reference revision, as well as `listProjects` and `getProject`. */
         Project: {
             project_id: components["schemas"]["Uuid"];
             label: string;
@@ -4137,6 +4235,8 @@ export interface components {
             win_probability?: components["schemas"]["ProjectRatio"];
             /** @description Null as long as it is not entered. Absent without `project_settings.read`, an attribute of the settings of the project (#3974). */
             order_received_on?: components["schemas"]["PlanningDate"] | null;
+            /** @description The activity of the project, optional (WF-PRJ-0100): at most one, of the whole project — neither a subproject nor a differential carries another —, whose hourly rates price its labour lines (WF-REF-0210). Resolved on read, deactivated included: a project keeps an activity deactivated since, and is still priced at its rates (WF-REF-0200). Omitted — never null — when the project carries none, so that an installation without activities reads its projects as before (WF-REF-0200). Chosen at the creation (`ProjectCreate`) and changed or withdrawn by whoever can modify the settings of the project (`ProjectUpdate`). Absent without `project_settings.read`, an attribute of the settings of the project (#3974). */
+            activity?: components["schemas"]["ActivitySummary"];
             /** @description Reference revision, designated once at contractualisation (WF-REV-0040). Null as long as no reference is designated. */
             reference_revision_id: components["schemas"]["Uuid"] | null;
             /** @description Revision being drawn up, if one exists (WF-REV-0010). Null when the project holds none: before its first revision, between a marking and the next revision, and in a terminal state (WF-CYC-0090). */
@@ -4158,6 +4258,8 @@ export interface components {
             client?: components["schemas"]["ProjectClient"] | null;
             /** @description Null or absent, the project is created without a code, which the passage to In progress requires (WF-PRJ-0010, WF-CYC-0030). */
             code?: components["schemas"]["ProjectCode"] | null;
+            /** @description The activity of the project (WF-PRJ-0100), optional: null or absent, the project carries none and is priced at the default rates. One of the active activities (`listActivities`): an activity the reference data does not have is refused with 422, `UNKNOWN_ACTIVITY` on `/activity_id`; a deactivated one, which is no longer offered for entry (WF-REF-0200), likewise, `INACTIVE_REFERENCE_OBJECT`. Nothing is written. */
+            activity_id?: components["schemas"]["Uuid"] | null;
         };
         ProjectUpdate: {
             label?: string;
@@ -4172,6 +4274,8 @@ export interface components {
             win_probability?: components["schemas"]["ProjectRatio"];
             /** @description Null clears it; absent, it does not change. */
             order_received_on?: components["schemas"]["PlanningDate"] | null;
+            /** @description The activity of the project (WF-PRJ-0100): another one changes it, null withdraws it, absent, it does not change. The change and the withdrawal reprice nothing by themselves: the current revision keeps, for each labour category its lines use, the rate at which it was priced, and the rates of the new activity — or the default ones — are proposed to it as a rate update (`getRateUpdateProposal`, WF-REV-0060); without a current revision, the next one proposes them; no marked revision is affected (WF-REV-0030). An activity the reference data does not have is refused with 422, `UNKNOWN_ACTIVITY` on `/activity_id`; a deactivated one likewise, `INACTIVE_REFERENCE_OBJECT` — except the one the project already carries, deactivated since, which is sent back unchanged without refusal (WF-REF-0200). A value that differs from the project's is refused with 409 while a background task targets the project, as the inflation rate is (`no_background_task_running`, WF-ARC-0100); the value sent unchanged is not. */
+            activity_id?: components["schemas"]["Uuid"] | null;
             lock_version: components["schemas"]["LockVersion"];
         };
         /** @description Transition dated on the day it occurred, with its author and, for a manual exit, the reason given at its confirmation; not modifiable (WF-CYC-0130). */
@@ -4400,6 +4504,11 @@ export interface components {
          * @enum {string}
          */
         RevisionStatus: "draft" | "marked";
+        /** @description An activity as a revision names it (WF-REV-0030, WF-REV-0090): its code and its label — for a marked revision, those of its marking, even if the activity has been renamed or deactivated since; for the current revision, those of the project's activity today. */
+        ActivityImage: {
+            code: string;
+            label: string;
+        };
         /**
          * @description What becomes of a differential in a revision of the history (`RevisionDifferential`): `carried`, the revision carries it without merging it — it was created there or taken over, and goes on, the next revision taking it over, or, on the current revision, it awaits its merge —; `merged`, it was merged there, the merge marking the revision (WF-REV-0050); `abandoned`, it was deleted from this revision, which no longer carries it (WF-REV-0100).
          * @enum {string}
@@ -4471,6 +4580,8 @@ export interface components {
             readonly inflation_rate: components["schemas"]["Percent"];
             /** @description The project's win probability that the revision keeps, likewise (WF-REV-0030, WF-REV-0090, WF-PRJ-0090): the one from its marking on a marked revision, the project's on the current revision (`Project.win_probability`). Never entered here. */
             readonly win_probability: components["schemas"]["Percent"];
+            /** @description The activity the revision keeps, one of its attributes when the project carries one (WF-REV-0030, WF-REV-0090, WF-PRJ-0100): on a marked revision, the activity of the project at its marking, with its code and its label of that day, which the revision history presents beside the reference year, the inflation rate and the win probability, even if the activity has been renamed, deactivated or changed on the project since; on the current revision, the project's activity (`Project.activity`), which it follows until its marking. Omitted — never null — when the revision keeps none, or the project carries none, so that an installation without activities reads its revisions as before (WF-REF-0200). Never entered here. */
+            readonly activity?: components["schemas"]["ActivityImage"];
             /** @description The marked revision of which the revision is the copy (WF-REV-0010), which every screen names along with the current revision (WF-IHM-0020); null for a project's first revision, which copies nothing. Kept once the revision is marked: the history tells where each revision comes from. */
             source_revision_id: components["schemas"]["Uuid"] | null;
             /** @description The version name of the source revision (`source_revision_id`), resolved on read, so that the screen names it without rereading the history (WF-IHM-0020, WF-ARC-0020); null along with it. */
@@ -4490,7 +4601,7 @@ export interface components {
             /** @description The revision's description, optional (WF-REV-0090): kept on the current revision, which `getRevision` and `listRevisions` return with it (`Revision.description`), and taken over at its marking (`markRevision`). Absent or null, the current revision has none (#2171). */
             description?: string | null;
             /**
-             * @description Applies the rate update proposed by WF-REV-0060. False or absent, the revision is priced at the source revision's rates projected by the project's inflation rate up to its reference year (WF-REV-0060, WF-REV-0010, WF-DEV-0030), the unit disbursements of its non-labour lines projected alike whatever this flag (`EstimateLineFacet.unit_disbursement`; US-4060), the update remaining offered (`getRateUpdateProposal`). True, each category that the proposal would present at the year's reference data rate (`reference_rate`) is priced at that rate, like `applyRateUpdate` on all of them; the others keep their projected rate. Never imposed (#1764).
+             * @description Applies the rate update proposed by WF-REV-0060, that of the year and that of the project's activity (WF-PRJ-0100). False or absent, the revision is priced at the source revision's rates projected by the project's inflation rate up to its reference year (WF-REV-0060, WF-REV-0010, WF-DEV-0030), the unit disbursements of its non-labour lines projected alike whatever this flag (`EstimateLineFacet.unit_disbursement`; US-4060), the update remaining offered (`getRateUpdateProposal`). True, each category that the proposal would present at the year's reference data rate (`reference_rate`) is priced at that rate, like `applyRateUpdate` on all of them; the others keep their projected rate. Never imposed (#1764).
              * @default false
              */
             apply_rate_update: boolean;
@@ -4510,9 +4621,9 @@ export interface components {
             /** @description The counter of the project read (`Project.lock_version`), whose reference and state the designation writes: stale, it is refused with 412 and nothing is written (WF-IHM-0110; the author's decision of 2026-10-28, E-24, US-0702/L2). */
             lock_version: components["schemas"]["LockVersion"];
         };
-        /** @description Rate difference proposed category by category at the creation of a revision, when its reference year differs from that of the previous revision. A category without a rate for the selected year keeps its previous rate, projected by the inflation rate (WF-REV-0060). */
+        /** @description Rate difference proposed category by category at the creation of a revision, when its reference year differs from that of the previous revision. A category without a rate for the selected year keeps its previous rate, projected by the inflation rate (WF-REV-0060). The change or the withdrawal of the project's activity is presented the same way (WF-PRJ-0100, WF-REV-0060): the rate the revision keeps, in regard of the rate of the project's activity for its reference year — its own rate, failing it the default rate (WF-REF-0210) —, a category with neither keeping its rate; when the year and the activity change together, a single presentation, against the rates of the new activity for the new year (author's decision of 2026-12-06). */
         RateUpdateProposal: {
-            /** @description The reference year of the created revision (`Revision.reference_year`), for which the rates are proposed; the previous rates are those of the reference year of the revision of which it is the copy (WF-REV-0060). */
+            /** @description The reference year of the created revision (`Revision.reference_year`), for which the rates are proposed; the previous rates are those of the reference year of the revision of which it is the copy (WF-REV-0060). Under a change of the project's activity alone, the year does not change: it is the reference year of the current revision. A category that keeps its rate, with neither a rate of the year nor one of the activity to propose, is not listed. */
             target_year?: components["schemas"]["Year"];
             categories: {
                 cost_category_id: components["schemas"]["Uuid"];
@@ -4523,6 +4634,13 @@ export interface components {
                 /** @enum {string} */
                 source: "reference_rate" | "inflated_previous";
             }[];
+            /** @description Present when the proposal follows a change of the project's activity, the activity left and the new one, so that the screen says why it proposes (WF-PRJ-0100, WF-REV-0060); omitted otherwise — a change of year alone, or no proposal —, and always on an installation without activities. Either may be absent, not both: `previous` absent, the project took an activity it did not carry; `current` absent, it left its activity, and the default rates are proposed. */
+            activity_change?: {
+                /** @description The activity whose rates the revision keeps, left by the project; absent when the project carried none. */
+                previous?: components["schemas"]["ActivityImage"];
+                /** @description The project's activity, whose rates are proposed; absent when the project carries none any more, the default rates being proposed. */
+                current?: components["schemas"]["ActivityImage"];
+            };
         };
         /** @description Accepts the rate update for the selected categories (`applyRateUpdate`, WF-REV-0060), with the revision's counter as read, like any write of the family (WF-IHM-0110; E-03, #1755). */
         RateUpdateApply: {
@@ -6783,7 +6901,10 @@ export interface components {
         CalendarId: components["schemas"]["Uuid"];
         CostTypeId: components["schemas"]["Uuid"];
         CostCategoryId: components["schemas"]["Uuid"];
+        /** @description The activity whose rates are read or written (WF-REF-0210); absent, the default rate (WF-REF-0050), and the response is that of an installation without activities. An activity the reference data does not have is refused with 422 `VALIDATION_FAILED`, `fields[]` designating `/query/activity_id` with `UNKNOWN_ACTIVITY`. A deactivated activity is not refused: the projects that carry it are still priced at its rates (WF-REF-0200), which stay readable and correctable. */
+        RateActivity: components["schemas"]["Uuid"];
         RateYear: components["schemas"]["Year"];
+        ActivityId: components["schemas"]["Uuid"];
         /** @description States retained by the list of projects (`listProjects`): every state named is retained — a home page that lists all the projects that can be opened names the six. Absent, the projects in progress only. `meta.states` always says the states retained, named or by default. Specific to the list: the rule of the portfolio views, which do not count certain states (`PortfolioStates`, WF-PTF-0010), does not apply here (the author's decision of 2026-11-01, #1747). */
         ProjectStates: components["schemas"]["ProjectState"][];
         ProjectId: components["schemas"]["Uuid"];
@@ -10146,6 +10267,8 @@ export interface operations {
                 search?: components["parameters"]["Search"];
                 /** @description Restricts to one of the two states, the state column of a reference data table being filtered (WF-IHM-0130): true, only the active objects; false, only the deactivated ones, read under the permission that `include_inactive` requires (WF-REF-0150). It takes precedence over `include_inactive`, which only adds the deactivated objects to the active ones; absent, `include_inactive` decides. `include_inactive` remains refused without its permission, even when `is_active` makes it ineffective: the permission is judged on the request, not on what it would return. */
                 is_active?: components["parameters"]["IsActive"];
+                /** @description The activity whose rates are read or written (WF-REF-0210); absent, the default rate (WF-REF-0050), and the response is that of an installation without activities. An activity the reference data does not have is refused with 422 `VALIDATION_FAILED`, `fields[]` designating `/query/activity_id` with `UNKNOWN_ACTIVITY`. A deactivated activity is not refused: the projects that carry it are still priced at its rates (WF-REF-0200), which stay readable and correctable. */
+                activity_id?: components["parameters"]["RateActivity"];
                 /** @description The year whose rate `rate_min` and `rate_max` bound, the column that `rate.<year>` sorts; required with either of them, refused with 422 otherwise (`VALUE_REQUIRED`). Alone, without a bound, it has no effect: it neither filters nor sorts. A category without a rate that year is retained by no bound. */
                 rate_year?: components["schemas"]["Year"];
                 /** @description Lower bound, inclusive, of the rate of the year `rate_year`: restricts to the lines that have at least as much (WF-IHM-0130). */
@@ -10191,7 +10314,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A malformed bound, which is not a number of its type: `VALIDATION_FAILED`, `fields[]` designating it, `/query/<bound>`, with `NUMBER_INVALID`. An upper bound lower than its lower bound (`rate`): `fields[]` designating the upper bound, `/query/<column>_max`, with `VALUE_OUT_OF_RANGE`, `params.minimum` the given lower bound; a bound without its year, `/query/rate_year` with `VALUE_REQUIRED`. */
+            /** @description A malformed bound, which is not a number of its type: `VALIDATION_FAILED`, `fields[]` designating it, `/query/<bound>`, with `NUMBER_INVALID`. An upper bound lower than its lower bound (`rate`): `fields[]` designating the upper bound, `/query/<column>_max`, with `VALUE_OUT_OF_RANGE`, `params.minimum` the given lower bound; a bound without its year, `/query/rate_year` with `VALUE_REQUIRED`. An activity the reference data does not have, `/query/activity_id` with `UNKNOWN_ACTIVITY` (WF-REF-0210). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -10206,7 +10329,10 @@ export interface operations {
     };
     listHourlyRates: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The activity whose rates are read or written (WF-REF-0210); absent, the default rate (WF-REF-0050), and the response is that of an installation without activities. An activity the reference data does not have is refused with 422 `VALIDATION_FAILED`, `fields[]` designating `/query/activity_id` with `UNKNOWN_ACTIVITY`. A deactivated activity is not refused: the projects that carry it are still priced at its rates (WF-REF-0200), which stay readable and correctable. */
+                activity_id?: components["parameters"]["RateActivity"];
+            };
             header?: never;
             path: {
                 cost_category_id: components["parameters"]["CostCategoryId"];
@@ -10234,13 +10360,25 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description An activity the reference data does not have: `VALIDATION_FAILED`, `fields[]` designating `/query/activity_id` with `UNKNOWN_ACTIVITY` (WF-REF-0210). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };
     setHourlyRate: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The activity whose rates are read or written (WF-REF-0210); absent, the default rate (WF-REF-0050), and the response is that of an installation without activities. An activity the reference data does not have is refused with 422 `VALIDATION_FAILED`, `fields[]` designating `/query/activity_id` with `UNKNOWN_ACTIVITY`. A deactivated activity is not refused: the projects that carry it are still priced at its rates (WF-REF-0200), which stay readable and correctable. */
+                activity_id?: components["parameters"]["RateActivity"];
+            };
             header?: never;
             path: {
                 cost_category_id: components["parameters"]["CostCategoryId"];
@@ -10267,7 +10405,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            /** @description A first entry, without `lock_version`, for a year that already carries a rate: a second rate for the same category and the same year (WF-REF-0050). `ALREADY_EXISTS`, nothing being written; the rate of the year is re-read, and corrected with its version. */
+            /** @description A first entry, without `lock_version`, for a year that already carries a rate: a second rate for the same category and the same year (WF-REF-0050). `ALREADY_EXISTS`, nothing being written; the rate of the year is re-read, and corrected with its version. Under an activity, a first entry for a year whose own rate the activity already carries: a second own rate for the same activity, category and year, refused alike (WF-REF-0210); a default rate of the year does not count. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10276,7 +10414,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The version sent is no longer that of the year's rate: it has been corrected since it was read, and nothing is written (WF-IHM-0110). `STALE_LOCK_VERSION`, `params.expected_lock_version` the current version; the rate, without an identifier of its own, is the one that the category and the year of the path name. */
+            /** @description The version sent is no longer that of the year's rate: it has been corrected since it was read, and nothing is written (WF-IHM-0110). `STALE_LOCK_VERSION`, `params.expected_lock_version` the current version; the rate, without an identifier of its own, is the one that the category and the year of the path name, and the activity of `activity_id` for an own rate. */
             412: {
                 headers: {
                     [name: string]: unknown;
@@ -10285,7 +10423,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description A zero or negative amount, or one beyond what the rate column holds: `VALIDATION_FAILED`, `fields` designating `/amount` with `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` at `0.01`, the smallest rate allowed, or `fields[].params.maximum` at `9999999999.99`, the largest. A category whose cost type does not come under labour, which carries no rate (WF-REF-0050): `LABOUR_CATEGORY_REQUIRED`, without `fields` — the category is the one in the path. A year of the path outside 2000 to 2100: `/path/year` with `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` or `maximum` the bound crossed (`Year`); a year that is not a number: `/path/year` with `NUMBER_INVALID`. Nothing is written. */
+            /** @description A zero or negative amount, or one beyond what the rate column holds: `VALIDATION_FAILED`, `fields` designating `/amount` with `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` at `0.01`, the smallest rate allowed, or `fields[].params.maximum` at `9999999999.99`, the largest. A category whose cost type does not come under labour, which carries no rate (WF-REF-0050): `LABOUR_CATEGORY_REQUIRED`, without `fields` — the category is the one in the path —, an own rate included (WF-REF-0210). A year of the path outside 2000 to 2100: `/path/year` with `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` or `maximum` the bound crossed (`Year`); a year that is not a number: `/path/year` with `NUMBER_INVALID`. An activity the reference data does not have, `/query/activity_id` with `UNKNOWN_ACTIVITY` (WF-REF-0210). Nothing is written. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -10294,6 +10432,274 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteHourlyRate: {
+        parameters: {
+            query: {
+                /** @description The activity whose own rate is removed (WF-REF-0210). Absent, the request would remove the default rate, which is never removed: refused with 422 `VALIDATION_FAILED`, `fields[]` designating `/query/activity_id` with `VALUE_REQUIRED`; an activity the reference data does not have, with `UNKNOWN_ACTIVITY`. */
+                activity_id: components["schemas"]["Uuid"];
+                /** @description The lock version of the own rate removed, as the screen read it (`HourlyRate.lock_version`): stale, the removal is refused with 412 and nothing is removed (WF-IHM-0110). */
+                lock_version: components["schemas"]["LockVersion"];
+            };
+            header?: never;
+            path: {
+                cost_category_id: components["parameters"]["CostCategoryId"];
+                year: components["parameters"]["RateYear"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Own rate removed: the activity reads the default rate of the year again, or none. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description A category that does not exist, or a year for which the activity carries no own rate — a cell that shows the default rate taken over, or an empty one —: `NOT_FOUND`, nothing being removed. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The version sent is no longer that of the own rate: it has been corrected since it was read, and nothing is removed (WF-IHM-0110). `STALE_LOCK_VERSION`, `params.expected_lock_version` the current version. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`, `fields[]` locating the refusal, nothing being removed: no `activity_id`, the default rate, which is not removed (WF-REF-0210), `/query/activity_id` with `VALUE_REQUIRED`; an activity the reference data does not have, with `UNKNOWN_ACTIVITY`; a counter missing, not a non-negative integer or beyond 2147483647, `/query/lock_version`, as for any deletion without a body (`LockVersionInvalid`); a year of the path outside 2000 to 2100, `/path/year` with `VALUE_OUT_OF_RANGE`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listActivities: {
+        parameters: {
+            query?: {
+                /** @description Page size: 50 when absent, at most 500 (WF-IHM-0060). The screens offer 10, 25, 50 or 100 lines per page (`GridPreferences.page_size`); the larger pages serve the lists read as a choice, such as the categories and roles of an estimate line, which are read page after page up to `meta.total` with the largest page. */
+                limit?: components["parameters"]["Limit"];
+                /** @description Number of items skipped before the page, from 0, in the order of the list as sorted (WF-IHM-0060). An offset at or beyond `meta.total` gives an empty page. At most 2147483647, the bound of `LockVersion`: beyond it, the list is refused with 422 `VALIDATION_FAILED`, `fields` designating `/query/offset` with `VALUE_OUT_OF_RANGE` and `params.maximum` at `2147483647` (#2778). */
+                offset?: components["parameters"]["Offset"];
+                /** @description Includes the deactivated objects of a reference data list (WF-REF-0150), under the modification permission that the operation requires: without it, the request is refused with 403 (`PERMISSION_MISSING`), as for `is_active` false. Specific to reference data: a list that does not follow this rule carries its own parameter — the accounts, whose deactivated ones are read like the active ones (`listUsers`, WF-ADM-0060, #1736). */
+                include_inactive?: components["parameters"]["IncludeInactive"];
+                /** @description Search on the label; an operation that also searches on another field, the code for example, says so in its description. The text is compared like any search of the contract, regardless of case and accents (README, "A search…"). */
+                search?: components["parameters"]["Search"];
+                /** @description Restricts to one of the two states, the state column of a reference data table being filtered (WF-IHM-0130): true, only the active objects; false, only the deactivated ones, read under the permission that `include_inactive` requires (WF-REF-0150). It takes precedence over `include_inactive`, which only adds the deactivated objects to the active ones; absent, `include_inactive` decides. `include_inactive` remains refused without its permission, even when `is_active` makes it ineffective: the permission is judged on the request, not on what it would return. */
+                is_active?: components["parameters"]["IsActive"];
+                /** @description Sort column; when absent, the code. The columns of the activities table: the code, the label and the state, the deactivated activities after the active ones in ascending order (WF-IHM-0060). On a tie, the order of the unsorted list, then the identifier. */
+                sort_by?: "code" | "label" | "is_active";
+                /** @description Direction of the sort requested by `sort_by`. */
+                sort_order?: components["parameters"]["SortOrder"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Activities (WF-REF-0200). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Activity"][];
+                        meta: components["schemas"]["PaginationMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description The deactivated activities requested (`include_inactive`, `is_active` false) without the permission to modify the cost settings: `PERMISSION_MISSING`, `params.missing_permission` at `cost_settings.write` (WF-REF-0150, WF-ADM-0100). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A session that holds none of `cost_settings.read`, `project_create` and `project_settings.write`: `NOT_FOUND`, naming nothing, as for a list that did not exist (WF-ADM-0110). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["UnprocessableEntity"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    createActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityWrite"];
+            };
+        };
+        responses: {
+            /** @description Activity created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activity"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description A code already held by another activity, active or deactivated (WF-REF-0200, WF-DAT-0090), compared character by character, case, accents and blanks included: `ALREADY_EXISTS`, `fields` designating `/code` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the activity that holds it; nothing is written. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`, `fields` locating each refusal: an empty code or label, `/code` or `/label` with `VALUE_REQUIRED` (WF-REF-0200), longer than the schema allows — twenty characters for the code, two hundred for the label —, with `VALUE_TOO_LONG`, or made only of blanks, with the reason `VALIDATION_FAILED` at the same pointer; nothing is written. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: components["parameters"]["ActivityId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityUpdate"];
+            };
+        };
+        responses: {
+            /** @description Activity modified. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activity"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description A code already held by another activity, active or deactivated, as on creation (WF-REF-0200): `ALREADY_EXISTS`, `fields` designating `/code` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the activity that holds it; nothing is written. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The version sent is no longer that of the activity: it has been modified since it was read, and nothing is written (WF-IHM-0110). `STALE_LOCK_VERSION`, `params.expected_lock_version` the current version. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `VALIDATION_FAILED`, `fields` locating each refusal, as on creation: `/code` or `/label` empty, with `VALUE_REQUIRED`, too long, with `VALUE_TOO_LONG`, or made only of blanks, with the reason `VALIDATION_FAILED`; nothing is written. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    setActivityActivation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                activity_id: components["parameters"]["ActivityId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    is_active: boolean;
+                    lock_version: components["schemas"]["LockVersion"];
+                };
+            };
+        };
+        responses: {
+            /** @description Activation changed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activity"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The version sent is no longer that of the activity: it has been modified since it was read, and nothing is written (WF-IHM-0110). `STALE_LOCK_VERSION`, `params.expected_lock_version` the current version. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["UnprocessableEntity"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };
@@ -10474,7 +10880,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description `VALIDATION_FAILED`, `fields` designating each field: `/label` empty, `VALUE_REQUIRED` (WF-PRJ-0080), or longer than the schema allows, `VALUE_TOO_LONG`; `/client` empty, `VALUE_REQUIRED`, or longer than the schema allows, `VALUE_TOO_LONG` (WF-PRJ-0080); `/code` empty, `VALUE_REQUIRED`, made only of whitespace, `VALIDATION_FAILED`, or longer than the schema allows, `VALUE_TOO_LONG` (`ProjectCode`, WF-PRJ-0010, WF-CRE-0020). A code may bear a slash and dots (`A.ABC.26001`; #3966). */
+            /** @description `VALIDATION_FAILED`, `fields` designating each field: `/label` empty, `VALUE_REQUIRED` (WF-PRJ-0080), or longer than the schema allows, `VALUE_TOO_LONG`; `/client` empty, `VALUE_REQUIRED`, or longer than the schema allows, `VALUE_TOO_LONG` (WF-PRJ-0080); `/code` empty, `VALUE_REQUIRED`, made only of whitespace, `VALIDATION_FAILED`, or longer than the schema allows, `VALUE_TOO_LONG` (`ProjectCode`, WF-PRJ-0010, WF-CRE-0020). A code may bear a slash and dots (`A.ABC.26001`; #3966). `/activity_id` an activity the reference data does not have, `UNKNOWN_ACTIVITY`, or a deactivated one, no longer offered for entry, `INACTIVE_REFERENCE_OBJECT` (WF-PRJ-0100, WF-REF-0200). */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -10549,7 +10955,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
-            /** @description A code already used by another project (WF-PRJ-0010): `ALREADY_EXISTS`, `fields` designating `/code` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the project that holds it and `fields[].params.conflicting_object_label` its label, which the form shows at the field; or an unavailable command, `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming it: `project_before_in_progress` for `/win_probability` sent to a project that has reached In progress, frozen as its `update_win_probability` command stated in advance (WF-PRJ-0090, WF-IHM-0090), and for `code` null sent to such a project, whose code is corrected but no longer cleared — no command states it in advance (WF-PRJ-0010; US-4110, #3989); `no_background_task_running` for an `/inflation_rate` that differs from the project's while a background task targets it, a passing refusal (WF-PRJ-0040, WF-ARC-0100; US-4110); `project_not_terminal` on a terminal project (WF-CYC-0100). Nothing is written. */
+            /** @description A code already used by another project (WF-PRJ-0010): `ALREADY_EXISTS`, `fields` designating `/code` with `ALREADY_EXISTS`, `fields[].params.conflicting_object_id` the project that holds it and `fields[].params.conflicting_object_label` its label, which the form shows at the field; or an unavailable command, `STATE_FORBIDS_OPERATION`, `params.missing_condition` naming it: `project_before_in_progress` for `/win_probability` sent to a project that has reached In progress, frozen as its `update_win_probability` command stated in advance (WF-PRJ-0090, WF-IHM-0090), and for `code` null sent to such a project, whose code is corrected but no longer cleared — no command states it in advance (WF-PRJ-0010; US-4110, #3989); `no_background_task_running` for an `/inflation_rate` that differs from the project's while a background task targets it, a passing refusal (WF-PRJ-0040, WF-ARC-0100; US-4110), and likewise for an `/activity_id` that differs from the project's (WF-PRJ-0100); `project_not_terminal` on a terminal project (WF-CYC-0100). Nothing is written. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10559,7 +10965,7 @@ export interface operations {
                 };
             };
             412: components["responses"]["PreconditionFailed"];
-            /** @description `VALIDATION_FAILED`, `fields` designating each field: `/win_probability` or `/inflation_rate` outside `0` to `1`, `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` or `fields[].params.maximum` the bound crossed (WF-PRJ-0040, WF-PRJ-0090), or within its bounds with a fifth significant decimal, beyond the four the ratio keeps, `VALIDATION_FAILED`, without a parameter (`ProjectRatio`, `rate_precision`; WF-DAT-0100, #2305); `/label` or `/client` empty, `VALUE_REQUIRED`, or longer than the schema allows, `VALUE_TOO_LONG` (WF-PRJ-0080); `/code` refused as at creation (`ProjectCode`, WF-PRJ-0010, WF-CRE-0020), or equal to the code of one of the subprojects of the project, compared whole, `SUBPROJECT_CODE_INVALID`, without a parameter — a subproject never bears the code of its project (WF-PRJ-0050; #3966). Nothing is written. */
+            /** @description `VALIDATION_FAILED`, `fields` designating each field: `/win_probability` or `/inflation_rate` outside `0` to `1`, `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` or `fields[].params.maximum` the bound crossed (WF-PRJ-0040, WF-PRJ-0090), or within its bounds with a fifth significant decimal, beyond the four the ratio keeps, `VALIDATION_FAILED`, without a parameter (`ProjectRatio`, `rate_precision`; WF-DAT-0100, #2305); `/label` or `/client` empty, `VALUE_REQUIRED`, or longer than the schema allows, `VALUE_TOO_LONG` (WF-PRJ-0080); `/code` refused as at creation (`ProjectCode`, WF-PRJ-0010, WF-CRE-0020), or equal to the code of one of the subprojects of the project, compared whole, `SUBPROJECT_CODE_INVALID`, without a parameter — a subproject never bears the code of its project (WF-PRJ-0050; #3966); `/activity_id` an activity the reference data does not have, `UNKNOWN_ACTIVITY`, or a deactivated one other than the one the project carries, `INACTIVE_REFERENCE_OBJECT` (WF-PRJ-0100, WF-REF-0200). Nothing is written. */
             422: {
                 headers: {
                     [name: string]: unknown;

@@ -1,0 +1,31 @@
+{
+  "summary": "L'activité FER « Ferroviaire » désactivée aujourd'hui à 14 h 05 par Camille Martin : elle n'est plus proposée à la saisie, et le projet qui la porte la conserve et se chiffre toujours à ses taux ; sa réactivation offerte (WF-REF-0200, WF-REF-0010).",
+  "value": {
+    "activity_id": "01926f3a-7c00-7000-8000-000000003101",
+    "code": "FER",
+    "label": "Ferroviaire",
+    "is_active": false,
+    "available_commands": [
+      {
+        "command": "reactivate",
+        "is_available": true,
+        "missing_conditions": []
+      }
+    ],
+    "audit": {
+      "created_at": "2026-05-04T08:35:00Z",
+      "created_by": {
+        "kind": "user",
+        "user_id": "01926f3a-7c00-7000-8000-000000000301",
+        "display_name": "Camille Martin"
+      },
+      "updated_at": "2026-06-03T14:05:00Z",
+      "updated_by": {
+        "kind": "user",
+        "user_id": "01926f3a-7c00-7000-8000-000000000301",
+        "display_name": "Camille Martin"
+      }
+    },
+    "lock_version": 3
+  }
+}

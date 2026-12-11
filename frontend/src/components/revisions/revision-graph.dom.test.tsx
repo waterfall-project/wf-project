@@ -48,6 +48,7 @@ function show(revisions: readonly HistoryRevision[], locale: "fr" | "en" = "fr")
         revisions={revisions}
         context={CONTEXT}
         projectLockVersion={3}
+        hasActivities={false}
         permissions={[]}
       />
     </NextIntlClientProvider>,

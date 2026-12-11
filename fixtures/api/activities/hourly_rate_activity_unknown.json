@@ -1,0 +1,14 @@
+{
+  "summary": "Les taux lus ou saisis pour une activité que le référentiel n'a pas : refusés, le paramètre désigné ; rien n'est lu ni écrit (WF-REF-0210).",
+  "value": {
+    "code": "VALIDATION_FAILED",
+    "status": 422,
+    "fields": [
+      {
+        "pointer": "/query/activity_id",
+        "code": "UNKNOWN_ACTIVITY"
+      }
+    ],
+    "correlation_id": "01926f3a-7c00-7000-8000-1d8efc19c578"
+  }
+}

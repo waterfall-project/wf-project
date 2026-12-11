@@ -49,6 +49,7 @@ beforeEach(() => {
     "GET /me": "me",
     "GET /projects/{project_id}": "project_without_current_revision",
     "GET /projects/{project_id}/revisions": "revisions",
+    "GET /reference/activities": "activities",
     "GET /projects/{project_id}/revisions/{revision_id}": "revision",
     "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures",
     "GET /projects/{project_id}/risks": "risks",
@@ -154,6 +155,7 @@ describe("« Comparer à la révision lue » in the history [WF-IHM-0010-A] US-2
           revisions={REVISIONS.items}
           context={context}
           projectLockVersion={1}
+          hasActivities={false}
           permissions={permissions}
         />
       </NextIntlClientProvider>,

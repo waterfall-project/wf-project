@@ -91,7 +91,7 @@ if TYPE_CHECKING:
     from datetime import date, datetime
     from uuid import UUID
 
-    from sqlalchemy import ColumnElement
+    from sqlalchemy import ColumnElement, Select
     from sqlalchemy.orm import Session
 
     from waterfall.core.projects.interface import Viewer
@@ -957,14 +957,20 @@ class CurrentStructure:
 
 
 def current_structures(
-    session: Session, *, lock: bool, reference_year: int | None = None, own_estimates: bool = True
+    session: Session,
+    *,
+    lock: bool,
+    reference_year: int | None = None,
+    own_estimates: bool = True,
+    projects: Select[UUID] | None = None,
 ) -> tuple[CurrentStructure, ...]:
     """Give the structures of the current revisions, in the order of (``project_id``, ``id``).
 
     ``reference_year`` keeps the revisions of that year of reference alone, before the lock: the
-    others are not shared (US-1500/L2). ``own_estimates`` false leaves out the own estimates their
-    update prices and their bases (``left_to_update``), which a change of the reference does not
-    replay (#5083).
+    others are not shared (US-1500/L2); ``projects``, the query of the projects whose revisions are
+    kept, likewise those of these projects alone (``rate_followers``, US-4170). ``own_estimates``
+    false leaves out the own estimates their update prices and their bases (``left_to_update``),
+    which a change of the reference does not replay (#5083).
 
     ``lock`` reads their revisions ``FOR SHARE``: a revision marked or abandoned meanwhile is left
     out, and none is until the transaction ends — what a change of the reference takes before it
@@ -982,6 +988,8 @@ def current_structures(
     )
     if reference_year is not None:
         query = query.where(Revision.reference_year == reference_year)
+    if projects is not None:
+        query = query.where(Revision.project_id.in_(projects))
     if not own_estimates:
         query = query.where(~left_to_update())
     if lock:

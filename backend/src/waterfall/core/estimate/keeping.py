@@ -29,6 +29,19 @@ amount the server computes, a projected amount included (``Money``).
 The unit disbursement of a line is projected as a rate kept is (``projected_rate``), when the
 revision opened moves the year of reference: with the copy of the lines, which knows them
 (``copying``, US-4060).
+
+A change of the activity of a project prices nothing again (WF-PRJ-0100, US-4180): the current
+revision keeps, for each category of labour its lines employ, the rate it is priced at
+(``keep_left_rates``) — a rate kept as of the reference, and the rate of the activity left for each
+category it kept none of, as ``previous_activity`` —, and keeps the activity left beside them
+(``Revision.activity_*``, written by the first change and left by the next ones while such a rate
+stays, #6028). The proposal presents these rates as the projected ones, against the rates of the
+activity of the project for the year of the revision — one presentation when the year moves too —,
+a category without one keeping its rate unlisted; it names the activity left and the new one
+(``ActivityChange``) while one of them is presented and the activity of the project is not the one
+left. A revision opened from a marked one copies, at an equal year, the rates of a source that
+keeps another activity than its project's as ``previous_activity``, and the activity with them.
+The activity kept is cleared once no rate is kept from it: its last category accepted.
 """
 
 from dataclasses import dataclass
@@ -37,8 +50,8 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import delete, insert, select
 
-from waterfall.core.cost_settings.interface import category_labels
-from waterfall.core.estimate.costing import held_rates, reference_rates
+from waterfall.core.cost_settings.interface import category_labels, resolved_rates
+from waterfall.core.estimate.costing import held_rates
 from waterfall.core.estimate.pricing import inflation_factor, round_to_cent
 from waterfall.core.estimate.tables import EstimateLine, RevisionRate
 from waterfall.core.planning.interface import (
@@ -53,11 +66,15 @@ from waterfall.core.planning.interface import (
 from waterfall.core.projects.interface import project_facts
 from waterfall.core.revisions.interface import (
     RatesToUpdate,
+    keep_activity,
+    kept_activity,
     left_to_update_in,
+    named_activity,
     put_out_of_date,
     reference_year_of,
     revision_rating,
     revision_structures,
+    seize_current_revision,
     structure_facts,
     update_rates,
 )
@@ -71,11 +88,21 @@ if TYPE_CHECKING:
 
     from sqlalchemy.orm import Session
 
-    from waterfall.core.revisions.interface import RevisionClosing, RevisionCopy, RevisionRating
+    from waterfall.core.projects.interface import ActivityShift
+    from waterfall.core.revisions.interface import (
+        KeptActivity,
+        RevisionClosing,
+        RevisionCopy,
+        RevisionRating,
+    )
     from waterfall.platform.audit import Act
 
 REFERENCE = "reference"
 PROJECTED = "projected"
+PREVIOUS_ACTIVITY = "previous_activity"
+# The origins of the rates a proposal presents: projected from the year of the source, or kept from
+# an activity the project left.
+PROPOSED = (PROJECTED, PREVIOUS_ACTIVITY)
 REFERENCE_RATE = "reference_rate"
 INFLATED_PREVIOUS = "inflated_previous"
 UNKNOWN_COST_CATEGORY = "UNKNOWN_COST_CATEGORY"
@@ -101,11 +128,26 @@ class ProposedRate:
 
 
 @dataclass(frozen=True, slots=True)
+class ActivityChange:
+    """The activity a proposal follows the change of: the one left and the project's, none for none.
+
+    Never both none: a proposal that follows no change names none (``RateProposal``).
+    """
+
+    previous: KeptActivity | None
+    current: KeptActivity | None
+
+
+@dataclass(frozen=True, slots=True)
 class RateProposal:
-    """The proposal of the rates of a revision: its year of reference, and the categories shown."""
+    """The proposal of the rates of a revision: its year of reference, and the categories shown.
+
+    ``activity_change`` the change of activity it follows, none for a change of year alone.
+    """
 
     target_year: int
     categories: tuple[ProposedRate, ...]
+    activity_change: ActivityChange | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -250,7 +292,10 @@ def keep_rates(copy: RevisionCopy) -> None:
 
     Written with the copy of the lines (``copy_lines``), before the planning redates the copy and
     prices every line of it at these rates (``redate_copy``, US-3070/L6); the unit disbursements are
-    projected apart, whether or not the source has labour rates (``copying``, US-4060).
+    projected apart, whether or not the source has labour rates (``copying``, US-4060). At an equal
+    year, a source that keeps another activity than its project's gives its rates as kept from it,
+    with the activity (US-4180); the update accepted at the opening takes the rates of the
+    activity of the project for the year, as when the year moves.
     """
     session, project_id = copy.session, copy.project_id
     categories = labour_categories(session, project_id, copy.source)
@@ -258,20 +303,31 @@ def keep_rates(copy: RevisionCopy) -> None:
         return
     source_year = reference_year_of(session, copy.source)
     target_year = reference_year_of(session, copy.target)
-    held = held_rates(session, (project_id, copy.source, source_year), categories)
-    kept: dict[UUID, tuple[Decimal, str]] = {
-        category: (amount, REFERENCE) for category, amount in held.items()
-    }
-    if source_year != target_year:
-        inflation = project_facts(session, project_id).inflation_rate
+    facts = project_facts(session, project_id)
+    held = held_rates(
+        session,
+        (project_id, copy.source, source_year),
+        categories,
+        activity_id=facts.activity_id,
+    )
+    # The activity the source keeps, against its project's: another one, and the rates copied at an
+    # equal year are kept from it, proposed against those of the project's (US-4180).
+    left = kept_activity(session, project_id, copy.source)
+    moved = (None if left is None else left.activity_id) != facts.activity_id
+    kept: dict[UUID, tuple[Decimal, str]]
+    if source_year == target_year:
+        copied = PREVIOUS_ACTIVITY if moved else REFERENCE
+        kept = {category: (amount, copied) for category, amount in held.items()}
+    else:
         years = (source_year, target_year)
         kept = {
-            category: (projected_rate(amount, inflation, years), PROJECTED)
+            category: (projected_rate(amount, facts.inflation_rate, years), PROJECTED)
             for category, amount in held.items()
         }
-        if copy.apply_rate_update:
-            for category, amount in reference_rates(session, kept, target_year).items():
-                kept[category] = (amount, REFERENCE)
+    if copy.apply_rate_update and (moved or source_year != target_year):
+        proposed = resolved_rates(session, kept, target_year, activity_id=facts.activity_id)
+        for category, amount in proposed.items():
+            kept[category] = (amount, REFERENCE)
     if kept:
         session.execute(
             insert(RevisionRate),
@@ -287,6 +343,8 @@ def keep_rates(copy: RevisionCopy) -> None:
                 for category, (amount, origin) in sorted(kept.items())
             ],
         )
+    if any(origin == PREVIOUS_ACTIVITY for _, origin in kept.values()):
+        keep_activity(session, project_id, copy.target, left)
 
 
 def close_rates(closing: RevisionClosing) -> None:
@@ -303,50 +361,128 @@ def close_rates(closing: RevisionClosing) -> None:
     )
 
 
-def _projected(session: Session, project_id: UUID, revision_id: UUID) -> dict[UUID, RevisionRate]:
-    """Give the rates a revision keeps projected, by category, read as they are now."""
+def _kept(
+    session: Session, project_id: UUID, revision_id: UUID, origins: tuple[str, ...] | None = None
+) -> dict[UUID, RevisionRate]:
+    """Give the rates a revision keeps, of the origins named or all, by category, read as now."""
+    query = select(RevisionRate).where(
+        RevisionRate.project_id == project_id, RevisionRate.revision_id == revision_id
+    )
+    if origins is not None:
+        query = query.where(RevisionRate.origin.in_(origins))
     return {
         row.cost_category_id: row
-        for row in session.scalars(
-            select(RevisionRate)
-            .where(
-                RevisionRate.project_id == project_id,
-                RevisionRate.revision_id == revision_id,
-                RevisionRate.origin == PROJECTED,
-            )
-            .execution_options(populate_existing=True)
-        )
+        for row in session.scalars(query.execution_options(populate_existing=True))
     }
+
+
+def seize_revision(session: Session, project_id: UUID) -> None:
+    """Lock the current revision of a project ``FOR UPDATE``, before a change of its activity.
+
+    Before the project is locked, the order of the marking: the writes of its lines, the pricing
+    again and the rates written, which share it first, wait for the change (#6095).
+    """
+    seize_current_revision(session, project_id)
+
+
+def keep_left_rates(session: Session, project_id: UUID, shift: ActivityShift) -> None:
+    """Keep in the current revision the rates it is priced at, its project leaving its activity.
+
+    In the transaction of ``updateProject``, under the lock of the project, the revision seized
+    before it (``seize_revision``); one opened since is seized here. Its rates kept as of the
+    reference become kept from the activity left (``previous_activity``), and each category of
+    labour its lines employ that it keeps no rate of keeps the rate of the activity left for its
+    year — a category without one has no amount, and nothing to keep. A projected rate stays as
+    it is: proposed already, against the rates of the new activity. Nothing is priced again: the
+    amounts are those before (WF-PRJ-0100). The first change keeps the activity left beside these
+    rates; a next one leaves it while a rate kept from it stays (#6028).
+
+    Two limits, put to the author with #6028 and fixed by tests: an A → B → A keeps the columns
+    reading A until no rate kept from A remains; and, a rate of B accepted while another rate stays
+    kept from A, a B → C turns the rate of B into one kept ``previous_activity`` under the name of
+    A, as the categories employed since and without a rate are frozen at the rate of B.
+    """
+    current = seize_current_revision(session, project_id)
+    if current is None:
+        return
+    rows = _kept(session, project_id, current)
+    already = any(row.origin == PREVIOUS_ACTIVITY for row in rows.values())
+    for row in rows.values():
+        if row.origin == REFERENCE:
+            row.origin = PREVIOUS_ACTIVITY
+    employed = labour_categories(session, project_id, current)
+    year = reference_year_of(session, current)
+    held = resolved_rates(session, employed - rows.keys(), year, activity_id=shift.left)
+    if held:
+        session.execute(
+            insert(RevisionRate),
+            [
+                {
+                    "project_id": project_id,
+                    "id": new_id(),
+                    "revision_id": current,
+                    "cost_category_id": category,
+                    "amount": amount,
+                    "origin": PREVIOUS_ACTIVITY,
+                }
+                for category, amount in sorted(held.items())
+            ],
+        )
+    session.flush()
+    if not already and (held or any(row.origin == PREVIOUS_ACTIVITY for row in rows.values())):
+        keep_activity(session, project_id, current, named_activity(session, shift.left))
 
 
 def proposal_of(session: Session, rating: RevisionRating) -> RateProposal:
     """Give the proposal of the rates of a revision, by the label of its categories, then by them.
 
-    Empty for a marked revision, and for a current one whose lines employ no rate projected.
+    Empty for a marked revision, and for a current one whose lines employ no rate projected or kept
+    from an activity left. Each against the rate of the activity of the project for the year of the
+    revision (``resolved_rates``), the rate projected again without one; a rate kept from an
+    activity left without one is not presented: it keeps its rate (WF-REV-0060).
     """
     year = rating.reference_year
     if not rating.draft:
         return RateProposal(year, ())
-    projected = _projected(session, rating.project_id, rating.revision_id)
+    held = _kept(session, rating.project_id, rating.revision_id, PROPOSED)
     employed = labour_categories(session, rating.project_id, rating.revision_id)
-    shown = employed & projected.keys()
+    shown = employed & held.keys()
     if not shown:
         return RateProposal(year, ())
-    reference = reference_rates(session, shown, year)
+    activity_id = project_facts(session, rating.project_id).activity_id
+    reference = resolved_rates(session, shown, year, activity_id=activity_id)
+    shown = {each for each in shown if each in reference or held[each].origin == PROJECTED}
     labels = category_labels(session, shown)
     categories = [
         ProposedRate(
             category,
             labels[category].label,
-            projected[category].amount,
-            reference.get(category, projected[category].amount),
+            held[category].amount,
+            reference.get(category, held[category].amount),
             REFERENCE_RATE if category in reference else INFLATED_PREVIOUS,
         )
         for category in shown
         if category in labels
     ]
     categories.sort(key=lambda each: (each.label, each.cost_category_id))
-    return RateProposal(year, tuple(categories))
+    left = any(held[each.cost_category_id].origin == PREVIOUS_ACTIVITY for each in categories)
+    change = _activity_change(session, rating, activity_id) if left else None
+    return RateProposal(year, tuple(categories), change)
+
+
+def _activity_change(
+    session: Session, rating: RevisionRating, activity_id: UUID | None
+) -> ActivityChange | None:
+    """Name the activity a revision keeps rates of and its project's, none when they are the same.
+
+    The activity left is the one the revision keeps beside these rates, as it was kept: it holds
+    after the change, through any restart (#6028). A project back to it, the rates kept are
+    proposed against its own, and no change is named.
+    """
+    left = kept_activity(session, rating.project_id, rating.revision_id)
+    if (None if left is None else left.activity_id) == activity_id:
+        return None
+    return ActivityChange(left, named_activity(session, activity_id))
 
 
 def rate_proposal(session: Session, project_id: UUID, revision_id: UUID) -> RateProposal:
@@ -405,10 +541,16 @@ def apply_update(session: Session, project_id: UUID, update: RateUpdate, act: Ac
             for each in proposal.categories
             if each.source == REFERENCE_RATE and each.cost_category_id in accepted
         }
-        for category, row in _projected(session, project_id, rating.revision_id).items():
+        rows = _kept(session, project_id, rating.revision_id, PROPOSED)
+        for category, row in rows.items():
             if category in proposed:
                 row.amount, row.origin = proposed[category], REFERENCE
         session.flush()
+        if not any(row.origin == PREVIOUS_ACTIVITY for row in rows.values()):
+            # No rate is kept from the activity left any more: the revision keeps it no longer.
+            # A limit case: the rows ``previous_activity`` of a category the new activity gives no
+            # rate are not listed in the proposal, so they cannot be accepted and keep the columns.
+            keep_activity(session, project_id, rating.revision_id, None)
         with refused_at((CATEGORIES,)):
             reprice_revision(session, (project_id, rating.revision_id), act.at, frozenset(proposed))
 

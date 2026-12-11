@@ -174,6 +174,7 @@ beforeEach(() => {
     "GET /projects/{project_id}/work-breakdown": "work_breakdown",
     "GET /projects/{project_id}/state-transitions": "state_transitions",
     "GET /projects/{project_id}/next-state": "next_state",
+    "GET /reference/activities": "activities",
   };
 });
 

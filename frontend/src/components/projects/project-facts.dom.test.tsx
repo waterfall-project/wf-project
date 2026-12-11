@@ -60,7 +60,7 @@ describe("the facts at the head of a project", () => {
     const project = example("project_planning_only") as components["schemas"]["Project"];
     render(
       <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
-        <SettingsFacts project={project} />
+        <SettingsFacts hasActivities={false} project={project} />
       </NextIntlClientProvider>,
     );
     const facts = document.body;
