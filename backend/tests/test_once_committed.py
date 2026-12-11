@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""What waits for the commit of a transaction, by each of its uses, under a savepoint (#6121).
+"""What waits for the commit of a transaction, by each use, under a savepoint (#6121, #6140).
 
 SQLAlchemy fires ``after_commit`` at the release of a savepoint too: the worker runs each handler
 in one (``Worker.attempted``), and what a handler left for the commit ran before the end of its
@@ -17,6 +17,7 @@ from uuid import uuid4
 
 import pytest
 from sqlalchemy import text
+from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm import Session
 from structlog.testing import capture_logs
 from task_handlers import deposit, task
@@ -236,3 +237,28 @@ def test_an_action_laid_while_another_runs_is_refused_or_waits_for_a_new_root(
         assert session.in_transaction()
         session.commit()
         assert ran == ["last", "laid by using"]
+
+
+def test_an_action_using_the_session_under_begin_is_logged_and_the_next_runs(
+    database: Database,
+) -> None:
+    # [US-4420] #6140: under ``with session.begin()`` the session refuses any use until the block
+    # is left: an action laid there that uses it fails (InvalidRequestError), is logged with its
+    # name, and the following action of the root runs.
+    ran: list[str] = []
+    with Session(database.engine) as session:
+
+        def using() -> None:
+            try:
+                session.execute(text("SELECT 1"))
+            except InvalidRequestError:
+                ran.append("refused")
+                raise
+
+        with capture_logs() as records, session.begin():
+            once_committed(session, using)
+            once_committed(session, lambda: ran.append("last"))
+    assert ran == ["refused", "last"]
+    failures = [r for r in records if r["event"] == "database.action_once_committed_failed"]
+    assert len(failures) == 1
+    assert failures[0]["action"].endswith("using")
