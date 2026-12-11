@@ -1,9 +1,9 @@
 ---
 id: EP-38
-titre: Resserrer le contrat et le schéma — bornes des entrées, refus déclarés, enveloppe d'erreur, descriptions, contraintes et clés
+titre: Resserrer le contrat et le schéma — bornes des entrées, refus déclarés, enveloppe d'erreur, descriptions, contraintes et clés — et les quatre fonctions qui attendaient le contrat
 statut: à planifier
-depend_de: EP-13, EP-11
-famille: back
+depend_de: EP-13, EP-11, EP-42, EP-43
+famille: front, back
 issue:
 ---
 
@@ -21,50 +21,130 @@ tous les autres lots : cet EPIC passe quand peu d'autres tournent.
 L'EPIC naît de la ventilation du 2026-11-21 : une fois fusionnés EP-08, EP-11, EP-13 et EP-30, les
 fonctions du MVP sont livrées, et le reste à faire — les issues ouvertes hors de ces EPIC et les
 constats de la revue du 2026-11-14 encore d'actualité — se range par zone de code, pour que deux
-EPIC menés de front ne touchent pas les mêmes fichiers. Il reste à cadrer : ses US, sa conception et
-ses lots se décident à son cadrage.
+EPIC menés de front ne touchent pas les mêmes fichiers. Depuis, quatre fonctions qui attendaient une
+modification du contrat lui ont été reportées, une à une, par l'auteur : le rang choisi des nœuds
+d'organisation (#4945, spécification 1.0.11), l'avatar d'un compte partout où il est cité (#4322,
+#4323), la description d'une révision en cours modifiée avant son marquage (#5182), et les filtres
+des tables plates (#4468). L'EPIC n'est donc plus seulement du back : il porte leurs écrans. Ses US
+datent du cadrage du 2026-12-11 ; il passe avant le recadrage d'EP-36 (décision de l'auteur du
+2026-12-11), dans la fenêtre où aucun autre EPIC ne tourne.
 
 ## Ce qui en fait partie
 
-- les bornes des entrées de l'API, et le 413 d'un corps trop grand ;
-- les refus que le service rend et que le contrat ne déclare pas ;
-- l'enveloppe d'erreur : paramètres et pointeurs ;
-- les descriptions à compléter, les schémas morts, les champs nuls ;
-- les filtres et les tris des tables plates (WF-IHM-0130) ;
-- les couloirs d'une chronologie rangés par la lignée ;
-- les contraintes de vérification, les clés étrangères et les droits du schéma.
+- le contrat d'EP-38, posé d'un bloc avant le code qui le sert (US-4460) ;
+- les bornes des entrées de l'API : le test qui tient au contrat les corps que le service redéclare
+  (US-3470, reçue d'EP-36), les bornes elles-mêmes (US-4470), le 413 d'un corps trop grand
+  (US-4480), les récursions du planning déroulées (US-4490) ;
+- l'enveloppe d'erreur : paramètres et pointeurs (US-4500) ;
+- les refus que le service rend et que le contrat ne déclarait pas (US-4510) ;
+- les descriptions à compléter, les schémas morts, les champs nuls (US-4520) ;
+- les exemples qui manquent et les lectures du portefeuille : ordre des listes, probabilité de gain
+  (US-4530) ;
+- les deux compositions ambiguës de la sortie d'un projet (US-4540), et la liaison qu'une mise à
+  jour de différentiel retire, dite retirée (US-4550) ;
+- les compteurs `lock_version`, qui naissent tous à 1 (US-4560) ;
+- les contraintes de vérification, les clés étrangères et les droits du schéma (US-4570) ;
+- les couloirs et les couleurs d'une chronologie rangés par la lignée (US-4580) ;
+- le rang choisi des nœuds d'organisation, du contrat à la grille (US-4590) ;
+- l'avatar d'un compte, avec sa version, partout où le compte est cité (US-4600) ;
+- la description d'une révision en cours, modifiée avant le marquage (US-4610) ;
+- les filtres et les tris des trois tables plates qui n'en avaient pas : les coûts réels, le journal
+  des imports de coûts, le journal des imports (US-4620, WF-IHM-0130).
 
 ## Ce qui n'en fait pas partie
 
 - les changements du contrat qu'une correction d'un autre EPIC demande (import lié au compte rendu,
   `uploadFile`) — avec elle ;
 - les habilitations au contrat — EP-29 ;
-- le contrat du collage (#4398) — EP-31.
+- le contrat du collage (#4398) — EP-31 ;
+- les clés étrangères composites qui nomment le projet (DON-08, BPR-11) — abandonnées (décision de
+  l'auteur du 2026-12-11, « Conception ») ;
+- une borne de profondeur de l'arbre des tâches — écartée : les récursions se déroulent (US-4490) ;
+- l'allègement du Kanban (`fields` ou une page par colonne sur `listStartableTasks`) — EP-40 ;
+- le recensement de toutes les tables plates contre WF-IHM-0130 — écarté : les trois listes que la
+  revue nomme (décision de l'auteur du 2026-12-11) ;
+- la traduction des préférences de chronologie déjà gardées par `node_id` — abandonnées (US-4580) ;
+- les contrats de l'exploitation (`getReadiness`, `ServiceUnavailable`,
+  `SystemStatus.last_restore_test` : #4478, #4694, #4663) — EP-39.
 
 ## Exigences réalisées
 
-Aucune : l'EPIC corrige le code d'EPIC livrés, et ne clôt ni n'amorce aucune exigence. Les exigences
-que ses constats citent restent closes par les EPIC qui les ont réalisées.
+Aucune n'est close ni amorcée ici : l'EPIC corrige le code d'EPIC livrés. Comme EP-33 et EP-37
+(décision de l'auteur du 2026-10-28, pour EP-17, EP-18 et EP-23), chaque US qui touche une exigence
+la cite avec tout son Vérif ; les phrases qu'elle ne touche pas sont des écarts qui disent qui les
+constate. Leur portée reste celle des EPIC qui les ouvrent et les closent : `WF-REF-0070-A` (EP-11),
+`WF-IHM-0130-A` (EP-11), `WF-ADM-0080-A` (EP-03), `WF-REV-0090-A` (EP-04), `WF-PLA-0140-A` (EP-06).
+Une phrase fait exception : celle du rang de `WF-REF-0070-A`, ajoutée par la spécification 1.0.11
+après la clôture de l'exigence, que les fichiers d'EP-05, EP-11, EP-23 et EP-37 renvoient ici en
+écart ; US-4590 la réalise et la constate.
 
 | Exigence | Titre | Portée | US |
 |---|---|---|---|
 
 ## Opérations du contrat
 
-À établir au cadrage.
+Une opération nouvelle : `updateRevision` (`PATCH /projects/{project_id}/revisions/{revision_id}`,
+US-4610, #5182).
+
+Modifiées ou redécrites par US-4460, puis tenues au service par l'US nommée :
+
+- bornes (US-4470, US-4480) : `updateReferenceSettings`, `createResourceRole`, `updateResourceRole`,
+  `setActualCostTrackedScope`, `createProject`, `updateProject`, `exitProject`, `createRevision`,
+  `markRevision`, `createNode`, `updateTaskFacet`, `updateEstimateLine`, `setPredecessors`,
+  `moveNodes`, `setWorkBreakdown`, `createRisk`, `updateRisk`, `previewPaste` ;
+- enveloppe (US-4500) : toutes, par `Problem` ; `putMyAvatar`, `createTimeline` ;
+- refus déclarés (US-4510) : `getBackgroundTask`, `getBackgroundTaskResult`, `setHourlyRate`,
+  `getEstimateIndicators`, `getMissingRates`, `getRemainingIndicators`, `undoLastChange`,
+  `redoLastUndo` ;
+- descriptions et formes (US-4520) : `listStartableTasks`, `getMissingRates`, `listTimelines`,
+  `listCostStructures`, `getProjectWorkload`, `listActualCosts`, `getRateUpdateProposal`,
+  `rebaseCostStructure` ;
+- portefeuille et exemples (US-4530) : `getPortfolioProjects`, `getPortfolioWorkload`,
+  `getPortfolioRisks`, `getPortfolioPilotHealth`, `getImport`, `getBackgroundTask` ;
+- sortie d'un projet (US-4540) : `exitProject` ;
+- mise à jour d'un différentiel (US-4550) : `rebaseCostStructure`, `getStructureRebaseReport` ;
+- chronologies (US-4580) : `getMe`, `updateMyPreferences` ;
+- organisation (US-4590) : `listOrgNodes`, `createOrgNode`, `updateOrgNode` ;
+- avatar (US-4600) : `getUserAvatar`, `putMyAvatar`, `deleteMyAvatar`, `getMe`, `getUser`,
+  `listUsers`, `listContributors` ;
+- révisions (US-4610) : `createRevision`, `markRevision`, `getRevision`, `listRevisions` ;
+- tables plates (US-4620) : `listActualCosts`, `listCostImports`, `listImports`.
+
+Le détail de chaque modification, avec l'issue de contrat qui la porte, est dans « Conception ».
 
 ## Préalables
 
-EP-13 fusionné. Une décision de l'auteur par grappe, selon la règle d'après le gel.
+- EP-13 et EP-11 livrés : ils le sont.
+- **EP-42 et EP-43 dans `main`** avant le tirage d'`epic/EP-38` : tous deux montent le contrat à
+  `1.4.0` et posent les migrations `0064` à `0067` ; EP-42 ajoute les couleurs d'une chronologie,
+  qu'US-4580 range par lignée. EP-43 y est depuis le 2026-12-11.
+- Une décision de l'auteur par grappe, selon la règle d'après le gel : prises au cadrage du
+  2026-12-11, écrites dans « Conception », et portées chacune par une issue de contrat.
+- **Peu d'autres EPIC tournent** pendant la livraison du contrat (US-4460) : il régénère le client
+  et les modèles. Le recadrage d'EP-36 suit EP-38 (décision de l'auteur du 2026-12-11).
 
 ## Conduite
 
-Vague 3 de la ventilation du 2026-11-21. Créneaux utiles sur le poste, qui porte six livreurs : 1 à
-2.
+Vague 3 de la ventilation du 2026-11-21. Créneaux utiles sur le poste, qui porte six livreurs : 1
+tant qu'US-4460 n'est pas fusionnée, puis 3 à 4 — les US du back et les quatre fonctions ne
+partagent que le contrat.
 
 ## Définition de fini
 
-À établir au cadrage.
+- toutes les US sont `fini`, chacune avec ses critères en regard des tests qui les portent ;
+- `make check` passe sur `epic/EP-38`, parcours de bout en bout compris, contre le faux back et
+  contre le service ;
+- `make roadmap` et `make inventory` passent, et `make inventory` refuse un composant du contrat que
+  rien ne référence ;
+- `KNOWN_AMBIGUOUS` est vide, et la comparaison des lectures du portefeuille juge l'ordre des trois
+  listes de #4507 ;
+- les migrations s'appliquent à une base de `main` chargée du témoin, et se défont ;
+- l'auteur a rejoué sur la plateforme de service : un nœud d'organisation placé avant un frère et
+  relu dans cet ordre par un autre compte ; un avatar remplacé, vu dans le menu, la table des
+  utilisateurs et les contributeurs sans vider le cache ; la description d'une révision en cours
+  modifiée puis marquée ; les trois tables filtrées et triées ; une chronologie rangée, retrouvée
+  après le marquage de la révision ;
+- chaque constat reçu est fermé, ou reporté avec sa décision.
 
 ## Constats reçus
 
@@ -148,6 +228,610 @@ Reçu d'EP-30 à sa livraison, le 2026-12-07 (décision de l'auteur) — il y é
 - #5526 — contrat : le compte rendu de mise à jour nomme « kept » une liaison que la règle 4 de
   WF-REV-0110 retire ; contrat d'EP-08.
 
+Reçue d'EP-36 au cadrage du 2026-12-11 (décision de l'auteur), avec son issue #4612 et le constat
+#4452 qu'elle ferme :
+
+- US-3470 — les bornes des corps que le service redéclare, tenues au contrat par un test : c'est le
+  filet d'US-4470, qui resserre ces bornes.
+
+Rattachement au cadrage du 2026-12-11 :
+
+| Constat | US |
+|---|---|
+| #4452 | US-3470 |
+| #4464 | US-4470 (BRC-05, BRC-06, BRC-08, CTB-04, CTB-05, CTB-06), US-4480 (CTC-03), US-4490 (BPL-09) |
+| #4465 | US-4500 |
+| #4466 | US-4510 |
+| #4467, #4646, #4669, #5839 | US-4520 |
+| #4164, #1714, #4904, #4137, #4507 | US-4530 |
+| #3746 | US-4540 |
+| #5526 | US-4550 |
+| #4456 | US-4560 |
+| #4469 | US-4570 ; DON-08 et BPR-11 abandonnés |
+| #4463 | US-4580 |
+| #4945 (fermée, spécification 1.0.11), #5351, #5352 | US-4590 |
+| #4322, #4323 | US-4600 |
+| #5182 | US-4610 |
+| #4468 | US-4620 |
+
 ## Conception
 
-À écrire au cadrage.
+À écrire à l'étape 2 du cadrage.
+
+---
+
+## US-3470 — Les bornes des corps que le service redéclare sont tenues au contrat par un test
+
+- **statut** : à faire
+- **exigences** : aucune — test de conformité au contrat
+- **opérations** : `createProject`, `updateProject`, `createSubproject`, `updateSubproject`,
+  `updateReferenceSettings`, et les écritures des calendriers, des types de coût, des nœuds
+  d'organisation, des rôles et des chronologies
+- **issue** : #4612
+
+**En tant que** développeur, **je veux** qu'une borne changée au contrat sur un corps que le
+service déclare par un modèle à lui fasse échouer un test, **afin que** le service ne continue pas
+d'accepter en silence ce que le contrat refuse désormais (CTC-05, #4452).
+
+Reçue d'EP-36 au cadrage du 2026-12-11 (décision de l'auteur), avec son numéro et son issue : son
+texte est celui du cadrage d'EP-36 du 2026-11-21. Elle se livre la première, sur le contrat d'avant
+US-4460 : c'est elle qui dit ensuite, à chaque borne qu'US-4460 pose, quel modèle local doit suivre.
+
+**Critères d'acceptation.**
+
+- propre à l'US : le test des bornes de `test_contract_declarations.py`, qui ne tient aujourd'hui
+  que les paramètres, s'étend aux corps : pour chaque opération dont la route déclare un modèle
+  local au lieu du modèle engendré — les projets, les sous-projets, les paramètres communs, et les
+  corps que le contrat écrit en ligne —, chaque borne du modèle local, longueur, motif, minimum ou
+  maximum, est celle du schéma du contrat.
+- propre à l'US : le test trouve ces routes lui-même, sans liste à tenir : un corps redéclaré
+  demain est tenu sans y être inscrit.
+- propre à l'US : une borne changée dans le schéma du contrat, le modèle local laissé tel quel,
+  fait échouer le test, qui nomme l'opération et le champ.
+- propre à l'US : le nombre d'éléments d'une liste (`minItems`, `maxItems`) est une borne comme les
+  autres : le test la tient (ajout du cadrage d'EP-38, pour CTB-06).
+
+**Hors périmètre.** Remplacer les modèles locaux par les modèles engendrés : le doublement est
+voulu, pour rendre les trois codes du contrat là où le modèle engendré n'en rend qu'un.
+
+---
+
+## US-4460 — Le contrat d'EP-38, posé d'un bloc
+
+- **statut** : à faire
+- **exigences** : aucune — modification du contrat, que les US suivantes tiennent au service
+- **opérations** : `updateRevision` (nouvelle), et toutes celles que « Opérations du contrat » nomme
+- **issue** :
+
+**En tant que** développeur, **je veux** que toutes les modifications du contrat qu'EP-38 décide
+soient posées avant le code qui les sert, le client et les modèles régénérés d'un coup, **afin que**
+les autres lots de l'EPIC, et les autres EPIC, ne voient le contrat changer qu'une fois.
+
+**Critères d'acceptation.**
+
+- propre à l'US : chaque modification de « Conception », « Le contrat », est au contrat, avec ses
+  exemples, et a son entrée dans `docs/api/DECISIONS.md`, qui cite son issue de contrat et la
+  décision de l'auteur (« La règle d'après le gel ») ;
+- propre à l'US : `info.version` monte d'une version mineure, et l'entrée de `DECISIONS.md` dit
+  pourquoi ni la version inchangée ni `2.0.0` ;
+- propre à l'US : le client du front, les modèles du back et l'inventaire sont régénérés ; le faux
+  back sert les exemples nouveaux ; `make check` passe sans qu'aucun comportement du service ait
+  changé, hormis les modèles locaux qu'US-3470 oblige à suivre ;
+- propre à l'US : le front rend chaque valeur nouvelle d'une énumération de réponse
+  (`make catalogs`) ;
+- propre à l'US : les trois composants morts — la réponse `Conflict`, les schémas `ActiveFlag` et
+  `ProjectSummary` — et l'exemple `grid_write_marked_refused.json` sont retirés (CTA-07, CTB-14) ;
+- propre à l'US : aucune ligne de description de `docs/api/components/common.yaml` ne dépasse 100
+  colonnes (#4646).
+
+**Notes de réalisation.** Le précédent est le contrat d'EP-29 (US-3630) et celui d'EP-35
+(US-4060/L1) : posé d'un bloc, le service suit. Ce que le contrat dit et que le service ne fait pas
+encore est tenu par l'US nommée dans « Opérations du contrat ».
+
+**Hors périmètre.** Tout comportement du service.
+
+---
+
+## US-4470 — Le service refuse une entrée hors de ses bornes au lieu de l'écrire ou d'échouer
+
+- **statut** : à faire
+- **exigences** : aucune — bornes des entrées, constats de la revue du 2026-11-14
+- **opérations** : `updateReferenceSettings`, `createResourceRole`, `updateResourceRole`,
+  `setActualCostTrackedScope`, `createProject`, `updateProject`, `exitProject`, `createRevision`,
+  `markRevision`, `createNode`, `updateTaskFacet`, `updateEstimateLine`, `setPredecessors`,
+  `moveNodes`, `setWorkBreakdown`, `createRisk`, `updateRisk`
+- **issue** :
+
+**En tant qu'**utilisateur, **je veux** qu'une valeur hors de ses bornes soit refusée en nommant le
+champ et la borne, **afin de** ne pas recevoir une erreur 500, ni garder une valeur que rien ne sait
+ensuite lire (#4464).
+
+**Critères d'acceptation.**
+
+- propre à l'US : une borne de probabilité de la matrice de risques hors de ]0, 1[, ou une borne de
+  gravité négative ou nulle, est refusée par 422 au rang de la borne ; la base porte la même
+  contrainte (BRC-05) ;
+- propre à l'US : l'effectif d'un rôle de ressource au-delà de la précision de sa colonne est refusé
+  par 422 `/capacity/headcount`, et non par 500 (BRC-06) ;
+- propre à l'US : le poste d'une ligne de coût importée au-delà de la longueur de la pièce
+  (200 caractères) est rejeté à l'import comme la pièce l'est ; le motif d'une exclusion au-delà de
+  1 000 caractères est refusé par 422 `VALUE_TOO_LONG` ; les deux colonnes sont bornées en base
+  (BRC-08) ;
+- propre à l'US : `payment_delay_days` au-delà de sa borne haute est refusé par 422, et non par
+  500 (CTB-04) ;
+- propre à l'US : une description — d'un projet, d'une révision, d'une tâche — ou des notes
+  d'atténuation au-delà de 10 000 caractères, un motif au-delà de 1 000, sont refusés par 422
+  `VALUE_TOO_LONG`, `max_length` dit ; les colonnes sont bornées en base (CTB-05, décision de
+  l'auteur du 2026-12-11) ;
+- propre à l'US : une liste d'écriture au-delà de son `maxItems` — lots, postes, livrables, natures
+  d'un lotissement, prédécesseurs, nœuds d'un déplacement, entrées d'une saisie — est refusée par
+  422, la liste nommée (CTB-06) ;
+- propre à l'US : chaque refus est éprouvé à la borne et juste au-delà, par le client du contrat.
+
+**Notes de réalisation.** Les valeurs des bornes numériques et des listes sont dans « Conception ».
+Une contrainte de base se pose `NOT VALID` puis se valide (`docs/dev/sql.md`). US-3470 tient les
+modèles locaux.
+
+**Hors périmètre.** Le 413 d'un corps entier (US-4480) ; la profondeur de l'arbre (US-4490).
+
+---
+
+## US-4480 — Un corps JSON trop grand est refusé par 413
+
+- **statut** : à faire
+- **exigences** : aucune — borne des entrées (CTC-03, #4464)
+- **opérations** : `previewPaste`, et toute écriture qui porte un corps JSON
+- **issue** :
+
+**En tant qu'**exploitant, **je veux** que le service refuse un corps JSON au-delà d'une borne sans
+le lire jusqu'au bout, **afin qu'**un collage démesuré ne tienne pas une transaction et le verrou
+d'une structure.
+
+**Critères d'acceptation.**
+
+- propre à l'US : un corps JSON au-delà de la borne du service — celle que Next applique déjà,
+  12 Mo — reçoit 413 `FILE_TOO_LARGE` dans l'enveloppe, qu'il annonce sa taille (`Content-Length`)
+  ou non : les octets reçus sont comptés ;
+- propre à l'US : rien n'est écrit, et le corps n'est pas lu au-delà de la borne ;
+- propre à l'US : les dépôts de fichiers — avatar, import, sauvegarde — gardent leurs bornes
+  propres, que la borne commune ne remplace pas ;
+- propre à l'US : le 413 de `previewPaste` est rendu sur un bloc au-delà de la borne, par le client
+  du contrat ; le README du contrat dit la borne une fois, pour toute écriture (décision de l'auteur
+  du 2026-12-11).
+
+**Hors périmètre.** Le 413 déclaré sur chaque écriture — écarté ; la borne du proxy de la
+plateforme — EP-39.
+
+---
+
+## US-4490 — Les récursions du planning ne dépendent plus de la profondeur de l'arbre
+
+- **statut** : à faire
+- **exigences** : aucune — robustesse du moteur (BPL-09, #4464)
+- **opérations** : aucune — le moteur de planification, la copie et la restauration
+- **issue** :
+
+**En tant qu'**utilisateur, **je veux** qu'un arbre de tâches très profond, importé ou saisi, se
+planifie comme un autre, **afin qu'**une structure ne devienne pas impossible à écrire.
+
+**Critères d'acceptation.**
+
+- propre à l'US : la marge totale (`total_float`), les tâches sous une récapitulative (`below`),
+  l'état d'une récapitulative (`state_of`), le parcours de la copie d'une révision et la profondeur
+  de la restauration sont itératifs ;
+- propre à l'US : un arbre de 2 000 niveaux se planifie, se copie, s'annule et se rétablit sans
+  `RecursionError` ;
+- propre à l'US : un fichier MS Project de 2 000 niveaux s'analyse, ou est refusé par un refus du
+  contrat, jamais par une exception non typée ;
+- propre à l'US : aucune règle de profondeur ne s'ajoute (décision de l'auteur du 2026-12-11).
+
+**Hors périmètre.** Une borne de niveau à la création, au déplacement ou à l'import — écartée : la
+spécification ne borne pas l'arbre des tâches.
+
+---
+
+## US-4500 — L'enveloppe d'erreur dit les mêmes paramètres et les mêmes pointeurs partout
+
+- **statut** : à faire
+- **exigences** : aucune — enveloppe des refus (#4465)
+- **opérations** : `putMyAvatar`, `createTimeline`, et tout refus par `Problem`
+- **issue** :
+
+**En tant que** développeur du front, **je veux** que les paramètres d'un refus soient typés et
+toujours les mêmes, **afin de** rendre un refus sans cas particulier.
+
+**Critères d'acceptation.**
+
+- propre à l'US : le `VALUE_TOO_LONG` du libellé d'une chronologie porte `max_length`, et non
+  `maximum` ; aucun `VALUE_TOO_LONG` du service ne porte `maximum`, et un test le garde (BAC-06) ;
+- propre à l'US : `ProblemParams` déclare et type `missing_condition`, `missing_permission`,
+  `expected_lock_version` et `component` ; le client engendré les lit sans transtypage (CTA-04) ;
+- propre à l'US : `Problem` exige `correlation_id`, et tout refus du service le porte, ceux que
+  l'intergiciel rend avant la route compris (CTA-05, décision de l'auteur du 2026-12-11) ;
+- propre à l'US : le corps entier d'un avatar refusé se désigne par `/body`, comme celui d'un
+  morceau de dépôt ; aucun refus du service ne porte le pointeur vide (CTA-06, même décision).
+
+**Hors périmètre.** Le `VALUE_TOO_LONG` du dépôt d'un import, corrigé par EP-33 (#4732).
+
+---
+
+## US-4510 — Chaque refus que le service rend est déclaré et décrit au contrat
+
+- **statut** : à faire
+- **exigences** : aucune — conformité au contrat (#4466)
+- **opérations** : `getBackgroundTask`, `getBackgroundTaskResult`, `setHourlyRate`,
+  `getEstimateIndicators`, `getMissingRates`, `getRemainingIndicators`, `undoLastChange`,
+  `redoLastUndo`
+- **issue** :
+
+**En tant que** développeur, **je veux** lire au contrat chaque refus qu'une opération peut rendre,
+**afin de** ne pas le découvrir à l'exécution.
+
+**Critères d'acceptation.**
+
+- propre à l'US : la tâche d'un autre compte est un 404 de `getBackgroundTask` et de
+  `getBackgroundTaskResult`, décrit au contrat et éprouvé (CTA-08) ;
+- propre à l'US : la correction du taux d'une année qui n'en a pas (`setHourlyRate` avec
+  `lock_version`) est un 404 décrit au contrat et éprouvé (CTA-09) ;
+- propre à l'US : `revision_id` de `getEstimateIndicators`, de `getMissingRates` et de
+  `getRemainingIndicators` dit son défaut — la révision nommée, sinon la révision en cours, sinon la
+  dernière marquée — et son refus, comme `IndicatorsRevision` ; les deux sont éprouvés (CTB-08) ;
+- propre à l'US : `undoLastChange` et `redoLastUndo` déclarent le 422 `PROJECT_HORIZON_EXCEEDED`
+  qu'un redatage peut rendre, avec son exemple, et un test le rend (CTC-02).
+
+**Hors périmètre.** Les refus de l'exploitation (#4478, #4694) — EP-39.
+
+---
+
+## US-4520 — Les descriptions du contrat disent ce qui est servi, et un champ sans valeur est nul, jamais absent
+
+- **statut** : à faire
+- **exigences** : aucune — descriptions et formes du contrat (#4467, #4669, #5839)
+- **opérations** : `listStartableTasks`, `getMissingRates`, `listTimelines`, `listCostStructures`,
+  `getProjectWorkload`, `listActualCosts`, `getRateUpdateProposal`, `rebaseCostStructure`
+- **issue** :
+
+**En tant que** développeur du front, **je veux** qu'un champ qui n'a pas de valeur soit rendu nul,
+et que chaque description dise ce que le service fait, **afin de** ne traiter qu'une absence.
+
+**Critères d'acceptation.**
+
+- propre à l'US : `ActualCostLine.subproject_id`, `CostStructure.risk_id`,
+  `EstimateLineFacet.resource_role_id` et `subproject_id`, `RateUpdateProposal.target_year`,
+  `MissingRate.label` et `SubprojectBalance.label` sont exigés et nuls quand ils n'ont pas de
+  valeur ; le service les rend toujours, et les exemples suivent (CTB-09) ;
+- propre à l'US : chaque liste sans pagination dit pourquoi, par la phrase du §4.6.2 :
+  `listStartableTasks`, `getMissingRates`, `listTimelines`, `listCostStructures` (CTB-10) ;
+- propre à l'US : `WorkloadPlan.roles` dit les rôles actifs et les rôles désactivés que la révision
+  emploie, ce que le service rend (CTB-13, décision de l'auteur du 2026-12-11) ;
+- propre à l'US : le nœud nul d'un refus `PROJECT_HORIZON_EXCEEDED` se dit aussi d'une tâche d'une
+  base que son différentiel n'a plus, nommée par le libellé de la base, aux trois passages du
+  contrat (#4669) ;
+- propre à l'US : la description de `lock_version` dit qu'un recalcul du serveur avance le compteur
+  de la structure et d'aucun nœud (#5839, décision de l'auteur du 2026-12-07) ;
+- propre à l'US : `make inventory` échoue sur un composant du contrat — schéma, réponse, paramètre,
+  exemple — que rien ne référence (CTA-07, décision de l'auteur du 2026-12-11).
+
+**Hors périmètre.** `fields` ou une page par colonne sur `listStartableTasks` — EP-40 (décision de
+l'auteur du 2026-12-11).
+
+---
+
+## US-4530 — Les lectures du portefeuille se rangent de la même façon, et les exemples qui manquaient existent
+
+- **statut** : à faire
+- **exigences** : aucune — décisions de l'auteur reportées d'EP-11 et d'EP-33
+- **opérations** : `getPortfolioProjects`, `getPortfolioWorkload`, `getPortfolioRisks`,
+  `getPortfolioPilotHealth`, `getImport`, `getBackgroundTask`
+- **issue** :
+
+**En tant que** manager, **je veux** que les listes du portefeuille se lisent dans le même ordre
+d'une vue à l'autre, **afin de** retrouver un projet ou un rôle à la même place.
+
+**Critères d'acceptation.**
+
+- propre à l'US : les rôles de `PortfolioWorkload`, les points de `PortfolioRisks.matrix` et les
+  signaux de `PilotHealth` se rangent par libellé — du rôle, du projet — en points de code Unicode,
+  puis par identifiant ; le service, le générateur de la tranche (`wftools.mocksliceviews`) et les
+  exemples suivent, et la comparaison des lectures juge de nouveau l'ordre (#4507, décision du
+  2026-11-21) ;
+- propre à l'US : `win_probability` d'un projet qui n'est pas une offre est nul dans
+  `PortfolioProjectRow` ; le service, l'exemple de volume et l'écran suivent (#4137, décision du
+  2026-11-19) ;
+- propre à l'US : un exemple d'un 422 de `getPortfolioProjects` sur la période du périmètre existe,
+  et `portfolio/pages.test.tsx` le lit au lieu de composer le sien (#4164) ;
+- propre à l'US : un exemple de `getPortfolioWorkload` et un de `getPortfolioPilotHealth` retiennent
+  `completed` ; un parcours joué contre le service lit, sur `states=completed`, la note « Les
+  projets terminés sont sans effet sur … » (#1714) ;
+- propre à l'US : un exemple d'un import `refused` et un d'une tâche d'application d'import échouée
+  existent, et `import-screen.dom.test.tsx` les lit par `fromExample` (#4904).
+
+**Hors périmètre.** L'ordre des rôles par nœud d'organisation — écarté (US-4590).
+
+---
+
+## US-4540 — Les deux compositions de la sortie d'un projet ne sont plus ambiguës
+
+- **statut** : à faire
+- **exigences** : aucune — forme du contrat (#3746)
+- **opérations** : `exitProject`
+- **issue** :
+
+**En tant que** développeur, **je veux** qu'une requête de sortie d'un projet ne satisfasse qu'une
+branche de son schéma, **afin qu'**un consommateur qui valide contre le contrat sache laquelle
+s'applique.
+
+**Critères d'acceptation.**
+
+- propre à l'US : `ProjectExit.current_revision` et `CurrentRevisionFate` sont discriminants : une
+  valeur ne satisfait qu'une branche (décision de l'auteur du 2026-11-17, option 1) ;
+- propre à l'US : `KNOWN_AMBIGUOUS` (`test_api_service.py`) est vide, et la sonde échoue sur toute
+  composition ambiguë ;
+- propre à l'US : chaque corps de sortie que l'écran envoie aujourd'hui est encore accepté, et
+  éprouvé par le client du contrat.
+
+---
+
+## US-4550 — Une liaison que la mise à jour d'un différentiel retire est dite retirée
+
+- **statut** : à faire
+- **exigences** : aucune — compte rendu de mise à jour (#5526)
+- **opérations** : `rebaseCostStructure`, `getStructureRebaseReport`
+- **issue** :
+
+**En tant que** chef de projet, **je veux** lire au compte rendu de mise à jour qu'une liaison a été
+retirée, **afin de** ne pas la croire gardée.
+
+**Critères d'acceptation.**
+
+- propre à l'US : la liaison qu'un différentiel ajoute vers une tâche que la structure principale
+  n'a plus — la quatrième règle de WF-REV-0110 — figure au compte rendu comme une différence
+  `removed` de cible `link`, et non `kept` ;
+- propre à l'US : la description de `ImportDifference.change` et celle de
+  `StructureRebaseReport.differences` le disent : trois règles gardent, la quatrième retire ;
+- propre à l'US : l'écran du compte rendu la range avec ce qui est retiré, dans les deux langues.
+
+**Notes de réalisation.** `removed` existe déjà dans l'énumération : aucun sens nouveau (constaté au
+cadrage, contre la proposition de l'issue).
+
+---
+
+## US-4560 — Toute ressource naît à `lock_version` 1
+
+- **statut** : à faire
+- **exigences** : aucune — conformité au contrat (#4456, RMP-10)
+- **opérations** : toute création
+- **issue** :
+
+**En tant que** développeur, **je veux** que le compteur d'une ressource créée vaille 1, comme le
+contrat le dit, **afin de** ne pas porter deux valeurs de naissance jusqu'à la première
+installation qui garde ses données.
+
+**Critères d'acceptation.**
+
+- propre à l'US : chaque table qui porte un compteur le fait naître à 1 — la valeur par défaut de
+  la colonne et le code qui insère — : comptes, rôles d'habilitation, projets et leurs compteurs de
+  contributeurs et de lotissement, sous-projets, révisions, structures, nœuds, lignes de coût,
+  risques, objets du référentiel ;
+- propre à l'US : un test crée une ressource par chaque opération de création du contrat et lit
+  `lock_version` 1 ; il trouve ces opérations lui-même ;
+- propre à l'US : les lignes existantes gardent leur compteur : il est opaque, seule sa valeur de
+  naissance change ; aucune migration de données ;
+- propre à l'US : les exemples et les fixtures du témoin qui montrent une ressource née à 0 sont
+  corrigés.
+
+**Hors périmètre.** Le compteur de la structure lu par un import ou un collage
+(`structure_lock_version`), qui recopie une valeur.
+
+---
+
+## US-4570 — La base tient les invariants simples, et le rôle du service n'a que les droits qu'il emploie
+
+- **statut** : à faire
+- **exigences** : aucune — schéma de la base (#4469)
+- **opérations** : aucune
+- **issue** :
+
+**En tant qu'**exploitant, **je veux** que la base refuse ce que le service ne doit jamais écrire,
+**afin qu'**un défaut du service ne laisse pas une donnée incohérente.
+
+**Critères d'acceptation.**
+
+- propre à l'US : `node` exige un parent pour une ligne de devis et refuse d'être son propre
+  parent ; `revision` lie `is_reference` à son état et borne `inflation_rate` et
+  `win_probability` ; `import_report` ordonne sa période (DON-07) ;
+- propre à l'US : chaque colonne `_id` sans clé étrangère en reçoit une, ou sa raison écrite dans
+  « Conception » : `revision_rate.cost_category_id`, `import_report.task_id` et `upload_id`,
+  `paste_plan.structure_id` et `target_node_id`, les identifiants recopiés des images d'une
+  révision (DON-09) ;
+- propre à l'US : le rôle du service n'a plus `UPDATE` sur `installation` ; le commentaire et la
+  docstring qui disaient cet usage sont corrigés (DON-14) ;
+- propre à l'US : chaque contrainte se pose `NOT VALID` puis se valide, a un test qui la viole, et
+  la migration se défait ;
+- propre à l'US : les migrations passent sur une base chargée du témoin.
+
+**Hors périmètre.** Les clés composites qui nomment le projet (DON-08, BPR-11) — abandonnées
+(décision de l'auteur du 2026-12-11). Le droit `DELETE` sur `import_report`, que la purge d'EP-13
+emploie désormais. Les bornes de longueur, posées par US-4470.
+
+---
+
+## US-4580 — La disposition et les couleurs d'une chronologie survivent au marquage de la révision
+
+- **statut** : à faire
+- **exigences** : `WF-PLA-0140-A`
+- **opérations** : `getMe`, `updateMyPreferences`, `listTimelines`
+- **issue** :
+
+**En tant que** chef de projet, **je veux** retrouver les couloirs et les couleurs de ma chronologie
+dans la révision suivante, **afin de** ne pas la ranger de nouveau après chaque revue (#4463,
+CTB-03).
+
+**Critères d'acceptation.**
+
+- `WF-PLA-0140-A` — « La disposition en couloirs qu’un utilisateur a donnée à une chronologie se retrouve d’une session à l’autre. » :
+  et d'une révision à l'autre : `TimelinePreferences.lanes` range chaque tâche par sa lignée
+  (`lineage_id`), et non par `node_id` ; une révision marquée, la suivante ouverte, la disposition
+  est retrouvée ;
+- `WF-PLA-0140-A` — « La couleur donnée à une tâche d’une chronologie se retrouve d’une session à l’autre, ne change pas celle de la même tâche dans une autre chronologie ni dans la vue d’un autre utilisateur, et figure dans le fichier PNG exporté. » :
+  et d'une révision à l'autre : `TimelinePreferences.colors` suit la même clé ;
+- écart : `WF-PLA-0140-A` — « Deux chronologies d’un même projet portent des sélections distinctes et se retrouvent d’une session à l’autre. » :
+  constaté par EP-06, non touché ;
+- écart : `WF-PLA-0140-A` — « L’export produit un fichier PNG de la chronologie affichée. » :
+  constaté par EP-06, non touché ;
+- écart : `WF-PLA-0140-A` — « Une tâche d’une couleur sombre et une d’une couleur claire gardent toutes deux un libellé lisible. » :
+  constaté par EP-42, non touché ;
+- propre à l'US : une préférence gardée par `node_id` ne désigne plus rien : la chronologie retombe
+  une fois en empilement automatique et en couleurs par défaut ; aucune migration de données, et la
+  clé inconnue disparaît à l'écriture suivante (décision de l'auteur du 2026-12-11) ;
+- propre à l'US : un parcours joué contre le service range une chronologie, marque la révision,
+  ouvre la suivante et retrouve couloirs et couleurs.
+
+**Hors périmètre.** Traduire les préférences existantes en lignées — écarté.
+
+---
+
+## US-4590 — Un nœud d'organisation se place avant ou après un frère, et l'arbre se lit dans cet ordre
+
+- **statut** : à faire
+- **exigences** : `WF-REF-0070-A`
+- **opérations** : `listOrgNodes`, `createOrgNode`, `updateOrgNode`
+- **issue** :
+
+**En tant qu'**administrateur, **je veux** ranger les nœuds frères de l'organisation dans l'ordre de
+l'organigramme, **afin que** l'arbre ne se lise plus dans l'ordre alphabétique (#4945,
+spécification 1.0.11).
+
+**Critères d'acceptation.**
+
+- `WF-REF-0070-A` — « Un nœud placé avant un frère se lit avant lui, à la réouverture comme pour un autre utilisateur ; un nœud créé sans rang prend le dernier parmi ses frères. » :
+  la création et le déplacement d'un nœud nomment le frère après lequel se placer, comme les nœuds
+  d'une structure (#1183) : nul, en tête ; absent, à la fin ; `listOrgNodes` rend les frères d'un
+  même parent, et les racines entre elles, dans cet ordre ;
+- `WF-REF-0070-A` — « Le déplacement d’un nœud sous un autre emporte ses descendants et ses rôles ; le plan de charge agrégé filtré sur le nœud d’arrivée inclut désormais ces rôles, et les valeurs par rôle sont inchangées. » :
+  rejoué avec une place choisie parmi les nouveaux frères ; un déplacement qui ne nomme aucune
+  place met le nœud à la fin, comme aujourd'hui ;
+- `WF-REF-0070-A` — « Le déplacement sous un nœud désactivé est refusé. » : inchangé, rejoué avec
+  une place nommée ;
+- écart : `WF-REF-0070-A` — « Un arbre de six niveaux peut être créé. La création d’un nœud dont le code existe déjà est refusée. » :
+  constaté par EP-05 et EP-11, non touché ;
+- propre à l'US : la migration donne à chaque nœud existant son rang dans l'ordre d'aujourd'hui,
+  par libellé puis identifiant : aucun arbre ne change d'aspect ;
+- propre à l'US : un frère nommé qui n'est pas sous le parent visé est refusé par 422, le champ
+  nommé ;
+- propre à l'US : tout ce qui lit des nœuds suit ce rang — la grille de l'organisation, les
+  sélecteurs de nœud des rôles et des utilisateurs, les filtres par nœud du plan de charge et du
+  portefeuille ; les listes de rôles restent par libellé (décision de l'auteur du 2026-12-11) ;
+- propre à l'US : dans la grille, un nœud se dépose avant ou après un frère par glisser-déposer, au
+  menu de la ligne et au clavier ; l'ordre est relu tel quel par un autre compte ;
+- propre à l'US : la règle de dépôt n'est écrite qu'une fois : `parentsFor` appelle `mayTake`
+  (#5351) ; le message du dialogue « Déplacer sous… » pour un autre nœud est éprouvé (#5352).
+
+**Notes de réalisation.** S'appuie sur les gestes d'US-3710 (EP-37), qui n'offrait pas « avant » ni
+« après ».
+
+**Hors périmètre.** Les rôles groupés dans l'ordre de leur nœud dans les plans de charge — écarté :
+#4507 les range par libellé.
+
+---
+
+## US-4600 — L'avatar d'un compte se voit partout où le compte est cité, et se rafraîchit quand il change
+
+- **statut** : à faire
+- **exigences** : `WF-ADM-0080-A`
+- **opérations** : `getUserAvatar`, `putMyAvatar`, `deleteMyAvatar`, `getMe`, `getUser`,
+  `listUsers`, `listContributors`
+- **issue** :
+
+**En tant qu'**utilisateur, **je veux** voir l'avatar d'un compte à côté de son nom dans les listes,
+**afin de** reconnaître d'un coup d'œil qui a marqué une révision ou inscrit un contributeur
+(#4322, #4323).
+
+**Critères d'acceptation.**
+
+- `WF-ADM-0080-A` — « Un compte sans avatar est affiché avec une image par défaut. » : partout où
+  un compte est cité, un compte sans avatar montre ses initiales ;
+- écart : `WF-ADM-0080-A` — « Un utilisateur ajoute, remplace et retire son avatar sans intervention d’un administrateur. » :
+  constaté par EP-03 ; rejoué ici pour la seule version, qui change à chaque geste ;
+- écart : `WF-ADM-0080-A` — « Il ne peut pas modifier celui d’un autre. » : constaté par EP-03, non
+  touché ;
+- propre à l'US : `has_avatar` s'accompagne d'une version de l'avatar dans `Me`, `UserAccount`, la
+  liste des utilisateurs et les contributeurs d'un projet, qui portent désormais `has_avatar` ;
+  elle change à chaque `putMyAvatar` et `deleteMyAvatar` ;
+- propre à l'US : `getUserAvatar` rend un `ETag` de cette version et répond 304 à `If-None-Match` ;
+- propre à l'US : une route de Next relaie l'image, PNG ou JPEG seulement, en cache privé du
+  navigateur ; sans session, pour un compte sans avatar ou pour un autre type, elle rend 404 et
+  l'écran montre les initiales ;
+- propre à l'US : l'avatar se voit dans le menu du compte, la table des utilisateurs et la liste des
+  contributeurs ; les autres écrans qui citent un compte sont recensés dans le lot, et chacun
+  reçoit l'avatar ou est écarté avec sa raison (proposition de #4323, décidée le 2026-11-20) ;
+- propre à l'US : l'écran « Mon avatar » passe par la même route et n'écrit plus l'image dans la
+  page ; un avatar remplacé se voit partout sans vider le cache.
+
+**Notes de réalisation.** Le relais ne fait que passer un fichier, comme
+`app/tasks/[taskId]/result/route.ts` : à confirmer contre WF-ARC-0020 dans le lot.
+
+---
+
+## US-4610 — La description d'une révision en cours se modifie avant son marquage
+
+- **statut** : à faire
+- **exigences** : `WF-REV-0090-A`
+- **opérations** : `updateRevision` (nouvelle), `getRevision`, `listRevisions`, `markRevision`
+- **issue** :
+
+**En tant que** chef de projet, **je veux** compléter la description de la révision en cours au fil
+du chiffrage, **afin de** ne pas attendre le marquage pour y consigner mes hypothèses (#5182).
+
+**Critères d'acceptation.**
+
+- `WF-REV-0090-A` — « Le nom de version et la description sont ceux saisis au marquage, et l’état d’une révision marquée ne redevient jamais « en cours ». » :
+  la description modifiée avant le marquage est celle que le marquage propose, et celle qu'il reçoit
+  alors la remplace ; `updateRevision` est refusée sur une révision marquée (WF-REV-0020) ;
+- `WF-REV-0090-A` — « Une description saisie avec un titre, une liste et un lien s’affiche mise en forme dans l’historique des révisions. » :
+  saisie par `updateRevision` avec l'éditeur Markdown d'US-3740, elle s'affiche de même ;
+- écart : `WF-REV-0090-A` — « Chacun de ces attributs est présent dans l’historique des révisions. » :
+  constaté par EP-04, non touché ;
+- propre à l'US : `updateRevision` écrit la seule description, sous la permission
+  `revisions.write` et le compteur de la révision ; un compteur périmé est refusé par 412 ;
+- propre à l'US : l'écran offre la modification de la description de la révision en cours là où
+  elle se lit, et un refus est dit à l'écran.
+
+**Hors périmètre.** Modifier le nom de version, l'année de référence ou tout autre attribut par
+`updateRevision`.
+
+---
+
+## US-4620 — Les coûts réels et les deux journaux d'import se filtrent et se trient sur chaque colonne
+
+- **statut** : à faire
+- **exigences** : `WF-IHM-0130-A`
+- **opérations** : `listActualCosts`, `listCostImports`, `listImports`
+- **issue** :
+
+**En tant qu'**utilisateur, **je veux** filtrer et trier ces trois tables sur chacune de leurs
+colonnes, **afin de** retrouver une pièce ou un import sans parcourir les pages (#4468, CTB-11).
+
+**Critères d'acceptation.**
+
+- écart : `WF-IHM-0130-A` — « La liste des projets filtrée sur un état ne compte que les projets de cet état dans ses totaux. » :
+  constaté par EP-11 ; la même règle est tenue ici : le total des coûts réels est celui des lignes
+  que les filtres retiennent ;
+- écart : `WF-IHM-0130-A` — « Le plan de charge d’un projet exporté est une image PNG qui porte le nom du projet, la révision et la date de calcul ; le plan de charge agrégé exporté porte le périmètre et la date de calcul. » :
+  constaté par EP-11, non touché ;
+- écart : `WF-IHM-0130-A` — « La table des calendriers ne propose aucun filtre sur les heures de ses jours ; elle se filtre sur ses autres colonnes. » :
+  constaté par EP-11, non touché ;
+- écart : `WF-IHM-0130-A` — « Le détail d’une projection de dépenses exporté est un fichier Excel dont les montants sont des nombres, dont le total de chaque mois égale celui de l’écran, et qui porte le nom du projet, la révision, la base et la date de calcul ; le détail du plan de charge agrégé exporté porte le périmètre et la date de calcul. » :
+  porté par EP-42, non touché ;
+- propre à l'US : `listActualCosts` filtre aussi sur la pièce, le poste, le montant (deux bornes),
+  le motif d'exclusion et chaque colonne conservée, selon la convention du README du contrat ;
+- propre à l'US : `listCostImports` filtre et trie sur la date de l'import, son auteur, sa période
+  et ses quatre comptes ; `listImports` sur le genre, le nom du fichier, l'état, la période et la
+  date ; sans tri demandé, le plus récent vient d'abord, comme aujourd'hui ;
+- propre à l'US : le service filtre et trie, la pagination et `meta.total` portant sur ce que les
+  filtres retiennent ; une borne mal formée est refusée par 422, le paramètre nommé ;
+- propre à l'US : les trois écrans offrent ces filtres et ces tris par les composants des autres
+  tables plates, et les gardent dans l'adresse.
+
+**Hors périmètre.** Le recensement des autres tables plates — écarté (décision de l'auteur du
+2026-12-11).
