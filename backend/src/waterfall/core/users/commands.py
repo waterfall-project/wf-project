@@ -21,6 +21,9 @@ DEACTIVATED_CONDITION = "is_deactivated_account"
 # The condition the link of a deactivated account lacks, and the resending of its invitation: it
 # may not sign in (WF-ADM-0060).
 IS_ACTIVE_ACCOUNT = "is_active_account"
+# The condition the link and the resending of the invitation of an account miss when it holds a
+# permission its reader does not: whoever obtains the link takes the account (US-3560, US-4390).
+HOLDS_ACCOUNT_PERMISSIONS = "holds_account_permissions"
 
 
 def anonymized() -> ConflictError:
@@ -66,9 +69,11 @@ def account_commands(
     refused by the roles sent (WF-IHM-0090). For a local account not anonymised, and for the sole
     permission to change the accounts, the link that sets its password and the resending of its
     invitation follow, available while it is active, else lacking ``is_active_account``
-    (WF-ADM-0140, WF-ADM-0060); an account of the directory or of a provider has neither, nor one
-    that holds a permission its reader lacks (``may_take`` false): whoever obtains its link takes
-    it, and a permission missing is not a state (WF-IHM-0090, US-3560).
+    (WF-ADM-0140, WF-ADM-0060); an account of the directory or of a provider has neither. For one
+    that holds a permission its reader lacks (``may_take`` false), both lack
+    ``holds_account_permissions`` first: whoever obtains its link takes it, which the operations
+    refuse (US-3560, #3342); listed unavailable, not left out, the screen says why (WF-IHM-0090,
+    US-4390).
     """
     if not may_change:
         return ()
@@ -84,8 +89,10 @@ def account_commands(
         )
     if may_attribute:
         commands.append(CommandAvailability("set_access_roles"))
-    if may_take and state.is_local and not state.is_anonymized:
-        lacking = () if state.is_active else (IS_ACTIVE_ACCOUNT,)
+    if state.is_local and not state.is_anonymized:
+        lacking = () if may_take else (HOLDS_ACCOUNT_PERMISSIONS,)
+        if not state.is_active:
+            lacking += (IS_ACTIVE_ACCOUNT,)
         commands += (
             CommandAvailability("create_password_link", lacking),
             CommandAvailability("resend_invitation", lacking),

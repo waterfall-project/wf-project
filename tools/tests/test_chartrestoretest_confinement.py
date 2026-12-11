@@ -1,0 +1,300 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+"""The pod of the test of a restoration waits for its NetworkPolicy first (US-4410, #6263).
+
+A NetworkPolicy binds a pod just created some seconds late, and a test may end in six: the first
+init container of the pod of the test, ``confinement``, waits until the PostgreSQL of the
+production, which the policy allows, answers as the API of Kubernetes, which it forbids, is
+refused, three rounds in a row. Its program, as the chart renders it, is run here against ports of
+the loopback, and against a network of the test that answers round by round.
+"""
+
+import errno
+import os
+import runpy
+import socket
+import subprocess
+import sys
+from types import SimpleNamespace
+from typing import TYPE_CHECKING
+
+import pytest
+from test_chartrestoretest import PROVIDED_POSTGRES, TRUSTED, Objects, job_of, rendered
+
+from wftools import chart, chartrestoretest
+from wftools.chart import ChartError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+pytestmark = pytest.mark.story("US-2930")
+
+
+@pytest.fixture(scope="module")
+def objects() -> Objects:
+    return rendered()
+
+
+@pytest.mark.chart
+@pytest.mark.requirement("WF-EXP-0060-A")
+def test_the_pod_of_the_test_waits_for_its_policy_before_anything_starts_in_it(
+    objects: Objects,
+) -> None:
+    # [US-4410] #6263: « L'environnement du test n'est joignable par aucun utilisateur » from its
+    # first second. The wait comes first, holds nothing, listens on nothing, reads no secret; it
+    # is given its bound, restoreTest.confinement, and the PostgreSQL of the production, which
+    # must answer as the API of Kubernetes is refused.
+    spec = job_of(objects)["spec"]["template"]["spec"]
+    first = spec["initContainers"][0]
+    assert first["name"] == chartrestoretest.CONFINEMENT
+    assert "restartPolicy" not in first
+    assert not first.get("volumeMounts")
+    assert not first.get("env")
+    assert not first.get("envFrom")
+    assert not first.get("ports")
+    assert first["command"][:2] == ["python3", "-c"]
+    shipped = chart.defaults()["restoreTest"]["confinement"]
+    assert first["command"][3:] == [str(shipped), "waterfall-postgres", "5432"]
+    given = job_of(
+        rendered(
+            {
+                "restoreTest": {"confinement": 5, "egress": {"postgresql": PROVIDED_POSTGRES}},
+                "postgresql": {"enabled": False, "host": "db.example.org", "port": 6432},
+                "secrets": {"existingSecret": "operator", "values": None},
+                "transport": TRUSTED,
+            }
+        )
+    )
+    command = given["spec"]["template"]["spec"]["initContainers"][0]["command"]
+    assert command[3:] == ["5", "db.example.org", "6432"]
+
+
+@pytest.mark.chart
+@pytest.mark.requirement("WF-EXP-0060-A")
+@pytest.mark.parametrize("given", [0, -3, 1.5, "abc", "60", None], ids=repr)
+def test_a_bound_of_the_wait_that_is_not_a_whole_second_at_least_stops_the_rendering(
+    given: object,
+) -> None:
+    # [US-4410] #6263: 0, absent or a word would be a bound of 0, the test failing at its first
+    # round; the chart does not render rather than plan a test that cannot start.
+    with pytest.raises(ChartError, match=r"restoreTest\.confinement: .* 1 at least"):
+        rendered({"restoreTest": {"confinement": given}})
+
+
+def confinement(
+    objects: Objects, forbidden: int | None, allowed: int, bound: str
+) -> subprocess.CompletedProcess[str]:
+    """Run the wait of the pod of the test, as the chart renders it, against ports of the loopback.
+
+    ``forbidden`` stands for the API of Kubernetes: a port that listens is the API reached, as on a
+    cluster whose network plugin applies no policy; one that does not, the API refused.
+    ``allowed`` stands for the PostgreSQL of the production: a port that listens answers.
+    """
+    program = job_of(objects)["spec"]["template"]["spec"]["initContainers"][0]["command"][2]
+    given = {"PATH": os.environ["PATH"]}
+    if forbidden is not None:
+        given |= {"KUBERNETES_SERVICE_HOST": "127.0.0.1", "KUBERNETES_SERVICE_PORT": str(forbidden)}
+    return subprocess.run(
+        [sys.executable, "-c", program, bound, "127.0.0.1", str(allowed)],
+        env=given,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=30,
+    )
+
+
+def free_port() -> int:
+    """Return a port of the loopback on which nothing listens: a connection to it is refused."""
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        return int(server.getsockname()[1])
+
+
+@pytest.mark.chart
+@pytest.mark.requirement("WF-EXP-0060-A")
+def test_the_wait_ends_once_the_api_is_refused_as_the_postgresql_answers(objects: Objects) -> None:
+    # [US-4410] #6263: both at once, three rounds in a row: the policy binds the way out.
+    with socket.create_server(("127.0.0.1", 0)) as production:
+        done = confinement(objects, free_port(), production.getsockname()[1], "30")
+    assert done.returncode == 0, done.stderr
+    assert "the pod of the test is confined after" in done.stdout
+
+
+@pytest.mark.chart
+@pytest.mark.requirement("WF-EXP-0060-A")
+def test_a_refusal_of_the_api_while_nothing_allowed_answers_does_not_end_the_wait(
+    objects: Objects,
+) -> None:
+    # [US-4410] #6263: a network not yet up refuses everything; a refusal of the API then proves
+    # no policy, and the test does not start.
+    done = confinement(objects, free_port(), free_port(), "2")
+    assert done.returncode == 1
+    assert "not proven after 2 s" in done.stderr
+    assert "the PostgreSQL of the production at 127.0.0.1:" in done.stderr
+    assert "does not answer" in done.stderr
+    assert "confined after" not in done.stdout
+
+
+@pytest.mark.chart
+@pytest.mark.requirement("WF-EXP-0060-A")
+def test_a_pod_never_confined_fails_at_the_bound_and_names_the_rules_that_may_let_it_out(
+    objects: Objects,
+) -> None:
+    # [US-4410] #6263: the API stays reached on a network plugin that applies no NetworkPolicy, or
+    # when a rule lets the pod reach it — a peer of restoreTest.egress, another policy: the test
+    # fails at the bound, rather than run unconfined, and says both.
+    with (
+        socket.create_server(("127.0.0.1", 0)) as api,
+        socket.create_server(("127.0.0.1", 0)) as production,
+    ):
+        done = confinement(objects, api.getsockname()[1], production.getsockname()[1], "1")
+    assert done.returncode == 1
+    assert "not confined after 1 s" in done.stderr
+    assert "applies no NetworkPolicy" in done.stderr
+    assert "a peer of restoreTest.egress whose ipBlock covers its address" in done.stderr
+    assert "another NetworkPolicy of the namespace" in done.stderr
+    nothing = confinement(objects, None, free_port(), "1")
+    assert nothing.returncode == 1
+    assert "given no API of Kubernetes" in nothing.stderr
+
+
+API = ("10.96.0.1", 443)
+"""Where the wait finds the API of Kubernetes, which the policy forbids."""
+PRODUCTION = ("waterfall-postgres", 5432)
+"""Where the wait finds the PostgreSQL of the production, which the policy allows."""
+Met = OSError | None
+REFUSED = ConnectionRefusedError(errno.ECONNREFUSED, "Connection refused")
+DROPPED = TimeoutError("timed out")
+UNREACHABLE = OSError(errno.EHOSTUNREACH, "No route to host")
+NO_ROUTE = OSError(errno.ENETUNREACH, "Network is unreachable")
+UNRESOLVED = socket.gaierror(socket.EAI_NONAME, "Name or service not known")
+
+
+class Network:
+    """The network the wait of the pod of the test meets, one connection after the other.
+
+    Each address meets, in turn, what its list says — an error, or ``None`` for a connection made
+    —, the last again and again; the time passes by the pauses of the wait alone.
+    """
+
+    def __init__(self, production: list[Met], api: list[Met]) -> None:
+        self.met: dict[tuple[str, int], list[Met]] = {
+            PRODUCTION: list(production),
+            API: list(api),
+        }
+        self.asked: list[tuple[str, int]] = []
+        self.at = 0.0
+
+    def create_connection(self, address: tuple[str, int], timeout: float) -> Network:
+        assert timeout > 0
+        self.asked.append(address)
+        met = self.met[address]
+        error = met.pop(0) if len(met) > 1 else met[0]
+        if error is not None:
+            raise error
+        return self
+
+    def close(self) -> None:
+        """Close a connection made: nothing to do."""
+
+    def monotonic(self) -> float:
+        return self.at
+
+    def sleep(self, seconds: float) -> None:
+        self.at += seconds
+
+
+type Wait = Callable[[Network], str | None]
+
+
+@pytest.fixture
+def wait(objects: Objects, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Wait:
+    """Run the wait as the chart renders it on a network of the test; return why it failed, if so.
+
+    Its program, in this process, imports the ``socket`` and the ``time`` of the network; its bound
+    is 10 s, its PostgreSQL the chart's.
+    """
+    command = job_of(objects)["spec"]["template"]["spec"]["initContainers"][0]["command"]
+    program = tmp_path / "confinement.py"
+    program.write_text(command[2], encoding="utf-8")
+
+    def waited(network: Network) -> str | None:
+        monkeypatch.setattr(sys, "argv", [str(program), "10", *command[4:]])
+        monkeypatch.setenv("KUBERNETES_SERVICE_HOST", API[0])
+        monkeypatch.setenv("KUBERNETES_SERVICE_PORT", str(API[1]))
+        connections = SimpleNamespace(create_connection=network.create_connection)
+        clock = SimpleNamespace(monotonic=network.monotonic, sleep=network.sleep)
+        with monkeypatch.context() as patched:
+            patched.setitem(sys.modules, "socket", connections)
+            patched.setitem(sys.modules, "time", clock)
+            try:
+                runpy.run_path(str(program), run_name="__main__")
+            except SystemExit as failed:
+                return str(failed.code)
+        return None
+
+    return waited
+
+
+def rounds(network: Network) -> int:
+    """Return how many rounds the wait asked: each asks the PostgreSQL, then the API."""
+    assert network.asked == [PRODUCTION, API] * (len(network.asked) // 2)
+    return len(network.asked) // 2
+
+
+@pytest.mark.chart
+@pytest.mark.requirement("WF-EXP-0060-A")
+@pytest.mark.parametrize("refusal", [REFUSED, DROPPED, UNREACHABLE], ids=["reset", "drop", "host"])
+def test_the_wait_ends_after_three_rounds_where_the_api_is_refused_as_a_policy_refuses(
+    wait: Wait, refusal: OSError
+) -> None:
+    # [US-4410] #6263: a policy drops, resets or answers the host unreachable, by its plugin.
+    network = Network([None], [refusal])
+    assert wait(network) is None
+    assert rounds(network) == 3
+
+
+@pytest.mark.chart
+@pytest.mark.requirement("WF-EXP-0060-A")
+@pytest.mark.parametrize(
+    ("production", "api"),
+    [
+        ([None], [REFUSED, REFUSED, None, REFUSED]),
+        ([None, None, UNRESOLVED, None], [REFUSED]),
+        ([None], [REFUSED, REFUSED, NO_ROUTE, REFUSED]),
+    ],
+    ids=["api-reached", "production-unanswered", "no-route"],
+)
+def test_a_round_that_proves_nothing_starts_the_count_again(
+    wait: Wait, production: list[Met], api: list[Met]
+) -> None:
+    # [US-4410] #6263: two rounds proven, then the API reached — the policy not yet bound —, the
+    # PostgreSQL unanswered, or the API failed otherwise than a policy refuses: three rounds in a
+    # row are asked again from there, six in all.
+    network = Network(production, api)
+    assert wait(network) is None
+    assert rounds(network) == 6
+
+
+@pytest.mark.chart
+@pytest.mark.requirement("WF-EXP-0060-A")
+@pytest.mark.parametrize(
+    ("production", "api", "said"),
+    [
+        ([None], [None], "still reaches the API of Kubernetes at 10.96.0.1:443"),
+        ([UNRESOLVED], [REFUSED], "at waterfall-postgres:5432, which its NetworkPolicy allows"),
+        ([None], [NO_ROUTE], "fails otherwise than a NetworkPolicy refuses"),
+    ],
+    ids=["api-reached", "production-unanswered", "no-route"],
+)
+def test_a_wait_never_proven_fails_at_its_bound_and_says_which_failed(
+    wait: Wait, production: list[Met], api: list[Met], said: str
+) -> None:
+    # [US-4410] #6263: the test does not start, rather than hold the copy unconfined.
+    network = Network(production, api)
+    failed = wait(network)
+    assert failed is not None
+    assert said in failed
+    assert "after 10 s" in failed
+    assert network.at > 10

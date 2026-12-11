@@ -531,3 +531,52 @@ describe("the commands of the link, as the account lists them", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("the link and the resending of an account that holds a permission the reader lacks", () => {
+  /** Lucas Petit, as a reader with `users.write` but not all his permissions lists him (#3342). */
+  const outranking = example("user_outranking") as User;
+
+  /** What the screen says of a command that lacks `holds_account_permissions` alone. */
+  const LACKS_PERMISSIONS =
+    /Condition non remplie\s*: compte ne détenant aucune permission que vous n’avez pas\./;
+
+  it("presents both commands unavailable, naming `holds_account_permissions`, and not absent [US-4390] [WF-IHM-0090-A]", async () => {
+    const client = serve({});
+    render(accounts(true, [outranking]));
+    expect(linkCommands()).toHaveLength(2);
+    for (const name of [LINK, RESEND]) {
+      const command = within(grid()).getByRole("button", {
+        name: (shown) => shown.startsWith(name),
+      });
+      expect(command).toHaveAttribute("aria-disabled", "true");
+      expect(command).toHaveAccessibleDescription(LACKS_PERMISSIONS);
+      await userEvent.click(command);
+      expect(told().textContent).toMatch(LACKS_PERMISSIONS);
+    }
+    // Unavailable, a press asks nothing of the server, which would refuse it by 403
+    // PERMISSION_MISSING.
+    expect(writes(client)).toEqual([]);
+  });
+
+  it("names both conditions of such an account once deactivated, as it lists them [US-4390] [WF-IHM-0090-A]", () => {
+    const deactivated: User = {
+      ...outranking,
+      is_active: false,
+      available_commands: outranking.available_commands.map((offer) =>
+        offer.is_available
+          ? offer
+          : { ...offer, missing_conditions: ["holds_account_permissions", "is_active_account"] },
+      ),
+    };
+    render(accounts(true, [deactivated]));
+    const command = within(grid()).getByRole("button", { name: (name) => name.startsWith(LINK) });
+    expect(command).toHaveAccessibleDescription(
+      /Conditions non remplies\s*: compte ne détenant aucune permission que vous n’avez pas et compte actif\./,
+    );
+  });
+
+  it("presents neither command to a session without `users.write`, whatever the account lists [US-4390] [WF-IHM-0090-A]", () => {
+    render(accounts(false, [outranking]));
+    expect(linkCommands()).toEqual([]);
+  });
+});

@@ -111,6 +111,20 @@
               trend_down: { $ref: ../../../fixtures/api/risks_trend_down.json }
               trend_stable: { $ref: ../../../fixtures/api/risks_trend_stable.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
+      '403':
+        description: >-
+          The caller can open the project — it holds the permission to consult one function of a
+          project, and is a contributor of it or holds `all_projects_read` — but not the one to
+          consult its risks: `PERMISSION_MISSING`, `params.missing_permission` at `risks.read`
+          (WF-ADM-0100, WF-ADM-0110). Nothing is read. A caller who cannot open the project at all,
+          holding none of the nine permissions to consult a function of a project, or neither
+          contributor of it nor holding `all_projects_read`, has the same 404 as for a project that
+          does not exist.
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              permission_missing: { $ref: ../../../fixtures/api/risks_permission_missing.json }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '422':
         description: >-

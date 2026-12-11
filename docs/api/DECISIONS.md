@@ -14763,6 +14763,18 @@ Réalisé par US-4250/L1 (#5934) : le service rend le parcours des différentiel
 `getRevision`, et les tests du témoin ne l'écartent plus ; le paragraphe de « La version 1.4.0 » qui
 le disait vide jusqu'à cette US décrit l'état d'avant le lot.
 
+### `listRisks` déclare le refus 403 (US-4230/L3b, #6194, #6218)
+
+Un ajout sans rupture, sans nouvelle version, sur la décision de l'auteur du 2026-12-11 (#6194) :
+`listRisks` déclare `403`, que le service rendait déjà. C'est `PERMISSION_MISSING`, `params.missing_permission`
+à `risks.read`, pour un compte qui ouvre le projet — une des neuf permissions de consulter une fonction, et
+contributeur ou `all_projects_read` — sans porter celle des risques (`RequiresProject`,
+`risk_register.py`) ; un compte qui ne l'ouvre pas a le 404 d'un projet inexistant (WF-ADM-0110). Le refus
+est décrit en ligne et non par le `Forbidden` partagé, dont la description (l'écriture refusée à qui peut
+consulter l'objet) ne dit pas une lecture refusée et brouillerait la frontière avec le 404. Il porte son
+exemple, `risks_permission_missing`, que le test de la page des révisions sert pour le panneau « Ce qui
+dépend du projet » (US-4230/L3), typé par le client engendré, sans cast.
+
 ### Le détail des ventilations mensuelles exporté en Excel (US-4270, #5977)
 
 Trois valeurs d'`ExportKind` : `spending_detail` (`getProjectSpending`), `workload_detail`

@@ -386,6 +386,33 @@ describe("the pages of the help", () => {
       expect(grid).not.toMatch(french);
     }
   });
+
+  it.each(LOCALES)(
+    "says, on the page of the accounts in %s, the condition of the link and the way without mail: the account without a role, its link, then its roles [US-4390]",
+    (language) => {
+      const page = pageText({ kind: "screen", code: "FBS-1.1" }, language);
+      const catalogue = CATALOGUES[language];
+      const [open, close] = language === "fr" ? ["« ", " »"] : ["“", "”"];
+      expect(page).toContain(
+        `${open}${catalogue.enums.CommandCondition.holds_account_permissions}${close}`,
+      );
+      // The paragraph of the way, the one that cites the three commands in bold.
+      const steps = [
+        catalogue.admin.users.create,
+        catalogue.admin.users.giveLink,
+        catalogue.admin.users.link,
+        catalogue.grid.columns.accessRoles,
+      ];
+      const way = page
+        .split("\n")
+        .find(
+          (line) => !line.startsWith("-") && steps.every((label) => line.includes(`**${label}**`)),
+        );
+      expect(way).toBeDefined();
+      const at = steps.map((label) => way?.indexOf(`**${label}**`) ?? -1);
+      expect([...at].sort((a, b) => a - b)).toEqual(at);
+    },
+  );
 });
 
 /** The directories made for a test, removed after it. */
