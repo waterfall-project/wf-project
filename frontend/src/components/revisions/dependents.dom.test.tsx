@@ -155,10 +155,10 @@ describe("the panel of what depends on the project", () => {
     expect(within(row(marked.label)).queryByRole("button")).toBeNull();
   });
 
-  it("says what an amendment out of date prevents, its contractualisation [US-4230]", () => {
+  it("says that the contractualisation of an amendment out of date starts with its update [US-4230]", () => {
     const amendments = example("structures_amendments") as CostStructure[];
     panel([named("Avenant 2", amendments)]);
-    expect(screen.getByText("Empêche sa contractualisation.")).toBeTruthy();
+    expect(screen.getByText("Sa contractualisation commence par sa mise à jour.")).toBeTruthy();
   });
 
   it("says that an own estimate out of date whose update keeps a value prevents the marking, and nothing when it signals nothing [US-4230]", () => {

@@ -97,6 +97,7 @@ function guarded(children: ReactNode) {
           revisionId: STRUCTURE.revision_id,
           structureId: STRUCTURE.structure_id,
           label: "Indisponibilité de l'automaticien",
+          nature: "risk",
         }}
         late
         recompose={false}
@@ -314,7 +315,7 @@ describe("the gestures on an own estimate in arrears whose update signals nothin
     expect(screen.queryByText(/Saisissez de nouveau/)).toBeNull();
   });
 
-  it("withholds the inscription to the timelines after the update, and tells to enter it again [US-3140] [WF-RIS-0070-A]", async () => {
+  it("withholds the inscription to the timelines after the update, and tells to enter it again, once [US-3140] [WF-RIS-0070-A]", async () => {
     const client = fakeClient({ ...UPDATE, [TRACKING]: "node_tracked" });
     server.client = client;
     // A variant, passed to the grid and never served: the tasks, which list their timelines among
@@ -345,6 +346,8 @@ describe("the gestures on an own estimate in arrears whose update signals nothin
     await userEvent.click(lastOf(within(submenu).getAllByRole("menuitemcheckbox")));
     expect(await screen.findByText(/est à jour\. Saisissez de nouveau\./)).toBeVisible();
     expect(client.calls.some((call) => call.route === TRACKING)).toBe(false);
+    // Said once, by the screen: the grid tells no refusal saying the own estimate not up to date.
+    expect(screen.queryByText(/Condition non remplie/)).toBeNull();
   });
 
   it("refuses a gesture as busy while a cell entry held for the update is written, so none goes from the counters of the grid [US-3140] [WF-RIS-0070-A]", async () => {

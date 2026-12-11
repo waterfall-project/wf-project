@@ -30,7 +30,7 @@ import { type CommandOffer } from "@/components/commands/offer";
 import { OutcomeNotice } from "@/components/commands/outcome-notice";
 import { STRUCTURE_PARAMETER } from "@/components/context/structure";
 import { filterHref } from "@/components/grid/filters";
-import { type Refused, settleOwnEstimate } from "@/components/revisions/own-estimate-settle";
+import { type Refused, settleStructure } from "@/components/revisions/own-estimate-settle";
 import { type Report, ReportBody } from "@/components/revisions/rebase-report";
 import { Button } from "@/components/ui/button";
 
@@ -174,7 +174,7 @@ export function OwnEstimateStep({
 
   /** Read the report of the update, apply it when it signals nothing, else present it. */
   const settle = useCallback(async () => {
-    const settled = await settleOwnEstimate(projectId, revisionId, structureId);
+    const settled = await settleStructure(projectId, revisionId, structureId);
     if (!alive.current) {
       return;
     }

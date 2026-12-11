@@ -2365,7 +2365,19 @@
     "done": "L’avenant « {label} » est abandonné."
   },
   "amendmentLate": {
-    "note": "L’avenant « {label} » est à actualiser : la structure principale a reçu des écritures depuis son ouverture. Mettez-le à jour avant de le contractualiser."
+    "note": "L’avenant « {label} » est à actualiser : la structure principale a reçu des écritures depuis sa dernière mise à jour. Sa contractualisation le met à jour d’abord, sans rien demander si la mise à jour ne signale rien."
+  },
+  "amendmentUpdate": {
+    "updating": "Mise à jour de l’avenant « {label} »…",
+    "title": "Mise à jour de l’avenant",
+    "keeps": "La mise à jour de l’avenant « {label} » garde une valeur contre le projet : elle n’est pas appliquée d’office, et l’avenant reste à actualiser. Confirmez-la pour l’appliquer.",
+    "refused": "La mise à jour de l’avenant « {label} » est refusée : l’avenant reste à actualiser. Corrigez-le, puis mettez-le à jour.",
+    "confirm": "Confirmer la mise à jour de l’avenant",
+    "close": "Fermer",
+    "done": "L’avenant « {label} » a été mis à jour. Saisissez de nouveau.",
+    "updated": "L’avenant « {label} » a été mis à jour.",
+    "opened": "L’avenant « {label} » était à actualiser : il a été mis à jour d’office, sans rien changer de ce qu’il désigne, et la grille présente ce que le projet a reçu.",
+    "confirmed": "L’avenant « {label} » est à jour."
   },
   "ownEstimateLate": {
     "note": "Le devis propre « {label} » est à actualiser : la structure principale a changé depuis sa dernière mise à jour. À la première saisie, il est mis à jour ; l’écran ne demande rien si la mise à jour ne signale rien."
@@ -2449,7 +2461,11 @@
     "reread": "Relire le compte rendu",
     "queued": "La fusion est confiée au traitement de fond sous le nom de version « {version} » ; elle est suivie dans « Tâches de fond ».",
     "reference": "La fusion est terminée : « {version} » est la nouvelle révision de référence.",
-    "seeRevisions": "Voir les révisions"
+    "seeRevisions": "Voir les révisions",
+    "updating": "L’avenant « {label} » est à actualiser : mise à jour avant la fusion…",
+    "updatedFirst": "L’avenant « {label} » était à actualiser : il a été mis à jour d’office avant la fusion, sans rien changer de ce qu’il désigne.",
+    "keepsFirst": "La contractualisation n’aboutit pas : la mise à jour de l’avenant « {label} » garde une valeur contre le projet, et l’avenant reste à actualiser. Confirmez-la d’abord par « Mettre à jour l’avenant ».",
+    "refusedFirst": "La contractualisation n’aboutit pas : la mise à jour de l’avenant « {label} » est refusée, et l’avenant reste à actualiser. Corrigez-le, puis mettez-le à jour par « Mettre à jour l’avenant »."
   },
   "revisionCommands": {
     "create": "Ouvrir une révision en cours",
@@ -2731,7 +2747,7 @@
       "outOfDateSince": "À actualiser depuis le",
       "pruned": "Réduit à ce qu’il désigne",
       "prevents": {
-        "contract": "Empêche sa contractualisation.",
+        "contract": "Sa contractualisation commence par sa mise à jour.",
         "marking": "Empêche le marquage de la révision et la contractualisation d’un avenant.",
         "unknown": "Ce qu’il empêche n’a pas pu être déterminé."
       }

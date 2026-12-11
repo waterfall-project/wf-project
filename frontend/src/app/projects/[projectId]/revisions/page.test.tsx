@@ -147,7 +147,7 @@ describe("the screen of the revisions of a project", () => {
     const page = html(await RevisionsPage(at()));
     const panel = table(page, "Ce qui dépend du projet");
     expect(panel).toContain("Avenant 2 — reprise des essais Avenant À actualiser depuis le");
-    expect(panel).toContain("Empêche sa contractualisation.");
+    expect(panel).toContain("Sa contractualisation commence par sa mise à jour.");
     expect(offered(page, "Mettre à jour l’avenant")).toBe("unavailable");
   });
 
