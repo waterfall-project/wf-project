@@ -327,6 +327,23 @@ describe("the grid of the risks", () => {
     ).toBeLessThanOrEqual(PANE_AT_1366);
   });
 
+  it("keeps the widths of the columns of the register — the label at 144, the cost at the occurrence and the reestimated of the occurred at 120 — and the tooltip of a label they cut [US-4370] [US-3780] (#5773)", () => {
+    const width = (key: string) => RISK_GRID.columns.find((column) => column.key === key)?.width;
+    expect(width("label")).toBe(144);
+    expect(width("occurrence_cost")).toBe(120);
+    expect(width("occurred_reestimated_amount")).toBe(120);
+    // The grid lays out the amounts at their width (the label stretches to the pane); the label
+    // it cuts says itself whole.
+    const { container } = renderRisks();
+    const label = "Retard de livraison des armoires";
+    const cols = [...container.querySelectorAll("col")].map((col) => col.style.width);
+    expect(cols[OCCURRENCE]).toBe("120px");
+    expect(cols[REESTIMATED]).toBe("120px");
+    const link = screen.getByRole("link", { name: label });
+    expect(link).toHaveClass("truncate");
+    expect(link).toHaveAttribute("title", label);
+  });
+
   it("sorts by the cost at the occurrence and by the reestimated amount of the occurred risks, as the contract does, and offers no sort on the cell of the matrix [WF-RIS-0050-A]", async () => {
     renderRisks();
     const header = (name: RegExp) => within(grid()).getByRole("columnheader", { name });

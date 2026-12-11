@@ -150,7 +150,7 @@ export interface RiskDetailProps {
   readonly options?: ProvisionOptions | undefined;
   /** The address of the estimate of the revision, where a refused update is corrected. */
   readonly estimate?: string | undefined;
-  /** Whether a revision is in progress: the revision shown is the draft one. */
+  /** Whether a revision is in progress; see `inProgress` of `OccurrencePanel`. */
   readonly inProgress?: boolean | undefined;
 }
 
