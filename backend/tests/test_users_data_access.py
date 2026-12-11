@@ -18,7 +18,7 @@ from support import PLATFORM_SECRETS
 
 from waterfall.core.users import accounts, interface
 from waterfall.core.users.accounts import NewAccount, Stamp, add_account, change_columns
-from waterfall.core.users.interface import read_account_label
+from waterfall.core.users.interface import read_account_label, require_active_account
 from waterfall.core.users.tables import UserAccount
 from waterfall.platform.database import Database, utc_now
 from waterfall.platform.errors import NotFoundError, PreconditionFailedError
@@ -232,6 +232,20 @@ def test_the_label_of_an_account_says_whether_it_may_sign_in(session: Session) -
     assert label is not None
     assert label.is_active is False
     assert read_account_label(session, uuid4()) is None
+
+
+@pytest.mark.requirement("WF-ADM-0110-A")
+def test_a_requester_absent_or_deactivated_is_refused_as_not_found_and_an_active_one_passes(
+    session: Session,
+) -> None:
+    account = born(session)
+    require_active_account(session, account.id)
+    with pytest.raises(NotFoundError):
+        require_active_account(session, uuid4())
+    session.execute(text("UPDATE user_account SET state = 'deactivated'"))
+    session.expire_all()
+    with pytest.raises(NotFoundError):
+        require_active_account(session, account.id)
 
 
 @pytest.mark.requirement("WF-DAT-0100-A")

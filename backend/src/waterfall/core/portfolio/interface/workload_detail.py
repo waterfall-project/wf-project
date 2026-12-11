@@ -37,9 +37,8 @@ from waterfall.core.exchanges.interface import (
 from waterfall.core.portfolio.interface.scope import PortfolioAsked, PortfolioReading
 from waterfall.core.portfolio.interface.workload import read_portfolio_workload
 from waterfall.core.projects.interface import ProjectState
-from waterfall.core.users.interface import read_account_label
+from waterfall.core.users.interface import require_active_account
 from waterfall.platform.database import utc_now
-from waterfall.platform.errors import NOT_FOUND, NotFoundError
 
 if TYPE_CHECKING:
     from uuid import UUID
@@ -107,9 +106,7 @@ def _judge_requester(session: Session, user_id: UUID) -> None:
     reading refuses it: the workload does not exist for it (WF-ADM-0110). The permission is the one
     the exchanges name for the kind, which judges the file again when it is served (#6164).
     """
-    account = read_account_label(session, user_id)
-    if account is None or not account.is_active:
-        raise NotFoundError(NOT_FOUND)
+    require_active_account(session, user_id)
     require(actor_of(session, user_id), EXPORT_PERMISSIONS[WORKLOAD_DETAIL_KIND])
 
 

@@ -38,8 +38,7 @@ from waterfall.core.exchanges.interface import (
     run_export,
 )
 from waterfall.core.projects.interface import Viewer
-from waterfall.core.users.interface import read_account_label
-from waterfall.platform.errors import NOT_FOUND, NotFoundError
+from waterfall.core.users.interface import require_active_account
 from waterfall.platform.storage import Bucket
 from waterfall.worker.runner import after_end, retries
 
@@ -103,9 +102,7 @@ class ImportTasks:
             # An account deactivated since the confirmation is refused as the reading refuses it
             # (404), like the run of an export: the import is refused, nothing applied
             # (WF-ADM-0110-A, #6288).
-            account = read_account_label(session, actor.user_id)
-            if account is None or not account.is_active:
-                raise NotFoundError(NOT_FOUND)
+            require_active_account(session, actor.user_id)
             require_project(session, actor, project_id, permission)
 
         viewer = Viewer(actor.user_id, actor.permissions)
@@ -135,9 +132,7 @@ class ExportTask:
         def judge_of(requested_by: UUID) -> ServedJudge:
             # An account deactivated since the request is refused as the reading refuses it (404):
             # the task fails and no file is written (WF-ADM-0110-A, #6262).
-            account = read_account_label(session, requested_by)
-            if account is None or not account.is_active:
-                raise NotFoundError(NOT_FOUND)
+            require_active_account(session, requested_by)
             return reader_judge(session, actor_of(session, requested_by))
 
         try:
