@@ -31,8 +31,10 @@ exportateurs de PostgreSQL et de Redis (US-4410) : `prometheuscommunity/postgres
 licence Apache-2.0, et `oliver006/redis_exporter`, sous la licence MIT.
 
 Une démonstration n'a pas de messagerie : les liens par lesquels un compte fixe son mot de passe
-se remettent depuis l'écran des comptes (WF-CMP-0030). Le chiffrement entre les services, plusieurs
-instances de l'API et la mise à jour sans interruption relèvent d'EP-13.
+se remettent depuis l'écran des comptes (WF-CMP-0030) : un compte se crée sans rôle, son lien se
+remet, puis ses rôles lui sont attribués (« Le serveur de messagerie interne » de
+`docs/exploitation/reseau-isole.md`). Le chiffrement entre les services, plusieurs instances de
+l'API et la mise à jour sans interruption relèvent d'EP-13.
 
 ## Installer
 

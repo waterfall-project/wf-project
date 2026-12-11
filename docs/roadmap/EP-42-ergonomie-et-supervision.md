@@ -1155,7 +1155,7 @@ une erreur inattendue (#5646).
 
 ## US-4390 — La commande « Lien » dit pourquoi elle est indisponible
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — WF-ADM-0140 et la règle d'US-3560 (#3342) sont tenues telles qu'elles sont ; l'écran en dit la condition
 - **opérations** : `listUsers`, `getUser`, `createPasswordSetupLink`, `resendInvitation`
 - **issue** : 5965
