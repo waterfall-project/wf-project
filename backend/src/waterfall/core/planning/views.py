@@ -377,12 +377,24 @@ def state_of[N: NodeColumns, T: TaskColumns](tree: Tree[N, T], node_id: UUID) ->
     A summary's, from its subordinates, from its own lines (``own_lines``) and from the start its
     facet keeps (``kept_start``).
     """
-    below = tree.subtasks(node_id)
-    if below:
-        states = [state_of(tree, child) for child in below]
-        return _derived(states, own_lines(tree, node_id), kept_start(tree, node_id))
-    task = tree.tasks[node_id]
-    return State(task.progress, task.started_on, task.completed_on)
+    # The subordinates before their summary, each state once: the depth of the tree is not bounded
+    # (US-4490).
+    found: dict[UUID, State] = {}
+    pending = [node_id]
+    order: list[UUID] = []
+    while pending:
+        each = pending.pop()
+        order.append(each)
+        pending.extend(tree.subtasks(each))
+    for each in reversed(order):
+        below = tree.subtasks(each)
+        if below:
+            states = [found[child] for child in below]
+            found[each] = _derived(states, own_lines(tree, each), kept_start(tree, each))
+        else:
+            task = tree.tasks[each]
+            found[each] = State(task.progress, task.started_on, task.completed_on)
+    return found[node_id]
 
 
 def states_without(

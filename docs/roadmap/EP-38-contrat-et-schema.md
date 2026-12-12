@@ -588,7 +588,7 @@ plateforme — EP-39.
 
 ## US-4490 — Les récursions du planning ne dépendent plus de la profondeur de l'arbre
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — robustesse du moteur (BPL-09, #4464)
 - **opérations** : aucune — le moteur de planification, la copie et la restauration
 - **issue** : #6232

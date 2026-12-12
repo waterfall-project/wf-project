@@ -201,20 +201,21 @@ def _judged(session: Session, project_id: UUID, tree: Tree, restoring: Restoring
     removed = tuple(each for each in restoring.removed if each in tree.nodes)
     states = restoring.restored
     kept = {state.object_id for state in states}
+    gone = set(removed)
     created = tuple(state for state in states if state.object_id not in tree.nodes)
     changed = tuple(state for state in states if state.object_id in tree.nodes)
     for node_id in removed:
         for child in tree.children.get(node_id, []):
             # A child the restoring takes elsewhere — the provision line the redoing of a deletion
             # carries to the parent again (#4010) — is not left under the node removed.
-            if child not in removed and child not in kept:
+            if child not in gone and child not in kept:
                 raise _conflict(child, _label(session, project_id, tree, child))
-    outside = set(tree.nodes) - kept - set(removed)
+    outside = set(tree.nodes) - kept - gone
     holders = {
         (tree.nodes[each].parent_id, tree.nodes[each].kind, tree.nodes[each].rank): each
         for each in outside
     }
-    present = (set(tree.nodes) - set(removed)) | {state.object_id for state in created}
+    present = (set(tree.nodes) - gone) | {state.object_id for state in created}
     for state in states:
         node = _row(state, "node")
         parent = _id(node, "parent_id")
@@ -356,11 +357,20 @@ def _depth(states: tuple[ObjectState, ...]) -> list[ObjectState]:
     parents = {state.object_id: _id(_row(state, "node"), "parent_id") for state in states}
     by_id = {state.object_id: state for state in states}
 
-    def depth(node_id: UUID) -> int:
-        above = parents[node_id]
-        return 0 if above is None or above not in by_id else 1 + depth(above)
-
-    return sorted(states, key=lambda state: depth(state.object_id))
+    # Climbed, not recursed: the depth of the tree is not bounded, and each depth is found once
+    # (US-4490).
+    depths: dict[UUID, int] = {}
+    for node_id in by_id:
+        climbed: list[UUID] = []
+        above: UUID | None = node_id
+        while above is not None and above in by_id and above not in depths:
+            climbed.append(above)
+            above = parents[above]
+        level = depths[above] + 1 if above is not None and above in depths else 0
+        for each in reversed(climbed):
+            depths[each] = level
+            level += 1
+    return sorted(states, key=lambda state: depths[state.object_id])
 
 
 def _write_created(session: Session, restoration: Restoration, writer: Writer) -> None:
@@ -519,9 +529,11 @@ def bring_back(
     conflicts = read_conflicts(session, project_id, structure_id)
     restoration = _judged(session, project_id, tree, restoring)
     removed = restoration.removed
+    # A set, not the tuple: a chain of two thousand levels deleted is two thousand ancestors each.
+    gone = set(removed)
     former = tuple(
         dict.fromkeys(
-            above for each in removed for above in tree.ancestors(each) if above not in removed
+            above for each in removed for above in tree.ancestors(each) if above not in gone
         )
     )
     reported = _provisions_moved(tree, restoration.changed)

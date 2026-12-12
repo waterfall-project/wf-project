@@ -64,9 +64,13 @@ class Plan:
 
     def below(self, task_id: UUID) -> list[UUID]:
         """Return a task and its subordinates at every level, in the order of the plan."""
-        found = [task_id]
-        for child in self.children.get(task_id, []):
-            found.extend(self.below(child))
+        # A stack, not a recursion: the depth of the tree is not bounded (US-4490).
+        found: list[UUID] = []
+        pending = [task_id]
+        while pending:
+            each = pending.pop()
+            found.append(each)
+            pending.extend(reversed(self.children.get(each, [])))
         return found
 
     def leaves(self, task_id: UUID) -> tuple[UUID, ...]:
@@ -77,12 +81,17 @@ class Plan:
         """
         found = self._leaves.get(task_id)
         if found is None:
-            children = self.children.get(task_id)
-            if children is None:
-                found = (task_id,)
-            else:
-                found = tuple(leaf for child in children for leaf in self.leaves(child))
-            self._leaves[task_id] = found
+            # The subordinates before their summary: the order of the plan read backwards.
+            for each in reversed(self.below(task_id)):
+                if each in self._leaves:
+                    continue
+                children = self.children.get(each)
+                self._leaves[each] = (
+                    (each,)
+                    if children is None
+                    else tuple(leaf for child in children for leaf in self._leaves[child])
+                )
+            found = self._leaves[task_id]
         return found
 
 
