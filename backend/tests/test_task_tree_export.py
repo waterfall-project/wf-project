@@ -11,14 +11,15 @@ against the contract. The drawing itself is tested without a database in ``test_
 
 from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING, Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from nodes_support import Tree, opened, scheduled_at
+from planning_support import node_row, task_row
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
-from sqlalchemy import update
+from sqlalchemy import insert, update
 from sqlalchemy.orm import Session
 from support import ContractClient
 
@@ -26,6 +27,7 @@ from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
 from waterfall.core.planning import task_tree_image
 from waterfall.core.planning.interface import task_tree
+from waterfall.core.planning.tables import Node, Task
 from waterfall.core.planning.task_tree_image import TreeNode, render_task_tree_image
 from waterfall.core.revisions.interface import mark_revision
 from waterfall.core.revisions.tables import CostStructure
@@ -416,3 +418,36 @@ def test_the_ceiling_of_pixels_is_reached_without_failing_and_one_pixel_less_fai
     monkeypatch.setattr(task_tree_image, "MAX_PIXELS", pixels - 1)
     _, beyond = exported(tree.api, stage, worker, tree, depth=4)
     assert (beyond["status"], beyond["problem"]["code"]) == ("failed", TOO_LARGE)
+
+
+@pytest.mark.story("US-4490")
+def test_the_image_of_a_chain_of_two_thousand_summaries_is_drawn_or_refused_never_a_500(
+    stage: Scene, tree: Tree, worker: Worker
+) -> None:
+    # « l'image de l'arbre des tâches ne dépend plus de la profondeur » (#6317): the depth is not
+    # bounded and, null, is the whole of it. The image is not promised: 2 000 levels may pass the
+    # ceiling of pixels, which the contract refuses with its code. What must not happen is
+    # RecursionError, a failed task without a typed problem.
+    project_id = UUID(stage.project["project_id"])
+    revision_id, structure_id = UUID(tree.revision["revision_id"]), UUID(tree.structure_id)
+    nodes: list[dict[str, object]] = []
+    ids: list[UUID] = []
+    parent: UUID | None = None
+    for _ in range(2000 + 1):
+        row = node_row(project_id, revision_id, structure_id, parent_id=parent)
+        parent = uuid4()
+        row["id"] = row["lineage_id"] = parent
+        nodes.append(row)
+        ids.append(parent)
+    with stage.owner.begin() as connection:
+        connection.execute(insert(Node), nodes)
+        connection.execute(
+            insert(Task),
+            [task_row(project_id, each, structure_id) for each in ids],
+        )
+    task_id, done = exported(tree.api, stage, worker, tree)
+    if done["status"] == "failed":
+        assert (done["problem"]["code"], done["problem"]["status"]) == (TOO_LARGE, 422)
+    else:
+        assert done["status"] == "succeeded"
+        assert downloaded(tree.api, stage, task_id).content.startswith(b"\x89PNG")

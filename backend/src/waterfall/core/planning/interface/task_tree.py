@@ -34,6 +34,7 @@ from waterfall.platform.errors import UnprocessableError
 from waterfall.platform.installation import FOLLOWED, read_settings
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -50,14 +51,29 @@ def _summaries(tree: Tree, parent: UUID | None, depth: int) -> tuple[TreeNode, .
     """Give the summary tasks under a parent, down to ``depth`` levels, their labels on one line.
 
     A milestone or a leaf is not a summary and is left out, whatever the depth (WF-PLA-0110).
+    Walked with a stack, not by recursion: the depth of a tree is not bounded (#6317).
     """
-    if depth < 1:
-        return ()
-    return tuple(
-        TreeNode(one_line(tree.tasks[each].label), _summaries(tree, each, depth - 1))
-        for each in tree.subtasks(parent)
-        if tree.is_summary(each)
-    )
+
+    def summaries_under(under: UUID | None, left: int) -> Iterator[UUID]:
+        return (e for e in tree.subtasks(under) if tree.is_summary(e)) if left >= 1 else iter(())
+
+    # A frame: the label of the task (empty for the root), the levels left under it, its summary
+    # children still to read, the nodes made from those so far.
+    stack: list[tuple[str, int, Iterator[UUID], list[TreeNode]]] = [
+        ("", depth, summaries_under(parent, depth), [])
+    ]
+    while True:
+        label, left, pending, made = stack[-1]
+        each = next(pending, None)
+        if each is not None:
+            stack.append(
+                (one_line(tree.tasks[each].label), left - 1, summaries_under(each, left - 1), [])
+            )
+            continue
+        stack.pop()
+        if not stack:
+            return tuple(made)
+        stack[-1][3].append(TreeNode(label, tuple(made)))
 
 
 def _language(session: Session, requested_by: UUID) -> str:
