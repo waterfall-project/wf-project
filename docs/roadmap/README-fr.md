@@ -186,6 +186,7 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-41](EP-41-recette-d-exploitation.md) | Recette d'exploitation : exercice de reprise, test de restauration, réseau isolé, navigateurs | à planifier | EP-13 |
 | [EP-42](EP-42-ergonomie-et-supervision.md) | Améliorations d'ergonomie et de supervision, d'après les essais manuels de décembre | livré | EP-13, EP-37, EP-31, EP-35 |
 | [EP-43](EP-43-activites-et-taux-horaires.md) | Activités et taux horaires par activité | livré | EP-35 |
+| [EP-44](EP-44-lisibilite-des-ecrans-et-des-graphiques.md) | Lisibilité des écrans et des graphiques, d'après les essais manuels de mi-décembre | à planifier | EP-42, EP-43, EP-38 |
 
 La ventilation du 2026-11-14, à la livraison d'EP-24, a réparti le reste à faire par thème — celui du
 code touché — et non plus par date de report : EP-25 ne garde que la refonte ergonomique et passe en
