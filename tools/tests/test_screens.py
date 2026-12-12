@@ -474,7 +474,8 @@ def test_a_leaf_moved_under_a_function_by_the_arrows_is_a_leaf_of_it_whatever_it
         *cast("list[dict[str, object]]", estimate["leaves"]),
         {"code": "FBS-4.9", "route": "/projects/[projectId]/lifecycle"},
     ]
-    del functions(found)[1]
+    found_functions = functions(found)
+    found_functions[:] = [fn for fn in found_functions if fn["code"] != "FBS-4.9"]
     pages = {**app(), ESTIMATE: 'leafOf("FBS-4.4.4") leafOf("FBS-4.9")'}
     assert screens.confront(tree, found, pages, {}) == []
     # The same table against the tree by the prefixes of the codes: FBS-4.9 is not under FBS-4.4.

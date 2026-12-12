@@ -150,7 +150,8 @@ def confront(
 
     ``pending`` maps to its label each function the specification does not draw yet: it is taken
     for a child of its parent, FBS-1 for FBS-1.6, FBS-4.4 for FBS-4.4.5, so long as the parent is
-    in the tree and it is not.
+    in the tree and it is not. The parent of a pending function is read from its code, not from the
+    arrows: none is drawn, since the specification does not draw the function.
     """
     findings: list[str] = []
     named = {fn.code: fn for fn in tree}
