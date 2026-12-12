@@ -15,6 +15,7 @@ foi.
 | `python-developer`, `typescript-developer` | réalisent un lot, chacun dans son langage ; l'extension Java de Keycloak revient à `python-developer` |
 | `python-developer-opus`, `typescript-developer-opus` | les mêmes, en Opus : `epic-deliverer` les lance d'emblée sur un lot que son issue ou sa conception dit complexe, ou en escalade, une fois par lot ; leur fichier renvoie à celui de l'original, qui seul porte les règles |
 | `python-reviewer`, `typescript-reviewer` | relisent la pull request d'un lot, sans rien modifier |
+| `python-developer-qwen4-roc`, `python-reviewer-qwen4-roc` | les mêmes rôles que `python-developer` et `python-reviewer`, avec le modèle qwen4-roc ; leur fichier renvoie à l'original, qui seul porte les règles ; lancés sur instruction d'`epic-deliverer` |
 
 `epic-framer` se lance comme agent principal de la session (`claude --agent epic-framer`) :
 il pose ses questions à l'utilisateur, ce qu'un sous-agent ne peut pas faire.
