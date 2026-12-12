@@ -43,10 +43,10 @@ Ne commence jamais à froid. Réunis d'abord :
    l'EPIC passe alors `prêt`.
 3. **Établir le plan de lots** : pour chaque lot, son périmètre, les critères qu'il ferme,
    les lots dont il dépend, sa taille estimée selon la section « Lots » du README, et le
-   modèle de son développement — `sonnet`, ou `opus` avec la raison, prise dans la liste de
+   modèle de son développement — `sonnet`, `opus` avec la raison, prise dans la liste de
    cette même section : authentification, sécurité, migration de données, contrat, interface
-   partagée, ou conception qui laisse une part à interpréter ; sans l'une de ces raisons,
-   c'est `sonnet`. Tu remplis aussi, pour chaque lot, son « Pas avec » : les lots de l'EPIC
+   partagée, ou conception qui laisse une part à interpréter, ou `qwen4-roc` quand l'auteur
+   le décide pour le lot ; sans l'une de ces raisons, c'est `sonnet`. Tu remplis aussi, pour chaque lot, son « Pas avec » : les lots de l'EPIC
    avec lesquels il ne se livre pas en même temps. Deux lots qu'aucune dépendance ne sépare
    et qui touchent un même fichier — comme US-1060 et US-1070, dans `api/users.py` — sont
    « pas avec » l'un l'autre ; la relation est symétrique, tu la notes des deux côtés, et tu
