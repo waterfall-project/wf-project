@@ -226,6 +226,10 @@ def test_a_location_not_declared_is_not_found_and_a_folder_that_leaves_it_is_ref
         refused = located.post(f"{LOCATIONS}/{BUCKET}/test", headers=tester, json={"path": path})
         assert refused.status_code == 422
         assert refused.json()["fields"] == expected["fields"]
+    # The bounds of the length, judged by the route as the contract bounds them (US-3470).
+    for path, why in (("", "VALUE_REQUIRED"), ("a" * 256, "VALUE_TOO_LONG")):
+        refused = located.post(f"{LOCATIONS}/{BUCKET}/test", headers=tester, json={"path": path})
+        assert (refused.status_code, refused.json()["fields"][0]["code"]) == (422, why)
     sent_null = located.post(f"{LOCATIONS}/{SHARE}/test", headers=tester, json={"path": None})
     assert (sent_null.status_code, sent_null.json()["fields"][0]["pointer"]) == (422, "/path")
     assert list(share.iterdir()) == []

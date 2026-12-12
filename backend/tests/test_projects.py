@@ -238,6 +238,24 @@ def test_a_code_empty_blank_or_too_long_is_refused_by_its_own_reason(
     assert create(api, stage.manager, code="x" * 50)["code"] == "x" * 50
 
 
+@pytest.mark.requirement("WF-PRJ-0010-A")
+def test_a_code_changed_to_empty_blank_or_too_long_is_refused_by_its_own_reason(
+    api: ContractClient, stage: Scene
+) -> None:
+    # ``updateProject``: the code is judged as at the creation, the blank by the route (US-3470).
+    path = f"{PROJECTS}/{stage.project['project_id']}"
+    headers = stage.manager.headers
+
+    def reason(code: str) -> list[tuple[str, str, dict[str, Any]]]:
+        answer = api.patch(path, headers=headers, json={"code": code, "lock_version": 1})
+        assert answer.status_code == 422
+        return faults(answer)
+
+    assert reason("") == [("/code", "VALUE_REQUIRED", {})]
+    assert reason("   ") == [("/code", "VALIDATION_FAILED", {})]
+    assert reason("x" * 51) == [("/code", "VALUE_TOO_LONG", {"max_length": 50})]
+
+
 @pytest.mark.requirement("WF-PRJ-0080-A")
 def test_a_client_is_judged_as_the_contract_says(api: ContractClient, stage: Scene) -> None:
     headers = stage.manager.headers
