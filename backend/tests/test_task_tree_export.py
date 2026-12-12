@@ -424,7 +424,7 @@ def test_the_ceiling_of_pixels_is_reached_without_failing_and_one_pixel_less_fai
 def test_the_image_of_a_chain_of_two_thousand_summaries_is_drawn_or_refused_never_a_500(
     stage: Scene, tree: Tree, worker: Worker
 ) -> None:
-    # « l'image de l'arbre des tâches ne dépend plus de la profondeur » (#6317): the depth is not
+    # The image of the task tree no longer depends on the depth (#6317): the depth is not
     # bounded and, null, is the whole of it. The image is not promised: 2 000 levels may pass the
     # ceiling of pixels, which the contract refuses with its code. What must not happen is
     # RecursionError, a failed task without a typed problem.

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from functools import cache
 from importlib.resources import files
 from io import BytesIO
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Final
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -51,6 +51,20 @@ _HEADER: Final = {
 _DATE_FORMAT: Final = {"fr": "%d/%m/%Y", "en": "%Y-%m-%d"}
 # What names the current revision, which bears no version name yet.
 _CURRENT_REVISION: Final = {"fr": "révision courante", "en": "current revision"}
+
+
+@dataclass
+class _Frame:
+    """A step of the walk of ``place``.
+
+    The children still to place, their level, x and parent, and the y below what is placed so far.
+    """
+
+    children: Iterator[TreeNode]
+    level: int
+    x: int
+    parent: int
+    end: int
 
 
 @dataclass(frozen=True)
@@ -199,28 +213,26 @@ def layout_task_tree(
 
         Walked with a stack, not by recursion: the depth of a tree is not bounded (#6317).
         """
-        # A frame: the children still to place, their level, x and parent, the y below what is
-        # placed so far.
-        stack: list[list[Any]] = []
+        stack: list[_Frame] = []
 
         def open_box(node: TreeNode, level: int, x: int, y: int, parent: int) -> None:
             w, h = box_size(node.label)
             boxes.append(Box(node.label, level, x, y, w, h))
             index = len(boxes) - 1
             edges.append((parent, index))
-            stack.append([iter(node.children), level + 1, x + INDENT, index, y + h + ROW_GAP])
+            stack.append(_Frame(iter(node.children), level + 1, x + INDENT, index, y + h + ROW_GAP))
 
         open_box(root, 1, x, y, 0)
         while True:
             frame = stack[-1]
-            child = next(frame[0], None)
+            child = next(frame.children, None)
             if child is not None:
-                open_box(child, frame[1], frame[2], frame[4], frame[3])
+                open_box(child, frame.level, frame.x, frame.end, frame.parent)
                 continue
             stack.pop()
             if not stack:
-                return int(frame[4])
-            stack[-1][4] = frame[4]
+                return frame.end
+            stack[-1].end = frame.end
 
     row_y = top + root_h + GAP
     x = MARGIN
