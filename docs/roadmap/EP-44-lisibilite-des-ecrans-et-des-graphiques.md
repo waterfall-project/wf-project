@@ -255,8 +255,9 @@ D'où l'ordre : un lot d'outillage (US-4650/L1) apprend aux outils l'arbre par s
 test l'exception que S1 écrit ; puis **la révision de la spécification entre par `epic/EP-44`**,
 une pull request de l'auteur vers la branche de l'EPIC, après ce lot (décision de l'auteur du
 2026-12-12) ; elle arrive dans `main`
-avec l'EPIC. Le lot qui suit la révision fait citer aux US leurs phrases nouvelles
-(`make roadmap` l'exige). C'est une exception à « Branches » du README, qui envoie la
+avec l'EPIC. Cette pull request porte aussi les phrases nouvelles des Vérif dans
+les US qui les citent, celles d'EP-44 et celles des EPIC livrés (`make roadmap` les nomme et
+échoue sans elles). C'est une exception à « Branches » du README, qui envoie la
 spécification dans `main` : elle s'écrit ici parce que la révision et le code qui la tolère ne
 peuvent pas se fusionner séparément.
 
@@ -404,8 +405,8 @@ prouve le défilement de mille lignes par un parcours.
    (US-4650).
 2. Les indicateurs (US-4680), en série sur leurs fichiers : l'ordre des cartes et l'aide, puis la
    légende et le repère de l'avenant.
-3. La révision de la spécification, par l'auteur, vers `epic/EP-44`, après l'outillage ; puis le
-   menu (US-4650), qui fait aussi citer aux US les phrases nouvelles.
+3. La révision de la spécification, par l'auteur, vers `epic/EP-44`, après l'outillage, les
+   Vérif nouveaux cités dans la roadmap ; puis le menu (US-4650).
 
 **Vague 2, après EP-38 dans `main` :**
 
