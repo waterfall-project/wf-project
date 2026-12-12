@@ -9,13 +9,16 @@ are read as the fake back serves them. They try the contract, not the Vérif of 
 criterion they bear is the US's own (WF-QUA-0010).
 """
 
+import json
 import re
+from datetime import date
 from typing import Any, cast
 
 import pytest
 import yaml
 
-from wftools import REPOSITORY, mockawaited
+from wftools import REPOSITORY, mockawaited, mocktext
+from wftools.mockportfoliotime import SIGNALS
 from wftools.mockwitness import FIXTURES, fixture
 
 API = REPOSITORY / "docs" / "api"
@@ -201,6 +204,24 @@ def test_the_three_lists_of_the_portfolio_are_ranked_by_label_then_identifier() 
     assert _ranked(fixture("pilot_health")["signals"], "project_id")
 
 
+def test_the_inside_of_a_project_is_ordered_as_the_contract_says() -> None:
+    # #4507: the risks of a project in the order of their declaration (their identifiers are
+    # drawn in it); its signals in the order of their codes, the milestones last.
+    risks = cast("Entry", fixture("volume/portfolio_risks"))["matrix"]["points"]
+    declared: dict[str, list[str]] = {}
+    for point in risks:
+        declared.setdefault(point["project_id"], []).append(point["risk_id"])
+    assert any(len(ids) > 1 for ids in declared.values())
+    assert all(ids == sorted(ids) for ids in declared.values())
+    codes = list(SIGNALS)
+    for name in ("pilot_health", "pilot_health_completed"):
+        coded: dict[str, list[int]] = {}
+        for signal in fixture(name)["signals"]:
+            coded.setdefault(signal["project_id"], []).append(codes.index(signal["code"]))
+        assert any(len(ranks) > 1 for ranks in coded.values()), name
+        assert all(ranks == sorted(ranks) for ranks in coded.values()), name
+
+
 def test_the_probability_of_winning_is_null_but_for_an_offer() -> None:
     # #4137.
     said = _flat(
@@ -220,7 +241,11 @@ def test_the_awaited_examples_are_cited_and_derived_from_what_they_vary() -> Non
     assert cited["projects_period_inverted"] == mockawaited.PERIOD_INVERTED
     refused = fixture(mockawaited.PERIOD_INVERTED)
     assert [field["pointer"] for field in refused["fields"]] == ["/query/to"]
-    assert refused["fields"][0]["params"] == {"minimum": mockawaited.PERIOD[0]}
+    assert refused["fields"][0]["params"] == {"minimum": mockawaited.period()[0]}
+    # Both days are those the shared example says in its summary.
+    start, end = (mocktext.day(date.fromisoformat(bound)) for bound in mockawaited.period())
+    said = json.loads((FIXTURES / "portfolio_period_inverted.json").read_text(encoding="utf-8"))
+    assert f"du {start.removesuffix(' 2026')} au {end}" in said["summary"]
     # #1714: the completed projects retained change nothing but the scope (G-05).
     for operation, base, states in (
         ("getPortfolioWorkload", "portfolio_workload", mockawaited.WORKLOAD_STATES),

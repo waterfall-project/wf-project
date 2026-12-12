@@ -15101,6 +15101,10 @@ Trois descriptions disent un 404 que le service rendait déjà :
   revue (« décrire le paramètre comme `IndicatorsRevision` »). Écarté : citer `IndicatorsRevision`,
   qui déclarerait trois refus que le service ne rend pas.
 
+`getProjectWorkload` garde son 422 `/query/revision_id` sur une révision inconnue, par choix :
+CTB-08 demandait de choisir une forme, et les trois opérations ci-dessus rendent 404. Son alignement
+éventuel sur le 404 n'est pas dans ce lot.
+
 ### `undoLastChange` et `redoLastUndo` déclarent le refus d'horizon (US-4460/L1, #4466)
 
 CTC-02, décision de l'auteur au cadrage d'EP-38 (2026-12-11) : corrigé par US-4510, le contrat par
@@ -15227,6 +15231,11 @@ différence `kept`, et que la quatrième retire : la liaison que le différentie
 que la structure principale n'a plus quitte le différentiel, signalée par une différence `removed`
 de cible `link`, jamais `kept`. Aucun exemple ne montrait cette liaison ; le service la signale
 encore `kept` jusqu'à US-4550, qui la passe `removed` et range l'écran du compte rendu.
+
+WF-REV-0110 n'est citée que par ces deux descriptions de schéma, aucune opération — ni
+`getStructureRebaseReport` ni `rebaseCostStructure` — ne la cite : la ligne « REV » des exigences non
+citées de `INVENTORY.md` disparaît donc sans que la couverture par les opérations existe. La
+citation par les opérations reste à #4402 (EP-36), et `REASONS["REV"]` de `inventory.py` avec elle.
 
 ## Organisation des fichiers
 

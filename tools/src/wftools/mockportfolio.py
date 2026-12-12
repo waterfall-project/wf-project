@@ -850,6 +850,11 @@ def identified_risks(rows: list[JsonObject]) -> list[Risk]:
     return risks
 
 
+def risky_projects(rows: list[JsonObject]) -> set[str]:
+    """Return the identifiers of the projects in progress that have identified risks."""
+    return {cast("str", risk.row["project_id"]) for risk in identified_risks(rows)}
+
+
 def project_coverage(row: JsonObject) -> tuple[Decimal, Decimal]:
     """Return the reserve of reference of a project in progress or completed, and its occurred cost.
 

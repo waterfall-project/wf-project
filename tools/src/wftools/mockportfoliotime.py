@@ -52,7 +52,7 @@ from wftools import (
     mockwitness,
 )
 from wftools.mockids import MILESTONES, identifier, universe
-from wftools.mockportfolio import Earned, by_label, earned, identified_risks, portfolio, role_shares
+from wftools.mockportfolio import Earned, by_label, earned, portfolio, risky_projects, role_shares
 from wftools.mockstructure import (
     CENT,
     LABOUR_RATES,
@@ -880,7 +880,7 @@ def _totals_said(plan: JsonObject) -> str:
 def examples() -> dict[str, JsonObject]:
     """Return the examples of the views of the portfolio over time, by file name."""
     rows = cast("list[JsonObject]", portfolio()["items"])
-    risky = {cast("str", risk.row["project_id"]) for risk in identified_risks(rows)}
+    risky = risky_projects(rows)
     plan = portfolio_workload(rows)
     filtered = portfolio_workload(rows, ORG_NODE)
     curve, cash = portfolio_cost_curve(rows), portfolio_cost_curve(rows, delays=True)

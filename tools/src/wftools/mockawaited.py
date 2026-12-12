@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, cast
 from wftools import mocktext
 from wftools.mockcorrelations import correlation
 from wftools.mockexchanges import import_commands
-from wftools.mockportfolio import REFUSED_BOUNDS, identified_risks, portfolio
+from wftools.mockportfolio import REFUSED_BOUNDS, portfolio, risky_projects
 from wftools.mockportfoliotime import DAY, pilot_health, portfolio_workload, scope
 from wftools.mockwitness import fixture
 
@@ -39,9 +39,18 @@ PERIOD_INVERTED = "portfolio_projects_period_inverted"
 APPLY_FAILED = "task_import_apply_failed"
 """The names of the examples that carry an error, from which their correlation is derived."""
 
-PERIOD = ("2026-03-31", "2026-01-01")
-"""The period of the scope asked inverted, its end before its start, as the shared example of
-every view asks it (``portfolio_period_inverted``)."""
+PERIOD_END = "2026-01-01"
+"""The end of the period of the scope asked inverted, before its start; the shared example of every
+view, written by hand (``portfolio_period_inverted``), is the one source of the start (`period`),
+and says both days in its summary."""
+
+
+def period() -> tuple[str, str]:
+    """Return the period asked inverted: its start, read from the shared example, and its end."""
+    refused = cast("JsonObject", fixture("portfolio_period_inverted"))
+    fields = cast("list[JsonObject]", refused["fields"])
+    return cast("str", cast("JsonObject", fields[0]["params"])["minimum"]), PERIOD_END
+
 
 WORKLOAD_STATES = ["in_progress", "pricing", "completed"]
 HEALTH_STATES = ["in_progress", "completed"]
@@ -61,19 +70,22 @@ def period_inverted() -> JsonObject:
         "code": "VALIDATION_FAILED",
         "status": 422,
         "fields": [
-            {"pointer": "/query/to", "code": "VALUE_OUT_OF_RANGE", "params": {"minimum": PERIOD[0]}}
+            {
+                "pointer": "/query/to",
+                "code": "VALUE_OUT_OF_RANGE",
+                "params": {"minimum": period()[0]},
+            }
         ],
         "correlation_id": correlation(PERIOD_INVERTED),
     }
 
 
-def with_states(view: JsonObject, states: list[str]) -> JsonObject:
+def with_states(view: JsonObject, states: list[str], rows: list[JsonObject]) -> JsonObject:
     """Return a view of the portfolio read with other states retained: only its scope says so.
 
     A completed project counts for nothing in the workload and the health (G-05): the view is the
     same, and its scope names the states asked.
     """
-    rows = cast("list[JsonObject]", portfolio()["items"])
     told = cast("JsonObject", view["scope"])
     asked = scope(rows, states, cast("str | None", told["org_node_id"]))
     return {**view, "scope": asked}
@@ -116,10 +128,10 @@ def apply_failed() -> JsonObject:
 def examples() -> dict[str, JsonObject]:
     """Return the awaited examples, by file name."""
     rows = cast("list[JsonObject]", portfolio()["items"])
-    risky = {cast("str", risk.row["project_id"]) for risk in identified_risks(rows)}
+    risky = risky_projects(rows)
     low, high = REFUSED_BOUNDS
     today = mocktext.day(DAY)
-    first, last = (mocktext.day(date.fromisoformat(bound)) for bound in PERIOD)
+    first, last = (mocktext.day(date.fromisoformat(bound)) for bound in period())
     gap = fixture("import_planning_calendar_gap")
     applied = fixture("task_import_succeeded")
     return {
@@ -139,14 +151,14 @@ def examples() -> dict[str, JsonObject]:
             f"un projet terminé n'a plus rien à engager, et ne charge aucun rôle ; la vue est la "
             f"même, et seul son périmètre nomme l'état demandé (WF-PTF-0060, WF-PTF-0010 ; G-05, "
             f"#1714).",
-            with_states(portfolio_workload(rows), WORKLOAD_STATES),
+            with_states(portfolio_workload(rows), WORKLOAD_STATES, rows),
         ),
         "pilot_health_completed.json": mocktext.example(
             f"La santé du pilotage au {today} (pilot_health), les projets terminés retenus en "
             f"plus des projets en cours : un projet terminé n'a plus de revue à tenir, et ne lève "
             f"aucun signal ; la vue est la même, et seul son périmètre nomme l'état demandé "
             f"(WF-PTF-0110, WF-PTF-0010 ; G-05, #1714).",
-            with_states(pilot_health(rows, risky), HEALTH_STATES),
+            with_states(pilot_health(rows, risky), HEALTH_STATES, rows),
         ),
         "import_planning_calendar_gap_refused.json": mocktext.example(
             f"Variante contrefactuelle : l'import de « {gap['filename']} » en écart de calendrier "
