@@ -144,6 +144,7 @@ class _Engine:
         self.early: dict[UUID, _Span] = {}
         self.late: dict[UUID, Moment] = {}
         self.bounds = 0
+        self.floats: dict[UUID, Fraction | None] = {}
 
     def span(self, duration: Duration) -> Span:
         """Return a duration in exact hours, by the constants of the structure."""
@@ -457,8 +458,18 @@ class _Engine:
         smallest float of those of its subordinates that bear one, none when none does; a task in
         manual mode none (WF-PLA-0100).
         """
+        if task_id not in self.floats:
+            # The subordinates before their summary, and each float once: the depth of the tree is
+            # not bounded, nor is the work of a summary per level (US-4490).
+            for each in reversed(self.plan.below(task_id)):
+                if each not in self.floats:
+                    self.floats[each] = self._float_of(each)
+        return self.floats[task_id]
+
+    def _float_of(self, task_id: UUID) -> Fraction | None:
+        """Return the float of a task, the floats of its subordinates being known."""
         if task_id in self.plan.children:
-            floats = [self.total_float(child) for child in self.plan.children[task_id]]
+            floats = [self.floats[child] for child in self.plan.children[task_id]]
             return min((each for each in floats if each is not None), default=None)
         if not self.is_automatic_leaf(task_id):
             return None
