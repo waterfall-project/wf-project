@@ -116,8 +116,9 @@ Le détail de chaque modification, avec l'issue de contrat qui la porte, est dan
 ## Préalables
 
 - EP-13 et EP-11 livrés : ils le sont.
-- **EP-42 et EP-43 dans `main`** avant le tirage d'`epic/EP-38` : tous deux montent le contrat à
-  `1.4.0` et posent les migrations `0064` à `0067` ; EP-42 ajoute les couleurs d'une chronologie,
+- **EP-42 et EP-43 dans `main`** avant le tirage d'`epic/EP-38` : EP-43 monte le contrat à
+  `1.4.0` et pose les migrations `0064` à `0067`, EP-42 le monte à `1.5.0` à sa reprise d'EP-43 et
+  pose `0068` ; EP-42 ajoute les couleurs d'une chronologie,
   qu'US-4580 range par lignée. EP-43 y est depuis le 2026-12-11.
 - Une décision de l'auteur par grappe, selon la règle d'après le gel : prises au cadrage du
   2026-12-11, écrites dans « Conception », et portées chacune par une issue de contrat.
@@ -262,8 +263,8 @@ et le service d'EPIC livrés, et finit quatre fonctions qui attendaient le contr
 
 ### Le contrat
 
-Toutes les modifications partent dans US-4460, avant le code. `info.version` passe de `1.4.0` à
-`1.5.0`. Chacune a son issue de contrat, tranchée par l'auteur (« La règle d'après le gel »), et son
+Toutes les modifications partent dans US-4460, avant le code. `info.version` passe de `1.5.0` à
+`1.6.0`. Chacune a son issue de contrat, tranchée par l'auteur (« La règle d'après le gel »), et son
 entrée dans `docs/api/DECISIONS.md`.
 
 | # | Modification | Issue | Tenue par |
@@ -303,7 +304,7 @@ Les valeurs nouvelles suivent les conventions du README du contrat : deux bornes
 
 ### Les tables et les migrations
 
-Les migrations partent de `0068`, après celles d'EP-42 (`0064`) et d'EP-43 (`0065` à `0067`) ; chaque
+Les migrations partent de `0069`, après celles d'EP-43 (`0064` à `0067`) et d'EP-42 (`0068`) ; chaque
 lot prend le numéro suivant à sa fusion. Toute contrainte se pose `NOT VALID` puis se valide dans
 une seconde transaction (`docs/dev/sql.md`), et toute migration se défait.
 
