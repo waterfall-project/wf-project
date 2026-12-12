@@ -222,6 +222,20 @@ describe("the shell", () => {
     );
   });
 
+  // aucune exigence : propre à l'US (US-4340, une commande montre sa touche à son info-bulle).
+  it("shows Ctrl+B at the tooltip of the button that folds the bar, its keys read from the register", async () => {
+    shell();
+    const fold = bar().getByRole("button", { name: "Replier la barre latérale" });
+    expect(fold).toHaveAttribute("aria-keyshortcuts", "Control+B Meta+B");
+    act(() => {
+      fold.focus();
+    });
+    const tip = await screen.findByRole("tooltip");
+    expect(tip).toHaveTextContent(fr.commands.sidebar.help);
+    expect(document.querySelector("[data-slot=tooltip-content] kbd")?.textContent).toBe("Ctrl+B");
+    await userEvent.keyboard("{Escape}");
+  });
+
   it("slides the side bar over the page on a narrow screen, a dialog named for it", async () => {
     narrow();
     shell();

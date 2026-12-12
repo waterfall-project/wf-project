@@ -61,13 +61,12 @@ from waterfall.core.backups.interface import (
     rotate,
 )
 from waterfall.platform.audit import Act
-from waterfall.platform.database import engine_url, utc_now
+from waterfall.platform.database import engine_url, once_committed, utc_now
 from waterfall.platform.errors import UnavailableError
 from waterfall.platform.logs import get_logger
 from waterfall.platform.settings import RealmSettings
 from waterfall.platform.storage import Bucket
 from waterfall.platform.tasks import UndoneError
-from waterfall.worker.identity_sync import after_commit
 from waterfall.worker.inventory import Inventory, accounts_of, counted_in, read_while
 
 if TYPE_CHECKING:
@@ -495,7 +494,7 @@ class BackupTask:
         """Turn the list under the retention of the schedule; remove the archives once committed."""
         retained = read_backup_schedule(session).schedule.retained_count
         gone = rotate(session, retained)
-        after_commit(session, lambda: self._remove(gone))
+        once_committed(session, lambda: self._remove(gone))
 
     def _remove(self, keys: list[str]) -> None:
         """Remove the archives of the backups the rotation deleted; a failure is only logged."""

@@ -35,6 +35,7 @@
 import type { RowData } from "@tanstack/react-table";
 import { type RefObject, useEffect, useRef, useState } from "react";
 
+import { shortcutKeys } from "@/components/commands/shortcuts";
 import type { components } from "@/api/generated/schema";
 import { editableDecimal, editablePercent, formatPlanningDate } from "@/i18n/format";
 import type { Locale } from "@/i18n/locale";
@@ -54,7 +55,7 @@ import { positionOf } from "./grid-keyboard";
 type PasteSource = components["schemas"]["PasteSource"];
 
 /** The keys that copy, as `aria-keyshortcuts` names them: Ctrl, or Cmd on a Mac. */
-export const COPY_KEYS = "Control+C Meta+C";
+export const COPY_KEYS = shortcutKeys("copy");
 
 /** The attribute of the table copied that holds its source: a grid reads it, a spreadsheet not. */
 export const SOURCE_ATTRIBUTE = "data-waterfall-source";

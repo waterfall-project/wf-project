@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { act, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { Selection } from "@tiptap/pm/state";
-import type { Editor } from "@tiptap/react";
 import { refresh } from "next/cache";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
@@ -109,18 +107,6 @@ async function openRevision() {
   await userEvent.click(screen.getByRole("button", { name: "Ouvrir la révision" }));
 }
 
-/**
- * Write a text in the editor of Markdown named so, as the writer does in one transaction (happy-dom
- * has no caret to type with); the editor is loaded on demand, so it is waited for.
- */
-async function write(name: string, text: string) {
-  const field = await screen.findByRole("textbox", { name });
-  const { editor } = field as unknown as { editor: Editor };
-  act(() => {
-    editor.view.dispatch(editor.state.tr.insertText(text, Selection.atEnd(editor.state.doc).from));
-  });
-}
-
 /** The history of an example of the contract, each revision with the commands it lists. */
 function history(name: string): HistoryRevision[] {
   return (example(name) as { items: HistoryRevision[] }).items;
@@ -186,20 +172,16 @@ describe("the opening of the current revision", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  it("takes the description of the revision in the editor of Markdown, and sends it as written [WF-REV-0090-A]", async () => {
+  it("asks no description: the dialogue keeps its confirmation, and sends none [US-4220]", async () => {
     const client = serve({ [CREATE]: { example: "revision_created", status: 201 } });
     show(opening("project_without_current_revision"));
     await userEvent.click(screen.getByRole("button", { name: OPEN_COMMAND }));
     const form = screen.getByRole("form", { name: OPEN_COMMAND });
-    // The editor is the common one: its toolbar, not a plain field.
-    await write("Description de la révision (facultative)", "# Contexte\n\n- reprise des taux");
-    expect(within(form).getByRole("toolbar", { name: "Mise en forme" })).toBeInTheDocument();
+    expect(within(form).queryByRole("textbox")).toBeNull();
+    expect(within(form).queryByText(/Description de la révision/)).toBeNull();
+    expect(form).toHaveTextContent("Sa description s’écrit au marquage");
     await userEvent.click(within(form).getByRole("button", { name: "Ouvrir la révision" }));
-
-    const [body] = bodies(client, CREATE) as { description?: string }[];
-    expect(body?.description).toContain("Contexte");
-    expect(body?.description).toContain("reprise des taux");
-    expect(router.push).toHaveBeenCalledWith(`${REVISIONS}?revision_id=${CREATED}`);
+    expect(bodies(client, CREATE)).toEqual([{ apply_rate_update: false }]);
   });
 
   it("says its slow write is under way, the same way as a command that starts a task, and opens no second revision on a second press [WF-IHM-0080-A] (#3103)", async () => {
@@ -231,19 +213,6 @@ describe("the opening of the current revision", () => {
     expect(command).not.toHaveAttribute("aria-busy", "true");
     expect(command).not.toHaveAttribute("aria-disabled");
     expect(command.querySelector("[data-waiting]")).toBeNull();
-  });
-
-  it("does not bring back a description given up when the form is opened again [WF-REV-0090-A]", async () => {
-    show(opening("project_without_current_revision"));
-    await userEvent.click(screen.getByRole("button", { name: OPEN_COMMAND }));
-    await write("Description de la révision (facultative)", "Reprise des taux");
-    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
-    expect(screen.queryByRole("form", { name: OPEN_COMMAND })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: OPEN_COMMAND }));
-    const field = await screen.findByRole("textbox", {
-      name: "Description de la révision (facultative)",
-    });
-    expect(field).not.toHaveTextContent("Reprise des taux");
   });
 
   it("gives its button back once the server refused the opening, to ask it again [WF-IHM-0080-A] (#3103)", async () => {
@@ -299,6 +268,19 @@ describe("the opening of the current revision", () => {
   });
 });
 
+/** The cell of the description of the first revision of the history. */
+function descriptionOfFirst(): HTMLElement {
+  const table = screen.getByRole("table", { name: "Historique des révisions" });
+  const column = within(table)
+    .getAllByRole("columnheader")
+    .findIndex((header) => header.textContent === "Description");
+  const cell = within(table).getAllByRole("row")[1]?.querySelectorAll("td")[column];
+  if (cell === undefined) {
+    throw new Error("the history has no row");
+  }
+  return cell;
+}
+
 describe("the description of a revision in the history", () => {
   it("shows a description written with a title, a list and a link formatted, and no mark of the Markdown [WF-REV-0090-A]", () => {
     const [first, ...others] = history("revisions");
@@ -315,11 +297,7 @@ describe("the description of a revision in the history", () => {
         permissions={[]}
       />,
     );
-    const table = screen.getByRole("table", { name: "Historique des révisions" });
-    const row = within(table).getAllByRole("row")[1];
-    if (row === undefined) {
-      throw new Error("the history has no row");
-    }
+    const row = descriptionOfFirst();
     expect(within(row).getByRole("heading", { level: 3, name: "Avenant 3" })).toBeInTheDocument();
     expect(within(row).getAllByRole("listitem")).toHaveLength(2);
     expect(within(row).getByRole("link", { name: "la note" })).toHaveAttribute(
@@ -345,8 +323,7 @@ describe("the description of a revision in the history", () => {
         permissions={[]}
       />,
     );
-    const row = within(screen.getByRole("table")).getAllByRole("row")[1];
-    expect(row?.querySelector("h3, ul, a[target]")).toBeNull();
+    expect(descriptionOfFirst().querySelector("h3, ul, a[target]")).toBeNull();
   });
 });
 

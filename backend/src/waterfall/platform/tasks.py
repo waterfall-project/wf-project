@@ -22,7 +22,6 @@ from sqlalchemy import (
     SmallInteger,
     Text,
     delete,
-    event,
     func,
     insert,
     select,
@@ -32,7 +31,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, Session, aliased, mapped_column
 from structlog.contextvars import get_contextvars
 
-from waterfall.platform.database import Base, UtcDateTime, utc_now
+from waterfall.platform.database import Base, UtcDateTime, once_committed, utc_now
 from waterfall.platform.identifiers import new_id
 from waterfall.platform.logs import get_logger
 from waterfall.platform.restoration import keep, keep_more, overwrite, write_back
@@ -213,18 +212,19 @@ def submit(
 ) -> UUID:
     """Write a task, queued, in the transaction of ``session``, and deposit it once committed.
 
-    The deposit never fails the transaction, which is already committed: if Redis refuses it, the
-    task stays queued, and the worker deposits it again.
+    Once its root commits, not a savepoint of it (#6121). The deposit never fails the transaction,
+    which is already committed: if Redis refuses it, the task stays queued, and the worker deposits
+    it again.
     """
     task_id = _written(session, kind, requested_by, payload)
 
-    def deposit(_session: Session) -> None:
+    def deposit() -> None:
         try:
             queue.deposit(task_id)
         except RedisError:
             logger.warning("task.deposit_failed", task_id=str(task_id), exc_info=True)
 
-    event.listen(session, "after_commit", deposit, once=True)
+    once_committed(session, deposit)
     return task_id
 
 

@@ -16,7 +16,7 @@ Chaque table est triée, cherchée, filtrée et paginée par le serveur, et tien
 En tête de l’écran :
 
 - Dans la barre de chacune des trois tables, le filtre **État** choisit les objets montrés : **Actifs** (par défaut, dit par la pastille « Actifs (par défaut) »), **Désactivés** ou **Tous les états**. Offert à qui peut modifier les paramètres de coûts : le contrat réserve les objets désactivés à cette permission, et l’écran ne les demande pas à qui peut seulement les lire.
-- **Correspondance des coûts réels** mène à la [correspondance de l’extraction des coûts réels](FBS-3.1.3.md).
+- **Correspondance**, en tête de l’écran, mène à la [correspondance de l’extraction des coûts réels](FBS-3.1.3.md).
 
 Les commandes qui écrivent — la création, la modification, la désactivation et la réactivation d’une nature ou d’une catégorie, la saisie d’un taux, l’ajout d’une année — ne sont offertes qu’à qui peut modifier les paramètres de coûts ; aux autres, l’écran se lit. Le service garde ce qu’elles écrivent : une table relue montre l’objet tel qu’il l’a gardé, et un refus laisse tout comme il était. Leur détail est dans l’aide de chaque partie.
 

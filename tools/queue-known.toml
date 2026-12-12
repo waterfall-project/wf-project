@@ -356,6 +356,17 @@ cause = "hypothèse : la borne de 30 s du parcours, qui enchaîne trois grilles 
 
 [[known]]
 class = "known flakiness"
+family = "paramètres du projet : la borne du parcours"
+issue = "#5378"
+runs = [48856709377]
+job = '^service / paths(?: \(\d+/\d+\))?$'
+test = 'e2e/projects\.spec\.ts:458\b'
+message = "Test timeout of 30000ms exceeded"
+frequency = "1 passage : 48856709377 (2026-12-11, pr-6305, file d'`epic/EP-42`), 33,3 s, l'URL sans `contributor_search=Mar` à la ligne 494 ; voisin de `projects.spec.ts:403`, même famille vue deux fois"
+cause = "hypothèse : la borne de 30 s du parcours, qui trie, cherche et filtre deux grilles des paramètres du projet, est trop juste sous la charge de la file"
+
+[[known]]
+class = "known flakiness"
 family = "front / tests : borne du job"
 issue = "#5355"
 job = '^front / tests \(1/2\)$'
@@ -427,9 +438,10 @@ cause = "établie : un 503 de GitHub Releases au téléchargement de pandoc ; US
 [[known]]
 class = "infrastructure"
 family = "Docker Hub"
-issue = "#2946"
+issue = "#6310"
 message = 'registry-1\.docker\.io|cloudfront\.docker\.com|failed to fetch oauth token|toomanyrequests|failed to copy: read tcp .*connection reset by peer'
-frequency = "4 passages du 2026-11-05 au 2026-11-12 : `production / trial` (1), le pull des images de `keycloak / check` (3)"
+runs = [48865881765]
+frequency = "4 passages du 2026-11-05 au 2026-11-12 : `production / trial` (1), le pull des images de `keycloak / check` (3) ; puis 1 le 2026-12-11 : l'image de Caddy des tests de `tools / check` (#6310)"
 cause = "établie : le registre de Docker Hub refuse ou interrompt un pull ; US-1900/L2 tire les images d'un miroir. La conception laissait `keycloak / check` à classer : trois de ses cinq échecs sont ce pull, lu au journal"
 
 [[known]]
@@ -470,6 +482,19 @@ job = "^(?:service|e2e) / "
 message = '''Failed to fetch https?://(?:deb\.debian\.org|apt\.postgresql\.org)/'''
 frequency = "aucun passage relevé du 2026-11-05 au 2026-11-12 ; source nommée par #3015"
 cause = "hypothèse : la construction d'une image tire apt faute de cache de couches, et la source ne répond pas ; dépendance absente de l'inventaire d'US-1900"
+
+# Le miroir de sécurité d'Ubuntu en cours de synchronisation (#6062) : `make e2e-browsers` lance
+# `apt-get update` dans le conteneur de l'e2e, et apt refuse l'index dont la taille ne suit pas.
+[[known]]
+class = "infrastructure"
+family = "apt, security.ubuntu.com en synchronisation"
+issue = "#6062"
+job = '^e2e / browsers$'
+step = 'e2e-browsers'
+message = 'security\.ubuntu\.com/\S+\s+File has unexpected size .*Mirror sync in progress'
+runs = [48361154037]
+frequency = "1 passage le 2026-12-09 (48361154037, file d'`epic/EP-42`, pr-6059, e2e / browsers, `make e2e-browsers`, apt-get update)"
+cause = "hypothèse : le miroir de sécurité d'Ubuntu est en cours de synchronisation (`File has unexpected size`), et `apt-get update` échoue sans reprise"
 
 # Le préchauffage de Maven de `make build-keycloak` (#5145), couche `[extension 4/6]` du job
 # `keycloak-image`, et du job `production / trial`, dont `make check-production` construit la même
@@ -614,6 +639,16 @@ message = 'The operation was canceled\.'
 runs = [42739027879, 43046175348, 46012877699, 46016622523, 46179239904, 47284741926]
 frequency = "6 passages : 2 du 2026-11-05 au 2026-11-12 (#2950), 2 le 2026-11-27 (`back / tests (3/6)` puis `(2/6)`, annulés à 98 % après 20 minutes), 1 le 2026-11-28 (`back / tests (5/6)`, 1237 passés en 19 min 33 s, annulé au délai, pr-5219), 1 le 2026-12-04 (47284741926, `back / tests (2/6)` annulé à 92 % au délai de 25 minutes, sans échec, pr-5683)"
 cause = "hypothèse : le morceau dépasse son délai de 20 minutes, les tests passant ; US-1910/L2 (#2950) avait coupé `back / tests` en morceaux, l'écart revient (#5155)"
+
+[[known]]
+class = "known flakiness"
+family = "délai de service / paths"
+issue = "#6174"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+message = 'The operation was canceled\.'
+runs = [48626332752]
+frequency = "1 passage : 48626332752 (2026-12-10, file d'`epic/EP-42`, pr-6169, `service / paths (3/4)` annulé au délai de 25 minutes : 12 min de mise en place, 97 parcours sur 118 passés en 13 min, aucun en échec)"
+cause = "hypothèse : sous la charge de la file, la mise en place du morceau (images, plateforme) prend près de la moitié du délai du job, et le morceau 3/4 ne finit plus ses parcours dans les 25 minutes (#6174)"
 
 # Famille A, à défaut des entrées ci-dessus : tout autre parcours de ces 17 passages qui crée son
 # projet et échoue au même endroit. En dernier, pour que l'inventaire nomme d'abord ce qu'il a relevé.
@@ -827,6 +862,104 @@ message = 'e2e/own-project\.ts:186\b'
 runs = [47375200842]
 frequency = "1 passage, le 2026-12-04 (47375200842, file d'`epic/EP-31`, pr-5702)"
 cause = "hypothèse : sous la charge de la file, la navigation vers la révision ouverte (« Ouvrir la révision ») dépasse les 15 s de l'attente de `openRevision`"
+
+# Le choix « Remplacer les valeurs » du dialogue « Coller depuis un tableur » ne prend pas le clic (#6033).
+[[known]]
+class = "known flakiness"
+family = "le choix « Remplacer les valeurs » du dialogue de collage ne prend pas le clic"
+issue = "#6033"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+step = 'e2e-service'
+test = 'e2e/copy-service\.spec\.ts:27\b'
+message = 'locator\.check: Clicking the checkbox did not change its state'
+runs = [48269464266, 48753699296]
+frequency = "2 passages (48269464266, file d'`epic/EP-42`, pr-6027 ; 48753699296, file d'`epic/EP-42`, pr-6223 ; `service / paths (3/4)`, `copy-service.spec.ts:27` à la ligne 152)"
+cause = "hypothèse : le plan du premier jugement arrive entre la vérification de stabilité et le clic, le dialogue centré grandit et les radios se déplacent, le clic tombe à côté ou sur « Insérer », que `onValueChange` ignore ; non mesurée faute de trace ; le parcours attend le plan rendu (US-3990b, #6273)"
+
+# Le clic sur « Créer » ne soumet pas le formulaire du premier parcours d'un worker froid (#6034).
+[[known]]
+class = "known flakiness"
+family = "le clic sur « Créer » d'un compte ne soumet pas le formulaire, premier parcours d'un worker froid"
+issue = "#6034"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+step = 'e2e-service'
+test = 'e2e/service/administrator-path\.spec\.ts:44\b'
+message = 'toHaveText\(expected\) failed'
+runs = [48269464266]
+frequency = "1 passage (48269464266, file d'`epic/EP-42`, pr-6027, `service / paths (3/4)`, `administrator-path.spec.ts:44` à la ligne 69, `Commandes des comptes` vide en 15000 ms)"
+cause = "hypothèse : le clic sur « Créer » ne soumet pas le formulaire, premier test d'un worker froid : aucun POST /users de ce compte n'a atteint l'API"
+
+# Les deux tests de la garde des touches du front dépassent la borne de 5 s de vitest sous la couverture (#6111).
+[[known]]
+class = "known flakiness"
+family = "la garde des touches du front dépasse la borne de 5 s de vitest sous la couverture"
+issue = "#6111"
+job = '^front / tests \(\d+/\d+\)$'
+step = 'coverage-front'
+test = 'src/components/commands/shortcuts-guard\.test\.ts'
+message = 'TestTimeoutError: Test timed out in 5000ms'
+runs = [48460127528]
+frequency = "1 passage (48460127528, file d'`epic/EP-42`, pr-6107, `front / tests (1/2)`, deux tests de `shortcuts-guard.test.ts` à 5000 ms)"
+cause = "hypothèse : la garde lit et analyse les sources du front en une passe synchrone qui dépasse 5 s sous la charge de la couverture, sur un runner de la file"
+
+# L'arrêt de Redis dans le parcours du mode dégradé : le worker et la restauration, qui s'arrêtent avec Redis, sont relancés par Docker pendant que Chromium suit la redirection de la page de connexion (#6145).
+[[known]]
+class = "known flakiness"
+family = "l'arrêt de Redis fait relancer le worker et la restauration par Docker pendant que Chromium charge la page de connexion"
+issue = "#6145"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+step = 'e2e-service'
+test = 'e2e/service/degraded-mode\.spec\.ts:73\b'
+message = 'net::ERR_NETWORK_CHANGED'
+runs = [48511428358, 48555973231]
+frequency = "2 passages (48511428358, file d'`epic/EP-42`, pr-6139 ; 48555973231, file d'`epic/EP-42`, pr-6158 ; tous deux `service / paths (4/4)`, `degraded-mode.spec.ts:73` « Redis stopped, every request of the front is refused naming the cache », `net::ERR_NETWORK_CHANGED`)"
+cause = "établie : le worker et le service de la restauration s'arrêtent sur la perte de Redis (`worker.failed`, 1) et Docker les relance (`restart: unless-stopped`) ; chaque relance retire l'interface de leur conteneur sur l'hôte et en branche une autre, dont l'adresse de lien n'arrive que 1,2 à 1,6 s après `docker start`. Chromium, sur le réseau de l'hôte, y voit un changement d'adresses (`NETWORK_IP_ADDRESSES_CHANGED`) et annule la requête qu'il ouvre alors (`HttpStreamPool::OnIPAddressChanged`) : la redirection de `/login` vers `/login/unavailable`, en 6 ms, 1,2 s après `worker.failed` aux deux passages (09:22:25.63 / 09:22:26.78 ; 13:41:58.93 / 13:42:00.17). US-2860b (#6170) corrige : `whileStopped` arrête le worker et la restauration avant Redis, les relance après lui, et attend que l'hôte ait fini de régler l'interface de chaque conteneur relancé. Que cette attente suffise n'est établi que par une mesure locale : la correction est à confirmer par les passages suivants de la file, et l'entrée reste pour que `make queue-report` classe une récidive"
+
+# La lecture planifiée des comptes, de nouveau due cinq minutes après son dépôt (#6200).
+[[known]]
+class = "known flakiness"
+family = "lecture des comptes manquée, due de nouveau après son dépôt"
+issue = "#6200"
+job = '^back / tests(?: \(\d+/\d+\))?$'
+test = 'tests/test_identity_sync_planned\.py.*test_a_reading_missed_is_deposited_once_and_not_once_per_occurrence_missed'
+message = 'assert not True'
+runs = [48689060952, 48689666903]
+frequency = "2 passages le 2026-12-11 vers 01:25 UTC (48689060952, #6197 ; 48689666903, #6191)"
+cause = "hypothèse : le test dépend de l'heure réelle de son exécution ; l'échéance de la lecture planifiée, calculée depuis l'installation, tombe autrement quand le passage tourne vers 1 h 25 UTC"
+
+# Le téléchargement de l'artefact `keycloak-image` par un morceau de `service / paths` échoue après cinq essais (#6203).
+[[known]]
+class = "infrastructure"
+family = "GitHub Actions, artefacts"
+issue = "#6203"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+message = 'Unable to download and extract artifact: Artifact download failed after \d+ retries'
+frequency = "1 passage (48694029999, file d'`epic/EP-42`, pr-6198, `service / paths (3/4)`, job 149677422122, `actions/download-artifact` de `keycloak-image`, de 01:58:35 à 02:11:29, « Artifact download failed after 5 retries » ; les trois autres morceaux l'ont téléchargé)"
+cause = "hypothèse : le stockage des artefacts de GitHub Actions ne sert pas le blob à un runner, cinq essais durant"
+
+# Le panneau du détail d'un risque dépasse la borne de 30 s de son parcours (#6308).
+[[known]]
+class = "known flakiness"
+family = "panneau du risque : la borne du parcours"
+issue = "#6308"
+runs = [48856709377]
+job = '^service / paths(?: \(\d+/\d+\))?$'
+test = 'e2e/risks\.spec\.ts:233\b'
+message = "Test timeout of 30000ms exceeded"
+frequency = "1 passage : 48856709377 (2026-12-11, pr-6305, file d'`epic/EP-42`, `service / paths (3/4)`), 33,7 s"
+cause = "hypothèse : la borne de 30 s du parcours, qui ouvre le panneau, passe d'un risque à l'autre et rend le focus, est trop juste sous la charge de la file"
+
+# Le déplacement concurrent d'un rôle dépasse son attente de 10 s dans un morceau de `back / tests` (#6309).
+[[known]]
+class = "known flakiness"
+family = "déplacement concurrent d'un rôle au-delà de son attente"
+issue = "#6309"
+job = '^back / tests(?: \(\d+/\d+\))?$'
+test = 'tests/test_resource_settings_role_locks\.py.*test_a_role_changed_without_its_category_does_not_wait_for_the_natures_but_a_move_does'
+message = 'TimeoutError'
+runs = [48861343685]
+frequency = "1 passage de la file : le 2026-12-11 (48861343685, file d'`epic/EP-42`, pr-6306, `back / tests (4/6)`, job 150253332000, l. 373, morceau de 1457 tests en 1187,67 s)"
+cause = "hypothèse : l'attente fixe de 10 s de la requête concurrente est mal bornée sous la charge de la file"
 
 # Le lien remplacé du mot de passe ouvre la page d'erreur générique du royaume, sans son message (#6077).
 [[known]]

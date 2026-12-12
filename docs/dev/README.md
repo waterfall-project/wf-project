@@ -64,7 +64,9 @@ the instants it imposes — each revision opened by the rules of the opening, ma
 transaction of the worker (`load_marking`), under the name of version and the description of
 `revisions.json`, which the chronology only orders. A slice writes nothing the platform already holds: run again, it writes nothing and
 succeeds, saying the witness is there (`witness.already_loaded`); a refusal or an error writes
-nothing and stops it in failure (1). Each story of the reference and of the projects fills its
+nothing and stops it in failure (1). A success ends with a notice, in the log (`witness.accounts_cannot_sign_in`) and on the
+error output: the accounts of the witness do not exist in the identity provider and cannot
+sign in (US-4380); `INSTALL.md` says how to create one that signs in. Each story of the reference and of the projects fills its
 slice, in its file of `waterfall.witness`, without touching the order. Its module, `waterfall.witness`, is at the top of
 the layers, imported by none: `waterfall-api` starts in it, which passes any other argument to the
 bootstrap. The service Compose offers it (service `witness`, `make service-witness`), the
@@ -945,8 +947,9 @@ touching the planning. The planning and the estimate read the structure the addr
 (`structure`, `components/context/structure.ts`) — the main one by default, a differential of an
 amendment, the own estimate of a risk —, which the revision lists (`listCostStructures`), another
 one being not found; the remaining to commit, the timelines and the tree, the main one only
-(`GridReading.chooses`). The banner names the structure read, its nature when it is not the main
-one, and offers the others of the revision (`StructureChoice`); this parameter is that of the
+(`GridReading.chooses`). The banner offers three tabs
+(`StructureTabs`) — Project, Amendments, Risks — and `StructureChoice`, beside the active tab,
+names only the amendment or the own estimate read; this parameter is that of the
 grid: the links between functions carry it only from the planning to the estimate and from the
 estimate to the planning, which read the same structure, and never towards another screen, which
 falls back on the main one (`readsStructure`, `navigation/context.ts`, #1220). The grid is mounted
@@ -996,23 +999,44 @@ cumulative of the two references at the end of the month of the amendment, null 
 a second point at the same date —, and the table writes them through `src/i18n/format.ts`, the
 zones through `Signal`. The risk matrix is a bubble cloud (`risks/risk-bubble-chart.tsx`,
 `RiskBubbleChart`, shared by the project
-and the portfolio): one `scatter` per risk state — the circle, the diamond, the triangle, which
-the legend shows —, over sixteen `markArea` of a separate series, one per cell, which
-`ChartPalette.zones` colours with the tokens of the zones (`ZoneProbes` of `signal/signal.tsx`,
-the only file that names these tokens); a zone is named in its area when its band has room for a
-line, and its edge has a stroke of its own (solid, dashed, dotted), the colour never carrying it
-alone. The axes run from zero to the end of the last level — which the server leaves without an
-upper bound, and which ECharts does not extend for an area —, to the highest bubble at most; a
-bubble is at the exact probability and share of severity of its point, and its size, bounded,
-follows the severity upwards; the tooltip says the risk, its project in the portfolio, and the
-click (`onPoint` of `Chart`, by the `id` of the datum) opens the detail of the risk in the address
-of a project, or the project of a point that `can_open` allows to open. The table of the count per
-cell (`RiskCountsTable`, `cells`) is that of the values of the figure. No bubble is reachable by
-keyboard, and it is said: the risks grid, on the same screen (project), gives the keyboard access
-to the same data, through the link of the label of each row, and in the portfolio the table of the
-heaviest and `/portfolio/projects` suffice for it (#1253). The axes stay linear, at the exact
-values (WF-IHM-0100), even if the band from 0 to 1 % of severity measures only some fifteen points
-there: a piecewise scale would distort the reading of the positions. A figure that receives
+and the portfolio): one `scatter` per zone — the three of them always, bubbles or none, so that the
+legend names them —, over sixteen `markArea` of a separate series, one per cell, with no background
+colour (#1395), their edge in the colour of the zone (`ChartPalette.zones`, from the tokens of
+`ZoneProbes` of `signal/signal.tsx`, the only file that names these tokens) and in a stroke of its
+own (solid, dashed, dotted), the zone named in its area, the colour never carrying it alone. **Both
+axes are scales by levels** (US-4350, #5684, which revises the decision of #1253):
+`risks/level-scale.ts`, a pure function, places a value from the bounds the server returns with the
+matrix (WF-REF-0160) — each level takes one unit whatever its bounds, and a value is placed in
+proportion between the two bounds of its level —, and ECharts keeps linear axes from 0 to 4, whose
+ticks (`customValues`) bear the bounds, written by `formatPercent` from the strings of the contract.
+The last level, without an upper bound, ends at 100 % for the probability, and for the severity at
+15 % of its height above the highest value drawn (`HEADROOM`), never lower than a level as tall as
+the one before it, where it ends when no value passes its lower bound; that end, which is no bound,
+bears no tick of severity. The opportunities (WF-RIS-0080) are in a band of their own, under the
+matrix (from −0.8 to −0.2 on the severity axis), the probability axis at the foot of the drawing
+(`onZero: false`). Bubbles that would cover one another are moved apart (`risks/bubble-spread.ts`, a
+pure and deterministic function): placed from the largest to the smallest, then by identifier, each
+keeps its exact place if it covers none, otherwise takes the first free place on rings around it,
+in its cell first, in its region (the matrix or the band) next, and failing that the one that
+covers the others least; covering is measured in pixels in the least room the drawing is shown in
+(560 points by 288), so that no bubble moved apart covers another at a greater width, nor in the
+exported image, short of a crowd too dense for the place. A thin line (`markLine` of the series of its zone) leads a bubble moved apart to its
+exact value, and its accessible name is laid where it is drawn. The size of a bubble, bounded,
+follows the severity upwards, its colour is that of the zone the server classes; the tooltip and
+the table of the count per cell (`RiskCountsTable`, `cells`) give the exact values. The legend is
+in the option (`legend`), hence in the exported image: a frame in the colour and the stroke of each
+zone, what the size of a bubble measures, and the band of the opportunities, these last two entries
+being series without a point, at the top of the drawing, on three lines at most at 360 points (`grid.top` of 76, short
+labels: an entry wider than the drawing would be cut off; the parcours of `risks.spec.ts` checks
+the five texts above the plot at 911 and 360 points). An opportunity keeps its diameter within
+its band (`opportunityLargest`), so as not to spill over onto the axis or the matrix; these
+figures are in `risks/bubble-frame.ts`, which the parcours reads instead of copying them.
+The tooltip says the risk, its project in the portfolio, and the click (`onPoint` of `Chart`, by
+the `id` of the datum) opens the detail of the risk in the address of a project, or the project of
+a point that `can_open` allows to open. No bubble is reachable by keyboard, and it is said: the
+risks grid, on the same screen (project), gives the keyboard access to the same data, through the
+link of the label of each row, and in the portfolio the table of the heaviest and
+`/portfolio/projects` suffice for it (#1253). A figure that receives
 `exported` offers the « Export as PNG » command (WF-IHM-0130): `exportPng` redraws it in an
 off-screen instance, in canvas rendering, at the size of an image, its title and its provenance
 (`useProvenance`) — project, revision of the calculation, what the figure is otherwise calculated on
@@ -1572,8 +1596,21 @@ chart (`RiskBubbleChart`, « Curves ») over the whole width between the cards a
 right-hand column no longer exists —, whose bubbles are the risks of the states of the filter, and
 under it the table of the count per cell, its axes named by the bounds the server renders, each
 cell by its signal and its number of risks; and, when the address names a risk (`risk`) — from a
-click on its bubble or on its label —, its detail, in a column beside the grid that keeps enough
-room to read it (the page scrolls in a window too low): notes, provision line present or withdrawn
+click on its bubble or on its label —, its detail, in a sliding panel from the right edge, over the page
+(`risk-sheet.tsx`, `ui/sheet.tsx`, US-4360): the page keeps its width, and the panel — wider than the
+old column — covers it. It is mounted while the address names the risk; Escape and its close command
+write the address without it and give the focus back to the cell of the label of the risk in the table;
+« Previous risk » and « Next risk », in its header, go through the risks of the whole list — filter
+and sort included, from one page of the table to the next — without closing it, and are unavailable
+(`aria-disabled`) at either end of the whole list, not of the page: the page reads the neighbour from
+the server (`listRisks`, same filter, same sort, one risk at `offset` ± 1); for a risk the page shown
+does not hold (direct link, bubble), the contract allowing neither to situate a risk nor to filter on
+its identifier, it reads the list by windows of 500, in the server's order, up to it. The panel is
+modal (a Radix Dialog: the focus trap and its return want it): the table and the chart underneath are
+inert, and a click outside closes it; one changes risk by previous and next, and the table and the
+chart are active again when it closes. The dialogs of its commands (« Review », « Modify ») open above
+it (Radix portals, stacked after its own, same `z-50` layer); the in-place confirmations of « Declare
+occurred » and « Delete the risk » (`ConfirmedCommand`) stay in the panel. It carries: notes, provision line present or withdrawn
 at the occurrence, with the category and the subproject the risk designates for it, by the labels
 the server resolves — the category said deactivated when it or its cost type is
 (`provision_cost_category_is_active`), the provision outside any subproject when it designates
@@ -2367,8 +2404,11 @@ command is offered.
 ### The imports and exports screen
 
 The imports and exports screen, `…/revisions/[r]/exchanges` (`frontend/src/components/exchanges/`,
-US-0260), is the FBS-4.3.4 sheet of the planning, whose header leads to it in the same context,
-like the one of the actual costs screen; an import nevertheless applies to the current revision,
+US-0260), is the FBS-4.3.4 sheet of the planning, which the « Import / Export » button of the four grids
+(planning, estimate, remaining to commit, actual costs) opens in the same context, on the nature of
+the grid (`kind`, US-4260): the screen then mounts only the import, the exports and the listed
+imports of that nature, under a choice of the natures; without `kind`, the four. An import
+nevertheless applies to the current revision,
 created if needed (WF-INTF-0090), whatever the revision read. An import is done in two steps
 (WF-ARC-0100): the command of its nature opens in the page the choice of the file — and, for an
 extraction of actual costs, the period it covers —, which a server action uploads for an import
@@ -2400,8 +2440,8 @@ screen (`ImportPart`), and shows there the report of the import its address name
 screen is guarded by the commands it exercises, and not by the mere reading of the planning (#521):
 it shows itself to a session that reads the planning, of which it is the sheet, or to which the
 project lists an import (`listsAnImport`) — an estimator, whom the estimate and the remaining to
-commit lead there when the project lists their import, available or not, the screen then
-presenting it with its conditions (`ExchangesLink`, WF-IHM-0090); it is not found for anyone else.
+commit lead there when the project lists their import, available or not, the button then
+presenting it with its conditions (`exchangesView`, `exchanges-link.ts`, WF-IHM-0090); it is not found for anyone else.
 The list of the imports, paginated by the server (`offset`, `ListPages` of
 `components/grid/list-pages.tsx`), leads to the report of each; the export request only offers the
 natures that the revision read offers to export (`exportOffers`, `export_*`) — an export, guarded
@@ -2632,7 +2672,8 @@ structure of an In progress project the estimate is read-only, the remaining to 
 line », « Indent », « Outdent », « Move up », « Move down », « Delete » — are in the context menu of
 the cells and on the keys Insert, Alt+Insert, Ctrl+Insert, Alt+Shift+→, Alt+Shift+←, Alt+Shift+↑,
 Alt+Shift+↓ and Ctrl+Delete (`structure-gestures.tsx`, pure rules in `structure-rules.ts`); the
-bar, held on one line, only offers the first task of a grid without a row. These gestures are the
+bar, held on one line, only offers the first task of a grid without a row, and nothing on the empty
+row of the planning grid, which is itself the entry of a task (below). These gestures are the
 adapter of the nodes of a structure for the engine of the gestures (`gesture-engine.tsx`,
 US-3700): an adapter per grid says which gestures a row offers, how they show and are written; the
 engine offers them in the bar, the menu and on the keys, sends their writes, tells their answers and
@@ -2652,6 +2693,19 @@ siblings (`after_node_id`), never by a rank that a filtered grid could not count
 for « Insert below » and for a line under a line; without it, a sub-task goes after the last
 sub-task, a line under a task after its last line, the lines of a task always preceding its
 sub-tasks (#1183, #1187).
+
+The grid of the planning puts an empty row under its last row (`entry-row.tsx`, US-4450): the labels
+of a suite of tasks are typed there one under the other, with no gesture of insertion and no dialog.
+The planning places it (`planning-grid.tsx`) when the structure offers the creation of a task, and
+the dense grid receives it as a property (`DenseGrid.entry`), without counting it among its rows. A
+label validated is a task, a leaf, automatic, of one day, with no predecessor, which the engine of
+the gestures writes with no dialog, counted with its other writes and waiting for them; its place,
+the next sibling of the last row shown under the same parent, is what `typedBodyOf`
+(`structure-rules.ts`) gives to the body of the creation. A refusal is told by the alert of the
+gestures, the label stays in the row, and the count of those waiting for it is announced by its
+`role="status"`. A block pasted from that row is pasted in inserting under the last row shown, and
+its dialog says « after row N » (`Pasting.fromEntry`), not « after the active task »: the active row
+is not a task.
 
 The number cell of each row is its handle (`row-selection.tsx`), in a grid whose screen moves rows
 (`RowCommands.drag`): named by the number of its row, described by the way to select and to move,
@@ -2875,7 +2929,13 @@ tooltip says:
 - **its keys**, in `<kbd>`, written according to the workstation — ⌘ on a Mac, Ctrl elsewhere —,
   each key by its name from the catalogue (`commands.keys`, `commands.macKeys`). They have only one
   source: the `keys` prop, written as `aria-keyshortcuts` names it (`"Control+Z Meta+Z"`), which
-  `CommandTooltip` sets on the control and shows at the same time (`shortcut.ts`);
+  `CommandTooltip` sets on the control and shows at the same time (`shortcut.ts`). That prop is read
+  from the register of the keys (`components/commands/shortcuts.ts`, US-4340), which declares each
+  key once, with its group, its name in the catalogue (`shortcuts.names`) and the screens where it
+  holds, those no button bears included — moving in a grid, entering a cell, selecting rows;
+  `shortcuts-guard.test.ts` refuses a key written elsewhere, a control that sets
+  `aria-keyshortcuts` without its tooltip — the cells of a grid and the frame of a frieze aside — and an entry of the register
+  nothing reads;
 - **the missing condition**, for an unavailable command (WF-IHM-0090): `unavailable`, which marks
   the control `aria-disabled` — never `disabled`, which would take it out of hover and keyboard. The
   condition describes the control, tooltip closed as well as open: by the text that already says it
@@ -5089,7 +5149,8 @@ service authenticates, and its refusal passes as it is, checked against the cont
 launches Playwright with, in its environment — never on the command line, where the password of
 Redis could be read —, `E2E_PART=service`, `WATERFALL_API_ADDRESS` (the proxy), `E2E_CONTRACT_PROXY`
 (its container), `E2E_SERVICE_DATABASE` (PostgreSQL's), `E2E_SERVICE_CACHE` (Redis's), `E2E_SERVICE_DIRECTORY`
-(OpenLDAP's), `E2E_SERVICE_WORKER` (the worker's), `WATERFALL_KEYCLOAK_ADDRESS`,
+(OpenLDAP's), `E2E_SERVICE_WORKER` (the worker's), `E2E_SERVICE_RESTORE` (the restoration
+service's), `WATERFALL_KEYCLOAK_ADDRESS`,
 `WATERFALL_FRONT_ADDRESS`, `WATERFALL_REDIS_URL` (the Redis of the platform) and
 `NODE_EXTRA_CA_CERTS` (the root of the authority of Keycloak's front end); the secret of the front's
 client, and that of Keycloak's administrator, come from the environment. The platform stays up:
@@ -5386,6 +5447,13 @@ the epic that lifts it; that epic removes the guard and its entry:
   reads included, stay guarded by `inService`; the gestures on the Kanban of
   the fake back, which keeps nothing, and the « Sub-project » submenu (`FAKE_BACK_KEEPS_NOTHING`) play
   against the fake back alone, their equivalent against the service being the path that writes.
+- `header-views.spec.ts` — the command bar of the header and its links to the views, on the estimate
+  and on the remaining to commit of the revision (US-4320): its paths are skipped against the service
+  by `inService` (`NO_VOLUME_IN_SERVICE`), because the remaining to commit of the witness, with its
+  four views, exists only in the fake back. The `@shared` tag is taken off them for that reason
+  (US-4320b): a skipped path has no seconds, and the durations of the service would never know the
+  file. **EP-36** lifts the guard (#6084); whoever lifts it puts the tag back, then runs
+  `make e2e-durations`.
 - `timelines.spec.ts` — the frieze and the focus (WF-IHM-0100-A) play against the service from
   US-1570/L3: the lines of the witness give their role calendars to the tasks (#2594). Three paths
   that write to the witness of PRJ-001, whose account of the run is no contributor (#2193), stay
@@ -6306,7 +6374,12 @@ typeface or a variable, `color-mix(`, a colour written as a whole string and the
 a `style`, whatever its value, a property that paints, borders, shadows or sets a typeface, and a
 variable, whether the key is a name or a string; and, for `fill`, `stroke`, `color` and the colours
 of an SVG, any literal or template without an expression other than `currentColor`, `none` or
-`url(…)`, wherever it is in the value, a branch included. `frontend/src/theme/colour-guard.test.ts`
+`url(…)`, wherever it is in the value, a branch included.
+Two files of the colour picker (`ui/color-palette.ts`, which holds the literals, and
+`ui/color-swatch.tsx`, which paints a swatch by `style`) are exempt: they work on the colour the
+user gives, which is data and no part of the charter; `color-picker.tsx` and `color-tint.ts` are
+not, and `color-tint.test.ts` measures the contrast of each hue.
+`frontend/src/theme/colour-guard.test.ts`
 tests it on trapped extracts, and checks that no stylesheet lives outside `src/theme/`.
 `make test-front` — `contrast.test.ts` measures each pair of tokens in both modes, `brand.test.ts`
 compares the logos and the icon with those of `docs/assets`. The contrast of the rendered screens is

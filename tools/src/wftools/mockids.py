@@ -113,6 +113,7 @@ IDENTIFIERS = (
         "nœuds du devis propre du risque 752 dans la référence, le nœud 5nn en 30nn", 3000, 3099
     ),
     Family("activités", 3100, 3109),
+    Family("tâches de fond, suite", 4000, 4099),
     Family("imports et téléversements", 0xA00, 0xAFF, hexadecimal=True),
     Family("lignes de coût réel", 0xC00, 0xC0F, hexadecimal=True),
     Family("imports de coûts réels", 0xC10, 0xCFF, hexadecimal=True),

@@ -170,6 +170,9 @@ def test_every_image_of_docker_hub_the_files_name_is_pinned_by_a_digest() -> Non
         "prom/prometheus",
         "prom/alertmanager",
         "grafana/grafana",
+        # The exporters of PostgreSQL and Redis (US-4410).
+        "prometheuscommunity/postgres-exporter",
+        "oliver006/redis_exporter",
     }
     for image in images:
         assert re.fullmatch(r"sha256:[0-9a-f]{64}", image.digest)

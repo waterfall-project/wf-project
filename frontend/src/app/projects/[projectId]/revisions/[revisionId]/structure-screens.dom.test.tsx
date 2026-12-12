@@ -13,6 +13,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { type ReactNode, startTransition } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
 import type { PageSearchParams } from "@/navigation/context";
 import { type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
@@ -100,7 +101,7 @@ async function tree({ Page, route, nodes }: Screen, search: string): Promise<Rea
   });
   return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
-      {read}
+      <TaskTracker>{read}</TaskTracker>
     </NextIntlClientProvider>
   );
 }
@@ -144,16 +145,11 @@ async function chooseLot() {
   await userEvent.click(screen.getByRole("radio", { name: `Lot${NB}: Lot 1` }));
 }
 
-/** Choose the amendment 2 in the banner, the main structure read. */
+/** Choose the amendment 2 in the banner, by its tab, the main structure read. */
 async function chooseAmendment() {
   await userEvent.click(
-    within(screen.getByRole("region", { name: "Contexte de lecture" })).getByRole("button", {
-      name: `Changer de structure, «${NB}Structure principale${NB}» lue`,
-    }),
-  );
-  await userEvent.click(
-    within(screen.getByRole("menu")).getByRole("menuitemradio", {
-      name: "Avenant 2 — reprise des essais",
+    within(screen.getByRole("region", { name: "Contexte de lecture" })).getByRole("tab", {
+      name: /^Avenants/,
     }),
   );
 }
@@ -438,14 +434,14 @@ describe("the note of an amendment in arrears (US-2640)", () => {
   const GESTURES = ["Mettre à jour l’avenant", "Abandonner l’avenant", "Contractualiser l’avenant"];
 
   it.each([PLANNING, ESTIMATE])(
-    "says on the $name that the amendment read is late [US-2640]",
+    "says on the $name that the amendment read is out of date [US-2640]",
     async (shown) => {
       server.answers = {
         ...server.answers,
         "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures_amendments",
       };
       render(await tree({ ...shown, nodes: "nodes_amendment" }, `structure=${LATE}`));
-      expect(screen.getByRole("note")).toHaveTextContent(/L’avenant .* est en retard/);
+      expect(screen.getByRole("note")).toHaveTextContent(/L’avenant .* est à actualiser/);
     },
   );
 

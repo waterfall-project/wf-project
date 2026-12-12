@@ -42,6 +42,8 @@ from waterfall.platform.database import CODE_POINTS, Base, UtcDateTime, bounded,
 # the main one, an amendment (a differential), the own estimate of a risk (EP-08), and the base of a
 # differential, which no operation serves (US-3050, migration ``0038``).
 STATUSES = ("draft", "marked")
+# The status of the current revision of a project: at most one a project (WF-REV-0010).
+DRAFT = "draft"
 STRUCTURE_KINDS = ("main", "amendment", "risk", "base")
 # The bounds the contract puts on a name of version and on a label of structure, and on a year.
 VERSION_NAME_LENGTH = 100
@@ -219,6 +221,11 @@ class CostStructure(Audited):
             ondelete="RESTRICT",
         ),
         CheckConstraint("pruned_revision_id IS NULL OR kind = 'risk'", name="pruned_of_its_kind"),
+        # Only a differential or an own estimate goes out of date, and says since when (EP-42).
+        CheckConstraint(
+            "out_of_date_since IS NULL OR kind IN ('amendment', 'risk')",
+            name="out_of_date_of_its_kind",
+        ),
         *bounded("label", LABEL_LENGTH),
         # What a revised row of the planning names: the structure with its revision (EP-06).
         UniqueConstraint("project_id", "id", "revision_id"),
@@ -271,6 +278,11 @@ class CostStructure(Audited):
     # The marked revision against whose main structure the differences of an own estimate pruned
     # are exact; null for an own estimate whole, and for any other kind (EP-30).
     pruned_revision_id: Mapped[UUID | None]
+    # The instant of the first write of the main structure of its revision that a differential, or
+    # an own estimate, did not receive: written by that write (``structures._counted``), cleared by
+    # its update (``rebased_structure``), taken up by the copy of its revision; null while it is up
+    # to date, and for one out of date since before the column (US-4230, migration ``0068``).
+    out_of_date_since: Mapped[datetime | None] = mapped_column(UtcDateTime)
 
 
 class OwnEstimateAbandonment(Base):

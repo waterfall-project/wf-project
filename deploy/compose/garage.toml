@@ -16,3 +16,12 @@ rpc_public_addr = "127.0.0.1:3901"
 [s3_api]
 s3_region = "us-east-1"
 api_bind_addr = "[::]:3900"
+
+# Its API of administration serves its metrics alone (US-4410), to the bearer of the token of the
+# metrics, which comes from the environment too (GARAGE_METRICS_TOKEN): Prometheus, through the proxy
+# in TLS of the storage. A request without it is refused, even where no token is given — the
+# platforms of development and of the tests —, and no token of administration is set: every other
+# route of this API is refused.
+[admin]
+api_bind_addr = "[::]:3903"
+metrics_require_token = true

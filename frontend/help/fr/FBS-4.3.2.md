@@ -15,6 +15,8 @@ Les gestes de structure, dans le menu d’une cellule et à leurs touches :
 - **Supprimer** (`Ctrl+Suppr`) supprime la ligne active ; une récapitulative, après confirmation, avec ses subordonnées, leurs lignes et leurs liaisons.
 - **Chronologies** coche les chronologies auxquelles la tâche est inscrite ; **Suivi temps/temps** inscrit un jalon au suivi des jalons contractuels. **Créer une chronologie…** en crée une, quand le projet n’en a pas.
 
+**La ligne vide**, sous la dernière ligne de la grille, crée des tâches à la suite sans dialogue : tapez un libellé dans sa cellule _Libellé_, puis `Entrée` ; la tâche est créée comme par `Inser` sous la dernière ligne affichée — après une récapitulative repliée, à son niveau ; à la racine dans une grille sans tâche —, et une nouvelle ligne vide l’attend, la cellule active restant dessous. `Échap`, ou un libellé laissé vide, ne crée rien ; une création refusée est signalée sur la ligne vide, qui garde le libellé tapé, et les libellés tapés ensuite attendent qu’il soit ressaisi (la ligne les compte). Chaque tâche ainsi créée s’annule une à une par **Annuler**. Un bloc collé sur la ligne vide ouvre le collage en insérant, sous la dernière ligne affichée ; dans une grille sans tâche, l’écran dit qu’il attend une première tâche. La ligne vide n’a pas de numéro, n’est ni sélectionnée, ni copiée, ni déplacée, et n’est pas offerte sous une comparaison, sur une révision marquée, sous un filtre ou une recherche.
+
 Les gestes et la saisie ne sont offerts que là où la structure lue liste « Modifier le planning » disponible. Une écriture en cours retient les gestes suivants jusqu’à la relecture de la grille, qui se dit occupée.
 
 ## Ses colonnes et ses valeurs calculées

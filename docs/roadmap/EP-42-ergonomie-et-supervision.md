@@ -116,7 +116,9 @@ Modifications du contrat, que la conception arrête ; le contrat est figé (`doc
 - le refus déclaré du lien de fixation et du renvoi de l'invitation pour un compte que le
   fournisseur d'identité ne connaît pas (`createPasswordSetupLink`, `resendInvitation`, US-4380) ;
 - la condition qui manque aux deux mêmes commandes quand le compte détient une permission que
-  l'appelant n'a pas (`listUsers`, US-4390).
+  l'appelant n'a pas (`listUsers`, US-4390) ;
+- un filtre optionnel sur la nature des imports, `kind`, dont `meta.total` tient compte
+  (`listImports`, US-4260/L3, #6132, auteur, 2026-12-10).
 
 ## Préalables
 
@@ -206,6 +208,27 @@ que celle du 2026-12-09 lève — EP-42 la réalise (US-4450) :
 - #4328 — discussion : grille de planning : saisir une suite de tâches dans une ligne vide en bas,
   comme MS Project
 
+Relevés à la revue locale d'US-4200/L3, le 2026-12-09 ; un lot ajouté, US-4200b #6068, sonnet,
+« Pas avec » US-4320 (décision de l'auteur du 2026-12-09) :
+
+- #6057 — front : la boîte d'« Écarts seulement » du bandeau se règle sur les entrailles de
+  `DifferencesButton` : une prop de taille, et plus de sélecteurs descendants dans `FoldSlot` ;
+- #6058 — front : les tests `.dom` d'« Écarts seulement » ne prouvent ni `DenseGrid` ni le `dd` de
+  `FoldSlot` : compter les `dd`, et rendre `DenseGrid` ou renvoyer à l'e2e en le disant.
+
+Relevés en livraison, le 2026-12-10 ; quatre lots ajoutés (décision de l'auteur) :
+
+- US-4420b #6123, opus, sans dépendance : #6121 — un écouteur `after_commit` se déclenche à la
+  libération d'un point de sauvegarde, et le fichier d'un import est supprimé avant le commit de fin
+  de la tâche (même mécanisme dans `platform/tasks.py` et `worker/identity_sync.py`) ; #6122 — quatre
+  mineurs de la revue d'US-4420/L2 ;
+- US-4410b #6124, opus, après US-4410/L2, « Pas avec » US-4430 : #6103 — aucune NetworkPolicy ne
+  réserve les ports des exportateurs à Prometheus ; #6100 — `GOMEMLIMIT` ; #6106 — l'essai de
+  montée ne lit pas l'exportateur ;
+- US-4340b #6125, sonnet : #6112, #6110, #6114 — le panneau des raccourcis ;
+- US-4450b #6126, sonnet, après US-4450 : #6115, #6116, #6117 — la ligne vide de la grille de
+  planning.
+
 ## Conception
 
 Écrite le 2026-12-08, contre `main` à b16ccc7c0 — EP-30 livré, la spécification 1.0.13 fusionnée —,
@@ -262,6 +285,14 @@ La colonne est écrite en trois endroits de `core/revisions/interface`, et nulle
 - la copie d'une révision (`bases`, `structures.copy_structures`) la reprend avec l'état : une
   structure copiée à actualiser (`NEVER_BORNE`) garde sa date.
 
+Trois passages restent hors de ces écritures, et c'est voulu (décision de l'auteur du 2026-12-10,
+#6097) : le changement du taux d'une catégorie que seul un devis propre emploie
+(`own_estimates.py`, #5083) le pose à actualiser sans écrire la principale, donc **sans date** ; le
+rétablissement d'un devis propre supprimé (`risks/undoing.py`, `own_estimate_birth.py`) reprend
+`main_lock_version` et non la date, et sort **sans date** ; la recomposition d'un devis propre
+élagué (#6025) n'écrit pas la date et **garde** celle qu'il portait. « À actualiser sans date » est
+un état que l'écran sait dire.
+
 La date et l'état « à actualiser » tiennent au même compteur : une structure cesse d'être à jour
 quand la structure principale ne porte plus le compteur qu'elle a retenu (`bears_main_counter`), et
 c'est `_counted` qui le fait avancer. Vérifié dans `main` le 2026-12-08, chemin par chemin — tous
@@ -278,7 +309,7 @@ ou par `structure_counted` (une écriture qui ne déplace aucune date, `Write.co
 | fusion d'un avenant | `replayed` sur la structure principale (`planning/merging_writing.py`) |
 | survenance d'un risque | la même fusion, en mode survenance (`merge_parts`, `risks/applying.py`) |
 | annulation et rétablissement | `redated_structure` (`planning/restoring.py`) |
-| mise à jour des taux, changement de calendrier ou d'inflation du référentiel et du projet | `reschedule` (`estimate/keeping.py`, `planning/interface/reference.py`) |
+| mise à jour des taux, changement de calendrier ou d'inflation du référentiel et du projet | `reschedule` (`estimate/keeping.py`, `planning/interface/reference.py`) — sauf le taux d'une catégorie que seul un devis propre emploie (#6097, ci-dessus) |
 
 Les trois écritures directes de `lock_version` hors de `_counted` ne visent jamais une structure
 principale : le devis propre consommé par sa survenance et son renommage (`structures.py`), le
@@ -296,6 +327,9 @@ sur une base que l'exploitant fournit.
 Six issues « contrat », une par modification, tranchées avant le lot qui les écrit ; une entrée de
 `docs/api/DECISIONS.md` chacune. `info.version` passe de `1.1.0` à `1.2.0` : tout est ajout, rien
 n'est retiré ni renommé.
+
+Note de réalisation : la base était déjà `1.3.0` à l'ouverture du lot ; le contrat est posé à `1.4.0`
+(entrée « La version 1.4.0 » de `docs/api/DECISIONS.md`), non à `1.2.0`.
 
 | # | Schéma ou opération | Ce qui change | US |
 |---|---|---|---|
@@ -388,12 +422,63 @@ ne sont pas des métriques de Waterfall : elles viennent de Keycloak (US-4410).
   points de métriques restent en HTTP sur le réseau interne (TFX-09).
 - **Prometheus** : quatre jobs de plus dans `deploy/compose/prometheus.yml`, que le chart lit par
   `_prometheus.tpl` ; aucune règle d'alerte nouvelle (`prometheus-alerts.yml` inchangé).
+- **Réalisé par US-4410/L1, vérifié sur les images épinglées le 2026-12-09** : Keycloak 26.8.2 ne
+  connaît pas d'événement `login_error` ; l'image retient `KC_EVENT_METRICS_USER_EVENTS=login`, une
+  connexion refusée étant un événement `login` dont l'étiquette `error` porte le motif
+  (`keycloak_user_events_total`, compté sans écouteur déclaré dans le royaume) ; son port de gestion
+  est lié à un réseau `keycloak-management` que Prometheus seul rejoint sous Compose, et une
+  NetworkPolicy ne l'ouvre qu'à Prometheus dans le chart. La version de Garage v2.6.0 se lit de
+  `garage_build_info{version}`, que Prometheus collecte par le mandataire TLS du stockage
+  (`storage:3903`, seul `/metrics` servi), sans règle d'alerte ; dans le chart, où Garage et son
+  mandataire partagent le réseau du pod, Garage sert son administration sur 127.0.0.1:3904. Garage
+  ne relisant sa configuration qu'au démarrage, la montée de L1 remplace le pod du stockage :
+  l'essai de montée (`make chart-upgrade`) admet ce remplacement quand l'empreinte
+  `checksum/configuration` du pod du stockage change, comme il admet un changement d'image, et
+  seulement pour lui — Redis et PostgreSQL restent tenus, #4089 protégeant les sessions que Redis
+  garde (décision de l'auteur du 2026-12-09, #5967). L1 ajoute les jobs `storage` et `keycloak`, L2
+  ceux des deux exportateurs.
 - **Images** : épinglées par empreinte, ajoutées à la liste que `wftools.images` et le miroir du
-  réseau isolé recopient, et à l'inventaire des licences (Apache-2.0 pour les deux exportateurs).
+  réseau isolé recopient, et à l'inventaire des licences, que `deploy/compose/README.md` tient (Apache-2.0 pour
+  `postgres_exporter`, MIT pour `redis_exporter` ; décision de l'auteur du 2026-12-10, #6099).
+  Constaté par L2 : `redis_exporter` est sous licence MIT, lue de son `LICENSE` et de l'étiquette
+  `org.opencontainers.image.licenses` de l'image ; le dépôt n'a aucun inventaire des licences, et
+  celles des images de tiers sont écrites dans `deploy/compose/README.md`, à la suite de celle de
+  Redis.
 - **Mémoire** : mesurée comme en US-2810 (`make` de mesure exclusif), bornes posées dans le Compose
   et le chart ; le total relevé s'écrit dans le commentaire de `compose.prod.yaml`.
 - **Tableau des flux** : la notice (`docs/exploitation/`) nomme les quatre flux de collecte
   nouveaux sous TFX-09.
+- **Réalisé par US-4410/L2, vérifié sur les images épinglées le 2026-12-09** :
+  `prometheuscommunity/postgres-exporter` v0.21.1 et `oliver006/redis_exporter` v1.99.0, de Docker
+  Hub, épinglés par l'empreinte de leur index. La licence de `redis_exporter` est MIT, et non
+  Apache-2.0 (son `LICENSE` et l'étiquette `org.opencontainers.image.licenses` de l'image) ; aucun
+  inventaire des licences des images de tiers n'existant, les deux licences sont dites à côté de
+  celle de Redis, dans `deploy/compose/README.md`. Vérifié à côté d'un PostgreSQL 18 et d'un Redis 8
+  en TLS : `pg_up 1` et `redis_up 1`, chaque collecteur par défaut de `postgres_exporter` réussi par
+  le rôle `waterfall_monitor`, la connexion de l'exportateur en TLSv1.3 (`pg_stat_ssl`), et
+  `pg_up 0` et `redis_up 0` avec une autre racine — le certificat est bien vérifié. L'exportateur de
+  PostgreSQL se connecte à la base `postgres`, qui ne porte aucune table de Waterfall : ses
+  collecteurs par table ne nomment aucune partition, donc aucun projet. `pg_monitor` lui donne
+  pourtant `pg_read_all_stats` — le texte des requêtes en cours des autres sessions — et `CONNECT`,
+  donné à `PUBLIC`, lui ouvre chaque base, son catalogue et non ses tables : la notice le dit. Le
+  rôle est créé par un service `monitor-database-role` sous Compose, et dans le chart par un Job
+  `post-install,post-upgrade` à lui, avec un mot de passe de plus,
+  `WATERFALL_MONITOR_DATABASE_PASSWORD`, que le chart ne demande qu'avec son PostgreSQL : non par le
+  Job des migrations, `pre-upgrade`, qui tourne avant que le Secret du chart, qui n'est pas un hook,
+  reçoive la clé — une plateforme installée avant ne serait pas montée. Un test du chart veut qu'un
+  hook `pre-upgrade` ne lise que les clés d'une installation antérieure. `redis_exporter` sert
+  `/scrape?target=`, qui envoie le mot de passe de Redis à une adresse quelconque, en clair pour
+  `redis://` (vu sur l'image épinglée) : il est fermé (`REDIS_EXPORTER_DISABLE_SCRAPE_ENDPOINT`) ;
+  le `/probe` de `postgres_exporter` n'envoie, lui, aucun mot de passe. Les
+  exportateurs du chart sont des Deployments à part, sous des Services sans tête, qui montent la
+  seule clé `ca.crt` du Secret de l'autorité, sans conteneur d'initialisation : rien de leur pod ne
+  suit l'image de Waterfall, et ni le pod de PostgreSQL ni celui de Redis ne changent (le gabarit du
+  premier ne porte aucune empreinte du ConfigMap `files`, auquel le script s'ajoute). Mémoire
+  mesurée en tour exclusif (`slots.py run --exclusive`), vingt relevés de `docker stats` : 8,3 à
+  9,8 Mio pour `postgres_exporter`, 7,2 à 9,3 Mio pour `redis_exporter`, bornés à 64 Mio chacun,
+  `GOMEMLIMIT` à 48 Mio sous Compose comme dans le chart ;
+  5,9 Gio au pic pour la plateforme à ses limites. L'essai de production lit `pg_up` et `redis_up`
+  là où Prometheus les collecte.
 
 Le tableau de bord (`deploy/compose/grafana-dashboard.json`, que le chart lit par un lien) devient
 cinq fichiers : « Plateforme Waterfall » et un par composant, provisionnés par
@@ -416,8 +501,8 @@ garde ses props (`reading`, `computedOn`, `restricts`, `breakdown`, `difference`
   de la structure principale, du premier avenant ou du premier devis propre), et
   `structure-choice.tsx` réduit à la nature de l'onglet actif ;
 - `BaseFacts` devient le bouton « Comparer à… », poussé à droite (`ml-auto`), `BaseChoice` gardé ;
-  « Écarts seulement » (`grid/difference-filter-toggle.tsx`) vient à côté quand une base est
-  choisie ;
+  « Écarts seulement », le bouton de repli de la grille comparante (`grid/folded-runs.tsx`),
+  vient à côté quand une base est choisie, dessiné dans le bandeau par `grid/fold-slot.tsx` ;
 - les pastilles de filtres passent sur une seconde ligne, présente seulement quand il y en a.
 
 Les clés `contextBanner.*` du catalogue changent ; les parcours qui lisent le bandeau
@@ -501,8 +586,9 @@ superposées est une seconde fonction pure, déterministe. Le détail passe de l
 à `ui/sheet.tsx`, piloté par le même paramètre d'adresse.
 
 **Le reste.** `CardRow` (`portfolio/portfolio-value.tsx`) et `FiguresGrid` (`figures-card.tsx`)
-perdent `items-start`, leurs cartes prenant `h-full`. Les deux graphiques de charge partagent une
-fonction `chart/capacity-axis.ts`. `planning-cells.tsx` bascule le mode ; `cell-editor.tsx` donne à
+perdent `items-start`, leurs cartes prenant `h-full`. L'histogramme de la charge agrégée borne son
+axe par `chart/capacity-axis.ts` ; le graphique d'un projet, qui ne dessine pas de capacité (#375,
+option b), garde son axe borné par la charge (#5957). `planning-cells.tsx` bascule le mode ; `cell-editor.tsx` donne à
 `NativeSelect` une largeur minimale en position absolue au-dessus de la grille. La chronologie
 (`gantt/timeline-chart.tsx`, `timeline-commands.tsx`, `gantt-image.ts`) lit `colors` à côté de
 `lanes` ; le sélecteur est `ui/color-picker.tsx`, la teinte du libellé une fonction de la luminance
@@ -551,6 +637,7 @@ relative (WCAG).
 | Aucune alerte nouvelle | des alertes sur les métriques des composants : WF-OBS-0030 nomme les siennes, et leurs seuils sont une décision d'exploitation à part |
 | L'échelle par niveaux est calculée par le front, de bornes que le service rend | des positions rendues par le service : de la mise en page dans le contrat ; les valeurs exactes restent celles du service |
 | Le sélecteur de couleur : palette en pastilles et champ natif (auteur, 2026-12-08) | une bibliothèque, un composant d'un registre tiers |
+| Le garde des couleurs de la charte (`COLOUR_SYNTAX`) exempte `ui/color-palette.ts` et `ui/color-swatch.tsx`, et eux seuls, un test le prouvant (auteur, 2026-12-10, #5954) : la couleur d'une tâche est une donnée de l'utilisateur, pas de la charte | une couleur d'exécution permise partout : un mécanisme à concevoir, qui ouvrirait la porte aux couleurs hors charte dans tout le front ; un `eslint-disable` : interdit (`noInlineConfig`) |
 | La saisie d'une suite de tâches en bas du planning entre dans EP-42 (auteur, 2026-12-09), contre la décision du 2026-11-30 qui la tenait hors du MVP (README de la roadmap, EP-31) | la laisser « à trancher, selon les retours des utilisateurs » : EP-31 livré, l'auteur ne les attend plus |
 | La tâche de la ligne vide suit la dernière tâche affichée, à son niveau (auteur, 2026-12-09) | toujours à la racine : la ligne vide se trouverait sous une sous-tâche sans la suivre |
 | Une ligne vide, en bas, dans le planning seul, absente sous un filtre ou une recherche (auteur, 2026-12-09) | sous chaque récapitulative dépliée : une ligne de plus par récapitulative ; dans le devis et le reste à engager : Inser y crée une ligne, qui demande une catégorie et une quantité ; présente sous un filtre : la tâche créée pourrait disparaître de la vue |
@@ -564,7 +651,7 @@ relative (WCAG).
 
 ## US-4200 — Le bandeau du contexte tient en une ligne : la révision, la structure en onglets, « Comparer à… »
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0020-A`
 - **opérations** : `getProject`, `getRevision`, `listRevisions`, `listCostStructures`
 - **issue** : 5937
@@ -583,7 +670,7 @@ trouver sans le chercher comment lire un avenant, un devis de risque ou une comp
 - `WF-IHM-0020-A` — « Depuis la même grille, il ouvre une autre révision du projet sans passer par l'historique. » : par le bouton-sélecteur de la révision, dont la liste donne pour chaque révision son nom, son état et, pour la révision en cours, le nom de version dont elle est issue.
 - propre à l'US : le bandeau tient en une ligne de 32 px, sans carte, à 1366 px de large ; il passe à deux lignes sur un écran étroit, et aucune commande n'y devient inatteignable à 150 % d'agrandissement (WF-IHM-0100).
 - propre à l'US : pour la révision en cours, le bouton porte en clair sa mention et le nom de version de la révision marquée dont elle est issue (« En cours · issue de v1.2 »), et non à la seule info-bulle (décision de l'auteur du 2026-12-08, pour tenir la lettre de WF-IHM-0020).
-- propre à l'US : « Structure » devient trois onglets — « Projet », « Avenants », « Risques » —, chacun des deux derniers avec le nombre de ses structures ; un onglet sans structure n'est pas offert, et un projet sans avenant ni risque n'a pas d'onglets. Le mot « structure » ne figure plus à l'écran. Un avenant fusionné ou un devis propre consommé est dit tel dans la liste de son sélecteur.
+- propre à l'US : « Structure » devient trois onglets — « Projet », « Avenants », « Risques » —, chacun des deux derniers avec le nombre de ses structures ; un onglet sans structure n'est pas offert, et un projet sans avenant ni risque n'a pas d'onglets. Le mot « structure » ne figure plus dans le bandeau (décision de l'auteur du 2026-12-09, #6041 : « Structure principale » est une donnée, et les messages des grilles et des dialogues restent). Un avenant fusionné ou un devis propre consommé est dit tel dans la liste de son sélecteur.
 - propre à l'US : la description de la révision quitte le bandeau (décision de l'auteur du 2026-12-08, qui revient sur US-3750 pour le bandeau seul) : la liste du sélecteur de révision offre, pour la révision lue, un lien « Description » qui l'ouvre mise en forme ; elle reste à l'historique des révisions (WF-REV-0090).
 - propre à l'US : la révision du calcul d'un indicateur lu à une date (#363) garde sa mention dans le bandeau.
 - propre à l'US : le sélecteur de révision, les onglets, le sélecteur voisin et « Comparer à… » s'atteignent et s'emploient au clavier, les onglets suivent le motif des onglets (flèches, un seul arrêt de tabulation), chacun a un nom accessible qui dit ce qu'il lit, et leur cible fait au moins 24 px de haut.
@@ -601,7 +688,7 @@ Exporter » et les boutons de l'en-tête (US-4260, US-4320).
 
 ## US-4210 — Dans le menu, l'état du projet se lit sans couleur pleine
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — présentation de l'en-tête du menu
 - **opérations** : `getProject`
 - **issue** : 5941
@@ -621,7 +708,7 @@ porte, **afin de** le lire sans qu'une pastille vive tranche sur le fond du menu
 
 ## US-4220 — La description d'une révision se saisit au marquage, sur un gabarit
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-REV-0020 et WF-REV-0090 sont tenues telles qu'elles sont : la description se joint au marquage et reste facultative
 - **opérations** : `createRevision`, `markRevision`, `listRevisions`, `compareRevisions`
 - **issue** : 5942
@@ -645,7 +732,7 @@ guidé par un gabarit, **afin de** dire ce qui a changé une fois que je le sais
 
 ## US-4230 — La page des révisions rassemble ce qui dépend du projet, et dit « à actualiser »
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-REV-0110, WF-REV-0050 et WF-RIS-0070 sont tenues par EP-08 et EP-30 ; l'US en rassemble les états sur un écran et en reprend les termes
 - **opérations** : `listCostStructures`, `listRisks`, `rebaseCostStructure`, `getStructureRebaseReport`, `listRevisions`
 - **issue** : 5929
@@ -676,7 +763,7 @@ sans compte rendu (WF-RIS-0070).
 
 ## US-4240 — Un avenant à actualiser dont la mise à jour ne signale rien se met à jour sans confirmation
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-REV-0110-A`
 - **opérations** : `listCostStructures`, `getStructureRebaseReport`, `rebaseCostStructure`, `getStructureMergeReport`, `mergeCostStructure`
 - **issue** : 5936
@@ -696,7 +783,7 @@ que lorsque j'ai une décision à prendre (#5675).
 - propre à l'US : à l'ouverture de la grille d'un avenant à actualiser de la révision en cours, par qui peut le mettre à jour, la mise à jour dont le compte rendu ne signale rien est appliquée sans confirmation, et la grille présente ce que le projet a reçu ; un avis dit qu'elle a eu lieu.
 - propre à l'US : à la contractualisation d'un avenant à actualiser, la même mise à jour est appliquée d'abord, puis le compte rendu de la fusion est présenté ; quand elle garde une valeur ou est refusée, la contractualisation n'aboutit pas et le dit, la mise à jour restant proposée.
 - propre à l'US : qui lit la grille sans pouvoir mettre l'avenant à jour le lit tel qu'il est, dit à actualiser ; une révision marquée n'est jamais mise à jour.
-- propre à l'US : le journal d'audit inscrit la mise à jour d'office comme celle que l'utilisateur demande, à son nom.
+- propre à l'US : le journal d'audit traite la mise à jour d'office comme celle que l'utilisateur demande : ni l'une ni l'autre n'y est inscrite, WF-SEC-0030 ne comptant pas la mise à jour d'une structure parmi les actions journalisées (#6206).
 
 **Notes de réalisation.** Le devis propre d'un risque suit déjà cette règle à l'ouverture de sa
 grille, au réexamen, à la survenance, au marquage et à la fusion (WF-RIS-0070-A, EP-30) : rien n'y
@@ -708,7 +795,7 @@ change. La mise à jour n'est pas annulable (WF-IHM-0110).
 
 ## US-4250 — L'historique des révisions montre le parcours des avenants, dessiné et en mots
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-REV-0070-A`
 - **opérations** : `listRevisions`, `listCostStructures`
 - **issue** : 5933
@@ -732,6 +819,16 @@ avenants sans ouvrir chaque révision (#5676, #5678).
 `CostStructure` ne porte pas la lignée d'un différentiel d'une révision à la suivante : c'est une
 modification du contrat (« Opérations du contrat »).
 
+Réalisation de L2 : le tronc est en haut à la révision la plus récente, dans l'ordre du service ;
+chaque ligne dessine son SVG sur toute sa cellule, un pixel au-delà de ses bords, ses traits tirés
+depuis le milieu de la ligne jusqu'au-delà de la cellule, qui les coupe. La révision de référence
+porte un anneau, la révision en cours un point creux ; un avenant abandonné s'arrête sur une croix
+dans la révision qui le dit abandonné. Les quatre couloirs prennent les teintes des séries des
+courbes (`chart-1` à `chart-4`), déjà mesurées dans les deux modes. La colonne « Avenants » nomme,
+en plus de l'état, la révision de création et celle de la fin du parcours, lue sur la mention de la
+révision où il finit. La table n'a ni tri ni filtre autre que l'ordre du service : le graphe y est
+toujours présenté.
+
 **Hors périmètre.** Les survenances de risque sur le tronc et les devis propres des risques, qui se
 lisent au panneau d'US-4230.
 
@@ -739,7 +836,7 @@ lisent au panneau d'US-4230.
 
 ## US-4260 — Le même accès aux imports et aux exports sur chaque grille, et l'export sans la quitter
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — accès aux échanges de fichiers, que la spécification ne place pas
 - **opérations** : `getProject`, `getRevision`, `requestExport`, `getBackgroundTask`, `getBackgroundTaskResult`, `openImport`, `listImports`, `listCostImports`
 - **issue** : 5944
@@ -755,7 +852,7 @@ ni retrouver mon fichier parmi quatre natures (#5657).
 - propre à l'US : il ouvre la page des échanges sur la nature de la grille d'où l'on vient : seuls son import, ses exports et l'historique de ses imports y sont présentés ; un sélecteur en tête mène aux autres natures, et l'adresse porte la nature.
 - propre à l'US : l'entrée du menu latéral reste, et ouvre la page entière, les quatre natures.
 - propre à l'US : à côté, un bouton « Exporter » exporte sans quitter la grille : un menu propose les formats que le service liste pour cette grille et la structure lue ; le fichier se télécharge quand il est prêt, l'attente et le refus sont dits sur place. Une grille dont le service ne liste aucun export — les coûts réels aujourd'hui — n'a pas ce bouton.
-- propre à l'US : sur une révision marquée, l'import n'est pas offert et l'export le reste.
+- propre à l'US : sur une révision marquée, les imports du planning, du devis et du reste à engager ne sont pas offerts et l'export le reste ; l'import des coûts réels, qui n'écrit pas dans la révision, reste offert (WF-INTF-0140) (#6148).
 
 **Notes de réalisation.** EP-31 réécrit les exports de l'annexe B et la page des échanges : l'US
 part de ce qu'il livre.
@@ -767,7 +864,7 @@ d'en-tête (US-4320).
 
 ## US-4270 — Les tables de ventilation mensuelle s'exportent en fichier Excel
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0130-A`
 - **opérations** : `requestExport`, `getBackgroundTask`, `getBackgroundTaskResult`, `getProjectSpending`, `getProjectWorkload`, `getPortfolioWorkload`
 - **issue** : 5947
@@ -799,7 +896,7 @@ est déjà une dépendance du back.
 
 ## US-4280 — La date de début de planning se range dans un menu « Réglages du planning »
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-PLA-0020 est tenue telle qu'elle est ; seul l'emplacement du réglage change
 - **opérations** : `listCostStructures`, `updateCostStructure`
 - **issue** : 5951
@@ -820,7 +917,7 @@ ligne permanente au-dessus de la grille, **afin de** rendre cette ligne au plann
 
 ## US-4290 — Le mode de planification se bascule dans sa cellule, et une liste n'est plus bornée par sa colonne
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — saisie dans une grille
 - **opérations** : `updateTaskFacet`, `listNodes`
 - **issue** : 5952
@@ -842,7 +939,7 @@ illisible, **afin de** passer d'automatique à manuel d'une touche (#5680).
 
 ## US-4300 — L'utilisateur donne une couleur aux tâches et aux jalons d'une chronologie
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PLA-0140-A`
 - **opérations** : `listTimelines`, `getMe`, `updateMyPreferences`
 - **issue** : 5953
@@ -874,7 +971,7 @@ Les couleurs du Gantt.
 
 ## US-4310 — Les cartes d'une même rangée ont la même hauteur
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — mise en page
 - **opérations** : aucune
 - **issue** : 5956
@@ -892,7 +989,7 @@ lire une rangée alignée (#5648).
 
 ## US-4320 — Les boutons de l'en-tête d'une page suivent une seule règle
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — présentation commune des écrans
 - **opérations** : aucune
 - **issue** : 5943
@@ -914,7 +1011,7 @@ pages, **afin de** les reconnaître sans les déchiffrer un à un (#5681).
 
 ## US-4330 — L'histogramme de la charge se lit quand la charge est très en dessous de la capacité
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-PTF-0060 est tenue telle qu'elle est ; seule l'échelle du graphique change
 - **opérations** : `getPortfolioWorkload`, `getProjectWorkload`
 - **issue** : 5957
@@ -928,7 +1025,7 @@ périmètre la dépasse de loin, **afin de** lire la charge et non un graphique 
 - propre à l'US : sinon, l'axe monte jusqu'à la capacité et sa ligne est dessinée, comme aujourd'hui.
 - propre à l'US : le seuil qui fait passer de l'un à l'autre est une constante nommée du graphique, éprouvée de part et d'autre.
 - propre à l'US : avec une capacité de 1 360 666,67 h et une charge de 1 900 à 22 189,02 h par mois, chaque barre est visible.
-- propre à l'US : le graphique du plan de charge d'un projet suit la même règle ; l'image PNG exportée rend ce que l'écran montre, l'étiquette de la capacité comprise.
+- propre à l'US : le graphique du plan de charge d'un projet, qui ne dessine pas de capacité (#375, option b), garde son axe borné par la charge, sans ligne hors champ ni étiquette ; l'image PNG exportée de l'histogramme rend ce que l'écran montre, l'étiquette de la capacité comprise (#5957).
 - propre à l'US : le signalement d'un mois au-dessus de 100 % et celui d'une sous-charge ne changent pas.
 
 **Hors périmètre.** Une bascule d'échelle et le taux de charge à la place des heures — écartés
@@ -938,7 +1035,7 @@ périmètre la dépasse de loin, **afin de** lire la charge et non un graphique 
 
 ## US-4340 — Un panneau des raccourcis clavier, alimenté par un registre unique
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-IHM-0100 est tenue telle qu'elle est ; l'US donne une vue d'ensemble des touches
 - **opérations** : aucune
 - **issue** : 5958
@@ -962,7 +1059,7 @@ nouveaux raccourcis.
 
 ## US-4350 — Le nuage des risques sur une échelle par niveaux, avec sa légende
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-RIS-0040 est tenue telle qu'elle est ; l'US change l'échelle des axes du graphique, que la spécification ne fixe pas
 - **opérations** : `listRisks`, `getProjectRiskMatrix`, `getPortfolioRisks`, `getReferenceSettings`
 - **issue** : 5961
@@ -992,7 +1089,7 @@ réexamen précédent — écartées (#5684).
 
 ## US-4360 — Le détail d'un risque s'ouvre dans un panneau glissant
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-RIS-0040 est tenue telle qu'elle est ; seul l'emplacement du détail change
 - **opérations** : `listRisks`, `getRisk`, `listRiskReviews`
 - **issue** : 5962
@@ -1006,7 +1103,7 @@ réexamen précédent — écartées (#5684).
 - propre à l'US : il est plus large que le volet actuel de 24 rem, pour l'historique des réexamens.
 - propre à l'US : l'adresse de la page continue de désigner le risque ouvert, et un lien direct l'ouvre ; Échap et sa commande le ferment, et le focus revient à la ligne du risque.
 - propre à l'US : deux commandes « précédent » et « suivant », dans son en-tête, parcourent les risques dans l'ordre de la table, filtre et tri compris, sans le fermer ; elles sont indisponibles aux deux bouts.
-- propre à l'US : les dialogues de ses commandes — « Réexaminer », « Déclarer survenu », « Supprimer le risque » — s'ouvrent au-dessus de lui.
+- propre à l'US : les dialogues de ses commandes — « Réexaminer », « Modifier » — s'ouvrent au-dessus de lui ; les confirmations en place de « Déclarer survenu » et de « Supprimer le risque » s'ouvrent dans le panneau (#6212).
 
 **Hors périmètre.** Une boîte de dialogue, et le volet « Détails » sous la grille — écartés
 (#5685).
@@ -1015,7 +1112,7 @@ réexamen précédent — écartées (#5684).
 
 ## US-4370 — Trois mineurs des écrans des risques, reçus d'EP-30
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — constats de revue (#5773)
 - **opérations** : aucune
 - **issue** : 5963
@@ -1035,7 +1132,7 @@ réexamen précédent — écartées (#5684).
 
 ## US-4380 — Le lien de fixation d'un compte que le fournisseur d'identité ne connaît pas est refusé en le disant
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-ADM-0140 est tenue telle qu'elle est ; l'US déclare un refus que le service rendait en erreur
 - **opérations** : `createPasswordSetupLink`, `resendInvitation`, `listUsers`
 - **issue** : 5964
@@ -1058,7 +1155,7 @@ une erreur inattendue (#5646).
 
 ## US-4390 — La commande « Lien » dit pourquoi elle est indisponible
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-ADM-0140 et la règle d'US-3560 (#3342) sont tenues telles qu'elles sont ; l'écran en dit la condition
 - **opérations** : `listUsers`, `getUser`, `createPasswordSetupLink`, `resendInvitation`
 - **issue** : 5965
@@ -1081,7 +1178,7 @@ l'obtenir et comment faire (#5647).
 
 ## US-4400 — L'écran d'état présente la version du stockage des fichiers
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-CMP-0020-A`
 - **opérations** : `getSystemStatus`, `getMetrics`
 - **issue** : 5972
@@ -1109,7 +1206,7 @@ l'obtenir et comment faire (#5647).
 
 ## US-4410 — Prometheus collecte Garage, Keycloak, PostgreSQL et Redis
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — au-delà de WF-OBS-0010, qui ne demande que les métriques du front, de l'API et du worker
 - **opérations** : aucune
 - **issue** : 5966
@@ -1134,7 +1231,7 @@ leur seule disponibilité (#5642).
 
 ## US-4420 — Des métriques métier : projets, comptes, sauvegardes, activité, volumétrie
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — au-delà de WF-OBS-0010
 - **opérations** : `getMetrics`
 - **issue** : 5969
@@ -1162,7 +1259,7 @@ non les trois premiers seuls.
 
 ## US-4430 — Le tableau de bord de Grafana montre tout ce que Prometheus collecte
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-OBS-0030 est tenue telle qu'elle est : le tableau de bord présente toujours les alertes en cours
 - **opérations** : aucune
 - **issue** : 5973
@@ -1182,13 +1279,22 @@ voir ce qui est déjà collecté (#5641).
 **Notes de réalisation.** Le tableau se refait à partir de #5641 : il n'y a pas de prototype à
 reprendre (décision de l'auteur du 2026-12-08).
 
+**Réalisé par le lot unique.** Cinq fichiers, `deploy/compose/grafana-dashboard-{platform,storage,
+identity,postgresql,redis}.json`, que Compose monte un à un et que le chart lit par des liens ; les
+tableaux de PostgreSQL et de Redis suivent `postgresql.enabled` et `redis.enabled`, comme leurs
+exportateurs. Les noms des métriques des quatre composants sont relevés des images épinglées
+(Garage v2.6.0, Keycloak 26.8.2, `postgres_exporter` v0.21.1, `redis_exporter` v1.99.0) et déclarés
+dans `tools/tests/test_notification.py`, qui confronte à eux et à ceux de `platform/metrics.py` et du
+front la requête de chaque panneau. Grafana ne lit ni PostgreSQL ni Redis : il reste servi pendant
+leur arrêt, et l'alerte de `component_unavailable` s'y lit par la série `ALERTS` de Prometheus.
+
 **Hors périmètre.** Des tableaux par projet ou par utilisateur.
 
 ---
 
 ## US-4440 — Les capacités des rôles du témoin sont à la mesure de ses douze projets
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — jeu de données (WF-QUA-0040 est close par EP-13)
 - **opérations** : `getPortfolioWorkload`, `listResourceRoles`
 - **issue** : 5974
@@ -1210,7 +1316,7 @@ zones (#5645).
 
 ## US-4450 — Une suite de tâches se saisit dans une ligne vide en bas de la grille de planning
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — WF-PLA-0080 est tenue telle qu'elle est ; l'US ajoute une façon de créer une tâche
 - **opérations** : `createNode`, `listNodes`, `previewPaste`, `applyPaste`, `undoLastChange`
 - **issue** : 6011

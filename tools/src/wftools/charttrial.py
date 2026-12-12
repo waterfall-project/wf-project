@@ -50,7 +50,9 @@ Given ``WATERFALL_CHART_DISTRIBUTION=k3s`` (``make chart-trial-k3s``), the clust
 (``wftools.chartk3s``), a Kubernetes of another make, and the chart is installed on it by the same
 values, then holds the first three of these, the installation, the sign-in and the transport: the
 chart installs on two distributions without modification (WF-CMP-0020-A, US-2810). The rest holds
-the chart and the platform, not the cluster, and is held once, on kind.
+the chart and the platform, not the cluster, and is held once, on kind — but that a pod which runs
+the wait of the test of a restoration, under its labels, reaches no decoy from its first second,
+which is the network plugin's, and is held on both, right after the transport (#6263).
 
 The node of kind runs the oldest version of Kubernetes the chart declares, its ``kubeVersion``, read
 from ``Chart.yaml`` and not copied (``wftools.kubeversions``, WF-CMP-0020-A, US-2810/L3); k3s runs a
@@ -249,8 +251,10 @@ def chart_plan(pods: Mapping[str, str]) -> Plan:
     The servers by the names of their Services, which their certificates name; what must not be
     reached at all by the addresses of the pods, as a pod of the cluster reaches another — the
     Services do not route these ports, the addresses do. ``pods`` gives the address of a pod of
-    each of ``PODS``. The management of Keycloak, closed under Compose, answers the probes of the
-    kubelet here: it serves in TLS.
+    each of ``PODS``. The management of Keycloak, which serves in TLS and which its Service routes,
+    for Prometheus, is closed to every other pod by its NetworkPolicy (US-4410), as under Compose:
+    it is tried at its Service, where Prometheus reaches it, and the API must not. So are the ports
+    of the metrics of the exporters, by theirs (#6103).
     """
 
     def service(component: str) -> str:
@@ -262,8 +266,8 @@ def chart_plan(pods: Mapping[str, str]) -> Plan:
         served={
             "api": (service("api"), 8443),
             "keycloak": (service("keycloak"), 8443),
-            "keycloak-management": (service("keycloak"), 9000),
             "storage": (service("storage"), 3900),
+            "storage-metrics": (service("storage"), 3903),
             "prometheus": (service("prometheus"), 9090),
             "alertmanager": (service("alertmanager"), 9093),
             "grafana": (service("grafana"), 3000),
@@ -271,11 +275,15 @@ def chart_plan(pods: Mapping[str, str]) -> Plan:
         },
         closed={
             "keycloak-http": (pods["keycloak"], 8080),
+            "keycloak-management": (service("keycloak"), 9000),
             "keycloak-cluster": (pods["keycloak"], 7800),
             "keycloak-cluster-detection": (pods["keycloak"], 57800),
             "garage": (pods["storage"], 3902),
             "garage-rpc": (pods["storage"], 3901),
+            "garage-admin": (pods["storage"], 3904),
             "front-http": (pods["front"], 3000),
+            "postgres-exporter": (service("postgres-exporter"), 9187),
+            "redis-exporter": (service("redis-exporter"), 9121),
         },
         metrics=(pods["api"], 8000),
     )
@@ -716,6 +724,15 @@ class Trial:
         ask = self.ask or _ask
         chartstateless.Stateless(self.kubectl, self.read, ask, chartstateless.started).hold(token)
 
+    def hold_confined_at_start(self, tag: str) -> None:
+        """Hold that a pod which runs the wait of the test reaches no decoy at its first second.
+
+        Under the labels of the test, by its first init container as the Job describes it (#6263):
+        the network plugin applies the policy, held on each distribution, by the image of the tag.
+        """
+        image = reference(image_of("waterfall"), tag)
+        chartrestoretest.RestoreTestTrial(self.kubectl, self.read, image).confined_at_start()
+
     def hold_restore_test(self, tag: str) -> None:
         """Play the test of a restoration as the platform plans it: closed while it runs, then gone.
 
@@ -884,6 +901,7 @@ def main(environment: Mapping[str, str] | None = None) -> int:
             trial.install(values)
             browser = trial.hold(ADMIN)
             trial.hold_transport()
+            trial.hold_confined_at_start(tag)
             if distribution == KIND:
                 hold_the_rest(trial, values, browser, (given, drawn, tag))
             failed = False

@@ -44,11 +44,13 @@ vi.mock("@/session/request", async (original) => {
     },
   };
 });
+// The query of the address the browser shows, which the links of the pages are built from.
+const browser = vi.hoisted(() => ({ search: "" }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   useRouter: () => ({ push: () => undefined, refresh: () => undefined }),
   usePathname: () => PATHNAME,
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(browser.search),
 }));
 // The tracker of the shell, which a screen hands its tasks over to, is above the page.
 vi.mock("@/components/tasks/task-tracker", () => ({
@@ -124,6 +126,7 @@ function calls(route: string): string[] {
 
 beforeEach(() => {
   kept.grids = {};
+  browser.search = "";
   server.clients = [];
   server.answers = {
     "GET /me": "me",
@@ -259,18 +262,13 @@ describe("the screen of the imports and exports", () => {
     expect(page).not.toContain(CATALOGUES.en.mockup.notFiltered);
   });
 
-  it("reads no revision but the one of its route, whose exports it offers, the imports being the project's", async () => {
+  it("reads no revision but the one of its route, whose exports it offers, and no import of a grid when it is marked, the actual costs excepted [US-4260]", async () => {
     server.answers = { ...server.answers, [GET_REVISION]: "revision_marked" };
     const page = await exchangesAt({}, "en", MARKED);
     expect(calls(GET_REVISION)).toEqual([`/projects/${PROJECT}/revisions/${MARKED}?`]);
-    expect(buttons(page)).toEqual([
-      "Help",
-      "Import an MS Project planning",
-      "Import an estimate",
-      "Import a remaining to commit",
-      "Import actual costs",
-      "Request the export",
-    ]);
+    // A revision marked takes no import of a grid; its exports stay (US-4260), and the actual costs
+    // are imported on it (WF-INTF-0140).
+    expect(buttons(page)).toEqual(["Help", "Import actual costs", "Request the export"]);
   });
 
   it("offers a reader who modifies nothing the exports of what it reads", async () => {
@@ -296,7 +294,9 @@ describe("the screen of the imports and exports", () => {
     // The help of the screen first, in its header.
     expect(buttons(page).slice(0, 3)).toEqual(["Help", "Apply the import", "Abandon the import"]);
     const current = [...page.matchAll(/<a aria-current="page"[^>]*href="([^"]*)"/g)];
+    // The screen as a whole, and the import shown in the list.
     expect(current.map((match) => match[1])).toEqual([
+      `${PATHNAME}?as_of=2026-05-31`,
       `${PATHNAME}?as_of=2026-05-31&amp;import=${IMPORT}`,
     ]);
   });
@@ -436,4 +436,106 @@ describe("the screen of the imports and exports", () => {
       expect(Object.fromEntries(call?.query ?? []).limit).toBe(limit);
     },
   );
+});
+
+describe("the screen of the imports and exports on a nature of file [US-4260]", () => {
+  it("mounts the four natures when the address names none, as the menu opens it", async () => {
+    const page = await exchangesAt();
+    expect(buttons(page)).toEqual([
+      "Help",
+      "Import an MS Project planning",
+      "Import an estimate",
+      "Import a remaining to commit",
+      "Import actual costs",
+      "Request the export",
+    ]);
+    // An address that names none of the four natures is the screen as a whole.
+    expect(buttons(await exchangesAt({ kind: "nothing" }))).toEqual(buttons(page));
+  });
+
+  it("mounts only the import and the exports of the nature the address names [US-4260]", async () => {
+    const page = await exchangesAt({ kind: "estimate" });
+    expect(buttons(page)).toEqual(["Help", "Import an estimate", "Request the export"]);
+  });
+
+  it("leaves the export out for a nature that has none, the actual costs", async () => {
+    const page = await exchangesAt({ kind: "actual_costs" });
+    expect(buttons(page)).toEqual(["Help", "Import actual costs"]);
+    expect(text(page)).not.toContain("Request the export");
+  });
+
+  it("puts a choice of the natures at its head, which names the nature in the address, the one presented current", async () => {
+    const page = await exchangesAt({ kind: "remaining", as_of: "2026-05-31" });
+    const nav = /<nav aria-label="Kind of file">(.*?)<\/nav>/.exec(page)?.[1] ?? "";
+    expect([...nav.matchAll(/href="([^"]*)"/g)].map((match) => match[1])).toEqual([
+      `${PATHNAME}?as_of=2026-05-31`,
+      `${PATHNAME}?as_of=2026-05-31&amp;kind=ms_project_schedule`,
+      `${PATHNAME}?as_of=2026-05-31&amp;kind=estimate`,
+      `${PATHNAME}?as_of=2026-05-31&amp;kind=remaining`,
+      `${PATHNAME}?as_of=2026-05-31&amp;kind=actual_costs`,
+    ]);
+    const current = [...nav.matchAll(/aria-current="page"[^>]*href="([^"]*)"/g)];
+    expect(current.map((match) => match[1])).toEqual([
+      `${PATHNAME}?as_of=2026-05-31&amp;kind=remaining`,
+    ]);
+  });
+
+  it("keeps the nature in the address of the report of an import it shows", async () => {
+    const page = await exchangesAt({ kind: "estimate", import: IMPORT });
+    expect(links(page)).toContain(`${PATHNAME}?kind=estimate&amp;import=${IMPORT}`);
+  });
+
+  it("asks the imports of the nature the address names, and of no nature for the screen as a whole [US-4260]", async () => {
+    await exchangesAt({ kind: "estimate" });
+    const asked = server.clients
+      .flatMap((client) => client.calls)
+      .filter((call) => call.route === IMPORTS)
+      .map((call) => Object.fromEntries(call.query).kind);
+    expect(asked).toEqual(["estimate"]);
+    server.clients.length = 0;
+    await exchangesAt({});
+    const whole = server.clients
+      .flatMap((client) => client.calls)
+      .filter((call) => call.route === IMPORTS)
+      .map((call) => Object.fromEntries(call.query).kind);
+    expect(whole).toEqual([undefined]);
+  });
+
+  it("lists what the API gives for the nature and counts its total, without a word on the limit of the page read (#6132) [US-4260]", async () => {
+    // The example of the contract: the two latest actual costs, of the five the nature holds.
+    server.answers = { ...server.answers, [IMPORTS]: { example: "imports_filtered", status: 200 } };
+    const page = await exchangesAt({ kind: "actual_costs", limit: "2" });
+    const words = text(page);
+    expect(words).toContain("couts-reels-2026-05.xlsx");
+    expect(words).toContain("1–2 of 5");
+    expect(words).not.toContain("of this kind of file");
+    expect(words).not.toContain("on this page");
+    expect(links(page)).toContain(`${PATHNAME}?offset=2`);
+  });
+
+  it("keeps the nature in the link to the next page of the list [US-4260]", async () => {
+    server.answers = { ...server.answers, [IMPORTS]: { example: "imports_filtered", status: 200 } };
+    browser.search = "kind=actual_costs";
+    const page = await exchangesAt({ kind: "actual_costs", limit: "2" });
+    expect(links(page)).toContain(`${PATHNAME}?kind=actual_costs&amp;offset=2`);
+  });
+
+  it("says no import of the nature the address names, not that none was ever opened [US-4260]", async () => {
+    server.answers = { ...server.answers, [IMPORTS]: { example: "imports_empty", status: 200 } };
+    const kind = text(await exchangesAt({ kind: "estimate" }));
+    expect(kind).toContain("No import of this kind of file on this project.");
+    expect(kind).not.toContain("No import has been opened on this project yet.");
+    expect(text(await exchangesAt({}))).toContain("No import has been opened on this project yet.");
+  });
+
+  it("shows the report of an import only on the screen of its nature, or on the whole [US-4260]", async () => {
+    // The import named is an estimate.
+    expect(text(await exchangesAt({ kind: "estimate", import: IMPORT }))).toContain(
+      "Report of the import",
+    );
+    expect(text(await exchangesAt({ import: IMPORT }))).toContain("Report of the import");
+    expect(text(await exchangesAt({ kind: "actual_costs", import: IMPORT }))).not.toContain(
+      "Report of the import",
+    );
+  });
 });

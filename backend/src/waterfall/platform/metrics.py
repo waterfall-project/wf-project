@@ -27,6 +27,20 @@ The API serves on several processes (US-2230): its counters are then written in 
 the processes share, ``PROMETHEUS_MULTIPROC_DIR``, which ``shared_between_processes`` sets before
 they start, and the exposition merges them. The library reads that variable once, when it is first
 imported: a process imported before it was set — the API on one process — counts in memory.
+
+The business metrics (US-4420) say what the platform holds and who uses it: the projects by state,
+the marked revisions, the active accounts, the latest backup verified and the restorations, the
+volume of the estimate and of the actual costs, and the largest current revision. Reading them
+costs the database: the schedule reads them at an interval (``waterfall.worker.schedule``), and
+keeps each in Redis under a key of its own with the moment it was read
+(``keep_business_reading``); ``BusinessGauges`` serves at each collection what Redis keeps, and
+reads nothing of the database. Redis keeps nothing durable (US-2830): a gauge it lost is left out
+until the next reading, never said nought. No label names a project, an account or a file.
+
+The activity is counted where it happens: the worker counts the imports and the exports it ends
+and the rows it imported (``WorkerMetrics``, served on its own port), the API the cells a write of
+a grid wrote (``ApiMetrics``, merged between its processes). The labels are the format, the outcome
+and the grid, names of an enumeration.
 """
 
 import os
@@ -45,8 +59,10 @@ from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
 
 from prometheus_client import CollectorRegistry, Counter, Histogram, generate_latest
 from prometheus_client.exposition import CONTENT_TYPE_PLAIN_0_0_4, start_http_server
-from prometheus_client.metrics_core import GaugeMetricFamily, Metric
+from prometheus_client.metrics_core import CounterMetricFamily, GaugeMetricFamily, Metric
 from prometheus_client.multiprocess import MultiProcessCollector
+from pydantic import TypeAdapter, ValidationError
+from redis.exceptions import RedisError
 from sqlalchemy import Boolean, Text, column, func, select, table, true
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -63,6 +79,7 @@ if TYPE_CHECKING:
     from wsgiref.types import StartResponse, WSGIEnvironment
 
     from prometheus_client.registry import Collector
+    from redis import Redis
     from sqlalchemy.orm import Session
 
     from waterfall.platform.database import Database
@@ -83,6 +100,11 @@ REQUEST_DURATION = "waterfall_api_request_duration_seconds"
 # What the worker counts: its tasks, by kind and outcome, and how long each ran.
 TASKS = "waterfall_worker_tasks"
 TASK_DURATION = "waterfall_worker_task_duration_seconds"
+# The activity (US-4420): what the worker ends of the exchanges, and what the API writes of a grid.
+IMPORTS = "waterfall_imports"
+EXPORTS = "waterfall_exports"
+IMPORTED_ROWS = "waterfall_imported_rows"
+GRID_CELLS_WRITTEN = "waterfall_grid_cells_written"
 # The directories the identity provider failed to read during a reading of the accounts (#917).
 DIRECTORY_SYNC_FAILURES = "waterfall_identity_directory_sync_failures"
 # What the API reads at each collection.
@@ -98,6 +120,22 @@ STORAGE_AVAILABLE = "waterfall_storage_available_bytes"
 # The version each component announces, in a label, the value always 1 (WF-CMP-0020): the API's
 # and the worker's their own, the others' as their probe found it.
 COMPONENT_VERSION = "waterfall_component_version"
+
+# The business metrics (US-4420), read by the schedule and served from Redis.
+PROJECTS = "waterfall_projects"
+MARKED_REVISIONS = "waterfall_marked_revisions"
+ACTIVE_ACCOUNTS = "waterfall_active_accounts"
+LAST_BACKUP_AGE = "waterfall_last_backup_age_seconds"
+LAST_BACKUP_SIZE = "waterfall_last_backup_size_bytes"
+# A counter of the ``restore`` inscriptions of the journal of audit, which is never purged and so
+# never decreases: its sample is ``waterfall_restorations_total``.
+RESTORATIONS = "waterfall_restorations"
+ESTIMATE_LINES = "waterfall_estimate_lines"
+ACTUAL_COST_LINES = "waterfall_actual_cost_lines"
+LARGEST_REVISION_NODES = "waterfall_largest_revision_nodes"
+BUSINESS_TIMESTAMP = "waterfall_business_metrics_timestamp_seconds"
+# What the key of each business metric in Redis starts with, its name after.
+BUSINESS_KEY = "waterfall:metrics:"
 
 # The operation a request that reached no route is counted under: refused before, or unknown.
 UNROUTED = "unrouted"
@@ -245,6 +283,19 @@ class ApiMetrics:
             ("operation",),
             registry=registry.registry,
         )
+        self.grid_cells = Counter(
+            GRID_CELLS_WRITTEN,
+            "Cell writes in the grids, by grid (planning, estimate or remaining), approximate: a"
+            " write of a cell counts one whatever the fields it sets, a paste the rows times the"
+            " columns of its block, a copy of rows the nodes it created.",
+            ("grid",),
+            registry=registry.registry,
+        )
+
+    def cells_written(self, grid: str, count: int = 1) -> None:
+        """Count the cells a write of a grid wrote, or a paste."""
+        if count:
+            self.grid_cells.labels(grid).inc(count)
 
     def request_ended(self, operation: str | None, status: int, seconds: float) -> None:
         """Count a request answered, under its operation, or ``UNROUTED`` if it reached none."""
@@ -270,6 +321,24 @@ class WorkerMetrics:
             buckets=TASK_BUCKETS,
             registry=registry.registry,
         )
+        self.imports = Counter(
+            IMPORTS,
+            "Imports ended, by format (kind) and outcome (applied, failed or refused).",
+            ("kind", "outcome"),
+            registry=registry.registry,
+        )
+        self.exports = Counter(
+            EXPORTS,
+            "Exports ended, by format (kind) and outcome (succeeded or failed).",
+            ("kind", "outcome"),
+            registry=registry.registry,
+        )
+        self.imported_rows = Counter(
+            IMPORTED_ROWS,
+            "Rows read from the files of the imports applied, rejected ones left out, by format.",
+            ("kind",),
+            registry=registry.registry,
+        )
         self.directory_failures = Counter(
             DIRECTORY_SYNC_FAILURES,
             "Entries of a federated directory the identity provider failed to synchronise.",
@@ -281,6 +350,16 @@ class WorkerMetrics:
         self.tasks.labels(kind, "succeeded" if succeeded else "failed").inc()
         if seconds is not None:
             self.durations.labels(kind).observe(seconds)
+
+    def import_ended(self, kind: str, outcome: str, rows: int = 0) -> None:
+        """Count an import ended, and the ``rows`` it wrote when it was applied."""
+        self.imports.labels(kind, outcome).inc()
+        if rows:
+            self.imported_rows.labels(kind).inc(rows)
+
+    def export_ended(self, kind: str, outcome: str) -> None:
+        """Count an export ended."""
+        self.exports.labels(kind, outcome).inc()
 
     def directories_failed(self, count: int) -> None:
         """Count the failures the identity provider said in synchronising its directories."""
@@ -422,11 +501,11 @@ def probes_of(
     }
 
 
-def bound_waiting(session: Session) -> None:
+def bound_waiting(session: Session, waited: timedelta = READING_WAIT) -> None:
     """Bound how long the statements of a transaction wait, and the locks they take."""
-    statement = f"{round(READING_WAIT.total_seconds() * 1000)}ms"
+    statement = f"{round(waited.total_seconds() * 1000)}ms"
     session.execute(select(func.set_config("statement_timeout", statement, true())))
-    bound_lock_waits(session, READING_WAIT)
+    bound_lock_waits(session, waited)
 
 
 # What reads the latest outcome of one such operation in the database; ``None`` if none has ended.
@@ -635,3 +714,176 @@ def _outcome_metrics(outcomes: Mapping[str, Outcome | None]) -> list[Metric]:
             success.add_metric((name,), 1.0 if outcome.succeeded else 0.0)
             moment.add_metric((name,), outcome.at.timestamp())
     return [success, moment]
+
+
+@dataclass(frozen=True, slots=True)
+class BusinessMetric:
+    """A business metric: its name, what it says, its labels, and whether it is a counter."""
+
+    name: str
+    documentation: str
+    labels: tuple[str, ...] = ()
+    is_counter: bool = False
+
+
+# Every business metric, as the API serves it: no label but the state of a project (TFX-09).
+BUSINESS: tuple[BusinessMetric, ...] = (
+    BusinessMetric(PROJECTS, "Projects of the platform, by state.", ("state",)),
+    BusinessMetric(MARKED_REVISIONS, "Marked revisions of every project."),
+    BusinessMetric(ACTIVE_ACCOUNTS, "Active accounts of the platform."),
+    BusinessMetric(LAST_BACKUP_AGE, "Time since the latest backup verified was taken, in seconds."),
+    BusinessMetric(LAST_BACKUP_SIZE, "Size of the latest backup verified, in bytes."),
+    BusinessMetric(
+        RESTORATIONS, "Restorations done, as the journal of audit inscribes them.", is_counter=True
+    ),
+    BusinessMetric(
+        ESTIMATE_LINES, "Estimate lines of every revision, as PostgreSQL estimates them."
+    ),
+    BusinessMetric(ACTUAL_COST_LINES, "Lines of actual costs, as PostgreSQL estimates them."),
+    BusinessMetric(LARGEST_REVISION_NODES, "Nodes of the largest current revision."),
+)
+BUSINESS_BY_NAME = {metric.name: metric for metric in BUSINESS}
+
+# A sample of a business metric: the values of its labels, by name, and its value.
+type BusinessSample = tuple[dict[str, str], float]
+
+
+@dataclass(frozen=True, slots=True)
+class KeptMetric:
+    """A business metric as Redis keeps it: when it was read, in Unix seconds, and its samples."""
+
+    at: float
+    samples: list[BusinessSample]
+
+
+KEPT = TypeAdapter(KeptMetric)
+# Set each key to its document, or delete it for an empty one, in one step of Redis.
+KEEP_BUSINESS = """
+for index, key in ipairs(KEYS) do
+    if ARGV[index] == "" then redis.call("DEL", key) else redis.call("SET", key, ARGV[index]) end
+end
+return #KEYS
+"""
+
+
+@dataclass(frozen=True, slots=True)
+class BusinessReading:
+    """What the schedule read of the database for the business metrics.
+
+    ``last_backup`` is when the latest backup verified was taken and its size, ``None`` without
+    one; ``largest_revision_nodes`` is ``None`` without a current revision: neither is then said.
+    """
+
+    projects: Mapping[str, int]
+    marked_revisions: int
+    active_accounts: int
+    last_backup: tuple[datetime, int] | None
+    restorations: int
+    estimate_lines: int
+    actual_cost_lines: int
+    largest_revision_nodes: int | None
+
+    def samples(self, at: datetime) -> dict[str, list[BusinessSample] | None]:
+        """Give the samples of each business metric read at ``at``; ``None`` for one not there."""
+        taken = self.last_backup
+        age = None if taken is None else max((at - taken[0]).total_seconds(), 0.0)
+        return {
+            PROJECTS: [({"state": state}, float(count)) for state, count in self.projects.items()],
+            MARKED_REVISIONS: _one(self.marked_revisions),
+            ACTIVE_ACCOUNTS: _one(self.active_accounts),
+            LAST_BACKUP_AGE: _one(age),
+            LAST_BACKUP_SIZE: _one(None if taken is None else taken[1]),
+            RESTORATIONS: _one(self.restorations),
+            ESTIMATE_LINES: _one(self.estimate_lines),
+            ACTUAL_COST_LINES: _one(self.actual_cost_lines),
+            LARGEST_REVISION_NODES: _one(self.largest_revision_nodes),
+        }
+
+
+def _one(number: float | None) -> list[BusinessSample] | None:
+    return None if number is None else [({}, float(number))]
+
+
+def keep_business_reading(client: Redis, reading: BusinessReading, at: datetime) -> None:
+    """Keep in Redis each business metric read at ``at``, under its key, with that moment.
+
+    By one script, which Redis runs whole: a collection never serves half of a reading. A metric not
+    there — no backup verified, no current revision — has its key deleted, and is left out of the
+    next collections rather than said with the value of an earlier reading.
+    """
+    moment = at.timestamp()
+    samples = reading.samples(at)
+    keys = [BUSINESS_KEY + name for name in samples]
+    documents = [
+        "" if each is None else KEPT.dump_json(KeptMetric(moment, each)).decode()
+        for each in samples.values()
+    ]
+    client.eval(KEEP_BUSINESS, len(keys), *keys, *documents)
+
+
+def kept_business_metrics(client: Redis) -> dict[str, KeptMetric]:
+    """Read in Redis, in one exchange, the business metrics it keeps; raise if Redis fails.
+
+    A document that does not read as a kept metric, or whose labels are not those of its metric,
+    is left out, and said: it would be served wrong.
+    """
+    keys = [BUSINESS_KEY + metric.name for metric in BUSINESS]
+    documents = client.mget(keys)
+    kept: dict[str, KeptMetric] = {}
+    for metric, document in zip(BUSINESS, documents, strict=True):
+        if document is None:
+            continue
+        try:
+            read = KEPT.validate_json(document)
+        except ValidationError:
+            logger.warning("metrics.business_unreadable", metric=metric.name)
+            continue
+        if any(set(labels) != set(metric.labels) for labels, _ in read.samples):
+            logger.warning("metrics.business_unreadable", metric=metric.name)
+            continue
+        kept[metric.name] = read
+    return kept
+
+
+class BusinessGauges:
+    """What the API serves of the business metrics at each collection: what Redis keeps, alone.
+
+    It holds no database: a collection reads nothing of it. The age of the latest backup is served
+    as it is at the collection, the time since the reading added. A metric Redis does not keep is
+    left out; ``BUSINESS_TIMESTAMP`` says when the oldest of those served was read, absent with
+    them.
+    """
+
+    def __init__(self, client: Redis) -> None:
+        self.client = client
+        self.unread = False
+
+    def collect(self) -> Iterator[Metric]:
+        """Give the business metrics Redis keeps, and when they were read."""
+        try:
+            kept = kept_business_metrics(self.client)
+        except RedisError as fault:
+            if not self.unread:  # said when it changes, not at each collection
+                logger.warning("metrics.business_unread", fault=type(fault).__name__)
+            self.unread = True
+            return
+        self.unread = False
+        now = time.time()
+        for name, read in kept.items():
+            metric = BUSINESS_BY_NAME[name]
+            family = (
+                CounterMetricFamily(metric.name, metric.documentation, labels=metric.labels)
+                if metric.is_counter
+                else GaugeMetricFamily(metric.name, metric.documentation, labels=metric.labels)
+            )
+            since = max(now - read.at, 0.0) if name == LAST_BACKUP_AGE else 0.0
+            for labels, number in read.samples:
+                family.add_metric(tuple(labels[label] for label in metric.labels), number + since)
+            yield family
+        if kept:
+            moment = GaugeMetricFamily(
+                BUSINESS_TIMESTAMP,
+                "When the business metrics served were read from the database, in Unix seconds.",
+            )
+            moment.add_metric((), min(read.at for read in kept.values()))
+            yield moment

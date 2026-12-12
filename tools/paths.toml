@@ -122,6 +122,9 @@ paths = [
     # The script of the production that makes the owner NOSUPERUSER, which
     # backend/tests/test_migrations_as_owner.py reads to migrate a new base as that owner (#958).
     "deploy/compose/waterfall-database.sql",
+    # The script of the role of the exporter of PostgreSQL, which
+    # backend/tests/test_monitor_role_script.py plays on the server of the tests (US-4410).
+    "deploy/compose/monitor-database-role.sql",
     ".github/workflows/back.yml",
     # The thresholds of the coverage.
     "tools/src/wftools/codecoverage.py",
@@ -239,7 +242,11 @@ paths = [
     "deploy/compose/alertmanager.sh",
     "deploy/compose/grafana-datasource.yml",
     "deploy/compose/grafana-dashboards.yml",
-    "deploy/compose/grafana-dashboard.json",
+    "deploy/compose/grafana-dashboard-platform.json",
+    "deploy/compose/grafana-dashboard-storage.json",
+    "deploy/compose/grafana-dashboard-identity.json",
+    "deploy/compose/grafana-dashboard-postgresql.json",
+    "deploy/compose/grafana-dashboard-redis.json",
     # In TLS, as in production (US-2840).
     "deploy/compose/prometheus-web.yml",
     "deploy/compose/prometheus-client.yml",
@@ -309,6 +316,7 @@ paths = [
     "deploy/compose/keycloak-database.sql",
     "deploy/compose/service-database-role.sql",
     "deploy/compose/backup-database-role.sql",
+    "deploy/compose/monitor-database-role.sql",
     "deploy/compose/waterfall-database.sql",
     "deploy/compose/prometheus.sh",
     "deploy/compose/prometheus.yml",
@@ -317,7 +325,11 @@ paths = [
     "deploy/compose/alertmanager.sh",
     "deploy/compose/grafana-datasource.yml",
     "deploy/compose/grafana-dashboards.yml",
-    "deploy/compose/grafana-dashboard.json",
+    "deploy/compose/grafana-dashboard-platform.json",
+    "deploy/compose/grafana-dashboard-storage.json",
+    "deploy/compose/grafana-dashboard-identity.json",
+    "deploy/compose/grafana-dashboard-postgresql.json",
+    "deploy/compose/grafana-dashboard-redis.json",
     # The encryption between the services the chart serves as the Compose does (US-2840): the proxies
     # in TLS of the front and of the storage, the access to PostgreSQL, and the servers of the
     # supervision in TLS.
@@ -331,6 +343,7 @@ paths = [
     "tools/src/wftools/slots.py",
     "tools/src/wftools/heavyturns.py",
     "tools/src/wftools/production.py",
+    "tools/src/wftools/productionmetrics.py",
     "tools/src/wftools/bounded.py",
     "tools/src/wftools/trialregistry.py",
     "tools/src/wftools/restoration_trial.py",
@@ -358,6 +371,7 @@ paths = [
     "deploy/compose/keycloak-database.sql",
     "deploy/compose/service-database-role.sql",
     "deploy/compose/backup-database-role.sql",
+    "deploy/compose/monitor-database-role.sql",
     "deploy/compose/waterfall-database.sql",
     # The databases of the test of a restoration, which its Job makes as the Compose does (US-2930).
     "deploy/compose/restore-test-database.sql",
@@ -371,7 +385,11 @@ paths = [
     "deploy/compose/alertmanager.sh",
     "deploy/compose/grafana-datasource.yml",
     "deploy/compose/grafana-dashboards.yml",
-    "deploy/compose/grafana-dashboard.json",
+    "deploy/compose/grafana-dashboard-platform.json",
+    "deploy/compose/grafana-dashboard-storage.json",
+    "deploy/compose/grafana-dashboard-identity.json",
+    "deploy/compose/grafana-dashboard-postgresql.json",
+    "deploy/compose/grafana-dashboard-redis.json",
     # The encryption between the services the chart serves as the Compose does (US-2840): the proxies
     # in TLS of the front and of the storage, the access to PostgreSQL, and the servers of the
     # supervision in TLS.
@@ -404,6 +422,7 @@ paths = [
     "tools/src/wftools/charttrial.py",
     "tools/src/wftools/chartupgrade.py",
     "tools/src/wftools/production.py",
+    "tools/src/wftools/productionmetrics.py",
     # What production.py reads the sink of the names by (US-3010).
     "tools/src/wftools/egress.py",
     "tools/src/wftools/trialregistry.py",
@@ -592,7 +611,8 @@ by = "make fixtures"
 # structures the loader of the risks and the amendments reads (wftools.mockwitnessrisksfile, held
 # by tools/tests/test_witness_risks.py), and the slice of the portfolio, its description and the
 # readings of its eight views (wftools.mockslice and wftools.mocksliceviews, held by
-# tools/tests/test_mockslice.py).
+# tools/tests/test_mockslice.py), and the readings of the contract of EP-42 (wftools.mockergonomics,
+# held by tools/tests/test_contractep42.py).
 paths = [
     "fixtures/api/volume/**",
     "fixtures/witness/portfolio/**",
@@ -1004,6 +1024,10 @@ paths = [
     "fixtures/api/structure_rebase_risk_pruned_refused.json",
     "fixtures/api/structure_recompose_revision_marked.json",
     "fixtures/api/structures_next_revision.json",
+    "fixtures/api/revisions_amendment_merged.json",
+    "fixtures/api/revisions_amendment_abandoned.json",
+    "fixtures/api/me_timeline_colors.json",
+    "fixtures/api/user_outranking.json",
     "fixtures/api/structure_update_own_start_read_only.json",
     "fixtures/api/risks_opportunity.json",
     "fixtures/api/risks_trend_down.json",

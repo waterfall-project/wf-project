@@ -5,8 +5,9 @@
 The opening, the abandonment and the marking of a revision each lock the revision, judge it, and
 inscribe what they did in the journal; this module holds the one lock, the one refusal and the one
 inscription, so that they cannot drift apart. It holds likewise the one rule by which a differential
-or an own estimate is up to date (``bears_main_counter``), and the counter of the main structure it
-is judged against (``main_counter``).
+or an own estimate is up to date (``bears_main_counter``), the counter of the main structure it
+is judged against (``main_counter``), and the dating of those a write of the main structure puts out
+of date (``date_out_of_date``, US-4230).
 
 The current revision of a project is held, besides, before its project is locked (US-1500/L2,
 ``hold_current_revision``). A write that holds the lock of a project and then writes in its current
@@ -39,7 +40,7 @@ refused without a lock, and only a draft is locked, then the project, and judged
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from waterfall.core.projects.interface import (
     lock_project,
@@ -69,6 +70,7 @@ from waterfall.platform.errors import (
 
 if TYPE_CHECKING:
     from collections.abc import Generator
+    from datetime import datetime
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -122,6 +124,46 @@ def bears_main_counter(row: CostStructure, counter: int | None) -> bool:
     the counter it retained (``main_lock_version``; US-3050, EP-30).
     """
     return row.main_lock_version == counter
+
+
+def date_out_of_date(
+    session: Session, revision: tuple[UUID, UUID], counter: int, at: datetime
+) -> None:
+    """Date the structures of a revision that the write of its main structure puts out of date.
+
+    ``revision`` the project and the revision, ``counter`` the counter the main structure has just
+    taken, ``at`` the instant of the write. Those not merged that bore the counter before were up
+    to date until this write, its first one they do not receive (US-4230): a differential always;
+    an own estimate unless the write is a provision line, which carries it over to the new counter
+    (``provision_written``). At the writes that follow, none bears ``counter - 1`` any more, and
+    the date stays that of the first; the index of the revision's structures serves the statement.
+    Called by the one place the counter of a main structure advances (``structures._counted``):
+    the only write of the date but the update, which clears it (``rebased_structure``), and the
+    copy of a revision, which takes it up (``copy_structures``).
+    """
+    project_id, revision_id = revision
+    kinds = (AMENDMENT,) if writing_provision(session) else (AMENDMENT, RISK)
+    session.execute(
+        update(CostStructure)
+        .where(
+            CostStructure.project_id == project_id,
+            CostStructure.revision_id == revision_id,
+            CostStructure.kind.in_(kinds),
+            CostStructure.is_merged.is_(False),
+            CostStructure.main_lock_version == counter - 1,
+        )
+        .values(out_of_date_since=at)
+        .execution_options(synchronize_session=False)
+    )
+    # The statement does not synchronize the session: a structure of the revision it holds reads
+    # its date again, the others being left as they are.
+    for held in tuple(session.identity_map.values()):
+        if (
+            isinstance(held, CostStructure)
+            and (held.project_id, held.revision_id) == revision
+            and held.kind in kinds
+        ):
+            session.expire(held, ["out_of_date_since"])
 
 
 def main_counter(session: Session, project_id: UUID, revision_id: UUID) -> int | None:

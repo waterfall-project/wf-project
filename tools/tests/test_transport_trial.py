@@ -35,6 +35,8 @@ SERVERS = {
     "api": "api",
     "keycloak": "keycloak",
     "storage": "storage-proxy",
+    # The metrics of Garage, which its proxy serves with the certificate of the storage (US-4410).
+    "storage-metrics": "storage-proxy",
     "prometheus": "prometheus",
     "alertmanager": "alertmanager",
     "grafana": "grafana",
@@ -165,11 +167,12 @@ def test_postgresql_redis_keycloak_and_the_api_serve_in_tls_alone() -> None:
         "/tls/tls.crt",
         "/tls/tls.key",
     )
-    # Its management, which answers its health check, on the loopback of its container alone.
-    assert (keycloak["KC_HTTP_MANAGEMENT_SCHEME"], keycloak["KC_HTTP_MANAGEMENT_HOST"]) == (
-        "http",
-        "127.0.0.1",
-    )
+    # Its management, which answers its health check and serves its metrics, in HTTP (TFX-09) on
+    # the network keycloak-management alone, where Prometheus alone collects them (US-4410): the
+    # trial holds that the API, on the network of the platform, does not reach keycloak:9000.
+    assert keycloak["KC_HTTP_MANAGEMENT_SCHEME"] == "http"
+    assert keycloak["KC_HTTP_MANAGEMENT_HOST"] == "keycloak-management"
+    assert transport.COMPOSE.closed["keycloak-management"] == ("keycloak", 9000)
     # One instance, which opens no port of a cluster (7800, 57800).
     assert keycloak["KC_CACHE"] == "local"
     assert {"keycloak-cluster", "keycloak-cluster-detection"} <= set(transport.CLOSED)
@@ -315,9 +318,14 @@ def test_prometheus_reaches_the_metrics_of_the_api_where_its_processes_serve_the
     assert found["names"] == ["api"]
     assert str(found["port"]) == served["WATERFALL_METRICS_PORT"] != served["WATERFALL_PORT"]
     assert (job["metrics_path"], job.get("scheme", "http")) == ("/api/v1/metrics", "http")
-    # Both on the network of the platform, and the port published nowhere.
-    for name in ("api", "prometheus"):
-        assert set(services()[name].get("networks", ["default"])) == {"default"}, name
+    # Both on the network of the platform — Prometheus on those of the management of Keycloak
+    # and of the exporters too (US-4410) —, and the port published nowhere.
+    for name, besides in (
+        ("api", set[str]()),
+        ("prometheus", {"keycloak-management", "exporters"}),
+    ):
+        joined = set(services()[name].get("networks", ["default"]))
+        assert joined == {"default", *besides}, name
         assert "ports" not in services()[name], name
 
 
@@ -445,6 +453,8 @@ def test_the_trial_holds_that_every_server_refuses_the_clear_and_serves_in_tls()
         ("redis", "no tls", "redis no tls"),
         ("api", "unreached", "api unreached"),
         ("garage", "accepted", "garage accepted"),
+        ("garage-admin", "accepted", "garage-admin accepted"),
+        ("storage-metrics", "accepted", "storage-metrics accepted"),
         ("keycloak-management", "accepted", "keycloak-management accepted"),
         ("keycloak-cluster", "accepted", "keycloak-cluster accepted"),
         ("keycloak-cluster-detection", "accepted", "keycloak-cluster-detection accepted"),

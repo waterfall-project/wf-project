@@ -17,6 +17,7 @@
  */
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
+import catalogue from "../messages/fr.json" with { type: "json" };
 import { WORKING } from "./bounds";
 import { compile } from "./compile";
 import { untilHydrated } from "./hydration";
@@ -56,14 +57,14 @@ interface Fit {
   readonly table: number;
   readonly row: number;
   /**
-   * Whether the date of the planning start is in the card, and the heading of the screen is not.
+   * Whether the menu of the planning start date is in the card, not the heading of the screen.
    */
   readonly start: boolean | undefined;
 }
 
 /** Measure the card of the grid against its screen and its window. */
 function measure(page: Page): Promise<Fit> {
-  return page.evaluate(() => {
+  return page.evaluate((menu) => {
     const main = document.querySelector("main");
     const card = main?.querySelector("[data-slot='grid-card']");
     const body = card?.querySelector("[data-slot='card-content']");
@@ -77,8 +78,9 @@ function measure(page: Page): Promise<Fit> {
     const frame = grid.parentElement;
     const style = getComputedStyle(body);
     const first = grid.querySelector("tbody tr");
-    const date = Array.from(main.querySelectorAll("section")).find((section) =>
-      /début de planning/i.test(section.getAttribute("aria-label") ?? ""),
+    // The date is in the menu « Réglages du planning » at the end of the bar [US-4280].
+    const date = Array.from(main.querySelectorAll("button")).find(
+      (button) => button.getAttribute("aria-label") === menu,
     );
     const box = main.getBoundingClientRect();
     const around = card.getBoundingClientRect();
@@ -91,7 +93,7 @@ function measure(page: Page): Promise<Fit> {
       row: first instanceof HTMLElement ? first.getBoundingClientRect().height : 0,
       start: date === undefined ? undefined : card.contains(date),
     };
-  });
+  }, catalogue.planningGrid.planningStart.menu);
 }
 
 for (const address of GRIDS) {

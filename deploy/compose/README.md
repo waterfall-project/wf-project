@@ -12,7 +12,7 @@ développement et la plateforme de service, sauf ceux qu'il monte : `Caddyfile.p
 `garage.toml`, `storage-buckets.sh`, `postgres-volume.sh`, les scripts SQL des rôles et des
 bases, ceux de Prometheus : `prometheus.sh`, `prometheus.yml` et `prometheus-alerts.yml`, ceux
 d'Alertmanager, `alertmanager.sh`, `alertmanager-web.yml` et `alertmanager-client.yml`, ceux de
-Grafana : `grafana-datasource.yml`, `grafana-dashboards.yml` et `grafana-dashboard.json`, et ceux
+Grafana : `grafana-datasource.yml`, `grafana-dashboards.yml` et les cinq `grafana-dashboard-*.json`, et ceux
 du chiffrement : `pg_hba.conf`, `Caddyfile.storage`, `Caddyfile.front`, `prometheus-web.yml` et
 `prometheus-client.yml`.
 
@@ -26,11 +26,15 @@ de bord de l'exploitant (« Superviser »). Les données vivent dans des
 volumes nommés.
 
 Redis est employé sous la licence AGPLv3, comme Waterfall lui-même, depuis sa version 8 ; le dépôt
-ne redistribue pas Redis : la plateforme tire son image du registre public.
+ne redistribue pas Redis : la plateforme tire son image du registre public. Il en va de même des
+exportateurs de PostgreSQL et de Redis (US-4410) : `prometheuscommunity/postgres-exporter`, sous la
+licence Apache-2.0, et `oliver006/redis_exporter`, sous la licence MIT.
 
 Une démonstration n'a pas de messagerie : les liens par lesquels un compte fixe son mot de passe
-se remettent depuis l'écran des comptes (WF-CMP-0030). Le chiffrement entre les services, plusieurs
-instances de l'API et la mise à jour sans interruption relèvent d'EP-13.
+se remettent depuis l'écran des comptes (WF-CMP-0030) : un compte se crée sans rôle, son lien se
+remet, puis ses rôles lui sont attribués (« Le serveur de messagerie interne » de
+`docs/exploitation/reseau-isole.md`). Le chiffrement entre les services, plusieurs instances de
+l'API et la mise à jour sans interruption relèvent d'EP-13.
 
 ## Installer
 
@@ -120,8 +124,51 @@ seul : le mandataire retrouve le front par ce nom. Chaque client — la porte co
 Keycloak et Grafana — vérifie le certificat du serveur et son nom contre la racine de l'autorité de
 la plateforme ; une connexion en clair est refusée. Keycloak, seule instance, garde ses caches pour
 lui (`KC_CACHE=local`) : il n'ouvre aucun port de grappe, ni 7800 ni 57800, où JGroups parlerait en
-clair. Seuls les points de métriques restent en HTTP, sur un port que la porte ne route pas
-(TFX-09).
+clair. Seuls des points de métriques restent en HTTP, sur un port que la porte ne route pas et
+qu'aucun service ne publie (TFX-09). Prometheus les collecte sur le réseau de la plateforme :
+
+| Flux TFX-09, de Prometheus vers | Point de métriques | Protocole | Authentification |
+|---|---|---|---|
+| le front, le worker | `WATERFALL_METRICS_PORT` (9100), `/metrics` | HTTP | réseau de la plateforme |
+| l'API | `api:8000`, `/api/v1/metrics` | HTTP | réseau de la plateforme |
+| le stockage objet, Garage (US-4410) | `storage:3903`, `/metrics`, par `storage-proxy` | HTTPS | jeton des métriques |
+| Keycloak (US-4410) | `keycloak-management:9000`, `/auth/metrics`, son interface de gestion | HTTP | réseau `keycloak-management`, que Prometheus seul rejoint |
+| PostgreSQL, par son exportateur (US-4410) | `postgres-exporter-metrics:9187`, `/metrics` ; l'exportateur joint PostgreSQL en TLS, `sslmode=verify-full` | HTTP | réseau `exporters`, que Prometheus seul rejoint |
+| Redis, par son exportateur (US-4410) | `redis-exporter-metrics:9121`, `/metrics` ; l'exportateur joint Redis en TLS, `rediss://` | HTTP | réseau `exporters`, que Prometheus seul rejoint |
+
+Garage ouvre son API d'administration (`garage.toml`, `[admin]`) sur le seul réseau `storage`, que
+nul autre service que son mandataire ne rejoint ; le mandataire n'en sert que `/metrics`, en TLS, et
+Garage n'y répond qu'au porteur du jeton des métriques, `WATERFALL_STORAGE_METRICS_TOKEN` de `.env`,
+sans lequel le stockage ne démarre pas et que Prometheus lit en secret du Compose. Garage refuse
+toute autre route de cette API : aucun jeton d'administration n'est posé. Keycloak sert ses
+métriques, et celles des événements des utilisateurs — les connexions réussies et refusées,
+`keycloak_user_events_total`, `event="login"`, le motif d'un refus dans l'étiquette `error` —, sur
+son interface de gestion, qui répond aussi à sa sonde de santé : elle écoute en HTTP sur le seul
+réseau `keycloak-management`, que nul autre service que Prometheus ne rejoint, à l'adresse que ce
+nom désigne (`KC_HTTP_MANAGEMENT_HOST`) ; ni le réseau de la plateforme ni la boucle locale de son
+conteneur ne l'atteignent, et la porte ne route que son port 8443. Keycloak compte ces événements
+sans écouteur déclaré dans le royaume : vérifié sur l'image épinglée, Keycloak 26.8.2, le royaume
+appliqué par keycloak-config-cli, son seul écouteur `jboss-logging`.
+
+PostgreSQL et Redis sont collectés par un exportateur chacun, `postgres-exporter` et
+`redis-exporter`, qui les joignent en TLS, leur certificat et son nom vérifiés contre la racine de
+la plateforme, comme tout autre client ; seul leur point de métriques est en HTTP, sur le réseau `exporters`
+que Prometheus seul rejoint — l'exportateur écoute au nom qu'il y porte, `postgres-exporter-metrics` ou
+`redis-exporter-metrics`, et nul autre service ne joint 9187 ni 9121 par le réseau de la plateforme —,
+publié nulle part. L'exportateur de PostgreSQL se connecte à la base `postgres`, qui
+ne porte aucune table de Waterfall, par le rôle `waterfall_monitor`, membre de `pg_monitor` : il lit
+les statistiques du serveur — connexions, transactions, verrous, taille des bases — et aucune table,
+ni de Waterfall ni de Keycloak. `pg_monitor` lui donne aussi `pg_read_all_stats`, qui lit le texte
+des requêtes en cours des autres sessions (`pg_stat_activity`), valeurs écrites dans une requête
+comprises, que l'exportateur n'exporte pas ; et le droit `CONNECT`, que PostgreSQL donne à `PUBLIC`
+sur chaque base, lui ouvre celles de Waterfall et de Keycloak, dont il lit le catalogue, non les
+tables. Le service `monitor-database-role` crée ce rôle à chaque démarrage
+(`monitor-database-role.sql`), une plateforme installée avant comprise, avec le mot de passe
+`WATERFALL_MONITOR_DATABASE_PASSWORD` de `.env`. L'exportateur de Redis lit ses clients, sa mémoire
+et ses commandes, jamais une clé ni une valeur ; il ne sert pas `/scrape?target=`, qui joindrait une
+cible quelconque avec le mot de passe de Redis (`REDIS_EXPORTER_DISABLE_SCRAPE_ENDPOINT`). Rien
+n'attend les exportateurs : l'arrêt de l'un ne fait tomber ni l'écran d'état ni une alerte de
+composant, qui lisent ce que l'API sonde.
 
 Cette autorité est celle de l'exploitant s'il la fournit : son certificat, `ca.crt` — suivi au
 besoin de ceux qui mènent à la racine —, et sa clé, `ca.key`, non chiffrée, dans le répertoire
@@ -271,8 +318,10 @@ restauration et le test de restauration, dans une tranche de cgroups bornée à 
 swap (`.github/actions/bound-platform`, `wftools.bounded`). Mesuré sur le Compose seul : 2,4 Gio au
 repos, 4,9 Gio au démarrage, où Keycloak et l'application du royaume sont deux JVM à la fois ; la
 supervision en pèse 5 %, et ses limites de mémoire (`mem_limit`) sont fixées dans `compose.prod.yaml`,
-avec la mesure. Le nombre de processus de l'API (`WATERFALL_API_PROCESSES`) se choisit avec cette
-mémoire : un processus tient de 0,6 à 1,2 Go.
+avec la mesure. Les exportateurs de PostgreSQL et de Redis (US-4410) en pèsent 10 Mio chacun au
+plus, mesurés de même, bornés à 64 Mio : 5,9 Gio au pic, toutes les limites atteintes. Le nombre
+de processus de l'API (`WATERFALL_API_PROCESSES`) se choisit avec cette mémoire : un processus
+tient de 0,6 à 1,2 Go.
 
 Le service `migrate` applique ensuite les migrations sous le rôle propriétaire avant que l'API, qui ne
 tient que le rôle du service, ne démarre (#701, WF-DAT-0140) ; `keycloak-realm` applique de
@@ -303,14 +352,16 @@ Depuis l'arrivée de Prometheus (US-2880), `.env` déclare les deux capacités d
 ## Superviser
 
 Prometheus collecte, dans le réseau de la plateforme et sur des ports qu'aucune porte ne sert, les
-métriques du front et du worker (`WATERFALL_METRICS_PORT`) et celles de l'API ; il garde ses séries
-quinze jours dans le volume `prometheus-data`, et ne publie aucun port. Il évalue les règles des sept
-alertes de WF-OBS-0030 — un composant arrêté, une tâche en file depuis plus que le seuil, l'échec
-d'une sauvegarde planifiée, de sa copie externe et d'une lecture des comptes, un espace occupé au-delà
-du seuil, un taux d'erreur des requêtes au-delà du seuil sur sa fenêtre —, chacune nommée par son
-code du contrat, et qui cesse avec sa cause ; et une huitième, `restoration_abandoned`, tant
-qu'une restauration abandonnée garde la plateforme en maintenance (« Restaurer », #1016), que
-l'écran d'état, non servi en maintenance, ne montre pas : l'écran de maintenance le dit.
+métriques du front et du worker (`WATERFALL_METRICS_PORT`) et celles de l'API, puis celles des
+composants : Garage, Keycloak, PostgreSQL et Redis par leurs exportateurs (US-4410, « Le chiffrement
+entre les services ») ; il garde ses séries quinze jours dans le volume `prometheus-data`, et ne
+publie aucun port. Il évalue les règles des sept alertes de WF-OBS-0030 — un composant arrêté, une
+tâche en file depuis plus que le seuil, l'échec d'une sauvegarde planifiée, de sa copie externe et
+d'une lecture des comptes, un espace occupé au-delà du seuil, un taux d'erreur des requêtes au-delà
+du seuil sur sa fenêtre —, chacune nommée par son code du contrat, et qui cesse avec sa cause ; et
+une huitième, `restoration_abandoned`, tant qu'une restauration abandonnée garde la plateforme en
+maintenance (« Restaurer », #1016), que l'écran d'état, non servi en maintenance, ne montre pas :
+l'écran de maintenance le dit.
 
 Les seuils et la fenêtre sont des réglages de `.env`, livrés à quinze minutes, 85 % et 5 % sur cinq
 minutes : `WATERFALL_TASK_QUEUE_AGE_THRESHOLD_SECONDS`, `WATERFALL_STORAGE_USAGE_THRESHOLD`,
@@ -333,9 +384,19 @@ les alertes restent sur l'écran d'état et sur le tableau de bord. `alertmanage
 configuration à chaque démarrage, et refuse de démarrer, en la nommant, une valeur qui n'en est pas
 une.
 
-Grafana porte le tableau de bord de l'exploitant, livré par `grafana-dashboard.json` : les composants,
-la file, les espaces, le taux d'erreur et les alertes en cours, lus sur la seule source Prometheus. Il
-se sert à `https://<domaine>/grafana`, par la porte, avec son compte propre, hors de Keycloak :
+Les métriques métier — les jauges des projets, des comptes actifs, des sauvegardes et de la volumétrie,
+les compteurs des imports, des exports et des cellules saisies — se collectent par ces mêmes
+points ; `docs/exploitation/metriques-metier.md` en donne la liste, les étiquettes et ce que chacune
+compte.
+
+Grafana porte les tableaux de bord de l'exploitant, lus sur la seule source Prometheus et livrés par
+cinq fichiers, `grafana-dashboard-*.json`, que `grafana-dashboards.yml` provisionne : « Plateforme
+Waterfall », en six rangées (la santé, l'API, le front, les tâches de fond, l'activité, le stockage et
+les versions), qui montre ce que collecte Waterfall et présente toujours les alertes en cours, et un
+tableau par composant — « Stockage objet » (Garage), « Fournisseur d'identité » (Keycloak),
+« PostgreSQL » et « Redis », ces deux-là par leurs exportateurs, qui sont toujours livrés sous
+Compose. Un test des outils confronte la requête de chaque panneau aux métriques que les composants
+exposent. Il se sert à `https://<domaine>/grafana`, par la porte, avec son compte propre, hors de Keycloak :
 `WATERFALL_GRAFANA_ADMIN_USER` (`operator` par défaut) et `WATERFALL_GRAFANA_ADMIN_PASSWORD`, sans
 lequel Grafana ne démarre pas. Il ne lit ni PostgreSQL ni Redis, et n'a pas de volume : son compte
 est réécrit à chaque démarrage, si bien que le mot de passe de `.env` est celui qui l'ouvre. Pendant

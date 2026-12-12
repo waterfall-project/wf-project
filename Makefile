@@ -358,10 +358,12 @@ chart-trial: kube-tools ## Install the chart on a throwaway cluster of kind from
 
 # The same chart on the second distribution, k3s in a container, by the very same values: that the
 # chart installs on two distributions without modification (WF-CMP-0020-A, US-2810). It holds the
-# installation, the sign-in of the first administrator and the transport; the rest is held on kind.
+# installation, the sign-in of the first administrator, the transport and that a pod which runs the
+# wait of the test of a restoration, under its labels, reaches no decoy from its first second, which
+# is the network plugin's (#6263); the rest is held on kind.
 chart-trial-k3s: export WATERFALL_CHART_CLUSTER ?= waterfall-chart-k3s-s$(call slot-value,WATERFALL_SLOT)
 chart-trial-k3s: export WATERFALL_CHART_DISTRIBUTION = k3s
-chart-trial-k3s: kube-tools ## Install the chart on a throwaway cluster of k3s, by the values of kind, from the images of WATERFALL_IMAGE_TAG (make images first), bootstrap it, hold its liveness, the sign-in of its first administrator and its transport, then delete the cluster (WF-CMP-0020-A)
+chart-trial-k3s: kube-tools ## Install the chart on a throwaway cluster of k3s, by the values of kind, from the images of WATERFALL_IMAGE_TAG (make images first), bootstrap it, hold its liveness, the sign-in of its first administrator, its transport and that a pod which runs the wait of the test of a restoration reaches no decoy from its first second, then delete the cluster (WF-CMP-0020-A)
 	@$(heavy) $(WFTOOLS).charttrial
 
 # The upgrade of the chart under load (US-2850): the version N — the last published version that
@@ -581,7 +583,8 @@ lint-compose: ## Validate the Compose files
 		WATERFALL_FRONT_CLIENT_SECRET=stand-in WATERFALL_SERVICE_CLIENT_SECRET=stand-in \
 		WATERFALL_INSTALLATION_CLIENT_SECRET=stand-in \
 		WATERFALL_STORAGE_SECRET=stand-in WATERFALL_STORAGE_RPC_SECRET=stand-in \
-		WATERFALL_GRAFANA_ADMIN_PASSWORD=stand-in \
+		WATERFALL_GRAFANA_ADMIN_PASSWORD=stand-in WATERFALL_STORAGE_METRICS_TOKEN=stand-in \
+		WATERFALL_MONITOR_DATABASE_PASSWORD=stand-in \
 		PRISM_VERSION=$(PRISM_VERSION) WATERFALL_RELEASE_API_PORT=1 WATERFALL_RELEASE_KEYCLOAK_PORT=1 \
 		WATERFALL_RELEASE_POSTGRES_PORT=1 WATERFALL_RELEASE_PROXY_PORT=1 WATERFALL_HTTP_PORT=1 WATERFALL_HTTPS_PORT=1 \
 		$(COMPOSE_PRODUCTION) -f deploy/compose/compose.isolated.yaml -f deploy/compose/compose.paths.yaml --profile install config --quiet
@@ -1062,8 +1065,8 @@ e2e-service: export WATERFALL_ADMIN_EMAIL := $(E2E_ADMIN_EMAIL)
 e2e-service: export E2E_ADMIN_EMAIL := $(E2E_ADMIN_EMAIL)
 e2e-service: export E2E_BUILT = 1
 # What the paths against the service are given, once the platform is up: the containers of the proxy, of
-# PostgreSQL, of Redis, of the directory and of the worker, the address of the API the front reaches
-# (the proxy), the address and the authority of Keycloak, the Redis of the sessions — and what runs
+# PostgreSQL, of Redis, of the directory, of the worker and of the restoration, the address of the API
+# the front reaches (the proxy), the address and the authority of Keycloak, the Redis of the sessions — and what runs
 # them, then searches the logs and the files for the secrets (WF-OBS-0020, US-2900, WF-SEC-0010,
 # US-2840): make e2e-service and make e2e-reference play the same harness, on a platform that is not the
 # same.
@@ -1072,11 +1075,12 @@ service-harness-env = E2E_CONTRACT_PROXY=$$($(COMPOSE_SERVICE) ps --quiet contra
 	E2E_SERVICE_CACHE=$$($(COMPOSE_SERVICE) ps -a --quiet redis) && \
 	E2E_SERVICE_DIRECTORY=$$($(COMPOSE_SERVICE) ps -a --quiet openldap) && \
 	E2E_SERVICE_WORKER=$$($(COMPOSE_SERVICE) ps -a --quiet worker) && \
+	E2E_SERVICE_RESTORE=$$($(COMPOSE_SERVICE) ps -a --quiet restore) && \
 	WATERFALL_API_ADDRESS=http://127.0.0.1:$(WATERFALL_PROXY_PORT) && \
 	WATERFALL_KEYCLOAK_ADDRESS=$(KEYCLOAK_ADDRESS) && \
 	WATERFALL_REDIS_URL=redis://:$${WATERFALL_REDIS_PASSWORD}@127.0.0.1:$${WATERFALL_REDIS_PORT:-6379}/0 && \
 	NODE_EXTRA_CA_CERTS=$(KEYCLOAK_AUTHORITY) && \
-	export E2E_CONTRACT_PROXY E2E_SERVICE_DATABASE E2E_SERVICE_CACHE E2E_SERVICE_DIRECTORY E2E_SERVICE_WORKER WATERFALL_API_ADDRESS WATERFALL_KEYCLOAK_ADDRESS WATERFALL_REDIS_URL NODE_EXTRA_CA_CERTS
+	export E2E_CONTRACT_PROXY E2E_SERVICE_DATABASE E2E_SERVICE_CACHE E2E_SERVICE_DIRECTORY E2E_SERVICE_WORKER E2E_SERVICE_RESTORE WATERFALL_API_ADDRESS WATERFALL_KEYCLOAK_ADDRESS WATERFALL_REDIS_URL NODE_EXTRA_CA_CERTS
 service-harness-play = mkdir -p $(FRONT)/.e2e && : > $(FRONT_LOG) && \
 	{ ( cd $(FRONT) && { $(e2e-browser) $(PNPM_ENV) pnpm exec playwright test $$part $(TESTS); } ); played=$$?; \
 	echo 'Searching the logs of the platform and of the front for the secrets and tokens known (WF-OBS-0020, US-2900).'; \

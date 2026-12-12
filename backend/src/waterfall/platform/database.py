@@ -11,6 +11,7 @@ a table sorts is compared code point by code point, and a search ignores case an
 """
 
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -31,19 +32,24 @@ from sqlalchemy import (
     bindparam,
     column,
     create_engine,
+    event,
     func,
     literal,
     select,
+    text,
     true,
 )
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.exc import TimeoutError as PoolTimeoutError
-from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, Session, SessionTransaction, sessionmaker
 from sqlalchemy.types import TypeDecorator
+from structlog.contextvars import get_contextvars
+
+from waterfall.platform.logs import get_logger, logging_context
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, Iterable, Mapping, Sequence
+    from collections.abc import Callable, Generator, Iterable, Mapping, Sequence
     from uuid import UUID
 
     from sqlalchemy.exc import IntegrityError
@@ -287,6 +293,36 @@ def bound_lock_waits(session: Session, waited: timedelta) -> None:
     session.execute(select(func.set_config("lock_timeout", f"{milliseconds}ms", true())))
 
 
+# What the statistics of PostgreSQL say of the rows of a table, its partitions summed, without
+# reading one (US-4420): the leaves of its tree, or the table itself when it has no partition
+# (``pg_partition_tree`` gives no row for it). A leaf never analysed nor vacuumed has ``reltuples``
+# at -1; it is counted by the live rows the cumulative statistics keep of it — inserted less
+# deleted —, which no reading of the table updates either.
+ESTIMATED_ROWS = text(
+    "WITH relation AS (SELECT CAST(:relation AS regclass) AS oid) "
+    "SELECT coalesce(sum(CASE WHEN class.reltuples >= 0 THEN class.reltuples "
+    "ELSE pg_stat_get_live_tuples(class.oid) END), 0) "
+    "FROM pg_catalog.pg_class AS class "
+    "WHERE class.relkind = 'r' AND class.oid IN ("
+    "SELECT tree.relid FROM relation, pg_partition_tree(relation.oid) AS tree WHERE tree.isleaf "
+    "UNION SELECT relation.oid FROM relation)"
+)
+
+
+def estimated_rows(session: Session, table: str) -> int:
+    """Give the rows of a table, its partitions summed, as the statistics of PostgreSQL say them.
+
+    An approximation, as fresh as the latest analysis of each partition, never a ``count(*)`` that
+    would read them all (EP-42, "Décisions"). The module that owns the table names it.
+
+    A partition never analysed is counted by ``pg_stat_get_live_tuples``, which rests on the
+    cumulative statistics: PostgreSQL resets them after a crash, so that the volume is then
+    approximate, under-estimated until the next analysis or the next writes.
+    """
+    estimated = session.scalar(ESTIMATED_ROWS, {"relation": table})
+    return max(round(float(estimated or 0)), 0)
+
+
 def engine_url(address: str) -> URL:
     """Give the SQLAlchemy URL for a database address: ``postgresql://`` means psycopg 3."""
     url = make_url(address)
@@ -348,6 +384,105 @@ def create_observation_engine(url: URL) -> Engine:
         max_overflow=0,
         pool_timeout=OBSERVATION_SECONDS,
     )
+
+
+@dataclass
+class _Waiting:
+    """An action left for the end of a root transaction, and what has happened to it since."""
+
+    root: SessionTransaction
+    within: list[SessionTransaction]
+    action: Callable[[], None]
+    context: dict[str, Any]
+    undone: bool = False
+    committed: bool = False
+
+
+_WAITING = "once_committed"
+logger = get_logger(__name__)
+
+
+def _named(action: Callable[[], None]) -> str:
+    """Name an action for the log: its qualified name, its type for a callable that has none."""
+    return getattr(action, "__qualname__", type(action).__qualname__)
+
+
+def _follow(session: Session) -> list[_Waiting]:
+    """Give the actions waiting on a session, and listen to it, once, on the first."""
+    waiting: list[_Waiting] | None = session.info.get(_WAITING)
+    if waiting is not None:
+        return waiting
+    waiting = session.info[_WAITING] = []
+
+    def undo(_session: Session, rolled_back: SessionTransaction) -> None:
+        for each in waiting:
+            each.undone = each.undone or rolled_back in each.within
+
+    def note(committing: Session) -> None:
+        if committing.get_nested_transaction() is None:
+            for each in waiting:
+                each.committed = True
+
+    def run(_session: Session, ended: SessionTransaction) -> None:
+        due = [each for each in waiting if each.root is ended]
+        if not due:
+            return
+        waiting[:] = [each for each in waiting if each.root is not ended]
+        for each in due:
+            if each.committed and not each.undone:
+                with logging_context(**each.context):
+                    try:
+                        each.action()
+                    except Exception:
+                        logger.exception(
+                            "database.action_once_committed_failed", action=_named(each.action)
+                        )
+
+    event.listen(session, "after_soft_rollback", undo)
+    event.listen(session, "after_commit", note)
+    event.listen(session, "after_transaction_end", run)
+    return waiting
+
+
+def once_committed(session: Session, action: Callable[[], None]) -> None:
+    """Run an action once the root transaction of a session is committed, under the logs' context.
+
+    Never at the release of a savepoint — where SQLAlchemy fires ``after_commit`` too, and the
+    worker runs each handler in one (#6121) —, nor if the transaction it is registered in is
+    rolled back: neither the savepoint active then, nor any it is within, nor the root. A savepoint
+    rolled back under a root then committed — the worker's run of a task that fails — drops the
+    action. It runs once the root has ended, its connection given back to the pool: what it asks of
+    another component holds no connection of the database (#977). It runs once: the root ends once.
+    The one way the platform, the core and the worker wait for a commit.
+
+    A session keeps three listeners, however many actions it is given, and an action it waited
+    for, run or dropped, is not kept: SQLAlchemy cannot take a listener off while it dispatches
+    the event that ends the root, so one set serves them all (a planning, a script, live on).
+
+    Each action runs under its own ``try``: one that raises is logged, with its name, and the
+    following ones of the same root run; the ``commit`` that ended the root is already done and
+    does not fail for it. An action laid while another runs finds no transaction begun if the
+    one running has not used the session (``RuntimeError``, which that one's ``try`` logs), and a
+    new root if it has, since the session begins one at its first use: laid there, it runs at the
+    end of that root, not of the first. Under ``with session.begin()`` the session refuses any
+    use until the block is left (``InvalidRequestError``, logged the same).
+
+    The waiting lists live in ``session.info``, one per session. A ``sessionmaker`` given
+    ``info=`` would share that dict between the sessions it makes, and so the lists: the actions
+    of one would run, or be dropped, at the end of another's root. None does today.
+
+    A session with no transaction begun has no end to wait for: the action would never run, so it
+    is refused (``RuntimeError``) rather than dropped in silence.
+    """
+    registered = session.get_nested_transaction() or session.get_transaction()
+    within: list[SessionTransaction] = []
+    while registered is not None:
+        within.append(registered)
+        registered = registered.parent
+    if not within:
+        message = "once_committed is registered in a session with no transaction begun"
+        raise RuntimeError(message)
+    _follow(session).append(_Waiting(within[-1], within, action, get_contextvars()))
 
 
 @contextmanager

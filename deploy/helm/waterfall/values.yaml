@@ -46,10 +46,12 @@ secrets:
   values: {}
   # WATERFALL_POSTGRES_ADMIN_PASSWORD, WATERFALL_POSTGRES_PASSWORD,
   # WATERFALL_SERVICE_DATABASE_PASSWORD, WATERFALL_BACKUP_DATABASE_PASSWORD,
+  # WATERFALL_MONITOR_DATABASE_PASSWORD (with the PostgreSQL of the chart alone),
   # WATERFALL_KEYCLOAK_DATABASE_PASSWORD, WATERFALL_REDIS_PASSWORD,
   # WATERFALL_KEYCLOAK_ADMIN_PASSWORD, WATERFALL_FRONT_CLIENT_SECRET,
   # WATERFALL_SERVICE_CLIENT_SECRET, WATERFALL_INSTALLATION_CLIENT_SECRET,
-  # WATERFALL_SERVER_ACTIONS_KEY, WATERFALL_STORAGE_SECRET, WATERFALL_STORAGE_RPC_SECRET
+  # WATERFALL_SERVER_ACTIONS_KEY, WATERFALL_STORAGE_SECRET, WATERFALL_STORAGE_RPC_SECRET,
+  # WATERFALL_STORAGE_METRICS_TOKEN
 
 # The only door: the routes of the front at the root and under /auth, those of the realm waterfall
 # under /auth. The console of Keycloak and its realm master are not routed: the front answers 404.
@@ -139,12 +141,21 @@ keycloak:
   resources: {}
   realm:
     resources: {}
+  # The Prometheus of the operator (prometheus.enabled false), as the peers of a NetworkPolicy — a
+  # namespaceSelector and a podSelector of its pods —: the only pods, besides the kubelet, that reach
+  # the interface of management of Keycloak, 9000, and collect its metrics there (US-4410). Empty,
+  # no pod reaches it. With the Prometheus of the chart, its pods alone reach it, and this is not
+  # read.
+  metricsFrom: []
 
 # PostgreSQL, with Waterfall's database and Keycloak's. `enabled: false` leaves it to the operator's,
 # at `host` and `port`: the chart then makes no PostgreSQL, and runs the steps of the database and the
 # migrations before the installation (hooks.yaml) as `adminUser`, whose password is the key
 # WATERFALL_POSTGRES_ADMIN_PASSWORD of the Secret — `secrets.existingSecret`, which the operator makes
 # beforehand, is required then. What the server must have is in docs/exploitation/postgresql-fourni.md.
+# With the PostgreSQL of the chart comes its exporter, postgres_exporter (US-4410), which Prometheus
+# collects, and its role, waterfall_monitor, a member of pg_monitor that reads no table, whose
+# password is the key WATERFALL_MONITOR_DATABASE_PASSWORD of the Secret; with the operator's, neither.
 postgresql:
   enabled: true
   host: ""
@@ -161,15 +172,30 @@ postgresql:
   # naming it. Without effect when the operator provides PostgreSQL.
   maxConnections: 300
   resources: {}
+  exporterImage: prometheuscommunity/postgres-exporter:v0.21.1@sha256:3b8e05a84282cd1199ad2fb6c66f362738bf4c68c1547d8f4226a34a7dd6d8d7
+  # Measured at 10 MiB at most (compose.prod.yaml, « What the supervision weighs »); its GOMEMLIMIT,
+  # 48MiB, is three quarters of this limit, and follows it. Prometheus alone reaches it
+  # (prometheus.exportersFrom).
+  exporterResources:
+    limits:
+      memory: 64Mi
 
 # Redis: nothing durable is kept in it. `enabled: false` leaves it to the operator's, at `host` and
-# `port`, with the password WATERFALL_REDIS_PASSWORD of the Secret.
+# `port`, with the password WATERFALL_REDIS_PASSWORD of the Secret. With the Redis of the chart comes
+# its exporter, redis_exporter (US-4410), which Prometheus collects; with the operator's, none.
 redis:
   enabled: true
   host: ""
   port: 6379
   image: redis:8-alpine@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
   resources: {}
+  exporterImage: oliver006/redis_exporter:v1.99.0@sha256:2c0cdc2452096b5af460d870e72fa6ee2ebb971780f443a616885685d2c0ebad
+  # Measured at 10 MiB at most (compose.prod.yaml, « What the supervision weighs »); its GOMEMLIMIT,
+  # 48MiB, is three quarters of this limit, and follows it. Prometheus alone reaches it
+  # (prometheus.exportersFrom).
+  exporterResources:
+    limits:
+      memory: 64Mi
 
 # The object storage, Garage on one node, its memory bounded (WF-CMP-0020), and the buckets the
 # platform makes. `enabled: false` leaves it to the operator's, an S3 at `address` (a URL), with the
@@ -212,7 +238,8 @@ transport:
 
 # The metrics of the front, the API and the worker (US-2870).
 # `port` is that of the front (WATERFALL_METRICS_PORT, the worker's variable): a port of its own on
-# the pod, which the Service and the ingress do not route.
+# the pod, which the Service and the ingress do not route. The business metrics, the gauges and the
+# counters of the activity, are served by the same ports (docs/exploitation/metriques-metier.md).
 metrics:
   port: 9100
 
@@ -243,7 +270,21 @@ prometheus:
     storageUsage: "0.85"
     errorRate: "0.05"
     errorRateWindowSeconds: 300
-  resources: {}
+  # Its GOMEMLIMIT, as that of Alertmanager, Grafana, the exporters and the proxies in TLS, written in
+  # Go, is three quarters of its limit of memory, when it is given one (compose.prod.yaml). Those of
+  # Prometheus, Alertmanager and Grafana are the Compose's, 512m, 128m and 512m (#6143).
+  # The request is a quarter of the limit: without one, Kubernetes reserves the whole limit.
+  resources:
+    requests:
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  # The Prometheus of the operator (`enabled: false`), as the peers of a NetworkPolicy — a
+  # namespaceSelector and a podSelector of its pods —: the only pods that reach the exporters of
+  # PostgreSQL and Redis, at 9187 and 9121, and collect their metrics there (#6103), as
+  # keycloak.metricsFrom names them for Keycloak. Empty, no pod reaches them. With the Prometheus of
+  # the chart, its pods alone reach them, and this is not read.
+  exportersFrom: []
 
 # Alertmanager, which notifies each alert of Prometheus by e-mail (US-2880, WF-OBS-0030), through the
 # mail server `smtp` names; without a `host`, it notifies nothing, and the alerts stay on the status
@@ -262,7 +303,12 @@ alertmanager:
     recipient: ""
     requireTls: true
     user: ""
-  resources: {}
+  # The request is a quarter of the limit: without one, Kubernetes reserves the whole limit.
+  resources:
+    requests:
+      memory: 32Mi
+    limits:
+      memory: 128Mi
 
 # Grafana, the dashboard of the operator (US-2880, WF-OBS-0030): the dashboard the chart delivers,
 # on the one source that is the Prometheus of the chart, served by the ingress under /grafana, with
@@ -275,7 +321,12 @@ grafana:
   image: grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
   adminUser: operator
   prometheusUrl: ""
-  resources: {}
+  # The request is a quarter of the limit: without one, Kubernetes reserves the whole limit.
+  resources:
+    requests:
+      memory: 128Mi
+    limits:
+      memory: 512Mi
 
 # The backups planned, kept and copied outside the platform (US-2910).
 backups:
@@ -300,18 +351,24 @@ backups:
 # test has ended; the production inscribes the result, which the status screen presents.
 # The pod holds a copy of both databases while it runs: its node must have the room for it.
 # `deadline` bounds the test, in seconds, its restoration included; `patience` is how long the
-# platform of the test has to start once restored. `enabled: false` plans no test: a planned task
+# platform of the test has to start once restored. `confinement` is how long, in whole seconds (1
+# at least, or the chart does not render), its pod waits for its NetworkPolicy to bind it before
+# anything else starts in it, within `deadline`: past it, the test fails, as it does on a cluster
+# whose network plugin applies no NetworkPolicy (#6263).
+# `enabled: false` plans no test: a planned task
 # runs deploy/compose/restore-test.sh then, as under Compose (docs/exploitation/test-de-restauration.md).
 # `egress` is where its pod may go out, as the peers of a NetworkPolicy: `dns`, the DNS of the
 # cluster (the pods k8s-app=kube-dns of kube-system; another for a cache of the node); `postgresql`
 # and `storage`, the PostgreSQL and the storage the operator provides — the chart names its own by
 # their pods —, an ipBlock of their addresses, required when postgresql.enabled or storage.enabled
-# is false: the chart does not render without them, rather than let the copy out anywhere.
+# is false: the chart does not render without them, rather than let the copy out anywhere, nor
+# with an ipBlock of /0. None may cover the API of Kubernetes, which the pod must find refused.
 restoreTest:
   enabled: true
   interval: 2592000
   deadline: 21600
   patience: 1800
+  confinement: 60
   resources: {}
   egress:
     dns:

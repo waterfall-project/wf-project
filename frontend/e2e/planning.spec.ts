@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, type Locator } from "@playwright/test";
 
+import { filterChips } from "./banner";
 import { WORKING } from "./bounds";
 import { closeMenu, menuButton, openMenu, pick } from "./check-menu";
 import { columnsOf, showColumns } from "./columns";
@@ -464,10 +465,7 @@ test("filters the planning by the post « Poste 1.1 » chosen among the work bre
     { timeout: WORKING },
   );
   await expect(filter).toContainText("Poste : Poste 1.1");
-  const chips = page
-    .getByRole("region", { name: "Contexte de lecture" })
-    .getByRole("list", { name: "Filtres actifs" })
-    .getByRole("listitem");
+  const chips = filterChips(page);
   await expect(chips).toHaveText(["Poste : Poste 1.1"]);
   await chips.getByRole("link", { name: "Lever le filtre « Poste : Poste 1.1 »" }).click();
   await expect(page).toHaveURL(`${IN_REVISION}/planning`, { timeout: WORKING });
@@ -498,22 +496,26 @@ test("shows the planning start date of the structure and the dates its tasks sta
   for (const name of ["Démarrée le", "Terminée le"]) {
     await expect(grid.getByRole("columnheader", { name, exact: true })).toBeVisible();
   }
-  await expect(page.getByRole("region", { name: "Date de début de planning" })).toContainText(
+  // The date is in the menu of the bar, not in a line above the grid [US-4280].
+  await expect(page.getByRole("region", { name: "Date de début de planning" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Réglages du planning" }).click();
+  await expect(page.getByRole("dialog", { name: "Réglages du planning" })).toContainText(
     "02/03/2026",
   );
 });
 
-test("changes the planning start date, the server answering the week before [WF-PLA-0020-A] [WF-PLA-0080-A]", async ({
+test("changes the planning start date, the server answering the week before, from the menu of the bar [US-4280] [WF-PLA-0020-A] [WF-PLA-0080-A]", async ({
   page,
 }) => {
   // The fake back answers `updateCostStructure` by its first example, the date advanced by a week
   // to 23 February: the grid shows the date answered, and says it keeps nothing. The refusal of a
   // day without a working hour is proven on the examples by `planning-start.dom.test.tsx`.
   await openHydrated(page, `${IN_REVISION}/planning`);
-  const start = page.getByRole("region", { name: "Date de début de planning" });
+  await page.getByRole("button", { name: "Réglages du planning" }).click();
+  const start = page.getByRole("dialog", { name: "Réglages du planning" });
   await expect(start).toContainText("02/03/2026");
-  await start.getByRole("button", { name: "Modifier la date de début de planning" }).click();
-  const form = start.getByRole("form", { name: "Modifier la date de début de planning" });
+  await start.getByRole("button", { name: "Modifier…" }).click();
+  const form = start.getByRole("form", { name: "Modifier…" });
   await form.getByLabel("Date de début de planning").fill("2026-02-23");
   await form.getByRole("button", { name: "Confirmer la date" }).click();
   await expect(start).toContainText("23/02/2026");

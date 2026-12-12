@@ -87,9 +87,12 @@ test("the project manager of the run declares a risk on a project she creates, p
     // Reviewed, then declared occurred, from its detail in the register.
     await openHydrated(page, risks);
     await page.getByRole("link", { name: "Fuite du toit" }).click();
-    const detail = page.getByRole("region", { name: "Fuite du toit" });
+    const detail = page.getByRole("dialog", { name: "Fuite du toit", exact: true });
     await detail.getByRole("button", { name: "Réexaminer" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Réexaminer" }).click();
+    await page
+      .getByRole("dialog", { name: /Réexaminer/ })
+      .getByRole("button", { name: "Réexaminer" })
+      .click();
     await expect(detail.getByRole("status").filter({ hasText: "réexaminé" })).toBeVisible({
       timeout: WORKING,
     });
@@ -99,6 +102,13 @@ test("the project manager of the run declares a risk on a project she creates, p
       timeout: WORKING,
     });
     await declare.getByRole("button", { name: "Déclarer le risque survenu" }).click();
+    // The sheet is modal: the page under it, the tracker of the shell with it, is out of reach
+    // until it is closed. The risk shows the success of its task as soon as the worker is done.
+    await expect(detail.getByText(/La survenance de « Fuite du toit » est terminée/)).toBeVisible({
+      timeout: MARKING,
+    });
+    await detail.getByRole("button", { name: "Fermer le détail du risque" }).click();
+    await expect(detail).toBeHidden({ timeout: WORKING });
     await page.getByRole("button", { name: /^Tâches et messages/ }).click();
     const occurrence = page
       .getByRole("dialog", { name: "Tâches et messages" })
@@ -107,6 +117,10 @@ test("the project manager of the run declares a risk on a project she creates, p
       .filter({ hasText: "Survenance d’un risque « Fuite du toit »" });
     await expect(occurrence.getByText("Réussie")).toBeVisible({ timeout: MARKING });
     await occurrence.getByRole("button", { name: "Recharger l’écran" }).click();
+    await page
+      .getByRole("grid", { name: "Registre des risques" })
+      .getByRole("link", { name: "Fuite du toit", exact: true })
+      .click();
     // Read anew, the risk is occurred: « Réexaminer » says why it is no longer offered.
     await expect(detail.getByRole("button", { name: "Réexaminer" })).toHaveAccessibleDescription(
       /risque non survenu/,

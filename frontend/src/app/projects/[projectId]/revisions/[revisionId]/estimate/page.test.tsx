@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { streamUntil } from "@/test/page-stream";
 import { estimateGrid } from "@/components/grid/estimate";
 import type { EstimateGridProps } from "@/components/grid/estimate-grid";
+import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { filtersOf, menuText } from "@/test/filter-menu";
 import { example, type FakeAnswers, type FakeClient, fakeClient, held } from "@/test/fixtures";
@@ -116,7 +117,7 @@ async function estimatePage(
   // each written in its place whatever its size.
   const stream = await renderToReadableStream(
     <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
-      {page}
+      <TaskTracker>{page}</TaskTracker>
     </NextIntlClientProvider>,
     { progressiveChunkSize: Infinity },
   );
@@ -311,8 +312,10 @@ describe("the reference data the estimate is entered from", () => {
 describe("the way from the estimate to the imports and exports (#521)", () => {
   it("leads a costing engineer who does not read the planning to the screen of the imports, the import of an estimate listed", async () => {
     const page = await estimatePage("me_estimator");
-    expect(page).toContain(`href="/projects/${PROJECT}/revisions/${REVISION}/exchanges"`);
-    expect(page).toContain("Imports and exports");
+    expect(page).toContain(
+      `href="/projects/${PROJECT}/revisions/${REVISION}/exchanges?kind=estimate"`,
+    );
+    expect(page).toContain(">Import / Export</span></a>");
   });
 
   it("leads there too when the import is listed unavailable, which that screen presents with what it lacks (WF-IHM-0090)", async () => {
@@ -324,10 +327,11 @@ describe("the way from the estimate to the imports and exports (#521)", () => {
     expect(await estimatePage("me_estimator")).toContain("/exchanges");
   });
 
-  it("offers no way there when the project lists no import of an estimate", async () => {
-    // A manager reads the estimate, and may import nothing: the project lists him no command.
+  it("leads there for the exports the revision lists, when the project lists no import of an estimate [US-4260]", async () => {
+    // A manager reads the estimate, and may import nothing: the project lists him no command, the
+    // revision its exports.
     server.answers = { ...server.answers, "GET /projects/{project_id}": "project_reader" };
-    expect(await estimatePage("me_manager")).not.toContain("/exchanges");
+    expect(await estimatePage("me_manager")).toContain("/exchanges?kind=estimate");
   });
 });
 
@@ -442,7 +446,7 @@ describe("« Écarts seulement » on the grid of the estimate [WF-REV-0100-A]", 
 
   it("says the own estimate in arrears late, and opens its grid to entry, the first entry updating it [US-3140] [WF-RIS-0070-A]", async () => {
     const page = await estimatePage("me", { structure: "01926f3a-7c00-7000-8000-000000000206" });
-    expect(page).toContain("is late");
+    expect(page).toContain("is out of date");
     expect(grids.estimate.at(-1)?.editable).toBe(true);
   });
 });
@@ -551,7 +555,7 @@ describe("the filter of the estimate on the rows a risk occurred merged", () => 
     });
     const streamed = await streamUntil(
       <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
-        {page}
+        <TaskTracker>{page}</TaskTracker>
       </NextIntlClientProvider>,
       'data-slot="grid-card"',
     );

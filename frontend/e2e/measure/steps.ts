@@ -37,6 +37,7 @@
 import { type Browser, expect, type Locator, type Page, type Request } from "@playwright/test";
 
 import { ESTIMATE_SEARCH, ESTIMATE_SORT } from "../../bench/screens";
+import { banner } from "../banner";
 import { LOADED } from "../bounds";
 import { pick } from "../check-menu";
 import { columnsOf, hideColumns, showColumns } from "../columns";
@@ -358,9 +359,6 @@ async function byAddress(page: Page, screen: GridScreen): Promise<Interval> {
 /** The parameter of the address that names the base of a comparison (`navigation/context.ts`). */
 const BASE = "base_revision_id";
 
-/** The banner of the reading context, where the base of a comparison is chosen (US-2330). */
-const BANNER = "Contexte de lecture";
-
 /**
  * Open the screen of a grid by its link in the navigation: from the click. A grid compared keeps
  * its base from one grid to the next (US-2330): its address must still name it.
@@ -387,10 +385,7 @@ async function byLink(page: Page, screen: GridScreen, compared = false): Promise
 async function compareToReference(page: Page): Promise<Interval> {
   const planning = page.getByRole("treegrid", { name: PLANNING.grid });
   await scrollToPosition(planning, 1);
-  await page
-    .getByRole("region", { name: BANNER })
-    .getByRole("button", { name: "Choisir une base de comparaison" })
-    .click();
+  await banner(page).getByRole("button", { name: "Comparer à…" }).click();
   const reference = page.getByRole("menu").getByRole("menuitemradio", { name: /\(référence\)$/ });
   await expect(reference).toBeVisible({ timeout: LOADED });
   return inPlace(page, { grid: PLANNING.grid, query: `${BASE}=` }, CLICKED, () =>

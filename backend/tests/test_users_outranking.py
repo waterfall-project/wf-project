@@ -65,7 +65,7 @@ class Granting(Watching):
         super().__init__(keycloak, settings, database)
         self.meanwhile: Callable[[], object] = lambda: None
 
-    def make_password_link(self, subject: str) -> PasswordLink | None:
+    def make_password_link(self, subject: str) -> PasswordLink:
         """Note, then give a link valid one hour."""
         del subject
         self._note("make_password_link")
@@ -332,29 +332,119 @@ def test_an_address_carried_while_the_account_was_given_a_role_is_given_back(
     assert journal(database) == []
 
 
-def commands(listed: list[dict[str, Any]]) -> list[str]:
+def commands(listed: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Give the commands of the link and of the invitation an account lists, in its order."""
-    return [each["command"] for each in listed if each["command"] in LINK_COMMANDS]
+    return [each for each in listed if each["command"] in LINK_COMMANDS]
+
+
+def unavailable(*missing: str) -> list[dict[str, Any]]:
+    """Describe the link and the invitation as the contract does, lacking these conditions."""
+    return [
+        {"command": command, "is_available": not missing, "missing_conditions": list(missing)}
+        for command in LINK_COMMANDS
+    ]
 
 
 @pytest.mark.story("US-3560")
-def test_the_link_and_the_invitation_of_an_account_that_outranks_the_caller_are_not_listed(
+def test_the_link_and_the_invitation_of_an_account_that_outranks_the_caller_are_not_available(
     client: ContractClient, database: Database, headers: dict[str, str]
 ) -> None:
     # « les commandes du compte visé qui servent ces gestes ne sont pas offertes comme disponibles
-    # à cet appelant (listUsers, getUser) » — not listed, as a permission missing is not a state.
+    # à cet appelant (listUsers, getUser) » — the caller's own account, and one that holds
+    # nothing more than him, offer them available.
     noe = administrator(database)
     jeanne = account(database, "Montgolfier", "Jeanne")
     one = client.get(f"{USERS}/{noe}", headers=headers).json()
-    assert commands(one["available_commands"]) == []
-    assert [each["command"] for each in one["available_commands"]] == ["deactivate"]
+    assert not any(each["is_available"] for each in commands(one["available_commands"]))
     table = client.get(USERS, headers=headers).json()["items"]
     listed = {each["user_id"]: commands(each["available_commands"]) for each in table}
-    assert listed == {
-        str(noe): [],
-        str(jeanne): list(LINK_COMMANDS),
-        str(CALLER): list(LINK_COMMANDS),
-    }
+    assert listed[str(jeanne)] == listed[str(CALLER)] == unavailable()
+
+
+@pytest.mark.story("US-4390")
+def test_the_link_and_the_invitation_of_an_account_that_outranks_the_caller_say_why(
+    client: ContractClient, database: Database, headers: dict[str, str]
+) -> None:
+    # « « Lien » et le renvoi du courriel sont présentés indisponibles, avec leur condition [...]
+    # et non absents » — in the account read and in the table, after its deactivation; read, a
+    # deactivated one lacks ``holds_account_permissions`` first, then ``is_active_account``.
+    noe = administrator(database)
+    paul = account(
+        database,
+        "Durand",
+        "Paul",
+        roles=(role(database, "Pilotage", permissions=("planning.write",)),),
+        state="deactivated",
+    )
+    one = client.get(f"{USERS}/{noe}", headers=headers).json()
+    listed_one = one["available_commands"]
+    assert [each["command"] for each in listed_one] == ["deactivate", *LINK_COMMANDS]
+    assert listed_one[1:] == unavailable("holds_account_permissions")
+    table = client.get(USERS, headers=headers).json()["items"]
+    listed = {each["user_id"]: commands(each["available_commands"]) for each in table}
+    assert listed[str(noe)] == unavailable("holds_account_permissions")
+    gone = client.get(f"{USERS}/{paul}", headers=headers).json()["available_commands"]
+    assert commands(gone) == unavailable("holds_account_permissions", "is_active_account")
+
+
+@pytest.mark.parametrize("ask", LINK_ASKS, ids=ASK_IDS[:2])
+@pytest.mark.story("US-4390")
+def test_the_link_and_the_invitation_listed_unavailable_are_refused_as_before(
+    client: ContractClient,
+    database: Database,
+    headers: dict[str, str],
+    provider: Granting,
+    ask: Ask,
+) -> None:
+    # « la règle ne change pas : le service refuse toujours ce lien et ce renvoi, par le même
+    # refus qu'aujourd'hui (#3342) » — listed unavailable, sent regardless, the same 403.
+    noe = administrator(database)
+    listed = client.get(f"{USERS}/{noe}", headers=headers).json()["available_commands"]
+    assert commands(listed) == unavailable("holds_account_permissions")
+    assert refusal(ask.send(client, headers, noe)) == (
+        403,
+        "PERMISSION_MISSING",
+        {"missing_permission": "access_roles.read"},
+    )
+    assert provider.held == []
+    assert journal(database) == []
+
+
+def outranking_account(database: Database, kind: str) -> UUID:
+    """Write an account that holds more than the caller and is not a local, living one."""
+    if kind == "anonymised":
+        gone = anonymized_account(database)
+        role(database, "Administration", permissions=ADMINISTRATION, holders=(gone,))
+        return gone
+    return administrator(database, origin=kind)
+
+
+@pytest.mark.parametrize("kind", ["directory", "identity_provider", "anonymised"])
+@pytest.mark.story("US-4390")
+def test_the_link_and_the_invitation_of_an_account_not_local_or_anonymised_are_not_listed(
+    client: ContractClient, database: Database, headers: dict[str, str], kind: str
+) -> None:
+    # WF-ADM-0140, #1737 — the commands of the link and of the invitation are offered only for a
+    # local, living account: an account of the directory, of the provider or anonymised, that
+    # holds more than the caller, lists neither one, unavailable or not.
+    gone = outranking_account(database, kind)
+    one = client.get(f"{USERS}/{gone}", headers=headers).json()
+    assert commands(one["available_commands"]) == []
+    table = client.get(USERS, headers=headers).json()["items"]
+    listed = {each["user_id"]: commands(each["available_commands"]) for each in table}
+    assert listed.get(str(gone), []) == []
+
+
+@pytest.mark.parametrize("caller_permissions", [("users.read",)])
+@pytest.mark.story("US-4390")
+def test_a_reader_who_may_not_change_the_accounts_sees_no_link_of_an_account_that_outranks_him(
+    client: ContractClient, database: Database, headers: dict[str, str]
+) -> None:
+    # « qui n'a pas la permission de gérer les comptes ne voit toujours pas ces commandes ».
+    noe = administrator(database)
+    assert client.get(f"{USERS}/{noe}", headers=headers).json()["available_commands"] == []
+    table = client.get(USERS, headers=headers).json()["items"]
+    assert all(each["available_commands"] == [] for each in table)
 
 
 @contextmanager

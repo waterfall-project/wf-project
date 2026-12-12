@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { filterChips } from "./banner";
 import { WORKING } from "./bounds";
 import { closeMenu, menuButton, openMenu, pick } from "./check-menu";
 import { columnsOf } from "./columns";
@@ -365,10 +366,7 @@ test("filters the remaining to commit by the post « Poste 1.1 » chosen among t
       { timeout: WORKING },
     );
   });
-  const chips = page
-    .getByRole("region", { name: "Contexte de lecture" })
-    .getByRole("list", { name: "Filtres actifs" })
-    .getByRole("listitem");
+  const chips = filterChips(page);
   await expect(chips).toHaveText(["Poste : Poste 1.1, sur la grille seulement"]);
   await steps.timed("filter lifted", async () => {
     await chips.getByRole("link", { name: /^Lever le filtre/ }).click();

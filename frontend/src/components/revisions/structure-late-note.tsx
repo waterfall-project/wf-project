@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The note that says a structure is late (US-2640, US-3140): a differential not merged, or the own
- * estimate of a risk whole and not consumed, whose base is no longer the main structure as it
- * stands (`is_up_to_date` false), as the structure lists it — the front deduces none of it. The
+ * The note that says a structure is out of date (US-2640, US-3140): a differential not merged, or
+ * the own estimate of a risk whole and not consumed, whose base is no longer the main structure as
+ * it stands (`is_up_to_date` false), as the structure lists it — the front deduces none of it. The
  * note names the structure and says what the update waits for: the merge for an amendment, the
  * first entry for an own estimate, which is updated then, without a question when the update
  * signals nothing. It carries no command: the gestures of the structure stay at the planning

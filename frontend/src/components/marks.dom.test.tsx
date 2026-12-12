@@ -9,6 +9,7 @@ import { CATALOGUES } from "@/i18n/catalogues";
 
 import { ComputedAmount } from "./computed-amount";
 import { ComputedMark } from "./computed-mark";
+import { BaseMark } from "./grid/base-mark";
 import { ConflictMark, SchedulingModeCell } from "./grid/planning-cells";
 import type { PlanningNode } from "./grid/planning";
 import { OriginMark, OriginRisksProvider } from "./grid/origin-mark";
@@ -94,6 +95,48 @@ describe("the marks and icons of state of the screens", () => {
       });
     },
   );
+
+  it("dismisses one tooltip of a focus at each Escape, the last opened first: Σ of a computed cell and the base of its difference [US-4370] [WF-IHM-0030-A] (#5773)", async () => {
+    renderMark(
+      <table>
+        <tbody>
+          <tr>
+            <td tabIndex={-1}>
+              <BaseMark base="15/04/2026">
+                <ComputedMark />
+              </BaseMark>
+            </td>
+            <td tabIndex={-1}>other</td>
+          </tr>
+        </tbody>
+      </table>,
+    );
+    const [cell, other] = screen.getAllByRole("cell");
+    cell?.focus();
+    await waitFor(() => {
+      expect(screen.getAllByRole("tooltip")).toHaveLength(2);
+    });
+    const texts = () => screen.queryAllByRole("tooltip").map((tip) => tip.textContent);
+    expect(texts()).toEqual(expect.arrayContaining(["Computed", expect.stringMatching(/15\/04/)]));
+    // The first Escape takes the last opened, and only it.
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.getAllByRole("tooltip")).toHaveLength(1);
+    });
+    // Σ goes first, whatever the order in which the two listeners of the cell open them.
+    expect(texts()).toEqual(["Base: 15/04/2026"]);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("tooltip")).toBeNull();
+    });
+    expect(cell).toHaveFocus();
+    // Left and reached again: both are told again.
+    other?.focus();
+    cell?.focus();
+    await waitFor(() => {
+      expect(screen.getAllByRole("tooltip")).toHaveLength(2);
+    });
+  });
 
   it.each(["nominal", "watch", "alert"] as const)(
     "names the icon of the zone %s, for the pointer too [US-3780]",

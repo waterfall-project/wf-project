@@ -19,6 +19,7 @@
         },
         "source_revision_id": "01926f3a-7c00-7000-8000-000000000141",
         "source_version_name": "Offre",
+        "differentials": [],
         "available_commands": [
           {
             "command": "edit_planning",
@@ -140,6 +141,7 @@
         },
         "source_revision_id": null,
         "source_version_name": null,
+        "differentials": [],
         "available_commands": [
           {
             "command": "edit_planning",

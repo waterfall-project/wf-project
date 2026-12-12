@@ -49,6 +49,7 @@ from wftools import (
     mockportfolio,
     mocktext,
     mocktoday,
+    mockwitness,
 )
 from wftools.mockids import MILESTONES, identifier, universe
 from wftools.mockportfolio import Earned, earned, identified_risks, portfolio, role_shares
@@ -99,6 +100,15 @@ the curve of the examples runs over eighteen months, twelve past and the six of 
 
 _OFFER_PROVISIONS = (2, 8)
 """The share of the estimate of an offer its provision lines bear, in hundredths, drawn for it."""
+
+REFERENCE_CAPACITIES = {
+    mockportfolio.ENGINEER: (Decimal("658666.67"), Decimal(3800)),
+    mockportfolio.TECHNICIAN: (Decimal("485333.33"), Decimal(2800)),
+    mockwitness.CABLE_FITTER: (Decimal("216666.67"), Decimal(1250)),
+}
+"""The monthly hours and headcount of each role the three hundred projects load: those of the
+reference set (WF-QUA-0040), not of the witness, whose roles are sized to its twelve projects
+(US-4440); against those, a million hours a month would all be in alert."""
 
 ORG_NODE = universe(470)
 """The node of organisation the filtered workload retains: the technical direction, whose
@@ -342,7 +352,7 @@ def portfolio_workload(rows: list[JsonObject], org: str | None = None) -> JsonOb
         if not role["is_active"] or (kept is not None and role["org_node_id"] not in kept):
             continue
         identifier_ = role["resource_role_id"]
-        capacity = Decimal(role["capacity"]["monthly_hours"])
+        capacity = REFERENCE_CAPACITIES[identifier_][0]
         capacities += capacity.quantize(CENT)
         entries: list[JsonValue] = []
         for end in months:
@@ -833,10 +843,7 @@ def _listed(items: list[str]) -> str:
 
 def _roles_said(plan: JsonObject) -> str:
     """Say each role of a workload: its headcount, and the months out of its nominal zone."""
-    headcounts = {
-        role["resource_role_id"]: Decimal(role["capacity"]["headcount"])
-        for role in fixture("resource_roles")["items"]
-    }
+    headcounts = {role: headcount for role, (_, headcount) in REFERENCE_CAPACITIES.items()}
     said: list[str] = []
     for role in cast("list[JsonObject]", plan["roles"]):
         months = cast("list[JsonObject]", role["months"])
@@ -853,10 +860,8 @@ def _roles_said(plan: JsonObject) -> str:
                 "sans charge sur l'horizon — seul le projet témoin l'emploie, au-delà —, sa "
                 "capacité seule, en sous-charge"
             )
-        said.append(
-            f"{article}{label}, {mocktext.count(int(headcounts[role['resource_role_id']]))} "
-            f"personnes, {state}"
-        )
+        people = mocktext.count(int(headcounts[cast("str", role["resource_role_id"])]))
+        said.append(f"{article}{label}, {people} personnes, {state}")
     return " ; ".join(said)
 
 
@@ -900,7 +905,10 @@ def examples() -> dict[str, JsonObject]:
             f"probabilité de gain ; {_roles_said(plan)}. La capacité d'un rôle est ses heures "
             f"mensuelles, tout son effectif compris, seules comparées à la charge — l'effectif "
             f"n'est qu'une information (WF-REF-0100) — ; chaque mois porte sa zone, que le serveur "
-            f"classe (WF-PTF-0060, WF-IHM-0070). La capacité du périmètre, "
+            f"classe (WF-PTF-0060, WF-IHM-0070). Ces capacités, et ces effectifs, sont ceux du jeu "
+            f"de référence, à la mesure de ses trois cents projets : non ceux que "
+            f"listResourceRoles donne au projet témoin, dimensionnés à ses douze projets "
+            f"(US-4440). La capacité du périmètre, "
             f"{_hours_said(plan['capacity_monthly_hours'])} heures par mois, est la somme de "
             f"celles des rôles retenus, le monteur câbleur sans charge compris, et chaque mois "
             f"porte le total de ses heures, {_totals_said(plan)} : la droite et le sommet des "
@@ -913,7 +921,8 @@ def examples() -> dict[str, JsonObject]:
             f"électricité et l'atelier de câblage, et restent retenus, avec les mêmes charges ; "
             f"l'en-tête de la vue nomme le nœud (WF-PTF-0010, WF-PTF-0060, WF-REF-0070) ; la "
             f"capacité du périmètre, la somme de celles des rôles du nœud, et le total de chaque "
-            f"mois sont donc ceux du plan entier (#1051).",
+            f"mois sont donc ceux du plan entier (#1051) ; les capacités sont celles du jeu de "
+            f"référence, non celles que listResourceRoles donne au projet témoin (US-4440).",
             filtered,
         ),
         "portfolio_workload_horizon_refused.json": mocktext.example(

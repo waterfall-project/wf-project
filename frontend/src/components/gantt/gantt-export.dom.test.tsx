@@ -558,4 +558,55 @@ describe("the export of the Gantt", () => {
     await userEvent.click(within(ganttHeader()).getByRole("button", { name: "Exporter en PNG" }));
     expect(texts(image())[1]).toContain(note);
   });
+
+  // aucune exigence : propre à l'US (US-4300, #6071, le repère « Début » de l'axe dans l'image).
+  describe("the mark of the planning start date in the image", () => {
+    const COLOURS = { font: "sans-serif", primary: "#123456" } as GanttColours;
+    const exportWith = (start: string | undefined) => {
+      const layout = ganttLayout(TASKS, start);
+      canvases.drawn.length = 0;
+      expect(
+        exportGanttPng(
+          {
+            rows: TASKS,
+            layout,
+            width: 1000,
+            lower: [],
+            upper: [],
+            labels: { upper: [], lower: [] },
+            dayWidth: 24,
+            legend: undefined,
+            startLabel: "Début",
+          },
+          COLOURS,
+          { title: "Gantt", subtitle: "r", fileName: "g.png" },
+        ),
+      ).toBeUndefined();
+      return layout;
+    };
+
+    it("draws the stroke of the start date and writes « Début » beside it, the date being before the tasks", () => {
+      const layout = exportWith("2026-01-05");
+      expect(layout.start).toBeGreaterThanOrEqual(0);
+      const at = 16 + namesWidth(TASKS) + (layout.start ?? 0) * 1000;
+      const { calls, sets } = image();
+      expect(sets).toContainEqual(["lineWidth", 2]);
+      expect(sets).toContainEqual(["strokeStyle", "#123456"]);
+      const moved = calls.filter(([name, args]) => name === "moveTo" && args[0] === at);
+      expect(moved).toHaveLength(1);
+      const written = calls.filter(([name, args]) => name === "fillText" && args[0] === "Début");
+      expect(written).toHaveLength(1);
+      expect(written[0]?.[1][1]).toBe(at + 4);
+    });
+
+    it("draws neither stroke nor name without a start date", () => {
+      const layout = exportWith(undefined);
+      expect(layout.start).toBeUndefined();
+      const { calls, sets } = image();
+      expect(sets).not.toContainEqual(["lineWidth", 2]);
+      expect(calls.filter(([name, args]) => name === "fillText" && args[0] === "Début")).toEqual(
+        [],
+      );
+    });
+  });
 });

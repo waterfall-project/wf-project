@@ -265,7 +265,8 @@ def rebased_structure(rebasing: StructureRebasing) -> None:
     """Make a differential up to date and its base the main structure as it stands.
 
     To be called under the lock of the three structures, once the nodes are written: the
-    differential bears the counter the main structure bears now (``main_lock_version``), its base
+    differential bears the counter the main structure bears now (``main_lock_version``), and is
+    out of date since no instant any more (``out_of_date_since``, US-4230); its base
     the start and the instant of the dates of the main structure, whose nodes it copies; an own
     estimate the start of the main structure too, which it is born with and which it does not
     enter (EP-30). The counter of the differential advances with the replay of its dates, not here;
@@ -278,6 +279,7 @@ def rebased_structure(rebasing: StructureRebasing) -> None:
         .where(CostStructure.project_id == project_id, CostStructure.id == rebasing.structure_id)
         .values(
             main_lock_version=main.lock_version,
+            out_of_date_since=None,
             updated_at=rebasing.act.at,
             updated_by=rebasing.act.author,
         )

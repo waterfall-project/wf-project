@@ -6,6 +6,7 @@ import type { NodeList } from "@/components/grid/nodes";
 import { example } from "@/test/fixtures";
 
 import { finishTime, ganttLayout, type GanttRow, startTime } from "./layout";
+import { fittedLevel, levelsWith } from "./scale";
 
 // The studies of the witness, without their lines: the summary from 2 March to 24 April 2026, the
 // detailed studies, the desks in manual mode, the review after the studies, the reception at its
@@ -35,6 +36,44 @@ describe("the layout of the Gantt", () => {
     ]);
     expect(layout.at(day("2026-03-01"))).toBe(0);
     expect(layout.at(day("2026-05-01"))).toBe(1);
+  });
+
+  it("places the planning start date on the axis, which extends to it, none without one [US-4280]", () => {
+    const layout = ganttLayout(planning.items, "2026-03-02");
+    expect(layout.start).toBe(layout.at(day("2026-03-02")));
+    expect(layout.start).toBeGreaterThan(0);
+    // The first of May, at the end of the tasks, opens a month: the axis runs to the first of June.
+    expect(ganttLayout(planning.items, "2026-05-01").ticks.at(-1)).toBe(day("2026-06-01"));
+    expect(ganttLayout(planning.items).start).toBeUndefined();
+    // A start date outside the dates of the tasks extends the axis to itself: the mark is drawn.
+    const later = ganttLayout(planning.items, "2026-06-15");
+    expect(later.start).toBe(later.at(day("2026-06-15")));
+    expect(later.start).toBeLessThan(1);
+    expect(later.ticks.at(-1)).toBe(day("2026-07-01"));
+    const earlier = ganttLayout(planning.items, "2026-02-27");
+    expect(earlier.start).toBe(earlier.at(day("2026-02-27")));
+    expect(earlier.start).toBeGreaterThan(0);
+    expect(earlier.ticks[0]).toBe(day("2026-02-01"));
+    // Without a date in the rows there is no axis, and so no mark.
+    expect(ganttLayout([], "2026-03-02").start).toBeUndefined();
+  });
+
+  // aucune exigence : propre à l'US (US-4280, #6072, le choix gardé : l'axe s'étend sans borne).
+  it("lets a far start date stretch the axis and coarsen the fitted level of the zoom, as chosen [US-4280]", () => {
+    // A column of 1 000 points, the levels of a Gantt that knows no hours of a day.
+    const fitted = (start?: string) => {
+      const { ticks } = ganttLayout(planning.items, start);
+      return fittedLevel((ticks.at(-1) ?? 0) - (ticks[0] ?? 0), 1000, levelsWith(undefined));
+    };
+    // The tasks alone, or with a start date among them: the months over the weeks.
+    expect(fitted()).toBe(2);
+    expect(fitted("2026-03-02")).toBe(2);
+    // A start date mistyped in 2020 is kept: the axis runs back to it, and the fitted level falls
+    // to the quarters over the years, where the bars are narrow.
+    const far = ganttLayout(planning.items, "2020-01-06");
+    expect(far.ticks[0]).toBe(day("2020-01-01"));
+    expect(fitted("2020-01-06")).toBe(0);
+    expect(far.at(day("2026-04-24")) - far.at(day("2026-03-02"))).toBeLessThan(0.03);
   });
 
   it("draws a bar for a task, a bracket for a summary, a diamond at its finish for a milestone, the critical path apart", () => {

@@ -16,6 +16,7 @@ import { CATALOGUES } from "@/i18n/catalogues";
 import { expectAccessible } from "@/test/axe";
 import { example, type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
 
+import { OwnEstimateEntry } from "./own-estimate-entry";
 import { StructureCommands } from "./structure-commands";
 
 // The server of Next, as far as these commands need it: the fake back behind serverClient, and the
@@ -81,22 +82,49 @@ function listedAvailable(structure: CostStructure): Command[] {
     .map(({ command }) => command);
 }
 
-/** The commands of the amendment, as the screen of its grid offers them. */
-function commands(structure: CostStructure, available: readonly Command[], merge = true) {
+/**
+ * The commands of the amendment, as the screen of its grid offers them; under the screen that
+ * updates it (`own-estimate-entry.tsx`), as the page of the planning mounts them, when `screened`.
+ */
+function commands(
+  structure: CostStructure,
+  available: readonly Command[],
+  merge = true,
+  screened = false,
+) {
   const revision = example("revision") as Revision;
+  const head = (
+    <StructureCommands
+      structure={listedStructure(structure)}
+      version={structure.lock_version}
+      commands={new Set(available)}
+      mergeOffer={merge ? findOffer(revision.available_commands, "merge_structure") : undefined}
+      revision={{ projectId: PROJECT, revisionId: REVISION }}
+    />
+  );
   return render(
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
       <TaskTracker>
         <main>
-          <StructureCommands
-            structure={listedStructure(structure)}
-            version={structure.lock_version}
-            commands={new Set(available)}
-            mergeOffer={
-              merge ? findOffer(revision.available_commands, "merge_structure") : undefined
-            }
-            revision={{ projectId: PROJECT, revisionId: REVISION }}
-          />
+          {screened ? (
+            <OwnEstimateEntry
+              estimate={{
+                projectId: PROJECT,
+                revisionId: REVISION,
+                structureId: structure.structure_id,
+                label: structure.label,
+                nature: "amendment",
+              }}
+              late={false}
+              recompose={false}
+              version={structure.lock_version}
+              head={head}
+            >
+              {null}
+            </OwnEstimateEntry>
+          ) : (
+            head
+          )}
         </main>
       </TaskTracker>
     </NextIntlClientProvider>,
@@ -180,13 +208,22 @@ describe("the abandon of an amendment", () => {
 });
 
 describe("an amendment in arrears", () => {
-  it("says it is late, offers its update, and does not offer the merge [US-2640]", () => {
+  it("says it is late, offers its update, and the merge, which updates it first [US-2640] [US-4240]", () => {
     const late = amendment("structures_amendments");
     expect(late.is_up_to_date).toBe(false);
     commands(late, ["edit_planning", "rebase", "delete"]);
-    expect(screen.getByRole("note")).toHaveTextContent("est en retard");
+    expect(screen.getByRole("note")).toHaveTextContent("est à actualiser");
     expect(screen.getByRole("button", { name: "Mettre à jour l’avenant" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Contractualiser l’avenant" })).toBeVisible();
+  });
+
+  it("offers neither the update nor the merge to whoever may not update it, nor in a marked revision: it is read as it is, said to update [US-4240]", () => {
+    const client = serve({});
+    commands(amendment("structures_amendments"), ["edit_planning"]);
+    expect(screen.getByRole("note")).toHaveTextContent("est à actualiser");
+    expect(screen.queryByRole("button", { name: "Mettre à jour l’avenant" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Contractualiser l’avenant" })).toBeNull();
+    expect(client.calls).toEqual([]);
   });
 
   it("offers the merge, and neither the note nor the update, on an amendment up to date [US-2640]", () => {
@@ -266,10 +303,126 @@ describe("an amendment in arrears", () => {
     });
   });
 
-  it("does not read the merge report of a late amendment: the command is not there [US-2640]", () => {
+  it("reads nothing before the merge is pressed [US-2640] [US-4240]", () => {
     const client = serve({ [MERGE_REPORT]: "structure_merge_report" });
     commands(amendment("structures_amendments"), ["rebase"]);
     expect(client.calls).toEqual([]);
+  });
+});
+
+// No example of the contract reports the update of an amendment that signals nothing: the risk's
+// stands for it, the front reading nothing of a report but whether it signals (`signals`).
+const CLEAN = "structure_rebase_report_risk_clean";
+
+describe("the contractualisation of an amendment in arrears", () => {
+  it("applies first the update that signals nothing, says it, then presents the report of the merge [US-4240] [WF-REV-0110-A]", async () => {
+    const client = serve({
+      [REBASE_REPORT]: CLEAN,
+      [REBASE]: "structure_rebased",
+      [MERGE_REPORT]: "structure_merge_report",
+    });
+    commands(amendment("structures_amendments"), ["rebase"]);
+    await userEvent.click(screen.getByRole("button", { name: "Contractualiser l’avenant" }));
+    const form = screen.getByRole("form", { name: "Contractualiser l’avenant" });
+    expect(await within(form).findByRole("list", { name: "Écarts par objet" })).toBeVisible();
+    expect(within(form).getByText(/il a été mis à jour d’office avant la fusion/)).toBeVisible();
+    expect(client.calls.map((call) => call.route)).toEqual([REBASE_REPORT, REBASE, MERGE_REPORT]);
+    // The request « Confirmer la mise à jour » sends, with the two counters read.
+    const read = example(CLEAN) as {
+      main_structure_lock_version: number;
+      structure_lock_version: number;
+    };
+    expect(client.calls[1]?.body).toEqual({
+      confirmed: true,
+      main_structure_lock_version: read.main_structure_lock_version,
+      structure_lock_version: read.structure_lock_version,
+    });
+    // The page is read anew, which says the amendment up to date.
+    expect(refresh).toHaveBeenCalled();
+    await expectAccessible(form);
+  });
+
+  it("does not go through when the update keeps a value: says it, presents the report of the update, and leaves the update offered [US-4240] [WF-REV-0110-A]", async () => {
+    const client = serve({
+      [REBASE_REPORT]: "structure_rebase_report",
+      [MERGE_REPORT]: "structure_merge_report",
+    });
+    commands(amendment("structures_amendments"), ["rebase"]);
+    await userEvent.click(screen.getByRole("button", { name: "Contractualiser l’avenant" }));
+    const form = screen.getByRole("form", { name: "Contractualiser l’avenant" });
+    expect(await within(form).findByRole("alert")).toHaveTextContent(
+      "La contractualisation n’aboutit pas : la mise à jour de l’avenant « Avenant 2 — reprise des essais » garde une valeur contre le projet",
+    );
+    expect(within(form).getByRole("list", { name: "Écarts par changement" })).toHaveTextContent(
+      "1 gardée par l’avenant",
+    );
+    expect(client.calls.map((call) => call.route)).toEqual([REBASE_REPORT]);
+    expect(within(form).queryByText("Lecture du compte rendu…")).toBeNull();
+    await userEvent.type(within(form).getByRole("textbox", { name: "Nom de version" }), "V2");
+    expect(within(form).getByRole("button", { name: "Confirmer la fusion" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "Mettre à jour l’avenant" })).toBeVisible();
+    await expectAccessible(form);
+  });
+
+  it("presents the report of the update that keeps a value once, on the screen of the grid, to confirm, the form saying only that it does not go through [US-4240] [WF-REV-0110-A]", async () => {
+    serve({
+      [REBASE_REPORT]: "structure_rebase_report",
+      [MERGE_REPORT]: "structure_merge_report",
+    });
+    commands(amendment("structures_amendments"), ["rebase"], true, true);
+    await userEvent.click(screen.getByRole("button", { name: "Contractualiser l’avenant" }));
+    const form = screen.getByRole("form", { name: "Contractualiser l’avenant" });
+    expect(await within(form).findByRole("alert")).toHaveTextContent(
+      "La contractualisation n’aboutit pas",
+    );
+    const prompt = await screen.findByRole("region", { name: "Mise à jour de l’avenant" });
+    expect(within(prompt).getByRole("list", { name: "Écarts par changement" })).toBeVisible();
+    expect(screen.getAllByRole("list", { name: "Écarts par changement" })).toHaveLength(1);
+    expect(
+      within(prompt).getByRole("button", { name: "Confirmer la mise à jour de l’avenant" }),
+    ).toBeVisible();
+  });
+
+  it("does not go through when the update is refused, and names its motives [US-4240] [WF-REV-0110-A]", async () => {
+    const client = serve({ [REBASE_REPORT]: "structure_rebase_report_refused" });
+    commands(amendment("structures_amendments"), ["rebase"]);
+    await userEvent.click(screen.getByRole("button", { name: "Contractualiser l’avenant" }));
+    const form = screen.getByRole("form", { name: "Contractualiser l’avenant" });
+    const alerts = await within(form).findAllByRole("alert");
+    expect(alerts[0]).toHaveTextContent("La contractualisation n’aboutit pas");
+    expect(alerts[0]).toHaveTextContent("est refusée");
+    expect(alerts[1]).toHaveTextContent("motif refuse la mise à jour");
+    expect(client.calls.map((call) => call.route)).toEqual([REBASE_REPORT]);
+  });
+
+  it("reads the report of the merge when the amendment was updated already elsewhere [US-4240]", async () => {
+    const client = serve({
+      [REBASE_REPORT]: {
+        problem: {
+          ...(example("structure_rebase_up_to_date_refused") as Problem),
+          status: 409 as const,
+        },
+      },
+      [MERGE_REPORT]: "structure_merge_report",
+    });
+    commands(amendment("structures_amendments"), ["rebase"]);
+    await userEvent.click(screen.getByRole("button", { name: "Contractualiser l’avenant" }));
+    const form = screen.getByRole("form", { name: "Contractualiser l’avenant" });
+    expect(await within(form).findByRole("list", { name: "Écarts par objet" })).toBeVisible();
+    expect(client.calls.map((call) => call.route)).toEqual([REBASE_REPORT, MERGE_REPORT]);
+    expect(within(form).queryByRole("alert")).toBeNull();
+  });
+
+  it("updates nothing before the merge of an amendment up to date [US-4240]", async () => {
+    const client = serve({ [MERGE_REPORT]: "structure_merge_report" });
+    commands(amendment("structures"), ["edit_planning", "delete"]);
+    await userEvent.click(screen.getByRole("button", { name: "Contractualiser l’avenant" }));
+    const form = screen.getByRole("form", { name: "Contractualiser l’avenant" });
+    await within(form).findByRole("list", { name: "Écarts par objet" });
+    expect(client.calls.map((call) => call.route)).toEqual([MERGE_REPORT]);
   });
 });
 
@@ -291,7 +444,7 @@ describe("the own estimate of a risk in arrears", () => {
     expect(late.is_up_to_date).toBe(false);
     commands(late, listedAvailable(late));
     expect(screen.getByRole("note")).toHaveTextContent(
-      "Le devis propre « Indisponibilité de l'automaticien » est en retard",
+      "Le devis propre « Indisponibilité de l'automaticien » est à actualiser",
     );
     expect(screen.getByRole("button", { name: "Mettre à jour le devis propre" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Contractualiser l’avenant" })).toBeNull();

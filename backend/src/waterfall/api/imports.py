@@ -56,6 +56,7 @@ from waterfall.core.exchanges.interface import (
     KEEP_DURATIONS,
     LARGEST_FILE,
     Confirmer,
+    ExchangeKind,
     ImportMeans,
     ImportOpening,
     ImportPage,
@@ -287,22 +288,30 @@ def detailed(session: Session, view: ImportView) -> ImportDetail:
     )
 
 
+def imports_page(
+    limit: Annotated[int, Query(ge=1, le=GREATEST_LIMIT)] = DEFAULT_LIMIT,
+    offset: Offset = 0,
+    kind: Annotated[ExchangeKind | None, Query()] = None,
+) -> ImportPage:
+    """Read the page of the list of the imports: how many, from which, and of which kind."""
+    return ImportPage(limit, offset, kind)
+
+
 @router.get(IMPORTS, operation_id="listImports", dependencies=VISIBLE, response_model=None)
 def get_imports(
     project_id: UUID,
     actor: Acting,
     session: Transaction,
-    limit: Annotated[int, Query(ge=1, le=GREATEST_LIMIT)] = DEFAULT_LIMIT,
-    offset: Offset = 0,
+    page: Annotated[ImportPage, Depends(imports_page)],
 ) -> dict[str, Any]:
     """Give a page of the imports of a project the caller reads, the latest opened first.
 
-    Those of the kinds the caller consults alone, counted as listed (WF-INTF-0080, #2473).
+    Those of the kinds the caller consults alone, counted as listed (WF-INTF-0080, #2473); with
+    ``kind``, those of that kind alone, counted as listed (US-4260, #6132).
     """
     viewer = Viewer(actor.user_id, actor.permissions)
-    page = ImportPage(limit, offset)
     read = list_imports(session, project_id, viewer, page, utc_now())
-    meta = PaginationMeta(limit=limit, offset=offset, total=read.total)
+    meta = PaginationMeta(limit=page.limit, offset=page.offset, total=read.total)
     return {
         "items": [
             Import.model_validate(_listed(view)).model_dump(mode="json", exclude_unset=True)

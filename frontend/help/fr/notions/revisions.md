@@ -16,11 +16,11 @@
 
 Un projet n’a jamais plus d’une révision en cours d’élaboration : c’est elle qui se saisit. La révision suivante n’est créée qu’à la demande — **Ouvrir une révision en cours**, sur l’écran des [révisions](../FBS-4.1.md) —, ou par la première saisie qui l’exige : un import, la saisie d’un risque, sa survenance, la fusion d’un différentiel. La copie de la dernière révision marquée a lieu alors, et non au marquage. Marquée, elle se fige : ses grilles se lisent sans se saisir, et le bandeau de chaque écran le dit. Les indicateurs d’une révision marquée sont conservés à la date de son marquage.
 
-La revue se mène dans cet ordre : le projet — le planning et le reste à engager —, les risques — le devis propre de chacun, préparé sur le projet comme un différentiel de la structure principale, mis à jour quand le projet a bougé, puis le risque réexaminé —, et le marquage en dernier. Un devis propre en retard se met à jour avant une saisie, un réexamen ou une survenance ; le marquage met à jour sans rien demander ceux dont la mise à jour ne signale rien, et nomme les risques qu’il faut lire d’abord quand elle garde une valeur ou est refusée.
+La revue se mène dans cet ordre : le projet — le planning et le reste à engager —, les risques — le devis propre de chacun, préparé sur le projet comme un différentiel de la structure principale, mis à jour quand le projet a bougé, puis le risque réexaminé —, et le marquage en dernier. Un devis propre à actualiser se met à jour avant une saisie, un réexamen ou une survenance ; le marquage met à jour sans rien demander ceux dont la mise à jour ne signale rien, et nomme les risques qu’il faut lire d’abord quand elle garde une valeur ou est refusée.
 
 La révision de référence est une révision marquée que l’on désigne : elle fixe le [budget de référence](budget-de-reference.md) et la [valeur planifiée](valeur-planifiee.md). La désignation se corrige tant que le projet n’a reçu aucun coût réel et qu’aucune révision n’a été marquée depuis ; ensuite, seul un avenant contractualisé produit une nouvelle référence.
 
-Chaque écran d’une révision dit dans son bandeau la révision qu’il lit ; le lien « Ouvrir » de l’historique en choisit une autre.
+Chaque écran d’une révision nomme dans son bandeau, sur un bouton, la révision qu’il lit — la révision en cours avec celle dont elle est issue, « En cours · issue de v1.2 », une révision marquée avec un cadenas et « lecture seule ». Ce bouton en choisit une autre, dans une liste qui donne l’état de chacune, et ouvre la description de la révision lue ; le lien « Ouvrir » de l’historique en choisit une autre aussi.
 
 ## Voir aussi
 

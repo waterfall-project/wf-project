@@ -318,6 +318,11 @@
     },
     "resizeGantt": "Width of the Gantt",
     "empty": "No row matches the request.",
+    "entryRow": {
+      "name": "New task",
+      "firstTask": "The paste waits for a first task: type its label in this row, then paste again.",
+      "behind": "{count, plural, one {# label waits} other {# labels wait}} for this one to be entered again."
+    },
     "search": {
       "label": "Search a label",
       "labelIn": "Search in “{grid}”",
@@ -484,6 +489,7 @@
       "created": "{count, plural, one {# task will be created} other {# tasks will be created}} after the last task.",
       "createdLines": "{count, plural, one {# line will be created} other {# lines will be created}} under the last task.",
       "insertedTasks": "{count, plural, one {# task will be created} other {# tasks will be created}} after the active task and its subordinates.",
+      "insertedTasksAfterRow": "{count, plural, one {# task will be created} other {# tasks will be created}} after row {row} and its subordinates.",
       "insertedLines": "{count, plural, one {# line will be created} other {# lines will be created}} after the active line.",
       "ignoredDates": "{count, plural, one {# row creates an automatic task: its dates are ignored, the scheduling sets them.} other {# rows create automatic tasks: their dates are ignored, the scheduling sets them.}}",
       "foreignRows": "These rows come from another project: they are pasted as a block of a spreadsheet, by their displayed columns.",
@@ -557,15 +563,18 @@
     "skeletonGenerated": "Planning skeleton generated: {tasks, plural, one {# task} other {# tasks}} in the grid.",
     "conflict": "Link in conflict: {predecessor}{code}{successor, select, unknown {} other { to row {successor}}}{manual, select, unknown {} other { — manual task on row {manual}}}",
     "planningStart": {
+      "menu": "Planning settings",
+      "tip": "Planning start date: {date}",
       "shown": "<label>Planning start date</label>: <time>{date}</time>",
       "label": "Planning start date",
-      "change": "Change the planning start date",
+      "change": "Change…",
       "statement": "Automatic tasks without a predecessor start on this date, on the first working day of the default calendar; the server redates those that depend on them.",
       "submit": "Confirm the date",
       "done": "The planning start date is {date}."
     }
   },
   "gantt": {
+    "start": "Start",
     "bar": "{nature, select, milestone {Milestone on {finish}} other {From {start} to {finish}}}{critical, select, true { — critical} other {}}",
     "conflict": " — {conflict}",
     "zoom": "Gantt zoom",
@@ -603,7 +612,7 @@
     "deleted": "Timeline “{label}” deleted.",
     "chart": {
       "name": "Frieze of the timeline “{name}”",
-      "hint": "The left and right arrows go from one task to the next; Alt and the up and down arrows move it to another lane. A task may be dragged with the mouse too.",
+      "hint": "The left and right arrows go from one task or milestone to the next; Alt and the up and down arrows move a task to another lane. A task may be dragged with the mouse too. Space, or Ctrl and click, selects; “Colour” colours the selection, or the item the keyboard is on.",
       "task": "{task}, from {start} to {finish}, lane {lane}",
       "milestone": "{task}, milestone on {date}",
       "moved": "“{task}” is in lane {lane}.",
@@ -612,12 +621,22 @@
       "bottom": "“{task}” is alone in the last lane.",
       "restack": "Automatic layout",
       "restacked": "The tasks of the timeline are laid out automatically.",
+      "milestoneFixed": "A milestone does not change lane.",
       "zoom": "Timeline zoom",
       "table": "Read as a table",
       "lane": "Lane",
       "milestoneLane": "Milestone",
       "undrawn": "No dates",
-      "file": "timeline"
+      "file": "timeline",
+      "taskSelected": "{task}, from {start} to {finish}, lane {lane}, selected",
+      "milestoneSelected": "{task}, milestone on {date}, selected",
+      "selection": "{count, plural, =0 {Nothing selected.} one {# item selected.} other {# items selected.}}",
+      "color": "Colour",
+      "colorOne": "Colour of “{task}”",
+      "colorMany": "Colour of the {count} items selected",
+      "colored": "{count, plural, one {# item took this colour.} other {# items took this colour.}}",
+      "uncolored": "{count, plural, one {# item went back to the default colour.} other {# items went back to the default colour.}}",
+      "colorsFull": "A timeline keeps the colour of 64 items at most: nothing changed."
     }
   },
   "remainingGrid": {
@@ -629,8 +648,7 @@
     "completionConfirm": "Complete the task",
     "finishOverdue": "Started task past its finish",
     "ownLinesOpen": "Own lines open",
-    "showNotStarted": "Show the tasks not started too",
-    "startedOnly": "Show the started tasks only"
+    "notStarted": "Tasks not started"
   },
   "risks": {
     "summary": "{risks, plural, =0 {no risk retained} one {# risk retained} other {# risks retained}}",
@@ -683,7 +701,7 @@
     },
     "matrix": {
       "title": "Risk matrix",
-      "description": "Bubble chart of the risks: the probability across and the severity, as a share of the base of the project, up; each risk identified is a bubble at its exact values, round, in the colour of its zone, its diameter proportional to its severity in amount, relative to the heaviest of the chart, over the sixteen zones of the matrix, each named in its area.",
+      "description": "Bubble chart of the risks: the probability across and the severity, as a share of the base of the project, up, each on a scale by levels where the four levels take the same room whatever their bounds; each risk identified is a bubble placed between the bounds of its cell, round, in the colour of its zone, its diameter proportional to its severity in amount, relative to the heaviest of the chart, over the sixteen zones of the matrix, each named in its area; the opportunities are in a band under the matrix, and a bubble moved apart from another is led to its exact value by a thin line; a legend tells the colour and the stroke of each zone, what the size of a bubble measures and where an opportunity is.",
       "axisSeverity": "Severity (% of the base of the project)",
       "counts": "Count of the risks identified by cell of the matrix",
       "bubble": "{label}, {zone} zone",
@@ -695,6 +713,11 @@
       "below": "Less than {upper}",
       "between": "{lower} to under {upper}",
       "from": "{lower} and over",
+      "opportunities": "Opportunities",
+      "legend": {
+        "size": "Size: severity in amount",
+        "opportunity": "Opportunity: lower band"
+      },
       "tooltip": {
         "project": "Project",
         "probability": "Probability",
@@ -706,6 +729,9 @@
     },
     "detail": {
       "close": "Close the detail of the risk",
+      "previous": "Previous risk",
+      "next": "Next risk",
+      "steps": "Risks of the register",
       "description": "Description",
       "mitigation": "Mitigation actions",
       "notSet": "Not set",
@@ -1050,14 +1076,16 @@
     "busy": "Waits for the gesture under way to end."
   },
   "contextBanner": {
-    "revisionDescription": "Description of the revision",
+    "revisionDescription": "Description",
     "label": "Reading context",
-    "project": "Project",
     "revision": "Revision",
     "currentRevision": "Current revision",
-    "sourceRevision": "Copy of “{name}”",
-    "reference": "Reference revision",
-    "readOnly": "Read only: no entry is offered on this revision.",
+    "currentFrom": "Current · from {name}",
+    "revisionStateFrom": "{status} · from {name}",
+    "revisionStateReference": "{status} · reference",
+    "descriptionOf": "Description of the revision “{revision}”",
+    "reference": "reference",
+    "readOnly": "read only",
     "filters": "Active filters",
     "subproject": "Subproject: {subproject}",
     "subprojectName": "{code} — {label}",
@@ -1066,16 +1094,25 @@
     "differencesOnly": "Differences only",
     "differences": "Differences: {values}",
     "computedOn": "Revision of the calculation",
-    "structure": "Structure",
-    "chooseRevision": "Change the revision, “{revision}” read",
+    "reads": "What the screen reads",
+    "tabs": {
+      "main": "Project",
+      "amendment": "Amendments",
+      "risk": "Risks"
+    },
+    "tabNames": {
+      "amendment": "Amendments {count}, {count, plural, one {# amendment} other {# amendments}}",
+      "risk": "Risks {count}, {count, plural, one {# risk estimate} other {# risk estimates}}"
+    },
+    "chooseOfKind": "{kind, select, amendment {Change the amendment, “{label}” read} other {Change the risk estimate, “{label}” read}}",
+    "consumed": "{kind, select, amendment {{label} (merged)} other {{label} (consumed)}}",
+    "chooseRevision": "Change the revision, “{revision}” read{readOnly, select, true {, read only} other {}}{reference, select, true {, the reference} other {}}",
     "referenceOption": "{name} (reference)",
-    "chooseStructure": "Change the structure, “{structure}” read",
-    "mergedStructure": "{label} (merged)",
     "unnamedRevision": "unnamed",
     "base": "Comparison base",
     "comparedTo": "Compared to “{base}”",
-    "chooseBase": "Choose a comparison base",
-    "changeBase": "Change the base, “{base}” compared",
+    "chooseBase": "Compare to…",
+    "changeBase": "Compared to “{base}”, change the base",
     "liftBase": "Lift the comparison with “{base}”",
     "removeFilter": "Remove the filter “{filter}”",
     "restricts": {
@@ -1264,6 +1301,9 @@
     "label": "Commands",
     "unmet": "{count, plural, one {Unmet condition} other {Unmet conditions}}: {conditions}.",
     "or": " or ",
+    "sidebar": {
+      "help": "Folds the side bar to its icons, or unfolds it."
+    },
     "keys": {
       "Control": "Ctrl",
       "Meta": "Meta",
@@ -1278,7 +1318,13 @@
       "Plus": "+",
       "ContextMenu": "Menu",
       "Escape": "Esc",
-      "Enter": "Enter"
+      "Enter": "Enter",
+      "Space": "Space",
+      "Tab": "Tab",
+      "Home": "Home",
+      "End": "End",
+      "PageUp": "Page Up",
+      "PageDown": "Page Down"
     },
     "macKeys": {
       "Control": "⌃",
@@ -1380,11 +1426,18 @@
     "exportRequest": {
       "help": "Asks for the file of the chosen kind; it downloads by itself once it is ready."
     },
+    "exportMenu": {
+      "help": "Offers the export formats of this grid; the file downloads by itself once it is ready.",
+      "name": "Export the grid",
+      "short": "Export"
+    },
     "exchanges": {
-      "help": "Opens the imports and exports of the revision."
+      "help": "Opens the imports and exports of the revision.",
+      "short": "Import / Export"
     },
     "workload": {
-      "help": "Opens the workload of the revision, by role."
+      "help": "Opens the workload of the revision, by role.",
+      "short": "Workload"
     },
     "addMappingLabel": {
       "help": "Adds a label to the list; it is saved only with the mapping."
@@ -1393,10 +1446,16 @@
       "help": "Removes the label from the list; it is erased only when the mapping is saved."
     },
     "openActualCostMapping": {
-      "help": "Opens the mapping of the columns of the actual cost extraction."
+      "help": "Opens the mapping of the columns of the actual cost extraction.",
+      "short": "Mapping"
+    },
+    "avatar": {
+      "help": "Opens the page where the avatar of your account is changed.",
+      "short": "Avatar"
     },
     "kanban": {
-      "help": "Opens the kanban of the tasks to do, in progress and done."
+      "help": "Opens the kanban of the tasks to do, in progress and done.",
+      "short": "Kanban"
     },
     "modify": {
       "help": "Opens the form that modifies the row."
@@ -1517,6 +1576,9 @@
       "rebase": {
         "help": "Updates the amendment: carries into the differential what the main structure has received since it was opened, after the report and a confirmation. It can then be merged."
       },
+      "recompose": {
+        "help": "Recomposes the own estimate that a marking reduced to what it designates: it becomes whole again, what it designates unchanged."
+      },
       "rebaseOwn": {
         "help": "Updates the own estimate: carries into it what the main structure has received since its last update, after the report and a confirmation."
       }
@@ -1593,8 +1655,12 @@
     "help": {
       "help": "Opens, beside the screen, the help that describes it: what it shows, its commands, its columns, its keyboard gestures and the notions of the method."
     },
+    "shortcuts": {
+      "help": "Opens, beside the screen, the list of the keys that press its commands, those that have no button included."
+    },
     "spending": {
-      "help": "Opens the spending projection of the revision, by cost type and by month."
+      "help": "Opens the spending projection of the revision, by cost type and by month.",
+      "short": "Spending"
     },
     "copy": {
       "help": "Copies the rows selected, or the row, with the columns shown and their headers, for a spreadsheet or a grid.",
@@ -1604,6 +1670,86 @@
       "pasteReplace": {
         "help": "Pastes the block of the clipboard over the rows from the row, creating none; the preview opens before anything is written."
       }
+    },
+    "color": {
+      "help": "Gives a colour to the tasks and milestones selected, or to the one the keyboard is on.",
+      "unavailable": "The timeline draws no task and no milestone."
+    }
+  },
+  "shortcuts": {
+    "groups": {
+      "move": "Moving",
+      "entry": "Entry",
+      "structure": "Structure",
+      "selection": "Selection",
+      "display": "Display"
+    },
+    "names": {
+      "help": "Open the help of the screen",
+      "sidebar": "Collapse or expand the side bar",
+      "shortcutsPanel": "Open the keyboard shortcuts of the screen",
+      "moveCell": "Move to the next cell",
+      "movePage": "Move up or down by a screenful of rows",
+      "moveRowEnds": "Go to the first or the last cell of the row",
+      "moveGridEnds": "Go to the first or the last row",
+      "enterCell": "Enter the cell, as by typing a character or by a double click",
+      "validateEntry": "Validate the entry and move to the next cell",
+      "cancelEntry": "Abandon the entry",
+      "paste": "Paste a block from a spreadsheet",
+      "undo": "Undo the last entry",
+      "redo": "Redo the entry undone",
+      "flipMode": "Switch the scheduling mode, as by a double click",
+      "automaticMode": "Set the task to automatic scheduling",
+      "manualMode": "Set the task to manual scheduling",
+      "insertFirstTask": "Create the first task",
+      "insertTask": "Insert a task below",
+      "insertLine": "Insert a cost line",
+      "insertLineFirst": "Insert a cost line",
+      "insertTaskSecond": "Insert a task below",
+      "insertSubtask": "Insert a sub-task",
+      "duplicate": "Duplicate the row or the selection",
+      "indent": "Indent the row",
+      "outdent": "Outdent the row",
+      "moveUp": "Move the row up by a rank",
+      "moveDown": "Move the row down by a rank",
+      "deleteRows": "Delete the row or the selection",
+      "putUnder": "Put the node under another",
+      "putAtRoot": "Put the node back at the root",
+      "selectRow": "Select the row",
+      "toggleRow": "Add the row to the selection, or take it out",
+      "selectAllRows": "Select all the rows",
+      "extendRows": "Extend the selection to the next row",
+      "extendRowsHere": "Extend the selection to the active row",
+      "liftSelection": "Lift the selection",
+      "selectShown": "Select the rows shown, from the header of the handles",
+      "copy": "Copy the row or the selection",
+      "sortColumn": "Sort the column, from its header",
+      "resizeColumn": "Widen or narrow the column, from its header",
+      "openMenu": "Open the menu of the cell",
+      "details": "Open the “Details” pane",
+      "collapseRow": "Collapse the row",
+      "expandRow": "Expand the row",
+      "expandAll": "Expand all",
+      "unfoldRun": "Unfold the rows without a difference",
+      "zoomIn": "Zoom in on the time scale",
+      "zoomOut": "Zoom out of the time scale",
+      "heading1": "Heading level 1",
+      "heading2": "Heading level 2",
+      "heading3": "Heading level 3",
+      "bold": "Bold",
+      "italic": "Italic",
+      "bulletList": "Bulleted list",
+      "orderedList": "Numbered list",
+      "selectItem": "Select the task or the milestone, in a timeline",
+      "selectAllItems": "Select all the tasks and milestones of a timeline"
+    },
+    "where": {
+      "details": "Only in the details pane"
+    },
+    "panel": {
+      "title": "Keyboard shortcuts",
+      "description": "The keys of the screen you are on, by group.",
+      "close": "Close the keyboard shortcuts"
     }
   },
   "columns": {
@@ -2152,7 +2298,8 @@
     "failed": "The help could not be read. Try again in a moment.",
     "pending": "The help of this page is to come.",
     "sections": "The parts of the screen",
-    "computed": "(value computed by the server)"
+    "computed": "(value computed by the server)",
+    "shortcuts": "Keyboard shortcuts"
   },
   "markdownEditor": {
     "toolbar": "Formatting",
@@ -2232,6 +2379,10 @@
     "versionName": "Version name",
     "versionNameRequired": "The version name is required.",
     "description": "Description (optional)",
+    "template": "## Purpose of the version\n\n## Planning\n\n## Costing\n\n## Risks and amendments\n\n## Open points\n",
+    "helpSince": "What has changed since version {name}.",
+    "helpFirst": "What this first version holds: its purpose, its scope, what the project expects of it.",
+    "compare": "Compare with version {name}",
     "submit": "Mark",
     "cancel": "Cancel"
   },
@@ -2242,10 +2393,22 @@
     "done": "The amendment “{label}” is abandoned."
   },
   "amendmentLate": {
-    "note": "The amendment “{label}” is late: the main structure has received writes since it was opened. Update it before making it contractual."
+    "note": "The amendment “{label}” is out of date: the main structure has received writes since its last update. Contractualising it updates it first, asking nothing when the update signals nothing."
+  },
+  "amendmentUpdate": {
+    "updating": "Updating the amendment “{label}”…",
+    "title": "Update of the amendment",
+    "keeps": "The update of the amendment “{label}” keeps a value against the project: it is not applied automatically, and the amendment stays out of date. Confirm it to apply it.",
+    "refused": "The update of the amendment “{label}” is refused: the amendment stays out of date. Correct it, then update it.",
+    "confirm": "Confirm the update of the amendment",
+    "close": "Close",
+    "done": "The amendment “{label}” was updated. Enter again.",
+    "updated": "The amendment “{label}” was updated.",
+    "opened": "The amendment “{label}” was out of date: it was updated automatically, without changing anything it designates, and the grid shows what the project received.",
+    "confirmed": "The amendment “{label}” is up to date."
   },
   "ownEstimateLate": {
-    "note": "The own estimate “{label}” is late: the main structure has changed since its last update. At the first entry it is updated; the screen asks nothing when the update signals nothing."
+    "note": "The own estimate “{label}” is out of date: the main structure has changed since its last update. At the first entry it is updated; the screen asks nothing when the update signals nothing."
   },
   "ownEstimateEntry": {
     "recomposing": "Recomposing the own estimate “{label}”…",
@@ -2272,7 +2435,7 @@
     "refused": "The update of the own estimate “{label}” is refused: correct the own estimate in the grid, then start again.",
     "confirm": "Confirm the update of the own estimate",
     "skip": "Dismiss the risk without updating",
-    "ask": "The own estimate “{label}” is behind the project: update it to review the risk, or dismiss the risk without updating.",
+    "ask": "The own estimate “{label}” is out of date on the project: update it to review the risk, or dismiss the risk without updating.",
     "update": "Update the own estimate",
     "openGrid": "Correct the own estimate in its grid",
     "reread": "Read the report of the update anew",
@@ -2326,12 +2489,15 @@
     "reread": "Read the report again",
     "queued": "The merge is handed to the background worker under the version name “{version}”; it is followed in “Background tasks”.",
     "reference": "The merge is done: “{version}” is the new reference revision.",
-    "seeRevisions": "See the revisions"
+    "seeRevisions": "See the revisions",
+    "updating": "The amendment “{label}” is out of date: updating it before the merge…",
+    "updatedFirst": "The amendment “{label}” was out of date: it was updated automatically before the merge, without changing anything it designates.",
+    "keepsFirst": "The contractualisation does not go through: the update of the amendment “{label}” keeps a value against the project, and the amendment stays out of date. Confirm it first with “Update the amendment”.",
+    "refusedFirst": "The contractualisation does not go through: the update of the amendment “{label}” is refused, and the amendment stays out of date. Correct it, then update it with “Update the amendment”."
   },
   "revisionCommands": {
     "create": "Open a current revision",
-    "createStatement": "A revision in progress is opened for the project. You can write its description: the marking takes it over unless you write it again.",
-    "createDescription": "Description of the revision (optional)",
+    "createStatement": "A revision in progress is opened for the project. Its description is written when it is marked, once you know what has changed.",
     "createSubmit": "Open the revision",
     "createDone": "The current revision is opened.",
     "amendment": {
@@ -2597,7 +2763,31 @@
       "reason": "Reason"
     }
   },
+  "recomposeCommand": {
+    "label": "Recompose the own estimate"
+  },
   "revisionScreen": {
+    "dependents": {
+      "title": "What depends on the project",
+      "label": "Label",
+      "kind": "Kind",
+      "state": "State",
+      "blocks": "What it prevents",
+      "commands": "Commands",
+      "kinds": {
+        "amendment": "Amendment",
+        "risk": "Own estimate of a risk"
+      },
+      "upToDate": "Up to date",
+      "outOfDate": "Out of date",
+      "outOfDateSince": "Out of date since",
+      "pruned": "Reduced to what it designates",
+      "prevents": {
+        "contract": "Making it contractual starts with its update.",
+        "marking": "Prevents marking the revision and making an amendment contractual.",
+        "unknown": "What it prevents could not be determined."
+      }
+    },
     "history": {
       "title": "Revision history",
       "none": "This project has no revision.",
@@ -2619,7 +2809,18 @@
       "openRevision": "Open the revision “{name}”",
       "compare": "Compare to the revision read",
       "compareRevision": "Compare to the revision read: “{name}”",
-      "commands": "Commands"
+      "commands": "Commands",
+      "course": "Course",
+      "amendments": "Amendments",
+      "hiddenAmendments": "+{count}",
+      "amendment": {
+        "created": "{label}: created{end, select, merged {, merged in “{ended}”} abandoned {, abandoned in “{ended}”} unseen {, ended in a revision that is not shown} other {}}",
+        "carried": "{label}: carried, created in “{created}”{end, select, merged {, merged in “{ended}”} abandoned {, abandoned in “{ended}”} unseen {, ended in a revision that is not shown} other {}}",
+        "merged": "{label}: merged, created in “{created}”",
+        "createdMerged": "{label}: created and merged",
+        "abandoned": "{label}: abandoned, created in “{created}”",
+        "unknownRevision": "a revision absent from the history"
+      }
     },
     "rateUpdate": {
       "title": "Proposed rate update",
@@ -2719,6 +2920,47 @@
   },
   "combobox": {
     "noMatch": "No results."
+  },
+  "colorPicker": {
+    "palette": "Colour palette",
+    "native": "Pick a colour",
+    "noColour": "No colour chosen: the field shows the black of the browser",
+    "hex": "Hexadecimal code of the colour",
+    "default": "Default colour",
+    "invalid": "A colour is written # followed by six hexadecimal digits, for example #2563eb.",
+    "hues": {
+      "red": "Red",
+      "darkRed": "Dark red",
+      "coral": "Coral",
+      "pink": "Pink",
+      "lightPink": "Light pink",
+      "fuchsia": "Fuchsia",
+      "purple": "Purple",
+      "violet": "Violet",
+      "indigo": "Indigo",
+      "navy": "Navy blue",
+      "blue": "Blue",
+      "lightBlue": "Light blue",
+      "sky": "Sky blue",
+      "cyan": "Cyan",
+      "teal": "Teal",
+      "mint": "Mint",
+      "darkGreen": "Dark green",
+      "green": "Green",
+      "lightGreen": "Light green",
+      "lime": "Lime",
+      "yellow": "Yellow",
+      "amber": "Amber",
+      "orange": "Orange",
+      "burntOrange": "Burnt orange",
+      "brown": "Brown",
+      "sand": "Sand",
+      "beige": "Beige",
+      "lightGrey": "Light grey",
+      "grey": "Grey",
+      "charcoal": "Charcoal",
+      "black": "Black"
+    }
   },
   "entryPicker": {
     "nature": "Cost type",
@@ -3153,6 +3395,7 @@
       "unavailable": "Unavailable",
       "checkedAt": "Last checked",
       "componentVersion": "Version",
+      "storageVersionUnannounced": "not announced by the storage",
       "parameters": {
         "title": "Operating parameters",
         "cacheValidity": "Cache validity",
@@ -3427,7 +3670,7 @@
     "RESOURCE_ROLE_REQUIRED": "A resource role is required.",
     "LABOUR_CATEGORY_REQUIRED": "A labour cost category is required.",
     "HOURLY_RATE_MISSING": "No hourly rate is set for this role and year.",
-    "OWN_ESTIMATES_OUT_OF_DATE": "The own estimate of some risks is behind the main structure and its update keeps a value or is refused: nothing was written. Update them from their own estimate, then try again.",
+    "OWN_ESTIMATES_OUT_OF_DATE": "The own estimate of some risks is out of date on the main structure and its update keeps a value or is refused: nothing was written. Update them from their own estimate, then try again.",
     "PASTE_TOO_WIDE": "The pasted data has more columns than the grid.",
     "FILE_FORMAT_UNREADABLE": "The file format cannot be read.",
     "TASK_WITHOUT_WORKING_HOURS": "A task would have no working hour left in the week.",
@@ -3546,6 +3789,7 @@
     "duplicate_rows": "{count, plural, one {Other line} other {Other lines}} of the file with the same document and item: {rows}.",
     "project_terminal": "The project is closed: it no longer changes.",
     "revision_marked": "The revision is marked: it no longer changes.",
+    "unknown_to_identity_provider": "The account no longer exists at the identity provider: it can no longer sign in.",
     "subordinates": "{count, plural, one {It takes this value from its subordinate} other {It takes this value from its subordinates}}: {tasks}.",
     "subordinates_unnamed": "{count, plural, one {It takes this value from its subordinate.} other {It takes this value from its # subordinates.}}",
     "missing_rates": "Without an hourly rate: {categories}.",
@@ -3966,7 +4210,7 @@
       "subproject_without_estimate_lines": "no estimate line of the current revision bearing the subproject",
       "main_structure": "operation allowed on the main structure only",
       "structure_up_to_date": "amendment up to date with the main structure",
-      "structure_out_of_date": "amendment behind the main structure",
+      "structure_out_of_date": "amendment out of date on the main structure",
       "own_estimate_whole": "own estimate whole",
       "own_estimate_up_to_date": "own estimate up to date with the main structure",
       "own_estimate_pruned": "own estimate pruned",
@@ -3981,7 +4225,9 @@
       "is_active_account": "active account",
       "is_deactivated_account": "deactivated account",
       "is_not_anonymized": "account not anonymised",
-      "actual_cost_mapping_complete": "actual-cost extraction mapping complete"
+      "actual_cost_mapping_complete": "actual-cost extraction mapping complete",
+      "known_to_identity_provider": "account known to the identity provider",
+      "holds_account_permissions": "account without a permission you do not hold"
     },
     "ProjectExit": {
       "to_state": {
@@ -4010,6 +4256,11 @@
     "RevisionStatus": {
       "draft": "Draft",
       "marked": "Marked"
+    },
+    "DifferentialOutcome": {
+      "carried": "Carried",
+      "merged": "Merged",
+      "abandoned": "Abandoned"
     },
     "RevisionCommand": {
       "edit_planning": "Edit the planning",
@@ -4499,7 +4750,25 @@
       "ms_project_schedule": "MS Project planning",
       "estimate": "Estimate",
       "remaining": "Remaining to commit",
-      "task_tree_image": "Task tree image"
+      "task_tree_image": "Task tree image",
+      "spending_detail": "Spending projection detail",
+      "workload_detail": "Workload detail",
+      "portfolio_workload_detail": "Aggregated workload detail"
+    },
+    "ExportReading": {
+      "basis": {
+        "reference_budget": "Budget of the reference revision",
+        "marked_remaining": "Remaining of a marked revision",
+        "current_remaining": "Remaining of the current revision"
+      },
+      "subproject_id": {
+        "unassigned": "No subproject"
+      }
+    },
+    "PortfolioExportRequest": {
+      "kind": {
+        "portfolio_workload_detail": "Aggregated workload detail"
+      }
     },
     "PortfolioPerformance": {
       "zone_distribution": {
@@ -4533,6 +4802,10 @@
     }
   },
   "exchanges": {
+    "kinds": {
+      "label": "Kind of file",
+      "all": "All"
+    },
     "subtitle": "Import a file in two steps — the analysis, then the confirmed application — or request an export.",
     "refused": "Refused at the application, the file is deleted: restart the import to take it up again.",
     "import": {
@@ -4671,6 +4944,7 @@
       "purgedListed": "The import the address names no longer exists: it was deleted at the end of its retention or on its abandonment. The imports of the project are listed below.",
       "title": "Imports of the project",
       "none": "No import has been opened on this project yet.",
+      "noneOfKind": "No import of this kind of file on this project.",
       "file": "File",
       "kind": "Kind",
       "status": "Status",

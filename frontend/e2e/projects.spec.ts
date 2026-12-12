@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
+import { expectProject } from "./banner";
 import { WORKING } from "./bounds";
 import { closeMenu, menuButton, openFilters, openMenu, pick } from "./check-menu";
 import {
@@ -255,14 +256,12 @@ test("a project, its settings and its lifecycle show what the fake back serves, 
   );
   // The screen of a project leads to its revision in progress, the fake back serving every project
   // as the witness, which has one (US-0720, WF-IHM-0010-A); the project itself is named by the
-  // banner of its reading context.
+  // breadcrumb, which the banner of its reading context hands it to (US-4200).
   await page.goto(PROJECT);
   const main = page.getByRole("main");
   await expect(page).toHaveURL(`${PROJECT}/revisions/${CURRENT}/planning`, { timeout: WORKING });
   await expect(main.getByRole("heading", { level: 1 })).toHaveText("Planification");
-  await expect(page.getByRole("region", { name: "Contexte de lecture" })).toContainText(
-    "Modernisation du poste de commande",
-  );
+  await expectProject(page, "Modernisation du poste de commande");
 
   const nav = page.getByRole("navigation", { name: "Fonctions" });
   await nav.getByRole("link", { name: "Paramètres de projets" }).click();

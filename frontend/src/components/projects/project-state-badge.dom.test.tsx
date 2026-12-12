@@ -88,6 +88,35 @@ describe("the badge of the state of a project", () => {
     unmount();
   });
 
+  it("keeps the filled pill of the pages when no variant is asked [US-4210]", () => {
+    const { found, unmount } = badges("fr");
+    for (const badge of found) {
+      expect(badge).toHaveClass("rounded-full", "px-2");
+      expect(badge).not.toHaveClass("text-sidebar-muted-foreground");
+    }
+    unmount();
+  });
+
+  it("draws the menu variant of each state in the muted text of the menu, with no fill, and still by icon and word [US-4210] [WF-IHM-0070-A]", () => {
+    const { container, unmount } = render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+        {STATES.map((state) => (
+          <ProjectStateBadge key={state} state={state} variant="menu" />
+        ))}
+      </NextIntlClientProvider>,
+    );
+    const found = [...container.children];
+    expect(found).toHaveLength(STATES.length);
+    for (const badge of found) {
+      expect(badge).toHaveClass("text-sidebar-muted-foreground");
+      expect(badge.className).not.toMatch(/\bbg-|text-state-|rounded-full/);
+      expect(badge.querySelector("svg")).not.toBeNull();
+    }
+    expect(allDistinct(found.map((badge) => uncoloured(badge).shape))).toBe(true);
+    expect(allDistinct(found.map((badge) => badge.textContent))).toBe(true);
+    unmount();
+  });
+
   it("breaks no rule of accessibility", async () => {
     const { container } = badges("en");
     await expectAccessible(container);

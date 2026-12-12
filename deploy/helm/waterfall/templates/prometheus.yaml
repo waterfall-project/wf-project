@@ -9,7 +9,10 @@
 # threshold changed changes the ConfigMap, and the pod starts again on it. prometheus.enabled false
 # leaves the collection to a Prometheus of the operator: the ConfigMap and the Services stay, for it
 # to read. It serves in TLS alone (TFX-14, US-2840), with the certificate of its Secret, which the
-# hook of certificates.yaml writes (US-2850), as the Compose's does (prometheus-web.yml).
+# hook of certificates.yaml writes (US-2850), as the Compose's does (prometheus-web.yml). It collects
+# Garage and Keycloak too (US-4410), Garage with the token of the metrics, the key
+# WATERFALL_STORAGE_METRICS_TOKEN of the Secret of the platform, mounted as a file readable by the
+# group of its pod alone; a Prometheus of the operator reads it where the ConfigMap says.
 {{- $name := include "waterfall.name" (list . "prometheus") }}
 {{- $configuration := include "waterfall.prometheusConfiguration" . }}
 {{- $rules := include "waterfall.alertRules" . }}
@@ -93,6 +96,10 @@ spec:
             - --web.config.file=/etc/prometheus/web.yml
             - --storage.tsdb.path=/prometheus
             - --storage.tsdb.retention.time={{ .Values.prometheus.retention }}
+          {{- with include "waterfall.goMemoryLimit" (list "prometheus.resources" .Values.prometheus.resources) }}
+          env:
+            {{- . | nindent 12 }}
+          {{- end }}
           ports:
             - name: https
               containerPort: 9090
@@ -117,6 +124,12 @@ spec:
             - name: configuration
               mountPath: /etc/prometheus
               readOnly: true
+            {{- if .Values.storage.enabled }}
+            - name: storage-metrics-token
+              mountPath: {{ include "waterfall.storageMetricsToken" . }}
+              subPath: storage-metrics-token
+              readOnly: true
+            {{- end }}
             {{- include "waterfall.certificateMount" . | nindent 12 }}
           resources:
             {{- toYaml .Values.prometheus.resources | nindent 12 }}
@@ -124,6 +137,15 @@ spec:
         - name: configuration
           configMap:
             name: {{ $name }}
+        {{- if .Values.storage.enabled }}
+        - name: storage-metrics-token
+          secret:
+            secretName: {{ include "waterfall.secret" . }}
+            items:
+              - key: WATERFALL_STORAGE_METRICS_TOKEN
+                path: storage-metrics-token
+            defaultMode: 0440
+        {{- end }}
         {{- include "waterfall.certificateVolume" (list . "prometheus") | nindent 8 }}
   volumeClaimTemplates:
     - metadata:

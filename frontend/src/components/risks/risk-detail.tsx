@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The detail of a risk the grid leads to (WF-RIS-0040), as the revision read holds it: its state,
+ * The detail of a risk the grid leads to (WF-RIS-0040), shown in the sheet of the risk
+ * (`RiskSheet`, US-4360), as the revision read holds it: its state,
  * its probability, its severity and its provision — computed, marked so (WF-RIS-0010,
  * WF-IHM-0030) —, the provision of a risk occurred or dismissed named that of the reference
  * revision (WF-RIS-0040), the cost at the occurrence of a risk occurred (WF-RIS-0010), the date
@@ -15,7 +16,7 @@
  * and the history of its reviews, from the latest, which shows how its probability and its
  * severity moved (WF-RIS-0010). Everything as the API gives it.
  */
-import { FileMinus, FileText, History, ShieldAlert } from "lucide-react";
+import { FileMinus, FileText, History } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
@@ -26,7 +27,7 @@ import { TableCell, TableRow } from "@/components/ui/table";
 import { formatPercent, formatPlanningDate } from "@/i18n/format";
 
 import type { ProvisionOptions } from "./provision-choices";
-import { CloseRiskDetail, OpportunityBadge } from "./risk-cells";
+import { OpportunityBadge } from "./risk-cells";
 import { RiskCommands } from "./risk-commands";
 
 /** A risk, as the contract gives it. */
@@ -149,7 +150,7 @@ export interface RiskDetailProps {
   readonly options?: ProvisionOptions | undefined;
   /** The address of the estimate of the revision, where a refused update is corrected. */
   readonly estimate?: string | undefined;
-  /** Whether a revision is in progress: the revision shown is the draft one. */
+  /** Whether a revision is in progress; see `inProgress` of `OccurrencePanel`. */
   readonly inProgress?: boolean | undefined;
 }
 
@@ -165,17 +166,9 @@ export function RiskDetail({
 }: RiskDetailProps) {
   const t = useTranslations();
   const locale = useLocale();
-  // Named by its label, not by its heading: an identifier of a server component may meet one of
-  // the client components of the shell.
+  // Named and closed by the sheet it is shown in (`RiskSheet`).
   return (
-    <section aria-label={risk.label} className="space-y-3 rounded-md border p-3">
-      <div className="flex items-start gap-2">
-        <h2 className="flex min-w-0 flex-1 items-center gap-2 text-base font-semibold">
-          <ShieldAlert aria-hidden="true" className={ICON} />
-          {risk.label}
-        </h2>
-        <CloseRiskDetail />
-      </div>
+    <div className="space-y-3">
       {/* Keeps by risk what a write leaves; the form and the status of a risk never outlive it. */}
       <RiskCommands
         projectId={projectId}
@@ -223,6 +216,6 @@ export function RiskDetail({
       <Note name={t("risks.detail.mitigation")} text={risk.mitigation_notes} />
       <ProvisionLine risk={risk} />
       <Reviews reviews={reviews} />
-    </section>
+    </div>
   );
 }

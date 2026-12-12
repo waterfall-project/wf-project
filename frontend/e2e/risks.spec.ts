@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 
 import { WORKING } from "./bounds";
+import { GRID } from "../src/components/risks/bubble-frame";
 import { menuButton, openFilters, pick } from "./check-menu";
 import { type Download, expect, type Locator } from "@playwright/test";
 
@@ -80,13 +81,13 @@ test("reads the risks of a revision: the register and its totals, the detail of 
   // The detail of a risk, from its label: its notes, its provision line, its reviews.
   await grid.getByRole("link", { name: "Risque de reprise du câblage" }).click();
   await expect(page).toHaveURL(`${RISKS}?risk=${CABLING}`, { timeout: WORKING });
-  const detail = page.getByRole("region", { name: "Risque de reprise du câblage" });
+  const detail = page.getByRole("dialog", { name: "Risque de reprise du câblage", exact: true });
   await expect(detail).toContainText("Contrôle du câblage en atelier avant expédition");
   await expect(detail).toContainText("Présente dans la structure principale");
   await expect(
     detail.getByRole("table", { name: "Historique des réexamens" }).getByRole("row"),
   ).toHaveCount(5);
-  await detail.getByRole("link", { name: "Fermer le détail du risque" }).click();
+  await detail.getByRole("button", { name: "Fermer le détail du risque" }).click();
   await expect(page).toHaveURL(RISKS, { timeout: WORKING });
   await expect(detail).toHaveCount(0);
 
@@ -190,17 +191,19 @@ test("keeps the register within its pane at 1366 points, the trend column among 
   expect(await pane.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
 });
 
-test("keeps the pane of the register, and the page, from scrolling sideways at 1366 points with the detail of a risk open: the grid scrolls in its own box, which it cannot avoid at that width @shared [WF-IHM-0100-A] [US-3140] (#5558)", async ({
+test("keeps the pane of the register, and the page, from scrolling sideways at 1366 points with the detail of a risk open over them @shared [WF-IHM-0100-A] [US-3140] (#5558)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await openHydrated(page, `${RISKS}?risk=${CABLING}`);
-  await expect(page.getByRole("region", { name: "Risque de reprise du câblage" })).toBeVisible();
-  const pane = page.getByRole("region", { name: "Volet du registre" });
+  await expect(
+    page.getByRole("dialog", { name: "Risque de reprise du câblage", exact: true }),
+  ).toBeVisible();
+  // The page under the sheet is out of the accessibility tree while it is open: by its attribute.
+  const pane = page.locator('section[aria-label="Volet du registre"]');
   await expect(pane).toBeVisible();
-  // The detail takes a column beside the register, so the columns no longer fit: the grid scrolls
-  // in its own box (a table wider than its pane is the case, not a defect), never the pane or
-  // the page.
+  // The detail slides over the register, which keeps its width: neither the pane nor the page
+  // scrolls sideways (#5558).
   expect(await pane.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
   expect(
     await page.evaluate(() => {
@@ -222,7 +225,68 @@ test("leads from the label of a risk to its detail from the keyboard alone @shar
   await expect(page).toHaveURL(RISKS);
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(`${RISKS}?risk=${CABLING}`, { timeout: WORKING });
-  await expect(page.getByRole("region", { name: "Risque de reprise du câblage" })).toBeVisible();
+  await expect(
+    page.getByRole("dialog", { name: "Risque de reprise du câblage", exact: true }),
+  ).toBeVisible();
+});
+
+test("slides the detail of a risk over the page, goes through the risks from its header and gives the focus back to the row @shared [US-4360]", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await openHydrated(page, RISKS);
+  const grid = page.getByRole("grid", { name: "Registre des risques" });
+  const before = await boxOf(grid);
+  await grid.getByRole("link", { name: "Risque de reprise du câblage" }).click();
+  // The page under the sheet is out of the accessibility tree while it is open.
+  const under = page.locator('[role="grid"]');
+  const sheet = page.getByRole("dialog", { name: "Risque de reprise du câblage", exact: true });
+  await expect(sheet).toBeVisible({ timeout: WORKING });
+  // Over the page, from its right edge, wider than the 24 rem column it replaces; the page keeps
+  // its width.
+  const shown = await boxOf(sheet);
+  expect(shown.width).toBeGreaterThan(384);
+  expect(shown.x + shown.width).toBeCloseTo(1366, 0);
+  const during = await boxOf(under);
+  expect(during.width).toBeCloseTo(before.width, 0);
+  // The steps go through the register without closing the sheet, the address following.
+  const steps = sheet.getByRole("group", { name: "Risques du registre" });
+  const step = steps.getByRole("link").first();
+  await step.click();
+  await expect(page).not.toHaveURL(`${RISKS}?risk=${CABLING}`, { timeout: WORKING });
+  await expect(page).toHaveURL(/risk=/);
+  // The sheet stays, and its page read the risk anew: from the first risk of the register,
+  // « précédent » is now available (the fake back serves one detail whatever the risk, so the
+  // title does not tell).
+  const open = page.getByRole("dialog").first();
+  await expect(open.getByRole("link", { name: "Risque précédent" })).toBeVisible({
+    timeout: WORKING,
+  });
+  // Escape closes it, and the focus is the row of the risk shown. The step just clicked holds the
+  // focus, and its tooltip, the topmost layer, would take the first Escape. To leave one Escape
+  // for the sheet, the pointer goes out of the way and the focus is given to the "previous" step
+  // (a command's tooltip opens on the focus): its tooltip is awaited, dismissed by an Escape of
+  // its own, and the sheet is still there before the one Escape that closes it.
+  await page.mouse.move(0, 0);
+  // The real service names the sheet after the risk the step went to: it is the one dialog.
+  await open.getByRole("link", { name: "Risque précédent" }).focus();
+  const tooltip = page.getByRole("tooltip");
+  await expect(tooltip.first()).toBeVisible({ timeout: WORKING });
+  await page.keyboard.press("Escape");
+  await expect(tooltip).toHaveCount(0);
+  await expect(page).toHaveURL(/risk=/);
+  await expect(page.getByRole("dialog").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(RISKS, { timeout: WORKING });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const active = document.activeElement;
+        return active?.matches('[role="grid"] td[data-row]') === true && active.textContent;
+      }),
+    )
+    .toBeTruthy();
 });
 
 test("names the category and the sub-project a risk designates for its provision, in its detail (EP-14/L42p) @shared [WF-RIS-0010-A] [US-2640]", async ({
@@ -230,7 +294,7 @@ test("names the category and the sub-project a risk designates for its provision
 }) => {
   await openHydrated(page, `${RISKS}?risk=${CABLING}`);
   const provision = page
-    .getByRole("region", { name: "Risque de reprise du câblage" })
+    .getByRole("dialog", { name: "Risque de reprise du câblage", exact: true })
     .getByRole("region", { name: "Ligne de provision" });
   await expect(provision).toContainText(
     /Catégorie\s*Provisions pour risques\s*Sous-projet\s*Hors sous-projet/,
@@ -261,13 +325,13 @@ test("places the risks as bubbles that a hover tells and a click opens, the zone
   const figure = page.getByRole("figure", { name: "Matrice des risques" });
   const drawing = figure.getByRole("img", { name: /^Nuage de bulles des risques/ });
   await expect(drawing.locator("svg")).toBeVisible();
-  // The zones are named in their areas, not told by their colour alone: the twelve zones that have
-  // room for a line — the four thinner bands of the lowest severity are not named — are, each one,
-  // three of the nominal zone, six of the watch zone and three of the alert zone.
+  // The zones are named in their areas, not told by their colour alone: the sixteen cells, the same
+  // size on the scales by levels, are each named — six of the nominal zone, seven of the watch zone
+  // and three of the alert zone —, and the legend names each zone once more (US-4350).
   for (const [zone, count] of [
-    ["Nominal", 3],
-    ["Vigilance", 6],
-    ["Alerte", 3],
+    ["Nominal", 7],
+    ["Vigilance", 8],
+    ["Alerte", 4],
   ] as const) {
     const names = drawing.locator("text", { hasText: new RegExp(`^${zone}$`) });
     await expect(names, `the zones named ${zone}`).toHaveCount(count);
@@ -297,6 +361,55 @@ test("places the risks as bubbles that a hover tells and a click opens, the zone
     timeout: WORKING,
   });
 });
+
+for (const width of [911, 360]) {
+  test(`keeps the legend of the matrix, five entries, above the plot at ${String(width)} points, the navigation open @shared [US-4350]`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openHydrated(page, RISKS);
+    const figure = page.getByRole("figure", { name: "Matrice des risques" });
+    const drawing = figure.getByRole("img", { name: /^Nuage de bulles des risques/ });
+    await expect(drawing.locator("svg")).toBeVisible();
+    const entries = [
+      "Nominal",
+      "Vigilance",
+      "Alerte",
+      "Taille : gravité en montant",
+      "Opportunité : bande du bas",
+    ];
+    // The legend is in the drawing: its texts, one by entry, are all there, each wholly in the
+    // drawing and above the top of the plot (`grid.top`, under the legend), not over the matrix.
+    await expect
+      .poll(async () => {
+        const frame = await drawing.boundingBox();
+        if (frame === null) {
+          return undefined;
+        }
+        const placed: boolean[] = [];
+        for (const entry of entries) {
+          // The zones are named in the matrix too: the entry is the text that starts in the band
+          // of the legend, above the top of the plot; the names of the cells start under it.
+          const all = await drawing.locator("text", { hasText: new RegExp(`^${entry}$`) }).all();
+          const boxes = (await Promise.all(all.map((each) => each.boundingBox()))).filter(
+            (box): box is NonNullable<typeof box> => box !== null && box.y < frame.y + GRID.top,
+          );
+          placed.push(
+            boxes.length === 1 &&
+              boxes.every(
+                (box) =>
+                  box.y >= frame.y - 1 &&
+                  box.x >= frame.x - 1 &&
+                  box.x + box.width <= frame.x + frame.width + 1 &&
+                  box.y + box.height <= frame.y + GRID.top + 1,
+              ),
+          );
+        }
+        return placed;
+      })
+      .toEqual(entries.map(() => true));
+  });
+}
 
 test("exports the matrix as a PNG image named after the project and its revision @shared [WF-IHM-0130-A]", async ({
   page,
@@ -347,10 +460,19 @@ test("walks the screens of the cycle of a risk: identify it, open an estimate, r
 
   // Review: confirmed with no change, the status says it.
   await openHydrated(page, `${RISKS}?risk=${CABLING}`);
-  const detail = page.getByRole("region", { name: "Risque de reprise du câblage" });
+  const detail = page.getByRole("dialog", { name: "Risque de reprise du câblage", exact: true });
   await detail.getByRole("button", { name: "Réexaminer" }).click();
   const review = page.getByRole("dialog", { name: "Réexaminer « Risque de reprise du câblage »" });
   await expect(review.getByRole("textbox", { name: "Probabilité (%)" })).toHaveValue("40");
+  // The dialog of the command opens above the sheet of the detail (US-4360): what stands at its
+  // centre is the dialog's own, not the sheet's.
+  expect(
+    await review.evaluate((dialog) => {
+      const box = dialog.getBoundingClientRect();
+      const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return top !== null && dialog.contains(top);
+    }),
+  ).toBe(true);
   await review.getByRole("button", { name: "Réexaminer" }).click();
   await expect(detail.getByRole("status").filter({ hasText: "réexaminé" })).toHaveText(
     "Risque « Risque de reprise du câblage » réexaminé.",
@@ -381,7 +503,7 @@ test("shows the report of the occurrence in the marks before confirming, and aba
     `declaring a risk occurred is reserved to the project managers, and the account of the run is none of PRJ-001 (#2193): its twin plays the service on a project of the run (\`risks-service.spec.ts\`)`,
   );
   await openHydrated(page, `${RISKS}?risk=${CABLING}`);
-  const detail = page.getByRole("region", { name: "Risque de reprise du câblage" });
+  const detail = page.getByRole("dialog", { name: "Risque de reprise du câblage", exact: true });
   await detail.getByRole("button", { name: "Déclarer survenu" }).click();
   const declare = detail.getByRole("form", { name: "Déclarer survenu" });
   const table = declare.getByRole("table", { name: /écarts/i });

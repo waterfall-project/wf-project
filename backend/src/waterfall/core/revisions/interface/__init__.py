@@ -82,9 +82,18 @@ from waterfall.core.revisions.interface.composing import (
     recomposition_judged,
 )
 
-# ``inventory`` (US-2930/L1): the marked revisions a backup counts and samples.
+# ``courses`` (US-4250/L1): the course of the differentials through the history.
+from waterfall.core.revisions.interface.courses import (
+    DifferentialCourse,
+    DifferentialOutcome,
+    differential_courses,
+)
+
+# ``inventory`` (US-2930/L1): the marked revisions a backup counts and samples; the current
+# revisions, whose largest the business metrics measure (US-4420/L1).
 from waterfall.core.revisions.interface.inventory import (
     count_marked_revisions,
+    current_revisions,
     sampled_marked_revisions,
 )
 
@@ -320,7 +329,9 @@ __all__ = [
     "ComposeStage",
     "CopyImposed",
     "CurrentStructure",
+    "DifferentialCourse",
     "DifferentialName",
+    "DifferentialOutcome",
     "KeptActivity",
     "MarkingRequest",
     "MergeMode",
@@ -376,11 +387,13 @@ __all__ = [
     "create_project_partitions",
     "create_revision",
     "current_revision",
+    "current_revisions",
     "current_structures",
     "delete_own_estimate",
     "designate_reference",
     "designated_at_marking",
     "differential_base",
+    "differential_courses",
     "differential_up_to_date",
     "hold_current_revision",
     "holds_its_lineages",

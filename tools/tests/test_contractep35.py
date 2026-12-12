@@ -82,7 +82,8 @@ def _named(roles: list[Entry]) -> list[Entry]:
 
 @pytest.mark.story("US-4060")
 def test_each_modification_of_the_contract_of_ep_35_has_its_entry() -> None:
-    # The current version is held by the test of the contract of EP-43, not here.
+    # The current version is held by the test of the contract of EP-42, since the reprise of
+    # EP-43 in EP-42 (1.5.0, #5982), not here.
     for title, issue in (
         ("La version 1.2.0 : le contrat d'EP-35", "#5730"),
         ("Les grandeurs d'une ligne gardées", "#5737"),

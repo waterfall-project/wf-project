@@ -7,10 +7,10 @@
 # of the registry may move (#3726), and nothing built here. Caddy is its only door, in HTTPS (Caddyfile.prod); the front,
 # the API, the worker and the schedule of its tasks, the service of the restoration; PostgreSQL
 # with two databases, Waterfall's and Keycloak's; Redis; Garage, the object storage, and the buckets
-# it makes; Keycloak and the application of its realm; Prometheus, which collects the metrics and
-# evaluates the alerts, Alertmanager, which notifies them, and Grafana, the dashboard of the
-# operator; the data in named volumes. How to install, bootstrap, update, back up and
-# stop it: README.md.
+# it makes; Keycloak and the application of its realm; Prometheus, which collects the metrics — those
+# of PostgreSQL and Redis through their exporters — and evaluates the alerts, Alertmanager, which
+# notifies them, and Grafana, the dashboard of the operator; the data in named volumes. How to
+# install, bootstrap, update, back up and stop it: README.md.
 #
 # The third-party images are Docker Hub's unless WATERFALL_MIRROR names the registry and the path
 # that hold copies of them, a slash at its end: the chain's mirror on ghcr.io (US-1900), or the
@@ -450,6 +450,24 @@ services:
       waterfall-database: *done
       keycloak-database: *done
 
+  # The role of the exporter of PostgreSQL, a member of pg_monitor, which reads the statistics of the
+  # server and no table (US-4410): created when missing at each start, a platform installed before
+  # included.
+  monitor-database-role:
+    image: *postgres-image
+    user: postgres
+    command: ["psql", "--no-psqlrc", "--set=ON_ERROR_STOP=1", "--file=/monitor-database-role.sql"]
+    environment:
+      <<: *administrator
+      PGDATABASE: postgres
+      MONITOR_DATABASE_PASSWORD: ${WATERFALL_MONITOR_DATABASE_PASSWORD:?set WATERFALL_MONITOR_DATABASE_PASSWORD in .env}
+    volumes:
+      - ./monitor-database-role.sql:/monitor-database-role.sql:ro
+      - *trust
+    restart: "no"
+    depends_on:
+      postgres: *healthy
+
   # The database of Keycloak on the same server, with its role, created when missing.
   keycloak-database:
     image: *postgres-image
@@ -630,12 +648,14 @@ services:
   # The object storage (PBS-3.3): Garage on one node, its layout made at its start and the key of the
   # platform taken from the environment (garage.toml), its memory bounded (WF-CMP-0020). It does not
   # encrypt by itself: it is on the network storage alone, which no service but its proxy in TLS
-  # joins, and is reached there as garage (TFX-05).
+  # joins, and is reached there as garage (TFX-05). Its metrics are served to the bearer of the token
+  # of the metrics alone, Prometheus, which collects them through the proxy (US-4410, TFX-09).
   storage:
     image: ${WATERFALL_MIRROR:-}dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013
     command: ["/garage", "server", "--single-node", "--default-access-key"]
     environment:
       GARAGE_RPC_SECRET: ${WATERFALL_STORAGE_RPC_SECRET:?set WATERFALL_STORAGE_RPC_SECRET in .env}
+      GARAGE_METRICS_TOKEN: ${WATERFALL_STORAGE_METRICS_TOKEN:?set WATERFALL_STORAGE_METRICS_TOKEN in .env}
       GARAGE_DEFAULT_ACCESS_KEY: *storage-key
       GARAGE_DEFAULT_SECRET_KEY: *storage-secret
     volumes:
@@ -654,7 +674,8 @@ services:
 
   # The object storage in TLS (TFX-05, Caddyfile.storage): the services reach it at
   # https://storage:3900, with the certificate the authority issues for that name, and the proxy
-  # reaches Garage on the network they alone share.
+  # reaches Garage on the network they alone share. Prometheus reaches the metrics of Garage at
+  # https://storage:3903/metrics, the only path served there (US-4410).
   storage-proxy:
     image: ${WATERFALL_MIRROR:-}caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile.storage", "--adapter", "caddyfile"]
@@ -697,9 +718,13 @@ services:
   # password are handed over by createPasswordSetupLink (WF-CMP-0030). In TLS alone, with the
   # certificate of the authority (TFX-08): no listener in HTTP. It reaches the front on its back
   # channel in HTTPS, trusting the root of the platform (TFX-17, KC_TRUSTSTORE_PATHS). Its interface
-  # of management, which answers its health check, stays in HTTP on the loopback of its container,
-  # which no other service reaches. One instance, its caches its own (KC_CACHE=local): it opens no
-  # port of a cluster, neither 7800 nor 57800, where JGroups would detect its peers in the clear.
+  # of management, which answers its health check and serves its metrics, those of the events of the
+  # users included (US-4410), listens in HTTP on the network keycloak-management alone, which no
+  # service but Prometheus joins besides it: Prometheus collects them at
+  # keycloak-management:9000/auth/metrics, as every point of metrics is collected (TFX-09); no other
+  # service reaches it, it is published nowhere, and the door routes 8443 alone. One instance, its
+  # caches its own (KC_CACHE=local): it opens no port of a cluster, neither 7800 nor 57800, where
+  # JGroups would detect its peers in the clear.
   keycloak:
     image: *keycloak-image
     environment:
@@ -714,19 +739,25 @@ services:
       KC_HTTPS_CERTIFICATE_KEY_FILE: /tls/tls.key
       KC_TRUSTSTORE_PATHS: /trust/root.crt
       KC_HTTP_MANAGEMENT_SCHEME: http
-      KC_HTTP_MANAGEMENT_HOST: 127.0.0.1
+      # Its address on the network keycloak-management, the name it alone bears there: neither the
+      # network of the platform nor the loopback reaches it; its health check asks there.
+      KC_HTTP_MANAGEMENT_HOST: keycloak-management
       KC_CACHE: local
       KC_PROXY_HEADERS: xforwarded
     volumes:
       - certificates-keycloak:/tls:ro
       - *trust
+    networks:
+      default: {}
+      keycloak-management:
+        aliases: [keycloak-management]
     restart: unless-stopped
     depends_on:
       keycloak-database: *done
     healthcheck:
       # Read on the status line: readiness answers 503 while the schema migrates, with a body
       # whose database check already says "UP" (#1079).
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /auth/health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/keycloak-management/9000 && printf 'GET /auth/health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
       interval: 5s
       timeout: 3s
       retries: 60
@@ -766,6 +797,63 @@ services:
       timeout: 3s
       retries: 120
 
+  # The exporter of PostgreSQL (US-4410): it reads the statistics of the server — connections,
+  # transactions, locks, sizes of the databases — as waterfall_monitor, a member of pg_monitor that
+  # reads no table (monitor-database-role.sql), on the database postgres, which holds none of
+  # Waterfall's tables, so that none is named in its metrics. In TLS, the certificate of PostgreSQL
+  # and its name checked against the root of the platform (sslmode=verify-full). Its metrics in HTTP
+  # on its port, 9187, published nowhere, where Prometheus collects them (TFX-09). Nothing waits for
+  # it: its stop takes down neither the status screen nor an alert of a component, which read what
+  # the API probes.
+  postgres-exporter:
+    image: ${WATERFALL_MIRROR:-}prometheuscommunity/postgres-exporter:v0.21.1@sha256:3b8e05a84282cd1199ad2fb6c66f362738bf4c68c1547d8f4226a34a7dd6d8d7
+    mem_limit: 64m
+    # Its metrics listen at its name on the network exporters alone, where Prometheus alone joins it
+    # (US-4410), as Keycloak's management does: the network of the platform, which it keeps to
+    # reach PostgreSQL, does not reach 9187.
+    command: ["--web.listen-address=postgres-exporter-metrics:9187"]
+    environment:
+      GOMEMLIMIT: 48MiB
+      DATA_SOURCE_URI: postgres:5432/postgres?sslmode=verify-full&sslrootcert=/trust/root.crt
+      DATA_SOURCE_USER: waterfall_monitor
+      DATA_SOURCE_PASS: ${WATERFALL_MONITOR_DATABASE_PASSWORD:?set WATERFALL_MONITOR_DATABASE_PASSWORD in .env}
+    volumes:
+      - *trust
+    networks:
+      default: {}
+      exporters:
+        aliases: [postgres-exporter-metrics]
+    depends_on:
+      monitor-database-role: *done
+    restart: unless-stopped
+
+  # The exporter of Redis (US-4410): its clients, its memory, its commands, never a key nor a value.
+  # In rediss://, the certificate of Redis and its name checked against the root of the platform,
+  # with its password. Its metrics in HTTP on its port, 9121, published nowhere, where Prometheus
+  # collects them (TFX-09). Nothing waits for it, as for the exporter of PostgreSQL. Its /scrape is
+  # not served: given ?target=, it reaches any address with the password of Redis, in the clear for
+  # a redis:// one — seen on the image pinned —, for whoever reaches its port.
+  redis-exporter:
+    image: ${WATERFALL_MIRROR:-}oliver006/redis_exporter:v1.99.0@sha256:2c0cdc2452096b5af460d870e72fa6ee2ebb971780f443a616885685d2c0ebad
+    mem_limit: 64m
+    environment:
+      GOMEMLIMIT: 48MiB
+      # Its metrics listen at its name on the network exporters alone, as postgres-exporter's.
+      REDIS_EXPORTER_WEB_LISTEN_ADDRESS: redis-exporter-metrics:9121
+      REDIS_ADDR: rediss://redis:6379
+      REDIS_PASSWORD: ${WATERFALL_REDIS_PASSWORD:?set WATERFALL_REDIS_PASSWORD in .env}
+      REDIS_EXPORTER_TLS_CA_CERT_FILE: /trust/root.crt
+      REDIS_EXPORTER_DISABLE_SCRAPE_ENDPOINT: "true"
+    volumes:
+      - *trust
+    networks:
+      default: {}
+      exporters:
+        aliases: [redis-exporter-metrics]
+    depends_on:
+      redis: *healthy
+    restart: unless-stopped
+
   # What the supervision weighs, measured before its settings were fixed (US-2810, WF-CMP-0020-A: four
   # cores and eight gigabytes for the whole platform, data components and supervision included).
   # Method: the production trial of the chain (wftools.production, with its backup, its restoration
@@ -781,13 +869,21 @@ services:
   # times what was read, and GOMEMLIMIT makes the Go runtime collect before the kernel kills. At
   # their limits the three hold 1.1 GiB, 0.9 GiB more than they did: 5.8 GiB at the peak, under the
   # eight of the machine. Not measured: the series of a platform that has run for fifteen days.
+  # The two exporters (US-4410), measured on 2026-12-09 on the same workstation, the measure taking
+  # it alone (slots.py run --exclusive): each beside a PostgreSQL 18 and a Redis 8 in TLS, scraped
+  # and read by `docker stats` every three seconds, twenty readings — postgres_exporter 8.3 to
+  # 9.8 MiB, redis_exporter 7.2 to 9.3 MiB, no share of a core that `docker stats` shows. Their
+  # series do not grow with the data: they read the server, not the tables. 64 MiB each, about
+  # seven times what was read, GOMEMLIMIT below: 0.1 GiB more at their limits, 5.9 GiB at the peak.
   #
-  # Prometheus (US-2880, WF-OBS-0010, WF-OBS-0030): it collects the front, the API and the worker,
-  # inside the network of the platform, and evaluates the rules of the alerts, written at each start
-  # with the thresholds of .env (prometheus.sh, prometheus-alerts.yml); its series in a volume. It
-  # publishes no port: the status screen and the dashboard read it inside the network, in TLS alone,
-  # with the certificate of the authority (TFX-14, prometheus-web.yml); it collects the metrics in
-  # HTTP, which is theirs (TFX-09). Its health check reaches it in TLS (prometheus-client.yml).
+  # Prometheus (US-2880, WF-OBS-0010, WF-OBS-0030): it collects the front, the API, the worker,
+  # Garage, Keycloak, PostgreSQL and Redis through their exporters (US-4410), inside the network of
+  # the platform, and evaluates the rules of the alerts, written at each start with the thresholds of
+  # .env (prometheus.sh, prometheus-alerts.yml); its series in a volume. It publishes no port: the
+  # status screen and the dashboard read it inside the network, in TLS alone, with the certificate of
+  # the authority (TFX-14, prometheus-web.yml); it collects the metrics in HTTP, which is theirs
+  # (TFX-09), but Garage's, in HTTPS through its proxy, with the token of the metrics, a secret of the
+  # Compose. Its health check reaches it in TLS (prometheus-client.yml).
   prometheus:
     image: ${WATERFALL_MIRROR:-}prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
     entrypoint: ["/bin/sh", "/etc/waterfall/prometheus.sh"]
@@ -808,6 +904,14 @@ services:
       - ./prometheus-client.yml:/etc/waterfall/prometheus-client.yml:ro
       - prometheus-data:/prometheus
       - certificates-prometheus:/tls:ro
+    secrets:
+      - storage-metrics-token
+    # The network of the platform, keycloak-management, where it alone reaches the interface of
+    # management of Keycloak, and exporters, where it alone reaches the two exporters.
+    networks:
+      default: {}
+      keycloak-management: {}
+      exporters: {}
     depends_on:
       authority: *done
     restart: unless-stopped
@@ -888,7 +992,11 @@ services:
     volumes:
       - ./grafana-datasource.yml:/etc/grafana/provisioning/datasources/waterfall.yml:ro
       - ./grafana-dashboards.yml:/etc/grafana/provisioning/dashboards/waterfall.yml:ro
-      - ./grafana-dashboard.json:/var/lib/waterfall-dashboards/waterfall.json:ro
+      - ./grafana-dashboard-platform.json:/var/lib/waterfall-dashboards/platform.json:ro
+      - ./grafana-dashboard-storage.json:/var/lib/waterfall-dashboards/storage.json:ro
+      - ./grafana-dashboard-identity.json:/var/lib/waterfall-dashboards/identity.json:ro
+      - ./grafana-dashboard-postgresql.json:/var/lib/waterfall-dashboards/postgresql.json:ro
+      - ./grafana-dashboard-redis.json:/var/lib/waterfall-dashboards/redis.json:ro
       - *trust
       - certificates-grafana:/tls:ro
     depends_on:
@@ -903,6 +1011,10 @@ services:
 secrets:
   external-locations:
     file: ${WATERFALL_EXTERNAL_LOCATIONS_FILE:-./external-locations.none.json}
+  # The token of the metrics of Garage, which Prometheus reads at /run/secrets/storage-metrics-token
+  # (prometheus.yml); the service storage requires it.
+  storage-metrics-token:
+    environment: WATERFALL_STORAGE_METRICS_TOKEN
 
 networks:
   # Where Garage listens in the clear: its proxy in TLS alone joins it, and nothing leaves it.
@@ -910,6 +1022,14 @@ networks:
     internal: true
   # Where the server of Next listens in the clear: it and its proxy in TLS alone join it.
   front:
+    internal: true
+  # Where the interface of management of Keycloak listens, its health and its metrics in HTTP
+  # (TFX-09): it and Prometheus alone join it (US-4410).
+  keycloak-management:
+    internal: true
+  # Where the exporters of PostgreSQL and Redis listen for their metrics, in HTTP (TFX-09): they and
+  # Prometheus alone join it (US-4410).
+  exporters:
     internal: true
 
 volumes:

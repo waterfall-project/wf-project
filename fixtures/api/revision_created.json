@@ -13,6 +13,7 @@
     "win_probability": "0",
     "source_revision_id": null,
     "source_version_name": null,
+    "differentials": [],
     "available_commands": [
       {
         "command": "edit_planning",

@@ -50,7 +50,7 @@ from waterfall.worker.occurrence import occur
 from waterfall.worker.partition_reserve import ReserveTask
 from waterfall.worker.purge import PurgeTask
 from waterfall.worker.runner import Timing, Worker
-from waterfall.worker.schedule import deposit_due, planned
+from waterfall.worker.schedule import deposit_due, keep_business_metrics, planned
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -93,7 +93,7 @@ def handlers(
     task a scheduled backup deposits once verified (US-2910/L3); the filling of the reserve of
     partitions, which a creation of a project and the schedule deposit (US-2830/L4).
     """
-    imports = exchanges.ImportTasks.of(settings)
+    imports = exchanges.ImportTasks.of(settings, metrics)
     return {
         "backup": BackupTask.of(settings),
         "backup_copy": CopyTask.of(settings),
@@ -103,7 +103,7 @@ def handlers(
         "risk_occurrence": occur,
         "import_analysis": imports.analyse,
         "import_apply": imports.apply,
-        "export": exchanges.ExportTask.of(settings),
+        "export": exchanges.ExportTask.of(settings, metrics),
         "purge": PurgeTask.of(settings),
         "partition_reserve": ReserveTask.of(settings),
     }
@@ -199,7 +199,8 @@ def _run(settings: WorkerSettings, metrics: WorkerMetrics) -> int:
 def _schedule(settings: ScheduleSettings) -> int:
     """Deposit what is due for the platform, under a correlation of its own.
 
-    An error it does not expect ends it (1), said in the structured logs, as the worker's does.
+    An error it does not expect ends it (1), said in the structured logs, as the worker's does. The
+    business metrics are read after the deposits, which a reading that fails does not hold back.
     """
     database = Database(create_database_engine(settings.database_url.get_secret_value()))
     queue = TaskQueue.connect(settings.redis_url.get_secret_value(), timeout=DEPOSIT_TIMEOUT)
@@ -209,6 +210,11 @@ def _schedule(settings: ScheduleSettings) -> int:
                 deposit_due(database, queue, planned(settings))
             except Exception:
                 logger.exception("schedule.failed")
+                return 1
+            try:
+                keep_business_metrics(database, queue, settings.business_metrics_interval)
+            except Exception:
+                logger.exception("business_metrics.failed")
                 return 1
             return 0
     finally:

@@ -30,6 +30,11 @@ export interface ListedRevision {
   /** Whether it is marked, which a base must be (WF-REV-0080), or the draft under way. */
   readonly status: components["schemas"]["RevisionStatus"];
   readonly is_reference: boolean;
+  /**
+   * The version name of the marked revision it is a copy of, which the list of the banner says of
+   * the revision under way (US-4200); `null` for the first revision of a project.
+   */
+  readonly source_version_name: string | null;
 }
 
 /** The base a grid is compared to, as the address names it, and the bases the banner offers. */
@@ -46,11 +51,12 @@ export function listedRevision({
   version_name,
   status,
   is_reference,
+  source_version_name,
 }: Pick<
   components["schemas"]["Revision"],
-  "revision_id" | "version_name" | "status" | "is_reference"
+  "revision_id" | "version_name" | "status" | "is_reference" | "source_version_name"
 >): ListedRevision {
-  return { revision_id, version_name, status, is_reference };
+  return { revision_id, version_name, status, is_reference, source_version_name };
 }
 
 /**

@@ -253,11 +253,22 @@
       (`created_at`), like the other logs. An import expired or abandoned is listed until the
       pass of the purge that follows deletes it, its report included (§4.4.1, WF-DAT-0080): the
       list then neither lists nor counts it (`meta.total`). An import applied, failed or refused
-      stays (#4425).
+      stays (#4425). The list can be restricted to one nature of import (`kind`), `meta.total`
+      then counting the imports of that nature alone, so that the history of a nature reads
+      page by page without the pager counting what it does not show (US-4260; #6132); without
+      it, every nature the caller consults is listed. A nature outside `ExchangeKind` is refused
+      with 422 `VALIDATION_FAILED`, `fields[]` designating `/query/kind`.
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/Limit
       - $ref: ../components/parameters.yaml#/Offset
+      - name: kind
+        in: query
+        description: >-
+          Retains the imports of this nature (`ExchangeKind`); when absent, those of every
+          nature the caller consults (US-4260; #6132). A nature the caller does not consult
+          gives an empty list, as the others are neither listed nor counted (#2473).
+        schema: { $ref: ../components/schemas/exchanges.yaml#/ExchangeKind }
     responses:
       '200':
         description: >-
@@ -277,6 +288,7 @@
               imports: { $ref: ../../../fixtures/api/imports.json }
               page: { $ref: ../../../fixtures/api/imports_page.json }
               empty: { $ref: ../../../fixtures/api/imports_empty.json }
+              filtered: { $ref: ../../../fixtures/api/imports_filtered.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '422': { $ref: ../components/responses.yaml#/UnprocessableEntity }
@@ -781,7 +793,19 @@
       task tree is never reduced, and not drawn beyond one hundred million pixels (width times
       height, measured from its layout before drawing it): the task then fails, nothing
       written, `BackgroundTaskRef.problem` set to `TASK_TREE_IMAGE_TOO_LARGE` (422), and the
-      user chooses a shallower `depth` (WF-PLA-0120).
+      user chooses a shallower `depth` (WF-PLA-0120). Or the detail of a monthly breakdown table
+      of the project, an Excel workbook: the detail of the spending projection
+      (`spending_detail`, WF-IHM-0130) or the detail of the workload of the project
+      (`workload_detail`, WF-IHM-0130), the reading the screen presents, recomputed by the worker
+      from its parameters (`ExportRequest.reading`) — the same rows in the same order, the months
+      in columns, the total of each row and the row of the totals —, under the command
+      `export_estimate` of the revision, the permission of the two readings being
+      `estimate.read`. What the reading refuses on the project — a basis the project does
+      not have (409 `STATE_FORBIDS_OPERATION`), a marked revision, a subproject or an
+      organisation node it does not know, an hourly rate missing (422) — is refused by the task,
+      which fails, nothing produced, `BackgroundTaskRef.problem` the refusal the reading gives,
+      its status, code and parameters, as for `TASK_TREE_IMAGE_TOO_LARGE` (US-4270; #5977). The
+      aggregated workload of the portfolio has no revision: `requestPortfolioExport`.
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
     requestBody:
@@ -789,6 +813,9 @@
       content:
         application/json:
           schema: { $ref: ../components/schemas/exchanges.yaml#/ExportRequest }
+          examples:
+            spending_detail: { $ref: ../../../fixtures/api/export_spending_detail.json }
+            workload_detail: { $ref: ../../../fixtures/api/export_workload_detail.json }
     responses:
       '202':
         description: Export queued; the result is downloaded through the task.
@@ -806,8 +833,9 @@
           is a matter of consultation (`RevisionCommand`, WF-ADM-0100, WF-CYC-0110). Refused with
           `PERMISSION_MISSING`, `params.missing_permission` naming that permission —
           `planning.read` for the planning and the image of the task tree, `estimate.read` for
-          the estimate, `remaining.read` for the remaining to commit —, nothing being queued
-          (`permission_missing`; #2483).
+          the estimate and the two monthly breakdown tables of the project (`spending_detail`,
+          `workload_detail`, under `export_estimate`), `remaining.read` for the remaining to
+          commit —, nothing being queued (`permission_missing`; #2483).
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -826,7 +854,10 @@
         description: >-
           `VALIDATION_FAILED`, `fields` designating the field at fault: a body without a revision,
           `/revision_id`; a tree level below the first, `/depth`,
-          `VALUE_OUT_OF_RANGE`, `params.minimum` set to `1` (WF-PLA-0120).
+          `VALUE_OUT_OF_RANGE`, `params.minimum` set to `1` (WF-PLA-0120); a monthly breakdown
+          table of the project without its reading, `/reading`, or a reading without its basis,
+          `/reading/basis`; the detail of the aggregated workload of the portfolio, which has no
+          revision and is requested by `requestPortfolioExport`, `/kind` (US-4270; #5977).
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }

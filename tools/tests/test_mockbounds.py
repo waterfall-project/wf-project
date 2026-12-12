@@ -45,6 +45,7 @@ REFUSED = {
     ("createNode", "/estimate_line/payment_delay_days"): "node_create_out_of_range",
     ("updateEstimateLine", "/payment_delay_days"): "estimate_line_payment_delay_out_of_range",
     ("requestExport", "/depth"): "export_depth_out_of_range",
+    ("requestPortfolioExport", "/horizon_months"): "portfolio_export_horizon_out_of_range",
     ("updateMyPreferences", f"/grids/{ANY}/column_widths/{ANY}"): (
         "preferences_column_width_out_of_range"
     ),

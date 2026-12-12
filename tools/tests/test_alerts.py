@@ -41,6 +41,8 @@ VALUES = {
     WINDOW: "errorRateWindowSeconds",
 }
 ALERT = {"severity": "alert"}
+# Where Prometheus reads the token of the metrics of Garage, under Compose as in the chart.
+METRICS_CREDENTIALS = "/run/secrets/storage-metrics-token"
 
 # An alert expected at a minute: its name, and the labels of each instance of it that fires.
 Expected = list[tuple[int, str, list[dict[str, str]]]]
@@ -88,6 +90,19 @@ def promtool(*arguments: str) -> subprocess.CompletedProcess[str]:
         text=True,
         check=False,
     )
+
+
+def checked_configuration(configuration: Path) -> subprocess.CompletedProcess[str]:
+    """Check a configuration of Prometheus by promtool, a stand-in of the token of Garage beside it.
+
+    promtool holds that the file of a token exists, which only the container of Prometheus mounts
+    (US-4410): a stand-in is written beside the configuration, and the configuration reads it there.
+    """
+    token = configuration.parent / "storage-metrics-token"
+    token.write_text("stand-in", encoding="utf-8")
+    text = configuration.read_text(encoding="utf-8")
+    configuration.write_text(text.replace(METRICS_CREDENTIALS, str(token)), encoding="utf-8")
+    return promtool("check", "config", str(configuration))
 
 
 def play(rules: Path, series: dict[str, str], expected: Expected) -> None:
@@ -178,6 +193,27 @@ def test_the_stop_of_a_component_produces_an_alert_that_ends_when_it_answers_aga
             ),
             (10, "component_unavailable", [{"component": "worker", **ALERT}]),
         ],
+    )
+
+
+@pytest.mark.story("US-4410")
+def test_the_stop_of_an_exporter_produces_no_alert_of_a_component(tmp_path: Path) -> None:
+    # Proper to US-4410: « l'arrêt d'un exportateur ne fait tomber […] ni une alerte de composant :
+    # la disponibilité reste celle que l'API sonde ». The exporters of PostgreSQL and Redis gone
+    # from minute 4, their jobs down; PostgreSQL and Redis, which the API probes, up throughout:
+    # nothing.
+    play(
+        by_compose(tmp_path),
+        {
+            'up{job="front",instance="a"}': "1x12",
+            'up{job="api",instance="a"}': "1x12",
+            'up{job="worker",instance="a"}': "1x12",
+            'up{job="postgres",instance="postgres-exporter-metrics:9187"}': "1x3 0x8",
+            'up{job="redis",instance="redis-exporter-metrics:9121"}': "1x3 0x8",
+            'waterfall_component_up{component="database",instance="a"}': "1x12",
+            'waterfall_component_up{component="cache",instance="a"}': "1x12",
+        },
+        [(minute, "component_unavailable", []) for minute in (5, 8, 11)],
     )
 
 

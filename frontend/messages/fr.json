@@ -318,6 +318,11 @@
     },
     "resizeGantt": "Largeur du Gantt",
     "empty": "Aucune ligne ne répond à la demande.",
+    "entryRow": {
+      "name": "Nouvelle tâche",
+      "firstTask": "Le collage attend une première tâche : tapez son libellé dans cette ligne, puis collez à nouveau.",
+      "behind": "{count, plural, one {# libellé attend} other {# libellés attendent}} la ressaisie de celui-ci."
+    },
     "search": {
       "label": "Rechercher un libellé",
       "labelIn": "Rechercher dans « {grid} »",
@@ -484,6 +489,7 @@
       "created": "{count, plural, one {# tâche sera créée} other {# tâches seront créées}} à la suite de la dernière tâche.",
       "createdLines": "{count, plural, one {# ligne sera créée} other {# lignes seront créées}} sous la dernière tâche.",
       "insertedTasks": "{count, plural, one {# tâche sera créée} other {# tâches seront créées}} après la tâche active et ses subordonnées.",
+      "insertedTasksAfterRow": "{count, plural, one {# tâche sera créée} other {# tâches seront créées}} après la ligne {row} et ses subordonnées.",
       "insertedLines": "{count, plural, one {# ligne sera créée} other {# lignes seront créées}} après la ligne active.",
       "ignoredDates": "{count, plural, one {# ligne crée une tâche automatique : ses dates sont ignorées, le calcul les pose.} other {# lignes créent des tâches automatiques : leurs dates sont ignorées, le calcul les pose.}}",
       "foreignRows": "Ces lignes viennent d’un autre projet : elles se collent comme un bloc de tableur, par leurs colonnes affichées.",
@@ -557,15 +563,18 @@
     "skeletonGenerated": "Squelette de planning engendré : {tasks, plural, one {# tâche} other {# tâches}} dans la grille.",
     "conflict": "Liaison en conflit : {predecessor}{code}{successor, select, unknown {} other { vers la ligne {successor}}}{manual, select, unknown {} other { — tâche manuelle à la ligne {manual}}}",
     "planningStart": {
+      "menu": "Réglages du planning",
+      "tip": "Date de début de planning : {date}",
       "shown": "<label>Date de début de planning</label> : <time>{date}</time>",
       "label": "Date de début de planning",
-      "change": "Modifier la date de début de planning",
+      "change": "Modifier…",
       "statement": "Les tâches automatiques sans prédécesseur commencent à cette date, au premier jour travaillé du calendrier par défaut ; le serveur redate celles qui en dépendent.",
       "submit": "Confirmer la date",
       "done": "La date de début de planning est le {date}."
     }
   },
   "gantt": {
+    "start": "Début",
     "bar": "{nature, select, milestone {Jalon le {finish}} other {Du {start} au {finish}}}{critical, select, true { — critique} other {}}",
     "conflict": " — {conflict}",
     "zoom": "Zoom du Gantt",
@@ -603,7 +612,7 @@
     "deleted": "Chronologie « {label} » supprimée.",
     "chart": {
       "name": "Frise de la chronologie « {name} »",
-      "hint": "Les flèches gauche et droite passent d’une tâche à l’autre ; Alt et les flèches haut et bas la changent de couloir. Une tâche se glisse aussi à la souris.",
+      "hint": "Les flèches gauche et droite passent d’une tâche ou d’un jalon à l’autre ; Alt et les flèches haut et bas changent une tâche de couloir. Une tâche se glisse aussi à la souris. Espace, ou Ctrl et clic, sélectionne ; « Couleur » colore la sélection, ou l’élément où l’on est.",
       "task": "{task}, du {start} au {finish}, couloir {lane}",
       "milestone": "{task}, jalon le {date}",
       "moved": "« {task} » est dans le couloir {lane}.",
@@ -612,12 +621,22 @@
       "bottom": "« {task} » est seule dans le dernier couloir.",
       "restack": "Disposition automatique",
       "restacked": "Les tâches de la chronologie sont rangées automatiquement.",
+      "milestoneFixed": "Un jalon ne change pas de couloir.",
       "zoom": "Zoom de la chronologie",
       "table": "Lecture en table",
       "lane": "Couloir",
       "milestoneLane": "Jalon",
       "undrawn": "Sans dates",
-      "file": "chronologie"
+      "file": "chronologie",
+      "taskSelected": "{task}, du {start} au {finish}, couloir {lane}, sélectionnée",
+      "milestoneSelected": "{task}, jalon le {date}, sélectionné",
+      "selection": "{count, plural, =0 {Aucune sélection.} one {# élément sélectionné.} other {# éléments sélectionnés.}}",
+      "color": "Couleur",
+      "colorOne": "Couleur de « {task} »",
+      "colorMany": "Couleur des {count} éléments sélectionnés",
+      "colored": "{count, plural, one {# élément a pris cette couleur.} other {# éléments ont pris cette couleur.}}",
+      "uncolored": "{count, plural, one {# élément a repris la couleur par défaut.} other {# éléments ont repris la couleur par défaut.}}",
+      "colorsFull": "Une chronologie garde la couleur de 64 éléments au plus : rien n’a changé."
     }
   },
   "remainingGrid": {
@@ -629,8 +648,7 @@
     "completionConfirm": "Terminer la tâche",
     "finishOverdue": "Tâche démarrée dont la fin est dépassée",
     "ownLinesOpen": "Lignes propres ouvertes",
-    "showNotStarted": "Montrer aussi les tâches non démarrées",
-    "startedOnly": "Ne montrer que les tâches démarrées"
+    "notStarted": "Tâches non démarrées"
   },
   "risks": {
     "summary": "{risks, plural, =0 {aucun risque retenu} one {# risque retenu} other {# risques retenus}}",
@@ -683,7 +701,7 @@
     },
     "matrix": {
       "title": "Matrice des risques",
-      "description": "Nuage de bulles des risques : la probabilité en abscisse et la gravité, en part de l’assiette du projet, en ordonnée ; chaque risque identifié est une bulle à ses valeurs exactes, ronde, de la couleur de sa zone, d’un diamètre proportionnel à sa gravité en montant, rapportée à la plus forte du graphique, sur les seize zones de la matrice, chacune nommée dans sa case.",
+      "description": "Nuage de bulles des risques : la probabilité en abscisse et la gravité, en part de l’assiette du projet, en ordonnée, chacune sur une échelle par niveaux où les quatre niveaux prennent la même place quelles que soient leurs bornes ; chaque risque identifié est une bulle placée entre les bornes de sa case, ronde, de la couleur de sa zone, d’un diamètre proportionnel à sa gravité en montant, rapportée à la plus forte du graphique, sur les seize zones de la matrice, chacune nommée dans sa case ; les opportunités sont dans une bande sous la matrice, et une bulle écartée d’une autre est reliée à sa valeur exacte par un trait fin ; une légende dit la couleur et le trait de chaque zone, ce que mesure la taille d’une bulle et où est une opportunité.",
       "axisSeverity": "Gravité (% de l’assiette du projet)",
       "counts": "Décompte des risques identifiés par case de la matrice",
       "bubble": "{label}, zone {zone}",
@@ -695,6 +713,11 @@
       "below": "Moins de {upper}",
       "between": "{lower} à moins de {upper}",
       "from": "{lower} et plus",
+      "opportunities": "Opportunités",
+      "legend": {
+        "size": "Taille : gravité en montant",
+        "opportunity": "Opportunité : bande du bas"
+      },
       "tooltip": {
         "project": "Projet",
         "probability": "Probabilité",
@@ -706,6 +729,9 @@
     },
     "detail": {
       "close": "Fermer le détail du risque",
+      "previous": "Risque précédent",
+      "next": "Risque suivant",
+      "steps": "Risques du registre",
       "description": "Description",
       "mitigation": "Actions de mitigation",
       "notSet": "Non renseignée",
@@ -1050,14 +1076,16 @@
     "busy": "Attend la fin du geste en cours."
   },
   "contextBanner": {
-    "revisionDescription": "Description de la révision",
+    "revisionDescription": "Description",
     "label": "Contexte de lecture",
-    "project": "Projet",
     "revision": "Révision",
     "currentRevision": "Révision en cours",
-    "sourceRevision": "Copie de « {name} »",
-    "reference": "Révision de référence",
-    "readOnly": "Lecture seule : aucune saisie n’est proposée sur cette révision.",
+    "currentFrom": "En cours · issue de {name}",
+    "revisionStateFrom": "{status} · issue de {name}",
+    "revisionStateReference": "{status} · référence",
+    "descriptionOf": "Description de la révision « {revision} »",
+    "reference": "référence",
+    "readOnly": "lecture seule",
     "filters": "Filtres actifs",
     "subproject": "Sous-projet : {subproject}",
     "subprojectName": "{code} — {label}",
@@ -1066,16 +1094,25 @@
     "differencesOnly": "Écarts seulement",
     "differences": "Écarts : {values}",
     "computedOn": "Révision du calcul",
-    "structure": "Structure",
-    "chooseRevision": "Changer de révision, « {revision} » lue",
+    "reads": "Ce que l’écran lit",
+    "tabs": {
+      "main": "Projet",
+      "amendment": "Avenants",
+      "risk": "Risques"
+    },
+    "tabNames": {
+      "amendment": "Avenants {count}, {count, plural, one {# avenant} other {# avenants}}",
+      "risk": "Risques {count}, {count, plural, one {# devis de risque} other {# devis de risque}}"
+    },
+    "chooseOfKind": "{kind, select, amendment {Changer d’avenant, « {label} » lu} other {Changer de devis de risque, « {label} » lu}}",
+    "consumed": "{kind, select, amendment {{label} (fusionné)} other {{label} (consommé)}}",
+    "chooseRevision": "Changer de révision, « {revision} » lue{readOnly, select, true {, en lecture seule} other {}}{reference, select, true {, de référence} other {}}",
     "referenceOption": "{name} (référence)",
-    "chooseStructure": "Changer de structure, « {structure} » lue",
-    "mergedStructure": "{label} (fusionnée)",
     "unnamedRevision": "sans nom",
     "base": "Base de comparaison",
     "comparedTo": "Comparée à « {base} »",
-    "chooseBase": "Choisir une base de comparaison",
-    "changeBase": "Changer de base, « {base} » comparée",
+    "chooseBase": "Comparer à…",
+    "changeBase": "Comparée à « {base} », changer de base",
     "liftBase": "Lever la comparaison avec « {base} »",
     "removeFilter": "Lever le filtre « {filter} »",
     "restricts": {
@@ -1264,6 +1301,9 @@
     "label": "Commandes",
     "unmet": "{count, plural, one {Condition non remplie} other {Conditions non remplies}} : {conditions}.",
     "or": " ou ",
+    "sidebar": {
+      "help": "Replie la barre latérale à ses icônes, ou la déplie."
+    },
     "keys": {
       "Control": "Ctrl",
       "Meta": "Méta",
@@ -1278,7 +1318,13 @@
       "Plus": "+",
       "ContextMenu": "Menu",
       "Escape": "Échap",
-      "Enter": "Entrée"
+      "Enter": "Entrée",
+      "Space": "Espace",
+      "Tab": "Tab",
+      "Home": "Début",
+      "End": "Fin",
+      "PageUp": "Pg. préc.",
+      "PageDown": "Pg. suiv."
     },
     "macKeys": {
       "Control": "⌃",
@@ -1380,11 +1426,18 @@
     "exportRequest": {
       "help": "Demande le fichier du type choisi ; il se télécharge de lui-même une fois prêt."
     },
+    "exportMenu": {
+      "help": "Propose les formats d’export de cette grille ; le fichier se télécharge de lui-même une fois prêt.",
+      "name": "Exporter la grille",
+      "short": "Exporter"
+    },
     "exchanges": {
-      "help": "Ouvre les imports et exports de la révision."
+      "help": "Ouvre les imports et exports de la révision.",
+      "short": "Importer / Exporter"
     },
     "workload": {
-      "help": "Ouvre le plan de charge de la révision, par rôle."
+      "help": "Ouvre le plan de charge de la révision, par rôle.",
+      "short": "Charge"
     },
     "addMappingLabel": {
       "help": "Ajoute un intitulé à la liste ; il ne s’enregistre qu’avec la correspondance."
@@ -1393,10 +1446,16 @@
       "help": "Retire l’intitulé de la liste ; il ne s’efface qu’à l’enregistrement de la correspondance."
     },
     "openActualCostMapping": {
-      "help": "Ouvre la correspondance des colonnes de l’extraction des coûts réels."
+      "help": "Ouvre la correspondance des colonnes de l’extraction des coûts réels.",
+      "short": "Correspondance"
+    },
+    "avatar": {
+      "help": "Ouvre la page où changer l’avatar de votre compte.",
+      "short": "Avatar"
     },
     "kanban": {
-      "help": "Ouvre le kanban des tâches à faire, en cours et terminées."
+      "help": "Ouvre le kanban des tâches à faire, en cours et terminées.",
+      "short": "Kanban"
     },
     "modify": {
       "help": "Ouvre le formulaire de modification de la ligne."
@@ -1517,6 +1576,9 @@
       "rebase": {
         "help": "Met l’avenant à jour : reporte dans le différentiel ce que la structure principale a reçu depuis son ouverture, après le compte rendu et confirmation. Il se fusionne ensuite."
       },
+      "recompose": {
+        "help": "Recompose le devis propre réduit à ce qu’il désigne par un marquage : il redevient entier, sans rien changer de ce qu’il désigne."
+      },
       "rebaseOwn": {
         "help": "Met le devis propre à jour : reporte ce que la structure principale a reçu depuis sa dernière mise à jour, après le compte rendu et confirmation."
       }
@@ -1593,8 +1655,12 @@
     "help": {
       "help": "Ouvre, à côté de l’écran, l’aide qui le décrit : ce qu’il montre, ses commandes, ses colonnes, ses gestes au clavier et les notions de la méthode."
     },
+    "shortcuts": {
+      "help": "Ouvre, à côté de l’écran, la liste des touches qui actionnent ses commandes, celles qui n’ont pas de bouton comprises."
+    },
     "spending": {
-      "help": "Ouvre la projection de dépenses de la révision, par nature de coût et par mois."
+      "help": "Ouvre la projection de dépenses de la révision, par nature de coût et par mois.",
+      "short": "Dépenses"
     },
     "copy": {
       "help": "Copie les lignes sélectionnées, ou la ligne, avec les colonnes affichées et leurs en-têtes, pour un tableur ou une grille.",
@@ -1604,6 +1670,86 @@
       "pasteReplace": {
         "help": "Colle le bloc du presse-papiers sur les lignes à partir de la ligne, sans en créer ; l’aperçu s’ouvre avant toute écriture."
       }
+    },
+    "color": {
+      "help": "Donne une couleur aux tâches et aux jalons sélectionnés, ou à celui où l’on est.",
+      "unavailable": "Aucune tâche ni aucun jalon n’est dessiné dans la chronologie."
+    }
+  },
+  "shortcuts": {
+    "groups": {
+      "move": "Déplacement",
+      "entry": "Saisie",
+      "structure": "Structure",
+      "selection": "Sélection",
+      "display": "Affichage"
+    },
+    "names": {
+      "help": "Ouvrir l’aide de l’écran",
+      "sidebar": "Replier ou déplier la barre latérale",
+      "shortcutsPanel": "Ouvrir les raccourcis clavier de l’écran",
+      "moveCell": "Passer à la cellule voisine",
+      "movePage": "Monter ou descendre d’un écran de lignes",
+      "moveRowEnds": "Aller à la première ou à la dernière cellule de la ligne",
+      "moveGridEnds": "Aller à la première ou à la dernière ligne",
+      "enterCell": "Entrer en saisie dans la cellule, comme en tapant un caractère ou par un double-clic",
+      "validateEntry": "Valider la saisie et passer à la cellule suivante",
+      "cancelEntry": "Abandonner la saisie",
+      "paste": "Coller un bloc de tableur",
+      "undo": "Annuler la dernière saisie",
+      "redo": "Rétablir la saisie annulée",
+      "flipMode": "Basculer le mode de planification, comme par un double-clic",
+      "automaticMode": "Passer la tâche en mode automatique",
+      "manualMode": "Passer la tâche en mode manuel",
+      "insertFirstTask": "Créer la première tâche",
+      "insertTask": "Insérer une tâche en dessous",
+      "insertLine": "Insérer une ligne de coût",
+      "insertLineFirst": "Insérer une ligne de coût",
+      "insertTaskSecond": "Insérer une tâche en dessous",
+      "insertSubtask": "Insérer une sous-tâche",
+      "duplicate": "Dupliquer la ligne ou la sélection",
+      "indent": "Abaisser la ligne d’un niveau",
+      "outdent": "Remonter la ligne d’un niveau",
+      "moveUp": "Monter la ligne d’un rang",
+      "moveDown": "Descendre la ligne d’un rang",
+      "deleteRows": "Supprimer la ligne ou la sélection",
+      "putUnder": "Rattacher le nœud à un autre",
+      "putAtRoot": "Remettre le nœud à la racine",
+      "selectRow": "Sélectionner la ligne",
+      "toggleRow": "Ajouter la ligne à la sélection, ou l’en retirer",
+      "selectAllRows": "Sélectionner toutes les lignes",
+      "extendRows": "Étendre la sélection à la ligne voisine",
+      "extendRowsHere": "Étendre la sélection jusqu’à la ligne active",
+      "liftSelection": "Lever la sélection",
+      "selectShown": "Sélectionner les lignes affichées, depuis l’en-tête des poignées",
+      "copy": "Copier la ligne ou la sélection",
+      "sortColumn": "Trier la colonne, depuis son en-tête",
+      "resizeColumn": "Élargir ou rétrécir la colonne, depuis son en-tête",
+      "openMenu": "Ouvrir le menu de la cellule",
+      "details": "Ouvrir le volet « Détails »",
+      "collapseRow": "Plier la ligne",
+      "expandRow": "Déplier la ligne",
+      "expandAll": "Tout déplier",
+      "unfoldRun": "Déplier les lignes sans écart",
+      "zoomIn": "Resserrer l’échelle du temps",
+      "zoomOut": "Élargir l’échelle du temps",
+      "heading1": "Titre de niveau 1",
+      "heading2": "Titre de niveau 2",
+      "heading3": "Titre de niveau 3",
+      "bold": "Gras",
+      "italic": "Italique",
+      "bulletList": "Liste à puces",
+      "orderedList": "Liste numérotée",
+      "selectItem": "Sélectionner la tâche ou le jalon, dans une chronologie",
+      "selectAllItems": "Sélectionner toutes les tâches et tous les jalons d’une chronologie"
+    },
+    "where": {
+      "details": "Seulement dans le volet des détails"
+    },
+    "panel": {
+      "title": "Raccourcis clavier",
+      "description": "Les touches de l’écran où vous êtes, par groupe.",
+      "close": "Fermer les raccourcis clavier"
     }
   },
   "columns": {
@@ -2152,7 +2298,8 @@
     "failed": "L’aide n’a pas pu être lue. Réessayez dans un instant.",
     "pending": "L’aide de cette page est à venir.",
     "sections": "Les parties de l’écran",
-    "computed": "(valeur calculée par le serveur)"
+    "computed": "(valeur calculée par le serveur)",
+    "shortcuts": "Raccourcis clavier"
   },
   "markdownEditor": {
     "toolbar": "Mise en forme",
@@ -2232,6 +2379,10 @@
     "versionName": "Nom de version",
     "versionNameRequired": "Le nom de version est obligatoire.",
     "description": "Description (facultative)",
+    "template": "## Objet de la version\n\n## Planning\n\n## Chiffrage\n\n## Risques et avenants\n\n## Points ouverts\n",
+    "helpSince": "Ce qui a changé depuis la version {name}.",
+    "helpFirst": "Ce que porte cette première version : son objet, son périmètre, ce que le projet attend d’elle.",
+    "compare": "Comparer avec la version {name}",
     "submit": "Marquer",
     "cancel": "Annuler"
   },
@@ -2242,10 +2393,22 @@
     "done": "L’avenant « {label} » est abandonné."
   },
   "amendmentLate": {
-    "note": "L’avenant « {label} » est en retard : la structure principale a reçu des écritures depuis son ouverture. Mettez-le à jour avant de le contractualiser."
+    "note": "L’avenant « {label} » est à actualiser : la structure principale a reçu des écritures depuis sa dernière mise à jour. Sa contractualisation le met à jour d’abord, sans rien demander si la mise à jour ne signale rien."
+  },
+  "amendmentUpdate": {
+    "updating": "Mise à jour de l’avenant « {label} »…",
+    "title": "Mise à jour de l’avenant",
+    "keeps": "La mise à jour de l’avenant « {label} » garde une valeur contre le projet : elle n’est pas appliquée d’office, et l’avenant reste à actualiser. Confirmez-la pour l’appliquer.",
+    "refused": "La mise à jour de l’avenant « {label} » est refusée : l’avenant reste à actualiser. Corrigez-le, puis mettez-le à jour.",
+    "confirm": "Confirmer la mise à jour de l’avenant",
+    "close": "Fermer",
+    "done": "L’avenant « {label} » a été mis à jour. Saisissez de nouveau.",
+    "updated": "L’avenant « {label} » a été mis à jour.",
+    "opened": "L’avenant « {label} » était à actualiser : il a été mis à jour d’office, sans rien changer de ce qu’il désigne, et la grille présente ce que le projet a reçu.",
+    "confirmed": "L’avenant « {label} » est à jour."
   },
   "ownEstimateLate": {
-    "note": "Le devis propre « {label} » est en retard : la structure principale a changé depuis sa dernière mise à jour. À la première saisie, il est mis à jour ; l’écran ne demande rien si la mise à jour ne signale rien."
+    "note": "Le devis propre « {label} » est à actualiser : la structure principale a changé depuis sa dernière mise à jour. À la première saisie, il est mis à jour ; l’écran ne demande rien si la mise à jour ne signale rien."
   },
   "ownEstimateEntry": {
     "recomposing": "Recomposition du devis propre « {label} »…",
@@ -2272,7 +2435,7 @@
     "refused": "La mise à jour du devis propre « {label} » est refusée : corrigez le devis propre dans la grille, puis recommencez.",
     "confirm": "Confirmer la mise à jour du devis propre",
     "skip": "Écarter le risque sans mise à jour",
-    "ask": "Le devis propre « {label} » est en retard sur le projet : mettez-le à jour pour réexaminer le risque, ou écartez le risque sans mise à jour.",
+    "ask": "Le devis propre « {label} » est à actualiser sur le projet : mettez-le à jour pour réexaminer le risque, ou écartez le risque sans mise à jour.",
     "update": "Mettre à jour le devis propre",
     "openGrid": "Corriger le devis propre dans sa grille",
     "reread": "Relire le compte rendu de la mise à jour",
@@ -2326,12 +2489,15 @@
     "reread": "Relire le compte rendu",
     "queued": "La fusion est confiée au traitement de fond sous le nom de version « {version} » ; elle est suivie dans « Tâches de fond ».",
     "reference": "La fusion est terminée : « {version} » est la nouvelle révision de référence.",
-    "seeRevisions": "Voir les révisions"
+    "seeRevisions": "Voir les révisions",
+    "updating": "L’avenant « {label} » est à actualiser : mise à jour avant la fusion…",
+    "updatedFirst": "L’avenant « {label} » était à actualiser : il a été mis à jour d’office avant la fusion, sans rien changer de ce qu’il désigne.",
+    "keepsFirst": "La contractualisation n’aboutit pas : la mise à jour de l’avenant « {label} » garde une valeur contre le projet, et l’avenant reste à actualiser. Confirmez-la d’abord par « Mettre à jour l’avenant ».",
+    "refusedFirst": "La contractualisation n’aboutit pas : la mise à jour de l’avenant « {label} » est refusée, et l’avenant reste à actualiser. Corrigez-le, puis mettez-le à jour par « Mettre à jour l’avenant »."
   },
   "revisionCommands": {
     "create": "Ouvrir une révision en cours",
-    "createStatement": "Une révision en cours d’élaboration est ouverte pour le projet. Vous pouvez en écrire la description : le marquage la reprend, sauf si vous la réécrivez.",
-    "createDescription": "Description de la révision (facultative)",
+    "createStatement": "Une révision en cours d’élaboration est ouverte pour le projet. Sa description s’écrit au marquage, quand vous savez ce qui a changé.",
     "createSubmit": "Ouvrir la révision",
     "createDone": "La révision en cours est ouverte.",
     "amendment": {
@@ -2597,7 +2763,31 @@
       "reason": "Motif"
     }
   },
+  "recomposeCommand": {
+    "label": "Recomposer le devis propre"
+  },
   "revisionScreen": {
+    "dependents": {
+      "title": "Ce qui dépend du projet",
+      "label": "Libellé",
+      "kind": "Nature",
+      "state": "État",
+      "blocks": "Ce que cela empêche",
+      "commands": "Commandes",
+      "kinds": {
+        "amendment": "Avenant",
+        "risk": "Devis propre d’un risque"
+      },
+      "upToDate": "À jour",
+      "outOfDate": "À actualiser",
+      "outOfDateSince": "À actualiser depuis le",
+      "pruned": "Réduit à ce qu’il désigne",
+      "prevents": {
+        "contract": "Sa contractualisation commence par sa mise à jour.",
+        "marking": "Empêche le marquage de la révision et la contractualisation d’un avenant.",
+        "unknown": "Ce qu’il empêche n’a pas pu être déterminé."
+      }
+    },
     "history": {
       "title": "Historique des révisions",
       "none": "Ce projet n’a aucune révision.",
@@ -2619,7 +2809,18 @@
       "openRevision": "Ouvrir la révision « {name} »",
       "compare": "Comparer à la révision lue",
       "compareRevision": "Comparer à la révision lue : « {name} »",
-      "commands": "Commandes"
+      "commands": "Commandes",
+      "course": "Parcours",
+      "amendments": "Avenants",
+      "hiddenAmendments": "+{count}",
+      "amendment": {
+        "created": "{label} : créé{end, select, merged {, fusionné dans « {ended} »} abandoned {, abandonné dans « {ended} »} unseen {, terminé dans une révision qui n’est pas affichée} other {}}",
+        "carried": "{label} : repris, créé dans « {created} »{end, select, merged {, fusionné dans « {ended} »} abandoned {, abandonné dans « {ended} »} unseen {, terminé dans une révision qui n’est pas affichée} other {}}",
+        "merged": "{label} : fusionné, créé dans « {created} »",
+        "createdMerged": "{label} : créé et fusionné",
+        "abandoned": "{label} : abandonné, créé dans « {created} »",
+        "unknownRevision": "une révision absente de l’historique"
+      }
     },
     "rateUpdate": {
       "title": "Mise à jour des taux proposée",
@@ -2719,6 +2920,47 @@
   },
   "combobox": {
     "noMatch": "Aucun résultat."
+  },
+  "colorPicker": {
+    "palette": "Palette de couleurs",
+    "native": "Choisir une couleur",
+    "noColour": "Aucune couleur choisie : le champ montre le noir du navigateur",
+    "hex": "Code hexadécimal de la couleur",
+    "default": "Couleur par défaut",
+    "invalid": "Une couleur s’écrit # suivi de six chiffres hexadécimaux, par exemple #2563eb.",
+    "hues": {
+      "red": "Rouge",
+      "darkRed": "Rouge foncé",
+      "coral": "Corail",
+      "pink": "Rose",
+      "lightPink": "Rose clair",
+      "fuchsia": "Fuchsia",
+      "purple": "Pourpre",
+      "violet": "Violet",
+      "indigo": "Indigo",
+      "navy": "Bleu marine",
+      "blue": "Bleu",
+      "lightBlue": "Bleu clair",
+      "sky": "Bleu ciel",
+      "cyan": "Cyan",
+      "teal": "Turquoise",
+      "mint": "Vert d’eau",
+      "darkGreen": "Vert foncé",
+      "green": "Vert",
+      "lightGreen": "Vert clair",
+      "lime": "Citron vert",
+      "yellow": "Jaune",
+      "amber": "Ambre",
+      "orange": "Orange",
+      "burntOrange": "Orange brûlé",
+      "brown": "Brun",
+      "sand": "Sable",
+      "beige": "Beige",
+      "lightGrey": "Gris clair",
+      "grey": "Gris",
+      "charcoal": "Anthracite",
+      "black": "Noir"
+    }
   },
   "entryPicker": {
     "nature": "Nature",
@@ -3153,6 +3395,7 @@
       "unavailable": "Indisponible",
       "checkedAt": "Dernière vérification",
       "componentVersion": "Version",
+      "storageVersionUnannounced": "non annoncée par le stockage",
       "parameters": {
         "title": "Paramètres d’exploitation",
         "cacheValidity": "Durée de validité du cache",
@@ -3427,7 +3670,7 @@
     "RESOURCE_ROLE_REQUIRED": "Un rôle de ressource est requis.",
     "LABOUR_CATEGORY_REQUIRED": "Une catégorie de coût de main-d’œuvre est requise.",
     "HOURLY_RATE_MISSING": "Aucun taux horaire n’est défini pour ce rôle et cette année.",
-    "OWN_ESTIMATES_OUT_OF_DATE": "Le devis propre de certains risques est en retard sur la structure principale et sa mise à jour garde une valeur ou est refusée : rien n’a été écrit. Mettez-les à jour depuis leur devis propre, puis recommencez.",
+    "OWN_ESTIMATES_OUT_OF_DATE": "Le devis propre de certains risques est à actualiser sur la structure principale et sa mise à jour garde une valeur ou est refusée : rien n’a été écrit. Mettez-les à jour depuis leur devis propre, puis recommencez.",
     "PASTE_TOO_WIDE": "Les données collées ont plus de colonnes que la grille.",
     "FILE_FORMAT_UNREADABLE": "Le format du fichier est illisible.",
     "TASK_WITHOUT_WORKING_HOURS": "Une tâche n’aurait plus aucune heure travaillée dans la semaine.",
@@ -3546,6 +3789,7 @@
     "duplicate_rows": "{count, plural, one {Autre ligne} other {Autres lignes}} du fichier de même pièce et de même poste : {rows}.",
     "project_terminal": "Le projet est clos : il ne se modifie plus.",
     "revision_marked": "La révision est marquée : elle ne se modifie plus.",
+    "unknown_to_identity_provider": "Le compte n’existe plus chez le fournisseur d’identité : il ne peut plus s’y connecter.",
     "subordinates": "{count, plural, one {Elle tient cette valeur de sa subordonnée} other {Elle tient cette valeur de ses subordonnées}} : {tasks}.",
     "subordinates_unnamed": "{count, plural, one {Elle tient cette valeur de sa subordonnée.} other {Elle tient cette valeur de ses # subordonnées.}}",
     "missing_rates": "Sans taux horaire : {categories}.",
@@ -3966,7 +4210,7 @@
       "subproject_without_estimate_lines": "aucune ligne de devis de la révision en cours portant le sous-projet",
       "main_structure": "opération permise sur la structure principale seulement",
       "structure_up_to_date": "avenant à jour de la structure principale",
-      "structure_out_of_date": "avenant en retard sur la structure principale",
+      "structure_out_of_date": "avenant à actualiser sur la structure principale",
       "own_estimate_whole": "devis propre entier",
       "own_estimate_up_to_date": "devis propre à jour de la structure principale",
       "own_estimate_pruned": "devis propre élagué",
@@ -3981,7 +4225,9 @@
       "is_active_account": "compte actif",
       "is_deactivated_account": "compte désactivé",
       "is_not_anonymized": "compte non anonymisé",
-      "actual_cost_mapping_complete": "correspondance de l’extraction des coûts réels complète"
+      "actual_cost_mapping_complete": "correspondance de l’extraction des coûts réels complète",
+      "known_to_identity_provider": "compte connu du fournisseur d’identité",
+      "holds_account_permissions": "compte ne détenant aucune permission que vous n’avez pas"
     },
     "ProjectExit": {
       "to_state": {
@@ -4010,6 +4256,11 @@
     "RevisionStatus": {
       "draft": "En cours d’élaboration",
       "marked": "Marquée"
+    },
+    "DifferentialOutcome": {
+      "carried": "Porté",
+      "merged": "Fusionné",
+      "abandoned": "Abandonné"
     },
     "RevisionCommand": {
       "edit_planning": "Modifier le planning",
@@ -4499,7 +4750,25 @@
       "ms_project_schedule": "Planning MS Project",
       "estimate": "Devis",
       "remaining": "Reste à engager",
-      "task_tree_image": "Image de l’arborescence de tâches"
+      "task_tree_image": "Image de l’arborescence de tâches",
+      "spending_detail": "Détail de la projection de dépenses",
+      "workload_detail": "Détail du plan de charge",
+      "portfolio_workload_detail": "Détail du plan de charge agrégé"
+    },
+    "ExportReading": {
+      "basis": {
+        "reference_budget": "Budget de la révision de référence",
+        "marked_remaining": "Reste à engager d’une révision marquée",
+        "current_remaining": "Reste à engager de la révision en cours"
+      },
+      "subproject_id": {
+        "unassigned": "Hors sous-projet"
+      }
+    },
+    "PortfolioExportRequest": {
+      "kind": {
+        "portfolio_workload_detail": "Détail du plan de charge agrégé"
+      }
     },
     "PortfolioPerformance": {
       "zone_distribution": {
@@ -4533,6 +4802,10 @@
     }
   },
   "exchanges": {
+    "kinds": {
+      "label": "Type de fichier",
+      "all": "Toutes"
+    },
     "subtitle": "Importer un fichier en deux temps — l’analyse, puis l’application confirmée — ou demander un export.",
     "refused": "Refusé à l’application, le fichier est supprimé : relancez l’import pour le reprendre.",
     "import": {
@@ -4671,6 +4944,7 @@
       "purgedListed": "L’import que l’adresse nomme n’existe plus : il a été supprimé à l’échéance de sa conservation ou à son abandon. Les imports du projet sont listés ci-dessous.",
       "title": "Imports du projet",
       "none": "Aucun import n’a encore été ouvert sur ce projet.",
+      "noneOfKind": "Aucun import de ce type de fichier sur ce projet.",
       "file": "Fichier",
       "kind": "Nature",
       "status": "État",

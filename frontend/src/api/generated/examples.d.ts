@@ -48,7 +48,7 @@ export interface Examples {
     200: "installation" | "installation_english";
   };
   "GET /me": {
-    200: "me" | "me_auditor" | "me_chart_series_patterns" | "me_dark" | "me_directory" | "me_english" | "me_estimator" | "me_grid_settings" | "me_manager" | "me_with_avatar" | "me_without_administration" | "me_without_preferences" | "me_without_roles";
+    200: "me" | "me_auditor" | "me_chart_series_patterns" | "me_dark" | "me_directory" | "me_english" | "me_estimator" | "me_grid_settings" | "me_manager" | "me_timeline_colors" | "me_with_avatar" | "me_without_administration" | "me_without_preferences" | "me_without_roles";
   };
   "GET /permissions": {
     200: "permissions";
@@ -105,7 +105,7 @@ export interface Examples {
     200: "missing_rates" | "missing_rates_none";
   };
   "GET /projects/{project_id}/imports": {
-    200: "imports" | "imports_empty" | "imports_page";
+    200: "imports" | "imports_empty" | "imports_filtered" | "imports_page";
   };
   "GET /projects/{project_id}/imports/{import_id}": {
     200: "import_actual_costs_analysed" | "import_actual_costs_column_ignored" | "import_actual_costs_dotted_code" | "import_actual_costs_duplicate_line" | "import_actual_costs_first" | "import_actual_costs_task_purged" | "import_actual_costs_unknown_elements" | "import_analysed" | "import_analysing" | "import_apply_refused_permission" | "import_estimate_task_without_hours" | "import_planning_calendar_gap" | "import_planning_mismatch" | "import_planning_non_working_day" | "import_planning_other_constants" | "import_planning_provision_moved" | "import_planning_rejected" | "import_remaining_ambiguous_label" | "import_remaining_amount_rounded" | "import_remaining_analysed" | "import_remaining_completed_task" | "import_remaining_completed_tasks" | "import_remaining_duplicate_lineage" | "import_remaining_subproject_held" | "import_remaining_unknown_subproject";
@@ -135,7 +135,7 @@ export interface Examples {
     200: "startable_tasks" | "startable_tasks_awaiting_own_lines" | "startable_tasks_milestone";
   };
   "GET /projects/{project_id}/revisions": {
-    200: "activities/revisions_activity_changed" | "activities/revisions_marked_without_activity" | "revisions" | "revisions_designation_open" | "revisions_empty" | "revisions_marked" | "revisions_project_created";
+    200: "activities/revisions_activity_changed" | "activities/revisions_marked_without_activity" | "revisions" | "revisions_amendment_abandoned" | "revisions_amendment_merged" | "revisions_designation_open" | "revisions_empty" | "revisions_marked" | "revisions_project_created";
   };
   "GET /projects/{project_id}/revisions/comparison": {
     200: "comparison" | "comparison_current" | "comparison_differences" | "comparison_identical" | "comparison_moved" | "comparison_planning" | "volume/comparison_volume";
@@ -249,7 +249,7 @@ export interface Examples {
     200: "users" | "users_anonymized" | "users_by_access_role" | "users_by_created_at" | "users_created_by_platform" | "users_inactive" | "users_page" | "users_search" | "users_without_access_role";
   };
   "GET /users/{user_id}": {
-    200: "user" | "user_anonymized" | "user_deactivated";
+    200: "user" | "user_anonymized" | "user_deactivated" | "user_outranking";
   };
   "PATCH /access-roles/{access_role_id}": {
     200: "access_role_marking_granted" | "access_role_renamed" | "access_role_updated";
@@ -322,6 +322,9 @@ export interface Examples {
   };
   "POST /identity-syncs": {
     202: "identity_sync_queued";
+  };
+  "POST /portfolio/exports": {
+    202: "task_portfolio_export_queued";
   };
   "POST /projects": {
     201: "activities/project_created_with_activity" | "project_created";

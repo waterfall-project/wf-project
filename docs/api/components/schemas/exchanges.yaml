@@ -1131,11 +1131,65 @@ ExportKind:
     - estimate
     - remaining
     - task_tree_image
+    - spending_detail
+    - workload_detail
+    - portfolio_workload_detail
   description: >-
     The kind of an export: the MS Project schedule, with its calendars (FLX-02, WF-INTF-0050),
     the estimate (FLX-04, WF-INTF-0110), the remaining to commit (FLX-06, WF-INTF-0130), and the
     image of the task tree, a document outside the exchange flows (WF-PLA-0120, WF-INTF-0150).
-    The `export_*` commands of a revision each judge one of them (`RevisionCommand`).
+    The `export_*` commands of a revision each judge one of them (`RevisionCommand`). And the
+    three monthly breakdown tables, as Excel workbooks (WF-IHM-0130): the detail of the spending
+    projection of a project (`spending_detail`, `getProjectSpending`), the detail of its workload
+    (`workload_detail`, `getProjectWorkload`), and the detail of the aggregated workload of the
+    portfolio (`portfolio_workload_detail`, `getPortfolioWorkload`). They are documents outside the
+    exchange flows of annex B, never imported again: the reading they export, recomputed by the
+    worker from the parameters the request repeats, the months in columns, the total of each row
+    and the row of the totals, the amounts in the currency of the installation and the hours in
+    hours, as numbers, their provenance at the head of the sheet — the name of the project, the
+    revision, the basis and the calculation date, or the scope and the calculation date for the
+    portfolio —, their headers independent of the language (WF-INTF-0180). The first two are
+    judged by the command `export_estimate` of the revision, under `estimate.read`, the permission
+    of the two readings; the third has no revision, and is requested by
+    `requestPortfolioExport` alone (US-4270; #5977).
+
+ExportReading:
+  type: object
+  required: [basis]
+  description: >-
+    The parameters of the reading that a monthly breakdown table of a project exports
+    (`spending_detail`, `workload_detail`), as the screen read it: those of `getProjectSpending`
+    and of `getProjectWorkload`, the revision apart, which `ExportRequest.revision_id` names. A
+    parameter the reading of the kind does not take is ignored: `payment_delays` and
+    `subproject_id` by the workload, `org_node_id` by the spending projection (US-4270; #5977).
+  properties:
+    basis:
+      type: string
+      enum: [reference_budget, marked_remaining, current_remaining]
+      description: >-
+        The basis of the reading, as its parameter `basis` (WF-DEV-0070, WF-DEV-0100): the
+        reference revision, the marked revision that `ExportRequest.revision_id` names for its
+        re-estimated amounts, or the current revision.
+    payment_delays:
+      type: boolean
+      description: >-
+        For the spending projection, each amount shifted by the payment delay of its line — the
+        cash-out —, as the parameter of `getProjectSpending` (WF-DEV-0100). Absent, false.
+    subproject_id:
+      anyOf:
+        - type: string
+          enum: [unassigned]
+        - $ref: ../common.yaml#/Uuid
+        - type: 'null'
+      description: >-
+        For the spending projection, the subproject the lines are restricted to, or `unassigned`
+        for what falls under none, as the parameter of `getProjectSpending` (WF-IND-0020). Null or
+        absent, the whole project.
+    org_node_id:
+      anyOf: [{ $ref: ../common.yaml#/Uuid }, { type: 'null' }]
+      description: >-
+        For the workload, the organisation node the roles are restricted to, as the parameter of
+        `getProjectWorkload` (WF-DEV-0070, WF-REF-0070). Null or absent, every role.
 
 ExportRequest:
   type: object
@@ -1145,6 +1199,9 @@ ExportRequest:
     deleted after its first complete download, or after twenty-four hours
     if it has not been downloaded; an interrupted download leaves it in place (WF-DAT-0120,
     WF-ARC-0040). The headers of the Excel formats do not depend on the language (WF-INTF-0180).
+    The detail of the aggregated workload of the portfolio (`portfolio_workload_detail`) has no
+    revision and is not requested here, but by `requestPortfolioExport`: sent here, it is refused
+    with 422 at `/kind`.
   properties:
     kind: { $ref: '#/ExportKind' }
     revision_id:
@@ -1152,7 +1209,18 @@ ExportRequest:
       description: >-
         The exported revision, current or marked, required: it is its `export_*` command that
         judges the export (`RevisionCommand`, WF-INTF-0110, WF-INTF-0130). No revision is
-        taken by default.
+        taken by default. For a monthly breakdown table of the project (`spending_detail`,
+        `workload_detail`), the revision whose `export_estimate` command judges the export and,
+        on the basis `marked_remaining`, the marked revision whose re-estimated amounts form it,
+        as the parameter `revision_id` of the reading; on the two other bases, the reading takes
+        the reference revision or the current revision, as it does (WF-DEV-0070, WF-DEV-0100).
+    reading:
+      anyOf: [{ $ref: '#/ExportReading' }, { type: 'null' }]
+      description: >-
+        For a monthly breakdown table of the project (`spending_detail`, `workload_detail`),
+        required: the parameters of the reading exported, as the screen read it — the file
+        presents what the screen presents, recomputed by the worker (WF-IHM-0130, WF-ARC-0020).
+        Not applicable to another kind, which ignores it (US-4270; #5977).
     structure_id:
       anyOf: [{ $ref: ../common.yaml#/Uuid }, { type: 'null' }]
       description: >-
@@ -1174,3 +1242,49 @@ ExportRequest:
         carry a zero remainder (WF-INTF-0130, WF-INTF-0120, `ImportCompletedTask.completed_on`);
         the day of the request by default. Not applicable to another kind, which ignores it.
         Null or absent, the day of the request.
+
+PortfolioExportRequest:
+  type: object
+  required: [kind]
+  description: >-
+    Requests the export of the detail of the aggregated workload of the portfolio
+    (`requestPortfolioExport`, WF-IHM-0130): the kind, and the parameters of
+    `getPortfolioWorkload` as the screen read it, each with the meaning and the default it has
+    there. The file is generated by the worker, kept and deleted as every export (`ExportRequest`,
+    WF-DAT-0120) (US-4270; #5977).
+  properties:
+    kind:
+      type: string
+      allOf: [{ $ref: '#/ExportKind' }]
+      enum: [portfolio_workload_detail]
+      description: The detail of the aggregated workload, the one kind of an export of the portfolio.
+    states:
+      type: array
+      items: { $ref: projects.yaml#/ProjectState }
+      description: >-
+        The states retained in the scope, as the parameter `states` of `getPortfolioWorkload`
+        (WF-PTF-0010, WF-PTF-0060). Absent, the projects in progress.
+    as_of:
+      anyOf: [{ $ref: ../common.yaml#/PlanningDate }, { type: 'null' }]
+      description: >-
+        The calculation date, as the parameter `as_of` of `getPortfolioWorkload` (WF-PTF-0010).
+        Null or absent, the day the task runs: the live contributions are read, as the screen
+        reads them at that instant, and the file bears that day (#6165).
+    org_node_id:
+      anyOf: [{ $ref: ../common.yaml#/Uuid }, { type: 'null' }]
+      description: >-
+        The organisation node the labour lines are restricted to, as the parameter `org_node_id`
+        of `getPortfolioWorkload` (WF-PTF-0010). Null or absent, every role.
+    horizon_months:
+      type: integer
+      minimum: 1
+      maximum: 240
+      default: 6
+      description: >-
+        The number of months of the plan, the month of the calculation date first, as the
+        parameter `horizon_months` of `getPortfolioWorkload` (WF-PTF-0060); absent, six.
+    under_load_threshold:
+      allOf: [{ $ref: ../common.yaml#/Percent }]
+      description: >-
+        The under-load threshold, as the parameter `under_load_threshold` of
+        `getPortfolioWorkload` (WF-PTF-0060); absent, `0.5`.

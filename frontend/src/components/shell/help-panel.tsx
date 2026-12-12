@@ -21,11 +21,12 @@
  * The panel is a sheet: a dialog of Radix, named by its title, which holds the focus, closes by
  * Escape and gives the focus back to where it was — the button, or the cell where F1 was pressed;
  * in the search field, a first Escape empties it when it holds a word, the second closes the panel.
+ * A button of its header opens the panel of the keyboard shortcuts instead (US-4340).
  * A page shown by a link gives its title the focus, so that a screen reader says where it is.
  */
 "use client";
 
-import { ArrowLeft, CircleHelp, House, X } from "lucide-react";
+import { ArrowLeft, CircleHelp, House, Keyboard, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -42,6 +43,7 @@ import {
 
 import { readHelp } from "@/api/actions/help";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
+import { pressesKey, shortcutKeys } from "@/components/commands/shortcuts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -61,6 +63,7 @@ import {
 import type { Locale } from "@/i18n/locale";
 
 import { HelpLink } from "./help-link";
+import { openShortcuts } from "./shortcuts-panel";
 
 /**
  * The renderer of the Markdown, loaded when the panel first shows a page: `react-markdown` and its
@@ -308,6 +311,8 @@ function ScreenHelp({ code }: { readonly code: string }) {
   // Where the focus was when the panel opened — the button, or the cell where F1 was pressed —,
   // which it goes back to on closing: the panel has no trigger of Radix to give it back to.
   const returnTo = useRef<HTMLElement | null>(null);
+  // The panel of the keys, asked from the header, where the focus goes back once it closes.
+  const toShortcuts = useRef<{ readonly back: HTMLElement | null } | undefined>(undefined);
 
   // Read a page in the language of the interface: its answer is shown only if no other page was
   // asked after it. Nothing is set before the answer, so that a language changed under an open
@@ -374,7 +379,7 @@ function ScreenHelp({ code }: { readonly code: string }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (
-        event.key !== "F1" ||
+        !pressesKey("help", event.key) ||
         event.ctrlKey ||
         event.altKey ||
         event.metaKey ||
@@ -422,7 +427,11 @@ function ScreenHelp({ code }: { readonly code: string }) {
 
   return (
     <>
-      <CommandTooltip label={t("help.button")} help={t("commands.help.help")} keys="F1">
+      <CommandTooltip
+        label={t("help.button")}
+        help={t("commands.help.help")}
+        keys={shortcutKeys("help")}
+      >
         <Button
           ref={button}
           type="button"
@@ -454,8 +463,18 @@ function ScreenHelp({ code }: { readonly code: string }) {
               setQuery("");
             }
           }}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            title.current?.focus();
+          }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
+            const handOver = toShortcuts.current;
+            if (handOver !== undefined) {
+              toShortcuts.current = undefined;
+              openShortcuts(handOver.back);
+              return;
+            }
             const back = returnTo.current;
             (back?.isConnected === true ? back : button.current)?.focus();
           }}
@@ -491,6 +510,31 @@ function ScreenHelp({ code }: { readonly code: string }) {
                 <House aria-hidden="true" />
               </Button>
             )}
+            {/* Before the close button, as the eye reads them; the title takes the focus on opening,
+                so that no tooltip opens over Escape. */}
+            <CommandTooltip
+              label={t("help.shortcuts")}
+              help={t("commands.shortcuts.help")}
+              keys={shortcutKeys("shortcutsPanel")}
+            >
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-haspopup="dialog"
+                aria-label={t("help.shortcuts")}
+                onClick={() => {
+                  // The help gives way to the keys: they open once it is closed, the focus going
+                  // back where it was before both.
+                  const back =
+                    returnTo.current?.isConnected === true ? returnTo.current : button.current;
+                  toShortcuts.current = { back };
+                  setOpen(false);
+                }}
+              >
+                <Keyboard aria-hidden="true" />
+              </Button>
+            </CommandTooltip>
             <SheetClose asChild>
               <Button type="button" variant="ghost" size="sm" aria-label={t("help.close")}>
                 <X aria-hidden="true" />

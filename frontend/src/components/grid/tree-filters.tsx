@@ -2,11 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The filters of the grids of the structure — the estimate, the planning, the remaining to commit:
- * a lot or a post of the work breakdown, « Écarts seulement » on a differential, a risk occurred.
+ * the tasks not started of the remaining to commit (US-4320), a lot or a post of the work
+ * breakdown, « Écarts seulement » on a differential, a risk occurred.
  * A server component that renders them as compact controls for the bar of the grid
  * (`GridToolbar.treeFilters`, #2916/L6, WF-IHM-0130, WF-PLA-0080), and nothing when the screen
  * offers none: the bar keeps its one line.
  */
+import { useTranslations } from "next-intl";
+
+import { NotStartedToggle } from "@/components/remaining/not-started-toggle";
+
 import type { BreakdownChoices } from "./breakdown-filter";
 import { BreakdownFilterChoice } from "./breakdown-filter-choice";
 import type { DifferenceValue } from "./difference-filter";
@@ -21,15 +26,39 @@ export interface TreeFiltersProps {
   readonly difference?: readonly DifferenceValue[] | undefined;
   readonly differential?: boolean | undefined;
   readonly origin?: OriginChoices | undefined;
+  /**
+   * Whether the address asks the tasks not started too, on the remaining to commit, the button
+   * pressed; none, the grid does not offer the filter.
+   */
+  readonly notStarted?: boolean | undefined;
 }
 
 /** Render the filters of a grid for its bar; nothing when it offers none. */
-export function TreeFilters({ breakdown, difference, differential, origin }: TreeFiltersProps) {
-  if (breakdown === undefined && differential !== true && origin === undefined) {
+export function TreeFilters({
+  breakdown,
+  difference,
+  differential,
+  origin,
+  notStarted,
+}: TreeFiltersProps) {
+  const t = useTranslations();
+  if (
+    breakdown === undefined &&
+    differential !== true &&
+    origin === undefined &&
+    notStarted === undefined
+  ) {
     return null;
   }
   return (
     <>
+      {notStarted === undefined ? null : (
+        <NotStartedToggle
+          label={t("remainingGrid.notStarted")}
+          help={t("commands.startedOnly.help")}
+          shown={notStarted}
+        />
+      )}
       {breakdown === undefined ? null : <BreakdownFilterChoice choices={breakdown} />}
       <DifferencesOnly filter={difference} offered={differential === true} />
       {origin === undefined ? null : <OriginFilterChoice choices={origin} />}

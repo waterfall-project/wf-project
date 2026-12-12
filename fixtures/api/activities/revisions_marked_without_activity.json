@@ -19,6 +19,7 @@
         },
         "source_revision_id": "01926f3a-7c00-7000-8000-000000000143",
         "source_version_name": "Avant-projet",
+        "differentials": [],
         "available_commands": [
           {
             "command": "edit_planning",
@@ -138,6 +139,7 @@
         "win_probability": "0.5",
         "source_revision_id": null,
         "source_version_name": null,
+        "differentials": [],
         "available_commands": [
           {
             "command": "edit_planning",

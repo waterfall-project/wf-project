@@ -8,6 +8,7 @@ hold — the API's own exposition is the subject of ``test_metrics.py``, the rul
 of the tests of the chart and the Compose. Every answer is checked against the contract.
 """
 
+import re
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
@@ -32,6 +33,7 @@ from waterfall.platform.prometheus import (
     AVAILABILITY,
     AVAILABLE,
     CHECKED,
+    PROCESSES,
     USED,
     VERSIONS,
     FiringAlert,
@@ -62,6 +64,7 @@ VERSIONS_SAID = {
     "database": "18.1",
     "cache": "8.2.1",
     "identity_provider": "26.8.2",
+    "object_storage": "2.6.0",
 }
 CORRELATION = "01926f3a-7c00-7000-8000-000000001983"
 GIB = 1024**3
@@ -184,6 +187,21 @@ def test_a_component_stopped_appears_on_the_screen_at_the_next_check(
     assert [c for c, each in after.items() if not each["is_available"]] == ["database"]
 
 
+@pytest.mark.story("US-4410")
+def test_the_availability_on_the_screen_is_never_that_of_an_exporter() -> None:
+    # « l'arrêt d'un exportateur ne fait tomber ni l'écran d'état […] : la disponibilité reste celle
+    # que l'API sonde » : the processes are read by the up of their own jobs alone, api and
+    # worker, never by that of the jobs of the exporters, postgres and redis
+    # (deploy/compose/prometheus.yml); PostgreSQL and Redis by what the API probed.
+    (jobs,) = re.findall(r'job=~"([^"]+)"', PROCESSES)
+    assert [job for job in ("api", "worker", "postgres", "redis") if re.fullmatch(jobs, job)] == [
+        "api",
+        "worker",
+    ]
+    assert "waterfall_component_up" in AVAILABILITY
+    assert "waterfall_component_up" in CHECKED
+
+
 @pytest.mark.requirement("WF-ADM-0130-A")
 def test_the_screen_gives_the_installed_version_and_the_date_of_the_latest_reading_of_the_accounts(
     contract: OpenAPI,
@@ -257,14 +275,60 @@ def test_the_screen_presents_the_version_of_each_component(
 ) -> None:
     # « L'écran d'état présente la version de chaque composant. » : the one each announces in the
     # metrics, Prometheus's its own, Keycloak's as the extension gives it to the service account
-    # (#4641); the object storage announces none, as the contract says.
+    # (#4641), the object storage's by the build metric of Garage (US-4400, #5640).
     collected(prometheus)
     components = by_component(read(screen_on(contract, platform, prometheus), viewer))
     assert {c: each["version"] for c, each in components.items()} == {
         **VERSIONS_SAID,
-        "object_storage": None,
         "metrics": "3.16.0",
     }
+
+
+@pytest.mark.requirement("WF-CMP-0020-A")
+@pytest.mark.story("US-4400")
+def test_the_version_of_the_storage_is_read_of_a_metric_prometheus_collects(
+    contract: OpenAPI,
+    platform: Services,
+    prometheus: TestPrometheus,
+    viewer: dict[str, str],
+) -> None:
+    # « La version présentée est lue d'une métrique que Prometheus collecte, comme celle des autres
+    # composants » : the query names the build metric of Garage, of the job ``storage``, and gives
+    # its series the component the screen presents.
+    assert 'garage_build_info{job="storage"}' in VERSIONS
+    assert '"object_storage", "job", "storage"' in VERSIONS
+    collected(prometheus)
+    components = by_component(read(screen_on(contract, platform, prometheus), viewer))
+    assert components["object_storage"]["version"] == "2.6.0"
+
+
+@pytest.mark.story("US-4400")
+@pytest.mark.parametrize(
+    "case",
+    [
+        ("object_storage", []),
+        ("object_storage", [({"component": "object_storage", "version": ""}, 1.0)]),
+        ("database", [({"component": "database", "version": ""}, 1.0)]),
+    ],
+)
+def test_a_component_that_announces_no_version_has_a_null_one_never_an_empty_one(
+    contract: OpenAPI,
+    platform: Services,
+    prometheus: TestPrometheus,
+    viewer: dict[str, str],
+    case: tuple[str, list[tuple[dict[str, str], float]]],
+) -> None:
+    # A storage the operator provides, or a Garage out of reach, gives no build metric: its status
+    # is there, its version null. An empty label is no version for any component.
+    component, said = case
+    collected(prometheus)
+    others = [
+        ({"component": c, "version": v}, 1.0) for c, v in VERSIONS_SAID.items() if c != component
+    ]
+    prometheus.holds(VERSIONS, [*others, *said])
+    components = by_component(read(screen_on(contract, platform, prometheus), viewer))
+    assert components[component]["version"] is None
+    assert components[component]["is_available"] is True
 
 
 @pytest.mark.story("US-2890")

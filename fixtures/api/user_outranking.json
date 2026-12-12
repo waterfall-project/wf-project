@@ -1,0 +1,29 @@
+{
+  "summary": "Variante contrefactuelle : le compte local de Lucas Petit, chiffreur, actif, lu par Noé Vidal, dont le rôle porterait la consultation et la modification des comptes (users.read, users.write) et rien d'autre. Sa désactivation reste disponible ; l'attribution de ses rôles n'est pas listée, la modification des rôles d'habilitation manquant au lecteur ; le lien de fixation de son mot de passe et le renvoi de son invitation sont listés indisponibles, holds_account_permissions manquante — Lucas Petit porte des permissions que son lecteur n'a pas — au lieu d'être absents ; demandés quand même, ils sont refusés par 403 PERMISSION_MISSING (WF-ADM-0090, WF-IHM-0090 ; #3342, US-4390, #5980).",
+  "description": "Exemple engendré par `make mock-data` (`wftools.mockdata`) : il ne se retouche pas.",
+  "value": {
+    "user_id": "01926f3a-7c00-7000-8000-000000000305",
+    "last_name": "Petit",
+    "first_name": "Lucas",
+    "email": "lucas.petit@example.com",
+    "anonymized_at": null,
+    "is_active": true,
+    "origin": "local",
+    "org_node_id": null,
+    "org_node_label": null,
+    "access_role_ids": [
+      "01926f3a-7c00-7000-8000-000000000705"
+    ],
+    "access_role_labels": [
+      "Chiffreur"
+    ],
+    "has_avatar": false,
+    "available_commands": [
+      {"command":"deactivate","is_available":true,"missing_conditions":[]},
+      {"command":"create_password_link","is_available":false,"missing_conditions":["holds_account_permissions"]},
+      {"command":"resend_invitation","is_available":false,"missing_conditions":["holds_account_permissions"]}
+    ],
+    "audit": {"created_at":"2025-11-03T08:00:00Z","created_by":{"kind":"user","user_id":"01926f3a-7c00-7000-8000-000000000301","display_name":"Camille Martin"},"updated_at":"2025-11-03T08:00:00Z","updated_by":{"kind":"user","user_id":"01926f3a-7c00-7000-8000-000000000301","display_name":"Camille Martin"}},
+    "lock_version": 1
+  }
+}

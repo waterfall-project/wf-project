@@ -328,6 +328,7 @@ def test_the_reviews_and_the_coverage_read_are_the_examples(
 
 @pytest.mark.story("US-2650")
 @pytest.mark.story("US-3150")
+@pytest.mark.story("US-4230")
 def test_the_structures_of_the_101_and_of_the_102_read_are_the_examples(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:
@@ -339,7 +340,8 @@ def test_the_structures_of_the_101_and_of_the_102_read_are_the_examples(
         body = keyed(listed, "structure_id")
         expected = keyed(example(name), "structure_id")
         assert body.keys() == expected.keys()
-        # Their counters and the state of the own estimates too (US-3150/L1).
+        # Their counters and the state of the own estimates too (US-3150/L1), and the instant
+        # since which a structure is out of date (US-4230).
         for identifier, item in body.items():
             assert item == expected[identifier], identifier
 

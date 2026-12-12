@@ -23,6 +23,7 @@ import {
 } from "@/components/grid/nodes";
 import { PLANNING_FIELDS, PLANNING_KINDS } from "@/components/grid/planning";
 import type { PlanningGridProps } from "@/components/grid/planning-grid";
+import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
 import {
   example,
@@ -240,7 +241,7 @@ function callOf(end: string) {
 function inEnglish(page: ReactNode) {
   return (
     <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
-      {page}
+      <TaskTracker>{page}</TaskTracker>
     </NextIntlClientProvider>
   );
 }
@@ -675,8 +676,11 @@ describe("the grid of the planning", () => {
     // The float, hidden by default, is not among the headers (US-3720).
     expect(html).not.toMatch(/<th[^>]*>(?:(?!<\/th>).)*Float/);
     expect(html).not.toContain("aria-sort");
-    // [US-3790] Its head carries no button for the imports and exports: the menu leads there.
-    expect(html).not.toContain(`/projects/${PROJECT}/revisions/${REVISION}/exchanges`);
+    // [US-4260] Its head carries the button « Importer / Exporter », on the nature of the planning,
+    // the menu leading to the whole screen.
+    expect(html).toContain(
+      `href="/projects/${PROJECT}/revisions/${REVISION}/exchanges?subproject_id=unassigned&amp;kind=ms_project_schedule"`,
+    );
   });
 
   it("asks no sort the planning does not offer, such as an amount of the estimate", async () => {
@@ -712,18 +716,18 @@ describe("the indicators and the missing rates of the estimate", () => {
     const html = await streamed(inEnglish(await EstimatePage({ params, searchParams: NO_SEARCH })));
     // « Help »: the button the address of the mock, a project's page, puts in each header (#1439).
     expect(text(html)).toMatch(
-      /Costing and estimate Help Structure principale · 6 tasks, 1 line Workload Spending projection Imports and exports Key figures Estimate indicators Computed on Estimate total €70,718,198.69 .*No\. Label/,
+      /Costing and estimate Help Structure principale · 6 tasks, 1 line Workload Spending Export Import \/ Export Key figures Estimate indicators Computed on Estimate total €70,718,198.69 .*No\. Label/,
     );
     // Its head leads to the workload of the project, a leaf of the estimate, in the same context,
     // on the reference budget of a project in progress (#1069).
     expect(html).toMatch(
       new RegExp(
-        `<a [^>]*href="/projects/${PROJECT}/revisions/${REVISION}/workload\\?basis=reference_budget"[^>]*>.*?Workload</a>`,
+        `<a [^>]*href="/projects/${PROJECT}/revisions/${REVISION}/workload\\?basis=reference_budget"[^>]*>.*?Workload</span></a>`,
       ),
     );
     expect(html).toMatch(
       new RegExp(
-        `<a [^>]*href="/projects/${PROJECT}/revisions/${REVISION}/spending\\?basis=reference_budget"[^>]*>.*?Spending projection</a>`,
+        `<a [^>]*href="/projects/${PROJECT}/revisions/${REVISION}/spending\\?basis=reference_budget"[^>]*>.*?Spending</span></a>`,
       ),
     );
     expect(html).toContain('<time dateTime="2026-06-03T14:05:00Z"');
@@ -832,7 +836,7 @@ describe("the indicators and the missing rates of the estimate", () => {
 });
 
 describe("the banner of the reading context on the witness path", () => {
-  it("names the project on the page of a project without a revision [WF-IHM-0020-A]", async () => {
+  it("names the project on the page of a project without a revision by its heading, and no longer in the banner, which hands it to the shell [WF-IHM-0020-A]", async () => {
     server.answers = {
       ...server.answers,
       "GET /projects/{project_id}": "project_pricing",
@@ -844,12 +848,10 @@ describe("the banner of the reading context on the witness path", () => {
     });
     const html = renderToStaticMarkup(inEnglish(page));
     expect(html.startsWith(BANNER)).toBe(true);
-    expect(text(html)).toMatch(
-      /^Project Extension de la ligne d&#x27;essais Extension de la ligne d&#x27;essais Help Code PRJ-002/,
-    );
+    expect(text(html)).toMatch(/^Extension de la ligne d&#x27;essais Help Code PRJ-002/);
   });
 
-  it("names the project and the revision on the grid of a revision [WF-IHM-0020-A]", async () => {
+  it("names the revision on the grid of a revision, by the button of its banner [WF-IHM-0020-A]", async () => {
     const params = Promise.resolve({ projectId: PROJECT, revisionId: REVISION });
     const search = Promise.resolve({ subproject_id: "unassigned" });
     const html = renderToStaticMarkup(
@@ -857,7 +859,7 @@ describe("the banner of the reading context on the witness path", () => {
     );
     expect(html.startsWith(BANNER)).toBe(true);
     expect(text(html)).toMatch(
-      /^Project Modernisation du poste de commande Revision Current revision Draft Copy of “Référence” Structure Structure principale Comparison base Subproject: No subproject Costing and estimate /,
+      /^Revision Current · from Référence What the screen reads Project Amendments 1 Risks 3 Comparison base Compare to… Subproject: No subproject Costing and estimate /,
     );
     expect(html).toContain('aria-label="Remove the filter “Subproject: No subproject”"');
   });

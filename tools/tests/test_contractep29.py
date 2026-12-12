@@ -198,7 +198,8 @@ def test_the_taking_of_a_more_empowered_account_is_refused_by_a_403(
     assert (refused["code"], refused["status"]) == ("PERMISSION_MISSING", 403)
     assert refused["params"] == {"missing_permission": "access_roles.read"}
     commands = _flat(_schema("access.yaml", "UserCommand")["description"])
-    assert "not listed either for an account that holds a permission the caller" in commands
+    # Listed unavailable since EP-42, no longer absent: the refusal stays (US-4390, #5980).
+    assert "listed unavailable for an account that holds a permission the caller" in commands
     assert "#3342" in commands
 
 

@@ -6,7 +6,7 @@ cite dans ses propres mots, résumé ou description ; les paramètres, les corps
 les réponses en citent d'autres, comptées dans la couverture ci-dessous mais pas
 dans le tableau.
 
-**181 opérations sur 139 chemins, dans 13 familles.**
+**182 opérations sur 140 chemins, dans 13 familles.**
 Le contrat cite **203 des 227 exigences** de la spécification.
 
 ## Système, métriques et traitements de fond
@@ -22,7 +22,7 @@ Le contrat cite **203 des 227 exigences** de la spécification.
 | GET | `/system/status` | System status screen | WF-ADM-0100, WF-ADM-0130, WF-ADM-0170, WF-EXP-0030, WF-OBS-0030 |
 | GET | `/tasks` | The caller's background tasks | WF-ARC-0090, WF-IHM-0080 |
 | GET | `/tasks/{task_id}` | Progress of a background task | WF-ARC-0090, WF-IHM-0080 |
-| GET | `/tasks/{task_id}/result` | Result of a background task | WF-ARC-0040, WF-ARC-0090, WF-DAT-0120 |
+| GET | `/tasks/{task_id}/result` | Result of a background task | WF-ADM-0110, WF-ARC-0040, WF-ARC-0090, WF-DAT-0120 |
 
 ## Compte courant, préférences et avatar
 
@@ -264,17 +264,18 @@ Le contrat cite **203 des 227 exigences** de la spécification.
 | DELETE | `/projects/{project_id}/imports/{import_id}` | Abandon an import | WF-ARC-0100, WF-DAT-0080, WF-DAT-0120, WF-INTF-0080 |
 | POST | `/projects/{project_id}/imports/{import_id}/apply` | Apply an import | WF-ARC-0100, WF-CRE-0030, WF-DAT-0100, WF-DAT-0110, WF-INTF-0080, WF-INTF-0100, WF-INTF-0140, WF-REF-0190 |
 | PUT | `/projects/{project_id}/imports/{import_id}/duration-rule` | Set the duration rule of an import in calendar gap, and analyse it again | WF-ARC-0100, WF-INTF-0040, WF-INTF-0080, WF-PLA-0160 |
-| POST | `/projects/{project_id}/exports` | Request an export | WF-ARC-0040, WF-CYC-0110, WF-DAT-0120, WF-INTF-0050, WF-INTF-0060, WF-INTF-0110, WF-INTF-0120, WF-INTF-0130, WF-INTF-0180, WF-PLA-0020, WF-PLA-0120, WF-PRJ-0050 |
+| POST | `/projects/{project_id}/exports` | Request an export | WF-ARC-0040, WF-CYC-0110, WF-DAT-0120, WF-IHM-0130, WF-INTF-0050, WF-INTF-0060, WF-INTF-0110, WF-INTF-0120, WF-INTF-0130, WF-INTF-0180, WF-PLA-0020, WF-PLA-0120, WF-PRJ-0050 |
 
 ## Portefeuille
 
-`paths/portfolio.yaml` — 8 opérations
+`paths/portfolio.yaml` — 9 opérations
 
 | Méthode | Chemin | Opération | Exigences citées |
 |---|---|---|---|
 | GET | `/portfolio/projects` | List of the portfolio projects | WF-IHM-0130, WF-PTF-0040 |
 | GET | `/portfolio/value` | Order book, pipeline and delivered | WF-PTF-0020, WF-PTF-0050 |
 | GET | `/portfolio/workload` | Aggregated workload | WF-PTF-0010, WF-PTF-0060 |
+| POST | `/portfolio/exports` | Request an export of the portfolio | WF-ADM-0110, WF-ARC-0040, WF-DAT-0120, WF-IHM-0130, WF-INTF-0180 |
 | GET | `/portfolio/performance` | Indices, projections, distribution by zone and quarterly evolution | WF-PTF-0010, WF-PTF-0020, WF-PTF-0070 |
 | GET | `/portfolio/cost-structure` | Portfolio cost structure | WF-PTF-0010, WF-PTF-0080 |
 | GET | `/portfolio/risks` | Portfolio risks | WF-PTF-0020, WF-PTF-0090, WF-RIS-0050 |

@@ -77,6 +77,8 @@ DRAWN = (
     "WATERFALL_POSTGRES_ADMIN_PASSWORD",
     "WATERFALL_GRAFANA_ADMIN_PASSWORD",
     "WATERFALL_SERVER_ACTIONS_KEY",
+    "WATERFALL_STORAGE_METRICS_TOKEN",
+    "WATERFALL_MONITOR_DATABASE_PASSWORD",
 )
 """The secrets of production that no archive holds: drawn for the run unless given."""
 PORTS = ("HTTP", "HTTPS", "API", "KEYCLOAK", "POSTGRES", "PROXY")

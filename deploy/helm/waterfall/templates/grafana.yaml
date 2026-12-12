@@ -1,8 +1,10 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
 
-# Grafana (compose.prod.yaml, grafana; US-2880, WF-OBS-0030): the dashboard of the operator, which the
-# chart delivers (files/grafana-dashboard.json), on the one source that is the Prometheus of the chart
+# Grafana (compose.prod.yaml, grafana; US-2880, WF-OBS-0030): the dashboards of the operator, which the
+# chart delivers (files/grafana-dashboard-*.json, the Compose's files): the platform's and the identity
+# provider's always, those of the object storage, of PostgreSQL and of Redis with the components
+# the chart delivers, their collection following them (US-4430), on the one source that is the Prometheus of the chart
 # or the one grafana.prometheusUrl names. It has an account of its own, outside Keycloak (TFX-15),
 # whose password is the key WATERFALL_GRAFANA_ADMIN_PASSWORD of the Secret of the platform. It reads
 # neither PostgreSQL nor Redis, and keeps nothing: its account is written at each start, so that the
@@ -20,7 +22,17 @@
 {{- $source = required "grafana.prometheusUrl: the Prometheus the dashboard reads, since prometheus.enabled is false" $source }}
 {{- end }}
 {{- $providers := .Files.Get "files/grafana-dashboards.yml" | trimSuffix "\n" }}
-{{- $dashboard := .Files.Get "files/grafana-dashboard.json" | trimSuffix "\n" }}
+{{- /* The dashboards, by the name of their file: those of the storage, of PostgreSQL and of Redis follow
+the values that deliver the component, as its collection does (_prometheus.tpl), a component the
+operator provides having neither. */}}
+{{- $names := list "platform" "identity" }}
+{{- if .Values.storage.enabled }}{{ $names = append $names "storage" }}{{ end }}
+{{- if .Values.postgresql.enabled }}{{ $names = append $names "postgresql" }}{{ end }}
+{{- if .Values.redis.enabled }}{{ $names = append $names "redis" }}{{ end }}
+{{- $dashboards := dict }}
+{{- range $names }}
+{{- $_ := set $dashboards . (printf "files/grafana-dashboard-%s.json" . | $.Files.Get | trimSuffix "\n") }}
+{{- end }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -46,8 +58,10 @@ data:
         {{- end }}
   dashboards.yml: |-
     {{- $providers | nindent 4 }}
-  waterfall.json: |-
-    {{- $dashboard | nindent 4 }}
+  {{- range $names }}
+  {{ . }}.json: |-
+    {{- get $dashboards . | nindent 4 }}
+  {{- end }}
 ---
 apiVersion: v1
 kind: Service
@@ -79,7 +93,7 @@ spec:
       labels:
         {{- include "waterfall.selector" (list . "grafana") | nindent 8 }}
       annotations:
-        checksum/configuration: {{ printf "%s%s%s" $source $providers $dashboard | sha256sum }}
+        checksum/configuration: {{ printf "%s%s%s" $source $providers (values $dashboards | sortAlpha | join "") | sha256sum }}
     spec:
       # The user grafana of the image.
       {{- include "waterfall.podDefaults" (list . (dict "runAsUser" 472 "runAsGroup" 472 "fsGroup" 472)) | nindent 6 }}
@@ -124,6 +138,7 @@ spec:
               value: "false"
             - name: GF_PLUGINS_PREINSTALL_DISABLED
               value: "true"
+            {{- include "waterfall.goMemoryLimit" (list "grafana.resources" .Values.grafana.resources) | nindent 12 }}
           ports:
             - name: https
               containerPort: 3000
@@ -151,10 +166,12 @@ spec:
               mountPath: /etc/grafana/provisioning/dashboards/waterfall.yml
               subPath: dashboards.yml
               readOnly: true
+            {{- range $names }}
             - name: configuration
-              mountPath: /var/lib/waterfall-dashboards/waterfall.json
-              subPath: waterfall.json
+              mountPath: /var/lib/waterfall-dashboards/{{ . }}.json
+              subPath: {{ . }}.json
               readOnly: true
+            {{- end }}
             - name: data
               mountPath: /var/lib/grafana
             {{- include "waterfall.certificateMount" . | nindent 12 }}

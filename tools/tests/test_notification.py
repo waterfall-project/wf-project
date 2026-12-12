@@ -19,17 +19,22 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 import yaml
-from test_alerts import by_compose, promtool
+from test_alerts import by_compose, checked_configuration, promtool
 from test_supervision import COMPOSE, PRODUCTION, SERVICE, TEMPLATE, environment, services
 
-from wftools import kubetools
+from wftools import REPOSITORY, kubetools
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 START = COMPOSE / "alertmanager.sh"
 CADDYFILE = COMPOSE / "Caddyfile.prod"
-DASHBOARD = COMPOSE / "grafana-dashboard.json"
+DASHBOARDS = {
+    name: COMPOSE / f"grafana-dashboard-{name}.json"
+    for name in ("platform", "storage", "identity", "postgresql", "redis")
+}
+"""The dashboards the platform delivers, by the name of their file, which Grafana loads from."""
+DASHBOARD = DASHBOARDS["platform"]
 DATASOURCE = COMPOSE / "grafana-datasource.yml"
 PROVIDERS = COMPOSE / "grafana-dashboards.yml"
 # What Alertmanager serves in TLS with, and what its health check reaches it with (US-2840).
@@ -252,7 +257,7 @@ def test_prometheus_configuration_with_its_alertmanager_is_accepted_by_promtool(
     tmp_path: Path,
 ) -> None:
     by_compose(tmp_path)
-    checked = promtool("check", "config", str(tmp_path / "prometheus.yml"))
+    checked = checked_configuration(tmp_path / "prometheus.yml")
     assert checked.returncode == 0, checked.stdout + checked.stderr
 
 
@@ -319,34 +324,156 @@ def provisioned(path: Path) -> dict[str, Any]:
 
 
 @pytest.mark.story("US-2880")
-def test_the_dashboard_is_delivered_on_the_one_source_that_is_prometheus() -> None:
+def test_the_dashboards_are_delivered_on_the_one_source_that_is_prometheus() -> None:
     sources = provisioned(DATASOURCE)["datasources"]
     assert [(source["type"], source["uid"], source["url"]) for source in sources] == [
         ("prometheus", "prometheus", "https://prometheus:9090")
     ]
-    dashboard = json.loads(DASHBOARD.read_text(encoding="utf-8"))
-    sourced = {
-        (item["datasource"]["type"], item["datasource"]["uid"])
-        for panel in dashboard["panels"]
-        for item in [panel, *panel["targets"]]
-    }
-    assert sourced == {("prometheus", "prometheus")}
+    for name in DASHBOARDS:
+        sourced = {
+            (item["datasource"]["type"], item["datasource"]["uid"])
+            for panel in panels_of(name)
+            for item in [panel, *panel["targets"]]
+        }
+        assert sourced == {("prometheus", "prometheus")}, name
     (provider,) = provisioned(PROVIDERS)["providers"]
     assert provider["options"]["path"] == "/var/lib/waterfall-dashboards"
     mounts = [str(volume) for volume in services()["grafana"]["volumes"]]
-    assert "./grafana-dashboard.json:/var/lib/waterfall-dashboards/waterfall.json:ro" in mounts
+    for name, path in DASHBOARDS.items():
+        delivered = f"./{path.name}:/var/lib/waterfall-dashboards/{name}.json:ro"
+        assert delivered in mounts
     assert (
         "./grafana-datasource.yml:/etc/grafana/provisioning/datasources/waterfall.yml:ro" in mounts
     )
+
+
+def board(name: str) -> dict[str, Any]:
+    """Read a dashboard the platform delivers, by its name."""
+    return json.loads(DASHBOARDS[name].read_text(encoding="utf-8"))
+
+
+def panels_of(name: str) -> list[dict[str, Any]]:
+    """Give the panels of a dashboard that query, the rows left out."""
+    return [panel for panel in board(name)["panels"] if panel["type"] != "row"]
+
+
+def queries_of(name: str) -> dict[str, list[str]]:
+    """Give the expressions of each panel of a dashboard, by its title."""
+    return {
+        panel["title"]: [target["expr"] for target in panel["targets"]] for panel in panels_of(name)
+    }
+
+
+def rows_of(name: str) -> dict[str, list[str]]:
+    """Give the titles of the panels under each row of a dashboard, in the order it shows them."""
+    rows: dict[str, list[str]] = {}
+    current: list[str] = []
+    for panel in board(name)["panels"]:
+        if panel["type"] == "row":
+            current = rows.setdefault(panel["title"], [])
+        else:
+            current.append(panel["title"])
+    return rows
+
+
+PLATFORM_ROWS = {
+    "Santé": [
+        "Composants collectés",
+        "Composants sondés par l'API",
+        "Alertes en cours",
+        "Taux d'erreur de l'API",
+        "File : tâches en attente",
+        "Requêtes par seconde",
+    ],
+    "API": [
+        "Trafic par opération",
+        "Temps de réponse de l'API",
+        "Les dix opérations les plus lentes (p95)",
+        "Réponses par statut",
+    ],
+    "Front": ["Pages et actions servies", "Temps de rendu du front"],
+    "Tâches de fond": [
+        "Tâches par nature et par issue",
+        "Durée p95 des tâches par nature",
+        "Ancienneté de la dernière exécution réussie",
+    ],
+    "Activité": [
+        "Projets par état",
+        "Révisions marquées",
+        "Comptes actifs",
+        "Sessions ouvertes",
+        "Imports par format et par issue",
+        "Exports par format et par issue",
+        "Lignes importées",
+        "Cellules saisies par grille",
+        "Volumétrie",
+        "Dernière sauvegarde",
+        "Restaurations faites",
+    ],
+    "Stockage et versions": [
+        "Stockage : occupation",
+        "Stockage : volume employé",
+        "Versions des composants",
+    ],
+}
+"""What each row of « Plateforme Waterfall » shows at least (US-4430, #5641)."""
+
+
+@pytest.mark.story("US-4430")
+def test_the_platform_dashboard_has_its_five_rows_and_the_row_of_the_activity() -> None:
+    # Proper to US-4430: Santé, API, Front, Tâches de fond, then Activité, then Stockage et
+    # versions; the panels each row names are there, in it, and the titles and identifiers are
+    # unique, so that Grafana keeps each one.
+    assert board("platform")["title"] == "Plateforme Waterfall"
+    rows = rows_of("platform")
+    assert list(rows) == list(PLATFORM_ROWS)
+    for row, wanted in PLATFORM_ROWS.items():
+        assert set(wanted) <= set(rows[row]), row
+    titles = [panel["title"] for panel in board("platform")["panels"]]
+    assert len(titles) == len(set(titles))
+    for name in DASHBOARDS:
+        identifiers = [panel["id"] for panel in board(name)["panels"]]
+        assert len(identifiers) == len(set(identifiers)), name
+
+
+@pytest.mark.story("US-4430")
+def test_the_platform_dashboard_shows_the_percentiles_the_statuses_and_the_tasks() -> None:
+    queries = queries_of("platform")
+    latency = " ".join(queries["Temps de réponse de l'API"])
+    for quantile in ("0.5", "0.95", "0.99"):
+        assert f"histogram_quantile({quantile}," in latency
+    slowest = " ".join(queries["Les dix opérations les plus lentes (p95)"])
+    assert "topk(10," in slowest
+    assert "by (le, operation)" in slowest
+    assert "by (status)" in " ".join(queries["Réponses par statut"])
+    assert "by (operation)" in " ".join(queries["Trafic par opération"])
+    assert "by (kind, outcome)" in " ".join(queries["Tâches par nature et par issue"])
+    assert "by (le, kind)" in " ".join(queries["Durée p95 des tâches par nature"])
+    assert "waterfall_last_run_timestamp_seconds" in " ".join(
+        queries["Ancienneté de la dernière exécution réussie"]
+    )
+    # The probes of health are not the traffic: they would weigh on every rate and every quantile.
+    for title in (
+        "Trafic par opération",
+        "Réponses par statut",
+        "Taux d'erreur de l'API",
+        "Temps de réponse de l'API",
+        "Les dix opérations les plus lentes (p95)",
+    ):
+        assert "getLiveness" in " ".join(queries[title]), title
+    # The front: the sessions open, and the median and the p95 of its pages and actions.
+    assert "max(waterfall_front_open_sessions)" in queries["Sessions ouvertes"]
+    rendering = " ".join(queries["Temps de rendu du front"])
+    for quantile in ("0.5", "0.95"):
+        assert f"histogram_quantile({quantile}," in rendering
 
 
 @pytest.mark.story("US-2880")
 def test_the_dashboard_shows_the_components_the_queue_the_storage_the_errors_and_the_alerts() -> (
     None
 ):
-    dashboard = json.loads(DASHBOARD.read_text(encoding="utf-8"))
     expressions = " ".join(
-        target["expr"] for panel in dashboard["panels"] for target in panel["targets"]
+        expression for found in queries_of("platform").values() for expression in found
     )
     for metric in (
         "up",
@@ -360,9 +487,284 @@ def test_the_dashboard_shows_the_components_the_queue_the_storage_the_errors_and
         "ALERTS",
     ):
         assert re.search(rf"\b{metric}\b", expressions), metric
-    titles = [panel["title"] for panel in dashboard["panels"]]
-    assert len(titles) == len(set(titles))
-    assert len({panel["id"] for panel in dashboard["panels"]}) == len(titles)
+
+
+METRICS = REPOSITORY / "backend" / "src" / "waterfall" / "platform" / "metrics.py"
+FRONT_METRICS = REPOSITORY / "frontend" / "src" / "metrics" / "front-metrics.ts"
+BUILT_IN = frozenset({"up", "ALERTS"})
+"""What Prometheus writes itself: the state of a collection, and the alerts in progress."""
+COMPONENT_METRICS = {
+    "storage": frozenset(
+        {
+            # Read on Garage v2.6.0, pinned by compose.prod.yaml: the counters carry no suffix.
+            "garage_build_info",
+            "cluster_healthy",
+            "cluster_available",
+            "cluster_connected_nodes",
+            "cluster_known_nodes",
+            "cluster_storage_nodes",
+            "cluster_storage_nodes_ok",
+            "garage_local_disk_avail",
+            "garage_local_disk_total",
+            "block_resync_queue_length",
+            "block_resync_errored_blocks",
+            "api_s3_request_counter",
+            "api_s3_error_counter",
+            "api_s3_request_duration_bucket",
+            "table_insert_queue_length",
+            "table_gc_todo_queue_length",
+            "rpc_request_counter",
+        }
+    ),
+    "identity": frozenset(
+        {
+            # Read on Keycloak 26.8.2, built with its metrics and those of the events of the users.
+            "keycloak_user_events_total",
+            "process_uptime_seconds",
+            "process_cpu_usage",
+            "system_cpu_usage",
+            "http_server_requests_seconds_count",
+            "http_server_requests_seconds_sum",
+            "http_server_active_requests",
+            "jvm_memory_used_bytes",
+            "jvm_threads_live_threads",
+            "jvm_threads_daemon_threads",
+            "agroal_active_count",
+            "agroal_available_count",
+            "agroal_awaiting_count",
+            "agroal_max_used_count",
+        }
+    ),
+    "postgresql": frozenset(
+        {
+            # Read on postgres_exporter v0.21.1, from the monitor role of PostgreSQL 18.
+            "pg_up",
+            "pg_stat_database_numbackends",
+            "pg_settings_max_connections",
+            "pg_stat_activity_count",
+            "pg_stat_activity_max_tx_duration",
+            "pg_database_size_bytes",
+            "pg_wal_size_bytes",
+            "pg_stat_database_temp_bytes",
+            "pg_stat_database_xact_commit",
+            "pg_stat_database_xact_rollback",
+            "pg_stat_database_tup_returned",
+            "pg_stat_database_tup_fetched",
+            "pg_stat_database_tup_inserted",
+            "pg_stat_database_tup_updated",
+            "pg_stat_database_tup_deleted",
+            "pg_stat_database_blks_hit",
+            "pg_stat_database_blks_read",
+            "pg_stat_database_deadlocks",
+            "pg_locks_count",
+        }
+    ),
+    "redis": frozenset(
+        {
+            # Read on redis_exporter v1.99.0, from a Redis 8.
+            "redis_up",
+            "redis_uptime_in_seconds",
+            "redis_db_keys",
+            "redis_connected_clients",
+            "redis_blocked_clients",
+            "redis_memory_used_bytes",
+            "redis_memory_max_bytes",
+            "redis_mem_fragmentation_ratio",
+            "redis_evicted_keys_total",
+            "redis_expired_keys_total",
+            "redis_commands_processed_total",
+            "redis_keyspace_hits_total",
+            "redis_keyspace_misses_total",
+            "redis_connections_received_total",
+            "redis_rejected_connections_total",
+            "redis_net_input_bytes_total",
+            "redis_net_output_bytes_total",
+            "redis_slowlog_length",
+            "redis_last_slow_execution_duration_seconds",
+        }
+    ),
+}
+"""The metrics of the four components the dashboards of the components show, declared by the name
+each one exposes: read on the images pinned, where Prometheus collects them (US-4410, US-4430)."""
+KEYWORDS = frozenset({"and", "or", "unless", "bool", "offset"})
+
+
+def exposed_by_the_code(source: str, written: dict[str, str]) -> set[str]:
+    """Give the names a registry exposes.
+
+    A counter's sample ends in ``_total``, a histogram's in ``_bucket``, ``_sum`` and ``_count``,
+    any other metric is its own name.
+    """
+    counters = {written[name] for name in re.findall(r"Counter\((?:\{\s*name:)?\s*(\w+),", source)}
+    counters |= {
+        written[name]
+        for name in re.findall(r"BusinessMetric\(\s*(\w+),[^)]*?is_counter=True", source)
+    }
+    histograms = {
+        written[name] for name in re.findall(r"Histogram\((?:\{\s*name:)?\s*(\w+),", source)
+    }
+    exposed = set(written.values()) - counters - histograms
+    exposed |= {name if name.endswith("_total") else f"{name}_total" for name in counters}
+    for name in histograms:
+        exposed |= {f"{name}_{suffix}" for suffix in ("bucket", "sum", "count")}
+    return exposed
+
+
+def exposed_by_waterfall() -> set[str]:
+    """Give the metrics the API and the worker expose, and those the front exposes."""
+    back = METRICS.read_text(encoding="utf-8")
+    front = FRONT_METRICS.read_text(encoding="utf-8")
+    exposed = exposed_by_the_code(
+        back, dict(re.findall(r'^([A-Z_]+) = "(waterfall_\w+)"', back, re.MULTILINE))
+    )
+    names = dict(re.findall(r'^export const ([A-Z_]+) = "(waterfall_\w+)"', front, re.MULTILINE))
+    return exposed | exposed_by_the_code(front, names)
+
+
+def metrics_named(expression: str) -> set[str]:
+    """Give the metrics a PromQL expression names: not its labels, its functions or its keywords."""
+    text = re.sub(r'"(?:[^"\\]|\\.)*"', '""', expression)
+    text = re.sub(r"\[[^\]]*\]|\{[^}]*\}", " ", text)
+    text = re.sub(r"\b(?:by|without|on|ignoring|group_left|group_right)\s*\([^)]*\)", " ", text)
+    return {
+        found.group()
+        for found in re.finditer(r"[A-Za-z_:][\w:]*", text)
+        if found.group() not in KEYWORDS and not text[found.end() :].lstrip().startswith("(")
+    }
+
+
+def family(name: str) -> str:
+    """Give the metric a sample belongs to: a histogram's ``_bucket``, ``_sum`` and ``_count``."""
+    return re.sub(r"_(?:bucket|sum|count)$", "", name)
+
+
+def unexposed(expressions: list[str], allowed: set[str]) -> set[str]:
+    """Give the metrics the expressions name that none of the ``allowed`` ones is."""
+    return {name for expression in expressions for name in metrics_named(expression)} - allowed
+
+
+@pytest.mark.story("US-4430")
+def test_the_expressions_read_by_the_test_name_the_metrics_and_nothing_else() -> None:
+    assert metrics_named(
+        "topk(10, histogram_quantile(0.95, sum by (le, operation) (rate("
+        'waterfall_api_request_duration_seconds_bucket{kind=~"a|b"}[$__rate_interval]))) > 0)'
+    ) == {"waterfall_api_request_duration_seconds_bucket"}
+    assert metrics_named(
+        "time() - max by (run) (waterfall_last_run_timestamp_seconds)"
+        " and on (run) max by (run) (waterfall_last_run_success) == 1"
+    ) == {"waterfall_last_run_timestamp_seconds", "waterfall_last_run_success"}
+    assert metrics_named('sum by (a) (ALERTS{alertstate="firing"}) / max(up)') == {"ALERTS", "up"}
+    # A metric no component exposes is named, whatever it is wrapped in.
+    assert unexposed(["sum(rate(waterfall_invented_total[5m]))", "max(up)"], {"up"}) == {
+        "waterfall_invented_total"
+    }
+    waterfall = exposed_by_waterfall()
+    assert {
+        "waterfall_api_requests_total",
+        "waterfall_api_request_duration_seconds_bucket",
+        "waterfall_worker_tasks_total",
+        "waterfall_restorations_total",
+        "waterfall_projects",
+        "waterfall_front_requests_total",
+        "waterfall_front_request_duration_seconds_sum",
+        "waterfall_front_open_sessions",
+    } <= waterfall
+    assert "waterfall_api_requests" not in waterfall
+    assert "waterfall_projects_total" not in waterfall
+
+
+@pytest.mark.story("US-4430")
+def test_each_dashboard_queries_the_metrics_its_components_expose_and_the_platform_shows_all() -> (
+    None
+):
+    # « un test échoue sur un panneau dont la requête nomme une métrique qu'aucun composant
+    # n'expose » : the dashboard of the platform names the metrics of the API, the worker and the
+    # front, and the state of the collections and of the alerts; each dashboard of a component names
+    # its own metrics and the state of its collection.
+    waterfall = exposed_by_waterfall()
+    expected = {"platform": waterfall | BUILT_IN} | {
+        name: set(found) | BUILT_IN for name, found in COMPONENT_METRICS.items()
+    }
+    assert set(expected) == set(DASHBOARDS)
+    for name, allowed in expected.items():
+        expressions = [item for found in queries_of(name).values() for item in found]
+        assert expressions
+        assert unexposed(expressions, allowed) == set(), name
+    # Everything Waterfall exposes is on its dashboard: nothing the platform collects is left out.
+    shown = {
+        found
+        for each in queries_of("platform").values()
+        for expression in each
+        for found in metrics_named(expression)
+    }
+    assert {family(name) for name in waterfall} - {family(name) for name in shown} == set()
+    # What a dashboard of a component says is declared of it: no name that no panel reads.
+    for name, declared in COMPONENT_METRICS.items():
+        read = {
+            found
+            for each in queries_of(name).values()
+            for item in each
+            for found in metrics_named(item)
+        }
+        assert declared - read == set(), name
+
+
+@pytest.mark.story("US-4430")
+def test_the_expressions_of_the_dashboards_are_valid_promql(tmp_path: Path) -> None:
+    # Each expression, played as a recording rule, is parsed by the promtool of the platform's
+    # release; the variable of Grafana for the interval of a rate is written as a duration.
+    rules = [
+        {
+            "record": f"dashboard:{name}:{index}",
+            "expr": expression.replace("$__rate_interval", "5m"),
+        }
+        for name in DASHBOARDS
+        for index, expression in enumerate(
+            item for found in queries_of(name).values() for item in found
+        )
+    ]
+    path = tmp_path / "dashboards.yml"
+    path.write_text(
+        yaml.safe_dump({"groups": [{"name": "dashboards", "rules": rules}]}), encoding="utf-8"
+    )
+    done = promtool("check", "rules", str(path))
+    assert done.returncode == 0, done.stdout + done.stderr
+
+
+@pytest.mark.requirement("WF-OBS-0030-A")
+@pytest.mark.story("US-4430")
+def test_grafana_reads_neither_postgresql_nor_redis_so_the_dashboard_stands_when_they_stop() -> (
+    None
+):
+    # « Pendant l'arrêt de PostgreSQL, l'alerte d'indisponibilité est visible sur le tableau de bord
+    # de l'exploitant. » : Grafana keeps its own state in a file of its own and reads its
+    # dashboards from the files mounted, the one source being Prometheus; nothing makes it wait
+    # for the database or the cache, nor read them. The alert is the series ALERTS of Prometheus,
+    # which the dashboard of the platform shows first (the test of the alert plays it).
+    grafana = services()["grafana"]
+    assert set(grafana["depends_on"]) == {"authority"}
+    variables = environment("grafana")
+    assert not [name for name in variables if name.startswith("GF_DATABASE")]
+    assert not [name for name in variables if "REDIS" in name or "POSTGRES" in name]
+    attached = str(grafana.get("networks") or [])
+    assert "postgres" not in attached
+    assert "redis" not in attached
+    (provider,) = provisioned(PROVIDERS)["providers"]
+    assert provider["type"] == "file"
+    assert provider["allowUiUpdates"] is False
+    (source,) = provisioned(DATASOURCE)["datasources"]
+    assert source["url"] == "https://prometheus:9090"
+    shown = [panel["title"] for panel in panels_of("platform")]
+    assert "Alertes en cours" in shown
+    assert "Alertes en cours" in rows_of("platform")["Santé"]
+    # The dashboards of PostgreSQL and of Redis read their exporters through Prometheus alone.
+    for name, up in (("postgresql", "pg_up"), ("redis", "redis_up")):
+        assert up in {
+            found
+            for each in queries_of(name).values()
+            for item in each
+            for found in metrics_named(item)
+        }
 
 
 @pytest.mark.requirement("WF-OBS-0030-A")

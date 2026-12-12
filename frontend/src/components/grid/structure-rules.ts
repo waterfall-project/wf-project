@@ -9,6 +9,7 @@
  * server judges the rest.
  */
 import type { components } from "@/api/generated/schema";
+import { pressesKey, type ShortcutId, shortcutKeys } from "@/components/commands/shortcuts";
 
 import { type GridNode, isRemoved, type StructurePath } from "./nodes";
 import type { DropPlace } from "./row-selection";
@@ -98,6 +99,11 @@ export interface StructureGestures {
    * is the paste of the rows acted on, in inserting, after the last one. Absent, none.
    */
   readonly duplicates?: boolean | undefined;
+  /**
+   * Whether a task typed in the empty row at the end of the grid is created (US-4450): the planning
+   * alone. Absent, none.
+   */
+  readonly typed?: boolean | undefined;
 }
 
 /**
@@ -476,31 +482,32 @@ function createdOn(row: GridNode, scope: StructureGestures): readonly Gesture[] 
 }
 
 /**
- * The keys a gesture is asked by, as `aria-keyshortcuts` names them, where Insert inserts a task:
- * the grid that inserts lines swaps those of the task below and of the line (`keysOf`).
+ * The entry of the register each gesture is asked by, where Insert inserts a task: the grid that
+ * inserts lines swaps those of the task below and of the line (`keysOf`).
  */
-const GESTURE_KEYS: Readonly<Record<Gesture, string>> = {
-  first: "Insert",
-  below: "Insert",
-  child: "Alt+Insert",
-  line: "Control+Insert",
-  duplicate: "Control+D Meta+D",
-  indent: "Alt+Shift+ArrowRight",
-  outdent: "Alt+Shift+ArrowLeft",
-  up: "Alt+Shift+ArrowUp",
-  down: "Alt+Shift+ArrowDown",
-  delete: "Control+Delete",
+const GESTURE_KEYS: Readonly<Record<Gesture, ShortcutId>> = {
+  first: "insertFirstTask",
+  below: "insertTask",
+  child: "insertSubtask",
+  line: "insertLine",
+  duplicate: "duplicate",
+  indent: "indent",
+  outdent: "outdent",
+  up: "moveUp",
+  down: "moveDown",
+  delete: "deleteRows",
 };
 
 /**
- * The keys a gesture is asked by in a grid: where Insert inserts a line, the line has Insert and
- * the task below Ctrl+Insert, the other gestures of the tasks keeping theirs (US-3670).
+ * The keys a gesture is asked by in a grid, as `aria-keyshortcuts` names them: where Insert inserts
+ * a line, the line has Insert and the task below Ctrl+Insert, the other gestures of the tasks
+ * keeping theirs (US-3670).
  */
 export function keysOf(gesture: Gesture, layout: GestureLayout): string {
   if (layout.insert === "line" && (gesture === "line" || gesture === "below")) {
-    return gesture === "line" ? "Insert" : "Control+Insert";
+    return shortcutKeys(gesture === "line" ? "insertLineFirst" : "insertTaskSecond");
   }
-  return GESTURE_KEYS[gesture];
+  return shortcutKeys(GESTURE_KEYS[gesture]);
 }
 
 /** A key pressed. */
@@ -512,20 +519,22 @@ interface Pressed {
   readonly metaKey?: boolean | undefined;
 }
 
-/** The moves the arrows ask with Alt and Shift, as MS Project does. */
-const ARROWS: Readonly<Partial<Record<string, Moving>>> = {
-  ArrowRight: "indent",
-  ArrowLeft: "outdent",
-  ArrowUp: "up",
-  ArrowDown: "down",
-};
+/** The moves Alt and Shift with an arrow ask, as MS Project does, each by its entry's arrow. */
+const MOVES: readonly (readonly [Moving, ShortcutId])[] = [
+  ["indent", "indent"],
+  ["outdent", "outdent"],
+  ["up", "moveUp"],
+  ["down", "moveDown"],
+];
 
-/** The move an arrow asks with Alt and Shift, Ctrl and Cmd aside. */
-function movingKey(pressed: Pressed): Moving | undefined {
-  if (!pressed.altKey || !pressed.shiftKey || pressed.ctrlKey || pressed.metaKey === true) {
-    return undefined;
-  }
-  return ARROWS[pressed.key];
+/** The move a key asks, its modifiers aside: the arrow of an entry of the moves. */
+function moveAsked(key: string): Moving | undefined {
+  return MOVES.find(([, id]) => pressesKey(id, key))?.[0];
+}
+
+/** Whether the modifiers of a key ask a move: Alt and Shift, Ctrl and Cmd aside. */
+function movesBy(pressed: Pressed): boolean {
+  return pressed.altKey && pressed.shiftKey && !pressed.ctrlKey && pressed.metaKey !== true;
 }
 
 /**
@@ -545,10 +554,11 @@ export function gestureOfKey(
   pressed: Pressed,
   layout: GestureLayout,
 ): Gesture | undefined {
-  if (pressed.key in ARROWS) {
-    return movingKey(pressed);
+  const move = moveAsked(pressed.key);
+  if (move !== undefined) {
+    return movesBy(pressed) ? move : undefined;
   }
-  if (pressed.key.toLowerCase() === "d") {
+  if (pressesKey("duplicate", pressed.key)) {
     return (pressed.ctrlKey || pressed.metaKey === true) && !pressed.altKey && !pressed.shiftKey
       ? "duplicate"
       : undefined;
@@ -556,16 +566,29 @@ export function gestureOfKey(
   if (pressed.shiftKey) {
     return undefined;
   }
-  if (pressed.key === "Delete") {
+  if (pressesKey("deleteRows", pressed.key)) {
     return pressed.ctrlKey && !pressed.altKey ? "delete" : undefined;
   }
-  if (pressed.key !== "Insert") {
-    return undefined;
-  }
+  return insertAsked(row, pressed, layout);
+}
+
+/**
+ * The gesture Insert asks, Shift aside: Alt+Insert a sub-task; Insert and Ctrl+Insert by the
+ * entries of the layout, which ask the same key (`insertKey`).
+ */
+function insertAsked(
+  row: GridNode | undefined,
+  pressed: Pressed,
+  layout: GestureLayout,
+): Gesture | undefined {
   if (pressed.altKey) {
-    return pressed.ctrlKey ? undefined : "child";
+    return !pressed.ctrlKey && pressesKey("insertSubtask", pressed.key) ? "child" : undefined;
   }
-  return insertKey(row, pressed.ctrlKey, layout);
+  const lines = layout.insert === "line";
+  const inserts = pressed.ctrlKey
+    ? pressesKey(lines ? "insertTaskSecond" : "insertLine", pressed.key)
+    : pressesKey(lines ? "insertLineFirst" : "insertTask", pressed.key);
+  return inserts ? insertKey(row, pressed.ctrlKey, layout) : undefined;
 }
 
 /**
@@ -637,6 +660,19 @@ export function bodyOf(
     return { kind: "task", parent_id: row.parent_id, after_node_id: row.node_id, task };
   }
   return { kind: "task", parent_id: gesture === "child" ? (row?.node_id ?? null) : null, task };
+}
+
+/**
+ * The body of the task typed in the empty row at the end of the planning (US-4450): the next
+ * sibling of the last row shown, under the same parent, as « Insert below » makes it — a summary
+ * folded included, which it follows at its level —; no row shown, last at the root. A row a
+ * differential removes is no more of the structure, and nothing is created beside it: the task
+ * follows the last row shown that is. The place is named by the node it follows, never by a rank
+ * (#1183).
+ */
+export function typedBodyOf(shown: readonly GridNode[], label: string): NodeCreate {
+  const last = shown.findLast((row) => !isRemoved(row));
+  return bodyOf(last === undefined ? "first" : "below", last, { label, line: undefined });
 }
 
 /**

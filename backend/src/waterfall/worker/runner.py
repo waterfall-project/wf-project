@@ -23,7 +23,10 @@ It never runs a restoration, which the service of the restoration takes from a s
 before the maintenance to end, by its lock (``await_run``), before it keeps anything.
 
 Each task ended is counted in the metrics of the worker, by kind and outcome, with how long it ran
-(WF-OBS-0010).
+(WF-OBS-0010). A handler that counts something of its own — the imports and the exports, US-4420 —
+does not count in its transaction, which may not commit: it leaves a hook (``after_end``) that the
+worker runs once the end of the task is committed, and drops if it is not, if the task is taken
+again (``retries``), or if the handler returned but its savepoint was not released (#6122).
 """
 
 import socket
@@ -58,7 +61,7 @@ from waterfall.platform.tasks import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
     from datetime import datetime
     from uuid import UUID
 
@@ -78,7 +81,42 @@ WAITS: Literal["waits"] = "waits"
 # What ``Worker.execute`` gives for a task left to run again, its failure one that may pass.
 RETRIED: Literal["retried"] = "retried"
 
+# Where, in the session of a task, its handler leaves what is done once its end is committed.
+AFTER_END = "after_end"
+
 logger = get_logger(__name__)
+
+
+def retries(error: Exception, task: Task) -> bool:
+    """Tell whether the worker takes a task again after ``error``, its attempt not the last.
+
+    An error that may pass — a stall (``RetriedError``) or a deadlock PostgreSQL resolved —, short
+    of ``MAX_ATTEMPTS``: the one definition of what the worker does not end.
+    """
+    return task.attempt < MAX_ATTEMPTS and (isinstance(error, RetriedError) or is_deadlock(error))
+
+
+def after_end(session: Session, hook: Callable[[], None]) -> None:
+    """Leave ``hook`` to run once the end of the task of this session is committed, not before."""
+    session.info.setdefault(AFTER_END, []).append(hook)
+
+
+def settle(session: Session) -> None:
+    """Run what the handler of a task, whose end is committed, left to do (``after_end``).
+
+    A hook that raises is logged, alone, under the task: the end is committed, and neither the
+    hooks after it nor the worker stop for it (#6122).
+    """
+    for hook in session.info.pop(AFTER_END, ()):
+        try:
+            hook()
+        except Exception:
+            logger.exception("task.hook_failed")
+
+
+def drop_hooks(session: Session) -> None:
+    """Drop what the handler of a task left for its end (``after_end``): it is not to run."""
+    session.info.pop(AFTER_END, None)
 
 
 def failure(
@@ -303,6 +341,8 @@ class Worker:
                     return False
         # Counted once its end is committed: a task whose end is lost runs again (WF-OBS-0010).
         self.ended(task.kind, succeeded=outcome, seconds=time.perf_counter() - started)
+        with logging_context(**context_of(task)):
+            settle(session)
         return True
 
     def ended(self, kind: str, *, succeeded: bool, seconds: float | None) -> None:
@@ -358,7 +398,7 @@ class Worker:
         try:
             result = self.attempted(session, task)
         except RetriedError as stalled:
-            if task.attempt < MAX_ATTEMPTS:
+            if retries(stalled, task):
                 # The trace is the stall's, chained to the failure it came from: a defect of the
                 # reading is not left without one.
                 logger.warning(
@@ -367,6 +407,8 @@ class Worker:
                     code=_code_of(stalled.cause),
                     exc_info=stalled,
                 )
+                # Taken again: nothing of this attempt is to run, whatever ends the task.
+                drop_hooks(session)
                 return RETRIED
             stalled.trace(session)
             self.fail(session, task, stalled.cause)
@@ -396,15 +438,29 @@ class Worker:
         The savepoint undoes the database only: a handler that writes outside it (object storage, a
         file) undoes that itself, or writes it so that doing it again changes nothing (the dumps of
         a backup are written over, by name).
+
+        A handler that returned, and whose savepoint fails to be released — a write refused at the
+        flush, a deadlock —, did not succeed: what it left for its end (``after_end``), which is
+        its success, is dropped (#6122). One that raised keeps what it left: its failure.
+
+        The outcome of the export is left uncounted in that case, neither ``succeeded`` nor
+        ``failed`` in ``waterfall_exports_total`` (its handler did return); the count of the
+        tasks, by kind, says the task failed. Counting it ``failed`` would take the handler out
+        of the savepoint, for a rare release that fails.
         """
+        returned = False
         try:
             with session.begin_nested():
-                return self.handlers[task.kind](session, task)
+                result = self.handlers[task.kind](session, task)
+                returned = True
         except Exception as error:
+            if returned:
+                drop_hooks(session)
             if isinstance(error, RetriedError) or not is_deadlock(error):
                 raise
             trace = error.trace if isinstance(error, UndoneError) else _untraced
             raise RetriedError(UnavailableError(WRITE_INTERRUPTED), trace) from error
+        return result
 
     def fail(self, session: Session, task: Task, error: Exception) -> None:
         """End a task that failed: a refusal with its code, anything else as an internal error."""

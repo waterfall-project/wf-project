@@ -11,7 +11,7 @@ import { WRITE_DELAY } from "@/components/grid/settings";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { formatTimestamp } from "@/i18n/format";
 import { expectAccessible } from "@/test/axe";
-import { example, type FakeClient, fakeClient } from "@/test/fixtures";
+import { example, type FakeClient, fakeClient, held } from "@/test/fixtures";
 
 import type { TimelineTask } from "./timeline";
 import { TimelineChart } from "./timeline-chart";
@@ -80,8 +80,12 @@ function rowOf(number: number): TimelineTask {
 // the first, after the studies.
 const STUDIES = rows(1, 2, 5, 6, 7, 8);
 
-/** The frieze of the steering committee over tasks, the lanes kept given. */
-function friezeOf(tasks: readonly TimelineTask[], kept?: Readonly<Record<string, number>>) {
+/** The frieze of the steering committee over tasks, the lanes and the colours kept given. */
+function friezeOf(
+  tasks: readonly TimelineTask[],
+  kept?: Readonly<Record<string, number>>,
+  colors?: Readonly<Record<string, string>>,
+) {
   return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
       <TimelineChart
@@ -89,6 +93,7 @@ function friezeOf(tasks: readonly TimelineTask[], kept?: Readonly<Record<string,
         timeline={STEERING}
         tasks={tasks}
         kept={kept}
+        colors={colors}
         provenance={{ project: PROJECT, code: "PRJ-001", revision: "Révision en cours" }}
         scheduledAt={SCHEDULED_AT}
         scope="timelines:test"
@@ -101,8 +106,9 @@ function friezeOf(tasks: readonly TimelineTask[], kept?: Readonly<Record<string,
 function renderFrieze(
   tasks: readonly TimelineTask[] = STUDIES,
   kept?: Readonly<Record<string, number>>,
+  colors?: Readonly<Record<string, string>>,
 ) {
-  return render(friezeOf(tasks, kept));
+  return render(friezeOf(tasks, kept, colors));
 }
 
 /** A task of the core with other dates, an identity and a name of its own. */
@@ -141,7 +147,7 @@ function rectangle(label: string): HTMLElement {
   return screen.getByRole("img", { name: new RegExp(`^${label}, du `) });
 }
 
-/** The lanes the frieze recorded, in the order it recorded them. */
+/** What the frieze recorded of its timeline, in the order it recorded it: lanes and colours. */
 function recorded(): unknown[] {
   return (server.client?.calls ?? [])
     .filter((call) => call.route === "PATCH /me/preferences")
@@ -223,8 +229,9 @@ describe("the frieze of a timeline", () => {
     const user = userEvent.setup();
     renderFrieze();
     // After the zoom in, out and fitted, the automatic layout, already shown: unavailable, each
-    // stays reached, to say why in its tooltip (US-0580), and the export.
-    for (let press = 0; press < 6; press += 1) {
+    // stays reached, to say why in its tooltip (US-0580), the colour and the export.
+    // Then the command « Couleur », before the export.
+    for (let press = 0; press < 7; press += 1) {
       await user.tab();
     }
     expect(frieze()).toHaveFocus();
@@ -367,6 +374,24 @@ describe("the frieze of a timeline", () => {
     }
     fireEvent.keyDown(frieze(), { key: "ArrowDown", altKey: true });
     expect(axis?.scrollLeft).toBe(scrolled);
+  });
+
+  it("zooms in and out by Ctrl and the signs « = » and « _ », which a layout types as the plus and the minus of the register [US-4340]", () => {
+    const { container } = renderFrieze();
+    const drawing = () => container.querySelector<SVGElement>("figure svg.block");
+    const fitted = drawing()?.style.width;
+    // « = » is the plus of a QWERTY keyboard without Shift, « _ » its minus with it (`TWINS`).
+    fireEvent.keyDown(frieze(), { key: "=", ctrlKey: true });
+    const once = drawing()?.style.width;
+    expect(once).not.toBe(fitted);
+    fireEvent.keyDown(frieze(), { key: "_", ctrlKey: true });
+    const out = drawing()?.style.width;
+    expect(out).not.toBe(once);
+    fireEvent.keyDown(frieze(), { key: "=", metaKey: true });
+    expect(drawing()?.style.width).toBe(once);
+    // Without Ctrl or Cmd the sign zooms nothing.
+    fireEvent.keyDown(frieze(), { key: "=" });
+    expect(drawing()?.style.width).toBe(once);
   });
 
   it("reads the scroll of the frame itself, not the offset last recorded, to reach a rectangle [WF-IHM-0100-A]", async () => {
@@ -537,5 +562,439 @@ describe("the export of the frieze", () => {
     expect(text).toMatchObject({
       style: { text: "Réception des études\n24/04/2026", align: "center" },
     });
+  });
+});
+
+/** What the whole body of each write said, the timelines it names included. */
+function writes(): unknown[] {
+  return (server.client?.calls ?? [])
+    .filter((call) => call.route === "PATCH /me/preferences")
+    .map((call) => call.body);
+}
+
+/** Aim the keyboard at the first item, open the colour picker, and choose a hue of the palette. */
+async function colour(user: ReturnType<typeof userEvent.setup>, hue: string) {
+  await user.click(screen.getByRole("button", { name: "Couleur" }));
+  await user.click(await screen.findByRole("radio", { name: hue }));
+  await closePicker(user);
+}
+
+/** Close the picker, which hides the rest of the page from the readers of the screen while open. */
+async function closePicker(user: ReturnType<typeof userEvent.setup>) {
+  await user.keyboard("{Escape}");
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+}
+
+const RED = "#dc2626";
+const NAVY = "#1e3a8a";
+const SAND = "#d6b98c";
+
+/** The refusal of the service to keep the colour of the first task. */
+function refusal() {
+  return {
+    problem: {
+      code: "VALIDATION_FAILED" as const,
+      status: 422 as const,
+      fields: [
+        { pointer: `/timelines/${STEERING}/colors/${node(1)}`, code: "VALIDATION_FAILED" as const },
+      ],
+    },
+  };
+}
+
+describe("the colours of the frieze [US-4300]", () => {
+  it("gives a task a colour from the command « Couleur », its name staying written in the ink that reads on it, and records it with its lanes after a pause [WF-PLA-0140-A]", async () => {
+    // La couleur donnée à une tâche d'une chronologie se retrouve d'une session à l'autre [...] et
+    // figure dans le fichier PNG exporté.
+    const user = userEvent.setup();
+    renderFrieze();
+    fireEvent.keyDown(frieze(), { key: "Home" });
+    await colour(user, "Bleu marine");
+    const studies = rectangle("Études");
+    expect(studies).toHaveStyle({ backgroundColor: NAVY, color: "#ffffff" });
+    expect(studies).toHaveTextContent("Études");
+    expect(screen.getByRole("status")).toHaveTextContent("1 élément a pris cette couleur.");
+    // The others keep the default colour.
+    expect(rectangle("Poste de commande").style.backgroundColor).toBe("");
+    expect(recorded()).toEqual([]);
+    await waitFor(
+      () => {
+        expect(recorded()).toEqual([{ lanes: {}, colors: { [node(1)]: NAVY } }]);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+    // Written under this timeline alone, as the preferences of the account.
+    expect(Object.keys((writes()[0] as { timelines: object }).timelines)).toEqual([STEERING]);
+  });
+
+  it("shows the colours the account kept, ignores one kept for a task no longer inscribed, and drops it from what it writes [WF-PLA-0140-A]", async () => {
+    const user = userEvent.setup();
+    const gone = "01926f3a-7c00-7000-8000-00000000ffff";
+    renderFrieze(STUDIES, undefined, { [node(1)]: SAND, [gone]: RED, [node(2)]: "rouge" });
+    expect(rectangle("Études")).toHaveStyle({ backgroundColor: SAND, color: "#000000" });
+    // « Études de détail » kept no colour of the contract: the default one.
+    expect(rectangle("Études de détail").style.backgroundColor).toBe("");
+    fireEvent.keyDown(frieze(), { key: "End" });
+    await colour(user, "Rouge");
+    await waitFor(
+      () => {
+        expect(recorded()).toEqual([{ lanes: {}, colors: { [node(1)]: SAND, [node(8)]: RED } }]);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+  });
+
+  it("keeps a task legible on a dark colour and on a light one: white ink, then black [WF-PLA-0140-A]", () => {
+    // Une tâche d'une couleur sombre et une d'une couleur claire gardent toutes deux un libellé
+    // lisible.
+    renderFrieze(STUDIES, undefined, { [node(1)]: NAVY, [node(2)]: SAND });
+    expect(rectangle("Études")).toHaveStyle({ color: "#ffffff" });
+    expect(rectangle("Études de détail")).toHaveStyle({ color: "#000000" });
+    expect(rectangle("Études")).toHaveTextContent("Études");
+    expect(rectangle("Études de détail")).toHaveTextContent("Études de détail");
+  });
+
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
+  it("colours several tasks in one gesture: Space, Ctrl and click, and Ctrl and A select, one write follows", async () => {
+    const user = userEvent.setup();
+    renderFrieze();
+    fireEvent.keyDown(frieze(), { key: "Home" });
+    fireEvent.keyDown(frieze(), { key: " " });
+    expect(screen.getByRole("status")).toHaveTextContent("1 élément sélectionné.");
+    expect(rectangle("Études")).toHaveAccessibleName(/couloir 1, sélectionnée$/);
+    fireEvent.pointerDown(rectangle("Études de détail"), { button: 0, ctrlKey: true });
+    expect(screen.getByRole("status")).toHaveTextContent("2 éléments sélectionnés.");
+    // A click with Ctrl moves no rectangle.
+    expect(rectangle("Études de détail")).toHaveAccessibleName(/couloir 2, sélectionnée$/);
+    await colour(user, "Vert");
+    expect(rectangle("Études")).toHaveStyle({ backgroundColor: "#16a34a" });
+    expect(rectangle("Études de détail")).toHaveStyle({ backgroundColor: "#16a34a" });
+    expect(rectangle("Poste de commande").style.backgroundColor).toBe("");
+    await waitFor(
+      () => {
+        expect(recorded()).toEqual([
+          { lanes: {}, colors: { [node(1)]: "#16a34a", [node(2)]: "#16a34a" } },
+        ]);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+  });
+
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
+  it("selects everything by Ctrl and A, and gives the selection up by Escape", () => {
+    renderFrieze();
+    frieze().focus();
+    fireEvent.keyDown(frieze(), { key: "a", ctrlKey: true });
+    expect(screen.getByRole("status")).toHaveTextContent("6 éléments sélectionnés.");
+    fireEvent.keyDown(frieze(), { key: "Escape" });
+    expect(screen.getByRole("status")).toHaveTextContent("Aucune sélection.");
+    expect(rectangle("Études")).toHaveAccessibleName(/couloir 1$/);
+  });
+
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
+  it("colours a milestone as a task, which keeps its line and its name", async () => {
+    const user = userEvent.setup();
+    renderFrieze();
+    const milestone = () =>
+      screen.getByRole("img", { name: /^Réception des études, jalon le 24\/04\/2026/ });
+    frieze().focus();
+    // The keyboard walks the milestones too, in the order of the plan.
+    for (const key of ["Home", "ArrowRight", "ArrowRight", "ArrowRight"]) {
+      fireEvent.keyDown(frieze(), { key });
+    }
+    expect(frieze()).toHaveAttribute("aria-activedescendant", milestone().id);
+    await colour(user, "Orange");
+    const line = milestone().querySelector('line:not([data-rim])[stroke-dasharray="4 3"]');
+    expect(line).toHaveStyle({ stroke: "#f97316" }); // dashed, a rim lying under it
+    expect(milestone()).toHaveTextContent("Réception des études");
+    await waitFor(
+      () => {
+        expect(recorded()).toEqual([
+          { lanes: {}, colors: { [milestone().id.slice(-36)]: "#f97316" } },
+        ]);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+  });
+
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
+  it("takes the colour away by « Couleur par défaut », and gives the timeline back its default when nothing else is kept", async () => {
+    const user = userEvent.setup();
+    renderFrieze(STUDIES, undefined, { [node(1)]: NAVY });
+    fireEvent.keyDown(frieze(), { key: "Home" });
+    await user.click(screen.getByRole("button", { name: "Couleur" }));
+    await user.click(await screen.findByRole("button", { name: "Couleur par défaut" }));
+    await closePicker(user);
+    expect(rectangle("Études").style.backgroundColor).toBe("");
+    await waitFor(
+      () => {
+        expect(recorded()).toEqual([null]);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+  });
+
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
+  it("keeps the colours when the lanes change or return to the automatic layout, and the lanes when a colour changes", async () => {
+    const user = userEvent.setup();
+    renderFrieze(STUDIES, { [node(8)]: 1 }, { [node(1)]: NAVY });
+    await user.click(screen.getByRole("button", { name: "Disposition automatique" }));
+    await waitFor(
+      () => {
+        expect(recorded()).toEqual([{ lanes: {}, colors: { [node(1)]: NAVY } }]);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+    fireEvent.keyDown(frieze(), { key: "Home" });
+    fireEvent.keyDown(frieze(), { key: "ArrowDown", altKey: true });
+    await waitFor(
+      () => {
+        expect(recorded()).toHaveLength(2);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+    expect(recorded()[1]).toMatchObject({ colors: { [node(1)]: NAVY } });
+  });
+
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
+  it("writes once for a colour dragged in the field of the browser, when its box closes, not at each step [#6153]", async () => {
+    const user = userEvent.setup();
+    renderFrieze();
+    fireEvent.keyDown(frieze(), { key: "Home" });
+    await user.click(screen.getByRole("button", { name: "Couleur" }));
+    const field = await screen.findByLabelText<HTMLInputElement>("Choisir une couleur");
+    for (const value of ["#101010", "#202020", "#303030"]) {
+      field.value = value;
+      fireEvent.input(field);
+    }
+    await new Promise((resolve) => setTimeout(resolve, WRITE_DELAY * 2));
+    expect(writes()).toEqual([]);
+    fireEvent.change(field);
+    await waitFor(
+      () => {
+        expect(recorded()).toEqual([{ lanes: {}, colors: { [node(1)]: "#303030" } }]);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+    expect(writes()).toHaveLength(1);
+  });
+
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
+  it("refuses a sixty-fifth coloured task, says it, and changes nothing", async () => {
+    const user = userEvent.setup();
+    const template = rowOf(1);
+    const day = (n: number) => new Date(Date.UTC(2026, 0, 1 + 2 * n)).toISOString().slice(0, 10);
+    const id = (n: number) => `01926f3a-7c00-7000-8000-${String(n).padStart(12, "0")}`;
+    const many = Array.from({ length: 65 }, (_, n) =>
+      dated(template, id(n + 1), `Tâche ${String(n + 1)}`, day(n)),
+    );
+    renderFrieze(
+      many,
+      undefined,
+      Object.fromEntries(many.slice(0, 64).map((each) => [each.node_id, NAVY])),
+    );
+    frieze().focus();
+    fireEvent.keyDown(frieze(), { key: "End" });
+    await colour(user, "Rouge");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Une chronologie garde la couleur de 64 éléments au plus : rien n’a changé.",
+    );
+    expect(screen.getByRole("img", { name: /^Tâche 65, du / }).style.backgroundColor).toBe("");
+    await new Promise((resolve) => setTimeout(resolve, WRITE_DELAY * 2));
+    expect(writes()).toEqual([]);
+  });
+
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
+  it("says a refusal of the service, the colour not kept", async () => {
+    const user = userEvent.setup();
+    server.client = fakeClient({
+      "PATCH /me/preferences": {
+        problem: {
+          code: "VALIDATION_FAILED",
+          status: 422,
+          fields: [
+            {
+              pointer: `/timelines/${STEERING}/colors/${node(1)}`,
+              code: "VALIDATION_FAILED",
+            },
+          ],
+        },
+      },
+    });
+    renderFrieze();
+    fireEvent.keyDown(frieze(), { key: "Home" });
+    await colour(user, "Rouge");
+    expect(rectangle("Études")).toHaveStyle({ backgroundColor: "#dc2626" });
+    expect(await screen.findByRole("alert", {}, { timeout: WRITE_DELAY * 4 })).toHaveTextContent(
+      "Les données saisies ne sont pas valides.",
+    );
+    // The colour refused is given back: not drawn, not exported, not sent with the next write.
+    await waitFor(() => {
+      expect(rectangle("Études").style.backgroundColor).toBe("");
+    });
+    frieze().focus();
+    fireEvent.keyDown(frieze(), { key: "ArrowDown", altKey: true });
+    await waitFor(
+      () => {
+        expect(recorded().length).toBeGreaterThan(1);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+    expect(JSON.stringify(recorded().at(-1))).not.toContain("#dc2626");
+  });
+
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
+  it("keeps on screen the colour that waits for its pause when the write before it is refused: the screen and the last body agree", async () => {
+    const user = userEvent.setup({ delay: null });
+    const first = held();
+    server.client = fakeClient(
+      { "PATCH /me/preferences": [refusal(), "preferences_timeline_lanes"] },
+      { hold: (_route, index) => (index === 0 ? first.until : undefined) },
+    );
+    renderFrieze();
+    fireEvent.keyDown(frieze(), { key: "Home" });
+    await colour(user, "Rouge");
+    await waitFor(
+      () => {
+        expect(recorded()).toHaveLength(1);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+    // The first write is in flight, refused when released; a second colour waits for its pause.
+    await colour(user, "Vert");
+    first.release();
+    await waitFor(
+      () => {
+        expect(recorded()).toHaveLength(2);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+    expect(rectangle("Études")).toHaveStyle({ backgroundColor: "#16a34a" });
+    expect(recorded().at(-1)).toEqual({ lanes: {}, colors: { [node(1)]: "#16a34a" } });
+  });
+
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
+  it("gives back the colours of the latest write the service accepted, not those of the write that ended last", async () => {
+    const user = userEvent.setup({ delay: null });
+    const slow = held();
+    server.client = fakeClient(
+      {
+        "PATCH /me/preferences": [
+          "preferences_timeline_lanes",
+          "preferences_timeline_lanes",
+          refusal(),
+        ],
+      },
+      { hold: (_route, index) => (index === 0 ? slow.until : undefined) },
+    );
+    renderFrieze();
+    fireEvent.keyDown(frieze(), { key: "Home" });
+    await colour(user, "Rouge");
+    await waitFor(
+      () => {
+        expect(recorded()).toHaveLength(1);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+    // The second write, the latest, is accepted first; the first, held, ends after it.
+    await colour(user, "Vert");
+    await waitFor(
+      () => {
+        expect(recorded()).toHaveLength(2);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+    slow.release();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    // A third is refused: the screen goes back to the green of the latest accepted, not the red.
+    await colour(user, "Orange");
+    await waitFor(
+      () => {
+        expect(rectangle("Études")).toHaveStyle({ backgroundColor: "#16a34a" });
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+  });
+
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
+  // aucune exigence : propre à l'US (US-4300, la sélection d'une chronologie).
+  it("replaces the selection by a plain click, so that « Couleur » aims at the item clicked", async () => {
+    const user = userEvent.setup();
+    renderFrieze();
+    fireEvent.keyDown(frieze(), { key: "Home" });
+    fireEvent.keyDown(frieze(), { key: " " });
+    fireEvent.pointerDown(rectangle("Études de détail"), { button: 0, ctrlKey: true });
+    expect(screen.getByRole("status")).toHaveTextContent("2 éléments sélectionnés.");
+    fireEvent.pointerDown(rectangle("Poste de commande"), { button: 0 });
+    fireEvent.pointerUp(rectangle("Poste de commande"), { button: 0 });
+    expect(screen.getByRole("status")).toHaveTextContent("Aucune sélection.");
+    await colour(user, "Vert");
+    expect(rectangle("Poste de commande")).toHaveStyle({ backgroundColor: "#16a34a" });
+    expect(rectangle("Études").style.backgroundColor).toBe("");
+    expect(rectangle("Études de détail").style.backgroundColor).toBe("");
+  });
+
+  // aucune exigence : propre à l'US (US-4300, la sélection d'une chronologie).
+  it("selects by Space alone: Ctrl, Cmd and Shift with Space select nothing", () => {
+    renderFrieze();
+    fireEvent.keyDown(frieze(), { key: "Home" });
+    for (const modifier of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }]) {
+      fireEvent.keyDown(frieze(), { key: " ", ...modifier });
+    }
+    expect(rectangle("Études")).toHaveAccessibleName(/couloir 1$/);
+    fireEvent.keyDown(frieze(), { key: " " });
+    expect(rectangle("Études")).toHaveAccessibleName(/sélectionnée$/);
+  });
+
+  // aucune exigence : propre à l'US (US-4300, un jalon n'a pas de couloir).
+  it("says that a milestone does not change lane when Alt and an arrow are pressed on it", () => {
+    renderFrieze();
+    frieze().focus();
+    for (const key of ["Home", "ArrowRight", "ArrowRight", "ArrowRight"]) {
+      fireEvent.keyDown(frieze(), { key });
+    }
+    fireEvent.keyDown(frieze(), { key: "ArrowDown", altKey: true });
+    expect(screen.getByRole("status")).toHaveTextContent("Un jalon ne change pas de couloir.");
+  });
+
+  // aucune exigence : propre à l'US (US-4300, les touches de la frise sont dites à la lecture).
+  it("names the keys that select in the frame of the frieze", () => {
+    renderFrieze();
+    expect(frieze()).toHaveAttribute("aria-keyshortcuts", "Space Control+A Meta+A");
+  });
+
+  // aucune exigence : propre à l'US (US-4300, la couleur des éléments d'une chronologie).
+  it("offers no colour when the timeline draws nothing, saying why", () => {
+    renderFrieze([]);
+    expect(screen.getByRole("button", { name: "Couleur" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
+
+  it("draws the colours shown in the image exported: the fill and the ink of a rectangle, the stroke of a milestone [WF-PLA-0140-A]", async () => {
+    const milestoneId = rows(6)[0]?.node_id ?? "";
+    renderFrieze(STUDIES, undefined, { [node(1)]: NAVY, [node(2)]: SAND, [milestoneId]: RED });
+    await userEvent.click(screen.getByRole("button", { name: "Exporter en PNG" }));
+    const { series } = canvas.options[0] as { series: { renderItem: RenderItem }[] };
+    const api = {
+      value: (dimension: number) => [10, 40, 1][dimension],
+      coord: ([x, lane]: number[]) => [x, 30 * (lane ?? 0)],
+    };
+    const [rectangles, milestones] = series;
+    const shown = (item: RenderItem | undefined, index: number) =>
+      item?.({ dataIndex: index }, api) as { children: { style: Record<string, unknown> }[] };
+    const [first, firstName] = shown(rectangles?.renderItem, 0).children;
+    expect(first?.style).toMatchObject({ fill: NAVY });
+    expect(firstName?.style).toMatchObject({ fill: "#ffffff" });
+    const [second, secondName] = shown(rectangles?.renderItem, 1).children;
+    expect(second?.style).toMatchObject({ fill: SAND });
+    expect(secondName?.style).toMatchObject({ fill: "#000000" });
+    // The default colour of the others is the one of the document: no colour is written for it.
+    expect(shown(rectangles?.renderItem, 2).children[0]?.style.fill).not.toBe(NAVY);
+    const [line] = shown(milestones?.renderItem, 0).children;
+    expect(line?.style).toMatchObject({ stroke: RED });
   });
 });

@@ -698,7 +698,7 @@ export interface ChartMark {
   /** What the point is called: the name of the element over it. */
   readonly name: string;
   /** Where the point is, on the first axes of the chart, as the series is given. */
-  readonly value: readonly [string, string];
+  readonly value: readonly [string | number, string | number];
   /** The diameter of its drawing, in pixels. */
   readonly size: number;
 }

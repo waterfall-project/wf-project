@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "@/api/generated/schema";
 import type { ProjectRiskMatrixProps } from "@/components/risks/risk-bubble-chart";
 import { type Risk, RiskDetail, type RiskDetailProps } from "@/components/risks/risk-detail";
+import type { RiskSheetProps } from "@/components/risks/risk-sheet";
 import type { RisksGridProps } from "@/components/risks/risks-grid";
 import { CATALOGUES } from "@/i18n/catalogues";
 import type { PageSearchParams } from "@/navigation/context";
@@ -21,15 +22,27 @@ const server = vi.hoisted(
     answers: FakeAnswers;
     clients: FakeClient[];
     hold?: (route: string) => Promise<unknown> | undefined;
+    reads: number;
   } => ({
     answers: {},
     clients: [],
+    reads: 0,
   }),
 );
 
 vi.mock("@/api/server", () => ({
   serverClient: () => {
-    const client = fakeClient(server.answers, { hold: (route) => server.hold?.(route) });
+    // Each read of the page takes a client of its own, which would serve a sequence from its
+    // start: the sequence of the list of the risks goes by the calls to the list, across clients.
+    const answers = new Proxy(server.answers, {
+      get(table, route) {
+        const listed: unknown = Reflect.get(table, route);
+        return route === "GET /projects/{project_id}/risks" && Array.isArray(listed)
+          ? (listed as unknown[])[Math.min(server.reads++, listed.length - 1)]
+          : listed;
+      },
+    });
+    const client = fakeClient(answers, { hold: (route) => server.hold?.(route) });
     server.clients.push(client);
     return client;
   },
@@ -87,6 +100,24 @@ vi.mock("@/components/risks/risk-detail", async (original) => {
     RiskDetail: (props: RiskDetailProps) => {
       details.props.push(props);
       return createElement(actual.RiskDetail, props);
+    },
+  };
+});
+// The sheet of the detail is a portal, which the markup of a server render does not hold: it is
+// stood for by its title and its children in place, and keeps what its page handed it (its own
+// tests: `risk-sheet.dom.test.tsx`).
+const sheets = vi.hoisted((): { props: RiskSheetProps[] } => ({ props: [] }));
+vi.mock("@/components/risks/risk-sheet", async () => {
+  const { createElement } = await import("react");
+  return {
+    RiskSheet: (props: RiskSheetProps) => {
+      sheets.props.push(props);
+      return createElement(
+        "div",
+        { "data-sheet": true },
+        createElement("h2", null, props.risk.label),
+        props.children,
+      );
     },
   };
 });
@@ -196,7 +227,9 @@ beforeEach(() => {
   grids.risks = [];
   details.props = [];
   matrices.props = [];
+  sheets.props = [];
   server.clients = [];
+  server.reads = 0;
   delete server.hold;
   server.answers = {
     "GET /me": "me",
@@ -241,6 +274,53 @@ describe("the screen of the risks", () => {
     expect(text(page)).toContain("Risk management Help 3 risks retained");
     // The matrix is not in a column beside the grid: with no risk named, nothing is.
     expect(page).not.toContain("<aside");
+  });
+
+  // The fake back serves the examples of the contract whole, whatever the window asked: the tests
+  // read what the page asks it, and what it does of the answers, in sequence (`server.reads`).
+  const THIRD = "01926f3a-7c00-7000-8000-000000000753";
+
+  it("hands the sheet the neighbours of the risk across the pages of the register: at the end of its page, the risk after it is read from the server for the same filter and sort [US-4360]", async () => {
+    // The page holds two of the three risks; the next of the second is the first of the answer to
+    // the read of the one risk that follows it.
+    server.answers = { ...server.answers, [LIST]: ["risks_page", "risks_filtered"] };
+    await risksAt({ risk: DELIVERY, sort_by: "label", sort_order: "desc" });
+    const [sheet] = sheets.props;
+    expect(sheet?.risk.id).toBe(DELIVERY);
+    expect(sheet?.previous?.id).toBe(CABLING);
+    expect(sheet?.next?.id).toBe(CABLING);
+    const [, beside] = callsTo(LIST);
+    expect(Object.fromEntries(beside?.query ?? [])).toMatchObject({
+      sort_by: "label",
+      sort_order: "desc",
+      offset: "2",
+      limit: "1",
+    });
+    expect(callsTo(LIST)).toHaveLength(2);
+  });
+
+  it("leaves a step unavailable only at the end of the whole register, and reads nothing more inside the page [US-4360]", async () => {
+    await risksAt({ risk: CABLING });
+    expect(sheets.props[0]?.previous).toBeUndefined();
+    expect(sheets.props[0]?.next?.id).toBe(DELIVERY);
+    expect(callsTo(LIST)).toHaveLength(1);
+    sheets.props = [];
+    await risksAt({ risk: THIRD });
+    expect(sheets.props[0]?.previous?.id).toBe(DELIVERY);
+    expect(sheets.props[0]?.next).toBeUndefined();
+  });
+
+  it("situates a risk outside the page the address shows — a direct link, a bubble — by reading the register in the server's order, and hands the sheet its neighbours [US-4360]", async () => {
+    // The page shows other risks; the one named is found in the register read by its largest
+    // window.
+    server.answers = { ...server.answers, [LIST]: ["risks_page", "risks"] };
+    await risksAt({ risk: THIRD, offset: "2" });
+    const [sheet] = sheets.props;
+    expect(sheet?.previous?.id).toBe(DELIVERY);
+    expect(sheet?.next).toBeUndefined();
+    const [, scan] = callsTo(LIST);
+    expect(Object.fromEntries(scan?.query ?? [])).toMatchObject({ limit: "500" });
+    expect(scan?.query.has("offset")).toBe(false);
   });
 
   it("hands the grid without waiting for the coverage and the matrix, which a filter of the grid does not change: the address of a filter arrives with the grid alone (US-2290, #3630)", async () => {
@@ -297,10 +377,12 @@ describe("the screen of the risks", () => {
     expect(figure).toBeLessThan(page.indexOf('role="grid"'));
     expect(text(page.slice(figure, figure + 400))).toContain("Risk matrix");
     expect(page).toContain("Export as PNG");
-    expect(page).not.toContain("<aside");
-    // A risk named opens its detail in a column beside the grid, the matrix staying above.
+    expect(page).not.toContain("data-sheet");
+    // A risk named opens its detail in a sheet over the page, the grid and the matrix keeping
+    // their place and their width (US-4360).
     const opened = await risksAt({ risk: CABLING });
-    expect(opened.indexOf("<aside")).toBeGreaterThan(opened.indexOf('role="grid"'));
+    expect(opened).not.toContain("<aside");
+    expect(opened.indexOf("data-sheet")).toBeGreaterThan(opened.indexOf('role="grid"'));
     expect(opened.indexOf("<figure aria-labelledby")).toBeLessThan(opened.indexOf('role="grid"'));
   });
 

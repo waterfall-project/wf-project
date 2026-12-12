@@ -878,7 +878,14 @@ describe("the state of the system", () => {
     expect(rows(page, "Dernières opérations")[2]).toBe(
       "Sauvegarde Échouée Un composant du service est indisponible. Composant indisponible : Stockage des fichiers.",
     );
-    expect(rows(page, "Composants")).toContain("Stockage des fichiers Indisponible");
+  });
+
+  it("say the storage version is not announced when the storage is unavailable [WF-CMP-0020-A] [US-4400]", async () => {
+    server.answers = { ...server.answers, "GET /system/status": "system_status_backup_failed" };
+    const page = rendered(await SystemStatusPage());
+    expect(rows(page, "Composants")).toContain(
+      "Stockage des fichiers Indisponible non annoncée par le stockage",
+    );
   });
 
   it("signal the failure of the external copy of a scheduled backup as an alert under way, with its location and its motive [WF-ADM-0170-A]", async () => {

@@ -16,6 +16,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { components } from "@/api/generated/schema";
+import { FRIEZE_BACKGROUNDS } from "@/components/ui/color-palette";
 import type { ProjectState } from "@/api/project-state";
 
 const CSS = readFileSync(join(import.meta.dirname, "globals.css"), "utf-8");
@@ -127,7 +128,9 @@ const TEXTS: readonly [string, string][] = [
   ["destructive", "popover"],
   // The side bar, dark in both modes: its entries, the labels of its groups, the current entry
   // and the entry under the pointer, the project whose icon it shows, the icon of the project
-  // switcher on its tile. Inside it, the tokens a component names take these values (SIDEBAR).
+  // switcher on its tile, the state of the project in the header of the menu (US-4210: the pair
+  // `sidebar-muted-foreground` on `sidebar`). Inside it, the tokens a component names take these
+  // values (SIDEBAR).
   ["sidebar-foreground", "sidebar"],
   ["sidebar-foreground", "sidebar-accent"],
   ["sidebar-muted-foreground", "sidebar"],
@@ -322,6 +325,13 @@ describe("the side bar", () => {
 });
 
 describe("the colours of the charter of EP-25", () => {
+  it("keep the backgrounds of the frieze that a milestone is judged against", () => {
+    expect(FRIEZE_BACKGROUNDS).toEqual([
+      colour("background", "light"),
+      colour("background", "dark"),
+    ]);
+  });
+
   it("paint the page, the cards and the primary in light mode as the mock-up does", () => {
     // En mode clair, la page a un fond gris pâle (#f3f5f8) ; la couleur primaire est le bleu
     // nuit (#14233b), le bleu du logo ne servant plus qu'au logo (#3079).

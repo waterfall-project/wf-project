@@ -23,6 +23,9 @@
  * grid drops nothing: the next move starts from the neighbours that reading shows (défaut n° 24).
  * An answer closes only the dialog it was sent from (défaut n° 24), and belongs to what it was
  * written in (défaut n° 1): nothing is read anew, nor a row followed, once the grid shows another.
+ * An adapter may also create what is typed in the empty row at the end of the grid (`typed`,
+ * US-4450): sent as its other writes, counted with them, without a dialog; the engine gives the
+ * grid that creation (`RowEntry`), whether it was done, and its refusal while it is told.
  */
 "use client";
 
@@ -60,6 +63,7 @@ import {
 } from "@/components/ui/context-menu";
 
 import { byField } from "./cell-writes";
+import type { RowEntry } from "./entry-row";
 import { refocus } from "./gesture-dialog";
 import type { RowsApplied } from "./row-choices";
 import type { DropPlace } from "./row-selection";
@@ -292,6 +296,11 @@ export interface GestureAdapter<Row, G extends string, After = Row, Payload = un
   readonly follow?: (refusal: Refusal<Row>) => ReactNode;
   /** Whether a refusal comes from a reading gone stale, which reads the grid anew. */
   readonly stale?: (outcome: Outcome<unknown>) => boolean;
+  /**
+   * Whether a refusal is told by the screen already — a write held back by the update of the
+   * structure (`heldBack`, `entry-guard.ts`): the grid does not tell it again, and reads anew.
+   */
+  readonly toldAbove?: (outcome: Outcome<unknown>) => boolean;
   /** What the menu of a cell offers besides the gestures. */
   readonly more?: (
     row: Row | undefined,
@@ -306,12 +315,23 @@ export interface GestureAdapter<Row, G extends string, After = Row, Payload = un
   readonly around?: (tools: GestureTools<Row, After>) => ReactNode;
   /** Close the dialogs of the adapter's own, as an answer closes the one it was sent from. */
   readonly dismiss?: () => void;
+  /**
+   * Create what is typed in the empty row at the end of the grid (US-4450) — a write sent by
+   * `tools`, with no dialog —, beside the rows shown; none, and the grid has no such row.
+   */
+  readonly typed?: (
+    label: string,
+    shown: readonly Row[],
+    tools: GestureTools<Row, After>,
+    cell: HTMLElement | undefined,
+  ) => void;
 }
 
-/** What the last write answered, for what it was written in. */
+/** What the last write answered, for what it was written in, and whether it was typed (US-4450). */
 interface Told<Row> {
   readonly target: string;
   readonly refusal: Refusal<Row>;
+  readonly typed: boolean;
 }
 
 /** The row the last move was asked from, the how-many-th, for what it was written in. */
@@ -386,6 +406,55 @@ function GestureNotice<Row>({
       </p>
     </>
   );
+}
+
+/**
+ * The creation of what is typed in the empty row at the end of the grid (US-4450), as the adapter
+ * writes it — sent as the engine sends a write typed, whose refusal marks that row —, whether the
+ * gestures wait, and the refusal told of the last one typed; none for an adapter that types none.
+ */
+function rowEntryOf<Row, After>(
+  typed:
+    | ((
+        label: string,
+        shown: readonly Row[],
+        tools: GestureTools<Row, After>,
+        cell: HTMLElement | undefined,
+      ) => void)
+    | undefined,
+  lend: () => {
+    readonly tools: GestureTools<Row, After>;
+    readonly send: <Answer>(
+      write: GestureWrite<Row, Answer, After>,
+      opening: number | undefined,
+      cell: HTMLElement | undefined,
+    ) => Promise<boolean>;
+  },
+  busy: boolean,
+  told: { readonly typed: boolean; readonly refusal: Refusal<Row> } | undefined,
+  noticeId: string,
+  target: string,
+): RowEntry<Row> | undefined {
+  if (typed === undefined) {
+    return undefined;
+  }
+  return {
+    target,
+    create: (label, shown, cell) => {
+      const { tools, send } = lend();
+      let done = Promise.resolve(false);
+      const lent: GestureTools<Row, After> = {
+        ...tools,
+        send: (write, opening, at) => {
+          done = send(write, opening, at);
+        },
+      };
+      typed(label, shown, lent, cell);
+      return done;
+    },
+    busy,
+    refused: told?.typed === true ? refusalDescription(told.refusal.outcome, noticeId) : undefined,
+  };
 }
 
 /**
@@ -503,24 +572,44 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
     return true;
   };
   /**
-   * Send a write, and take its answer: the grid read anew when done, the refusal told otherwise.
+   * Tell the refusal of a write, marking the empty row for a write typed there — unless the screen
+   * told it already (`toldAbove`) —, and say whether the grid is read anew for it: a reading gone
+   * stale, or a refusal the screen told.
+   */
+  const tellRefusal = <Answer,>(
+    outcome: Outcome<unknown>,
+    write: GestureWrite<Row, Answer, After>,
+    typed: boolean,
+  ): boolean => {
+    const above = adapter.toldAbove?.(outcome) === true;
+    setTold(
+      above
+        ? undefined
+        : { target, refusal: { outcome, row: write.row(), subject: write.label }, typed },
+    );
+    return above || adapter.stale?.(outcome) === true;
+  };
+  /**
+   * Send a write, and take its answer: the grid read anew when done, the refusal told otherwise —
+   * marking the empty row of the grid, for a write typed there. Whether it was done.
    */
   const send = <Answer,>(
     write: GestureWrite<Row, Answer, After>,
     opening: number | undefined,
     cell: HTMLElement | undefined,
     applied: ((written: RowsApplied<Row>) => void) | undefined,
-  ) => {
+    typed = false,
+  ): Promise<boolean> => {
     setWriting(true);
     // A refusal by field is told by the reason of its field, the envelope saying only that the
     // entry is invalid.
     const sent = write.call().then(byField);
     account.writing(sent);
-    void held(sent).then((outcome) => {
+    return held(sent).then((outcome) => {
       setWriting(false);
       const mine = opening === undefined || opening === openings.current;
       const chained = settle(outcome, write, opening, mine);
-      const stale = adapter.stale?.(outcome) === true;
+      let anew = false;
       if (outcome.kind === "done") {
         if (write.reached !== undefined) {
           account.reach(write.reached(outcome.data));
@@ -539,11 +628,12 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
           setMoved((before) => ({ target, row: bore, count: (before?.count ?? 0) + 1 }));
         }
       } else {
-        setTold({ target, refusal: { outcome, row: write.row(), subject: write.label } });
+        anew = tellRefusal(outcome, write, typed);
       }
-      if (outcome.kind === "done" || stale || chained) {
+      if (outcome.kind === "done" || anew || chained) {
         readAnewFor(cell);
       }
+      return outcome.kind === "done";
     });
   };
   const close = () => {
@@ -562,7 +652,7 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
     busy,
     writing,
     send: (write, opening, cell) => {
-      send(write, opening, cell, undefined);
+      void send(write, opening, cell, undefined);
     },
     close,
     opening: () => {
@@ -580,7 +670,7 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
   ): GestureTools<Row, After> => ({
     ...tools,
     send: (write, opening, cell) => {
-      send(write, opening, cell, applied);
+      void send(write, opening, cell, applied);
     },
     duplicate:
       duplicate &&
@@ -791,6 +881,17 @@ export function useGestureEngine<Row, G extends string, After = Row, Payload = u
           <Drawn draw={(lent) => adapter.dialog(opened, lent)} tools={tools} />
         )}
       </>
+    ),
+    entry: rowEntryOf(
+      adapter.typed,
+      () => ({
+        tools,
+        send: (write, opening, cell) => send(write, opening, cell, undefined, true),
+      }),
+      busy,
+      shown,
+      noticeId,
+      target,
     ),
     refused:
       shown?.refusal.row === undefined

@@ -10,6 +10,8 @@
  * asked before the filter is lifted survives it, and the reverse (défaut n° 20 de `typescript.md`,
  * #1221). The same calculation gives the `href` and the click.
  *
+ * The link is a target of 24 points square (WF-IHM-0100, US-4200, #6032), its cross smaller within.
+ *
  * Every prop is data, never a function: the banner, a server component, hands it over (défaut n°
  * 12).
  */
@@ -40,7 +42,7 @@ export function ChipLift({ lifts, label, children }: ChipLiftProps) {
       href={href}
       onClick={onClick}
       aria-label={label}
-      className="rounded-full p-0.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
+      className="inline-flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring"
     >
       {children}
     </Link>

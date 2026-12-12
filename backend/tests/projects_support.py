@@ -19,11 +19,11 @@ from uuid import UUID, uuid4
 from access_rows import role
 from installed_reference import install
 from realm import KEY
-from sqlalchemy import insert, select, update
+from sqlalchemy import delete, insert, select, update
 from support import bearer, raw_account
 
 from waterfall.core.access_roles.predefined import MANAGER, PROJECT_MANAGER
-from waterfall.core.access_roles.tables import UserAccessRole
+from waterfall.core.access_roles.tables import AccessRolePermission, Permission, UserAccessRole
 from waterfall.core.cost_settings.interface import (
     CostCategoryDraft,
     CostTypeDraft,
@@ -128,6 +128,21 @@ def contribute(database: Database, project_id: str, who: Person, kind: str) -> N
         session.execute(
             insert(Contributor).values(
                 project_id=UUID(project_id), user_account_id=who.user_id, kind=kind
+            )
+        )
+
+
+def stripped_of(database: Database, who: Person, code: str) -> None:
+    """Take a permission from the roles of an account, around the service; the project kept."""
+    with database.transaction() as session:
+        held = select(UserAccessRole.access_role_id).where(
+            UserAccessRole.user_account_id == who.user_id
+        )
+        losing = select(Permission.id).where(Permission.code == code)
+        session.execute(
+            delete(AccessRolePermission).where(
+                AccessRolePermission.access_role_id.in_(held),
+                AccessRolePermission.permission_id.in_(losing),
             )
         )
 

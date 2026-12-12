@@ -32,6 +32,11 @@ gives them; no file holds them. Then it holds that:
 - the first administrator sets their password by the link, signs in through the front, at the root
   of the domain, and Keycloak under ``/auth``, and the front opens the session: its cookie set, a
   page of the front that names them;
+- the exporters of PostgreSQL and Redis reach their components, which accept no connection in the
+  clear, and say them up where Prometheus collects them, ``pg_up`` and ``redis_up`` (US-4410);
+- Keycloak counts the sign-ins, a refused one — a wrong password tried first — and the successful
+  one, in the metrics of the events of the users, ``keycloak_user_events_total`` of the realm
+  waterfall, which Prometheus reads on its interface of management (US-4410);
 - asked for by ``WATERFALL_TRIAL_RESTORATION=1``, as the chain does, a backup and its restoration by
   the API, which the service of the restoration runs, followed by the liveness probe to its end
   (``wftools.restoration_trial``, US-0440, #948), and the test of a restoration under Compose
@@ -76,8 +81,16 @@ from pathlib import Path
 from typing import cast
 from urllib.parse import urlencode, urljoin, urlsplit
 
-from wftools import REPOSITORY, bounded, egress, transport, trialregistry
+from wftools import REPOSITORY, bounded, egress, productionmetrics, transport, trialregistry
 from wftools.images import DIGEST, IMAGES, digest_variable
+from wftools.productionmetrics import (
+    EXPORTERS,
+    USER_EVENTS,
+    check_exporters,
+    check_sign_in_events,
+    events_command,
+)
+from wftools.productionmetrics import output_of as _output
 from wftools.restoration_trial import (
     API_REACHED,
     Administrator,
@@ -93,6 +106,9 @@ from wftools.restoretest_trial import GRACE, Run, restore_test, scheduled_backup
 from wftools.transport import SERVED, TransportError, check_clear_refused
 from wftools.trialregistry import RegistryError
 
+ProductionError = productionmetrics.ProductionError
+"""What the production platform does not do as it must, raised here and by what it reads."""
+Read = productionmetrics.Read
 COMPOSE = REPOSITORY / "deploy" / "compose"
 LOCAL = COMPOSE / "compose.prod.local.yaml"
 """The file that makes Caddy certify a local name from its own authority, the trial's alone."""
@@ -111,6 +127,7 @@ ENDED = (
     "keycloak-database",
     "install",
     "storage-buckets",
+    "monitor-database-role",
 )
 """The services that run once and leave, by the order of their fixed address, from ``.0.101``.
 
@@ -189,16 +206,12 @@ HIDDEN = ("/auth/admin/", "/auth/realms/master/")
 METRICS = ("/metrics", "/api/v1/metrics")
 """The point of metrics of the front, and `getMetrics` under the prefix of the API: the public door
 answers 404 to both, the metrics being served on a port of their own inside the network (TFX-09)."""
+WRONG_GUESS = "not-the-password-of-the-trial"
+"""The password a refused sign-in tries: Keycloak counts it as an event login in error."""
 TIMEOUT = 30.0
 _LINK = re.compile(r"^https://\S+$", re.MULTILINE)
 _FORM_ACTION = re.compile(r'<form[^>]*\baction="([^"]*)"')
 _CONFIRMATION = re.compile(r'href="([^"]*login-actions/action-token[^"]*)"')
-
-Read = Callable[[list[str]], tuple[int, str]]
-
-
-class ProductionError(Exception):
-    """What the production platform does not do as it must."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -429,6 +442,16 @@ def sign_in(browser: Browser, platform: Platform, email: str, password: str) -> 
     return landed
 
 
+def refuse_sign_in(browser: Browser, platform: Platform, email: str) -> None:
+    """Try to sign in with a wrong password: Keycloak keeps the form, the front opens no session."""
+    page, url = browser.open(f"{platform.address}/login")
+    landed, url = browser.submit(page, url, {"username": email, "password": WRONG_GUESS})
+    path = urlsplit(url).path
+    if landed.status != OK or not path.startswith("/auth/") or SESSION_COOKIE in browser.cookies:
+        message = f"a wrong password is not refused: {path} answered {landed.status}"
+        raise ProductionError(message)
+
+
 def check_signed_in(browser: Browser, platform: Platform, email: str) -> None:
     """Hold that the front names the first administrator on their own account."""
     account, url = browser.open(f"{platform.address}/account")
@@ -452,15 +475,6 @@ def compose_command(project: str, override: Path | None = None, *, local: bool =
         for word in ("--file", str(path))
     ]
     return ["docker", "compose", "--project-name", project, *files]
-
-
-def _output(read: Read, command: list[str]) -> str:
-    """Run a command that must succeed, and return what it wrote on its standard output."""
-    code, output = read(command)
-    if code != 0:
-        message = f"{' '.join(command[:2])} … {' '.join(command[-3:])} failed ({code})"
-        raise ProductionError(message)
-    return output
 
 
 def check_bounded(compose: list[str], read: Read, parent: str) -> None:
@@ -500,6 +514,8 @@ def trial(
     rights = [*psql, "--tuples-only", "--no-align", f"--command={OWNER_RIGHTS}"]
     check_owner(_output(read, rights))
     print("  the owner of the tables, waterfall, is no superuser")
+    check_exporters(compose, read)
+    print(f"  the exporters read PostgreSQL and Redis ({', '.join(EXPORTERS.values())})")
     try:
         check_clear_refused(_output(read, transport_command(compose)))
     except TransportError as error:
@@ -527,9 +543,13 @@ def trial(
         password = f"Trial-{secrets.token_urlsafe(18)}"
         set_password(browser, link, password)
         print("  the first administrator sets their password by the link")
+        refuse_sign_in(Browser(sent), platform, email)
+        print("  a wrong password is refused")
         sign_in(browser, platform, email, password)
         check_signed_in(browser, platform, email)
         print(f"  the first administrator signs in at {platform.address}, and the front names them")
+        check_sign_in_events(_output(read, events_command(compose)))
+        print(f"  Keycloak counts the sign-in and the refusal ({USER_EVENTS}) for Prometheus")
 
     def signed_in() -> Browser:
         again = Browser(sent)

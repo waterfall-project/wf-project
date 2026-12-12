@@ -55,6 +55,7 @@ import {
   useState,
 } from "react";
 
+import { characterOfCode, pressesKey, shortcutKeys } from "@/components/commands/shortcuts";
 import type { ChartProvenance } from "@/components/chart/chart";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { MenuCommand } from "@/components/commands/menu-command";
@@ -67,7 +68,8 @@ import { formatPlanningDate } from "@/i18n/format";
 import type { Locale } from "@/i18n/locale";
 
 import { axisWriter, labelsOf } from "./axis-labels";
-import { DAY_OFF_HATCH, dayOffBands, hasDaysOff, MIN_DAY_WIDTH } from "./days-off";
+import { DayOffPattern } from "./day-off-pattern";
+import { dayOffBands, hasDaysOff, MIN_DAY_WIDTH } from "./days-off";
 import { GanttExportButton, GanttExportItem, GanttExportStatus, GanttProbes } from "./gantt-export";
 import { type GanttOverflow, ganttOverflow, namesWidth } from "./gantt-image";
 import {
@@ -91,6 +93,7 @@ import {
   visibleSpan,
   zoomed,
 } from "./scale";
+import { StartMark } from "./start-mark";
 import { useKeptZoom } from "./zoom";
 
 /** The Gantt of the grid around: its layout, the level of its scale, where its drawing scrolls. */
@@ -186,10 +189,12 @@ function keyZoom(event: KeyboardEvent): 1 | -1 | undefined {
   if (!(event.ctrlKey || event.metaKey) || event.altKey) {
     return undefined;
   }
-  if (["+", "="].includes(event.key) || event.code === "NumpadAdd") {
+  // The character typed, or that of the numeric keypad, which types it whatever the layout.
+  const keypad = event.code.startsWith("Numpad") ? characterOfCode(event.code) : undefined;
+  if (pressesKey("zoomIn", event.key) || pressesKey("zoomIn", keypad)) {
     return 1;
   }
-  return event.key === "-" || event.code === "NumpadSubtract" ? -1 : undefined;
+  return pressesKey("zoomOut", event.key) || pressesKey("zoomOut", keypad) ? -1 : undefined;
 }
 
 /**
@@ -269,6 +274,7 @@ export function GanttRows({
   scope,
   hoursPerDay,
   exported,
+  start,
   children,
 }: {
   readonly rows: readonly GanttRow[];
@@ -281,9 +287,11 @@ export function GanttRows({
   /** The graduations of hours of a day (`hoursOfDay`); none, the scale stops at days. */
   readonly hoursPerDay?: number | undefined;
   readonly exported?: GanttExported | undefined;
+  /** The planning start date of the structure, marked « Début » on the axis (US-4280). */
+  readonly start?: string | undefined;
   readonly children: ReactNode;
 }) {
-  const layout = useMemo(() => ganttLayout(rows), [rows]);
+  const layout = useMemo(() => ganttLayout(rows, start), [rows, start]);
   const levels = levelsWith(hoursPerDay);
   const [zoom, setZoom] = useKeptZoom(scope, levels);
   const [frame, setFrame] = useState(0);
@@ -520,12 +528,6 @@ export function GanttRows({
   );
 }
 
-/** The keys that zoom in the grid or the frieze, as `aria-keyshortcuts` names them (`keyZoom`). */
-const ZOOM_KEYS = {
-  zoomIn: "Control+Plus Meta+Plus",
-  zoomOut: "Control+- Meta+-",
-} as const;
-
 /**
  * The commands of the zoom of the Gantt, their icon, their step, whether each goes anywhere, and
  * the keys that ask it.
@@ -537,14 +539,14 @@ export function zoomCommands(view: GanttView) {
       icon: <ZoomIn aria-hidden="true" />,
       step: 1,
       offered: view.can.in,
-      keys: ZOOM_KEYS.zoomIn,
+      keys: shortcutKeys("zoomIn"),
     },
     {
       key: "zoomOut",
       icon: <ZoomOut aria-hidden="true" />,
       step: -1,
       offered: view.can.out,
-      keys: ZOOM_KEYS.zoomOut,
+      keys: shortcutKeys("zoomOut"),
     },
     {
       key: "fit",
@@ -667,25 +669,6 @@ function Months({
       className="stroke-border"
     />
   ));
-}
-
-/** The hatching of the days off, a tint with diagonal strokes on it, as a pattern of an SVG. */
-function DayOffPattern({ id }: { readonly id: string }) {
-  const { size, stroke, rotation, fillClass, markClass } = DAY_OFF_HATCH;
-  return (
-    <defs>
-      <pattern
-        id={id}
-        width={size}
-        height={size}
-        patternUnits="userSpaceOnUse"
-        patternTransform={`rotate(${rotation.toString()})`}
-      >
-        <rect width={size} height={size} className={fillClass} />
-        <line x1={0} x2={0} y1={0} y2={size} strokeWidth={stroke} className={markClass} />
-      </pattern>
-    </defs>
-  );
 }
 
 /**
@@ -994,6 +977,7 @@ export function GanttAxis({ width }: { readonly width: number }) {
         <line x1="0" x2="100%" y1="50%" y2="50%" className="stroke-border" />
         {row("upper", "40%")}
         {row("lower", "88%")}
+        <StartMark at={view.layout.start} drawn={drawn} />
       </svg>
     </div>
   );

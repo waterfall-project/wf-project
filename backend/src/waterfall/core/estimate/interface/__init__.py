@@ -103,6 +103,14 @@ from waterfall.core.estimate.imaging import (
 from waterfall.core.estimate.imaging import (
     kept_reference as kept_reference,
 )
+
+# ``breakdowns`` (US-4270/L1): the exporters of the monthly breakdown tables of a project.
+from waterfall.core.estimate.interface.breakdowns import (
+    SPENDING_DETAIL_EXPORTER as SPENDING_DETAIL_EXPORTER,
+)
+from waterfall.core.estimate.interface.breakdowns import (
+    WORKLOAD_DETAIL_EXPORTER as WORKLOAD_DETAIL_EXPORTER,
+)
 from waterfall.core.estimate.interface.calendars import (
     idle_tasks_for_role_calendar as idle_tasks_for_role_calendar,
 )
@@ -264,6 +272,11 @@ from waterfall.core.estimate.interface.indicators import (
 )
 from waterfall.core.estimate.interface.indicators import (
     shown as shown,
+)
+
+# ``inventory`` (US-4420/L1): the estimate lines, as the statistics say them, for the metrics.
+from waterfall.core.estimate.interface.inventory import (
+    estimated_estimate_lines as estimated_estimate_lines,
 )
 
 # ``kanban`` (US-1580/L1; US-1590/L1, US-1590/L2): the lines that hold a task open, and the board
@@ -658,7 +671,8 @@ from waterfall.core.revisions.interface import (
 # (US-1650/L2, #2803). Its part of the merge of a differential, after the planning's (US-2560/L1),
 # and of the update of a differential, likewise (US-3050/L3); its part of the pruning of an own
 # estimate, what it keeps after the planning's (US-3070/L4); its part of the recomposition of an own
-# estimate, the lines laid after the planning's tasks (US-3070/L5).
+# estimate, the lines laid after the planning's tasks (US-3070/L5). The exporters of the detail of
+# the spending projection and of the workload of a project (US-4270/L1).
 register_facet("estimate_line", LINE_FACET)
 register_tasks_and_lines("lines", revision_has_lines)
 register_rate_update(rate_update_offered)
@@ -685,6 +699,8 @@ register_format("estimate", ESTIMATE_FORMAT)
 register_exporter("estimate", ESTIMATE_EXPORTER)
 register_format("remaining", REMAINING_FORMAT)
 register_exporter("remaining", REMAINING_EXPORTER)
+register_exporter("spending_detail", SPENDING_DETAIL_EXPORTER)
+register_exporter("workload_detail", WORKLOAD_DETAIL_EXPORTER)
 register_open_lines(open_lines)
 register_zeroed_at(zeroed_lines)
 register_merge(merge_lines)

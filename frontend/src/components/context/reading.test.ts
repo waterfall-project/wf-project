@@ -257,6 +257,7 @@ describe("the revisions a screen offers to read instead", () => {
       "version_name",
       "status",
       "is_reference",
+      "source_version_name",
     ]);
     const listed = fake.calls.filter((call) => call.route === REVISIONS);
     expect(listed).toHaveLength(1);

@@ -20,6 +20,10 @@ import { useCurrency } from "@/currency/context";
 import { formatMoney } from "@/i18n/format";
 import { problemMessage } from "@/i18n/problem";
 
+import { signals } from "./rebase-signals";
+
+export { signals };
+
 /** The report of the update of a structure. */
 export type Report = components["schemas"]["StructureRebaseReport"];
 
@@ -28,15 +32,6 @@ export type RebaseNature = "amendment" | "risk";
 
 const HEADING = "text-sm font-semibold";
 const CHANGES = ["added", "updated", "removed", "kept"] as const;
-
-/**
- * Whether the report signals something: a value the structure keeps against the project, or a
- * motive that refuses the update. A report that signals nothing is applied without a question
- * (WF-RIS-0070); the severity it recomputes is not a signal.
- */
-export function signals(report: Report): boolean {
-  return report.refusals.length > 0 || report.differences.some((one) => one.change === "kept");
-}
 
 /** The report as the server read it. */
 export function ReportBody({

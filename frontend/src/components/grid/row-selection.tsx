@@ -56,6 +56,7 @@ import {
   useState,
 } from "react";
 
+import { pressedKeys, pressesKey, shortcutKeys } from "@/components/commands/shortcuts";
 import { TableCell } from "@/components/ui/table";
 import { cn } from "@/components/ui/utils";
 
@@ -151,10 +152,12 @@ function selectsAll(event: KeyboardEvent<HTMLElement>): boolean {
     (event.ctrlKey || event.metaKey) &&
     !event.altKey &&
     !event.shiftKey &&
-    event.key.toLowerCase() === "a" &&
+    pressesKey("selectAllRows", event.key) &&
     !field
   );
 }
+
+const UP_DOWN = ["up", "down"] as const;
 
 /**
  * What a key asks of the selection, on a handle: Space, Shift and Space, Escape, Shift and an
@@ -172,20 +175,17 @@ function selectionKey(
     if (!pick || event.shiftKey) {
       return undefined;
     }
-    return event.key === " " ? "toggle" : undefined;
+    return pressesKey("toggleRow", event.key) ? "toggle" : undefined;
   }
-  const keys: Readonly<Partial<Record<string, "select" | "lift" | "up" | "down">>> = {
-    " ": "select",
-    Escape: "lift",
-    ArrowUp: "up",
-    ArrowDown: "down",
-  };
-  const key = keys[event.key];
-  if (key === "select") {
+  if (pressesKey("selectRow", event.key)) {
     // Where rows are picked, Space alone toggles the row, as in a listbox that takes several.
-    return event.shiftKey ? "extend" : pick ? "toggle" : key;
+    return event.shiftKey ? "extend" : pick ? "toggle" : "select";
   }
-  return key === "lift" || event.shiftKey ? key : undefined;
+  if (pressesKey("liftSelection", event.key)) {
+    return "lift";
+  }
+  const arrows = pressedKeys("extendRows"); // up, down
+  return event.shiftKey ? UP_DOWN[arrows.indexOf(event.key)] : undefined;
 }
 
 /** Where, beside the row of a cell, a pointer at a height drops: by the quarters of the row. */
@@ -830,10 +830,12 @@ function allOf(chosen: number, shown: number): "all" | "some" | "none" {
 /** The selection of a grid, as `useRowSelection` gives it. */
 export type RowSelection<Row> = ReturnType<typeof useRowSelection<Row>>;
 
-/** The keys of a handle, as `aria-keyshortcuts` names them. */
-const HANDLE_KEYS = "Space Shift+ArrowUp Shift+ArrowDown Escape";
-/** The same, for a grid whose rows are picked one by one. */
-const PICK_KEYS = "Space Control+Space Control+A Meta+A Shift+ArrowUp Shift+ArrowDown Escape";
+/** The keys of a handle that extend and lift the selection, as `aria-keyshortcuts` names them. */
+const EXTEND_KEYS = shortcutKeys("extendRows", "extendRowsHere", "liftSelection");
+/** The keys of a handle: Space, then those that extend and lift. */
+const HANDLE_KEYS = `${shortcutKeys("selectRow")} ${EXTEND_KEYS}`;
+/** The same, for a grid whose rows are picked one by one: Ctrl+Space and Ctrl+A after Space. */
+const PICK_KEYS = `${shortcutKeys("selectRow", "toggleRow", "selectAllRows")} ${EXTEND_KEYS}`;
 
 /** The classes of a row by what is dropped beside it: a line before or after it, or its shade. */
 const DROP_CLASSES: Readonly<Record<DropPlace, string>> = {

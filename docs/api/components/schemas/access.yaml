@@ -106,12 +106,17 @@ UserCommand:
     `set_access_roles`. All of them fall under the permission to modify accounts
     (`users.write`, WF-ADM-0100); `set_access_roles` additionally requires the permission to
     modify access roles (`access_roles.write`): assigning a role falls under their management
-    (FBS-1.2, WF-ADM-0090). `create_password_link` and `resend_invitation` are not listed
-    either for an account that holds a permission the caller does not hold — the caller's own
-    account excepted —: obtaining the link of such an account, or having it sent, would take the
-    account and its permissions, which `createPasswordSetupLink` and `resendInvitation` refuse
-    with 403 `PERMISSION_MISSING`; it is a permission that is missing, not a state (WF-ADM-0090,
-    WF-IHM-0090; author's decision of 2026-11-21, #3342). The last administrator — the last
+    (FBS-1.2, WF-ADM-0090). `create_password_link` and `resend_invitation` are listed
+    unavailable for an account that holds a permission the caller does not hold — the caller's
+    own account excepted —, `holds_account_permissions` missing, first of their missing
+    conditions: obtaining the link of such an account, or having it sent, would take the account
+    and its permissions, which `createPasswordSetupLink` and `resendInvitation` refuse with 403
+    `PERMISSION_MISSING`, a permission that is missing from the caller (WF-ADM-0090,
+    WF-IHM-0090; author's decision of 2026-11-21, #3342). They were absent from the list for
+    such an account until EP-42: the screen left the command out without saying why (author's
+    decision of 2026-12-08, US-4390, #5980). The refusal of the identity provider that does not
+    know the account (`known_to_identity_provider`) is never listed in advance (US-4380). The
+    last administrator — the last
     active account that has already signed in and holds the four permissions of the
     administration, `users.read`, `users.write`, `access_roles.read` and `access_roles.write`
     — has its deactivation unavailable, `last_administrator` missing (WF-ADM-0120): it becomes
@@ -123,7 +128,8 @@ UserCommand:
     assignment that would remove one of them from it is refused, with the 409 `LAST_ADMINISTRATOR`
     of `setUserAccessRoles`, which depends on the roles sent. Every other listed command is
     available, except `reactivate` and `anonymize` of an anonymised account, and
-    `create_password_link` and `resend_invitation` of a deactivated account.
+    `create_password_link` and `resend_invitation` of a deactivated account or of an account that
+    holds a permission the caller does not hold.
 
 UserCommandAvailability:
   type: object
@@ -355,7 +361,8 @@ DisplayPreferences:
     column, filter, timeline, task and chart names of 64 characters at most; per grid, 256
     hidden, 256 known, 256 widened columns — a grid of a column per month, the detail of the
     workload, has some 185 for a plan of fifteen years (#3589) — and 20 filters at most, a
-    filter value of 500 characters at most; per timeline, 64 placed tasks at most. A
+    filter value of 500 characters at most; per timeline, 64 placed tasks and 64 coloured tasks at
+    most. A
     preference that exceeds a bound is refused with 422 `VALUE_TOO_LONG`, at the pointer of the
     faulty object, list or text; a name that is too long, at the pointer of the object that
     carries it.
@@ -440,7 +447,9 @@ TimelinePreferences:
     The layout of a timeline shown as a frieze (EP-15/US-0530): the lane of each task the
     user has placed. A task that does not appear there — registered since, or never moved —
     takes the lane the automatic layout gives it; a task that is no longer registered
-    is ignored.
+    is ignored. Beside the lanes, the colour the user has given to tasks and milestones of the
+    timeline (`colors`, WF-PLA-0140): the timeline is replaced whole, its lanes and its colours
+    together.
   properties:
     lanes:
       type: object
@@ -451,6 +460,23 @@ TimelinePreferences:
         lane. A negative rank is refused with 422, `VALUE_OUT_OF_RANGE` on
         `/timelines/<timeline>/lanes/<task>`, `fields[].params.minimum` at `0`.
       additionalProperties: { type: integer, minimum: 0 }
+    colors:
+      type: object
+      maxProperties: 64
+      propertyNames: { maxLength: 64 }
+      description: >-
+        The colour the user has given to each task or milestone of the timeline, by its
+        `node_id`: a colour `#rrggbb`, six hexadecimal digits in lower case, kept in the
+        preferences of the user alone — it changes neither the same task in another timeline nor
+        the view of another user (WF-PLA-0140, WF-ADM-0040). A task without a colour takes the
+        default one; a colour kept for a task that is no longer registered is ignored. Sixty-four
+        coloured tasks at most, as for `lanes` (`VALUE_TOO_LONG` beyond, `DisplayPreferences`).
+        A key of more than 64 characters is refused likewise, as under `lanes`: 422,
+        `VALUE_TOO_LONG` on `/timelines/<timeline>/colors`, the object that holds the key,
+        `fields[].params.max_length` at `64`. A value that is not such a colour is refused with
+        422, `VALIDATION_FAILED` on `/timelines/<timeline>/colors/<task>`, nothing being kept.
+        Absent, no task has a colour of its own (US-4300; #5978).
+      additionalProperties: { type: string, pattern: '^#[0-9a-f]{6}$' }
 
 GridPreferences:
   type: object

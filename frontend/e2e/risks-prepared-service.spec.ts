@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect } from "@playwright/test";
 
+import { BAND, GRID, IN_BAND } from "../src/components/risks/bubble-frame";
 import { MARKING, WORKING } from "./bounds";
 import { columnsOf } from "./columns";
 import { openHydrated } from "./hydration";
@@ -59,7 +60,7 @@ test("prepares a risk as a differential — a task added, a line modified, a tas
     await abandonOwnTask(page, grid, "Revue de conception");
     await idle();
 
-    // An entry of the project, in the main structure: the own estimate is late.
+    // An entry of the project, in the main structure: the own estimate is to be updated.
     // The revision the risk is declared on is the current one, not the marked one the seed holds.
     const current = /\/revisions\/([0-9a-f-]{36})\/risks$/.exec(risks)?.[1];
     if (current === undefined) {
@@ -84,14 +85,14 @@ test("prepares a risk as a differential — a task added, a line modified, a tas
     });
     expect(written.status(), "POST nodes of the main structure").toBe(201);
     await openHydrated(page, own);
-    await expect(page.getByRole("note").filter({ hasText: "est en retard" })).toBeVisible({
+    await expect(page.getByRole("note").filter({ hasText: "est à actualiser" })).toBeVisible({
       timeout: WORKING,
     });
 
     // Updated from the review, which asks first, then reviewed from the severity recomputed.
     await openHydrated(page, risks);
     await page.getByRole("link", { name: "Chute de la grue" }).click();
-    const detail = page.getByRole("region", { name: "Chute de la grue" });
+    const detail = page.getByRole("dialog", { name: "Chute de la grue", exact: true });
     await detail.getByRole("button", { name: "Réexaminer" }).click();
     await page
       .getByRole("region", { name: "Mise à jour du devis propre" })
@@ -125,6 +126,13 @@ test("prepares a risk as a differential — a task added, a line modified, a tas
         .getByText(/Revue de conception/),
     ).toBeVisible();
     await declare.getByRole("button", { name: "Déclarer le risque survenu" }).click();
+    // The sheet is modal: the risk shows the success of its task, then it is closed to reach the
+    // tracker of the shell under it.
+    await expect(
+      detail.getByText(/La survenance de « Chute de la grue » est terminée/),
+    ).toBeVisible({ timeout: MARKING });
+    await detail.getByRole("button", { name: "Fermer le détail du risque" }).click();
+    await expect(detail).toBeHidden({ timeout: WORKING });
     await page.getByRole("button", { name: /^Tâches et messages/ }).click();
     const task = page
       .getByRole("dialog", { name: "Tâches et messages" })
@@ -220,16 +228,21 @@ test("prepares an opportunity — a task abandoned in the own estimate of a risk
     const drawing = figure.getByRole("img", { name: /^Nuage de bulles des risques/ });
     const bubble = figure.getByRole("img", { name: /^Chantier raccourci, zone / });
     await expect(bubble).toHaveCount(1);
-    // Its position, read in the page without the canvas: the mark is the centre of the bubble, and
-    // the plot of the drawing ends 44 px above its box (its `grid.bottom`), where the lowest level
-    // of severity starts. The raw negative share would put the mark below that foot (#5842).
+    // Its position, read in the page without the canvas: the mark is the centre of the bubble, in
+    // the middle of the band of the opportunities, under the matrix (US-4350). The plot runs from
+    // `GRID.top` under the top of the drawing (the legend above) to `GRID.bottom` above its foot,
+    // over the severity axis from the foot of the band to the top of the matrix (4 levels): the
+    // middle of the band is `IN_BAND − BAND.bottom` units above the foot of the plot (#5842).
     await expect(drawing).toBeVisible();
     await expect
       .poll(async () => {
         const [plot, mark] = await Promise.all([drawing.boundingBox(), bubble.boundingBox()]);
-        return plot === null || mark === null
-          ? undefined
-          : Math.abs(mark.y + mark.height / 2 - (plot.y + plot.height - 44)) <= 1;
+        if (plot === null || mark === null) {
+          return undefined;
+        }
+        const unit = (plot.height - GRID.top - GRID.bottom) / (4 - BAND.bottom);
+        const foot = plot.y + plot.height - GRID.bottom;
+        return Math.abs(mark.y + mark.height / 2 - (foot - (IN_BAND - BAND.bottom) * unit)) <= 1;
       })
       .toBe(true);
   } finally {

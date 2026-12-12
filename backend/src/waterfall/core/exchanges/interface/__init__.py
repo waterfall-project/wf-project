@@ -22,9 +22,28 @@ from waterfall.core.exchanges.interface.abandoning import (
     expire_structure_deposits as expire_structure_deposits,
 )
 
+# ``breakdowns`` (US-4270/L1): the sheet of a monthly breakdown table, which its exporters fill.
+from waterfall.core.exchanges.interface.breakdowns import (
+    BreakdownRow as BreakdownRow,
+)
+from waterfall.core.exchanges.interface.breakdowns import (
+    MonthlyBreakdown as MonthlyBreakdown,
+)
+from waterfall.core.exchanges.interface.breakdowns import (
+    monthly_breakdown_sheet as monthly_breakdown_sheet,
+)
+
 # ``damages`` (US-1940): what a damaged workbook raises, one list for every reader of a workbook.
 from waterfall.core.exchanges.interface.damages import (
     DAMAGES as DAMAGES,
+)
+
+# ``exports`` (US-4270/L2b): the permission of the reading each kind exports, in one place (#6164).
+from waterfall.core.exchanges.interface.exports import (
+    EXPORT_COMMANDS as EXPORT_COMMANDS,
+)
+from waterfall.core.exchanges.interface.exports import (
+    EXPORT_PERMISSIONS as EXPORT_PERMISSIONS,
 )
 
 # ``exports`` (US-1380/L1; US-1430/L2): the exporters, the task that runs one, and its result.
@@ -43,8 +62,28 @@ from waterfall.core.exchanges.interface.exports import (
 from waterfall.core.exchanges.interface.exports import (
     ExportOrder as ExportOrder,
 )
+
+# ``exports`` (US-4270/L1): the reading a monthly breakdown table of a project exports, as asked.
+from waterfall.core.exchanges.interface.exports import (
+    ExportReading as ExportReading,
+)
 from waterfall.core.exchanges.interface.exports import (
     ExportResult as ExportResult,
+)
+
+# ``exports`` (US-4270/L2): the export of the portfolio, without project nor revision; (US-4270/L2b)
+# the judge of the file served (#6164).
+from waterfall.core.exchanges.interface.exports import (
+    PortfolioExporter as PortfolioExporter,
+)
+from waterfall.core.exchanges.interface.exports import (
+    PortfolioExportOrder as PortfolioExportOrder,
+)
+from waterfall.core.exchanges.interface.exports import (
+    PortfolioExportReading as PortfolioExportReading,
+)
+from waterfall.core.exchanges.interface.exports import (
+    ServedJudge as ServedJudge,
 )
 from waterfall.core.exchanges.interface.exports import (
     consumed as consumed,
@@ -60,6 +99,9 @@ from waterfall.core.exchanges.interface.exports import (
 )
 from waterfall.core.exchanges.interface.exports import (
     request_export as request_export,
+)
+from waterfall.core.exchanges.interface.exports import (
+    request_portfolio_export as request_portfolio_export,
 )
 from waterfall.core.exchanges.interface.exports import (
     result_of as result_of,
@@ -89,6 +131,9 @@ from waterfall.core.exchanges.interface.imports import (
 )
 from waterfall.core.exchanges.interface.imports import (
     HeadToRead as HeadToRead,
+)
+from waterfall.core.exchanges.interface.imports import (
+    ImportCounted as ImportCounted,
 )
 from waterfall.core.exchanges.interface.imports import (
     ImportList as ImportList,
@@ -128,6 +173,9 @@ from waterfall.core.exchanges.interface.imports import (
 )
 from waterfall.core.exchanges.interface.imports import (
     apply_import as apply_import,
+)
+from waterfall.core.exchanges.interface.imports import (
+    counted_import as counted_import,
 )
 from waterfall.core.exchanges.interface.imports import (
     deposit as deposit,
@@ -274,6 +322,11 @@ from waterfall.core.exchanges.judgments import (
 )
 from waterfall.core.exchanges.judgments import (
     KEEP_DURATIONS as KEEP_DURATIONS,
+)
+
+# ``running`` (US-4420): the refusal of an import applied, which ends it ``refused``.
+from waterfall.core.exchanges.running import (
+    RefusedError as RefusedError,
 )
 
 # ``unchanged`` (US-3210): what the planning answers of the structure an application writes.

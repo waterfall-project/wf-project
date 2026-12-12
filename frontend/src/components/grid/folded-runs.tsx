@@ -33,6 +33,7 @@ import {
   useState,
 } from "react";
 
+import { pressesKey, shortcutKeys } from "@/components/commands/shortcuts";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { cn } from "@/components/ui/utils";
 
@@ -46,6 +47,7 @@ import {
   NOT_FOLDED,
   openedWith,
 } from "./difference-fold";
+import { InFoldSlot, useInFoldSlot } from "./fold-slot";
 import { foldShortcutHere, type GridFold, rowAfterFold, unfoldKeys, useFoldReach } from "./fold";
 import { type CellPosition, type Cursor, HEADER_ROW, moved, positionOf } from "./grid-keyboard";
 import type { Pinning } from "./pinning";
@@ -229,11 +231,7 @@ export function useRunCommands<Row>({
     onRunKey: (event, run, before) => {
       const command = foldShortcutHere(event);
       const column = cursor.active.column;
-      if (
-        event.key === "Enter" ||
-        event.key === " " ||
-        (command !== undefined && command !== "collapse")
-      ) {
+      if (pressesKey("unfoldRun", event.key) || (command !== undefined && command !== "collapse")) {
         open(run);
       } else if (event.key === "ArrowDown" && !modified(event)) {
         // Past the last run the arrow moves nothing, and the page does not scroll.
@@ -292,7 +290,7 @@ export function FoldedRunRow({
   readonly commands: RunCommands;
 }) {
   const t = useTranslations("grid.differenceFold");
-  const keys = ["Enter", "Space", ...unfoldKeys(useFoldReach())].join(" ");
+  const keys = [shortcutKeys("unfoldRun"), ...unfoldKeys(useFoldReach())].join(" ");
   return (
     <TableRow aria-rowindex={index + 2} className={`${BODY_ROW} h-7`}>
       <TableCell
@@ -371,7 +369,9 @@ export function withFoldToggle(filters: ReactNode, toggle: RunCommands["toggle"]
 }
 
 /**
- * « Écarts seulement » in the bar of a grid that reads a comparison: it folds, it filters nothing.
+ * « Écarts seulement » of a grid that reads a comparison: it folds, it filters nothing. It stands
+ * beside « Comparer à… » in the banner when the screen has one (`InFoldSlot`), in the bar
+ * otherwise.
  */
 function DifferencesFoldToggle({
   toggle,
@@ -379,12 +379,16 @@ function DifferencesFoldToggle({
   readonly toggle: { readonly pressed: boolean; readonly press: () => void };
 }) {
   const t = useTranslations("grid");
+  const inBanner = useInFoldSlot();
   return (
-    <DifferencesButton
-      label={t("differenceFilter.label")}
-      help={t("differenceFold.help")}
-      pressed={toggle.pressed}
-      onPress={toggle.press}
-    />
+    <InFoldSlot>
+      <DifferencesButton
+        label={t("differenceFilter.label")}
+        help={t("differenceFold.help")}
+        pressed={toggle.pressed}
+        onPress={toggle.press}
+        size={inBanner ? "banner" : "bar"}
+      />
+    </InFoldSlot>
   );
 }

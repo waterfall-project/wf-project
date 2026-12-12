@@ -13,6 +13,7 @@ import { Check, ChevronRight } from "lucide-react";
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
 import type { ComponentProps } from "react";
 
+import { givingFocusBack } from "./focus-return";
 import { cn } from "./utils";
 
 const SURFACE =
@@ -39,6 +40,7 @@ export function DropdownMenuTrigger(props: ComponentProps<typeof DropdownMenuPri
 export function DropdownMenuContent({
   className,
   sideOffset = 4,
+  onCloseAutoFocus,
   ...props
 }: ComponentProps<typeof DropdownMenuPrimitive.Content>) {
   return (
@@ -47,6 +49,12 @@ export function DropdownMenuContent({
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         className={cn(SURFACE, "max-h-(--radix-dropdown-menu-content-available-height)", className)}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event);
+          if (!event.defaultPrevented) {
+            givingFocusBack();
+          }
+        }}
         {...props}
       />
     </DropdownMenuPrimitive.Portal>

@@ -81,7 +81,7 @@ from waterfall.core.users.tables import UserAccount
 from waterfall.platform.audit import AuditEntry
 from waterfall.platform.database import Database, utc_now
 from waterfall.platform.keycloak import IdentityProviderError, Keycloak
-from waterfall.platform.keycloak_admin import KeycloakAdmin
+from waterfall.platform.keycloak_admin import KeycloakAdmin, NoPasswordLink, PasswordLink
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterator
@@ -890,9 +890,47 @@ def test_a_link_read_from_the_extension_never_shows_itself() -> None:
     answer = {"url": "https://example.org/x?key=secret", "expires_at": "2026-10-11T12:00:00Z"}
     with closing(Answering(answer)) as keycloak:
         link = KeycloakAdmin(keycloak, served_settings()).make_password_link(NOBODY)
-    assert link is not None
+    assert isinstance(link, PasswordLink)
     assert (link.url, link.expires_at) == (
         "https://example.org/x?key=secret",
         datetime(2026, 10, 11, 12, tzinfo=UTC),
     )
     assert "secret" not in repr(link)
+
+
+class Refusing(Keycloak):
+    """The client of the realm behind an extension that refuses with ``status`` and ``body``."""
+
+    def __init__(self, status: int, body: object) -> None:
+        """Answer the making of a link and the invitation by ``status``, with ``body`` if any."""
+        super().__init__(served_settings())
+        self.status, self.body = status, body
+
+    def send(self, method: str, path: str, **options: Any) -> httpx2.Response:
+        """Refuse a request of the extension; send any other request."""
+        if "/password-setup-link/" not in path:
+            return super().send(method, path, **options)
+        request = httpx2.Request(method, f"{realm_address()}{path}")
+        if self.body is None:
+            return httpx2.Response(self.status, request=request)
+        return httpx2.Response(self.status, json=self.body, request=request)
+
+
+def test_an_account_unknown_to_the_realm_is_refused_by_name_its_link_and_its_invitation() -> None:
+    # [US-4380] The 404 of the extension that names the account unknown is a refusal by name.
+    with closing(Refusing(404, {"error": "unknown_user"})) as keycloak:
+        admin = KeycloakAdmin(keycloak, served_settings())
+        link = admin.make_password_link(NOBODY)
+        invitation = admin.send_invitation(NOBODY)
+    assert (link, invitation) == (NoPasswordLink.UNKNOWN_ACCOUNT, "unknown_account")
+
+
+@pytest.mark.parametrize("attempt", ["make_password_link", "send_invitation"])
+def test_a_404_that_does_not_name_the_account_unknown_is_a_defect_of_the_platform(
+    attempt: str,
+) -> None:
+    # [US-4380] The extension absent, or a proxy: no refusal, so no cause is given to the user.
+    with closing(Refusing(404, None)) as keycloak:
+        admin = KeycloakAdmin(keycloak, served_settings())
+        with pytest.raises(IdentityProviderError):
+            getattr(admin, attempt)(NOBODY)

@@ -286,13 +286,13 @@ describe("the workload of a project", () => {
     const rows = screen.getAllByRole("row").slice(1);
     const listed = rows.map((row) => row.textContent);
     expect(listed.slice(0, 2)).toEqual([
-      "Ingénieur électricienJune 20261,465.75658,666.67Nominal",
-      "Ingénieur électricienJuly 20262,622.41658,666.67Nominal",
+      "Ingénieur électricienJune 20261,465.752,426.67Nominal",
+      "Ingénieur électricienJuly 20262,622.412,426.67Alert",
     ]);
-    expect(listed).toContain("Technicien de mise en serviceDecember 20261,183.32485,333.33Nominal");
+    expect(listed).toContain("Technicien de mise en serviceDecember 20261,183.321,733.33Nominal");
     expect(listed.slice(-2)).toEqual([
-      "Monteur câbleurMarch 2028560.98216,666.67Nominal",
-      "Monteur câbleurApril 20289.14216,666.67Nominal",
+      "Monteur câbleurMarch 2028560.98693.33Nominal",
+      "Monteur câbleurApril 20289.14693.33Nominal",
     ]);
     expect(listed.join("")).not.toContain("%");
     expect(listed).toHaveLength(38 + 38 + 8);

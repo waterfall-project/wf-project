@@ -12,7 +12,7 @@ refused it. Through the service and its worker, each answer checked against the 
 
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from estimate_import_support import as_exported, two_tasks, workbook
@@ -25,6 +25,7 @@ from imports_trial import (
     apply,
     deposited,
     import_worker,
+    nodes,
     open_import,
     path,
     read,
@@ -38,11 +39,14 @@ from imports_trial import (
 from nodes_support import Tree, opened
 from projects_support import Person, Scene, contribute, person
 from projects_support import scene as make_scene
+from sqlalchemy import delete
 from support import ContractClient
 
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
 from waterfall.core.exchanges.interface import imports
+from waterfall.core.projects.tables import Contributor
+from waterfall.core.users.tables import UserAccount
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 from waterfall.platform.registry import Registry
 
@@ -162,6 +166,44 @@ def test_the_list_of_the_imports_gives_and_counts_the_kinds_its_caller_reads_alo
     assert refusal(api.get(path(stage), headers=stage.outsider.headers))[:2] == (404, "NOT_FOUND")
 
 
+# The criterion is the US's own (#6132): none of the Vérif of WF-INTF-0080 states a filter of the
+# list by nature of import.
+@pytest.mark.story("US-4260")
+@pytest.mark.usefixtures("kinds")
+def test_the_list_of_the_imports_filters_by_kind_and_counts_the_kind_alone(
+    api: ContractClient, stage: Scene, realm: TestRealm
+) -> None:
+    # The history of one kind reads page by page: the total counts the imports of that
+    # kind, a page past the first still full of them, and without ``kind`` the list is unchanged.
+    remaining = [opened_as(api, stage, stage.manager, "remaining") for _ in range(3)]
+    schedule = [opened_as(api, stage, stage.manager, "ms_project_schedule") for _ in range(2)]
+    whole = listed(api, stage, stage.manager)
+    assert whole["meta"] == {"limit": 50, "offset": 0, "total": 5}
+    assert [each["import_id"] for each in whole["items"]] == [*schedule[::-1], *remaining[::-1]]
+
+    def page(who: Person, **query: Any) -> dict[str, Any]:
+        response = api.get(path(stage), headers=who.headers, params=query)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    first = page(stage.manager, kind="remaining", limit=2)
+    assert [each["import_id"] for each in first["items"]] == remaining[::-1][:2]
+    assert first["meta"] == {"limit": 2, "offset": 0, "total": 3}
+    second = page(stage.manager, kind="remaining", limit=2, offset=2)
+    assert [each["import_id"] for each in second["items"]] == remaining[::-1][2:]
+    assert second["meta"] == {"limit": 2, "offset": 2, "total": 3}
+    other = page(stage.manager, kind="ms_project_schedule")
+    assert [each["import_id"] for each in other["items"]] == schedule[::-1]
+    assert other["meta"]["total"] == 2
+    assert page(stage.manager, kind="estimate")["meta"]["total"] == 0
+    # A kind its caller does not read stays neither listed nor counted.
+    assert page(planner(stage, realm), kind="remaining")["meta"]["total"] == 0
+    # A kind outside the enumeration is refused as any malformed query is.
+    refused = api.get(path(stage), headers=stage.manager.headers, params={"kind": "invoices"})
+    assert refusal(refused)[:2] == (422, "VALIDATION_FAILED")
+    assert [each["pointer"] for each in refused.json()["fields"]] == ["/query/kind"]
+
+
 @pytest.mark.requirement("WF-ADM-0110-A")
 @pytest.mark.usefixtures("kinds")
 def test_an_import_of_a_kind_its_caller_does_not_read_is_answered_as_an_unknown_import(
@@ -243,6 +285,45 @@ def test_an_import_whose_requester_loses_its_kind_after_acceptance_is_refused_by
     row = stored(database, import_id)
     assert (row.status, row.expires_at, row.applied_at) == ("refused", None, None)
     assert backups_bucket.size(key) is None
+
+
+@pytest.mark.requirement("WF-ADM-0110-A")
+@pytest.mark.usefixtures("kinds")
+@pytest.mark.parametrize("loss", ["the_account", "the_project", "the_writing"])
+def test_an_import_whose_requester_loses_its_account_project_or_writing_after_acceptance_is_refused(
+    api: ContractClient,
+    stage: Scene,
+    worker: Worker,
+    backups_bucket: Bucket,
+    loss: str,
+) -> None:
+    # « Ce qui est servi après avoir été demandé — [...] l'application d'un import confirmé [...] —
+    # est évalué de nouveau quand il est servi » (WF-ADM-0110-A, #6288): the account is deactivated,
+    # leaves the project, or loses the writing of its kind, after the acceptance (202), before the
+    # worker; nothing is applied, nothing written to the project.
+    database = stage.database
+    import_id = analysed(api, stage, worker)["import_id"]
+    key = stored(database, import_id).object_key
+    assert apply(api, stage, import_id).status_code == 202
+    before = nodes(database)
+    if loss == "the_writing":
+        withdraw(database, stage.manager, "remaining.write")
+    with database.transaction() as session:
+        if loss == "the_account":
+            session.get_one(UserAccount, stage.manager.user_id).state = "deactivated"
+        elif loss == "the_project":
+            session.execute(
+                delete(Contributor).where(
+                    Contributor.project_id == UUID(stage.project["project_id"]),
+                    Contributor.user_account_id == stage.manager.user_id,
+                )
+            )
+    run(worker)
+    row = stored(database, import_id)
+    assert (row.status, row.expires_at, row.applied_at) == ("refused", None, None)
+    assert backups_bucket.size(key) is None
+    # The report keeps no cause of the refusal: what is checked is that no node was written.
+    assert nodes(database) == before
 
 
 @pytest.mark.usefixtures("kinds")

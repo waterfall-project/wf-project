@@ -549,6 +549,11 @@ class Cluster:
     stale: bool = False
     restarts_data: str = ""
     """The passage that restarts PostgreSQL, ``upgrade`` or ``rollback``; none when empty."""
+    renews: str = ""
+    """The data component whose pod each passage replaces, with a configuration changed or not."""
+    renews_configuration: bool = False
+    renews_image: bool = False
+    renewals: int = 0
     digests: Mapping[str, str] = field(default_factory=dict[str, str])
     restarted: int = 0
     jobs: int = 0
@@ -559,6 +564,9 @@ class Cluster:
     verbs: list[str] = field(default_factory=list[str])
     given: list[dict[str, str]] = field(default_factory=list[dict[str, str]])
     """The digests of the images each installation or upgrade was given."""
+    unmonitored: int = 0
+    """The upgrade, first or second, after which the exporter of PostgreSQL does not sign in."""
+    redis_down: int = 0
 
     def run(self, command: list[str]) -> int:
         if command[0] != "helm":
@@ -570,6 +578,8 @@ class Cluster:
             self.given.append(json.loads(given).get("images", {}).get("digests", {}))
         if verb == self.restarts_data:
             self.restarted += 1
+        if self.renews:
+            self.renewals += 1
         if verb == "rollback":
             assert command[2:4] == ["waterfall", "1"]
             self.digests = OF_N
@@ -592,9 +602,11 @@ class Cluster:
     def read(self, command: list[str]) -> tuple[int, str]:
         if "psql" in command:
             return 0, self.sql(command[-1].removeprefix("--command="))
-        if chartupgrade.MIGRATE in command:
-            return 0, f"uid-{self.jobs}|1|2026-11-25T10:{self.jobs:02d}:00Z"
+        if (said := self.job_or_exporter(command)) is not None:
+            return 0, said
         if chartupgrade.DATA_PODS in command:
+            # The fixed pod of PostgreSQL, unless it is the one each passage renews: a listing
+            # never holds two pods of one name (#6083).
             postgres = a_pod(
                 "waterfall-postgres-0",
                 OF_N,
@@ -602,7 +614,8 @@ class Cluster:
                 owner="StatefulSet",
                 restarts=self.restarted,
             )
-            return 0, json.dumps({"items": [postgres]})
+            fixed = [] if self.renews == "postgres" else [postgres]
+            return 0, json.dumps({"items": [*fixed, *self.renewed()]})
         if chartupgrade.SERVING_PODS in command:
             return 0, "front-1 the API dropped the connection"
         if "wide" in command:
@@ -611,6 +624,36 @@ class Cluster:
             made = f"2026-11-25T10:{self.jobs:02d}:30Z"
             return 0, json.dumps({"items": [a_pod("api-1", self.digests, made)]})
         raise AssertionError(command)
+
+    def job_or_exporter(self, command: list[str]) -> str | None:
+        """Say the Job of the migrations, or the metrics of the exporter Prometheus reads."""
+        if chartupgrade.MIGRATE in command:
+            return f"uid-{self.jobs}|1|2026-11-25T10:{self.jobs:02d}:00Z"
+        if chartupgrade.REDIS_METRICS in command:
+            return f"# TYPE redis_up gauge\nredis_up {int(self.upgrades != self.redis_down)}\n"
+        if chartupgrade.EXPORTER_METRICS not in command:
+            return None
+        assert command[command.index("exec") + 1] == chartupgrade.PROMETHEUS
+        up = 0 if self.upgrades == self.unmonitored else 1
+        return f"# TYPE pg_up gauge\npg_up {up}\npg_up_seconds 10\n"
+
+    def renewed(self) -> list[dict[str, Any]]:
+        """Return the pod of ``renews``, made anew by each passage, its checksum changed or not."""
+        if not self.renews:
+            return []
+        pod = a_pod(
+            f"waterfall-{self.renews}-0",
+            OF_N,
+            "2026-11-25T09:00:00Z",
+            owner="StatefulSet",
+            uid=f"uid-{self.renews}-{self.renewals}",
+        )
+        checksum = f"sum-{self.renewals}" if self.renews_configuration else "sum"
+        if self.renews_image:
+            pod["spec"]["containers"] = [{"image": f"mirror/{self.renews}:{self.renewals}"}]
+        pod["metadata"]["labels"] = {chartload.COMPONENT: self.renews}
+        pod["metadata"]["annotations"] = {chartload.CONFIGURATION: checksum}
+        return [pod]
 
     def sql(self, query: str) -> str:
         if query == chartupgrade.RECORD:
@@ -668,6 +711,26 @@ def test_n_is_upgraded_under_load_rolled_back_on_the_schema_of_n1_and_upgraded_a
     assert "none already applied ran again" in said
 
 
+@pytest.mark.story("US-4410")
+@pytest.mark.parametrize("upgrade", [1, 2])
+def test_each_upgrade_holds_that_the_exporter_of_postgresql_signs_in(
+    tmp_path: Path, loaded: list[int], capsys: pytest.CaptureFixture[str], upgrade: int
+) -> None:
+    # #6106: a platform installed before US-4410 has no waterfall_monitor until the hook makes it;
+    # pg_up 1, read where Prometheus collects it, says the role signs in with the Secret's password.
+    upgrade_on(Cluster(), tmp_path).hold({})
+    said = capsys.readouterr().out
+    assert "after the upgrade, the exporter of PostgreSQL signs in" in said
+    assert "after the second upgrade, the exporter of PostgreSQL signs in" in said
+    passage = "the upgrade" if upgrade == 1 else "the second upgrade"
+    with pytest.raises(UpgradeError, match=f"^after {passage}, pg_up is not 1"):
+        upgrade_on(Cluster(unmonitored=upgrade), tmp_path).hold({})
+    assert len(loaded) == 3 + (1 if upgrade == 1 else 3)
+    for metrics in ("", "pg_up 10\n", 'pg_up{server="a"} 1\n'):
+        with pytest.raises(UpgradeError, match="pg_up is not 1"):
+            chartupgrade.check_monitored(metrics, passage)
+
+
 @pytest.mark.requirement("WF-EXP-0030-A")
 @pytest.mark.usefixtures("loaded")
 @pytest.mark.parametrize("passage", ["upgrade", "rollback"])
@@ -675,6 +738,56 @@ def test_a_passage_that_restarts_a_data_component_fails(tmp_path: Path, passage:
     cluster = Cluster(restarts_data=passage)
     with pytest.raises(ProductionError, match="waterfall-postgres-0 was restarted by the passage"):
         upgrade_on(cluster, tmp_path).hold({})
+
+
+@pytest.mark.requirement("WF-EXP-0030-A")
+def test_a_storage_pod_whose_configuration_changed_is_replaced_by_the_three_passages(
+    tmp_path: Path, loaded: list[int], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """US-2850, US-4410: Garage reads its configuration at its start only (decision #5967)."""
+    cluster = Cluster(renews="storage", renews_configuration=True)
+    upgrade_on(cluster, tmp_path).hold({"images": {"digests": OF_BRANCH}})
+    assert cluster.verbs == ["install", "upgrade", "rollback", "upgrade"]
+    assert len(loaded) == 3
+    said = capsys.readouterr().out
+    assert said.count("replaced waterfall-storage-0, whose configuration it changed") == 3
+    assert "and restarted no other pod of postgres, redis, storage" in said
+
+
+@pytest.mark.requirement("WF-EXP-0030-A")
+@pytest.mark.usefixtures("loaded")
+def test_a_storage_pod_replaced_with_its_configuration_unchanged_fails(tmp_path: Path) -> None:
+    """US-4410: a pod made anew with the same checksum and image is a restart nothing explains."""
+    cluster = Cluster(renews="storage")
+    with pytest.raises(ProductionError, match="waterfall-storage-0 was restarted by the passage"):
+        upgrade_on(cluster, tmp_path).hold({})
+
+
+@pytest.mark.requirement("WF-EXP-0030-A")
+@pytest.mark.usefixtures("loaded")
+@pytest.mark.parametrize("component", ["redis", "postgres"])
+def test_only_the_storage_is_spared_when_its_configuration_changes(
+    tmp_path: Path, component: str
+) -> None:
+    """US-4410, #4089: Redis and PostgreSQL stay held, whatever their checksum."""
+    cluster = Cluster(renews=component, renews_configuration=True)
+    # Refused for the pod the passage made anew, the only one of its name in the listing (#6083).
+    refused = rf"waterfall-{component}-0 was restarted by the passage: \('uid-{component}-\d+'"
+    with pytest.raises(ProductionError, match=refused):
+        upgrade_on(cluster, tmp_path).hold({})
+
+
+@pytest.mark.requirement("WF-EXP-0030-A")
+def test_a_storage_pod_whose_image_and_configuration_changed_is_named_once_for_its_image(
+    tmp_path: Path, loaded: list[int], capsys: pytest.CaptureFixture[str]
+) -> None:
+    """US-4410: the image comes first; the configuration is not named again for the same pod."""
+    cluster = Cluster(renews="storage", renews_configuration=True, renews_image=True)
+    upgrade_on(cluster, tmp_path).hold({})
+    assert len(loaded) == 3
+    said = capsys.readouterr().out
+    assert said.count("replaced waterfall-storage-0, whose image it changed,") == 3
+    assert "whose configuration it changed" not in said
 
 
 @pytest.mark.usefixtures("loaded")

@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { CATALOGUES } from "@/i18n/catalogues";
 
-import { GridToolbar } from "./grid-toolbar";
+import { type GridEnding, GridToolbar } from "./grid-toolbar";
 
 // The server of Next, as far as the bar needs it: the address its search is dated by.
 vi.mock("next/navigation", async (original) => ({
@@ -79,5 +79,42 @@ describe("the search of a grid, dated by the address (#553)", () => {
     expect(field()).toBe(typed);
     expect(typed).toHaveValue("câb");
     expect(typed).toHaveFocus();
+  });
+});
+
+describe("what a screen puts at the end of the bar (#6081)", () => {
+  /** The bar of a grid with an ending, and nothing else to show. */
+  function ended(ending: GridEnding): HTMLElement {
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <GridToolbar
+          columns={[]}
+          search={undefined}
+          onSearch={undefined}
+          undoable={undefined}
+          ending={ending}
+        />
+      </NextIntlClientProvider>,
+    );
+    const bar = document.querySelector("[data-grid-toolbar]");
+    if (!(bar instanceof HTMLElement)) {
+      throw new Error("the bar is not rendered");
+    }
+    return bar;
+  }
+
+  it("keeps an inline ending in the line of the bar, which does not wrap [US-4280]", () => {
+    const bar = ended({ inline: <span data-testid="ending" /> });
+    expect(screen.getByTestId("ending").parentElement).toBe(bar);
+    expect(bar).not.toHaveClass("flex-wrap");
+    expect(bar.querySelector("[data-slot='bar-ending']")).toBeNull();
+  });
+
+  it("gives a bare ending the rest of the line, the bar wrapping it as before [US-4280]", () => {
+    const bar = ended(<span data-testid="ending" />);
+    const end = bar.querySelector("[data-slot='bar-ending']");
+    expect(end).toContainElement(screen.getByTestId("ending"));
+    expect(end).toHaveClass("flex-1");
+    expect(bar).toHaveClass("flex-wrap");
   });
 });

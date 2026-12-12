@@ -17,12 +17,12 @@ roles it holds, which notes the change (``states``); a deactivated account anony
 every account of a copy of the production anonymised at once, before it is opened, its
 administrators but kept active under an identity that designates nobody (US-2960);
 the moment its sessions were last closed — by its holder, or by its
-deactivation —, which refuses a token whose sign-in comes before it (#668, #835); the moment it
-first signed in, and the active accounts that did, among which the administrators are counted
-(WF-ADM-0120, US-3550); the active accounts found by their displayed name (US-3590); what its holder
-sets alone, its preferences and its avatar (``personal``, WF-ADM-0040, WF-ADM-0080); the schedule of
-the readings of the accounts, read and written whole, and when a reading is due (``sync_schedule``,
-WF-ADM-0070, US-3040); and the
+deactivation —, which refuses a token whose sign-in comes before it (#668, #835); how many accounts
+are active (US-4420); the moment it first signed in, and the active accounts that did, among which
+the administrators are counted (WF-ADM-0120, US-3550); the active accounts found by their
+displayed name (US-3590); what its holder sets alone, its preferences and its avatar
+(``personal``, WF-ADM-0040, WF-ADM-0080); the schedule of the readings of the accounts, read and
+written whole, and when a reading is due (``sync_schedule``, WF-ADM-0070, US-3040); and the
 administrator the bootstrap created (WF-EXP-0020). An anonymised account has no name nor address:
 what names it is ``None``, which the front shows as the neutral label of its catalogue.
 """
@@ -30,7 +30,7 @@ what names it is ``None``, which the front shows as the neutral label of its cat
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from waterfall.core.resource_settings.interface import node_labels
 from waterfall.core.users.accounts import (
@@ -85,6 +85,7 @@ from waterfall.core.users.password_link import (
     lock_link_holder,
     no_judge,
     not_local,
+    unknown_to_identity_provider,
 )
 from waterfall.core.users.personal import (
     Avatar,
@@ -120,6 +121,7 @@ from waterfall.core.users.provider import (
     unheld_accounts,
 )
 from waterfall.core.users.states import (
+    ACTIVE,
     CopyAnonymized,
     KeptAdministrator,
     anonymize,
@@ -206,6 +208,7 @@ __all__ = [
     "changes_local_address",
     "check_account_anonymization",
     "check_account_change",
+    "count_active_accounts",
     "create_local_account",
     "deactivate_all_unheld",
     "deactivate_unheld",
@@ -230,6 +233,7 @@ __all__ = [
     "origin_of",
     "password_link_holder",
     "password_link_not_local",
+    "password_link_unknown_to_identity_provider",
     "put_avatar",
     "read_account",
     "read_account_label",
@@ -242,6 +246,7 @@ __all__ = [
     "read_sync_schedule",
     "record_report",
     "refuse",
+    "require_active_account",
     "search_active_accounts",
     "set_account_activation",
     "shown_preferences",
@@ -329,6 +334,17 @@ def read_account_label(session: Session, user_id: UUID) -> AccountLabel | None:
     return None if account is None else _label(account)
 
 
+def require_active_account(session: Session, user_id: UUID) -> None:
+    """Refuse an account that is absent or deactivated, as a reading refuses it (404).
+
+    The account of a requester is judged as it stands now: one deactivated since its request, or
+    that no longer exists, finds the thing it asked for absent (WF-ADM-0110-A).
+    """
+    account = read_account_label(session, user_id)
+    if account is None or not account.is_active:
+        raise NotFoundError(NOT_FOUND)
+
+
 def read_account_labels(session: Session, user_ids: Collection[UUID]) -> dict[UUID, AccountLabel]:
     """Read the labels of the accounts given in one request, deactivated and anonymised included.
 
@@ -401,6 +417,12 @@ def read_installation_administrator(session: Session, installed_at: datetime) ->
 def active_accounts(session: Session, user_ids: Collection[UUID]) -> frozenset[UUID]:
     """Keep, of the accounts given, those that are active."""
     return frozenset(find_active_accounts(session, user_ids)) if user_ids else frozenset()
+
+
+def count_active_accounts(session: Session) -> int:
+    """Give the number of the active accounts, for the business metrics (US-4420)."""
+    active = select(func.count()).select_from(UserAccount).where(UserAccount.state == ACTIVE)
+    return session.scalar(active) or 0
 
 
 def active_signed_in_accounts(session: Session, user_ids: Collection[UUID]) -> frozenset[UUID]:
@@ -692,6 +714,11 @@ def password_link_holder(session: Session, user_id: UUID, judge: Callable[[], ob
 def password_link_not_local() -> ConflictError:
     """Refuse a link to an account the provider says is not local after all (409)."""
     return not_local()
+
+
+def password_link_unknown_to_identity_provider() -> ConflictError:
+    """Refuse a link to an account the provider says it does not hold (409, US-4380)."""
+    return unknown_to_identity_provider()
 
 
 def inscribe_password_link(

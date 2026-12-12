@@ -18,7 +18,8 @@ volumes of the reference are the full ones.
 
 import re
 from dataclasses import replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -83,6 +84,7 @@ if TYPE_CHECKING:
 
 REQUIREMENT = "WF-QUA-0040-A"
 STORY = "US-2950"
+WEEK_DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 DOMAIN = "@waterfall.test"
 # The projects of the portfolio the command is tried with: the witness's eight (PRJ-002, held in
 # ``created``, is not of them) and four drawn, the closed ones drawn between them in addition.
@@ -117,6 +119,70 @@ def test_two_draws_of_the_set_give_the_same_reference_and_the_same_projects() ->
     assert drawn_projects(first) == drawn_projects(second)
     assert drawn_projects(first, 600)[: len(drawn_projects(first))] == drawn_projects(first)
     assert Draw("x", 1).below(10**9) == Draw("x", 1).below(10**9) != Draw("x", 2).below(10**9)
+
+
+@pytest.mark.story(STORY)
+def test_the_roles_drawn_keep_the_capacities_of_the_set_us_4440() -> None:
+    # [US-4440] The roles of the witness are sized to its twelve projects; the roles the set draws
+    # for its three hundred are drawn from the seed alone, a headcount of one to twelve each.
+    reference = draw_reference(base())
+    assert reference.roles
+    assert {role.headcount for role in reference.roles} <= {Decimal(each) for each in range(1, 13)}
+
+
+def _weekly_hours(calendar: Any) -> Decimal:
+    days = calendar.weekly_hours
+    return sum((Decimal(getattr(days, day).root.root) for day in WEEK_DAYS), Decimal(0))
+
+
+def _monthly_load(projects: list[Described]) -> dict[tuple[int, int], Decimal]:
+    """Sum the hours of labour of some projects by month, each line spread over its task."""
+    tasks_load: dict[tuple[int, int], Decimal] = {}
+    for project in projects:
+        tasks = {str(task.node_id): task.node.task for task in project.tasks}
+        for line in project.lines:
+            estimate = line.node.estimate_line
+            if estimate is None or estimate.hours is None:
+                continue
+            assert line.node.parent_id is not None
+            task = tasks[str(line.node.parent_id.root)]
+            assert task is not None
+            assert task.start is not None
+            assert task.finish is not None
+            first, last = task.start.date.root, task.finish.date.root
+            days = (last - first).days + 1
+            for offset in range(days):
+                day = first + timedelta(days=offset)
+                key = (day.year, day.month)
+                tasks_load[key] = tasks_load.get(key, Decimal(0)) + Decimal(
+                    estimate.hours.root.root
+                ) / Decimal(days)
+    return tasks_load
+
+
+@pytest.mark.story("US-4440")
+def test_the_capacity_of_the_roles_drawn_is_at_the_size_of_the_projects_drawn_us_4440() -> None:
+    # [US-4440] The set keeps capacities at its size: the roles it draws for its three hundred
+    # projects — a headcount of one to twelve each, the weekly hours of their calendar, times
+    # fifty-two over twelve — exceed the monthly load of the projects, which they carry, without
+    # being out of all proportion with it. The witness's roles, sized to twelve projects, would be
+    # a hundred times below.
+    held, reference = base(), draw_reference(base())
+    calendars = {
+        each.calendar_id.root: _weekly_hours(each)
+        for each in described()
+        .read(reference_load.calendars.FILE, reference_load.calendars.Calendars)
+        .items
+    }
+    capacity = sum(
+        (
+            role.headcount * calendars[role.calendar_id] * Decimal(52) / Decimal(12)
+            for role in reference.roles
+        ),
+        Decimal(0),
+    )
+    peak = max(_monthly_load(drawn_projects(held)).values())
+    assert peak < capacity <= 50 * peak
 
 
 @pytest.mark.story(STORY)

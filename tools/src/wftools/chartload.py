@@ -32,6 +32,10 @@ PAUSE = 0.05
 """The seconds between two requests of a thread."""
 LEAST = 50
 """The fewest requests a passage must have held: fewer says the load was not there."""
+COMPONENT = "app.kubernetes.io/component"
+"""The label that names the component a pod belongs to."""
+CONFIGURATION = "checksum/configuration"
+"""The annotation of a pod that holds the checksum of the files its workload reads."""
 OWNERS = frozenset({"ReplicaSet", "StatefulSet"})
 """The owners of the pods that are the platform's, those a Job or a CronJob makes being gone by
 design."""
@@ -147,6 +151,20 @@ def images_of(listing: Mapping[str, Any]) -> dict[str, frozenset[str]]:
             container["image"] for container in item["spec"].get("containers", [])
         )
         for item in listing["items"]
+    }
+
+
+def configurations_of(listing: Mapping[str, Any], component: str) -> dict[str, str]:
+    """Return the ``checksum/configuration`` of each pod of a component in a kubectl listing.
+
+    The chart puts the checksum of the files a workload reads on the annotations of its pod
+    template: a pod made from another configuration carries another checksum. A pod that has none
+    reads as the empty string.
+    """
+    return {
+        item["metadata"]["name"]: item["metadata"].get("annotations", {}).get(CONFIGURATION, "")
+        for item in listing["items"]
+        if item["metadata"].get("labels", {}).get(COMPONENT) == component
     }
 
 

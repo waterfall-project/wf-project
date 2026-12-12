@@ -40,7 +40,9 @@
  * created from the bar, with no row, names the task tried; that of the deletion of a task started
  * links to its line in the grid of the remaining to commit. The rest — the writes under way that
  * hold the commands, the answer that closes only its dialog and belongs to its structure, the row
- * a move was asked from that the active cell follows — is the engine's.
+ * a move was asked from that the active cell follows — is the engine's. Where the screen asks it
+ * (`typed`, the planning), a label typed in the empty row at the end of the grid is created as
+ * « Insert below » creates a task under the last row shown, with no dialog (US-4450).
  */
 "use client";
 
@@ -70,6 +72,7 @@ import {
   type Entry,
   type EntryGuard,
   type Fresh,
+  toldByScreen,
   useEntryGuard,
 } from "@/components/revisions/entry-guard";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -105,6 +108,7 @@ import {
   refusalsOn,
   type StructureGestures,
   topsOf,
+  typedBodyOf,
 } from "./structure-rules";
 import type { StructureAccount } from "./structure-version";
 import type { RowCommands } from "./undo-commands";
@@ -271,6 +275,14 @@ function nodesAdapter<Row extends GridNode>(
     down: t("down"),
     delete: t("delete"),
   };
+  /** The creation of a node as the body places it, through the guard: its anchors must exist. */
+  const creating = (body: Parameters<typeof createNode>[1]) =>
+    guard({
+      // The nodes it rests on, which the update may have removed.
+      nodes: [body.parent_id, body.after_node_id].filter((id) => typeof id === "string"),
+      fields: [],
+      send: () => createNode(scope.structure, body),
+    });
   const remove = (
     tools: GestureTools<Row, Written>,
     row: Row,
@@ -380,13 +392,7 @@ function nodesAdapter<Row extends GridNode>(
             },
           };
     const write: GestureWrite<Row, NodesWritten, Written> = {
-      call: () =>
-        guard({
-          // The nodes it rests on, which the update may have removed.
-          nodes: [body.parent_id, body.after_node_id].filter((id) => typeof id === "string"),
-          fields: [],
-          send: () => createNode(scope.structure, body),
-        }),
+      call: () => creating(body),
       row: () => current.row,
       label: named,
       done: unnamed ? t("createdUnnamed") : t("created", { label: entered.label }),
@@ -574,6 +580,7 @@ function nodesAdapter<Row extends GridNode>(
     },
     follow: (refusal) => startedRefusal(refusal, scope.structure, t("toRemaining")),
     stale: readsStale,
+    toldAbove: toldByScreen,
     more: (row, { cell, took, rows, applied, separated }, tools) =>
       row === undefined || choices === undefined ? null : (
         <ChoiceMenuItems
@@ -626,6 +633,32 @@ function nodesAdapter<Row extends GridNode>(
     dismiss: () => {
       setNaming(undefined);
     },
+    // A task typed in the empty row at the end of the planning (US-4450): created with no dialog,
+    // after the last row shown — as « Insert below » makes it —, counted with the other writes and
+    // waiting for them as a creation by Insert does; its refusal names the task tried.
+    ...(scope.typed === true && scope.tasks
+      ? {
+          typed: (
+            label: string,
+            shown: readonly Row[],
+            tools: GestureTools<Row, Written>,
+            cell: HTMLElement | undefined,
+          ) => {
+            const body = typedBodyOf(shown, label);
+            tools.send(
+              {
+                call: () => creating(body),
+                row: () => undefined,
+                label,
+                done: t("created", { label }),
+                reached,
+              },
+              undefined,
+              cell,
+            );
+          },
+        }
+      : {}),
     dialog: (opened, tools) => (
       <GestureDialog
         gesture={opened.gesture}

@@ -12,6 +12,11 @@
  * rendered from what `getImport` gives; a read the API refuses, or cannot answer, is thrown for the
  * pages of the shell to say.
  *
+ * The nature of file the address names (`kind`, US-4260) is the only part it mounts — its import,
+ * its exports, the imports of its kind in the list —, a choice at its head leading to the others;
+ * without it, the four natures. A revision marked takes no import of a grid, its exports stay; the
+ * actual costs are imported on it.
+ *
  * The screen is guarded by the commands it exercises, not by the read of the planning alone (#521):
  * it shows to a session that reads the planning, whose leaf it is, or to which the project lists an
  * import — a costing engineer, whom the estimate and the remaining to commit lead here when their
@@ -20,10 +25,12 @@
 import { FileDown } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { readOrFail } from "@/api/problem";
 import { serverClient } from "@/api/server";
+import type { components } from "@/api/generated/schema";
 import { ContextBanner } from "@/components/context/context-banner";
 import { readProjectContext } from "@/components/context/reading";
 import { readPage } from "@/components/costs/address";
@@ -38,10 +45,15 @@ import {
   EXCHANGES_LIST,
   EXCHANGES_PAGE,
   IMPORT_GRID_KEY,
+  EXCHANGE_KINDS,
+  EXPORTS_OF,
   exportOffers,
   type ExportOffers,
   importOffers,
+  isExchangeKind,
+  KIND_PARAMETER,
   listsAnImport,
+  only,
 } from "@/components/exchanges/offers";
 import { readMappingGap } from "@/components/exchanges/mapping-gap";
 import { readEntry, readShownImport } from "@/components/exchanges/shown-import";
@@ -49,12 +61,16 @@ import { PendingAddress } from "@/components/grid/pending-address";
 import type { GridPreferences } from "@/components/grid/settings";
 import { LEAF_DENSITY, LEAF_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/components/ui/utils";
 import { contextQuery, type PageSearchParams } from "@/navigation/context";
 import { requestSession } from "@/session/request";
 
 import { screenMetadata } from "../../../../../title";
 import { type GridAddress, gridAddress } from "../grid-screen";
 import type { RevisionParams } from "../page";
+
+type ExchangeKind = components["schemas"]["ExchangeKind"];
 
 /** Title the tab with the imports and exports, and the project. */
 export async function generateMetadata({
@@ -66,10 +82,14 @@ export async function generateMetadata({
   return screenMetadata("functions.exchanges", projectId);
 }
 
-/** A page of the imports of the project, from the place the address asks. */
+/**
+ * A page of the imports of the project, from the place the address asks, those of the nature it
+ * names alone, `meta.total` counting them (US-4260, #6132).
+ */
 async function readImports(
   { revision, address }: GridAddress,
   offset: number,
+  kind: ExchangeKind | undefined,
   kept: Promise<GridPreferences | undefined>,
 ) {
   const { size } = readGridQuery(address, [], undefined, CONTRACT_ADDRESS, (await kept)?.page_size);
@@ -78,6 +98,7 @@ async function readImports(
       params: {
         path: { project_id: revision.projectId },
         query: {
+          ...(kind === undefined ? {} : { kind }),
           ...(size === undefined ? {} : { limit: size }),
           ...(offset === 0 ? {} : { offset }),
         },
@@ -86,9 +107,16 @@ async function readImports(
   );
 }
 
-/** The address of the screen without a report: its context and its page of the list kept. */
-function startOf({ pathname, context }: GridAddress, offset: number): string {
+/** The address of the screen without a report: its context, its nature and its page kept. */
+function startOf(
+  { pathname, context }: GridAddress,
+  offset: number,
+  kind: ExchangeKind | undefined,
+): string {
   const query = new URLSearchParams(contextQuery(context, false));
+  if (kind !== undefined) {
+    query.set(KIND_PARAMETER, kind);
+  }
   if (offset > 0) {
     query.set(EXCHANGES_PAGE, String(offset));
   }
@@ -96,18 +124,63 @@ function startOf({ pathname, context }: GridAddress, offset: number): string {
   return text === "" ? pathname : `${pathname}?${text}`;
 }
 
+/**
+ * The way to the natures of file (US-4260): the screen as a whole, and each nature, in the address
+ * (`kind`); the one presented is the current page. A nature left starts on its first page.
+ */
+function KindChoice({
+  at,
+  kind,
+}: {
+  readonly at: GridAddress;
+  readonly kind: ExchangeKind | undefined;
+}) {
+  const t = useTranslations();
+  const choices = [undefined, ...EXCHANGE_KINDS] as const;
+  return (
+    <nav aria-label={t("exchanges.kinds.label")}>
+      <ul className="flex flex-wrap gap-2">
+        {choices.map((choice) => (
+          <li key={choice ?? "all"}>
+            <Link
+              href={startOf(at, 0, choice)}
+              aria-current={choice === kind ? "page" : undefined}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "aria-[current=page]:bg-accent aria-[current=page]:font-semibold",
+              )}
+            >
+              {choice === undefined ? t("exchanges.kinds.all") : t(`enums.ExchangeKind.${choice}`)}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 /** The request of an export of the revision read, or that none is offered. */
 function ExportPart({
   revision,
   offers,
+  kind,
 }: {
   readonly revision: RevisionParams;
   readonly offers: ExportOffers;
+  /** The nature the screen presents: the exports of that nature alone; none, all of them. */
+  readonly kind: ExchangeKind | undefined;
 }) {
   const t = useTranslations("exchanges.export");
+  if (kind !== undefined && EXPORTS_OF[kind].length === 0) {
+    return null;
+  }
   return (
     <Part title={t("title")} icon={FileDown}>
-      <ExportForm projectId={revision.projectId} revisionId={revision.revisionId} offers={offers} />
+      <ExportForm
+        projectId={revision.projectId}
+        revisionId={revision.revisionId}
+        offers={kind === undefined ? offers : only(offers, EXPORTS_OF[kind])}
+      />
     </Part>
   );
 }
@@ -135,6 +208,9 @@ export default async function ExchangesPage({
   const [revision, search] = await Promise.all([params, searchParams]);
   const at = gridAddress(revision, search, "exchanges");
   const offset = readPage(at.address, EXCHANGES_PAGE);
+  // The nature the address names: one of the four, or the screen as a whole.
+  const asked = at.address.get(KIND_PARAMETER);
+  const kind = isExchangeKind(asked) ? asked : undefined;
   const session = requestSession();
   const preferences = session.then(
     (account) => account?.display_preferences?.grids?.[IMPORT_GRID_KEY] ?? undefined,
@@ -142,7 +218,7 @@ export default async function ExchangesPage({
   const [reading, imports, named, account, kept] = await Promise.all([
     // The imports take neither a sub-project nor a date: the banner shows no filter (#302).
     readProjectContext(at.pathname, at.context, []),
-    readImports(at, offset, preferences),
+    readImports(at, offset, kind, preferences),
     readShownImport(revision.projectId, at.address),
     session,
     preferences,
@@ -150,14 +226,22 @@ export default async function ExchangesPage({
   if (reading === "not_found") {
     notFound();
   }
-  const shown = readEntry(named);
+  // The report of an import is shown on the screen of its own nature, or on the screen as a whole.
+  const read = readEntry(named);
+  const shown = read !== undefined && (kind === undefined || read.kind === kind) ? read : undefined;
   const readsPlanning = account?.permissions.includes("planning.read") === true;
+  // Not `importOffers(project, revision)`: the guard asks whether the caller lists an import at
+  // all, which a revision marked does not change — its exports stay the screen's to offer.
   if (!readsPlanning && !listsAnImport(reading.project)) {
     notFound();
   }
-  const offers = importOffers(reading.project);
+  // A revision marked takes no import of a grid (planning, estimate, remaining), but the actual
+  // costs.
+  const all = importOffers(reading.project, reading.revision);
+  const offers = kind === undefined ? all : only(all, [kind]);
+  const exports = exportOffers(reading.revision);
   const gap = await readMappingGap(offers, account?.permissions);
-  const start = startOf(at, offset);
+  const start = startOf(at, offset, kind);
   const { projectId } = revision;
   return (
     // The banner and the pages of the list compose the changes they make to the address: a filter
@@ -169,6 +253,7 @@ export default async function ExchangesPage({
         {shown === undefined ? null : (
           <ImportReport key={shown.import_id} projectId={projectId} entry={shown} start={start} />
         )}
+        <KindChoice at={at} kind={kind} />
         <ImportPart projectId={projectId} offers={offers} start={start} gap={gap} />
         {/* The pages of the list keep the import shown, and turn from the address last asked. */}
         <ImportList
@@ -176,6 +261,7 @@ export default async function ExchangesPage({
           total={imports.meta.total}
           current={shown?.import_id}
           purged={named.kind === "purged"}
+          ofKind={kind !== undefined}
           start={start}
         >
           <ListPages
@@ -186,7 +272,7 @@ export default async function ExchangesPage({
           />
           <KeptListSize gridKey={IMPORT_GRID_KEY} address={CONTRACT_ADDRESS} preferences={kept} />
         </ImportList>
-        <ExportPart revision={revision} offers={exportOffers(reading.revision)} />
+        <ExportPart revision={revision} offers={exports} kind={kind} />
       </Screen>
     </PendingAddress>
   );

@@ -1,10 +1,13 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The banner of the reading context, on every screen of the data of a project (WF-IHM-0020):
- * the project, the revision read — its version name, its status, whether it is the reference
- * —, that it is read only when it is, and the active filters as chips, visible without
- * opening any panel, each with a link that lifts it; and, when the figures of the screen are
+ * The banner of the reading context, on every screen of the data of a project (WF-IHM-0020), in one
+ * row of 32 points, two on a narrow window (US-4200): the revision read, named by the button that
+ * chooses another — its version name, or « En cours » and the revision it is a copy of, a padlock
+ * and « lecture seule » when it is read only, « référence » when it is —, and the active filters as
+ * chips, visible without opening any panel, each with a link that lifts it. The project is named by
+ * the head of the side bar and by the breadcrumb, which the banner hands it to, and no longer by
+ * the banner itself (decision of the author of 2026-12-08). And, when the figures of the screen are
  * computed on another revision than the one the address names — a date `as_of` reads the last
  * marked revision before it —, the revision of the calculation (`CalculationContext.revision_id`),
  * named as the screen read it (#363). A filter that restricts only a part of the screen says so on
@@ -14,13 +17,16 @@
  * chip shows after those of the context, lifted by a link (`ChipLift`) that is the address shown
  * without it, or, by a click, the address last asked; so does « Écarts seulement » of a
  * differential and of the comparison of two revisions (US-0700). A grid that reads the structure
- * its address names — the planning, the estimate (US-0500) — gives it, and the banner names it, its
- * kind besides when it is not the main one — a differential, the own estimate of a risk —, and
- * offers the other structures of the revision to read instead (`StructureChoice`); a filter of the
- * context lifted leaves the grid on it. The three grids that compare — the planning, the estimate,
- * the remaining to commit —, read on the main structure, give the bases they may be compared to,
- * and the banner offers them (`BaseChoice`), names the base chosen and offers to lift the
- * comparison (US-2330). An icon before each fact, whose name the list of definitions gives to a
+ * its address names — the planning, the estimate (US-0500) — gives it, and the banner offers what
+ * the revision holds in tabs, « Projet », « Avenants », « Risques » (`StructureTabs`), and on a
+ * differential or the own estimate of a risk names the one read beside the active tab, which offers
+ * the others of its kind (`StructureChoice`); a filter of the context lifted leaves the grid on it.
+ * The three grids that compare — the planning, the estimate, the remaining to commit —, read on the
+ * main structure, give the bases they may be compared to, and the banner offers them
+ * (`BaseChoice`) at the right of the row, as the button « Comparer à… », which names the base
+ * chosen and carries the cross that lifts the comparison, « Écarts seulement » beside it
+ * (US-2330, US-4200). The chips of the active filters stand on a row of their own, present only
+ * when there are some. An icon before each fact, whose name the list of definitions gives to a
  * screen reader; the states in badges, in words.
  *
  * A server component: what it shows is the reading of the page, and a filter is lifted by
@@ -32,16 +38,7 @@
  * screen whose other parts change the address does, the banner under it: a filter lifted, then a
  * revision chosen before the first navigation arrived, goes on from the address asked.
  */
-import {
-  Calculator,
-  Filter,
-  Folder,
-  GitBranch,
-  GitCompareArrows,
-  Layers,
-  Lock,
-  X,
-} from "lucide-react";
+import { Calculator, Filter, X } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 
 import {
@@ -54,8 +51,8 @@ import {
   type DifferenceValue,
   isDifferencesOnly,
 } from "@/components/grid/difference-filter";
+import { FoldSlot } from "@/components/grid/fold-slot";
 import { PendingAddress } from "@/components/grid/pending-address";
-import { MarkdownView } from "@/components/markdown/markdown-view";
 import { ShowProject } from "@/components/shell/shown-project";
 import { Badge } from "@/components/ui/badge";
 import { formatPlanningDate } from "@/i18n/format";
@@ -65,10 +62,11 @@ import { BASE_PARAMETER, UNASSIGNED } from "@/navigation/context";
 import { ChipLift } from "./chip-lift";
 import type { Revision } from "./read-only";
 import type { ContextFilter, ProjectReading, Subproject } from "./reading";
-import type { BaseChoices, ListedRevision } from "./revision";
+import { type BaseChoices, type ListedRevision, listedRevision } from "./revision";
 import { BaseChoice, ReadRevisionChoice, type RevisionOption } from "./revision-choice";
-import { type ListedStructure, runsOfKind, type StructureChoices } from "./structure";
+import type { StructureChoices, StructureKind } from "./structure";
 import { StructureChoice } from "./structure-choice";
+import { type StructureTab, StructureTabs } from "./structure-tabs";
 
 /**
  * A revision a calculation was made on (`CalculationContext.revision_id`), as the screen read it:
@@ -142,7 +140,7 @@ interface Chip {
 
 const FACT = "flex items-center gap-1.5";
 /**
- * What a state of the banner names — the project, the revision — before its value, in words
+ * What a state of the banner names — the revision — before its value, in words
  * (US-3790).
  */
 const STATE_NAME = "font-semibold";
@@ -246,7 +244,7 @@ function useRevisionName(): (revision: Pick<ListedRevision, "version_name">) => 
   return ({ version_name }) => version_name ?? t("currentRevision");
 }
 
-/** The revisions a menu offers, each by its name, the reference said so. */
+/** The bases a menu offers, each by its name, the reference said so. */
 function useRevisionOptions(): (revisions: readonly ListedRevision[]) => RevisionOption[] {
   const t = useTranslations("contextBanner");
   const nameOf = useRevisionName();
@@ -258,10 +256,11 @@ function useRevisionOptions(): (revisions: readonly ListedRevision[]) => Revisio
 }
 
 /**
- * The base of a comparison, on a grid that compares: the base chosen named — by its version name,
- * or as unnamed when the project does not list it —, with a link that lifts the comparison; and the
- * choice of a base among those offered, when there are some, whose button says the base chosen to a
- * screen reader.
+ * « Comparer à… », on a grid that compares (US-4200, US-2330): the button that offers the bases
+ * the grid may be compared to, which names the base chosen once there is one — « Comparée à
+ * "v1.0" » — and, beside it, the cross that lifts the comparison; « Écarts seulement » of the grid
+ * comes next to it while the grid compares (`FoldSlot`). A base the project does not list is named
+ * as unnamed, and lifted all the same.
  */
 function BaseFacts({
   base,
@@ -279,149 +278,164 @@ function BaseFacts({
   }
   const listed = revisions.find((revision) => revision.revision_id === chosen);
   const name = listed === undefined ? t("unnamedRevision") : nameOf(listed);
+  const text = chosen === undefined ? t("chooseBase") : t("comparedTo", { base: name });
   return (
-    <div className={FACT}>
-      <dt>
-        <GitCompareArrows aria-hidden="true" className={ICON} />
-        <span className="sr-only">{t("base")}</span>
-      </dt>
-      {chosen === undefined ? null : (
-        <dd className={FACT}>
-          {t("comparedTo", { base: name })}
-          <ChipLift lifts={[BASE_PARAMETER]} label={t("liftBase", { base: name })}>
-            <X aria-hidden="true" className="size-3" />
-          </ChipLift>
-        </dd>
-      )}
-      {options.length === 0 ? null : (
-        <dd>
+    <div className={`${FACT} ml-auto`}>
+      <dt className="sr-only">{t("base")}</dt>
+      <dd className="flex items-center rounded-md border bg-background">
+        {options.length === 0 ? (
+          <span className="px-2">{text}</span>
+        ) : (
           <BaseChoice
-            label={chosen === undefined ? t("chooseBase") : t("changeBase", { base: name })}
+            label={chosen === undefined ? text : t("changeBase", { base: name })}
+            text={text}
             options={options}
             chosen={chosen}
           />
-        </dd>
-      )}
+        )}
+        {chosen === undefined ? null : (
+          <ChipLift lifts={[BASE_PARAMETER]} label={t("liftBase", { base: name })}>
+            <X aria-hidden="true" className="size-3" />
+          </ChipLift>
+        )}
+      </dd>
+      {chosen === undefined ? null : <FoldSlot />}
     </div>
   );
 }
 
 /**
- * The revision read: its name, its status, the revision it is a copy of when it has one
- * (`source_version_name`, WF-IHM-0020), whether it is the reference; and, when the project has
- * others, the choice of the revision to read instead (US-2330), whose button says the revision read
- * to a screen reader, each revision named in its menu, the reference said so. The source is shown
- * whole at every width, never hidden nor cut; the description of the revision, formatted, is shown
- * flat under them, within a bounded height where it scrolls (WF-REV-0090, US-3750). On a narrow
- * window the banner wraps onto a second row, the facts of the revision wrap within it at 360
- * points, and the page scrolls when the window is too low for the floor of the grid under it
- * (US-0560).
+ * The revision read, named by the button that offers the others (US-4200, WF-IHM-0020): its version
+ * name, or for the revision under way « En cours » and the version name of the revision it is a
+ * copy of (`source_version_name`), in clear on the button and not in a tooltip alone; a padlock and
+ * « lecture seule » when the revision is read only — marked, or without any command of modification
+ * for the caller —, « référence » when it is the reference. Its menu lists the revisions of the
+ * project, each with its state, the revision under way with the one it is a copy of, and offers the
+ * description of the revision read, formatted, behind an entry « Description » (WF-REV-0090): the
+ * description no longer stands in the banner. Without the list of the revisions — the caller may
+ * read the revision and not the list —, the menu offers the revision read alone.
  */
 function RevisionFacts({
   revision,
-  revisions = [],
+  revisions,
+  readOnly,
 }: {
   readonly revision: Revision;
-  readonly revisions?: readonly ListedRevision[] | undefined;
+  readonly revisions: readonly ListedRevision[] | undefined;
+  readonly readOnly: boolean;
 }) {
   const t = useTranslations();
   const nameOf = useRevisionName();
-  const name = nameOf(revision);
-  const options = useRevisionOptions()(revisions);
-  // The revision read is offered too, checked; a project with no other has nothing to offer.
-  const offered = options.some((option) => option.revision_id !== revision.revision_id);
+  const name =
+    revision.version_name === null && revision.source_version_name !== null
+      ? t("contextBanner.currentFrom", { name: revision.source_version_name })
+      : nameOf(revision);
+  const detailOf = (listed: ListedRevision) => {
+    const status = t(`enums.RevisionStatus.${listed.status}`);
+    if (listed.is_reference) {
+      return t("contextBanner.revisionStateReference", { status });
+    }
+    return listed.version_name === null && listed.source_version_name !== null
+      ? t("contextBanner.revisionStateFrom", { status, name: listed.source_version_name })
+      : status;
+  };
+  const listed =
+    revisions === undefined || revisions.length === 0 ? [listedRevision(revision)] : revisions;
+  const { description } = revision;
   return (
-    <div className={`${FACT} flex-wrap gap-y-1`}>
-      <dt className={FACT}>
-        <GitBranch aria-hidden="true" className={ICON} />
-        <span className={STATE_NAME}>{t("contextBanner.revision")}</span>
-      </dt>
-      <dd className={FACT}>
-        {name}
-        {offered ? (
-          <ReadRevisionChoice
-            label={t("contextBanner.chooseRevision", { revision: name })}
-            options={options}
-            chosen={revision.revision_id}
-          />
-        ) : null}
+    <div className={`${FACT} min-w-0`}>
+      <dt className={STATE_NAME}>{t("contextBanner.revision")}</dt>
+      <dd className="min-w-0">
+        <ReadRevisionChoice
+          label={t("contextBanner.chooseRevision", {
+            revision: name,
+            readOnly: readOnly ? "true" : "false",
+            reference: revision.is_reference ? "true" : "false",
+          })}
+          name={name}
+          readOnly={readOnly ? t("contextBanner.readOnly") : undefined}
+          reference={revision.is_reference ? t("contextBanner.reference") : undefined}
+          options={listed.map((one) => ({
+            revision_id: one.revision_id,
+            text: nameOf(one),
+            detail: detailOf(one),
+          }))}
+          chosen={revision.revision_id}
+          description={
+            description == null || description === ""
+              ? undefined
+              : {
+                  text: description,
+                  entry: t("contextBanner.revisionDescription"),
+                  label: t("contextBanner.descriptionOf", { revision: name }),
+                }
+          }
+        />
       </dd>
-      <dd>
-        <Badge>{t(`enums.RevisionStatus.${revision.status}`)}</Badge>
-      </dd>
-      {revision.source_version_name === null ? null : (
-        <dd>{t("contextBanner.sourceRevision", { name: revision.source_version_name })}</dd>
-      )}
-      {revision.is_reference ? (
-        <dd>
-          <Badge variant="outline">{t("contextBanner.reference")}</Badge>
-        </dd>
-      ) : null}
-      {revision.description == null || revision.description === "" ? null : (
-        // Shown flat, not folded; a long one scrolls within its own height, so that it does not
-        // push the screen under the banner down. The banner comes before the title of the page: the
-        // headings of the text show as lines of text, so that the outline skips no level.
-        <dd className="w-full max-w-prose">
-          <span aria-hidden="true" className={STATE_NAME}>
-            {t("contextBanner.revisionDescription")}
-          </span>
-          <div
-            role="region"
-            aria-label={t("contextBanner.revisionDescription")}
-            tabIndex={0}
-            className="max-h-32 overflow-y-auto rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
-          >
-            <MarkdownView text={revision.description} headingsAsText />
-          </div>
-        </dd>
-      )}
     </div>
   );
 }
 
+/** The kinds of structure that have a tab of their own besides the project, in their order. */
+const TABBED: readonly Exclude<StructureKind, "main">[] = ["amendment", "risk"];
+
+/** The id of the term that names the row of tabs: the banner is one to a page. */
+const READS_ID = "context-reads";
+
 /**
- * The structure read, and the others of the revision offered when it has some — each named by its
- * label and whether it is merged, under the name of its kind but for the main one. A grid opened on
- * a differential, or on the own estimate of a risk, names it and its kind in a badge (WF-IHM-0020);
- * the main structure, which the head of the grid names already, is named to a screen reader alone —
- * and not at all when the revision has no other, nothing being offered.
+ * What the grid reads of its revision (US-4200, WF-IHM-0020): the tabs « Projet », « Avenants » and
+ * « Risques », the last two with their counts, none of a kind the revision lacks and none at all to
+ * a revision with neither (`StructureTabs`); on a differential or the own estimate of a risk, the
+ * active tab says its kind, and the button beside it names the one read and offers the others of
+ * its kind, a merged amendment or a consumed own estimate said so (`StructureChoice`). The word
+ * « structure » is no longer on the screen.
  */
 function StructureFacts({ structure }: { readonly structure: StructureChoices }) {
-  const t = useTranslations();
+  const t = useTranslations("contextBanner");
   const { read, listed } = structure;
-  if (read.kind === "main" && listed.length < 2) {
+  const ofKind = (kind: StructureKind) => listed.filter((one) => one.kind === kind);
+  const offered = TABBED.filter((kind) => ofKind(kind).length > 0);
+  if (offered.length === 0) {
     return null;
   }
-  const option = ({ structure_id, label, kind, is_merged }: ListedStructure) => ({
-    structure_id,
-    kind,
-    text: is_merged ? t("contextBanner.mergedStructure", { label }) : label,
-  });
-  const groups = runsOfKind(listed).map(({ kind, structures }) => ({
-    name: kind === "main" ? undefined : t(`enums.StructureKind.${kind}`),
-    options: structures.map(option),
-  }));
+  const main = ofKind("main")[0] ?? read;
+  const tabs: StructureTab[] = [
+    { kind: "main", target: main, text: t("tabs.main"), count: undefined, label: t("tabs.main") },
+    ...offered.map((kind) => {
+      const structures = ofKind(kind);
+      const [first = read] = structures;
+      return {
+        kind,
+        target: read.kind === kind ? read : first,
+        text: t(`tabs.${kind}`),
+        count: structures.length,
+        label: t(`tabNames.${kind}`, { count: structures.length }),
+      };
+    }),
+  ];
+  const { kind } = read;
   return (
     <div className={FACT}>
-      <dt>
-        <Layers aria-hidden="true" className={ICON} />
-        <span className="sr-only">{t("contextBanner.structure")}</span>
+      <dt id={READS_ID} className="sr-only">
+        {t("reads")}
       </dt>
-      <dd className={read.kind === "main" ? "sr-only" : undefined}>{read.label}</dd>
-      {read.kind === "main" ? null : (
-        <dd>
-          <Badge variant="outline">{t(`enums.StructureKind.${read.kind}`)}</Badge>
-        </dd>
-      )}
-      {listed.length > 1 ? (
-        <dd>
+      <dd>
+        <StructureTabs labelledBy={READS_ID} tabs={tabs} active={kind} />
+      </dd>
+      {kind === "main" ? null : (
+        <dd className="min-w-0">
           <StructureChoice
-            label={t("contextBanner.chooseStructure", { structure: read.label })}
-            groups={groups}
+            label={t("chooseOfKind", { kind, label: read.label })}
+            name={read.label}
+            options={ofKind(kind).map(({ structure_id, label, is_merged }) => ({
+              structure_id,
+              kind,
+              text: is_merged ? t("consumed", { kind, label }) : label,
+            }))}
             chosen={read.structure_id}
           />
         </dd>
-      ) : null}
+      )}
     </div>
   );
 }
@@ -462,7 +476,7 @@ export function ContextBanner({
     <PendingAddress>
       <section
         aria-label={t("contextBanner.label")}
-        className="flex min-h-10 flex-wrap items-center gap-x-4 gap-y-1 border-b bg-muted px-5 py-1.5 text-xs text-foreground"
+        className="flex min-h-8 flex-wrap items-center gap-x-4 gap-y-1 border-b bg-muted px-5 py-0.5 text-xs text-foreground"
       >
         <ShowProject
           project={{
@@ -472,35 +486,22 @@ export function ContextBanner({
             state: project.state,
           }}
         />
-        <dl className="flex max-w-full min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
-          <div className={FACT}>
-            <dt className={FACT}>
-              <Folder aria-hidden="true" className={ICON} />
-              <span className={STATE_NAME}>{t("contextBanner.project")}</span>
-            </dt>
-            <dd className="font-medium">{project.label}</dd>
-          </div>
+        <dl className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
           {revision === undefined ? null : (
-            <RevisionFacts revision={revision} revisions={revisions} />
+            <RevisionFacts revision={revision} revisions={revisions} readOnly={readOnly} />
           )}
           {structure === undefined ? null : <StructureFacts structure={structure} />}
-          {base === undefined ? null : <BaseFacts base={base} revisions={revisions} />}
           {computedOn === undefined || computedOn.revisionId === revision?.revision_id ? null : (
             <ComputedOnFacts computedOn={computedOn} />
           )}
+          {base === undefined ? null : <BaseFacts base={base} revisions={revisions} />}
         </dl>
-        {readOnly ? (
-          <p className={`${FACT} font-medium`}>
-            <Lock aria-hidden="true" className={ICON} />
-            {t("contextBanner.readOnly")}
-          </p>
-        ) : null}
         {chips.length === 0 ? null : (
-          <ul aria-label={t("contextBanner.filters")} className="ml-auto flex flex-wrap gap-1.5">
+          <ul aria-label={t("contextBanner.filters")} className="flex basis-full flex-wrap gap-1.5">
             {chips.map(({ name, text, lifts }) => (
               <li
                 key={name}
-                className="flex h-6 items-center gap-1.5 rounded-full border bg-background pr-1 pl-2"
+                className="flex h-6 items-center gap-1.5 rounded-full border bg-background pl-2"
               >
                 <Filter aria-hidden="true" className={ICON} />
                 {text}

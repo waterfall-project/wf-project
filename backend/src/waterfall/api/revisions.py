@@ -113,6 +113,9 @@ def structure_body(view: StructureView) -> dict[str, Any]:
             # null for any other (US-3050, EP-30); whether an own estimate is pruned, null for
             # any other structure.
             "is_up_to_date": view.is_up_to_date,
+            # The instant since which it is out of date, null for any structure that is not, and
+            # for one out of date since before the service kept it (US-4230, #5975).
+            "out_of_date_since": view.out_of_date_since,
             "is_pruned": view.is_pruned,
             "available_commands": _commands(view.commands),
             "lock_version": view.lock_version,
@@ -254,6 +257,18 @@ def described(
                 ),
                 "source_revision_id": view.source_revision_id,
                 "source_version_name": view.source_version_name,
+                # The course of the differentials, as the revisions read it (US-4250, #5976).
+                "differentials": [
+                    {
+                        "lineage_id": each.lineage_id,
+                        "structure_id": each.structure_id,
+                        "label": each.label,
+                        "created_revision_id": each.created_revision_id,
+                        "outcome": each.outcome,
+                        "ended_revision_id": each.ended_revision_id,
+                    }
+                    for each in view.differentials
+                ],
                 "available_commands": _commands(view.commands),
                 "audit": {
                     "created_at": view.created_at,

@@ -15,6 +15,7 @@
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { banner } from "./banner";
 import { LOADED, MARKING, WORKING } from "./bounds";
 import { columnsOf } from "./columns";
 import { openHydrated } from "./hydration";
@@ -110,6 +111,96 @@ test("the revisions of a project, the history and the commands, no list of struc
   await expect(main.getByRole("table", { name: "Mise à jour des taux proposée" })).toHaveCount(0);
 });
 
+test("the panel of what depends on the project stands above the history, each line saying its state [US-4230] @shared", async ({
+  page,
+}) => {
+  await openHydrated(page, `/projects/${PROJECT}/revisions?revision_id=${REVISION}`);
+  const main = page.getByRole("main");
+  const panel = main.getByRole("table", { name: "Ce qui dépend du projet" });
+  await expect(panel).toBeVisible();
+  const amendment = panel.getByRole("row").filter({ hasText: "Avenant 2 — reprise des essais" });
+  await expect(amendment.getByRole("link")).toBeVisible();
+  // Up to date on both sides: the fake back's example says so, and the witness took the amendment 2
+  // over out of date, then updated it after the last write of the main structure (mockwitness).
+  await expect(amendment).toContainText("À jour");
+  await expect(amendment).not.toContainText("À actualiser");
+  // Above the history: the panel is read first.
+  const above = await panel.boundingBox();
+  const below = await main.getByRole("table", { name: "Historique des révisions" }).boundingBox();
+  expect(above?.y).toBeLessThan(below?.y ?? 0);
+  // No word of branch, merge or base in it.
+  await expect(panel).not.toContainText(/branche|fusion|base\b/i);
+});
+
+/** The colour a class of the theme paints a stroke in, as the page computes it. */
+async function stroked(page: Page, classes: string): Promise<string> {
+  return page.evaluate((named) => {
+    const probe = document.createElement("span");
+    probe.className = named;
+    document.body.append(probe);
+    const value = getComputedStyle(probe).stroke;
+    probe.remove();
+    return value;
+  }, classes);
+}
+
+// The graph of the history (US-4250), against the fake back: its history carries the first
+// amendment, created and merged in the reference, and the second, created there and carried by the
+// current revision. Each row draws its own graph: only a laid-out page shows that the strokes of
+// rows of different heights meet, and the colours each mode gives the tokens.
+for (const mode of ["light", "dark"] as const) {
+  test.describe(`the graph of the history, in ${mode} mode`, () => {
+    test.use({ colorScheme: mode });
+
+    test(`its strokes run from one row to the next whatever their heights, in the tokens of the theme [US-4250]`, async ({
+      page,
+    }) => {
+      await openHydrated(page, `/projects/${PROJECT}/revisions`);
+      const history = page
+        .getByRole("main")
+        .getByRole("table", { name: "Historique des révisions" });
+      await expect(history.getByRole("columnheader").first()).toHaveText("Parcours");
+      const rows = history.getByRole("row");
+      await expect(rows).toHaveCount(4);
+      const boxes = [];
+      for (const at of [1, 2, 3]) {
+        const cell = rows.nth(at).getByRole("cell").first();
+        const graph = cell.locator("svg[aria-hidden='true']").first();
+        const [outer, drawn] = [await cell.boundingBox(), await graph.boundingBox()];
+        if (outer === null || drawn === null) {
+          throw new Error(`the row ${String(at)} of the history draws no graph`);
+        }
+        // The graph covers its whole cell, from its top edge to its bottom one.
+        expect(drawn.y).toBeLessThanOrEqual(outer.y);
+        expect(drawn.y + drawn.height).toBeGreaterThanOrEqual(outer.y + outer.height);
+        boxes.push({ top: drawn.y, bottom: drawn.y + drawn.height, height: outer.height });
+      }
+      // The rows differ in height — two amendments said in the reference, one in the current
+      // revision —, and the graph of each meets the next.
+      expect(new Set(boxes.map((box) => Math.round(box.height))).size).toBeGreaterThan(1);
+      for (const [above, below] of [
+        [boxes[0], boxes[1]],
+        [boxes[1], boxes[2]],
+      ]) {
+        expect(above?.bottom).toBeGreaterThanOrEqual(below?.top ?? Number.POSITIVE_INFINITY);
+      }
+      // The trunk and the lanes in the colours the theme gives their tokens in this mode.
+      const trunk = rows.nth(1).locator("svg g.stroke-muted-foreground > line").first();
+      expect(await trunk.evaluate((line) => getComputedStyle(line).stroke)).toBe(
+        await stroked(page, "stroke-muted-foreground"),
+      );
+      const lane = rows.nth(1).locator("svg g.stroke-chart-2").first();
+      expect(await lane.evaluate((group) => getComputedStyle(group).stroke)).toBe(
+        await stroked(page, "stroke-chart-2"),
+      );
+      // The column « Avenants » says the same in words.
+      await expect(rows.nth(1)).toContainText(
+        "Avenant 2 — reprise des essais\u00a0: repris, créé dans «\u00a0Référence\u00a0»",
+      );
+    });
+  });
+}
+
 test("« Comparer à la révision lue » leads a marked revision of the history to the grid chosen, that revision as its base (US-2370) [WF-IHM-0010-A]", async ({
   page,
 }) => {
@@ -136,11 +227,6 @@ test("« Comparer à la révision lue » leads a marked revision of the history 
 // finish is played on a project of the run, below.
 const BASE = `/projects/${PROJECT}/revisions/${REVISION}`;
 const REFERENCE_PARAMETER = "base_revision_id=[0-9a-f-]{36}";
-
-/** The banner of the reading context. */
-function banner(page: Page): Locator {
-  return page.getByRole("region", { name: "Contexte de lecture" });
-}
 
 /**
  * Reach a cell of a grid by the arrows of the keyboard alone, from the cell of another: each press
@@ -185,7 +271,7 @@ async function compareToReference(page: Page, screen: string): Promise<Compared>
     .getByRole("definition")
     .filter({ hasText: /^Comparée à / });
   await expect(comparedTo).toHaveCount(0);
-  await banner(page).getByRole("button", { name: "Choisir une base de comparaison" }).click();
+  await banner(page).getByRole("button", { name: "Comparer à…" }).click();
   // The reference of the project is the one of the bases that says so: « Référence » itself against
   // the fake back, the offer v1.0 designated in the witness of the service.
   const reference = page.getByRole("menuitemradio", { name: /\(référence\)$/ });
@@ -270,9 +356,7 @@ test("the comparison of the current revision of PRJ-001 to its reference on the 
     .click();
   await expect(page).toHaveURL(`${BASE}/estimate`, { timeout: WORKING });
   await expect(comparedTo).toHaveCount(0);
-  await expect(
-    banner(page).getByRole("button", { name: "Choisir une base de comparaison" }),
-  ).toBeVisible();
+  await expect(banner(page).getByRole("button", { name: "Comparer à…" })).toBeVisible();
 });
 
 test("the comparison of the current revision of PRJ-001 to its reference on the planning, the branches without difference folded, then on the remaining to commit with the same base @shared [WF-IHM-0010-A] [WF-IHM-0020-A] [WF-IHM-0170-A]", async ({

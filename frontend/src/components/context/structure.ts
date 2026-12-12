@@ -6,8 +6,8 @@
  * differential that prepares an amendment, the own estimate of a risk —, the main one when the
  * address names none. The planning and the estimate read the structure named (`grid-screen.ts`);
  * the remaining to commit, the main one alone (WF-RAE-0040). The banner of the reading context
- * names the structure read and offers the others of the revision, in the order the server lists
- * them (WF-IHM-0020, WF-REV-0100).
+ * offers them by kind, in tabs, and names the differential or the own estimate read beside them,
+ * among those of its kind in the order the server lists them (US-4200, WF-IHM-0020, WF-REV-0100).
  *
  * Pure, and neither server nor client: the page reads the address, the choice writes it.
  */
@@ -68,26 +68,6 @@ export function listedStructure({
     is_up_to_date: is_up_to_date ?? null,
     is_pruned: is_pruned ?? null,
   };
-}
-
-/**
- * The structures of a kind that follow one another, in the order the server lists them — the main
- * one, the differentials, the own estimates of the risks —, never reordered: a kind that comes back
- * later starts a run of its own.
- */
-export function runsOfKind(
-  listed: readonly ListedStructure[],
-): { readonly kind: StructureKind; readonly structures: readonly ListedStructure[] }[] {
-  const runs: { kind: StructureKind; structures: ListedStructure[] }[] = [];
-  for (const structure of listed) {
-    const last = runs.at(-1);
-    if (last?.kind === structure.kind) {
-      last.structures.push(structure);
-    } else {
-      runs.push({ kind: structure.kind, structures: [structure] });
-    }
-  }
-  return runs;
 }
 
 /**

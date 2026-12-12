@@ -63,9 +63,13 @@ of the object storage (x-capacities). */}}
   | trimSuffix "\n" -}}
 {{- end -}}
 
-{{/* What Prometheus collects: the jobs of the Compose (prometheus.yml), each component found by its
-headless Service in the namespace of the release, in HTTP (TFX-09); and the Alertmanager it sends the
-alerts to, in HTTPS, its certificate checked against the root written beside its own (US-2840). */}}
+{{/* What Prometheus collects: the jobs of the Compose (prometheus.yml), the front, the API and the
+worker each found by its headless Service in the namespace of the release, in HTTP (TFX-09); Garage,
+when the chart deploys it, and Keycloak (US-4410) at their Services, in HTTPS, their certificates
+checked against the root written beside its own — Garage through its proxy, with the token of the
+metrics, a key of the Secret of the platform that the pod mounts (prometheus.yaml); PostgreSQL and
+Redis, when the chart deploys them, through their exporters, in HTTP (TFX-09); and the Alertmanager
+it sends the alerts to, in HTTPS too (US-2840). */}}
 {{- define "waterfall.prometheusConfiguration" -}}
 {{- $port := include "waterfall.wholeNumber" (list "metrics.port" .Values.metrics.port) -}}
 global:
@@ -91,4 +95,71 @@ scrape_configs:
         type: A
         port: {{ ternary "8000" $port (eq $component "api") }}
 {{- end }}
+{{- if .Values.storage.enabled }}
+  - job_name: storage
+    scheme: https
+    tls_config:
+      ca_file: /tls/ca.crt
+    authorization:
+      credentials_file: {{ include "waterfall.storageMetricsToken" . }}
+    static_configs:
+      - targets: [{{ printf "%s:3903" (include "waterfall.name" (list $ "storage")) }}]
+{{- end }}
+  - job_name: keycloak
+    metrics_path: /auth/metrics
+    scheme: https
+    tls_config:
+      ca_file: /tls/ca.crt
+    static_configs:
+      - targets: [{{ printf "%s:9000" (include "waterfall.name" (list $ "keycloak")) }}]
+{{- if .Values.postgresql.enabled }}
+  - job_name: postgres
+    static_configs:
+      - targets: [{{ printf "%s:9187" (include "waterfall.name" (list $ "postgres-exporter")) }}]
+{{- end }}
+{{- if .Values.redis.enabled }}
+  - job_name: redis
+    static_configs:
+      - targets: [{{ printf "%s:9121" (include "waterfall.name" (list $ "redis-exporter")) }}]
+{{- end }}
+{{- end -}}
+
+{{/* Where Prometheus reads the token of the metrics of Garage, the Compose's path. */}}
+{{- define "waterfall.storageMetricsToken" -}}
+/run/secrets/storage-metrics-token
+{{- end -}}
+
+{{/* The NetworkPolicy of an exporter (#6103), as the one of Keycloak keeps its management: its port
+of metrics, in HTTP, opened to the pods of the Prometheus of the chart alone — or, when the
+operator's collects (prometheus.enabled false), to the peers prometheus.exportersFrom gives, and to
+no pod without them. Its /probe?target=, which reaches any address it is given, and its metrics are
+thus nobody else's: (list $ "postgres-exporter" 9187). */}}
+{{- define "waterfall.exporterPolicy" -}}
+{{- $ := index . 0 -}}
+{{- $component := index . 1 -}}
+{{- $collectors := $.Values.prometheus.exportersFrom -}}
+{{- if $.Values.prometheus.enabled -}}
+{{- $collectors = list (dict "podSelector" (dict "matchLabels" (include "waterfall.selector" (list $ "prometheus") | fromYaml))) -}}
+{{- end -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "waterfall.name" (list $ $component) }}
+  labels:
+    {{- include "waterfall.labels" (list $ $component) | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "waterfall.selector" (list $ $component) | nindent 6 }}
+  policyTypes: [Ingress]
+  {{- if $collectors }}
+  ingress:
+    - from:
+        {{- toYaml $collectors | nindent 8 }}
+      ports:
+        - { protocol: TCP, port: {{ index . 2 }} }
+  {{- else }}
+  # No rule: nothing enters.
+  ingress: []
+  {{- end }}
 {{- end -}}

@@ -19,6 +19,8 @@ import { createContext, useContext } from "react";
 import type { components } from "@/api/generated/schema";
 import type { Outcome } from "@/api/problem";
 
+import type { Settled } from "./own-estimate-settle";
+
 type NodesWritten = components["schemas"]["NodesWritten"];
 type EditableField = components["schemas"]["EditableField"];
 
@@ -81,20 +83,64 @@ export function useEntryGuard(): EntryGuard {
 }
 
 /**
- * The refusal of a write the update withholds, as the service words its own
- * (`STATE_FORBIDS_OPERATION`, `own_estimate_up_to_date`): the screen says it through the notice of
- * the write, and presents the report of the update by its side.
+ * The update of the amendment a grid reads, run ahead of the writes of that grid (US-4240): the
+ * contractualisation asks it of the screen of the grid (`own-estimate-entry.tsx`), so that an entry
+ * made while it runs waits for it and is written after it, from the counters it moved on to, rather
+ * than leaving against a structure being updated. None outside such a screen: the command settles
+ * the update itself.
  */
-export function withheld<T>(): Outcome<T> {
+export type StructureUpdate = () => Promise<Settled>;
+
+const UpdateContext = createContext<StructureUpdate | undefined>(undefined);
+
+/** The provider of the update of the amendment a grid reads. */
+export const StructureUpdateProvider = UpdateContext.Provider;
+
+/** The update of the amendment the screen's grid reads, run ahead of its writes; none outside. */
+export function useStructureUpdate(): StructureUpdate | undefined {
+  return useContext(UpdateContext);
+}
+
+/**
+ * The refusal of a write the update withholds, as the service words its own
+ * (`STATE_FORBIDS_OPERATION`, `own_estimate_up_to_date`; for an amendment, `structure_up_to_date`):
+ * the screen says it through the notice of the write, and presents the report of the update by its
+ * side.
+ */
+export function withheld<T>(
+  condition: "own_estimate_up_to_date" | "structure_up_to_date" = "own_estimate_up_to_date",
+): Outcome<T> {
   return {
     kind: "conflict",
     problem: {
       code: "STATE_FORBIDS_OPERATION",
       status: 409,
-      params: { missing_condition: "own_estimate_up_to_date" },
+      params: { missing_condition: condition },
     },
     conflictingObjectId: null,
   };
+}
+
+/** The writes held back that the screen tells itself (`heldBack`), by their identity. */
+const toldAbove = new WeakSet<Outcome<unknown>>();
+
+/**
+ * The refusal of a write held back once the update is applied — a write of a function, which
+ * cannot go again from the counters read: the screen says itself that the structure was updated
+ * and to enter it again, and the grid tells nothing of it but reads its page anew (`toldByScreen`),
+ * so that the one notice is not contradicted by a refusal saying the structure not up to date.
+ */
+export function heldBack<T>(
+  condition: "own_estimate_up_to_date" | "structure_up_to_date",
+): Outcome<T> {
+  const outcome = withheld<T>(condition);
+  toldAbove.add(outcome);
+  return outcome;
+}
+
+/** Whether a refusal is a write held back that the screen tells itself (`heldBack`). */
+export function toldByScreen(outcome: Outcome<unknown>): boolean {
+  return toldAbove.has(outcome);
 }
 
 /**

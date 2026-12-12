@@ -130,6 +130,11 @@ from waterfall.core.planning.interface.indicator_tasks import (
     tasks_for_indicators as tasks_for_indicators,
 )
 
+# ``inventory`` (US-4420/L1): the size of the largest current revision, for the business metrics.
+from waterfall.core.planning.interface.inventory import (
+    largest_current_revision_nodes as largest_current_revision_nodes,
+)
+
 # ``kept_readings`` (US-2270/L1): the reading of a structure of a marked revision, kept.
 from waterfall.core.planning.interface.kept_readings import (
     KeptReading as KeptReading,
@@ -303,7 +308,16 @@ from waterfall.core.planning.interface.paste import (
 # ``paste_shown`` (US-3950/L1; US-3970/L1; US-3990/L1): what the grid of a paste shows, what its
 # plan tells of the columns, writes and refuses, its confirmation and what it wrote.
 from waterfall.core.planning.interface.paste_shown import (
+    ESTIMATE_GRID as ESTIMATE_GRID,
+)
+from waterfall.core.planning.interface.paste_shown import (
     LINE_COMPUTED as LINE_COMPUTED,
+)
+from waterfall.core.planning.interface.paste_shown import (
+    PLANNING_GRID as PLANNING_GRID,
+)
+from waterfall.core.planning.interface.paste_shown import (
+    REMAINING_GRID as REMAINING_GRID,
 )
 from waterfall.core.planning.interface.paste_shown import (
     CopiedRows as CopiedRows,

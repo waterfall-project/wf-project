@@ -52,6 +52,7 @@ import {
   PLANNING_KINDS,
   PLANNING_SORT_COLUMNS,
 } from "@/components/grid/planning";
+import { exchangesView, exportMenuView } from "@/components/exchanges/exchanges-link";
 import type { ProjectReading } from "@/components/context/reading";
 import { hoursOfDay } from "@/components/gantt/scale";
 import { PlanningGrid, type PlanningGridProps } from "@/components/grid/planning-grid";
@@ -60,13 +61,18 @@ import type { ChoiceOption } from "@/components/grid/row-choices";
 import { OwnEstimateScope } from "@/components/revisions/own-estimate-scope";
 import { StructureCommands } from "@/components/revisions/structure-commands";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
+import type { HeaderViews } from "@/components/shell/header-views";
 import { PageHeader, Screen } from "@/components/shell/page-header";
+import { leafOf } from "@/navigation/functions";
 import type { PageSearchParams } from "@/navigation/context";
 
 import { screenMetadata } from "../../../../../title";
 import { gridAddress, provenanceOf, readGridScreen } from "../grid-screen";
 import type { RevisionParams } from "../page";
 import { GridCard } from "@/components/shell/grid-card";
+
+/** The imports and exports of the project, a leaf of the planning with a screen of its own. */
+const EXCHANGES = leafOf("FBS-4.3.4");
 
 /** Title the tab with the function, and with the project. */
 export async function generateMetadata({
@@ -84,9 +90,13 @@ export async function generateMetadata({
 function PlanningHeader({
   label,
   totals,
+  exchanges,
+  exportMenu,
 }: {
   readonly label: string;
   readonly totals: NodeTotals;
+  readonly exchanges: HeaderViews["exchanges"];
+  readonly exportMenu: HeaderViews["exportMenu"];
 }) {
   const t = useTranslations();
   return (
@@ -94,6 +104,7 @@ function PlanningHeader({
       title={t("functions.planning")}
       icon={FUNCTION_ICONS.planning}
       subtitle={t("planningGrid.summary", { structure: label, tasks: totals.task_count })}
+      views={{ exchanges, exportMenu }}
     />
   );
 }
@@ -188,22 +199,42 @@ export default async function PlanningPage({
         difference={screen.difference}
       />
       <Screen density={FUNCTION_DENSITY.planning} fill>
-        <PlanningHeader label={screen.label} totals={screen.nodes.totals} />
-        <StructureCommands
-          structure={screen.structures?.read}
-          version={screen.structureVersion}
-          commands={screen.commands}
-          mergeOffer={findOffer(
-            screen.reading.revision?.available_commands ?? [],
-            "merge_structure",
+        <PlanningHeader
+          label={screen.label}
+          totals={screen.nodes.totals}
+          exchanges={exchangesView(
+            screen.reading.project,
+            screen.reading.revision,
+            "ms_project_schedule",
+            at.context,
+            EXCHANGES,
           )}
-          revision={revision}
+          exportMenu={exportMenuView(
+            screen.reading.revision,
+            "ms_project_schedule",
+            screen.read.structure_id,
+          )}
         />
+        {/* The commands under the update of the amendment, which its contractualisation runs first
+            ahead of the entries of the grid (US-4240). */}
         <OwnEstimateScope
           structure={screen.read}
           commands={screen.commands}
           gated={screen.gated}
           revision={revision}
+          version={screen.structureVersion}
+          head={
+            <StructureCommands
+              structure={screen.structures?.read}
+              version={screen.structureVersion}
+              commands={screen.commands}
+              mergeOffer={findOffer(
+                screen.reading.revision?.available_commands ?? [],
+                "merge_structure",
+              )}
+              revision={revision}
+            />
+          }
         >
           <GridCard fill>
             <PlanningWithGantt

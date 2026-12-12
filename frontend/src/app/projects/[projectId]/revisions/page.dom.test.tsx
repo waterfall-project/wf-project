@@ -51,6 +51,10 @@ beforeEach(() => {
     "GET /projects/{project_id}/revisions": "revisions",
     "GET /reference/activities": "activities",
     "GET /projects/{project_id}/revisions/{revision_id}": "revision",
+    "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures",
+    "GET /projects/{project_id}/risks": "risks",
+    "GET /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rebase":
+      "structure_rebase_report_risk",
   };
 });
 

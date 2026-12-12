@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { leafOf } from "@/navigation/functions";
 import { type FakeAnswers, fakeClient } from "@/test/fixtures";
@@ -36,7 +37,7 @@ const NODES = "GET /projects/{project_id}/revisions/{revision_id}/structures/{st
 function html(page: ReactNode): string {
   return renderToStaticMarkup(
     <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
-      {page}
+      <TaskTracker>{page}</TaskTracker>
     </NextIntlClientProvider>,
   );
 }
@@ -108,9 +109,10 @@ describe("the leaves with a screen of their own", () => {
     ]).toEqual([undefined, undefined, undefined]);
   });
 
-  it("is led to from the head of the estimate, by its name, in the same context: the workload and the spending projection of the project [WF-DEV-0100-A]", async () => {
+  it("is led to from the head of the estimate, by its short label, in the same context: the workload and the spending projection of the project [WF-DEV-0100-A]", async () => {
     const found = links(html(await EstimatePage({ params: PARAMS, searchParams: SEARCH })));
-    expect(found[nameOf("FBS-4.4.4")]).toBe(`${leafHref("workload")}&basis=reference_budget`);
-    expect(found[nameOf("FBS-4.4.5")]).toBe(`${leafHref("spending")}&basis=reference_budget`);
+    // The short label of the button of the header (US-4320), its full name in its tooltip.
+    expect(found.Workload).toBe(`${leafHref("workload")}&basis=reference_budget`);
+    expect(found.Spending).toBe(`${leafHref("spending")}&basis=reference_budget`);
   });
 });

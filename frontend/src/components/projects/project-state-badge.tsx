@@ -55,10 +55,16 @@ const STATES: Readonly<Record<ProjectState, StateStyle>> = {
 export interface ProjectStateBadgeProps {
   readonly state: ProjectState;
   readonly className?: string | undefined;
+  /**
+   * Where it sits: `page` (the default) fills it with the colour of its state; `menu` — the side
+   * bar's header, on its dark blue — draws the icon and the word in the muted text of the menu,
+   * with no fill (#5649, US-4210).
+   */
+  readonly variant?: "page" | "menu" | undefined;
 }
 
 /** Render the state of a project: its word, its icon and its colour. */
-export function ProjectStateBadge({ state, className }: ProjectStateBadgeProps) {
+export function ProjectStateBadge({ state, className, variant = "page" }: ProjectStateBadgeProps) {
   const t = useTranslations("enums.ProjectState");
   const { icon: Icon, tone } = STATES[state];
   return (
@@ -66,8 +72,8 @@ export function ProjectStateBadge({ state, className }: ProjectStateBadgeProps) 
       role="img"
       aria-label={t(state)}
       className={cn(
-        "inline-flex w-fit shrink-0 items-center gap-1 overflow-hidden rounded-full px-2 py-px text-xs font-medium whitespace-nowrap",
-        tone,
+        "inline-flex w-fit shrink-0 items-center gap-1 overflow-hidden text-xs font-medium whitespace-nowrap",
+        variant === "menu" ? "text-sidebar-muted-foreground" : cn("rounded-full px-2 py-px", tone),
         className,
       )}
     >

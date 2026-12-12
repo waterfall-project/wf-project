@@ -10,7 +10,8 @@
  * clear of the header and of the totals, and the cell takes the focus once rendered: the rows are
  * virtualized, and the row of the active cell stays rendered however far the grid scrolls
  * (`kept`, `useRowWindow`), so that the focus never falls to the page. The cell focused, by the
- * keyboard or the pointer, is the active one; Space scrolls nothing.
+ * keyboard or the pointer, is the active one; Space scrolls nothing. The keys that move and enter
+ * are read from the register of the keys (`shortcuts.ts`, US-4340), which the panel lists.
  *
  * Enter or F2 enters a cell that takes an entry, a character typed starts its entry with it, and
  * a double click enters it. Once validated, the cursor goes on (`CellEditor`): Tab along the row,
@@ -54,6 +55,7 @@ import {
   useState,
 } from "react";
 
+import { pressedKeys, pressesKey } from "@/components/commands/shortcuts";
 import { noteMessage } from "@/components/notices/message-history";
 import { useShownProjectLabel } from "@/components/shell/shown-project";
 import { isPadDecimal, padDecimalPoint } from "@/i18n/format";
@@ -62,6 +64,8 @@ import type { Locale } from "@/i18n/locale";
 import { type EntryMove, useProblemText } from "./cell-editor";
 import {
   type EntryProblem,
+  firstChoice,
+  flipsBetween,
   parsedEntry,
   shownEntry,
   startingText,
@@ -140,6 +144,17 @@ function clamp(value: number, low: number, high: number): number {
   return Math.max(low, Math.min(value, high));
 }
 
+/**
+ * The keys that move the cursor, as `event.key` names them, from the register: by a cell, by a
+ * screenful, to the ends of the row, to the first and the last row (`shortcuts.ts`).
+ */
+const MOVING_KEYS: ReadonlySet<string> = new Set([
+  ...pressedKeys("moveCell"),
+  ...pressedKeys("movePage"),
+  ...pressedKeys("moveRowEnds"),
+  ...pressedKeys("moveGridEnds"),
+]);
+
 /** The keys that move the cursor by a step, and how far: rows, columns. */
 function stepOf(key: string, page: number): { readonly rows: number; readonly columns: number } {
   const steps: Readonly<Record<string, { readonly rows: number; readonly columns: number }>> = {
@@ -164,7 +179,38 @@ export function moved(
   key: string,
   ctrl: boolean,
   at: CellPosition,
-  bounds: { readonly rows: number; readonly columns: readonly string[]; readonly page: number },
+  bounds: GridBounds,
+): CellPosition | undefined {
+  return MOVING_KEYS.has(key) ? movedBy(key, ctrl, at, bounds) : undefined;
+}
+
+/**
+ * The rows, the columns shown and the rows of a screenful of a grid the cursor moves in, and
+ * whether the grid ends with its empty row, one position more under the last row (US-4450).
+ */
+interface GridBounds {
+  readonly rows: number;
+  readonly columns: readonly string[];
+  readonly page: number;
+  readonly entry?: boolean | undefined;
+}
+
+/**
+ * The last row a key moves the cursor to: the empty row of a grid that ends with one (US-4450) by
+ * the down arrow alone, and from it by the keys that move within it; Page Down and Ctrl+End stop at
+ * the last row of the answer, as Page Up and Ctrl+Home at the first.
+ */
+function lastRow(key: string, at: CellPosition, bounds: GridBounds): number {
+  const entered = bounds.entry === true && (key === "ArrowDown" || at.row >= bounds.rows);
+  return entered ? bounds.rows : bounds.rows - 1;
+}
+
+/** Where a key of those that move takes the cursor (`moved`). */
+function movedBy(
+  key: string,
+  ctrl: boolean,
+  at: CellPosition,
+  bounds: GridBounds,
 ): CellPosition | undefined {
   const last = bounds.columns.length - 1;
   // Ctrl+Home and Page Up stop at the first row, as in a spreadsheet: only the up arrow reaches the
@@ -172,8 +218,9 @@ export function moved(
   // the grid, the header's.
   const toRows = key === "PageDown" || (ctrl && (key === "Home" || key === "End"));
   const header = key === "ArrowUp" || bounds.rows === 0 || (at.row === HEADER_ROW && !toRows);
+  const bottom = lastRow(key, at, bounds);
   const to = (row: number, column: number): CellPosition => ({
-    row: clamp(row, header ? HEADER_ROW : 0, bounds.rows - 1),
+    row: clamp(row, header ? HEADER_ROW : 0, bottom),
     column: bounds.columns[clamp(column, 0, last)] ?? at.column,
   });
   if (key === "Home" || key === "End") {
@@ -185,6 +232,9 @@ export function moved(
     ? undefined
     : to(at.row + step.rows, bounds.columns.indexOf(at.column) + step.columns);
 }
+
+/** The keys that enter a cell, as `event.key` names them: Enter, F2 (`SHORTCUTS.enterCell`). */
+const ENTRY_KEYS = pressedKeys("enterCell");
 
 /** What `event.key` is for a dead key, which waits for the next key to compose a character. */
 const DEAD_KEY = "Dead";
@@ -199,8 +249,18 @@ export function triesEntry(event: {
   readonly altKey: boolean;
   readonly getModifierState: (key: "AltGraph") => boolean;
 }): boolean {
-  if (event.key === "Enter" || event.key === "F2") {
+  if (ENTRY_KEYS.includes(event.key)) {
     return true;
+  }
+  // The key of the panel of the shortcuts is the panel's, not a character typed: it opens the panel
+  // over the cell, and no entry.
+  if (
+    pressesKey("shortcutsPanel", event.key) &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey
+  ) {
+    return false;
   }
   // A dead key (« ^ », « ¨ ») types nothing yet: it opens the entry, which the character composed
   // with the next key then fills.
@@ -232,6 +292,9 @@ export interface Cursor {
   readonly set: Dispatch<SetStateAction<CellPosition>>;
 }
 
+/** Where the cursor set on the empty row is kept: past any row, which its bounds bring back. */
+const ENTRY_ROW = Number.MAX_SAFE_INTEGER;
+
 /**
  * The active cell of a grid, first on the first row, at its first column; it stays within the
  * answer — in the header when the answer has no row — and among the columns shown, whatever they
@@ -241,18 +304,27 @@ export function useCursor<Row extends RowData, Sort extends string, Totals>(
   config: GridConfig<Row, Sort, Totals>,
   rows: number,
   columns: readonly { readonly id: string }[],
+  entry = false,
 ): Cursor {
   const [cursor, set] = useState<CellPosition>(() => ({
     row: 0,
     column: labelColumn(config)?.key ?? "",
   }));
   const shown = columns.some((column) => column.id === cursor.column);
+  // The empty row of a grid that ends with one (US-4450) is one position more, under the last row;
+  // set on it, the cursor stays on it whatever rows a reading anew adds or removes above it.
+  const positions = rows + (entry ? 1 : 0);
   return {
     active: {
-      row: rows === 0 ? HEADER_ROW : clamp(cursor.row, HEADER_ROW, rows - 1),
+      row: positions === 0 ? HEADER_ROW : clamp(cursor.row, HEADER_ROW, positions - 1),
       column: shown ? cursor.column : (columns[0]?.id ?? cursor.column),
     },
-    set,
+    set: (action) => {
+      set((before) => {
+        const next = typeof action === "function" ? action(before) : action;
+        return entry && next.row === rows ? { ...next, row: ENTRY_ROW } : next;
+      });
+    },
   };
 }
 
@@ -280,6 +352,8 @@ export interface GridKeyboardOptions<Row extends RowData, Sort extends string, T
   readonly locale: Locale;
   /** The currency of the amounts it shows, when it is known. */
   readonly currency: string | undefined;
+  /** Whether the grid ends with its empty row, which the arrows reach under the last (US-4450). */
+  readonly entry?: boolean | undefined;
 }
 
 /** What a cell of the body is: its row, whether the server computes it, how it is entered. */
@@ -323,6 +397,7 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
   reading = false,
   locale,
   currency,
+  entry,
 }: GridKeyboardOptions<Row, Sort, Totals>) {
   const grid = useTranslations("grid");
   const problemText = useProblemText();
@@ -474,6 +549,51 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
       ? padDecimalPoint(locale)
       : event.key;
   };
+  /**
+   * Whether a value validated in a cell leaves for the server: unless the cell carries it already,
+   * judged against the value under way included (#4430) — 100 under way over a row of 10, 10 typed
+   * anew leaves, the queue judging it against the row it leaves from (#819.8) —; a cell refused,
+   * typed anew as its row holds it, leaves all the same, and the queue lifts the refusal.
+   */
+  const writesAnew = (
+    row: Row,
+    column: string,
+    entry: CellEntry<Row, Totals>,
+    value: string | null,
+  ): boolean => {
+    const key = config.rowKey(row);
+    const underWay = writes.latest(key, column);
+    const carried = underWay === undefined ? (entry.value(row) ?? null) : underWay.value;
+    return value !== carried || writes.refused(key, column);
+  };
+  /**
+   * Flip a cell of two choices (US-4290): Enter, F2, Space or a double click pass to the other, a
+   * character typed picks the choice whose name it starts, none if it starts none. The value goes
+   * as an entry validated does, so that its undo and its refusal are those of a cell entered.
+   */
+  const flip = (
+    at: CellPosition,
+    row: Row,
+    entry: CellEntry<Row, Totals>,
+    kind: Extract<EntryKind, { readonly type: "choice" }>,
+    typed: string | undefined,
+  ) => {
+    const underWay = writes.latest(config.rowKey(row), at.column);
+    const current = underWay === undefined ? entry.value(row) : underWay.value;
+    // A dead key types nothing yet: it picks no choice, and the key is the cell's all the same.
+    if (typed === "") {
+      return;
+    }
+    const choices = kind.choices().filter((choice) => choice.active);
+    const target =
+      typed === undefined || typed === " "
+        ? choices.find((choice) => choice.id !== current)
+        : firstChoice(choices, typed, locale);
+    if (target !== undefined && writesAnew(row, at.column, entry, target.id)) {
+      const shown = shownEntry(kind, target.id, locale, currency);
+      writes.write({ row, column: at.column, entry, value: target.id, shown });
+    }
+  };
   /** Enter a cell, or open its refusal if the server computes it: whether anything opened. */
   const start = (at: CellPosition, typed: string | undefined): boolean => {
     if (refuse(at)) {
@@ -485,6 +605,11 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
     }
     const { kind, value } = cell.entry;
     const key = config.rowKey(cell.row);
+    // Only a list of two choices is flipped; any other opens its list, as before US-4290.
+    if (kind.type === "choice" && flipsBetween(kind)) {
+      flip(at, cell.row, cell.entry, kind, typed);
+      return true;
+    }
     // A cell under way is entered from the value its last write carries, the one it shows.
     const underWay = writes.latest(key, at.column);
     const text = startingText(
@@ -549,23 +674,6 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
       }
     });
     return move === "none";
-  };
-  /**
-   * Whether a value validated in a cell leaves for the server: unless the cell carries it already,
-   * judged against the value under way included (#4430) — 100 under way over a row of 10, 10 typed
-   * anew leaves, the queue judging it against the row it leaves from (#819.8) —; a cell refused,
-   * typed anew as its row holds it, leaves all the same, and the queue lifts the refusal.
-   */
-  const writesAnew = (
-    row: Row,
-    column: string,
-    entry: CellEntry<Row, Totals>,
-    value: string | null,
-  ): boolean => {
-    const key = config.rowKey(row);
-    const underWay = writes.latest(key, column);
-    const carried = underWay === undefined ? (entry.value(row) ?? null) : underWay.value;
-    return value !== carried || writes.refused(key, column);
   };
   /**
    * Keep a value validated while the grid is read anew after a write lost once sent. Entered by
@@ -720,9 +828,9 @@ export function useGridKeyboard<Row extends RowData, Sort extends string, Totals
     if (at === undefined || event.defaultPrevented) {
       return;
     }
-    const bounds = { rows: rows.length, columns, page: page() };
+    const bounds = { rows: rows.length, columns, page: page(), entry };
     const target = moved(event.key, event.ctrlKey || event.metaKey, at, bounds);
-    const typed = /^(Enter|F2)$/.test(event.key) ? undefined : typedOn(event, at);
+    const typed = ENTRY_KEYS.includes(event.key) ? undefined : typedOn(event, at);
     if (target !== undefined) {
       origin.current = undefined;
       moveTo(target);

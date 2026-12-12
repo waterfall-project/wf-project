@@ -16,6 +16,7 @@ import { randomUUID } from "node:crypto";
 
 import { type APIRequestContext, expect, test } from "@playwright/test";
 
+import { BANNER_TEXT, expectProject, expectRevision } from "../banner";
 import { WORKING } from "../bounds";
 import { openHydrated } from "../hydration";
 import { inscribe } from "../own-project";
@@ -220,12 +221,10 @@ test("an account that reads the planning without reading the revisions opens the
       await expect(grid.getByRole("row", { name: new RegExp(`^2 .*${SEEDED[2]}`) })).toBeVisible({
         timeout: WORKING,
       });
-      // The banner shows the revision read, which the planning reader may read by getRevision: its
-      // name (the one under way has none) and its status.
-      const banner = screen.getByRole("region", { name: "Contexte de lecture" });
-      await expect(banner).toContainText(seeded.own.label);
-      await expect(banner).toContainText("Révision en cours");
-      await expect(banner).toContainText("En cours d’élaboration");
+      // The banner shows the revision read, which the planning reader may read by getRevision: the
+      // first of the project, under way, copies none; the breadcrumb names the project.
+      await expectProject(screen, seeded.own.label);
+      await expectRevision(screen, BANNER_TEXT.firstUnderWay);
       // The function of the revisions and the settings stay out of her navigation, and the address
       // of the settings is the screen of an object that does not exist.
       await expect(screen.getByRole("link", { name: "Gestion des révisions" })).toHaveCount(0);

@@ -129,6 +129,25 @@ authority and its certificates: (list $) or (list $ "serves"). */}}
 {{- end }}
 {{- end -}}
 
+{{/* The root of the platform in the pod of an exporter (US-4410), which reaches a data component of
+the chart alone: the key ca.crt of the Secret of the authority, at the path of the roots, without
+the container of initialisation, whose image of Waterfall an upgrade changes. */}}
+{{- define "waterfall.exporterTrustVolume" -}}
+- name: trust
+  secret:
+    secretName: {{ include "waterfall.authority" . }}
+    items:
+      - key: ca.crt
+        path: root.crt
+{{- end -}}
+
+{{/* Where an exporter reads that root: the file waterfall.roots names. */}}
+{{- define "waterfall.exporterTrustMount" -}}
+- name: trust
+  mountPath: {{ dir (include "waterfall.roots" .) }}
+  readOnly: true
+{{- end -}}
+
 {{/* The Secret of the certificate of a data component or of the supervision (US-2850): tls.key,
 tls.crt for the name of its Service, and ca.crt, the root of the platform, which its own clients
 read. The hook of certificates.yaml writes it: (list $ "postgres"). */}}

@@ -37,6 +37,7 @@ import {
   useRef,
 } from "react";
 
+import { pressedKeys, pressesKey, shortcutKeys } from "@/components/commands/shortcuts";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { ComputedMark } from "@/components/computed-mark";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -183,10 +184,11 @@ function resizeBy<Row extends RowData>(
   span: Span,
   key: string,
 ): boolean {
-  const step = { ArrowLeft: -RESIZE_STEP, ArrowRight: RESIZE_STEP }[key];
-  if (step === undefined) {
+  if (!pressesKey("resizeColumn", key)) {
     return false;
   }
+  // The register's first arrow narrows, its second widens: Shift+ArrowLeft, Shift+ArrowRight.
+  const step = key === pressedKeys("resizeColumn")[0] ? -RESIZE_STEP : RESIZE_STEP;
   sizeTo(table, header, span, span.shown + (endPinned(header) ? -step : step));
   return true;
 }
@@ -422,7 +424,7 @@ function selectAllKey(
   selectAll: SelectAll | undefined,
   event: KeyboardEvent<HTMLElement>,
 ): boolean {
-  if (selectAll === undefined || selectAll.disabled || event.key !== " ") {
+  if (selectAll === undefined || selectAll.disabled || !pressesKey("selectShown", event.key)) {
     return false;
   }
   selectAll.toggle();
@@ -469,7 +471,7 @@ export function HeaderCell<Row extends RowData>({
     if (event.target !== event.currentTarget || selectAllKey(selectAll, event)) {
       return;
     }
-    if (sorts && (event.key === "Enter" || event.key === " ")) {
+    if (sorts && pressesKey("sortColumn", event.key)) {
       header.column.getToggleSortingHandler()?.(event);
       event.preventDefault();
     } else if (resizes && event.shiftKey && resizeBy(table, header, span, event.key)) {
@@ -477,9 +479,9 @@ export function HeaderCell<Row extends RowData>({
     }
   };
   const shortcuts = [
-    sorts ? "Enter Space" : undefined,
-    selectAll === undefined ? undefined : "Space",
-    resizes ? "Shift+ArrowLeft Shift+ArrowRight" : undefined,
+    sorts ? shortcutKeys("sortColumn") : undefined,
+    selectAll === undefined ? undefined : shortcutKeys("selectShown"),
+    resizes ? shortcutKeys("resizeColumn") : undefined,
   ].filter((each) => each !== undefined);
   const head = (
     <TableHead

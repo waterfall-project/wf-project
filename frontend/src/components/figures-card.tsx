@@ -14,7 +14,10 @@ import { CalculationDate, type CalculationContext } from "@/components/context/i
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/components/ui/utils";
 
-/** The cards of a screen, side by side as far as the width allows, then on the next line. */
+/**
+ * The cards of a screen, side by side as far as the width allows, then on the next line; side by
+ * side, they take the height of the tallest (US-4310).
+ */
 export function FiguresGrid({
   children,
   className,
@@ -25,7 +28,7 @@ export function FiguresGrid({
   return (
     <div
       className={cn(
-        "grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] items-start gap-2",
+        "grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-2 *:h-full",
         className,
       )}
     >

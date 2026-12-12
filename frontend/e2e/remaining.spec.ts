@@ -215,21 +215,22 @@ test("reads the remaining to commit of a revision: its indicators, its grid, the
     "true",
   );
 
-  // The tasks not started, on demand: the address asks the server for them, the context kept.
-  // The address changes once the screen has read the grid anew, a thousand tasks: the bound of
-  // the screens of grids (#315), not the five seconds of an assertion.
-  await page.getByRole("link", { name: "Montrer aussi les tâches non démarrées" }).click();
+  // The tasks not started, on demand, a filter of the bar of the grid (US-4320): the address asks
+  // the server for them, the context kept, and the filter shows it pressed. The address changes
+  // once the screen has read the grid anew, a thousand tasks: the bound of the screens of grids
+  // (#315), not the five seconds of an assertion.
+  const showNotStarted = page.getByRole("button", { name: "Tâches non démarrées", exact: true });
+  await expect(showNotStarted).toHaveAttribute("aria-pressed", "false");
+  await showNotStarted.click();
   await expect(page).toHaveURL(
     `${IN_REVISION}/remaining?subproject_id=${SUBPROJECT}&progress=not_started%2Cstarted`,
     { timeout: WORKING },
   );
-  await expect(
-    page.getByRole("link", { name: "Ne montrer que les tâches démarrées" }),
-  ).toBeVisible();
+  await expect(showNotStarted).toHaveAttribute("aria-pressed", "true");
 
   // The Kanban, in the same context: the tasks not started, started and completed, no figure to
   // enter. It reads the thousand tasks of the structure too: the same bound.
-  await page.getByRole("main").getByRole("link", { name: "Kanban — démarrage des tâches" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Kanban", exact: true }).click();
   await expect(page).toHaveURL(`${IN_REVISION}/kanban?subproject_id=${SUBPROJECT}`, {
     timeout: WORKING,
   });
@@ -412,7 +413,7 @@ test("reads the cards of the remaining to commit as the service answers, the rem
   await expect(balances).toBeVisible();
   // In service, nothing to commit: no alert; off service, the example's whole without sub-project.
   await expect(balances.getByRole("img", { name: "Alerte" })).toHaveCount(inService ? 0 : 1);
-  await page.getByRole("main").getByRole("link", { name: "Plan de charge" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Charge", exact: true }).click();
   await expect(page.getByLabel("Base", { exact: true })).toHaveValue("", {
     timeout: WORKING,
   });
@@ -425,9 +426,9 @@ test("leads from the remaining to commit to the workload of the project, on the 
 }) => {
   test.slow();
   await compile(page.request, `${IN_REVISION}/workload`);
-  // The link is an icon alone for the room of the head on a window of 1280 points; the cards,
-  // with the currency closing each amount, wrap a line more (see the first test): the window is
-  // 800 points high so that the title of the screen and the totals of the grid are in view.
+  // The cards, with the currency closing each amount, wrap a line more (see the first test): the
+  // window is 800 points high so that the title of the screen and the totals of the grid are in
+  // view.
   await page.setViewportSize({ width: 1280, height: 800 });
   await openHydrated(page, `${IN_REVISION}/remaining?subproject_id=${SUBPROJECT}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeInViewport({ ratio: 1 });
@@ -436,7 +437,7 @@ test("leads from the remaining to commit to the workload of the project, on the 
       .getByRole("treegrid", { name: "Grille de reste à engager" })
       .getByRole("gridcell", { name: /^Total — / }),
   ).toBeInViewport({ ratio: 1 });
-  await page.getByRole("main").getByRole("link", { name: "Plan de charge" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Charge", exact: true }).click();
   await expect(page).toHaveURL(
     `${IN_REVISION}/workload?subproject_id=${SUBPROJECT}&basis=current_remaining`,
     { timeout: WORKING },
@@ -581,7 +582,7 @@ test("starts a task from the Kanban and completes a milestone, on a project the 
       timeout: WORKING,
     });
     await expect(grid.getByRole("row", { name: /Études de détail/ })).toHaveCount(0);
-    await page.getByRole("link", { name: "Montrer aussi les tâches non démarrées" }).click();
+    await page.getByRole("button", { name: "Tâches non démarrées", exact: true }).click();
     await expect(page).toHaveURL(/progress=not_started%2Cstarted$/, { timeout: WORKING });
     await expect(grid.getByRole("row", { name: /Études de détail/ })).toBeVisible({
       timeout: WORKING,

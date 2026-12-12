@@ -11,7 +11,7 @@
 import { useTranslations } from "next-intl";
 
 import { FUNCTION_ICONS } from "@/components/shell/function-display";
-import { PageHeader } from "@/components/shell/page-header";
+import { PageHeader, type PageHeaderProps } from "@/components/shell/page-header";
 import type { NavigationFunction } from "@/navigation/functions";
 
 import type { PortfolioScope } from "./address";
@@ -59,15 +59,19 @@ function NodeLine({ scope }: { readonly scope: PortfolioScope }) {
 export function PortfolioHeader({
   fn,
   scope,
+  views,
 }: {
   readonly fn: PortfolioFunction;
   readonly scope: PortfolioScope | undefined;
+  /** The views the header leads to or holds, like the export of the aggregated workload. */
+  readonly views?: PageHeaderProps["views"];
 }) {
   const t = useTranslations();
   return (
     <PageHeader
       title={t(LABELS[fn])}
       icon={FUNCTION_ICONS[fn]}
+      views={views}
       subtitle={
         scope === undefined ? undefined : (
           <>

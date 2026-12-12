@@ -316,12 +316,12 @@ def test_the_revisions_of_the_loaded_witness_are_the_examples_but_for_the_author
 ) -> None:
     # The commands are those of the reader's rights (``available_commands``), the authors the
     # platform's, the counters and the instants those of the writes of the loading; the 101, marked
-    # by the merge of the amendment 1, is the reference (EP-08).
+    # by the merge of the amendment 1, is the reference (EP-08). The course of the amendments is
+    # the example's (US-4250, #5976).
     body = read(api, witness, realm, f"{PROJECTS}/{PRJ_001}/revisions")
     expected = example("revisions")
-    found = deviations(
-        without(body, {"available_commands"}), without(expected, {"available_commands"})
-    )
+    unread = {"available_commands"}
+    found = deviations(without(body, unread), without(expected, unread))
     assert found <= {f"/items[]{each}" for each in AUTHORS} | {
         "/items[]/audit/updated_at",
         "/items[]/lock_version",

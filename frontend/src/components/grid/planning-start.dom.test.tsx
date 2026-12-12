@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -79,14 +79,27 @@ function written(client: FakeClient) {
   return client.calls.filter((call) => call.route === STRUCTURE_ROUTE).map((call) => call.body);
 }
 
+/** Open the menu « Réglages du planning » of the bar, which holds the date and its command. */
+async function openMenu(locale: Locale = "fr") {
+  await userEvent.click(
+    screen.getByRole("button", {
+      name: locale === "fr" ? "Réglages du planning" : "Planning settings",
+    }),
+  );
+  return screen.getByRole("dialog", {
+    name: locale === "fr" ? "Réglages du planning" : "Planning settings",
+  });
+}
+
 /** Open the form of the date, type a date in it and confirm. */
 async function change(date: string) {
-  if (screen.queryByRole("form", { name: "Modifier la date de début de planning" }) === null) {
-    await userEvent.click(
-      screen.getByRole("button", { name: "Modifier la date de début de planning" }),
-    );
+  if (screen.queryByRole("dialog", { name: "Réglages du planning" }) === null) {
+    await openMenu();
   }
-  const form = screen.getByRole("form", { name: "Modifier la date de début de planning" });
+  if (screen.queryByRole("form", { name: "Modifier…" }) === null) {
+    await userEvent.click(screen.getByRole("button", { name: "Modifier…" }));
+  }
+  const form = screen.getByRole("form", { name: "Modifier…" });
   fireEvent.change(within(form).getByLabelText("Date de début de planning"), {
     target: { value: date },
   });
@@ -109,26 +122,115 @@ describe("the planning start date of the grid of the planning", () => {
     { locale: "fr", said: "02/03/2026" },
     { locale: "en", said: "02/03/2026" },
   ] as const)(
-    "presents the date of the structure as the server gives it, in $locale [WF-PLA-0020-A]",
-    ({ locale, said }) => {
+    "presents the date of the structure as the server gives it, in the menu of the bar, in $locale [US-4280] [WF-PLA-0020-A]",
+    async ({ locale, said }) => {
       serve({});
       render(grid({ locale, editable: false }));
-      const region = screen.getByRole("region", {
-        name: locale === "fr" ? "Date de début de planning" : "Planning start date",
-      });
-      expect(region).toHaveTextContent(said);
-      expect(within(region).getByText(said)).toHaveAttribute("datetime", "2026-03-02");
+      const menu = await openMenu(locale);
+      expect(menu).toHaveTextContent(said);
+      expect(within(menu).getByText(said)).toHaveAttribute("datetime", "2026-03-02");
       // Read only: the structure does not list `edit_planning`, and no command is offered.
-      expect(within(region).queryByRole("button")).toBeNull();
+      expect(within(menu).queryByRole("button")).toBeNull();
     },
   );
 
-  it("offers no change of the date on a structure the page says has none of its own, the grid being entered [US-3140] [WF-PLA-0020-A]", () => {
+  it("offers no change of the date on a structure the page says has none of its own, the grid being entered [US-4280] [US-3140] [WF-PLA-0020-A]", async () => {
     serve({});
     render(grid({ editable: true, startEditable: false }));
-    const region = screen.getByRole("region", { name: "Date de début de planning" });
-    expect(region).toHaveTextContent("02/03/2026");
-    expect(within(region).queryByRole("button")).toBeNull();
+    const menu = await openMenu();
+    expect(menu).toHaveTextContent("02/03/2026");
+    expect(within(menu).queryByRole("button")).toBeNull();
+  });
+
+  it("holds no line of its own above the grid: the date is in the menu of the bar, and in the tooltip of its button [US-4280]", async () => {
+    serve({});
+    render(grid());
+    expect(screen.queryByRole("region", { name: "Date de début de planning" })).toBeNull();
+    expect(screen.queryByText("Date de début de planning", { exact: false })).toBeNull();
+    const button = screen.getByRole("button", { name: "Réglages du planning" });
+    // The bar holds it, among its other menus.
+    expect(button.closest("[data-grid-toolbar]")).not.toBeNull();
+    await userEvent.hover(button);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Date de début de planning : 02/03/2026",
+    );
+  });
+
+  it.each([
+    { locale: "fr", name: "Début" },
+    { locale: "en", name: "Start" },
+  ] as const)(
+    "marks the start date « $name » on the axis of the Gantt, at the place of its day, in $locale [US-4280]",
+    ({ locale, name }) => {
+      serve({});
+      const { container } = render(grid({ locale, editable: false }));
+      const mark = container.querySelector("[data-start-mark]");
+      expect(mark).not.toBeNull();
+      expect(mark).toHaveTextContent(new RegExp(`^${name}$`));
+      const line = mark?.querySelector("line");
+      const x = Number(line?.getAttribute("x1"));
+      // The axis of the witness runs from 1 March to 1 May (61 days): the stroke stands at the
+      // start of 2 March, a day after the axis begins, and the name beside it.
+      expect(line?.getAttribute("x2")).toBe(line?.getAttribute("x1"));
+      expect(x).toBeGreaterThan(0);
+      expect(mark?.querySelector("text")).toHaveAttribute("x", String(x));
+      // The axis of the test is drawn 400 pixels wide: one day of its 61.
+      expect(x).toBeCloseTo(400 / 61, 3);
+    },
+  );
+
+  it("names the command of the menu « Modifier… », its form too [US-4280]", async () => {
+    serve({});
+    render(grid());
+    const menu = await openMenu();
+    await userEvent.click(within(menu).getByRole("button", { name: "Modifier…" }));
+    expect(within(menu).getByRole("form", { name: "Modifier…" })).toBeInTheDocument();
+  });
+
+  it("names the command « Change… » in English [US-4280]", async () => {
+    serve({});
+    render(grid({ locale: "en" }));
+    const menu = await openMenu("en");
+    expect(within(menu).getByRole("button", { name: "Change…" })).toBeInTheDocument();
+  });
+
+  it("keeps the status of the change in the menu while it stays open, the confirmation closed [US-4280] [WF-PLA-0020-A]", async () => {
+    serve({ [STRUCTURE_ROUTE]: ADVANCED });
+    render(grid());
+    await change("2026-02-23");
+    const menu = screen.getByRole("dialog", { name: "Réglages du planning" });
+    expect(
+      await within(menu).findByText("La date de début de planning est le 23/02/2026."),
+    ).toBeVisible();
+    expect(within(menu).queryByRole("form")).toBeNull();
+  });
+
+  it("shows the date written in the tooltip once the menu is closed, whose status goes with it [US-4280] [WF-PLA-0020-A]", async () => {
+    serve({ [STRUCTURE_ROUTE]: ADVANCED });
+    render(grid());
+    await change("2026-02-23");
+    await screen.findByText("La date de début de planning est le 23/02/2026.");
+    // The menu is modal: while it is open, it hides the rest of the page from the tree of access.
+    const button = screen.getByRole("button", { name: "Réglages du planning", hidden: true });
+    // What proves it modal, and not merely open (#6081): the page around it is hidden.
+    expect(button.closest('[aria-hidden="true"]')).not.toBeNull();
+    // Escape closes the form first, the menu then.
+    await userEvent.keyboard("{Escape}{Escape}");
+    // Radix unmounts the content: the status goes, the date written stays where the menu says it.
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Réglages du planning" })).toBeNull();
+    });
+    expect(button.closest('[aria-hidden="true"]')).toBeNull();
+    expect(screen.queryByText("La date de début de planning est le 23/02/2026.")).toBeNull();
+    await userEvent.unhover(button);
+    await userEvent.hover(button);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Date de début de planning : 23/02/2026",
+    );
+    await userEvent.click(button);
+    expect(screen.getByRole("dialog", { name: "Réglages du planning" })).toHaveTextContent(
+      "23/02/2026",
+    );
   });
 
   it("writes the date with the version of the structure read, and shows the date the server answered [WF-PLA-0020-A]", async () => {
@@ -142,11 +244,12 @@ describe("the planning start date of the grid of the planning", () => {
     expect(written(client)).toEqual([{ planning_start_on: "2026-02-23", lock_version: 1 }]);
     // The page is read anew, for the tasks the server redates; meanwhile the date answered shows.
     expect(refresh).toHaveBeenCalledTimes(1);
-    const region = screen.getByRole("region", { name: "Date de début de planning" });
-    expect(within(region).getByText("23/02/2026")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("dialog", { name: "Réglages du planning" })).getByText("23/02/2026"),
+    ).toBeInTheDocument();
   });
 
-  it("sends nothing for the date it already bears, and none that is not a date [WF-PLA-0020-A]", async () => {
+  it("sends nothing for the date it already bears, and none that is not a date [US-4280] [WF-PLA-0020-A]", async () => {
     const client = serve({ [STRUCTURE_ROUTE]: ADVANCED });
     render(grid());
     await change("2026-03-02");
@@ -154,7 +257,7 @@ describe("the planning start date of the grid of the planning", () => {
     expect(written(client)).toEqual([]);
   });
 
-  it("says a day without a working hour, naming the next working day, and writes nothing [WF-PLA-0020-A]", async () => {
+  it("says a day without a working hour, naming the next working day, and writes nothing [US-4280] [WF-PLA-0020-A]", async () => {
     const problem = example("structure_start_non_working_day") as Problem & {
       readonly status: 422;
     };
@@ -173,8 +276,9 @@ describe("the planning start date of the grid of the planning", () => {
     expect(form).toContainElement(alert);
     expect(written(client)).toEqual([{ planning_start_on: "2026-12-19", lock_version: 1 }]);
     // Nothing is applied: the date read stays, and the page is not read anew.
-    const region = screen.getByRole("region", { name: "Date de début de planning" });
-    expect(within(region).getByText("02/03/2026")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("dialog", { name: "Réglages du planning" })).getByText("02/03/2026"),
+    ).toBeInTheDocument();
     expect(refresh).not.toHaveBeenCalled();
   });
 });

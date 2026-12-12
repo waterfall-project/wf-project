@@ -10,7 +10,6 @@
  */
 import { KeyRound } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { AccountDetails } from "@/components/account/account-details";
@@ -30,27 +29,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return screenMetadata("accountMenu.account");
 }
 
-/** The ways from the account to its other pages, each with its icon. */
-function OtherPages() {
-  const t = useTranslations();
-  return (
-    <>
-      {ACCOUNT_PAGES.filter(({ page }) => page !== "account").map(({ page, route, label }) => {
-        const Icon = ACCOUNT_ICONS[page];
-        return (
-          <Link
-            key={page}
-            href={route}
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
-            <Icon aria-hidden="true" />
-            {t(label)}
-          </Link>
-        );
-      })}
-    </>
-  );
-}
+/** The page of the avatar of the account, which its header leads to (US-4320). */
+const AVATAR = ACCOUNT_PAGES.find(({ page }) => page === "avatar")?.route;
 
 /** The way of a local account to its page at the realm, where its password is set and changed. */
 function SignInCard({ address }: { readonly address: string }) {
@@ -91,7 +71,7 @@ function AccountScreen({
       <PageHeader
         title={t("accountMenu.account")}
         icon={ACCOUNT_ICONS.account}
-        actions={<OtherPages />}
+        views={{ avatar: AVATAR }}
       />
       <div className="grid max-w-3xl gap-5">
         <AccountDetails account={account} />

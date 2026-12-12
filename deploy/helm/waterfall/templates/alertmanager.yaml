@@ -87,6 +87,7 @@ spec:
                   name: {{ include "waterfall.secret" . }}
                   key: WATERFALL_ALERT_SMTP_PASSWORD
                   optional: true
+            {{- include "waterfall.goMemoryLimit" (list "alertmanager.resources" .Values.alertmanager.resources) | nindent 12 }}
           ports:
             - name: https
               containerPort: 9093

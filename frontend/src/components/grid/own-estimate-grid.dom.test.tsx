@@ -84,6 +84,7 @@ function tree(version: number) {
           revisionId: STRUCTURE.revision_id,
           structureId: STRUCTURE.structure_id,
           label: "Indisponibilité de l'automaticien",
+          nature: "risk",
         }}
         late
         recompose={false}

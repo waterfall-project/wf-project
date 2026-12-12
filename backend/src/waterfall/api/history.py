@@ -21,7 +21,8 @@ column of a task, ``planning.write`` for one that does, ``estimate.write`` for a
 node.
 """
 
-from typing import Any
+from dataclasses import dataclass
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
@@ -29,9 +30,11 @@ from sqlalchemy.orm import Session
 
 from waterfall.api.authentication import Transaction
 from waterfall.api.contract.models import PasteApply, PastePreview
+from waterfall.api.counting import PasteCount, Pasting
 from waterfall.api.evaluation import Acting, RequiresProject
 from waterfall.api.nodes import STRUCTURE, Placed, Writing, node_body, written_in
 from waterfall.api.numbering import removed_in, rows_of
+from waterfall.core.access_roles.interface import Actor
 from waterfall.core.planning.interface import (
     ENTRIES,
     CopiedRows,
@@ -154,6 +157,22 @@ def post_paste_preview(
     }
 
 
+@dataclass(frozen=True, slots=True)
+class Confirmer:
+    """Who confirms a paste, and what counts the cells it writes (``Pasting``)."""
+
+    actor: Actor
+    count: PasteCount
+
+
+def confirmer(actor: Acting, count: Pasting) -> Confirmer:
+    """Give who confirms a paste and where it says the cells it wrote."""
+    return Confirmer(actor, count)
+
+
+Confirming = Annotated[Confirmer, Depends(confirmer)]
+
+
 @router.post(
     f"{STRUCTURE}/nodes/paste",
     operation_id="applyPaste",
@@ -161,11 +180,12 @@ def post_paste_preview(
     response_model=None,
 )
 def post_paste(
-    place: Placed, body: PasteApply, actor: Acting, writer: Writing, session: Transaction
+    place: Placed, body: PasteApply, confirming: Confirming, writer: Writing, session: Transaction
 ) -> dict[str, Any]:
     """Write the accepted rows of a plan in one operation, at the counter of the structure read."""
     confirmation = PasteConfirmation(body.paste_id.root, body.lock_version.root)
-    applied = apply_paste(session, place, confirmation, writer, actor.permissions)
+    applied = apply_paste(session, place, confirmation, writer, confirming.actor.permissions)
+    confirming.count.wrote(applied.grid, applied.cells)
     return {
         **written_in(session, place, applied.written),
         "rejected": [_refused(each) for each in applied.rejected],

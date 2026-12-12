@@ -70,7 +70,10 @@ création, révisions ouvertes et marquées, risques et réexamens, imports de c
 de la référence, sorties —, le chef de projet du témoin pour contributeur de chacun, les
 identifiants du témoin imposés et les autres dérivés d'eux. Une tranche n'écrit rien de ce que la
 plateforme tient déjà : relancé, il n'écrit rien et réussit, en disant le témoin là
-(`witness.already_loaded`) ; un refus ou une erreur n'écrit rien et l'arrête en échec (1). Chaque US
+(`witness.already_loaded`) ; un refus ou une erreur n'écrit rien et l'arrête en échec (1). Un
+succès finit par un avis, au journal (`witness.accounts_cannot_sign_in`) et sur la sortie
+d'erreur : les comptes du témoin n'existent pas chez le fournisseur d'identité et ne peuvent
+pas se connecter (US-4380) ; `INSTALL.md` dit comment en créer un qui se connecte. Chaque US
 du référentiel et des projets remplit sa tranche, dans son fichier de `waterfall.witness`, sans
 toucher l'ordre. Son module,
 `waterfall.witness`, est au sommet des couches, importé par aucun : `waterfall-api` commence par
@@ -944,9 +947,9 @@ chiffreur peut saisir le devis sans toucher au planning. Le planning et le devis
 structure que nomme l'adresse (`structure`, `components/context/structure.ts`) — la principale
 par défaut, un différentiel d'avenant, le devis propre d'un risque —, que la révision liste
 (`listCostStructures`), une autre étant introuvable ; le reste à engager, les chronologies et
-l'arborescence, la seule principale (`GridReading.chooses`). Le bandeau nomme la structure lue,
-sa nature quand ce n'est pas la principale, et offre les autres de la révision
-(`StructureChoice`) ; ce paramètre est celui de la grille : les liens entre fonctions ne le portent
+l'arborescence, la seule principale (`GridReading.chooses`). Le bandeau offre trois onglets
+(`StructureTabs`) — Projet, Avenants, Risques — et `StructureChoice`, à côté de l'onglet actif, ne
+nomme plus que l'avenant ou le devis propre lu ; ce paramètre est celui de la grille : les liens entre fonctions ne le portent
 que du planning au devis et du devis au planning, qui lisent la même structure, et jamais vers un
 autre écran, qui retombe sur la principale (`readsStructure`, `navigation/context.ts`, #1220). La
 grille se monte par structure (`key`), et le squelette ne s'offre que sur la principale
@@ -995,22 +998,45 @@ calculable étant un trou, un cumul d'événements datés — valeur acquise, co
 l'avenant, nul compris, sans second point à la même date —, et le tableau les écrit par
 `src/i18n/format.ts`, les zones par `Signal`. La matrice des risques est un nuage de bulles
 (`risks/risk-bubble-chart.tsx`, `RiskBubbleChart`, partagé par le projet et le portefeuille) : un
-`scatter` par état de risque — le cercle, le losange, le triangle, que la légende montre —, sur
-seize `markArea` d'une série à part, une par case, que `ChartPalette.zones` colore des jetons des
-zones (`ZoneProbes` de `signal/signal.tsx`, le seul fichier qui nomme ces jetons) ; une zone se
-nomme dans son aire quand sa bande a la place d'une ligne, et son bord a un trait à elle (plein,
-tireté, pointillé), la couleur ne la portant jamais seule. Les axes vont du zéro à la fin du dernier
-niveau — que le serveur laisse sans borne haute, et qu'ECharts ne prolonge pas pour une aire —, à la
-bulle la plus haute près ; une bulle est à la probabilité et à la part de gravité exactes de son
-point, et sa taille, bornée, suit la gravité en montant ; l'infobulle dit le risque, son projet au
-portefeuille, et le clic (`onPoint` de `Chart`, par l'`id` de la donnée) ouvre le détail du risque
-dans l'adresse d'un projet, ou le projet d'un point que `can_open` permet d'ouvrir. La table du
-décompte par case (`RiskCountsTable`, `cells`) est celle des valeurs de la figure. Aucune bulle
-n'est atteignable au clavier, et c'est dit : la grille des risques, sur le même écran (projet),
-donne au clavier l'accès aux mêmes données, par le lien du libellé de chaque ligne, et au
-portefeuille le tableau des plus lourds et `/portfolio/projects` y suffisent (#1253). Les axes
-restent linéaires, aux valeurs exactes (WF-IHM-0100), même si la bande de 0 à 1 % de gravité n'y
-mesure qu'une quinzaine de points : une échelle par morceaux fausserait la lecture des positions.
+`scatter` par zone — les trois toujours, bulles ou non, pour que la légende les nomme —, sur seize
+`markArea` d'une série à part, une par case, sans couleur de fond (#1395), leur bord de la couleur
+de la zone (`ChartPalette.zones`, des jetons de `ZoneProbes` de `signal/signal.tsx`, le seul
+fichier qui nomme ces jetons) et d'un trait à elle (plein, tireté, pointillé), la zone nommée dans
+son aire, la couleur ne la portant jamais seule. **Les deux axes sont des échelles par niveaux**
+(US-4350, #5684, qui révise la décision de #1253) : `risks/level-scale.ts`, fonction pure, place
+une valeur d'après les bornes que le serveur rend avec la matrice (WF-REF-0160) — chaque niveau
+prend une unité quelles que soient ses bornes, et une valeur se place en proportion entre les deux
+bornes de son niveau —, et ECharts garde des axes linéaires de 0 à 4, dont les graduations
+(`customValues`) portent les bornes, écrites par `formatPercent` depuis les chaînes du contrat. Le
+dernier niveau, sans borne haute, s'arrête à 100 % pour la probabilité, et pour la gravité à 15 %
+de sa hauteur au-dessus de la plus forte valeur tracée (`HEADROOM`), jamais plus bas qu'un niveau
+aussi haut que le précédent, où il s'arrête quand aucune valeur ne dépasse sa borne basse ; cette
+fin, qui n'est pas une borne, ne porte pas de graduation de gravité. Les opportunités (WF-RIS-0080)
+sont dans une bande à elles, sous la matrice (de −0,8 à −0,2 sur l'axe de gravité), l'axe des
+probabilités au pied du dessin (`onZero: false`). Les bulles qui se recouvriraient s'écartent
+(`risks/bubble-spread.ts`, fonction pure et déterministe) : placées de la plus grande à la plus
+petite, puis par identifiant, chacune garde sa place exacte si elle n'en recouvre aucune, prend
+sinon la première place libre sur des anneaux autour d'elle, dans sa case d'abord, dans sa région
+(la matrice ou la bande) ensuite, et à défaut celle qui recouvre le moins les autres ; le
+recouvrement se mesure en pixels dans la plus petite place où le dessin s'affiche (560 points sur
+288), si bien qu'aucune bulle écartée n'en recouvre une autre à une largeur plus grande, ni dans
+l'image exportée, sauf foule trop dense pour la place. Un trait fin (`markLine` de la série de sa zone) relie une bulle écartée à sa
+valeur exacte, et son nom accessible est posé où elle est dessinée. La taille d'une bulle, bornée,
+suit la gravité en montant, sa couleur est celle de la zone que le serveur classe ; l'infobulle et
+la table du décompte par case (`RiskCountsTable`, `cells`) donnent les valeurs exactes. La légende
+est dans l'option (`legend`), donc dans l'image exportée : un cadre de la couleur et du trait de
+chaque zone, ce que mesure la taille d'une bulle, et la bande des opportunités, ces deux dernières
+entrées étant des séries sans point, en haut du dessin, sur trois lignes au plus à 360 points
+(`grid.top` de 76 points, libellés courts : une entrée plus large que le dessin serait coupée ;
+le parcours de `risks.spec.ts` vérifie les cinq textes au-dessus du tracé à 911 et à 360
+points). Une opportunité garde son diamètre dans sa bande (`opportunityLargest`), pour ne
+déborder ni sur l'axe ni sur la matrice ; ces cotes sont dans `risks/bubble-frame.ts`, que le
+parcours lit au lieu de les recopier. L'infobulle dit le risque, son projet au portefeuille, et le clic (`onPoint` de
+`Chart`, par l'`id` de la donnée) ouvre le détail du risque dans l'adresse d'un projet, ou le
+projet d'un point que `can_open` permet d'ouvrir. Aucune bulle n'est atteignable au clavier, et
+c'est dit : la grille des risques, sur le même écran (projet), donne au clavier l'accès aux mêmes
+données, par le lien du libellé de chaque ligne, et au portefeuille le tableau des plus lourds et
+`/portfolio/projects` y suffisent (#1253).
 Une figure qui reçoit `exported` offre la commande « Exporter en PNG » (WF-IHM-0130) : `exportPng`
 la redessine dans une instance hors écran, en rendu canvas, à la taille d'une image, son titre et sa
 provenance (`useProvenance`) — projet, révision du calcul, ce sur quoi la figure est calculée par
@@ -1580,8 +1606,22 @@ la case de matrice une colonne de `Signal` ; la matrice des risques, un nuage de
 de droite n'existe plus —, dont les bulles sont les risques des états du filtre, et sous lui la
 table du décompte par case, ses axes nommés par les bornes que rend le serveur, chaque case par son
 signal et son nombre de risques ; et, quand l'adresse nomme un risque (`risk`) — d'un clic sur sa
-bulle ou sur son libellé —, son détail, dans une colonne à côté de la grille qui garde de quoi le
-lire (la page défile dans une fenêtre trop basse) : notes, ligne de provision présente ou retirée à
+bulle ou sur son libellé —, son détail, dans un panneau glissant depuis la droite, par-dessus la page
+(`risk-sheet.tsx`, `ui/sheet.tsx`, US-4360) : la page garde sa largeur, le panneau — plus large que
+l'ancienne colonne — la recouvre. Il est monté tant que l'adresse nomme le risque ; Échap et sa commande
+de fermeture écrivent l'adresse sans lui et rendent le focus à la cellule du libellé du risque dans la
+table ; « Risque précédent » et « Risque suivant », dans son en-tête, parcourent les risques de toute la
+liste — filtre et tri compris, d'une page de la table à l'autre — sans le fermer, et sont indisponibles
+(`aria-disabled`) aux deux bouts de la liste entière, non de la page : la page lit le voisin au
+serveur (`listRisks`, même filtre, même tri, un risque à `offset` ± 1) ; pour un risque que la page
+affichée ne porte pas (lien direct, bulle), le contrat ne permettant ni de situer un risque ni de
+filtrer sur son identifiant, elle lit la liste par fenêtres de 500, dans l'ordre du serveur, jusqu'à
+lui. Le panneau est modal (Dialog de Radix : le piège du focus et son retour le veulent) : la table et
+le graphique dessous sont inertes, et un clic en dehors le ferme ; on change de risque par précédent et
+suivant, et la table et le graphique redeviennent actifs à la fermeture. Les dialogues de ses commandes
+(« Réexaminer », « Modifier ») s'ouvrent au-dessus de lui (portails de Radix, empilés après le sien,
+même couche `z-50`) ; les confirmations en place de « Déclarer survenu » et de « Supprimer le risque »
+(`ConfirmedCommand`) restent dans le panneau. Il porte : notes, ligne de provision présente ou retirée à
 la survenance, avec la catégorie et le sous-projet que le risque désigne pour elle, par les libellés
 que le serveur résout — la catégorie dite désactivée quand elle ou sa nature l'est
 (`provision_cost_category_is_active`), la provision hors sous-projet quand il n'en désigne aucun
@@ -2376,8 +2416,10 @@ filtres par son enveloppe (`problemMessage`) ; aucune commande n'est offerte.
 ### L'écran des imports et exports
 
 L'écran des imports et exports, `…/revisions/[r]/exchanges` (`frontend/src/components/exchanges/`,
-US-0260), est la feuille FBS-4.3.4 du planning, dont l'en-tête y mène dans le même contexte, comme
-celui de l'écran des coûts réels ; un import s'applique pourtant à la révision en cours, créée au
+US-0260), est la feuille FBS-4.3.4 du planning, que le bouton « Importer / Exporter » des quatre grilles
+(planning, devis, reste à engager, coûts réels) ouvre dans le même contexte, sur la nature de la
+grille (`kind`, US-4260) : l'écran ne monte alors que l'import, les exports et les imports listés de
+cette nature, sous un choix des natures ; sans `kind`, les quatre. Un import s'applique pourtant à la révision en cours, créée au
 besoin (WF-INTF-0090), quelle que soit la révision lue. Un import se fait en deux temps
 (WF-ARC-0100) : la commande de sa nature ouvre dans la page le choix du fichier — et, pour une
 extraction de coûts réels, la période qu'elle couvre —, qu'une action serveur dépose pour un import
@@ -2409,7 +2451,8 @@ compte rendu de l'import que son adresse nomme (#332). L'écran est gardé par l
 exerce, et non par la seule lecture du planning (#521) : il se montre à une session qui lit le
 planning, dont il est la feuille, ou à laquelle le projet liste un import (`listsAnImport`) — un
 chiffreur, que le devis et le reste à engager y mènent quand le projet liste leur import, disponible
-ou non, l'écran le présentant alors avec ses conditions (`ExchangesLink`, WF-IHM-0090) ; il est
+ou non, le bouton le présentant alors avec ses conditions (`exchangesView`, `exchanges-link.ts`,
+WF-IHM-0090) ; il est
 introuvable pour tout autre. La liste des imports, paginée par le serveur (`offset`, `ListPages` de
 `components/grid/list-pages.tsx`), mène au compte rendu de chacun ; la demande d'export n'offre que
 les natures que la révision lue offre d'exporter (`exportOffers`, `export_*`) — un export, gardé par
@@ -2645,7 +2688,8 @@ ligne », « Indenter », « Désindenter », « Monter », « Descendre », « 
 contextuel des cellules et aux touches Insert, Alt+Insert, Ctrl+Insert, Alt+Maj+→, Alt+Maj+←,
 Alt+Maj+↑, Alt+Maj+↓ et Ctrl+Suppr (`structure-gestures.tsx`, règles pures dans
 `structure-rules.ts`) ; la barre, tenue sur une ligne, n'offre que la première tâche d'une grille
-sans ligne. Ces gestes sont l'adaptateur des nœuds d'une structure pour le moteur des gestes
+sans ligne, et rien sur la ligne vide de la grille de planning, qui est elle-même la saisie d'une
+tâche (ci-dessous). Ces gestes sont l'adaptateur des nœuds d'une structure pour le moteur des gestes
 (`gesture-engine.tsx`, US-3700) : un adaptateur par grille dit quels gestes une ligne offre, comment
 ils se montrent et s'écrivent ; le moteur les offre dans la barre, le menu et aux touches, envoie
 leurs écritures, dit leurs réponses et dépose les lignes que les poignées de `DenseGrid` glissent.
@@ -2663,6 +2707,18 @@ nœud qu'elle suit parmi ses frères (`after_node_id`), jamais par un rang qu'un
 saurait compter : la ligne active pour « Insérer au-dessous » et pour une ligne sous une ligne ;
 sans lui, une sous-tâche va après la dernière sous-tâche, une ligne sous une tâche après sa dernière
 ligne, les lignes d'une tâche précédant toujours ses sous-tâches (#1183, #1187).
+
+La grille de planning pose sous sa dernière ligne une ligne vide (`entry-row.tsx`, US-4450) : on y
+tape les libellés d'une suite de tâches l'un sous l'autre, sans geste d'insertion ni dialogue. Le
+planning la pose (`planning-grid.tsx`) quand la structure offre la création d'une tâche, et la grille
+dense la reçoit en propriété (`DenseGrid.entry`), sans la compter parmi ses lignes. Le libellé validé
+est une tâche, feuille, automatique, d'un jour, sans prédécesseur, que le moteur des gestes écrit
+sans dialogue, comptée avec ses autres écritures et les attendant ; sa place, le frère suivant de la
+dernière ligne montrée sous le même parent, est celle que `typedBodyOf` (`structure-rules.ts`) donne
+au corps de la création. Un refus se dit par l'alerte des gestes, le libellé reste dans la ligne et
+le compte de ceux qui l'attendent est annoncé par son `role="status"`. Un bloc collé depuis cette
+ligne se colle en insérant sous la dernière ligne montrée, et son dialogue le dit « après la ligne N »
+(`Pasting.fromEntry`), non « après la tâche active » : la ligne active n'est pas une tâche.
 
 La cellule du numéro de chaque ligne en est la poignée (`row-selection.tsx`), dans une grille dont
 l'écran déplace des lignes (`RowCommands.drag`) : nommée par le numéro de sa ligne, décrite par la
@@ -2895,7 +2951,13 @@ portent de même. L'infobulle dit :
 - **ses touches**, en `<kbd>`, écrites selon le poste — ⌘ sur un Mac, Ctrl ailleurs —, chaque touche
   par son nom du catalogue (`commands.keys`, `commands.macKeys`). Elles n'ont qu'une source : la
   prop `keys`, écrite comme `aria-keyshortcuts` la nomme (`"Control+Z Meta+Z"`), que
-  `CommandTooltip` pose sur le contrôle et montre à la fois (`shortcut.ts`) ;
+  `CommandTooltip` pose sur le contrôle et montre à la fois (`shortcut.ts`). Cette prop se lit au
+  registre des touches (`components/commands/shortcuts.ts`, US-4340), qui déclare chaque touche une
+  fois, avec son groupe, son nom au catalogue (`shortcuts.names`) et les écrans où elle vaut, celles
+  qu'aucun bouton ne porte comprises — se déplacer dans une grille, entrer en saisie, sélectionner des
+  lignes ; `shortcuts-guard.test.ts` refuse une touche écrite ailleurs, un contrôle qui pose
+  `aria-keyshortcuts` sans son infobulle — hors les cellules d'une grille et le cadre d'une frise — et une entrée du registre
+  que rien ne lit ;
 - **la condition qui manque**, pour une commande indisponible (WF-IHM-0090) : `unavailable`, qui
   marque le contrôle `aria-disabled` — jamais `disabled`, qui l'ôterait du survol et du clavier. La
   condition décrit le contrôle, infobulle fermée comme ouverte : par le texte qui la dit déjà à côté
@@ -5144,7 +5206,8 @@ le service authentifie, et son refus passe tel quel, confronté au contrat. Il l
 avec, dans son environnement — jamais en ligne de commande, où le mot de passe de Redis se lirait —,
 `E2E_PART=service`, `WATERFALL_API_ADDRESS` (le mandataire), `E2E_CONTRACT_PROXY` (son conteneur),
 `E2E_SERVICE_DATABASE` (celui de PostgreSQL), `E2E_SERVICE_CACHE` (celui de Redis),
-`E2E_SERVICE_DIRECTORY` (celui d'OpenLDAP), `E2E_SERVICE_WORKER` (celui du worker), `WATERFALL_KEYCLOAK_ADDRESS`,
+`E2E_SERVICE_DIRECTORY` (celui d'OpenLDAP), `E2E_SERVICE_WORKER` (celui du worker),
+`E2E_SERVICE_RESTORE` (celui du service de la restauration), `WATERFALL_KEYCLOAK_ADDRESS`,
 `WATERFALL_FRONT_ADDRESS`, `WATERFALL_REDIS_URL` (le Redis de la plateforme) et
 `NODE_EXTRA_CA_CERTS` (la racine de l'autorité du frontal de Keycloak) ; le secret du client du
 front, et celui de l'administrateur de Keycloak, viennent de l'environnement. La plateforme reste
@@ -5447,6 +5510,12 @@ chaque entrée nommant l'EPIC qui la lève ; cet EPIC retire la garde et son ent
   lit, restent gardés par `inService` ; les gestes sur le Kanban du faux
   back, qui ne garde rien, et le sous-menu « Sous-projet » (`FAKE_BACK_KEEPS_NOTHING`) ne se rejouent
   qu'en faux back, leur équivalent contre le service étant le parcours qui écrit.
+- `header-views.spec.ts` — la barre des commandes de l'en-tête et ses liens vers les vues, sur
+  l'estimation et sur le reste à engager de la révision (US-4320) : ses parcours sont sautés en service
+  par `inService` (`NO_VOLUME_IN_SERVICE`), parce que le reste à engager du témoin, avec ses quatre
+  vues, n'existe qu'au faux back. L'étiquette `@shared` leur est retirée pour cette raison (US-4320b) :
+  un parcours sauté n'a pas de secondes, et les durées du service ne connaîtraient jamais le fichier.
+  **EP-36** lève la garde (#6084) ; qui la lève remet l'étiquette, puis lance `make e2e-durations`.
 - `timelines.spec.ts` — la frise et le focus (WF-IHM-0100-A) se jouent contre le service depuis
   US-1570/L3 : les lignes du témoin donnent leurs calendriers de rôles aux tâches (#2594). Restent
   sans étiquette trois parcours qui écrivent sur le témoin de PRJ-001, dont le compte de la course
@@ -6449,6 +6518,10 @@ entière et la variante `dark:` ; dans un `style`, quelle que soit sa valeur, un
 peint, borde, ombre ou pose une police, et une variable, que la clé soit un nom ou une chaîne ; et,
 pour `fill`, `stroke`, `color` et les couleurs d'un SVG, tout littéral ou gabarit sans expression
 autre que `currentColor`, `none` ou `url(…)`, où qu'il soit dans la valeur, une branche comprise.
+Deux fichiers du sélecteur de couleur (`ui/color-palette.ts`, qui porte les littéraux, et
+`ui/color-swatch.tsx`, qui peint une pastille par `style`) en sont exemptés : ils travaillent sur la
+couleur que l'utilisateur donne, qui est une donnée, et non sur la charte ; `color-picker.tsx` et
+`color-tint.ts` ne le sont pas, et `color-tint.test.ts` mesure le contraste de chaque teinte.
 `frontend/src/theme/colour-guard.test.ts` l'éprouve sur des extraits piégés, et vérifie qu'aucune
 feuille de style ne vit hors de `src/theme/`. `make test-front` — `contrast.test.ts` mesure chaque
 paire de jetons dans les deux modes, `brand.test.ts` compare les logos et l'icône à ceux de

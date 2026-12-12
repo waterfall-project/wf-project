@@ -629,6 +629,7 @@ describe("the report of a paste says where each column of the block goes [WF-IHM
     expect(screen.getByRole("status")).toHaveTextContent(
       "2 tâches seront créées après la tâche active et ses subordonnées.",
     );
+    expect(screen.getByRole("status")).not.toHaveTextContent("après la ligne");
   });
 
   it("says it in English too, and says nothing of columns when the plan holds none [US-3950]", () => {

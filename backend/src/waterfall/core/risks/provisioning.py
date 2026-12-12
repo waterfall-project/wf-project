@@ -159,7 +159,7 @@ def _provisioned(
     designated = _designated(session, place, change, (evaluation, created))
     category, subproject, task, lineage = designated
     moved = not isinstance(task, Omitted) and move_borne_line(session, place, line, task, writer)
-    changed = set_provision_bearing(session, place, line, (category, subproject))
+    changed = set_provision_bearing(session, place, line, (category, subproject), act.at)
     held = (
         evaluation.provision_cost_category_id,
         evaluation.provision_subproject_id,

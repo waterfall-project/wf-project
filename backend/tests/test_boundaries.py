@@ -133,6 +133,8 @@ PROJECT_INTERFACES: dict[str, set[str]] = {
         "pruning",
         # The recomposition of an own estimate pruned, judged and opened (US-3070/L5).
         "composing",
+        # The course of the differentials through the history (US-4250/L1).
+        "courses",
         # The activity a current revision keeps when the project changes it (US-4180/L1, EP-43).
         "activity",
     },
@@ -156,6 +158,8 @@ PLANNING_INTERFACES: dict[str, set[str]] = {
         # What the indicators read of the planning, laid by US-1660/L3 (EP-10, "Modules").
         "indicator_stamps",
         "indicator_tasks",
+        # The size of the largest current revision, for the business metrics (US-4420/L1).
+        "inventory",
         "kept_readings",
         "lines",
         "loading",
@@ -195,6 +199,7 @@ PLANNING_INTERFACES: dict[str, set[str]] = {
     "history": {"closing", "plans", "purge", "recording", "undo", "undoable"},
     "exchanges": {
         "abandoning",
+        "breakdowns",
         "damages",
         "exports",
         "imports",
@@ -244,6 +249,8 @@ PLANNING_INTERFACES: dict[str, set[str]] = {
         "scope",
         "value",
         "workload",
+        # The export of the detail of the aggregated workload (US-4270/L2, EP-42).
+        "workload_detail",
     },
 }
 # What the design names of each (EP-04, "Modules"), declared from US-0910/L1 on, which the other
@@ -285,6 +292,8 @@ DESIGNED: dict[str, set[str]] = {
         # EP-11, "Modules": the revisions the portfolio retains at an instant (US-2670/L3).
         "last_marked_at_instant",
         "marked_revisions_of",
+        # EP-42, "Modules": the course of the differentials through the history (US-4250/L1).
+        "differential_courses",
     },
     # EP-06, "Modules": what each story calls of another before it fills its own.
     "planning": {
@@ -348,6 +357,8 @@ DESIGNED: dict[str, set[str]] = {
         "remove_purged",
         "stored_before",
         "hardened_parser",
+        # EP-42, "Modules": the sheet of a monthly breakdown table (US-4270/L1).
+        "monthly_breakdown_sheet",
     },
     # EP-10, "Modules": what the API, the marking, the planning and the readings of EP-07 and EP-09
     # call before the story that fills each.

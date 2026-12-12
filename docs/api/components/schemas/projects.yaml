@@ -364,7 +364,19 @@ CommandCondition:
     for the setup link and the resending of the invitation of an anonymised local account,
     removed from the identity provider, which `createPasswordSetupLink` and `resendInvitation`
     name in their 409, judged between `is_local_account` and `is_active_account` — the
-    anonymised account does not list these commands (#1737). The removal of one of these
+    anonymised account does not list these commands (#1737). `known_to_identity_provider` is
+    missing for the setup link and the resending of the invitation of a local account that the
+    identity provider does not know — removed from it outside Waterfall, or never created there,
+    as the accounts of the witness —: `createPasswordSetupLink` and `resendInvitation` name it in
+    their 409, judged last, after `is_active_account`; no command states it in advance, the
+    service learning it only by asking the provider (US-4380; #5979). `holds_account_permissions`
+    is missing for the setup link and the resending of the invitation of an account that holds a
+    permission the caller does not hold, the caller's own account excepted: the account names it
+    for its commands `create_password_link` and `resend_invitation`, listed unavailable, first
+    among their missing conditions; sent regardless, the two operations are refused with 403
+    `PERMISSION_MISSING`, the first such permission named — it is a permission that is missing
+    from the caller, which the condition states in advance so that the screen says why
+    (WF-ADM-0090, WF-IHM-0090; #3342, US-4390, #5980). The removal of one of these
     permissions through `setUserAccessRoles` or `updateAccessRole` depends on the roles sent,
     which no command states in advance: it is refused with `LAST_ADMINISTRATOR`,
     unconditionally. Three depend on the backups, and the backup names them
@@ -581,6 +593,8 @@ CommandCondition:
     - is_active_account
     - is_deactivated_account
     - is_not_anonymized
+    - known_to_identity_provider
+    - holds_account_permissions
     - actual_cost_mapping_complete
     - undo_history_not_empty
     - redo_history_not_empty

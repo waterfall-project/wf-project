@@ -33,6 +33,8 @@ import {
   ReconnectStrategyError,
   SocketClosedUnexpectedlyError,
   SocketTimeoutError,
+  TimeoutError,
+  TimeoutReadError,
 } from "@redis/client";
 
 import { LOST_CONNECTION, UNMADE_CONNECTION } from "./network";
@@ -91,6 +93,17 @@ return redis.call("del", KEYS[1])`;
 const RECONNECTIONS = 5;
 
 /**
+ * How long a command may wait for its reply, in milliseconds, once sent. Past it the command fails
+ * as Redis out of reach: a step of the scan that never answers ends the count of the open sessions
+ * (`waterfall_front_open_sessions`) within this delay, and the gauge is absent, instead of waiting
+ * for the reply. Under the 3 seconds the whole count is given (`SESSIONS_TIMEOUT_MS`). The delay
+ * frees the caller, not the connection: a command without a reply stays in flight in its queue,
+ * the next ones pass behind it, and `closeStore()` waits for it; a process stopping should prefer
+ * `destroy()`.
+ */
+export const COMMAND_TIMEOUT_MS = 2000;
+
+/**
  * The client of the Redis of the platform at its address, not connected yet. An address the client
  * cannot read fails naming the variable, and only it: the failure of the client quotes the address,
  * password included, and the log of the server would keep it (WF-SEC-0010).
@@ -102,6 +115,8 @@ function clientOf(address: string) {
       // A command fails at once while Redis is out of reach, rather than wait in a queue; and a
       // connection that cannot be made fails, rather than keep the request waiting for ever.
       disableOfflineQueue: true,
+      // Without `rejectInFlight` the timeout holds only while a command waits to be sent.
+      commandOptions: { timeout: COMMAND_TIMEOUT_MS, rejectInFlight: true },
       socket: {
         reconnectStrategy: (retries: number, cause: Error) =>
           retries < RECONNECTIONS ? 100 : cause,
@@ -157,6 +172,8 @@ const CONNECTION_FAILURES = [
   ClientOfflineError,
   SocketClosedUnexpectedlyError,
   SocketTimeoutError,
+  TimeoutError,
+  TimeoutReadError,
 ];
 
 /**
@@ -205,11 +222,13 @@ export function unreached(error: unknown, depth = 0): boolean {
 }
 
 /**
- * Redis could not be reached — a connection refused, lost, or not made in time —: nothing was read,
- * and nothing written but, perhaps, a write in flight when the connection was lost. A refusal of
- * Redis itself, an answer — a password or a database refused at the connection included —, is not
- * this but a defect, except the replies of a Redis that cannot serve for now (`UNAVAILABLE_REPLY`);
- * nor is an address missing or badly written.
+ * Redis could not be reached — a connection refused, lost, or not made in time, or a command
+ * without a reply within its delay —: nothing was read, and nothing written but, perhaps, a write
+ * in flight when the connection was lost, or one applied while the connection stayed alive and the
+ * reply did not come in time (the `GETDEL` of `takeSignIn`, the `EVAL`, the `MULTI` of
+ * `openSession`). A refusal of Redis itself, an answer — a password or a database refused at the
+ * connection included —, is not this but a defect, except the replies of a Redis that cannot serve
+ * for now (`UNAVAILABLE_REPLY`); nor is an address missing or badly written.
  */
 export class StoreUnreachable extends Error {
   /** The failure of the client, kept as the cause. */
@@ -317,6 +336,69 @@ export async function renewSession(id: string, session: FrontSession, lifetime: 
     });
     await client.expire(`${ACCOUNT}${session.subject}`, lifetime, "GT");
   });
+}
+
+/** How many keys one step of the scan asks Redis for. */
+const SCAN_STEP = 1000;
+
+/** The most sessions the count goes up to: a scan is bounded, and says no more than this. */
+export const OPEN_SESSIONS_LIMIT = 100_000;
+
+/**
+ * The most steps one count takes: `MATCH` filters after the walk, so the keys found do not bound
+ * the work, the steps do. With `SCAN_STEP` keys a step, this walks two million keys.
+ */
+export const OPEN_SESSIONS_MAX_STEPS = 2000;
+
+/** The count walked `OPEN_SESSIONS_MAX_STEPS` steps and the store was not done: it says nothing. */
+export class CountTooLong extends Error {
+  constructor() {
+    super(`the open sessions are not counted in ${String(OPEN_SESSIONS_MAX_STEPS)} steps of scan`);
+    this.name = "CountTooLong";
+  }
+}
+
+/** What the count needs of the client: one step of a scan. */
+export interface Scanner {
+  scan(
+    cursor: string,
+    options: { MATCH: string; COUNT: number },
+  ): Promise<{ cursor: string; keys: string[] }>;
+}
+
+/**
+ * Count the keys of the sessions by a scan in steps (never `KEYS`, which stops Redis while it walks
+ * them all), bounded twice: up to `OPEN_SESSIONS_LIMIT` keys, and `maxSteps` steps — past which it
+ * fails (`CountTooLong`) rather than give a figure that is not one. A key the scan meets twice
+ * counts once. The `signal`, checked at each step, stops the walk: it is how a count given up on
+ * stops loading the store.
+ */
+export async function scanSessions(
+  client: Scanner,
+  maxSteps = OPEN_SESSIONS_MAX_STEPS,
+  signal?: AbortSignal,
+): Promise<number> {
+  const found = new Set<string>();
+  let cursor = "0";
+  for (let steps = 0; ; steps += 1) {
+    signal?.throwIfAborted();
+    if (steps >= maxSteps) {
+      throw new CountTooLong();
+    }
+    const step = await client.scan(cursor, { MATCH: `${SESSION}*`, COUNT: SCAN_STEP });
+    cursor = step.cursor;
+    for (const key of step.keys) {
+      found.add(key);
+    }
+    if (cursor === "0" || found.size >= OPEN_SESSIONS_LIMIT) {
+      return Math.min(found.size, OPEN_SESSIONS_LIMIT);
+    }
+  }
+}
+
+/** How many sessions are open: `scanSessions` on the store. Every front gives the same figure. */
+export async function countOpenSessions(signal?: AbortSignal): Promise<number> {
+  return reaching((client) => scanSessions(client, OPEN_SESSIONS_MAX_STEPS, signal));
 }
 
 /** Close a session. */

@@ -1,0 +1,13 @@
+{
+  "summary": "L'export du détail du plan de charge agrégé (portfolio_export_workload_detail), demandé aujourd'hui à 14 h 06 min 45 s et mis en file : il n'a pas encore commencé ; le fichier se télécharge par la tâche, comme tout export (WF-IHM-0130, WF-DAT-0120 ; US-4270, #5977).",
+  "value": {
+    "task_id": "01926f3a-7c00-7000-8000-000000004000",
+    "kind": "export",
+    "status": "queued",
+    "progress": 0,
+    "submitted_at": "2026-06-03T14:06:45Z",
+    "finished_at": null,
+    "problem": null,
+    "result_url": null
+  }
+}

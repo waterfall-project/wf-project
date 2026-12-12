@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiClient } from "@/api/client";
 import type { components } from "@/api/generated/schema";
+import fr from "../../../messages/fr.json";
 import {
   account,
   accounts,
@@ -43,6 +44,13 @@ vi.mock("next/navigation", async (original) => ({
 }));
 
 type Schemas = components["schemas"];
+
+/** The announcement of a resent invitation, as the catalogue words it (quotes included). */
+const RESENT = fr.admin.users.resent.replace("{name}", "Camille Martin");
+
+/** The refusal of an account the identity provider no longer knows, as the screen says it. */
+const UNKNOWN_TO_IDENTITY_PROVIDER =
+  /Le compte n’existe plus chez le fournisseur d’identité\s*: il ne peut plus s’y connecter\./;
 
 /**
  * Serve the fake back, which keeps the settings of the grid, and give it back to read its calls.
@@ -243,6 +251,27 @@ describe("the link to set the password", () => {
       expect(command).toHaveFocus();
     },
   );
+
+  it("tells the link of an account the identity provider no longer knows as that fact, never as an unexpected error, the command listed available as before [US-4380]", async () => {
+    const client = serve({
+      "POST /users/{user_id}/password-link": {
+        problem: example("password_link_unknown_to_identity_provider") as Problem & {
+          status: 409;
+        },
+      },
+    });
+    render(accounts());
+    const command = within(grid()).getByRole("button", {
+      name: "Lien de fixation du mot de passe de «\u00a0Camille Martin\u00a0»",
+    });
+    expect(command).not.toHaveAttribute("aria-disabled");
+    await userEvent.click(command);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(UNKNOWN_TO_IDENTITY_PROVIDER);
+    expect(alert).not.toHaveTextContent("Erreur inattendue");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(writes(client)).toHaveLength(1);
+  });
 });
 
 describe("the email of the link to set the password", () => {
@@ -256,9 +285,7 @@ describe("the email of the link to set the password", () => {
     });
     await userEvent.click(command);
     await waitFor(() => {
-      expect(told().textContent).toBe(
-        "Courriel de fixation du mot de passe renvoyé à « Camille Martin ».",
-      );
+      expect(told().textContent).toBe(RESENT);
     });
     expect(writes(client).map(([, path]) => path)).toEqual([
       `/users/${account("Martin").user_id}/invitation`,
@@ -286,7 +313,7 @@ describe("the email of the link to set the password", () => {
     await waitFor(() => {
       expect(screen.getByRole("alert")).toBeVisible();
     });
-    expect(told().textContent).not.toContain("renvoyé");
+    expect(told().textContent).not.toBe(RESENT);
     // The way out the contract names: the link, to hand over by another channel.
     await waitFor(() => {
       expect(told().textContent).toBe(
@@ -325,10 +352,28 @@ describe("the email of the link to set the password", () => {
       expect(await screen.findByRole("alert")).toHaveTextContent(
         new RegExp(`Condition non remplie\\s*: ${condition}\\.`),
       );
-      expect(told().textContent).not.toContain("renvoyé");
+      expect(told().textContent).not.toBe(RESENT);
       expect(writes(client)).toHaveLength(1);
     },
   );
+
+  it("tells the email of an account the identity provider no longer knows as that fact, never as an email sent nor an unexpected error [US-4380]", async () => {
+    serve({
+      [ROUTE]: {
+        problem: example("invitation_unknown_to_identity_provider") as Problem & { status: 409 },
+      },
+    });
+    render(accounts());
+    await userEvent.click(
+      within(grid()).getByRole("button", {
+        name: "Renvoyer le courriel de fixation du mot de passe de « Camille Martin »",
+      }),
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(UNKNOWN_TO_IDENTITY_PROVIDER);
+    expect(alert).not.toHaveTextContent("Erreur inattendue");
+    expect(told().textContent).not.toBe(RESENT);
+  });
 
   it("asks one email per account at a time: a second press while the first waits asks nothing [WF-ADM-0140-A]", async () => {
     const held = holdRoute(ROUTE);
@@ -484,5 +529,54 @@ describe("the commands of the link, as the account lists them", () => {
     expect(
       within(grid()).getByRole("button", { name: (name) => name.startsWith(RESEND) }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("the link and the resending of an account that holds a permission the reader lacks", () => {
+  /** Lucas Petit, as a reader with `users.write` but not all his permissions lists him (#3342). */
+  const outranking = example("user_outranking") as User;
+
+  /** What the screen says of a command that lacks `holds_account_permissions` alone. */
+  const LACKS_PERMISSIONS =
+    /Condition non remplie\s*: compte ne détenant aucune permission que vous n’avez pas\./;
+
+  it("presents both commands unavailable, naming `holds_account_permissions`, and not absent [US-4390] [WF-IHM-0090-A]", async () => {
+    const client = serve({});
+    render(accounts(true, [outranking]));
+    expect(linkCommands()).toHaveLength(2);
+    for (const name of [LINK, RESEND]) {
+      const command = within(grid()).getByRole("button", {
+        name: (shown) => shown.startsWith(name),
+      });
+      expect(command).toHaveAttribute("aria-disabled", "true");
+      expect(command).toHaveAccessibleDescription(LACKS_PERMISSIONS);
+      await userEvent.click(command);
+      expect(told().textContent).toMatch(LACKS_PERMISSIONS);
+    }
+    // Unavailable, a press asks nothing of the server, which would refuse it by 403
+    // PERMISSION_MISSING.
+    expect(writes(client)).toEqual([]);
+  });
+
+  it("names both conditions of such an account once deactivated, as it lists them [US-4390] [WF-IHM-0090-A]", () => {
+    const deactivated: User = {
+      ...outranking,
+      is_active: false,
+      available_commands: outranking.available_commands.map((offer) =>
+        offer.is_available
+          ? offer
+          : { ...offer, missing_conditions: ["holds_account_permissions", "is_active_account"] },
+      ),
+    };
+    render(accounts(true, [deactivated]));
+    const command = within(grid()).getByRole("button", { name: (name) => name.startsWith(LINK) });
+    expect(command).toHaveAccessibleDescription(
+      /Conditions non remplies\s*: compte ne détenant aucune permission que vous n’avez pas et compte actif\./,
+    );
+  });
+
+  it("presents neither command to a session without `users.write`, whatever the account lists [US-4390] [WF-IHM-0090-A]", () => {
+    render(accounts(false, [outranking]));
+    expect(linkCommands()).toEqual([]);
   });
 });

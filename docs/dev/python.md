@@ -249,3 +249,9 @@ partage le même invariant. Un défaut trouvé en revue et qui peut revenir s'aj
     et `make imports-back` refuse l'import contraire, par l'interface comme autrement. Un
     module nouveau se range dans la couche que ses imports imposent ; un test des outils
     (`tools/tests/test_chain.py`) échoue en le nommant tant qu'il n'est dans aucune.
+14. **Action « après le commit » jouée à la libération d'un point de sauvegarde.** SQLAlchemy
+    émet `after_commit` aussi quand un `begin_nested()` est libéré : le worker exécute chaque
+    tâche dans un point de sauvegarde, et le fichier d'un import était supprimé avant le commit
+    de fin de la tâche, qu'une tâche rejouée ne retrouvait plus (#6121). Une action qui attend
+    le commit passe par `once_committed` (`platform/database.py`), qui n'agit qu'au commit de la
+    transaction racine ; jamais par un écouteur `after_commit` posé à la main.

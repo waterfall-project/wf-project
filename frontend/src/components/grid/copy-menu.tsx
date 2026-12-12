@@ -19,6 +19,7 @@
 import { ClipboardPaste, Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { shortcutKeys } from "@/components/commands/shortcuts";
 import { MenuCommand } from "@/components/commands/menu-command";
 import { UNAVAILABLE } from "@/components/commands/offer";
 import { ContextMenuItem, ContextMenuSeparator } from "@/components/ui/context-menu";
@@ -29,7 +30,7 @@ import type { CellPosition } from "./grid-keyboard";
 import type { MenuPaste } from "./paste";
 
 /** The keys that paste, as `aria-keyshortcuts` names them: Ctrl, or Cmd on a Mac. */
-const PASTE_KEYS = "Control+V Meta+V";
+const PASTE_KEYS = shortcutKeys("paste");
 
 /** The two pastes of the menu, each with the name of its entry and its tooltip. */
 const PASTES: readonly {

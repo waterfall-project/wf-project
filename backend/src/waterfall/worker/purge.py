@@ -22,12 +22,11 @@ from typing import TYPE_CHECKING, Any
 from waterfall.core.backups import interface as backups_interface
 from waterfall.core.exchanges import interface as exchanges_interface
 from waterfall.core.history import interface as history_interface
-from waterfall.platform.database import utc_now
+from waterfall.platform.database import once_committed, utc_now
 from waterfall.platform.errors import UnavailableError
 from waterfall.platform.logs import get_logger
 from waterfall.platform.storage import Bucket
 from waterfall.platform.tasks import purge_ended
-from waterfall.worker.identity_sync import after_commit
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -71,8 +70,8 @@ class PurgeTask:
         history_interface.purge(session, before=now - self.undo_retention, now=now)
         spared = backups_interface.backup_task_ids(session)
         tasks = purge_ended(session, now - self.task_retention, spared)
-        after_commit(session, lambda: exchanges_interface.remove_purged(self.bucket, purged))
-        after_commit(session, lambda: self.remove(strays))
+        once_committed(session, lambda: exchanges_interface.remove_purged(self.bucket, purged))
+        once_committed(session, lambda: self.remove(strays))
         result = {
             "objects": len(purged.objects),
             "deposits": len(purged.deposits),

@@ -23,33 +23,22 @@ import { FileDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type SubmitEvent, useId, useState } from "react";
 
-import { type ExportRequest, requestFileExport } from "@/api/actions/exchanges";
-import type { Outcome } from "@/api/problem";
 import { PressRefusal, useUnmet } from "@/components/commands/command";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
-import { useHeldCommand } from "@/components/commands/held";
 import { UNAVAILABLE } from "@/components/commands/offer";
-import { OutcomeNotice, useReadAnew } from "@/components/commands/outcome-notice";
+import { OutcomeNotice } from "@/components/commands/outcome-notice";
 import { WaitingIcon, waitingAttributes } from "@/components/commands/waiting";
-import {
-  useDownloadWhenTaskSucceeds,
-  useRunningTask,
-  useTaskRunning,
-  useTrackTask,
-} from "@/components/tasks/task-tracker";
-import { taskAim } from "@/components/tasks/tracking";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 
 import { isPlanningDate } from "@/i18n/format";
 
-import { EXPORT_KINDS, type ExportOffers } from "./offers";
-
-type ExportKind = ExportRequest["kind"];
+import { EXPORT_KINDS, type ExportOffers, type FileExportKind } from "./offers";
+import { useExportRequest } from "./use-export-request";
 
 /** Whether a value of the list is a kind of export. */
-function isExportKind(value: string): value is ExportKind {
+function isExportKind(value: string): value is FileExportKind {
   return (EXPORT_KINDS as readonly string[]).includes(value);
 }
 
@@ -79,7 +68,7 @@ export function ExportForm({ projectId, revisionId, offers }: ExportFormProps) {
 }
 
 /** The kinds of export offered, one at least, in the order of the contract. */
-type OfferedKinds = readonly [ExportKind, ...ExportKind[]];
+type OfferedKinds = readonly [FileExportKind, ...FileExportKind[]];
 
 /** The request of an export among the kinds offered. */
 function OfferedExports({
@@ -89,9 +78,8 @@ function OfferedExports({
   offered,
 }: ExportFormProps & { readonly offered: OfferedKinds }) {
   const t = useTranslations();
-  const track = useTrackTask();
   const field = useId();
-  const [chosen, setKind] = useState<ExportKind>();
+  const [chosen, setKind] = useState<FileExportKind>();
   // The kind chosen while the revision still offers it; the first it offers otherwise.
   const kind = chosen !== undefined && offered.includes(chosen) ? chosen : offered[0];
   const offer = offers[kind];
@@ -100,25 +88,10 @@ function OfferedExports({
   const [presses, setPresses] = useState(0);
   const [depth, setDepth] = useState("");
   const [reviewDate, setReviewDate] = useState("");
-  const [outcome, setOutcome] = useState<Outcome<unknown>>();
-  // Busy from the request to the answer, and lifted in the very update that tells it — not a
-  // transition, whose end would wait for every other async action of the page (#1484).
-  const [busy, setBusy] = useState(false);
-  // The task of the last export asked — else, mounted anew, the export of the revision that runs
-  // (#3404): the request waits while it runs, given back at its end.
-  const aim = taskAim("export", revisionId);
-  const [exporting, setExporting] = useState<string>();
-  const found = useRunningTask(aim);
-  const running = useTaskRunning(exporting ?? found);
-  // An export lost once sent: the request waits until the screen has been read anew (US-2240).
-  const reading = useReadAnew(outcome);
-  // Its file leaves by itself once made, while the form that asked it still shows (#3103): one
-  // found again leaves from the card of its end, lest a form mounted after that end download it
-  // again.
-  useDownloadWhenTaskSucceeds(exporting);
-  const waiting = busy || running || reading;
-  // A link clicked while the export is asked waits for it, and is not followed when refused.
-  const held = useHeldCommand();
+  const { ask, busy, waiting, outcome, reading, clear } = useExportRequest({
+    projectId,
+    revisionId,
+  });
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (offer?.is_available === false) {
@@ -136,21 +109,9 @@ function OfferedExports({
     // The date of the review of a remaining to commit, when the user gives one: the day of the
     // request otherwise, which the server chooses (WF-INTF-0130).
     const review = kind === "remaining" && isPlanningDate(reviewDate) ? reviewDate : null;
-    const request: ExportRequest = {
-      kind,
-      revision_id: revisionId,
+    ask(kind, {
       ...(kind === "task_tree_image" ? { depth: level } : {}),
       ...(kind === "remaining" ? { review_date: review } : {}),
-    };
-    const command = () => requestFileExport(projectId, request);
-    setBusy(true);
-    void held(command()).then((result) => {
-      setBusy(false);
-      if (result.kind === "done") {
-        track(result.data, { command, subject: t(`enums.ExportKind.${kind}`), aim });
-        setExporting(result.data.task_id);
-      }
-      setOutcome(result.kind === "done" ? undefined : result);
     });
   };
   return (
@@ -231,13 +192,7 @@ function OfferedExports({
         </CommandTooltip>
       </div>
       {offer === undefined ? null : <PressRefusal offer={offer} presses={presses} />}
-      <OutcomeNotice
-        outcome={outcome}
-        reading={reading}
-        onClear={() => {
-          setOutcome(undefined);
-        }}
-      />
+      <OutcomeNotice outcome={outcome} reading={reading} onClear={clear} />
     </form>
   );
 }
