@@ -1,10 +1,10 @@
 ---
 id: EP-44
 titre: Rendre lisibles les écrans et les graphiques d'après les essais manuels de mi-décembre — arborescence de tâches, chronologies exportées, menu, exports, coûts réels, indicateurs du projet, tables de lecture
-statut: prêt
+statut: en cours
 depend_de: EP-42, EP-43
 famille: front, back
-issue: à ouvrir au démarrage
+issue: 6318
 ---
 
 # EP-44 — Lisibilité des écrans et des graphiques, d'après les essais manuels de mi-décembre
@@ -86,7 +86,7 @@ jusque-là le Vérif en vigueur en écart :
 - l'arbre des fonctions (§3.4.1) : le plan de charge et la projection de dépenses atteints aussi
   depuis le reste à engager, et la fonction « Paramètres de coûts réels », FBS-3.5, que
   `WF-ADM-0100-A` laisse par exception sous les permissions des paramètres de coûts, et que
-  `WF-INTF-0150-A` nomme dans son énumération (US-4650) ;
+  `WF-INTF-0020-A` nomme dans son énumération (US-4650) ;
 - `WF-IND-0090-A` : le diagramme temps/temps ne porte plus le point du jour courant (US-4690) ;
 - `WF-IND-0130-A` : l'évolution des indices au pas du mois (US-4700) ;
 - `WF-PLA-0110-A` et `WF-PLA-0120-A` : la couleur donnée aux tâches de l'arborescence, et l'image
@@ -165,7 +165,9 @@ Constatée sur `epic/EP-44`, avant sa fusion dans `main`, le témoin chargé :
 ## Constats reçus
 
 Aucun constat reporté d'un autre EPIC. Les dix-huit constats des essais du 2026-12-12 n'ont pas
-d'issue : chaque US les nomme par leur rang, et leurs issues s'ouvrent avec celles de l'EPIC.
+d'issue propre : chaque US les nomme par leur rang. Ouverts au cadrage, le 2026-12-12 : quatre
+issues `specification` (#6344, #6345, #6346, #6347) et cinq issues de contrat
+(#6348 à #6352), dites dans « Conception ».
 
 Voisins, ouverts ailleurs et non repris : #6317 (EP-38), l'image de l'arborescence récurse sur la
 profondeur de l'arbre — même fichier qu'US-4630 ; #6224 (EP-36), les couloirs et les couleurs de
@@ -234,10 +236,10 @@ citation et un texte proposé :
 
 | # | Objet | Texte touché |
 |---|---|---|
-| S1 | Le plan de charge et la projection de dépenses atteints depuis le reste à engager ; la fonction FBS-3.5 « Paramètres de coûts réels », sous laquelle FBS-3.1.3 passe en gardant son code | §3.4.1 (figure et règles), §3.4.4, §3.4.5.5 ; `WF-ADM-0100-A` (corps et Vérif : FBS-3.5 est couverte par les permissions de FBS-3.1) ; `WF-INTF-0150-A` (Vérif : « FBS-3.1 à FBS-3.5 ») |
-| S2 | Le diagramme temps/temps sans point du jour, et le jalon dépassé | `WF-IND-0090-A`, corps et Vérif |
-| S3 | L'évolution des indices au pas du mois, les révisions en repères | `WF-IND-0130-A`, corps et Vérif |
-| S4 | La couleur des tâches de l'arborescence, propre à l'utilisateur, et l'image qui la porte | `WF-PLA-0110-A` (corps), `WF-PLA-0120-A` (corps et Vérif : « Le contenu ne dépend que du niveau demandé et des couleurs de celui qui exporte ») |
+| S1 #6344 | Le plan de charge et la projection de dépenses atteints depuis le reste à engager ; la fonction FBS-3.5 « Paramètres de coûts réels », sous laquelle FBS-3.1.3 passe en gardant son code | §3.4.1 (figure et règles), §3.4.4, §3.4.5.5 ; `WF-ADM-0100-A` (corps et Vérif : FBS-3.5 est couverte par les permissions de FBS-3.1) ; `WF-INTF-0020-A` (Vérif : « FBS-3.1 à FBS-3.5 »), le tableau du §4.2 qui range « FBS-3.1 à FBS-3.4 » |
+| S2 #6345 | Le diagramme temps/temps sans point du jour, et le jalon dépassé | `WF-IND-0090-A`, corps et Vérif |
+| S3 #6346 | L'évolution des indices au pas du mois, les révisions en repères | `WF-IND-0130-A`, corps et Vérif |
+| S4 #6347 | La couleur des tâches de l'arborescence, propre à l'utilisateur, et l'image qui la porte | `WF-PLA-0110-A` (corps), `WF-PLA-0120-A` (corps et Vérif : « Le contenu ne dépend que du niveau demandé et des couleurs de celui qui exporte ») |
 
 Pour le constat 5, l'arbre ne change pas : une fonction n'y a qu'un parent, et FBS-4.4.4 et
 FBS-4.4.5 restent sous FBS-4.4. S1 écrit au §3.4.5.5 que le reste à engager y mène, sur sa base.
@@ -254,7 +256,8 @@ FBS-4.4.5 restent sous FBS-4.4. S1 écrit au §3.4.5.5 que le reste à engager y
 D'où l'ordre : un lot d'outillage (US-4650/L1) apprend aux outils l'arbre par ses flèches et au
 test l'exception que S1 écrit ; puis **la révision de la spécification entre par `epic/EP-44`**,
 une pull request de l'auteur vers la branche de l'EPIC, après ce lot (décision de l'auteur du
-2026-12-12) ; elle arrive dans `main`
+2026-12-12) ; les citations de la roadmap sont préparées sur `roadmap/EP-44-citations-spec`, qu'elle
+reprend ; elle arrive dans `main`
 avec l'EPIC. Cette pull request porte aussi les phrases nouvelles des Vérif dans
 les US qui les citent, celles d'EP-44 et celles des EPIC livrés (`make roadmap` les nomme et
 échoue sans elles). C'est une exception à « Branches » du README, qui envoie la
@@ -294,11 +297,11 @@ entrée dans `docs/api/DECISIONS.md`.
 
 | # | Modification | Tenue par |
 |---|---|---|
-| C1 | `DisplayPreferences.task_trees` : par `project_id`, cent projets au plus comme `timelines`, un `TaskTreePreferences` ou `null` ; `TaskTreePreferences.colors` : par `lineage_id` de tâche, et la clé réservée `project` pour le nœud du projet, une couleur `^#[0-9a-f]{6}$`, deux cents entrées au plus. L'arbre d'un projet se remplace entier ; `null` le retire. Refus 422 : `VALIDATION_FAILED` sur `/task_trees/<projet>/colors/<tâche>` hors motif, `VALUE_TOO_LONG` au-delà des bornes, comme sous `timelines`. Un exemple `preferences_task_tree_colors` | US-4630 |
-| C2 | `MilestoneTracking` : chaque point reçoit `kind`, exigé — `marking`, le point d'une révision marquée ; `completion`, le franchissement ; `overdue`, la date prévue dépassée, sur la diagonale. Plus de point du jour ; `points` peut être vide. Descriptions de `getMilestoneTracking` et exemples `milestone_tracking*.json`, `milestone_completed`, `milestone_reopened` refaits ; un exemple `milestone_tracking_overdue` | US-4690 |
-| C3 | `CurveSeries.indices`, exigé : sur `getEarnedValueCurves`, une entrée par point de la valeur acquise — `date`, `cost_index` et `schedule_index`, des `IndexValue`, leur zone classée sur les seuils du jour — ; `null` sur `getCostCurve`. Exemples `earned_value_curves*.json` et `cost_curve*.json` refaits | US-4700 |
-| C4 | `getIndexHistory` et `IndexHistory` : la forme ne change pas ; la description dit que ses points sont les repères des révisions marquées, avec les indices conservés, et que l'évolution mensuelle est dans `CurveSeries.indices` | US-4700 |
-| C5 | La description de l'export du devis et du collage (`revisions.yaml`) nomme les en-têtes nouveaux, et les anciens comme encore reconnus au collage | US-4660 |
+| C1 #6348 | `DisplayPreferences.task_trees` : par `project_id`, cent projets au plus comme `timelines`, un `TaskTreePreferences` ou `null` ; `TaskTreePreferences.colors` : par `lineage_id` de tâche, et la clé réservée `project` pour le nœud du projet, une couleur `^#[0-9a-f]{6}$`, deux cents entrées au plus. L'arbre d'un projet se remplace entier ; `null` le retire. Refus 422 : `VALIDATION_FAILED` sur `/task_trees/<projet>/colors/<tâche>` hors motif, `VALUE_TOO_LONG` au-delà des bornes, comme sous `timelines`. Un exemple `preferences_task_tree_colors` | US-4630 |
+| C2 #6349 | `MilestoneTracking` : chaque point reçoit `kind`, exigé — `marking`, le point d'une révision marquée ; `completion`, le franchissement ; `overdue`, la date prévue dépassée, sur la diagonale. Plus de point du jour ; `points` peut être vide. Descriptions de `getMilestoneTracking` et exemples `milestone_tracking*.json`, `milestone_completed`, `milestone_reopened` refaits ; un exemple `milestone_tracking_overdue` | US-4690 |
+| C3 #6350 | `CurveSeries.indices`, exigé : sur `getEarnedValueCurves`, une entrée par point de la valeur acquise — `date`, `cost_index` et `schedule_index`, des `IndexValue`, leur zone classée sur les seuils du jour — ; `null` sur `getCostCurve`. Exemples `earned_value_curves*.json` et `cost_curve*.json` refaits | US-4700 |
+| C4 #6351 | `getIndexHistory` et `IndexHistory` : la forme ne change pas ; la description dit que ses points sont les repères des révisions marquées, avec les indices conservés, et que l'évolution mensuelle est dans `CurveSeries.indices` | US-4700 |
+| C5 #6352 | La description de l'export du devis et du collage (`revisions.yaml`) nomme les en-têtes nouveaux, et les anciens comme encore reconnus au collage | US-4660 |
 
 `getIndexHistory` garde son point du jour : aucun client n'est cassé, et le front ne le trace plus.
 
@@ -450,7 +453,7 @@ prouve le défilement de mille lignes par un parcours.
 - **statut** : à faire
 - **exigences** : `WF-PLA-0110-A`, `WF-PLA-0120-A`
 - **opérations** : `listNodes`, `getMe`, `updateMyPreferences`, `requestExport`, `getBackgroundTask`, `getBackgroundTaskResult`
-- **issue** : à ouvrir au démarrage
+- **issue** : #6319
 
 **En tant que** chef de projet, **je veux** lire l'arborescence de tâches à l'écran comme sur son
 image, et en colorer les tâches, **afin de** présenter un découpage qui se comprend d'un regard
@@ -494,7 +497,7 @@ pliage de l'arbre : c'est le niveau de profondeur qui règle ce qui s'affiche.
 - **statut** : à faire
 - **exigences** : `WF-PLA-0140-A`
 - **opérations** : `listTimelines`
-- **issue** : à ouvrir au démarrage
+- **issue** : #6325
 
 **En tant que** chef de projet, **je veux** que l'image exportée d'une chronologie garde l'échelle
 que je lis à l'écran, **afin de** la présenter sans que son axe soit écrasé ni que les noms de ses
@@ -526,7 +529,7 @@ seule la chronologie donne.
 - **statut** : à faire
 - **exigences** : aucune — l'arbre des fonctions (§3.4.1), que l'issue `specification` de l'US amende
 - **opérations** : `getProject`, `getProjectWorkload`, `getProjectSpending`
-- **issue** : à ouvrir au démarrage
+- **issue** : #6326
 
 **En tant que** chef de projet, **je veux** trouver le plan de charge et la projection de dépenses
 sous le reste à engager, et, **en tant que** manager, la correspondance des coûts réels au niveau
@@ -558,7 +561,7 @@ charge hors du chiffrage.
 - **statut** : à faire
 - **exigences** : `WF-INTF-0180-A`
 - **opérations** : `requestExport`, `getBackgroundTask`, `getBackgroundTaskResult`, `previewPaste`, `applyPaste`
-- **issue** : à ouvrir au démarrage
+- **issue** : #6329
 
 **En tant que** chef de projet, **je veux** retrouver dans le fichier Excel les noms de colonnes de
 l'écran, et exporter d'un clic quand il n'y a qu'un format, **afin de** ne pas traduire d'un
@@ -595,7 +598,7 @@ unitaire ») : les renommer toucherait la version du format (annexe B). Des en-t
 - **statut** : à faire
 - **exigences** : `WF-CRE-0050-A`
 - **opérations** : `listActualCosts`, `listCostImports`
-- **issue** : à ouvrir au démarrage
+- **issue** : #6337
 
 **En tant que** chef de projet, **je veux** lire le journal des imports au-dessus des lignes de
 coûts, sur toute la largeur, **afin de** voir d'abord ce qui a été importé, puis le détail
@@ -624,7 +627,7 @@ la page des échanges.
 - **statut** : à faire
 - **exigences** : `WF-IND-0100-A`, `WF-IHM-0070-A`, `WF-IHM-0140-A`
 - **opérations** : `getProjectIndicators`, `getCostCurve`, `getEarnedValueCurves`, `getIndexHistory`, `getMilestoneTracking`
-- **issue** : à ouvrir au démarrage
+- **issue** : #6332
 
 **En tant que** chef de projet, **je veux** une page des indicateurs dont les cartes se suivent
 dans l'ordre où je les lis, dont chaque courbe est nommée, et dont chaque graphique dit ce qu'il
@@ -669,7 +672,7 @@ contrat ne porte pas. Le suivi des jalons (US-4690) et l'évolution des indices 
 - **statut** : à faire
 - **exigences** : `WF-IND-0090-A`
 - **opérations** : `getMilestoneTracking`
-- **issue** : à ouvrir au démarrage
+- **issue** : #6338
 
 **En tant que** chef de projet, **je veux** que la courbe d'un jalon ne dépende que de ce que mes
 revues ont prévu, **afin qu'**un jalon ne traverse pas la diagonale parce que le temps passe
@@ -705,7 +708,7 @@ contrat, le service, le front.
 - **statut** : à faire
 - **exigences** : `WF-IND-0130-A`, `WF-IND-0110-A`
 - **opérations** : `getIndexHistory`, `getEarnedValueCurves`
-- **issue** : à ouvrir au démarrage
+- **issue** : #6341
 
 **En tant que** chef de projet, **je veux** voir mes indices évoluer de mois en mois, et lire d'un
 survol les valeurs d'un mois sur la courbe de valeur acquise, **afin de** voir sur les indices le
@@ -746,7 +749,7 @@ service, le front.
 - **statut** : à faire
 - **exigences** : aucune — un libellé de la page des révisions (US-4230)
 - **opérations** : `listCostStructures`
-- **issue** : à ouvrir au démarrage
+- **issue** : #6335
 
 **En tant que** chef de projet, **je veux** que la section qui rassemble les avenants et les devis
 propres des risques les nomme, **afin de** savoir ce que j'y trouve sans l'ouvrir (constat 17).
@@ -763,7 +766,7 @@ propres des risques les nomme, **afin de** savoir ce que j'y trouve sans l'ouvri
 - **statut** : à faire
 - **exigences** : `WF-IHM-0060-A`
 - **opérations** : `getProjectSpending`, `getProjectWorkload`
-- **issue** : à ouvrir au démarrage
+- **issue** : #6336
 
 **En tant que** chef de projet, **je veux** que la table de la projection de dépenses et celle du
 détail du plan de charge montrent toutes leurs lignes dépliées, **afin de** ne faire défiler que
