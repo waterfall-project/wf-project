@@ -1,0 +1,14 @@
+{
+  "summary": "Le rétablissement de la durée allongée de la « Mise en service », que son auteur avait annulée, quand le « Montage des armoires sur site », qui la précède, a été allongé depuis par Lucas Petit, un autre contributeur, sur une autre tâche — ce n'est pas un conflit. Rejoué, le planning finirait plus de quinze ans après le début du projet, le 2 mars 2026 : le rétablissement est refusé, et la tâche qui finit la dernière nommée par son nœud et son libellé ; rien n'est rétabli. Une variante contrefactuelle : le témoin ne rétablit rien (WF-PLA-0150, WF-IHM-0110 ; CTC-02, #4466).",
+  "value": {
+    "code": "PROJECT_HORIZON_EXCEEDED",
+    "status": 422,
+    "params": {
+      "task": {
+        "node_id": "01926f3a-7c00-7000-8000-000000000565",
+        "label": "Mise en service"
+      }
+    },
+    "correlation_id": "01926f3a-7c00-7000-8000-497441c262af"
+  }
+}

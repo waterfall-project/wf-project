@@ -15,7 +15,8 @@ contrat d'EP-35 ») et celui du collage d'EP-31 (« La version 1.3.0 : la repris
 `1.4.0` depuis le contrat d'EP-43 (US-4150/L1, « La version 1.4.0 : le contrat d'EP-43 ») dans
 `main`, et depuis celui d'EP-42 (US-4230/L1, « La version 1.4.0 : le contrat d'EP-42 ») dans
 `epic/EP-42`. `1.5.0` depuis la reprise de main dans EP-42, qui réunit les deux (« La version
-1.5.0 : la reprise d'EP-43 dans EP-42 »).
+1.5.0 : la reprise d'EP-43 dans EP-42 »). `1.6.0` depuis le contrat d'EP-38 (US-4460, « La version
+1.6.0 : le contrat d'EP-38 »).
 Désormais, **toute modification du contrat par un EPIC de domaine passe par une issue
 « contrat »** (« Interface contract issue », label `contract`) **que l'auteur tranche, et s'inscrit
 dans ce fichier** : une entrée qui cite l'issue et la décision, avec ses exemples, comme les
@@ -15051,6 +15052,181 @@ qui lisent `listRevisions` (`activity_changed`, `marked_without_activity`), le j
 aucun avenant ; `Revision` y porte à la fois `activity` et `differentials`, et le service rend les
 deux. Écartées : garder `1.4.0`, deux contrats sous le même numéro ; `2.0.0`, puisque rien n'est
 retiré. Les entrées historiques d'EP-43 et d'EP-42 gardent les numéros qu'elles disaient.
+
+### La version 1.6.0 : le contrat d'EP-38 (US-4460/L1, #6246)
+
+Les modifications de la conception d'EP-38 (« Le contrat », le tableau numéroté), posées avant le
+code qui les sert, en trois lots sous une seule version : US-4460/L1 pose les modifications 11 à 13,
+15 à 22 et 24, chacune dans l'entrée qui suit ; US-4460/L2 (1 à 10, 14, 23) et US-4460/L3 (25 à 29)
+ajoutent les leurs sous la même version. L1 porte la part de contrat de #4466, #4467, #4646, #4669,
+#5839, #4507, #4137, #4164, #1714, #4904 et #5526, chacune tranchée par l'auteur, au cadrage
+d'EP-38 du 2026-12-11 ou avant.
+
+**`info.version` passe de `1.5.0` à `1.6.0`**, décision de l'auteur au cadrage. L1 déclare des
+refus que le service rendait sans le dire (le 422 `PROJECT_HORIZON_EXCEEDED` de `undoLastChange` et
+de `redoLastUndo`), donne une valeur nouvelle à un champ rendu (`PortfolioProjectRow.win_probability`
+nul hors offre), fixe l'ordre de trois listes, ajoute un paramètre partagé (`EstimateRevision`) et
+sept exemples, et retire trois composants et un exemple qu'aucune opération ne citait ; L2 et L3
+ajoutent des bornes, des champs exigés, une opération. Écartés : `1.5.0` inchangée, quand un client
+qui lit la probabilité de gain d'un projet en cours, ou l'ordre des rôles du plan de charge, ne
+lirait plus sous le même numéro ce qu'il lisait ; `2.0.0`, quand aucune opération ne change de forme
+par le retrait de composants qu'elle ne citait pas, et que le précédent de `1.1.0` vaut : le front
+et le service se livrent ensemble et le contrat n'a aucun client extérieur (« `correlation_id` exigé
+et `/body` pour l'avatar, en version mineure », décision de l'auteur du 2026-12-11). Le service ne
+change pas de comportement par ce lot : chaque US d'EP-38 tient ensuite au service ce que le contrat
+dit (US-4510, US-4520, US-4530, US-4550), et le front suit par ses lots.
+
+### Les refus servis décrits : la tâche d'autrui, l'année sans taux, la révision lue (US-4460/L1, #4466)
+
+Décision de l'auteur au cadrage d'EP-38 (2026-12-11) : corrigé par US-4510, le contrat par ce lot.
+Trois descriptions disent un 404 que le service rendait déjà :
+
+- **La tâche d'un autre compte** (CTA-08) : `getBackgroundTask` et `getBackgroundTaskResult` disent
+  que seul le compte qui a lancé la tâche la lit, ou en télécharge le résultat ; celle d'un autre
+  est un 404, comme une tâche inconnue, et le refus ne révèle pas son existence (WF-ADM-0110),
+  quel que soit son état. Seule `listBackgroundTasks` le disait.
+- **La correction d'une année sans taux** (CTA-09) : `setHourlyRate` déclare son 404 en propre — une
+  catégorie inconnue, ou une correction, `lock_version` envoyé, d'une année qui n'a pas de taux, et,
+  sous une activité, qui n'a pas de taux propre, le taux par défaut ne comptant pas ; rien n'est
+  écrit. La première saisie se fait sans version (409 déjà décrit).
+- **La révision lue des indicateurs** (CTB-08) : `getEstimateIndicators`, `getMissingRates` et
+  `getRemainingIndicators` nomment leur `revision_id` par un paramètre partagé, `EstimateRevision`,
+  qui dit son défaut — la révision nommée, sinon la révision en cours, sinon la dernière marquée —
+  et son refus : une révision inconnue ou d'un autre projet, ou un projet sans révision en cours ni
+  marquée, un projet créé, 404 `NOT_FOUND` sans rien nommer. Décision du développeur, à valider par
+  l'auteur : la conception dit « par le paramètre `IndicatorsRevision` », que ces trois opérations
+  ne peuvent pas citer tel quel — il dit un 409 pour une révision marquée avant l'état En cours,
+  que le devis et le reste à engager calculent à la lecture, un 422 avec `as_of`, qu'elles n'ont
+  pas, et le coût réel du jour ; le paramètre nouveau est décrit comme lui, la proposition de la
+  revue (« décrire le paramètre comme `IndicatorsRevision` »). Écarté : citer `IndicatorsRevision`,
+  qui déclarerait trois refus que le service ne rend pas.
+
+### `undoLastChange` et `redoLastUndo` déclarent le refus d'horizon (US-4460/L1, #4466)
+
+CTC-02, décision de l'auteur au cadrage d'EP-38 (2026-12-11) : corrigé par US-4510, le contrat par
+ce lot. Une annulation et un rétablissement rejouent le moteur sur la structure, comme toute
+écriture de l'arbre (`redated_structure`) : l'entrée rendue — une durée, une date, une liaison —
+rencontre ce que d'autres écritures ont fait de la structure depuis, et peut porter la durée du
+projet au-delà de quinze ans. Les deux opérations déclarent le 422 `PROJECT_HORIZON_EXCEEDED` à
+côté de leur 422 `VALIDATION_FAILED`, `params.task` nommant par son nœud et son libellé la tâche qui
+finit la dernière — une annulation n'accuse aucune tâche à elle (`rescheduling.replayed`) — ; rien
+n'est défait ni rétabli. Deux exemples, écrits à la main en variantes contrefactuelles comme
+`undo_later_change` : `undo_horizon_exceeded`, l'annulation de la durée raccourcie de la « Mise en
+service », quand le « Montage des armoires sur site », qui la précède, a été allongé depuis par un
+autre contributeur ; `redo_horizon_exceeded`, le rétablissement de la durée allongée de la même
+tâche, dans le même cas.
+
+### Les composants morts retirés (US-4460/L1, #4467)
+
+CTA-07 et CTB-14, décision de l'auteur au cadrage d'EP-38 (2026-12-11), « Les composants morts
+retirés, et l'inventaire les contrôle » : la réponse partagée `Conflict`, le schéma `ActiveFlag` et
+le schéma `ProjectSummary`, qu'aucun `$ref` ne citait, sont retirés, avec l'exemple
+`grid_write_marked_refused.json`, que seule `Conflict` citait, et son générateur
+(`wftools.mockrefusals`). Les descriptions qui les nommaient ne les nomment plus : `Forbidden` dit
+qu'un état est un 409 `STATE_FORBIDS_OPERATION` comme les conventions du contrat le disent,
+`ProjectCode` n'est plus partagé qu'entre `Project`, `ProjectCreate` et `ProjectUpdate`. Le contrôle
+de l'inventaire, qui échouera sur un composant que rien ne référence, vient avec US-4520. Écartés :
+les garder ; les retirer sans contrôle.
+
+### La phrase du §4.6.2 sous quatre listes (US-4460/L1, #4467)
+
+CTB-10, décision de l'auteur au cadrage d'EP-38 (2026-12-11) : « Le Kanban ne reçoit que sa
+phrase ». `listStartableTasks`, `getMissingRates`, `listTimelines` et `listCostStructures` disent
+pourquoi elles ne paginent pas, comme `listSubprojects` et `listContributors` : le Kanban montre ses
+trois colonnes entières, bornées par les mille tâches de la structure principale ; les taux
+manquants d'une seule année, deux cents catégories au plus ; quelques chronologies par projet, lues
+par leur seul nom ; une quarantaine de structures, trente devis propres de risques à côté de la
+principale et de quelques différentiels, lues sans leurs nœuds. Écarté : `fields` ou une page par
+colonne sur `listStartableTasks`, une mesure de performance, pour EP-40.
+
+### Les rôles du plan de charge d'un projet (US-4460/L1, #4467)
+
+CTB-13, décision de l'auteur au cadrage d'EP-38 (2026-12-11), « Le contrat suit le service pour
+`WorkloadPlan.roles` » : la description dit les rôles actifs et les rôles désactivés que les lignes
+de la révision emploient, ce que le service rend (`core/estimate/workloading.py`). Écarté : ne
+rendre que les rôles actifs, qui ferait disparaître du plan une charge que le devis porte.
+
+### Les descriptions de `common.yaml` à cent colonnes (US-4460/L1, #4646)
+
+Décision de l'auteur au cadrage d'EP-38 (2026-12-11), pour `common.yaml` seul : aucune ligne de
+description n'y dépasse cent colonnes. Les six lignes qui les dépassaient sont recoupées, sans
+changer un mot ; les deux descriptions d'une ligne de `ProblemResourceRole` et
+`ProblemCostCategory` passent en bloc replié.
+
+### Le nœud nul d'une tâche d'une base que son différentiel n'a plus (US-4460/L1, #4669)
+
+Décision de l'auteur du 2026-11-22, documentation du contrat seule, reprise au cadrage d'EP-38 : le
+refus `PROJECT_HORIZON_EXCEEDED` du redatage d'une base de différentiel nomme la tâche du
+différentiel de même lignée (#4213) ; pour une tâche de la base que le différentiel a supprimée, le
+service la nomme par le libellé de la base, son nœud nul. Les trois passages le disent :
+`Problem.params` (`common.yaml`), le 422 de `createRevision`, dont la copie redate les bases, et
+celui d'`updateCostStructure`. Aucun schéma ni exemple ne change : `node_id` admettait déjà nul.
+
+### Un recalcul du serveur avance le compteur de la structure (US-4460/L1, #5839)
+
+Décision de l'auteur du 2026-12-07 : ce que le serveur recalcule sans écriture de l'utilisateur
+avance le compteur de la structure et d'aucun nœud — le comportement établi depuis US-3320, voulu :
+un utilisateur dont les montants ont été rechiffrés relit avant d'écrire. `LockVersion` le dit, à
+la suite de la phrase sur les nœuds ; le rechiffrage après un changement du référentiel, du
+calendrier ou de la catégorie d'un rôle en est l'exemple.
+
+### L'ordre des trois listes du portefeuille (US-4460/L1, #4507)
+
+Décision de l'auteur du 2026-11-21, reprise au cadrage d'EP-38 : les rôles de `PortfolioWorkload`,
+les points de `PortfolioRisks.matrix` et les signaux de `PilotHealth` se rangent par libellé — du
+rôle, du projet — en points de code Unicode, puis par identifiant, comme les autres listes du
+référentiel. Les descriptions le disent ; `PortfolioRisks.matrix` passe de la citation nue de
+`RiskMatrix` à `allOf` pour porter la sienne, sans changer de forme. Dans un même projet, les points
+gardent l'ordre de déclaration de ses risques et les signaux celui de leurs codes, ses jalons
+contractuels en retard dans l'ordre du plan — ce que le service fait aujourd'hui, que la décision ne
+change pas. Les exemples suivent, engendrés de nouveau : `portfolio_workload` et
+`portfolio_workload_org_node` (l'ingénieur électricien, le monteur câbleur, le technicien de mise
+en service), `volume/portfolio_risks` (les points) et `pilot_health` (les signaux). Le service — la
+santé du pilotage, rangée aujourd'hui par identifiant — et le générateur de la tranche
+(`wftools.mocksliceviews`) suivent avec US-4530/L1.
+
+### La probabilité de gain nulle hors offre (US-4460/L1, #4137)
+
+Décision de l'auteur du 2026-11-19, reprise au cadrage d'EP-38 : `PortfolioProjectRow.win_probability`
+est nulle pour un projet qui n'est pas une offre — en cours ou terminé —, quelle que soit celle que
+son projet garde. L'exemple de volume suit : le projet témoin et les projets en cours, qui portaient
+`1` ou la probabilité du projet, la portent nulle ; les offres gardent la leur. Le service et l'écran
+suivent avec US-4530/L1.
+
+### Les exemples qui manquaient (US-4460/L1, #4164, #1714, #4904)
+
+Décisions de l'auteur du 2026-11-19 (#4164), du 2026-10-31 reprise au cadrage d'EP-11 (#1714) et du
+2026-11-24 (#4904), reprises au cadrage d'EP-38 : cinq exemples, engendrés par `wftools.mockawaited`
+de ce qu'ils varient.
+
+- `portfolio_projects_period_inverted` (`getPortfolioProjects`) : la liste du §4.6.2 lue au 3 juin
+  2026 sur une période du périmètre du 31 mars au 1er janvier, filtrée par des bornes du budget de
+  référence justes ; la fin de la période est refusée, `/query/to`, le début nommé. Le service juge
+  les filtres de colonnes avant la période (`api/portfolio_projects.py`, `queries.portfolio_asked`) :
+  une période et une borne inversées ensemble ne rendent que la borne. L'exemple ne montre donc pas
+  les deux refus que le test de `portfolio/pages.test.tsx` compose, une réponse que le service ne
+  rend pas ; le test suit avec US-4530/L2.
+- `portfolio_workload_completed` et `pilot_health_completed` (`getPortfolioWorkload`,
+  `getPortfolioPilotHealth`) : les deux vues lues les projets terminés retenus ; un projet terminé
+  ne charge aucun rôle et ne lève aucun signal (G-05), la vue est la même, seul son périmètre nomme
+  l'état.
+- `import_planning_calendar_gap_refused` (`getImport`) : le planning en écart de calendrier
+  (`import_planning_calendar_gap`), son application refusée à un compte dont la permission a été
+  retirée depuis l'analyse. Un import refusé avait déjà son exemple, un devis
+  (`import_apply_refused_permission`) ; celui-ci est l'import dont le test de l'écran des imports
+  dérivait le sien, pour éprouver que la règle des durées ne se choisit plus.
+- `task_import_apply_failed` (`getBackgroundTask`) : l'application de l'import du devis de
+  l'avenant 2 (`task_import_succeeded`) échouée sur une défaillance du service, rien n'étant écrit.
+
+### La quatrième règle de la mise à jour d'un différentiel rend `removed` (US-4460/L1, #5526)
+
+Décision de l'auteur au cadrage d'EP-38 (2026-12-11), « #5526 sans sens nouveau » : `removed`
+existe dans `ImportDifference.change`. Les descriptions de `ImportDifference.change` et de
+`StructureRebaseReport.differences` disent que trois règles de WF-REV-0110 gardent, par une
+différence `kept`, et que la quatrième retire : la liaison que le différentiel ajoute vers une tâche
+que la structure principale n'a plus quitte le différentiel, signalée par une différence `removed`
+de cible `link`, jamais `kept`. Aucun exemple ne montrait cette liaison ; le service la signale
+encore `kept` jusqu'à US-4550, qui la passe `removed` et range l'écran du compte rendu.
 
 ## Organisation des fichiers
 

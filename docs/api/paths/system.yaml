@@ -247,7 +247,10 @@
     summary: Progress of a background task
     description: >-
       An action handed to the worker returns immediately; its progress and its result are
-      read here, including after a change of screen (WF-ARC-0090, WF-IHM-0080).
+      read here, including after a change of screen (WF-ARC-0090, WF-IHM-0080). Only the
+      account that started the task reads it: a task that another account started is a 404, as
+      an unknown one, and the refusal does not reveal its existence (WF-ADM-0110; CTA-08,
+      #4466).
     parameters:
       - $ref: ../components/parameters.yaml#/TaskId
     responses:
@@ -265,6 +268,7 @@
               interrupted_by_restore: { $ref: ../../../fixtures/api/task_interrupted_by_restore.json }
               import_succeeded: { $ref: ../../../fixtures/api/task_import_succeeded.json }
               import_analysis_failed: { $ref: ../../../fixtures/api/task_import_analysis_failed.json }
+              import_apply_failed: { $ref: ../../../fixtures/api/task_import_apply_failed.json }
               import_provision_without_task:
                 $ref: ../../../fixtures/api/task_import_provision_without_task.json
               relaunched: { $ref: ../../../fixtures/api/task_mark_relaunched.json }
@@ -306,7 +310,10 @@
       The caller is judged again when the file is served, as it stands then: an account that may
       no longer read what the export gives — the permission of the reading of its kind withdrawn,
       or, for an export of a project, the project no longer open to it — is answered 404, as by
-      that reading, whatever the state of the task, and the file is kept (WF-ADM-0110).
+      that reading, whatever the state of the task, and the file is kept (WF-ADM-0110). Only the
+      account that started the task downloads its result: a task that another account started is
+      a 404, as an unknown one, whatever its state, and the refusal does not reveal its existence
+      (WF-ADM-0110; CTA-08, #4466).
     parameters:
       - $ref: ../components/parameters.yaml#/TaskId
     responses:

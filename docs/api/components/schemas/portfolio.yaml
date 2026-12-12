@@ -90,6 +90,10 @@ PortfolioProjectRow:
         pricing that has no revision yet.
     win_probability:
       anyOf: [{ $ref: ../common.yaml#/Percent }, { type: 'null' }]
+      description: >-
+        The probability of winning of an offer, a project in pricing, which weights its estimate
+        (WF-PRJ-0090, WF-PTF-0020); null for a project that is not an offer — in progress or
+        completed —, whatever its project carries (#4137, decision of the author of 2026-11-19).
     project_manager_projection:
       anyOf: [{ $ref: ../common.yaml#/Money }, { type: 'null' }]
       description: >-
@@ -183,6 +187,9 @@ PortfolioWorkload:
           hours: { $ref: ../common.yaml#/Hours }
     roles:
       type: array
+      description: >-
+        The roles retained, by their label in Unicode code points, then by their identifier, as
+        the other lists of the reference data (#4507, decision of the author of 2026-11-21).
       items:
         type: object
         required: [resource_role_id, label, capacity_monthly_hours, months]
@@ -356,7 +363,12 @@ PortfolioRisks:
               `PortfolioProjectRow.can_open`; when false, the risk is named with its project,
               without a link (WF-PTF-0030).
           provision_amount: { $ref: ../common.yaml#/Money }
-    matrix: { $ref: risks.yaml#/RiskMatrix }
+    matrix:
+      allOf: [{ $ref: risks.yaml#/RiskMatrix }]
+      description: >-
+        The matrix of the risks of the scope. Its points are ranked by the label of their project
+        in Unicode code points, then by the identifier of the project, the risks of one project in
+        the order of their declaration (#4507, decision of the author of 2026-11-21).
     coverage:
       allOf: [{ $ref: risks.yaml#/RiskCoverageTotals }]
       description: >-
@@ -433,6 +445,12 @@ PilotHealth:
     scope: { $ref: '#/PortfolioScope' }
     signals:
       type: array
+      description: >-
+        The signals ranked by the label of their project in Unicode code points, then by the
+        identifier of the project; those of one project in the order of their codes — the review
+        overdue, the risks not reviewed, no actual cost since the last review —, then its overdue
+        contractual milestones in the order of the plan (#4507, decision of the author of
+        2026-11-21).
       items:
         type: object
         required: [project_id, project_label, can_open, code, zone]

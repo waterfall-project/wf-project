@@ -3,14 +3,6 @@
 # used (WF-REF-0150), and changing it affects no marked revision
 # (WF-REF-0130).
 
-ActiveFlag:
-  type: object
-  required: [is_active]
-  properties:
-    is_active:
-      type: boolean
-      description: False for a deactivated object, which is no longer offered for entry (WF-REF-0010).
-
 ReferenceCommand:
   type: string
   enum: [deactivate, reactivate]

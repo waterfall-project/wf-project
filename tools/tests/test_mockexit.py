@@ -395,7 +395,7 @@ def test_the_project_code_is_never_blank_and_may_bear_a_slash() -> None:
     assert not pattern.search("   ")
     for name, project in _projects():
         assert project["code"] is None or pattern.search(project["code"]), name
-    for schema in ("Project", "ProjectSummary", "ProjectCreate", "ProjectUpdate"):
+    for schema in ("Project", "ProjectCreate", "ProjectUpdate"):
         assert _schemas()[schema]["properties"]["code"]["anyOf"][0] == {"$ref": "#/ProjectCode"}
     # The refusal of a slash left the contract with the service that stopped giving it, its
     # example with it (US-3270/L2).

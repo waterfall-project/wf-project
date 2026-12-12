@@ -1006,10 +1006,13 @@ ImportDifference:
         merge, a started or completed task that the differential removes, and that the merge keeps
         — the started one completed, its remaining to commit brought to zero (WF-REV-0050,
         `StructureMergeReport`; EP-14/L42s); for an update of a differential, what the
-        differential keeps against the main structure, by the four rules of
+        differential keeps against the main structure, by the first three of the four rules of
         `StructureRebaseReport.differences` (#4034). A `kept` has no `fields`, except that of an
         update which keeps values that the differential designates and that the main structure
-        has changed too: `fields` then names them.
+        has changed too: `fields` then names them. The fourth rule of an update removes: a link
+        that the differential adds and one of whose tasks the main structure no longer has leaves
+        the differential, a `removed` difference of target `link`, never `kept` (WF-REV-0110;
+        #5526).
     target:
       type: string
       enum: [task, estimate_line, link, actual_cost_line, cost_structure]

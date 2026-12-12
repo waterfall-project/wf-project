@@ -949,6 +949,18 @@ IndicatorsRevision:
     refused with 422, `VALIDATION_FAILED`.
   schema: { $ref: common.yaml#/Uuid }
 
+EstimateRevision:
+  name: revision_id
+  in: query
+  description: >-
+    The revision whose estimate is read, chosen as `IndicatorsRevision` chooses it: absent, the
+    current revision, or, when the project has none, its last marked revision; present, the
+    revision named, current or marked. A revision unknown, or of another project, is refused
+    with 404 `NOT_FOUND`, naming nothing, as is a project that has neither a current nor a
+    marked revision — a created project: there is no estimate to read (WF-ADM-0110; CTB-08,
+    #4466).
+  schema: { $ref: common.yaml#/Uuid }
+
 AsOf:
   name: as_of
   in: query

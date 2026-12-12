@@ -852,8 +852,10 @@ def test_the_witness_of_the_portfolio_is_the_project_its_examples_describe() -> 
     rows = fixture("volume/portfolio_projects")["items"]
     witness = next(row for row in rows if row["project_id"] == universe(1))
     project, indicators = fixture("project"), fixture("project_indicators")
-    for field in ("label", "code", "state", "win_probability"):
+    for field in ("label", "code", "state"):
         assert witness[field] == project[field], field
+    # In progress, not an offer: its probability of winning is null in the list (#4137).
+    assert witness["win_probability"] is None
     assert witness["reference_budget"] == indicators["reference_budget"]
     assert witness["project_manager_projection"] == indicators["projections"]["project_manager"]
     assert witness["delta_to_reference"] == indicators["projections"]["variance_project_manager"]
@@ -911,6 +913,7 @@ def test_every_inverted_period_is_refused_by_one_rule() -> None:
         "portfolio": ("/query/to", "minimum", date),
         "portfolio_open": ("/query/from", "maximum", date),
         "portfolio_projects_marking": ("/query/last_marked_at_to", "minimum", datetime),
+        "portfolio_projects": ("/query/to", "minimum", date),
         "projects": ("/query/to", "minimum", datetime),
         "risks": ("/query/last_review_on_to", "minimum", date),
         "users": ("/query/created_at_to", "minimum", datetime),

@@ -52,7 +52,7 @@ from wftools import (
     mockwitness,
 )
 from wftools.mockids import MILESTONES, identifier, universe
-from wftools.mockportfolio import Earned, earned, identified_risks, portfolio, role_shares
+from wftools.mockportfolio import Earned, by_label, earned, identified_risks, portfolio, role_shares
 from wftools.mockstructure import (
     CENT,
     LABOUR_RATES,
@@ -348,7 +348,7 @@ def portfolio_workload(rows: list[JsonObject], org: str | None = None) -> JsonOb
     roles: list[JsonValue] = []
     capacities = Decimal(0)
     totals = dict.fromkeys(months, Decimal(0))
-    for role in by_identifier("resource_roles", "resource_role_id"):
+    for role in sorted(by_identifier("resource_roles", "resource_role_id"), key=by_label):
         if not role["is_active"] or (kept is not None and role["org_node_id"] not in kept):
             continue
         identifier_ = role["resource_role_id"]
@@ -806,15 +806,15 @@ def _drawn_signals(row: JsonObject, number: int, limit: int, *, has_risks: bool)
 def pilot_health(rows: list[JsonObject], risky: set[str]) -> JsonObject:
     """Return the answer of getPortfolioPilotHealth over the projects in progress (WF-PTF-0110).
 
-    Each project in the order of the list, its signals in the order of the contract; a review
-    overdue and a risk or an import missing in watch, a milestone overdue in alert — WF-IHM-0070
-    fixes no level, and a date past is the most pressing of the four. ``risky`` names the projects
-    that bear identified risks.
+    Each project by label, then identifier (#4507), its signals in the order of the contract; a
+    review overdue and a risk or an import missing in watch, a milestone overdue in alert —
+    WF-IHM-0070 fixes no level, a date past the most pressing of the four. ``risky`` names the
+    projects that bear identified risks.
     """
     limit = cast("int", fixture("reference_settings")["max_weeks_between_reviews"])
     witness_id = _witness_id()
     signals: list[JsonValue] = []
-    for number, row in enumerate(rows, start=1):
+    for number, row in sorted(enumerate(rows, start=1), key=lambda each: by_label(each[1])):
         if row["state"] != "in_progress":
             continue
         if row["project_id"] == witness_id:

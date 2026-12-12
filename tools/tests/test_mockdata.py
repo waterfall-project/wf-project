@@ -319,8 +319,10 @@ def test_the_witness_and_the_offer_are_those_of_their_examples(volumes: dict[str
     witness, offer = volumes["portfolio_projects.json"]["value"]["items"][:2]
     project = mockwitness.fixture("project")
     indicators = cast("dict[str, Any]", mocktoday.project_today())
-    for field in ("project_id", "label", "code", "state", "win_probability"):
+    for field in ("project_id", "label", "code", "state"):
         assert witness[field] == project[field]
+    # In progress, not an offer: its probability of winning is null in the list (#4137).
+    assert witness["win_probability"] is None
     assert witness["reference_budget"] == indicators["reference_budget"]
     assert witness["project_manager_projection"] == indicators["projections"]["project_manager"]
     assert witness["cost_index"] == indicators["cost_index"]
@@ -575,9 +577,9 @@ def test_the_roles_of_the_workload_are_those_of_the_universe() -> None:
         for role in mockwitness.by_identifier("resource_roles", "resource_role_id")
     }
     workload = mockwitness.fixture("portfolio_workload")
-    assert [role["resource_role_id"] for role in workload["roles"]] == [
-        key for key, role in roles.items() if role["is_active"]
-    ]
+    # By label in code points, then identifier (#4507).
+    active = sorted((role["label"], key) for key, role in roles.items() if role["is_active"])
+    assert [role["resource_role_id"] for role in workload["roles"]] == [key for _, key in active]
     for role in workload["roles"]:
         known = roles[role["resource_role_id"]]
         assert role["label"] == known["label"]

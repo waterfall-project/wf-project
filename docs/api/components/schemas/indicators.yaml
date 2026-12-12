@@ -509,9 +509,10 @@ WorkloadPlan:
     roles:
       type: array
       description: >-
-        Every active role, with its capacity, whether the lines load it on the horizon or not;
-        restricted, with `org_node_id`, to the roles of that node and of its descendants
-        (WF-DEV-0070).
+        Every active role, with its capacity, whether the lines load it on the horizon or not,
+        and every deactivated role that the lines of the revision employ, whose load the estimate
+        still carries; restricted, with `org_node_id`, to the roles of that node and of its
+        descendants (WF-DEV-0070; CTB-13, #4467).
       items:
         type: object
         required: [resource_role_id, label, org_node_id, capacity_monthly_hours, months, tasks]

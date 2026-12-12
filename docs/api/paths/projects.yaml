@@ -1247,7 +1247,11 @@
     operationId: listTimelines
     tags: [planning]
     summary: Timelines of the project
-    description: Named timelines, to which tasks are registered (WF-PLA-0140).
+    description: >-
+      Named timelines, to which tasks are registered (WF-PLA-0140). Without pagination: a
+      project carries a few timelines, one for each audience it presents to (WF-PLA-0140), which
+      §4.6.2 does not count, each read by its name alone — its tasks are read through the
+      planning (CTB-10, #4467).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
     responses:

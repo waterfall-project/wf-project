@@ -480,7 +480,7 @@ voulu, pour rendre les trois codes du contrat là où le modèle engendré n'en 
 
 ## US-4460 — Le contrat d'EP-38, posé d'un bloc
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — modification du contrat, que les US suivantes tiennent au service
 - **opérations** : `updateRevision` (nouvelle), et toutes celles que « Opérations du contrat » nomme
 - **issue** : #6229

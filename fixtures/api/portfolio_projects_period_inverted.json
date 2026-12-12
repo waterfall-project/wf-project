@@ -1,0 +1,12 @@
+{
+  "summary": "La liste du portefeuille du §4.6.2 lue au 3 juin 2026 (as_of) sur la période du 31 mars 2026 au 1er janvier 2026 (from, to), filtrée de 1 000,00 à 10 000,00 de budget de référence : la fin de la période du périmètre précède son début, et to est refusé, désigné par /query/to, le début nommé — la règle de toute période du contrat ; les bornes du budget, justes, ne sont pas nommées, et aucune liste vide ne tient lieu de refus (WF-PTF-0010, WF-IHM-0130, #4164).",
+  "description": "Exemple engendré par `make mock-data` (`wftools.mockdata`) : il ne se retouche pas.",
+  "value": {
+    "code": "VALIDATION_FAILED",
+    "status": 422,
+    "fields": [
+      {"pointer":"/query/to","code":"VALUE_OUT_OF_RANGE","params":{"minimum":"2026-03-31"}}
+    ],
+    "correlation_id": "01926f3a-7c00-7000-8000-6ba8037916f2"
+  }
+}

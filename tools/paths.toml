@@ -612,7 +612,8 @@ by = "make fixtures"
 # by tools/tests/test_witness_risks.py), and the slice of the portfolio, its description and the
 # readings of its eight views (wftools.mockslice and wftools.mocksliceviews, held by
 # tools/tests/test_mockslice.py), and the readings of the contract of EP-42 (wftools.mockergonomics,
-# held by tools/tests/test_contractep42.py).
+# held by tools/tests/test_contractep42.py), and the examples the contract 1.6.0 awaited
+# (wftools.mockawaited, held by tools/tests/test_contractep38.py).
 paths = [
     "fixtures/api/volume/**",
     "fixtures/witness/portfolio/**",
@@ -906,7 +907,6 @@ paths = [
     "fixtures/api/task_update_marked_refused.json",
     "fixtures/api/predecessors_marked_refused.json",
     "fixtures/api/paste_apply_marked_refused.json",
-    "fixtures/api/grid_write_marked_refused.json",
     "fixtures/api/task_progress_milestone_started_refused.json",
     "fixtures/api/risk_update_occurred_refused.json",
     "fixtures/api/project_update_not_manager.json",
@@ -1110,6 +1110,11 @@ paths = [
     "fixtures/api/witness_costs.json",
     "fixtures/api/witness_risks.json",
     "fixtures/api/witness_structures.json",
+    "fixtures/api/portfolio_projects_period_inverted.json",
+    "fixtures/api/portfolio_workload_completed.json",
+    "fixtures/api/pilot_health_completed.json",
+    "fixtures/api/import_planning_calendar_gap_refused.json",
+    "fixtures/api/task_import_apply_failed.json",
 ]
 by = "make mock-data"
 
