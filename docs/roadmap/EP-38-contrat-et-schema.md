@@ -256,6 +256,13 @@ Rattachement au cadrage du 2026-12-11 :
 | #5182 | US-4610 |
 | #4468 | US-4620 |
 
+Reçus de la file d'`epic/EP-42` le 2026-12-12 (décision de l'auteur), à corriger par un petit lot
+ouvert au tirage d'`epic/EP-38` : #5378 (`e2e/projects.spec.ts:403` puis `:458`, un test d'EP-37,
+vu deux fois au-delà de sa borne de 30 s) et #6174 (le morceau coupé à son délai de 25 minutes, vu
+une fois) échouent tous deux dans `service / paths (3/4)`. Le lot répartit mieux les parcours
+entre les morceaux de `service / paths` (ou relève la borne du job), au vu des durées mesurées,
+plutôt que de chercher un parcours fautif.
+
 ## Conception
 
 Écrite au cadrage du 2026-12-11. EP-38 ne construit aucun module : il resserre le contrat, le schéma
