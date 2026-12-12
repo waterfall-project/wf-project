@@ -444,7 +444,7 @@ Toutes de l'auteur, au cadrage du 2026-12-11, sauf mention.
 
 ## US-3470 — Les bornes des corps que le service redéclare sont tenues au contrat par un test
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — test de conformité au contrat
 - **opérations** : `createProject`, `updateProject`, `createSubproject`, `updateSubproject`,
   `updateReferenceSettings`, et les écritures des calendriers, des types de coût, des nœuds

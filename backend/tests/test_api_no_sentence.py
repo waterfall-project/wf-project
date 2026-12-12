@@ -15,9 +15,9 @@ what the contract does not hold, no answer holds.
 from typing import TYPE_CHECKING, Any, cast
 
 import pytest
+from contract_support import Contract
 from fastapi.routing import APIRoute
 from support import CONTRACT
-from test_contract_declarations import Contract
 
 from waterfall.api.app import create_app
 
