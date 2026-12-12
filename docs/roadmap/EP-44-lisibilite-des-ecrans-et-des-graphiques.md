@@ -2,7 +2,7 @@
 id: EP-44
 titre: Rendre lisibles les écrans et les graphiques d'après les essais manuels de mi-décembre — arborescence de tâches, chronologies exportées, menu, exports, coûts réels, indicateurs du projet, tables de lecture
 statut: à planifier
-depend_de: EP-42, EP-43, EP-38
+depend_de: EP-42, EP-43
 famille: front, back
 issue: à ouvrir au démarrage
 ---
@@ -21,8 +21,10 @@ les trois séries, des courbes sans légende, des indices qui ne montrent pas le
 valeur acquise montre.
 
 Chaque constat porte la décision de l'auteur, prise le 2026-12-12. L'EPIC vient après EP-42 et
-EP-43, dont il reprend les écrans, et après EP-38, qui tient le contrat (1.6.0), range les couleurs
-d'une chronologie par lignée (US-4580) et réécrit le journal des imports de coûts (US-4620). Les
+EP-43, dont il reprend les écrans. Il ne dépend d'EP-38, en cours, que par quatre de ses US
+(décision de l'auteur du 2026-12-12) : sa branche se tire de `main` sans l'attendre, et seuls les
+lots qui le croisent — le contrat, les couleurs de l'arborescence, le journal des imports, le
+suivi des jalons, les indices — attendent sa livraison (« Préalables », « Conception »). Les
 autres constats que l'auteur réserve à un EPIC ultérieur n'y entrent pas.
 
 ## Ce qui en fait partie
@@ -82,7 +84,9 @@ par une issue `specification`, ouverte avec les issues de l'EPIC, et les US conc
 jusque-là le Vérif en vigueur en écart :
 
 - l'arbre des fonctions (§3.4.1) : le plan de charge et la projection de dépenses atteints aussi
-  depuis le reste à engager, et la fonction « Paramètres de coûts réels » (US-4650) ;
+  depuis le reste à engager, et la fonction « Paramètres de coûts réels », FBS-3.5, que
+  `WF-ADM-0100-A` laisse par exception sous les permissions des paramètres de coûts, et que
+  `WF-INTF-0150-A` nomme dans son énumération (US-4650) ;
 - `WF-IND-0090-A` : le diagramme temps/temps ne porte plus le point du jour courant (US-4690) ;
 - `WF-IND-0130-A` : l'évolution des indices au pas du mois (US-4700) ;
 - `WF-PLA-0110-A` et `WF-PLA-0120-A` : la couleur donnée aux tâches de l'arborescence, et l'image
@@ -109,22 +113,24 @@ Modifications du contrat, que la conception arrêtera ; le contrat est figé (`d
   (`DisplayPreferences`, US-4630) ;
 - les points du diagramme temps/temps : plus de point du jour, et le jalon dépassé dit comme tel
   (`MilestoneTracking`, US-4690) ;
-- l'évolution des indices au pas du mois, et les révisions marquées en repères (`IndexHistory`,
-  US-4700) ;
+- les indices de chaque mois avec les courbes de valeur acquise (`CurveSeries`, US-4700), et la
+  description de `getIndexHistory`, dont les points deviennent les repères des révisions ;
 - la description de l'export du devis, qui nomme ses en-têtes (`revisions.yaml`, US-4660) — un
   texte, sans forme nouvelle.
 
 ## Préalables
 
 - EP-42 et EP-43 livrés : ils le sont.
-- EP-38 livré dans `main` avant le tirage d'`epic/EP-44` : il porte le contrat 1.6.0, auquel les
-  modifications d'EP-44 s'ajoutent ; les couleurs d'une chronologie rangées par lignée (US-4580),
-  dont US-4630 sort les briques communes ; les filtres et les tris du journal des imports de coûts
-  (US-4620), sur la page qu'US-4670 recompose ; et l'image de l'arborescence déroulée sans
-  récursion (#6317), dans le fichier qu'US-4630 modifie.
-- Les quatre issues `specification` tranchées, et la révision de la spécification dans `main`,
-  avant les lots qui en dépendent : US-4650, US-4690, US-4700, et la couleur dans l'image
-  d'US-4630.
+- **EP-38, en partie** (décision de l'auteur du 2026-12-12) : `epic/EP-44` se tire de `main` sans
+  l'attendre. Les lots qui ne le croisent pas partent aussitôt : US-4640, US-4650, US-4660,
+  US-4680, US-4710, US-4720, et la disposition de l'écran d'US-4630. Les lots qui le croisent —
+  le contrat d'EP-44, les couleurs d'US-4630, US-4670, US-4690, US-4700 — attendent EP-38 livré
+  dans `main`, puis une reprise de `main` dans `epic/EP-44`. La conception dit, lot par lot, ce
+  qui croise.
+- Les quatre issues `specification` tranchées, et la révision de la spécification avant les lots
+  qui en dépendent : l'arbre des fonctions pour le menu d'US-4650, `WF-IND-0090-A` pour US-4690,
+  `WF-IND-0130-A` pour US-4700, `WF-PLA-0110-A` et `WF-PLA-0120-A` pour la couleur dans l'image
+  d'US-4630. La conception dit par où elle entre.
 
 ## Définition de fini
 
@@ -167,7 +173,274 @@ la frise ne suivent pas une relecture de la page — même module que la factori
 
 ## Conception
 
-À écrire à l'étape 2 du cadrage, une fois les US validées.
+Écrite le 2026-12-12, contre `main` à adfe235f2 — EP-42 et EP-43 livrés, contrat 1.5.0, dernière
+migration `0068` —, `epic/EP-38` lue pour ce qu'elle changera : elle n'a encore fusionné aucun
+lot, et son plan (issue #6228) dit ce qu'elle touchera. Les fichiers nommés sont ceux de `main`.
+
+### Le principe : dix US presque indépendantes, deux vagues autour d'EP-38
+
+L'EPIC ne construit aucun module et ne pose aucune table. Ce qui lie ses US tient en cinq points :
+
+- **deux vagues** (décision de l'auteur du 2026-12-12). `epic/EP-44` se tire de `main` sans
+  attendre EP-38. La vague 1 ne touche ni le contrat ni un fichier d'EP-38 et part aussitôt. La
+  vague 2 attend EP-38 livré dans `main`, puis un lot de reprise de `main` dans `epic/EP-44` ;
+- **un seul lot de contrat**, en tête de la vague 2 : le client engendré, les modèles du serveur
+  et le faux back ne se régénèrent qu'une fois, sur le contrat 1.6.0 d'EP-38, qu'il monte à
+  `1.7.0` ;
+- **aucune migration** : les couleurs sont dans le document des préférences du compte
+  (`core/users/personal.py`), les indices mensuels se déduisent à la lecture, le suivi des jalons
+  ne garde rien ;
+- **la page des indicateurs** est partagée par US-4680, US-4690 et US-4700 : l'ordre de
+  construction les met en série sur ses fichiers, et le plan de lots marquera « pas avec » ce qui
+  reste ;
+- **la spécification** : quatre issues `specification`, et une révision qui ne peut pas entrer
+  dans `main` avant un lot d'outillage (« La spécification »).
+
+Le front ne calcule rien de plus qu'aujourd'hui (WF-ARC-0020) : les indices de chaque mois et le
+dépassement d'un jalon sont rendus par le service ; la disposition de l'arbre, la légende, les
+repères et la taille d'une image sont de la mise en page.
+
+### Ce qui croise EP-38, lot par lot
+
+| Ce que fait EP-44 | Ce qu'il croise dans EP-38 | Vague |
+|---|---|---|
+| US-4630, la disposition de l'écran et le libellé du bouton (`components/tree/task-tree.tsx`, `task-tree-export.tsx`) | rien | 1 |
+| US-4630, la sélection, la couleur à l'écran et la factorisation (`components/gantt/colors.ts`, `kept-colours.ts`, `timeline-colours.tsx`, `timeline-chart.tsx`) | US-4580 (#6241) range couloirs et couleurs par lignée dans ces mêmes fichiers ; le contrat (préférence nouvelle) | 2 |
+| US-4630, la couleur dans l'image (`core/planning/interface/task_tree.py`, `task_tree_image.py`) | #6317 déroule la récursion de `_summaries`, la fonction qui recevra la lignée et la couleur | 2 |
+| US-4640, l'image d'une chronologie (`components/chart/chart.tsx`, `timeline-chart.tsx` pour `exportFrieze` seul) | `timeline-chart.tsx` est aussi touché par US-4580, à un autre endroit (les clés des couloirs) : un conflit possible à la reprise de `main`, sans dépendance de sens | 1 |
+| US-4650, le menu (`frontend/src/navigation/`, `tools/src/wftools/projection.py`, `screens.py`, `backend/tests/test_access_roles.py`) | rien | 1 |
+| US-4660, le bouton « Exporter » (`components/exchanges/export-menu.tsx`) | rien | 1 |
+| US-4660, les en-têtes Excel (`core/estimate/excel/`, `core/estimate/remaining/excel/`, `pasting.py`) | rien dans le service ; la phrase du contrat qui nomme les en-têtes (`revisions.yaml`) est dans un fichier qu'US-4460 réécrit : elle part dans le lot de contrat d'EP-44, non dans ce lot | 1, la phrase du contrat en 2 |
+| US-4670, le journal des imports (`actual-costs/page.tsx`, `components/costs/import-journal.tsx`) | US-4620/L2 (#6258) donne au journal ses filtres et ses tris, dans ces deux fichiers | 2 |
+| US-4680, les indicateurs (`components/indicators/`, la page) | rien | 1 |
+| US-4690, le suivi des jalons | le contrat seulement | 2 |
+| US-4700, les indices et le curseur | le contrat seulement | 2 |
+| US-4710, le titre | rien | 1 |
+| US-4720, la hauteur libre (`components/grid/dense-grid.tsx`) | US-4620/L2 et US-4590/L2 emploient la grille sans la modifier d'après leur plan : à relire à la reprise de `main` | 1 |
+
+Cette répartition est celle que l'auteur a donnée, à un écart près : la phrase du contrat
+d'US-4660 passe en vague 2, avec le lot de contrat, pour que la vague 1 ne touche pas `docs/api`.
+Le service écrit donc les en-têtes nouveaux avant que la description du contrat ne les nomme ;
+c'est un texte, sans forme, et l'écart dure le temps d'EP-38.
+
+`frontend/messages/fr.json` et `en.json` sont touchés par presque tous les lots, à des clés
+distinctes ; EP-38 les touche aussi. Ils ne sont pas une raison de « pas avec » à eux seuls : la
+file de fusion règle ces conflits de lignes voisines, comme dans EP-42.
+
+### La spécification
+
+Quatre issues `specification`, ouvertes avec les issues de l'EPIC, chacune avec l'emplacement, la
+citation et un texte proposé :
+
+| # | Objet | Texte touché |
+|---|---|---|
+| S1 | Le plan de charge et la projection de dépenses atteints depuis le reste à engager ; la fonction FBS-3.5 « Paramètres de coûts réels », sous laquelle FBS-3.1.3 passe en gardant son code | §3.4.1 (figure et règles), §3.4.4, §3.4.5.5 ; `WF-ADM-0100-A` (corps et Vérif : FBS-3.5 est couverte par les permissions de FBS-3.1) ; `WF-INTF-0150-A` (Vérif : « FBS-3.1 à FBS-3.5 ») |
+| S2 | Le diagramme temps/temps sans point du jour, et le jalon dépassé | `WF-IND-0090-A`, corps et Vérif |
+| S3 | L'évolution des indices au pas du mois, les révisions en repères | `WF-IND-0130-A`, corps et Vérif |
+| S4 | La couleur des tâches de l'arborescence, propre à l'utilisateur, et l'image qui la porte | `WF-PLA-0110-A` (corps), `WF-PLA-0120-A` (corps et Vérif : « Le contenu ne dépend que du niveau demandé et des couleurs de celui qui exporte ») |
+
+Pour le constat 5, l'arbre ne change pas : une fonction n'y a qu'un parent, et FBS-4.4.4 et
+FBS-4.4.5 restent sous FBS-4.4. S1 écrit au §3.4.5.5 que le reste à engager y mène, sur sa base.
+
+**La révision ne peut pas entrer telle quelle dans `main`.** Deux gardes la refuseraient :
+
+- `tools/src/wftools/projection.py` lève `ProjectionError` sur une flèche de la figure dont
+  l'enfant ne prolonge pas le code de son parent (`_extends`), et `is_under` lit le préfixe du
+  code : FBS-3.1.3 sous FBS-3.5 arrête `make roadmap`, `make screens` et tout ce qui lit la
+  projection — alors que le §3.4.1 dit qu'une fonction déplacée garde son code ;
+- `backend/tests/test_access_roles.py` (`WF-ADM-0100-A`) lit dans la projection les fonctions de
+  second niveau et exige deux permissions de chacune : FBS-3.5 le ferait échouer.
+
+D'où l'ordre : un lot d'outillage (US-4650/L1) apprend aux outils l'arbre par ses flèches et au
+test l'exception que S1 écrit ; puis **la révision de la spécification entre par `epic/EP-44`**,
+une pull request de l'auteur vers la branche de l'EPIC, après ce lot ; elle arrive dans `main`
+avec l'EPIC. Le lot qui suit la révision fait citer aux US leurs phrases nouvelles
+(`make roadmap` l'exige). C'est une exception à « Branches » du README, qui envoie la
+spécification dans `main` : elle s'écrit ici parce que la révision et le code qui la tolère ne
+peuvent pas se fusionner séparément.
+
+**Le dossier `docs/spec/exemples`.** L'auteur le supprimera lui-même, en entier (décision du
+2026-12-12) : les deux prototypes, leurs classeurs, `check_xlsx.py`, le README. EP-44 ne met rien
+à jour dans ce dossier, et le lot des en-têtes d'US-4660 retire d'abord tout ce qui en dépend, pour
+que la suppression ne casse rien. Ce ne sont pas que des commentaires (relevé au cadrage, sur
+`main`) :
+
+- des renvois dans des docstrings : `core/estimate/excel/writer.py`,
+  `core/estimate/remaining/excel/writer.py`, `backend/tests/estimate_workbook_support.py`,
+  `test_estimate_excel_write.py`, `test_remaining_excel_write.py` ;
+- des lectures des classeurs `devis-prototype.xlsx` et `rae-prototype.xlsx` :
+  `backend/tests/test_estimate_excel_read.py`, `test_workbook_bounds.py` et, par lui,
+  `test_workbook_bounds_elements.py` et `test_workbook_bounds_foreign.py`, et l'outil de mesure
+  `backend/measure/workbooks.py` ;
+- une exécution de `check_xlsx.py` : `backend/tests/test_remaining_excel_write.py` (`CHECKER`) ;
+- le motif `docs/spec/exemples/*.xlsx` de `REUSE.toml`.
+
+Le lot copie les deux classeurs sous `backend/tests/`, y renvoie les lectures et la mesure, reprend
+dans le support de test les contrôles de `check_xlsx.py` que `test_remaining_excel_write.py`
+exécute, et corrige les docstrings. Le motif de `REUSE.toml` se retire avec la suppression du
+dossier : le lot le remplace par celui des classeurs copiés, et laisse l'ancien à l'auteur si
+`make` le refuse tant que le dossier existe.
+
+### Tables et migrations
+
+Aucune. La chaîne des migrations d'EP-38 (depuis `0069`) n'est pas touchée.
+
+### Modifications du contrat
+
+Un lot, en tête de la vague 2, sur le contrat 1.6.0 ; `info.version` passe à `1.7.0`. Chaque
+modification a son issue de contrat, tranchée par l'auteur (« La règle d'après le gel »), et son
+entrée dans `docs/api/DECISIONS.md`.
+
+| # | Modification | Tenue par |
+|---|---|---|
+| C1 | `DisplayPreferences.task_trees` : par `project_id`, cent projets au plus comme `timelines`, un `TaskTreePreferences` ou `null` ; `TaskTreePreferences.colors` : par `lineage_id` de tâche, et la clé réservée `project` pour le nœud du projet, une couleur `^#[0-9a-f]{6}$`, deux cents entrées au plus. L'arbre d'un projet se remplace entier ; `null` le retire. Refus 422 : `VALIDATION_FAILED` sur `/task_trees/<projet>/colors/<tâche>` hors motif, `VALUE_TOO_LONG` au-delà des bornes, comme sous `timelines`. Un exemple `preferences_task_tree_colors` | US-4630 |
+| C2 | `MilestoneTracking` : chaque point reçoit `kind`, exigé — `marking`, le point d'une révision marquée ; `completion`, le franchissement ; `overdue`, la date prévue dépassée, sur la diagonale. Plus de point du jour ; `points` peut être vide. Descriptions de `getMilestoneTracking` et exemples `milestone_tracking*.json`, `milestone_completed`, `milestone_reopened` refaits ; un exemple `milestone_tracking_overdue` | US-4690 |
+| C3 | `CurveSeries.indices`, exigé : sur `getEarnedValueCurves`, une entrée par point de la valeur acquise — `date`, `cost_index` et `schedule_index`, des `IndexValue`, leur zone classée sur les seuils du jour — ; `null` sur `getCostCurve`. Exemples `earned_value_curves*.json` et `cost_curve*.json` refaits | US-4700 |
+| C4 | `getIndexHistory` et `IndexHistory` : la forme ne change pas ; la description dit que ses points sont les repères des révisions marquées, avec les indices conservés, et que l'évolution mensuelle est dans `CurveSeries.indices` | US-4700 |
+| C5 | La description de l'export du devis et du collage (`revisions.yaml`) nomme les en-têtes nouveaux, et les anciens comme encore reconnus au collage | US-4660 |
+
+`getIndexHistory` garde son point du jour : aucun client n'est cassé, et le front ne le trace plus.
+
+### Modules du noyau touchés
+
+- **`core/users`** (`personal.py`) : `merged` et `shown_preferences` apprennent `task_trees`,
+  bornes comprises. Rien de nouveau à l'interface : l'exportateur lit déjà
+  `read_account(...).display_preferences` pour la langue.
+- **`core/planning`** : `interface/task_tree.py` lit les couleurs de l'utilisateur qui demande
+  l'export, pour le projet de la demande, et les porte sur chaque nœud par sa lignée ;
+  `task_tree_image.py` remplit la boîte et choisit l'encre du libellé. La règle de lisibilité y
+  est écrite une seconde fois, en Python, à côté de celle du front
+  (`frontend/src/components/ui/color-tint.ts` : `labelInk`, `needsRim`) : c'est une règle de
+  présentation, non un calcul de WF-ARC-0010. Un fichier de cas commun, sous `fixtures/planning/`,
+  est lu par les deux suites de tests : couleur de fond, encre attendue, liseré attendu. La mise en
+  page de l'image ne change pas, ni sa borne de cent millions de pixels.
+- **`core/indicators`** : `interface/milestone_tracking.py` applique la règle des points
+  ci-dessous ; `curving.py` reçoit une fonction pure qui déduit les indices des séries de la
+  valeur acquise, employée pour le jour comme pour les courbes qu'un marquage a conservées — le
+  document conservé n'est pas réécrit, les indices s'y ajoutent à la lecture, classés sur les
+  seuils du jour comme le fait déjà `index_history.py` (WF-REF-0130). `index_history.py` ne change
+  pas.
+- **`core/estimate`** : les constantes d'en-têtes de `excel/writer.py`, `excel/figures.py`,
+  `remaining/excel/layout.py`, `writer.py`, `figures.py` ; `pasting.py` reconnaît les anciens et
+  les nouveaux. Les lecteurs de l'import ne changent pas : ils ne lisent aucune de ces colonnes.
+
+**La règle des points d'un jalon** (C2). Dans l'ordre des révisions marquées depuis l'état En
+cours qui prévoient le jalon, jusqu'à sa terminaison :
+
+- une révision dont la date prévue n'est pas antérieure à son jour de marquage donne un point
+  `marking`, à son marquage ;
+- une révision qui prévoit le jalon avant son propre jour de marquage, le jalon n'étant pas
+  terminé à ce marquage, donne un point `overdue` sur la diagonale, à la date prévue en abscisse
+  comme en ordonnée ; plusieurs révisions de suite qui gardent cette même date n'en donnent
+  qu'un ; l'abscisse ne recule jamais devant le point précédent ;
+- la terminaison donne le point `completion`, et rien après.
+
+La révision en cours donne toujours la liste des jalons, leur libellé et leur terminaison.
+
+### Le front
+
+**L'arborescence (US-4630).** La disposition est du CSS seul : une rangée `flex` sans retour à
+la ligne dans un cadre qui défile horizontalement, la racine centrée sur la largeur de la rangée,
+les traits par des bordures et des pseudo-éléments. La sélection est un état de `TaskTree` — un
+ensemble et une ancre — ; `aria-selected` dit désormais la sélection, et non plus l'élément actif,
+que le focus porte ; l'arbre est `aria-multiselectable`. `summaries.ts` porte la lignée de chaque
+tâche.
+
+**Les couleurs communes.** Un répertoire `components/colours/` reçoit ce qui sort de
+`components/gantt/` : le registre des écritures (`kept-colours.ts`), la commande « Couleur » et son
+popover (de `timeline-colours.tsx`), et les fonctions de `colors.ts` qui ne savent rien d'une
+chronologie (`shownColors`, `painted`, `sharedColor`), la borne devenant un paramètre — 64 pour
+une chronologie, 200 pour l'arborescence. Chaque écran garde ce qui compose sa préférence :
+`timelinePreferences` (couloirs et couleurs) reste dans `gantt/`, son pendant pour l'arbre va
+dans `tree/`. Le garde des couleurs de la charte (`COLOUR_SYNTAX`, #5954) garde ses deux seules
+exemptions. #6224 (EP-36), dans ce même registre, n'est pas repris : son lot et celui de la
+factorisation ne se livrent pas en même temps, ce que le pilote d'EP-36 doit savoir.
+
+**L'image d'une chronologie (US-4640).** `exportPng` reçoit la taille en paramètre, 1280 × 720 par
+défaut ; `exportFrieze` lui donne la largeur de la chronologie entière au zoom courant et la
+hauteur de ses couloirs et de son pied. Le plafond est de 16 384 pixels par côté, la limite d'un
+canevas dans les navigateurs de WF-CMP-0010 ; au-delà, l'export échoue en le disant.
+
+**Le menu (US-4650).** Dans `functions.json`, FBS-3.5 est une fonction de second niveau, à
+l'adresse de la correspondance, que celle-ci garde, sous la permission `cost_settings` ; FBS-3.1.3
+en devient la section. Sous FBS-4.5, une liste nouvelle, `links`, nomme FBS-4.4.4 et FBS-4.4.5
+avec la base `current_remaining` : ce ne sont pas des feuilles de FBS-4.5, et `make screens`
+apprend ce genre — un lien vers une feuille que la table adresse ailleurs. `functionOf`, qui
+trouve une fonction par sa permission, rend la première : FBS-3.1 pour `cost_settings`. L'aide
+suit : la page de FBS-3.1.3 (`frontend/help/fr`, `en`) devient celle de l'écran de FBS-3.5.
+
+**Le bouton « Exporter » (US-4660).** `ExportMenu` rend un bouton simple quand il reçoit un seul
+format, le menu à partir de deux ; l'attente et le refus sous le bouton sont les mêmes
+(`useExportRequest`).
+
+**Les indicateurs (US-4680, US-4690, US-4700).** L'ordre des cartes est une grille de
+`project-indicators.tsx` et de la page. La légende est celle du composant commun des graphiques,
+activée sur `curve-series-chart.tsx`, image comprise. Le repère d'un avenant passe d'une ligne
+verticale à un point marqué sur la série du budget. L'aide d'un graphique est un bouton de
+l'en-tête d'`IndicatorCard`, qui ouvre un popover ; ses textes sont au catalogue, par langue, et
+renvoient à la page de notion de l'aide quand elle existe (`frontend/help/*/notions/`). Les
+graphiques des indices tracent `CurveSeries.indices`, lu une fois par la page avec les courbes de
+valeur acquise, pour la révision, la date et le sous-projet de la lecture ; les repères des
+révisions viennent de `getIndexHistory`, bornés à l'axe tracé. Le curseur de la valeur acquise est
+l'infobulle d'axe des plans de charge (`monthTooltip`).
+
+**Les coûts réels (US-4670).** La page empile les totaux, le journal, puis la grille ; le
+panneau du périmètre n'est rendu, à droite de la grille, que pour une ligne sélectionnée.
+
+**La hauteur libre (US-4720).** `DenseGrid` reçoit un mode de hauteur, `free`, que
+`SpendingGrid` et `WorkloadDetail` demandent à la place de `stacked`. Le cadre garde son
+défilement horizontal et perd sa borne verticale ; un cadre qui défile dans un sens ne laisse pas
+ses lignes se coller à la fenêtre dans l'autre, et le collage de l'en-tête et des totaux se fait
+donc par un décalage mesuré au défilement de la page, là où `useRoomBelow` mesure déjà. Le lot
+prouve le défilement de mille lignes par un parcours.
+
+### Ordre de construction
+
+**Vague 1, depuis `main`, sans attendre EP-38 :**
+
+1. Les lots sans dépendance, en parallèle : la disposition de l'arborescence (US-4630),
+   l'image d'une chronologie (US-4640), le bouton « Exporter » et les en-têtes Excel (US-4660),
+   le titre (US-4710), la hauteur libre (US-4720), l'outillage de l'arbre des fonctions
+   (US-4650).
+2. Les indicateurs (US-4680), en série sur leurs fichiers : l'ordre des cartes et l'aide, puis la
+   légende et le repère de l'avenant.
+3. La révision de la spécification, par l'auteur, vers `epic/EP-44`, après l'outillage ; puis le
+   menu (US-4650), qui fait aussi citer aux US les phrases nouvelles.
+
+**Vague 2, après EP-38 dans `main` :**
+
+4. La reprise de `main` dans `epic/EP-44`.
+5. Le contrat 1.7.0 (C1 à C5), ses exemples, le faux back, le client et les modèles.
+6. Derrière le contrat, en parallèle par US, le service avant le front dans chacune : le suivi
+   des jalons (US-4690) ; les indices puis le curseur (US-4700) ; la sélection, la couleur et la
+   factorisation puis l'image (US-4630). US-4690 et US-4700 passent après US-4680 sur les
+   fichiers de la page.
+7. Le journal des imports (US-4670), qui n'attend que la reprise de `main`.
+
+### Décisions
+
+| Décision | Option écartée, et pourquoi |
+|---|---|
+| EP-44 ne dépend d'EP-38 que par sa vague 2 (auteur, 2026-12-12) | attendre EP-38 en entier : six US de front n'y touchent pas |
+| La phrase du contrat sur les en-têtes Excel attend le lot de contrat | la porter dans le lot du service : `revisions.yaml` est réécrit par US-4460, et la vague 1 toucherait `docs/api` |
+| La révision de la spécification entre par `epic/EP-44`, après le lot d'outillage | dans `main` d'abord : `projection.py` et le test de WF-ADM-0100 la refusent ; une pull request d'outillage vers `main` avant elle : du code hors d'un lot, et hors de la file de l'EPIC |
+| Les outils lisent l'arbre des fonctions par les flèches de la figure | garder le préfixe du code : il contredit le §3.4.1, « une fonction déplacée garde le sien » |
+| FBS-3.5 reste sous `cost_settings`, par une exception écrite dans WF-ADM-0100 (auteur, 2026-12-12) | une permission nouvelle : le catalogue, `PermissionCode`, les rôles prédéfinis, et des habilitations qui changent ; laisser l'arbre et ne changer que le menu : le menu ne suivrait plus l'arbre |
+| Le plan de charge et la projection sont des liens sous FBS-4.5, non des feuilles | les déplacer ou les dédoubler dans l'arbre : une fonction n'a qu'un parent, et un code |
+| La couleur de l'arborescence est par projet et par lignée (auteur, 2026-12-12) | par révision : elle se perdrait à chaque marquage, le défaut qu'US-4580 corrige pour les chronologies |
+| Deux cents tâches colorées par projet | 64, la borne des chronologies : une arborescence de trois niveaux la dépasse ; sans borne : le document des préférences est relu à chaque session |
+| Le nœud du projet se colore sous la clé `project` | un champ à part : deux chemins d'écriture pour une même règle |
+| La règle de lisibilité est écrite deux fois, tenue par un fichier de cas commun | dessiner l'image au front : la tâche de fond et le format de WF-PLA-0120 existent ; envoyer l'encre calculée par le front avec la demande : le service dessinerait une présentation qu'il ne vérifie pas |
+| Les indices de chaque mois viennent avec les courbes de valeur acquise (`CurveSeries.indices`) | les mettre dans `IndexHistory` : `getIndexHistory` ne lit ni révision ni date, et les mêmes séries seraient calculées par deux lectures qui pourraient diverger ; les diviser au front : WF-ARC-0020 |
+| Les indices d'une révision marquée se déduisent à la lecture de ses courbes conservées | réécrire les documents conservés : une migration de données pour une division |
+| `getIndexHistory` garde sa forme et son point du jour | le retirer : un changement cassant sans bénéfice, le front ne le trace plus |
+| Un point de jalon dit son genre (`kind`) | un booléen `overdue` : le franchissement se déduirait encore de `completed_on` par le front |
+| La marche nulle reste rendue, sans repère au graphique (auteur, 2026-12-12), avec #4814 | ne plus la rendre : la décision d'EP-35 et ses tests à reprendre |
+| Le plafond de l'image d'une chronologie est la limite du canevas, 16 384 pixels par côté | cent millions de pixels, comme l'arborescence : le navigateur échoue avant, sans le dire |
+| L'en-tête et les totaux d'une table à hauteur libre se collent par un décalage mesuré | deux tables synchronisées, l'en-tête à part : les largeurs de colonnes tenues deux fois, et une table de plus pour un lecteur d'écran ; retirer le défilement horizontal : trente-six mois ne tiennent pas dans la page |
+| Seules des colonnes calculées changent de nom dans les fichiers Excel (auteur, 2026-12-12) | renommer les colonnes saisies : une version nouvelle du format (annexe B) |
+| Les classeurs des prototypes sont copiés sous `backend/tests/`, et les contrôles de `check_xlsx.py` repris dans le support de test | laisser les tests lire `docs/spec/exemples` : la suppression que l'auteur a décidée casserait la chaîne ; supprimer ces tests : ils tiennent les bornes des classeurs et la lecture d'un fichier construit hors de Waterfall |
+| L'aide d'un graphique est un texte du catalogue, dans un popover | une page de l'aide par graphique : cinq pages par langue pour quelques phrases, et l'aide de l'écran les dit déjà en long |
 
 ---
 
@@ -198,7 +471,7 @@ image, et en colorer les tâches, **afin de** présenter un découpage qui se co
 - propre à l'US (constat 2) : les tâches de l'arbre se sélectionnent : un clic ou Espace sélectionne une tâche, Ctrl + clic en ajoute ou en retire une, Maj + clic et Maj + flèche étendent la sélection ; la sélection est dite aux lecteurs d'écran (`aria-selected`, arbre à sélection multiple) et se voit sans la couleur seule (WF-IHM-0070).
 - propre à l'US : une commande « Couleur » ouvre le sélecteur des chronologies (US-4300) — la palette, la couleur libre, le champ hexadécimal, « Couleur par défaut » — et colore d'un geste toutes les tâches sélectionnées ; sans sélection, elle est présentée indisponible avec sa condition (WF-IHM-0090). Le nœud du projet se colore comme une tâche.
 - propre à l'US : la couleur est propre à l'utilisateur et gardée dans ses préférences : elle se retrouve d'une session à l'autre et ne change pas la vue d'un autre utilisateur ; une valeur qui n'est pas une couleur est refusée par le service.
-- propre à l'US : la couleur est gardée par projet et par lignée de tâche : elle se retrouve dans la révision suivante, une fois la révision marquée, comme les couleurs d'une chronologie depuis US-4580 ; une couleur gardée pour une tâche qui n'existe plus est ignorée. **À confirmer par l'auteur** (question 1 du cadrage) ; l'option écartée serait une couleur par révision.
+- propre à l'US : la couleur est gardée par projet et par lignée de tâche : elle se retrouve dans la révision suivante, une fois la révision marquée, comme les couleurs d'une chronologie depuis US-4580 ; une couleur gardée pour une tâche qui n'existe plus est ignorée. (décision de l'auteur du 2026-12-12 ; écartée : une couleur par révision). Deux cents tâches colorées au plus par projet, que le service refuse au-delà.
 - propre à l'US : le libellé d'une tâche colorée reste lisible, à l'écran et dans l'image : sa teinte, claire ou sombre, se déduit de la couleur par la règle des chronologies, et tient le contraste du niveau AA sur une couleur libre comme sur une teinte de la palette.
 - propre à l'US : l'image exportée porte les couleurs de l'utilisateur qui la demande, par la même règle de lisibilité, appliquée par le service ; l'image d'un utilisateur qui n'a rien coloré est celle d'aujourd'hui.
 - propre à l'US : le sélecteur, la pastille, la commande « Couleur » et la tenue des écritures de couleurs servent aux chronologies et à l'arborescence par les mêmes composants : ce qui est propre aux chronologies sort de `components/gantt/`, et aucun des deux écrans n'en garde une copie ; les chronologies se comportent comme avant, leurs tests le tenant.
@@ -266,7 +539,7 @@ des autres paramètres, **afin de** les atteindre du menu sans passer par un aut
 - propre à l'US : les deux entrées sous le reste à engager sont offertes à qui lit le reste à engager et peut lire ces deux écrans — la permission de consulter le chiffrage, que leurs lectures demandent — ; aucune permission ne change, et qui ne les voyait pas sous le chiffrage ne les voit pas davantage.
 - propre à l'US (constat 6) : le menu des paramètres porte une entrée « Paramètres de coûts réels » (« Actual cost settings »), au niveau de « Paramètres de coûts », « Paramètres de ressources », « Paramètres de risques » et « Paramètres d'indicateurs » ; elle mène à la correspondance de l'extraction des coûts réels, qui n'est plus offerte sous « Paramètres de coûts ».
 - propre à l'US : la correspondance garde son code, FBS-3.1.3, et son adresse ; un lien gardé vers elle aboutit.
-- propre à l'US : les habilitations ne changent pas : l'entrée est offerte à qui consulte les paramètres de coûts, et la correspondance se modifie sous la permission de les modifier, comme aujourd'hui ; le catalogue des permissions n'a ni entrée nouvelle ni entrée retirée. **À confirmer par l'auteur** (question 3 du cadrage) : WF-ADM-0100-A donne ses deux permissions à chaque fonction de second niveau.
+- propre à l'US : les habilitations ne changent pas : l'entrée est offerte à qui consulte les paramètres de coûts, et la correspondance se modifie sous la permission de les modifier, comme aujourd'hui ; le catalogue des permissions n'a ni entrée nouvelle ni entrée retirée. WF-ADM-0100-A donne ses deux permissions à chaque fonction de second niveau : l'issue `specification` de l'US y écrit l'exception de FBS-3.5 (décision de l'auteur du 2026-12-12 ; écartées : une permission nouvelle, un menu qui ne suit pas l'arbre).
 - propre à l'US : la table des fonctions du front (`frontend/src/navigation/functions.json`) suit l'arbre amendé, `make screens` passe, et le fil d'Ariane de chaque écran touché nomme son chemin dans le menu.
 
 **Notes de réalisation.** Le plan de charge et la projection de dépenses sont déjà des feuilles de
@@ -296,18 +569,20 @@ support à l'autre ni ouvrir un menu d'une seule ligne (constats 7 et 8).
 - écart : `WF-INTF-0180-A` — « Le même montant s'affiche « 1 234,56 » en français et « 1,234.56 » en anglais, et le total du projet est le même. » : EP-07 le constate, non touché.
 - `WF-INTF-0180-A` — « Le fichier Excel exporté porte les mêmes en-têtes quelle que soit la langue de celui qui l'exporte. » : les en-têtes nouveaux sont, comme les autres, en français et fixes (annexe B) : ce sont les libellés français de l'écran.
 - propre à l'US (constat 7) : dans les onglets de lignes du devis exporté, la colonne « Montant Waterfall » devient « Montant réestimé » et la colonne « Montant » devient « Montant (année de réf.) », les libellés des colonnes de la grille de devis ; les onglets « Devis » et « Heures » et la ligne de la présentation (« Montant Waterfall, inflation comprise ») suivent : le nom « Montant Waterfall » ne figure plus dans le fichier.
-- propre à l'US : un bloc copié d'un fichier exporté avant ce changement se colle encore : « Montant » et « Montant Waterfall » restent reconnus au collage, à côté des nouveaux (`core/estimate/pasting.py`).
+- propre à l'US : dans les onglets de lignes du reste à engager exporté, les colonnes calculées suivent la même règle : « Budget » devient « Montant budgété », « Reste précédent » devient « Réestimé à la revue précédente », « Reste à engager » devient « Montant réestimé », les libellés des colonnes de la grille de reste à engager. **Hypothèse de travail**, signalée à l'auteur et non contestée (2026-12-12) ; la synthèse, qui nomme des grandeurs du projet et non des colonnes de la grille, ne change pas.
+- propre à l'US : un bloc copié d'un fichier exporté avant ce changement se colle encore : les anciens en-têtes du devis et du reste à engager restent reconnus au collage, à côté des nouveaux (`core/estimate/pasting.py`).
 - propre à l'US : les formules du classeur, ses totaux et ses valeurs ne changent pas : seuls les noms changent.
 - propre à l'US : la description du contrat qui nomme ces en-têtes (`docs/api/components/schemas/revisions.yaml`) et `docs/api/DECISIONS.md` suivent.
 - propre à l'US (constat 8) : un bouton « Exporter » auquel le service ne liste qu'un format lance cet export au clic, sans menu ; à partir de deux formats, le menu reste. La règle vaut partout où le bouton est employé : le chiffrage, le reste à engager, la projection de dépenses, le plan de charge du projet, le plan de charge agrégé.
 - propre à l'US : sans menu, l'infobulle et le nom accessible du bouton nomment le format ; l'attente garde sa roue ; un format indisponible est dit sous le bouton au clic, avec la condition qui lui manque (WF-IHM-0090), comme aujourd'hui dans le menu.
 
 **Notes de réalisation.** `backend/src/waterfall/core/estimate/excel/writer.py` (`LINE_COLUMNS`,
-`AMOUNT_HEADERS`, la synthèse), `figures.py`, `pasting.py` (`_EXPORT_COMPUTED`). Le prototype de
-la spécification (`docs/spec/exemples/prototype_devis.py`) porte les anciens noms : il est dans
-`docs/spec`, qu'aucun agent ne modifie — l'auteur le reprend avec la révision de la spécification.
-La revue des autres fichiers Excel a relevé d'autres écarts de noms avec les écrans, que l'auteur
-tranche (question 7 du cadrage) : l'US ne porte que ceux qu'il retient.
+`AMOUNT_HEADERS`, la synthèse), `figures.py`, `pasting.py` (`_EXPORT_COMPUTED`). Le dossier
+`docs/spec/exemples` n'est pas mis à jour : l'auteur le supprimera en entier (décision du
+2026-12-12). Le lot du service retire d'abord ce qui en dépend — des docstrings, mais aussi des
+tests qui lisent ses classeurs ou exécutent `check_xlsx.py`, l'outil de mesure et `REUSE.toml`
+(« Conception », « La spécification »). Les colonnes saisies restent hors périmètre (décision de
+l'auteur du 2026-12-12).
 
 **Hors périmètre.** Les colonnes saisies, que l'import lit (« Quantité », « Heures », « Débours
 unitaire ») : les renommer toucherait la version du format (annexe B). Des en-têtes traduits.
@@ -331,7 +606,7 @@ coûts, sur toute la largeur, **afin de** voir d'abord ce qui a été importé, 
 - propre à l'US : les totaux et les filtres de la consultation restent en tête de page, au-dessus du journal.
 - propre à l'US : le journal est une table plate comme les autres : la pagination commune, dix imports par page par défaut (`DEFAULT_PAGE_SIZE`), et le sélecteur du nombre de lignes par page — 10, 25, 50, 100 —, gardé dans les préférences de l'utilisateur sans changer celui de la grille des coûts (WF-IHM-0060).
 - propre à l'US : la grille des lignes de coûts, en dessous, prend toute la largeur ; ses filtres, ses tris et sa pagination ne changent pas, ni ceux que le journal reçoit d'US-4620 (EP-38).
-- propre à l'US : le panneau du périmètre d'une ligne sélectionnée — l'exclusion et la réintégration — reste à côté de la grille, à droite, et n'apparaît que lorsqu'une ligne est sélectionnée. **À confirmer par l'auteur** (question 8 du cadrage).
+- propre à l'US : le panneau du périmètre d'une ligne sélectionnée — l'exclusion et la réintégration — reste à côté de la grille, à droite, et n'apparaît que lorsqu'une ligne est sélectionnée. (décision de l'auteur du 2026-12-12).
 
 **Notes de réalisation.** Page
 `frontend/src/app/projects/[projectId]/revisions/[revisionId]/actual-costs/page.tsx`,
@@ -373,9 +648,9 @@ signifie (constats 10, 12, 13 et 14).
 - propre à l'US (constat 10) : les cartes se suivent ainsi : les indicateurs financiers et les projections, côte à côte en demi-largeur ; l'avancement physique, en pleine largeur, ses chiffres sur une ligne, moins haut qu'aujourd'hui ; l'indice de coût et l'indice de délai, côte à côte ; la courbe de la valeur acquise, juste sous les indices ; la courbe des coûts cumulés ; le suivi des jalons.
 - propre à l'US : sous le point de rupture, les cartes s'empilent dans ce même ordre.
 - propre à l'US (constat 13) : la courbe des coûts cumulés et celle de la valeur acquise portent en tête une légende qui nomme toujours chacune de leurs séries — budget de référence, coût réel, projection du chef de projet ; valeur planifiée, valeur acquise, coût réel — ; deux séries qui finissent au même point restent ainsi nommées toutes les deux (au témoin, le budget et la projection finissent au même mois à 0,5 % d'écart, et leurs étiquettes de fin se recouvrent). Une série sans point est dite telle, non tracée à zéro, comme aujourd'hui.
-- propre à l'US : la légende nomme aussi le repère des avenants sur la courbe des coûts, et celui des survenances sur la valeur acquise, quand la courbe en porte un.
+- propre à l'US : la légende nomme aussi le repère des avenants sur la courbe des coûts, et celui des survenances sur la valeur acquise, seulement quand la courbe en porte un de dessiné (décision de l'auteur du 2026-12-12).
 - propre à l'US : l'image PNG de chaque courbe porte la même légende (WF-IHM-0130).
-- propre à l'US (constat 12) : une marche d'avenant dont le montant est nul ne porte aucun repère sur la courbe ; elle reste dans la table des valeurs, que le service rend. **À confirmer par l'auteur** (question 4 du cadrage) : la marche nulle du témoin, au 2026-02-28, est l'avenant 1, fusionné le 2026-02-01, et le service la rend à dessein depuis #4814 (US-4080/L2, EP-35).
+- propre à l'US (constat 12) : une marche d'avenant dont le montant est nul ne porte aucun repère sur la courbe ; elle reste dans la table des valeurs, que le service rend. La marche nulle du témoin, au 2026-02-28, est l'avenant 1, fusionné le 2026-02-01 : le service la rend à dessein depuis #4814 (US-4080/L2, EP-35), et continue (décision de l'auteur du 2026-12-12 ; écarté : que le service ne la rende plus).
 - propre à l'US (constat 14) : l'aide d'un graphique s'ouvre et se ferme au clavier, a un nom accessible qui nomme son graphique, et ne masque pas le graphique qu'elle décrit.
 
 **Notes de réalisation.** `frontend/src/components/indicators/project-indicators.tsx`,
@@ -410,8 +685,8 @@ revues ont prévu, **afin qu'**un jalon ne traverse pas la diagonale parce que l
 - propre à l'US : la révision en cours donne toujours la liste des jalons, leur libellé et leur terminaison : un jalon terminé dans la révision en cours porte son point de franchissement.
 - propre à l'US : une révision marquée après la date qu'elle prévoit pour un jalon encore ouvert ne pose pas de point sous la diagonale : la courbe s'arrête sur la diagonale, à la date prévue, par un repère distinct de celui du franchissement — par sa forme et son libellé, non par sa seule couleur (WF-IHM-0070) —, avec la mention « date prévue dépassée, jalon non franchi ».
 - propre à l'US : la table sous le diagramme porte la même mention sur la ligne du jalon, et le service la dit : le front ne compare aucune date (WF-ARC-0020).
-- propre à l'US : une révision marquée ensuite, qui prévoit de nouveau le jalon après sa propre date de marquage, reprend la courbe par un point ordinaire, le repère du dépassement restant où il est. **À confirmer par l'auteur** (question 5 du cadrage).
-- propre à l'US : un jalon qu'aucune révision marquée ne prévoit encore — inscrit depuis la dernière revue — figure dans la table, sans courbe, avec la mention qu'aucune revue ne le prévoit encore.
+- propre à l'US : une révision marquée ensuite, qui prévoit de nouveau le jalon après sa propre date de marquage, reprend la courbe par un point ordinaire, le repère du dépassement restant où il est. (décision de l'auteur du 2026-12-12).
+- propre à l'US : un jalon qu'aucune révision marquée ne prévoit encore — inscrit depuis la dernière revue — figure dans la table, sans courbe, avec la mention qu'aucune revue ne le prévoit encore (décision de l'auteur du 2026-12-12).
 - propre à l'US : l'aide du graphique (US-4680) et l'aide de l'écran disent la règle nouvelle.
 
 **Notes de réalisation.** `backend/src/waterfall/core/indicators/interface/milestone_tracking.py`,
@@ -446,7 +721,7 @@ décrochage que la valeur acquise montre, et de le chiffrer (constats 15 et 16).
 - propre à l'US : avec une valeur acquise cumulée de 400 et un coût réel cumulé de 500 à la fin d'un mois, le point de ce mois vaut 0,8 pour l'indice de coût ; avec une valeur planifiée cumulée de 500, 0,8 pour l'indice de délai.
 - propre à l'US : un mois dont le coût réel cumulé est nul n'a pas de point d'indice de coût, et un mois dont la valeur planifiée cumulée est nulle n'a pas de point d'indice de délai : la courbe s'interrompt, et la table dit « non calculable », jamais zéro (WF-IND-0010).
 - propre à l'US : le dernier point de chaque courbe, à la date de calcul, porte les indices que la carte affiche pour le projet ou le sous-projet.
-- propre à l'US : les révisions marquées depuis l'état En cours restent visibles sur les deux graphiques, comme repères à leur date de marquage, nommées par leur nom de version ; la table les nomme aussi.
+- propre à l'US : les révisions marquées depuis l'état En cours restent visibles sur les deux graphiques, comme repères à leur date de marquage, nommées par leur nom de version et leur date ; la table les nomme aussi, avec les indices que chacune a conservés à son marquage (décision de l'auteur du 2026-12-12).
 - propre à l'US : chaque point est classé dans sa zone d'après les seuils en vigueur, et les deux seuils restent tracés (WF-REF-0170).
 - propre à l'US : l'évolution d'une révision marquée, lue à sa date, est celle de ses courbes conservées, et s'arrête à son marquage (WF-DAT-0040).
 - propre à l'US (constat 16) : au survol ou au clavier, la courbe de valeur acquise porte un curseur de lecture, comme les plans de charge : pour le mois visé, la valeur planifiée, la valeur acquise, le coût réel, l'indice de coût et l'indice de délai, ceux que le service rend pour ce mois.
@@ -455,8 +730,9 @@ décrochage que la valeur acquise montre, et de le chiffrer (constats 15 et 16).
 
 **Notes de réalisation.** `backend/src/waterfall/core/indicators/interface/index_history.py`,
 `curving.py`, `frontend/src/components/indicators/index-chart.tsx`, `curve-series-chart.tsx`.
-`IndexHistory` rend aujourd'hui un point par révision marquée et le jour courant : c'est une
-modification du contrat, et les exemples `index_history*.json` suivent. Le curseur vient après les
+`getIndexHistory` rend un point par révision marquée et le jour courant, et ne lit ni révision ni
+date : les indices de chaque mois viennent avec les courbes de valeur acquise (« Conception »),
+une modification du contrat, dont les exemples `earned_value_curves*.json` suivent. Le curseur vient après les
 indices mensuels, que le service doit rendre. Ordre : l'issue de spécification, le contrat, le
 service, le front.
 
