@@ -82,9 +82,18 @@ class Plan:
         found = self._leaves.get(task_id)
         if found is None:
             # The subordinates before their summary: the order of the plan read backwards.
-            for each in reversed(self.below(task_id)):
-                if each in self._leaves:
-                    continue
+            # Only those not found yet: the walk stops at the first one kept.
+            unknown: list[UUID] = []
+            pending = [task_id]
+            while pending:
+                each = pending.pop()
+                unknown.append(each)
+                pending.extend(
+                    child
+                    for child in reversed(self.children.get(each, []))
+                    if child not in self._leaves
+                )
+            for each in reversed(unknown):
                 children = self.children.get(each)
                 self._leaves[each] = (
                     (each,)

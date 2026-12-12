@@ -382,12 +382,14 @@ def state_of[N: NodeColumns, T: TaskColumns](tree: Tree[N, T], node_id: UUID) ->
     found: dict[UUID, State] = {}
     pending = [node_id]
     order: list[UUID] = []
+    subtasks: dict[UUID, list[UUID]] = {}
     while pending:
         each = pending.pop()
         order.append(each)
-        pending.extend(tree.subtasks(each))
+        subtasks[each] = list(tree.subtasks(each))
+        pending.extend(subtasks[each])
     for each in reversed(order):
-        below = tree.subtasks(each)
+        below = subtasks[each]
         if below:
             states = [found[child] for child in below]
             found[each] = _derived(states, own_lines(tree, each), kept_start(tree, each))

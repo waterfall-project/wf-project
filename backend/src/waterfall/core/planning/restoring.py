@@ -366,6 +366,8 @@ def _depth(states: tuple[ObjectState, ...]) -> list[ObjectState]:
         while above is not None and above in by_id and above not in depths:
             climbed.append(above)
             above = parents[above]
+            if above in climbed:  # Parents that loop: the climb would never end.
+                break
         level = depths[above] + 1 if above is not None and above in depths else 0
         for each in reversed(climbed):
             depths[each] = level

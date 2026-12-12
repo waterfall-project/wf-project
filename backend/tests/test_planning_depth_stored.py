@@ -33,7 +33,7 @@ pytestmark = pytest.mark.story("US-4490")
 
 DEPTH = 2000
 # Seconds: a quadratic walk of the chain would last minutes.
-MOST_SECONDS = 120
+MOST_SECONDS = 90
 
 
 @pytest.fixture
