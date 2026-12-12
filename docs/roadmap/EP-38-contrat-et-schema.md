@@ -263,6 +263,15 @@ une fois) échouent tous deux dans `service / paths (3/4)`. Le lot répartit mie
 entre les morceaux de `service / paths` (ou relève la borne du job), au vu des durées mesurées,
 plutôt que de chercher un parcours fautif.
 
+Relevé à la revue locale d'US-4490, le 2026-12-12 ; un lot ajouté, US-4490b #6360, sonnet, sans
+dépendance (décision de l'auteur du 2026-12-12) :
+
+- #6317 — back : l'image de l'arbre des tâches (export) récurse encore sur la profondeur de l'arbre
+  (`_cut` et `place` de `task_tree_image.py`, `_summaries` de `interface/task_tree.py`) ; un arbre
+  de 2 000 niveaux lève `RecursionError` avant le contrôle `MAX_PIXELS`. Les trois parcours se
+  déroulent ; l'export d'un tel arbre rend l'image ou le 422 `TASK_TREE_IMAGE_TOO_LARGE`, jamais
+  une 500. Aucune borne de `depth` (décision du 2026-12-11).
+
 ## Conception
 
 Écrite au cadrage du 2026-12-11. EP-38 ne construit aucun module : il resserre le contrat, le schéma
