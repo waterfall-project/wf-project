@@ -1,7 +1,7 @@
 ---
 id: EP-44
 titre: Rendre lisibles les écrans et les graphiques d'après les essais manuels de mi-décembre — arborescence de tâches, chronologies exportées, menu, exports, coûts réels, indicateurs du projet, tables de lecture
-statut: à planifier
+statut: prêt
 depend_de: EP-42, EP-43
 famille: front, back
 issue: à ouvrir au démarrage
@@ -253,7 +253,8 @@ FBS-4.4.5 restent sous FBS-4.4. S1 écrit au §3.4.5.5 que le reste à engager y
 
 D'où l'ordre : un lot d'outillage (US-4650/L1) apprend aux outils l'arbre par ses flèches et au
 test l'exception que S1 écrit ; puis **la révision de la spécification entre par `epic/EP-44`**,
-une pull request de l'auteur vers la branche de l'EPIC, après ce lot ; elle arrive dans `main`
+une pull request de l'auteur vers la branche de l'EPIC, après ce lot (décision de l'auteur du
+2026-12-12) ; elle arrive dans `main`
 avec l'EPIC. Le lot qui suit la révision fait citer aux US leurs phrases nouvelles
 (`make roadmap` l'exige). C'est une exception à « Branches » du README, qui envoie la
 spécification dans `main` : elle s'écrit ici parce que la révision et le code qui la tolère ne
@@ -277,9 +278,8 @@ que la suppression ne casse rien. Ce ne sont pas que des commentaires (relevé a
 
 Le lot copie les deux classeurs sous `backend/tests/`, y renvoie les lectures et la mesure, reprend
 dans le support de test les contrôles de `check_xlsx.py` que `test_remaining_excel_write.py`
-exécute, et corrige les docstrings. Le motif de `REUSE.toml` se retire avec la suppression du
-dossier : le lot le remplace par celui des classeurs copiés, et laisse l'ancien à l'auteur si
-`make` le refuse tant que le dossier existe.
+exécute, et corrige les docstrings. Le lot ajoute à `REUSE.toml` le motif des classeurs copiés ; l'auteur ne supprime le dossier
+qu'après la fusion de ce lot, et retire alors l'ancien motif (décision du 2026-12-12).
 
 ### Tables et migrations
 
@@ -569,7 +569,7 @@ support à l'autre ni ouvrir un menu d'une seule ligne (constats 7 et 8).
 - écart : `WF-INTF-0180-A` — « Le même montant s'affiche « 1 234,56 » en français et « 1,234.56 » en anglais, et le total du projet est le même. » : EP-07 le constate, non touché.
 - `WF-INTF-0180-A` — « Le fichier Excel exporté porte les mêmes en-têtes quelle que soit la langue de celui qui l'exporte. » : les en-têtes nouveaux sont, comme les autres, en français et fixes (annexe B) : ce sont les libellés français de l'écran.
 - propre à l'US (constat 7) : dans les onglets de lignes du devis exporté, la colonne « Montant Waterfall » devient « Montant réestimé » et la colonne « Montant » devient « Montant (année de réf.) », les libellés des colonnes de la grille de devis ; les onglets « Devis » et « Heures » et la ligne de la présentation (« Montant Waterfall, inflation comprise ») suivent : le nom « Montant Waterfall » ne figure plus dans le fichier.
-- propre à l'US : dans les onglets de lignes du reste à engager exporté, les colonnes calculées suivent la même règle : « Budget » devient « Montant budgété », « Reste précédent » devient « Réestimé à la revue précédente », « Reste à engager » devient « Montant réestimé », les libellés des colonnes de la grille de reste à engager. **Hypothèse de travail**, signalée à l'auteur et non contestée (2026-12-12) ; la synthèse, qui nomme des grandeurs du projet et non des colonnes de la grille, ne change pas.
+- propre à l'US : dans les onglets de lignes du reste à engager exporté, deux colonnes calculées suivent la même règle : « Budget » devient « Montant budgété » et « Reste précédent » devient « Réestimé à la revue précédente », les libellés des colonnes de la grille de reste à engager. « Reste à engager » reste tel quel, dans la colonne comme dans la synthèse, qui ne change pas (décision de l'auteur du 2026-12-12 ; écarté : « Montant réestimé », la colonne étant le reste de la ligne).
 - propre à l'US : un bloc copié d'un fichier exporté avant ce changement se colle encore : les anciens en-têtes du devis et du reste à engager restent reconnus au collage, à côté des nouveaux (`core/estimate/pasting.py`).
 - propre à l'US : les formules du classeur, ses totaux et ses valeurs ne changent pas : seuls les noms changent.
 - propre à l'US : la description du contrat qui nomme ces en-têtes (`docs/api/components/schemas/revisions.yaml`) et `docs/api/DECISIONS.md` suivent.
