@@ -8,7 +8,6 @@ revision when it is marked and another opened, the deletion of the chain, its un
 redoing answer, and the dates are the engine's.
 """
 
-from time import monotonic
 from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
@@ -32,8 +31,6 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.story("US-4490")
 
 DEPTH = 2000
-# Seconds: a quadratic walk of the chain would last minutes.
-MOST_SECONDS = 90
 
 
 @pytest.fixture
@@ -86,7 +83,6 @@ def test_a_chain_of_two_thousand_levels_is_planned_copied_undone_and_redone(
     # opening of a revision on a marked one; undone and redone by the history.
     tree = Tree(api, stage, opened(api, stage))
     top = tree.made("Chaîne", who=who)
-    started = monotonic()
     leaf = chain(stage, tree, top["node_id"])
     # The plan replayed on the whole chain: the leaf of five days dates every summary above it.
     tree.changed(tree.node(leaf), duration={"value": "5", "unit": "d"})
@@ -109,4 +105,5 @@ def test_a_chain_of_two_thousand_levels_is_planned_copied_undone_and_redone(
     assert count(stage, copied["revision_id"]) == DEPTH + 3
     redone(second, who)
     assert count(stage, copied["revision_id"]) == 1
-    assert monotonic() - started < MOST_SECONDS
+    # No duration assertion: it would measure the machine, not the code. A recursion fails with
+    # RecursionError; the pytest timeout bounds a quadratic walk (40 s locally, 150 s on a runner).
