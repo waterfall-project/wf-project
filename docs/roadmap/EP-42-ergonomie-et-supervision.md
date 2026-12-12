@@ -1,7 +1,7 @@
 ---
 id: EP-42
 titre: Reprendre les écrans et la supervision d'après les essais manuels de décembre — bandeau du contexte, page des révisions, imports et exports, mise en page, tableau de bord et métriques de l'exploitant
-statut: en cours
+statut: livré
 depend_de: EP-13, EP-37, EP-31, EP-35
 famille: front, back, plateforme
 issue: 5982
