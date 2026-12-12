@@ -1,0 +1,126 @@
+{
+  "summary": "La même grille lue pour l'activité FER « Ferroviaire », qui ne porte de taux propre que pour les essais de 2026, 90 : les études à 100 en 2026 et en 2027, le taux par défaut repris, sans activité, quand l'activité NUC en porte 120 (hourly_rate_grid_own_rates) ; le montage vide, ni taux propre ni taux par défaut (WF-REF-0210).",
+  "x-examples": [
+    "WF-REF-0210-A#496c02d9857b"
+  ],
+  "value": {
+    "years": [
+      2026,
+      2027
+    ],
+    "rows": [
+      {
+        "cost_category_id": "01926f3a-7c00-7000-8000-000000000441",
+        "code": "ESS",
+        "label": "Essais",
+        "is_active": true,
+        "cells": [
+          {
+            "cost_category_id": "01926f3a-7c00-7000-8000-000000000441",
+            "year": 2026,
+            "activity_id": "01926f3a-7c00-7000-8000-000000003101",
+            "amount": "90.00",
+            "audit": {
+              "created_at": "2026-05-04T09:20:00Z",
+              "created_by": {
+                "kind": "user",
+                "user_id": "01926f3a-7c00-7000-8000-000000000301",
+                "display_name": "Camille Martin"
+              },
+              "updated_at": "2026-05-04T09:20:00Z",
+              "updated_by": {
+                "kind": "user",
+                "user_id": "01926f3a-7c00-7000-8000-000000000301",
+                "display_name": "Camille Martin"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01926f3a-7c00-7000-8000-000000000441",
+            "year": 2027,
+            "amount": "82.00",
+            "audit": {
+              "created_at": "2026-05-04T09:00:00Z",
+              "created_by": {
+                "kind": "user",
+                "user_id": "01926f3a-7c00-7000-8000-000000000301",
+                "display_name": "Camille Martin"
+              },
+              "updated_at": "2026-05-04T09:00:00Z",
+              "updated_by": {
+                "kind": "user",
+                "user_id": "01926f3a-7c00-7000-8000-000000000301",
+                "display_name": "Camille Martin"
+              }
+            },
+            "lock_version": 1
+          }
+        ]
+      },
+      {
+        "cost_category_id": "01926f3a-7c00-7000-8000-000000000442",
+        "code": "ETU",
+        "label": "Études",
+        "is_active": true,
+        "cells": [
+          {
+            "cost_category_id": "01926f3a-7c00-7000-8000-000000000442",
+            "year": 2026,
+            "amount": "100.00",
+            "audit": {
+              "created_at": "2026-05-04T09:00:00Z",
+              "created_by": {
+                "kind": "user",
+                "user_id": "01926f3a-7c00-7000-8000-000000000301",
+                "display_name": "Camille Martin"
+              },
+              "updated_at": "2026-05-04T09:00:00Z",
+              "updated_by": {
+                "kind": "user",
+                "user_id": "01926f3a-7c00-7000-8000-000000000301",
+                "display_name": "Camille Martin"
+              }
+            },
+            "lock_version": 1
+          },
+          {
+            "cost_category_id": "01926f3a-7c00-7000-8000-000000000442",
+            "year": 2027,
+            "amount": "100.00",
+            "audit": {
+              "created_at": "2026-05-04T09:00:00Z",
+              "created_by": {
+                "kind": "user",
+                "user_id": "01926f3a-7c00-7000-8000-000000000301",
+                "display_name": "Camille Martin"
+              },
+              "updated_at": "2026-05-04T09:00:00Z",
+              "updated_by": {
+                "kind": "user",
+                "user_id": "01926f3a-7c00-7000-8000-000000000301",
+                "display_name": "Camille Martin"
+              }
+            },
+            "lock_version": 1
+          }
+        ]
+      },
+      {
+        "cost_category_id": "01926f3a-7c00-7000-8000-000000000443",
+        "code": "MON",
+        "label": "Montage",
+        "is_active": true,
+        "cells": [
+          null,
+          null
+        ]
+      }
+    ],
+    "meta": {
+      "limit": 50,
+      "offset": 0,
+      "total": 3
+    }
+  }
+}

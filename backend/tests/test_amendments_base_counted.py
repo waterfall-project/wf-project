@@ -27,7 +27,7 @@ from projects_support import scene as make_scene
 from risks_support import MAKING, STUDY, Costed, Risks, costed, material
 from sqlalchemy import delete, func, select, update
 
-from waterfall.core.cost_settings.interface import set_hourly_rate
+from waterfall.core.cost_settings.interface import RateKey, set_hourly_rate
 from waterfall.core.cost_settings.tables import HourlyRate
 from waterfall.core.estimate.interface import forget_subproject, lines_stamp, subproject_is_cited
 from waterfall.core.estimate.tables import EstimateLine, RevisionRate
@@ -134,7 +134,7 @@ def correct_rate(stage: Scene, costs: Costing, amount: str) -> None:
             )
         )
         set_hourly_rate(
-            session, (costs.labour, YEAR), Decimal(amount), counter, Act(None, utc_now())
+            session, RateKey(costs.labour, YEAR), Decimal(amount), counter, Act(None, utc_now())
         )
 
 

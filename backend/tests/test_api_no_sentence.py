@@ -173,6 +173,9 @@ DATA = {
     # lacks it, as the file names it (US-3200, #4421).
     "ProblemMissingColumn.header": "a header of the format",
     "ProblemMissingColumn.sheet": "a name of a sheet",
+    # The code and the label a person gave an activity (US-4150, WF-REF-0200).
+    "Activity.code": "a code",
+    "Activity.label": "a label",
     # The codes and the labels a person gave a nature and a category of cost, and the label of the
     # nature a category is read under (US-0820).
     "CostType.code": "a code",
@@ -184,6 +187,12 @@ DATA = {
     "CostCategoryImage.label": "a label",
     "CostCategoryImage.accounting_code": "a code",
     "CostCategoryImage.cost_type_label": "a label",
+    # The code and the label a person gave an activity, as a project names it and as a revision
+    # keeps it (EP-43, #5812 and #5813).
+    "ActivitySummary.code": "a code",
+    "ActivitySummary.label": "a label",
+    "ActivityImage.code": "a code",
+    "ActivityImage.label": "a label",
     # A category of labour without an hourly rate, by its label, as the reference names it
     # (``ProblemParams.missing_rates``, ``MissingRate``, HOURLY_RATE_MISSING; US-0702/L1).
     "MissingRate.label": "a label",

@@ -43,7 +43,7 @@ from support import ContractClient
 
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
-from waterfall.core.cost_settings.interface import set_hourly_rate
+from waterfall.core.cost_settings.interface import RateKey, set_hourly_rate
 from waterfall.core.cost_settings.tables import HourlyRate
 from waterfall.core.estimate.remaining.analysing import same_cell
 from waterfall.core.estimate.remaining.excel.layout import tab_names, tab_subprojects
@@ -581,7 +581,7 @@ def test_a_remaining_imported_in_the_next_year_creates_a_revision_at_the_rates_p
         )
     with stage.database.transaction() as session:
         set_hourly_rate(
-            session, (scene.costs.labour, NEXT), Decimal("70.00"), None, Act(None, LATER)
+            session, RateKey(scene.costs.labour, NEXT), Decimal("70.00"), None, Act(None, LATER)
         )
     rows = scene.exported()
     rows[0][3] = 3

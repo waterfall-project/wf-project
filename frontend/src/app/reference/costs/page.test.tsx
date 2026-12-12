@@ -116,6 +116,7 @@ beforeEach(() => {
     "GET /reference/settings": "reference_settings",
     [TYPES]: "cost_types",
     "GET /reference/cost-categories": "volume/cost_categories",
+    "GET /reference/activities": "activities",
     "GET /reference/hourly-rates": "volume/hourly_rate_grid",
   };
 });

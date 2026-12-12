@@ -29,7 +29,7 @@ from projects_support import Scene
 from projects_support import scene as make_scene
 from sqlalchemy import delete, select, text, update
 
-from waterfall.core.cost_settings.interface import rates_stamp, set_hourly_rate
+from waterfall.core.cost_settings.interface import RateKey, rates_stamp, set_hourly_rate
 from waterfall.core.cost_settings.tables import CostCategory, HourlyRate
 from waterfall.core.estimate.tables import EstimateLine, RevisionRate
 from waterfall.core.indicators.contributions import contribution_key, stamps_of
@@ -520,7 +520,7 @@ def test_on_the_current_day_a_labour_without_a_rate_is_a_nature_not_computed_nev
     assert office["share"] == {**expected, "params": {"missing_rates": named}}
     with fabrics.stage.database.transaction() as session:
         set_hourly_rate(
-            session, (fabrics.costs.labour, year), Decimal("65.00"), None, Act(None, NOW)
+            session, RateKey(fabrics.costs.labour, year), Decimal("65.00"), None, Act(None, NOW)
         )
     with fabrics.stage.database.transaction() as session:
         after = contribution_key(session, project_id, revision_id, NOW, stamps_of(session))
@@ -542,7 +542,7 @@ def test_the_stamp_of_the_rates_moves_with_a_rate_set_and_with_a_rate_corrected(
     with fabrics.stage.database.transaction() as session:
         start = rates_stamp(session)
     with fabrics.stage.database.transaction() as session:
-        set_hourly_rate(session, (category, year), Decimal("70.00"), None, Act(None, NOW))
+        set_hourly_rate(session, RateKey(category, year), Decimal("70.00"), None, Act(None, NOW))
     with fabrics.stage.database.transaction() as session:
         added = rates_stamp(session)
         version = session.scalar(
@@ -556,7 +556,7 @@ def test_the_stamp_of_the_rates_moves_with_a_rate_set_and_with_a_rate_corrected(
     assert start.updated_at is None or added.updated_at >= start.updated_at
     assert version is not None
     with fabrics.stage.database.transaction() as session:
-        set_hourly_rate(session, (category, year), Decimal("71.00"), version, Act(None, NOW))
+        set_hourly_rate(session, RateKey(category, year), Decimal("71.00"), version, Act(None, NOW))
     with fabrics.stage.database.transaction() as session:
         corrected = rates_stamp(session)
     assert corrected.count == added.count
@@ -610,7 +610,7 @@ def test_a_rate_set_after_a_reading_that_lacked_it_is_not_served_from_the_entry_
     assert any(not each["share"]["is_computable"] for each in lacking["budget_by_cost_type"])
     with fabrics.stage.database.transaction() as session:
         set_hourly_rate(
-            session, (fabrics.costs.labour, year), Decimal("65.00"), None, Act(None, NOW)
+            session, RateKey(fabrics.costs.labour, year), Decimal("65.00"), None, Act(None, NOW)
         )
     rated = read_day()
     assert all(each["share"]["is_computable"] for each in rated["budget_by_cost_type"])

@@ -255,6 +255,26 @@ describe("the list of the projects of the portfolio", () => {
     expect(progressing[7]).toHaveTextContent(`502${NARROW}799,00`);
   });
 
+  it("makes of the activity of a project neither a column nor a filter of the grid [US-4170] [US-4180]", () => {
+    // Un projet qui porte une activité : sans lui, ce test négatif n'aurait aucune sonde.
+    const carrying = {
+      ...LIST,
+      items: LIST.items.map((project) => ({
+        ...project,
+        activity: {
+          activity_id: "01926f3a-7c00-7000-8000-000000003100",
+          code: "NUC",
+          label: "Nucléaire",
+          is_active: true,
+        },
+      })),
+    };
+    render(projectsGrid(carrying));
+    expect(screen.queryByRole("columnheader", { name: /activité/i })).toBeNull();
+    expect(within(grid()).queryByText(/activité/i)).toBeNull();
+    expect(within(grid()).queryByText(/Nucléaire/)).toBeNull();
+  });
+
   it("opens each project from its label [WF-PTF-0030-A]", () => {
     render(projectsGrid());
     expect(

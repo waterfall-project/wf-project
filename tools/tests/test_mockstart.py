@@ -52,7 +52,7 @@ def _projects() -> list[tuple[str, Entry]]:
             for each in cast("list[object]", value):
                 walk(name, each)
 
-    for path in sorted(mockwitness.FIXTURES.rglob("*.json")):
+    for path in filter(mockwitness.of_witness, sorted(mockwitness.FIXTURES.rglob("*.json"))):
         walk(path.stem, json.loads(path.read_text(encoding="utf-8"))["value"])
     return found
 

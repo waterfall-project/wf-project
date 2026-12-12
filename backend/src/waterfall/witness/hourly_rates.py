@@ -12,7 +12,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from waterfall.api.contract.models import HourlyRateGrid
-from waterfall.core.cost_settings.interface import category_is_rated, set_hourly_rate
+from waterfall.core.cost_settings.interface import RateKey, category_is_rated, set_hourly_rate
 from waterfall.witness.description import is_loaded
 
 if TYPE_CHECKING:
@@ -33,6 +33,6 @@ def load(session: Session, witness: Witness) -> bool:
     for row in rated:
         for cell in row.cells:
             if cell is not None:
-                key = (row.cost_category_id.root, cell.year.root)
+                key = RateKey(row.cost_category_id.root, cell.year.root)
                 set_hourly_rate(session, key, Decimal(cell.amount.root), None, witness.act)
     return bool(rated)

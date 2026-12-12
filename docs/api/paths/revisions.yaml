@@ -4,9 +4,10 @@
     tags: [revisions]
     summary: Revision history
     description: >-
-      Version name, description, state, marking date, reference year, inflation rate and
-      probability of winning kept, reference status — the attributes of a revision
-      (WF-REV-0090) —, and the marked revision each one is a copy of, which a screen names
+      Version name, description, state, marking date, reference year, inflation rate,
+      probability of winning and, when the project carries one, activity kept, reference status —
+      the attributes of a revision (WF-REV-0090, WF-REV-0030) —, and the marked revision each one
+      is a copy of, which a screen names
       alongside the current revision (WF-IHM-0020); each one can be viewed in full
       (WF-REV-0070), the snapshot of the reference data through `getRevision` (`snapshot`,
       omitted here).
@@ -50,6 +51,9 @@
               project_created: { $ref: ../../../fixtures/api/revisions_project_created.json }
               amendment_merged: { $ref: ../../../fixtures/api/revisions_amendment_merged.json }
               amendment_abandoned: { $ref: ../../../fixtures/api/revisions_amendment_abandoned.json }
+              activity_changed: { $ref: ../../../fixtures/api/activities/revisions_activity_changed.json }
+              marked_without_activity:
+                $ref: ../../../fixtures/api/activities/revisions_marked_without_activity.json
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '422': { $ref: ../components/responses.yaml#/UnprocessableEntity }
@@ -165,7 +169,8 @@
       Attributes of the revision and content of its snapshot (WF-REV-0090, WF-REV-0030): the
       reference data values that a marked revision has frozen (`snapshot`), omitted for the
       current revision, and for whoever does not hold `revisions.read` — a reader of one of the
-      three grids, whose banner reads the revision (EP-27, US-2320).
+      three grids, whose banner reads the revision (EP-27, US-2320). The activity the revision
+      keeps (`activity`, WF-PRJ-0100) is an attribute of the revision, omitted when it keeps none.
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/RevisionId
@@ -422,7 +427,32 @@
       Presented at the creation of a revision whose reference year differs from that of the
       previous revision, whether the reference data has changed or not (WF-REV-0060). A
       category without a rate for the year retained keeps its previous rate, projected by
-      the inflation rate (WF-REV-0060).
+      the inflation rate (WF-REV-0060). The change or the withdrawal of the project's activity is
+      presented as a rate update too (WF-PRJ-0100, WF-REV-0060): on the current revision, from
+      the change on, each labour category its lines use, whose rate the revision keeps from the
+      activity it left, is presented against the rate of the project's activity for the
+      reference year of the revision — its own rate, failing it the default rate (WF-REF-0210)
+      —, a category with neither keeping its rate; without a current revision, the next one
+      presents them at its creation, as for a change of year. When the year and the activity
+      change together, the presentation is single: each category, the rate the revision keeps
+      against the rate of the new activity for the new reference year (author's decision of
+      2026-12-06). `activity_change` names the activity left and the new one;
+      `source` keeps its two values. Accepting it is `applyRateUpdate`, unchanged.
+      The activity left is the one whose rates the revision keeps, which the revision itself keeps
+      from the first change on, so that the proposal reads the same after a restart of the service
+      (author's decision of 2026-12-09, #6028): a later change leaves it while rates kept from it
+      remain — from A to B then to C without acceptance, `previous` is A —; when the project's
+      activity comes back to it — A, B, then A —, the rates kept stay proposed against those of A,
+      and `activity_change` is omitted; it is omitted too, and the activity left forgotten, once no
+      rate is kept from it any more, every category accepted, while a category refused keeps it
+      presented. A project without an activity that takes one keeps the default rates it was
+      priced at: `previous` is absent. Without a current revision, the next one, opened at the same
+      reference year from a marked revision that keeps another activity than the project's,
+      keeps the rates of its source as kept from that activity, and names it. A rate projected by a
+      change of year — at the opening of a revision of another year, or kept so on the current one
+      when the activity changes — is presented against the rate of the project's activity for the
+      reference year, and names no activity left: `activity_change` is present while a category
+      kept from an activity left is presented.
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/RevisionId
@@ -435,6 +465,10 @@
             examples:
               none: { $ref: ../../../fixtures/api/rate_update_none.json }
               reference_created: { $ref: ../../../fixtures/api/rate_update.json }
+              activity_changed: { $ref: ../../../fixtures/api/activities/rate_update_activity_changed.json }
+              activity_taken: { $ref: ../../../fixtures/api/activities/rate_update_activity_taken.json }
+              activity_withdrawn:
+                $ref: ../../../fixtures/api/activities/rate_update_activity_withdrawn.json
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '500': { $ref: ../components/responses.yaml#/InternalError }
@@ -444,13 +478,13 @@
     tags: [revisions]
     summary: Apply the rate update
     description: >-
-      Carries the rates of the year over to the lines of the current revision, for the
-      categories retained (WF-REV-0060). An update declined at the creation of the revision
-      can be accepted later from the current revision, as long as it is not marked, and
-      reprices it at the rate of its reference year for each accepted category (C-362); a
-      marked revision keeps the rates and the amounts it has computed (WF-REF-0130,
-      WF-DAT-0020). Refused with 403 for whoever lacks the `revisions.write` permission, that
-      of revision management (see `RevisionCommand`, command `apply_rate_update`).
+      Carries the rates of the year, and of the project's activity (WF-PRJ-0100), over to the lines
+      of the current revision, for the categories retained (WF-REV-0060). An update declined at
+      the creation of the revision can be accepted later from the current revision, as long as it
+      is not marked, and reprices it at the rate of its reference year for each accepted category
+      (C-362); a marked revision keeps the rates and the amounts it has computed (WF-REF-0130,
+      WF-DAT-0020). Refused with 403 for whoever lacks the `revisions.write` permission, that of
+      revision management (see `RevisionCommand`, command `apply_rate_update`).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/RevisionId

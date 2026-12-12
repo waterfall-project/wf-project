@@ -1,0 +1,18 @@
+{
+  "summary": "Une activité envoyée sans code ni libellé, à la création comme à la modification : refusée, chaque champ manquant désigné ; rien n'est écrit (WF-REF-0200).",
+  "value": {
+    "code": "VALIDATION_FAILED",
+    "status": 422,
+    "fields": [
+      {
+        "pointer": "/code",
+        "code": "VALUE_REQUIRED"
+      },
+      {
+        "pointer": "/label",
+        "code": "VALUE_REQUIRED"
+      }
+    ],
+    "correlation_id": "01926f3a-7c00-7000-8000-30c9da56c6d6"
+  }
+}

@@ -17,6 +17,7 @@ import {
   SUBPROJECT_GRID,
   subprojectGrid,
 } from "../projects/settings-grids";
+import { activityGrid } from "../reference/activity-grids";
 import { costCategoryGrid, costTypeGrid } from "../reference/cost-grids";
 import { rateGrid } from "../reference/rate-grid";
 import { calendarGrid, orgNodeGrid, resourceRoleGrid } from "../reference/resource-grids";
@@ -348,6 +349,7 @@ describe("the columns a grid records as known", () => {
     contributors: CONTRIBUTOR_GRID,
     costTypes: costTypeGrid(true),
     costCategories: costCategoryGrid(true),
+    activities: activityGrid(true),
     orgNodes: orgNodeGrid(true),
     resourceRoles: resourceRoleGrid(true),
     calendars: calendarGrid(true),

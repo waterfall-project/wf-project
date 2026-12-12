@@ -17,6 +17,45 @@ from waterfall.core.cost_settings.employment import (
     register_employment as register_employment,
 )
 
+# ``activities`` (US-4150/L2; US-4170/L1 for ``activities_named`` and ``activity_fault``): the
+# activities of the installation.
+from waterfall.core.cost_settings.interface.activities import (
+    ActivityDraft as ActivityDraft,
+)
+from waterfall.core.cost_settings.interface.activities import (
+    ActivityFilters as ActivityFilters,
+)
+from waterfall.core.cost_settings.interface.activities import (
+    ActivityNamed as ActivityNamed,
+)
+from waterfall.core.cost_settings.interface.activities import (
+    ActivityPage as ActivityPage,
+)
+from waterfall.core.cost_settings.interface.activities import (
+    ActivitySort as ActivitySort,
+)
+from waterfall.core.cost_settings.interface.activities import (
+    ActivityView as ActivityView,
+)
+from waterfall.core.cost_settings.interface.activities import (
+    activities_named as activities_named,
+)
+from waterfall.core.cost_settings.interface.activities import (
+    activity_fault as activity_fault,
+)
+from waterfall.core.cost_settings.interface.activities import (
+    create_activity as create_activity,
+)
+from waterfall.core.cost_settings.interface.activities import (
+    list_activities as list_activities,
+)
+from waterfall.core.cost_settings.interface.activities import (
+    set_activity_activation as set_activity_activation,
+)
+from waterfall.core.cost_settings.interface.activities import (
+    update_activity as update_activity,
+)
+
 # ``actual_cost_mapping`` (US-0870): the mapping of the extraction of the actual costs.
 from waterfall.core.cost_settings.interface.actual_cost_mapping import (
     DUPLICATE_COLUMN_LABEL as DUPLICATE_COLUMN_LABEL,
@@ -158,13 +197,23 @@ from waterfall.core.cost_settings.interface.hourly_rates import (
     HourlyRateView as HourlyRateView,
 )
 from waterfall.core.cost_settings.interface.hourly_rates import (
+    RateKey as RateKey,
+)
+from waterfall.core.cost_settings.interface.hourly_rates import (
     RatesStamp as RatesStamp,
 )
 
-# ``hourly_rates`` (US-0830; US-2720 for ``rates_stamp``): the hourly rates of the categories of
-# labour, by year.
+# ``hourly_rates`` (US-0830; US-2720 for ``rates_stamp``; US-4160 for the own rates of the
+# activities, their removal and the rate resolved): the hourly rates of the categories of labour,
+# by year.
+from waterfall.core.cost_settings.interface.hourly_rates import (
+    activities_rated as activities_rated,
+)
 from waterfall.core.cost_settings.interface.hourly_rates import (
     category_is_rated as category_is_rated,
+)
+from waterfall.core.cost_settings.interface.hourly_rates import (
+    delete_hourly_rate as delete_hourly_rate,
 )
 from waterfall.core.cost_settings.interface.hourly_rates import (
     list_hourly_rates as list_hourly_rates,
@@ -174,6 +223,9 @@ from waterfall.core.cost_settings.interface.hourly_rates import (
 )
 from waterfall.core.cost_settings.interface.hourly_rates import (
     read_hourly_rate_grid as read_hourly_rate_grid,
+)
+from waterfall.core.cost_settings.interface.hourly_rates import (
+    resolved_rates as resolved_rates,
 )
 from waterfall.core.cost_settings.interface.hourly_rates import (
     set_hourly_rate as set_hourly_rate,

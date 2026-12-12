@@ -4,7 +4,8 @@
 
 The key of the day of a project is the fingerprint of what its indicators of the day depend on,
 read at each reading by the interfaces of the modules (EP-10, "Le cache"): the state, the current
-revision, the reference and the counter of the project; the revision computed and its reference;
+revision, the reference, the activity — whose rates price its lines (#6095) — and the counter of
+the project; the revision computed and its reference;
 the counter and the instant of the dates of its main structure, and the counter of every structure
 of the revision; the number of the risks of the project and the sum of their counters (a review,
 an occurrence, a change of the provision of a risk, US-2630/L1); the number of its nodes, of its
@@ -126,7 +127,15 @@ def day_key(
     # migration of the codes deletes lower the number of the lines below any it had (#3966).
     parts: list[tuple[str, tuple[object, ...]]] = [
         ("form", (FORM,)),
-        ("project", (facts.state, facts.current_revision_id, facts.reference_revision_id)),
+        (
+            "project",
+            (
+                facts.state,
+                facts.current_revision_id,
+                facts.reference_revision_id,
+                facts.activity_id,
+            ),
+        ),
         ("counter", (stored_lock_version(session, project_id),)),
         ("revision", (revision_id, basis.reference_id)),
         (

@@ -24,6 +24,7 @@ from sqlalchemy import func, select, text, update
 
 from waterfall.core.cost_settings.interface import (
     CostCategoryDraft,
+    RateKey,
     create_cost_category,
     set_hourly_rate,
 )
@@ -449,7 +450,7 @@ def test_the_category_of_a_labour_line_is_its_roles(
     with stage.database.transaction() as session:
         draft = CostCategoryDraft("MO-002", "Soudure", "641002", nature_of_labour(stage))
         welding = create_cost_category(session, draft, act).cost_category_id
-        set_hourly_rate(session, (welding, YEAR), Decimal("80.00"), None, act)
+        set_hourly_rate(session, RateKey(welding, YEAR), Decimal("80.00"), None, act)
     welder = add_role(stage.database, "SOUD", (8, 8, 8, 8, 8, 0, 0), welding)
     changed = facet(lines.changed(own, resource_role_id=str(welder)))
     assert (changed["resource_role_label"], changed["cost_category_id"]) == (
@@ -486,7 +487,7 @@ def test_a_line_whose_category_has_no_rate_is_refused_then_priced_once_rated(
     worked = lines.made(task, **labour(costs))["nodes"][0]
     assert refusal(lines.change(worked, resource_role_id=str(role))) == missing
     with stage.database.transaction() as session:
-        set_hourly_rate(session, (electric, YEAR), Decimal("70.00"), None, act)
+        set_hourly_rate(session, RateKey(electric, YEAR), Decimal("70.00"), None, act)
     made = facet(lines.made(task, **labour(costs, resource_role_id=str(role))))
     assert made["base_amount"] == "700.00"
     assert facet(lines.changed(worked, resource_role_id=str(role)))["base_amount"] == "700.00"

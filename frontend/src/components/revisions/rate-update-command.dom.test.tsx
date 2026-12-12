@@ -238,3 +238,102 @@ describe("the rate update, a command of the current revision (US-2370)", () => {
     });
   });
 });
+
+describe("the rate update after a change of the activity of the project [US-4180]", () => {
+  async function opened(answer: FakeAnswers): Promise<HTMLElement> {
+    serve(answer);
+    show("revision_rate_update_offered");
+    await userEvent.click(screen.getByRole("button", { name: COMMAND }));
+    return screen.findByRole("dialog");
+  }
+
+  it("says the activity left and the new one, and sets the rate kept against the rate proposed, category by category [WF-REV-0060-A]", async () => {
+    // La présentation oppose, par catégorie, le taux conservé à celui de la nouvelle activité.
+    const dialog = await opened({
+      [PROPOSAL]: { example: "activities/rate_update_activity_changed", status: 200 },
+    });
+    expect(
+      await within(dialog).findByText(
+        "L’activité du projet est passée de NUC — Nucléaire à FER — Ferroviaire.",
+      ),
+    ).toBeVisible();
+    expect(dialog).toHaveTextContent("Taux conservé");
+    expect(dialog).toHaveTextContent("Taux proposé");
+    const rows = within(dialog).getAllByRole("row").slice(1);
+    expect(
+      rows.map((row) =>
+        within(row)
+          .getAllByRole("cell")
+          .slice(1, 4)
+          .map((cell) => cell.textContent),
+      ),
+    ).toEqual([
+      ["Essais", "80,00", "90,00"],
+      ["Études", "120,00", "100,00"],
+    ]);
+    await expectAccessible(dialog);
+  });
+
+  it("presents the change of the activity and the year of the proposal as one presentation [US-4180]", async () => {
+    // L'exemple porte l'année de référence et le changement d'activité : une seule table.
+    const dialog = await opened({
+      [PROPOSAL]: { example: "activities/rate_update_activity_changed", status: 200 },
+    });
+    await within(dialog).findByText(/L’activité du projet est passée/);
+    expect(dialog).toHaveTextContent("Taux de l’année 2026");
+    expect(within(dialog).getAllByRole("table")).toHaveLength(1);
+    expect(within(dialog).getAllByRole("checkbox")).toHaveLength(2);
+  });
+
+  it("says nothing of an activity, and keeps the previous rate, when the proposal follows the year alone [WF-REV-0060-A]", async () => {
+    const dialog = await opened({ [PROPOSAL]: { example: "rate_update", status: 200 } });
+    await within(dialog).findByText("Ingénierie électrique");
+    expect(dialog).not.toHaveTextContent("activité");
+    expect(dialog).toHaveTextContent("Taux précédent");
+  });
+
+  function cells(dialog: HTMLElement): string[][] {
+    return within(dialog)
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) =>
+        within(row)
+          .getAllByRole("cell")
+          .slice(1, 4)
+          .map((cell) => cell.textContent),
+      );
+  }
+
+  it("says a project that took an activity, the default rate it kept set against the rate of the new one [WF-REV-0060-A]", async () => {
+    const dialog = await opened({
+      [PROPOSAL]: { example: "activities/rate_update_activity_taken", status: 200 },
+    });
+    expect(
+      await within(dialog).findByText(
+        "Le projet, sans activité jusque-là, porte l’activité NUC — Nucléaire.",
+      ),
+    ).toBeVisible();
+    expect(dialog).toHaveTextContent("Taux conservé");
+    expect(dialog).toHaveTextContent("Taux proposé");
+    expect(cells(dialog)).toEqual([["Études", "100,00", "120,00"]]);
+    await expectAccessible(dialog);
+  });
+
+  it("says a project that left its activity, the default rates being proposed [WF-REV-0060-A]", async () => {
+    const dialog = await opened({
+      [PROPOSAL]: { example: "activities/rate_update_activity_withdrawn", status: 200 },
+    });
+    expect(
+      await within(dialog).findByText(
+        "Le projet a quitté l’activité NUC — Nucléaire : les taux par défaut sont proposés.",
+      ),
+    ).toBeVisible();
+    expect(dialog).toHaveTextContent("Taux conservé");
+    expect(dialog).toHaveTextContent("Taux proposé");
+    expect(cells(dialog)).toEqual([
+      ["Essais", "80,00", "80,00"],
+      ["Études", "120,00", "100,00"],
+    ]);
+    await expectAccessible(dialog);
+  });
+});

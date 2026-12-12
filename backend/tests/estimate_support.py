@@ -24,6 +24,7 @@ from sqlalchemy import insert, select
 from waterfall.core.cost_settings.interface import (
     CostCategoryDraft,
     CostTypeDraft,
+    RateKey,
     create_cost_category,
     create_cost_type,
     set_hourly_rate,
@@ -388,7 +389,7 @@ def costing(database: Database, rate: str = "65.00") -> Costing:
         role, labour = session.execute(
             select(ResourceRole.id, ResourceRole.cost_category_id).where(ResourceRole.code == "ING")
         ).one()
-        set_hourly_rate(session, (labour, YEAR), Decimal(rate), None, act)
+        set_hourly_rate(session, RateKey(labour, YEAR), Decimal(rate), None, act)
         nature = create_cost_type(session, CostTypeDraft("MAT", "Matériel", "non_labor"), act)
         draft = CostCategoryDraft("MAT-001", "Matériel électrique", "606001", nature.cost_type_id)
         material = create_cost_category(session, draft, act).cost_category_id

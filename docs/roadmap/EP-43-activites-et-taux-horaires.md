@@ -1,7 +1,7 @@
 ---
 id: EP-43
 titre: Chiffrer un projet au taux horaire de son activité — une activité facultative au référentiel et sur le projet, sans rien changer pour l'installation qui n'en déclare aucune
-statut: en cours
+statut: livré
 depend_de: EP-35
 famille: front, back
 issue: 5814
@@ -146,6 +146,12 @@ US-4170b #6007, sonnet, « Pas avec » US-4170/L1 et US-4180/L1 :
 - #6001 — `core/risks/commands.py` redéfinit `PROJECT_MANAGER` (WF-ARC-0010-A) : il importe le
   genre de rôle de `projects.interface`.
 
+Relevé à la revue d'US-4160/L2, le 2026-12-10 ; un lot ajouté, US-4160b #6119, sonnet, sans
+dépendance, avant la livraison dans `main` (décision de l'auteur) :
+
+- #6091 — la page « Coûts » relit la liste des activités avec `include_inactive` après un refus, et
+  deux tests de page disent mal ce qu'ils prouvent.
+
 ## Conception
 
 Écrite contre `main` du 2026-12-06 (spécification 1.0.12). EP-35 et EP-30 réécrivent d'ici la
@@ -159,6 +165,14 @@ base, un champ omis — et non nul — dans les réponses du contrat, un bloc d'
 pas. C'est ce qui permet au témoin, qui n'en déclare aucune, de garder ses fixtures à l'octet près,
 et c'est la preuve de « rien ne change » (US-4150). Écarté : un champ `activity: null` dans chaque
 projet et chaque révision, qui aurait réécrit toutes les fixtures du témoin sans rien prouver.
+
+Ce qu'un écran tient pour « aucune activité » est la liste des activités **actives** qu'il peut lire
+(`listActivities` sans `include_inactive`) : une installation dont toutes les activités sont
+désactivées, ou une session qui ne peut lire la liste (404, tenu pour une liste vide), ne voit pas la
+ligne « Activité » aux paramètres d'un projet qui n'en porte pas, là où elle n'aurait montré que
+« Non renseigné » en lecture seule ; un projet qui porte une activité, même désactivée, l'affiche
+toujours. Écarté : un indicateur « le référentiel déclare une activité » dans le contrat, pour une
+ligne vide (décision de l'auteur du 2026-12-09, #6042).
 
 ### Tables et migrations
 
@@ -177,7 +191,10 @@ nulle, qui est le taux par défaut et le projet sans activité :
   `activity_id`, `activity_code` et `activity_label`, nuls, écrits au marquage comme le sont
   `inflation_rate` et `win_probability` : c'est l'activité que la révision conserve (WF-REV-0030),
   avec son code et son libellé du jour. `activity_id` y est une clé étrangère en refus — une
-  activité ne se supprime pas.
+  activité ne se supprime pas. Sur la révision en cours, les mêmes colonnes nomment l'activité des
+  taux gardés d'une activité précédente, écrites au premier gel (« Le changement d'activité d'un
+  projet », ci-dessous) ; elles ne servent qu'à la proposition, jamais au chiffrage ni à
+  `Revision.activity`, qui dit l'activité du projet pour la révision en cours (#6028).
 
 `revision_rate` ne change pas de forme : son énumération d'origine (`RATE_ORIGINS`) reçoit une
 valeur, celle d'un taux gardé d'une activité précédente (ci-dessous).
@@ -272,6 +289,26 @@ Décisions :
 - **un aller-retour A, B, puis A** garde les taux figés et les propose contre ceux de A : la
   révision ne se remet pas d'elle-même à suivre le référentiel, comme après toute mise à jour
   acceptée.
+- **l'activité quittée se garde sur la révision en cours, dans `activity_id`, `activity_code` et
+  `activity_label`** (décision de l'auteur du 2026-12-09, #6028). Le premier gel les écrit avec
+  l'activité dont il fige les taux, son code et son libellé du jour ; un gel suivant ne les change
+  pas, tant que des taux gardés d'une activité précédente restent. `activity_change.previous` se lit
+  là, ce qui tient après un redémarrage ; `current` est l'activité du projet. Ainsi :
+  - A, B, puis C sans acceptation : `previous` est A, l'activité des taux gardés ;
+  - A, B, puis A : les taux figés restent proposés contre ceux de A, mais `activity_change` est
+    omis, l'activité quittée et la nouvelle étant la même ; les colonnes `activity_id`,
+    `activity_code` et `activity_label` restent écrites, elles gardent A, de sorte que A, B, A, puis
+    C nomme toujours A comme `previous` ;
+  - `activity_change` disparaît, et les trois colonnes reviennent à nul, quand plus aucun taux de la
+    révision n'a l'origine nouvelle — toutes ses catégories acceptées ; une catégorie refusée reste
+    proposée, et l'objet avec elle ;
+  - un projet sans activité qui en prend une gèle les taux par défaut : les colonnes restent nulles,
+    des taux gardés existent, `previous` est absent.
+
+  Les colonnes ne disent rien au chiffrage : la règle reste unique, et la raison qui écarte
+  l'« activité suivie » tient. US-4180/L1 écrit ces règles dans la description de
+  `getRateUpdateProposal`, et son test relit la proposition après un redémarrage entre le
+  changement et la lecture.
 
 ### Modifications du contrat
 
@@ -338,7 +375,7 @@ Les étapes 2 et 3 touchent toutes deux `core/cost_settings` et la page « Coût
 
 ## US-4150 — Les activités se déclarent au référentiel, et rien ne se voit tant qu'aucune n'existe
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-REF-0200-A`
 - **opérations** : `listActivities`, `createActivity`, `updateActivity`, `setActivityActivation` — à créer (« Opérations du contrat »)
 - **issue** : 5796
@@ -369,7 +406,7 @@ un jeu à part, deux activités et deux projets, que les tests chargent.
 
 ## US-4160 — Une activité porte un taux propre pour une catégorie et une année, et la grille des taux se lit pour le taux par défaut ou pour une activité
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-REF-0210-A`
 - **opérations** : `getHourlyRateGrid`, `listHourlyRates`, `setHourlyRate`, et le retrait d'un taux propre — à créer (« Opérations du contrat »)
 - **issue** : 5797
@@ -401,7 +438,7 @@ fournit — piste A de #4939, écartée.
 
 ## US-4170 — Un projet porte une activité, choisie à sa création, et se chiffre à ses taux
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PRJ-0100-A`, `WF-DEV-0010-A`
 - **opérations** : `createProject`, `getProject`, `listProjects`, `listNodes`, `getEstimateIndicators`, et `listActivities` — à créer
 - **issue** : 5798
@@ -437,7 +474,7 @@ par différentiel — écartée (décision du 2026-12-04). Un filtre du portefeu
 
 ## US-4180 — Changer l'activité d'un projet se présente comme une mise à jour des taux, et une révision marquée garde son activité
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PRJ-0100-A`, `WF-REV-0060-A`, `WF-REV-0030-A`
 - **opérations** : `updateProject`, `getProject`, `getRateUpdateProposal`, `applyRateUpdate`, `createRevision`, `listRevisions`, `getRevision`
 - **issue** : 5799
@@ -466,7 +503,7 @@ le fais déjà au changement d'année, et de retrouver dans l'historique à quel
 - écart : `WF-REV-0030-A` — « La modification du taux d'inflation ou de la probabilité de gain du projet laisse inchangées les valeurs conservées par une révision marquée. » : constaté par EP-07 (US-1500), inchangé.
 - propre à l'US : lorsque l'activité change alors qu'une mise à jour d'année est déjà proposée, la présentation est unique : pour chaque catégorie, le taux que la révision tient en regard du taux de la nouvelle activité pour la nouvelle année de référence (décision de l'auteur du 2026-12-06 ; écartées : deux présentations successives, l'année puis l'activité).
 - propre à l'US : sur un projet sans révision en cours, le changement d'activité ne présente rien : la révision suivante le présente à sa création lorsque l'utilisateur la demande lui-même, et, créée par un import, une saisie de risque, une survenance ou la fusion d'un différentiel, elle porte les taux conservés et la présentation y reste proposée jusqu'à son marquage, comme au changement d'année.
-- propre à l'US : tant que le référentiel ne porte aucune activité et qu'aucune révision du projet n'en conserve, l'historique des révisions ne présente ni colonne ni mention d'activité.
+- propre à l'US : tant que le référentiel ne porte aucune activité et qu'aucune révision du projet n'en conserve, l'historique des révisions ne présente ni colonne ni mention d'activité. Pour une session qui ne lit pas la liste des activités, la colonne n'apparaît que si une révision marquée du projet en conserve une (décision de l'auteur du 2026-12-09, #6055).
 
 **Notes de réalisation.** Une révision en cours suit aujourd'hui le référentiel pour les catégories dont elle ne conserve pas
 le taux (`core/estimate/keeping.py`) : pour que le changement d'activité ne rechiffre rien, il fige
@@ -480,7 +517,7 @@ de la nouvelle activité. La conception dit comment. EP-35 réécrit la mise à 
 
 ## US-4190 — Le devis et le reste à engager exportés disent l'activité de la révision
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-INTF-0110-A`, `WF-INTF-0130-A`
 - **opérations** : `requestExport`
 - **issue** : 5800

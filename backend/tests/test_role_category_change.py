@@ -30,6 +30,7 @@ from support import wait_for_a_lock
 
 from waterfall.core.cost_settings.interface import (
     CostCategoryDraft,
+    RateKey,
     create_cost_category,
     set_hourly_rate,
 )
@@ -123,7 +124,7 @@ def labour_category(setting: Setting, code: str, rate: str | None) -> UUID:
         draft = CostCategoryDraft(code, f"Catégorie {code}", f"641{code[-3:]}", nature)
         created = create_cost_category(session, draft, act).cost_category_id
         if rate is not None:
-            set_hourly_rate(session, (created, year), Decimal(rate), None, act)
+            set_hourly_rate(session, RateKey(created, year), Decimal(rate), None, act)
     return created
 
 

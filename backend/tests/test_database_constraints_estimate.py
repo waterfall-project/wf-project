@@ -42,6 +42,7 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 from waterfall.api.contract import models
 from waterfall.core.estimate.tables import (
     COST_TYPE_KINDS,
+    RATE_ORIGINS,
     EstimateLine,
     RevisionCalendar,
     RevisionCategory,
@@ -480,6 +481,21 @@ def test_the_owner_may_not_truncate_the_tables_of_the_estimate_nor_a_partition_o
 
 
 @pytest.mark.requirement("WF-DAT-0020-A")
+@pytest.mark.requirement("WF-DAT-0090-A")
+@pytest.mark.story("US-4180")
+def test_a_rate_is_kept_from_the_reference_projected_or_from_an_activity_left(
+    owner: Engine, parents: Parents
+) -> None:
+    # Each origin of ``RATE_ORIGINS`` is written in the partition of the project, which the
+    # migration ``0067`` gave the third one.
+    for origin in RATE_ORIGINS:
+        with owner.begin() as connection:
+            connection.execute(row(RevisionRate, parents, origin=origin))
+            assert connection.scalar(select(RevisionRate.origin)) == origin
+            connection.execute(delete(RevisionRate))
+    assert RATE_ORIGINS[-1] == "previous_activity"
+
+
 def test_a_line_and_a_rate_of_a_current_revision_are_changed_and_deleted(
     owner: Engine, parents: Parents
 ) -> None:

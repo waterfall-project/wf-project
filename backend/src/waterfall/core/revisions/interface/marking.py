@@ -56,6 +56,7 @@ from waterfall.core.projects.interface import (
     stored_lock_version,
 )
 from waterfall.core.revisions.commands import REVISION_DRAFT
+from waterfall.core.revisions.interface.activity import keep_project_activity
 from waterfall.core.revisions.interface.closing import close_revision
 from waterfall.core.revisions.interface.own_estimates import BeforeMarking, before_marking
 from waterfall.core.revisions.interface.pruning import prune_own_estimates
@@ -291,8 +292,9 @@ def mark_revision(
     ``revision_draft``), or under a name of version taken (409 ``ALREADY_EXISTS``): a project has
     one current revision, locked here, and a marked one never changes its name, so that no other
     marking races this one for a name — the unique index of the names is the rampart of the base.
-    What the modules registered keep of it (``register_marking``, EP-07), then its indicators, are
-    computed before the revision is written: a computation that raises leaves it current. The
+    What the modules registered keep of it (``register_marking``, EP-07), the activity of its
+    project (``keep_project_activity``, WF-REV-0030, US-4180), then its indicators, are computed
+    before the revision is written: a computation that raises leaves it current. The
     modules registered close it then (``register_closing``), and its own estimates whole and up to
     date are pruned to what they designate (``prune_own_estimates``, EP-30), before it is marked.
     """
@@ -300,7 +302,9 @@ def mark_revision(
     if revision.status != "draft":
         raise refuse(REVISION_DRAFT)
     _judge_name(session, revision, version_name)
-    keep_marking(RevisionMarking(session, revision.project_id, revision_id, act.at, act.author))
+    marking = RevisionMarking(session, revision.project_id, revision_id, act.at, act.author)
+    keep_marking(marking)
+    keep_project_activity(marking)
     compute_indicators(session, revision_id, act)
     close_revision(session, revision.project_id, revision_id, "marked")
     prune_own_estimates(session, revision.project_id, revision_id, act)

@@ -1,0 +1,11 @@
+{
+  "summary": "Les activités du témoin : aucune, la liste étant vide à l'installation et le témoin n'en déclarant aucune ; ses écrans ne présentent donc ni champ, ni colonne, ni filtre d'activité (WF-REF-0200). Le premier exemple, celui que sert le faux back.",
+  "value": {
+    "items": [],
+    "meta": {
+      "limit": 50,
+      "offset": 0,
+      "total": 0
+    }
+  }
+}

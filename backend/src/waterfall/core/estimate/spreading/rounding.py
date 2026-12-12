@@ -3,10 +3,13 @@
 """The rounding of a load or an amount spread, once, from its exact value (US-2040/L2).
 
 Each magnitude keeps its rounding: the hours to the hundredth, a half to the nearest even
-(``HOURS``); an amount to the cent, a half away from nought (``MONEY``), as ``pricing`` rounds it
-(#2773). A value is rounded from the exact fraction a spreading gives, never from a decimal that
-would have rounded it first (WF-DAT-0100): the parts of a line by month (``parting``) and the
-planned value of a line at a day (``planned``) round the same cumulated the same way.
+(``HOURS``); an amount to the cent, a half away from nought (``MONEY``), the mode of
+``round_to_cent`` (#2773). A value is rounded from the exact fraction a spreading gives, never
+from a decimal that would have rounded it first (WF-DAT-0100): ``MONEY`` keeps its own function
+because ``round_to_cent`` takes a ``Decimal``, which a fraction would have to become first, and
+because the curves round tens of thousands of parts in integers (#3902). Its mode is the same, so
+both give the same cent (#6002). The parts of a line by month (``parting``) and the planned value
+of a line at a day (``planned``) round the same cumulated the same way.
 """
 
 from dataclasses import dataclass

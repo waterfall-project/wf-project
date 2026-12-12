@@ -172,15 +172,41 @@ class CostCategory(Audited):
     is_active: Mapped[bool]
 
 
+class Activity(Audited):
+    """An activity of the installation: who consumes the work (WF-REF-0200); its code unique.
+
+    Deactivated too, which leaves it its code. Born with the installation empty, never deleted.
+    """
+
+    __tablename__ = "activity"
+    __table_args__ = (
+        *bounded("code", CODE_LENGTH),
+        *bounded("label", LABEL_LENGTH),
+        counted(),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(Text(collation=CODE_POINTS), unique=True)
+    label: Mapped[str] = mapped_column(Text(collation=CODE_POINTS))
+    is_active: Mapped[bool]
+
+
 class HourlyRate(Audited):
-    """The hourly rate of a category for a year, at most one (WF-REF-0050)."""
+    """The hourly rate of a category for a year: the default one, and an activity's own.
+
+    At most one default rate (``activity_id`` null, WF-REF-0050) and one own rate per activity
+    (WF-REF-0210) for a category and a year.
+    """
 
     __tablename__ = "hourly_rate"
     __table_args__ = (
         CheckConstraint(f"year BETWEEN {YEARS[0]} AND {YEARS[1]}", name="year_bound"),
         CheckConstraint("amount >= 0.01", name="amount_minimum"),
-        # One rate per category and year, named after its first column by the convention.
-        UniqueConstraint("cost_category_id", "year"),
+        # One rate per category, year and activity, the nulls equal: one default rate. Named after
+        # its first column by the convention.
+        UniqueConstraint(
+            "cost_category_id", "year", "activity_id", postgresql_nulls_not_distinct=True
+        ),
         counted(),
     )
 
@@ -188,6 +214,8 @@ class HourlyRate(Audited):
     cost_category_id: Mapped[UUID] = mapped_column(ForeignKey(CostCategory.id, ondelete="RESTRICT"))
     year: Mapped[int] = mapped_column(SmallInteger)
     amount: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    # Null for the default rate (EP-43, migration 0065).
+    activity_id: Mapped[UUID | None] = mapped_column(ForeignKey(Activity.id, ondelete="RESTRICT"))
 
 
 class ActualCostMapping(Audited):

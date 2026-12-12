@@ -35,6 +35,7 @@ from sqlalchemy import Text, Uuid, column, exists, select, values
 from waterfall.core.projects.commands import (
     IS_CONTRIBUTOR,
     IS_PROJECT_MANAGER,
+    PROJECT_MANAGER,
     PROJECT_NOT_TERMINAL,
     TERMINAL,
 )
@@ -87,11 +88,11 @@ UNKNOWN_USER = "UNKNOWN_USER"
 USER_INACTIVE = "USER_INACTIVE"
 # The permission of the settings of a project, which the rescue asks for besides.
 SETTINGS_WRITE = "project_settings.write"
-MANAGER: ContributorKind = "project_manager"
+MANAGER: ContributorKind = PROJECT_MANAGER
 # How many accounts a search of candidates gives at most.
 CANDIDATES = 20
 # The kinds in the order of the contract (``ContributorKind``): the project managers first.
-KIND_ORDER = {"project_manager": 0, "contributor": 1}
+KIND_ORDER = {PROJECT_MANAGER: 0, "contributor": 1}
 
 
 @dataclass(frozen=True, slots=True)

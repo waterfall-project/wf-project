@@ -205,6 +205,8 @@ FACTS = (
     f"{ESTIMATE}.contributors.marked_revision_has_lines",
     f"{ESTIMATE}.rates.reinflate_project",
     f"{ESTIMATE}.rates.hold_revision",
+    f"{CORE}.keeping.seize_revision",
+    f"{CORE}.keeping.keep_left_rates",
 )
 # What the socle of EP-07 registers without effect (US-1490/L1), after the planning's, and the
 # facet and the question of the lines US-1490/L3 registers; the registries of EP-07 come with

@@ -121,6 +121,7 @@ beforeEach(() => {
     "GET /me": "me",
     "GET /projects/{project_id}": "project",
     "GET /projects/{project_id}/revisions": "revisions",
+    "GET /reference/activities": "activities",
     "GET /projects/{project_id}/revisions/{revision_id}": "revision",
     "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures",
     "GET /projects/{project_id}/risks": "risks",
@@ -489,5 +490,59 @@ describe("the screen of the revisions served by the service", () => {
     const page = html(await RevisionsPage(at({ revision_id: DRAFT })));
     expect(page).not.toContain('role="note"');
     expect(text(page)).not.toContain("Filtres, recherche, tri et pages ignorés");
+  });
+});
+
+describe("the activity a marked revision keeps, in the history [US-4180]", () => {
+  const REVISIONS_ROUTE = "GET /projects/{project_id}/revisions";
+  const ACTIVITIES_ROUTE = "GET /reference/activities";
+
+  /** The history the page says, and the rows of its table apart. */
+  async function history(): Promise<{ found: string; rows: string[] }> {
+    const markup = html(await RevisionsPage(at()));
+    const rows = [...markup.matchAll(/<tr[^>]*>(.*?)<\/tr>/g)].map((row) => text(row[1] ?? ""));
+    return { found: table(markup, "Historique des révisions"), rows };
+  }
+
+  it("says the code and the label a marked revision keeps beside its year, its inflation and its probability of winning [WF-REV-0030-A]", async () => {
+    // Après le changement de l'activité, une révision marquée affiche son activité d'origine.
+    server.answers = {
+      ...server.answers,
+      [REVISIONS_ROUTE]: "activities/revisions_activity_changed",
+    };
+    const { found } = await history();
+    expect(found).toContain("Probabilité de gain Activité Description");
+    // The marked revision keeps NUC; the revision in progress follows the project's, not said here.
+    expect(found).toContain("NUC — Nucléaire");
+    expect(found).not.toContain("FER");
+  });
+
+  it("says no activity of a revision marked without one, beside the one a later revision keeps, the column kept [WF-REV-0030-A]", async () => {
+    // L'avant-projet, marqué avant que le projet ne prenne NUC, n'en affiche aucune ;
+    // l'offre garde NUC.
+    server.answers = {
+      ...server.answers,
+      [REVISIONS_ROUTE]: "activities/revisions_marked_without_activity",
+    };
+    const { found, rows } = await history();
+    expect(found).toContain("Probabilité de gain Activité Description");
+    expect(found.match(/NUC — Nucléaire/g)).toHaveLength(1);
+    expect(rows.find((row) => row.startsWith("Avant-projet"))).not.toContain("NUC");
+    expect(rows.find((row) => row.startsWith("Offre"))).toContain("NUC — Nucléaire");
+  });
+
+  it("keeps the column while the reference data holds activities, though no revision keeps one [WF-REV-0030-A]", async () => {
+    // Le témoin ne garde aucune activité sur ses révisions ; le référentiel en porte.
+    server.answers = { ...server.answers, [ACTIVITIES_ROUTE]: "activities/activities_declared" };
+    const { found } = await history();
+    expect(found).toContain("Probabilité de gain Activité Description");
+    expect(found).not.toContain("NUC — Nucléaire");
+  });
+
+  it("presents neither column nor mention while the reference data holds no activity and no revision keeps one [US-4180]", async () => {
+    // Tant que le référentiel ne porte aucune activité, l'historique n'en présente aucune.
+    const { found } = await history();
+    expect(found).not.toContain("Activité");
+    expect(found).not.toContain("Nucléaire");
   });
 });

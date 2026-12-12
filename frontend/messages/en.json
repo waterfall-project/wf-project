@@ -116,6 +116,7 @@
       "calendars": "Calendars",
       "costTypes": "Cost types",
       "costCategories": "Cost categories",
+      "activities": "Activities",
       "subprojects": "Subprojects",
       "contributors": "Contributors",
       "workBreakdown": "Work breakdown",
@@ -2078,6 +2079,14 @@
         "help": "Kind of the cost type: labour, non-labour or risk provision; it no longer changes once one of its categories is used, bears a rate or is attached to a role."
       }
     },
+    "activities": {
+      "code": {
+        "help": "Code of the activity, unique, deactivated ones included."
+      },
+      "label": {
+        "help": "Label of the activity."
+      }
+    },
     "costCategories": {
       "code": {
         "help": "Code of the category, unique."
@@ -2560,6 +2569,9 @@
     "state": "State",
     "orderReceivedOn": "Order received on",
     "description": "Description",
+    "activity": "Activity",
+    "activityValue": "{code} — {label}",
+    "activityInactiveValue": "{code} — {label} (deactivated)",
     "missing": "Not set",
     "inflationRate": "Annual inflation rate",
     "winProbability": "Probability of winning"
@@ -2624,6 +2636,11 @@
     "code": "Project code",
     "client": "Client",
     "description": "Description",
+    "activity": "Activity",
+    "noActivity": "No activity",
+    "activityChoice": "{code} — {label}",
+    "activityNote": "Changing the activity reprices nothing: the revision in progress keeps its rates, and those of the new activity are offered to it as a rate update.",
+    "activityNoteWithoutRevision": "Changing the activity reprices nothing: the project has no revision in progress, and the next revision presents the rate update when it is created.",
     "orderReceivedOn": "Order received on",
     "inflationRate": "Annual inflation rate (%)",
     "winProbability": "Probability of winning (%)",
@@ -2782,6 +2799,8 @@
       "noSource": "None",
       "inflationRate": "Inflation rate",
       "winProbability": "Win probability",
+      "activity": "Activity",
+      "activityValue": "{code} — {label}",
       "description": "Description",
       "consult": "Consultation",
       "reference": "Reference",
@@ -2812,7 +2831,12 @@
       "previous": "Previous rate",
       "proposed": "Proposed rate",
       "source": "Source",
-      "retained": "Kept"
+      "retained": "Kept",
+      "kept": "Rate kept",
+      "activityChanged": "The activity of the project changed from {previous} to {current}.",
+      "activityTaken": "The project, which had no activity, now carries the activity {current}.",
+      "activityLeft": "The project left the activity {previous}: the default rates are proposed.",
+      "activityImage": "{code} — {label}"
     }
   },
   "exitProject": {
@@ -2983,7 +3007,7 @@
       "choose": "Choose…",
       "deactivatedChoice": "{choice} ({kind, select, other {deactivated}})",
       "takenBy": "Already held by “{name}”.",
-      "takenByAnother": "{kind, select, cost_type {Already held by another cost type.} cost_category {Already held by another category.} org_node {Already held by another node.} resource_role {Already held by another role.} calendar {Already held by another calendar.} project {Already held by another project.} subproject {Already held by another sub-project.} other {Already held by another object.}}",
+      "takenByAnother": "{kind, select, cost_type {Already held by another cost type.} cost_category {Already held by another category.} activity {Already held by another activity.} org_node {Already held by another node.} resource_role {Already held by another role.} calendar {Already held by another calendar.} project {Already held by another project.} subproject {Already held by another sub-project.} other {Already held by another object.}}",
       "create": "Create",
       "save": "Save",
       "sending": "Sending…",
@@ -3047,6 +3071,11 @@
     "rates": {
       "title": "Hourly rates",
       "caption": "{count, plural, one {# category} other {# categories}}, hourly rates in {currency}",
+      "activity": "Activity",
+      "defaultRate": "Default rate",
+      "own": "own rate",
+      "taken": "default rate taken over",
+      "marked": " ({kind})",
       "addYear": {
         "label": "Add a year to the grid",
         "year": "Year",
@@ -3069,6 +3098,16 @@
       "everyKind": "Every kind",
       "count": "{count, plural, one {# cost type} other {# cost types}}",
       "create": "New cost type"
+    },
+    "activities": {
+      "title": "Activities",
+      "none": "No activity.",
+      "count": "{count, plural, one {# activity} other {# activities}}",
+      "create": "New activity"
+    },
+    "activityForm": {
+      "create": "New activity",
+      "hint": "The code, unique, and the label are required."
     },
     "costCategories": {
       "title": "Cost categories",
@@ -3642,6 +3681,7 @@
     "DATE_INVALID": "This is not a valid date.",
     "UNKNOWN_COST_CATEGORY": "Unknown cost category.",
     "UNKNOWN_COST_TYPE": "Unknown cost type.",
+    "UNKNOWN_ACTIVITY": "Unknown activity.",
     "UNKNOWN_CALENDAR": "Unknown calendar.",
     "UNKNOWN_RESOURCE_ROLE": "Unknown resource role.",
     "UNKNOWN_SUBPROJECT": "Unknown subproject.",
