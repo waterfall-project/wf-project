@@ -236,6 +236,17 @@ Reçue d'EP-36 au cadrage du 2026-12-11 (décision de l'auteur), avec son issue 
 - US-3470 — les bornes des corps que le service redéclare, tenues au contrat par un test : c'est le
   filet d'US-4470, qui resserre ces bornes.
 
+Reçus d'EP-36 à son recadrage du 2026-12-12 (décisions de l'auteur), à trancher — aucun lot ne les
+porte encore :
+
+- #4402 — contrat : citer WF-REV-0110 dans les descriptions de `getStructureRebaseReport` et de
+  `rebaseCostStructure`, et retirer `REASONS["REV"]` de l'inventaire (`docs/api/tools/inventory.py`) ;
+  les tests du back citent déjà l'exigence, et US-4460/L1 l'a citée dans deux schémas ;
+- #6354 — back : la constante `ROOT` de `test_contract_body_bounds.py` est rangée au milieu du
+  module (revue d'US-3470, deuxième tour) ;
+- #6359 — test : le commentaire du test des 2 000 niveaux (`test_planning_depth_stored.py`) cite
+  des durées mesurées, qui vieilliront (revue d'US-4490, quatrième tour).
+
 Rattachement au cadrage du 2026-12-11 :
 
 | Constat | US |
