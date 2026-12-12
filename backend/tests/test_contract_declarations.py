@@ -15,110 +15,13 @@ The bounds of the parameters and of the bodies the service declares by hand are 
 contract's in ``test_contract_bounds.py``, which reads the contract through ``Contract``.
 """
 
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING
 
-import yaml
+from contract_support import Contract
 from support import CONTRACT
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-METHODS = ("get", "put", "post", "patch", "delete")
-
-
-class Contract:
-    """The contract as its files are written, read with their references followed."""
-
-    def __init__(self, root: Path) -> None:
-        self.root = root.resolve()
-        self.files: dict[Path, Any] = {}
-
-    def load(self, path: Path) -> Any:
-        """Read a file of the contract once."""
-        path = path.resolve()
-        if path not in self.files:
-            self.files[path] = yaml.safe_load(path.read_text(encoding="utf-8"))
-        return self.files[path]
-
-    def follow(self, node: Any, base: Path) -> tuple[Any, Path]:
-        """Follow the references of a node to what they name, and the file that holds it."""
-        found: Any = node
-        while isinstance(found, dict) and "$ref" in found:
-            reference = cast("str", cast("dict[str, Any]", found)["$ref"])
-            name, _, pointer = reference.partition("#")
-            base = (base.parent / name).resolve() if name else base
-            found = self.load(base)
-            for part in filter(None, pointer.split("/")):
-                found = found[part.replace("~1", "/").replace("~0", "~")]
-        return cast("Any", found), base
-
-    def properties(self, schema: Any, base: Path) -> set[str]:
-        """Name the properties of a schema, those of the schemas it is all of included."""
-        schema, base = self.follow(schema, base)
-        if not isinstance(schema, dict):
-            return set()
-        named = cast("dict[str, Any]", schema)
-        found = set(cast("dict[str, Any]", named.get("properties") or {}))
-        for part in cast("list[Any]", named.get("allOf") or []):
-            found |= self.properties(part, base)
-        return found
-
-    def operations(self) -> list[tuple[str, dict[str, Any], list[dict[str, Any]], Path]]:
-        """List each operation: its identifier, itself, its parameters followed, its file."""
-        listed: list[tuple[str, dict[str, Any], list[dict[str, Any]], Path]] = []
-        for item in cast("dict[str, Any]", self.load(self.root)["paths"]).values():
-            path_item, base = self.follow(item, self.root)
-            shared = cast("list[Any]", path_item.get("parameters") or [])
-            for method in METHODS:
-                operation = cast("dict[str, Any] | None", path_item.get(method))
-                if operation is None:
-                    continue
-                own = cast("list[Any]", operation.get("parameters") or [])
-                parameters = [self.follow(each, base)[0] for each in shared + own]
-                listed.append((operation["operationId"], operation, parameters, base))
-        return listed
-
-    def statuses(self, operation: dict[str, Any]) -> set[str]:
-        """Name the statuses an operation declares."""
-        return {str(status) for status in cast("dict[Any, Any]", operation["responses"])}
-
-    def carries_lock_version(
-        self, operation: dict[str, Any], parameters: list[dict[str, Any]], base: Path
-    ) -> bool:
-        """Tell an operation that carries ``lock_version``: in its query, or in its body as JSON.
-
-        A deletion sends the counter of its node in its query (#1210), as a writing with a body
-        sends it in its body.
-        """
-        if any(
-            each.get("in") == "query" and each.get("name") == "lock_version" for each in parameters
-        ):
-            return True
-        body = operation.get("requestBody")
-        if body is None:
-            return False
-        body, base = self.follow(body, base)
-        content = cast("dict[str, Any]", body.get("content") or {})
-        schema = cast("dict[str, Any]", content.get("application/json") or {}).get("schema")
-        return schema is not None and "lock_version" in self.properties(schema, base)
-
-    def sends_counter(
-        self, operation: dict[str, Any], parameters: list[dict[str, Any]], base: Path
-    ) -> bool:
-        """Tell an operation that sends a counter: ``lock_version``, or ``…_lock_version``.
-
-        In its body, read as JSON, or among its parameters: a merge sends the counters of its two
-        structures, a deletion the counter of its node in its query (#1210).
-        """
-        names = {str(each.get("name")) for each in parameters}
-        body = operation.get("requestBody")
-        if body is not None:
-            body, found = self.follow(body, base)
-            content = cast("dict[str, Any]", body.get("content") or {})
-            schema = cast("dict[str, Any]", content.get("application/json") or {}).get("schema")
-            if schema is not None:
-                names |= self.properties(schema, found)
-        return any(name == "lock_version" or name.endswith("_lock_version") for name in names)
 
 
 def without_422(contract: Contract) -> list[str]:
