@@ -1189,7 +1189,7 @@ les mêmes lectures à chaque version.
   les projets de la tranche portent les libellés engendrés du témoin, et leurs comptes le domaine
   `waterfall.test` ;
 - `WF-INTF-0020-A` — « Un utilisateur porteur du rôle prédéfini « manager » mène à leur terme le
-  paramétrage de chacune des fonctions FBS-3.1 à FBS-3.4 — nœuds d'organisation, rôles de
+  paramétrage de chacune des fonctions FBS-3.1 à FBS-3.5 — nœuds d'organisation, rôles de
   ressources, calendriers, natures et catégories de coût, taux horaires, correspondance de
   l'extraction des coûts réels, bornes de la matrice de risques, seuils d'alerte, délai maximal
   entre deux revues —, ouvre les vues du portefeuille (FBS-2), lesquelles portent sur l'ensemble des

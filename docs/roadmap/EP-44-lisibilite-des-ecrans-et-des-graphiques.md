@@ -79,9 +79,9 @@ closent : `WF-PLA-0110-A`, `WF-PLA-0120-A` et `WF-PLA-0140-A` (EP-06), `WF-INTF-
 `WF-CRE-0050-A` (EP-09), `WF-IND-0090-A`, `WF-IND-0100-A`, `WF-IND-0110-A` et `WF-IND-0130-A`
 (EP-10), `WF-IHM-0060-A`, `WF-IHM-0070-A` et `WF-IHM-0140-A` (leurs EPIC d'origine).
 
-Quatre décisions de l'auteur s'écartent du texte de la spécification 1.0.13 ; chacune est portée
-par une issue `specification`, ouverte avec les issues de l'EPIC, et les US concernées citent
-jusque-là le Vérif en vigueur en écart :
+Quatre décisions de l'auteur s'écartaient du texte de la spécification 1.0.13 ; la révision de la
+spécification qui entre par `epic/EP-44` les porte, par ses issues `specification`, et les US
+concernées citent ses phrases :
 
 - l'arbre des fonctions (§3.4.1) : le plan de charge et la projection de dépenses atteints aussi
   depuis le reste à engager, et la fonction « Paramètres de coûts réels », FBS-3.5, que
@@ -91,9 +91,6 @@ jusque-là le Vérif en vigueur en écart :
 - `WF-IND-0130-A` : l'évolution des indices au pas du mois (US-4700) ;
 - `WF-PLA-0110-A` et `WF-PLA-0120-A` : la couleur donnée aux tâches de l'arborescence, et l'image
   qui en dépend (US-4630).
-
-La révision de la spécification qui les porte fera citer ses phrases nouvelles aux US, à la place
-des écarts.
 
 | Exigence | Titre | Portée | US |
 |---|---|---|---|
@@ -465,7 +462,9 @@ image, et en colorer les tâches, **afin de** présenter un découpage qui se co
 - écart : `WF-PLA-0110-A` — « Aucun jalon ni aucune tâche feuille n'apparaît, quel que soit le niveau demandé. » : EP-06 le constate, non touché.
 - écart : `WF-PLA-0110-A` — « Un planning composé uniquement de tâches feuilles produit une arborescence réduite au nœud du projet. » : EP-06 le constate ; le nœud du projet, seul, est centré.
 - `WF-PLA-0120-A` — « L'export d'un planning de trois niveaux produit un fichier PNG dont le premier niveau est disposé horizontalement et les suivants verticalement. » : l'écran suit désormais la même disposition, au critère suivant.
-- écart : `WF-PLA-0120-A` — « Le contenu ne dépend que du niveau demandé. » : l'image porte aussi les couleurs que l'utilisateur qui l'exporte a données ; sans couleur donnée, elle ne dépend que du niveau. L'issue `specification` de l'US amende la phrase.
+- `WF-PLA-0120-A` — « Le contenu ne dépend que du niveau demandé et des couleurs que l’utilisateur qui exporte a données. » : sans couleur donnée, l'image ne dépend que du niveau (#6347).
+- `WF-PLA-0120-A` — « Une tâche colorée par un utilisateur porte sa couleur dans le fichier PNG qu’il exporte, et non dans celui d’un autre utilisateur. » : le worker lit les préférences de celui qui demande l'export.
+- `WF-PLA-0110-A` — « La couleur donnée à une tâche de l’arborescence se retrouve d’une session à l’autre et dans la révision suivante, et ne change pas la vue d’un autre utilisateur. » : gardée dans les préférences de l'utilisateur, par projet et par lignée.
 - écart : `WF-PLA-0120-A` — « L'export d'une arborescence trop large pour une page produit une image plus large que la page, sans réduction. » : EP-06 le constate, non touché.
 - écart : `WF-PLA-0120-A` — « L'export d'une arborescence dont l'image dépasserait cent millions de pixels échoue, et l'échec le dit. » : EP-06 le constate, non touché.
 - propre à l'US (constat 3) : à l'écran, l'arbre suit la géométrie de l'image : le nœud du projet centré au-dessus du premier niveau, un trait horizontal de liaison, le premier niveau sur une seule ligne, chaque niveau suivant à la verticale sous son parent, relié par des traits coudés.
@@ -683,7 +682,8 @@ revues ont prévu, **afin qu'**un jalon ne traverse pas la diagonale parce que l
 - `WF-IND-0090-A` — « Un jalon prévu au 30 juin dans trois revues successives trace une horizontale. » : de trois points, un par révision marquée ; aucun point n'est posé au jour courant.
 - `WF-IND-0090-A` — « Un jalon repoussé d'un mois à chacune de trois revues mensuelles trace une droite de pente 1. » : de même, de trois points.
 - `WF-IND-0090-A` — « Un jalon terminé n'a plus de point après sa terminaison, et son dernier point est sur la diagonale. » : le point de franchissement reste, à la date de terminaison en abscisse comme en ordonnée.
-- écart : le corps de `WF-IND-0090-A` dit « Le dernier point est celui du jour courant (WF-IND-0010) : il est fourni par la révision en cours ou, à défaut, par la dernière révision marquée. » : la décision de l'auteur du 2026-12-12 le retire ; l'issue `specification` de l'US amende le corps et le Vérif.
+- `WF-IND-0090-A` — « Entre deux marquages, la courbe d’un jalon non terminé ne change pas d’un jour à l’autre. » : ni le jour courant ni la révision en cours ne donnent de point (#6345).
+- `WF-IND-0090-A` — « Un jalon prévu au 30 juin par une révision marquée en mai, non terminé, que la révision marquée en août prévoit toujours au 30 juin, porte au 30 juin, sur la diagonale, un repère de date prévue dépassée, distinct du point de terminaison. » : le service rend ce point avec son genre, `overdue`.
 - propre à l'US : la courbe d'un jalon non terminé porte un point par révision marquée depuis l'état En cours qui le prévoit, et rien d'autre : la révision en cours ne donne aucun point, et la courbe ne change pas d'un jour à l'autre sans marquage.
 - propre à l'US : au témoin, « Réception usine », prévu au 2026-06-30 par la révision marquée le 2026-02-01 et non terminé, porte ce seul point, et ne traverse plus la diagonale.
 - propre à l'US : la révision en cours donne toujours la liste des jalons, leur libellé et leur terminaison : un jalon terminé dans la révision en cours porte son point de franchissement.
@@ -716,7 +716,7 @@ décrochage que la valeur acquise montre, et de le chiffrer (constats 15 et 16).
 
 **Critères d'acceptation.**
 
-- écart : `WF-IND-0130-A` — « Sur un projet de trois révisions marquées à partir de l'état En cours, chaque courbe porte quatre points, le dernier au jour courant ; une révision marquée pendant le chiffrage n'en donne aucun (WF-DAT-0040) ; les deux seuils sont tracés ; un sous-projet a ses courbes. » : la décision de l'auteur du 2026-12-12 met un point par mois à la place d'un point par révision ; les deux seuils restent tracés, un sous-projet garde ses courbes, et une révision marquée pendant le chiffrage ne donne aucun repère. L'issue `specification` de l'US amende le corps et le Vérif.
+- `WF-IND-0130-A` — « Sur un projet dont les courbes de valeur acquise couvrent quatre mois, chaque courbe d’indice porte un point par fin de mois et un dernier à la date de calcul ; avec une valeur acquise cumulée de 400 pour un coût réel cumulé de 500 à la fin d’un mois, l’indice de coût de ce mois vaut 0,8 ; un mois sans coût réel ne porte pas de point d’indice de coût ; trois révisions marquées à partir de l’état En cours donnent trois repères, et une révision marquée pendant le chiffrage n’en donne aucun (WF-DAT-0040) ; les deux seuils sont tracés ; un sous-projet a ses courbes. » : les indices de chaque mois sont rendus avec les courbes de valeur acquise, et les repères viennent des révisions marquées (#6346).
 - écart : `WF-IND-0110-A` — « À la date de calcul, l'écart vertical entre la courbe de valeur acquise et celle du coût réel égale la différence des deux grandeurs. » : EP-10 le constate ; le curseur lit les deux grandeurs que le service rend.
 - écart : `WF-IND-0110-A` — « La courbe de valeur planifiée atteint le budget de référence à la fin de la référence. » : EP-10 le constate, non touché.
 - écart : `WF-IND-0110-A` — « Une tâche terminée produit une marche dans la valeur acquise au point du mois de sa date de terminaison. » : EP-10 le constate, non touché.

@@ -731,9 +731,11 @@ n'inscrit rien au journal ou réintègre une ligne exclue fasse échouer le parc
   ignore les paramètres, et le filtre n'y est affirmé que par l'adresse.
 - écart : `WF-PLA-0110-A` — « Aucun jalon ni aucune tâche feuille n’apparaît, quel que soit le niveau demandé. » : constaté par EP-06, inchangé.
 - écart : `WF-PLA-0110-A` — « Un planning composé uniquement de tâches feuilles produit une arborescence réduite au nœud du projet. » : constaté par EP-06, inchangé.
-- écart : `WF-PLA-0120-A` — « Le contenu ne dépend que du niveau demandé. » : constaté par EP-06, inchangé.
+- écart : `WF-PLA-0110-A` — « La couleur donnée à une tâche de l’arborescence se retrouve d’une session à l’autre et dans la révision suivante, et ne change pas la vue d’un autre utilisateur. » : ajouté par la révision de la spécification qu'EP-44 demande (#6347) ; EP-44 le réalise (US-4630).
+- écart : `WF-PLA-0120-A` — « Le contenu ne dépend que du niveau demandé et des couleurs que l’utilisateur qui exporte a données. » : constaté par EP-06, inchangé.
 - écart : `WF-PLA-0120-A` — « L’export d’une arborescence trop large pour une page produit une image plus large que la page, sans réduction. » : constaté par EP-06, inchangé.
 - écart : `WF-PLA-0120-A` — « L’export d’une arborescence dont l’image dépasserait cent millions de pixels échoue, et l’échec le dit. » : constaté par EP-06, inchangé.
+- écart : `WF-PLA-0120-A` — « Une tâche colorée par un utilisateur porte sa couleur dans le fichier PNG qu’il exporte, et non dans celui d’un autre utilisateur. » : ajouté par la révision de la spécification qu'EP-44 demande (#6347) ; EP-44 le réalise (US-4630).
 - écart : `WF-DEV-0070-A` — « La charge d’une ligne portée par une tâche qui couvre exactement deux mois civils apparaît sur ces deux mois, au prorata des heures travaillées de la tâche dans chacun. » : constaté par EP-07 et EP-09, inchangé.
 - écart : `WF-DEV-0070-A` — « Le plan de charge calculé sur le reste à engager ignore les lignes des tâches terminées. » : constaté par EP-09, inchangé.
 - écart : `WF-DEV-0070-A` — « Les trois bases sont proposées ; sur un projet sans révision de référence, la base de la référence est absente, et sur un projet sans aucune révision marquée, seule la révision en cours est proposée. » : constaté par EP-15 et EP-09, inchangé.

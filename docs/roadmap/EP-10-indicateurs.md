@@ -1436,10 +1436,7 @@ tendance.
 
 **Critères d'acceptation.**
 
-- `WF-IND-0130-A` — « Sur un projet de trois révisions marquées à partir de l’état En cours, chaque
-  courbe porte quatre points, le dernier au jour courant ; une révision marquée pendant le
-  chiffrage n’en donne aucun (WF-DAT-0040) ; les deux seuils sont tracés ; un sous-projet a ses
-  courbes. » : trois révisions marquées En cours et une offre marquée en chiffrage, chaque maille a
+- `WF-IND-0130-A` — « Sur un projet dont les courbes de valeur acquise couvrent quatre mois, chaque courbe d’indice porte un point par fin de mois et un dernier à la date de calcul ; avec une valeur acquise cumulée de 400 pour un coût réel cumulé de 500 à la fin d’un mois, l’indice de coût de ce mois vaut 0,8 ; un mois sans coût réel ne porte pas de point d’indice de coût ; trois révisions marquées à partir de l’état En cours donnent trois repères, et une révision marquée pendant le chiffrage n’en donne aucun (WF-DAT-0040) ; les deux seuils sont tracés ; un sous-projet a ses courbes. » : trois révisions marquées En cours et une offre marquée en chiffrage, chaque maille a
   quatre points — un par révision marquée En cours, à `marked_at`, `revision_id` et `version_name`,
   ses deux indices tels que le marquage les a conservés (US-1670), leur zone classée sur les seuils
   courants, un indice non calculable au marquage rendu non calculable, jamais omis (#1777) ; le
@@ -1487,6 +1484,8 @@ que quiconque ne l'ait dit.
   est sur la diagonale. » : les révisions marquées après `completed_on` n'ajoutent aucun point, le
   dernier point est `{marked_at: <completed_on à minuit>, forecast_date: completed_on}`, et le point
   du jour courant n'est pas rendu ;
+- écart : `WF-IND-0090-A` — « Entre deux marquages, la courbe d’un jalon non terminé ne change pas d’un jour à l’autre. » : ajouté par la révision de la spécification qu'EP-44 demande (#6345) ; EP-44 le réalise (US-4690).
+- écart : `WF-IND-0090-A` — « Un jalon prévu au 30 juin par une révision marquée en mai, non terminé, que la révision marquée en août prévoit toujours au 30 juin, porte au 30 juin, sur la diagonale, un repère de date prévue dépassée, distinct du point de terminaison. » : ajouté par la révision de la spécification qu'EP-44 demande (#6345) ; EP-44 le réalise (US-4690).
 - `WF-PLA-0060-A` — « Une tâche inscrite apparaît dans la chronologie et disparaît lorsqu’elle est
   retirée. » : constaté par EP-06 (US-1400) ;
 - `WF-PLA-0060-A` — « Le diagramme temps/temps ne suit que les jalons inscrits. » : seules les

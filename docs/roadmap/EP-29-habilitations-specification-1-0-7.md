@@ -772,7 +772,7 @@ spécification 1.0.7, WF-ADM-0100).
 
 **Critères d'acceptation.**
 
-- `WF-ADM-0100-A` — « Chaque fonction de second niveau de l'arborescence est représentée par ses deux permissions, ou par la seule permission de consulter pour FBS-1.3, FBS-1.5, FBS-2.1 à FBS-2.7, FBS-4.8 et FBS-4.9. » : `listPermissions` rend, pour FBS-4.8 et FBS-4.9, la seule permission de consulter ; `lifecycle.write` et `project_indicators.write` ne sont plus des codes du catalogue.
+- `WF-ADM-0100-A` — « Chaque fonction de second niveau de l’arborescence est représentée par ses deux permissions, ou par la seule permission de consulter pour FBS-1.3, FBS-1.5, FBS-2.1 à FBS-2.7, FBS-4.8 et FBS-4.9 ; les paramètres de coûts réels (FBS-3.5) n’ont pas de permission propre et suivent celles des paramètres de coûts (FBS-3.1). » : `listPermissions` rend, pour FBS-4.8 et FBS-4.9, la seule permission de consulter ; `lifecycle.write` et `project_indicators.write` ne sont plus des codes du catalogue.
 - écart : `WF-ADM-0100-A` — « Un rôle disposant de la modification du chiffrage mais non du marquage permet de modifier un devis et refuse de marquer la révision ; un rôle disposant du marquage mais non de la fusion refuse de fusionner un différentiel. » : constaté par EP-08 (US-2560), inchangé.
 - écart : `WF-ADM-0100-A` — « Un utilisateur sans la permission de créer un projet n'en crée pas. » : constaté par EP-08 (US-2560), inchangé.
 - écart : `WF-ADM-0100-A` — « Aucun écran ne permet de créer une permission. » : constaté par EP-08 (US-2560), inchangé.
