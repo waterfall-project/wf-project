@@ -360,3 +360,24 @@ def test_a_layout_beyond_the_ceiling_of_a_hundred_million_pixels_is_known_from_i
     small = _layout(_tree())
     assert small.width * small.height < MAX_PIXELS
     assert draw_task_tree(small).startswith(b"\x89PNG")
+
+
+@pytest.mark.story("US-4490")
+def test_a_chain_of_two_thousand_levels_is_laid_out_without_recursion() -> None:
+    # The depth of the tree is not bounded (#6317): the cut and the placement walk it with a
+    # stack, so the whole depth passes where the interpreter's limit would not.
+    levels = 2000
+    node = TreeNode(f"T{levels}")
+    for level in range(levels - 1, 0, -1):
+        node = TreeNode(f"T{level}", (node,))
+    layout = layout_task_tree(
+        project=TreeNode("P", (node,)),
+        depth=levels,
+        language="en",
+        revision="current revision",
+        computed_on=DAY,
+    )
+    assert len(layout.boxes) == levels + 1
+    assert [box.level for box in layout.boxes] == list(range(levels + 1))
+    assert layout.boxes[-1].label == f"T{levels}"
+    assert layout.edges == tuple((index, index + 1) for index in range(levels))
