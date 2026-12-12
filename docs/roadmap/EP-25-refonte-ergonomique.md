@@ -806,9 +806,7 @@ sur l'écran des coûts, auquel il n'a pas trait.
 - écart : `WF-EXP-0020-A` — « Le fuseau horaire choisi à l’installation est conservé ; une seconde
   exécution ne le change pas. » : ajouté par la spécification 1.0.7 (#3382) ; tenu depuis EP-25
   (US-2200, #2527) ;
-- écart : `WF-ADM-0100-A` — « Chaque fonction de second niveau de l’arborescence est représentée par
-  ses deux permissions, ou par la seule permission de consulter pour FBS-1.3, FBS-1.5, FBS-2.1 à
-  FBS-2.7, FBS-4.8 et FBS-4.9. » : réécrit par la spécification 1.0.7 (#3354) : FBS-4.8 et FBS-4.9
+- écart : `WF-ADM-0100-A` — « Chaque fonction de second niveau de l’arborescence est représentée par ses deux permissions, ou par la seule permission de consulter pour FBS-1.3, FBS-1.5, FBS-2.1 à FBS-2.7, FBS-4.8 et FBS-4.9 ; les paramètres de coûts réels (FBS-3.5) n’ont pas de permission propre et suivent celles des paramètres de coûts (FBS-3.1). » : réécrit par la spécification 1.0.7 (#3354) : FBS-4.8 et FBS-4.9
   n'ont que la permission de consulter, quand le livré leur donne encore celle de modifier ; #3975
   l'éprouve ;
 - écart : `WF-ADM-0100-A` — « Un rôle disposant de la modification du chiffrage mais non du marquage

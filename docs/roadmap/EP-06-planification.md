@@ -1711,17 +1711,19 @@ présenter la structure du projet sans ses détails.
   demandé. »
 - `WF-PLA-0110-A` — « Un planning composé uniquement de tâches feuilles produit une arborescence
   réduite au nœud du projet. » : `summary_depth` à 0, aucun nœud rendu ;
+- écart : `WF-PLA-0110-A` — « La couleur donnée à une tâche de l’arborescence se retrouve d’une session à l’autre et dans la révision suivante, et ne change pas la vue d’un autre utilisateur. » : ajouté par la révision de la spécification qu'EP-44 demande (#6347) ; EP-44 le réalise (US-4630).
 - `WF-PLA-0120-A` — « L’export d’un planning de trois niveaux produit un fichier PNG dont le
   premier niveau est disposé horizontalement et les suivants verticalement. » : la tâche `export`
   de genre `task_tree_image`, dessinée par le worker, téléchargée par `getBackgroundTaskResult`
   (`image/png`) ;
-- `WF-PLA-0120-A` — « Le contenu ne dépend que du niveau demandé. » : `ExportRequest.depth`, 422
+- `WF-PLA-0120-A` — « Le contenu ne dépend que du niveau demandé et des couleurs que l’utilisateur qui exporte a données. » : `ExportRequest.depth`, 422
   `VALUE_OUT_OF_RANGE` sous 1 ;
 - `WF-PLA-0120-A` — « L’export d’une arborescence trop large pour une page produit une image plus
   large que la page, sans réduction. »
 - `WF-PLA-0120-A` — « L’export d’une arborescence dont l’image dépasserait cent millions de pixels
   échoue, et l’échec le dit. » : `TASK_TREE_IMAGE_TOO_LARGE`, calculé avant le rendu (spécification
   1.0.3, #2522), réalisé par US-1440/L2 (#2343) ;
+- écart : `WF-PLA-0120-A` — « Une tâche colorée par un utilisateur porte sa couleur dans le fichier PNG qu’il exporte, et non dans celui d’un autre utilisateur. » : ajouté par la révision de la spécification qu'EP-44 demande (#6347) ; EP-44 le réalise (US-4630).
 - propre à l'US : l'image porte le libellé du projet, de la révision et la date de calcul, dans
   la langue du compte demandeur (WF-ARC-0110) ; l'écran de l'arborescence (`…/task-tree`)
   travaille contre le service, offre l'export sous `export_task_tree_image`, et son parcours

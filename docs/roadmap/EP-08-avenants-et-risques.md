@@ -962,9 +962,7 @@ ni ce qui a été réestimé, ni ce qui a été fait.
 - `WF-PLA-0170-A` — « Une tâche rattachée au poste 2 dont un différentiel allonge la durée porte
   toujours ce rattachement après la fusion. » : la tâche garde son rattachement au poste 2 après la
   fusion ;
-- écart : `WF-ADM-0100-A` — « Chaque fonction de second niveau de l’arborescence est représentée par
-  ses deux permissions, ou par la seule permission de consulter pour FBS-1.3, FBS-1.5, FBS-2.1 à
-  FBS-2.7, FBS-4.8 et FBS-4.9. » : réécrit par la spécification 1.0.7 (#3354) : FBS-4.8 et FBS-4.9
+- écart : `WF-ADM-0100-A` — « Chaque fonction de second niveau de l’arborescence est représentée par ses deux permissions, ou par la seule permission de consulter pour FBS-1.3, FBS-1.5, FBS-2.1 à FBS-2.7, FBS-4.8 et FBS-4.9 ; les paramètres de coûts réels (FBS-3.5) n’ont pas de permission propre et suivent celles des paramètres de coûts (FBS-3.1). » : réécrit par la spécification 1.0.7 (#3354) : FBS-4.8 et FBS-4.9
   n'ont que la permission de consulter, quand le livré leur donne encore celle de modifier ; #3975
   l'éprouve ;
 - `WF-ADM-0100-A` — « Un rôle disposant de la modification du chiffrage mais non du marquage permet
