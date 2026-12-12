@@ -407,3 +407,78 @@ def test_the_command_accepts_the_pending_function_until_the_specification_has_it
     assert screens.main() == 0
     tree = (*PENDING_TREE, Function("FBS-1.6", "Installation"))
     assert screens.main() == 1
+
+
+def linking(
+    target: str = "FBS-4.4.4", source: str | None = None
+) -> tuple[dict[str, object], dict[str, str]]:
+    """Return the table and the pages where FBS-3.2 links to a leaf addressed under FBS-4.4."""
+    found = table()
+    groups = cast("list[dict[str, object]]", found["groups"])
+    first = cast("list[dict[str, object]]", groups[0]["functions"])[0]
+    first["links"] = [{"code": target}]
+    pages = app()
+    pages["/reference/resources"] = f'leafOf("{target}")' if source is None else source
+    return found, pages
+
+
+def test_a_link_to_a_leaf_the_table_addresses_elsewhere_passes() -> None:
+    found, pages = linking()
+    assert screens.confront(TREE, found, pages, {}) == []
+    # A link adds no address: the leaf is still addressed once, under its own function.
+    assert [a.code for a in screens.addresses(found) if a.code == "FBS-4.4.4"] == ["FBS-4.4.4"]
+    assert list(screens.links(found)) == [("FBS-3.2", "FBS-4.4.4")]
+
+
+def test_a_link_the_page_of_its_function_does_not_name_by_leaf_of_is_named() -> None:
+    found, pages = linking(source="")
+    assert screens.confront(TREE, found, pages, {}) == [
+        (
+            "/reference/resources: the page of FBS-3.2 links to FBS-4.4.4 in the table,"
+            " but does not name it by leafOf"
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    ("target", "finding"),
+    [
+        ("FBS-4.4", "FBS-3.2: links to FBS-4.4, which is not a leaf of the FBS"),
+        ("FBS-4.9", "FBS-3.2: links to FBS-4.9, which the table does not address as a leaf"),
+        ("FBS-3.2.1", "FBS-3.2: links to FBS-3.2.1, which the table does not address as a leaf"),
+        ("FBS-9.9", "FBS-3.2: links to FBS-9.9, which is not a leaf of the FBS"),
+    ],
+)
+def test_a_link_to_what_is_not_a_leaf_with_a_screen_of_its_own_is_named(
+    target: str, finding: str
+) -> None:
+    found, pages = linking(target)
+    assert screens.confront(TREE, found, pages, {}) == [finding]
+
+
+def test_a_link_to_a_leaf_under_its_own_function_is_named() -> None:
+    found = table()
+    groups = cast("list[dict[str, object]]", found["groups"])
+    cast("list[dict[str, object]]", groups[1]["functions"])[0]["links"] = [{"code": "FBS-4.4.4"}]
+    assert screens.confront(TREE, found, app(), {}) == [
+        "FBS-4.4: links to FBS-4.4.4, which is under it: a leaf of its own, not a link"
+    ]
+
+
+def test_a_leaf_moved_under_a_function_by_the_arrows_is_a_leaf_of_it_whatever_its_code() -> None:
+    # FBS-4.9 drawn under FBS-4.4, as FBS-3.1.3 is drawn under FBS-3.5, keeping its code.
+    tree = (*TREE[:-1], Function("FBS-4.9", "Cycle de vie du projet", ("FBS-4", "FBS-4.4")))
+    found = table()
+    estimate = functions(found)[0]
+    estimate["leaves"] = [
+        *cast("list[dict[str, object]]", estimate["leaves"]),
+        {"code": "FBS-4.9", "route": "/projects/[projectId]/lifecycle"},
+    ]
+    found_functions = functions(found)
+    found_functions[:] = [fn for fn in found_functions if fn["code"] != "FBS-4.9"]
+    pages = {**app(), ESTIMATE: 'leafOf("FBS-4.4.4") leafOf("FBS-4.9")'}
+    assert screens.confront(tree, found, pages, {}) == []
+    # The same table against the tree by the prefixes of the codes: FBS-4.9 is not under FBS-4.4.
+    assert screens.confront(TREE, found, pages, {}) == [
+        "FBS-4.9: a leaf of FBS-4.4 in the table, but not a leaf under it in the FBS"
+    ]

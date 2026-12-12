@@ -246,19 +246,40 @@ def test_a_projection_without_functions_is_refused() -> None:
         projection.functions(BLOCK)
 
 
-@pytest.mark.parametrize(
-    ("arrow", "child"),
-    [
-        ("FBS_4_3_Planification --> FBS_4_9_Cycle", "FBS-4.9"),
-        ("FBS_4_Projets --> FBS_4_3_1", "FBS-4.3.1"),
-    ],
-)
-def test_an_arrow_whose_child_does_not_extend_the_code_of_its_parent_is_refused(
-    arrow: str, child: str
-) -> None:
-    text = FUNCTIONS.replace(
+def moved(text: str = FUNCTIONS) -> str:
+    """Return the figure with FBS-4.9 drawn under FBS-4.3, as the function moved keeps its code."""
+    return text.replace(
         "    FBS_4_Projets --> FBS_4_9_Cycle\n",
-        f'    FBS_4_3_1["FBS-4.3.1<br>Chronologie"]\n    {arrow}\n',
+        "    FBS_4_3_Planification --> FBS_4_9_Cycle\n",
     )
-    with pytest.raises(ProjectionError, match=f"puts {child} under FBS-4"):
+
+
+def test_a_function_is_under_the_parent_its_arrow_gives_it_whatever_its_code() -> None:
+    tree = {fn.code: fn for fn in projection.functions(moved())}
+    assert tree["FBS-4.9"].ancestors == ("FBS-4", "FBS-4.3")
+    assert tree["FBS-4.9"].is_under(tree["FBS-4.3"])
+    assert tree["FBS-4.9"].is_under(tree["FBS-4"])
+    assert not tree["FBS-4.3.1"].is_under(tree["FBS-4.9"])
+
+
+def test_the_leaves_follow_the_arrows_when_a_function_has_moved() -> None:
+    tree = projection.functions(moved())
+    assert [fn.code for fn in projection.leaves(tree)] == ["FBS-4.3.1", "FBS-4.3.5", "FBS-4.9"]
+    deeper = moved().replace(
+        "    FBS_4_3_Planification --> FBS_4_9_Cycle\n",
+        '    FBS_4_3_1_Chronologie["FBS-4.3.1<br>Chronologie"]\n'
+        "    FBS_4_3_1_Chronologie --> FBS_4_9_Cycle\n",
+    )
+    assert [fn.code for fn in projection.leaves(projection.functions(deeper))] == [
+        "FBS-4.3.5",
+        "FBS-4.9",
+    ]
+
+
+def test_a_function_two_arrows_reach_is_refused() -> None:
+    text = moved().replace(
+        "    FBS_4_3_Planification --> FBS_4_9_Cycle\n",
+        "    FBS_4_3_Planification --> FBS_4_9_Cycle\n    FBS_4_Projets --> FBS_4_9_Cycle\n",
+    )
+    with pytest.raises(ProjectionError, match=r"put FBS-4\.9 under FBS-4\.3 and under FBS-4$"):
         projection.functions(text)

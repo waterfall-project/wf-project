@@ -126,6 +126,20 @@ def test_the_journal_of_audit_has_the_permission_to_read_alone(
     ]
 
 
+# A function the requirement says has no permission of its own, covered by those of another: « les
+# paramètres de coûts réels (FBS-3.5) n'ont pas de permission propre et suivent celles des
+# paramètres de coûts (FBS-3.1) » (specification 1.0.14). Read in the requirement's own block, so
+# that the test holds before the revision, which names none, as after it.
+COVERED = re.compile(r"\((FBS-\d+\.\d+)\)[^.;]*?n.ont pas de permission propre")
+
+
+def covered(projection: str) -> set[str]:
+    """Read the functions WF-ADM-0100-A says have no permission of their own."""
+    start = projection.index('id: "WF-ADM-0100-A"')
+    block = projection[start : projection.index("```", start)]
+    return set(COVERED.findall(block))
+
+
 def second_level(projection: str) -> set[str]:
     """Read the functions of the second level a projection names, in a figure or a heading."""
     return {code for form in SECOND_LEVEL for code in form.findall(projection)}
@@ -147,6 +161,28 @@ def test_the_functions_of_the_second_level_are_read_in_the_figures_and_the_headi
     assert second_level(projection) == named
 
 
+REVISED = (
+    'id: "WF-ADM-0100-A"\n'
+    'corps: "Par exception, les paramètres réels (FBS-3.5) n\u2019ont pas de permission propre."\n'
+    "```\n"
+    "(FBS-9.9) n\u2019ont pas de permission propre"
+)
+
+
+@pytest.mark.parametrize(
+    ("projection", "named"),
+    [
+        ('id: "WF-ADM-0100-A"\ncorps: "Rien."\n```\n', set[str]()),
+        # Only the block of the requirement is read.
+        (REVISED, {"FBS-3.5"}),
+    ],
+)
+def test_the_functions_without_a_permission_of_their_own_are_read_in_the_requirement(
+    projection: str, named: set[str]
+) -> None:
+    assert covered(projection) == named
+
+
 @pytest.mark.requirement("WF-ADM-0100-A")
 def test_each_function_of_the_second_level_has_its_two_permissions_or_the_one_to_consult(
     api: ContractClient, headers: dict[str, str]
@@ -155,7 +191,9 @@ def test_each_function_of_the_second_level_has_its_two_permissions_or_the_one_to
     # permissions, ou par la seule permission de consulter pour FBS-1.3, FBS-1.5, FBS-2.1 à
     # FBS-2.7, FBS-4.8 et FBS-4.9. » : the tree is the one the specification draws, not a list
     # written here.
-    tree = second_level(PROJECTION.read_text(encoding="utf-8"))
+    text = PROJECTION.read_text(encoding="utf-8")
+    # The functions the requirement says are covered by those of another ask none of their own.
+    tree = second_level(text) - covered(text)
     # The reading found the tree: the functions the requirement names, and others beside them.
     assert tree > READ_ONLY
     expected = {

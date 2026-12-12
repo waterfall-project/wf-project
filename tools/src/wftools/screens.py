@@ -10,6 +10,9 @@ The table of the functions of the front, ``frontend/src/navigation/functions.jso
 each one is: a function of the second level by its route, which the navigation offers; a leaf
 with a screen of its own (``leaves``) by its route, which the screen of its function leads to;
 a leaf that the screen of its function shows itself (``sections``) by the route of its function.
+A function may also lead to a leaf the table addresses elsewhere, under its own function in the
+tree (``links``): the menu under the remaining estimate offers the workload and the spending of
+FBS-4.4, which stay under it. A link adds no address; it only says where else the leaf is reached.
 
 The check fails, naming the leaf or the route:
 
@@ -22,7 +25,10 @@ The check fails, naming the leaf or the route:
   every other address, ``[...path]``, says « not found », and answers none;
 - on a leaf with a screen of its own that the page of its function does not name by
   ``leafOf("FBS-…")``, the one way the front finds a leaf it links to, and so cannot lead to —
-  but for the leaves of ``LED_BY_THE_MENU``, whose one path is the menu (US-3790).
+  but for the leaves of ``LED_BY_THE_MENU``, whose one path is the menu (US-3790);
+- on a link to a code that is not a leaf of the FBS, that the table does not address as a leaf
+  with a screen of its own, that is under the function that links to it (it would be one of its
+  ``leaves``), or that the page of the function does not name by ``leafOf("FBS-…")``.
 
 A function may be accepted before the specification draws it: ``PENDING_IN_THE_SPECIFICATION``,
 as FBS-1.6 (#3197, US-2120) and FBS-4.4.5 (#3643, US-2050) were until the specification 1.0.7 drew
@@ -104,6 +110,14 @@ def addresses(table: dict[str, object]) -> Iterator[Address]:
                 yield Address(str(leaf.get("code")), str(leaf.get("route")), "leaf", code)
 
 
+def links(table: dict[str, object]) -> Iterator[tuple[str, str]]:
+    """Yield every link of the table, as (the code of the function, the code of the leaf)."""
+    for group in _objects(table.get("groups")):
+        for fn in _objects(group.get("functions")):
+            for link in _objects(fn.get("links")):
+                yield str(fn.get("code")), str(link.get("code"))
+
+
 def routes(table: dict[str, object]) -> list[str]:
     """Return every route of the table: of a group, a function, a leaf with a screen of its own."""
     found = [str(group["route"]) for group in _objects(table.get("groups")) if "route" in group]
@@ -136,7 +150,8 @@ def confront(
 
     ``pending`` maps to its label each function the specification does not draw yet: it is taken
     for a child of its parent, FBS-1 for FBS-1.6, FBS-4.4 for FBS-4.4.5, so long as the parent is
-    in the tree and it is not.
+    in the tree and it is not. The parent of a pending function is read from its code, not from the
+    arrows: none is drawn, since the specification does not draw the function.
     """
     findings: list[str] = []
     named = {fn.code: fn for fn in tree}
@@ -168,6 +183,7 @@ def confront(
         if route not in app
     )
     findings.extend(_led_by_the_menu(table, leaves, app))
+    findings.extend(_linked(table, named, leaves, app))
     for address in addresses(table):
         if (
             address.kind == "leaf"
@@ -215,6 +231,33 @@ def _led_by_the_menu(
             yield (
                 f"{code}: led by the menu, but the page of {address.function} links to it:"
                 " drop it from LED_BY_THE_MENU"
+            )
+
+
+def _linked(
+    table: dict[str, object],
+    named: dict[str, Function],
+    leaves: dict[str, Function],
+    app: dict[str, str],
+) -> Iterator[str]:
+    """Yield what is wrong with the links of the table: to a leaf addressed elsewhere."""
+    placed = {a.code: a for a in addresses(table) if a.kind != "section"}
+    routed = {a.code for a in addresses(table) if a.kind == "leaf"}
+    for code, target in links(table):
+        function = placed.get(code)
+        if target not in leaves:
+            yield f"{code}: links to {target}, which is not a leaf of the FBS"
+            continue
+        if target not in routed:
+            yield f"{code}: links to {target}, which the table does not address as a leaf"
+            continue
+        if code in named and named[target].is_under(named[code]):
+            yield f"{code}: links to {target}, which is under it: a leaf of its own, not a link"
+        source = app.get(function.route) if function is not None else None
+        if source is not None and f'leafOf("{target}")' not in source:
+            yield (
+                f"{function.route if function else code}: the page of {code} links to {target}"
+                " in the table, but does not name it by leafOf"
             )
 
 
