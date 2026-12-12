@@ -362,11 +362,13 @@ def _depth(states: tuple[ObjectState, ...]) -> list[ObjectState]:
     depths: dict[UUID, int] = {}
     for node_id in by_id:
         climbed: list[UUID] = []
+        seen: set[UUID] = set()  # Beside the list: a membership test on it would cost the depth.
         above: UUID | None = node_id
         while above is not None and above in by_id and above not in depths:
             climbed.append(above)
+            seen.add(above)
             above = parents[above]
-            if above in climbed:  # Parents that loop: the climb would never end.
+            if above in seen:  # Parents that loop: the climb would never end.
                 break
         level = depths[above] + 1 if above is not None and above in depths else 0
         for each in reversed(climbed):
