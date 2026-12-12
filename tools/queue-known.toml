@@ -942,11 +942,11 @@ cause = "hypothèse : le stockage des artefacts de GitHub Actions ne sert pas le
 class = "known flakiness"
 family = "panneau du risque : la borne du parcours"
 issue = "#6308"
-runs = [48856709377]
+runs = [48856709377, 49021333297]
 job = '^service / paths(?: \(\d+/\d+\))?$'
 test = 'e2e/risks\.spec\.ts:233\b'
 message = "Test timeout of 30000ms exceeded"
-frequency = "1 passage : 48856709377 (2026-12-11, pr-6305, file d'`epic/EP-42`, `service / paths (3/4)`), 33,7 s"
+frequency = "2 passages : 48856709377 (2026-12-11, pr-6305, file d'`epic/EP-42`, `service / paths (3/4)`), 33,7 s ; 49021333297 (2026-12-12, pr-6383, file d'`epic/EP-38`, `service / paths (3/4)`, job 150783916075), 33,1 s"
 cause = "hypothèse : la borne de 30 s du parcours, qui ouvre le panneau, passe d'un risque à l'autre et rend le focus, est trop juste sous la charge de la file"
 
 # Le déplacement concurrent d'un rôle dépasse son attente de 10 s dans un morceau de `back / tests` (#6309).
