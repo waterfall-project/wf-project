@@ -271,7 +271,7 @@ def test_the_names_of_an_account_that_outranks_the_caller_are_changed_its_addres
     # changes nothing.
     noe = administrator(database)
     email, _ = held_identity(database, noe)
-    sent = {"last_name": "Vidal-Roux", "email": email, "lock_version": 0}
+    sent = {"last_name": "Vidal-Roux", "email": email, "lock_version": 1}
     response = client.patch(f"{USERS}/{noe}", headers=headers, json=sent)
     assert response.status_code == 200, response.text
     assert response.json()["last_name"] == "Vidal-Roux"
@@ -564,7 +564,7 @@ def test_an_unknown_account_is_answered_not_found_before_the_rule(
     unknown = uuid4()
     if ask.send is ask_address:
         response = client.patch(
-            f"{USERS}/{unknown}", headers=headers, json={"email": NEW_ADDRESS, "lock_version": 0}
+            f"{USERS}/{unknown}", headers=headers, json={"email": NEW_ADDRESS, "lock_version": 1}
         )
     else:
         response = ask.send(client, headers, unknown)

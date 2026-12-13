@@ -171,7 +171,7 @@ def test_a_person_relayed_at_an_address_another_account_holds_is_not_admitted(
     assert add_account_of_provider(session, relayed, NOON) == NotAdmitted.ADDRESS_TAKEN
     assert read_account_of_subject(session, SUBJECT) is None
     kept = session.get_one(UserAccount, held["id"])
-    assert (kept.idp_subject, kept.origin, kept.lock_version) == (held["idp_subject"], "local", 0)
+    assert (kept.idp_subject, kept.origin, kept.lock_version) == (held["idp_subject"], "local", 1)
     assert inscriptions(session) == []
 
 
@@ -194,7 +194,7 @@ def test_a_person_of_the_directory_at_an_address_an_account_holds_is_attached_to
         "Dominique",
         "dominique.annuaire@waterfall.test",
     )
-    assert (attached.updated_by, attached.updated_at, attached.lock_version) == (None, NOON, 1)
+    assert (attached.updated_by, attached.updated_at, attached.lock_version) == (None, NOON, 2)
     assert inscriptions(session) == [
         (
             "user_update",

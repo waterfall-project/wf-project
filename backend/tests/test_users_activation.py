@@ -88,7 +88,7 @@ def jeanne(database: Database) -> tuple[UUID, UUID]:
 
 def activate(client: ContractClient, headers: dict[str, str], user_id: UUID, **sent: Any) -> Any:
     """Activate or deactivate an account by the API, at version 0 unless ``sent`` says another."""
-    body = {"lock_version": 0, **sent}
+    body = {"lock_version": 1, **sent}
     return client.request("PUT", f"{USERS}/{user_id}/activation", headers=headers, json=body)
 
 
@@ -144,7 +144,7 @@ def test_a_deactivated_account_is_refused_and_reactivated_signs_in_with_its_role
     body = deactivated.json()
     assert (body["is_active"], body["lock_version"], body["access_role_labels"]) == (
         False,
-        1,
+        2,
         ["Direction"],
     )
     assert body["available_commands"][0]["command"] == "reactivate"
@@ -152,7 +152,7 @@ def test_a_deactivated_account_is_refused_and_reactivated_signs_in_with_its_role
         401,
         "ACCOUNT_DEACTIVATED",
     )
-    assert activate(client, headers, jeanne_id, is_active=True, lock_version=1).status_code == 200
+    assert activate(client, headers, jeanne_id, is_active=True, lock_version=2).status_code == 200
     # Signed in again, after the deactivation, which refuses every sign-in before it (#835).
     again = realm.token(JEANNE, KEY, claims={"auth_time": int(time.time()) + 1})
     after = client.get(ME, headers=bearer(again)).json()
@@ -160,7 +160,7 @@ def test_a_deactivated_account_is_refused_and_reactivated_signs_in_with_its_role
         before["access_role_ids"],
         before["permissions"],
     )
-    assert row(database, jeanne_id) == ("active", 2, CALLER)
+    assert row(database, jeanne_id) == ("active", 3, CALLER)
     assert journal(database) == [
         ("user_deactivate", jeanne_id, {}),
         ("user_reactivate", jeanne_id, {}),
@@ -210,7 +210,7 @@ def test_a_token_refreshed_after_a_deactivation_then_a_reactivation_is_refused(
     assert client.get(ME, headers=office).status_code == 200
     assert activate(client, headers, paul, is_active=False).status_code == 200
     assert logs.named("account.sessions_not_closed")
-    assert activate(client, headers, paul, is_active=True, lock_version=1).status_code == 200
+    assert activate(client, headers, paul, is_active=True, lock_version=2).status_code == 200
     after = int(time.time()) + 1
     refreshed = bearer(realm.token("kc-paul", KEY, claims={"auth_time": signed_in, "iat": after}))
     assert problem(client.get(ME, headers=refreshed))[:2] == (401, "SESSION_REVOKED")
@@ -246,13 +246,13 @@ def test_the_deactivation_of_the_last_administrator_is_refused_until_a_second_on
         {"missing_condition": announced["missing_conditions"][0]},
     )
     assert (row(database, jeanne_id), journal(database), watching.held) == (
-        ("active", 0, None),
+        ("active", 1, None),
         [],
         [],
     )
     account(database, "Lefèvre", "Anne", roles=(direction,))
     assert activate(client, headers, jeanne_id, is_active=False).status_code == 200
-    assert row(database, jeanne_id) == ("deactivated", 1, CALLER)
+    assert row(database, jeanne_id) == ("deactivated", 2, CALLER)
 
 
 @pytest.mark.requirement("WF-ADM-0120-A")
@@ -266,7 +266,7 @@ def test_roles_that_take_the_administration_from_the_last_administrator_are_refu
     herself = bearer(realm.token(JEANNE, KEY))
     pilot = role(database, "Pilote", permissions=("planning.read",))
     assert problem(give(client, herself, jeanne_id, pilot)) == (409, "LAST_ADMINISTRATOR", {})
-    assert (row(database, jeanne_id), journal(database)) == (("active", 0, None), [])
+    assert (row(database, jeanne_id), journal(database)) == (("active", 1, None), [])
     more = give(client, herself, jeanne_id, direction, pilot)
     assert more.json()["access_role_labels"] == ["Direction", "Pilote"]
     account(database, "Durand", "Paul", roles=(direction,))
@@ -307,15 +307,15 @@ def test_the_first_request_of_an_account_notes_its_sign_in_once_and_nothing_else
     # the account: neither its version nor its date of change move. A request refused writes none.
     anne = never_signed_in(database)
     written_at = datetime(2026, 10, 1, tzinfo=UTC)
-    assert first_signed_in(database, anne) == (None, 0, written_at)
+    assert first_signed_in(database, anne) == (None, 1, written_at)
     signed_in = int(time.time()) - 60
     first = bearer(realm.token(ANNE, KEY, claims={"auth_time": signed_in}))
     assert client.get(ME, headers=first).status_code == 200
     noted = datetime.fromtimestamp(signed_in, UTC)
-    assert first_signed_in(database, anne) == (noted, 0, written_at)
+    assert first_signed_in(database, anne) == (noted, 1, written_at)
     later = bearer(realm.token(ANNE, KEY, claims={"auth_time": signed_in + 30}))
     assert client.get(ME, headers=later).status_code == 200
-    assert first_signed_in(database, anne) == (noted, 0, written_at)
+    assert first_signed_in(database, anne) == (noted, 1, written_at)
     paul = account(
         database,
         "Durand",
@@ -415,10 +415,10 @@ def test_the_roles_of_the_only_signed_in_administrator_are_kept_for_a_successor_
     pilot = role(database, "Pilote", permissions=("planning.read",))
     assert problem(give(client, herself, jeanne_id, pilot)) == (409, "LAST_ADMINISTRATOR", {})
     deleted = client.delete(
-        f"/api/v1/access-roles/{direction}", headers=herself, params={"lock_version": 0}
+        f"/api/v1/access-roles/{direction}", headers=herself, params={"lock_version": 1}
     )
     assert problem(deleted)[:2] == (409, "ACCESS_ROLE_IN_USE")
-    assert (row(database, jeanne_id), journal(database)) == (("active", 0, None), [])
+    assert (row(database, jeanne_id), journal(database)) == (("active", 1, None), [])
     with database.transaction() as session:
         assert session.get_one(AccessRole, direction).deleted_at is None
 
@@ -439,10 +439,10 @@ def test_a_second_administrator_counts_once_signed_in(
     read = client.get(f"{USERS}/{jeanne_id}", headers=headers).json()
     assert read["available_commands"][0] == LAST_ONE
     assert problem(activate(client, headers, jeanne_id, is_active=False)) == LAST_ONE_REFUSED
-    assert (row(database, jeanne_id), journal(database)) == (("active", 0, None), [])
+    assert (row(database, jeanne_id), journal(database)) == (("active", 1, None), [])
     assert client.get(ME, headers=bearer(realm.token(ANNE, KEY))).status_code == 200
     assert activate(client, headers, jeanne_id, is_active=False).status_code == 200
-    assert row(database, jeanne_id) == ("deactivated", 1, CALLER)
+    assert row(database, jeanne_id) == ("deactivated", 2, CALLER)
 
 
 @pytest.mark.requirement("WF-ADM-0120-A")
@@ -462,7 +462,7 @@ def test_an_administrator_who_gave_her_role_to_an_account_never_signed_in_keeps_
     assert table[str(jeanne_id)]["available_commands"][0] == LAST_ONE
     assert table[str(anne)]["available_commands"][0]["is_available"] is True
     assert problem(activate(client, herself, jeanne_id, is_active=False)) == LAST_ONE_REFUSED
-    assert row(database, jeanne_id) == ("active", 0, None)
+    assert row(database, jeanne_id) == ("active", 1, None)
 
 
 @pytest.mark.story("US-3550")
@@ -477,7 +477,7 @@ def test_an_installation_with_no_administrator_signed_in_is_refused_nothing(
     read = client.get(f"{USERS}/{alone}", headers=headers).json()
     assert read["available_commands"][0]["is_available"] is True
     assert activate(client, headers, alone, is_active=False).status_code == 200
-    assert row(database, alone) == ("deactivated", 1, CALLER)
+    assert row(database, alone) == ("deactivated", 2, CALLER)
 
 
 def test_who_may_change_the_accounts_but_not_the_roles_does_not_give_himself_the_administration(
@@ -494,7 +494,7 @@ def test_who_may_change_the_accounts_but_not_the_roles_does_not_give_himself_the
         "PERMISSION_MISSING",
         {"missing_permission": "access_roles.write"},
     )
-    assert (row(database, CALLER), journal(database)) == (("active", 0, None), [])
+    assert (row(database, CALLER), journal(database)) == (("active", 1, None), [])
     me = client.get(ME, headers=headers).json()
     assert "access_roles.write" not in me["permissions"]
 
@@ -511,9 +511,9 @@ def test_the_roles_of_an_account_are_replaced_and_the_attribution_inscribed(
     # A role sent twice is held once; the one kept is not given again.
     assert (response.json()["access_role_labels"], response.json()["lock_version"]) == (
         ["Audit", "Chiffreur"],
-        1,
+        2,
     )
-    assert row(database, paul) == ("active", 1, CALLER)
+    assert row(database, paul) == ("active", 2, CALLER)
     assert journal(database) == [
         (
             "user_access_roles_set",
@@ -527,7 +527,7 @@ def test_the_roles_of_an_account_are_replaced_and_the_attribution_inscribed(
     # Roles remain: the sessions of the account are not closed, nor their closing noted.
     assert (watching.held, closed_at(database, paul)) == ([], None)
     # The same roles again change nothing, and write nothing.
-    assert give(client, managing, paul, estimator, auditor).json()["lock_version"] == 1
+    assert give(client, managing, paul, estimator, auditor).json()["lock_version"] == 2
     assert len(journal(database)) == 1
 
 
@@ -577,7 +577,7 @@ def test_a_role_the_installation_lacks_or_deleted_is_refused_at_its_rank(
         {"pointer": "/access_role_ids/1", "code": "UNKNOWN_ACCESS_ROLE"},
         {"pointer": "/access_role_ids/2", "code": "UNKNOWN_ACCESS_ROLE"},
     ]
-    assert (row(database, paul), journal(database)) == (("active", 0, None), [])
+    assert (row(database, paul), journal(database)) == (("active", 1, None), [])
 
 
 @pytest.mark.parametrize("operation", ["activation", "access-roles"])
@@ -609,8 +609,8 @@ def test_an_account_deactivated_again_keeps_its_version_and_has_its_sessions_clo
     # Asking again closes the sessions a failure of the provider left open; nothing is written.
     # The realm of test closes none: the failure is said in the log, and the answer given.
     paul = account(database, "Durand", "Paul", state="deactivated")
-    assert activate(client, headers, paul, is_active=False).json()["lock_version"] == 0
-    assert (row(database, paul), journal(database)) == (("deactivated", 0, None), [])
+    assert activate(client, headers, paul, is_active=False).json()["lock_version"] == 1
+    assert (row(database, paul), journal(database)) == (("deactivated", 1, None), [])
     assert watching.held == [("close_sessions", 0)]
     (record,) = logs.named("account.sessions_not_closed")
     assert (record["user_id"], record["level"]) == (str(paul), "error")
@@ -638,7 +638,7 @@ def test_a_role_deleted_while_the_attribution_waits_for_the_guard_is_refused(
     assert answer.json()["fields"] == [
         {"pointer": "/access_role_ids/0", "code": "UNKNOWN_ACCESS_ROLE"}
     ]
-    assert (row(database, paul), journal(database)) == (("active", 0, None), [])
+    assert (row(database, paul), journal(database)) == (("active", 1, None), [])
 
 
 @pytest.mark.parametrize("operation", ["activation", "access-roles"])

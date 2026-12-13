@@ -48,7 +48,7 @@ UNKNOWN = UUID("7d1e5b0a-3c94-4f2e-9a68-5b20c4e1f9d3")
 SUBJECT = "7d3e2b10-5c4a-4e8f-9b21-6a0f3c8d1e42"
 CALLER = UUID("0192a1b2-0000-7000-8000-00000000ca11")
 # The version of a role no write has touched, as a deletion carries it.
-VERSION = {"lock_version": 0}
+VERSION = {"lock_version": 1}
 # The role of the caller, and the permissions it gives unless a test says otherwise.
 CALLER_ROLE = "Habilitations de l'appelant"
 CONSULT_AND_CHANGE = ("access_roles.read", "access_roles.write")
@@ -225,7 +225,7 @@ def test_a_role_is_given_with_its_permissions_in_the_order_of_the_catalogue(
         "user_id": str(author),
         "display_name": "Claire Martin",
     }
-    assert body["lock_version"] == 0
+    assert body["lock_version"] == 1
 
 
 def test_a_predefined_role_written_by_the_platform_says_so(
@@ -569,7 +569,7 @@ def test_a_role_is_composed_of_any_permissions_and_its_creation_inscribed(
     body = response.json()
     assert body["permissions"] == ["users.read", "audit_log.read", "estimate.write"]
     assert (body["label"], body["is_predefined"], body["holder_count"]) == ("Chiffreur", False, 0)
-    assert (body["audit"]["created_by"], body["lock_version"]) == (CAMILLE, 0)
+    assert (body["audit"]["created_by"], body["lock_version"]) == (CAMILLE, 1)
     assert api.get(f"{ROLES}/{body['access_role_id']}", headers=headers).json() == body
     [entry] = journal(database)
     assert (entry.action, entry.object_kind, str(entry.object_id), entry.object_label) == (
@@ -608,7 +608,7 @@ def test_a_label_that_holds_a_nul_is_refused_at_its_field(
 ) -> None:
     # PostgreSQL refuses a text that holds a NUL: the field refuses it first, not the database.
     written = role(database, "Chiffreur")
-    sent: dict[str, object] = {"label": "Chif\x00freur", "permissions": [], "lock_version": 0}
+    sent: dict[str, object] = {"label": "Chif\x00freur", "permissions": [], "lock_version": 1}
     if operation == "createAccessRole":
         response = api.post(ROLES, headers=headers, json=sent)
     else:
@@ -630,7 +630,7 @@ def test_a_label_made_of_blanks_alone_is_refused_at_its_field(
 ) -> None:
     # A label of blanks alone would give a role no visible name (#837): the field refuses it.
     written = role(database, "Chiffreur")
-    sent: dict[str, object] = {"label": " \t ", "permissions": [], "lock_version": 0}
+    sent: dict[str, object] = {"label": " \t ", "permissions": [], "lock_version": 1}
     if operation == "createAccessRole":
         response = api.post(ROLES, headers=headers, json=sent)
     else:
@@ -662,7 +662,7 @@ def test_a_predefined_role_is_renamed_changed_and_deleted_when_no_account_holds_
         holders=(holder(database),),
     )
     unheld = role(database, "Manager", permissions=("planning.read",), is_predefined=True)
-    change = {"label": "Pilote", "permissions": ["risks.read", "planning.read"], "lock_version": 0}
+    change = {"label": "Pilote", "permissions": ["risks.read", "planning.read"], "lock_version": 1}
     response = api.patch(f"{ROLES}/{pilot}", headers=headers, json=change)
     assert response.status_code == 200
     body = response.json()
@@ -673,7 +673,7 @@ def test_a_predefined_role_is_renamed_changed_and_deleted_when_no_account_holds_
     )
     assert (body["holder_count"], body["lock_version"], body["audit"]["updated_by"]) == (
         1,
-        1,
+        2,
         CAMILLE,
     )
     assert api.delete(f"{ROLES}/{unheld}", headers=headers, params=VERSION).status_code == 204
@@ -687,8 +687,8 @@ def test_a_change_is_inscribed_with_what_it_grants_withdraws_and_renames(
     changed = role(database, "Chef de projet", permissions=("planning.read", "planning.write"))
     written: list[datetime] = []
     for label, permissions, version in [
-        ("Pilote", ["planning.read", "risks.read"], 0),
-        ("Pilote", ["planning.read"], 1),
+        ("Pilote", ["planning.read", "risks.read"], 1),
+        ("Pilote", ["planning.read"], 2),
     ]:
         sent: dict[str, object] = {
             "label": label,
@@ -719,18 +719,18 @@ def test_a_change_on_a_version_no_longer_current_is_refused_and_writes_nothing(
     api: ContractClient, database: Database, headers: dict[str, str]
 ) -> None:
     changed = role(database, "Chiffreur", permissions=("estimate.read",))
-    first = {"label": "Chiffrage", "permissions": ["estimate.read"], "lock_version": 0}
+    first = {"label": "Chiffrage", "permissions": ["estimate.read"], "lock_version": 1}
     assert api.patch(f"{ROLES}/{changed}", headers=headers, json=first).status_code == 200
-    stale: dict[str, object] = {"label": "Devis", "permissions": [], "lock_version": 0}
+    stale: dict[str, object] = {"label": "Devis", "permissions": [], "lock_version": 1}
     response = api.patch(f"{ROLES}/{changed}", headers=headers, json=stale)
     assert response.status_code == 412
     assert response.json()["code"] == "STALE_LOCK_VERSION"
-    assert response.json()["params"] == {"expected_lock_version": 1}
+    assert response.json()["params"] == {"expected_lock_version": 2}
     body = api.get(f"{ROLES}/{changed}", headers=headers).json()
     assert (body["label"], body["permissions"], body["lock_version"]) == (
         "Chiffrage",
         ["estimate.read"],
-        1,
+        2,
     )
     assert len(journal(database)) == 1
 
@@ -752,7 +752,7 @@ def test_a_deleted_role_is_no_longer_read_its_row_kept_and_its_deletion_inscribe
     assert (row.label, row.deleted_at is not None, row.lock_version, row.updated_by) == (
         "Auditeur",
         True,
-        1,
+        2,
         CALLER,
     )
     [entry] = journal(database)
@@ -772,11 +772,11 @@ def test_a_deleted_role_is_neither_changed_nor_deleted_again(
 ) -> None:
     deleted = role(database, "Auditeur", deleted=True)
     for path in (f"{ROLES}/{deleted}", f"{ROLES}/{uuid4()}"):
-        sent: dict[str, object] = {"label": "Auditrice", "permissions": [], "lock_version": 0}
+        sent: dict[str, object] = {"label": "Auditrice", "permissions": [], "lock_version": 1}
         response = api.request(method, path, headers=headers, json=sent, params=VERSION)
         assert problem(response)[:2] == (404, "NOT_FOUND")
     row = kept(database, deleted)
-    assert (row.label, row.lock_version, journal(database)) == ("Auditeur", 0, [])
+    assert (row.label, row.lock_version, journal(database)) == ("Auditeur", 1, [])
 
 
 @pytest.mark.requirement("WF-IHM-0110-A")
@@ -786,15 +786,15 @@ def test_a_role_deleted_at_a_stale_version_is_refused_naming_the_current_one_and
     # The rule of the version, on which the cancellation of an action rests: a deletion of a role
     # another has written since is refused (412), nothing is deleted nor inscribed.
     written = role(database, "Chiffreur")
-    change: dict[str, object] = {"label": "Devis", "permissions": [], "lock_version": 0}
+    change: dict[str, object] = {"label": "Devis", "permissions": [], "lock_version": 1}
     assert api.patch(f"{ROLES}/{written}", headers=headers, json=change).status_code == 200
     stale = api.delete(f"{ROLES}/{written}", headers=headers, params=VERSION)
     assert (stale.status_code, stale.json()["code"]) == (412, "STALE_LOCK_VERSION")
-    assert stale.json()["params"] == {"expected_lock_version": 1}
+    assert stale.json()["params"] == {"expected_lock_version": 2}
     row = kept(database, written)
-    assert (row.label, row.deleted_at, row.lock_version) == ("Devis", None, 1)
+    assert (row.label, row.deleted_at, row.lock_version) == ("Devis", None, 2)
     assert [entry.action for entry in journal(database)] == ["access_role_update"]
-    read = api.delete(f"{ROLES}/{written}", headers=headers, params={"lock_version": 1})
+    read = api.delete(f"{ROLES}/{written}", headers=headers, params={"lock_version": 2})
     assert read.status_code == 204
 
 
@@ -846,11 +846,11 @@ def test_a_role_held_is_judged_stale_before_it_is_judged_held_and_held_when_read
     # « La suppression d'un rôle est refusée tant qu'un compte le porte. » — the version first:
     # 412 at a stale one, then 409 at the version read, whatever the holders.
     held = role(database, "Chiffreur", holders=(holder(database),))
-    change: dict[str, object] = {"label": "Devis", "permissions": [], "lock_version": 0}
+    change: dict[str, object] = {"label": "Devis", "permissions": [], "lock_version": 1}
     assert api.patch(f"{ROLES}/{held}", headers=headers, json=change).status_code == 200
     stale = api.delete(f"{ROLES}/{held}", headers=headers, params=VERSION)
     assert (stale.status_code, stale.json()["code"]) == (412, "STALE_LOCK_VERSION")
-    current = api.delete(f"{ROLES}/{held}", headers=headers, params={"lock_version": 1})
+    current = api.delete(f"{ROLES}/{held}", headers=headers, params={"lock_version": 2})
     assert problem(current) == (409, "ACCESS_ROLE_IN_USE", [])
     assert kept(database, held).deleted_at is None
 
@@ -909,7 +909,7 @@ def test_a_change_that_takes_the_administration_from_the_last_administrator_is_r
         holders=(CALLER, holder(database, active=False)),
     )
     kept_ones = [code for code in ADMINISTRATION if code != withdrawn]
-    sent: dict[str, object] = {"label": "Direction", "permissions": kept_ones, "lock_version": 0}
+    sent: dict[str, object] = {"label": "Direction", "permissions": kept_ones, "lock_version": 1}
     assert problem(api.patch(f"{ROLES}/{direction}", headers=headers, json=sent)) == (
         409,
         "LAST_ADMINISTRATOR",
@@ -918,7 +918,7 @@ def test_a_change_that_takes_the_administration_from_the_last_administrator_is_r
     body = api.get(f"{ROLES}/{direction}", headers=headers).json()
     assert (body["permissions"], body["lock_version"], journal(database)) == (
         list(ADMINISTRATION),
-        0,
+        1,
         [],
     )
 
@@ -937,7 +937,7 @@ def test_the_administration_is_withdrawn_once_a_second_active_account_holds_it(
     sent: dict[str, object] = {
         "label": "Direction",
         "permissions": ["users.write"],
-        "lock_version": 0,
+        "lock_version": 1,
     }
     response = api.patch(f"{ROLES}/{direction}", headers=headers, json=sent)
     if second:
@@ -953,5 +953,5 @@ def test_the_administration_is_withdrawn_once_a_second_active_account_holds_it(
 def test_the_roles_are_written_by_a_known_caller_only(
     api: ContractClient, method: str, path: str
 ) -> None:
-    sent: dict[str, object] = {"label": "Chiffreur", "permissions": [], "lock_version": 0}
+    sent: dict[str, object] = {"label": "Chiffreur", "permissions": [], "lock_version": 1}
     assert problem(api.request(method, path, json=sent))[:2] == (401, "SESSION_REQUIRED")

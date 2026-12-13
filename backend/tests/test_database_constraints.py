@@ -196,7 +196,7 @@ def test_an_account_is_active_unless_written_otherwise(database: Database) -> No
             ),
             columns,
         ).one()
-    assert tuple(row) == ("active", 0, {})
+    assert tuple(row) == ("active", 1, {})
 
 
 @pytest.mark.requirement("WF-DAT-0090-A")
