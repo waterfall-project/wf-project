@@ -479,7 +479,7 @@ def _insert(
         created_by=act.author,
         updated_at=act.at,
         updated_by=act.author,
-        lock_version=0,
+        lock_version=1,
     )
     _refuse_code_taken(session, project_id, write.code, subproject_id)
     session.add(row)

@@ -83,7 +83,7 @@ def test_a_subproject_is_created_listed_and_changed_by_the_manager_of_the_projec
     assert (created["code"], created["has_actual_costs"], created["lock_version"]) == (
         "SP-CMD",
         False,
-        0,
+        1,
     )
     assert [(c["command"], c["is_available"]) for c in created["available_commands"]] == [
         ("update", True),
@@ -93,10 +93,10 @@ def test_a_subproject_is_created_listed_and_changed_by_the_manager_of_the_projec
     changed = api.patch(
         path(stage, created["subproject_id"]),
         headers=stage.manager.headers,
-        json={"code": "SP-CMD2", "label": "Commande", "lock_version": 0},
+        json={"code": "SP-CMD2", "label": "Commande", "lock_version": 1},
     )
     assert changed.status_code == 200, changed.text
-    assert (changed.json()["code"], changed.json()["lock_version"]) == ("SP-CMD2", 1)
+    assert (changed.json()["code"], changed.json()["lock_version"]) == ("SP-CMD2", 2)
     listed = api.get(path(stage), headers=stage.manager.headers)
     assert [item["code"] for item in listed.json()] == ["SP-CMD2"]
 
@@ -130,18 +130,18 @@ def test_a_code_taken_by_another_subproject_is_refused_at_the_change(
     refused = api.patch(
         path(stage, other["subproject_id"]),
         headers=stage.manager.headers,
-        json={"code": "SP-1", "label": "Deux", "lock_version": 0},
+        json={"code": "SP-1", "label": "Deux", "lock_version": 1},
     )
     assert refused.status_code == 409
     assert faults(refused)[0][2]["conflicting_object_id"] == first["subproject_id"]
     again = api.patch(
         path(stage, other["subproject_id"]),
         headers=stage.manager.headers,
-        json={"code": "SP-2", "label": "Deux", "lock_version": 0},
+        json={"code": "SP-2", "label": "Deux", "lock_version": 1},
     )
     # Nothing changes, nothing is written: the counter stays where it was.
     assert again.status_code == 200
-    assert again.json()["lock_version"] == 0
+    assert again.json()["lock_version"] == 1
 
 
 @pytest.mark.requirement("WF-PRJ-0050-A")
@@ -238,7 +238,7 @@ def test_the_code_of_the_project_is_refused_to_a_subproject_created_or_recoded(
     recoded = api.patch(
         path(stage, created["subproject_id"]),
         headers=stage.manager.headers,
-        json={"code": "A.ABC.26001", "label": "Poste", "lock_version": 0},
+        json={"code": "A.ABC.26001", "label": "Poste", "lock_version": 1},
     )
     assert (recoded.status_code, faults(recoded)) == (
         422,
@@ -251,7 +251,7 @@ def test_the_code_of_the_project_is_refused_to_a_subproject_created_or_recoded(
     # A code that begins as the project's is free.
     listed = api.get(path(stage), headers=stage.manager.headers).json()
     assert [(item["code"], item["lock_version"]) for item in listed] == [
-        ("A.ABC.26001/10001", 0),
+        ("A.ABC.26001/10001", 1),
     ]
 
 
@@ -274,16 +274,16 @@ def test_two_codes_that_differ_by_their_blanks_at_the_ends_alone_do_not_share_a_
     recoded = api.patch(
         path(stage, other["subproject_id"]),
         headers=stage.manager.headers,
-        json={"code": "SP-CMD\t", "label": "Deux", "lock_version": 0},
+        json={"code": "SP-CMD\t", "label": "Deux", "lock_version": 1},
     )
     assert (recoded.status_code, faults(recoded)) == (409, [("/code", "ALREADY_EXISTS", taken)])
     trimmed = api.patch(
         path(stage, first["subproject_id"]),
         headers=stage.manager.headers,
-        json={"code": "SP-CMD", "label": "Poste", "lock_version": 0},
+        json={"code": "SP-CMD", "label": "Poste", "lock_version": 1},
     )
     assert trimmed.status_code == 200, trimmed.text
-    assert (trimmed.json()["code"], trimmed.json()["lock_version"]) == ("SP-CMD", 1)
+    assert (trimmed.json()["code"], trimmed.json()["lock_version"]) == ("SP-CMD", 2)
     assert stored(stage) == 2
 
 
@@ -364,9 +364,9 @@ def test_a_change_at_a_stale_version_is_refused_and_writes_nothing(
     stale = api.patch(
         path(stage, created["subproject_id"]),
         headers=stage.manager.headers,
-        json={"code": "SP-2", "label": "Poste", "lock_version": 3},
+        json={"code": "SP-2", "label": "Poste", "lock_version": 4},
     )
-    assert refusal(stale) == (412, "STALE_LOCK_VERSION", {"expected_lock_version": 0})
+    assert refusal(stale) == (412, "STALE_LOCK_VERSION", {"expected_lock_version": 1})
     listed = api.get(path(stage), headers=stage.manager.headers)
     assert [item["code"] for item in listed.json()] == ["SP-1"]
 
@@ -381,9 +381,9 @@ def test_a_participant_neither_changes_nor_deletes_a_subproject(
     changed = api.patch(
         where,
         headers=stage.participant.headers,
-        json={"code": "SP-2", "label": "Poste", "lock_version": 0},
+        json={"code": "SP-2", "label": "Poste", "lock_version": 1},
     )
-    deleted = api.delete(where, headers=stage.participant.headers, params={"lock_version": 0})
+    deleted = api.delete(where, headers=stage.participant.headers, params={"lock_version": 1})
     assert (changed.status_code, deleted.status_code) == (403, 403)
     assert stored(stage) == 1
 
@@ -396,10 +396,10 @@ def test_a_change_that_changes_nothing_does_not_raise_the_version(
     same = api.patch(
         path(stage, created["subproject_id"]),
         headers=stage.manager.headers,
-        json={"code": "SP-1", "label": "Poste", "lock_version": 0},
+        json={"code": "SP-1", "label": "Poste", "lock_version": 1},
     )
     assert same.status_code == 200, same.text
-    assert same.json()["lock_version"] == 0
+    assert same.json()["lock_version"] == 1
 
 
 @pytest.mark.requirement("WF-PRJ-0050-A")
@@ -462,21 +462,21 @@ def test_the_deletion_of_an_unreferenced_subproject_removes_it_from_the_base(
     stale = api.delete(
         path(stage, created["subproject_id"]),
         headers=stage.manager.headers,
-        params={"lock_version": 5},
+        params={"lock_version": 6},
     )
-    assert refusal(stale) == (412, "STALE_LOCK_VERSION", {"expected_lock_version": 0})
+    assert refusal(stale) == (412, "STALE_LOCK_VERSION", {"expected_lock_version": 1})
     assert stored(stage) == 1
     deleted = api.delete(
         path(stage, created["subproject_id"]),
         headers=stage.manager.headers,
-        params={"lock_version": 0},
+        params={"lock_version": 1},
     )
     assert deleted.status_code == 204
     assert stored(stage) == 0
     again = api.delete(
         path(stage, created["subproject_id"]),
         headers=stage.manager.headers,
-        params={"lock_version": 0},
+        params={"lock_version": 1},
     )
     assert again.status_code == 404
 
@@ -488,9 +488,9 @@ def test_a_subproject_of_another_project_is_neither_changed_nor_deleted_by_this_
     created = made(api, stage, "SP-1")
     other = api.post(PROJECTS, headers=stage.manager.headers, json={"label": "Autre"}).json()
     url = f"{PROJECTS}/{other['project_id']}/subprojects/{created['subproject_id']}"
-    deleted = api.delete(url, headers=stage.manager.headers, params={"lock_version": 0})
+    deleted = api.delete(url, headers=stage.manager.headers, params={"lock_version": 1})
     changed = api.patch(
-        url, headers=stage.manager.headers, json={"code": "X", "label": "X", "lock_version": 0}
+        url, headers=stage.manager.headers, json={"code": "X", "label": "X", "lock_version": 1}
     )
     assert (deleted.status_code, changed.status_code) == (404, 404)
     assert stored(stage) == 1
@@ -509,12 +509,12 @@ def test_a_terminal_project_lists_no_command_and_refuses_every_write_naming_the_
         api.patch(
             path(stage, created["subproject_id"]),
             headers=stage.manager.headers,
-            json={"code": "SP-3", "label": "x", "lock_version": 0},
+            json={"code": "SP-3", "label": "x", "lock_version": 1},
         ),
         api.delete(
             path(stage, created["subproject_id"]),
             headers=stage.manager.headers,
-            params={"lock_version": 0},
+            params={"lock_version": 1},
         ),
     )
     for answer in refused:
@@ -558,7 +558,7 @@ def test_a_refusal_of_the_deletion_names_the_first_condition_in_the_order_of_the
     refused = api.delete(
         path(stage, created["subproject_id"]),
         headers=stage.manager.headers,
-        params={"lock_version": 0},
+        params={"lock_version": 1},
     )
     assert refusal(refused) == (
         409,

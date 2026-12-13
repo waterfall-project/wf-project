@@ -140,7 +140,7 @@ def test_an_activity_is_created_active_with_its_commands_and_its_author(
     author = caller_id(api, sessions.changing)
     created = new_activity(api, sessions.changing, "FER", "Rail")
     assert (created["code"], created["label"], created["is_active"]) == ("FER", "Rail", True)
-    assert (created["lock_version"], commands(created)) == (0, DEACTIVATE)
+    assert (created["lock_version"], commands(created)) == (1, DEACTIVATE)
     assert created["audit"]["created_by"]["user_id"] == author
     assert created["audit"]["updated_by"]["user_id"] == author
     # A reader of the settings reads it, with no command (WF-IHM-0090).
@@ -215,7 +215,7 @@ def test_a_code_taken_by_another_activity_is_refused_at_the_modification_too(
     assert (kept.json()["code"], kept.json()["label"], kept.json()["lock_version"]) == (
         "FER",
         "Rail",
-        1,
+        2,
     )
 
 
@@ -257,14 +257,14 @@ def test_an_activity_is_modified_in_its_code_and_its_label_even_deactivated(
         "TMP2",
         "Autre libellé",
         False,
-        2,
+        3,
     )
     assert commands(changed) == REACTIVATE
     # The version read is stale once written (412), and an unknown activity is not found (404).
     stale = api.patch(
         f"{ACTIVITIES}/{created['activity_id']}", headers=sessions.changing, json=sent
     )
-    assert refusal(stale) == (412, "STALE_LOCK_VERSION", {"expected_lock_version": 2})
+    assert refusal(stale) == (412, "STALE_LOCK_VERSION", {"expected_lock_version": 3})
     missing = api.patch(f"{ACTIVITIES}/{UNKNOWN}", headers=sessions.changing, json=sent)
     assert missing.status_code == 404
 
@@ -282,22 +282,22 @@ def test_the_deactivation_of_an_activity_is_never_refused_and_its_reactivation_i
     assert commands(created) == DEACTIVATE
     off = activation(api, sessions.changing, created, is_active=False)
     assert off.status_code == 200
-    assert (off.json()["is_active"], off.json()["lock_version"]) == (False, 1)
+    assert (off.json()["is_active"], off.json()["lock_version"]) == (False, 2)
     assert commands(off.json()) == REACTIVATE
     assert codes(api, sessions.reading) == ["NUC"]
     assert codes(api, sessions.changing, "include_inactive=true") == ["FER", "NUC"]
     # Deactivated again, it is not written: the version stays.
     again = activation(api, sessions.changing, off.json(), is_active=False)
-    assert (again.status_code, again.json()["lock_version"]) == (200, 1)
+    assert (again.status_code, again.json()["lock_version"]) == (200, 2)
     on = activation(api, sessions.changing, again.json(), is_active=True)
-    assert (on.json()["is_active"], on.json()["lock_version"]) == (True, 2)
+    assert (on.json()["is_active"], on.json()["lock_version"]) == (True, 3)
     assert codes(api, sessions.reading) == ["FER", "NUC"]
-    stale = activation(api, sessions.changing, other | {"lock_version": 9}, is_active=False)
-    assert refusal(stale) == (412, "STALE_LOCK_VERSION", {"expected_lock_version": 0})
+    stale = activation(api, sessions.changing, other | {"lock_version": 10}, is_active=False)
+    assert refusal(stale) == (412, "STALE_LOCK_VERSION", {"expected_lock_version": 1})
     unknown = api.put(
         f"{ACTIVITIES}/{UNKNOWN}/activation",
         headers=sessions.changing,
-        json={"is_active": False, "lock_version": 0},
+        json={"is_active": False, "lock_version": 1},
     )
     assert unknown.status_code == 404
 
@@ -361,9 +361,9 @@ def test_every_write_of_an_activity_asks_for_the_permission_to_change_the_cost_s
     for headers in (sessions.without, sessions.reading, chooser):
         for response in (
             api.post(ACTIVITIES, headers=headers, json=sent),
-            api.patch(path, headers=headers, json={**sent, "lock_version": 0}),
+            api.patch(path, headers=headers, json={**sent, "lock_version": 1}),
             api.put(
-                f"{path}/activation", headers=headers, json={"is_active": False, "lock_version": 0}
+                f"{path}/activation", headers=headers, json={"is_active": False, "lock_version": 1}
             ),
         ):
             assert refusal(response) == (403, "PERMISSION_MISSING", {"missing_permission": CHANGE})

@@ -340,7 +340,7 @@ def test_a_category_unbound_changes_nature_whatever_the_kind_and_keeps_its_codes
     created = new_category(api, headers, "MOV", LABOUR)
     url = f"{CATEGORIES}/{created['cost_category_id']}"
     body = sent("MOV", PROVISION, label="Déplacée", accounting_code=created["accounting_code"])
-    moved = api.patch(url, headers=headers, json={**body, "lock_version": 0})
+    moved = api.patch(url, headers=headers, json={**body, "lock_version": 1})
     assert moved.status_code == 200
     assert (
         moved.json()["cost_type_kind"],
@@ -349,11 +349,11 @@ def test_a_category_unbound_changes_nature_whatever_the_kind_and_keeps_its_codes
     ) == (
         "provision",
         "Déplacée",
-        1,
+        2,
     )
-    stale = api.patch(url, headers=headers, json={**body, "lock_version": 0})
-    assert refusal(stale) == (412, "STALE_LOCK_VERSION", {"expected_lock_version": 1})
-    gone = api.patch(f"{CATEGORIES}/{UNKNOWN}", headers=headers, json={**body, "lock_version": 0})
+    stale = api.patch(url, headers=headers, json={**body, "lock_version": 1})
+    assert refusal(stale) == (412, "STALE_LOCK_VERSION", {"expected_lock_version": 2})
+    gone = api.patch(f"{CATEGORIES}/{UNKNOWN}", headers=headers, json={**body, "lock_version": 1})
     assert gone.status_code == 404
 
 
@@ -367,7 +367,7 @@ def test_a_category_bound_is_refused_a_nature_of_another_kind_for_the_first_cond
     url = f"{CATEGORIES}/{identifier}"
     body = {
         **sent("BND", NON_LABOUR, accounting_code=created["accounting_code"]),
-        "lock_version": 0,
+        "lock_version": 1,
     }
     role = RoleOfCategory(UUID(UNKNOWN), "AUTOM", "Automaticien")
     bind(monkeypatch, employed={identifier}, rated={identifier}, roles={identifier: role})
@@ -410,7 +410,7 @@ def test_a_category_bound_is_refused_a_nature_of_another_kind_for_the_first_cond
     again = api.patch(
         url,
         headers=headers,
-        json={**body, "cost_type_id": other["cost_type_id"], "lock_version": 1},
+        json={**body, "cost_type_id": other["cost_type_id"], "lock_version": 2},
     )
     assert (again.status_code, again.json()["cost_type_id"]) == (200, other["cost_type_id"])
     assert category(api, headers, "BND")["cost_type_id"] == other["cost_type_id"]
@@ -423,7 +423,7 @@ def test_a_category_is_not_moved_under_a_nature_unknown_or_deactivated_but_keeps
     headers = sessions.changing
     created = new_category(api, headers, "KEP", NON_LABOUR)
     url = f"{CATEGORIES}/{created['cost_category_id']}"
-    body = {**sent("KEP", UNKNOWN, accounting_code=created["accounting_code"]), "lock_version": 0}
+    body = {**sent("KEP", UNKNOWN, accounting_code=created["accounting_code"]), "lock_version": 1}
     unknown = api.patch(url, headers=headers, json=body)
     assert pointers(unknown) == [("/cost_type_id", "UNKNOWN_COST_TYPE", {})]
     off = new_type(api, headers, "OFF2", "non_labor")
@@ -437,12 +437,12 @@ def test_a_category_is_not_moved_under_a_nature_unknown_or_deactivated_but_keeps
     kept = api.patch(
         url,
         headers=headers,
-        json={**body, "cost_type_id": str(NON_LABOUR), "lock_version": 1},
+        json={**body, "cost_type_id": str(NON_LABOUR), "lock_version": 2},
     )
     assert kept.status_code == 200
     assert (kept.json()["cost_type_is_active"], kept.json()["is_active"]) == (False, False)
     lacking = {name: value for name, value in body.items() if name != "cost_type_id"}
-    missing = api.patch(url, headers=headers, json={**lacking, "lock_version": 2})
+    missing = api.patch(url, headers=headers, json={**lacking, "lock_version": 3})
     assert pointers(missing) == [("/cost_type_id", "VALUE_REQUIRED", {})]
 
 
@@ -508,16 +508,16 @@ def test_the_activation_of_a_category_is_refused_stale_unknown_or_without_the_pe
 ) -> None:
     first = category(api, sessions.changing, "ACH-001")
     url = f"{CATEGORIES}/{first['cost_category_id']}/activation"
-    stale = api.put(url, headers=sessions.changing, json={"is_active": False, "lock_version": 9})
-    assert refusal(stale) == (412, "STALE_LOCK_VERSION", {"expected_lock_version": 0})
+    stale = api.put(url, headers=sessions.changing, json={"is_active": False, "lock_version": 10})
+    assert refusal(stale) == (412, "STALE_LOCK_VERSION", {"expected_lock_version": 1})
     gone = api.put(
         f"{CATEGORIES}/{UNKNOWN}/activation",
         headers=sessions.changing,
-        json={"is_active": False, "lock_version": 0},
+        json={"is_active": False, "lock_version": 1},
     )
     assert gone.status_code == 404
     for headers in (sessions.without, sessions.reading):
-        denied = api.put(url, headers=headers, json={"is_active": False, "lock_version": 0})
+        denied = api.put(url, headers=headers, json={"is_active": False, "lock_version": 1})
         assert refusal(denied) == (403, "PERMISSION_MISSING", {"missing_permission": CHANGE})
     assert category(api, sessions.changing, "ACH-001")["is_active"] is True
 

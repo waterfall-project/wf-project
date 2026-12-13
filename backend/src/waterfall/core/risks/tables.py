@@ -124,7 +124,7 @@ class Risk(Stamped):
     # Null when none is entered.
     description: Mapped[str | None] = mapped_column(Text)
     mitigation_notes: Mapped[str | None] = mapped_column(Text)
-    lock_version: Mapped[int] = mapped_column(Integer, server_default="0")
+    lock_version: Mapped[int] = mapped_column(Integer, server_default="1")
 
 
 class RiskEvaluation(Stamped):

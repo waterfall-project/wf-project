@@ -808,7 +808,7 @@ cadrage, contre la proposition de l'issue).
 
 ## US-4560 — Toute ressource naît à `lock_version` 1
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — conformité au contrat (#4456, RMP-10)
 - **opérations** : toute création
 - **issue** : #6239

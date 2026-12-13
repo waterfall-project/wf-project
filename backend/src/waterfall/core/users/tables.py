@@ -114,7 +114,7 @@ class UserAccount(Base):
     # Read only when asked for: up to 8 MiB that reading an account does not need.
     avatar: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
     avatar_media_type: Mapped[str | None] = mapped_column(Text)
-    lock_version: Mapped[int] = mapped_column(Integer, server_default="0")
+    lock_version: Mapped[int] = mapped_column(Integer, server_default="1")
     # When its sessions were last closed — signed out or deactivated —, null until they first are:
     # a token of a sign-in before is refused (WF-SEC-0020, #668, #835). Not a change of the
     # account: neither its version nor its audit columns move.
