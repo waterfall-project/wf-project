@@ -332,6 +332,7 @@ def test_a_line_names_its_subproject_by_its_code_and_its_label(
     assert held["audit"]["created_by"]["user_id"] == str(stage.manager.user_id)
 
 
+@pytest.mark.story("US-4520")
 def test_a_line_of_no_subproject_carries_its_subproject_null_and_never_omits_it(
     api: ContractClient, stage: Scene
 ) -> None:

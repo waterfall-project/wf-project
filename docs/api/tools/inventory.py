@@ -211,11 +211,25 @@ def _load(path: Path) -> dict[str, object]:
 
 
 def _references(node: object) -> Iterator[str]:
-    """Yield every `$ref` value found under a parsed YAML node."""
+    """Yield every `$ref` value, and every schema a `discriminator.mapping` names, under a node.
+
+    A discriminator's mapping cites its schemas by a pointer, not by a `$ref`: a schema only a
+    mapping names is not dead.
+    """
     if isinstance(node, dict):
         for key, value in cast("dict[object, object]", node).items():
             if key == "$ref" and isinstance(value, str):
                 yield value
+            elif key == "discriminator" and isinstance(value, dict):
+                found = cast("dict[object, object]", value)
+                mapping = found.get("mapping")
+                if isinstance(mapping, dict):
+                    yield from (
+                        each
+                        for each in cast("dict[object, object]", mapping).values()
+                        if isinstance(each, str)
+                    )
+                yield from _references({k: v for k, v in found.items() if k != "mapping"})
             else:
                 yield from _references(value)
     elif isinstance(node, list):

@@ -252,6 +252,43 @@ def test_a_component_of_each_kind_that_nothing_refers_to_fails_the_inventory(
     assert dead in capsys.readouterr().err
 
 
+def test_a_schema_only_a_discriminator_mapping_names_is_not_dead(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The mapping cites its schemas by a pointer, not by a `$ref` (US-4540 sets discriminators).
+    changes = {
+        "components/schemas/projects.yaml": CONTRACT["components/schemas/projects.yaml"]
+        + "Shape:\n  oneOf: []\n  discriminator:\n    propertyName: kind\n    mapping:\n"
+        "      round: '#/Round'\nRound:\n  type: object\n",
+        "paths/projects.yaml": CONTRACT["paths/projects.yaml"]
+        + "/b:\n  get:\n    responses:\n      '200':\n        description: ok\n"
+        "        content:\n          application/json:\n            schema: "
+        "{ $ref: ../components/schemas/projects.yaml#/Shape }\n",
+    }
+
+    assert _sealed(tmp_path, monkeypatch, **changes) == []
+
+
+def test_a_schema_no_discriminator_mapping_names_is_dead_still(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    changes = {
+        "components/schemas/projects.yaml": CONTRACT["components/schemas/projects.yaml"]
+        + "Round:\n  type: object\n"
+    }
+
+    assert _sealed(tmp_path, monkeypatch, **changes) == [
+        "components/schemas/projects.yaml Round is referred to by nothing"
+    ]
+
+
+def test_every_file_declared_as_no_example_exists_in_the_fixtures() -> None:
+    # A stale entry of `NOT_EXAMPLES` would excuse, silently, a file of the same name written later.
+    fixtures = inventory.ROOT.parent.parent / "fixtures" / "api"
+
+    assert [name for name in inventory.NOT_EXAMPLES if not (fixtures / name).is_file()] == []
+
+
 def test_a_component_only_a_dead_one_refers_to_is_dead_too(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

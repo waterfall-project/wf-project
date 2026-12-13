@@ -347,6 +347,7 @@ def test_a_deactivated_object_is_refused_to_an_entry_and_flagged_on_the_line_tha
     assert lines.change(node, quantity="2").status_code == 200
 
 
+@pytest.mark.story("US-4520")
 def test_a_facet_without_a_role_or_a_subproject_carries_both_null_and_never_omits_them(
     tree: Tree, lines: Lines, costs: Costing
 ) -> None:

@@ -212,6 +212,7 @@ def test_the_first_revision_is_born_current_with_its_main_structure_alone(
     assert (read.status_code, read.json()) == (200, revision)
 
 
+@pytest.mark.story("US-4520")
 def test_a_structure_that_is_no_own_estimate_carries_its_risk_null_and_never_omits_it(
     api: ContractClient, stage: Scene
 ) -> None:
