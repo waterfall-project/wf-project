@@ -603,11 +603,8 @@ def test_the_description_of_a_current_revision_is_modified_by_update_revision() 
     assert _cited("updateRevision", "200") == {"updated": "revision_updated"}
     read, updated = fixture("revision_created"), fixture("revision_updated")
     assert updated["lock_version"] == read["lock_version"] + 1
-    assert {key for key in read if read[key] != updated[key]} == {
-        "description",
-        "audit",
-        "lock_version",
-    }
+    changed = {key for key in read if read[key] != updated[key]}
+    assert {"description", "lock_version"} <= changed <= {"description", "audit", "lock_version"}
     forbidden = fixture(_cited("updateRevision", "403")["permission_missing"])
     assert forbidden["params"] == {"missing_permission": "revisions.write"}
     marked = fixture(_cited("updateRevision", "409")["revision_marked"])

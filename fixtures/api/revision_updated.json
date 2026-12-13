@@ -1,5 +1,5 @@
 {
-  "summary": "La description de la révision ouverte aujourd'hui sur le projet créé à la même heure (revision_created) écrite par Camille Martin à 14 h 12, avant son marquage (updateRevision), en Markdown : un titre, une liste et un lien, que l'historique des révisions affiche mis en forme ; le marquage la proposera, et celle qu'il recevra alors la remplacera. Seule la description change ; le compteur de la révision passe de 1 à 2 (WF-REV-0090, WF-IHM-0110 ; #5182).",
+  "summary": "La description de la révision ouverte aujourd'hui sur le projet créé à la même heure (revision_created) écrite par Camille Martin dans la foulée, avant son marquage (updateRevision), en Markdown : un titre, une liste et un lien, que l'historique des révisions affiche mis en forme ; le marquage la proposera, et celle qu'il recevra alors la remplacera. Seule la description change ; le compteur de la révision passe de 1 à 2 (WF-REV-0090, WF-IHM-0110 ; #5182).",
   "description": "Exemple engendré par `make mock-data` (`wftools.mockdata`) : il ne se retouche pas.",
   "value": {
     "revision_id": "01926f3a-7c00-7000-8000-000000000103",
@@ -33,7 +33,7 @@
       {"command":"export_remaining","is_available":true,"missing_conditions":[]},
       {"command":"export_task_tree_image","is_available":true,"missing_conditions":[]}
     ],
-    "audit": {"created_at":"2026-06-03T14:05:00Z","created_by":{"kind":"user","user_id":"01926f3a-7c00-7000-8000-000000000301","display_name":"Camille Martin"},"updated_at":"2026-06-03T14:12:00Z","updated_by":{"kind":"user","user_id":"01926f3a-7c00-7000-8000-000000000301","display_name":"Camille Martin"}},
+    "audit": {"created_at":"2026-06-03T14:05:00Z","created_by":{"kind":"user","user_id":"01926f3a-7c00-7000-8000-000000000301","display_name":"Camille Martin"},"updated_at":"2026-06-03T14:05:00Z","updated_by":{"kind":"user","user_id":"01926f3a-7c00-7000-8000-000000000301","display_name":"Camille Martin"}},
     "lock_version": 2
   }
 }

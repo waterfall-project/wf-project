@@ -65,7 +65,7 @@ DESCRIPTION = (
 )
 """The description written: a title, a list and a link, as WF-REV-0090 shows it formatted."""
 
-UPDATED_FROM, UPDATED_AT = "revision_created", "2026-06-03T14:12:00Z"
+UPDATED_FROM, UPDATED_AT = "revision_created", NOW
 """The revision whose description is written, as its opening returned it, and when."""
 
 AMOUNT_BOUNDS = ("50000.00", "20000.00")
@@ -222,7 +222,7 @@ def _revision_examples() -> dict[str, JsonObject]:
     return {
         "revision_updated.json": mocktext.example(
             f"La description de la révision ouverte aujourd'hui sur le projet créé à la même heure "
-            f"(revision_created) écrite par Camille Martin à {mocktext.hour(UPDATED_AT)}, avant "
+            f"(revision_created) écrite par Camille Martin dans la foulée, avant "
             f"son marquage (updateRevision), en Markdown : un titre, une liste et un lien, que "
             f"l'historique des révisions affiche mis en forme ; le marquage la proposera, et "
             f"celle qu'il recevra alors la remplacera. Seule la description change ; le compteur "
