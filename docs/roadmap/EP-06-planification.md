@@ -1925,6 +1925,10 @@ back.
 - écart : `WF-ADM-0110-A` — « Un contributeur retiré du projet après avoir demandé un export n'en
   télécharge pas le fichier. » : ajouté par la spécification 1.0.13 (#5408) ; aucun EPIC ne le
   réalise encore : le code relève d'un EPIC à cadrer (décision de l'auteur du 2026-12-02) ;
+- écart : `WF-ADM-0110-A` — « Un contributeur d'un projet sans la permission de consulter ses
+  risques s'en voit refuser la liste, et le refus nomme cette permission. » : ajouté par la
+  spécification 1.0.14 (#6291) ; le service le fait déjà — un refus 403 qui nomme la permission, que
+  le contrat déclare (EP-42, US-4230, #6218) ;
 - `WF-INTF-0010-A` — « Un utilisateur porteur du rôle prédéfini « chef de projet » crée un projet
   et atteint, sur un projet où il est habilité, les fonctions de gestion des révisions (FBS-4.1),
   de paramétrage du projet, contributeurs compris (FBS-4.2), de planification (FBS-4.3), de

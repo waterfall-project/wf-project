@@ -688,6 +688,10 @@ que** l'adresse tapée ne montre pas ce que le menu cache, et qu'un rôle compos
 - écart : `WF-ADM-0110-A` — « Un contributeur retiré du projet après avoir demandé un export n'en
   télécharge pas le fichier. » : ajouté par la spécification 1.0.13 (#5408) ; aucun EPIC ne le
   réalise encore : le code relève d'un EPIC à cadrer (décision de l'auteur du 2026-12-02).
+- écart : `WF-ADM-0110-A` — « Un contributeur d'un projet sans la permission de consulter ses
+  risques s'en voit refuser la liste, et le refus nomme cette permission. » : ajouté par la
+  spécification 1.0.14 (#6291) ; le service le fait déjà — un refus 403 qui nomme la permission, que
+  le contrat déclare (EP-42, US-4230, #6218).
 - propre à l'US : une session qui porte `risk_settings.read` sans `risk_settings.write` lit l'écran
   des risques sans commande ; de même pour les trois autres écrans.
 - propre à l'US : les écrans d'un projet — planning, devis, reste à engager, plan de charge, risques
@@ -727,6 +731,10 @@ paramétrage (#3974 ; spécification 1.0.7, WF-ADM-0110).
 - écart : `WF-ADM-0110-A` — « Un contributeur retiré du projet après avoir demandé un export n'en
   télécharge pas le fichier. » : ajouté par la spécification 1.0.13 (#5408) ; aucun EPIC ne le
   réalise encore : le code relève d'un EPIC à cadrer (décision de l'auteur du 2026-12-02).
+- écart : `WF-ADM-0110-A` — « Un contributeur d'un projet sans la permission de consulter ses
+  risques s'en voit refuser la liste, et le refus nomme cette permission. » : ajouté par la
+  spécification 1.0.14 (#6291) ; le service le fait déjà — un refus 403 qui nomme la permission, que
+  le contrat déclare (EP-42, US-4230, #6218).
 - `WF-ADM-0020-A` — « Un rôle d'habilitation composé sur mesure permet à un utilisateur de cumuler des permissions relevant de deux acteurs différents. » : sa forme ici : le rôle « planning seul », que rien n'interdit de composer, ouvre un projet sans porter `project_settings.read`.
 - écart : `WF-ADM-0020-A` — « Réciproquement, un rôle privé d'une permission empêche l'action correspondante, quel que soit l'acteur auquel l'utilisateur ressemble. » : constaté par EP-05 (US-0900), inchangé.
 - propre à l'US : les neuf permissions sont celles de consulter FBS-4.1 à FBS-4.9 :
@@ -1118,6 +1126,10 @@ pas (#4490, BAC-03).
 - écart : `WF-ADM-0110-A` — « Un contributeur retiré du projet après avoir demandé un export n'en
   télécharge pas le fichier. » : ajouté par la spécification 1.0.13 (#5408) ; aucun EPIC ne le
   réalise encore : le code relève d'un EPIC à cadrer (décision de l'auteur du 2026-12-02).
+- écart : `WF-ADM-0110-A` — « Un contributeur d'un projet sans la permission de consulter ses
+  risques s'en voit refuser la liste, et le refus nomme cette permission. » : ajouté par la
+  spécification 1.0.14 (#6291) ; le service le fait déjà — un refus 403 qui nomme la permission, que
+  le contrat déclare (EP-42, US-4230, #6218).
 - propre à l'US : aucun verrou n'est pris sur la révision d'un projet que le chemin ne nomme pas.
 - propre à l'US : sur une révision du projet nommé, les deux opérations répondent comme aujourd'hui.
 

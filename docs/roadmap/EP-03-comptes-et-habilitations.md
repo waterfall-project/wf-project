@@ -1247,7 +1247,7 @@ chaque EPIC suivant écrive ses tables et ses journaux sans décider à nouveau 
 - `WF-DAT-0140-A` — « Une migration déjà appliquée ne se rejoue pas. »
 - écart : `WF-DAT-0140-A` — « Après une suite de migrations, les montants et les indicateurs conservés d’une révision marquée antérieure sont inchangés. » : la révision marquée arrive en EP-04 ; EP-13 le
   constate.
-- écart : `WF-SEC-0010-A` — « Aucune connexion en clair n'est acceptée par un composant de la plateforme, hors le point de métriques, qui n'est pas joignable hors du cluster. » : le chiffrement des échanges relève d'EP-13.
+- écart : `WF-SEC-0010-A` — « Aucune connexion en clair n'est acceptée par un composant de la plateforme, hors les points de métriques, qui ne sont pas joignables hors du cluster. » : le chiffrement des échanges relève d'EP-13.
 - écart : `WF-SEC-0010-A` — « Une recherche des secrets connus dans le dépôt, les images publiées et les journaux ne les trouve pas. » : pour le dépôt et les journaux, EP-13 ;
   les images publiées, qu'EP-03 publie, passent à US-0430 (auteur, 2026-10-11, #824).
 - `WF-SEC-0010-A` — « Le démarrage d'un service sans les secrets attendus échoue en le disant, plutôt que de démarrer sans. »
@@ -1604,6 +1604,10 @@ contourner un refus en appelant l'API.
 - écart : `WF-ADM-0110-A` — « Un contributeur retiré du projet après avoir demandé un export n'en
   télécharge pas le fichier. » : ajouté par la spécification 1.0.13 (#5408) ; aucun EPIC ne le
   réalise encore : le code relève d'un EPIC à cadrer (décision de l'auteur du 2026-12-02).
+- écart : `WF-ADM-0110-A` — « Un contributeur d'un projet sans la permission de consulter ses
+  risques s'en voit refuser la liste, et le refus nomme cette permission. » : ajouté par la
+  spécification 1.0.14 (#6291) ; le service le fait déjà — un refus 403 qui nomme la permission, que
+  le contrat déclare (EP-42, US-4230, #6218).
 - propre à l'US : une opération demandée sans sa permission est refusée par l'API, quel que
   soit ce que le front présente, et le refus nomme la permission manquante.
 
@@ -1765,7 +1769,7 @@ d'images que la chaîne publie, derrière un frontal HTTPS, **afin de** montrer 
   de fichiers de chaque image, avant sa publication, des valeurs de développement connues — la
   marque `development-only` et les secrets de poste de la chaîne (auteur, 2026-10-11, #824) ; le
   dépôt et les journaux restent un écart d'US-0330.
-- écart : `WF-SEC-0010-A` — « Aucune connexion en clair n'est acceptée par un composant de la plateforme, hors le point de métriques, qui n'est pas joignable hors du cluster. » : le chiffrement entre les services
+- écart : `WF-SEC-0010-A` — « Aucune connexion en clair n'est acceptée par un composant de la plateforme, hors les points de métriques, qui ne sont pas joignables hors du cluster. » : le chiffrement entre les services
   relève d'EP-13 ; ici, le navigateur ne parle qu'en HTTPS, et y revient seul (HSTS).
 - écart : `WF-SEC-0010-A` — « Le démarrage d'un service sans les secrets attendus échoue en le disant, plutôt que de démarrer sans. » : constaté par US-0330 ; le Compose de
   production refuse de même de démarrer un service dont un secret manque à son fichier de
