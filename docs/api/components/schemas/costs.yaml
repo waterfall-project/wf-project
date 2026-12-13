@@ -9,6 +9,7 @@ ActualCostLine:
     - document_date
     - amount
     - project_id
+    - subproject_id
     - subproject_code
     - subproject_label
     - is_in_tracked_scope
@@ -27,14 +28,16 @@ ActualCostLine:
         Document number; with the item, it identifies the line within its project and underpins
         idempotence (WF-INTF-0140, WF-DAT-0110; D-4, EP-16/US-0630).
     document_item:
-      anyOf: [{ type: string }, { type: 'null' }]
+      anyOf: [{ type: string, maxLength: 200 }, { type: 'null' }]
       description: >-
         Number of the line's item within its document, as the extraction carries it
         (WF-CRE-0010); null when the extraction gives none — the mapping does not declare the
         item, or the cell is empty. The project, the document number and the item number
         identify the line (D-4): an invoice split over two WBS elements, as two items of the
         same document, gives two lines (WF-INTF-0140). A null item is a value like any other:
-        two lines of the same document without an item are the same line.
+        two lines of the same document without an item are the same line. At most 200
+        characters, the bound of the document number: a longer item is rejected at the import,
+        as a longer document number is (`VALUE_TOO_LONG`, `column` and `max_length` named).
     document_date: { $ref: ../common.yaml#/PlanningDate }
     amount:
       allOf: [{ $ref: ../common.yaml#/Money }]
@@ -65,7 +68,7 @@ ActualCostLine:
       type: boolean
       description: False for an excluded line, which remains viewable and enters no indicator (WF-CRE-0030).
     excluded_reason:
-      anyOf: [{ type: string }, { type: 'null' }]
+      anyOf: [{ type: string, maxLength: 1000 }, { type: 'null' }]
       description: >-
         The reason for the exclusion, as the user entered it; null for a tracked line, or one
         excluded without a reason (WF-CRE-0030). Always returned.
@@ -116,10 +119,13 @@ ScopeExclusion:
   properties:
     is_in_tracked_scope: { type: boolean }
     reason:
-      anyOf: [{ type: string }, { type: 'null' }]
+      anyOf: [{ type: string, maxLength: 1000 }, { type: 'null' }]
       description: >-
         The reason for an exclusion, as the user enters it; null or absent, an exclusion without a
         reason (WF-CRE-0030). A reinstated line carries none (`ActualCostLine.excluded_reason`).
+        At most 1 000 characters, as every reason entered: beyond, refused with 422
+        `VALIDATION_FAILED`, `fields` designating `/reason` with `VALUE_TOO_LONG`,
+        `fields[].params.max_length` at `1000`, and nothing is written.
 
 CostImport:
   type: object

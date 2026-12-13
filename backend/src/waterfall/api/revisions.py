@@ -119,8 +119,8 @@ def structure_body(view: StructureView) -> dict[str, Any]:
             "is_pruned": view.is_pruned,
             "available_commands": _commands(view.commands),
             "lock_version": view.lock_version,
-            # The risk of an own estimate, absent from the other kinds, as the examples have it.
-            **({} if view.risk_id is None else {"risk_id": view.risk_id}),
+            # The risk of an own estimate, null for the other kinds: always returned (#4467).
+            "risk_id": view.risk_id,
         }
     ).model_dump(mode="json", exclude_unset=True)
 
@@ -356,7 +356,8 @@ def post_revision(
     which its marking takes up (#2171).
     """
     act = Act(account.user_id, utc_now())
-    asked = RevisionAsked(body.description, apply_rate_update=bool(body.apply_rate_update))
+    description = None if body.description is None else body.description.root
+    asked = RevisionAsked(description, apply_rate_update=bool(body.apply_rate_update))
     opened = create_revision(session, project_id, act, viewer_of(actor), asked)
     return described(session, [opened])[0]
 
@@ -406,7 +407,8 @@ def delete_revision(
 def marking_request(project_id: UUID, revision_id: UUID, body: RevisionMark) -> MarkingRequest:
     """Read the marking asked for: the revision of the path, the name, the counter read."""
     # A description absent keeps the one given at the creation; a null one clears it (#2171).
-    description = body.description if "description" in body.model_fields_set else KEPT
+    sent = None if body.description is None else body.description.root
+    description = sent if "description" in body.model_fields_set else KEPT
     return MarkingRequest(
         project_id, revision_id, body.version_name, description, body.lock_version.root
     )

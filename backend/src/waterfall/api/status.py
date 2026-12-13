@@ -179,15 +179,18 @@ def copy_outcome(session: Session) -> dict[str, Any] | None:
 RESTORE_TEST_FAILED = {"code": "INTERNAL_ERROR", "status": 500}
 
 
-def restore_test(session: Session, now: datetime) -> dict[str, Any] | None:
+def restore_test(session: Session, now: datetime, correlation_id: str) -> dict[str, Any] | None:
     """Give the date and the result of the latest test of a restoration (WF-EXP-0060).
 
-    A latest test older than a month says the test that was due missed (#4643).
+    A latest test older than a month says the test that was due missed (#4643). Its row keeps no
+    correlation: a failure carries that of the reading, which every problem requires (#4465).
     """
     latest = latest_restore_test(session, now)
     if latest is None:
         return None
-    problem = None if latest.succeeded else dict(RESTORE_TEST_FAILED)
+    problem = (
+        None if latest.succeeded else {**RESTORE_TEST_FAILED, "correlation_id": correlation_id}
+    )
     return {"at": latest.at, "succeeded": latest.succeeded, "problem": problem}
 
 
@@ -205,11 +208,15 @@ def parameters_of(parameters: OperatingParameters, avatar_max_bytes: int) -> dic
 
 
 def system_status(
-    session: Session, sources: StatusSources, observation: Observation | None, now: datetime
+    session: Session,
+    sources: StatusSources,
+    observation: Observation | None,
+    now: datetime,
+    correlation_id: str,
 ) -> SystemStatus:
     """Describe the state of the platform from what the metrics said and what the database holds.
 
-    The alerts come the latest first.
+    ``correlation_id`` is that of the reading. The alerts come the latest first.
     """
     failed = None if observation is None else failed_copy(session)
     said = [] if observation is None else [alert(each, failed) for each in observation.alerts]
@@ -228,7 +235,7 @@ def system_status(
             "last_identity_sync": outcome(session, "identity_sync"),
             "last_backup": outcome(session, "backup"),
             "last_backup_copy": copy_outcome(session),
-            "last_restore_test": restore_test(session, now),
+            "last_restore_test": restore_test(session, now, correlation_id),
             "alerts": alerts,
         }
     )

@@ -94,7 +94,7 @@ def examples() -> dict[str, JsonObject]:
         "avatar_not_image.json": mocktext.example(
             "Un avatar déposé comme image/png dont le contenu n'est ni un PNG ni un JPEG : refusé "
             "sur le corps entier, l'avatar du compte reste celui qu'il était (WF-ADM-0080).",
-            field_refused("", "VALIDATION_FAILED", IMAGE_CORRELATION),
+            field_refused("/body", "VALIDATION_FAILED", IMAGE_CORRELATION),
         ),
         "invitation_provider_unavailable.json": mocktext.example(
             "L'invitation d'un compte local renvoyée pendant que le fournisseur d'identité ne "

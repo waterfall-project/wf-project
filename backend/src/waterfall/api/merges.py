@@ -74,8 +74,9 @@ def merge_request(
 ) -> MergeRequest:
     """Read the merge confirmed: the differential of the path, the name, the counters read."""
     counters = (body.main_structure_lock_version.root, body.amendment_lock_version.root)
+    description = None if body.description is None else body.description.root
     return MergeRequest(
-        project_id, revision_id, structure_id, body.version_name, body.description, counters
+        project_id, revision_id, structure_id, body.version_name, description, counters
     )
 
 

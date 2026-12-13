@@ -67,7 +67,9 @@ def refused(_session: Session, _task: Task) -> None:
 
 def finish(database: Database, task_id: UUID, status: str, at: datetime) -> None:
     """End a task by hand, at a moment the test chooses."""
-    problem = None if status == "succeeded" else {"code": "INTERNAL_ERROR", "status": 500}
+    problem = None
+    if status != "succeeded":
+        problem = {"code": "INTERNAL_ERROR", "status": 500, "correlation_id": REQUEST}
     with database.transaction() as session:
         session.execute(
             update(BackgroundTask)

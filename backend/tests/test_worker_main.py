@@ -363,7 +363,8 @@ def test_the_schedule_deposits_the_purge_again_once_its_interval_has_passed_sinc
     # installation but at the time of its schedule: test_identity_sync_planned.py.)
     assert worker_main.main(SCHEDULE) == 0
     # The purge ended an hour after its deposit.
-    ended = {"status": "failed", "finished_at": utc_now(), "problem": {"code": "X", "status": 500}}
+    problem = {"code": "X", "status": 500, "correlation_id": "purge-1"}
+    ended = {"status": "failed", "finished_at": utc_now(), "problem": problem}
     with database.transaction() as session:
         session.execute(
             update(BackgroundTask)
