@@ -545,6 +545,28 @@ def test_the_roles_come_by_label_whatever_the_order_they_were_written_in(
     ]
 
 
+@pytest.mark.story("US-4530")
+def test_two_roles_of_the_same_label_come_by_identifier(
+    api: ContractClient, database: Database, fabrics: Portfolio
+) -> None:
+    # Propre à l'US (#4507) : the identifier breaks a tie of labels, the codes being distinct.
+    created = [placed(database, code, THIRTY, None) for code in ("ZD", "ZE", "ZF")]
+    # The identifiers are set in the order contrary to the creation, so that a tie left to the order
+    # of reading (the creation) comes out otherwise than one broken by the identifier.
+    twins = [UUID(int=3 - number) for number in range(3)]
+    with database.transaction() as session:
+        for role, identifier in zip(created, twins, strict=True):
+            session.execute(
+                update(ResourceRole)
+                .where(ResourceRole.id == role)
+                .values(id=identifier, label="Rôle Jumeau")
+            )
+    body = workload(api, fabrics)
+    found = [each["resource_role_id"] for each in body["roles"] if each["label"] == "Rôle Jumeau"]
+    assert sorted(found) == sorted(str(each) for each in twins)
+    assert found == [str(each) for each in sorted(twins)]
+
+
 @pytest.mark.requirement("WF-REF-0070-A")
 def test_the_filter_by_node_keeps_its_roles_and_those_of_its_descendants_and_a_move_brings_more(
     api: ContractClient, owner: Engine, database: Database, realm: TestRealm, fabrics: Portfolio

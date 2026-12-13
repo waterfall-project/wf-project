@@ -140,7 +140,7 @@ def test_a_user_changes_his_preferences_and_cannot_change_those_of_another(
     response = api.patch(
         f"/api/v1/users/{other}",
         headers=hers,
-        json={"display_preferences": {"theme": "dark"}, "lock_version": 0},
+        json={"display_preferences": {"theme": "dark"}, "lock_version": 1},
     )
     assert response.status_code == 200, response.text
     assert preferences_of(database, other) == {"theme": "light"}

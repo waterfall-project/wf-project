@@ -286,6 +286,26 @@ Tri du 2026-12-13 (décisions de l'auteur) :
   `IndicatorsRevision`, qui déclare un 409 et un 422 `as_of` que ces opérations ne rendent pas
   (question de #6246) ; le 422 de `getProjectWorkload` sur une révision inconnue reste, écrit comme
   un choix.
+- #6389 — contrat : aucun exemple ne montre la liaison qu'une mise à jour retire ; relevé à la revue
+  d'US-4550 — l'exemple est ajouté par US-4460/L3 #6248 (modification 30), et le test du front de
+  l'écran du compte rendu le lit au lieu de construire la différence à la main.
+
+Mineurs des revues locales du 2026-12-12 et du 2026-12-13, tranchés le 2026-12-13 (décision de
+l'auteur) ; un lot ajouté, US-4510b #6468, sonnet, sans dépendance, pour ceux dont le lot est
+fusionné :
+
+- #6390 — test : la docstring de `same` et une comparaison en double dans
+  `test_estimate_indicators.py` (revue d'US-4510) — US-4510b #6468 ;
+- #6396 — test : un commentaire de `test_portfolio_pilot_health.py` sans espace avant les
+  deux-points (revue d'US-4530/L1) — US-4510b #6468 ;
+- #6385 — outil : le commentaire de tête de `service.yml` mêle deux durées et calque le français
+  (revue d'US-4490/L2) — US-4510b #6468 ;
+- #6419 — front : une conversion de type couvre tout le tableau du test des 503 hors contrat
+  (`problem.test.ts`, revue d'US-4460/L2) — US-4500 #6233 ;
+- #6420 — contrat : une ligne de la description de `getStructureRebaseReport` dépasse le repli
+  du bloc (revue d'US-4460/L2) — US-4460/L3 #6248 ;
+- #6402 — roadmap : le dernier critère d'US-4530 nommait `fromExample`, qui ne lit que des refus
+  (revue d'US-4530/L2) — critère reformulé ici, sans code.
 
 ## Conception
 
@@ -329,6 +349,7 @@ entrée dans `docs/api/DECISIONS.md`.
 | 27 | `avatar_version` (entier, 0 sans avatar) à côté de `has_avatar` dans `Me`, `UserAccount`, la liste des utilisateurs ; `has_avatar` et `avatar_version` dans le contributeur d'un projet ; `getUserAvatar` : en-tête `ETag`, paramètre `If-None-Match`, réponse 304 | #4322 | US-4600 |
 | 28 | `updateRevision`, `PATCH /projects/{project_id}/revisions/{revision_id}`, corps `RevisionUpdate { description, lock_version }` ; 403 sans `revisions.write`, 409 `STATE_FORBIDS_OPERATION` sur une révision marquée, 412 ; exemples | #5182 | US-4610 |
 | 29 | `listActualCosts` : `document_number`, `document_item`, `excluded_reason` (textes contenus), `amount_min`, `amount_max`, et un filtre de texte par colonne conservée ; `listCostImports` : `sort_by`, `sort_order`, `from`, `to` sur la date de l'import, `actor_id`, deux bornes par compte ; `listImports` : `sort_by`, `sort_order`, `kind`, `status`, `filename`, `from`, `to` | #4468 | US-4620 |
+| 30 | Exemple `structure_rebase_report_link_removed` : une liaison `removed` par la quatrième règle, cité par `getStructureRebaseReport` et `rebaseCostStructure` (décision de l'auteur du 2026-12-13) | #6389 | US-4550 |
 
 Les valeurs nouvelles suivent les conventions du README du contrat : deux bornes `_min` et `_max`,
 `from` et `to`, `sort_by` et `sort_order`, une recherche qui ignore la casse et les accents.
@@ -663,7 +684,7 @@ toujours les mêmes, **afin de** rendre un refus sans cas particulier.
 
 ## US-4510 — Chaque refus que le service rend est déclaré et décrit au contrat
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — conformité au contrat (#4466)
 - **opérations** : `getBackgroundTask`, `getBackgroundTaskResult`, `setHourlyRate`,
   `getEstimateIndicators`, `getMissingRates`, `getRemainingIndicators`, `undoLastChange`,
@@ -725,7 +746,7 @@ l'auteur du 2026-12-11).
 
 ## US-4530 — Les lectures du portefeuille se rangent de la même façon, et les exemples qui manquaient existent
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — décisions de l'auteur reportées d'EP-11 et d'EP-33
 - **opérations** : `getPortfolioProjects`, `getPortfolioWorkload`, `getPortfolioRisks`,
   `getPortfolioPilotHealth`, `getImport`, `getBackgroundTask`
@@ -750,7 +771,8 @@ d'une vue à l'autre, **afin de** retrouver un projet ou un rôle à la même pl
   `completed` ; un parcours joué contre le service lit, sur `states=completed`, la note « Les
   projets terminés sont sans effet sur … » (#1714) ;
 - propre à l'US : un exemple d'un import `refused` et un d'une tâche d'application d'import échouée
-  existent, et `import-screen.dom.test.tsx` les lit par `fromExample` (#4904).
+  existent, et `import-screen.dom.test.tsx` les lit par leur nom (`example`) (#4904 ; #6402,
+  décision de l'auteur du 2026-12-13).
 
 **Hors périmètre.** L'ordre des rôles par nœud d'organisation — écarté (US-4590).
 
@@ -780,7 +802,7 @@ s'applique.
 
 ## US-4550 — Une liaison que la mise à jour d'un différentiel retire est dite retirée
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — compte rendu de mise à jour (#5526)
 - **opérations** : `rebaseCostStructure`, `getStructureRebaseReport`
 - **issue** : #6238
@@ -804,7 +826,7 @@ cadrage, contre la proposition de l'issue).
 
 ## US-4560 — Toute ressource naît à `lock_version` 1
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — conformité au contrat (#4456, RMP-10)
 - **opérations** : toute création
 - **issue** : #6239

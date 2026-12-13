@@ -156,4 +156,4 @@ class CostLine(Base):
     # Advanced by every write of a value the indicators read, under the lock of its project: the key
     # of the cache of the indicators reads the sum of it (#3629). A line an import finds unchanged
     # only names that import: its counter stays, the key moves by the number of the imports.
-    lock_version: Mapped[int] = mapped_column(Integer, server_default="0")
+    lock_version: Mapped[int] = mapped_column(Integer, server_default="1")

@@ -238,7 +238,7 @@ def test_a_nature_deactivated_while_a_role_is_created_on_its_category_leaves_a_c
 
     def nature_off(session: Session) -> object:
         return set_cost_type_activation(
-            session, nature_id, is_active=False, lock_version=0, act=act
+            session, nature_id, is_active=False, lock_version=1, act=act
         )
 
     # Both wait for the lock of the natures, the one the case says first: the role created first
@@ -276,7 +276,7 @@ def kind_changed(nature_id: UUID) -> Any:
 
     def job(session: Session) -> object:
         draft = CostTypeDraft("MO2", "Intérim", "provision")
-        return update_cost_type(session, nature_id, draft, 0, act)
+        return update_cost_type(session, nature_id, draft, 1, act)
 
     return job
 
@@ -290,7 +290,7 @@ def category_moved(category_id: UUID, database: Database) -> Any:
 
     def job(session: Session) -> object:
         draft = CostCategoryDraft("INT-1", "Intérim", "642", provision)
-        return update_cost_category(session, category_id, draft, 0, act)
+        return update_cost_category(session, category_id, draft, 1, act)
 
     return job
 

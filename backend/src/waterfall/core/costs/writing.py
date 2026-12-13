@@ -117,7 +117,7 @@ def write_line(
             excluded_reason=None,
             created_at=act.at,
             created_by=act.author,
-            lock_version=0,
+            lock_version=1,
         )
         session.add(row)
     row.document_date = line.document_date

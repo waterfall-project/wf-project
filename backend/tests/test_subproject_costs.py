@@ -95,7 +95,7 @@ def test_the_deletion_of_a_subproject_that_bears_actual_costs_is_refused_even_ex
     refused = api.delete(
         path(stage, charged["subproject_id"]),
         headers=stage.manager.headers,
-        params={"lock_version": 0},
+        params={"lock_version": 1},
     )
     assert refusal(refused) == (
         409,
@@ -115,7 +115,7 @@ def test_a_subproject_no_line_is_imputed_to_is_deleted(api: ContractClient, stag
     answer = api.delete(
         path(stage, free["subproject_id"]),
         headers=stage.manager.headers,
-        params={"lock_version": 0},
+        params={"lock_version": 1},
     )
     assert answer.status_code == 204, answer.text
     assert stored(stage) == 1

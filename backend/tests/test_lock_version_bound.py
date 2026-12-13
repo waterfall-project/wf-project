@@ -89,7 +89,7 @@ def test_a_counter_beyond_the_bound_in_a_body_is_refused_by_the_validation(
     written = role(database, "Chiffreur")
     response = api.patch(f"{ROLES}/{written}", headers=headers, json=update(BEYOND))
     assert refusal(response) == beyond("/lock_version")
-    assert untouched(database, written) == ("Chiffreur", 0, False, [])
+    assert untouched(database, written) == ("Chiffreur", 1, False, [])
 
 
 def test_a_counter_beyond_the_bound_is_refused_before_the_object_is_looked_up(
@@ -107,7 +107,7 @@ def test_a_counter_beyond_the_bound_in_a_query_is_refused_by_the_validation(
     written = role(database, "Chiffreur")
     response = api.delete(f"{ROLES}/{written}", headers=headers, params={"lock_version": BEYOND})
     assert refusal(response) == beyond("/query/lock_version")
-    assert untouched(database, written) == ("Chiffreur", 0, False, [])
+    assert untouched(database, written) == ("Chiffreur", 1, False, [])
     unknown = api.delete(f"{ROLES}/{UNKNOWN}", headers=headers, params={"lock_version": BEYOND})
     assert refusal(unknown) == beyond("/query/lock_version")
 
@@ -144,4 +144,4 @@ def test_a_counter_at_the_bound_reaches_the_database_and_is_stale(
         response = api.delete(f"{ROLES}/{written}", headers=headers, params={"lock_version": BOUND})
     assert response.status_code == 412
     assert response.json()["code"] == "STALE_LOCK_VERSION"
-    assert untouched(database, written) == ("Chiffreur", 0, False, [])
+    assert untouched(database, written) == ("Chiffreur", 1, False, [])

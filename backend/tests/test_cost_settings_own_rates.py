@@ -227,6 +227,7 @@ def test_the_grid_of_an_activity_holds_its_own_rates_and_the_default_ones_it_tak
 
 
 @pytest.mark.requirement("WF-REF-0210-A")
+@pytest.mark.story("US-4510")
 def test_a_second_own_rate_of_an_activity_category_and_year_is_refused(
     api: ContractClient, apart: SetApart
 ) -> None:
@@ -248,7 +249,7 @@ def test_a_second_own_rate_of_an_activity_category_and_year_is_refused(
     # A correction of an own rate the activity does not bear has nothing to correct, the default
     # rate of the year notwithstanding.
     nothing = put_rate(api, headers, (ids["ESS"], 2027, ids["NUC"]), "1.00", 1)
-    assert nothing.status_code == 404
+    assert refusal(nothing) == (404, "NOT_FOUND", {})  # [US-4510] CTA-09
     # An own rate is entered where the default rate is missing: the assembly of 2027.
     assert set_rate(api, headers, (ids["MON"], 2027, ids["FER"]), "105.00")["amount"] == "105.00"
     assert cells(grid(api, headers, ids["FER"]))["MON"] == [None, ("105.00", True)]

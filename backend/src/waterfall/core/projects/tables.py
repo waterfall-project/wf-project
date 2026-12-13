@@ -93,7 +93,7 @@ class Audited(Stamped):
 
     __abstract__ = True
 
-    lock_version: Mapped[int] = mapped_column(Integer, server_default="0")
+    lock_version: Mapped[int] = mapped_column(Integer, server_default="1")
 
 
 class Project(Audited):
@@ -137,8 +137,8 @@ class Project(Audited):
     current_revision_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("revision.id", ondelete="RESTRICT", use_alter=True), index=True
     )
-    contributors_lock_version: Mapped[int] = mapped_column(Integer, server_default="0")
-    work_breakdown_lock_version: Mapped[int] = mapped_column(Integer, server_default="0")
+    contributors_lock_version: Mapped[int] = mapped_column(Integer, server_default="1")
+    work_breakdown_lock_version: Mapped[int] = mapped_column(Integer, server_default="1")
     # Null for a project without an activity, priced at the default rates (WF-PRJ-0100).
     activity_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("activity.id", ondelete="RESTRICT"), index=True

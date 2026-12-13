@@ -340,7 +340,7 @@ def test_a_node_moved_to_the_root_is_a_root_and_a_parent_is_asked_of_every_chang
     lacking = api.patch(
         f"{NODES}/{nodes['ACHATS']['org_node_id']}",
         headers=sessions.changing,
-        json={"code": "ACHATS", "label": "Achats", "lock_version": 0},
+        json={"code": "ACHATS", "label": "Achats", "lock_version": 1},
     )
     assert refusal(lacking) == (422, "VALIDATION_FAILED", [("/parent_id", "VALUE_REQUIRED")])
 
@@ -467,9 +467,9 @@ def test_a_change_at_another_version_is_refused_and_an_unknown_node_is_not_found
     api: ContractClient, sessions: PartSessions
 ) -> None:
     nodes = organisation(api, sessions.changing)
-    stale = move(api, sessions.changing, {**nodes["ACHATS"], "lock_version": 9}, None)
+    stale = move(api, sessions.changing, {**nodes["ACHATS"], "lock_version": 10}, None)
     assert refusal(stale) == (412, "STALE_LOCK_VERSION", [])
-    assert stale.json()["params"] == {"expected_lock_version": 0}
+    assert stale.json()["params"] == {"expected_lock_version": 1}
     absent = move(api, sessions.changing, {**nodes["ACHATS"], "org_node_id": UNKNOWN}, None)
     assert absent.status_code == 404
     assert tree(api, sessions.changing)[2]["parent_id"] == nodes["DT"]["org_node_id"]
@@ -592,7 +592,7 @@ def test_every_write_of_the_tree_asks_for_the_permission_to_change_the_settings(
 ) -> None:
     nodes = organisation(api, sessions.changing)
     node = nodes["ACHATS"]
-    sent = {"code": "X", "label": "X", "parent_id": None, "lock_version": 0}
+    sent = {"code": "X", "label": "X", "parent_id": None, "lock_version": 1}
     for who in (sessions.without, sessions.reading):
         responses = [
             api.post(NODES, headers=who, json={"code": "X", "label": "X"}),
@@ -600,7 +600,7 @@ def test_every_write_of_the_tree_asks_for_the_permission_to_change_the_settings(
             api.put(
                 f"{NODES}/{node['org_node_id']}/activation",
                 headers=who,
-                json={"is_active": False, "lock_version": 0},
+                json={"is_active": False, "lock_version": 1},
             ),
         ]
         for refused in responses:
@@ -680,13 +680,13 @@ def test_an_activation_at_another_version_or_of_an_unknown_node_is_refused_none_
     stale = api.put(
         f"{NODES}/{node['org_node_id']}/activation",
         headers=sessions.changing,
-        json={"is_active": False, "lock_version": 4},
+        json={"is_active": False, "lock_version": 5},
     )
     assert refusal(stale) == (412, "STALE_LOCK_VERSION", [])
     absent = api.put(
         f"{NODES}/{UNKNOWN}/activation",
         headers=sessions.changing,
-        json={"is_active": False, "lock_version": 0},
+        json={"is_active": False, "lock_version": 1},
     )
     assert absent.status_code == 404
     unchanged = deactivate(api, sessions.changing, node, is_active=True)
@@ -786,7 +786,7 @@ def test_the_subtree_of_the_arrival_holds_what_the_moved_node_holds_by_its_ident
         assert session.scalars(select(ResourceRole.org_node_id)).one() == UUID(
             nodes["AT-CABL"]["org_node_id"]
         )
-        assert session.scalars(select(ResourceRole.lock_version)).one() == 0
+        assert session.scalars(select(ResourceRole.lock_version)).one() == 1
 
 
 # The lock of the tree.

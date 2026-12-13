@@ -175,7 +175,7 @@ class Node(Stamped):
     parent_id: Mapped[UUID | None]
     rank: Mapped[int] = mapped_column(Integer)
     origin_risk_id: Mapped[UUID | None]
-    lock_version: Mapped[int] = mapped_column(Integer, server_default="0")
+    lock_version: Mapped[int] = mapped_column(Integer, server_default="1")
 
 
 class Task(Base):

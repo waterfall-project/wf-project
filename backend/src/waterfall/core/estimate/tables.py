@@ -160,7 +160,7 @@ class EstimateLine(Base):
     # with the line (``EstimateLineFacet.remaining_reason``, #2420).
     reestimated_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     remaining_reason: Mapped[str | None] = mapped_column(Text)
-    lock_version: Mapped[int] = mapped_column(Integer, server_default="0")
+    lock_version: Mapped[int] = mapped_column(Integer, server_default="1")
     created_at: Mapped[datetime] = mapped_column(UtcDateTime)
     created_by: Mapped[UUID | None] = mapped_column(
         ForeignKey("user_account.id", ondelete="RESTRICT")
