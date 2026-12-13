@@ -85,7 +85,7 @@ Relevés aux essais manuels et par la revue du front du 2026-12-13, sur l'affich
 
 Relevé aux essais manuels du 2026-12-13 :
 
-- #6408 — front : la table de l'historique des révisions n'offre pas le choix de ses colonnes
+- #6409 — front : la table de l'historique des révisions n'offre pas le choix de ses colonnes
   (WF-IHM-0060-A)
 
 ## Conception
