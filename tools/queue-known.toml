@@ -913,8 +913,8 @@ issue = "#6309"
 job = '^back / tests(?: \(\d+/\d+\))?$'
 test = 'tests/test_resource_settings_role_locks\.py.*test_a_role_changed_without_its_category_does_not_wait_for_the_natures_but_a_move_does'
 message = 'TimeoutError'
-runs = [48861343685, 49171164456]
-frequency = "2 passages de la file : le 2026-12-11 (48861343685, file d'`epic/EP-42`, pr-6306, `back / tests (4/6)`, job 150253332000, l. 373, morceau de 1457 tests en 1187,67 s) ; le 2026-12-13 (49171164456, file d'`epic/EP-38`, pr-6472, `back / tests (6/6)`, job 151262431410, l. 373, morceau de 1486 tests en 1128,92 s)"
+runs = [48861343685, 49171164456, 49176242376]
+frequency = "3 passages de la file : le 2026-12-11 (48861343685, file d'`epic/EP-42`, pr-6306, `back / tests (4/6)`, job 150253332000, l. 373, morceau de 1457 tests en 1187,67 s) ; le 2026-12-13 (49171164456, file d'`epic/EP-38`, pr-6472, `back / tests (6/6)`, job 151262431410, l. 373, morceau de 1486 tests en 1128,92 s) ; le 2026-12-14 (49176242376, file d'`epic/EP-38`, pr-6472 remise en file, `back / tests (6/6)`, job 151278654874, l. 373, morceau de 1486 tests en 1140,36 s)"
 cause = "hypothèse : l'attente fixe de 10 s de la requête concurrente est mal bornée sous la charge de la file"
 
 # Le lien remplacé du mot de passe ouvre la page d'erreur générique du royaume, sans son message (#6077).
