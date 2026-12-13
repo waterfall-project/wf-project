@@ -250,6 +250,12 @@ REFUSALS: list[Refusal] = [
     *of_a_revision(RevisionRate),
     (RevisionRate, {"origin": "entered"}, "ck_revision_rate_origin_known"),
     (RevisionRate, {"amount": Decimal(0)}, "ck_revision_rate_amount_positive"),
+    # [US-4570] the category of a rate exists: a category is never deleted (WF-REF-0010).
+    (
+        RevisionRate,
+        {"cost_category_id": uuid4()},
+        "fk_revision_rate_cost_category_id_cost_category",
+    ),
     *of_a_revision(RevisionRole),
     (RevisionRole, {"lock_version": -1}, "ck_revision_role_lock_version_not_negative"),
     *of_a_revision(RevisionCalendar),

@@ -477,15 +477,20 @@ def test_a_rate_projected_of_a_category_no_line_employs_offers_no_update(
     api: ContractClient, stage: Scene, offer: Offer
 ) -> None:
     # The command and the proposal ask the same question (#1351): a rate projected of a category no
-    # line of the revision employs presents nothing and offers nothing (#2621).
+    # line of the revision employs presents nothing and offers nothing (#2621). The category exists,
+    # as the key of a rate wants it (US-4570).
     revision = open_next(api, stage)
+    with stage.database.transaction() as session:
+        nature = session.scalars(select(CostType.id).where(CostType.code == "MO")).one()
+        draft = CostCategoryDraft("MO-003", "Essais", "641003", nature)
+        unemployed = create_cost_category(session, draft, Act(None, utc_now())).cost_category_id
     with stage.owner.begin() as connection:
         connection.execute(
             insert(RevisionRate).values(
                 **rate_row(
                     UUID(stage.project["project_id"]),
                     UUID(revision["revision_id"]),
-                    uuid4(),
+                    unemployed,
                     origin="projected",
                 )
             )
