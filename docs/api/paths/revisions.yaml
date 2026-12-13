@@ -1239,8 +1239,8 @@
       advances its counter leaves the differential out of date (`CostStructure.is_up_to_date`):
       "a differential is out of date as soon as the main structure has changed since its base"
       (WF-REV-0110). Out of date, it cannot be merged: "the merge is offered only on an up to
-      date differential; on an out of date one, it is refused naming the condition, and the
-      update is offered" (WF-REV-0050, `mergeCostStructure`). The update carries into the
+      date differential" (WF-REV-0050); "on an out of date one, it is refused naming the
+      condition, and the update is offered" (WF-REV-0050, `mergeCostStructure`). The update carries into the
       differential what the main structure has received since its base, without changing
       anything it designates, then makes the main structure its new base
       (`rebaseCostStructure`; WF-REV-0110, WF-REV-0100, WF-REV-0050; decision of the author,

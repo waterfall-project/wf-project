@@ -43,7 +43,10 @@ MOST_ENTRIES = 500
 
 
 class TrackingWrite(ContractModel):
-    """The body of ``setNodeTracking``: the inscriptions the task keeps, and the version read."""
+    """The body of ``setNodeTracking``: the inscriptions the task keeps, and the version read.
+
+    The local model follows the contract, ``entries`` bounded to ``MOST_ENTRIES`` as it writes it.
+    """
 
     entries: Annotated[list[TrackingEntry], Field(max_length=MOST_ENTRIES)]
     lock_version: LockVersion
