@@ -478,8 +478,10 @@ Au recadrage, trois US changent du code de production, par des défauts que l'au
   test et attend l'échec d'un exemple qu'il nomme ; il ne réécrit aucune source. Le choix de la
   constante et de l'exemple, par famille, revient au lot.
 - La suite des outils (US-4830). Deux gestes, dans cet ordre, deux lots. D'abord une fixture de
-  session de `tools/tests/conftest.py` engendre le témoin et les données du faux back une fois,
-  dans un répertoire de la session ; les tests qui lançaient le générateur la lisent, et ceux qui
+  session de `tools/tests/conftest.py` engendre le témoin et les données du faux back une fois par
+  processus de test, mémoïsés en mémoire — un engendrement par travailleur sous xdist, sans
+  coordination entre travailleurs ni fichier écrit (décision de l'auteur du 2026-12-13, question
+  de #6377) ; les tests qui lançaient le générateur la lisent, et ceux qui
   doivent le lancer eux-mêmes — parce qu'ils en changent une entrée — le disent. Les contrôles
   « held by the check of `make mock-data-up-to-date` » deviennent un seul test paramétré sur une
   exécution du contrôle. Ensuite `tools.yml` joue la suite en plusieurs jobs, sur le modèle de la
@@ -1625,8 +1627,8 @@ check` ne soit plus annulé à son délai sans test en échec (#5924).
 **Critères d'acceptation.**
 
 - propre à l'US (décision de l'auteur du 2026-12-12, d'après la mesure du 2026-12-08) : le témoin
-  et les données du faux back sont engendrés une fois par session de tests, dans une fixture
-  partagée, et les tests qui les refaisaient — une trentaine, de 4 à 7 min chacun en local — les
+  et les données du faux back sont engendrés une fois par session de tests — une fois par
+  processus, sous xdist par travailleur —, dans une fixture partagée, et les tests qui les refaisaient — une trentaine, de 4 à 7 min chacun en local — les
   lisent.
 - propre à l'US : les vérifications « held by the check of make mock-data-up-to-date » des tests du
   témoin et de la chronologie tiennent en une seule exécution du contrôle.
