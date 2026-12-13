@@ -32,6 +32,7 @@ cadrer : ses US, sa conception et ses lots se décident à son cadrage.
 - l'ouverture d'une révision : son coût par ligne en base, et son attente ;
 - le montant d'un avenant et son devis, lus avant la fusion ;
 - l'affichage des différences d'une branche, dans les grilles et le Gantt ;
+- la table de l'historique des révisions, où se lit le parcours des avenants ;
 - les points relevés par l'auteur, à verser au cadrage.
 
 ## Ce qui n'en fait pas partie
@@ -81,6 +82,11 @@ Relevés aux essais manuels et par la revue du front du 2026-12-13, sur l'affich
 - #6407 — contrat, front : sur une branche, rien ne dit ce qui a changé d'un nœud « modifié », et la
   marque ne dépend pas de la grille
 - #6408 — front : le Gantt d'une branche ne montre aucune différence
+
+Relevé aux essais manuels du 2026-12-13 :
+
+- #6408 — front : la table de l'historique des révisions n'offre pas le choix de ses colonnes
+  (WF-IHM-0060-A)
 
 ## Conception
 
