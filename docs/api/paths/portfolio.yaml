@@ -134,6 +134,8 @@
                 $ref: ../../../fixtures/api/portfolio_projects_bounds_inverted.json
               marking_period_inverted:
                 $ref: ../../../fixtures/api/portfolio_projects_marking_period_inverted.json
+              projects_period_inverted:
+                $ref: ../../../fixtures/api/portfolio_projects_period_inverted.json
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
@@ -206,6 +208,7 @@
             examples:
               witness: { $ref: ../../../fixtures/api/portfolio_workload.json }
               org_node: { $ref: ../../../fixtures/api/portfolio_workload_org_node.json }
+              completed: { $ref: ../../../fixtures/api/portfolio_workload_completed.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '422':
@@ -485,6 +488,7 @@
             schema: { $ref: ../components/schemas/portfolio.yaml#/PilotHealth }
             examples:
               witness: { $ref: ../../../fixtures/api/pilot_health.json }
+              completed: { $ref: ../../../fixtures/api/pilot_health_completed.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '422': { $ref: ../components/responses.yaml#/UnprocessableEntity }

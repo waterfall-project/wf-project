@@ -2182,7 +2182,17 @@
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403': { $ref: ../components/responses.yaml#/Forbidden }
-      '404': { $ref: ../components/responses.yaml#/NotFound }
+      '404':
+        description: >-
+          A category that does not exist: `NOT_FOUND`, naming nothing. Likewise a correction — a
+          `lock_version` sent — for a year that carries no rate: there is no rate to correct, and
+          nothing is written; the first rate of a year is entered without a version. Under an
+          activity, a correction of an own rate that the activity does not carry for the category
+          and the year, a default rate of the year not counting (WF-REF-0050, WF-REF-0210; CTA-09,
+          #4466).
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
       '409':
         description: >-
           A first entry, without `lock_version`, for a year that already carries a rate: a

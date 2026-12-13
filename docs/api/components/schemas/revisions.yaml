@@ -975,18 +975,20 @@ StructureRebaseReport:
         differential under its lineage, at its place; `updated`, a value it has changed, named
         in `fields`, which the differential takes; `removed`, a node it has removed, which
         leaves the differential. What the update does not carry over as the main structure has it
-        is signalled by a `kept` difference, by four rules: a value that the differential designates and that
-        the main structure has changed too keeps the value of the differential, `fields` naming
-        the values kept — for the figures of a line, the rule of WF-REV-0050: the merge will give
-        the line the figures of the differential as reference, and the main structure keeps its
-        current ones, re-estimated —; a task or a line that the differential modifies and that
-        the main structure no longer has stays in the differential, which then designates it as
-        an addition; a task or a line that the differential adds under a task that the main
-        structure no longer has, and that it does not modify, moves under the closest ancestor
-        that remains, or to the first level; a link that the differential adds and one of whose
-        tasks the main structure no longer has is removed from the differential. These three
-        name no field. A node that the differential removes and that the main structure no
-        longer has is not signalled.
+        follows four rules (WF-REV-0110). Three keep, each signalled by a `kept` difference: a
+        value that the differential designates and that the main structure has changed too keeps
+        the value of the differential, `fields` naming the values kept — for the figures of a
+        line, the rule of WF-REV-0050: the merge will give the line the figures of the
+        differential as reference, and the main structure keeps its current ones, re-estimated
+        —; a task or a line that the differential modifies and that the main structure no longer
+        has stays in the differential, which then designates it as an addition; a task or a line
+        that the differential adds under a task that the main structure no longer has, and that
+        it does not modify, moves under the closest ancestor that remains, or to the first level
+        — these two name no field. The fourth removes: a link that the differential adds and one
+        of whose tasks the main structure no longer has is removed from the differential, and
+        signalled by a `removed` difference of target `link`, without a field, never `kept`
+        (#5526). A node that the differential removes and that the main structure no longer has
+        is not signalled.
       items: { $ref: exchanges.yaml#/ImportDifference }
     refusals:
       type: array

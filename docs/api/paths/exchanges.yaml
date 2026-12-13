@@ -526,6 +526,8 @@
               remaining_unknown_subproject: { $ref: ../../../fixtures/api/import_remaining_unknown_subproject.json }
               remaining_completed_task: { $ref: ../../../fixtures/api/import_remaining_completed_task.json }
               apply_refused_permission: { $ref: ../../../fixtures/api/import_apply_refused_permission.json }
+              planning_calendar_gap_refused:
+                $ref: ../../../fixtures/api/import_planning_calendar_gap_refused.json
               actual_costs_task_purged: { $ref: ../../../fixtures/api/import_actual_costs_task_purged.json }
               remaining_amount_rounded: { $ref: ../../../fixtures/api/import_remaining_amount_rounded.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }

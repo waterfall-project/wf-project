@@ -141,17 +141,18 @@
           project beyond fifteen years, the opening is refused, nothing being created —
           `PROJECT_HORIZON_EXCEEDED`, without `fields`, `params.task` naming the task of the copy
           that finishes last, not a summary task, the first in plan order in case of a tie, by
-          its node and its label (`horizon_exceeded`; WF-PLA-0150, #2505). When a task of the
-          copy would have no worked hour in the week — a calendar changed while the project had
-          no current revision: the calendars of the roles of its labour lines no longer overlap
-          on any day, the calendar of its only role, or the default calendar for a task without
-          a labour line, no longer has any hour —, the opening is likewise refused, nothing
-          being created: `TASK_WITHOUT_WORKING_HOURS`, without `fields`, `params.resource_roles`
-          and `params.tasks` naming the roles and the task, as an entry names them — the task of
-          the copy by its project, its node and its label, as `PROJECT_HORIZON_EXCEEDED` names
-          it; the roles empty for a task without a labour line (WF-PLA-0010; #4413). Or a value
-          outside the rules, `fields` locating it, as the common response
-          `UnprocessableEntity` says.
+          its node and its label (`horizon_exceeded`; WF-PLA-0150, #2505) — a task of a base of a
+          differential named as the differential holds it, or, a task of a base that its
+          differential no longer holds, by the label of the base, its node null (#4669). When a
+          task of the copy would have no worked hour in the week — a calendar changed while the
+          project had no current revision: the calendars of the roles of its labour lines no longer
+          overlap on any day, the calendar of its only role, or the default calendar for a task
+          without a labour line, no longer has any hour —, the opening is likewise refused, nothing
+          being created: `TASK_WITHOUT_WORKING_HOURS`, without `fields`, `params.resource_roles` and
+          `params.tasks` naming the roles and the task, as an entry names them — the task of the
+          copy by its project, its node and its label, as `PROJECT_HORIZON_EXCEEDED` names it; the
+          roles empty for a task without a labour line (WF-PLA-0010; #4413). Or a value outside the
+          rules, `fields` locating it, as the common response `UnprocessableEntity` says.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -761,7 +762,9 @@
       its entry commands
       (`available_commands`): the planning, estimate or remaining to commit grid that reads it
       offers entry or not depending on the phase of the project, which the front end does not
-      infer (WF-DEV-0050, WF-RAE-0040, WF-IHM-0090).
+      infer (WF-DEV-0050, WF-RAE-0040, WF-IHM-0090). Without pagination: §4.6.2 counts thirty
+      risks per project, each with its own estimate, beside the main structure and a few
+      differentials — some forty structures, each read without its nodes (CTB-10, #4467).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/RevisionId
@@ -922,7 +925,9 @@
           date sent and `next_working_day` the next working day; nothing is written
           (WF-PLA-0020, WF-PLA-0010). Or, without `fields`, a date that would take the duration
           of the project beyond fifteen years: `PROJECT_HORIZON_EXCEEDED`, `params.task` naming
-          the task by its node and its label (WF-PLA-0150). Or an empty label
+          the task by its node and its label (WF-PLA-0150), or, a task of a base that its
+          differential no longer holds, by the label of the base, its node null (#4669). Or an
+          empty label
           (`VALIDATION_FAILED`). Or a planning start date that would date a task so as to carry
           the consumption year of one of its estimate lines out of 2000 to 2100, the years it is
           kept in: `VALIDATION_FAILED`, `fields` on `/planning_start_on` with `VALIDATION_FAILED`,
@@ -3300,10 +3305,17 @@
           identified risk — under a task that has been dated since so as to carry the consumption
           year of the line out of 2000 to 2100, the years it is kept in: `VALIDATION_FAILED`,
           without `fields`, `params.tasks` naming the task by its project, its node and its label
-          (WF-DAT-0100; US-4050, #5849); nothing is undone.
+          (WF-DAT-0100; US-4050, #5849); nothing is undone. Or the undo, which replays the
+          engine on the structure as any write of the tree does, would take the project beyond
+          fifteen years from its start — the entry it gives back, a duration, a date or a link,
+          meets what other changes have made of the structure since: `PROJECT_HORIZON_EXCEEDED`,
+          `params.task` naming, by its node and its label, the task that finishes last, an undo
+          blaming no task of its own (WF-PLA-0150; CTC-02, #4466); nothing is undone.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              horizon_exceeded: { $ref: ../../../fixtures/api/undo_horizon_exceeded.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
@@ -3392,10 +3404,15 @@
           its node and its label, like the undo (`undoLastChange`; WF-DAT-0100; US-4050, #5888);
           nothing is redone, and the entry stays in the history, to be redone once the task is
           dated again. A change of the category of the provision keeps its line, which is not
-          judged again.
+          judged again. Or the redo would take the project beyond fifteen years from its start,
+          like the undo (`undoLastChange`): `PROJECT_HORIZON_EXCEEDED`, `params.task` naming, by
+          its node and its label, the task that finishes last (WF-PLA-0150; CTC-02, #4466);
+          nothing is redone.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              horizon_exceeded: { $ref: ../../../fixtures/api/redo_horizon_exceeded.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 

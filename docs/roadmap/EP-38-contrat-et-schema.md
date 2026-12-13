@@ -310,7 +310,7 @@ entrée dans `docs/api/DECISIONS.md`.
 | 8 | `ProblemParams` déclare `missing_condition` (`CommandCondition`), `missing_permission` (`PermissionCode`), `expected_lock_version` (`LockVersion`), `component` | #4465 | US-4500 |
 | 9 | `Problem.required` reçoit `correlation_id` | #4465 | US-4500 |
 | 10 | `putMyAvatar` : le corps entier se désigne par `/body` ; le README et `FieldProblem.pointer` ne disent plus d'exception | #4465 | US-4500 |
-| 11 | Descriptions des refus : 404 d'une tâche d'autrui (`getBackgroundTask`, `getBackgroundTaskResult`), 404 de `setHourlyRate` sur une année sans taux, défaut et 404 de `revision_id` (`getEstimateIndicators`, `getMissingRates`, `getRemainingIndicators`, par le paramètre `IndicatorsRevision`) | #4466 | US-4510 |
+| 11 | Descriptions des refus : 404 d'une tâche d'autrui (`getBackgroundTask`, `getBackgroundTaskResult`), 404 de `setHourlyRate` sur une année sans taux, défaut et 404 de `revision_id` (`getEstimateIndicators`, `getMissingRates`, `getRemainingIndicators`, par le paramètre nouveau `EstimateRevision`) | #4466 | US-4510 |
 | 12 | `undoLastChange`, `redoLastUndo` : 422 `PROJECT_HORIZON_EXCEEDED` déclaré, un exemple chacun | #4466 | US-4510 |
 | 13 | Retrait de `Conflict`, `ActiveFlag`, `ProjectSummary` et de l'exemple `grid_write_marked_refused.json` | #4467 | US-4460, US-4520 |
 | 14 | Exigés et nuls : `ActualCostLine.subproject_id`, `CostStructure.risk_id`, `EstimateLineFacet.resource_role_id` et `subproject_id`, `RateUpdateProposal.target_year`, `MissingRate.label`, `SubprojectBalance.label` ; exemples régénérés | #4467 | US-4520 |
@@ -504,7 +504,7 @@ voulu, pour rendre les trois codes du contrat là où le modèle engendré n'en 
 
 ## US-4460 — Le contrat d'EP-38, posé d'un bloc
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — modification du contrat, que les US suivantes tiennent au service
 - **opérations** : `updateRevision` (nouvelle), et toutes celles que « Opérations du contrat » nomme
 - **issue** : #6229

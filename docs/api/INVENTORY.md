@@ -7,7 +7,7 @@ les réponses en citent d'autres, comptées dans la couverture ci-dessous mais p
 dans le tableau.
 
 **182 opérations sur 140 chemins, dans 13 familles.**
-Le contrat cite **203 des 227 exigences** de la spécification.
+Le contrat cite **204 des 227 exigences** de la spécification.
 
 ## Système, métriques et traitements de fond
 
@@ -21,7 +21,7 @@ Le contrat cite **203 des 227 exigences** de la spécification.
 | GET | `/metrics` | Metrics in Prometheus format | WF-ADM-0130, WF-OBS-0010, WF-SEC-0010 |
 | GET | `/system/status` | System status screen | WF-ADM-0100, WF-ADM-0130, WF-ADM-0170, WF-EXP-0030, WF-OBS-0030 |
 | GET | `/tasks` | The caller's background tasks | WF-ARC-0090, WF-IHM-0080 |
-| GET | `/tasks/{task_id}` | Progress of a background task | WF-ARC-0090, WF-IHM-0080 |
+| GET | `/tasks/{task_id}` | Progress of a background task | WF-ADM-0110, WF-ARC-0090, WF-IHM-0080 |
 | GET | `/tasks/{task_id}/result` | Result of a background task | WF-ADM-0110, WF-ARC-0040, WF-ARC-0090, WF-DAT-0120 |
 
 ## Compte courant, préférences et avatar
@@ -284,7 +284,7 @@ Le contrat cite **203 des 227 exigences** de la spécification.
 
 ## Exigences que le contrat ne cite pas
 
-24 sur 227. Aucune n'est un oubli : ce sont celles qui n'ont pas de
+23 sur 227. Aucune n'est un oubli : ce sont celles qui n'ont pas de
 surface d'interface, et il vaut mieux qu'elles n'en aient pas.
 
 | Domaine | Exigences | Pourquoi aucune surface d'API |
@@ -296,4 +296,3 @@ surface d'interface, et il vaut mieux qu'elles n'en aient pas.
 | IHM | WF-IHM-0010, WF-IHM-0100, WF-IHM-0140 | Invariants d'interface : navigation, accessibilité, aide en ligne. Ils vivent dans le front. |
 | INTF | WF-INTF-0010, WF-INTF-0020, WF-INTF-0030, WF-INTF-0170 | Les trois usages d'acteurs décrivent le contenu des rôles prédéfinis, servi par le catalogue des permissions ; la règle de traduction vit dans le front. |
 | QUA | WF-QUA-0010, WF-QUA-0020, WF-QUA-0030, WF-QUA-0040, WF-QUA-0050, WF-QUA-0060, WF-QUA-0070, WF-QUA-0080 | Chaîne de vérification : tests, analyse statique, jeu de données, mesures. Elle s'exerce sur le contrat, elle n'y figure pas. |
-| REV | WF-REV-0110 | La base d'un différentiel et sa mise à jour (WF-REV-0110), ajoutées par la spécification 1.0.8 : les opérations qu'EP-08 écrit pour elles (US-3050) les servent, et leur citation au contrat reste à écrire (#4402). |

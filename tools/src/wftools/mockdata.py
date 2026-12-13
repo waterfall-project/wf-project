@@ -98,6 +98,7 @@ from wftools import (
     mockaudit,
     mockauditadmin,
     mockauditmanagers,
+    mockawaited,
     mockchronology,
     mockcomparisons,
     mockcore,
@@ -210,7 +211,8 @@ def named() -> dict[str, JsonObject]:
     exchanges of EP-33 (``mockimportfindings``) and of the free codes (``mockfreecodes``); the
     update of the amendment 2 (``mockrebase``); the own estimate of the risk 751 read as a
     differential (``mockownestimate``); an opportunity and its occurrence (``mockopportunity``);
-    the majors of the review (``mockreview``); the loaders' (``mockwitness*``, ``mockchronology``).
+    the majors of the review (``mockreview``); the examples awaited by the contract 1.6.0
+    (``mockawaited``); the loaders' (``mockwitness*``, ``mockchronology``).
     """
     marked = mocksnapshot.revisions(mockrates.categories())
     return {
@@ -246,6 +248,7 @@ def named() -> dict[str, JsonObject]:
         **mockrevisionminors.examples(),
         **mockdifferentials.examples(),
         **mockergonomics.examples(),
+        **mockawaited.examples(),
         **mockrebase.examples(),
         **mockownestimate.examples(),
         **mockopportunity.examples(),

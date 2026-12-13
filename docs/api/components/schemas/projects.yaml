@@ -714,17 +714,6 @@ ProjectCommandAvailability:
       description: Empty when the command is available.
       items: { $ref: '#/CommandCondition' }
 
-ProjectSummary:
-  type: object
-  required: [project_id, label, state]
-  properties:
-    project_id: { $ref: ../common.yaml#/Uuid }
-    label: { type: string }
-    code:
-      anyOf: [{ $ref: '#/ProjectCode' }, { type: 'null' }]
-      description: Null as long as it is not entered (WF-PRJ-0010).
-    state: { $ref: '#/ProjectState' }
-
 ProjectCode:
   type: string
   minLength: 1
@@ -735,10 +724,10 @@ ProjectCode:
     blank, free otherwise — dots and slashes included (`A.ABC.26001`). The WBS element of an
     actual cost line is compared whole with it and with the codes of the subprojects of the
     project, which Waterfall neither cuts nor supposes of any form (WF-CRE-0020; #3966). Shared
-    by reading and writing (`Project`, `ProjectSummary`, `ProjectCreate`, `ProjectUpdate`). A
-    write that does not respect it is refused with 422 `VALIDATION_FAILED`, `fields`
-    designating `/code`: empty, with `VALUE_REQUIRED`; made only of whitespace, like every
-    label, with `VALIDATION_FAILED`; too long, with `VALUE_TOO_LONG`,
+    by reading and writing (`Project`, `ProjectCreate`, `ProjectUpdate`). A write that does not
+    respect it is refused with 422 `VALIDATION_FAILED`, `fields` designating `/code`: empty,
+    with `VALUE_REQUIRED`; made only of whitespace, like every label, with `VALIDATION_FAILED`;
+    too long, with `VALUE_TOO_LONG`,
     `fields[].params.max_length` at `50`, the bound that every `VALUE_TOO_LONG` carries (J-02,
     #1796). A project recoded to the code of one of its subprojects is refused with
     `SUBPROJECT_CODE_INVALID`, on `/code`, without a parameter: a subproject never bears the code
