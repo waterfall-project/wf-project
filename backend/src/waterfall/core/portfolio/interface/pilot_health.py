@@ -63,15 +63,16 @@ def read_pilot_health(
 ) -> Document:
     """Give the signals of the projects of the scope read by ``reading``, by project then by code.
 
-    The projects in the order of their identifier, each one's signals in the order of the contract:
-    the review overdue, the risks not reviewed, no actual cost imported, then its overdue milestones
-    in the order of the plan. A project with no marked revision by the date gives none: there is no
-    last marking to judge. The view takes no node, so it refuses none.
+    The projects by label in code points then by identifier (#4507), each one's signals in the
+    order of the contract: the review overdue, the risks not reviewed, no actual cost imported, then
+    its overdue milestones in the order of the plan. A project with no marked revision by the date
+    gives none: there is no last marking to judge. The view takes no node, so it refuses none.
     """
     resolved = resolve_scope(session, asked, reading.at, counted=COUNTED, period=None)
     as_of = resolved.scope.as_of
-    identifiers = sorted(resolved.projects)
-    names = projects_named(session, identifiers)
+    names = projects_named(session, list(resolved.projects))
+    # By label in code points then identifier, as the other lists of the portfolio (#4507).
+    identifiers = sorted(resolved.projects, key=lambda each: (names[each][1], each))
     can_open = openable(session, identifiers, viewer)
     delay = read_reference_settings(session).max_weeks_between_reviews
     markings = marked_revisions_of(session, identifiers)

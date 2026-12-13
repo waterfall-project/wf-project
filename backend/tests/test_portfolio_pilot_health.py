@@ -67,6 +67,12 @@ WEEKS = 13
 RUNNING_LABEL = "Rénovation de la ligne 3"
 # The reference date of the milestones of the sentences under test.
 PASSED, TODAY, NEXT = "2026-05-01", "2026-06-03", "2026-07-01"
+CODES = (
+    "review_overdue",
+    "risks_not_reviewed",
+    "no_actual_cost_since_last_review",
+    "contractual_milestone_overdue",
+)
 LINEAGE = "01926f3a-7c00-7000-8000-000600000001"
 
 
@@ -240,7 +246,7 @@ def test_a_project_is_examined_while_it_is_in_progress_at_the_date_and_the_signa
 ) -> None:
     # À une date passée : on 14 April the project completed the next day is still In progress, and
     # as late as the other (43 days, six weeks and a day); the signals come by project, the
-    # projects in the order of their identifier, then by code.
+    # projects by label then identifier (#4507), then by code.
     body = health(api, fabrics, "as_of=2026-04-14")
     assert body["scope"]["project_count"] == 2
     reviews = signals_of(body, "review_overdue")
@@ -251,12 +257,33 @@ def test_a_project_is_examined_while_it_is_in_progress_at_the_date_and_the_signa
     assert {each["params"]["weeks_since_last_mark"] for each in reviews} == {6}
     keys = [(each["project_id"], each["code"]) for each in body["signals"]]
     projects = [project for project, _ in keys]
-    assert projects == sorted(projects)
+    labelled = [(each["project_label"], each["project_id"]) for each in body["signals"]]
+    assert labelled == sorted(labelled)
     assert [code for project, code in keys if project == projects[0]] == [
         "review_overdue",
         "no_actual_cost_since_last_review",
     ]
     assert health(api, fabrics, "as_of=2026-04-20")["scope"]["project_count"] == 1
+
+
+@pytest.mark.story("US-4530")
+def test_the_signals_come_by_project_label_in_code_points_then_identifier(
+    api: ContractClient, fabrics: Portfolio
+) -> None:
+    # Propre à l'US (#4507, décision du 2026-11-21) : the projects are ranked by label in Unicode
+    # code points — « Zèbre » after « Zulu », as « è » follows « u » there, which a locale
+    # collation would not do —, then by identifier; the signals of a project keep the order of
+    # their codes. Written after the fabrics, the two have later identifiers than theirs.
+    another_in_progress(api, fabrics, "Zèbre", "PRJ-4530-1")
+    another_in_progress(api, fabrics, "Zulu", "PRJ-4530-2")
+    body = health(api, fabrics)
+    labels = list(dict.fromkeys(each["project_label"] for each in body["signals"]))
+    assert labels == [RUNNING_LABEL, "Zulu", "Zèbre"]
+    keys = [(each["project_label"], each["project_id"]) for each in body["signals"]]
+    assert keys == sorted(keys)
+    for label in labels:
+        codes = [each["code"] for each in body["signals"] if each["project_label"] == label]
+        assert codes == sorted(codes, key=CODES.index)
 
 
 # --- The costs not imported ----------------------------------------------------------------------

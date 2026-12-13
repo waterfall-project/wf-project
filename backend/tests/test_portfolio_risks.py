@@ -310,6 +310,20 @@ def test_the_matrix_counts_each_identified_risk_once_in_the_cell_of_its_levels_o
     )
 
 
+@pytest.mark.story("US-4530")
+def test_the_points_of_the_matrix_come_by_project_label_in_code_points_then_declaration(
+    api: ContractClient, fabrics: Portfolio, owner: Engine
+) -> None:
+    # Propre à l'US (#4507, décision du 2026-11-21) : the points follow the label of their project
+    # in Unicode code points, then the order their risks were declared in; the service did so
+    # already, and the sentence holds it.
+    plant(owner, fabrics)
+    points = read(api, fabrics.stage.reader, f"?{AT}&{ALL}")["matrix"]["points"]
+    labels = [each["project_label"] for each in points]
+    assert len(set(labels)) == 3
+    assert labels == sorted(labels)
+
+
 @pytest.mark.requirement("WF-PTF-0090-A")
 def test_the_matrix_is_classed_on_the_bounds_of_the_day_not_on_those_of_the_marking(
     api: ContractClient, fabrics: Portfolio, owner: Engine
