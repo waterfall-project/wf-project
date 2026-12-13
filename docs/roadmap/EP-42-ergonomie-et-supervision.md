@@ -780,6 +780,10 @@ que lorsque j'ai une décision à prendre (#5675).
 - `WF-REV-0110-A` — « Une valeur changée à la fois dans le différentiel et dans la structure principale garde, après la mise à jour, celle du différentiel, et le compte rendu la nomme. » : une telle mise à jour n'est jamais appliquée d'office : son compte rendu est présenté, à confirmer.
 - écart : `WF-REV-0110-A` — « Une tâche que le différentiel modifie et que la structure principale a perdue depuis y figure, après la mise à jour, comme une tâche ajoutée. » : EP-08 le constate (US-3050) ; une telle mise à jour signale, et présente son compte rendu.
 - `WF-REV-0110-A` — « Une mise à jour qui laisserait une boucle de liaisons dans le différentiel est refusée et nomme le motif. » : une mise à jour refusée n'est pas appliquée d'office : la grille dit l'avenant à actualiser et nomme le motif.
+- `WF-REV-0110-A` — « Un différentiel à actualiser dont la mise à jour ne signale rien, ouvert, est
+  mis à jour sans confirmation, et sa grille présente ce que la structure principale a reçu ; celui
+  dont la mise à jour garde une valeur reste à actualiser jusqu'à la confirmation de son compte
+  rendu. » : ajouté par la spécification 1.0.14 (#5981) ; réalisé ici.
 - propre à l'US : à l'ouverture de la grille d'un avenant à actualiser de la révision en cours, par qui peut le mettre à jour, la mise à jour dont le compte rendu ne signale rien est appliquée sans confirmation, et la grille présente ce que le projet a reçu ; un avis dit qu'elle a eu lieu.
 - propre à l'US : à la contractualisation d'un avenant à actualiser, la même mise à jour est appliquée d'abord, puis le compte rendu de la fusion est présenté ; quand elle garde une valeur ou est refusée, la contractualisation n'aboutit pas et le dit, la mise à jour restant proposée.
 - propre à l'US : qui lit la grille sans pouvoir mettre l'avenant à jour le lit tel qu'il est, dit à actualiser ; une révision marquée n'est jamais mise à jour.

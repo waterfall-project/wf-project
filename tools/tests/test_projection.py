@@ -180,7 +180,7 @@ class TestTheDocument:
         text = projection.PROJECTION.read_text(encoding="utf-8")
         children = Counter(child for _parent, child in projection.arrows(text))
         below = [fn.code for fn in projection.read_functions() if "." in fn.code]
-        assert len(below) == 60
+        assert len(below) == 61
         assert {code: children[code] for code in below} == dict.fromkeys(below, 1)
         assert sum(children.values()) == len(below)
 

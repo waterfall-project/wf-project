@@ -482,3 +482,28 @@ def test_a_leaf_moved_under_a_function_by_the_arrows_is_a_leaf_of_it_whatever_it
     assert screens.confront(TREE, found, pages, {}) == [
         "FBS-4.9: a leaf of FBS-4.4 in the table, but not a leaf under it in the FBS"
     ]
+
+
+AHEAD = {"FBS-3.2.3": "moved by the specification; the menu follows by a lot"}
+
+
+def test_a_leaf_the_specification_moved_ahead_of_the_front_passes_under_the_function_it_had(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # FBS-3.2.3 drawn under FBS-4.4, as FBS-3.1.3 under FBS-3.5, the table not yet following.
+    moved = Function("FBS-3.2.3", "Calendriers", ("FBS-4", "FBS-4.4"))
+    tree = tuple(moved if fn.code == "FBS-3.2.3" else fn for fn in TREE)
+    assert screens.confront(tree, table(), app(), {}) == [
+        "FBS-3.2.3: a section of FBS-3.2 in the table, but not a leaf under it in the FBS"
+    ]
+    monkeypatch.setattr(screens, "AHEAD_OF_THE_FRONT", AHEAD)
+    assert screens.confront(tree, table(), app(), {}) == []
+
+
+def test_a_leaf_declared_ahead_of_the_front_that_the_table_follows_is_named(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(screens, "AHEAD_OF_THE_FRONT", AHEAD)
+    assert screens.confront(TREE, table(), app(), {}) == [
+        "FBS-3.2.3: declared ahead of the front, but the table follows the tree"
+    ]
