@@ -4,7 +4,14 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import type { Problem } from "@/api/problem";
 
-import { behindTheContract, example, type FakeAnswers, fakeClient, held } from "./fixtures";
+import {
+  behindTheContract,
+  example,
+  FAKE_CORRELATION,
+  type FakeAnswers,
+  fakeClient,
+  held,
+} from "./fixtures";
 
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
@@ -305,7 +312,7 @@ describe("behindTheContract", () => {
     );
     const nodes = await client.GET("/reference/org-nodes");
     expect(nodes.data).toBeUndefined();
-    expect(nodes.error).toEqual(NOT_FOUND.problem);
+    expect(nodes.error).toEqual({ ...NOT_FOUND.problem, correlation_id: FAKE_CORRELATION });
     expect(nodes.response.status).toBe(404);
     expect((await client.GET("/me")).data).toEqual(example("me"));
     expect(client.calls.map(({ route }) => route)).toEqual(["GET /reference/org-nodes", "GET /me"]);

@@ -4,7 +4,13 @@ import { describe, expect, it } from "vitest";
 
 import { CATALOGUES } from "@/i18n/catalogues";
 import { SessionLost } from "@/session/tokens";
-import { example, type FakeAnswer, fakeClient, refusedConnection } from "@/test/fixtures";
+import {
+  example,
+  FAKE_CORRELATION,
+  type FakeAnswer,
+  fakeClient,
+  refusedConnection,
+} from "@/test/fixtures";
 import { say } from "@/test/refusals";
 
 import {
@@ -83,7 +89,7 @@ describe("the decoder of an answer of the API", () => {
     } as const;
     expect(await writeTask({ problem: refusal })).toEqual({
       kind: "refused",
-      problem: refusal,
+      problem: { ...refusal, correlation_id: FAKE_CORRELATION },
       conflictingObjectId: null,
     });
   });
@@ -96,7 +102,7 @@ describe("the decoder of an answer of the API", () => {
     } as const;
     expect(await writeTask({ problem: stale })).toEqual({
       kind: "stale",
-      problem: stale,
+      problem: { ...stale, correlation_id: FAKE_CORRELATION },
       conflictingObjectId: null,
     });
   });
@@ -469,7 +475,7 @@ describe("the decoder of a background task", () => {
     );
     expect(outcome).toEqual({
       kind: "refused",
-      problem: { code: "NOT_FOUND", status: 404 },
+      problem: { code: "NOT_FOUND", status: 404, correlation_id: FAKE_CORRELATION },
       conflictingObjectId: null,
     });
   });
@@ -542,7 +548,7 @@ describe("a read a screen can do without, and says why when it is refused", () =
     expect(await workload(invalid)).toEqual({
       kind: "refused",
       refusal: REFUSALS[1],
-      problem: invalid.problem,
+      problem: { ...invalid.problem, correlation_id: FAKE_CORRELATION },
     });
     const forbidden = { problem: { code: "STATE_FORBIDS_OPERATION", status: 409 } } as const;
     expect(await workload(forbidden)).toMatchObject({ kind: "refused", refusal: REFUSALS[0] });

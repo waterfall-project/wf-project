@@ -41,7 +41,7 @@ export async function offTheWire(body: object): Promise<ProblemText> {
     fetch: () => Promise.resolve(wire),
   });
   const outcome = await decode(() => client.PATCH("/me/preferences", { body: {} }));
-  if (outcome.kind !== "refused") {
+  if (!("problem" in outcome)) {
     throw new Error("the body is decoded as a refusal");
   }
   return outcome.problem;

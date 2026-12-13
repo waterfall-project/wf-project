@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
 
-import { fakeClient } from "./fixtures";
+import { FAKE_CORRELATION, fakeClient } from "./fixtures";
 
 // In the document of the component tests: a client component uploads from there.
 describe("fakeClient, under a document", () => {
@@ -17,7 +17,11 @@ describe("fakeClient, under a document", () => {
       body: { file: "costs.csv", purpose: "import" },
       bodySerializer: () => form,
     });
-    expect(error).toEqual({ code: "FILE_TOO_LARGE", status: 413 });
+    expect(error).toEqual({
+      code: "FILE_TOO_LARGE",
+      status: 413,
+      correlation_id: FAKE_CORRELATION,
+    });
     const body = client.calls[0]?.body;
     expect(body).toBeInstanceOf(FormData);
     const file = body instanceof FormData ? body.get("file") : null;
