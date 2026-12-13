@@ -41,6 +41,7 @@ from waterfall.core.portfolio.interface import (
     PortfolioAsked,
     PortfolioReading,
     read_pilot_health,
+    scope,
 )
 from waterfall.core.projects.interface import Viewer
 from waterfall.core.revisions.interface import (
@@ -55,8 +56,10 @@ from waterfall.platform.logs import logging_context
 if TYPE_CHECKING:
     from realm import TestRealm
     from sqlalchemy import Engine
+    from sqlalchemy.orm import Session
     from support import ContractClient
 
+    from waterfall.core.projects.interface import ProjectAtDate, ProjectState
     from waterfall.platform.database import Database
 
 REQUIREMENT = "WF-PTF-0110-A"
@@ -288,21 +291,31 @@ def test_the_signals_come_by_project_label_in_code_points_then_identifier(
 
 @pytest.mark.story("US-4530")
 def test_two_projects_of_the_same_label_come_by_identifier(
-    api: ContractClient, fabrics: Portfolio
+    api: ContractClient, fabrics: Portfolio, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Propre à l'US (#4507) : the identifier breaks a tie of labels, the codes being distinct.
-    twins = {
+    # Propre à l'US (#4507): the identifier breaks a tie of labels, the codes being distinct. The
+    # projects reach the view in the order contrary to their identifiers (the reading of the
+    # states is given reversed), so that a tie left to the order of reading comes out otherwise
+    # than one broken by the identifier.
+    reader = scope.projects_in_states_on
+
+    def reversed_reading(
+        session: Session, states: list[ProjectState], before: datetime | None
+    ) -> dict[UUID, ProjectAtDate]:
+        return dict(reversed(reader(session, states, before).items()))
+
+    monkeypatch.setattr(scope, "projects_in_states_on", reversed_reading)
+    twins = [
         another_in_progress(api, fabrics, "Jumeau", "PRJ-4530-3"),
         another_in_progress(api, fabrics, "Jumeau", "PRJ-4530-4"),
-    }
+    ]
     body = health(api, fabrics)
-    found = list(
-        dict.fromkeys(
-            each["project_id"] for each in body["signals"] if each["project_label"] == "Jumeau"
-        )
-    )
-    assert sorted(found) == sorted(str(each) for each in twins)
-    assert found == sorted(found)
+    found = [each["project_id"] for each in body["signals"] if each["project_label"] == "Jumeau"]
+    # Each twin's signals are contiguous, the twins by identifier: the last created comes first.
+    by_project = [str(each) for each in sorted(twins)]
+    expected = [each for each in by_project for _ in range(found.count(each))]
+    assert sorted(set(found)) == by_project
+    assert found == expected
 
 
 # --- The costs not imported ----------------------------------------------------------------------

@@ -550,15 +550,21 @@ def test_two_roles_of_the_same_label_come_by_identifier(
     api: ContractClient, database: Database, fabrics: Portfolio
 ) -> None:
     # Propre à l'US (#4507) : the identifier breaks a tie of labels, the codes being distinct.
-    twins = [placed(database, code, THIRTY, None) for code in ("ZD", "ZE", "ZF")]
+    created = [placed(database, code, THIRTY, None) for code in ("ZD", "ZE", "ZF")]
+    # The identifiers are set in the order contrary to the creation, so that a tie left to the order
+    # of reading (the creation) comes out otherwise than one broken by the identifier.
+    twins = [UUID(int=3 - number) for number in range(3)]
     with database.transaction() as session:
-        session.execute(
-            update(ResourceRole).where(ResourceRole.id.in_(twins)).values(label="Rôle Jumeau")
-        )
+        for role, identifier in zip(created, twins, strict=True):
+            session.execute(
+                update(ResourceRole)
+                .where(ResourceRole.id == role)
+                .values(id=identifier, label="Rôle Jumeau")
+            )
     body = workload(api, fabrics)
     found = [each["resource_role_id"] for each in body["roles"] if each["label"] == "Rôle Jumeau"]
     assert sorted(found) == sorted(str(each) for each in twins)
-    assert found == sorted(found)
+    assert found == [str(each) for each in sorted(twins)]
 
 
 @pytest.mark.requirement("WF-REF-0070-A")
