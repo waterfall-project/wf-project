@@ -239,13 +239,12 @@ class RebasePlan:
     differential takes; ``kept_fields`` those it keeps against it (rule 1); ``added`` the tasks
     the main structure adds, ``removed`` those that leave the differential, in its order;
     ``kept`` the tasks the rules 2 and 3 keep, signalled; ``links`` the links the update leaves,
-    and ``link_changes`` what it does of each — its change, its pair, its fields — the fourth
-    rule's removal too, under ``removed``. ``nodes`` the
-    node of each task in the differential, given by the application as it writes (a task the main
-    structure adds takes a new one), empty while the report reads; ``conflicts`` those of the
-    differential before the application wrote its links (``kept``), read as it starts to write.
-    ``progressed`` the tasks of both whose state the main structure has otherwise, which the update
-    takes without signalling it.
+    and ``link_changes`` what it does of each — its change, its pair, its fields — the fourth rule's
+    removal too, under ``removed``. ``nodes`` the node of each task in the differential, given by
+    the application as it writes (a task the main structure adds takes a new one), empty while the
+    report reads; ``conflicts`` those of the differential before the application wrote its links
+    (``kept``), read as it starts to write. ``progressed`` the tasks of both whose state the main
+    structure has otherwise, which the update takes without signalling it.
     """
 
     base: Side

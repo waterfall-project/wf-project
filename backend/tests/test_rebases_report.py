@@ -4,12 +4,12 @@
 
 A read that writes nothing: what the update would carry from the main structure into the
 differential — tasks, lines and links added, updated with their fields, removed —, what the
-differential keeps against it by the four rules (three keep, ``kept``; the fourth removes a
-link, ``removed``), the reasons that refuse it, judged once
-on the differential the update leaves, and the counters of the two structures read; a structure that
-is not a differential out of date of the current revision has the 409 of its update. The three
-structures — the main one, the differential, its base — are matched by lineage. Every answer is
-checked against the contract (``ContractClient``), and the parts of the modules against its models.
+differential keeps against it by the four rules (three keep, ``kept``; the fourth removes a link,
+``removed``), the reasons that refuse it, judged once on the differential the update leaves, and the
+counters of the two structures read; a structure that is not a differential out of date of the
+current revision has the 409 of its update. The three structures — the main one, the differential,
+its base — are matched by lineage. Every answer is checked against the contract
+(``ContractClient``), and the parts of the modules against its models.
 """
 
 from dataclasses import replace
