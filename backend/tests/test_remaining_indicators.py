@@ -26,7 +26,8 @@ from nodes_support import Tree, opened
 from projects_support import PROJECTS, Scene, create
 from projects_support import scene as make_scene
 from remaining_support import Review, in_progress, line_named, review_marked
-from sqlalchemy import update
+from sqlalchemy import select, text, update
+from sqlalchemy.orm import Session
 
 from waterfall.core.cost_settings.interface import (
     CostCategoryDraft,
@@ -50,6 +51,7 @@ from waterfall.core.estimate.remaining.balancing import (
     distributed,
 )
 from waterfall.core.estimate.tables import EstimateLine
+from waterfall.core.indicators.tables import RevisionIndicator
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
 
@@ -609,6 +611,39 @@ def test_the_revision_named_is_read_else_the_current_one_else_the_last_one_marke
     last = indicators(api, stage)
     assert last["context"]["revision_id"] == reviewed.revision["revision_id"]
     assert (last["total"], last["delta_to_previous_revision"]) == ("550.00", "-50.00")
+
+
+@pytest.mark.requirement("WF-QUA-0010")
+@pytest.mark.usefixtures("reviewed")
+def test_a_document_kept_before_the_label_was_required_is_read_with_a_null_label(
+    api: ContractClient, stage: Scene, review: Review
+) -> None:
+    # « Chaque réponse est conforme au contrat » : contract 1.6.0 requires ``label`` of a
+    # ``SubprojectBalance``, null for ``unassigned``. A document kept before it holds no such key
+    # for ``unassigned``: the reading completes it, null, and never rewrites what was kept.
+    revision_id = UUID(review.tree.revision["revision_id"])
+    of_it = (RevisionIndicator.revision_id == revision_id) & (RevisionIndicator.kind == "remaining")
+    # The table refuses to change a marked row (trigger): the owner lifts it, to write the old form.
+    with Session(stage.owner) as session, session.begin():
+        document = session.scalars(select(RevisionIndicator.document).where(of_it)).one()
+        old = {
+            **document,
+            "by_subproject": [
+                {name: value for name, value in each.items() if name != "label" or value}
+                for each in document["by_subproject"]
+            ],
+        }
+        assert any("label" not in each for each in old["by_subproject"])
+        session.execute(text("ALTER TABLE revision_indicator DISABLE TRIGGER USER"))
+        session.execute(update(RevisionIndicator).where(of_it).values(document=old))
+        session.execute(text("ALTER TABLE revision_indicator ENABLE TRIGGER USER"))
+    body = indicators(api, stage, str(revision_id))
+    assert body["context"]["is_stored"] is True
+    assert balance(body, UNASSIGNED)["label"] is None
+    assert all("label" in each for each in body["by_subproject"])
+    with stage.database.transaction() as session:
+        kept = session.scalars(select(RevisionIndicator.document).where(of_it)).one()
+    assert "label" not in balance(kept, UNASSIGNED)
 
 
 @pytest.mark.requirement("WF-RAE-0020-A")

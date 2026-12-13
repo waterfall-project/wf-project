@@ -180,3 +180,17 @@ def remaining_document(found: RemainingIndicators) -> Document:
             else _money(found.delta_to_previous_revision)
         ),
     }
+
+
+def kept_remaining_document(kept: Document) -> Document:
+    """Read the document of the remaining a marking kept, in the shape the contract writes now.
+
+    A document kept before the contract 1.6.0 holds no ``label`` for the subproject ``unassigned``,
+    which the contract now requires, null: the key is completed so, and nothing else is invented
+    (no migration; the document kept is never rewritten). A document that carries it is returned
+    as it is.
+    """
+    balances = kept.get("by_subproject", [])
+    if all("label" in each for each in balances):
+        return kept
+    return {**kept, "by_subproject": [{"label": None, **each} for each in balances]}
