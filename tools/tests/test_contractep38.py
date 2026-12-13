@@ -449,10 +449,15 @@ def test_the_seven_fields_are_required_and_their_examples_carry_them() -> None:
     assert "target_year" in revisions["RateUpdateProposal"]["required"]
     assert "label" in indicators["MissingRate"]["required"]
     assert "label" in indicators["SubprojectBalance"]["required"]
+    # Required and null, the seven: the two the service always fills are nullable too.
+    null = {"type": "null"}
+    assert null in revisions["RateUpdateProposal"]["properties"]["target_year"]["anyOf"]
+    assert null in indicators["MissingRate"]["properties"]["label"]["anyOf"]
     assert fixture("rate_update_none")["target_year"] == 2026
     for name in ("structures", "structures_amendments", "amendment_created"):
         found = fixture(name)
-        for structure in found if isinstance(found, list) else [found]:
+        structures = cast("list[Entry]", found if isinstance(found, list) else [found])
+        for structure in structures:
             assert "risk_id" in structure, name
             assert (structure["risk_id"] is None) == (structure["kind"] != "risk"), name
     unassigned = [
