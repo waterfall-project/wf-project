@@ -613,7 +613,7 @@ def test_the_revision_named_is_read_else_the_current_one_else_the_last_one_marke
     assert (last["total"], last["delta_to_previous_revision"]) == ("550.00", "-50.00")
 
 
-@pytest.mark.requirement("WF-QUA-0010")
+@pytest.mark.requirement("WF-RAE-0020-A")
 @pytest.mark.usefixtures("reviewed")
 def test_a_document_kept_before_the_label_was_required_is_read_with_a_null_label(
     api: ContractClient, stage: Scene, review: Review

@@ -153,13 +153,13 @@ describe("the preparation of an amendment", () => {
     expect(client.calls).toEqual([]);
   });
 
-  it("tells the refusal of a revision no longer the current one, keeps the form and its label, and leads nowhere", async () => {
+  it("tells the refusal of a revision no longer a draft, keeps the form and its label, and leads nowhere", async () => {
     const client = serve({
       [CREATE]: {
         problem: {
           code: "STATE_FORBIDS_OPERATION",
           status: 409 as const,
-          params: { missing_condition: "revision_current" },
+          params: { missing_condition: "revision_draft" },
         },
       },
     });

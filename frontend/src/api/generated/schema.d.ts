@@ -3020,7 +3020,8 @@ export interface components {
         /** @description A labour category used by a pricing, without an hourly rate for a year (WF-DEV-0010): what `getMissingRates` lists, and what a non-computable amount names (`Computable.params.missing_rates`). */
         MissingRate: {
             cost_category_id: components["schemas"]["Uuid"];
-            label: string;
+            /** @description The label of the category, resolved on read. Always returned, and nullable as every field of #4467 that is required: the service always gives it a value. */
+            label: string | null;
             year: components["schemas"]["Year"];
         };
         /** @description A resource role named by a refusal, active or deactivated (`ProblemParams.resource_roles`). */
@@ -4639,8 +4640,8 @@ export interface components {
         };
         /** @description Rate difference proposed category by category at the creation of a revision, when its reference year differs from that of the previous revision. A category without a rate for the selected year keeps its previous rate, projected by the inflation rate (WF-REV-0060). The change or the withdrawal of the project's activity is presented the same way (WF-PRJ-0100, WF-REV-0060): the rate the revision keeps, in regard of the rate of the project's activity for its reference year — its own rate, failing it the default rate (WF-REF-0210) —, a category with neither keeping its rate; when the year and the activity change together, a single presentation, against the rates of the new activity for the new year (author's decision of 2026-12-06). */
         RateUpdateProposal: {
-            /** @description The reference year of the created revision (`Revision.reference_year`), for which the rates are proposed; the previous rates are those of the reference year of the revision of which it is the copy (WF-REV-0060). Under a change of the project's activity alone, the year does not change: it is the reference year of the current revision. A category that keeps its rate, with neither a rate of the year nor one of the activity to propose, is not listed. */
-            target_year: components["schemas"]["Year"];
+            /** @description The reference year of the created revision (`Revision.reference_year`), for which the rates are proposed; the previous rates are those of the reference year of the revision of which it is the copy (WF-REV-0060). Under a change of the project's activity alone, the year does not change: it is the reference year of the current revision. A category that keeps its rate, with neither a rate of the year nor one of the activity to propose, is not listed. Always returned, and nullable as every field of #4467 that is required: the service always gives it a value. */
+            target_year: components["schemas"]["Year"] | null;
             categories: {
                 cost_category_id: components["schemas"]["Uuid"];
                 /** @description The category's label, resolved on read, so that the screen joins nothing. */

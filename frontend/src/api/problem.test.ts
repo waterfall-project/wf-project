@@ -638,7 +638,12 @@ describe("a read refused for a component of the platform unavailable", () => {
   ] as const)(
     "throws an envelope 503 that names %s as unexpected, with its reference [WF-EXP-0040-A]",
     async (_, problem) => {
-      const read = me({ problem: { ...problem, correlation_id: "req-503" } });
+      const body = { ...problem, correlation_id: "req-503" };
+      const answer = Response.json(body, {
+        status: 503,
+        headers: { "content-type": "application/problem+json" },
+      });
+      const read = readOrFail("getMe", () => answering(() => Promise.resolve(answer)).GET("/me"));
       await expect(read).rejects.toBeInstanceOf(UnexpectedAnswer);
       await expect(read).rejects.toMatchObject({
         status: 503,

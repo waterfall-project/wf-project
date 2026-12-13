@@ -66,8 +66,15 @@ import type { components } from "./generated/schema";
 
 export { kindOf, type ProblemKind } from "./problem-kind";
 
-/** The error envelope of the contract (WF-ARC-0110). */
-export type Problem = components["schemas"]["Problem"];
+/**
+ * The error envelope of the contract (WF-ARC-0110), as the front handles it. The contract
+ * requires `correlation_id` of an answer of the API; a refusal the front makes itself — no
+ * session, a component down before the request leaves, a gateway answer without envelope — answers
+ * no request and has no identifier to give, and invents none: its `correlation_id` is absent.
+ */
+export type Problem = Omit<components["schemas"]["Problem"], "correlation_id"> & {
+  readonly correlation_id?: string;
+};
 
 /** A refusal by field of the envelope. */
 type FieldProblem = components["schemas"]["FieldProblem"];
@@ -512,8 +519,14 @@ export function settled<T>(outcome: Outcome<T>): Settled {
   return outcome.kind === "done" ? { kind: "done", data: null } : outcome;
 }
 
-/** The reference of a background task (WF-ARC-0090). */
-export type BackgroundTask = components["schemas"]["BackgroundTaskRef"];
+/**
+ * The reference of a background task (WF-ARC-0090), its motive as the front holds it: the
+ * envelope of the API, or the unexpected error the front stands in for a motive the API did not
+ * give, which has no correlation identifier.
+ */
+export type BackgroundTask = Omit<components["schemas"]["BackgroundTaskRef"], "problem"> & {
+  readonly problem: Problem | null;
+};
 
 /**
  * Call an operation that answers with a background task — one that starts it, or the read of
