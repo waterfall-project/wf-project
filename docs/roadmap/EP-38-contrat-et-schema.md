@@ -290,6 +290,23 @@ Tri du 2026-12-13 (décisions de l'auteur) :
   d'US-4550 — l'exemple est ajouté par US-4460/L3 #6248 (modification 30), et le test du front de
   l'écran du compte rendu le lit au lieu de construire la différence à la main.
 
+Mineurs des revues locales du 2026-12-12 et du 2026-12-13, tranchés le 2026-12-13 (décision de
+l'auteur) ; un lot ajouté, US-4510b #6468, sonnet, sans dépendance, pour ceux dont le lot est
+fusionné :
+
+- #6390 — test : la docstring de `same` et une comparaison en double dans
+  `test_estimate_indicators.py` (revue d'US-4510) — US-4510b #6468 ;
+- #6396 — test : un commentaire de `test_portfolio_pilot_health.py` sans espace avant les
+  deux-points (revue d'US-4530/L1) — US-4510b #6468 ;
+- #6385 — outil : le commentaire de tête de `service.yml` mêle deux durées et calque le français
+  (revue d'US-4490/L2) — US-4510b #6468 ;
+- #6419 — front : une conversion de type couvre tout le tableau du test des 503 hors contrat
+  (`problem.test.ts`, revue d'US-4460/L2) — US-4500 #6233 ;
+- #6420 — contrat : une ligne de la description de `getStructureRebaseReport` dépasse le repli
+  du bloc (revue d'US-4460/L2) — US-4460/L3 #6248 ;
+- #6402 — roadmap : le dernier critère d'US-4530 nommait `fromExample`, qui ne lit que des refus
+  (revue d'US-4530/L2) — critère reformulé ici, sans code.
+
 ## Conception
 
 Écrite au cadrage du 2026-12-11. EP-38 ne construit aucun module : il resserre le contrat, le schéma
@@ -754,7 +771,8 @@ d'une vue à l'autre, **afin de** retrouver un projet ou un rôle à la même pl
   `completed` ; un parcours joué contre le service lit, sur `states=completed`, la note « Les
   projets terminés sont sans effet sur … » (#1714) ;
 - propre à l'US : un exemple d'un import `refused` et un d'une tâche d'application d'import échouée
-  existent, et `import-screen.dom.test.tsx` les lit par `fromExample` (#4904).
+  existent, et `import-screen.dom.test.tsx` les lit par leur nom (`example`) (#4904 ; #6402,
+  décision de l'auteur du 2026-12-13).
 
 **Hors périmètre.** L'ordre des rôles par nœud d'organisation — écarté (US-4590).
 
