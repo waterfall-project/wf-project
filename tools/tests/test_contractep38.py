@@ -100,7 +100,13 @@ def test_the_version_is_1_6_0_and_each_modification_has_its_entry() -> None:
     ):
         entry = _decision(title)
         assert issue in entry, title
-        assert "décision" in entry.lower() or "Décision" in entry, title
+        assert "de l'auteur" in entry, title
+    # The reading of the revision by three operations was first the developer's; the author
+    # decided it on 2026-12-13, and the entry no longer calls it pending.
+    refusals = _decision("Les refus servis décrits")
+    assert "Décision de l'auteur du 2026-12-13" in refusals
+    assert "Décision du développeur" not in refusals
+    assert "à valider par" not in refusals
 
 
 def test_the_refusals_served_are_described() -> None:
