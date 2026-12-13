@@ -14,15 +14,17 @@ structure, a differential and its base (EP-08, "La base d'un différentiel et sa
 - **The update** (``RebasePlan``) carries what the main structure has received into the
   differential, without changing what the differential designates: a task the main structure adds
   enters it under its lineage, at its place — after the sibling that precedes it there —; a column
-  it changes is changed; a task it removes leaves it. Four rules say what it does not carry, each
-  signalled by a ``kept`` difference: a column both change keeps the differential's, the columns
+  it changes is changed; a task it removes leaves it. Four rules say what it does not carry: three
+  keep, each signalled by a ``kept`` difference, the fourth removes, signalled by a ``removed`` one
+  of the link: a column both change keeps the differential's, the columns
   named (1) — a parent the main structure gives a task under one the differential moved under it,
   which would close a loop, among them —; a task the differential modifies and the main structure
   removes stays, as an addition (2); a task the differential adds under a task that leaves stays,
   under the nearest ancestor that remains, or at the first level, and one it moves there goes
-  likewise, its parent named (3); a link the differential adds to a task that leaves goes (4),
-  judged on the differential the update leaves. A task the differential removes and the main
-  structure no longer has is not signalled.
+  likewise, its parent named (3); a link the differential adds to a task that leaves goes (4) —
+  ``removed``, not ``kept``: the update does not leave it —, judged on the
+  differential the update leaves. A task the differential removes and the main structure no longer
+  has is not signalled.
 - **The state of a task** — its progress, the day it started, the day it completed — is the
   project's: the differential never designates it, and the update gives each task of both the
   main structure's, which it does not signal, so that a task the project started since reads
@@ -499,8 +501,9 @@ def _linked(plan: RebasePlan) -> None:
             if both:
                 plan.links[pair] = structure[pair]
             else:
-                # Rule 4: a link the differential adds to a task that leaves goes.
-                plan.link_changes.append(("kept", pair, []))
+                # Rule 4: a link the differential adds to a task that leaves goes, and is said
+                # removed (US-4550), never kept: it is not in the differential the update leaves.
+                plan.link_changes.append(("removed", pair, []))
         elif both:
             plan.links[pair] = main[pair]
             plan.link_changes.append(("added", pair, []))

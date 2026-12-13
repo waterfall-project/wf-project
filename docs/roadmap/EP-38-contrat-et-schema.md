@@ -780,7 +780,7 @@ s'applique.
 
 ## US-4550 — Une liaison que la mise à jour d'un différentiel retire est dite retirée
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — compte rendu de mise à jour (#5526)
 - **opérations** : `rebaseCostStructure`, `getStructureRebaseReport`
 - **issue** : #6238
