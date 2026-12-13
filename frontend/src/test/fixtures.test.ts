@@ -180,6 +180,23 @@ describe("fakeClient", () => {
     expect(client.calls[0]).toMatchObject({ route: "PUT /users/{user_id}/activation", body });
   });
 
+  it("keeps the correlation identifier a refusal gives, and gives the fixed one only to a refusal without", async () => {
+    const own = "01926f3a-7c00-7000-8000-000000001308";
+    const client = fakeClient({
+      "PUT /users/{user_id}/activation": [
+        { problem: { code: "NOT_FOUND", status: 404, correlation_id: own } },
+        { problem: { code: "NOT_FOUND", status: 404 } },
+      ],
+    });
+    const call = () =>
+      client.PUT("/users/{user_id}/activation", {
+        params: { path: { user_id: USER } },
+        body: { is_active: false, lock_version: 1 },
+      });
+    expect((await call()).error).toMatchObject({ correlation_id: own });
+    expect((await call()).error).toMatchObject({ correlation_id: FAKE_CORRELATION });
+  });
+
   it("answers a deletion without a body", async () => {
     const client = fakeClient({ "DELETE /access-roles/{access_role_id}": { status: 204 } });
     const params = { path: { access_role_id: ROLE }, query: { lock_version: 1 } };

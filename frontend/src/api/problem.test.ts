@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { SessionLost } from "@/session/tokens";
 import {
+  behindTheContract,
   example,
   FAKE_CORRELATION,
   type FakeAnswer,
@@ -644,12 +645,13 @@ describe("a read refused for a component of the platform unavailable", () => {
   ] as const)(
     "throws an envelope 503 that names %s as unexpected, with its reference [WF-EXP-0040-A]",
     async (_, problem) => {
-      const body = { ...problem, correlation_id: "req-503" };
-      const answer = Response.json(body, {
-        status: 503,
-        headers: { "content-type": "application/problem+json" },
-      });
-      const read = readOrFail("getMe", () => answering(() => Promise.resolve(answer)).GET("/me"));
+      // `GET /me` declares no 503: the fake client serves it behind the contract. A component
+      // outside the enumeration of the contract, which the types refuse, is the point of one case.
+      const wire = { ...problem, correlation_id: "req-503" } as Parameters<
+        typeof behindTheContract
+      >[2];
+      const client = behindTheContract(fakeClient({ "GET /me": "me" }), "GET /me", wire);
+      const read = readOrFail("getMe", () => client.GET("/me"));
       await expect(read).rejects.toBeInstanceOf(UnexpectedAnswer);
       await expect(read).rejects.toMatchObject({
         status: 503,

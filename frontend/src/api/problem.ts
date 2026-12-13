@@ -67,14 +67,24 @@ import type { components } from "./generated/schema";
 export { kindOf, type ProblemKind } from "./problem-kind";
 
 /**
- * The error envelope of the contract (WF-ARC-0110), as the front handles it. The contract
- * requires `correlation_id` of an answer of the API; a refusal the front makes itself — no
- * session, a component down before the request leaves, a gateway answer without envelope — answers
- * no request and has no identifier to give, and invents none: its `correlation_id` is absent.
+ * The error envelope an answer of the API carries (WF-ARC-0110): the schema of the contract, which
+ * requires `correlation_id`. A refusal the front gives as served builds it whole.
  */
-export type Problem = Omit<components["schemas"]["Problem"], "correlation_id"> & {
-  readonly correlation_id?: string;
+export type ServedProblem = components["schemas"]["Problem"];
+
+/**
+ * A refusal the front makes itself — no session, a component down before the request leaves, a
+ * gateway answer without envelope, a motive the API did not give, an envelope whose reference has
+ * not the form of the contract. It answers no request, has no identifier to give, and invents
+ * none: `correlation_id` is absent, and cannot be given, so that no served refusal is mistaken for
+ * it.
+ */
+export type LocalProblem = Omit<ServedProblem, "correlation_id"> & {
+  readonly correlation_id?: undefined;
 };
+
+/** The refusal of an `Outcome`, as the front handles it: served, or of its own making. */
+export type Problem = ServedProblem | LocalProblem;
 
 /** A refusal by field of the envelope. */
 type FieldProblem = components["schemas"]["FieldProblem"];
@@ -502,7 +512,7 @@ export async function decodeOrLost<T>(call: () => Promise<Answer<T>>): Promise<O
 export async function decode<T>(call: () => Promise<Answer<T>>): Promise<Outcome<T>> {
   const outcome = await decodeOrLost(call);
   if (outcome.kind === "lost") {
-    const problem: Problem = { code: "SESSION_REQUIRED", status: 401 };
+    const problem: LocalProblem = { code: "SESSION_REQUIRED", status: 401 };
     return { kind: "signed_out", problem, conflictingObjectId: null };
   }
   return outcome;

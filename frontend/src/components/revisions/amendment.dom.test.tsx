@@ -17,6 +17,7 @@ import { TaskPanel, TasksButton, TaskTracker } from "@/components/tasks/task-tra
 import { CATALOGUES } from "@/i18n/catalogues";
 import { expectAccessible } from "@/test/axe";
 import { example, type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
+import { fromExample } from "@/test/refusals";
 import { closeTasks, tasksRegion } from "@/test/task-panel";
 
 import { MergeAmendmentCommand, MergeReportBody } from "./merge-amendment-command";
@@ -153,16 +154,13 @@ describe("the preparation of an amendment", () => {
     expect(client.calls).toEqual([]);
   });
 
-  it("tells the refusal of a revision no longer a draft, keeps the form and its label, and leads nowhere", async () => {
-    const client = serve({
-      [CREATE]: {
-        problem: {
-          code: "STATE_FORBIDS_OPERATION",
-          status: 409 as const,
-          params: { missing_condition: "revision_draft" },
-        },
-      },
-    });
+  it("tells the refusal of a revision no longer the current one, keeps the form and its label, and leads nowhere", async () => {
+    const refusal = {
+      code: "STATE_FORBIDS_OPERATION",
+      params: { missing_condition: "no_current_revision" },
+    } as const;
+    fromExample("current_revision_exists", refusal);
+    const client = serve({ [CREATE]: { problem: { ...refusal, status: 409 as const } } });
     open(<RevisionCommands revision={example("revision") as Revision} context={CONTEXT} />);
     await userEvent.click(screen.getByRole("button", { name: "Préparer un avenant" }));
     const form = screen.getByRole("form", { name: "Préparer un avenant" });

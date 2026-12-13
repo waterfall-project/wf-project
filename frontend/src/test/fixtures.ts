@@ -17,7 +17,8 @@ import { join } from "node:path";
 
 import { API_PREFIX, type ApiClient, type Bearer, createApiClient } from "@/api/client";
 import type { Examples } from "@/api/generated/examples";
-import type { components, paths } from "@/api/generated/schema";
+import type { paths } from "@/api/generated/schema";
+import type { ServedProblem } from "@/api/problem";
 
 // From the directory of this file: under a document, `import.meta.url` is not a file URL.
 const FIXTURES = join(import.meta.dirname, "../../../fixtures/api/");
@@ -54,12 +55,12 @@ export type Route = {
 }[keyof paths];
 
 /**
- * The error envelope of a test (WF-ARC-0110): the contract's, whose `correlation_id` the test
- * need not give — the fake client adds the one of `FAKE_CORRELATION`, as the service gives one to
- * each of its answers, unless the test gives its own.
+ * The error envelope of a test (WF-ARC-0110): the one the API serves (`ServedProblem`), whose
+ * `correlation_id` the test need not give — the fake client adds the one of `FAKE_CORRELATION`, as
+ * the service gives one to each of its answers, unless the test gives its own.
  */
-export type Problem = Omit<components["schemas"]["Problem"], "correlation_id"> & {
-  readonly correlation_id?: string;
+export type Problem = Omit<ServedProblem, "correlation_id"> & {
+  readonly correlation_id?: string | undefined;
 };
 
 /** The correlation identifier the fake client gives an envelope that has none (WF-OBS-0020). */

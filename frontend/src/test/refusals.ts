@@ -40,9 +40,9 @@ export async function offTheWire(body: object): Promise<ProblemText> {
     address: "http://api.invalid",
     fetch: () => Promise.resolve(wire),
   });
+  // Any operation does: the decoder reads the answer, not the route — the one that needs no
+  // parameter of the path, and answers a 409 in the contract, is enough.
   const outcome = await decode(() => client.PATCH("/me/preferences", { body: {} }));
-  if (!("problem" in outcome)) {
-    throw new Error("the body is decoded as a refusal");
-  }
+  expect.assert("problem" in outcome, "the body is decoded as a refusal");
   return outcome.problem;
 }
