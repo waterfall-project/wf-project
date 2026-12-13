@@ -255,6 +255,19 @@ describe("the list of the projects of the portfolio", () => {
     expect(progressing[7]).toHaveTextContent(`502${NARROW}799,00`);
   });
 
+  it("leaves the win probability of a project that is not an offer empty, as the contract has it null, and says it for the offers [WF-PTF-0040-A] [US-4530]", () => {
+    // The example of the volume carries many projects that are no offer, their probability null
+    // (#4137): the cell is empty, like any other null column, never "0 %" or a dash.
+    const others = LIST.items.filter((project) => project.state !== "pricing");
+    expect(others.length).toBeGreaterThan(0);
+    expect(others.every((project) => project.win_probability === null)).toBe(true);
+    render(projectsGrid());
+    expect(cellsOf("PRJ-003")[5]?.textContent).toBe("");
+    expect(cellsOf("PRJ-001")[5]?.textContent).toBe("");
+    expect(cellsOf("PRJ-002")[5]).toHaveTextContent("40 %");
+    expect(within(grid()).queryByText("0 %")).toBeNull();
+  });
+
   it("makes of the activity of a project neither a column nor a filter of the grid [US-4170] [US-4180]", () => {
     // Un projet qui porte une activité : sans lui, ce test négatif n'aurait aucune sonde.
     const carrying = {
