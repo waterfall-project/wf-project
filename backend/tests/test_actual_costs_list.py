@@ -332,6 +332,17 @@ def test_a_line_names_its_subproject_by_its_code_and_its_label(
     assert held["audit"]["created_by"]["user_id"] == str(stage.manager.user_id)
 
 
+def test_a_line_of_no_subproject_carries_its_subproject_null_and_never_omits_it(
+    api: ContractClient, stage: Scene
+) -> None:
+    # CTB-09 (US-4520): ``ActualCostLine.subproject_id`` is required and null for a line charged
+    # to the project alone, a line the service always returns with it.
+    bring(stage, [line("FA-3", None)])
+    [alone] = read(api, stage)["items"]
+    assert "subproject_id" in alone
+    assert alone["subproject_id"] is None
+
+
 @pytest.mark.requirement("WF-CRE-0040-A")
 def test_a_period_reversed_and_an_unknown_subproject_are_refused_on_their_parameter(
     api: ContractClient, stage: Scene

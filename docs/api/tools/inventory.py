@@ -8,7 +8,8 @@ One row per operation, with the requirements its own summary and description cit
 coverage: how many requirements of the specification the contract cites, and
 which ones it does not, with for each domain the reason it has no reason to.
 
-Fails when an operation cites no requirement and is not declared below as one
+Fails when a component of the contract — schema, response, parameter, example — is referred to
+by nothing (CTA-07); when an operation cites no requirement and is not declared below as one
 that realises none, so that the traceability rule is checked and not merely asked
 for in CONTRIBUTING; and, before writing anything, when a file of `paths/` is no
 declared family, or a declared family has no file, so that no operation escapes it.
@@ -24,6 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import yaml
 from wftools import projection
 
 if TYPE_CHECKING:
@@ -171,6 +173,105 @@ def unreferenced_paths() -> list[str]:
     )
 
 
+COMPONENT_FILES = (
+    "components/common.yaml",
+    "components/responses.yaml",
+    "components/parameters.yaml",
+)
+"""The files of components besides `components/schemas/`: each top-level key is a component."""
+
+
+NOT_EXAMPLES: dict[str, str] = {
+    "project_state_transitions.json": "the chronology of the states of a project, read by the "
+    "tests of the service and of the front",
+    "witness_costs.json": "the witness of the costs, read by the tests of the importers",
+    "witness_lines.json": "the witness of the lines of an estimate, read by the tests",
+    "witness_risks.json": "the witness of the risks, read by the tests",
+    "witness_structures.json": "the witness of the structures, read by the tests",
+    "witness_tasks.json": "the witness of the tasks, read by the tests",
+}
+"""The files of `fixtures/api/` that are data of the tests, no example of the contract."""
+
+
+def _component_files() -> list[Path]:
+    """Return the files whose top-level keys are components, relative to nothing: absolute."""
+    return [
+        *(ROOT / name for name in COMPONENT_FILES),
+        *sorted((ROOT / "components" / "schemas").glob("*.yaml")),
+    ]
+
+
+def _references(node: object) -> Iterator[str]:
+    """Yield every `$ref` value found under a parsed YAML node."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "$ref" and isinstance(value, str):
+                yield value
+            else:
+                yield from _references(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _references(value)
+
+
+def _target(source: Path, reference: str) -> tuple[Path, str | None]:
+    """Return the file a reference points to and the first segment of its pointer, if any."""
+    location, _, pointer = reference.partition("#")
+    target = (source.parent / location).resolve() if location else source.resolve()
+    first = pointer.lstrip("/").split("/")[0].replace("~1", "/").replace("~0", "~")
+    return target, first or None
+
+
+def unreferenced_components() -> list[str]:
+    """Return the schemas, responses, parameters and examples that nothing refers to.
+
+    A component nothing refers to is dead weight the contract carries, lints, bundles and
+    generates a model of (CTA-07, CTB-14): `Conflict`, `ActiveFlag` and `ProjectSummary` stayed
+    so for months. What counts is what the root reaches: the operations of `paths/`, then, from
+    each component reached, the components it refers to. A component only another dead
+    component refers to is dead too. An example is a file of `fixtures/api/`, cited by a `$ref`
+    to its file.
+    """
+    parsed: dict[Path, dict[str, object]] = {}
+    for path in _component_files():
+        if not path.exists():
+            continue
+        loaded = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        parsed[path.resolve()] = {str(k): v for k, v in loaded.items()}
+    roots = [
+        ROOT / "openapi.yaml",
+        *(path for path in sorted((ROOT / "paths").rglob("*.yaml")) if not _hidden(path)),
+    ]
+    pending: list[tuple[Path, object]] = [
+        (path, yaml.safe_load(path.read_text(encoding="utf-8"))) for path in roots
+    ]
+    reached: set[tuple[Path, str]] = set()
+    cited: set[Path] = set()
+    while pending:
+        source, node = pending.pop()
+        for reference in _references(node):
+            target, name = _target(source, reference)
+            if target.suffix == ".json":
+                cited.add(target)
+            elif name is not None and (target, name) not in reached and target in parsed:
+                reached.add((target, name))
+                pending.append((target, parsed[target].get(name)))
+    dead = [
+        f"{path.relative_to(ROOT.resolve()).as_posix()} {name} is referred to by nothing"
+        for path, components in parsed.items()
+        for name in components
+        if (path, name) not in reached
+    ]
+    fixtures = (ROOT / ".." / ".." / "fixtures" / "api").resolve()
+    dead += [
+        f"fixtures/api/{path.relative_to(fixtures).as_posix()} is referred to by nothing"
+        for path in sorted(fixtures.rglob("*.json"))
+        if path.resolve() not in cited
+        and path.relative_to(fixtures).as_posix() not in NOT_EXAMPLES
+    ]
+    return sorted(dead)
+
+
 def own_words(body: str) -> str:
     """Return what an operation says of itself: its summary and its whole description.
 
@@ -289,7 +390,7 @@ def main() -> int:
         print(f"  ! family and path file do not match: {name}", file=sys.stderr)
     if unknown:
         return 1
-    loose = unreferenced_paths()
+    loose = unreferenced_paths() + unreferenced_components()
     for message in loose:
         print(f"  ! {message}", file=sys.stderr)
     if loose:

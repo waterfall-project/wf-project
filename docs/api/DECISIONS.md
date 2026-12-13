@@ -15130,7 +15130,10 @@ le schéma `ProjectSummary`, qu'aucun `$ref` ne citait, sont retirés, avec l'ex
 (`wftools.mockrefusals`). Les descriptions qui les nommaient ne les nomment plus : `Forbidden` dit
 qu'un état est un 409 `STATE_FORBIDS_OPERATION` comme les conventions du contrat le disent,
 `ProjectCode` n'est plus partagé qu'entre `Project`, `ProjectCreate` et `ProjectUpdate`. Le contrôle
-de l'inventaire, qui échouera sur un composant que rien ne référence, vient avec US-4520. Écartés :
+de l'inventaire, qui échoue sur un composant que rien ne référence — schéma, réponse, paramètre ou
+exemple de `fixtures/api/`, un composant que seul un composant mort référence l'étant aussi —, est
+venu avec US-4520 (`docs/api/tools/inventory.py`) ; les six fichiers de `fixtures/api/` qui sont des
+témoins de tests et non des exemples (`witness_*`, `project_state_transitions.json`) y sont déclarés. Écartés :
 les garder ; les retirer sans contrôle.
 
 ### La phrase du §4.6.2 sous quatre listes (US-4460/L1, #4467)

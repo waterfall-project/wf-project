@@ -212,6 +212,18 @@ def test_the_first_revision_is_born_current_with_its_main_structure_alone(
     assert (read.status_code, read.json()) == (200, revision)
 
 
+def test_a_structure_that_is_no_own_estimate_carries_its_risk_null_and_never_omits_it(
+    api: ContractClient, stage: Scene
+) -> None:
+    # CTB-09 (US-4520): ``CostStructure.risk_id`` is required, null for every kind but an own
+    # estimate, and the service always returns it.
+    revision = open_revision(api, stage)
+    [main] = structures(api, stage, revision["revision_id"])
+    assert main["kind"] == "main"
+    assert "risk_id" in main
+    assert main["risk_id"] is None
+
+
 def test_the_description_given_at_the_opening_is_kept_on_the_current_revision(
     api: ContractClient, stage: Scene
 ) -> None:

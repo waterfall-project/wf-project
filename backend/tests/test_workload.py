@@ -183,7 +183,8 @@ def test_each_role_shows_its_capacity_and_a_month_over_it_is_in_alert(site: Site
 @pytest.mark.requirement("WF-DEV-0070-A")
 def test_a_role_deactivated_appears_only_if_the_lines_employ_it(site: Site) -> None:
     # « La capacité de chaque rôle est affichée. » : « pour chaque rôle employé » — a deactivated
-    # role the lines employ keeps its capacity; one they do not employ is not listed.
+    # role the lines employ keeps its capacity; one they do not employ is not listed (CTB-13,
+    # ``WorkloadPlan.roles``: the active roles and the deactivated ones the revision employs).
     unused = add_role(site.stage.database, "OLD", WORKED_DAYS)
     site.labour(site.task("Câblage"), "352")
     with site.stage.owner.begin() as connection:

@@ -712,7 +712,7 @@ toujours les mêmes, **afin de** rendre un refus sans cas particulier.
 
 ## US-4520 — Les descriptions du contrat disent ce qui est servi, et un champ sans valeur est nul, jamais absent
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — descriptions et formes du contrat (#4467, #4669, #5839)
 - **opérations** : `listStartableTasks`, `getMissingRates`, `listTimelines`, `listCostStructures`,
   `getProjectWorkload`, `listActualCosts`, `getRateUpdateProposal`, `rebaseCostStructure`
