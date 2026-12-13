@@ -15238,6 +15238,147 @@ WF-REV-0110 n'est citée que par ces deux descriptions de schéma, aucune opéra
 citées de `INVENTORY.md` disparaît donc sans que la couverture par les opérations existe. La
 citation par les opérations reste à #4402 (EP-36), et `REASONS["REV"]` de `inventory.py` avec elle.
 
+### Les bornes de la matrice des risques (US-4460/L2, #4464)
+
+BRC-05, décision de l'auteur au cadrage d'EP-38 (2026-12-11) : corrigé par US-4470, le contrat par
+ce lot. Chaque borne de probabilité de `RiskMatrixSettings` est dans ]0, 1[ (`RiskProbabilityBound`,
+le motif de `IndexThreshold`), chaque borne de gravité strictement positive (`RiskSeverityBound`) :
+une borne hors de là laisserait un niveau qu'aucun risque n'atteint, depuis qu'EP-08 classe les
+risques sur ces bornes. Le refus est celui que la proposition de la revue nomme, 422 au rang de la
+borne, `VALUE_OUT_OF_RANGE`, sans paramètre : l'intervalle est ouvert et n'a pas de plus petite
+valeur admise à nommer, comme `THRESHOLD_NOT_BETWEEN_ZERO_AND_ONE` d'un seuil. Écartés :
+`fields[].params.minimum` à `0`, qui dirait admise une valeur refusée ; un code nouveau, que rien ne
+demande. Le modèle engendré du service refuse désormais une telle borne avant la route, par le motif ;
+le code par champ que le contrat dit vient avec US-4470.
+
+### L'effectif d'un rôle borné (US-4460/L2, #4464)
+
+BRC-06, décision de l'auteur au cadrage d'EP-38 (2026-12-11) : corrigé par US-4470, le contrat par
+ce lot. `RoleCapacityWrite.headcount` reçoit un motif : deux décimales au plus, un zéro final ne
+comptant pas, comme `ProjectRatio` le fait pour ses quatre décimales, et dix chiffres au plus avant
+le point, la précision commune des décimaux du service (`MOST_WHOLE_DIGITS`,
+`platform/decimals.py`). Le signe reste admis par le motif, pour que l'effectif négatif garde son
+refus propre, `VALUE_OUT_OF_RANGE` et `minimum` à `0`. Un effectif hors du motif est refusé par 422
+`VALIDATION_FAILED` sur `/capacity/headcount`, sans paramètre, comme une grandeur réestimée au-delà
+des décimales de sa colonne (US-4040) : jamais par l'échec de la base. Écarté : compter les
+décimales telles qu'écrites, qui refuserait `0.250`, que la colonne garde `0.25`.
+
+### Le motif d'une exclusion et le poste d'une ligne de coût (US-4460/L2, #4464)
+
+BRC-08, décision de l'auteur au cadrage d'EP-38 (2026-12-11) : corrigé par US-4470, le contrat par
+ce lot. `ScopeExclusion.reason` est borné à 1 000 caractères, comme tout motif (« 10 000 caractères
+pour une description, 1 000 pour un motif ») : au-delà, 422 `VALUE_TOO_LONG`, `max_length` à `1000`.
+`ActualCostLine.document_item` est décrit et borné à 200 caractères, la borne de la pièce
+(`DOCUMENT_NUMBER_LENGTH`) : un poste plus long est rejeté à l'import comme une pièce trop longue,
+`column` à `document_item` (`Problem.params`).
+
+### `payment_delay_days` borné à 3 650 jours (US-4460/L2, #4464)
+
+CTB-04, décision de l'auteur au cadrage d'EP-38 (2026-12-11), sur la proposition du cadreur : dix ans de
+délai. `EstimateLineWrite`, `EstimateLineUpdate` et `EstimateLineFacet` reçoivent `maximum: 3650` ;
+au-delà, 422 `VALUE_OUT_OF_RANGE` sur `/payment_delay_days`, `fields[].params.maximum` à `3650`
+(`Problem.params` le dit dans la liste des `maximum`). Corrigé par US-4470. Écarté : la borne de
+l'entier de la base, qui ne dit rien à l'utilisateur ; 36 500, la proposition de la revue.
+
+### Les textes libres bornés : 10 000 pour une description, 1 000 pour un motif (US-4460/L2, #4464)
+
+CTB-05, décision de l'auteur au cadrage d'EP-38 (2026-12-11) : corrigé par US-4470, le contrat par
+ce lot. `maxLength: 10000` sur la description d'un projet (`Project`, `ProjectCreate`,
+`ProjectUpdate`), d'une révision (`Revision`, `RevisionCreate`, `RevisionMark`, `StructureMerge`,
+`CurrentRevisionMark`), d'une tâche (`TaskFacet`, `TaskFacetWrite`, `TaskFacetUpdate`) et d'un
+risque, et sur ses notes d'atténuation (`Risk`, `RiskWrite`, `RiskUpdate`) ; `maxLength: 1000` sur
+les motifs : celui d'une sortie (`ProjectExit.reason`, `StateTransition.reason`,
+`AuditParams.reason`), d'une exclusion (`ScopeExclusion.reason`, `ActualCostLine.excluded_reason`)
+et d'une réestimation (`RemainingUpdate.reason`, `EstimateLineFacet.remaining_reason`). Les
+lectures portent la borne de l'écriture, comme les libellés. Au-delà, 422 `VALUE_TOO_LONG` et son
+`max_length`. Écartés : 5 000 et 500 ; 50 000 et 1 000.
+
+### Les listes d'écriture bornées : 500 éléments, 100 prédécesseurs (US-4460/L2, #4464)
+
+CTB-06, décision de l'auteur au cadrage d'EP-38 (2026-12-11), sur la proposition du cadreur : la taille
+d'une page (`limit` vaut 500 au plus), et bien au-delà de ce qu'un planning réel lie à une tâche.
+`maxItems: 500` sur `WorkBreakdown.work_packages`, `WorkPackage.order_items`,
+`OrderItem.deliverables`, `RateUpdateApply.cost_category_ids`, `NodeMove.node_ids` et `entries`
+de `setNodeTracking`, la seule liste d'écriture écrite en ligne dans les chemins ;
+`maxItems: 100` sur `PredecessorsReplace.predecessors`. Au-delà, la liste est refusée par 422
+`VALUE_TOO_LONG` sur son pointeur, `max_length` le nombre admis, comme `ContributorsWrite`
+(#2162). Corrigé par US-4470. Le collage n'en reçoit pas (`previewPaste`, `PastePreview.rows`) :
+il est borné par la taille du corps (entrée suivante).
+
+### La borne d'un corps JSON, dite une fois (US-4460/L2, #4464)
+
+CTC-03, décision de l'auteur au cadrage d'EP-38 (2026-12-11), « Une borne du corps JSON dans le
+service, dite une fois au README » : le README du contrat dit, parmi ses conventions, qu'un corps
+JSON au-delà de 12 Mo — la borne que le serveur du front applique déjà — est refusé par 413
+`FILE_TOO_LARGE`, qu'il annonce sa taille ou non, pour toute écriture ; les dépôts de fichiers
+gardent leurs bornes. `previewPaste` garde son 413 déclaré, dont la réponse partagée
+`PayloadTooLarge` dit maintenant les deux cas. Le service le rend avec US-4480. Écartés : le 413
+déclaré sur chaque écriture ; un `maxItems` sur `PastePreview.rows` à la place.
+
+### Les paramètres d'un refus typés (US-4460/L2, #4465)
+
+CTA-04, décision de l'auteur au cadrage d'EP-38 (2026-12-11) : corrigé par US-4500, le contrat par
+ce lot. `ProblemParams` déclare et type les quatre paramètres que `Problem.params` décrivait en
+prose : `missing_condition` (`CommandCondition`), `missing_permission` (`PermissionCode`),
+`expected_lock_version` (`LockVersion`) et `component` (`PlatformComponent`). Propriétés
+facultatives, ajout compatible ; chaque valeur que les exemples portent est déjà une valeur de son
+énumération. Le client engendré les lit sans transtypage.
+
+### `correlation_id` exigé dans `Problem` (US-4460/L2, #4465)
+
+CTA-05, décision de l'auteur au cadrage d'EP-38 (2026-12-11), « `correlation_id` exigé et `/body`
+pour l'avatar, en version mineure » : `Problem.required` reçoit `correlation_id`, que le service rend
+déjà partout et que chaque exemple d'un refus porte. Corrigé par US-4500, qui l'éprouve sur les refus
+que l'intergiciel rend avant la route. Écarté : le réserver à un contrat 2.0, comme la ventilation du
+2026-11-21 le notait — le front et le service se livrent ensemble et le contrat n'a aucun client
+extérieur (précédent du `1.1.0` d'EP-29).
+
+### Le corps entier d'un avatar se désigne par `/body` (US-4460/L2, #4465)
+
+CTA-06, même décision de l'auteur : `putMyAvatar` désigne le corps entier d'une image refusée par
+`/body`, comme `uploadChunk`, et non plus par le pointeur vide ; `FieldProblem.pointer` le dit et ne
+connaît plus d'exception, le README n'en disait pas. L'exemple `avatar_not_image` suit, engendré de
+nouveau (`wftools.mockadminrefusals`). Le service rend encore `""` jusqu'à US-4500.
+
+### Exigés et nuls : sept champs toujours rendus (US-4460/L2, #4467)
+
+CTB-09, décision de l'auteur au cadrage d'EP-38 (2026-12-11) : corrigé par US-4520, le contrat par
+ce lot. Sont exigés `ActualCostLine.subproject_id`, `CostStructure.risk_id`,
+`EstimateLineFacet.resource_role_id` et `subproject_id`, nuls quand ils n'ont pas de valeur — le
+rôle d'une ligne hors main-d'œuvre est nul, et non plus absent —, `SubprojectBalance.label`, nul
+pour `unassigned` ; `RateUpdateProposal.target_year` et `MissingRate.label` le sont aussi, exigés
+et nuls comme les cinq autres, ainsi que la conception d'EP-38 les nomme, bien que le service les
+rende toujours avec une valeur (décision du livreur du 2026-12-13). Le client engendré ne traite plus
+qu'une absence. Les exemples suivent : `risk_id` nul sur les structures principales
+et les différentiels écrits à la main (`structures`, `structures_amendments`,
+`structures_without_tasks`, `structures_estimator`, `amendment_created`), `target_year` dans
+`rate_update_none`, le libellé nul de `unassigned` engendré de nouveau (`wftools.mockindicators`).
+
+### Les deux compositions de la sortie d'un projet, exclusives (US-4460/L2, #3746)
+
+Décision de l'auteur du 2026-11-17 (option 1), reportée à EP-38 le 2026-11-22 et reprise au cadrage
+(2026-12-11) : corrigé par US-4540, le contrat par ce lot. `CurrentRevisionMark` et
+`CurrentRevisionAbandon` se ferment (`additionalProperties: false`) : chacune exige `action`, avec
+sa constante, et refuse ce qu'elle ne déclare pas — un nom de version envoyé avec `abandon` est
+refusé —, de sorte qu'une valeur ne satisfait qu'une branche, celle que son `action` nomme ; le
+`discriminator` existant le dit au client engendré, et `ProjectExit.current_revision` le dit de
+son `anyOf`. Les corps que l'écran envoie (`exit-command.tsx`) sont déjà fermés : rien ne change
+pour lui. La sonde des compositions (`ambiguous_compositions`, #946) ne reconnaît encore que des
+branches fermées qui exigent chacune une propriété que les autres ne déclarent pas, ce que
+`abandon` ne peut faire sans changer de forme : US-4540 lui apprend la constante d'un discriminant et
+vide `KNOWN_AMBIGUOUS`. Écarté : une propriété exigée de plus sur `abandon`, que l'écran n'envoie pas.
+
+### WF-REV-0110 cité par la mise à jour d'un différentiel (US-4460/L2, #4402)
+
+Décision de l'auteur du 2026-12-13, qui rattache #4402 à ce lot (le recadrage d'EP-36 du 2026-12-12
+l'avait reportée entière à EP-38) : `getStructureRebaseReport` et `rebaseCostStructure` citent
+WF-REV-0110 — la base, l'état « à actualiser », la mise à jour qui ne change rien de ce que le
+différentiel désigne, ce qu'elle garde et ce qu'elle refuse — et les phrases de WF-REV-0050 qui s'y
+rapportent : la fusion n'est proposée que sur un différentiel à jour, refusée sinon en nommant la
+condition, la mise à jour étant proposée. `REASONS["REV"]` disparaît de `docs/api/tools/inventory.py` :
+le domaine n'a plus d'exigence non citée. Les tests du back citent déjà WF-REV-0110-A et
+WF-REV-0050-A (US-3050, US-2560) ; ils ne changent pas.
+
 ## Organisation des fichiers
 
 **Les schémas sont groupés par famille**, un fichier par famille, et non un fichier par schéma —

@@ -39,8 +39,7 @@ import {
   useTransition,
 } from "react";
 
-import type { components } from "@/api/generated/schema";
-import type { Outcome } from "@/api/problem";
+import type { Outcome, Problem } from "@/api/problem";
 import { Button } from "@/components/ui/button";
 import {
   LINES_IN_SENTENCE,
@@ -67,8 +66,6 @@ import { asksIdentifiers, loginHref } from "@/navigation/login";
  * which the envelope gives by its identifier only.
  */
 export type ObjectNames = Readonly<Record<string, string>>;
-
-type Problem = components["schemas"]["Problem"];
 
 /** No name lent: a refusal noted outside a notice is told with those it carries. */
 const NO_NAMES: ObjectNames = {};

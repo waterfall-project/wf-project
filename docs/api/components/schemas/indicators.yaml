@@ -62,14 +62,18 @@ ComputableMoney:
 
 MissingRate:
   type: object
-  required: [cost_category_id, year]
+  required: [cost_category_id, label, year]
   description: >-
     A labour category used by a pricing, without an hourly rate for a
     year (WF-DEV-0010): what `getMissingRates` lists, and what a non-computable amount
     names (`Computable.params.missing_rates`).
   properties:
     cost_category_id: { $ref: ../common.yaml#/Uuid }
-    label: { type: string }
+    label:
+      anyOf: [{ type: string }, { type: 'null' }]
+      description: >-
+        The label of the category, resolved on read. Always returned, and nullable as every field
+        of #4467 that is required: the service always gives it a value.
     year: { $ref: ../common.yaml#/Year }
 
 NotComputableReason:
@@ -281,7 +285,7 @@ RemainingIndicators:
 
 SubprojectBalance:
   type: object
-  required: [key, budget, actual_cost, remaining, variance, is_over_budget, zone]
+  required: [key, label, budget, actual_cost, remaining, variance, is_over_budget, zone]
   description: >-
     Margin between the budget of a subproject and the sum of its actual cost and its
     remaining to commit (WF-RAE-0020). `unassigned` designates the "out of any
@@ -289,7 +293,12 @@ SubprojectBalance:
     of signals (`zone`, WF-IHM-0070): the front deduces no zone from it.
   properties:
     key: { type: string }
-    label: { type: string }
+    label:
+      anyOf: [{ type: string }, { type: 'null' }]
+      description: >-
+        The label of the subproject, resolved on read; null for `unassigned`, the "out of any
+        subproject" set, which the front names in the reader's language (WF-ARC-0110). Always
+        returned.
     budget:
       allOf: [{ $ref: ../common.yaml#/Money }]
       description: >-

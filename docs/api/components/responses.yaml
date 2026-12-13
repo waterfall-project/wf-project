@@ -73,7 +73,10 @@ LockVersionInvalid:
       schema: { $ref: common.yaml#/Problem }
 
 PayloadTooLarge:
-  description: Uploaded file beyond the allowed size (WF-CMP-0020, §4.6.2).
+  description: >-
+    Uploaded file beyond the allowed size (WF-CMP-0020, §4.6.2), or a JSON body beyond 12 MB, the
+    bound of every write that the README of the contract says once (`previewPaste`):
+    `FILE_TOO_LARGE`, nothing written.
   content:
     application/problem+json:
       schema: { $ref: common.yaml#/Problem }

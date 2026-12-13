@@ -248,7 +248,8 @@ def _noting(told: list[Told]) -> Callable[[BeforeMarking], None]:
 
 
 def _refuse(_: BeforeMarking) -> None:
-    raise ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": "risk_up_to_date"})
+    # A condition of the contract (``CommandCondition``), which ``ProblemParams`` types (#4465).
+    raise ConflictError(STATE_FORBIDS_OPERATION, {"missing_condition": "risk_not_occurred"})
 
 
 def _mark_asked(api: ContractClient, project: Costed) -> Any:

@@ -161,8 +161,8 @@ def post_risk(
     entry = RiskEntry(
         label=body.label,
         probability=Decimal(body.probability.root.root),
-        description=body.description,
-        mitigation_notes=body.mitigation_notes,
+        description=None if body.description is None else body.description.root,
+        mitigation_notes=None if body.mitigation_notes is None else body.mitigation_notes.root,
         provision_cost_category_id=id_of(body.provision_cost_category_id),
         provision_subproject_id=id_of(body.provision_subproject_id),
         provision_task_id=id_of(body.provision_task_id),
@@ -205,12 +205,14 @@ def patch_risk(
     Outside the history (#1783): the writer has no stack. A description or notes not sent stay.
     """
     sent = body.model_fields_set
+    description = None if body.description is None else body.description.root
+    notes = None if body.mitigation_notes is None else body.mitigation_notes.root
     change = RiskIdentityChange(
         risk_id,
         body.label,
         body.lock_version.root,
-        description=body.description if "description" in sent else OMITTED,
-        mitigation_notes=body.mitigation_notes if "mitigation_notes" in sent else OMITTED,
+        description=description if "description" in sent else OMITTED,
+        mitigation_notes=notes if "mitigation_notes" in sent else OMITTED,
     )
     writer = Writer(Act(actor.user_id, utc_now()), None)
     view = update_risk(session, project_id, change, writer, viewer_of(actor))

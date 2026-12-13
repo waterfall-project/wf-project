@@ -711,9 +711,8 @@ def balance(
     fixed, spent = budget(base, scope), actual(costs, reading.day, scope)
     left = remaining(reading, scope)
     variance = fixed - spent - left
-    found: JsonObject = {"key": scope}
-    if label is not None:
-        found["label"] = label
+    # The label is null for ``unassigned``, never absent (#4467, CTB-09).
+    found: JsonObject = {"key": scope, "label": label}
     found.update(
         {
             "budget": money(fixed),

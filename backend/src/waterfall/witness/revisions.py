@@ -407,7 +407,7 @@ class _Walk:
         if name != write.version_name:
             message = f"revision {write.revision} is marked {write.version_name}, not {name}"
             raise ValueError(message)
-        return name, revision.description
+        return name, None if revision.description is None else revision.description.root
 
     def _cost(self, write: CostImportApplied | CostLineExcluded, act: Act) -> None:
         """Make a write of the actual costs at its instant, by the project manager (EP-09).
@@ -431,7 +431,8 @@ class _Walk:
             message = f"revision {write.revision} is marked {write.version_name}, not {name}"
             raise ValueError(message)
         self._bring_up_to_date(revision.project_id.root, act)
-        load_marking(self.session, revision.revision_id.root, name, revision.description, act)
+        description = None if revision.description is None else revision.description.root
+        load_marking(self.session, revision.revision_id.root, name, description, act)
 
     def _designate(self, write: DesignationAttempted, act: Act) -> None:
         """Designate a revision the reference, by the project manager, at the instant of the event.

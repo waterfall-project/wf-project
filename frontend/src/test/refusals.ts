@@ -3,6 +3,8 @@
 /** The sentence of a refusal, and the refusals of the examples of the contract, for the tests. */
 import { expect } from "vitest";
 
+import { createApiClient } from "@/api/client";
+import { decode } from "@/api/problem";
 import { CATALOGUES } from "@/i18n/catalogues";
 import type { Locale } from "@/i18n/locale";
 import { problemMessage, type ProblemText } from "@/i18n/problem";
@@ -22,4 +24,25 @@ export function say(problem: ProblemText, locale: Locale): string {
 export function fromExample(name: string, refusal: ProblemText): ProblemText {
   expect(example(name)).toMatchObject(refusal);
   return refusal;
+}
+
+/**
+ * A refusal as the decoder gives it off the wire — a body of a service newer than the front, whose
+ * values may lie outside the enumerations of the contract, which no test could write as a literal
+ * of the types. A body without `status` and `correlation_id` is given a 409 and a reference.
+ */
+export async function offTheWire(body: object): Promise<ProblemText> {
+  const wire = Response.json(
+    { status: 409, correlation_id: "req-409", ...body },
+    { status: 409, headers: { "content-type": "application/problem+json" } },
+  );
+  const client = createApiClient({
+    address: "http://api.invalid",
+    fetch: () => Promise.resolve(wire),
+  });
+  // Any operation does: the decoder reads the answer, not the route — the one that needs no
+  // parameter of the path, and answers a 409 in the contract, is enough.
+  const outcome = await decode(() => client.PATCH("/me/preferences", { body: {} }));
+  expect.assert("problem" in outcome, "the body is decoded as a refusal");
+  return outcome.problem;
 }

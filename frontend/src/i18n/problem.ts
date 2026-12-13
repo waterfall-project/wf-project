@@ -374,7 +374,7 @@ const DETAILS: readonly Reader[] = [
   // by its label and the year (`missing_rates`, `HOURLY_RATE_MISSING`, WF-DEV-0010).
   ({ missing_rates = [] }, _label, locale, say) => {
     const named = missing_rates.map(({ label, year }) =>
-      label === undefined ? say("missingRateYear", { year }) : say("missingRate", { label, year }),
+      label === null ? say("missingRateYear", { year }) : say("missingRate", { label, year }),
     );
     return named.length === 0
       ? undefined

@@ -67,7 +67,9 @@ def ended_task(
 ) -> UUID:
     """Record a task of the platform that ended at ``finished``."""
     task_id = new_id()
-    problem = {"code": "INTERNAL_ERROR", "status": 500} if status == "failed" else None
+    problem = None
+    if status == "failed":
+        problem = {"code": "INTERNAL_ERROR", "status": 500, "correlation_id": "purge-1"}
     with database.transaction() as session:
         session.execute(
             insert(BackgroundTask).values(

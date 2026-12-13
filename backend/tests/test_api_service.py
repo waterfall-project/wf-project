@@ -214,6 +214,7 @@ REFUSAL_WITH_A_MESSAGE = {
                 "problem": {
                     "code": "HOURLY_RATE_MISSING",
                     "status": 422,
+                    "correlation_id": "front-7f3a",
                     "detail": "Taux horaire manquant",
                 },
             },
