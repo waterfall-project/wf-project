@@ -189,7 +189,8 @@ closes. Four rules, which each slice follows:
 | [EP-42](EP-42-ergonomie-et-supervision.md) | Ergonomics and supervision improvements, from the manual trials of December | livré | EP-13, EP-37, EP-31, EP-35 |
 | [EP-43](EP-43-activites-et-taux-horaires.md) | Activities and hourly rates by activity | livré | EP-35 |
 | [EP-44](EP-44-lisibilite-des-ecrans-et-des-graphiques.md) | Readability of the screens and charts, from the manual trials of mid-December | en cours | EP-42, EP-43 |
-| [EP-45](EP-45-gestion-des-branches.md) | Management of the branches: amendments and own estimates of the risks | à planifier | EP-30, EP-42 |
+| [EP-45](EP-45-gestion-des-branches.md) | Management of the branches: amendments and own estimates of the risks | en cours | EP-30, EP-42, EP-38, EP-44 |
+| [EP-46](EP-46-page-des-couts.md) | A single costs page: the estimate and the remaining to commit brought together | à planifier | EP-44, EP-45 |
 
 The distribution of 2026-11-14, at the delivery of EP-24, spread what remains by theme — that of
 the code touched — and no longer by date of deferral: EP-25 keeps only the ergonomic redesign and
