@@ -366,6 +366,12 @@ def test_a_redoing_that_takes_the_project_beyond_fifteen_years_is_a_422_and_redo
     )
     assert "fields" not in answer.json()
     assert tree.node(commissioning["node_id"])["task"]["duration"]["value"] == "100"
+    # The entry stays to be redone: a second redoing meets the same refusal.
+    assert refusal(redo(tree, who)) == (
+        422,
+        "PROJECT_HORIZON_EXCEEDED",
+        {"task": {"node_id": commissioning["node_id"], "label": "Mise en service"}},
+    )
 
 
 @pytest.mark.requirement("WF-IHM-0110-A")

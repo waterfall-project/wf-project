@@ -177,7 +177,7 @@ def test_the_result_of_a_task_another_account_asked_for_is_not_found_whatever_it
         for path in (f"{TASKS}/{task_id}/result", f"{TASKS}/{task_id}"):
             response = api.get(path, headers=headers)
             assert (response.status_code, response.json()["code"]) == (404, "NOT_FOUND"), status
-            assert response.json().get("params", {}) == {}
+            assert "params" not in response.json()
             assert response.json().keys() == unknown.json().keys()
 
 

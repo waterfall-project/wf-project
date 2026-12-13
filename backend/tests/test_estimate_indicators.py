@@ -489,6 +489,32 @@ def test_a_revision_that_is_not_the_projects_is_refused_by_both_operations(
         assert refusal(answer)[:2] == (404, "NOT_FOUND")
 
 
+OPERATIONS = {
+    "getEstimateIndicators": "estimate-indicators",
+    "getMissingRates": "estimate-indicators/missing-rates",
+    "getRemainingIndicators": "remaining-indicators",
+}
+
+
+def reading(
+    api: ContractClient, stage: Scene, operation: str, query: str = "", project_id: str = ""
+) -> Any:
+    """Ask for a reading of the revision, as the manager does, of the project of the stage."""
+    project = project_id or stage.project["project_id"]
+    target = f"{PROJECTS}/{project}/{OPERATIONS[operation]}"
+    return api.get(target + query, headers=stage.manager.headers)
+
+
+def same(left: dict[str, Any] | list[Any], right: dict[str, Any] | list[Any]) -> bool:
+    """Tell if two readings are the same, the moment of the calculation apart."""
+    if isinstance(left, list) or isinstance(right, list):
+        return left == right
+    return {**left, "context": {**left["context"], "computed_at": None}} == {
+        **right,
+        "context": {**right["context"], "computed_at": None},
+    }
+
+
 @pytest.mark.story("US-4510")
 def test_revision_id_of_the_three_readings_defaults_to_the_current_revision_else_the_last_marked(
     api: ContractClient, stage: Scene, tree: Tree, lines: Lines, costs: Costing
@@ -497,63 +523,65 @@ def test_revision_id_of_the_three_readings_defaults_to_the_current_revision_else
     # getRemainingIndicators read the current revision, else the last marked one; named, a
     # revision of the project is read; unknown or of another project, it is a 404 `NOT_FOUND`
     # naming nothing, as is a project that has neither a current nor a marked revision.
-    project = stage.project["project_id"]
-    targets = {
-        "getEstimateIndicators": f"{PROJECTS}/{project}/estimate-indicators",
-        "getMissingRates": f"{PROJECTS}/{project}/estimate-indicators/missing-rates",
-        "getRemainingIndicators": f"{PROJECTS}/{project}/remaining-indicators",
-    }
-
-    def reading(operation: str, query: str = "", project_id: str = project) -> Any:
-        target = targets[operation].replace(project, project_id)
-        return api.get(target + query, headers=stage.manager.headers)
-
-    def stripped(reading_: dict[str, Any] | list[Any]) -> dict[str, Any] | list[Any]:
-        """Give a reading without the moment of its calculation."""
-        if isinstance(reading_, list):
-            return reading_
-        context: dict[str, Any] = {**reading_["context"], "computed_at": None}
-        return {**reading_, "context": context}
-
-    def same(left: dict[str, Any] | list[Any], right: dict[str, Any] | list[Any]) -> bool:
-        """Tell if two readings are the same, the moment of the calculation apart."""
-        return stripped(left) == stripped(right)
-
-    # A project that was created and never opened a revision has no estimate to read.
     bare = create(api, stage.manager, label="Sans révision")
-    for operation in targets:
-        answer = reading(operation, project_id=bare["project_id"])
+    for operation in OPERATIONS:
+        answer = reading(api, stage, operation, project_id=bare["project_id"])
         assert refusal(answer) == (404, "NOT_FOUND", {}), operation
-
-    task = tree.made("Câblage")
-    lines.made(task, **labour(costs))
+    lines.made(tree.made("Câblage"), **material(costs))
     current = tree.revision["revision_id"]
-    for operation in targets:
-        by_default = reading(operation)
-        assert by_default.status_code == 200, (operation, by_default.text)
-        assert same(reading(operation, f"?revision_id={current}").json(), by_default.json())
-    assert read(api, stage)["context"]["revision_id"] == current
-
-    # Marked, the revision is no longer current: it is the last marked one, read by default.
-    mark(stage, tree.revision)
-    for operation in targets:
-        by_default = reading(operation)
-        assert by_default.status_code == 200, (operation, by_default.text)
-        assert same(reading(operation, f"?revision_id={current}").json(), by_default.json())
-    assert read(api, stage)["context"]["revision_id"] == current
-    # Another revision opened is the current one, and wins over the last marked.
-    following = opened(api, stage)
-    assert read(api, stage)["context"]["revision_id"] == following["revision_id"]
-    assert read(api, stage, f"?revision_id={current}")["context"]["revision_id"] == current
-
+    for step in ("current", "marked"):
+        for operation in OPERATIONS:
+            by_default = reading(api, stage, operation)
+            assert by_default.status_code == 200, (operation, by_default.text)
+            named = reading(api, stage, operation, f"?revision_id={current}")
+            assert same(named.json(), by_default.json()), (step, operation)
+        assert read(api, stage)["context"]["revision_id"] == current
+        if step == "current":
+            mark(stage, tree.revision)
     other = create(api, stage.manager, label="Autre projet")
-    for operation in targets:
+    for operation in OPERATIONS:
         for query, project_id in (
-            (f"?revision_id={uuid4()}", project),
+            (f"?revision_id={uuid4()}", stage.project["project_id"]),
             (f"?revision_id={current}", other["project_id"]),
         ):
-            answer = reading(operation, query, project_id)
+            answer = reading(api, stage, operation, query, project_id)
             assert refusal(answer) == (404, "NOT_FOUND", {}), operation
+
+
+@pytest.mark.story("US-4510")
+def test_the_default_revision_of_the_three_readings_is_the_current_one_then_the_latest_marked(
+    api: ContractClient, stage: Scene, tree: Tree, lines: Lines, costs: Costing
+) -> None:
+    # [US-4510] CTB-08: a revision opened wins over the last marked one, and the revision named
+    # is read as it is; once it is marked in its turn, with no current revision left, the most
+    # recent marked one is read by default and an older one named is read as it was. The
+    # revisions differ — a line of labour, its rate withdrawn, in the second — so that a reading
+    # of the default cannot be mistaken for that of the revision named.
+    lines.made(tree.made("Câblage"), **material(costs))
+    first = tree.revision["revision_id"]
+    mark(stage, tree.revision)
+    old = {each: reading(api, stage, each).json() for each in OPERATIONS}
+    assert old["getMissingRates"] == []
+    following = opened(api, stage)
+    later = Tree(api, stage, following)
+    Lines(later).made(next(i for i in later.items() if i["kind"] == "task"), **labour(costs))
+    unrate(stage, costs.labour)
+    lacked = reading(api, stage, "getMissingRates").json()
+    assert [each["cost_category_id"] for each in lacked] == [str(costs.labour)]
+    for step in ("current", "marked"):
+        for operation in OPERATIONS:
+            by_default = reading(api, stage, operation).json()
+            named = reading(api, stage, operation, f"?revision_id={first}").json()
+            assert not same(by_default, named), (step, operation)
+            assert same(named, old[operation]), (step, operation)
+            query = f"?revision_id={following['revision_id']}"
+            assert same(reading(api, stage, operation, query).json(), by_default), operation
+            if operation != "getMissingRates":
+                assert by_default["context"]["revision_id"] == following["revision_id"]
+                assert named["context"]["revision_id"] == first
+        assert reading(api, stage, "getMissingRates").json() == lacked
+        if step == "current":
+            mark(stage, following, "v2.0")
 
 
 # --- The order of the ventilations, the empty sums, the paths a rate or a nature changes ---------
