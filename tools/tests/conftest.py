@@ -2,9 +2,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Fixtures shared by the tests of the repository tools.
 
-The universe of the fake back takes some fifteen seconds to compute (``wftools.mockdata``). The
-tests of how it is written and checked — files written, left over, outdated, missing — do not try
-the computation, which other tests try: they share one, computed once a session.
+The universe of the fake back takes some fifteen seconds to compute (``wftools.mockdata``), and its
+two entry points — ``mockdata.named`` and ``mockvolumes.volumes`` — recompute it at every call.
+A session generates them once (US-4830): the tests that launch the generator read that one
+generation, and the tests that change what it reads — a register, the actual costs, the fixtures —
+run it themselves, around themselves, by the fixture ``forget_generation``.
 """
 
 import json
@@ -16,6 +18,7 @@ import pytest
 from wftools import heavyturns, mockdata, mockvolumes
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
     from pathlib import Path
 
 # A test that skips without declaring it by the mark ``unexecuted`` fails (US-2440); Pytester runs
@@ -60,6 +63,71 @@ def user_runtime(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(heavyturns, "USER_RUNTIME_ROOT", root)
     monkeypatch.delenv(heavyturns.RUNTIME_VARIABLE, raising=False)
     return own
+
+
+class _Once:
+    """A pure computation, run once a session of a worker and shared by its tests (US-4830).
+
+    The memo is the generation of the session: empty it — ``forget`` — and the next call computes
+    it anew, for the tests that change what the generator reads.
+    """
+
+    def __init__(self, compute: Callable[[], Any]) -> None:
+        self._compute = compute
+        self._value: Any = None
+        self._computed = False
+
+    def __call__(self) -> Any:
+        if not self._computed:
+            self._value = self._compute()
+            self._computed = True
+        return self._value
+
+    def forget(self) -> None:
+        """Empty the memo: the next call computes anew."""
+        self._value = None
+        self._computed = False
+
+
+_named_once = _Once(mockdata.named)
+"""The named examples of the witness, generated once a session — unless a test forgets it."""
+
+_volumes_once = _Once(mockvolumes.volumes)
+"""The volumes of the fake back, generated once a session — unless a test forgets it."""
+
+
+@pytest.fixture(scope="session", autouse=True)
+def generated_once() -> Iterator[None]:
+    """Generate the witness and the data of the fake back once a session, not once a test (US-4830).
+
+    The tests that launch the generator — a third of the suite — read that one generation; a test
+    that changes what the generator reads runs it itself: it asks for ``forget_generation``.
+    """
+    patch = pytest.MonkeyPatch()
+    patch.setattr(mockdata, "named", _named_once)
+    patch.setattr(mockvolumes, "volumes", _volumes_once)
+    yield
+    patch.undo()
+
+
+@pytest.fixture
+def forget_generation() -> Iterator[Callable[[], None]]:
+    """Return the function that empties the generation of the session, around an input changed.
+
+    Computed under a patch, the memo would stay so for every later test of the worker, whichever
+    ran first — the care of ``fresh_witness`` (``test_mocktoday``) and ``_fresh_groups``
+    (``test_mockprovision``), for the same cause: the test that changes a register, the actual
+    costs or the fixtures the generator reads by hand launches the generator itself, and leaves no
+    trace of it (US-4830).
+    """
+
+    def forget() -> None:
+        _named_once.forget()
+        _volumes_once.forget()
+
+    forget()
+    yield forget
+    forget()
 
 
 @pytest.fixture(scope="session")
