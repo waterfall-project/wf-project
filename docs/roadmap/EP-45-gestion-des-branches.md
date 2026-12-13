@@ -1,10 +1,10 @@
 ---
 id: EP-45
 titre: Gérer les branches de la structure principale — avenants et devis propres des risques : ce qu'elles coûtent à porter, ce qu'on en lit, et l'ouverture d'une révision qui les reprend
-statut: prêt
+statut: en cours
 depend_de: EP-30, EP-42, EP-38, EP-44
 famille: front, back
-issue:
+issue: 6421
 ---
 
 # EP-45 — Gestion des branches
@@ -25,8 +25,9 @@ qui diffère, cellule par cellule et sur le Gantt, le montant d'un avenant et so
 besoin pour faire une offre, et des écrans qui parlent de l'avenant et du risque plutôt que de leur
 mécanique. La crainte qu'il traite est celle de l'auteur (2026-12-13) : que les avenants et les
 risques préparés comme des branches soient rejetés faute d'être compris ; il vise plus simple, pas
-plus riche. Il vient après EP-38 et EP-44, sur leur contrat et leurs écrans. Ses US et sa
-conception datent du cadrage du 2026-12-13, validées par l'auteur le même jour.
+plus riche. Il vient après EP-38 et EP-44, sur leur contrat et leurs écrans. Ses US, sa
+conception et son plan de lots datent du cadrage du 2026-12-13, validés par l'auteur le même
+jour ; ses issues sont ouvertes depuis.
 
 ## Ce qui en fait partie
 
@@ -82,20 +83,19 @@ closent : `WF-REV-0010-A`, `WF-REV-0100-A`, `WF-REV-0110-A`, `WF-RIS-0010-A`, `W
 Le cadrage précède la spécification (décision de l'auteur du 2026-12-13, comme pour EP-30 et
 EP-44) : les US ci-dessous portent, là où le texte manque, un « Vérif proposé », que son issue
 `specification` soumet à l'auteur ; il rédige la révision 1.0.15 avant les lots qui en dépendent,
-et les critères reprennent alors son texte mot pour mot. Cinq issues `specification`, la première
-ouverte, les autres à ouvrir avec les issues de l'EPIC :
+et les critères reprennent alors son texte mot pour mot. Cinq issues `specification` :
 
 - #6400 — `WF-REV-0100-A` et `WF-INTF-0110-A` : le montant d'un avenant, et son devis exporté au
   format « Devis », filtré à ce qu'il change (US-4940, US-4950) ; `WF-INTF-0100-A` : un fichier
   filtré refusé à l'import ;
-- `WF-REV-0110-A`, corps : « La base est conservée avec le différentiel : la révision suivante la
+- #6463 — `WF-REV-0110-A`, corps : « La base est conservée avec le différentiel : la révision suivante la
   reprend avec lui, et elle disparaît avec lui, à sa fusion ou à son abandon » — une base partagée
   est reprise avec les branches qui la nomment et disparaît avec la dernière (US-4880) ;
-- `WF-ARC-0090-A` : l'ouverture d'une révision parmi les traitements confiés au worker (US-4910) ;
-- `WF-REV-0110-A` et `WF-RIS-0030-A` : la grille d'une branche présente, pour chaque valeur
+- #6464 — `WF-ARC-0090-A` : l'ouverture d'une révision parmi les traitements confiés au worker (US-4910) ;
+- #6465 — `WF-REV-0110-A` et `WF-RIS-0030-A` : la grille d'une branche présente, pour chaque valeur
   modifiée, celle que la base portait, et chaque grille ne marque modifiées que les lignes dont
   une valeur qu'elle montre diffère (US-4920) ;
-- `WF-RIS-0010-A` : une ligne de coût saisie à la déclaration d'un risque (US-4990).
+- #6466 — `WF-RIS-0010-A` : une ligne de coût saisie à la déclaration d'un risque (US-4990).
 
 | Exigence | Titre | Portée | US |
 |---|---|---|---|
@@ -131,7 +131,13 @@ masquées et les largeurs, sous une clé libre (US-5000).
 ## Préalables
 
 - EP-30 et EP-42 dans `main` : ils y sont.
-- EP-38 et EP-44 dans `main` (décision de l'auteur du 2026-12-13) : le contrat d'EP-45 se pose sur
+- **Une exception pour la mesure** (décision de l'auteur du 2026-12-13) : le premier lot d'US-4870,
+  la mesure, part sans attendre EP-38 ni EP-44 — il ne touche ni le contrat, ni une migration, ni
+  un écran. Il tire `epic/EP-45` de `main`, et la branche reprend `main` après chacune des deux
+  fusions. Aucun autre lot ne part avant. Sa réserve : EP-38 (US-4570) pose des contraintes et des
+  clés sur les tables mesurées ; la part des clés étrangères est relevée de nouveau après lui, par
+  le dernier lot d'US-4870, qui rejoue la mesure.
+- EP-38 et EP-44 dans `main`, pour tous les autres lots (décision de l'auteur du 2026-12-13) : le contrat d'EP-45 se pose sur
   le 1.7.0 d'EP-44, ses migrations se chaînent après celles d'EP-38 (depuis `0069`), et ses écrans
   reprennent ceux d'EP-44 (le menu d'export, la grille commune, le titre de la section des
   avenants).
@@ -216,8 +222,8 @@ Relevés avec l'auteur le 2026-12-13, pour que la fonction ne soit pas rejetée 
 - #6416 — front, back : déclarer un risque simple sans passer par la grille, une ligne de coût
   saisie à la déclaration (US-4990)
 
-Sans issue jusqu'au cadrage, à ouvrir avec les issues de l'EPIC : la base partagée entre les
-branches d'une révision, piste vérifiée dans le code le 2026-12-13 (US-4880).
+Ouverte au cadrage : #6467 — back : la base d'une branche, partagée entre les branches nées du
+même état de la structure principale, piste vérifiée dans le code le 2026-12-13 (US-4880).
 
 Passés à EP-46 le 2026-12-13 (décision de l'auteur) : #6412, la page unique des coûts, et #6411, la
 colonne du délai de paiement masquée par défaut.
@@ -498,13 +504,13 @@ contrat, tranchée par l'auteur (« La règle d'après le gel »), et son entré
 
 | # | Modification | Tenue par |
 |---|---|---|
-| C1 | `createRevision` répond 202 et `BackgroundTaskRef`, un genre de tâche de plus, dont le résultat est la `Revision` ; le 201 disparaît — cassant. Les exemples `revision_created` et ceux des tâches suivent | US-4910 |
-| C2 | `Node.base`, de la forme de `ComparedNodeBase`, nul hors d'une branche ; `changes` d'une lecture de branche dit `other` ; `NodeDifference` et `NodeChange` réécrits — retour sur #5794 | US-4920 |
-| C3 | `NodesWritten` sur une branche : `difference` et `base` de chaque nœud rendu, jugés sur ses valeurs ; un nœud du projet supprimé rendu `removed` à sa place | US-4920 |
-| C4 | `CostStructure.amount` et `StructureMergeReport.amount` : le total signé et son détail par nature de coût ; nul hors d'un avenant non fusionné | US-4940 |
-| C5 | `ExportRequest` : l'option de filtre de l'export « Devis » d'un avenant, refusée ailleurs (422) ; un motif de refus de l'import pour un fichier filtré | US-4950 |
-| C6 | `RiskWrite.first_line`, à la création seule | US-4990 |
-| C7 | `ImportDifference` : les deux valeurs de chaque champ gardé d'une différence `kept` | US-4980 |
+| C1 #6456 | `createRevision` répond 202 et `BackgroundTaskRef`, un genre de tâche de plus, dont le résultat est la `Revision` ; le 201 disparaît — cassant. Les exemples `revision_created` et ceux des tâches suivent | US-4910 |
+| C2 #6457 | `Node.base`, de la forme de `ComparedNodeBase`, nul hors d'une branche ; `changes` d'une lecture de branche dit `other` ; `NodeDifference` et `NodeChange` réécrits — retour sur #5794 | US-4920 |
+| C3 #6458 | `NodesWritten` sur une branche : `difference` et `base` de chaque nœud rendu, jugés sur ses valeurs ; un nœud du projet supprimé rendu `removed` à sa place | US-4920 |
+| C4 #6459 | `CostStructure.amount` et `StructureMergeReport.amount` : le total signé et son détail par nature de coût ; nul hors d'un avenant non fusionné | US-4940 |
+| C5 #6460 | `ExportRequest` : l'option de filtre de l'export « Devis » d'un avenant, refusée ailleurs (422) ; un motif de refus de l'import pour un fichier filtré | US-4950 |
+| C6 #6461 | `RiskWrite.first_line`, à la création seule | US-4990 |
+| C7 #6462 | `ImportDifference` : les deux valeurs de chaque champ gardé d'une différence `kept` | US-4980 |
 
 Le faux back (`tools/src/wftools/mock*.py`) suit dans le même lot : la base et la différence des
 lectures et des écritures d'une branche (`mockdiff`, `mockdifferentials`, `mockamendmentwrites`,
@@ -519,10 +525,10 @@ l'emplacement, la citation et le Vérif proposé de son US :
 | # | Objet | Texte touché | Attendu par |
 |---|---|---|---|
 | S1 #6400 | Le montant d'un avenant ; son devis exporté filtré, refusé à l'import | `WF-REV-0100-A`, `WF-INTF-0110-A`, `WF-INTF-0100-A`, l'annexe B (la mention de « Présentation ») | US-4940, US-4950 |
-| S2 | La base partagée | `WF-REV-0110-A`, corps | US-4880 |
-| S3 | L'ouverture d'une révision confiée au worker | `WF-ARC-0090-A`, corps et Vérif | US-4910 |
-| S4 | La valeur de la base, et la marque par grille | `WF-REV-0110-A`, `WF-RIS-0030-A` | US-4920 |
-| S5 | La ligne de coût à la déclaration | `WF-RIS-0010-A` | US-4990 |
+| S2 #6463 | La base partagée | `WF-REV-0110-A`, corps | US-4880 |
+| S3 #6464 | L'ouverture d'une révision confiée au worker | `WF-ARC-0090-A`, corps et Vérif | US-4910 |
+| S4 #6465 | La valeur de la base, et la marque par grille | `WF-REV-0110-A`, `WF-RIS-0030-A` | US-4920 |
+| S5 #6466 | La ligne de coût à la déclaration | `WF-RIS-0010-A` | US-4990 |
 
 La révision 1.0.15 entre dans `main`, par une pull request de l'auteur, selon la règle
 (« Branches ») : rien, ici, ne l'en empêche comme l'arbre des fonctions l'empêchait pour EP-44. Les
@@ -614,7 +620,7 @@ EP-38 et EP-44 dans `main`, `epic/EP-45` tirée :
   reste tenue par son tableau)
 - **opérations** : `createRevision`, `markRevision`, `recomposeCostStructure`,
   `getStructureRebaseReport`, `rebaseCostStructure`, `mergeCostStructure`, `listNodes`
-- **issue** :
+- **issue** : #6422
 
 **En tant que** développeur, **je veux** mesurer ce que les branches coûtent à porter — à
 l'ouverture d'une révision, à la recomposition, à la mise à jour, au marquage —, sur le témoin et
@@ -646,7 +652,7 @@ tables (#5714) : la mesure se fait sur une base du poste, où l'outil l'est. Les
 - **opérations** : `createCostStructure`, `deleteCostStructure`, `createRisk`,
   `rebaseCostStructure`, `recomposeCostStructure`, `mergeCostStructure`, `createRevision`,
   `abandonRevision`, `listNodes`
-- **issue** :
+- **issue** : #6428
 
 **En tant que** chef de projet, **je veux** que mes avenants et les chiffrages de mes risques se
 lisent contre une même copie du projet tant que celui-ci n'a pas changé entre eux, **afin que**
@@ -668,7 +674,7 @@ projet.
 - propre à l'US : sur le témoin, la grille de chaque branche, son compte rendu de mise à jour, son compte rendu de fusion, la gravité et la provision de chaque risque sont ceux d'avant : les réponses attendues de `fixtures/api/` ne changent pas.
 - propre à l'US : la migration ne reprend aucune donnée : elle refuse de s'appliquer, en le disant, sur une base de données qui porte un avenant, un devis propre ou une base ; les bases de développement se recréent et le témoin se recharge (décision de l'auteur du 2026-12-13).
 - propre à l'US : le gain — lignes écrites et durée à la déclaration d'un risque, à l'ouverture d'un avenant et à l'ouverture d'une révision — est relevé par les mesures d'US-4870, avant et après.
-- propre à l'US (Vérif proposé, issue `specification` à ouvrir) : le corps de `WF-REV-0110-A` dit « La base est conservée avec le différentiel : la révision suivante la reprend avec lui, et elle disparaît avec lui, à sa fusion ou à son abandon » ; proposé : « La base est conservée tant qu'un différentiel s'y rapporte : la révision suivante la reprend avec lui, et elle disparaît avec le dernier qui s'y rapporte. Deux différentiels nés du même état de la structure principale se rapportent à la même base. »
+- propre à l'US (Vérif proposé, issue `specification` de l'US) : le corps de `WF-REV-0110-A` dit « La base est conservée avec le différentiel : la révision suivante la reprend avec lui, et elle disparaît avec lui, à sa fusion ou à son abandon » ; proposé : « La base est conservée tant qu'un différentiel s'y rapporte : la révision suivante la reprend avec lui, et elle disparaît avec le dernier qui s'y rapporte. Deux différentiels nés du même état de la structure principale se rapportent à la même base. »
 
 **Notes de réalisation.** Piste vérifiée dans le code le 2026-12-13 : une base ne dépend que de
 l'état de la structure principale — même contenu sous les lignées de la principale, sans ligne de
@@ -690,7 +696,7 @@ le rechiffrage et le redatage de la révision et par la mise à jour (`finish`,
 - **opérations** : `createRevision`, `markRevision`, `mergeCostStructure`,
   `recomposeCostStructure`, `getStructureRebaseReport`, `rebaseCostStructure`, `listNodes`,
   `listRisks`
-- **issue** :
+- **issue** : #6431
 
 **En tant que** chef de projet, **je veux** qu'une révision ouverte après un avenant ne recopie pas
 le projet deux fois par risque, **afin que** son ouverture ne dépende pas du nombre de mes risques,
@@ -728,7 +734,7 @@ sans les présenter les écarts de risques identifiés.
 - **statut** : à faire
 - **exigences** : aucune — une correction de durée ; WF-QUA-0060 reste « signalé et documenté »
 - **opérations** : `createRevision`
-- **issue** :
+- **issue** : #6434
 
 **En tant que** chef de projet, **je veux** que l'ouverture d'une révision ne passe pas des
 secondes à vérifier, ligne par ligne, des règles que sa copie ne peut pas enfreindre, **afin
@@ -756,7 +762,7 @@ les mêmes tables : la migration se chaîne après les siennes.
 - **exigences** : `WF-REV-0010-A`
 - **opérations** : `createRevision`, `getBackgroundTask`, `getBackgroundTaskResult`,
   `getRevision`, `listRevisions`
-- **issue** :
+- **issue** : #6435
 
 **En tant que** chef de projet, **je veux** que l'ouverture d'une révision rende la main aussitôt
 et me montre où elle en est, **afin de** ne pas rester devant un écran figé sans savoir s'il
@@ -775,7 +781,7 @@ travaille (#6403).
 - propre à l'US : ce qui ouvre déjà une révision dans une tâche de fond — la fusion d'un avenant, la survenance d'un risque, l'application d'un import — ne dépose pas de seconde tâche.
 - propre à l'US : la première révision d'un projet, qui ne copie rien, s'ouvre par la même voie.
 - propre à l'US : aucun objectif de durée n'est posé ; la durée de la tâche sur le témoin est relevée (US-4870).
-- propre à l'US (Vérif proposé, issue `specification` à ouvrir) : `WF-ARC-0090-A` compte l'ouverture d'une révision parmi les traitements confiés au worker ; proposé : « L'ouverture d'une révision d'un projet de mille tâches portant trois devis propres n'immobilise aucune requête au-delà de la création de la tâche, et l'utilisateur en voit l'aboutissement. »
+- propre à l'US (Vérif proposé, issue `specification` de l'US) : `WF-ARC-0090-A` compte l'ouverture d'une révision parmi les traitements confiés au worker ; proposé : « L'ouverture d'une révision d'un projet de mille tâches portant trois devis propres n'immobilise aucune requête au-delà de la création de la tâche, et l'utilisateur en voit l'aboutissement. »
 
 **Notes de réalisation.** Revient sur EP-26, qui gardait `createRevision` synchrone (201) quand
 l'objectif d'US-2240 était de deux secondes. Le changement casse le contrat figé : une issue
@@ -794,7 +800,7 @@ ce compte rendu est une lecture.
 - **opérations** : `listNodes`, `createNode`, `deleteNode`, `moveNodes`, `updateTaskFacet`,
   `updateEstimateLine`, `setPredecessors`, `previewPaste`, `applyPaste`, `undoLastChange`,
   `redoLastUndo`
-- **issue** :
+- **issue** : #6439
 
 **En tant que** chef de projet, **je veux** lire, sur un avenant ou sur le chiffrage d'un risque,
 quelle valeur change et ce qu'elle valait dans le projet, dans la grille qui la montre, et garder
@@ -819,7 +825,7 @@ ces marques quand je saisis, **afin de** savoir ce que la branche fait au projet
 - propre à l'US : dans une révision marquée, la grille d'un devis propre présente ce qu'il désignait avec les mêmes marques de cellule, contre la structure principale de cette révision.
 - propre à l'US : une marque ne tient jamais à la seule couleur (WF-IHM-0070), et la valeur de la base s'atteint au clavier (WF-IHM-0100).
 - propre à l'US : l'ouverture de la grille d'une branche de mille tâches tient l'objectif d'ouverture d'une grille (WF-QUA-0060), mesurée avant et après.
-- propre à l'US (Vérif proposé, issue `specification` à ouvrir) : pour `WF-REV-0110-A` et `WF-RIS-0030-A` : « Dans un différentiel, une tâche dont la fin est repoussée de cinq jours est présentée modifiée dans la grille de planning, avec la date de fin de sa base, et ne l'est pas dans la grille de devis ; une ligne portée de 100 à 130 heures est présentée modifiée dans la grille de devis, avec les 100 heures de sa base, et sa tâche ne l'est pas dans la grille de planning. Après la saisie d'une autre cellule de la même ligne, elle est toujours présentée modifiée. »
+- propre à l'US (Vérif proposé, issue `specification` de l'US) : pour `WF-REV-0110-A` et `WF-RIS-0030-A` : « Dans un différentiel, une tâche dont la fin est repoussée de cinq jours est présentée modifiée dans la grille de planning, avec la date de fin de sa base, et ne l'est pas dans la grille de devis ; une ligne portée de 100 à 130 heures est présentée modifiée dans la grille de devis, avec les 100 heures de sa base, et sa tâche ne l'est pas dans la grille de planning. Après la saisie d'une autre cellule de la même ligne, elle est toujours présentée modifiée. »
 
 **Notes de réalisation.** Revient sur la décision d'EP-27, « `changes` of a differential read never
 says `other` » (#5794, description de `NodeDifference`, `docs/api/components/schemas/revisions.yaml`).
@@ -840,7 +846,7 @@ branche n'offre pas : son montant est celui d'US-4940.
 - **statut** : à faire
 - **exigences** : `WF-IHM-0070-A`
 - **opérations** : `listNodes`
-- **issue** :
+- **issue** : #6443
 
 **En tant que** chef de projet, **je veux** voir sur le Gantt d'un avenant ou du chiffrage d'un
 risque les tâches qu'il ajoute, retarde, allonge ou abandonne, **afin de** lire le glissement là où
@@ -870,7 +876,7 @@ de la base viennent de la lecture d'US-4920 : le Gantt ne calcule rien (WF-ARC-0
 - **statut** : à faire
 - **exigences** : `WF-REV-0100-A`
 - **opérations** : `listCostStructures`, `listNodes`, `getStructureMergeReport`
-- **issue** :
+- **issue** : #6444
 
 **En tant que** chef de projet, **je veux** lire ce qu'un avenant ajoute, modifie et retire en
 montant net, par nature de coût, pendant que je le prépare, **afin de** faire mon offre avant de le
@@ -906,7 +912,7 @@ risque, dont la gravité est déjà ce montant. L'écart de montant budgété, q
 - **exigences** : `WF-INTF-0100-A`, `WF-INTF-0110-A`
 - **opérations** : `requestExport`, `getBackgroundTask`, `getBackgroundTaskResult`, `openImport`,
   `getImport`
-- **issue** :
+- **issue** : #6447
 
 **En tant que** chef de projet, **je veux** sortir le devis de mon avenant dans le fichier Excel du
 devis, tel qu'il est, réduit aux tâches et aux lignes que l'avenant change, **afin de** le
@@ -958,7 +964,7 @@ réimportation d'un fichier filtré.
 - **exigences** : aucune — un geste d'écran sur une opération existante (parcours 4 de #6412)
 - **opérations** : `createCostStructure`, `listCostStructures`, `getStructureMergeReport`,
   `mergeCostStructure`
-- **issue** :
+- **issue** : #6427
 
 **En tant que** chef de projet, **je veux** créer un avenant depuis l'onglet « Avenants » de la
 grille où je vais le chiffrer, **afin de** ne pas passer par l'écran des révisions pour commencer
@@ -986,7 +992,7 @@ reprendra cet onglet.
 - **exigences** : aucune — les textes des écrans ; le glossaire et les exigences gardent leurs
   termes
 - **opérations** : aucune
-- **issue** :
+- **issue** : #6425
 
 **En tant que** chef de projet, **je veux** que les écrans d'un avenant et d'un risque me parlent
 de l'avenant, du risque et de ce qu'ils changent au projet, **afin de** m'en servir sans apprendre
@@ -1018,7 +1024,7 @@ qu'US-4980 réécrit avec son écran.
   WF-RIS-0070) ne changent pas
 - **opérations** : `getStructureRebaseReport`, `rebaseCostStructure`, `recomposeCostStructure`,
   `listCostStructures`, `listNodes`
-- **issue** :
+- **issue** : #6453
 
 **En tant que** chef de projet, **je veux** comprendre, quand la mise à jour d'un avenant ou d'un
 risque s'interpose, ce que le projet a reçu depuis, ce que ma branche garde contre lui et ce qui
@@ -1051,7 +1057,7 @@ sans la présenter.
 - **statut** : à faire
 - **exigences** : `WF-RIS-0010-A`, `WF-RIS-0080-A`
 - **opérations** : `createRisk`, `getRisk`, `listRisks`, `listNodes`
-- **issue** :
+- **issue** : #6450
 
 **En tant que** chef de projet, **je veux** déclarer un risque courant — « retard du fournisseur,
 30 %, environ 50 k€ » — en saisissant sa ligne de coût dans le formulaire, **afin qu'**il pèse
@@ -1086,7 +1092,7 @@ aussitôt au registre et à la provision, sans aller poser une ligne dans une gr
 - propre à l'US : une ligne refusée l'est par les règles de la création d'une ligne dans la grille — un rôle sans taux, une catégorie inactive, une grandeur hors bornes —, le motif nommé sur le champ en cause.
 - propre à l'US : la ligne est une ligne ordinaire du chiffrage : sa grille la présente ajoutée, sous sa tâche, et elle s'y modifie, s'y déplace et s'y supprime.
 - propre à l'US : sans ligne de coût, la déclaration est celle d'aujourd'hui : un chiffrage qui ne change rien, une gravité nulle.
-- propre à l'US (Vérif proposé, issue `specification` à ouvrir) : pour `WF-RIS-0010-A` : « Un risque déclaré avec une ligne de coût de 200 et une probabilité de 30 % présente, dès sa déclaration, une gravité de 200 et une provision de 60, et son devis propre présente cette ligne ajoutée sous la tâche désignée. Un risque déclaré sans ligne de coût présente une gravité nulle. »
+- propre à l'US (Vérif proposé, issue `specification` de l'US) : pour `WF-RIS-0010-A` : « Un risque déclaré avec une ligne de coût de 200 et une probabilité de 30 % présente, dès sa déclaration, une gravité de 200 et une provision de 60, et son devis propre présente cette ligne ajoutée sous la tâche désignée. Un risque déclaré sans ligne de coût présente une gravité nulle. »
 
 **Notes de réalisation.** Décision de l'auteur du 2026-12-13 : une seule ligne, par `createRisk`
 étendu, pour que la gravité naisse dans la même transaction ; le raccourci tient avec §3.2.5,
@@ -1104,7 +1110,7 @@ modification du risque (`updateRisk`), qui ne saisit pas de ligne.
 - **statut** : à faire
 - **exigences** : `WF-IHM-0060-A`
 - **opérations** : `listRevisions`, `getMe`, `updateMyPreferences`
-- **issue** :
+- **issue** : #6426
 
 **En tant que** chef de projet, **je veux** masquer les colonnes de l'historique des révisions dont
 je ne me sers pas et régler la largeur des autres, **afin de** lire le parcours des avenants sans faire défiler une table trop large
