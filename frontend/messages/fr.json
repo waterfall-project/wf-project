@@ -2458,7 +2458,7 @@
     "counts": "Écarts par changement",
     "added": "{count, plural, one {# reportée comme ajout} other {# reportées comme ajouts}}",
     "updated": "{count, plural, one {# reportée comme modification} other {# reportées comme modifications}}",
-    "removed": "{count, plural, one {# reportée comme retrait} other {# reportées comme retraits}}",
+    "removed": "{count, plural, one {# retirée par la mise à jour} other {# retirées par la mise à jour}}",
     "kept": "{count, plural, one {# gardée par l’avenant} other {# gardées par l’avenant}}",
     "refusals": "{count, plural, one {# motif refuse la mise à jour} other {# motifs refusent la mise à jour}}",
     "reread": "Relire le compte rendu",

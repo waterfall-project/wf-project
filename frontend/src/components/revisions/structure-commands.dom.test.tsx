@@ -250,7 +250,7 @@ describe("an amendment in arrears", () => {
     const counts = await within(form).findByRole("list", { name: "Écarts par changement" });
     expect(counts).toHaveTextContent("1 reportée comme ajout");
     expect(counts).toHaveTextContent("2 reportées comme modifications");
-    expect(counts).toHaveTextContent("1 reportée comme retrait");
+    expect(counts).toHaveTextContent("1 retirée par la mise à jour");
     expect(counts).toHaveTextContent("1 gardée par l’avenant");
     const table = within(form).getByRole("table", { name: /écarts/i });
     expect(within(table).getByText("Réception provisoire sur site")).toBeVisible();
