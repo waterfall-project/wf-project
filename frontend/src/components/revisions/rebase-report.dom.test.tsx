@@ -16,6 +16,8 @@ type Report = components["schemas"]["StructureRebaseReport"];
 // The report of an example of the contract, to which the difference of the fourth rule of
 // WF-REV-0110 is added: a link the amendment adds towards a task the main structure no longer has,
 // which the server renders `removed`, of target `link` (no example of the contract shows it).
+// The report is built here from the example `structure_rebase_report` until a dedicated example
+// of the contract exists (#6389, to be decided).
 function withLinkRemoved(): Report {
   const base = example("structure_rebase_report") as Report;
   return {
@@ -38,12 +40,14 @@ const EXPECTED = {
   fr: {
     counts: "Écarts par changement",
     removed: "2 retirées par la mise à jour",
+    kept: "1 gardée par l’avenant",
     row: "Retiré",
     link: "Liaison",
   },
   en: {
     counts: "Differences by change",
     removed: "2 removed by the update",
+    kept: "1 kept by the amendment",
     row: "Removed",
     link: "Link",
   },
@@ -51,10 +55,9 @@ const EXPECTED = {
 
 describe("the report of the update of a structure", () => {
   it.each(["fr", "en"] as const)(
-    "counts and ranges with what is removed the link the update removes, in %s [US-4550]",
+    "counts the link the update removes among what is removed, and ranges it with it, in %s [US-4550]",
     (locale) => {
       const report = withLinkRemoved();
-      const kept = report.differences.filter((one) => one.change === "kept").length;
       render(
         <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]}>
           <ReportBody report={report} nature="amendment" />
@@ -63,7 +66,7 @@ describe("the report of the update of a structure", () => {
       const expected = EXPECTED[locale];
       const counts = screen.getByRole("list", { name: expected.counts });
       expect(counts).toHaveTextContent(expected.removed);
-      expect(kept).toBe(1);
+      expect(counts).toHaveTextContent(expected.kept);
       const row = within(screen.getByRole("table")).getByRole("row", {
         name: new RegExp(`^${expected.row} ${expected.link} Mise en service sur site`),
       });
@@ -71,6 +74,8 @@ describe("the report of the update of a structure", () => {
     },
   );
 
+  // A removed link asks the user no question, like a removed task: a report that signals nothing is
+  // applied without one, so only what is kept, or a refusal, is a signal.
   it("signals nothing for a link removed: only what is kept, or a refusal, is a signal [US-4550]", () => {
     const base = withLinkRemoved();
     const removedOnly: Report = {
