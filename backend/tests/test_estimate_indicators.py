@@ -523,9 +523,10 @@ def test_revision_id_of_the_three_readings_defaults_to_the_current_revision_else
     api: ContractClient, stage: Scene, tree: Tree, lines: Lines, costs: Costing
 ) -> None:
     # [US-4510] CTB-08: without `revision_id`, getEstimateIndicators, getMissingRates and
-    # getRemainingIndicators read the current revision, else the last marked one; named, a
-    # revision of the project is read; unknown or of another project, it is a 404 `NOT_FOUND`
-    # naming nothing, as is a project that has neither a current nor a marked revision.
+    # getRemainingIndicators read the current revision, else the last marked one; a project
+    # that has neither is a 404 `NOT_FOUND` naming nothing. The next test proves that a named
+    # revision of the project is read, and that an unknown one or one of another project is
+    # that same 404.
     bare = create(api, stage.manager, label="Sans révision")
     for operation in OPERATIONS:
         answer = reading(api, stage, operation, project_id=bare["project_id"])
