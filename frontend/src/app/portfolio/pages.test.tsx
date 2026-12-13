@@ -692,12 +692,7 @@ describe("a filter of the list of the projects the server refuses [WF-IHM-0130-A
   it("leaves the filters to the period of the perimeter when the server refuses the period, the example of the contract [WF-IHM-0130-A] [US-4530]", async () => {
     // The service judges the filters of the columns before the period: a refusal of the period is
     // the one of an address whose bounds are right, as the example reads (#4164).
-    server.answers = {
-      ...server.answers,
-      "GET /portfolio/projects": {
-        problem: example("portfolio_projects_period_inverted") as Problem & { status: 422 },
-      },
-    };
+    refuse("portfolio_projects_period_inverted");
     const markup = await render(ProjectsPage, {
       from: "2026-03-31",
       to: "2026-01-01",

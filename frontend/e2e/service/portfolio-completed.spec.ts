@@ -39,7 +39,7 @@ test.beforeEach(async ({ request }) => {
   await compileAnswered(request, "/auth/callback", ACCOUNT, ...VIEWS.map(([address]) => address));
 });
 
-test("the workload and the health of the piloting, read on the projects completed, say that these have no effect on them [US-4530]", async ({
+test("the workload and the health of the piloting, read on the projects completed, say that these have no effect on them [US-4530] [WF-PTF-0060-A] [WF-PTF-0110-A]", async ({
   browser,
   page,
   playwright,
@@ -59,10 +59,17 @@ test("the workload and the health of the piloting, read on the projects complete
         timeout: WORKING,
       });
       // The view is read by the service on `completed` alone, and says what that changes.
+      await expect(page.getByRole("main").getByText(note)).toBeVisible({ timeout: WORKING });
+      // The note comes from the states retained: the same view, read on the projects in progress,
+      // does not say it.
+      await page.goto(`${address}?${AS_OF}&states=in_progress`);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(title, {
+        timeout: WORKING,
+      });
       await expect(page.getByRole("main")).toContainText("calculé au 3 juin 2026", {
         timeout: WORKING,
       });
-      await expect(page.getByRole("main").getByText(note)).toBeVisible({ timeout: WORKING });
+      await expect(page.getByRole("main").getByText(note)).toHaveCount(0);
     }
   } finally {
     await calls.dispose();

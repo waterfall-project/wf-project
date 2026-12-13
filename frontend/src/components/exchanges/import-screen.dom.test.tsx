@@ -86,7 +86,10 @@ function open(part: ReactNode) {
  * choice of the rule from (#4904).
  */
 function refused(): Import {
-  return example("import_planning_calendar_gap_refused") as Import;
+  const entry = example("import_planning_calendar_gap_refused") as Import;
+  // The example is the one read, and says what the test relies on: refused for good.
+  expect(entry.status).toBe("refused");
+  return entry;
 }
 
 /** The report of an import, as the screen shows it. */
@@ -121,6 +124,7 @@ describe("the application of an import that fails or is refused", () => {
     // An import that failed has lost its file, and the service refuses its application still: the
     // tracker does not hold the command that would run it again (#4424, FCO-02). The task is the
     // example of the contract, an application that failed on a fault of the service (#4904).
+    expect((example("task_import_apply_failed") as { status: string }).status).toBe("failed");
     serve({
       [APPLY]: { example: "task_import_queued", status: 202 },
       [TASK]: "task_import_apply_failed",
