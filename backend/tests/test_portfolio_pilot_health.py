@@ -286,6 +286,25 @@ def test_the_signals_come_by_project_label_in_code_points_then_identifier(
         assert codes == sorted(codes, key=CODES.index)
 
 
+@pytest.mark.story("US-4530")
+def test_two_projects_of_the_same_label_come_by_identifier(
+    api: ContractClient, fabrics: Portfolio
+) -> None:
+    # Propre à l'US (#4507) : the identifier breaks a tie of labels, the codes being distinct.
+    twins = {
+        another_in_progress(api, fabrics, "Jumeau", "PRJ-4530-3"),
+        another_in_progress(api, fabrics, "Jumeau", "PRJ-4530-4"),
+    }
+    body = health(api, fabrics)
+    found = list(
+        dict.fromkeys(
+            each["project_id"] for each in body["signals"] if each["project_label"] == "Jumeau"
+        )
+    )
+    assert sorted(found) == sorted(str(each) for each in twins)
+    assert found == sorted(found)
+
+
 # --- The costs not imported ----------------------------------------------------------------------
 
 

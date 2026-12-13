@@ -72,7 +72,7 @@ def read_pilot_health(
     as_of = resolved.scope.as_of
     names = projects_named(session, list(resolved.projects))
     # By label in code points then identifier, as the other lists of the portfolio (#4507).
-    identifiers = sorted(resolved.projects, key=lambda each: (names[each][1], each))
+    identifiers = sorted(resolved.projects, key=lambda each: (names[each][1], str(each)))
     can_open = openable(session, identifiers, viewer)
     delay = read_reference_settings(session).max_weeks_between_reviews
     markings = marked_revisions_of(session, identifiers)

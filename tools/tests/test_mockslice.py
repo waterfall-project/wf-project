@@ -453,6 +453,7 @@ def test_the_three_lists_are_ranked_by_label_in_code_points_then_identifier() ->
         (each["project_label"], each["project_id"])
         for each in readings["portfolio_risks"]["matrix"]["points"]
     ]
+    # The signals were already ranked so before the lot: that part passed before it.
     signals = [
         (each["project_label"], each["project_id"]) for each in readings["pilot_health"]["signals"]
     ]

@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
 import pytest
-from portfolio_support import OFFER, READ_ON, REVIEW, Portfolio, portfolio
+from portfolio_support import OFFER, READ_ON, REVIEW, Portfolio, another_in_progress, portfolio
 from project_rows import risk_row
 from projects_support import Person, Scene, contribute, person
 from projects_support import scene as make_scene
@@ -29,6 +29,7 @@ from waterfall.core.cost_settings.interface import (
     write_reference_settings,
 )
 from waterfall.core.indicators.tables import RevisionIndicator
+from waterfall.core.revisions.interface import last_marked_revision
 from waterfall.core.risks.tables import Risk, RiskReferenceShare
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
@@ -318,10 +319,37 @@ def test_the_points_of_the_matrix_come_by_project_label_in_code_points_then_decl
     # in Unicode code points, then the order their risks were declared in; the service did so
     # already, and the sentence holds it.
     plant(owner, fabrics)
+    # The project In progress declares three risks identified, in an order that is not the
+    # alphabetical one; two more projects, « Zèbre » then « Zulu », are written after the fabrics.
+    declared = ("Retard du fournisseur", "Panne de la grue", "Gel des sols")
+    keep(
+        owner,
+        fabrics.in_progress.marked[REVIEW][0],
+        "portfolio_risks",
+        {
+            "base": "1000.00",
+            "risks": [
+                risk(number, label, "identified", ("0.3000", "200.00", "60.00"))
+                for number, label in enumerate(declared, start=1)
+            ],
+        },
+    )
+    for label, code, number in (("Zèbre", "PRJ-4530-1", 6), ("Zulu", "PRJ-4530-2", 7)):
+        project_id = another_in_progress(api, fabrics, label, code)
+        with fabrics.stage.database.transaction() as session:
+            revision = last_marked_revision(session, project_id)
+        assert revision is not None
+        amounts = ("0.3000", "200.00", "60.00")
+        keep(
+            owner,
+            revision,
+            "portfolio_risks",
+            {"base": "1000.00", "risks": [risk(number, f"Risque {label}", "identified", amounts)]},
+        )
     points = read(api, fabrics.stage.reader, f"?{AT}&{ALL}")["matrix"]["points"]
-    labels = [each["project_label"] for each in points]
-    assert len(set(labels)) == 3
-    assert labels == sorted(labels)
+    labels = list(dict.fromkeys(each["project_label"] for each in points))
+    assert labels == [OFFER_LABEL, COMPLETED, RUNNING, "Zulu", "Zèbre"]
+    assert [each["label"] for each in points if each["project_label"] == RUNNING] == list(declared)
 
 
 @pytest.mark.requirement("WF-PTF-0090-A")
