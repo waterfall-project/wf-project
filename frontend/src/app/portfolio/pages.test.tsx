@@ -689,14 +689,21 @@ describe("a filter of the list of the projects the server refuses [WF-IHM-0130-A
     expect(markup).toContain("Period of the last marked revision");
   });
 
-  it("leaves the filters to the period of the perimeter when the server refuses both", async () => {
-    refuse("portfolio_projects_bounds_inverted", [
-      { pointer: "/query/to", code: "VALUE_OUT_OF_RANGE", params: { minimum: "2026-03-31" } },
-    ]);
+  it("leaves the filters to the period of the perimeter when the server refuses the period, the example of the contract [WF-IHM-0130-A] [US-4530]", async () => {
+    // The service judges the filters of the columns before the period: a refusal of the period is
+    // the one of an address whose bounds are right, as the example reads (#4164).
+    server.answers = {
+      ...server.answers,
+      "GET /portfolio/projects": {
+        problem: example("portfolio_projects_period_inverted") as Problem & { status: 422 },
+      },
+    };
     const markup = await render(ProjectsPage, {
       from: "2026-03-31",
       to: "2026-01-01",
       as_of: "2026-06-03",
+      reference_budget_min: "1000",
+      reference_budget_max: "10000",
     });
     expect(text(markup)).toContain("The view is not read: the server refuses the period asked.");
     expect(text(markup)).not.toContain(REFUSED);

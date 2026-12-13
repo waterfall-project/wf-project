@@ -81,20 +81,12 @@ function open(part: ReactNode) {
 
 /**
  * An import as the screen reads it anew once its application was refused for good: `refused`, no
- * application offered. The contract has no example of an import `refused` —
- * `import_apply_refused_permission` is the refusal of the permission, whose import stays
- * analysed —, so it is derived by hand from the example of an import whose report asks a choice,
- * which bears the radio the refusal must take away.
+ * application offered — the example of the contract, the import in a calendar gap whose
+ * application a withdrawn permission refused, which bears the report the refusal must take the
+ * choice of the rule from (#4904).
  */
 function refused(): Import {
-  return {
-    ...(example("import_planning_calendar_gap") as Import),
-    status: "refused",
-    available_commands: [
-      { command: "apply", is_available: false, missing_conditions: ["import_awaiting_decision"] },
-      { command: "abandon", is_available: false, missing_conditions: ["import_not_applied"] },
-    ],
-  };
+  return example("import_planning_calendar_gap_refused") as Import;
 }
 
 /** The report of an import, as the screen shows it. */
@@ -127,13 +119,11 @@ afterEach(() => {
 describe("the application of an import that fails or is refused", () => {
   it("tells the failure of the application with its motive, offers no « Relancer » and says to start again from the screen [WF-IHM-0080-A]", async () => {
     // An import that failed has lost its file, and the service refuses its application still: the
-    // tracker does not hold the command that would run it again (#4424, FCO-02). The contract has
-    // no example of a task of application that failed: `task_import_analysis_failed`, of kind
-    // `import_analysis`, stands for it — the tracker treats a failed task by its status and its
-    // problem, not by its kind.
+    // tracker does not hold the command that would run it again (#4424, FCO-02). The task is the
+    // example of the contract, an application that failed on a fault of the service (#4904).
     serve({
       [APPLY]: { example: "task_import_queued", status: 202 },
-      [TASK]: "task_import_analysis_failed",
+      [TASK]: "task_import_apply_failed",
     });
     open(report(example("import_analysed") as Import));
     await apply();
