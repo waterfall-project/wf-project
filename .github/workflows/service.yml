@@ -36,17 +36,18 @@
 # with `projects.spec.ts`, `risks.spec.ts` and `project-manager-risks.spec.ts` together, and it
 # failed alone in the queue: 30 s bounds of `projects.spec.ts:403` and `:458` (#5378), of
 # `risks.spec.ts:233` (#6308), and the limit of the job (#6174). The duration of a part varies
-# much from one run to the next: in 49026640688, `make check-service` took 827 s in part 3/4
-# against 1126 s in 1/4 and 1180 s in 2/4, while the runs that failed had it at 1370 to 1517 s;
-# the third part lasted from 827 to 1517 s. The parts now hold the medians (written by
+# widely from one run to the next. Taking `make check-service` alone, in 49026640688 it took 827 s
+# in part 3/4, against 1126 s in 1/4 and 1180 s in 2/4. Taking the whole part, the runs in which
+# the third part failed had it at 1370 to 1517 s. The parts now hold the medians (written by
 # e2eparts.write, the writer of make e2e-durations): 1189, 1190 and 1189 s, with
 # `projects.spec.ts` in the first part.
 #
 # The limit of the job below is kept: 108 jobs of 27 runs of the queue (2026-12-10 to 12) played
-# `make check-service` in 9.6 to 22.7 minutes, the three that failed on a 30 s bound at 18.1, 21.7
-# and 22.2 by the load of their part, not for a runner at the limit; the one cut at 25 minutes
-# (#6174) had the same part 15 % above the mean, with 12 minutes of platform before it. Read the
-# 25 minutes against that spread, not as a measure of one part.
+# `make check-service` in 9.6 to 22.7 minutes. The three that failed on a 30 s bound took 18.1,
+# 21.7 and 22.2 minutes because their part was heavy, not because the runner was near the limit.
+# The one cut at the 25-minute limit (#6174) had the same part, 15 % above the mean, and 12
+# minutes of platform before it. Read the 25 minutes against that spread, not as the measure of
+# one part.
 name: service
 
 on:
