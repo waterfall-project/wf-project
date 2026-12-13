@@ -286,6 +286,9 @@ Tri du 2026-12-13 (décisions de l'auteur) :
   `IndicatorsRevision`, qui déclare un 409 et un 422 `as_of` que ces opérations ne rendent pas
   (question de #6246) ; le 422 de `getProjectWorkload` sur une révision inconnue reste, écrit comme
   un choix.
+- #6389 — contrat : aucun exemple ne montre la liaison qu'une mise à jour retire ; relevé à la revue
+  d'US-4550 — l'exemple est ajouté par US-4460/L3 #6248 (modification 30), et le test du front de
+  l'écran du compte rendu le lit au lieu de construire la différence à la main.
 
 ## Conception
 
@@ -329,6 +332,7 @@ entrée dans `docs/api/DECISIONS.md`.
 | 27 | `avatar_version` (entier, 0 sans avatar) à côté de `has_avatar` dans `Me`, `UserAccount`, la liste des utilisateurs ; `has_avatar` et `avatar_version` dans le contributeur d'un projet ; `getUserAvatar` : en-tête `ETag`, paramètre `If-None-Match`, réponse 304 | #4322 | US-4600 |
 | 28 | `updateRevision`, `PATCH /projects/{project_id}/revisions/{revision_id}`, corps `RevisionUpdate { description, lock_version }` ; 403 sans `revisions.write`, 409 `STATE_FORBIDS_OPERATION` sur une révision marquée, 412 ; exemples | #5182 | US-4610 |
 | 29 | `listActualCosts` : `document_number`, `document_item`, `excluded_reason` (textes contenus), `amount_min`, `amount_max`, et un filtre de texte par colonne conservée ; `listCostImports` : `sort_by`, `sort_order`, `from`, `to` sur la date de l'import, `actor_id`, deux bornes par compte ; `listImports` : `sort_by`, `sort_order`, `kind`, `status`, `filename`, `from`, `to` | #4468 | US-4620 |
+| 30 | Exemple `structure_rebase_report_link_removed` : une liaison `removed` par la quatrième règle, cité par `getStructureRebaseReport` et `rebaseCostStructure` (décision de l'auteur du 2026-12-13) | #6389 | US-4550 |
 
 Les valeurs nouvelles suivent les conventions du README du contrat : deux bornes `_min` et `_max`,
 `from` et `to`, `sort_by` et `sort_order`, une recherche qui ignore la casse et les accents.
