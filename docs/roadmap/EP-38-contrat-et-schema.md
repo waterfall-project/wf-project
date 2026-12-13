@@ -272,6 +272,21 @@ dépendance (décision de l'auteur du 2026-12-12) :
   déroulent ; l'export d'un tel arbre rend l'image ou le 422 `TASK_TREE_IMAGE_TOO_LARGE`, jamais
   une 500. Aucune borne de `depth` (décision du 2026-12-11).
 
+Tri du 2026-12-13 (décisions de l'auteur) :
+
+- #6354 — back : la constante `ROOT` de `test_contract_body_bounds.py` est rangée au milieu du
+  module ; reçu d'EP-36 le 2026-12-12 — rattaché à US-4470/L1 #6249, dont ce test est le filet ;
+- #6359 — test : le commentaire du test des 2 000 niveaux cite des durées mesurées ; reçu d'EP-36
+  le 2026-12-12 — rattaché à US-4470/L1 #6249, US-4490b #6360 étant déjà fusionné ;
+- #4402 — contrat : citer WF-REV-0110 dans `getStructureRebaseReport` et `rebaseCostStructure`, et
+  retirer `REASONS["REV"]` de l'inventaire ; reçu d'EP-36 le 2026-12-12 — rattaché à US-4460/L2
+  #6247 ;
+- #4466, CTB-08 : le `revision_id` de `getEstimateIndicators`, `getMissingRates` et
+  `getRemainingIndicators` passe par un paramètre nouveau, `EstimateRevision`, et non par
+  `IndicatorsRevision`, qui déclare un 409 et un 422 `as_of` que ces opérations ne rendent pas
+  (question de #6246) ; le 422 de `getProjectWorkload` sur une révision inconnue reste, écrit comme
+  un choix.
+
 ## Conception
 
 Écrite au cadrage du 2026-12-11. EP-38 ne construit aucun module : il resserre le contrat, le schéma
