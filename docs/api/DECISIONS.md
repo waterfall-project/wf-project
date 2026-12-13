@@ -15351,8 +15351,11 @@ ce lot. Sont exigés `ActualCostLine.subproject_id`, `CostStructure.risk_id`,
 rôle d'une ligne hors main-d'œuvre est nul, et non plus absent —, `SubprojectBalance.label`, nul
 pour `unassigned` ; `RateUpdateProposal.target_year` et `MissingRate.label` le sont aussi, exigés
 et nuls comme les cinq autres, ainsi que la conception d'EP-38 les nomme, bien que le service les
-rende toujours avec une valeur (décision du livreur du 2026-12-13). Le client engendré ne traite plus
-qu'une absence. Les exemples suivent : `risk_id` nul sur les structures principales
+rende toujours avec une valeur (décision du livreur du 2026-12-13) : le
+cas nul n'y survient pas, `RateUpdateProposal.target_year` étant l'année de référence de la
+révision et `MissingRate.label` le libellé d'une catégorie de coût, tous deux obligatoires ; aucun
+test de service n'éprouve donc ces deux champs nuls, et leur nullité tient à la seule convention de
+#4467. Le client engendré ne traite plus qu'une absence. Les exemples suivent : `risk_id` nul sur les structures principales
 et les différentiels écrits à la main (`structures`, `structures_amendments`,
 `structures_without_tasks`, `structures_estimator`, `amendment_created`), `target_year` dans
 `rate_update_none`, le libellé nul de `unassigned` engendré de nouveau (`wftools.mockindicators`).
