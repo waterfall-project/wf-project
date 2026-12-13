@@ -203,22 +203,31 @@ def test_a_contract_whose_components_are_all_referred_to_has_no_dead_one(
     ("changes", "dead"),
     [
         (
-            {"components/schemas/projects.yaml": CONTRACT["components/schemas/projects.yaml"]
-             + "ProjectSummary:\n  type: object\n"},
+            {
+                "components/schemas/projects.yaml": CONTRACT["components/schemas/projects.yaml"]
+                + "ProjectSummary:\n  type: object\n"
+            },
             "components/schemas/projects.yaml ProjectSummary",
         ),
         (
-            {"components/common.yaml": CONTRACT["components/common.yaml"] + "ActiveFlag:\n  type: boolean\n"},
+            {
+                "components/common.yaml": CONTRACT["components/common.yaml"]
+                + "ActiveFlag:\n  type: boolean\n"
+            },
             "components/common.yaml ActiveFlag",
         ),
         (
-            {"components/responses.yaml": CONTRACT["components/responses.yaml"]
-             + "Conflict:\n  description: y\n"},
+            {
+                "components/responses.yaml": CONTRACT["components/responses.yaml"]
+                + "Conflict:\n  description: y\n"
+            },
             "components/responses.yaml Conflict",
         ),
         (
-            {"components/parameters.yaml": CONTRACT["components/parameters.yaml"]
-             + "Offset:\n  name: offset\n  in: query\n"},
+            {
+                "components/parameters.yaml": CONTRACT["components/parameters.yaml"]
+                + "Offset:\n  name: offset\n  in: query\n"
+            },
             "components/parameters.yaml Offset",
         ),
         ({"fixtures/api/orphan.json": "{}"}, "fixtures/api/orphan.json"),

@@ -23,9 +23,10 @@ import sys
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import yaml
+
 from wftools import projection
 
 if TYPE_CHECKING:
@@ -201,16 +202,24 @@ def _component_files() -> list[Path]:
     ]
 
 
+def _load(path: Path) -> dict[str, object]:
+    """Parse a YAML file of the contract into its top-level mapping."""
+    loaded: object = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(loaded, dict):
+        return {}
+    return {str(key): value for key, value in cast("dict[object, object]", loaded).items()}
+
+
 def _references(node: object) -> Iterator[str]:
     """Yield every `$ref` value found under a parsed YAML node."""
     if isinstance(node, dict):
-        for key, value in node.items():
+        for key, value in cast("dict[object, object]", node).items():
             if key == "$ref" and isinstance(value, str):
                 yield value
             else:
                 yield from _references(value)
     elif isinstance(node, list):
-        for value in node:
+        for value in cast("list[object]", node):
             yield from _references(value)
 
 
@@ -236,15 +245,12 @@ def unreferenced_components() -> list[str]:
     for path in _component_files():
         if not path.exists():
             continue
-        loaded = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-        parsed[path.resolve()] = {str(k): v for k, v in loaded.items()}
+        parsed[path.resolve()] = _load(path)
     roots = [
         ROOT / "openapi.yaml",
         *(path for path in sorted((ROOT / "paths").rglob("*.yaml")) if not _hidden(path)),
     ]
-    pending: list[tuple[Path, object]] = [
-        (path, yaml.safe_load(path.read_text(encoding="utf-8"))) for path in roots
-    ]
+    pending: list[tuple[Path, object]] = [(path, _load(path)) for path in roots]
     reached: set[tuple[Path, str]] = set()
     cited: set[Path] = set()
     while pending:
@@ -266,8 +272,7 @@ def unreferenced_components() -> list[str]:
     dead += [
         f"fixtures/api/{path.relative_to(fixtures).as_posix()} is referred to by nothing"
         for path in sorted(fixtures.rglob("*.json"))
-        if path.resolve() not in cited
-        and path.relative_to(fixtures).as_posix() not in NOT_EXAMPLES
+        if path.resolve() not in cited and path.relative_to(fixtures).as_posix() not in NOT_EXAMPLES
     ]
     return sorted(dead)
 

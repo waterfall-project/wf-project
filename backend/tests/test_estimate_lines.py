@@ -348,7 +348,7 @@ def test_a_deactivated_object_is_refused_to_an_entry_and_flagged_on_the_line_tha
 
 
 def test_a_facet_without_a_role_or_a_subproject_carries_both_null_and_never_omits_them(
-    api: ContractClient, stage: Scene, tree: Tree, lines: Lines, costs: Costing
+    tree: Tree, lines: Lines, costs: Costing
 ) -> None:
     # CTB-09 (US-4520): ``EstimateLineFacet.resource_role_id`` and ``subproject_id`` are required
     # and null when the line has none — the role of a line that is not labour, the subproject of a
