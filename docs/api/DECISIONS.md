@@ -15093,17 +15093,18 @@ Trois descriptions disent un 404 que le service rendait déjà :
   `getRemainingIndicators` nomment leur `revision_id` par un paramètre partagé, `EstimateRevision`,
   qui dit son défaut — la révision nommée, sinon la révision en cours, sinon la dernière marquée —
   et son refus : une révision inconnue ou d'un autre projet, ou un projet sans révision en cours ni
-  marquée, un projet créé, 404 `NOT_FOUND` sans rien nommer. Décision du développeur, à valider par
-  l'auteur : la conception dit « par le paramètre `IndicatorsRevision` », que ces trois opérations
-  ne peuvent pas citer tel quel — il dit un 409 pour une révision marquée avant l'état En cours,
-  que le devis et le reste à engager calculent à la lecture, un 422 avec `as_of`, qu'elles n'ont
-  pas, et le coût réel du jour ; le paramètre nouveau est décrit comme lui, la proposition de la
-  revue (« décrire le paramètre comme `IndicatorsRevision` »). Écarté : citer `IndicatorsRevision`,
-  qui déclarerait trois refus que le service ne rend pas.
+  marquée, un projet créé, 404 `NOT_FOUND` sans rien nommer. Décision de l'auteur du 2026-12-13 :
+  la conception disait « par le paramètre `IndicatorsRevision` », que ces trois opérations ne
+  peuvent pas citer tel quel — il dit un 409 pour une révision marquée avant l'état En cours, que
+  le devis et le reste à engager calculent à la lecture, un 422 avec `as_of`, qu'elles n'ont pas,
+  et le coût réel du jour ; le paramètre nouveau `EstimateRevision` est décrit comme lui, la
+  proposition de la revue (« décrire le paramètre comme `IndicatorsRevision` »), et la conception
+  se lit en ce sens. Écarté : citer `IndicatorsRevision`, qui déclarerait trois refus que le
+  service ne rend pas.
 
-`getProjectWorkload` garde son 422 `/query/revision_id` sur une révision inconnue, par choix :
-CTB-08 demandait de choisir une forme, et les trois opérations ci-dessus rendent 404. Son alignement
-éventuel sur le 404 n'est pas dans ce lot.
+`getProjectWorkload` garde son 422 `/query/revision_id` sur une révision inconnue, choix tranché par
+l'auteur le 2026-12-13 : CTB-08 demandait de choisir une forme, et les trois opérations ci-dessus
+rendent 404 ; l'aligner sur le 404 changerait le service, ce qui est hors du périmètre de ce lot.
 
 ### `undoLastChange` et `redoLastUndo` déclarent le refus d'horizon (US-4460/L1, #4466)
 
