@@ -312,6 +312,62 @@ def test_an_undoing_of_a_change_another_contributor_took_up_since_names_the_obje
     assert refusal(redo(tree, who))[2] == {"missing_condition": "redo_history_not_empty"}
 
 
+def lengths(tree: Tree, who: Person, *, first: str, second: str) -> tuple[Any, Any]:
+    """Make two tasks, the second after the first, each of the length given in working days."""
+    one = tree.made("Montage", who=who, task={"duration": {"value": first, "unit": "d"}})
+    two = tree.made("Mise en service", who=who, task={"duration": {"value": second, "unit": "d"}})
+    assert link(tree, tree.node(two["node_id"]), tree.stage.manager, one).status_code == 200
+    return tree.node(one["node_id"]), tree.node(two["node_id"])
+
+
+def lengthen(tree: Tree, node: dict[str, Any], who: Person | None, days: str) -> Any:
+    """Give a task another duration in working days, at the counter read; give the answer."""
+    return tree.change(tree.node(node["node_id"]), who, duration={"value": days, "unit": "d"})
+
+
+@pytest.mark.story("US-4510")
+def test_an_undoing_that_takes_the_project_beyond_fifteen_years_is_a_422_and_undoes_nothing(
+    tree: Tree, who: Person
+) -> None:
+    # [US-4510] CTC-02: the undoing of a shortened duration gives the old one back, and the task
+    # before it, which another contributor lengthened since, is another object: no conflict, but
+    # the planning replayed would end more than fifteen years after the start —
+    # `PROJECT_HORIZON_EXCEEDED`, `params.task` the task that finishes last, no `fields`; nothing
+    # is undone and the entry stays on the stack.
+    mounting, commissioning = lengths(tree, who, first="10", second="3000")
+    assert lengthen(tree, commissioning, who, "100").status_code == 200
+    assert lengthen(tree, mounting, None, "1500").status_code == 200
+    answer = undo(tree, who)
+    assert refusal(answer) == (
+        422,
+        "PROJECT_HORIZON_EXCEEDED",
+        {"task": {"node_id": commissioning["node_id"], "label": "Mise en service"}},
+    )
+    assert "fields" not in answer.json()
+    assert tree.node(commissioning["node_id"])["task"]["duration"]["value"] == "100"
+    assert refusal(redo(tree, who))[2] == {"missing_condition": "redo_history_not_empty"}
+
+
+@pytest.mark.story("US-4510")
+def test_a_redoing_that_takes_the_project_beyond_fifteen_years_is_a_422_and_redoes_nothing(
+    tree: Tree, who: Person
+) -> None:
+    # [US-4510] CTC-02: the redoing of a lengthened duration, once undone, meets the task before
+    # it, lengthened since by another contributor.
+    mounting, commissioning = lengths(tree, who, first="10", second="100")
+    assert lengthen(tree, commissioning, who, "3000").status_code == 200
+    assert undone(tree, who)["undone"]["kind"] == "cell"
+    assert lengthen(tree, mounting, None, "1500").status_code == 200
+    answer = redo(tree, who)
+    assert refusal(answer) == (
+        422,
+        "PROJECT_HORIZON_EXCEEDED",
+        {"task": {"node_id": commissioning["node_id"], "label": "Mise en service"}},
+    )
+    assert "fields" not in answer.json()
+    assert tree.node(commissioning["node_id"])["task"]["duration"]["value"] == "100"
+
+
 @pytest.mark.requirement("WF-IHM-0110-A")
 def test_a_stack_with_nothing_to_undo_or_to_redo_is_refused_by_the_condition_it_misses(
     tree: Tree, who: Person

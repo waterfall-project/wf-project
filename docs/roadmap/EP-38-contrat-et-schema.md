@@ -663,7 +663,7 @@ toujours les mêmes, **afin de** rendre un refus sans cas particulier.
 
 ## US-4510 — Chaque refus que le service rend est déclaré et décrit au contrat
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — conformité au contrat (#4466)
 - **opérations** : `getBackgroundTask`, `getBackgroundTaskResult`, `setHourlyRate`,
   `getEstimateIndicators`, `getMissingRates`, `getRemainingIndicators`, `undoLastChange`,

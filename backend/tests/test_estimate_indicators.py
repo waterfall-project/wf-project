@@ -16,7 +16,7 @@ from uuid import UUID, uuid4
 import pytest
 from estimate_support import YEAR, Costing, Lines, costing
 from nodes_support import Tree, faults, mark, opened, put_facts, refusal, work_breakdown
-from projects_support import PROJECTS, Scene, designate
+from projects_support import PROJECTS, Scene, create, designate
 from projects_support import scene as make_scene
 from remaining_support import review_marked
 from sqlalchemy import delete, select, update
@@ -487,6 +487,73 @@ def test_a_revision_that_is_not_the_projects_is_refused_by_both_operations(
     for target in (path(stage), path(stage, "/missing-rates")):
         answer = api.get(f"{target}?revision_id={uuid4()}", headers=stage.manager.headers)
         assert refusal(answer)[:2] == (404, "NOT_FOUND")
+
+
+@pytest.mark.story("US-4510")
+def test_revision_id_of_the_three_readings_defaults_to_the_current_revision_else_the_last_marked(
+    api: ContractClient, stage: Scene, tree: Tree, lines: Lines, costs: Costing
+) -> None:
+    # [US-4510] CTB-08: without `revision_id`, getEstimateIndicators, getMissingRates and
+    # getRemainingIndicators read the current revision, else the last marked one; named, a
+    # revision of the project is read; unknown or of another project, it is a 404 `NOT_FOUND`
+    # naming nothing, as is a project that has neither a current nor a marked revision.
+    project = stage.project["project_id"]
+    targets = {
+        "getEstimateIndicators": f"{PROJECTS}/{project}/estimate-indicators",
+        "getMissingRates": f"{PROJECTS}/{project}/estimate-indicators/missing-rates",
+        "getRemainingIndicators": f"{PROJECTS}/{project}/remaining-indicators",
+    }
+
+    def reading(operation: str, query: str = "", project_id: str = project) -> Any:
+        target = targets[operation].replace(project, project_id)
+        return api.get(target + query, headers=stage.manager.headers)
+
+    def stripped(reading_: dict[str, Any] | list[Any]) -> dict[str, Any] | list[Any]:
+        """Give a reading without the moment of its calculation."""
+        if isinstance(reading_, list):
+            return reading_
+        context: dict[str, Any] = {**reading_["context"], "computed_at": None}
+        return {**reading_, "context": context}
+
+    def same(left: dict[str, Any] | list[Any], right: dict[str, Any] | list[Any]) -> bool:
+        """Tell if two readings are the same, the moment of the calculation apart."""
+        return stripped(left) == stripped(right)
+
+    # A project that was created and never opened a revision has no estimate to read.
+    bare = create(api, stage.manager, label="Sans révision")
+    for operation in targets:
+        answer = reading(operation, project_id=bare["project_id"])
+        assert refusal(answer) == (404, "NOT_FOUND", {}), operation
+
+    task = tree.made("Câblage")
+    lines.made(task, **labour(costs))
+    current = tree.revision["revision_id"]
+    for operation in targets:
+        by_default = reading(operation)
+        assert by_default.status_code == 200, (operation, by_default.text)
+        assert same(reading(operation, f"?revision_id={current}").json(), by_default.json())
+    assert read(api, stage)["context"]["revision_id"] == current
+
+    # Marked, the revision is no longer current: it is the last marked one, read by default.
+    mark(stage, tree.revision)
+    for operation in targets:
+        by_default = reading(operation)
+        assert by_default.status_code == 200, (operation, by_default.text)
+        assert same(reading(operation, f"?revision_id={current}").json(), by_default.json())
+    assert read(api, stage)["context"]["revision_id"] == current
+    # Another revision opened is the current one, and wins over the last marked.
+    following = opened(api, stage)
+    assert read(api, stage)["context"]["revision_id"] == following["revision_id"]
+    assert read(api, stage, f"?revision_id={current}")["context"]["revision_id"] == current
+
+    other = create(api, stage.manager, label="Autre projet")
+    for operation in targets:
+        for query, project_id in (
+            (f"?revision_id={uuid4()}", project),
+            (f"?revision_id={current}", other["project_id"]),
+        ):
+            answer = reading(operation, query, project_id)
+            assert refusal(answer) == (404, "NOT_FOUND", {}), operation
 
 
 # --- The order of the ventilations, the empty sums, the paths a rate or a nature changes ---------
