@@ -337,6 +337,26 @@ def test_an_empty_or_blank_code_or_label_is_refused_field_by_field(
 
 
 @pytest.mark.requirement("WF-PRJ-0050-A")
+def test_a_code_changed_to_empty_blank_or_too_long_is_refused_field_by_field(
+    api: ContractClient, stage: Scene
+) -> None:
+    # ``updateSubproject``: the code is judged as at the creation, the blank by the route (US-3470).
+    created = made(api, stage, "SP-1")
+    where = path(stage, created["subproject_id"])
+    expected: dict[str, list[tuple[str, str, dict[str, Any]]]] = {
+        "": [("/code", "VALUE_REQUIRED", {})],
+        "   ": [("/code", "VALUE_REQUIRED", {})],
+        "x" * 101: [("/code", "VALUE_TOO_LONG", {"max_length": 100})],
+    }
+    for code, fields in expected.items():
+        sent = {"code": code, "label": "Poste", "lock_version": created["lock_version"]}
+        refused = api.patch(where, headers=stage.manager.headers, json=sent)
+        assert (refused.status_code, faults(refused)) == (422, fields)
+    kept = api.get(path(stage), headers=stage.manager.headers).json()
+    assert [item["code"] for item in kept] == ["SP-1"]
+
+
+@pytest.mark.requirement("WF-PRJ-0050-A")
 def test_a_change_at_a_stale_version_is_refused_and_writes_nothing(
     api: ContractClient, stage: Scene
 ) -> None:
