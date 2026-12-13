@@ -69,11 +69,20 @@ and realised ahead of the revision of the specification that draws it. The revis
 tree and removes it from this table, and the check fails until then to say so. None today: FBS-1.6
 (#3197) and FBS-4.4.5 (#3643) are in the tree since the specification 1.0.7."""
 
+AHEAD_OF_THE_FRONT: dict[str, str] = {
+    "FBS-3.1.3": "under FBS-3.5 since the specification 1.0.14 (#6344); US-4650/L2 (#6328)",
+}
+"""Provisional exceptions, each with its reason and the lot that ends it: a leaf the specification
+has moved under another function, that the table still addresses under the one it had. The lot
+moves it in the table and removes it from here, and the check fails once the table follows the
+tree, to say so."""
+
 LED_BY_THE_MENU: frozenset[str] = frozenset({"FBS-4.3.1", "FBS-4.3.5"})
 """The leaves with a screen of their own that the page of their function does not link to: the
 menu, which shows each under its function, is their one path (US-3790, #3544)."""
 
 _PAGE = "page.tsx"
+_NOT_UNDER = " but not a leaf under it in the FBS"
 # A segment in brackets names a group of routes, which adds nothing to the address.
 _GROUP = re.compile(r"^\(.+\)$")
 # The page that answers every address no other page does: it says « not found ».
@@ -152,6 +161,10 @@ def confront(
     for a child of its parent, FBS-1 for FBS-1.6, FBS-4.4 for FBS-4.4.5, so long as the parent is
     in the tree and it is not. The parent of a pending function is read from its code, not from the
     arrows: none is drawn, since the specification does not draw the function.
+
+    ``AHEAD_OF_THE_FRONT`` maps to its reason each leaf the specification has moved under another
+    function before the table of the front followed: the table may still address it under the
+    function it had, and is named once it no longer does.
     """
     findings: list[str] = []
     named = {fn.code: fn for fn in tree}
@@ -167,7 +180,15 @@ def confront(
             leaves.pop(code.rpartition(".")[0], None)
     seen: set[str] = set()
     for address in addresses(table):
-        findings.extend(_address(address, named, leaves, seen))
+        found = list(_address(address, named, leaves, seen))
+        if address.code in AHEAD_OF_THE_FRONT and address.function is not None:
+            if any(finding.endswith(_NOT_UNDER) for finding in found):
+                found = [finding for finding in found if not finding.endswith(_NOT_UNDER)]
+            else:
+                found.append(
+                    f"{address.code}: declared ahead of the front, but the table follows the tree"
+                )
+        findings.extend(found)
         seen.add(address.code)
     for code, fn in leaves.items():
         if code not in seen and code not in without_screen and code not in accepted:
@@ -207,10 +228,7 @@ def _address(
         return
     function = named.get(address.function)
     if address.code not in leaves or function is None or not named[address.code].is_under(function):
-        yield (
-            f"{address.code}: a {address.kind} of {address.function} in the table,"
-            " but not a leaf under it in the FBS"
-        )
+        yield (f"{address.code}: a {address.kind} of {address.function} in the table,{_NOT_UNDER}")
 
 
 def _led_by_the_menu(
