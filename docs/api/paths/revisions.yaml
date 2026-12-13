@@ -1233,15 +1233,27 @@
     summary: Preliminary report of the update of a differential
     description: >-
       A differential relates to its base, the copy of the main structure it took at its opening
-      or at its last update (`NodeDifference`): what it designates is its gap to that base. The
-      main structure keeps receiving entries meanwhile — tasks, re-estimates, the occurrence of
-      a risk, the merge of another differential —, and every write that advances its counter
-      leaves the differential out of date (`CostStructure.is_up_to_date`), which then cannot be
-      merged (`mergeCostStructure`). The update carries into the differential what the main
-      structure has received since its base, without changing anything it designates, then
-      makes the main structure its new base (`rebaseCostStructure`; WF-REV-0100, WF-REV-0050;
-      decision of the author, #4034). This report presents it before it is applied, as the
-      report of an import or of a merge does: a read, which writes nothing (`StructureRebaseReport`).
+      or at its last update (`NodeDifference`): what it designates is its gap to that base
+      (WF-REV-0110). The main structure keeps receiving entries meanwhile — tasks, re-estimates,
+      the occurrence of a risk, the merge of another differential —, and every write that
+      advances its counter leaves the differential out of date (`CostStructure.is_up_to_date`):
+      "a differential is out of date as soon as the main structure has changed since its base"
+      (WF-REV-0110). Out of date, it cannot be merged: "the merge is offered only on an up to
+      date differential; on an out of date one, it is refused naming the condition, and the
+      update is offered" (WF-REV-0050, `mergeCostStructure`). The update carries into the
+      differential what the main structure has received since its base, without changing
+      anything it designates, then makes the main structure its new base
+      (`rebaseCostStructure`; WF-REV-0110, WF-REV-0100, WF-REV-0050; decision of the author,
+      #4034). It "is offered as soon as the differential is out of date, and presents a report"
+      (WF-REV-0110): this report presents it before it is applied, as the report of an import or
+      of a merge does: a read, which writes nothing (`StructureRebaseReport`). What the update
+      cannot carry over is kept in the differential and named in the report — a value both
+      changed keeps the differential's, a task or a line it modifies that the main structure no
+      longer has stays as an addition, one it adds under a task the main structure no longer has
+      moves under the nearest ancestor that remains, a link it adds towards such a task is
+      removed —, and the update is refused, naming the reason, when it would leave a loop of
+      links, a forbidden link or a date beyond the horizon (WF-REV-0110, WF-PLA-0030,
+      WF-PLA-0150; `StructureRebaseReport.differences`, `refusals`).
       As long as `refusals` is not empty, the update does not apply, and the screen does not
       offer its confirmation; the user lifts the reason by an entry in the differential, then
       reads the report again. Only an unmerged differential of the current revision that is out
@@ -1292,7 +1304,10 @@
     summary: Update a differential from the main structure
     description: >-
       Writes into the differential what the main structure has received since its base, as
-      the report presented it (`getStructureRebaseReport`), computed by the same function: a
+      the report presented it (`getStructureRebaseReport`), "without changing anything it
+      designates, and makes the state of the main structure its new base" (WF-REV-0110); after
+      it, the differential is no longer out of date, and can be merged (WF-REV-0050). Computed
+      by the same function as the report: a
       node the main structure added enters it under its lineage, at its place; a value it
       changed is changed there; a node it removed leaves it. What the differential designates is
       unchanged, its nodes keep their identifiers, and what it keeps against the main structure
@@ -2680,6 +2695,11 @@
             properties:
               entries:
                 type: array
+                maxItems: 500
+                description: >-
+                  At most 500 elements: beyond, the list is refused with 422 `VALIDATION_FAILED`,
+                  `fields` designating `/entries` with `VALUE_TOO_LONG`, `fields[].params.max_length` at
+                  `500`, and nothing is written.
                 items: { $ref: ../components/schemas/revisions.yaml#/TrackingEntry }
               lock_version: { $ref: ../components/common.yaml#/LockVersion }
     responses:

@@ -11,10 +11,11 @@ contributors who may write the planning, the command ``manage_timelines`` of the
 are, under ``edit_planning`` (WF-PLA-0060).
 """
 
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Response
+from pydantic import Field
 
 from waterfall.api.authentication import Transaction
 from waterfall.api.contract.base import ContractModel
@@ -37,12 +38,14 @@ router = APIRouter(tags=["planning"])
 
 CONSULT = "planning.read"
 CHANGE = "planning.write"
+# The most inscriptions one write of a task carries, as the contract writes it (#4464, US-4460/L2).
+MOST_ENTRIES = 500
 
 
 class TrackingWrite(ContractModel):
     """The body of ``setNodeTracking``: the inscriptions the task keeps, and the version read."""
 
-    entries: list[TrackingEntry]
+    entries: Annotated[list[TrackingEntry], Field(max_length=MOST_ENTRIES)]
     lock_version: LockVersion
 
 

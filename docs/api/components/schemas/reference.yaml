@@ -251,7 +251,16 @@ RoleCapacityWrite:
     with `VALIDATION_FAILED`. A negative headcount is refused with 422, `VALUE_OUT_OF_RANGE` on
     `/capacity/headcount`, `fields[].params.minimum` at `0`.
   properties:
-    headcount: { $ref: ../common.yaml#/Decimal }
+    headcount:
+      allOf: [{ $ref: ../common.yaml#/Decimal }]
+      pattern: '^-?0*\d{1,10}(\.\d{1,2}0*)?$'
+      description: >-
+        The headcount, at most two decimals — a half, a quarter of a person, `0.25` — and at most
+        ten digits before the point, the precision every decimal the service keeps shares: a
+        headcount beyond, which the pattern refuses (`0.125`, `12345678901`), is refused with 422
+        `VALIDATION_FAILED`, `fields` designating `/capacity/headcount` with
+        `VALIDATION_FAILED`, without a parameter, and nothing is written — never a failure of
+        the database. A final zero counts for nothing: `0.250` is `0.25`.
 
 ResourceRoleWrite:
   type: object
@@ -1039,15 +1048,19 @@ RiskMatrixSettings:
         From lowest to highest, strictly ascending (WF-REF-0160): a bound that is not
         greater than the previous one is refused with 422 `VALIDATION_FAILED`, `fields`
         designating its rank (`/risk_matrix/probability_bounds/<rank>`) with `BOUNDS_NOT_ORDERED`.
-      items: { $ref: ../common.yaml#/Percent }
+        Each bound is a probability strictly between 0 and 1 (`RiskProbabilityBound`): one
+        outside ]0, 1[ would leave a level that no risk reaches.
+      items: { $ref: '#/RiskProbabilityBound' }
     severity_bounds:
       type: array
       minItems: 3
       maxItems: 3
       description: >-
         From lowest to highest, strictly ascending (WF-REF-0160), refused likewise with
-        `BOUNDS_NOT_ORDERED` on `/risk_matrix/severity_bounds/<rank>`.
-      items: { $ref: ../common.yaml#/Percent }
+        `BOUNDS_NOT_ORDERED` on `/risk_matrix/severity_bounds/<rank>`. Each bound is strictly
+        positive (`RiskSeverityBound`): a share of the base is never negative, and a bound at
+        zero or below would leave a level that no risk reaches.
+      items: { $ref: '#/RiskSeverityBound' }
     zones:
       type: array
       minItems: 16
@@ -1058,6 +1071,31 @@ RiskMatrixSettings:
         severity s, from 1 to 4, is the zone of rank 4 × (p − 1) + (s − 1), counting
         from zero.
       items: { $ref: '#/AlertZone' }
+
+RiskProbabilityBound:
+  allOf:
+    - $ref: ../common.yaml#/Percent
+  pattern: '^0+\.\d*[1-9]\d*$'
+  description: >-
+    A probability bound of the risk matrix: a ratio strictly between 0 and 1 (WF-REF-0160,
+    WF-RIS-0040), as an exact decimal — `0.1`, `0.25`; neither `0` nor `1`. A decimal outside
+    ]0, 1[, which the pattern refuses (`0`, `1`, `1.5`, `-0.2`), is refused with 422
+    `VALIDATION_FAILED`, `fields` designating its rank
+    (`/risk_matrix/probability_bounds/<rank>`) with `VALUE_OUT_OF_RANGE`, without a parameter:
+    the interval is open, and has neither a smallest nor a largest admitted value to name
+    (`IndexThreshold`). Nothing is written.
+
+RiskSeverityBound:
+  allOf:
+    - $ref: ../common.yaml#/Percent
+  pattern: '^(0*[1-9]\d*(\.\d+)?|0+\.\d*[1-9]\d*)$'
+  description: >-
+    A severity bound of the risk matrix, as a share of the project's base (WF-REF-0160,
+    WF-RIS-0040): an exact decimal strictly greater than 0 — `0.01`, `0.5`, `2`; not `0`. A
+    decimal at zero or below, which the pattern refuses (`0`, `0.00`, `-0.1`), is refused with
+    422 `VALIDATION_FAILED`, `fields` designating its rank
+    (`/risk_matrix/severity_bounds/<rank>`) with `VALUE_OUT_OF_RANGE`, without a parameter: the
+    interval is open below, and has no smallest admitted value to name. Nothing is written.
 
 IndexThresholds:
   type: object

@@ -77,6 +77,8 @@ FILLING: Final = "partition_reserve"
 DEFAULT_LIMIT = 50
 GREATEST_LIMIT = 500
 CODE_LENGTH = 50
+# The bound of the description of a project, as the contract writes it (#4464, US-4460/L2).
+DESCRIPTION_LENGTH = 10_000
 # The fields of an update that are never null (a null sent is refused), and the other ones, which
 # a null empties; the contract types ``order_received_on`` and ``client`` so (WF-PRJ-0080).
 NEVER_NULL = ("label", "inflation_rate", "win_probability")
@@ -103,7 +105,7 @@ class ProjectCreateBody(ContractModel):
     """``ProjectCreate`` of the contract, its code judged as ``Code`` judges it."""
 
     label: Annotated[str, Field(min_length=1, max_length=300, pattern=r"\S")]
-    description: str | None = None
+    description: Annotated[str | None, Field(max_length=DESCRIPTION_LENGTH)] = None
     client: ProjectClient | None = None
     code: Code | None = None
     activity_id: UUID | None = None
@@ -113,7 +115,7 @@ class ProjectUpdateBody(ContractModel):
     """``ProjectUpdate`` of the contract, its code judged as ``Code`` judges it."""
 
     label: Annotated[str | None, Field(min_length=1, max_length=300, pattern=r"\S")] = None
-    description: str | None = None
+    description: Annotated[str | None, Field(max_length=DESCRIPTION_LENGTH)] = None
     client: ProjectClient | None = None
     code: Code | None = None
     inflation_rate: Percent | None = None
