@@ -33,6 +33,7 @@ cadrer : ses US, sa conception et ses lots se décident à son cadrage.
 - le montant d'un avenant et son devis, lus avant la fusion ;
 - l'affichage des différences d'une branche, dans les grilles et le Gantt ;
 - la table de l'historique des révisions, où se lit le parcours des avenants ;
+- la page des coûts, qui réunit le devis et le reste à engager et où se chiffrent les branches ;
 - les points relevés par l'auteur, à verser au cadrage.
 
 ## Ce qui n'en fait pas partie
@@ -87,6 +88,13 @@ Relevé aux essais manuels du 2026-12-13 :
 
 - #6409 — front : la table de l'historique des révisions n'offre pas le choix de ses colonnes
   (WF-IHM-0060-A)
+
+Décidés par l'auteur le 2026-12-13, à rédiger dans la spécification :
+
+- #6412 — spec : une seule page des coûts, le devis et le reste à engager réunis, par phase et par
+  onglet ; les deux permissions gardées ; le rôle d'une ligne modifiable en réestimation ; un
+  avenant créé depuis son onglet
+- #6411 — spec : WF-DEV-0050, la colonne du délai de paiement masquée par défaut
 
 ## Conception
 
