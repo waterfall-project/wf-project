@@ -729,7 +729,7 @@ l'auteur du 2026-12-11).
 
 ## US-4530 — Les lectures du portefeuille se rangent de la même façon, et les exemples qui manquaient existent
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — décisions de l'auteur reportées d'EP-11 et d'EP-33
 - **opérations** : `getPortfolioProjects`, `getPortfolioWorkload`, `getPortfolioRisks`,
   `getPortfolioPilotHealth`, `getImport`, `getBackgroundTask`
