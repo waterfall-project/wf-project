@@ -31,6 +31,7 @@ cadrer : ses US, sa conception et ses lots se décident à son cadrage.
   entier » ;
 - l'ouverture d'une révision : son coût par ligne en base, et son attente ;
 - le montant d'un avenant et son devis, lus avant la fusion ;
+- l'affichage des différences d'une branche, dans les grilles et le Gantt ;
 - les points relevés par l'auteur, à verser au cadrage.
 
 ## Ce qui n'en fait pas partie
@@ -72,6 +73,14 @@ Rattachés à cet EPIC par l'auteur le 2026-12-13 :
 - #6403 — back, contrat : l'ouverture d'une révision en tâche de fond, avec sa progression
 - #6404 — back : la copie d'une révision ne reprend plus de branche entière, tout devis propre
   repris élagué et recomposé quand on y travaille ; revient sur « à actualiser, il reste entier »
+
+Relevés aux essais manuels et par la revue du front du 2026-12-13, sur l'affichage des différences :
+
+- #6406 — front : sur une branche, une ligne perd sa marque et sa teinte de différence après une
+  écriture
+- #6407 — contrat, front : sur une branche, rien ne dit ce qui a changé d'un nœud « modifié », et la
+  marque ne dépend pas de la grille
+- #6408 — front : le Gantt d'une branche ne montre aucune différence
 
 ## Conception
 
