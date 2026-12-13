@@ -34,6 +34,8 @@ cadrer : ses US, sa conception et ses lots se décident à son cadrage.
 - l'affichage des différences d'une branche, dans les grilles et le Gantt ;
 - la table de l'historique des révisions, où se lit le parcours des avenants ;
 - la page des coûts, qui réunit le devis et le reste à engager et où se chiffrent les branches ;
+- ce que les écrans d'une branche disent à l'utilisateur : leurs mots, la mise à jour, la déclaration
+  d'un risque simple ;
 - les points relevés par l'auteur, à verser au cadrage.
 
 ## Ce qui n'en fait pas partie
@@ -95,6 +97,15 @@ Décidés par l'auteur le 2026-12-13, à rédiger dans la spécification :
   onglet ; les deux permissions gardées ; le rôle d'une ligne modifiable en réestimation ; un
   avenant créé depuis son onglet
 - #6411 — spec : WF-DEV-0050, la colonne du délai de paiement masquée par défaut
+
+Relevés avec l'auteur le 2026-12-13, pour que la fonction ne soit pas rejetée faute d'être comprise :
+
+- #6414 — front : les écrans d'une branche parlent la mécanique — différentiel, base, recomposer —
+  au lieu de l'avenant, du risque et de ce qu'ils changent
+- #6415 — front : la mise à jour d'une branche ne dit pas en clair ce que le projet a reçu, ce
+  qu'elle garde et ce qui la refuse
+- #6416 — front, back : déclarer un risque simple sans passer par la grille, une ligne de coût
+  saisie à la déclaration
 
 ## Conception
 
