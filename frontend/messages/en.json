@@ -2458,7 +2458,7 @@
     "counts": "Differences by change",
     "added": "{count, plural, one {# carried as an addition} other {# carried as additions}}",
     "updated": "{count, plural, one {# carried as a modification} other {# carried as modifications}}",
-    "removed": "{count, plural, one {# carried as a removal} other {# carried as removals}}",
+    "removed": "{count, plural, one {# removed by the update} other {# removed by the update}}",
     "kept": "{count, plural, one {# kept by the amendment} other {# kept by the amendment}}",
     "refusals": "{count, plural, one {# reason refuses the update} other {# reasons refuse the update}}",
     "reread": "Read the report anew",
