@@ -69,7 +69,11 @@ MissingRate:
     names (`Computable.params.missing_rates`).
   properties:
     cost_category_id: { $ref: ../common.yaml#/Uuid }
-    label: { type: string }
+    label:
+      anyOf: [{ type: string }, { type: 'null' }]
+      description: >-
+        The label of the category, resolved on read. Always returned, and nullable as every field
+        of #4467 that is required: the service always gives it a value.
     year: { $ref: ../common.yaml#/Year }
 
 NotComputableReason:

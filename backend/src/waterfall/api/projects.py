@@ -28,6 +28,8 @@ from waterfall.api.actors import actor_ref
 from waterfall.api.authentication import Caller, ServicesOf, Transaction
 from waterfall.api.contract.base import ContractModel
 from waterfall.api.contract.models import (
+    Description2,
+    Description3,
     LockVersion,
     PaginationMeta,
     Percent,
@@ -77,8 +79,6 @@ FILLING: Final = "partition_reserve"
 DEFAULT_LIMIT = 50
 GREATEST_LIMIT = 500
 CODE_LENGTH = 50
-# The bound of the description of a project, as the contract writes it (#4464, US-4460/L2).
-DESCRIPTION_LENGTH = 10_000
 # The fields of an update that are never null (a null sent is refused), and the other ones, which
 # a null empties; the contract types ``order_received_on`` and ``client`` so (WF-PRJ-0080).
 NEVER_NULL = ("label", "inflation_rate", "win_probability")
@@ -105,7 +105,7 @@ class ProjectCreateBody(ContractModel):
     """``ProjectCreate`` of the contract, its code judged as ``Code`` judges it."""
 
     label: Annotated[str, Field(min_length=1, max_length=300, pattern=r"\S")]
-    description: Annotated[str | None, Field(max_length=DESCRIPTION_LENGTH)] = None
+    description: Description2 | None = None
     client: ProjectClient | None = None
     code: Code | None = None
     activity_id: UUID | None = None
@@ -115,7 +115,7 @@ class ProjectUpdateBody(ContractModel):
     """``ProjectUpdate`` of the contract, its code judged as ``Code`` judges it."""
 
     label: Annotated[str | None, Field(min_length=1, max_length=300, pattern=r"\S")] = None
-    description: Annotated[str | None, Field(max_length=DESCRIPTION_LENGTH)] = None
+    description: Description3 | None = None
     client: ProjectClient | None = None
     code: Code | None = None
     inflation_rate: Percent | None = None
@@ -305,7 +305,7 @@ def post_project(
     """
     draft = ProjectDraft(
         label=body.label,
-        description=body.description,
+        description=None if body.description is None else body.description.root,
         client=None if body.client is None else body.client.root,
         code=body.code,
         activity_id=body.activity_id,
@@ -352,7 +352,7 @@ def change_of(body: ProjectUpdateBody) -> ProjectChange:
     values: dict[str, object] = {}
     plain = {
         "label": body.label,
-        "description": body.description,
+        "description": None if body.description is None else body.description.root,
         "code": body.code,
         "client": None if body.client is None else body.client.root,
         "inflation_rate": None

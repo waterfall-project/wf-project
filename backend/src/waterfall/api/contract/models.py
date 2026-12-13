@@ -290,7 +290,12 @@ class Year(RootModel[int]):
 
 class MissingRate(ContractModel):
     cost_category_id: Uuid
-    label: str
+    label: Annotated[
+        str | None,
+        Field(
+            description="The label of the category, resolved on read. Always returned, and nullable as every field of #4467 that is required: the service always gives it a value."
+        ),
+    ]
     year: Year
 
 
@@ -3730,9 +3735,9 @@ class ActivityChange(ContractModel):
 
 class RateUpdateProposal(ContractModel):
     target_year: Annotated[
-        Year,
+        Year | None,
         Field(
-            description="The reference year of the created revision (`Revision.reference_year`), for which the rates are proposed; the previous rates are those of the reference year of the revision of which it is the copy (WF-REV-0060). Under a change of the project's activity alone, the year does not change: it is the reference year of the current revision. A category that keeps its rate, with neither a rate of the year nor one of the activity to propose, is not listed."
+            description="The reference year of the created revision (`Revision.reference_year`), for which the rates are proposed; the previous rates are those of the reference year of the revision of which it is the copy (WF-REV-0060). Under a change of the project's activity alone, the year does not change: it is the reference year of the current revision. A category that keeps its rate, with neither a rate of the year nor one of the activity to propose, is not listed. Always returned, and nullable as every field of #4467 that is required: the service always gives it a value."
         ),
     ]
     categories: list[Category]

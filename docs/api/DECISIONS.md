@@ -15346,9 +15346,10 @@ CTB-09, décision de l'auteur au cadrage d'EP-38 (2026-12-11) : corrigé par US-
 ce lot. Sont exigés `ActualCostLine.subproject_id`, `CostStructure.risk_id`,
 `EstimateLineFacet.resource_role_id` et `subproject_id`, nuls quand ils n'ont pas de valeur — le
 rôle d'une ligne hors main-d'œuvre est nul, et non plus absent —, `SubprojectBalance.label`, nul
-pour `unassigned` ; `RateUpdateProposal.target_year` et `MissingRate.label`, que le service rend
-toujours avec une valeur, sont exigés sans devenir nuls : un nul n'y dirait rien. Le client engendré
-ne traite plus qu'une absence. Les exemples suivent : `risk_id` nul sur les structures principales
+pour `unassigned` ; `RateUpdateProposal.target_year` et `MissingRate.label` le sont aussi, exigés
+et nuls comme les cinq autres, ainsi que la conception d'EP-38 les nomme, bien que le service les
+rende toujours avec une valeur (décision du livreur du 2026-12-13). Le client engendré ne traite plus
+qu'une absence. Les exemples suivent : `risk_id` nul sur les structures principales
 et les différentiels écrits à la main (`structures`, `structures_amendments`,
 `structures_without_tasks`, `structures_estimator`, `amendment_created`), `target_year` dans
 `rate_update_none`, le libellé nul de `unassigned` engendré de nouveau (`wftools.mockindicators`).

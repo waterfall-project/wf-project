@@ -358,6 +358,7 @@ def test_a_subproject_over_its_budget_is_in_alert_and_the_others_are_nominal(
     # Exactly at its budget, the set out of any subproject is not over: 300 = 200 + 100.
     assert balance(body, "unassigned") == {
         "key": "unassigned",
+        "label": None,
         "budget": "300.00",
         "actual_cost": "200.00",
         "remaining": "100.00",
@@ -441,6 +442,7 @@ def test_a_project_without_a_reference_has_a_null_margin_and_budgets_of_nought(
     assert body["by_subproject"] == [
         {
             "key": "unassigned",
+            "label": None,
             "budget": "0.00",
             "actual_cost": "50.00",
             "remaining": "100.00",

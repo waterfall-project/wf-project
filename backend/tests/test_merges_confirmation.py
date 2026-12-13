@@ -119,7 +119,9 @@ def revisions_counted(project: Costed) -> int:
 # Why a computation refuses, as the indicators of EP-10 may: a category without its rate.
 HOURLY_RATE_MISSING = "HOURLY_RATE_MISSING"
 MISSING_RATES = {
-    "missing_rates": [{"cost_category_id": "01926f3a-7c00-7000-8000-000000000201", "year": 2026}]
+    "missing_rates": [
+        {"cost_category_id": "01926f3a-7c00-7000-8000-000000000201", "label": "Étude", "year": 2026}
+    ]
 }
 
 

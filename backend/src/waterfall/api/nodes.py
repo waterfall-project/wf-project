@@ -732,7 +732,7 @@ def _entry(body: TaskFacetWrite | TaskFacetUpdate, sent: frozenset[str] = frozen
     duration = body.duration
     return TaskEntry(
         label=body.label,
-        description=body.description,
+        description=None if body.description is None else body.description.root,
         scheduling_mode=None if body.scheduling_mode is None else body.scheduling_mode.value,
         duration=None
         if duration is None

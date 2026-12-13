@@ -122,7 +122,8 @@ def _remaining_by_key(each: AmountByKey) -> dict[str, Any]:
 def _balance(each: SubprojectBalance) -> dict[str, Any]:
     return {
         "key": each.key,
-        **({} if each.label is None else {"label": each.label}),
+        # Null for ``unassigned``, which the front names: always returned (#4467).
+        "label": each.label,
         "budget": _money(each.budget),
         "actual_cost": _money(each.actual_cost),
         "remaining": _money(each.remaining),

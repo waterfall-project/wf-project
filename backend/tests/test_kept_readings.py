@@ -56,7 +56,10 @@ if TYPE_CHECKING:
 FORMAT_SHAPES = {
     1: "b6ea495a278e259e6c01f87644f2905e907b2592bbea8c8c46c9903444023da7",
     2: "b6ea495a278e259e6c01f87644f2905e907b2592bbea8c8c46c9903444023da7",
-    3: "830a4c76c3b031aa300035acb46f0124bb89fb58821796102f5861b3ccb97ff7",
+    # The schemas of 1.6.0 (US-4460/L2) wrap the bounded texts of a node, ``description`` and
+    # ``remaining_reason``, in two definitions of their own, of no property: no object gains or
+    # loses one, and the body is the same (``FORMAT_BODIES``), so the format stays 3.
+    3: "a47f3d17a404d18687536df5a4f5fd42a56047960ff05c51143b7c574b3d1835",
 }
 # The body of the marked revision 100 as a format writes it, as the rows give it: a value written
 # otherwise, the shape the same, changes it, and fails the test until ``FORMAT`` changes with it.

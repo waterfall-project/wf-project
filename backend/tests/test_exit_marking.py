@@ -45,7 +45,9 @@ if TYPE_CHECKING:
 AT_ONCE = Timing(claim_after=0, block=0.01, redeposit_every=0)
 HOURLY_RATE_MISSING = "HOURLY_RATE_MISSING"
 MISSING_RATES = {
-    "missing_rates": [{"cost_category_id": "01926f3a-7c00-7000-8000-000000000201", "year": 2026}]
+    "missing_rates": [
+        {"cost_category_id": "01926f3a-7c00-7000-8000-000000000201", "label": "Étude", "year": 2026}
+    ]
 }
 MARKING: dict[str, Any] = {
     "action": "mark",
