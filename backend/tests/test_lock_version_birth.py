@@ -20,13 +20,21 @@ from estimate_support import costing
 from fastapi.testclient import TestClient
 from projects_support import PROJECTS, Person, person
 from projects_support import scene as make_scene
-from risks_support import Risks, costed
+from risks_support import Risks, costed, material
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 from support import CONTRACT, ContractClient, nowhere
 
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
 from waterfall.core.access_roles.tables import Permission
+from waterfall.core.cost_settings.interface.actual_cost_mapping import create_actual_cost_mapping
+from waterfall.core.cost_settings.interface.reference_settings import install_reference_settings
+from waterfall.core.cost_settings.tables import ActualCostMapping, ReferenceSetting
+from waterfall.core.resource_settings.interface.duration_units import install_duration_units
+from waterfall.core.resource_settings.tables import DurationUnit
+from waterfall.platform.audit import Act
+from waterfall.platform.database import utc_now
 from waterfall.platform.keycloak_admin import InvitationFailure, KeycloakAdmin, LocalIdentity
 
 if TYPE_CHECKING:
@@ -206,13 +214,22 @@ class Recipes:
         return answer.json()
 
     def create_node(self) -> Any:
-        """Create a task in the main structure of the project costed."""
+        """Create a task, then a line of estimate under it, in the main structure of the project."""
         costed_project = self.made["costed"]
         path = (
             f"{PROJECTS}/{costed_project.project_id}/revisions/{costed_project.revision_id}"
             f"/structures/{costed_project.structure_id}/nodes"
         )
-        return self.post(path, self.manager, kind="task", parent_id=None, task={"label": "Neuve"})
+        task = self.post(path, self.manager, kind="task", parent_id=None, task={"label": "Neuve"})
+        line = self.post(
+            path,
+            self.manager,
+            kind="estimate_line",
+            parent_id=task["nodes"][0]["node_id"],
+            estimate_line=material(self.costs, "Ligne neuve", "10"),
+        )
+        # Both answers are read: the task, and the line with its own counter.
+        return [task, line]
 
     def create_risk(self) -> Any:
         """Declare a risk in the current revision of the project costed."""
@@ -272,3 +289,40 @@ def test_a_resource_is_born_at_lock_version_1_by_each_creation_of_the_contract(
         born[name] = counters(recipes.made[name])
     assert born
     assert {name: set(held) for name, held in born.items()} == {name: {1} for name in names}
+
+
+def test_a_rate_set_for_a_year_that_bears_none_is_born_at_lock_version_1(
+    creating: ContractClient, owner: Engine, database: Database, realm: TestRealm
+) -> None:
+    # [US-4560] ``setHourlyRate`` answers 200, not 201, and creates the rate when no counter is
+    # sent: the year must bear none. It is a creation, which the discovery by 201 does not find.
+    stage = make_scene(creating, owner, database, realm)
+    with database.transaction() as session:
+        codes = session.scalars(select(Permission.code)).all()
+    admin = person(database, realm, *codes, name="Administrateur")
+    category = costing(database).labour
+    path = f"{REFERENCE}/cost-categories/{category}/hourly-rates/2031"
+    answer = creating.put(path, headers=admin.headers, json={"amount": "12.50"})
+    assert answer.status_code == 200, answer.text
+    assert counters(answer.json()) == [1]
+    del stage
+
+
+def test_the_singletons_installed_by_the_bootstrap_are_born_at_lock_version_1(
+    owner: Engine,
+) -> None:
+    # [US-4560] the settings, the units of duration and the mapping of the actual costs are written
+    # once by the bootstrap, not created by an operation of the contract (their writes, ``PUT``,
+    # change a row that exists): the installation is what is read. Each answers 200 or 202 where it
+    # is written, and none is a creation of the contract.
+    act = Act(None, utc_now())
+    with Session(owner) as session, session.begin():
+        install_reference_settings(session, "EUR", "Mairie", act)
+        install_duration_units(session, act)
+        create_actual_cost_mapping(session, act)
+    with Session(owner) as session:
+        held = [
+            session.scalars(select(table.lock_version)).one()
+            for table in (ReferenceSetting, DurationUnit, ActualCostMapping)
+        ]
+    assert held == [1, 1, 1]

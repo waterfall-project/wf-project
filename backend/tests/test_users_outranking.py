@@ -602,6 +602,6 @@ def test_the_guard_and_the_write_judge_an_address_that_differs_by_its_case_alike
     jeanne = account(database, "Montgolfier", "Jeanne", email="jeanne@example.org")
     for sent_email in ("Jeanne@Example.org", "jeanne@example.org", "autre@example.org"):
         sent = IdentityChange(email=sent_email)
-        _, changed = planned_change(session, jeanne, sent, 0)
+        _, changed = planned_change(session, jeanne, sent, 1)
         assert changes_local_address(session, jeanne, sent) == ("email" in changed)
     assert changes_local_address(session, jeanne, IdentityChange(email="Jeanne@Example.org"))
