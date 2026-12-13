@@ -26,6 +26,7 @@ from waterfall.core.users.interface import (
 from waterfall.platform.errors import (
     NOT_FOUND,
     VALIDATION_FAILED,
+    WHOLE_BODY,
     BadRequestError,
     FieldError,
     NotFoundError,
@@ -75,7 +76,8 @@ async def received_avatar(request: Request, bound: Annotated[int, Depends(avatar
         raise BadRequestError(MALFORMED_REQUEST)
     avatar = await run_in_threadpool(kept_avatar, bytes(image))
     if avatar is None:
-        raise UnprocessableError(VALIDATION_FAILED, fields=(FieldError("", VALIDATION_FAILED),))
+        whole = FieldError(WHOLE_BODY, VALIDATION_FAILED)
+        raise UnprocessableError(VALIDATION_FAILED, fields=(whole,))
     return avatar
 
 

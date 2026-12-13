@@ -22,7 +22,15 @@ from sqlalchemy.exc import OperationalError
 from support import PLATFORM_SECRETS, Logs, found_in
 
 from waterfall.api.app import create_app
-from waterfall.api.contract.models import DisplayPreferences, FieldProblem, Problem
+from waterfall.api.contract.models import (
+    CommandCondition,
+    DisplayPreferences,
+    FieldProblem,
+    LockVersion,
+    PermissionCode,
+    PlatformComponent,
+    Problem,
+)
 from waterfall.platform.errors import (
     BadRequestError,
     ConflictError,
@@ -338,6 +346,51 @@ def test_a_typed_parameter_of_a_shape_the_contract_does_not_give_is_an_internal_
     assert problem.params is None
 
 
+SHARED: list[tuple[str, Any, type]] = [
+    ("missing_condition", "project_not_terminal", CommandCondition),
+    ("missing_permission", "users.write", PermissionCode),
+    ("expected_lock_version", 7, LockVersion),
+    ("component", "database", PlatformComponent),
+]
+"""The four parameters the most refusals share, each by a value of the type the contract gives it:
+a `CommandCondition`, a `PermissionCode`, a `LockVersion`, a `PlatformComponent` (CTA-04)."""
+
+
+@pytest.mark.story("US-4500")
+@pytest.mark.parametrize(("name", "value", "kind"), SHARED)
+def test_a_shared_parameter_leaves_the_envelope_typed_as_the_contract_declares_it(
+    app: FastAPI, name: str, value: Any, kind: type
+) -> None:
+    response = TestClient(app).post("/refusals", json={name: value})
+    assert (response.status_code, response.json()["params"]) == (422, {name: value})
+    params = problem_of(response).params
+    assert params is not None
+    assert isinstance(getattr(params, name), kind)
+
+
+@pytest.mark.story("US-4500")
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"missing_condition": "no_such_condition"},
+        {"missing_permission": "users.everything"},
+        {"expected_lock_version": -1},
+        {"component": "nowhere"},
+    ],
+)
+def test_a_shared_parameter_outside_its_type_is_an_internal_error(
+    app: FastAPI, params: dict[str, Any]
+) -> None:
+    # The service cannot answer a value the front would have to read without its type.
+    response = TestClient(app, raise_server_exceptions=False).post("/refusals", json=params)
+    problem = problem_of(response)
+    assert (response.status_code, problem.code.value, problem.params) == (
+        500,
+        "INTERNAL_ERROR",
+        None,
+    )
+
+
 @pytest.mark.requirement("WF-ARC-0110-A")
 def test_a_typed_parameter_given_as_none_is_left_out_but_an_open_one_travels(
     app: FastAPI,
@@ -634,14 +687,16 @@ def test_an_identifier_in_the_path_that_cannot_name_an_object_is_a_not_found(
     assert (response.status_code, problem_of(response).code.value) == (404, "NOT_FOUND")
 
 
-def test_a_rule_on_a_whole_body_that_can_be_read_is_a_422_not_a_malformed_request(
+@pytest.mark.story("US-4500")
+def test_a_rule_on_a_whole_body_that_can_be_read_is_a_422_on_the_whole_body(
     app: FastAPI,
 ) -> None:
+    # The body as a whole is designated by `/body`, never by the empty pointer (CTA-06).
     response = TestClient(app).post("/spans", json={"first": 3, "last": 1})
     problem = problem_of(response)
     assert (response.status_code, problem.code.value) == (422, "VALIDATION_FAILED")
     assert problem.fields is not None
-    assert [(f.pointer, f.code.value) for f in problem.fields] == [("", "VALIDATION_FAILED")]
+    assert [(f.pointer, f.code.value) for f in problem.fields] == [("/body", "VALIDATION_FAILED")]
 
 
 @pytest.mark.parametrize("body", [None, [1, 2], "text", 3])
