@@ -123,6 +123,13 @@ ExchangeKind:
     FLX-01 and FLX-02 for the MS Project schedule, FLX-03 and FLX-04 for the estimate,
     FLX-05 and FLX-06 for the remaining to commit, FLX-07 for the actual costs.
 
+ImportStatus:
+  type: string
+  enum: [analysing, analysed, applying, applied, abandoned, expired, failed, refused]
+  description: >-
+    The state of an import (`Import.status`), which the list of the imports filters on
+    (`listImports`, #4468).
+
 ImportRequest:
   type: object
   required: [kind, upload_id]
@@ -212,8 +219,7 @@ Import:
         The end of the extracted period that the opening received (`ImportRequest.period_to`,
         WF-CRE-0050); null when it had none, and outside actual costs.
     status:
-      type: string
-      enum: [analysing, analysed, applying, applied, abandoned, expired, failed, refused]
+      allOf: [{ $ref: '#/ImportStatus' }]
       description: >-
         Where the import stands (WF-ARC-0100): `analysing`, its analysis is running, without a
         report — that of its opening, or the one that a change of its duration rule runs again

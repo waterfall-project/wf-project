@@ -696,9 +696,22 @@
       by any open session, the avatar being shown wherever the account is cited, and served for the
       private cache of the reader alone (`Cache-Control: private`). 404 for an unknown account, or
       for an account without an avatar (`has_avatar` false), the front then showing the default
-      image (WF-ADM-0080).
+      image (WF-ADM-0080). The image carries the version of the avatar as its validator (`ETag`,
+      `AvatarVersion`): a reader that sends the version it holds (`If-None-Match`) receives 304
+      without the image as long as the avatar has not changed, and the image itself, with its new
+      version, once it has been replaced (#4322).
     parameters:
       - $ref: ../components/parameters.yaml#/UserId
+      - name: If-None-Match
+        in: header
+        required: false
+        description: >-
+          The validator of the image the reader holds, as a previous answer gave it (`ETag`): when
+          it is that of the avatar as it is, the answer is 304, without a body; any other value,
+          or a list of validators none of which is the current one, is answered with the image,
+          200. `*` is answered with 304 when the account carries an avatar (RFC 9110, §13.1.2).
+          An account without an avatar is a 404, whatever the header.
+        schema: { type: string, maxLength: 1000 }
     responses:
       '200':
         description: Avatar image.
@@ -707,14 +720,31 @@
             description: >-
               `private`: the image is kept by the cache of the reader's browser alone, never by a
               shared cache, an avatar being personal data (WF-ADM-0080; #4491). Without a
-              lifetime: the lifetime and the validator come with the version of the avatar
-              (#4322).
+              lifetime: the reader revalidates it by its validator (`ETag`, #4322).
             schema: { $ref: ../components/schemas/access.yaml#/AvatarCacheControl }
+          ETag:
+            description: >-
+              The version of the avatar (`UserAccount.avatar_version`), a strong validator
+              written between double quotes — `"3"` for the version 3 —, which changes at each
+              `putMyAvatar` and `deleteMyAvatar` of its holder (RFC 9110, §8.8.3; #4322).
+            schema: { $ref: ../components/schemas/access.yaml#/AvatarEntityTag }
         content:
           image/png:
             schema: { type: string, format: binary }
           image/jpeg:
             schema: { type: string, format: binary }
+      '304':
+        description: >-
+          The avatar has not changed since the version the reader holds (`If-None-Match`): no
+          body, the reader shows the image it keeps (RFC 9110, §15.4.5; #4322).
+        headers:
+          Cache-Control:
+            description: >-
+              `private`, as for the image (#4491).
+            schema: { $ref: ../components/schemas/access.yaml#/AvatarCacheControl }
+          ETag:
+            description: The version of the avatar, as the image would carry it.
+            schema: { $ref: ../components/schemas/access.yaml#/AvatarEntityTag }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '500': { $ref: ../components/responses.yaml#/InternalError }

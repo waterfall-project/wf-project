@@ -208,6 +208,9 @@ def account_fields(account: Account, roles: Sequence[HeldRole]) -> dict[str, obj
         "access_role_ids": [held.access_role_id for held in roles],
         "access_role_labels": [held.label for held in roles],
         "has_avatar": account.has_avatar,
+        # The version of the avatar is kept by US-4600; until then, the first one of an avatar
+        # held, 0 without (contract 1.6.0, US-4460/L3).
+        "avatar_version": 1 if account.has_avatar else 0,
         "audit": {
             "created_at": account.created_at,
             "created_by": actor_ref(account.created_by),

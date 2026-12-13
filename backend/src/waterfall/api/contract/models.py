@@ -862,6 +862,16 @@ class UserOrigin(StrEnum):
     identity_provider = "identity_provider"
 
 
+class AvatarVersion(RootModel[int]):
+    root: Annotated[
+        int,
+        Field(
+            description="The version of the avatar of an account: 0 for an account that has never carried one, and advanced by one at each `putMyAvatar` and each `deleteMyAvatar` of its holder, so that an image replaced or withdrawn is never read again from a cache (WF-ADM-0080; #4322). Returned beside `has_avatar` wherever an account is cited with it — `getMe`, `getUser`, `listUsers` and the contributors of a project (`Contributor`) —, and given by `getUserAvatar` as its `ETag`. Opaque to the client, which only compares it: an account without an avatar may carry a version above 0, once its avatar has been withdrawn. Not a counter of the account (`lock_version`), which the avatar does not advance.",
+            ge=0,
+        ),
+    ]
+
+
 class Kind1(StrEnum):
     user = "user"
     platform = "platform"
@@ -968,6 +978,7 @@ class UserAccount(ContractModel):
             description="True when the account carries an avatar (WF-ADM-0080); false, the default image."
         ),
     ]
+    avatar_version: AvatarVersion
     audit: Audit
     lock_version: Annotated[
         LockVersion,
@@ -1086,14 +1097,14 @@ class TimelinePreferences(ContractModel):
     lanes: Annotated[
         dict[Annotated[str, StringConstraints(max_length=64)], LanesAdditionalProperty],
         Field(
-            description="The lane of each placed task, by its `node_id`: a rank from 0, the top lane. A negative rank is refused with 422, `VALUE_OUT_OF_RANGE` on `/timelines/<timeline>/lanes/<task>`, `fields[].params.minimum` at `0`.",
+            description="The lane of each placed task, by its lineage (`lineage_id`): a rank from 0, the top lane. A negative rank is refused with 422, `VALUE_OUT_OF_RANGE` on `/timelines/<timeline>/lanes/<task>`, `fields[].params.minimum` at `0`.",
             max_length=64,
         ),
     ]
     colors: Annotated[
         dict[Annotated[str, StringConstraints(max_length=64)], ColorsAdditionalProperty] | None,
         Field(
-            description="The colour the user has given to each task or milestone of the timeline, by its `node_id`: a colour `#rrggbb`, six hexadecimal digits in lower case, kept in the preferences of the user alone — it changes neither the same task in another timeline nor the view of another user (WF-PLA-0140, WF-ADM-0040). A task without a colour takes the default one; a colour kept for a task that is no longer registered is ignored. Sixty-four coloured tasks at most, as for `lanes` (`VALUE_TOO_LONG` beyond, `DisplayPreferences`). A key of more than 64 characters is refused likewise, as under `lanes`: 422, `VALUE_TOO_LONG` on `/timelines/<timeline>/colors`, the object that holds the key, `fields[].params.max_length` at `64`. A value that is not such a colour is refused with 422, `VALIDATION_FAILED` on `/timelines/<timeline>/colors/<task>`, nothing being kept. Absent, no task has a colour of its own (US-4300; #5978).",
+            description="The colour the user has given to each task or milestone of the timeline, by its lineage (`lineage_id`), as `lanes`: a colour `#rrggbb`, six hexadecimal digits in lower case, kept in the preferences of the user alone — it changes neither the same task in another timeline nor the view of another user (WF-PLA-0140, WF-ADM-0040). A task without a colour takes the default one; a colour kept for a task that is no longer registered is ignored. Sixty-four coloured tasks at most, as for `lanes` (`VALUE_TOO_LONG` beyond, `DisplayPreferences`). A key of more than 64 characters is refused likewise, as under `lanes`: 422, `VALUE_TOO_LONG` on `/timelines/<timeline>/colors`, the object that holds the key, `fields[].params.max_length` at `64`. A value that is not such a colour is refused with 422, `VALIDATION_FAILED` on `/timelines/<timeline>/colors/<task>`, nothing being kept. Absent, no task has a colour of its own (US-4300; #5978).",
             max_length=64,
         ),
     ] = None
@@ -1296,6 +1307,16 @@ class PasswordSetupLink(ContractModel):
 
 class AvatarCacheControl(StrEnum):
     private = "private"
+
+
+class AvatarEntityTag(RootModel[str]):
+    root: Annotated[
+        str,
+        Field(
+            description="The `ETag` of `getUserAvatar`: the version of the avatar (`AvatarVersion`) between double quotes, a strong validator (RFC 9110, §8.8.3; #4322).",
+            pattern='^"[0-9]+"$',
+        ),
+    ]
 
 
 class Kind2(StrEnum):
@@ -2226,6 +2247,12 @@ class OrgNodeWrite(ContractModel):
         Uuid | None,
         Field(
             description="The node's parent, absent or null on creation for a root; required on modification (`OrgNodeUpdate`), where the root is written `null` and an absent parent is refused with `VALUE_REQUIRED`. A node is only created or moved under an active node or at the root (WF-REF-0070): no active object remains in a closed department (WF-REF-0080). Refused with 422 on `/parent_id`: a node the reference data does not have, `UNKNOWN_ORG_NODE`; the node itself or one of its descendants, `ORG_NODE_CYCLE`; a deactivated node, `INACTIVE_REFERENCE_OBJECT` — on modification, only when it changes the parent, judged on the value sent: a deactivated node that keeps its deactivated parent can be modified. A single reason, the first in this order: unknown, then cycle, then deactivated."
+        ),
+    ] = None
+    after_org_node_id: Annotated[
+        Uuid | None,
+        Field(
+            description="The sibling after which the node is placed among the children of its parent — the roots among themselves —, the tree being read in that order (`listOrgNodes`, WF-REF-0070): null, at the head of its siblings; absent, after the last of them, on creation, and on modification when the parent changes; absent on a modification that keeps the parent, the node keeps its place. The place is designated by the sibling the grid reads, never by a rank, which a filtered read does not let it count, as for the nodes of a structure (`NodeCreate.after_node_id`, #1183). A node that is not a sibling under the parent sent — a node of another parent, the node itself, or one the tree does not have — is refused with 422 `VALIDATION_FAILED`, `fields[].pointer` at `/after_org_node_id`, reason `NODE_NOT_SIBLING`, without a parameter, nothing being written; judged after the parent (`parent_id`), whose refusal comes first (#6259)."
         ),
     ] = None
 
@@ -3332,6 +3359,18 @@ class Contributor(ContractModel):
             description="False for an account deactivated since its registration, which the list keeps and flags (WF-ADM-0060). Always returned: the screen guesses nothing from an absent value."
         ),
     ]
+    has_avatar: Annotated[
+        bool,
+        Field(
+            description="True when the account carries an avatar, as `UserAccount.has_avatar` says: the list shows it beside the name, and an account without one by its initials, without asking `getUserAvatar` for each contributor (WF-ADM-0080; #4322). False for an anonymised account, whose avatar is withdrawn (WF-ADM-0060)."
+        ),
+    ]
+    avatar_version: Annotated[
+        AvatarVersion,
+        Field(
+            description="The version of the avatar of the account, as `UserAccount.avatar_version` says, so that an image replaced shows in the list without emptying the cache (WF-ADM-0080; #4322)."
+        ),
+    ]
 
 
 class ContributorList(ContractModel):
@@ -3531,7 +3570,7 @@ class Description5(RootModel[str]):
     root: Annotated[
         str,
         Field(
-            description="The revision's description, optional (WF-REV-0090). On the current revision, the one received at its creation (`RevisionCreate.description`), kept until marking, which takes it over; null if the creation received none (#2171). On a marked revision, the one from its marking, null if there is none (E-10, #1780).",
+            description="The revision's description, optional (WF-REV-0090). On the current revision, the one received at its creation (`RevisionCreate.description`) or since by its modification (`updateRevision`, #5182), kept until marking, which takes it over; null if none was received, or the last one received was null (#2171). On a marked revision, the one from its marking, null if there is none (E-10, #1780).",
             max_length=10000,
         ),
     ]
@@ -3559,7 +3598,7 @@ class Revision(ContractModel):
     description: Annotated[
         Description5 | None,
         Field(
-            description="The revision's description, optional (WF-REV-0090). On the current revision, the one received at its creation (`RevisionCreate.description`), kept until marking, which takes it over; null if the creation received none (#2171). On a marked revision, the one from its marking, null if there is none (E-10, #1780)."
+            description="The revision's description, optional (WF-REV-0090). On the current revision, the one received at its creation (`RevisionCreate.description`) or since by its modification (`updateRevision`, #5182), kept until marking, which takes it over; null if none was received, or the last one received was null (#2171). On a marked revision, the one from its marking, null if there is none (E-10, #1780)."
         ),
     ]
     status: RevisionStatus
@@ -3631,7 +3670,7 @@ class Revision(ContractModel):
     lock_version: Annotated[
         LockVersion,
         Field(
-            description="The counter of the revision itself, 1 at its creation (`LockVersion`): it advances at each write of the revision — the rate update (`applyRateUpdate`), the marking, and what a background task writes on it —, never at an entry into its structures or its risks, which advances the counter of the node, of the structure or of the risk (`CostStructure.lock_version`, `Risk.lock_version`). The marking and the abandonment carry it as read (`RevisionMark.lock_version`, `abandonRevision`): an entry by another contributor does not make them stale (WF-IHM-0110)."
+            description="The counter of the revision itself, 1 at its creation (`LockVersion`): it advances at each write of the revision — the rate update (`applyRateUpdate`), the modification of its description (`updateRevision`), the marking, and what a background task writes on it —, never at an entry into its structures or its risks, which advances the counter of the node, of the structure or of the risk (`CostStructure.lock_version`, `Risk.lock_version`). The marking and the abandonment carry it as read (`RevisionMark.lock_version`, `abandonRevision`): an entry by another contributor does not make them stale (WF-IHM-0110)."
         ),
     ]
 
@@ -3665,6 +3704,31 @@ class Description7(RootModel[str]):
     root: Annotated[
         str,
         Field(
+            description="The new description, written in Markdown like that of the creation and of the marking (EP-37/US-3740), 10 000 characters at most (`VALUE_TOO_LONG` beyond); null clears it. Required: the whole description is sent, and an absent one is refused with 422 `VALUE_REQUIRED` on `/description`.",
+            max_length=10000,
+        ),
+    ]
+
+
+class RevisionUpdate(ContractModel):
+    description: Annotated[
+        Description7 | None,
+        Field(
+            description="The new description, written in Markdown like that of the creation and of the marking (EP-37/US-3740), 10 000 characters at most (`VALUE_TOO_LONG` beyond); null clears it. Required: the whole description is sent, and an absent one is refused with 422 `VALUE_REQUIRED` on `/description`."
+        ),
+    ]
+    lock_version: Annotated[
+        LockVersion,
+        Field(
+            description="The counter of the revision as read (`Revision.lock_version`): stale, the modification is refused with 412 and nothing is written (WF-IHM-0110). The modification advances it."
+        ),
+    ]
+
+
+class Description8(RootModel[str]):
+    root: Annotated[
+        str,
+        Field(
             description="Absent, the description kept at the creation of the revision is carried over; present, it replaces it; null, it clears it — the rule of `updateProject` for `client` (#2171).",
             max_length=10000,
         ),
@@ -3674,7 +3738,7 @@ class Description7(RootModel[str]):
 class RevisionMark(ContractModel):
     version_name: Annotated[str, Field(max_length=100, min_length=1, pattern="\\S")]
     description: Annotated[
-        Description7 | None,
+        Description8 | None,
         Field(
             description="Absent, the description kept at the creation of the revision is carried over; present, it replaces it; null, it clears it — the rule of `updateProject` for `client` (#2171)."
         ),
@@ -3920,7 +3984,7 @@ class TrackingEntry(ContractModel):
     ] = None
 
 
-class Description8(RootModel[str]):
+class Description9(RootModel[str]):
     root: Annotated[str, Field(description="Null when none is entered.", max_length=10000)]
 
 
@@ -3936,7 +4000,7 @@ class ExternalId(RootModel[str]):
 
 class ComparedTaskFacet(ContractModel):
     label: Annotated[str | None, Field(max_length=300, min_length=1, pattern="\\S")] = None
-    description: Annotated[Description8 | None, Field(description="Null when none is entered.")] = (
+    description: Annotated[Description9 | None, Field(description="Null when none is entered.")] = (
         None
     )
     scheduling_mode: SchedulingMode | None = None
@@ -4697,7 +4761,7 @@ class StructureUpdate(ContractModel):
 
 class TaskFacet(ContractModel):
     label: Annotated[str, Field(max_length=300, min_length=1, pattern="\\S")]
-    description: Annotated[Description8 | None, Field(description="Null when none is entered.")] = (
+    description: Annotated[Description9 | None, Field(description="Null when none is entered.")] = (
         None
     )
     scheduling_mode: SchedulingMode
@@ -5268,7 +5332,7 @@ class StructureMergeReport(ContractModel):
     ]
 
 
-class Description10(RootModel[str]):
+class Description11(RootModel[str]):
     root: Annotated[
         str,
         Field(
@@ -5282,7 +5346,7 @@ class StructureMerge(ContractModel):
     confirmed: Literal[True]
     version_name: Annotated[str, Field(max_length=100, min_length=1, pattern="\\S")]
     description: Annotated[
-        Description10 | None,
+        Description11 | None,
         Field(
             description="The description attached to the marked revision, as at marking (`RevisionMark.description`, WF-REV-0020, WF-REV-0090). Null or absent, the marked revision has none."
         ),
@@ -5428,14 +5492,14 @@ class WorkInstantWrite(ContractModel):
     hours: Hours | None = None
 
 
-class Description11(RootModel[str]):
+class Description12(RootModel[str]):
     root: Annotated[str, Field(description="Null or absent, the task has none.", max_length=10000)]
 
 
 class TaskFacetWrite(ContractModel):
     label: Annotated[str, Field(max_length=300, min_length=1, pattern="\\S")]
     description: Annotated[
-        Description11 | None, Field(description="Null or absent, the task has none.")
+        Description12 | None, Field(description="Null or absent, the task has none.")
     ] = None
     scheduling_mode: SchedulingMode | None = None
     duration: Duration | None = None
@@ -5590,13 +5654,13 @@ class ComputedValueDependencies(ContractModel):
     rows: Annotated[list[DependencyRow], Field(description="Each row once, in outline order.")]
 
 
-class Description12(RootModel[str]):
+class Description13(RootModel[str]):
     root: Annotated[str, Field(description="Null clears it.", max_length=10000)]
 
 
 class TaskFacetUpdate(ContractModel):
     label: Annotated[str | None, Field(max_length=300, min_length=1, pattern="\\S")] = None
-    description: Annotated[Description12 | None, Field(description="Null clears it.")] = None
+    description: Annotated[Description13 | None, Field(description="Null clears it.")] = None
     scheduling_mode: SchedulingMode | None = None
     duration: Duration | None = None
     start: WorkInstantWrite | None = None
@@ -6713,7 +6777,7 @@ class RiskCommandAvailability(ContractModel):
     ]
 
 
-class Description13(RootModel[str]):
+class Description14(RootModel[str]):
     root: Annotated[str, Field(description="Null when none is entered.", max_length=10000)]
 
 
@@ -6724,7 +6788,7 @@ class MitigationNotes(RootModel[str]):
 class Risk(ContractModel):
     risk_id: Uuid
     label: Annotated[str, Field(max_length=300, min_length=1, pattern="\\S")]
-    description: Annotated[Description13 | None, Field(description="Null when none is entered.")]
+    description: Annotated[Description14 | None, Field(description="Null when none is entered.")]
     mitigation_notes: Annotated[
         MitigationNotes | None, Field(description="Null when none is entered.")
     ]
@@ -6849,7 +6913,7 @@ class ProvisionTotals(ContractModel):
     ]
 
 
-class Description14(RootModel[str]):
+class Description15(RootModel[str]):
     root: Annotated[str, Field(description="Null or absent, the risk has none.", max_length=10000)]
 
 
@@ -6860,7 +6924,7 @@ class MitigationNotes1(RootModel[str]):
 class RiskWrite(ContractModel):
     label: Annotated[str, Field(max_length=300, min_length=1, pattern="\\S")]
     description: Annotated[
-        Description14 | None, Field(description="Null or absent, the risk has none.")
+        Description15 | None, Field(description="Null or absent, the risk has none.")
     ] = None
     mitigation_notes: Annotated[
         MitigationNotes1 | None, Field(description="Null or absent, the risk has none.")
@@ -6888,7 +6952,7 @@ class RiskWrite(ContractModel):
     ] = None
 
 
-class Description15(RootModel[str]):
+class Description16(RootModel[str]):
     root: Annotated[str, Field(description="Null, the risk has none.", max_length=10000)]
 
 
@@ -6898,7 +6962,7 @@ class MitigationNotes2(RootModel[str]):
 
 class RiskUpdate(ContractModel):
     label: Annotated[str, Field(max_length=300, min_length=1, pattern="\\S")]
-    description: Annotated[Description15 | None, Field(description="Null, the risk has none.")] = (
+    description: Annotated[Description16 | None, Field(description="Null, the risk has none.")] = (
         None
     )
     mitigation_notes: Annotated[
@@ -7400,6 +7464,17 @@ class ChunkedUpload(ContractModel):
     ]
 
 
+class ImportStatus(StrEnum):
+    analysing = "analysing"
+    analysed = "analysed"
+    applying = "applying"
+    applied = "applied"
+    abandoned = "abandoned"
+    expired = "expired"
+    failed = "failed"
+    refused = "refused"
+
+
 class ImportRejection(ContractModel):
     sheet: Annotated[
         str | None,
@@ -7699,17 +7774,6 @@ class ImportCommandAvailability(ContractModel):
     ]
 
 
-class Status(StrEnum):
-    analysing = "analysing"
-    analysed = "analysed"
-    applying = "applying"
-    applied = "applied"
-    abandoned = "abandoned"
-    expired = "expired"
-    failed = "failed"
-    refused = "refused"
-
-
 class Import(ContractModel):
     import_id: Uuid
     kind: ExchangeKind
@@ -7744,7 +7808,7 @@ class Import(ContractModel):
         ),
     ]
     status: Annotated[
-        Status,
+        ImportStatus,
         Field(
             description="Where the import stands (WF-ARC-0100): `analysing`, its analysis is running, without a report — that of its opening, or the one that a change of its duration rule runs again (`setImportDurationRule`), the previous report set aside; `analysed`, its report awaits the user's decision until `expires_at`; `applying`, the confirmed application is running; `applied`, it has written; `abandoned`, the user abandoned it; `expired`, twenty-four hours passed without application; `failed`, the task of its analysis or of its application failed (`task.problem`), without writing anything (WF-INTF-0080); `refused`, the application was refused — when checking again the permission, the contributor status or the state of the project, because the report rejected the file, or because the structure has been written since the analysis (`import_structure_unchanged`, #4420) —, the file is deleted (WF-ARC-0100), and the import no longer applies (I-01, #1789). An import `abandoned` or `expired` is deleted, its report included, by the pass of the purge that follows its abandonment or its expiry: neither the list nor the reading returns it any more, and every operation on it is a 404 (§4.4.1, WF-DAT-0080); an import `applied`, `failed` or `refused` stays, in the log of the imports (#4425). Only an `analysed` import applies (`import_awaiting_decision`); an `applying` or `applied` import cannot be abandoned (`import_not_applied`), and abandoning an import that ended without writing — `abandoned`, `expired`, `failed`, `refused` — returns 204 without effect."
         ),

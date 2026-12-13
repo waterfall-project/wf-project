@@ -160,6 +160,7 @@ UserAccount:
     - access_role_ids
     - access_role_labels
     - has_avatar
+    - avatar_version
     - audit
     - lock_version
   properties:
@@ -219,6 +220,7 @@ UserAccount:
     has_avatar:
       type: boolean
       description: True when the account carries an avatar (WF-ADM-0080); false, the default image.
+    avatar_version: { $ref: '#/AvatarVersion' }
     audit: { $ref: ../common.yaml#/Audit }
     lock_version:
       allOf: [{ $ref: ../common.yaml#/LockVersion }]
@@ -449,14 +451,19 @@ TimelinePreferences:
     takes the lane the automatic layout gives it; a task that is no longer registered
     is ignored. Beside the lanes, the colour the user has given to tasks and milestones of the
     timeline (`colors`, WF-PLA-0140): the timeline is replaced whole, its lanes and its colours
-    together.
+    together. Both are keyed by the lineage of the task (`Node.lineage_id`), which the copy of a
+    revision keeps, and not by its node, which the copy draws anew: the layout and the colours
+    survive the marking of the revision and are found again in the next one (WF-PLA-0140; #4463).
+    A key that designates no lineage of the timeline — a node identifier kept before 1.6.0 —
+    designates nothing: the timeline falls back once to the automatic layout and the default
+    colours for that task, and the unknown key disappears at the next write of the timeline.
   properties:
     lanes:
       type: object
       maxProperties: 64
       propertyNames: { maxLength: 64 }
       description: >-
-        The lane of each placed task, by its `node_id`: a rank from 0, the top
+        The lane of each placed task, by its lineage (`lineage_id`): a rank from 0, the top
         lane. A negative rank is refused with 422, `VALUE_OUT_OF_RANGE` on
         `/timelines/<timeline>/lanes/<task>`, `fields[].params.minimum` at `0`.
       additionalProperties: { type: integer, minimum: 0 }
@@ -466,7 +473,7 @@ TimelinePreferences:
       propertyNames: { maxLength: 64 }
       description: >-
         The colour the user has given to each task or milestone of the timeline, by its
-        `node_id`: a colour `#rrggbb`, six hexadecimal digits in lower case, kept in the
+        lineage (`lineage_id`), as `lanes`: a colour `#rrggbb`, six hexadecimal digits in lower case, kept in the
         preferences of the user alone — it changes neither the same task in another timeline nor
         the view of another user (WF-PLA-0140, WF-ADM-0040). A task without a colour takes the
         default one; a colour kept for a task that is no longer registered is ignored. Sixty-four
@@ -757,6 +764,26 @@ AccessRoleUpdate:
       required: [lock_version]
       properties:
         lock_version: { $ref: ../common.yaml#/LockVersion }
+
+AvatarVersion:
+  type: integer
+  minimum: 0
+  description: >-
+    The version of the avatar of an account: 0 for an account that has never carried one, and
+    advanced by one at each `putMyAvatar` and each `deleteMyAvatar` of its holder, so that an image
+    replaced or withdrawn is never read again from a cache (WF-ADM-0080; #4322). Returned beside
+    `has_avatar` wherever an account is cited with it — `getMe`, `getUser`, `listUsers` and the
+    contributors of a project (`Contributor`) —, and given by `getUserAvatar` as its `ETag`. Opaque
+    to the client, which only compares it: an account without an avatar may carry a version above
+    0, once its avatar has been withdrawn. Not a counter of the account (`lock_version`), which the
+    avatar does not advance.
+
+AvatarEntityTag:
+  type: string
+  pattern: '^"[0-9]+"$'
+  description: >-
+    The `ETag` of `getUserAvatar`: the version of the avatar (`AvatarVersion`) between double
+    quotes, a strong validator (RFC 9110, §8.8.3; #4322).
 
 AvatarCacheControl:
   type: string

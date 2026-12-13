@@ -182,9 +182,11 @@
     description: >-
       It classifies the resource roles and carries no access right (WF-REF-0070). The nodes come in
       the order of the tree, depth first: each node followed by its descendants, the children of a
-      same parent — the roots among themselves too — sorted by label, compared character by
-      character in the order of the Unicode code points, regardless of the reader's language; each
-      one states its depth (`level`). A tree is neither sorted nor read by pages: a page would cut a
+      same parent — the roots among themselves too — in the order of their rank, the place each
+      was given among its siblings (`OrgNodeWrite.after_org_node_id`), and no longer by label;
+      each one states its depth (`level`). The nodes that existed before the rank keep the order
+      they were read in, by label compared in the order of the Unicode code points, then by
+      identifier: no tree changes its look (WF-REF-0070; #6259). A tree is neither sorted nor read by pages: a page would cut a
       node off from its descendants. The search (`search`) covers the label and the code of the node
       (WF-REF-0070); each column is filtered (WF-IHM-0060, WF-IHM-0130) — the code (`code`), the
       depth (`level`, or its bounds `level_min` and `level_max`) and the state (`is_active`) —, and
@@ -239,6 +241,7 @@
               items: { $ref: ../components/schemas/reference.yaml#/OrgNode }
             examples:
               witness: { $ref: ../../../fixtures/api/org_nodes.json }
+              ranked: { $ref: ../../../fixtures/api/org_nodes_ranked.json }
               with_inactive: { $ref: ../../../fixtures/api/org_nodes_with_inactive.json }
               reader: { $ref: ../../../fixtures/api/org_nodes_reader.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
@@ -278,7 +281,9 @@
     operationId: createOrgNode
     summary: Create an organisation node
     description: >-
-      The node takes its place under its parent in the organisation tree (WF-REF-0070). Its
+      The node takes its place under its parent in the organisation tree, after the sibling
+      `after_org_node_id` names, at the head of its siblings when it is null, after the last of
+      them when it is absent (WF-REF-0070; #6259). Its
       code is unique: a code already held by another node, active or deactivated, is
       refused with 409, `ALREADY_EXISTS`, `fields` designating `/code`. Created active, it takes
       its place only under an active parent or at the root: no active object remains in a
@@ -317,12 +322,14 @@
           `/code` or `/label` with `VALUE_REQUIRED`, or longer than the schema allows, with
           `VALUE_TOO_LONG`; a parent that the reference data does not have, `/parent_id` with
           `UNKNOWN_ORG_NODE`, or a deactivated one, with `INACTIVE_REFERENCE_OBJECT` (WF-REF-0070,
-          WF-REF-0080). Nothing is written.
+          WF-REF-0080); a node to be placed after that is not a sibling under that parent,
+          `/after_org_node_id` with `NODE_NOT_SIBLING` (#6259). Nothing is written.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
             examples:
               parent_inactive: { $ref: ../../../fixtures/api/org_node_creation_refused.json }
+              not_sibling: { $ref: ../../../fixtures/api/org_node_not_sibling.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
@@ -335,7 +342,9 @@
       (WF-REF-0070, WF-REF-0130). A code already held by another node is refused with 409,
       `ALREADY_EXISTS`, `fields` designating `/code`. A node moves within the tree
       (`parent_id`, §3.4.4.2.1), under another active node or to the root, its descendants and its
-      roles with it (WF-REF-0070): neither under a deactivated node, whether it is itself active or not
+      roles with it, after the sibling `after_org_node_id` names — at the head when it is null,
+      at the end when it is absent; absent, a node that keeps its parent keeps its place
+      (WF-REF-0070; #6259): neither under a deactivated node, whether it is itself active or not
       — no active object remains in a closed department (WF-REF-0080) —, nor under itself or
       one of its descendants, the tree remaining a tree. The parent is required on modification,
       null for a root. Only the move is constrained, judged on the parent sent: a deactivated
@@ -393,12 +402,14 @@
           `UNKNOWN_ORG_NODE`, the node itself or one of its
           descendants, with `ORG_NODE_CYCLE`, and, when the modification changes the parent, a
           deactivated node, with `INACTIVE_REFERENCE_OBJECT` (WF-REF-0070, WF-REF-0080) — a single
-          reason, in this order. Nothing is written.
+          reason, in this order; then a node to be placed after that is not a sibling under the
+          parent sent, `/after_org_node_id` with `NODE_NOT_SIBLING` (#6259). Nothing is written.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
             examples:
               parent_inactive: { $ref: ../../../fixtures/api/org_node_move_refused.json }
+              not_sibling: { $ref: ../../../fixtures/api/org_node_move_not_sibling.json }
               cycle: { $ref: ../../../fixtures/api/org_node_move_cycle_refused.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }

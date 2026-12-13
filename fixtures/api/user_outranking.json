@@ -18,6 +18,7 @@
       "Chiffreur"
     ],
     "has_avatar": false,
+    "avatar_version": 0,
     "available_commands": [
       {"command":"deactivate","is_available":true,"missing_conditions":[]},
       {"command":"create_password_link","is_available":false,"missing_conditions":["holds_account_permissions"]},

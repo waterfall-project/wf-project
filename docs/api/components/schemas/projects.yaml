@@ -1276,7 +1276,7 @@ ContributorKind:
 
 Contributor:
   type: object
-  required: [user_id, display_name, kind, is_active]
+  required: [user_id, display_name, kind, is_active, has_avatar, avatar_version]
   description: >-
     Contributor of a project, with their capacity. Viewing and entering data on a project
     are reserved to its contributors, each under its permission; the permission
@@ -1298,6 +1298,18 @@ Contributor:
       description: >-
         False for an account deactivated since its registration, which the list keeps and flags
         (WF-ADM-0060). Always returned: the screen guesses nothing from an absent value.
+    has_avatar:
+      type: boolean
+      description: >-
+        True when the account carries an avatar, as `UserAccount.has_avatar` says: the list shows
+        it beside the name, and an account without one by its initials, without asking
+        `getUserAvatar` for each contributor (WF-ADM-0080; #4322). False for an anonymised
+        account, whose avatar is withdrawn (WF-ADM-0060).
+    avatar_version:
+      allOf: [{ $ref: access.yaml#/AvatarVersion }]
+      description: >-
+        The version of the avatar of the account, as `UserAccount.avatar_version` says, so that an
+        image replaced shows in the list without emptying the cache (WF-ADM-0080; #4322).
 
 ContributorList:
   type: object
