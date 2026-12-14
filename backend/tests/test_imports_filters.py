@@ -271,3 +271,11 @@ def test_a_period_inverted_or_a_filter_that_cannot_apply_is_refused_on_its_param
     long = refused(filename="x" * 256)
     assert long == [("/query/filename", "VALUE_TOO_LONG", {"max_length": 255})]
     assert refused(filename="")[0][:2] == ("/query/filename", "VALUE_REQUIRED")
+
+
+@pytest.mark.story("US-4620")
+def test_a_nul_character_in_the_name_of_the_file_is_refused_on_its_parameter(
+    api: ContractClient, stage: Scene
+) -> None:
+    answer = api.get(path(stage), headers=stage.manager.headers, params={"filename": "a\x00b"})
+    assert faults(answer) == [("/query/filename", "VALIDATION_FAILED", {})]

@@ -219,3 +219,16 @@ def test_an_empty_text_is_refused_where_a_text_is_asked(api: ContractClient, sta
     assert faults(empty) == [("/query/passthrough", "VALUE_REQUIRED", {})]
     twenty = {f"passthrough[c{each}]": "x" for each in range(20)}
     assert read(api, stage, **twenty)["items"] == []
+
+
+@pytest.mark.story("US-4620")
+def test_a_nul_character_in_a_text_is_refused_on_its_parameter(
+    api: ContractClient, stage: Scene
+) -> None:
+    # PostgreSQL refuses a NUL in a text: the service refuses it first, with the 422 envelope.
+    for name in ("document_number", "document_item", "excluded_reason"):
+        answer = api.get(path(stage), headers=stage.manager.headers, params={name: "a\x00b"})
+        assert faults(answer) == [(f"/query/{name}", "VALIDATION_FAILED", {})]
+    for query in ({"passthrough[a]": "a\x00b"}, {"passthrough[a\x00]": "x"}):
+        answer = api.get(path(stage), headers=stage.manager.headers, params=query)
+        assert faults(answer) == [("/query/passthrough", "VALIDATION_FAILED", {})]
