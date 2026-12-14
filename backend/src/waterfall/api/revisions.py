@@ -38,6 +38,7 @@ from waterfall.api.contract.models import (
     RevisionCreate,
     RevisionMark,
     RevisionStatus,
+    RevisionUpdate,
 )
 from waterfall.api.evaluation import Acting, RequiresProject
 from waterfall.api.queries import Offset, Search, listed
@@ -49,6 +50,7 @@ from waterfall.core.revisions.interface import (
     KEPT,
     MarkingRequest,
     RevisionAsked,
+    RevisionDescribed,
     RevisionFilters,
     RevisionPage,
     RevisionToAbandon,
@@ -60,6 +62,7 @@ from waterfall.core.revisions.interface import (
     list_revisions,
     read_revision,
     submit_marking,
+    update_revision_description,
 )
 from waterfall.core.users.interface import Author, read_authors
 from waterfall.platform.audit import Act
@@ -382,6 +385,32 @@ def get_revision(
     if view.status == "marked" and CONSULT in actor.permissions:
         kept[view.revision_id] = snapshot(session, kept_reference(session, project_id, revision_id))
     return described(session, [view], kept)[0]
+
+
+@router.patch(
+    REVISION,
+    operation_id="updateRevision",
+    dependencies=[Depends(RequiresProject(CONSULT, MANAGE))],
+    response_model_exclude_unset=True,
+)
+def patch_revision(
+    project_id: UUID,
+    revision_id: UUID,
+    body: RevisionUpdate,
+    actor: Acting,
+    session: Transaction,
+) -> Revision:
+    """Write the description of the current revision, and nothing else (WF-REV-0090, #5182).
+
+    Under ``revisions.write`` and the counter read (412); refused on a marked revision (409
+    ``revision_draft``). The revision is answered as ``getRevision`` reads it, without its snapshot.
+    """
+    act = Act(actor.user_id, utc_now())
+    description = None if body.description is None else body.description.root
+    written = RevisionDescribed(description, body.lock_version.root)
+    update_revision_description(session, project_id, revision_id, written, act)
+    view = read_revision(session, project_id, revision_id, viewer_of(actor))
+    return described(session, [view])[0]
 
 
 @router.delete(

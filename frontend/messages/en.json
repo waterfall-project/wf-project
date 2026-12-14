@@ -2868,6 +2868,13 @@
       "reference": "Reference",
       "notMarked": "Not marked",
       "open": "Open",
+      "descriptionEdit": {
+        "label": "Edit the description",
+        "name": "Edit the description of the revision “{name}”",
+        "editor": "Description of the revision",
+        "submit": "Save the description",
+        "cancel": "Cancel"
+      },
       "openRevision": "Open the revision “{name}”",
       "compare": "Compare to the revision read",
       "compareRevision": "Compare to the revision read: “{name}”",
