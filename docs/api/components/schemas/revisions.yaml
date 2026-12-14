@@ -41,8 +41,9 @@ Revision:
       anyOf: [{ type: string, maxLength: 10000 }, { type: 'null' }]
       description: >-
         The revision's description, optional (WF-REV-0090). On the current revision, the one
-        received at its creation (`RevisionCreate.description`), kept until marking, which takes
-        it over; null if the creation received none (#2171). On a marked revision, the one from
+        received at its creation (`RevisionCreate.description`) or since by its modification
+        (`updateRevision`, #5182), kept until marking, which takes it over; null if none was
+        received, or the last one received was null (#2171). On a marked revision, the one from
         its marking, null if there is none (E-10, #1780).
     status: { $ref: '#/RevisionStatus' }
     marked_at:
@@ -148,9 +149,9 @@ Revision:
       allOf: [{ $ref: ../common.yaml#/LockVersion }]
       description: >-
         The counter of the revision itself, 1 at its creation (`LockVersion`): it advances at
-        each write of the revision — the rate update (`applyRateUpdate`), the marking, and
-        what a background task writes on it —, never at an entry into its structures or its
-        risks, which advances the counter of the node, of the structure or of the risk
+        each write of the revision — the rate update (`applyRateUpdate`), the modification of its
+        description (`updateRevision`), the marking, and what a background task writes on it —,
+        never at an entry into its structures or its risks, which advances the counter of the node, of the structure or of the risk
         (`CostStructure.lock_version`, `Risk.lock_version`). The marking and the abandonment
         carry it as read (`RevisionMark.lock_version`, `abandonRevision`): an entry by another
         contributor does not make them stale (WF-IHM-0110).
@@ -427,6 +428,28 @@ RevisionMark:
         Absent, the description kept at the creation of the revision is carried over; present, it
         replaces it; null, it clears it — the rule of `updateProject` for `client` (#2171).
     lock_version: { $ref: ../common.yaml#/LockVersion }
+
+RevisionUpdate:
+  type: object
+  required: [description, lock_version]
+  description: >-
+    Modifies the description of the current revision before its marking (WF-REV-0090; #5182): the
+    one the marking proposes, and which the description it receives then replaces
+    (`RevisionMark.description`). Nothing else of the revision is modified here — neither its
+    version name, given at its marking, nor its reference year, nor any other attribute (US-4610).
+  properties:
+    description:
+      anyOf: [{ type: string, maxLength: 10000 }, { type: 'null' }]
+      description: >-
+        The new description, written in Markdown like that of the creation and of the marking
+        (EP-37/US-3740), 10 000 characters at most (`VALUE_TOO_LONG` beyond); null clears it.
+        Required: the whole description is sent, and an absent one is refused with 422
+        `VALUE_REQUIRED` on `/description`.
+    lock_version:
+      allOf: [{ $ref: ../common.yaml#/LockVersion }]
+      description: >-
+        The counter of the revision as read (`Revision.lock_version`): stale, the modification is
+        refused with 412 and nothing is written (WF-IHM-0110). The modification advances it.
 
 ReferenceDesignation:
   type: object

@@ -702,7 +702,8 @@ ErrorCode:
     - NODE_CYCLE
     # The node after which a creation or a move is placed, which is not a sibling under the
     # target parent: a node of another parent, one of the moved nodes, or a node that the
-    # structure does not have (`/after_node_id`, `createNode`, `moveNodes`; #1183).
+    # structure does not have (`/after_node_id`, `createNode`, `moveNodes`; #1183); likewise
+    # for an organisation node (`/after_org_node_id`, `createOrgNode`, `updateOrgNode`; #6259).
     - NODE_NOT_SIBLING
     # A task created or moved under a milestone, which carries no subtasks (`/parent_id`,
     # `createNode`, `moveNodes`, WF-PLA-0050; F-04, #1771): `fields[].params` names the milestone,

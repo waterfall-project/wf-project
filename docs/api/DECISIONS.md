@@ -15057,7 +15057,7 @@ retiré. Les entrées historiques d'EP-43 et d'EP-42 gardent les numéros qu'ell
 
 Les modifications de la conception d'EP-38 (« Le contrat », le tableau numéroté), posées avant le
 code qui les sert, en trois lots sous une seule version : US-4460/L1 pose les modifications 11 à 13,
-15 à 22 et 24, chacune dans l'entrée qui suit ; US-4460/L2 (1 à 10, 14, 23) et US-4460/L3 (25 à 29)
+15 à 22 et 24, chacune dans l'entrée qui suit ; US-4460/L2 (1 à 10, 14, 23) et US-4460/L3 (25 à 30)
 ajoutent les leurs sous la même version. L1 porte la part de contrat de #4466, #4467, #4646, #4669,
 #5839, #4507, #4137, #4164, #1714, #4904 et #5526, chacune tranchée par l'auteur, au cadrage
 d'EP-38 du 2026-12-11 ou avant.
@@ -15384,6 +15384,133 @@ rapportent : la fusion n'est proposée que sur un différentiel à jour, refusé
 condition, la mise à jour étant proposée. `REASONS["REV"]` disparaît de `docs/api/tools/inventory.py` :
 le domaine n'a plus d'exigence non citée. Les tests du back citent déjà WF-REV-0110-A et
 WF-REV-0050-A (US-3050, US-2560) ; ils ne changent pas.
+
+### Les couloirs et les couleurs d'une chronologie par lignée (US-4460/L3, #4463)
+
+CTB-03, décision de l'auteur au cadrage d'EP-38 (2026-12-11) : corrigé par US-4580, couleurs
+comprises, le contrat par ce lot. `TimelinePreferences.lanes` et `colors` sont désormais rangés par
+la lignée de la tâche (`Node.lineage_id`), que la copie d'une révision garde, et non plus par son
+nœud, que la copie tire de nouveau : la disposition et les couleurs survivent au marquage de la
+révision et se retrouvent dans la suivante (WF-PLA-0140). Une clé qui ne désigne aucune lignée de
+la chronologie — un identifiant de nœud gardé avant 1.6.0 — ne désigne plus rien : la chronologie
+retombe une fois en empilement automatique et en couleurs par défaut pour cette tâche, et la clé
+inconnue disparaît à l'écriture suivante (« Les préférences de chronologie gardées par `node_id`
+abandonnées » ; écarté : les traduire par une migration du JSON de chaque compte, aucune
+installation ne gardant encore de données). La forme ne change pas — une clé de 64 caractères au
+plus, les mêmes bornes, les mêmes refus —, seul ce que la clé désigne. Les exemples suivent :
+`preferences_timeline_lanes`, `me_grid_settings` et `preferences_lane_out_of_range` écrits à la
+main, `me_timeline_colors` engendré de nouveau (`wftools.mockergonomics`), chaque tâche par sa
+lignée. Le service garde les clés telles qu'il les reçoit ; le front les écrit par lignée avec
+US-4580.
+
+### Le rang des nœuds d'organisation : `after_org_node_id` (US-4460/L3, #6259)
+
+Décision de l'auteur au cadrage d'EP-38 (2026-12-11), sur la spécification 1.0.11 (#4945, « Un nœud
+placé avant un frère se lit avant lui ») et la proposition du cadreur, « La place d'un nœud
+d'organisation par le frère qu'il suit », sur le précédent des nœuds d'une structure (#1183) :
+corrigé par US-4590, le contrat par ce lot. `OrgNodeWrite` — et `OrgNodeUpdate`, qui l'étend —
+reçoit `after_org_node_id`, facultatif : nul, le nœud se place en tête de ses frères ; absent, à la
+fin, à la création comme au déplacement sous un autre parent ; absent d'une modification qui garde
+le parent, le nœud garde sa place, pour qu'un renommage ne déplace rien. `listOrgNodes` rend les
+frères d'un même parent, et les racines entre elles, dans l'ordre de leur rang, et non plus par
+libellé ; les nœuds d'avant le rang le reçoivent dans l'ordre d'aujourd'hui, par libellé puis
+identifiant (la migration d'US-4590) : aucun arbre ne change d'aspect. Un frère nommé qui n'est pas
+sous le parent visé — un nœud d'un autre parent, le nœud lui-même, ou un nœud que l'arbre n'a pas —
+est refusé par 422 sur `/after_org_node_id`, jugé après le parent. Le motif est `NODE_NOT_SIBLING`,
+celui des nœuds d'une structure, sans paramètre : la conception le fonde, qui place le nœud « sur le
+précédent de #1183 » (EP-38, « Les décisions ») et que reprend US-4590 (« comme les nœuds d'une
+structure (#1183) »), le message du front (« le nœud après lequel se placer n'est pas parmi les frères de la nouvelle
+place ») valant pour les deux grilles ; écarté : un code `ORG_NODE_NOT_SIBLING`, qui dirait la même
+chose. Écarté par le cadrage : un rang entier à l'écriture, qu'une grille filtrée ne sait pas
+compter. Exemples : `org_nodes_ranked` (le service des achats placé en tête, lu avant le bureau
+d'études électricité), `org_node_not_sibling` et `org_node_move_not_sibling`
+(`wftools.mockforms`).
+
+### La version de l'avatar, et le contributeur qui porte son avatar (US-4460/L3, #4322)
+
+Décision de l'auteur du 2026-11-22 (reporté à EP-38), reprise au cadrage (2026-12-11), et du
+cadreur pour la forme, « La version de l'avatar est un entier » : corrigé par US-4600, le contrat
+par ce lot. `UserAccount` — donc `getMe`, `getUser`, `listUsers` — exige `avatar_version`
+(`AvatarVersion`), à côté de `has_avatar` : 0 pour un compte qui n'a jamais porté d'avatar, avancé
+d'un à chaque `putMyAvatar` et chaque `deleteMyAvatar`. La table des tables de la conception le dit :
+« `avatar_version` entier, 0 par défaut, avancé à chaque écriture et retrait de l'avatar » (EP-38,
+modification 27) : 0 est la valeur d'un compte qui n'a jamais porté d'avatar, et un retrait avance
+la version sans la remettre à 0 — `has_avatar` faux, version non nulle —, pour ne jamais servir
+deux fois la même version à deux images que le cache du navigateur ne distinguerait pas. `Contributor` exige `has_avatar` et
+`avatar_version` : la liste des contributeurs sait quand demander l'image sans appeler
+`getUserAvatar` pour chacun et recevoir des 404. `getUserAvatar` rend la version en `ETag`, entre
+guillemets (`AvatarEntityTag`, un validateur fort), lit `If-None-Match` et répond 304 sans corps
+tant que l'avatar n'a pas changé ; un compte sans avatar reste un 404. Écartée par le cadreur : une
+date de mise à jour, qui dirait quand un compte a changé d'image, ce que rien ne demande. Les
+exemples écrits à la main portent la version, 1 pour `me_with_avatar`, 0 ailleurs, et chaque
+contributeur `has_avatar` faux ; les listes engendrées suivent. Jusqu'à US-4600, qui garde la
+version, le service rend `avatar_version` à 1 pour un compte qui porte un avatar et à 0 sinon, et
+chaque contributeur `has_avatar` faux, version 0 (épinglé par un test de `test_contributors.py`,
+que US-4600 casse exprès) ; il ne rend ni `ETag` ni 304. Limite : ce 1 provisoire contredit
+« jamais deux fois la même version pour deux images » — un compte qui remplace son avatar garde 1 —,
+jusqu'à US-4600, qui garde la vraie version.
+
+### `updateRevision` : la description d'une révision en cours (US-4460/L3, #5182)
+
+Décision de l'auteur du 2026-11-28 (reporté à EP-38, au cadrage d'EP-37), reprise au cadrage
+(2026-12-11) : corrigé par US-4610, le contrat par ce lot. Une opération nouvelle,
+`PATCH /projects/{project_id}/revisions/{revision_id}` (`updateRevision`), corps `RevisionUpdate`
+`{ description, lock_version }`, les deux exigés : la description entière est envoyée, nulle pour
+l'effacer, 10 000 caractères au plus, en Markdown comme à la création et au marquage. Seule la
+description se modifie (hors périmètre : le nom de version, l'année de référence). La réponse est la
+révision, son compteur avancé (`Revision.lock_version` le compte parmi les écritures de la
+révision). Refusée par 403 sans `revisions.write` ou pour un non-contributeur ; par 409
+`STATE_FORBIDS_OPERATION`, `project_not_terminal` sur un projet terminal puis `revision_draft` sur
+une révision marquée (WF-REV-0020, WF-DAT-0020) ; par 412 sur un compteur périmé. Le marquage
+propose la description ainsi écrite, et celle qu'il reçoit alors la remplace (`RevisionMark`,
+inchangé). Aucune commande nouvelle de la révision : l'écran l'offre sur la révision en cours, sous
+la permission ; une commande `update` reste à US-4610 si l'écran en a besoin. Exemples :
+`revision_updated`, `revision_update_forbidden`, `revision_update_marked`, `revision_update_stale`
+(`wftools.mockforms`) ; le faux back les sert. Le service ne la sert pas avant US-4610.
+
+### Les coûts réels et les deux journaux d'import, filtrés et triés (US-4460/L3, #4468)
+
+CTB-11, décision de l'auteur au cadrage d'EP-38 (2026-12-11), « Les trois listes de la revue,
+filtres et tris » : corrigé par US-4620, le contrat par ce lot. Selon les conventions du README
+(deux bornes `_min` et `_max`, `from` et `to`, `sort_by` et `sort_order`, une recherche qui ignore
+la casse et les accents) : `listActualCosts` filtre aussi sur la pièce (`document_number`), le poste
+(`document_item`) et le motif d'une exclusion (`excluded_reason`), des textes contenus, le montant
+(`amount_min`, `amount_max`), et chaque colonne conservée du fichier par un texte contenu,
+`passthrough[<colonne>]` — un paramètre objet (`style: deepObject`), les colonnes conservées
+n'étant connues que du fichier, vingt au plus (décision du développeur : le nom de colonne que
+`sort_by` écrit `passthrough.<colonne>` ne se déclare pas en paramètre) ; `listCostImports` filtre
+sur la date de l'import (`from`, `to`), son auteur (`actor_id`) et chacun de ses quatre comptes
+(deux bornes chacun), et se trie sur chaque colonne (`imported_at`, `actor`, `period_from`,
+`period_to`, les quatre comptes), la période par son début ou sa fin ;
+`listImports` filtre sur la nature (`kind`, déjà là), l'état (`status`, l'énumération nommée
+`ImportStatus`, tirée d'`Import.status` sans en changer les valeurs), le nom du fichier
+(`filename`) et la date de l'ouverture (`from`, `to`), et se trie sur chaque colonne (`created_at`,
+`kind`, `filename`, `status`, `period_from`, `period_to`). Sans tri
+demandé, le plus récent d'abord, comme aujourd'hui ; les totaux et `meta.total` portent sur ce que
+les filtres retiennent. La période extraite d'un import se trie, sans filtre : la conception ne
+nomme que `from` et `to` sur la date de l'import. Exemples des refus : `actual_costs_amount_bounds_inverted`,
+`cost_imports_period_inverted`, `imports_period_inverted` (`wftools.mockforms`). Écartés par le
+cadrage : les filtres seuls, ce que WF-IHM-0130 dit mot pour mot ; le recensement de toutes les
+tables plates. Le service les sert avec US-4620 ; d'ici là, il ignore les paramètres nouveaux. Éprouvé ici pour
+`passthrough[<colonne>]` : le client engendré le type `{ [key: string]: string }`, `openapi-fetch`
+l'écrit `passthrough[Fournisseur]=…`, et Prism (`make mock-spec`, puis `prism mock`) accepte la
+requête avec deux colonnes (200) ; il ne refuse pas un texte vide (`minLength: 1`) : ce refus et les
+422 `VALUE_TOO_LONG` restent à éprouver sur le service par US-4620.
+
+### Un exemple de la liaison qu'une mise à jour retire (US-4460/L3, #6389)
+
+Décision de l'auteur du 2026-12-13 : l'exemple `structure_rebase_report_link_removed`, variante
+déclarée de `structure_rebase_report` (`wftools.mockforms`) — l'avenant 2 a de plus fait suivre la
+« Reprise des essais de câblage » au « Dossier de conception », que la structure principale a
+supprimé. Le compte rendu retire la tâche, sa liaison aux « Études de détail » avec elle, et la
+liaison que le différentiel ajoute vers elle, une différence `removed` de cible `link` par la
+quatrième règle de WF-REV-0110 (#5526), rangée comme le service range : par changement, chaque
+changement dans l'ordre des parties, le planning, ses tâches puis ses liaisons, avant le devis.
+`getStructureRebaseReport` le cite parmi ses exemples (`link_removed`) et dans sa description,
+`rebaseCostStructure` dans la sienne, sa réponse étant la structure. Le test du compte rendu du
+front le lira tel quel au lieu d'ajouter la différence à la main. Rattaché au même lot, #6420 : la
+description de `getStructureRebaseReport` est repliée d'un bloc à 96 colonnes, sa ligne de 108
+colonnes comprise ; ses mots ne changent que par la citation de l'exemple.
 
 ## Organisation des fichiers
 

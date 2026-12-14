@@ -406,7 +406,7 @@ export interface paths {
         };
         /**
          * Avatar of an account
-         * @description Image of the account, served as it was kept at its upload — decoded, reduced to 512 pixels on its longer side at most, rewritten without its metadata (`putMyAvatar`, WF-ADM-0080). Readable by any open session, the avatar being shown wherever the account is cited, and served for the private cache of the reader alone (`Cache-Control: private`). 404 for an unknown account, or for an account without an avatar (`has_avatar` false), the front then showing the default image (WF-ADM-0080).
+         * @description Image of the account, served as it was kept at its upload — decoded, reduced to 512 pixels on its longer side at most, rewritten without its metadata (`putMyAvatar`, WF-ADM-0080). Readable by any open session, the avatar being shown wherever the account is cited, and served for the private cache of the reader alone (`Cache-Control: private`). 404 for an unknown account, or for an account without an avatar (`has_avatar` false), the front then showing the default image (WF-ADM-0080). The image carries the version of the avatar as its validator (`ETag`, `AvatarVersion`): a reader that sends the version it holds (`If-None-Match`) receives 304 without the image as long as the avatar has not changed, and the image itself, with its new version, once it has been replaced (#4322).
          */
         get: operations["getUserAvatar"];
         put?: never;
@@ -798,13 +798,13 @@ export interface paths {
         };
         /**
          * Organisation tree
-         * @description It classifies the resource roles and carries no access right (WF-REF-0070). The nodes come in the order of the tree, depth first: each node followed by its descendants, the children of a same parent — the roots among themselves too — sorted by label, compared character by character in the order of the Unicode code points, regardless of the reader's language; each one states its depth (`level`). A tree is neither sorted nor read by pages: a page would cut a node off from its descendants. The search (`search`) covers the label and the code of the node (WF-REF-0070); each column is filtered (WF-IHM-0060, WF-IHM-0130) — the code (`code`), the depth (`level`, or its bounds `level_min` and `level_max`) and the state (`is_active`) —, and the filters combine with it. They return the nodes retained and their ancestors, in the same order, so that the tree reads without gaps; an ancestor returned for that reason alone may not satisfy them. Each node carries the command that changes its state, available or not (`available_commands`, WF-IHM-0090): reactivating a node whose parent is deactivated is unavailable (WF-REF-0080). The nodes are read under the permission to consult the resource settings (`resource_settings.read`, FBS-3.2, WF-ADM-0100): without it, 404, as for a tree that did not exist, a session without a role included (WF-ADM-0110, WF-ADM-0020; author's decision of 2026-11-18, #3349, #3960): a project screen read without it offers no choice of a node, the roles carrying the consultation (#3961). The deactivated nodes (`include_inactive`, `is_active` false) and any write fall under the permission to modify the resource settings (`resource_settings.write`, WF-ADM-0100): without it, both are refused with 403 `PERMISSION_MISSING`, `params.missing_permission` naming it (WF-REF-0150; C-01, US-0702/L2).
+         * @description It classifies the resource roles and carries no access right (WF-REF-0070). The nodes come in the order of the tree, depth first: each node followed by its descendants, the children of a same parent — the roots among themselves too — in the order of their rank, the place each was given among its siblings (`OrgNodeWrite.after_org_node_id`), and no longer by label; each one states its depth (`level`). The nodes that existed before the rank keep the order they were read in, by label compared in the order of the Unicode code points, then by identifier: no tree changes its look (WF-REF-0070; #6259). A tree is neither sorted nor read by pages: a page would cut a node off from its descendants. The search (`search`) covers the label and the code of the node (WF-REF-0070); each column is filtered (WF-IHM-0060, WF-IHM-0130) — the code (`code`), the depth (`level`, or its bounds `level_min` and `level_max`) and the state (`is_active`) —, and the filters combine with it. They return the nodes retained and their ancestors, in the same order, so that the tree reads without gaps; an ancestor returned for that reason alone may not satisfy them. Each node carries the command that changes its state, available or not (`available_commands`, WF-IHM-0090): reactivating a node whose parent is deactivated is unavailable (WF-REF-0080). The nodes are read under the permission to consult the resource settings (`resource_settings.read`, FBS-3.2, WF-ADM-0100): without it, 404, as for a tree that did not exist, a session without a role included (WF-ADM-0110, WF-ADM-0020; author's decision of 2026-11-18, #3349, #3960): a project screen read without it offers no choice of a node, the roles carrying the consultation (#3961). The deactivated nodes (`include_inactive`, `is_active` false) and any write fall under the permission to modify the resource settings (`resource_settings.write`, WF-ADM-0100): without it, both are refused with 403 `PERMISSION_MISSING`, `params.missing_permission` naming it (WF-REF-0150; C-01, US-0702/L2).
          */
         get: operations["listOrgNodes"];
         put?: never;
         /**
          * Create an organisation node
-         * @description The node takes its place under its parent in the organisation tree (WF-REF-0070). Its code is unique: a code already held by another node, active or deactivated, is refused with 409, `ALREADY_EXISTS`, `fields` designating `/code`. Created active, it takes its place only under an active parent or at the root: no active object remains in a closed department (WF-REF-0070, WF-REF-0080).
+         * @description The node takes its place under its parent in the organisation tree, after the sibling `after_org_node_id` names, at the head of its siblings when it is null, after the last of them when it is absent (WF-REF-0070; #6259). Its code is unique: a code already held by another node, active or deactivated, is refused with 409, `ALREADY_EXISTS`, `fields` designating `/code`. Created active, it takes its place only under an active parent or at the root: no active object remains in a closed department (WF-REF-0070, WF-REF-0080).
          */
         post: operations["createOrgNode"];
         delete?: never;
@@ -828,7 +828,7 @@ export interface paths {
         head?: never;
         /**
          * Modify an organisation node
-         * @description The modification applies from now on and alters no marked revision (WF-REF-0070, WF-REF-0130). A code already held by another node is refused with 409, `ALREADY_EXISTS`, `fields` designating `/code`. A node moves within the tree (`parent_id`, §3.4.4.2.1), under another active node or to the root, its descendants and its roles with it (WF-REF-0070): neither under a deactivated node, whether it is itself active or not — no active object remains in a closed department (WF-REF-0080) —, nor under itself or one of its descendants, the tree remaining a tree. The parent is required on modification, null for a root. Only the move is constrained, judged on the parent sent: a deactivated node that keeps its deactivated parent can be modified. The response carries the node alone: a move changes the depth (`level`) of its descendants, and a new label the `parent_label` of its children and the `org_node_label` of the roles attached to it, which the response does not carry: the client re-reads the tree and the roles (WF-REF-0070).
+         * @description The modification applies from now on and alters no marked revision (WF-REF-0070, WF-REF-0130). A code already held by another node is refused with 409, `ALREADY_EXISTS`, `fields` designating `/code`. A node moves within the tree (`parent_id`, §3.4.4.2.1), under another active node or to the root, its descendants and its roles with it, after the sibling `after_org_node_id` names — at the head when it is null, at the end when it is absent; absent, a node that keeps its parent keeps its place (WF-REF-0070; #6259): neither under a deactivated node, whether it is itself active or not — no active object remains in a closed department (WF-REF-0080) —, nor under itself or one of its descendants, the tree remaining a tree. The parent is required on modification, null for a root. Only the move is constrained, judged on the parent sent: a deactivated node that keeps its deactivated parent can be modified. The response carries the node alone: a move changes the depth (`level`) of its descendants, and a new label the `parent_label` of its children and the `org_node_label` of the roles attached to it, which the response does not carry: the client re-reads the tree and the roles (WF-REF-0070).
          */
         patch: operations["updateOrgNode"];
         trace?: never;
@@ -1638,7 +1638,11 @@ export interface paths {
         delete: operations["abandonRevision"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Modify the description of the current revision
+         * @description Writes the description of the current revision, the only attribute modified here, so that the project manager completes it as the estimate goes, without waiting for the marking (WF-REV-0090; #5182). The marking proposes the description so written, and the one it receives then replaces it (`RevisionMark.description`): "the version name and the description are those entered at marking" (WF-REV-0090). Refused on a marked revision, which can no longer be modified (WF-REV-0020, WF-DAT-0020), with 409; under the permission of the management of the revisions (`revisions.write`, WF-ADM-0100), without which it is refused with 403; with the counter of the revision as read, stale refused with 412 (WF-IHM-0110). A write of the revision, not of its structures: it advances the counter of the revision (`Revision.lock_version`), is recorded neither in the undoable history nor in the audit log, and the response returns the revision as `getRevision` reads it, without its snapshot.
+         */
+        patch: operations["updateRevision"];
         trace?: never;
     };
     "/projects/{project_id}/revisions/{revision_id}/mark": {
@@ -1806,13 +1810,13 @@ export interface paths {
         };
         /**
          * Preliminary report of the update of a differential
-         * @description A differential relates to its base, the copy of the main structure it took at its opening or at its last update (`NodeDifference`): what it designates is its gap to that base (WF-REV-0110). The main structure keeps receiving entries meanwhile — tasks, re-estimates, the occurrence of a risk, the merge of another differential —, and every write that advances its counter leaves the differential out of date (`CostStructure.is_up_to_date`): "a differential is out of date as soon as the main structure has changed since its base" (WF-REV-0110). Out of date, it cannot be merged: "the merge is offered only on an up to date differential" (WF-REV-0050); "on an out of date one, it is refused naming the condition, and the update is offered" (WF-REV-0050, `mergeCostStructure`). The update carries into the differential what the main structure has received since its base, without changing anything it designates, then makes the main structure its new base (`rebaseCostStructure`; WF-REV-0110, WF-REV-0100, WF-REV-0050; decision of the author, #4034). It "is offered as soon as the differential is out of date, and presents a report" (WF-REV-0110): this report presents it before it is applied, as the report of an import or of a merge does: a read, which writes nothing (`StructureRebaseReport`). What the update cannot carry over is kept in the differential and named in the report — a value both changed keeps the differential's, a task or a line it modifies that the main structure no longer has stays as an addition, one it adds under a task the main structure no longer has moves under the nearest ancestor that remains, a link it adds towards such a task is removed —, and the update is refused, naming the reason, when it would leave a loop of links, a forbidden link or a date beyond the horizon (WF-REV-0110, WF-PLA-0030, WF-PLA-0150; `StructureRebaseReport.differences`, `refusals`). As long as `refusals` is not empty, the update does not apply, and the screen does not offer its confirmation; the user lifts the reason by an entry in the differential, then reads the report again. Only an unmerged differential of the current revision that is out of date has a report: another structure is refused with 409, like its update. The whole and out of date own estimate of an identified or dismissed risk has one too, under the entry of the risks (`StructureCommand.rebase`): it is a differential of the main structure, read against its base (WF-RIS-0030), and its report has the same rules, the same differences and the same reasons for refusal, and announces in addition the severity and the provision that the update would record (`StructureRebaseReport.severity`, `provision_amount`; WF-RIS-0070). A pruned own estimate is refused, `own_estimate_whole` missing: the screen first recomposes it (`recomposeCostStructure`). A report that keeps nothing and refuses nothing signals nothing: the screen applies it without a confirmation (WF-RIS-0070).
+         * @description A differential relates to its base, the copy of the main structure it took at its opening or at its last update (`NodeDifference`): what it designates is its gap to that base (WF-REV-0110). The main structure keeps receiving entries meanwhile — tasks, re-estimates, the occurrence of a risk, the merge of another differential —, and every write that advances its counter leaves the differential out of date (`CostStructure.is_up_to_date`): "a differential is out of date as soon as the main structure has changed since its base" (WF-REV-0110). Out of date, it cannot be merged: "the merge is offered only on an up to date differential" (WF-REV-0050); "on an out of date one, it is refused naming the condition, and the update is offered" (WF-REV-0050, `mergeCostStructure`). The update carries into the differential what the main structure has received since its base, without changing anything it designates, then makes the main structure its new base (`rebaseCostStructure`; WF-REV-0110, WF-REV-0100, WF-REV-0050; decision of the author, #4034). It "is offered as soon as the differential is out of date, and presents a report" (WF-REV-0110): this report presents it before it is applied, as the report of an import or of a merge does: a read, which writes nothing (`StructureRebaseReport`). What the update cannot carry over is kept in the differential and named in the report — a value both changed keeps the differential's, a task or a line it modifies that the main structure no longer has stays as an addition, one it adds under a task the main structure no longer has moves under the nearest ancestor that remains, a link it adds towards such a task is removed, signalled (`structure_rebase_report_link_removed`) —, and the update is refused, naming the reason, when it would leave a loop of links, a forbidden link or a date beyond the horizon (WF-REV-0110, WF-PLA-0030, WF-PLA-0150; `StructureRebaseReport.differences`, `refusals`). As long as `refusals` is not empty, the update does not apply, and the screen does not offer its confirmation; the user lifts the reason by an entry in the differential, then reads the report again. Only an unmerged differential of the current revision that is out of date has a report: another structure is refused with 409, like its update. The whole and out of date own estimate of an identified or dismissed risk has one too, under the entry of the risks (`StructureCommand.rebase`): it is a differential of the main structure, read against its base (WF-RIS-0030), and its report has the same rules, the same differences and the same reasons for refusal, and announces in addition the severity and the provision that the update would record (`StructureRebaseReport.severity`, `provision_amount`; WF-RIS-0070). A pruned own estimate is refused, `own_estimate_whole` missing: the screen first recomposes it (`recomposeCostStructure`). A report that keeps nothing and refuses nothing signals nothing: the screen applies it without a confirmation (WF-RIS-0070).
          */
         get: operations["getStructureRebaseReport"];
         put?: never;
         /**
          * Update a differential from the main structure
-         * @description Writes into the differential what the main structure has received since its base, as the report presented it (`getStructureRebaseReport`), "without changing anything it designates, and makes the state of the main structure its new base" (WF-REV-0110); after it, the differential is no longer out of date, and can be merged (WF-REV-0050). Computed by the same function as the report: a node the main structure added enters it under its lineage, at its place; a value it changed is changed there; a node it removed leaves it. What the differential designates is unchanged, its nodes keep their identifiers, and what it keeps against the main structure is the report's `kept` (`StructureRebaseReport.differences`). The base is then replaced by a copy of the main structure, and the differential is up to date (`CostStructure.is_up_to_date`); the dates of the differential are computed again. The main structure is not written. Under the command of the structure (`StructureCommand.rebase`), guarded by the permission of the opening of a differential (`RevisionCommand.create_structure`). The whole own estimate of an identified or dismissed risk is updated likewise, under the permission of the entry of the risks (`RevisionCommand.edit_risks`, `risks.write`), not under that of the opening of a differential: the update records in the same write the severity and the provision that the report announced, its provision line in the main structure taking the amount — the only write of the main structure, which leaves no own estimate out of date (WF-RIS-0070, WF-RIS-0040). Synchronous, like the opening of a differential, which copies the main structure likewise. It is not recorded in the undoable history: an entry of the differential made before it can still be undone, except on a node it has written, where the undo is refused, naming the object (`UNDO_CONFLICT`, WF-IHM-0110); nor in the audit log. The confirmation carries the counters of the two structures that the report read: refused with 412 if either has changed since, it never applies a report that nobody has seen. Offered on the current revision alone, like the opening of a differential: on the last marked revision of a project without a current revision, an out of date differential waits for the revision to be created (WF-REV-0010, WF-REV-0100; #4034).
+         * @description Writes into the differential what the main structure has received since its base, as the report presented it (`getStructureRebaseReport`), "without changing anything it designates, and makes the state of the main structure its new base" (WF-REV-0110); after it, the differential is no longer out of date, and can be merged (WF-REV-0050). Computed by the same function as the report: a node the main structure added enters it under its lineage, at its place; a value it changed is changed there; a node it removed leaves it, and with it a link the differential adds towards it, which the report said removed (`structure_rebase_report_link_removed`; WF-REV-0110, #6389). What the differential designates is unchanged, its nodes keep their identifiers, and what it keeps against the main structure is the report's `kept` (`StructureRebaseReport.differences`). The base is then replaced by a copy of the main structure, and the differential is up to date (`CostStructure.is_up_to_date`); the dates of the differential are computed again. The main structure is not written. Under the command of the structure (`StructureCommand.rebase`), guarded by the permission of the opening of a differential (`RevisionCommand.create_structure`). The whole own estimate of an identified or dismissed risk is updated likewise, under the permission of the entry of the risks (`RevisionCommand.edit_risks`, `risks.write`), not under that of the opening of a differential: the update records in the same write the severity and the provision that the report announced, its provision line in the main structure taking the amount — the only write of the main structure, which leaves no own estimate out of date (WF-RIS-0070, WF-RIS-0040). Synchronous, like the opening of a differential, which copies the main structure likewise. It is not recorded in the undoable history: an entry of the differential made before it can still be undone, except on a node it has written, where the undo is refused, naming the object (`UNDO_CONFLICT`, WF-IHM-0110); nor in the audit log. The confirmation carries the counters of the two structures that the report read: refused with 412 if either has changed since, it never applies a report that nobody has seen. Offered on the current revision alone, like the opening of a differential: on the last marked revision of a project without a current revision, an out of date differential waits for the revision to be created (WF-REV-0010, WF-REV-0100; #4034).
          */
         post: operations["rebaseCostStructure"];
         delete?: never;
@@ -2560,7 +2564,7 @@ export interface paths {
         };
         /**
          * Actual costs of the project
-         * @description List filterable by subproject, by period and by exclusion, with the total of the tracked scope, the excluded total and the grand total (WF-CRE-0040). The kept columns of the file are returned (WF-CRE-0010), line by line (`passthrough`), and their union named once for the whole read (`meta.passthrough_columns`): the grid presents them all, on every page. Sorting and filtering are done by the server, and the totals, like this union, are those of all the lines retained, not of the page returned alone.
+         * @description List filterable on each of its columns — the subproject, the period, the exclusion, the document, the item, the amount, the reason of an exclusion and each kept column of the file (WF-IHM-0130; #4468) —, with the total of the tracked scope, the excluded total and the grand total (WF-CRE-0040). The filters apply together, and the three totals and `meta.total` are those of the lines they retain. The kept columns of the file are returned (WF-CRE-0010), line by line (`passthrough`), and their union named once for the whole read (`meta.passthrough_columns`): the grid presents them all, on every page. Sorting and filtering are done by the server, and the totals, like this union, are those of all the lines retained, not of the page returned alone.
          */
         get: operations["listActualCosts"];
         put?: never;
@@ -2600,7 +2604,7 @@ export interface paths {
         };
         /**
          * Log of the actual cost imports
-         * @description Date, author, extracted period and number of lines created, updated, unchanged and rejected: how recent the figures being read are (WF-CRE-0050).
+         * @description Date, author, extracted period and number of lines created, updated, unchanged and rejected: how recent the figures being read are (WF-CRE-0050). Filtered and sorted on each of its columns (WF-IHM-0130; #4468): the date of the import by its period (`from`, `to`), its author (`actor_id`), each of its four counts by two bounds; sorted on each column, the most recent first when no sort is asked, as before. The filters apply together, and `meta.total` counts the entries they retain.
          */
         get: operations["listCostImports"];
         put?: never;
@@ -2700,7 +2704,7 @@ export interface paths {
         };
         /**
          * Imports of the project
-         * @description The imports of the project, ongoing and past, with the state where each one stopped (WF-INTF-0080, WF-ARC-0100), from the most recent to the oldest by their opening (`created_at`), like the other logs. An import expired or abandoned is listed until the pass of the purge that follows deletes it, its report included (§4.4.1, WF-DAT-0080): the list then neither lists nor counts it (`meta.total`). An import applied, failed or refused stays (#4425). The list can be restricted to one nature of import (`kind`), `meta.total` then counting the imports of that nature alone, so that the history of a nature reads page by page without the pager counting what it does not show (US-4260; #6132); without it, every nature the caller consults is listed. A nature outside `ExchangeKind` is refused with 422 `VALIDATION_FAILED`, `fields[]` designating `/query/kind`.
+         * @description The imports of the project, ongoing and past, with the state where each one stopped (WF-INTF-0080, WF-ARC-0100), from the most recent to the oldest by their opening (`created_at`), like the other logs. An import expired or abandoned is listed until the pass of the purge that follows deletes it, its report included (§4.4.1, WF-DAT-0080): the list then neither lists nor counts it (`meta.total`). An import applied, failed or refused stays (#4425). The list can be restricted to one nature of import (`kind`), `meta.total` then counting the imports of that nature alone, so that the history of a nature reads page by page without the pager counting what it does not show (US-4260; #6132); without it, every nature the caller consults is listed. A nature outside `ExchangeKind` is refused with 422 `VALIDATION_FAILED`, `fields[]` designating `/query/kind`. Each column is filtered and sorted (WF-IHM-0130; #4468): the nature (`kind`), the state (`status`), the name of the file (`filename`), the date of the opening by its period (`from`, `to`); the filters apply together, and `meta.total` counts the imports they retain. Sorted on each column (`sort_by`), the most recent first when no sort is asked, as before.
          */
         get: operations["listImports"];
         put?: never;
@@ -3286,6 +3290,8 @@ export interface components {
          * @enum {string}
          */
         UserOrigin: "local" | "directory" | "identity_provider";
+        /** @description The version of the avatar of an account: 0 for an account that has never carried one, and advanced by one at each `putMyAvatar` and each `deleteMyAvatar` of its holder, so that an image replaced or withdrawn is never read again from a cache (WF-ADM-0080; #4322). Returned beside `has_avatar` wherever an account is cited with it — `getMe`, `getUser`, `listUsers` and the contributors of a project (`Contributor`) —, and given by `getUserAvatar` as its `ETag`. Opaque to the client, which only compares it: an account without an avatar may carry a version above 0, once its avatar has been withdrawn. Not a counter of the account (`lock_version`), which the avatar does not advance. */
+        AvatarVersion: number;
         /** @description The author of a write: an account, by its identifier and its display name, both required for `user` (WF-DAT-0070, WF-ADM-0060), or the platform, which has neither. */
         ActorRef: {
             /** @enum {string} */
@@ -3325,6 +3331,7 @@ export interface components {
             access_role_labels: string[];
             /** @description True when the account carries an avatar (WF-ADM-0080); false, the default image. */
             has_avatar: boolean;
+            avatar_version: components["schemas"]["AvatarVersion"];
             audit: components["schemas"]["Audit"];
             /** @description Advanced by the administration writes of the account (`updateUser`, `setUserActivation`, `anonymizeUser`, `setUserAccessRoles`), which require it; not by its holder's preferences or avatar (`updateMyPreferences`, `putMyAvatar`, `deleteMyAvatar`), which belong to the holder alone (WF-ADM-0040, WF-ADM-0080) and do not compete with the administration of the account. */
             lock_version: components["schemas"]["LockVersion"];
@@ -3367,13 +3374,13 @@ export interface components {
                 [key: string]: string;
             };
         };
-        /** @description The layout of a timeline shown as a frieze (EP-15/US-0530): the lane of each task the user has placed. A task that does not appear there — registered since, or never moved — takes the lane the automatic layout gives it; a task that is no longer registered is ignored. Beside the lanes, the colour the user has given to tasks and milestones of the timeline (`colors`, WF-PLA-0140): the timeline is replaced whole, its lanes and its colours together. */
+        /** @description The layout of a timeline shown as a frieze (EP-15/US-0530): the lane of each task the user has placed. A task that does not appear there — registered since, or never moved — takes the lane the automatic layout gives it; a task that is no longer registered is ignored. Beside the lanes, the colour the user has given to tasks and milestones of the timeline (`colors`, WF-PLA-0140): the timeline is replaced whole, its lanes and its colours together. Both are keyed by the lineage of the task (`Node.lineage_id`), which the copy of a revision keeps, and not by its node, which the copy draws anew: the layout and the colours survive the marking of the revision and are found again in the next one (WF-PLA-0140; #4463). A key that designates no lineage of the timeline — a node identifier kept before 1.6.0 — designates nothing: the timeline falls back once to the automatic layout and the default colours for that task, and the unknown key disappears at the next write of the timeline. */
         TimelinePreferences: {
-            /** @description The lane of each placed task, by its `node_id`: a rank from 0, the top lane. A negative rank is refused with 422, `VALUE_OUT_OF_RANGE` on `/timelines/<timeline>/lanes/<task>`, `fields[].params.minimum` at `0`. */
+            /** @description The lane of each placed task, by its lineage (`lineage_id`): a rank from 0, the top lane. A negative rank is refused with 422, `VALUE_OUT_OF_RANGE` on `/timelines/<timeline>/lanes/<task>`, `fields[].params.minimum` at `0`. */
             lanes: {
                 [key: string]: number;
             };
-            /** @description The colour the user has given to each task or milestone of the timeline, by its `node_id`: a colour `#rrggbb`, six hexadecimal digits in lower case, kept in the preferences of the user alone — it changes neither the same task in another timeline nor the view of another user (WF-PLA-0140, WF-ADM-0040). A task without a colour takes the default one; a colour kept for a task that is no longer registered is ignored. Sixty-four coloured tasks at most, as for `lanes` (`VALUE_TOO_LONG` beyond, `DisplayPreferences`). A key of more than 64 characters is refused likewise, as under `lanes`: 422, `VALUE_TOO_LONG` on `/timelines/<timeline>/colors`, the object that holds the key, `fields[].params.max_length` at `64`. A value that is not such a colour is refused with 422, `VALIDATION_FAILED` on `/timelines/<timeline>/colors/<task>`, nothing being kept. Absent, no task has a colour of its own (US-4300; #5978). */
+            /** @description The colour the user has given to each task or milestone of the timeline, by its lineage (`lineage_id`), as `lanes`: a colour `#rrggbb`, six hexadecimal digits in lower case, kept in the preferences of the user alone — it changes neither the same task in another timeline nor the view of another user (WF-PLA-0140, WF-ADM-0040). A task without a colour takes the default one; a colour kept for a task that is no longer registered is ignored. Sixty-four coloured tasks at most, as for `lanes` (`VALUE_TOO_LONG` beyond, `DisplayPreferences`). A key of more than 64 characters is refused likewise, as under `lanes`: 422, `VALUE_TOO_LONG` on `/timelines/<timeline>/colors`, the object that holds the key, `fields[].params.max_length` at `64`. A value that is not such a colour is refused with 422, `VALIDATION_FAILED` on `/timelines/<timeline>/colors/<task>`, nothing being kept. Absent, no task has a colour of its own (US-4300; #5978). */
             colors?: {
                 [key: string]: string;
             };
@@ -3498,6 +3505,8 @@ export interface components {
          * @enum {string}
          */
         AvatarCacheControl: "private";
+        /** @description The `ETag` of `getUserAvatar`: the version of the avatar (`AvatarVersion`) between double quotes, a strong validator (RFC 9110, §8.8.3; #4322). */
+        AvatarEntityTag: string;
         /** @description What the reading of the accounts left as is. A Waterfall account (`account`) is kept in the report only by its identifier: its last name, its first name and its address are those it carries at viewing time, null for an account anonymised since, which the front presents under the neutral label of its catalogue (WF-ADM-0060, #920). A person from the identity provider who has no account (`person`) is named as the provider holds them (#918) — except one whose address a Waterfall account carries (`ALREADY_EXISTS`): this address being that of the account, the entry keeps only the person's identifier at the provider (`subject`) and that of the account (`user_id`), and the last name, the first name and the address are those of the account at viewing time, null if it has been anonymised since (#920). Thus `account` carries `user_id` and never `subject`; `person` always carries `subject`, and `user_id` for `ALREADY_EXISTS` only. */
         IdentitySyncSkipped: {
             /** @enum {string} */
@@ -3888,6 +3897,8 @@ export interface components {
             label: string;
             /** @description The node's parent, absent or null on creation for a root; required on modification (`OrgNodeUpdate`), where the root is written `null` and an absent parent is refused with `VALUE_REQUIRED`. A node is only created or moved under an active node or at the root (WF-REF-0070): no active object remains in a closed department (WF-REF-0080). Refused with 422 on `/parent_id`: a node the reference data does not have, `UNKNOWN_ORG_NODE`; the node itself or one of its descendants, `ORG_NODE_CYCLE`; a deactivated node, `INACTIVE_REFERENCE_OBJECT` — on modification, only when it changes the parent, judged on the value sent: a deactivated node that keeps its deactivated parent can be modified. A single reason, the first in this order: unknown, then cycle, then deactivated. */
             parent_id?: components["schemas"]["Uuid"] | null;
+            /** @description The sibling after which the node is placed among the children of its parent — the roots among themselves —, the tree being read in that order (`listOrgNodes`, WF-REF-0070): null, at the head of its siblings; absent, after the last of them, on creation, and on modification when the parent changes; absent on a modification that keeps the parent, the node keeps its place. The place is designated by the sibling the grid reads, never by a rank, which a filtered read does not let it count, as for the nodes of a structure (`NodeCreate.after_node_id`, #1183). A node that is not a sibling under the parent sent — a node of another parent, the node itself, or one the tree does not have — is refused with 422 `VALIDATION_FAILED`, `fields[].pointer` at `/after_org_node_id`, reason `NODE_NOT_SIBLING`, without a parameter, nothing being written; judged after the parent (`parent_id`), whose refusal comes first (#6259). */
+            after_org_node_id?: components["schemas"]["Uuid"] | null;
         };
         /** @description Modification of an organisation node: carries the lock version read, which a creation does not have, and its parent, required — null for a root —, the whole body being sent: an absent parent is read neither as the root nor as the parent read: it is refused, 422 `VALUE_REQUIRED` on `/parent_id`. */
         OrgNodeUpdate: components["schemas"]["OrgNodeWrite"] & {
@@ -4464,6 +4475,10 @@ export interface components {
             kind: components["schemas"]["ContributorKind"];
             /** @description False for an account deactivated since its registration, which the list keeps and flags (WF-ADM-0060). Always returned: the screen guesses nothing from an absent value. */
             is_active: boolean;
+            /** @description True when the account carries an avatar, as `UserAccount.has_avatar` says: the list shows it beside the name, and an account without one by its initials, without asking `getUserAvatar` for each contributor (WF-ADM-0080; #4322). False for an anonymised account, whose avatar is withdrawn (WF-ADM-0060). */
+            has_avatar: boolean;
+            /** @description The version of the avatar of the account, as `UserAccount.avatar_version` says, so that an image replaced shows in the list without emptying the cache (WF-ADM-0080; #4322). */
+            avatar_version: components["schemas"]["AvatarVersion"];
         };
         /** @description The list of contributors of a project and its write lock version, specific to the list: modifying it does not touch the project, and modifying the project — its label, its inflation rate — does not make it stale (WF-PRJ-0060, WF-IHM-0110). */
         ContributorList: {
@@ -4584,7 +4599,7 @@ export interface components {
             project_id: components["schemas"]["Uuid"];
             /** @description Version name entered at marking, unique among the project's marked revisions (WF-REV-0020). Null while the revision is in progress. */
             version_name: string | null;
-            /** @description The revision's description, optional (WF-REV-0090). On the current revision, the one received at its creation (`RevisionCreate.description`), kept until marking, which takes it over; null if the creation received none (#2171). On a marked revision, the one from its marking, null if there is none (E-10, #1780). */
+            /** @description The revision's description, optional (WF-REV-0090). On the current revision, the one received at its creation (`RevisionCreate.description`) or since by its modification (`updateRevision`, #5182), kept until marking, which takes it over; null if none was received, or the last one received was null (#2171). On a marked revision, the one from its marking, null if there is none (E-10, #1780). */
             description: string | null;
             status: components["schemas"]["RevisionStatus"];
             /** @description The instant of marking (WF-REV-0090); null as long as the revision is not marked (E-10, #1780). */
@@ -4610,7 +4625,7 @@ export interface components {
             /** @description Commands of the revision that the caller has permission to exercise, each available or not, with the conditions it lacks (WF-IHM-0090). A grid whose entry command is absent or unavailable presents itself as read-only. A revision of a terminal project lists only its exports, which do not modify it: no other command will become available again (WF-CYC-0080, WF-CYC-0100, WF-IHM-0090; US-0702/L3). */
             available_commands: components["schemas"]["RevisionCommandAvailability"][];
             audit: components["schemas"]["Audit"];
-            /** @description The counter of the revision itself, 1 at its creation (`LockVersion`): it advances at each write of the revision — the rate update (`applyRateUpdate`), the marking, and what a background task writes on it —, never at an entry into its structures or its risks, which advances the counter of the node, of the structure or of the risk (`CostStructure.lock_version`, `Risk.lock_version`). The marking and the abandonment carry it as read (`RevisionMark.lock_version`, `abandonRevision`): an entry by another contributor does not make them stale (WF-IHM-0110). */
+            /** @description The counter of the revision itself, 1 at its creation (`LockVersion`): it advances at each write of the revision — the rate update (`applyRateUpdate`), the modification of its description (`updateRevision`), the marking, and what a background task writes on it —, never at an entry into its structures or its risks, which advances the counter of the node, of the structure or of the risk (`CostStructure.lock_version`, `Risk.lock_version`). The marking and the abandonment carry it as read (`RevisionMark.lock_version`, `abandonRevision`): an entry by another contributor does not make them stale (WF-IHM-0110). */
             lock_version: components["schemas"]["LockVersion"];
         };
         /** @description Creates the current revision by copying the last marked revision (WF-REV-0010, WF-DAT-0010). A project has only one at a time. */
@@ -4622,6 +4637,13 @@ export interface components {
              * @default false
              */
             apply_rate_update: boolean;
+        };
+        /** @description Modifies the description of the current revision before its marking (WF-REV-0090; #5182): the one the marking proposes, and which the description it receives then replaces (`RevisionMark.description`). Nothing else of the revision is modified here — neither its version name, given at its marking, nor its reference year, nor any other attribute (US-4610). */
+        RevisionUpdate: {
+            /** @description The new description, written in Markdown like that of the creation and of the marking (EP-37/US-3740), 10 000 characters at most (`VALUE_TOO_LONG` beyond); null clears it. Required: the whole description is sent, and an absent one is refused with 422 `VALUE_REQUIRED` on `/description`. */
+            description: string | null;
+            /** @description The counter of the revision as read (`Revision.lock_version`): stale, the modification is refused with 412 and nothing is written (WF-IHM-0110). The modification advances it. */
+            lock_version: components["schemas"]["LockVersion"];
         };
         /** @description Marks the revision. Marking freezes the revision and computes its indicators in the same transaction (WF-REV-0020, WF-DAT-0040); it is handed to the worker and returns a background task (WF-ARC-0090). */
         RevisionMark: {
@@ -6333,6 +6355,11 @@ export interface components {
             /** @description Twenty-four hours after the opening: beyond that, the upload and its chunks are deleted, like an expired import file (WF-DAT-0120). */
             expires_at: components["schemas"]["Timestamp"];
         };
+        /**
+         * @description The state of an import (`Import.status`), which the list of the imports filters on (`listImports`, #4468).
+         * @enum {string}
+         */
+        ImportStatus: "analysing" | "analysed" | "applying" | "applied" | "abandoned" | "expired" | "failed" | "refused";
         /** @description A rejected line of the file, by its sheet, its row and its reason (WF-INTF-0080): the user finds it in their file, two sheets possibly carrying a line at the same row (#1162). Among the reasons: a labour line that would leave its task without working hours (`TASK_WITHOUT_WORKING_HOURS`, WF-PLA-0010), its `params` naming the roles involved by their identifier, their code and their label (`resource_roles`: `resource_role_id`, `code`, `label`), active or deactivated, like the refusals of costs — the report is read without reading the roles again —, and the task by its lineage and its label (`tasks`: `lineage_id`, `label`), as `ImportDifference` names the objects of an import, the imported revision possibly having no node yet (WF-INTF-0090; #768, points 1 and 2), an estimate line of a category of type provision for risks, which only the declaration of a risk creates (`PROVISION_CATEGORY_RESERVED`, WF-DEV-0020), each with the parameters it carries in a refusal; an existing line whose task is started or completed, and whose subproject has received actual costs, that the file would move to another subproject — placed in the sheet of another subproject, or in the "Hors sous-projet" sheet, of a remaining to commit (WF-INTF-0120), or carrying another subproject, or an empty cell, in the column of an estimate (WF-INTF-0100) —: `SUBPROJECT_HAS_ACTUAL_COSTS`, `params.subproject` naming the subproject it cannot leave (`subproject_id`, `label`), like the refusal of `updateEstimateLine` (WF-PRJ-0050; C-359, #1152, #1153). An estimate line priced in a year its column does not keep, 2000 to 2100: `VALIDATION_FAILED`, `params.tasks` naming its task by its lineage and its label, as a figure that overflows is rejected (WF-DAT-0100; US-4050). A line of a not started task changes subproject, and the report presents it as a difference (`ImportDifference`, `fields` set to `subproject`). A task that the file would place outside the subtree of the task of the work package of its order item does not reject its line but the whole file (`ImportReport.refusals`; EP-14/L42s). A line that would place a task under a milestone, which carries no subtasks, is rejected with `MILESTONE_HAS_NO_SUBTASK`, `params` naming the milestone by its lineage and its label (`lineage_id`, `label`); an estimate line under a milestone is allowed (WF-PLA-0050; F-04, #1771). A new line — without an identifier, or whose lineage does not exist in the revision — under a completed task of the main structure is rejected with `STATE_FORBIDS_OPERATION`, `params.missing_condition` set to `task_not_completed` and `params.tasks` naming the task by its lineage and its label, like its entry (`createNode`; WF-INTF-0100, WF-INTF-0120; I-05, #1793); on a differential, it is accepted like its entry, the amendment rebudgeting it (F-01, #1766). For an actual cost extraction, a line for which another line of the file carries the same document and the same item, null included: `DUPLICATE_COST_LINE`, each of these lines rejected, `params.rows` naming the rows of the others in the order of the file — the line cannot be identified, and none is preferred to the other (WF-INTF-0140, D-4; EP-16/US-0630). Only the lines whose WBS element is the code of the project or that of one of its subprojects are compared: a line of another element is rejected for its element, and no line of the project is rejected because of it (BRC-04; #3966). For an estimate or a remaining to commit, likewise a line whose lineage — the « ID ligne » column — another line of the file carries, on the same tab or on another: `DUPLICATE_LINEAGE`, each of these lines rejected, `params.lines` naming the tab and the row of the others in the order of the file, and the line of the revision that the lineage names left as it is (WF-INTF-0100, WF-INTF-0120; #2798). And a line rejected for its WBS element (WF-CRE-0020): `WBS_ELEMENT_OUTSIDE_PROJECT`, an element that is neither the code of the project nor that of one of its subprojects, compared whole, without being cut nor supposed of any form — empty, of another project, a subproject code without the code of the project, a subproject not declared —, `params.wbs_element` the element as the file carries it; the report names each such element once, with the number of its lines (`ImportReport.unknown_wbs_elements`; #3966). The amount of a line is rounded to the cent, half away from zero — `-0.005` gives `-0.01` — before it is judged against its bounds (#2721). A cell of a line of an actual cost extraction that is refused (`VALUE_REQUIRED`, `VALUE_TOO_LONG`, `VALUE_OUT_OF_RANGE`, `NUMBER_INVALID`, `DATE_INVALID`) names its column in `params.column`, by the identifier of the mapping (#2722). For an estimate or a remaining to commit, a line that cites a task, a role or a subproject that the revision does not have (`UNKNOWN_TASK`, `UNKNOWN_RESOURCE_ROLE`, `UNKNOWN_SUBPROJECT`), `params.value` the value of the cell as the file carries it, so that the user finds it without reading their file again (WF-INTF-0100) — for a remaining to commit, whose sheet designates its subproject by the code at its head, `params.value` the name of the sheet and `params.subproject_code` the code its head bears, unknown, absent from a head without a code (WF-INTF-0120; #4898) —; and a line that designates its task by a label that several tasks carry, when the "Tâches" sheet does not know it: `AMBIGUOUS_TASK_LABEL`, `params.label` this label and `params.tasks` the tasks that carry it, by their lineage and their label (annex B, WF-INTF-0080). For an estimate, a line whose cell of a column of numbers — the quantity, the hours, the unit disbursement, the payment delay — carries a text, or a payment delay that is not a whole number of days: `NUMBER_INVALID`, `params.value` the value of the cell as the file carries it and `params.header` the header of its column as the workbook carries it, one rejection per such cell (annex B, WF-INTF-0080; #2609); and a line its entry would refuse on a field, by the reason of that field (`VALUE_REQUIRED`, `VALUE_TOO_LONG`, `VALUE_OUT_OF_RANGE`, `FIELD_NOT_ACCEPTED`, `RESOURCE_ROLE_REQUIRED`, `INACTIVE_REFERENCE_OBJECT`), its parameters and `params.header` the header of the column that carries the field. A line whose figures each fit their column, yet whose product, or whose reestimated amount, crosses the digits of the amount it is kept in, is rejected as its entry is: `VALIDATION_FAILED` at the « Quantité » column (`params.header`), whichever of the amounts overflows, the application writing it no longer failing (WF-DEV-0020, WF-DAT-0100; #3095). A labour line whose category has no hourly rate for the year of reference is rejected with `HOURLY_RATE_MISSING`, `params.missing_rates` naming the category and `params.header` the header of the column that designates its role or its category (WF-DEV-0010; #3827). Both apply to the lines the import writes, created or changed, of an estimate and of a remaining to commit: a line left as it is is not priced, so a category without a rate does not reject it. For a remaining to commit, the lines that the file sets to nought on a task that it would complete at the date of the review (« Synthèse », cell B9), when that date forbids it (WF-RAE-0040, WF-INTF-0120): each of these lines is rejected, `params.tasks` naming the task by its lineage and its label (`lineage_id`, `label`), with `COMPLETION_DATE_REQUIRED` when the file carries no date of review; `DATE_INVALID`, `params.value` the content of the cell as the file carries it — without `params.column`, the cell being that of the review and no column of the lines — when it holds something that is not a date; `VALUE_OUT_OF_RANGE`, `params.minimum` the date of the start of the task started (ISO 8601), when the date of the review precedes it. The task is then not completed, its lines left as they are. The lines of a task that is already completed carry `task_not_completed` as above. */
         ImportRejection: {
             /** @description The sheet that carries the line, by its name as the file carries it: the work package of an estimate, the subproject of a remaining to commit — designated by the code at the head of its sheet, never by the name of the sheet, which may be renamed (WF-INTF-0120; #3966) —, or a sheet that Waterfall names, "Hors lot" or "Hors sous-projet", whose name does not depend on the language (annex B, WF-INTF-0180). Null for a single-sheet file — an MS Project schedule, an actual cost extraction (WF-INTF-0040, WF-INTF-0140) — (#1162). */
@@ -6505,11 +6532,8 @@ export interface components {
             period_from: components["schemas"]["PlanningDate"] | null;
             /** @description The end of the extracted period that the opening received (`ImportRequest.period_to`, WF-CRE-0050); null when it had none, and outside actual costs. */
             period_to: components["schemas"]["PlanningDate"] | null;
-            /**
-             * @description Where the import stands (WF-ARC-0100): `analysing`, its analysis is running, without a report — that of its opening, or the one that a change of its duration rule runs again (`setImportDurationRule`), the previous report set aside; `analysed`, its report awaits the user's decision until `expires_at`; `applying`, the confirmed application is running; `applied`, it has written; `abandoned`, the user abandoned it; `expired`, twenty-four hours passed without application; `failed`, the task of its analysis or of its application failed (`task.problem`), without writing anything (WF-INTF-0080); `refused`, the application was refused — when checking again the permission, the contributor status or the state of the project, because the report rejected the file, or because the structure has been written since the analysis (`import_structure_unchanged`, #4420) —, the file is deleted (WF-ARC-0100), and the import no longer applies (I-01, #1789). An import `abandoned` or `expired` is deleted, its report included, by the pass of the purge that follows its abandonment or its expiry: neither the list nor the reading returns it any more, and every operation on it is a 404 (§4.4.1, WF-DAT-0080); an import `applied`, `failed` or `refused` stays, in the log of the imports (#4425). Only an `analysed` import applies (`import_awaiting_decision`); an `applying` or `applied` import cannot be abandoned (`import_not_applied`), and abandoning an import that ended without writing — `abandoned`, `expired`, `failed`, `refused` — returns 204 without effect.
-             * @enum {string}
-             */
-            status: "analysing" | "analysed" | "applying" | "applied" | "abandoned" | "expired" | "failed" | "refused";
+            /** @description Where the import stands (WF-ARC-0100): `analysing`, its analysis is running, without a report — that of its opening, or the one that a change of its duration rule runs again (`setImportDurationRule`), the previous report set aside; `analysed`, its report awaits the user's decision until `expires_at`; `applying`, the confirmed application is running; `applied`, it has written; `abandoned`, the user abandoned it; `expired`, twenty-four hours passed without application; `failed`, the task of its analysis or of its application failed (`task.problem`), without writing anything (WF-INTF-0080); `refused`, the application was refused — when checking again the permission, the contributor status or the state of the project, because the report rejected the file, or because the structure has been written since the analysis (`import_structure_unchanged`, #4420) —, the file is deleted (WF-ARC-0100), and the import no longer applies (I-01, #1789). An import `abandoned` or `expired` is deleted, its report included, by the pass of the purge that follows its abandonment or its expiry: neither the list nor the reading returns it any more, and every operation on it is a 404 (§4.4.1, WF-DAT-0080); an import `applied`, `failed` or `refused` stays, in the log of the imports (#4425). Only an `analysed` import applies (`import_awaiting_decision`); an `applying` or `applied` import cannot be abandoned (`import_not_applied`), and abandoning an import that ended without writing — `abandoned`, `expired`, `failed`, `refused` — returns 204 without effect. */
+            status: components["schemas"]["ImportStatus"];
             created_at: components["schemas"]["Timestamp"];
             /** @description Twenty-four hours after the analysis — the last one, when a change of its duration rule analysed it again (`setImportDurationRule`); beyond that the report no longer applies (WF-ARC-0100). Null as long as the analysis is running, if it failed, or if the application was refused (`refused`). */
             expires_at: components["schemas"]["Timestamp"] | null;
@@ -8026,7 +8050,10 @@ export interface operations {
     getUserAvatar: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The validator of the image the reader holds, as a previous answer gave it (`ETag`): when it is that of the avatar as it is, the answer is 304, without a body; any other value, or a list of validators none of which is the current one, is answered with the image, 200. `*` is answered with 304 when the account carries an avatar (RFC 9110, §13.1.2). An account without an avatar is a 404, whatever the header. */
+                "If-None-Match"?: string;
+            };
             path: {
                 user_id: components["parameters"]["UserId"];
             };
@@ -8037,14 +8064,27 @@ export interface operations {
             /** @description Avatar image. */
             200: {
                 headers: {
-                    /** @description `private`: the image is kept by the cache of the reader's browser alone, never by a shared cache, an avatar being personal data (WF-ADM-0080; #4491). Without a lifetime: the lifetime and the validator come with the version of the avatar (#4322). */
+                    /** @description `private`: the image is kept by the cache of the reader's browser alone, never by a shared cache, an avatar being personal data (WF-ADM-0080; #4491). Without a lifetime: the reader revalidates it by its validator (`ETag`, #4322). */
                     "Cache-Control"?: components["schemas"]["AvatarCacheControl"];
+                    /** @description The version of the avatar (`UserAccount.avatar_version`), a strong validator written between double quotes — `"3"` for the version 3 —, which changes at each `putMyAvatar` and `deleteMyAvatar` of its holder (RFC 9110, §8.8.3; #4322). */
+                    ETag?: components["schemas"]["AvatarEntityTag"];
                     [name: string]: unknown;
                 };
                 content: {
                     "image/png": string;
                     "image/jpeg": string;
                 };
+            };
+            /** @description The avatar has not changed since the version the reader holds (`If-None-Match`): no body, the reader shows the image it keeps (RFC 9110, §15.4.5; #4322). */
+            304: {
+                headers: {
+                    /** @description `private`, as for the image (#4491). */
+                    "Cache-Control"?: components["schemas"]["AvatarCacheControl"];
+                    /** @description The version of the avatar, as the image would carry it. */
+                    ETag?: components["schemas"]["AvatarEntityTag"];
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
@@ -9102,7 +9142,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description `VALIDATION_FAILED`, `fields` locating each refusal: an empty code or label, `/code` or `/label` with `VALUE_REQUIRED`, or longer than the schema allows, with `VALUE_TOO_LONG`; a parent that the reference data does not have, `/parent_id` with `UNKNOWN_ORG_NODE`, or a deactivated one, with `INACTIVE_REFERENCE_OBJECT` (WF-REF-0070, WF-REF-0080). Nothing is written. */
+            /** @description `VALIDATION_FAILED`, `fields` locating each refusal: an empty code or label, `/code` or `/label` with `VALUE_REQUIRED`, or longer than the schema allows, with `VALUE_TOO_LONG`; a parent that the reference data does not have, `/parent_id` with `UNKNOWN_ORG_NODE`, or a deactivated one, with `INACTIVE_REFERENCE_OBJECT` (WF-REF-0070, WF-REF-0080); a node to be placed after that is not a sibling under that parent, `/after_org_node_id` with `NODE_NOT_SIBLING` (#6259). Nothing is written. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -9161,7 +9201,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description `VALIDATION_FAILED`, `fields` locating each refusal, as on creation: `/code` or `/label` empty, with `VALUE_REQUIRED`, or too long, with `VALUE_TOO_LONG`; `/parent_id` absent, with `VALUE_REQUIRED` — `null` designates the root —, unknown, with `UNKNOWN_ORG_NODE`, the node itself or one of its descendants, with `ORG_NODE_CYCLE`, and, when the modification changes the parent, a deactivated node, with `INACTIVE_REFERENCE_OBJECT` (WF-REF-0070, WF-REF-0080) — a single reason, in this order. Nothing is written. */
+            /** @description `VALIDATION_FAILED`, `fields` locating each refusal, as on creation: `/code` or `/label` empty, with `VALUE_REQUIRED`, or too long, with `VALUE_TOO_LONG`; `/parent_id` absent, with `VALUE_REQUIRED` — `null` designates the root —, unknown, with `UNKNOWN_ORG_NODE`, the node itself or one of its descendants, with `ORG_NODE_CYCLE`, and, when the modification changes the parent, a deactivated node, with `INACTIVE_REFERENCE_OBJECT` (WF-REF-0070, WF-REF-0080) — a single reason, in this order; then a node to be placed after that is not a sibling under the parent sent, `/after_org_node_id` with `NODE_NOT_SIBLING` (#6259). Nothing is written. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -11866,6 +11906,66 @@ export interface operations {
                 };
             };
             422: components["responses"]["LockVersionInvalid"];
+            500: components["responses"]["InternalError"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    updateRevision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: components["parameters"]["ProjectId"];
+                revision_id: components["parameters"]["RevisionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevisionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Description written; the revision, its counter advanced. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Revision"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description A session without the permission of the management of the revisions: `PERMISSION_MISSING`, `params.missing_permission` at `revisions.write` (WF-ADM-0100); or the capacity of the caller on the project, `NOT_CONTRIBUTOR`, as for every write of the revision (WF-PRJ-0060). Nothing is written. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            /** @description `STATE_FORBIDS_OPERATION`, `params.missing_condition` the first condition lacking, in this order: `project_not_terminal` on a terminal project, whatever the revision (WF-CYC-0100), then `revision_draft` on a marked revision, whose description is the one of its marking and no longer changes (WF-REV-0020, WF-DAT-0020). Nothing is written. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `STALE_LOCK_VERSION`: the revision has been written since it was read, and nothing is written; `params.expected_lock_version` is its current counter (WF-IHM-0110). */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["UnprocessableEntity"];
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };
@@ -14711,6 +14811,20 @@ export interface operations {
                 to?: components["schemas"]["PlanningDate"];
                 /** @description When true, the tracked lines only; when false, the excluded lines only; when absent, all of them (WF-CRE-0030, WF-CRE-0040). */
                 in_tracked_scope?: boolean;
+                /** @description Retains the lines whose document number contains the given text, compared like the search, ignoring case and accents (README, « Conventions »; WF-IHM-0130, #4468). */
+                document_number?: string;
+                /** @description Retains the lines whose item contains the given text, compared likewise; a line without an item is not retained (WF-IHM-0130, #4468). */
+                document_item?: string;
+                /** @description Retains the excluded lines whose reason contains the given text, compared likewise; a tracked line, without a reason, is not retained (WF-CRE-0030, WF-IHM-0130, #4468). */
+                excluded_reason?: string;
+                /** @description Lower bound, inclusive, of the amount of the line: restricts to the lines that carry at least as much (WF-IHM-0130, #4468). A malformed bound is refused with 422 `NUMBER_INVALID` on `/query/amount_min`. */
+                amount_min?: components["schemas"]["Money"];
+                /** @description Upper bound, inclusive, of the amount of the line: restricts to the lines that carry no more (WF-IHM-0130, #4468). Lower than `amount_min`, refused with 422 `VALUE_OUT_OF_RANGE` on `/query/amount_max`, `params.minimum` the lower bound given; a malformed bound, with `NUMBER_INVALID`. */
+                amount_max?: components["schemas"]["Money"];
+                /** @description A text filter on each kept column of the file, named as `passthrough` names it: `passthrough[<column>]=<text>` retains the lines whose value of that column contains the text, compared like the search, ignoring case and accents; a line without that column is not retained. Several columns apply together (WF-CRE-0010, WF-IHM-0130; #4468). Twenty columns at most, a name of 200 characters and a text of 500 at most: beyond, refused with 422 `VALUE_TOO_LONG` on `/query/passthrough`. A column that no line carries retains nothing, and is not refused. */
+                passthrough?: {
+                    [key: string]: string;
+                };
                 /** @description Sort column; when absent, the most recent documents first. Every column of the grid can be sorted (WF-IHM-0060). `in_tracked_scope` puts the excluded lines before the tracked lines in ascending order. `document_item` sorts by item number, `excluded_reason` by reason, and `passthrough.<column>` by the value of a kept column of the file, named as `passthrough` names it: each compared as text, character by character in Unicode code point order, without reading a number or a date it might write; a line without a value — without an item, tracked and so without a reason, or without that column — comes after the others in ascending order, before them in descending order. */
                 sort_by?: ("document_date" | "document_number" | "document_item" | "amount" | "subproject" | "in_tracked_scope" | "excluded_reason") | string;
                 /** @description Direction of the sort requested by `sort_by`. */
@@ -14740,7 +14854,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
-            /** @description `VALIDATION_FAILED`: a filter that the server cannot apply, designated in `fields` — a period whose end precedes its start (`/query/to`, `VALUE_OUT_OF_RANGE`, `params.minimum` the start given, the rule of every period of the contract), a malformed date (`/query/from` or `/query/to`, `DATE_INVALID`), a subproject that the project does not have or a malformed identifier (`/query/subproject_id`, `UNKNOWN_SUBPROJECT`). No empty list stands in for a refusal. */
+            /** @description `VALIDATION_FAILED`: a filter that the server cannot apply, designated in `fields` — a period whose end precedes its start (`/query/to`, `VALUE_OUT_OF_RANGE`, `params.minimum` the start given, the rule of every period of the contract), a malformed date (`/query/from` or `/query/to`, `DATE_INVALID`), a subproject that the project does not have or a malformed identifier (`/query/subproject_id`, `UNKNOWN_SUBPROJECT`), an upper bound of the amount lower than the lower one (`/query/amount_max`, `VALUE_OUT_OF_RANGE`, `params.minimum` the lower bound given) or a malformed bound (`/query/amount_min` or `/query/amount_max`, `NUMBER_INVALID`), too many filters on the kept columns, or too long (`/query/passthrough`, `VALUE_TOO_LONG`; #4468). No empty list stands in for a refusal. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -14811,6 +14925,32 @@ export interface operations {
                 limit?: components["parameters"]["Limit"];
                 /** @description Number of items skipped before the page, from 0, in the order of the list as sorted (WF-IHM-0060). An offset at or beyond `meta.total` gives an empty page. At most 2147483647, the bound of `LockVersion`: beyond it, the list is refused with 422 `VALIDATION_FAILED`, `fields` designating `/query/offset` with `VALUE_OUT_OF_RANGE` and `params.maximum` at `2147483647` (#2778). */
                 offset?: components["parameters"]["Offset"];
+                /** @description Start, inclusive, of the period on the date of the import (`imported_at`): retains the imports made at this instant or after it (WF-IHM-0130, #4468). */
+                from?: components["schemas"]["Timestamp"];
+                /** @description End, exclusive, of the period on the date of the import: retains the imports made before this instant. Earlier than `from`, refused with 422 `VALUE_OUT_OF_RANGE` on `/query/to`, `params.minimum` the start given (README, « Conventions »). */
+                to?: components["schemas"]["Timestamp"];
+                /** @description Retains the imports made by this account (`actor.user_id`), deactivated or anonymised included: its acts remain attributed to it (WF-ADM-0060, WF-IHM-0130). An identifier that designates no account retains nothing. */
+                actor_id?: components["schemas"]["Uuid"];
+                /** @description Lower bound, inclusive, of the number of lines created: restricts to the imports that count at least as many (WF-IHM-0130, #4468). */
+                created_count_min?: number;
+                /** @description Upper bound, inclusive, of the number of lines created: restricts to the imports that count no more (WF-IHM-0130, #4468). Lower than `created_count_min`, refused with 422 `VALUE_OUT_OF_RANGE` on `/query/created_count_max`, `params.minimum` the lower bound given. */
+                created_count_max?: number;
+                /** @description Lower bound, inclusive, of the number of lines updated: restricts to the imports that count at least as many (WF-IHM-0130, #4468). */
+                updated_count_min?: number;
+                /** @description Upper bound, inclusive, of the number of lines updated: restricts to the imports that count no more (WF-IHM-0130, #4468). Lower than `updated_count_min`, refused with 422 `VALUE_OUT_OF_RANGE` on `/query/updated_count_max`, `params.minimum` the lower bound given. */
+                updated_count_max?: number;
+                /** @description Lower bound, inclusive, of the number of lines unchanged: restricts to the imports that count at least as many (WF-IHM-0130, #4468). */
+                unchanged_count_min?: number;
+                /** @description Upper bound, inclusive, of the number of lines unchanged: restricts to the imports that count no more (WF-IHM-0130, #4468). Lower than `unchanged_count_min`, refused with 422 `VALUE_OUT_OF_RANGE` on `/query/unchanged_count_max`, `params.minimum` the lower bound given. */
+                unchanged_count_max?: number;
+                /** @description Lower bound, inclusive, of the number of lines rejected: restricts to the imports that count at least as many (WF-IHM-0130, #4468). */
+                rejected_count_min?: number;
+                /** @description Upper bound, inclusive, of the number of lines rejected: restricts to the imports that count no more (WF-IHM-0130, #4468). Lower than `rejected_count_min`, refused with 422 `VALUE_OUT_OF_RANGE` on `/query/rejected_count_max`, `params.minimum` the lower bound given. */
+                rejected_count_max?: number;
+                /** @description Sort column; when absent, the most recent imports first (`imported_at` descending). The author is sorted by its displayed name, compared in the order of the Unicode code points, an anonymised account, without a name, after the names in ascending order; the period by its start (`period_from`) or its end (`period_to`), an import that declared none after the others in ascending order, before them in descending order (WF-IHM-0060, #4468). */
+                sort_by?: "imported_at" | "actor" | "period_from" | "period_to" | "created_count" | "updated_count" | "unchanged_count" | "rejected_count";
+                /** @description Direction of the sort requested by `sort_by`. */
+                sort_order?: components["parameters"]["SortOrder"];
             };
             header?: never;
             path: {
@@ -14820,7 +14960,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Log entries, from the most recent to the oldest. */
+            /** @description Log entries, from the most recent to the oldest unless another sort is asked. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -14834,7 +14974,15 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["UnprocessableEntity"];
+            /** @description `VALIDATION_FAILED`: a filter that the server cannot apply, designated in `fields` — a period whose end precedes its start (`/query/to`, `VALUE_OUT_OF_RANGE`, `params.minimum` the start given), a malformed instant (`/query/from` or `/query/to`, `DATE_INVALID`), an upper bound of a count lower than the lower one (`/query/<count>_max`, `VALUE_OUT_OF_RANGE`, `params.minimum` the lower bound given) or a malformed one (`NUMBER_INVALID`), a malformed account (`/query/actor_id`), a sort outside its columns (`/query/sort_by`). No empty list stands in for a refusal (#4468). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };
@@ -15035,6 +15183,18 @@ export interface operations {
                 offset?: components["parameters"]["Offset"];
                 /** @description Retains the imports of this nature (`ExchangeKind`); when absent, those of every nature the caller consults (US-4260; #6132). A nature the caller does not consult gives an empty list, as the others are neither listed nor counted (#2473). */
                 kind?: components["schemas"]["ExchangeKind"];
+                /** @description Retains the imports in this state (`ImportStatus`); when absent, every state the list returns. A state outside the enumeration is refused with 422 `VALIDATION_FAILED` on `/query/status` (WF-IHM-0130, #4468). */
+                status?: components["schemas"]["ImportStatus"];
+                /** @description Retains the imports whose file name contains the given text, compared like the search, ignoring case and accents (README, « Conventions »; WF-IHM-0130, #4468). */
+                filename?: string;
+                /** @description Start, inclusive, of the period on the date of the opening (`created_at`): retains the imports opened at this instant or after it (WF-IHM-0130, #4468). */
+                from?: components["schemas"]["Timestamp"];
+                /** @description End, exclusive, of the period on the date of the opening. Earlier than `from`, refused with 422 `VALUE_OUT_OF_RANGE` on `/query/to`, `params.minimum` the start given; a malformed instant, `DATE_INVALID` (README, « Conventions »). */
+                to?: components["schemas"]["Timestamp"];
+                /** @description Sort column; when absent, the most recent opening first (`created_at` descending). The nature and the state are sorted in the order of their enumeration, the name of the file in the order of the Unicode code points; the extracted period by its start (`period_from`) or its end (`period_to`), an import that declared none after the others in ascending order, before them in descending order (WF-IHM-0060, #4468). */
+                sort_by?: "created_at" | "kind" | "filename" | "status" | "period_from" | "period_to";
+                /** @description Direction of the sort requested by `sort_by`. */
+                sort_order?: components["parameters"]["SortOrder"];
             };
             header?: never;
             path: {
@@ -15058,7 +15218,15 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["UnprocessableEntity"];
+            /** @description `VALIDATION_FAILED`: a filter that the server cannot apply, designated in `fields` — a nature or a state outside its enumeration (`/query/kind`, `/query/status`), a period whose end precedes its start (`/query/to`, `VALUE_OUT_OF_RANGE`, `params.minimum` the start given), a malformed instant (`/query/from` or `/query/to`, `DATE_INVALID`), a sort outside its columns (`/query/sort_by`). No empty list stands in for a refusal (#4468). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };

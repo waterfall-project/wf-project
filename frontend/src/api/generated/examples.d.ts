@@ -159,7 +159,7 @@ export interface Examples {
     200: "dependencies_labour" | "dependencies_labour_category" | "dependencies_manual_float" | "dependencies_provision" | "dependencies_provision_subproject" | "dependencies_summary" | "dependencies_summary_moved" | "dependencies_task_amount" | "volume/summary_dependencies";
   };
   "GET /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rebase": {
-    200: "structure_rebase_report" | "structure_rebase_report_refused" | "structure_rebase_report_risk" | "structure_rebase_report_risk_clean" | "structure_rebase_report_risk_refused";
+    200: "structure_rebase_report" | "structure_rebase_report_link_removed" | "structure_rebase_report_refused" | "structure_rebase_report_risk" | "structure_rebase_report_risk_clean" | "structure_rebase_report_risk_refused";
   };
   "GET /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rows/{row_number}": {
     200: "row_number_estimate_line" | "row_number_task";
@@ -225,7 +225,7 @@ export interface Examples {
     200: "activities/hourly_rate_grid_default_taken" | "activities/hourly_rate_grid_own_rates" | "volume/hourly_rate_grid" | "volume/hourly_rate_grid_bounded" | "volume/hourly_rate_grid_by_rate";
   };
   "GET /reference/org-nodes": {
-    200: "org_nodes" | "org_nodes_reader" | "org_nodes_with_inactive";
+    200: "org_nodes" | "org_nodes_ranked" | "org_nodes_reader" | "org_nodes_with_inactive";
   };
   "GET /reference/readiness": {
     200: "reference_readiness" | "reference_readiness_incomplete" | "reference_readiness_without_provision";
@@ -262,6 +262,9 @@ export interface Examples {
   };
   "PATCH /projects/{project_id}": {
     200: "activities/project_activity_changed" | "project_updated";
+  };
+  "PATCH /projects/{project_id}/revisions/{revision_id}": {
+    200: "revision_updated";
   };
   "PATCH /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}": {
     200: "structure_label_updated" | "volume/structure_planning_start_advanced";

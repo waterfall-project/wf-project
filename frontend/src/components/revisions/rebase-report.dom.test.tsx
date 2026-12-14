@@ -13,40 +13,25 @@ import { signals } from "./rebase-signals";
 
 type Report = components["schemas"]["StructureRebaseReport"];
 
-// The report of an example of the contract, to which the difference of the fourth rule of
-// WF-REV-0110 is added: a link the amendment adds towards a task the main structure no longer has,
-// which the server renders `removed`, of target `link` (no example of the contract shows it).
-// The report is built here from the example `structure_rebase_report` until a dedicated example
-// of the contract exists (#6389, to be decided).
+// The report of the example `structure_rebase_report_link_removed` (#6389): the update removes a
+// task, the two links that touch it and a line, and keeps one line; the links the amendment adds
+// towards the task the main structure no longer has are rendered `removed`, of target `link`, by
+// the fourth rule of WF-REV-0110.
 function withLinkRemoved(): Report {
-  const base = example("structure_rebase_report") as Report;
-  return {
-    ...base,
-    differences: [
-      ...base.differences,
-      {
-        change: "removed",
-        target: "link",
-        lineage_id: "01926f3a-7c00-7000-8000-000000000699",
-        label: "Mise en service sur site",
-        predecessor_label: "Câblage disparu",
-        fields: [],
-      },
-    ],
-  };
+  return example("structure_rebase_report_link_removed") as Report;
 }
 
 const EXPECTED = {
   fr: {
     counts: "Écarts par changement",
-    removed: "2 retirées par la mise à jour",
+    removed: "4 retirées par la mise à jour",
     kept: "1 gardée par l’avenant",
     row: "Retiré",
     link: "Liaison",
   },
   en: {
     counts: "Differences by change",
-    removed: "2 removed by the update",
+    removed: "4 removed by the update",
     kept: "1 kept by the amendment",
     row: "Removed",
     link: "Link",
@@ -55,7 +40,7 @@ const EXPECTED = {
 
 describe("the report of the update of a structure", () => {
   it.each(["fr", "en"] as const)(
-    "counts the link the update removes among what is removed, and ranges it with it, in %s [US-4550]",
+    "counts the link the update removes among what is removed, and ranges it with it, in %s [US-4550, US-4460]",
     (locale) => {
       const report = withLinkRemoved();
       render(
@@ -68,7 +53,7 @@ describe("the report of the update of a structure", () => {
       expect(counts).toHaveTextContent(expected.removed);
       expect(counts).toHaveTextContent(expected.kept);
       const row = within(screen.getByRole("table")).getByRole("row", {
-        name: new RegExp(`^${expected.row} ${expected.link} Mise en service sur site`),
+        name: new RegExp(`^${expected.row} ${expected.link} Dossier de conception`),
       });
       expect(row).toBeVisible();
     },
@@ -76,7 +61,7 @@ describe("the report of the update of a structure", () => {
 
   // A removed link asks the user no question, like a removed task: a report that signals nothing is
   // applied without one, so only what is kept, or a refusal, is a signal.
-  it("signals nothing for a link removed: only what is kept, or a refusal, is a signal [US-4550]", () => {
+  it("signals nothing for a link removed: only what is kept, or a refusal, is a signal [US-4550, US-4460]", () => {
     const base = withLinkRemoved();
     const removedOnly: Report = {
       ...base,

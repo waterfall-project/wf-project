@@ -134,6 +134,22 @@ OrgNodeWrite:
         changes the parent, judged on the value sent: a deactivated node that keeps its
         deactivated parent can be modified. A single reason, the first in this order: unknown,
         then cycle, then deactivated.
+    after_org_node_id:
+      anyOf:
+        - $ref: ../common.yaml#/Uuid
+        - type: 'null'
+      description: >-
+        The sibling after which the node is placed among the children of its parent — the roots
+        among themselves —, the tree being read in that order (`listOrgNodes`, WF-REF-0070): null,
+        at the head of its siblings; absent, after the last of them, on creation, and on
+        modification when the parent changes; absent on a modification that keeps the parent, the
+        node keeps its place. The place is designated by the sibling the grid reads, never by a
+        rank, which a filtered read does not let it count, as for the nodes of a structure
+        (`NodeCreate.after_node_id`, #1183). A node that is not a sibling under the parent sent —
+        a node of another parent, the node itself, or one the tree does not have — is refused with
+        422 `VALIDATION_FAILED`, `fields[].pointer` at `/after_org_node_id`, reason
+        `NODE_NOT_SIBLING`, without a parameter, nothing being written; judged after the parent
+        (`parent_id`), whose refusal comes first (#6259).
 
 OrgNodeUpdate:
   description: >-

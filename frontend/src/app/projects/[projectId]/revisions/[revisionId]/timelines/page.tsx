@@ -60,7 +60,7 @@ export async function generateMetadata({
 
 /** What a timeline reads of a task, beyond what every reading of the structure reads. */
 const TIMELINE_FIELDS = {
-  node: [],
+  node: ["lineage_id"],
   task: ["start", "finish", "is_critical", "tracking"],
   line: [],
 } as const;

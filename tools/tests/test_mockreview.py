@@ -601,7 +601,11 @@ def test_the_register_filters_each_of_its_columns_and_totals_the_risks_retained(
 def test_an_import_says_its_commands_and_refuses_what_its_state_forbids() -> None:
     # I-01 to I-04, #1789, #1792: the state `refused`, the commands of an import and their
     # conditions, the refusals of the opening, the application and the abandonment.
-    status = _schemas("exchanges.yaml")["Import"]["properties"]["status"]["enum"]
+    # The enumeration named since the list filters on it (#4468), the property referring to it.
+    assert _schemas("exchanges.yaml")["Import"]["properties"]["status"]["allOf"] == [
+        {"$ref": "#/ImportStatus"}
+    ]
+    status = _schemas("exchanges.yaml")["ImportStatus"]["enum"]
     assert status[-1] == "refused"
     # ImportDetail is an Import that requires what the list omits, its state the one of Import.
     base, added = _schemas("exchanges.yaml")["ImportDetail"]["allOf"]

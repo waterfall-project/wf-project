@@ -96,7 +96,7 @@ export function ImportList({
                 </TableCell>
                 <TableCell className={CELL}>{t(`enums.ExchangeKind.${entry.kind}`)}</TableCell>
                 <TableCell className={CELL}>
-                  {t(`enums.Import.status.${entry.status}`)}
+                  {t(`enums.ImportStatus.${entry.status}`)}
                   {entry.status === "refused" ? (
                     <span className="block text-xs text-muted-foreground">
                       {t("exchanges.refused")}
