@@ -473,8 +473,8 @@ TimelinePreferences:
       propertyNames: { maxLength: 64 }
       description: >-
         The colour the user has given to each task or milestone of the timeline, by its
-        lineage (`lineage_id`), as `lanes`: a colour `#rrggbb`, six hexadecimal digits in lower case, kept in the
-        preferences of the user alone — it changes neither the same task in another timeline nor
+        lineage (`lineage_id`), as `lanes`: a colour `#rrggbb`, six hexadecimal digits in lower
+        case, kept in the preferences of the user alone — it changes neither the same task in another timeline nor
         the view of another user (WF-PLA-0140, WF-ADM-0040). A task without a colour takes the
         default one; a colour kept for a task that is no longer registered is ignored. Sixty-four
         coloured tasks at most, as for `lanes` (`VALUE_TOO_LONG` beyond, `DisplayPreferences`).

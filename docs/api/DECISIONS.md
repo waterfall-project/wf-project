@@ -15411,8 +15411,9 @@ libellé ; les nœuds d'avant le rang le reçoivent dans l'ordre d'aujourd'hui, 
 identifiant (la migration d'US-4590) : aucun arbre ne change d'aspect. Un frère nommé qui n'est pas
 sous le parent visé — un nœud d'un autre parent, le nœud lui-même, ou un nœud que l'arbre n'a pas —
 est refusé par 422 sur `/after_org_node_id`, jugé après le parent. Le motif est `NODE_NOT_SIBLING`,
-celui des nœuds d'une structure, sans paramètre : décision du développeur, à valider par la revue,
-le message du front (« le nœud après lequel se placer n'est pas parmi les frères de la nouvelle
+celui des nœuds d'une structure, sans paramètre : la conception le fonde, qui place le nœud « sur le
+précédent de #1183 » (EP-38, « Les décisions ») et que reprend US-4590 (« comme les nœuds d'une
+structure (#1183) »), le message du front (« le nœud après lequel se placer n'est pas parmi les frères de la nouvelle
 place ») valant pour les deux grilles ; écarté : un code `ORG_NODE_NOT_SIBLING`, qui dirait la même
 chose. Écarté par le cadrage : un rang entier à l'écriture, qu'une grille filtrée ne sait pas
 compter. Exemples : `org_nodes_ranked` (le service des achats placé en tête, lu avant le bureau
@@ -15425,10 +15426,11 @@ Décision de l'auteur du 2026-11-22 (reporté à EP-38), reprise au cadrage (202
 cadreur pour la forme, « La version de l'avatar est un entier » : corrigé par US-4600, le contrat
 par ce lot. `UserAccount` — donc `getMe`, `getUser`, `listUsers` — exige `avatar_version`
 (`AvatarVersion`), à côté de `has_avatar` : 0 pour un compte qui n'a jamais porté d'avatar, avancé
-d'un à chaque `putMyAvatar` et chaque `deleteMyAvatar`. La conception dit « 0 sans avatar » ; le
-contrat le lit « 0 pour qui n'en a jamais porté » : une version remise à 0 au retrait referait
-servir, après un nouveau dépôt, une version déjà vue avec une autre image, que le cache du
-navigateur ne relirait pas — lecture du développeur, à valider. `Contributor` exige `has_avatar` et
+d'un à chaque `putMyAvatar` et chaque `deleteMyAvatar`. La table des tables de la conception le dit :
+« `avatar_version` entier, 0 par défaut, avancé à chaque écriture et retrait de l'avatar » (EP-38,
+modification 27) : 0 est la valeur d'un compte qui n'a jamais porté d'avatar, et un retrait avance
+la version sans la remettre à 0 — `has_avatar` faux, version non nulle —, pour ne jamais servir
+deux fois la même version à deux images que le cache du navigateur ne distinguerait pas. `Contributor` exige `has_avatar` et
 `avatar_version` : la liste des contributeurs sait quand demander l'image sans appeler
 `getUserAvatar` pour chacun et recevoir des 404. `getUserAvatar` rend la version en `ETag`, entre
 guillemets (`AvatarEntityTag`, un validateur fort), lit `If-None-Match` et répond 304 sans corps
@@ -15437,7 +15439,10 @@ date de mise à jour, qui dirait quand un compte a changé d'image, ce que rien 
 exemples écrits à la main portent la version, 1 pour `me_with_avatar`, 0 ailleurs, et chaque
 contributeur `has_avatar` faux ; les listes engendrées suivent. Jusqu'à US-4600, qui garde la
 version, le service rend `avatar_version` à 1 pour un compte qui porte un avatar et à 0 sinon, et
-chaque contributeur sans avatar, version 0 ; il ne rend ni `ETag` ni 304.
+chaque contributeur `has_avatar` faux, version 0 (épinglé par un test de `test_contributors.py`,
+que US-4600 casse exprès) ; il ne rend ni `ETag` ni 304. Limite : ce 1 provisoire contredit
+« jamais deux fois la même version pour deux images » — un compte qui remplace son avatar garde 1 —,
+jusqu'à US-4600, qui garde la vraie version.
 
 ### `updateRevision` : la description d'une révision en cours (US-4460/L3, #5182)
 
@@ -15469,16 +15474,22 @@ la casse et les accents) : `listActualCosts` filtre aussi sur la pièce (`docume
 n'étant connues que du fichier, vingt au plus (décision du développeur : le nom de colonne que
 `sort_by` écrit `passthrough.<colonne>` ne se déclare pas en paramètre) ; `listCostImports` filtre
 sur la date de l'import (`from`, `to`), son auteur (`actor_id`) et chacun de ses quatre comptes
-(deux bornes chacun), et se trie sur chaque colonne, la période par son début ou sa fin ;
+(deux bornes chacun), et se trie sur chaque colonne (`imported_at`, `actor`, `period_from`,
+`period_to`, les quatre comptes), la période par son début ou sa fin ;
 `listImports` filtre sur la nature (`kind`, déjà là), l'état (`status`, l'énumération nommée
 `ImportStatus`, tirée d'`Import.status` sans en changer les valeurs), le nom du fichier
-(`filename`) et la date de l'ouverture (`from`, `to`), et se trie sur chaque colonne. Sans tri
+(`filename`) et la date de l'ouverture (`from`, `to`), et se trie sur chaque colonne (`created_at`,
+`kind`, `filename`, `status`, `period_from`, `period_to`). Sans tri
 demandé, le plus récent d'abord, comme aujourd'hui ; les totaux et `meta.total` portent sur ce que
 les filtres retiennent. La période extraite d'un import se trie, sans filtre : la conception ne
 nomme que `from` et `to` sur la date de l'import. Exemples des refus : `actual_costs_amount_bounds_inverted`,
 `cost_imports_period_inverted`, `imports_period_inverted` (`wftools.mockforms`). Écartés par le
 cadrage : les filtres seuls, ce que WF-IHM-0130 dit mot pour mot ; le recensement de toutes les
-tables plates. Le service les sert avec US-4620 ; d'ici là, il ignore les paramètres nouveaux.
+tables plates. Le service les sert avec US-4620 ; d'ici là, il ignore les paramètres nouveaux. Éprouvé ici pour
+`passthrough[<colonne>]` : le client engendré le type `{ [key: string]: string }`, `openapi-fetch`
+l'écrit `passthrough[Fournisseur]=…`, et Prism (`make mock-spec`, puis `prism mock`) accepte la
+requête avec deux colonnes (200) ; il ne refuse pas un texte vide (`minLength: 1`) : ce refus et les
+422 `VALUE_TOO_LONG` restent à éprouver sur le service par US-4620.
 
 ### Un exemple de la liaison qu'une mise à jour retire (US-4460/L3, #6389)
 

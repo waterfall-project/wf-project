@@ -305,11 +305,11 @@
           Sort column; when absent, the most recent opening first (`created_at` descending). The
           nature and the state are sorted in the order of their enumeration, the name of the file
           in the order of the Unicode code points; the extracted period by its start
-          (`period_from`), an import that declared none after the others in ascending order,
-          before them in descending order (WF-IHM-0060, #4468).
+          (`period_from`) or its end (`period_to`), an import that declared none after the others
+          in ascending order, before them in descending order (WF-IHM-0060, #4468).
         schema:
           type: string
-          enum: [created_at, kind, filename, status, period_from]
+          enum: [created_at, kind, filename, status, period_from, period_to]
       - $ref: ../components/parameters.yaml#/SortOrder
     responses:
       '200':

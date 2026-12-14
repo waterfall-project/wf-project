@@ -277,7 +277,8 @@
         description: >-
           Upper bound, inclusive, of the number of lines created: restricts to the imports that
           count no more (WF-IHM-0130, #4468). Lower than `created_count_min`, refused with 422
-          `VALUE_OUT_OF_RANGE` on `/query/created_count_max`, `params.minimum` the lower bound given.
+          `VALUE_OUT_OF_RANGE` on `/query/created_count_max`,
+          `params.minimum` the lower bound given.
         schema: { type: integer, minimum: 0 }
       - name: updated_count_min
         in: query
@@ -290,7 +291,8 @@
         description: >-
           Upper bound, inclusive, of the number of lines updated: restricts to the imports that
           count no more (WF-IHM-0130, #4468). Lower than `updated_count_min`, refused with 422
-          `VALUE_OUT_OF_RANGE` on `/query/updated_count_max`, `params.minimum` the lower bound given.
+          `VALUE_OUT_OF_RANGE` on `/query/updated_count_max`,
+          `params.minimum` the lower bound given.
         schema: { type: integer, minimum: 0 }
       - name: unchanged_count_min
         in: query
@@ -303,7 +305,8 @@
         description: >-
           Upper bound, inclusive, of the number of lines unchanged: restricts to the imports that
           count no more (WF-IHM-0130, #4468). Lower than `unchanged_count_min`, refused with 422
-          `VALUE_OUT_OF_RANGE` on `/query/unchanged_count_max`, `params.minimum` the lower bound given.
+          `VALUE_OUT_OF_RANGE` on `/query/unchanged_count_max`,
+          `params.minimum` the lower bound given.
         schema: { type: integer, minimum: 0 }
       - name: rejected_count_min
         in: query
@@ -316,7 +319,8 @@
         description: >-
           Upper bound, inclusive, of the number of lines rejected: restricts to the imports that
           count no more (WF-IHM-0130, #4468). Lower than `rejected_count_min`, refused with 422
-          `VALUE_OUT_OF_RANGE` on `/query/rejected_count_max`, `params.minimum` the lower bound given.
+          `VALUE_OUT_OF_RANGE` on `/query/rejected_count_max`,
+          `params.minimum` the lower bound given.
         schema: { type: integer, minimum: 0 }
       - name: sort_by
         in: query

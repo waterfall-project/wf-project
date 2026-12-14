@@ -186,8 +186,8 @@
       was given among its siblings (`OrgNodeWrite.after_org_node_id`), and no longer by label;
       each one states its depth (`level`). The nodes that existed before the rank keep the order
       they were read in, by label compared in the order of the Unicode code points, then by
-      identifier: no tree changes its look (WF-REF-0070; #6259). A tree is neither sorted nor read by pages: a page would cut a
-      node off from its descendants. The search (`search`) covers the label and the code of the node
+      identifier: no tree changes its look (WF-REF-0070; #6259). A tree is neither sorted nor read
+      by pages: a page would cut a node off from its descendants. The search (`search`) covers the label and the code of the node
       (WF-REF-0070); each column is filtered (WF-IHM-0060, WF-IHM-0130) — the code (`code`), the
       depth (`level`, or its bounds `level_min` and `level_max`) and the state (`is_active`) —, and
       the filters combine with it. They return the nodes retained and their ancestors, in the same

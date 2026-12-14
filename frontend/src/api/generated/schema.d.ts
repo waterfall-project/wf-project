@@ -15191,8 +15191,8 @@ export interface operations {
                 from?: components["schemas"]["Timestamp"];
                 /** @description End, exclusive, of the period on the date of the opening. Earlier than `from`, refused with 422 `VALUE_OUT_OF_RANGE` on `/query/to`, `params.minimum` the start given; a malformed instant, `DATE_INVALID` (README, « Conventions »). */
                 to?: components["schemas"]["Timestamp"];
-                /** @description Sort column; when absent, the most recent opening first (`created_at` descending). The nature and the state are sorted in the order of their enumeration, the name of the file in the order of the Unicode code points; the extracted period by its start (`period_from`), an import that declared none after the others in ascending order, before them in descending order (WF-IHM-0060, #4468). */
-                sort_by?: "created_at" | "kind" | "filename" | "status" | "period_from";
+                /** @description Sort column; when absent, the most recent opening first (`created_at` descending). The nature and the state are sorted in the order of their enumeration, the name of the file in the order of the Unicode code points; the extracted period by its start (`period_from`) or its end (`period_to`), an import that declared none after the others in ascending order, before them in descending order (WF-IHM-0060, #4468). */
+                sort_by?: "created_at" | "kind" | "filename" | "status" | "period_from" | "period_to";
                 /** @description Direction of the sort requested by `sort_by`. */
                 sort_order?: components["parameters"]["SortOrder"];
             };

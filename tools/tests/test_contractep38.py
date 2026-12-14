@@ -542,6 +542,16 @@ def test_an_org_node_is_placed_after_a_sibling_and_the_tree_reads_by_rank() -> N
     assert "null, at the head of its siblings" in said
     assert "`/after_org_node_id`" in said
     assert "`NODE_NOT_SIBLING`" in said
+    # The precedent of #1183: the code is the one of the nodes of a structure, said on both.
+    lines = (API / "components" / "common.yaml").read_text("utf-8").splitlines()
+    comment: list[str] = []
+    for line in lines[: lines.index("    - NODE_NOT_SIBLING")][::-1]:
+        if not line.startswith("    #"):
+            break
+        comment.append(line.removeprefix("    #"))
+    cited = _flat(" ".join(reversed(comment)))
+    for named in ("`/after_node_id`", "`/after_org_node_id`", "`createOrgNode`", "`updateOrgNode`"):
+        assert named in cited, named
     assert "in the order of their rank" in _said("listOrgNodes")
     assert "sorted by label" not in _said("listOrgNodes")
     assert _cited("listOrgNodes", "200")["ranked"] == "org_nodes_ranked"
@@ -630,6 +640,25 @@ def test_the_three_lists_are_filtered_and_sorted_on_each_column() -> None:
     listed = _parameters("listImports")
     for name in ("kind", "status", "filename", "from", "to", "sort_by"):
         assert name in listed, name
+    # Each column of a table is sorted: the period by both of its bounds, on both journals.
+    assert imports["sort_by"]["schema"]["enum"] == [
+        "imported_at",
+        "actor",
+        "period_from",
+        "period_to",
+        "created_count",
+        "updated_count",
+        "unchanged_count",
+        "rejected_count",
+    ]
+    assert listed["sort_by"]["schema"]["enum"] == [
+        "created_at",
+        "kind",
+        "filename",
+        "status",
+        "period_from",
+        "period_to",
+    ]
     assert listed["status"]["schema"] == {
         "$ref": "../components/schemas/exchanges.yaml#/ImportStatus"
     }

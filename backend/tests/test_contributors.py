@@ -174,6 +174,14 @@ def test_the_creator_of_a_project_is_its_project_manager_and_writes_the_list(
     assert read(api, stage, stage.manager)["lock_version"] == 2
 
 
+@pytest.mark.requirement("WF-ADM-0080-A")
+def test_a_contributor_is_provisionally_without_avatar(api: ContractClient, stage: Scene) -> None:
+    # US-4600 reads the avatar of a contributor: this test pins the provisional values the
+    # contract 1.6.0 lot (US-4460/L3) returns until then, and US-4600 breaks it on purpose.
+    for item in read(api, stage, stage.manager)["items"]:
+        assert (item["has_avatar"], item["avatar_version"]) == (False, 0)
+
+
 @pytest.mark.requirement("WF-PRJ-0060-A")
 def test_an_account_that_is_no_contributor_neither_opens_the_project_nor_finds_the_list(
     api: ContractClient, stage: Scene
