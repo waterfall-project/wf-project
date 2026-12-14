@@ -75,6 +75,13 @@ AUTOM, ING_ELEC, TECH_MES = (witness_id(each) for each in ("453", "451", "452"))
 # Two writes that cross, under a lock both wait for: the tree's, or the natures'.
 
 
+# The move of a role to another category reprices the structures of every current revision of the
+# witness in its transaction (``recalculate``, WF-REF-0090): 3.6 s on an idle machine, so more than
+# 10 s under the load of the merge queue (#6309). It is the work done once the lock is released that
+# is awaited, not the lock: 10 times what it takes idle.
+MOVE_SECONDS = 40
+
+
 def hold_the_lock(database: Database, key: int = TREE_LOCK) -> tuple[Any, Any]:
     """Take an advisory lock in a transaction of its own; give the connection and the lock."""
     connection = database.engine.connect()
@@ -370,7 +377,7 @@ def test_a_role_changed_without_its_category_does_not_wait_for_the_natures_but_a
             assert not moved.done()
             transaction.commit()
             connection.close()
-            assert moved.result(timeout=10).status_code == 200
+            assert moved.result(timeout=MOVE_SECONDS).status_code == 200
     finally:
         # A failed assertion must not leave the lock held for the other tests.
         if not connection.closed:
