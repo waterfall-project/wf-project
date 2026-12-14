@@ -12,7 +12,7 @@ That each refuses the row that breaks it is tried with the service, ``test_value
 """
 
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 from uuid import UUID, uuid4
 
 import pytest
@@ -29,7 +29,7 @@ from waterfall.core.resource_settings.tables import ResourceRole
 from waterfall.migrations.runner import downgrade, upgrade
 
 if TYPE_CHECKING:
-    from sqlalchemy import Engine
+    from sqlalchemy import Engine, Numeric
 
     from waterfall.platform.database import Database
 
@@ -108,11 +108,10 @@ def test_the_two_headcount_columns_of_the_tables_have_the_type_the_migration_giv
     # [US-4470] the precision lives in two modules of the core, which do not read each other: the
     # two columns of the metadata agree between them, and with the type of 0072, the one the real
     # columns of the database hold at the head (the test below).
-    kept = {
-        table.name: (column.type.precision, column.type.scale)
-        for table in (ResourceRole.__table__, RevisionRole.__table__)
-        for column in [table.c.headcount]
-    }
+    kept: dict[str, tuple[int | None, int | None]] = {}
+    for model in (ResourceRole, RevisionRole):
+        column_type = cast("Numeric[Decimal]", model.__table__.c.headcount.type)
+        kept[str(model.__tablename__)] = (column_type.precision, column_type.scale)
     assert kept == {"resource_role": KEPT[1:], "revision_role": KEPT[1:]}
 
 
