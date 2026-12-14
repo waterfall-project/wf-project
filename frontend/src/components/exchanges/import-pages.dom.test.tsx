@@ -13,8 +13,8 @@ import { describe, expect, it, vi } from "vitest";
 import { ListPages } from "@/components/grid/list-pages";
 import { CATALOGUES } from "@/i18n/catalogues";
 
+import { EXCHANGES_LIST } from "./import-address";
 import { ImportList } from "./import-list";
-import { EXCHANGES_LIST } from "./offers";
 
 const PATHNAME = "/projects/p/revisions/r/exchanges";
 

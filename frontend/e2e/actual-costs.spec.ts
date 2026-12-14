@@ -63,9 +63,10 @@ test("reads the actual costs of a project: the lines and their three totals, the
     /^Totaux des lignes retenues\s*Périmètre suivi\s*1\s446\s508,58\s€\s*Exclu du périmètre suivi\s*650,00\s€\s*Total général\s*1\s447\s158,58\s€\s*Dernier import\s*3 juin 2026/,
   );
   await expect(page.getByRole("region", { name: "Journal des imports" })).toHaveCount(1);
+  // The header, the five imports and the line of the total of the grid of the journal.
   await expect(
-    page.getByRole("table", { name: "Journal des imports" }).getByRole("row"),
-  ).toHaveCount(6);
+    page.getByRole("grid", { name: "Journal des imports" }).getByRole("row"),
+  ).toHaveCount(7);
 
   // The sort by amount, and the filter on the excluded lines, asked of the server by the address.
   await grid.getByRole("columnheader", { name: "Montant" }).getByRole("button").click();
@@ -285,4 +286,37 @@ test("imports the actual costs of a project the run creates, then excludes a lin
   } finally {
     await calls.dispose();
   }
+});
+
+test("keeps the filters and the sort of the three tables in the address, that the page reads again when it is opened anew @shared [WF-IHM-0130-A] [US-4620]", async ({
+  page,
+}) => {
+  test.slow();
+  // The fake back answers the same example whatever is asked: the component and page tests prove
+  // what each filter asks of the server; here, that the address keeps them, each table its own.
+  await openHydrated(page, WHOLE);
+  const costs = page.getByRole("grid", { name: "Coûts réels" });
+  await openFilters(page);
+  await page.getByRole("searchbox", { name: "N° de pièce" }).fill("FA-2026");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/document_number=FA-2026/);
+  await costs.getByRole("columnheader", { name: "Montant" }).getByRole("button").click();
+  await expect(page).toHaveURL(/sort_by=amount/);
+  // The journal has its own sort and filters, under the prefix `imports_`.
+  const journal = page.getByRole("region", { name: "Journal des imports" });
+  await journal.getByRole("columnheader", { name: "Rejetées" }).getByRole("button").click();
+  await expect(page).toHaveURL(/imports_sort_by=rejected_count/);
+  await openFilters(page, journal);
+  await journal.getByRole("textbox", { name: "Rejetées, du" }).fill("10");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/imports_rejected_count_min=10/);
+  // Opened anew at that address, each table shows its own filters again.
+  const address = page.url();
+  await openHydrated(page, address);
+  await expect(page.getByRole("list", { name: "Filtres actifs" }).first()).toContainText(
+    "N° de pièce : FA-2026",
+  );
+  await expect(page.getByRole("list", { name: "Filtres actifs" }).last()).toContainText(
+    "Rejetées : 10 au moins",
+  );
 });

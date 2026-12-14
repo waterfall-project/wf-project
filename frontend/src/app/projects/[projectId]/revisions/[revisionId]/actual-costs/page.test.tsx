@@ -140,7 +140,7 @@ describe("the screen of the actual costs", () => {
     const page = await costsAt();
     expect(page.startsWith(BANNER)).toBe(true);
     expect(queryOf(COSTS)).toEqual({});
-    expect(queryOf(IMPORTS)).toEqual({});
+    expect(queryOf(IMPORTS)).toEqual({ sort_by: "imported_at", sort_order: "desc" });
     // The title says no count of lines: the total line of the grid says they are the ones retained
     // (WF-CRE-0040-A) — said, not merely absent from a page that would be empty.
     expect(text(page)).toContain("General total of the lines retained");
@@ -224,8 +224,141 @@ describe("the screen of the actual costs", () => {
       sort_by: "amount",
       sort_order: "desc",
     });
-    expect(queryOf(IMPORTS)).toEqual({ limit: "25", offset: "12" });
+    expect(queryOf(IMPORTS)).toEqual({
+      limit: "25",
+      offset: "12",
+      sort_by: "imported_at",
+      sort_order: "desc",
+    });
     expect(grids.costs[0]?.query.sort).toEqual({ column: "amount", order: "desc" });
+  });
+
+  it("asks the server for the filters of each column the address names: the texts, the bounds of the amount, a text on each column kept, by the names of the contract [WF-IHM-0130-A] [US-4620]", async () => {
+    await costsAt({
+      document_number: "FA-2026",
+      document_item: "10",
+      excluded_reason: "doublon",
+      amount_min: "100.00",
+      amount_max: "5000.50",
+      "passthrough[Fournisseur]": "Atelier",
+      "passthrough[Texte de commande]": "câbles",
+    });
+    expect(queryOf(COSTS)).toEqual({
+      document_number: "FA-2026",
+      document_item: "10",
+      excluded_reason: "doublon",
+      amount_min: "100.00",
+      amount_max: "5000.50",
+      "passthrough[Fournisseur]": "Atelier",
+      "passthrough[Texte de commande]": "câbles",
+    });
+  });
+
+  it("asks nothing of a filter on a column the contract would refuse: an empty text, a text too long, a bound that is no amount, more than twenty columns kept [US-4620]", async () => {
+    const tooMany = Object.fromEntries(
+      Array.from({ length: 22 }, (_, at) => [`passthrough[C${String(at)}]`, "x"]),
+    );
+    await costsAt({
+      document_number: "",
+      document_item: "x".repeat(201),
+      excluded_reason: "x".repeat(1001),
+      amount_min: "12,5",
+      amount_max: "1e3",
+      "passthrough[Long]": "x".repeat(501),
+      ...tooMany,
+    });
+    const asked = queryOf(COSTS);
+    expect(Object.keys(asked).filter((name) => name.startsWith("passthrough["))).toHaveLength(20);
+    expect(asked).not.toHaveProperty("document_number");
+    expect(asked).not.toHaveProperty("document_item");
+    expect(asked).not.toHaveProperty("excluded_reason");
+    expect(asked).not.toHaveProperty("amount_min");
+    expect(asked).not.toHaveProperty("amount_max");
+    expect(asked).not.toHaveProperty("passthrough[Long]");
+  });
+
+  it("shows the totals the server gives for the lines the filters retain, never a sum of the lines it shows [WF-IHM-0130-A] [US-4620]", async () => {
+    // The witness answers the lines the filters retain: four of them, whose totals are not the sum
+    // of the lines it carries but the figures of the answer.
+    server.answers = { ...server.answers, [COSTS]: "actual_costs_subproject" };
+    const answer = example("actual_costs_subproject") as { totals: Record<string, string> };
+    const page = text(await costsAt({ subproject_id: COMMAND, amount_min: "100.00" }));
+    const costs = grids.costs[0]?.costs;
+    expect(costs?.totals).toEqual(answer.totals);
+    expect(page).toContain("General total of the lines retained");
+  });
+
+  it("keeps the header and the field of a column kept the address names when the filters retain no line, so that its filter can be emptied [US-4620] (#6495)", async () => {
+    server.answers = { ...server.answers, [COSTS]: "actual_costs_empty" };
+    const markup = await costsAt({
+      "passthrough[Atelier]": "zzz",
+      sort_by: "passthrough.Fournisseur",
+    });
+    // The answer names no column kept, the address names two: both stay, each with its field.
+    expect(grids.costs[0]?.costs.kept).toEqual(["Atelier", "Fournisseur"]);
+    expect(markup).toContain("Atelier");
+    expect(/<input[^>]*type="search"[^>]*value="zzz"/.exec(markup)).not.toBeNull();
+    expect(markup).toMatch(/<label[^>]*>Fournisseur<\/label>/);
+  });
+
+  it("says at the field of the bounds of the amount a bound the API refuses, the filters kept [US-4620]", async () => {
+    server.answers = {
+      ...server.answers,
+      [COSTS]: {
+        problem: example("actual_costs_amount_bounds_inverted") as Problem & { status: 422 },
+      },
+    };
+    const markup = await costsAt({ amount_min: "50000.00", amount_max: "20000.00" });
+    expect(text(markup)).toContain(
+      "The actual costs are not read: the bounds of the amount are refused.",
+    );
+    expect(markup).toMatch(
+      /<input[^>]*value="20000.00"[^>]*aria-invalid="true"|<input[^>]*aria-invalid="true"[^>]*value="20000.00"/,
+    );
+  });
+
+  it("asks the server for the filters and the sort of the journal of the imports, under the names of the contract, and reads the authors it offers from the journal unfiltered [WF-IHM-0130-A] [US-4620]", async () => {
+    await costsAt({
+      imports_from: "2026-05-01T00:00:00Z",
+      imports_to: "2026-06-01T00:00:00Z",
+      imports_actor_id: "01926f3a-7c00-7000-8000-000000000301",
+      imports_created_count_min: "3",
+      imports_rejected_count_max: "10",
+      imports_sort_by: "actor",
+      imports_sort_order: "asc",
+    });
+    const calls = server.clients
+      .flatMap((client) => client.calls)
+      .filter((call) => call.route === IMPORTS)
+      .map((call) => Object.fromEntries(call.query));
+    expect(calls).toHaveLength(2);
+    expect(calls).toContainEqual({
+      from: "2026-05-01T00:00:00Z",
+      to: "2026-06-01T00:00:00Z",
+      actor_id: "01926f3a-7c00-7000-8000-000000000301",
+      created_count_min: "3",
+      rejected_count_max: "10",
+      sort_by: "actor",
+      sort_order: "asc",
+      limit: "10",
+    });
+    // The other, for the authors the filter offers: nothing narrows it.
+    expect(calls).toContainEqual({ limit: "100" });
+  });
+
+  it("says that the journal is not read when the API refuses its filters, and does not take the costs down [US-4620]", async () => {
+    server.answers = {
+      ...server.answers,
+      // Every read of the journal is refused, the one for the authors it offers too: it takes
+      // nothing down.
+      [IMPORTS]: { problem: example("cost_imports_period_inverted") as Problem & { status: 422 } },
+    };
+    const markup = await costsAt({
+      imports_from: "2026-06-01T00:00:00Z",
+      imports_to: "2026-05-01T00:00:00Z",
+    });
+    expect(text(markup)).toContain("The log is not read: the API refuses the filters asked.");
+    expect(text(markup)).toContain("General total of the lines retained");
   });
 
   it("asks the server to sort by a column kept from the file, by its name in the file [WF-IHM-0060-A]", async () => {

@@ -94,7 +94,7 @@ import {
   type ProjectContext,
   readContext,
   readsBase,
-  type SearchParameters,
+  type NamedSearchParameters,
 } from "@/navigation/context";
 import { requestSession } from "@/session/request";
 
@@ -107,7 +107,7 @@ export type StructureCommand = components["schemas"]["StructureCommand"];
 export interface GridAddress {
   readonly revision: RevisionParams;
   readonly pathname: string;
-  readonly address: SearchParameters;
+  readonly address: NamedSearchParameters;
   readonly context: ProjectContext;
 }
 

@@ -1032,7 +1032,7 @@ du chiffrage, **afin de** ne pas attendre le marquage pour y consigner mes hypot
 
 ## US-4620 — Les coûts réels et les deux journaux d'import se filtrent et se trient sur chaque colonne
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-IHM-0130-A`
 - **opérations** : `listActualCosts`, `listCostImports`, `listImports`
 - **issue** : #6245
