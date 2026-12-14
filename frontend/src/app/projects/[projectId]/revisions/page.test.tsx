@@ -258,7 +258,7 @@ describe("the screen of the revisions of a project", () => {
       "Parcours Version État Marquée le Année de référence Copie de Taux d’inflation " +
         "Probabilité de gain Description Avenants Consultation Commandes " +
         "Révision en cours En cours d’élaboration Non marquée 2026 Référence 3 % 100 % " +
-        "Avenant 2 — reprise des essais : repris, créé dans « Référence » Ouvrir " +
+        "Modifier la description Avenant 2 — reprise des essais : repris, créé dans « Référence » Ouvrir " +
         "Référence Référence Marquée 2026 Offre v1.0 3 % 100 % " +
         "Avenant 1 — extension du poste : créé et fusionné " +
         "Avenant 2 — reprise des essais : créé Ouvrir " +
