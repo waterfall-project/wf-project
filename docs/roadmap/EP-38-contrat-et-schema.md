@@ -1003,7 +1003,7 @@ spécification 1.0.11).
 
 ## US-4610 — La description d'une révision en cours se modifie avant son marquage
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-REV-0090-A`
 - **opérations** : `updateRevision` (nouvelle), `getRevision`, `listRevisions`, `markRevision`
 - **issue** : #6244

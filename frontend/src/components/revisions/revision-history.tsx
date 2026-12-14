@@ -43,6 +43,7 @@ import { contextQuery, type ProjectContext } from "@/navigation/context";
 import type { NavigationFunction } from "@/navigation/functions";
 
 import { type ComparisonGrid, CompareCommand } from "./compare-command";
+import { DescriptionEdit } from "./description-edit";
 import { comparisonTargets } from "./comparison-grids";
 import { GraphCell, type GraphCellProps, graphWidth, type RevisionPoint } from "./revision-graph";
 import {
@@ -69,6 +70,7 @@ export type HistoryRevision = NamedRevision &
     | "marked_at"
     | "reference_year"
     | "description"
+    | "lock_version"
     | "source_version_name"
     | "inflation_rate"
     | "win_probability"
@@ -198,6 +200,39 @@ function Amendments({
   );
 }
 
+/**
+ * The writing of the description of a revision (WF-REV-0090, US-4610), offered to a draft revision
+ * and to whoever may write the revisions; remounted with the counter the page reads, so that its
+ * editor starts on the description the page holds.
+ */
+function DescriptionOffer({
+  revision,
+  name,
+  projectId,
+  offered,
+}: {
+  readonly revision: HistoryRevision;
+  readonly name: string;
+  readonly projectId: string;
+  readonly offered: boolean;
+}) {
+  if (revision.status !== "draft" || !offered) {
+    return null;
+  }
+  return (
+    <DescriptionEdit
+      key={revision.lock_version}
+      revision={{
+        projectId,
+        revisionId: revision.revision_id,
+        name,
+        lockVersion: revision.lock_version,
+        description: revision.description ?? null,
+      }}
+    />
+  );
+}
+
 /** A row of the history. */
 function HistoryRow({
   revision,
@@ -279,6 +314,12 @@ function HistoryRow({
       ) : null}
       <TableCell className={`${CELL} whitespace-normal`}>
         {revision.description == null ? null : <MarkdownView text={revision.description} />}
+        <DescriptionOffer
+          revision={revision}
+          name={name}
+          projectId={context.projectId}
+          offered={permissions.includes("revisions.write")}
+        />
       </TableCell>
       <TableCell className={`${CELL} whitespace-normal`}>
         <Amendments words={words} names={names} />

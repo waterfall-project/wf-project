@@ -2806,6 +2806,13 @@
       "reference": "Référence",
       "notMarked": "Non marquée",
       "open": "Ouvrir",
+      "descriptionEdit": {
+        "label": "Modifier la description",
+        "name": "Modifier la description de la révision « {name} »",
+        "editor": "Description de la révision",
+        "submit": "Enregistrer la description",
+        "cancel": "Annuler"
+      },
       "openRevision": "Ouvrir la révision « {name} »",
       "compare": "Comparer à la révision lue",
       "compareRevision": "Comparer à la révision lue : « {name} »",
