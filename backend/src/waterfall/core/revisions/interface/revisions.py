@@ -78,7 +78,9 @@ from waterfall.core.revisions.tables import DRAFT, Revision
 from waterfall.platform.database import contains, unique_violated
 from waterfall.platform.errors import (
     NOT_FOUND,
+    STALE_LOCK_VERSION,
     NotFoundError,
+    PreconditionFailedError,
 )
 from waterfall.platform.identifiers import new_id
 
@@ -180,6 +182,14 @@ class RevisionAsked:
 
     description: str | None = None
     apply_rate_update: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class RevisionDescribed:
+    """What a modification of a revision writes: its description, at the counter its caller read."""
+
+    description: str | None
+    lock_version: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -738,6 +748,37 @@ def abandon_revision(
     delete_structures(session, project_id, revision_id)
     inscribe_revision(session, revision, "revision_abandon", None, act)
     session.delete(revision)
+    session.flush()
+
+
+def update_revision_description(
+    session: Session,
+    project_id: UUID,
+    revision_id: UUID,
+    written: RevisionDescribed,
+    act: Act,
+) -> None:
+    """Write the description of the current revision, and nothing else (``updateRevision``).
+
+    Under the lock of the revision, then of its project, as everywhere: unknown (404), a terminal
+    project (409 ``project_not_terminal``), another counter (412), a marked revision (409
+    ``revision_draft``, WF-REV-0020). The counter advances; the marking that receives a description
+    replaces it (WF-REV-0090). The write is in neither the journal nor the undoable history.
+    """
+    revision = found_revision(session, revision_id, project_id, lock=True)
+    project = lock_project(session, project_id)
+    if project.state in TERMINAL:
+        raise refuse(PROJECT_NOT_TERMINAL)
+    if revision.lock_version != written.lock_version:
+        raise PreconditionFailedError(
+            STALE_LOCK_VERSION, {"expected_lock_version": revision.lock_version}
+        )
+    if revision.status != "draft":
+        raise refuse(REVISION_DRAFT)
+    revision.description = written.description
+    revision.updated_at = act.at
+    revision.updated_by = act.author
+    revision.lock_version += 1
     session.flush()
 
 
