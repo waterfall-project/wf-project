@@ -119,6 +119,15 @@ export interface SearchParameters {
 }
 
 /**
+ * Search parameters that also name themselves, as `URLSearchParams` does: a filter whose parameters
+ * are not known beforehand — one text for each column kept from a file (`passthrough[<column>]`) —
+ * is found by their names.
+ */
+export interface NamedSearchParameters extends SearchParameters {
+  keys(): Iterable<string>;
+}
+
+/**
  * The revision the rest of a path names after its project — `undefined` for none —, or
  * nothing when the path is no screen of a project: the project alone, a function of the
  * project, a revision, a function of a revision.
@@ -242,13 +251,14 @@ export type ContextParameter = (typeof CONTEXT_PARAMETERS)[number];
 export type PageSearchParams = Readonly<Record<string, string | readonly string[] | undefined>>;
 
 /** Read the search parameters of a page as the navigation reads those of the browser. */
-export function pageSearch(search: PageSearchParams): SearchParameters {
+export function pageSearch(search: PageSearchParams): NamedSearchParameters {
   return {
     get(name) {
       const value = Object.hasOwn(search, name) ? search[name] : undefined;
       const first = typeof value === "string" ? value : value?.[0];
       return first ?? null;
     },
+    keys: () => Object.keys(search),
   };
 }
 

@@ -8,7 +8,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CATALOGUES } from "@/i18n/catalogues";
 import type { Locale } from "@/i18n/locale";
 import type { PageSearchParams } from "@/navigation/context";
-import { type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
+import {
+  example,
+  type FakeAnswers,
+  type FakeClient,
+  fakeClient,
+  type Problem,
+} from "@/test/fixtures";
 
 import ExchangesPage, { generateMetadata } from "./page";
 
@@ -91,8 +97,13 @@ function text(markup: string): string {
  */
 function buttons(markup: string): string[] {
   const screen = markup.replace(/^<section aria-label="Reading context".*?<\/section>/, "");
-  return [...screen.matchAll(/<button[^>]*>(.*?)<\/button>/g)].map((match) => text(match[1] ?? ""));
+  return [...screen.matchAll(/<button[^>]*>(.*?)<\/button>/g)]
+    .map((match) => text(match[1] ?? ""))
+    .filter((name) => !GRID_BUTTONS.has(name));
 }
+
+/** The buttons of the bar and the headers of the grid of the imports, left aside by the tests. */
+const GRID_BUTTONS = new Set(["Filters", "Columns", "File", "Kind", "Status", "Opened on"]);
 
 /** The addresses the links of a page lead to. */
 function links(markup: string): string[] {
@@ -245,14 +256,18 @@ describe("the screen of the imports and exports", () => {
     expect(calls(GET_IMPORT)).toEqual([]);
     // The revision read says which exports it offers, read once; the project, which imports.
     expect(calls(GET_REVISION)).toEqual([`/projects/${PROJECT}/revisions/${REVISION}?`]);
-    expect(calls(IMPORTS)).toEqual([`/projects/${PROJECT}/imports?limit=10`]);
+    expect(calls(IMPORTS)).toEqual([
+      `/projects/${PROJECT}/imports?limit=10&sort_by=created_at&sort_order=desc`,
+    ]);
     expect(text(page)).toContain(
-      "Imports of the project File Kind Status Opened on devis-avenant-2-reprise-des-essais.xlsx Estimate Analysed couts-reels-2026-05.xlsx Actual costs Applied couts-reels-2026-04-reextraction.xlsx Actual costs Applied",
+      "File Kind Status Opened on devis-avenant-2-reprise-des-essais.xlsx Estimate Analysed couts-reels-2026-05.xlsx Actual costs Applied couts-reels-2026-04-reextraction.xlsx Actual costs Applied",
     );
     expect(links(page)).toContain(`${PATHNAME}?import=${IMPORT}`);
     // No import expired or abandoned is listed: the purge deletes it (US-3250).
-    expect(text(page)).not.toContain("Abandoned");
-    expect(text(page)).not.toContain("Expired");
+    // The filter of the state names them all: only the rows of the grid are looked at.
+    const rows = text(page).slice(text(page).indexOf("devis-avenant"));
+    expect(rows).not.toContain("Abandoned");
+    expect(rows).not.toContain("Expired");
   });
 
   it("shows no note of the mock-up: the screen is served, its writes kept by the service", async () => {
@@ -366,14 +381,53 @@ describe("the screen of the imports and exports", () => {
   it("asks the page of the imports the address names, and leads to the pages around it", async () => {
     server.answers = { ...server.answers, [IMPORTS]: { example: "imports_page", status: 200 } };
     const page = await exchangesAt({ offset: "2", limit: "10", import: IMPORT });
-    expect(calls(IMPORTS)).toEqual([`/projects/${PROJECT}/imports?limit=10&offset=2`]);
+    expect(calls(IMPORTS)).toEqual([
+      `/projects/${PROJECT}/imports?limit=10&offset=2&sort_by=created_at&sort_order=desc`,
+    ]);
     expect(page).toContain('aria-label="Pages of the imports of the project"');
     // The pages turn from the address the browser shows, here without a query.
     expect(links(page)).toEqual(expect.arrayContaining([PATHNAME, `${PATHNAME}?offset=4`]));
     // The imports of the page lead to their report, on the same page of the list.
     expect(links(page)).toContain(
-      `${PATHNAME}?offset=2&amp;import=01926f3a-7c00-7000-8000-000000000a09`,
+      `${PATHNAME}?limit=10&amp;offset=2&amp;import=01926f3a-7c00-7000-8000-000000000a09`,
     );
+  });
+
+  it("asks the server for the filters and the sort of the list the address names, by the names of the contract, and keeps them in the links to the reports [WF-IHM-0130-A] [US-4620]", async () => {
+    const page = await exchangesAt({
+      kind: "estimate",
+      status: "applied",
+      filename: "devis",
+      from: "2026-05-01T00:00:00Z",
+      to: "2026-06-01T00:00:00Z",
+      sort_by: "filename",
+      sort_order: "asc",
+    });
+    expect(calls(IMPORTS)).toEqual([
+      `/projects/${PROJECT}/imports?kind=estimate&limit=10&status=applied&filename=devis&from=2026-05-01T00%3A00%3A00Z&to=2026-06-01T00%3A00%3A00Z&sort_by=filename&sort_order=asc`,
+    ]);
+    // A report opened leaves the list as it was filtered and sorted.
+    const report = links(page).find((href) => href.includes("import="));
+    expect(report).toContain("status=applied");
+    expect(report).toContain("filename=devis");
+    expect(report).toContain("sort_by=filename");
+  });
+
+  it("asks nothing of a filter the contract would refuse: a state it does not know, a text too long, an end that is no instant [US-4620]", async () => {
+    await exchangesAt({ status: "lost", filename: "x".repeat(256), to: "tomorrow" });
+    expect(calls(IMPORTS)).toEqual([
+      `/projects/${PROJECT}/imports?limit=10&sort_by=created_at&sort_order=desc`,
+    ]);
+  });
+
+  it("says the list unread when the API refuses its filters, the filters kept, and keeps the rest of the screen [US-4620]", async () => {
+    server.answers = {
+      ...server.answers,
+      [IMPORTS]: { problem: example("imports_period_inverted") as Problem & { status: 422 } },
+    };
+    const page = await exchangesAt({ from: "2026-06-01T00:00:00Z", to: "2026-05-01T00:00:00Z" });
+    expect(text(page)).toContain("The list is not read: the API refuses the filters asked.");
+    expect(buttons(page)).toContain("Import actual costs");
   });
 
   it("offers the imports of a project without a current revision, which the import creates", async () => {
