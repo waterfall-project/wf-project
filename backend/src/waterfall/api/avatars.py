@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from starlette.concurrency import run_in_threadpool
 
 from waterfall.api.authentication import Caller, ServicesOf, Transaction, caller
+from waterfall.api.lengths import announced_length
 from waterfall.core.users.interface import (
     Avatar,
     kept_avatar,
@@ -64,8 +65,8 @@ async def received_avatar(request: Request, bound: Annotated[int, Depends(avatar
     sent_type = request.headers.get("content-type", "").partition(";")[0].strip().lower()
     if sent_type not in SENT_TYPES:
         raise BadRequestError(MALFORMED_REQUEST)
-    length = request.headers.get("content-length", "")
-    if length.isascii() and length.isdigit() and int(length) > bound:
+    length = announced_length(request.headers)
+    if length is not None and length > bound:
         raise PayloadTooLargeError(FILE_TOO_LARGE)
     image = bytearray()
     async for chunk in request.stream():

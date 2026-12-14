@@ -6,12 +6,14 @@ import threading
 import time
 from datetime import date
 from enum import IntEnum, StrEnum
-from typing import TYPE_CHECKING, Annotated, Any
+from pathlib import Path as Folder
+from typing import TYPE_CHECKING, Annotated, Any, cast
 from uuid import UUID
 
 import httpx2
 import pytest
 import uvicorn
+import yaml
 from fastapi import FastAPI, Header, Path, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.testclient import TestClient
@@ -31,6 +33,7 @@ from waterfall.api.contract.models import (
     PlatformComponent,
     Problem,
 )
+from waterfall.api.problems import VARIANT_TAGS
 from waterfall.platform.errors import (
     BadRequestError,
     ConflictError,
@@ -45,6 +48,8 @@ from waterfall.platform.errors import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from waterfall.api.authentication import Services
 
 PREFIX = "/api/v1"
@@ -779,3 +784,60 @@ def test_an_enumeration_of_integers_is_told_only_when_it_names_digits_of_0_to_9(
     problem = problem_of(TestClient(app).post("/enumerated", params={"expected": expected}))
     assert problem.fields is not None
     assert [(f.pointer, f.code.value) for f in problem.fields] == [("/size", code)]
+
+
+CONTRACT_FILES = sorted((Folder(__file__).resolve().parents[2] / "docs" / "api").rglob("*.yaml"))
+
+
+def _contract_documents() -> list[dict[str, Any]]:
+    """Read every file of the contract that is a mapping."""
+    documents: list[Any] = [
+        yaml.safe_load(path.read_text(encoding="utf-8")) for path in CONTRACT_FILES
+    ]
+    return [document for document in documents if isinstance(document, dict)]
+
+
+def _discriminated_unions() -> dict[str, set[str]]:
+    """Read the unions the contract discriminates, by the name of their schema, with their tags."""
+    unions: dict[str, set[str]] = {}
+    for document in _contract_documents():
+        schemas: dict[str, Any] = document
+        for name, schema in schemas.items():
+            if isinstance(schema, dict) and "discriminator" in schema:
+                discriminator = cast("dict[str, Any]", schema["discriminator"])
+                unions[name] = set(cast("dict[str, Any]", discriminator.get("mapping", {})))
+    return unions
+
+
+def _holders(node: Any, name: str, holder: str | None = None) -> Iterator[str]:
+    """Name the properties that refer to a schema, wherever they stand."""
+    if isinstance(node, dict):
+        members = cast("dict[str, Any]", node)
+        reference = members.get("$ref", "")
+        if isinstance(reference, str) and reference.endswith(f"#/{name}") and holder is not None:
+            yield holder
+        for key, value in members.items():
+            if key == "properties" and isinstance(value, dict):
+                properties = cast("dict[str, Any]", value)
+                for property_name, schema in properties.items():
+                    yield from _holders(schema, name, property_name)
+            else:
+                yield from _holders(value, name, holder)
+    elif isinstance(node, list):
+        items = cast("list[Any]", node)
+        for item in items:
+            yield from _holders(item, name, holder)
+
+
+@pytest.mark.requirement("WF-ARC-0110-A")
+def test_the_table_of_variant_tags_covers_every_union_the_contract_discriminates() -> None:
+    # [US-4480b] A union the table does not know would show the tag of its variant in the pointer
+    # of its faults (#6481): the tags, and the property that holds each union, are in the table.
+    unions = _discriminated_unions()
+    assert unions
+    declared = {tag for tags in VARIANT_TAGS.values() for tag in tags}
+    assert set().union(*unions.values()) <= declared
+    documents = _contract_documents()
+    for name in unions:
+        holders = {holder for document in documents for holder in _holders(document, name)}
+        assert holders <= set(VARIANT_TAGS), (name, holders)

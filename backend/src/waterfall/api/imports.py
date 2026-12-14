@@ -52,6 +52,7 @@ from waterfall.api.contract.models import (
     SortOrder,
 )
 from waterfall.api.evaluation import Acting, Requires, RequiresProject
+from waterfall.api.lengths import announced_length
 from waterfall.api.queries import Offset, inverted_period, refuse_query
 from waterfall.api.tasks import task_ref
 from waterfall.core.access_roles.interface import Actor, require_project
@@ -150,8 +151,8 @@ async def sent_file(request: Request) -> Sent:
     itself (422); a form that cannot be read, as a request that cannot be (400). The body is
     bounded as it is read, with or without a length announced.
     """
-    length = request.headers.get("content-length", "")
-    if length.isascii() and length.isdigit() and int(length) > LARGEST_FILE + ENVELOPE:
+    length = announced_length(request.headers)
+    if length is not None and length > LARGEST_FILE + ENVELOPE:
         raise PayloadTooLargeError(FILE_TOO_LARGE)
     try:
         async with _bounded(request).form(max_files=1, max_fields=1) as form:

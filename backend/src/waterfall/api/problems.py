@@ -49,10 +49,12 @@ _UNREADABLE_BODY = {"missing", "model_attributes_type", "dict_type"}
 _UUID_FAULTS = {"uuid_parsing", "uuid_type"}
 # The values an enumeration of integers admits, as Pydantic says them: "10, 25, 50 or 100".
 _INTEGERS = re.compile(r"-?[0-9]+(?:(?:, | or )-?[0-9]+)*")
-# A union with a discriminator puts the tag of the variant in the place of a fault, which the
-# contract does not say: the pointer of ``CurrentRevisionFate`` is ``/current_revision/<name>``
-# (#6481). Each union of a body, by the property that holds it, with the tags of its variants.
-_VARIANT_TAGS = {"current_revision": frozenset({"mark", "abandon"})}
+# Pydantic puts the tag of the variant of a union with a discriminator in the path of a field —
+# ``current_revision``, ``mark``, ``version_name`` —, which the contract does not say: its pointer
+# is ``/current_revision/version_name`` (#6481). The table gives, by the property of the body that
+# holds a union, the tags of its variants. Only a union held by a property at the top of the body
+# is covered; a test guards the table against the discriminators of the contract.
+VARIANT_TAGS = {"current_revision": frozenset({"mark", "abandon"})}
 
 
 def problem_response(
@@ -186,12 +188,18 @@ def _is_integer_not_admitted(fault: Mapping[str, Any]) -> bool:
     return _INTEGERS.fullmatch(str(fault.get("ctx", {}).get("expected", ""))) is not None
 
 
+def _without_variant_tag(place: str, path: list[Any]) -> list[Any]:
+    """Take the tag of the variant out of the path of a field of the body: it is no part of it."""
+    if place == "body" and len(path) > 1 and path[1] in VARIANT_TAGS.get(path[0], ()):
+        return [path[0], *path[2:]]
+    return path
+
+
 def _field_of(fault: Mapping[str, Any]) -> FieldError:
     """Say a fault of Pydantic as the refusal of one field."""
     kind: str = fault["type"]
     place, *path = fault["loc"]
-    if place == "body" and len(path) > 1 and path[1] in _VARIANT_TAGS.get(path[0], ()):
-        del path[1]
+    path = _without_variant_tag(place, path)
     if kind in PLACED_FAULTS:
         # A NUL, or a digit not of 0 to 9, is pointed at the item of the field that holds it, as
         # any fault of an item is.

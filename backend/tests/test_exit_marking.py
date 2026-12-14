@@ -374,3 +374,28 @@ def test_a_fate_that_mixes_the_two_branches_is_refused_with_its_pointer(
     answer = leave(api, stage, current_revision={"action": "abandon", "version_name": "Clôture"})
     assert answer.status_code == 422, answer.text
     assert answer.json()["fields"][0]["pointer"] == "/current_revision/version_name"
+
+
+@pytest.mark.requirement("WF-CYC-0090-A")
+def test_a_marking_without_its_version_name_is_refused_with_its_pointer_and_code(
+    api: ContractClient, stage: Scene
+) -> None:
+    # [US-4480b] ``CurrentRevisionMark`` requires ``version_name``: absent, 422 on
+    # ``/current_revision/version_name`` with ``VALUE_REQUIRED``, without the tag ``mark`` (#6481).
+    open_revision(api, stage)
+    answer = leave(api, stage, current_revision={"action": "mark"})
+    assert answer.status_code == 422, answer.text
+    field = answer.json()["fields"][0]
+    assert (field["pointer"], field["code"]) == ("/current_revision/version_name", "VALUE_REQUIRED")
+
+
+@pytest.mark.requirement("WF-CYC-0090-A")
+def test_a_marking_with_a_property_it_does_not_declare_is_refused_with_its_pointer(
+    api: ContractClient, stage: Scene
+) -> None:
+    # [US-4480b] ``CurrentRevisionMark`` is closed: a property it does not declare is refused on
+    # ``/current_revision/<name>``, without the tag ``mark`` (#6481).
+    open_revision(api, stage)
+    answer = leave(api, stage, current_revision={**MARKING, "colour": "red"})
+    assert answer.status_code == 422, answer.text
+    assert answer.json()["fields"][0]["pointer"] == "/current_revision/colour"
