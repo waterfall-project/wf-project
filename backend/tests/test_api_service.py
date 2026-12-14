@@ -413,7 +413,9 @@ def test_no_composition_of_the_contract_offers_a_value_more_than_one_branch_to_f
     assert len(ambiguous_compositions(minimal_contract(two_objects("oneOf")))) == 1
 
 
-def tagged(first: str, second: str, opening: dict[str, object] | None = None) -> dict[str, object]:
+def tagged(
+    first: object, second: object, opening: dict[str, object] | None = None
+) -> dict[str, object]:
     """Compose two objects that both require ``action``, a constant of its own to each."""
     return {
         "oneOf": [
@@ -448,6 +450,16 @@ def test_a_value_follows_the_branch_whose_constant_it_holds() -> None:
     assert len(branches([schema], {"action": "a"})) == 2
     assert len(branches([schema], {"action": "b"})) == 2
     assert len(branches([schema], {"action": "c"})) == 1
+    # A value without the property that tells the branches apart follows both.
+    assert len(branches([schema], {})) == 3
+    # ``1`` is not ``true``, nor ``0`` ``false``: the comparison reads the type too.
+    yes, no = bool(1), bool(0)
+    ((_, typed),) = list(compositions(minimal_contract(tagged(1, yes))))
+    assert ambiguous_compositions(minimal_contract(tagged(1, yes))) == []
+    assert ambiguous_compositions(minimal_contract(tagged(0, no))) == []
+    assert len(ambiguous_compositions(minimal_contract(tagged(1, 1)))) == 1
+    assert len(branches([typed], {"action": yes})) == 2
+    assert len(branches([typed], {"action": 1})) == 2
 
 
 @pytest.mark.requirement("WF-ARC-0110-A")

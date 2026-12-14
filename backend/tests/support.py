@@ -252,9 +252,14 @@ def constants(schema: SchemaPath) -> dict[str, object]:
     return fixed
 
 
+def differs(first: object, second: object) -> bool:
+    """Say whether two JSON constants differ, ``1`` from ``true`` and ``0`` from ``false`` too."""
+    return type(first) is not type(second) or first != second
+
+
 def contradicts(fixed: dict[str, object], given: dict[str, object]) -> bool:
     """Say whether an object holds, for a property a branch fixes, another constant."""
-    return any(name in given and given[name] != const for name, const in fixed.items())
+    return any(name in given and differs(given[name], const) for name, const in fixed.items())
 
 
 def apart(objects: list[list[SchemaPath]]) -> list[Own] | None:
@@ -285,7 +290,7 @@ def apart(objects: list[list[SchemaPath]]) -> list[Own] | None:
         # Apart from each other branch by a constant that differs, when no property is its own.
         separated = all(
             any(
-                name in fixed[other] and fixed[other][name] != const
+                name in fixed[other] and differs(fixed[other][name], const)
                 for name, const in fixed[index].items()
             )
             for other in range(len(schemas))

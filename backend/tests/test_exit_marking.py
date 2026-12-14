@@ -369,7 +369,7 @@ def test_a_fate_that_mixes_the_two_branches_is_refused_with_its_pointer(
 ) -> None:
     # [US-4540] A value satisfies one branch at most: an abandon that names a version is the
     # abandon plus a property it does not declare, refused (the pointer carries the variant's tag,
-    # which the contract does not say: reported apart).
+    # which the contract does not say: #6481).
     open_revision(api, stage)
     answer = leave(api, stage, current_revision={"action": "abandon", "version_name": "Clôture"})
     assert answer.status_code == 422, answer.text
