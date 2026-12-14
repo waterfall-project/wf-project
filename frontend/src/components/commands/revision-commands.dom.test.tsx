@@ -392,36 +392,69 @@ describe("the description of the current revision, written before its marking [U
     expect(screen.queryByRole("button", { name: /^Modifier la description/ })).toBeNull();
   });
 
-  it("gives the focus back to its button once written and the page read anew, the editor remounted [US-4610] [WF-REV-0090-A]", async () => {
+  /** The history with a draft, its description written: the page not yet read anew. */
+  async function writtenDraft(description: string | null = null) {
     serve({ [UPDATE]: "revision_updated" });
     const [first, ...others] = history("revisions");
     if (first === undefined) {
       throw new Error("the example has no revision");
     }
-    const page = (lock: number, description: string) => (
+    const page = (lock: number, text = description) => (
       <RevisionHistory
-        revisions={[{ ...first, status: "draft", lock_version: lock, description }, ...others]}
+        revisions={[
+          { ...first, status: "draft", lock_version: lock, description: text },
+          ...others,
+        ]}
         context={CONTEXT}
         projectLockVersion={LOCK}
         hasActivities={false}
         permissions={["revisions.write"]}
       />
     );
-    const view = show(page(2, "## Hypothèses"));
+    const view = show(page(2));
+    // The same tree as `show` makes, so that a render of it keeps what the page holds.
+    const again = (lock: number, text = description) => {
+      view.rerender(
+        <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+          <main>{page(lock, text)}</main>
+        </NextIntlClientProvider>,
+      );
+    };
     await writeDescription("!");
     await userEvent.click(screen.getByRole("button", { name: "Enregistrer la description" }));
     await waitFor(() => {
       expect(screen.queryByRole("form", { name: /^Modifier la description de/ })).toBeNull();
     });
-    // The page read anew: the counter has advanced, the editor is remounted.
-    view.rerender(
-      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
-        <main>{page(3, "## Hypothèses!")}</main>
-      </NextIntlClientProvider>,
-    );
+    return { again };
+  }
+  const describeButton = () => screen.getByRole("button", { name: /^Modifier la description de/ });
+
+  it("gives the focus back to its button once written and the page read anew, the editor remounted [US-4610] [WF-REV-0090-A]", async () => {
+    const { again } = await writtenDraft("## Hypothèses");
+    again(3, "## Hypothèses!");
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /^Modifier la description de/ })).toHaveFocus();
+      expect(describeButton()).toHaveFocus();
     });
+  });
+
+  it("keeps the focus wanted through a render of the parent with the same counter, and gives it at the new one [US-4610] [WF-REV-0090-A]", async () => {
+    const { again } = await writtenDraft();
+    again(2);
+    again(3);
+    await waitFor(() => {
+      expect(describeButton()).toHaveFocus();
+    });
+  });
+
+  it("does not take the focus back from where the user moved it, at a render with the same counter [US-4610] [WF-REV-0090-A]", async () => {
+    const { again } = await writtenDraft();
+    const other = screen.getAllByRole("button").find((b) => b !== describeButton());
+    if (other === undefined) {
+      throw new Error("the history has no other button");
+    }
+    other.focus();
+    again(2);
+    expect(other).toHaveFocus();
   });
 
   it("proposes the description written to the marking, once the page is read anew [US-4610] [WF-REV-0090-A]", async () => {

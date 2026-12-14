@@ -45,19 +45,20 @@ function sent(text: string): string | null {
  * the page holds; what outlives the remount — the focus to give back to the button — is kept here.
  */
 export function DescriptionEdit({ revision }: { readonly revision: DescribedRevision }) {
-  const written = useRef(false);
+  const writtenRef = useRef(false);
+  // The page read anew with a counter that is new has remounted the writer, which has read the
+  // flag at its mounting: it is spent. A render with the same counter leaves it as it is.
+  useEffect(() => {
+    writtenRef.current = false;
+  }, [revision.lockVersion]);
   return (
     <DescriptionWriter
       key={revision.lockVersion}
       revision={revision}
-      onWritten={() => {
-        written.current = true;
+      onWritten={(wanted) => {
+        writtenRef.current = wanted;
       }}
-      focusWanted={() => {
-        const wanted = written.current;
-        written.current = false;
-        return wanted;
-      }}
+      wasWritten={() => writtenRef.current}
     />
   );
 }
@@ -65,16 +66,16 @@ export function DescriptionEdit({ revision }: { readonly revision: DescribedRevi
 function DescriptionWriter({
   revision,
   onWritten,
-  focusWanted,
+  wasWritten,
 }: {
   readonly revision: DescribedRevision;
   /**
    * The memory that outlives this component, which its owner remounts once the page is read anew:
-   * `onWritten` notes a success, and `focusWanted` — read once, at the mounting — says whether the
-   * button takes the focus back, which would otherwise be left on the body of the page.
+   * `onWritten` notes a success (or its reset), and `wasWritten` is read once, at the mounting, to
+   * say whether the button takes the focus back, which would otherwise be left on the body.
    */
-  readonly onWritten?: () => void;
-  readonly focusWanted?: () => boolean;
+  readonly onWritten: (wanted: boolean) => void;
+  readonly wasWritten: () => boolean;
 }) {
   const t = useTranslations("revisionScreen.history.descriptionEdit");
   const form = useId();
@@ -88,8 +89,11 @@ function DescriptionWriter({
   const button = useRef<HTMLButtonElement>(null);
   const held = useHeldCommand();
 
+  const [focusWanted] = useState(wasWritten);
   useEffect(() => {
-    if (focusWanted?.() === true) {
+    // Only a focus left on the body is given back: one the user moved elsewhere stays there.
+    const lost = document.activeElement === null || document.activeElement === document.body;
+    if (focusWanted && lost) {
       button.current?.focus();
     }
   }, [focusWanted]);
@@ -113,7 +117,7 @@ function DescriptionWriter({
     ).then((result) => {
       setBusy(false);
       if (result.kind === "done") {
-        onWritten?.();
+        onWritten(true);
         close();
       } else {
         setOutcome(result);
@@ -137,6 +141,7 @@ function DescriptionWriter({
             return;
           }
           // Opened again, the editor starts on the description the page reads now.
+          onWritten(false);
           setText(revision.description ?? "");
           setOutcome(undefined);
           setOpen(true);
