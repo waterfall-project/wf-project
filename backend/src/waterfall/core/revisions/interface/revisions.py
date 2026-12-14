@@ -65,6 +65,7 @@ from waterfall.core.revisions.interface.shared import (
     found_revision,
     inscribe_revision,
     lock_draft,
+    lock_draft_judged,
     refuse,
 )
 from waterfall.core.revisions.interface.structures import (
@@ -760,21 +761,25 @@ def update_revision_description(
 ) -> None:
     """Write the description of the current revision, and nothing else (``updateRevision``).
 
-    Under the lock of the revision, then of its project, as everywhere: unknown (404), a terminal
-    project (409 ``project_not_terminal``), another counter (412), a marked revision (409
-    ``revision_draft``, WF-REV-0020). The counter advances; the marking that receives a description
-    replaces it (WF-REV-0090). The write is in neither the journal nor the undoable history.
+    Unknown (404), a terminal project (409 ``project_not_terminal``), another counter (412), a
+    marked revision (409 ``revision_draft``, WF-REV-0020), in that order. A marked revision is
+    refused as it was read, without a lock, and only a draft is locked, then its project, and
+    judged again under both (``lock_draft_judged``, US-4120). The counter advances; the marking
+    that receives a description replaces it (WF-REV-0090). The write is in neither the journal nor
+    the undoable history.
     """
-    revision = found_revision(session, revision_id, project_id, lock=True)
-    project = lock_project(session, project_id)
-    if project.state in TERMINAL:
-        raise refuse(PROJECT_NOT_TERMINAL)
-    if revision.lock_version != written.lock_version:
-        raise PreconditionFailedError(
-            STALE_LOCK_VERSION, {"expected_lock_version": revision.lock_version}
-        )
-    if revision.status != "draft":
-        raise refuse(REVISION_DRAFT)
+
+    def judge(revision: Revision) -> None:
+        if project_facts(session, project_id).state in TERMINAL:
+            raise refuse(PROJECT_NOT_TERMINAL)
+        if revision.lock_version != written.lock_version:
+            raise PreconditionFailedError(
+                STALE_LOCK_VERSION, {"expected_lock_version": revision.lock_version}
+            )
+        if revision.status != DRAFT:
+            raise refuse(REVISION_DRAFT)
+
+    revision = lock_draft_judged(session, project_id, revision_id, judge)
     revision.description = written.description
     revision.updated_at = act.at
     revision.updated_by = act.author

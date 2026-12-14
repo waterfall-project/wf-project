@@ -7,17 +7,21 @@ the description alone is written, under the counter of the revision, refused onc
 marked; the marking that follows proposes it, and replaces it when it receives another.
 """
 
+from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from projects_support import PROJECTS, Scene, put_in_state
 from projects_support import scene as make_scene
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 from support import ContractClient, nowhere
 
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
+from waterfall.core.revisions.tables import Revision
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 from waterfall.worker.marking import mark
 from waterfall.worker.runner import Timing, Worker
@@ -31,6 +35,8 @@ if TYPE_CHECKING:
     from waterfall.platform.keycloak import Keycloak
     from waterfall.platform.queue import TaskQueue
     from waterfall.platform.settings import ServiceSettings
+
+pytestmark = pytest.mark.story("US-4610")
 
 AT_ONCE = Timing(claim_after=0, block=0.01, redeposit_every=0)
 MARKDOWN = "# Hypothèses\n\n- charge de l'équipe\n- [lien](https://example.org)"
@@ -205,15 +211,60 @@ def test_a_modification_at_a_stale_counter_is_refused_and_writes_nothing(
 
 @pytest.mark.requirement("WF-CYC-0100-A")
 def test_a_terminal_project_modifies_no_revision(
-    api: ContractClient, stage: Scene, owner: Engine
+    api: ContractClient, stage: Scene, owner: Engine, worker: Worker
 ) -> None:
+    # A terminal project holds only marked revisions: the refusal of the state comes before that
+    # of the marking, whatever the counter sent.
     revision = open_revision(api, stage, description="Ouverture")
+    mark_it(api, stage, worker, revision)
     put_in_state(owner, stage.project["project_id"], "lost")
     answer = update(api, stage, revision, description="Trop tard")
     assert refusal(answer) == (
         409,
         "STATE_FORBIDS_OPERATION",
         {"missing_condition": "project_not_terminal"},
+    )
+
+
+@pytest.mark.requirement("WF-REV-0090-A")
+def test_a_marked_revision_at_a_stale_counter_is_refused_as_stale_first(
+    api: ContractClient, stage: Scene, worker: Worker
+) -> None:
+    # The counter is judged before the marking: the revision read before it was marked is stale.
+    revision = open_revision(api, stage, description="Ouverture")
+    mark_it(api, stage, worker, revision)
+    marked = read(api, stage, revision["revision_id"])
+    answer = update(api, stage, revision, description="Trop tard")
+    assert refusal(answer) == (
+        412,
+        "STALE_LOCK_VERSION",
+        {"expected_lock_version": marked["lock_version"]},
+    )
+
+
+@pytest.mark.requirement("WF-REV-0090-A")
+def test_a_marked_revision_takes_no_row_lock_to_be_refused(
+    api: ContractClient, stage: Scene, worker: Worker
+) -> None:
+    # US-4120: the designation of a reference locks the project, then the marked revisions; a
+    # refusal that locked the revision first would wait for it and deadlock. Another session holds
+    # the marked revision ``FOR UPDATE``: the refusal comes at once, without waiting for it.
+    revision = open_revision(api, stage, description="Ouverture")
+    mark_it(api, stage, worker, revision)
+    marked = read(api, stage, revision["revision_id"])
+    with ThreadPoolExecutor(1) as others, Session(stage.database.engine) as holding:
+        holding.execute(
+            select(Revision.id)
+            .where(Revision.id == UUID(revision["revision_id"]))
+            .with_for_update()
+        )
+        asked = others.submit(update, api, stage, marked, description="Trop tard")
+        answer = asked.result(timeout=10)
+        holding.rollback()
+    assert refusal(answer) == (
+        409,
+        "STATE_FORBIDS_OPERATION",
+        {"missing_condition": "revision_draft"},
     )
 
 
@@ -234,6 +285,7 @@ def test_an_unknown_revision_or_one_of_another_project_is_not_found(
         assert refusal(answer) == (404, "NOT_FOUND", {})
 
 
+@pytest.mark.requirement("WF-PRJ-0060-A")
 def test_a_contributor_writes_the_description_and_an_outsider_does_not(
     api: ContractClient, stage: Scene
 ) -> None:
@@ -247,6 +299,7 @@ def test_a_contributor_writes_the_description_and_an_outsider_does_not(
     assert read(api, stage, revision["revision_id"])["description"] == "Participant"
 
 
+@pytest.mark.requirement("WF-REV-0090-A")
 def test_an_absent_description_is_refused_and_a_too_long_one_too(
     api: ContractClient, stage: Scene
 ) -> None:

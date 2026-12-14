@@ -50,7 +50,7 @@ from waterfall.core.projects.interface import (
     require_project_manager,
 )
 from waterfall.core.revisions.commands import REVISION_DRAFT
-from waterfall.core.revisions.tables import STRUCTURE_KINDS, CostStructure, Revision
+from waterfall.core.revisions.tables import DRAFT, STRUCTURE_KINDS, CostStructure, Revision
 from waterfall.core.users.interface import inscribed_actor
 from waterfall.platform.audit import (
     AuditObject,
@@ -69,7 +69,7 @@ from waterfall.platform.errors import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
+    from collections.abc import Callable, Generator
     from datetime import datetime
     from uuid import UUID
 
@@ -215,12 +215,33 @@ def lock_draft(
     written then, and the refusal is that of a revision read once its designation commits, or
     before. A draft is locked, then its project, and judged again under the two.
     """
+    return lock_draft_judged(
+        session,
+        project_id,
+        revision_id,
+        lambda revision: _judge_draft(session, revision, lock_version, viewer),
+    )
+
+
+def lock_draft_judged(
+    session: Session,
+    project_id: UUID,
+    revision_id: UUID,
+    judge: Callable[[Revision], None],
+) -> Revision:
+    """Lock a draft, then its project, the judgment of the writer being the caller's; give it.
+
+    The status is read first, without a lock (US-4120). ``judge`` refuses what the writer asks of
+    a revision, in the order of the contract, and ends by refusing a marked one (409
+    ``revision_draft``): it is called on the revision as read, whose refusal, if it is marked, is
+    final and takes no lock, then on the draft locked, under the lock of its project.
+    """
     read = found_revision(session, revision_id, project_id, lock=False)
-    if read.status != "draft":
-        _judge_draft(session, read, lock_version, viewer)
+    if read.status != DRAFT:
+        judge(read)
     revision = found_revision(session, revision_id, project_id, lock=True)
     lock_project(session, project_id)
-    _judge_draft(session, revision, lock_version, viewer)
+    judge(revision)
     return revision
 
 
@@ -231,7 +252,7 @@ def _judge_draft(session: Session, revision: Revision, lock_version: int, viewer
         raise PreconditionFailedError(
             STALE_LOCK_VERSION, {"expected_lock_version": revision.lock_version}
         )
-    if revision.status != "draft":
+    if revision.status != DRAFT:
         raise refuse(REVISION_DRAFT)
 
 
