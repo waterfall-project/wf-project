@@ -886,7 +886,7 @@ emploie désormais. Les bornes de longueur, posées par US-4470.
 
 ## US-4580 — La disposition et les couleurs d'une chronologie survivent au marquage de la révision
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PLA-0140-A`
 - **opérations** : `getMe`, `updateMyPreferences`, `listTimelines`
 - **issue** : #6241
