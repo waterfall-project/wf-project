@@ -324,3 +324,53 @@ def test_the_description_of_the_exit_that_marks_follows_the_rule_of_the_update_o
     after = api.get(path, headers=stage.manager.headers).json()
     assert after["status"] == "marked"
     assert after["description"] == expected
+
+
+ABANDON: dict[str, Any] = {"action": "abandon"}
+MARK: dict[str, Any] = {"action": "mark", "version_name": "Clôture"}
+REASON = {"reason": "Plus de budget"}
+
+
+@pytest.mark.requirement("WF-CYC-0090-A")
+@pytest.mark.parametrize(
+    ("revision", "extra", "status"),
+    [
+        pytest.param(False, {}, 200, id="no-revision-no-fate-no-reason"),
+        pytest.param(False, REASON, 200, id="no-revision-with-a-reason"),
+        pytest.param(True, {"current_revision": ABANDON}, 200, id="abandon"),
+        pytest.param(True, {"current_revision": ABANDON, **REASON}, 200, id="abandon-and-reason"),
+        pytest.param(True, {"current_revision": MARK}, 202, id="mark"),
+        pytest.param(True, {"current_revision": MARKING, **REASON}, 202, id="mark-and-description"),
+    ],
+)
+def test_every_body_of_exit_the_screen_sends_is_accepted_by_the_discriminated_contract(
+    api: ContractClient, stage: Scene, revision: bool, extra: dict[str, Any], status: int
+) -> None:
+    # [US-4540] The bodies of ``exit-command.tsx``: the fate is sent only when the project holds a
+    # revision, the reason only when it is not blank, the description only when it is not empty. The
+    # branches of ``CurrentRevisionFate`` being apart (#3746), each is still accepted, and its
+    # answer read by the client of the contract.
+    if revision:
+        open_revision(api, stage)
+    sent: dict[str, Any] = {
+        "to_state": "abandoned",
+        "confirmed": True,
+        "lock_version": project_of(api, stage)["lock_version"],
+        **extra,
+    }
+    path = f"{PROJECTS}/{stage.project['project_id']}/exit"
+    answer = api.post(path, headers=stage.manager.headers, json=sent)
+    assert answer.status_code == status, answer.text
+
+
+@pytest.mark.requirement("WF-CYC-0090-A")
+def test_a_fate_that_mixes_the_two_branches_is_refused_with_its_pointer(
+    api: ContractClient, stage: Scene
+) -> None:
+    # [US-4540] A value satisfies one branch at most: an abandon that names a version is the
+    # abandon plus a property it does not declare, refused (the pointer carries the variant's tag,
+    # which the contract does not say: #6481).
+    open_revision(api, stage)
+    answer = leave(api, stage, current_revision={"action": "abandon", "version_name": "Clôture"})
+    assert answer.status_code == 422, answer.text
+    assert answer.json()["fields"][0]["pointer"].endswith("/version_name")
