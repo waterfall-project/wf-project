@@ -19,13 +19,21 @@ import { queryOfCall } from "@/test/queries";
 
 import ActualCostsPage, { generateMetadata } from "./page";
 
-const server = vi.hoisted((): { answers: FakeAnswers; clients: FakeClient[] } => ({
-  answers: {},
-  clients: [],
-}));
+const server = vi.hoisted(
+  (): { answers: FakeAnswers; clients: FakeClient[]; shared: boolean } => ({
+    answers: {},
+    clients: [],
+    // One client for every call of a render, so that a sequence of answers serves them in turn.
+    shared: false,
+  }),
+);
 
 vi.mock("@/api/server", () => ({
   serverClient: () => {
+    const [first] = server.clients;
+    if (server.shared && first !== undefined) {
+      return first;
+    }
     const client = fakeClient(server.answers);
     server.clients.push(client);
     return client;
@@ -109,7 +117,8 @@ async function costsAt(search: PageSearchParams = {}) {
 function queryOf(route: string): Record<string, string> {
   const calls = server.clients.flatMap((client) => client.calls);
   const [call, ...more] = calls.filter((each) => each.route === route);
-  expect(more).toEqual([]);
+  // The journal is read twice: its page, then the authors the filter offers (`limit=100`).
+  expect(route === IMPORTS ? more.length : more).toEqual(route === IMPORTS ? 1 : []);
   return queryOfCall(call?.query ?? []);
 }
 
@@ -117,6 +126,7 @@ beforeEach(() => {
   kept.grids = {};
   grids.costs = [];
   server.clients = [];
+  server.shared = false;
   server.answers = {
     "GET /me": "me",
     "GET /projects/{project_id}": "project",
@@ -344,6 +354,35 @@ describe("the screen of the actual costs", () => {
     });
     // The other, for the authors the filter offers: nothing narrows it.
     expect(calls).toContainEqual({ limit: "100" });
+  });
+
+  it("offers the same authors on every page of the journal, one whose imports are not on the page shown among them [WF-IHM-0130-A] [US-4620]", async () => {
+    const CAMILLE = "01926f3a-7c00-7000-8000-000000000301";
+    const ROBERT = "01926f3a-7c00-7000-8000-000000000302";
+    const journal = example("cost_imports") as { items: { actor: object }[]; meta: object };
+    const [first] = journal.items;
+    const by = (user_id: string, display_name: string) => ({
+      ...first,
+      actor: { kind: "user", user_id, display_name },
+    });
+    const answer = (items: unknown[]) => ({
+      body: JSON.stringify({ ...journal, items }),
+      type: "application/json",
+      status: 200 as const,
+    });
+    server.answers = {
+      ...server.answers,
+      // The page shown (the second) has Camille only; the journal unfiltered has Robert Durand too.
+      [IMPORTS]: [answer([by(CAMILLE, "Camille Martin")]), answer([by(CAMILLE, "Camille Martin"), by(ROBERT, "Robert Durand")])],
+    };
+    server.shared = true;
+    const markup = await costsAt({ imports_offset: "10", imports_actor_id: ROBERT });
+    const calls = server.clients
+      .flatMap((client) => client.calls)
+      .filter((call) => call.route === IMPORTS)
+      .map((call) => Object.fromEntries(call.query));
+    expect(calls).toContainEqual({ limit: "100" });
+    expect(text(markup)).toContain("Robert Durand");
   });
 
   it("says that the journal is not read when the API refuses its filters, and does not take the costs down [US-4620]", async () => {

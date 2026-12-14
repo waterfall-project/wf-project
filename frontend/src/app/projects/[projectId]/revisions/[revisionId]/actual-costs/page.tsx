@@ -178,13 +178,18 @@ function authorsOf(imports: readonly CostImport[]): ImportAuthor[] {
   return [...found.values()];
 }
 
-/** How many imports the unfiltered journal is read for the authors it offers, at most. */
+/**
+ * How many imports the journal is read for the authors it offers, at most: the contract serves no
+ * list of the authors of the imports, so the filter offers those of the newest hundred imports of
+ * the journal, unfiltered and unpaged, whatever page and filters the address asks. An author whose
+ * every import is older is not offered.
+ */
 const AUTHORS_READ = 100;
 
 /**
  * A page of the journal of the imports, from the place the address asks, sorted and filtered as it
  * asks, `meta.total` counting what the filters retain; and the authors the filter offers: those of
- * the page, or, when a filter narrows it, those of the journal unfiltered. Filters the API refuses
+ * the newest imports of the journal unfiltered (`AUTHORS_READ`), the same on every page. Filters the API refuses
  * (422) leave the journal unread, the sides said at their fields.
  */
 async function readImports(
@@ -213,11 +218,9 @@ async function readImports(
     readOrRefused("listCostImports", FILTERS_REFUSED, () =>
       read({ offset, size: query.size, filters, sort: query.sort }),
     ),
-    narrowed
-      ? readOrRefused("listCostImports", FILTERS_REFUSED, () =>
-          read({ offset: 0, size: AUTHORS_READ, filters: NO_IMPORT_FILTERS, sort: undefined }),
-        )
-      : undefined,
+    readOrRefused("listCostImports", FILTERS_REFUSED, () =>
+      read({ offset: 0, size: AUTHORS_READ, filters: NO_IMPORT_FILTERS, sort: undefined }),
+    ),
   ]);
   // The authors the filter offers: the journal unfiltered when the API answers it, else the page.
   const everyone = unfiltered?.kind === "read" ? unfiltered.data.items : undefined;
