@@ -73,6 +73,14 @@ la spécification :
 À reprendre au cadrage : le lot du menu d'EP-44 (US-4650/L2, #6328), qui offre le plan de charge et
 la projection de dépenses sous le reste à engager, se livre tel quel ; la page unique le reprendra.
 
+Reporté d'EP-38 le 2026-12-14 (décision de l'auteur), relevé à la revue locale d'US-4620/L2 ; à
+reprendre au cadrage, après la fusion d'EP-38 dans `main`, qui apporte le panneau de filtres :
+
+- #6499 — front : à 1280×720, le panneau de filtres du journal des imports de coûts ouvert,
+  l'en-tête de sa grille sort de la partie visible de l'`aside` (`actual-costs/page.tsx`) ; le
+  contenu reste atteignable en faisant défiler. La page unique des coûts décide de la place du
+  journal et de ses filtres (repliés, ou hauteur bornée).
+
 ## Conception
 
 À écrire au cadrage.

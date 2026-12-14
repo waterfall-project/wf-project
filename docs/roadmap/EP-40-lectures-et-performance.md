@@ -171,6 +171,14 @@ Reçu d'EP-30 à sa livraison, le 2026-12-07 (décision de l'auteur) — il y é
   gabarit y prend encore de 342 à 686 s selon le morceau (passages du 2026-12-07) ; avec #4859,
   même cause. L'entrée de `tools/queue-known.toml` reste jusque-là.
 
+Reporté d'EP-38 le 2026-12-14 (décision de l'auteur), relevé à la revue locale d'US-4490/L3 :
+
+- #6478 — back : le déplacement d'un rôle de ressource vers une autre catégorie recalcule, dans la
+  transaction de la requête, les structures de toutes les révisions courantes (`recalculate`,
+  `core/resource_settings/interface/resource_roles.py`) : environ 3,2 s sur le témoin au repos ;
+  la cause de l'instabilité #6309. À mesurer sur un jeu réaliste, puis borner : recalcul ciblé
+  sur les révisions qui portent le rôle, ou hors de la transaction de la requête.
+
 ## Conception
 
 À écrire au cadrage.
