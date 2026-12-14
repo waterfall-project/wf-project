@@ -780,7 +780,7 @@ d'une vue à l'autre, **afin de** retrouver un projet ou un rôle à la même pl
 
 ## US-4540 — Les deux compositions de la sortie d'un projet ne sont plus ambiguës
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — forme du contrat (#3746)
 - **opérations** : `exitProject`
 - **issue** : #6237
