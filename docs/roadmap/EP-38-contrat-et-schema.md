@@ -307,6 +307,45 @@ fusionné :
 - #6402 — roadmap : le dernier critère d'US-4530 nommait `fromExample`, qui ne lit que des refus
   (revue d'US-4530/L2) — critère reformulé ici, sans code.
 
+Constats des revues locales du 2026-12-13 et du 2026-12-14, tranchés le 2026-12-14 (décision de
+l'auteur) ; trois lots ajoutés, sonnet : US-4480b #6505 (deux refus du service corrigés), US-4520b
+#6506 (ménage du back, du contrat et des outils) et US-4610b #6507 (ménage du front), ces deux
+derniers après US-4610 :
+
+- #6479 — contrat : `max_length` déclaré dans `ProblemParams` — US-4470/L2 #6250 ;
+- #6480 — test : le balayage des `VALUE_TOO_LONG` — US-4470/L2 #6250 ;
+- #6491 — back : un `Content-Length` aux chiffres non ASCII lève dans `_bounded` et l'avatar —
+  US-4480b #6505 ;
+- #6481 — back : le pointeur du refus d'une propriété non déclarée de `CurrentRevisionFate` porte
+  le tag de la variante ; le service s'aligne sur le contrat — US-4480b #6505 ;
+- #6474, #6475, #6482, #6484, #6488, #6502, #6399 — mineurs du back, du contrat, des outils et de
+  la documentation — US-4520b #6506 ;
+- #6493, #6490, #6494, #6500, #6503, #6504 — mineurs du front, dont « Ré-empiler » offert pour une
+  disposition sans tâche inscrite — US-4610b #6507 ;
+- #6478 — performance : le déplacement d'un rôle de ressource recalcule toutes les révisions
+  courantes dans la requête (cause de #6309) — reporté → EP-40 ;
+- #6499 — front : l'en-tête du journal des imports de coûts sort de l'`aside` à 1280×720, filtres
+  ouverts — reporté → EP-46, qui refond la page des coûts ;
+- #6496 — back : `core/exchanges/interface/imports.py` à 976 lignes — fermé : la garde de
+  `make sources` fera découper le fichier par le prochain lot qui le touche ;
+- #6401, #6410 — les tests de v0.3.0 et les motifs de `tools/migrations-known.toml` : sans lot,
+  ils se ferment quand la dernière version publiée porte US-4560 ;
+- #6495 — les colonnes conservées que l'adresse nomme restent affichées quand un filtre ne retient
+  aucune ligne, sans changement du contrat (US-4620/L2) : décision du livreur confirmée.
+
+Blocage de la file d'`epic/EP-38` du 2026-12-14, relevé par US-4480b, tranché le même jour (décision
+de l'auteur) ; un lot ajouté, US-4580b #6517, sonnet, sans dépendance, lancé avant tout autre :
+
+- #6510 — outil : `timelines-revision-service.spec.ts`, ajouté par US-4580, n'a pas son entrée dans
+  `tools/e2e-service-durations.json` ; `tools / check` est rouge pour toute pull request qui le
+  fait tourner — US-4580b #6517. Le trou de la file (la famille `tools` ne se réveille pas sur
+  `frontend/e2e/`) est reporté à EP-36, #6518, US-4830/L2 ;
+- #6511 — back : `isdigit()` puis `int()` hors des en-têtes — US-4520b #6506 ;
+- #6512 — test : les routes d'appoint du test du `Content-Length` illisible recopient les chemins
+  du contrat — US-4520b #6506 ;
+- #6513 — test : le garde de `VARIANT_TAGS` ne voit pas une union discriminée sous le premier
+  niveau du corps — US-4520b #6506.
+
 ## Conception
 
 Écrite au cadrage du 2026-12-11. EP-38 ne construit aucun module : il resserre le contrat, le schéma
@@ -368,12 +407,12 @@ une seconde transaction (`docs/dev/sql.md`), et toute migration se défait.
 | `estimate_line` | `payment_delay_days` entre 0 et 3 650 | US-4470 |
 | `project`, `revision`, `task`, `risk` | `description` et `mitigation_notes` bornées à 10 000, motifs à 1 000 | US-4470 |
 | toutes les tables qui portent un compteur | `lock_version`, `contributors_lock_version`, `work_breakdown_lock_version` : valeur par défaut `1` ; `counted()` reste `>= 0`, les lignes existantes ne changent pas | US-4560 |
-| `node` | une ligne de devis a un parent ; `parent_id <> id` | US-4570 |
+| `node` | `parent_id <> id` ; « une ligne de devis a un parent » abandonné (décision de l'auteur du 2026-12-14, #6240 : la fusion d'un différentiel crée ses nœuds sans parent puis les range, et une contrainte `CHECK` ne se diffère pas) | US-4570 |
 | `revision` | `is_reference` seulement sur une révision marquée ; `inflation_rate` et `win_probability` bornés comme au contrat | US-4570 |
 | `import_report` | `period_from <= period_to` | US-4570 |
 | `revision_rate` | clé étrangère `cost_category_id` vers `cost_category`, `RESTRICT` : une catégorie se désactive et ne se supprime pas (WF-REF-0010 ; aucune opération du contrat ni droit `DELETE` du rôle du service, vérifié au cadrage) | US-4570 |
 | `paste_plan` | clé `(project_id, structure_id)` vers la structure, `CASCADE`, sur le modèle d'`import_report` (`0041`) | US-4570 |
-| rôle du service | retrait de `UPDATE` sur `installation` | US-4570 |
+| rôle du service | `UPDATE` sur `installation` limité à la colonne `avatar_max_bytes`, que `set_avatar_max_bytes` écrit au démarrage et au chargement du témoin (décision de l'auteur du 2026-12-14, #6240) | US-4570 |
 | `org_node` | `rank` entier, positif, unique par parent (un index pour les racines), initialisé par libellé puis identifiant | US-4590 |
 | `user_account` | `avatar_version` entier, 0 par défaut, avancé à chaque écriture et retrait de l'avatar | US-4600 |
 
@@ -865,21 +904,22 @@ installation qui garde ses données.
 
 **Critères d'acceptation.**
 
-- propre à l'US : `node` exige un parent pour une ligne de devis et refuse d'être son propre
-  parent ; `revision` lie `is_reference` à son état et borne `inflation_rate` et
+- propre à l'US : `node` refuse d'être son propre parent ; `revision` lie `is_reference` à son état et borne `inflation_rate` et
   `win_probability` ; `import_report` ordonne sa période (DON-07) ;
 - propre à l'US : chaque colonne `_id` sans clé étrangère en reçoit une, ou sa raison écrite dans
   « Conception » : `revision_rate.cost_category_id`, `import_report.task_id` et `upload_id`,
   `paste_plan.structure_id` et `target_node_id`, les identifiants recopiés des images d'une
   révision (DON-09) ;
-- propre à l'US : le rôle du service n'a plus `UPDATE` sur `installation` ; le commentaire et la
-  docstring qui disaient cet usage sont corrigés (DON-14) ;
+- propre à l'US : le rôle du service n'a plus `UPDATE` sur `installation` que pour la colonne
+  `avatar_max_bytes` ; le commentaire et la docstring disent ce seul usage (DON-14) ;
 - propre à l'US : chaque contrainte se pose `NOT VALID` puis se valide, a un test qui la viole, et
   la migration se défait ;
 - propre à l'US : les migrations passent sur une base chargée du témoin.
 
 **Hors périmètre.** Les clés composites qui nomment le projet (DON-08, BPR-11) — abandonnées
-(décision de l'auteur du 2026-12-11). Le droit `DELETE` sur `import_report`, que la purge d'EP-13
+(décision de l'auteur du 2026-12-11). Le parent exigé d'une ligne de devis — abandonné : la fusion
+d'un différentiel crée ses nœuds sans parent avant de les ranger (décision de l'auteur du
+2026-12-14, #6240). Le droit `DELETE` sur `import_report`, que la purge d'EP-13
 emploie désormais. Les bornes de longueur, posées par US-4470.
 
 ---
