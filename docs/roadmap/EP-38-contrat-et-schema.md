@@ -333,6 +333,19 @@ derniers après US-4610 :
 - #6495 — les colonnes conservées que l'adresse nomme restent affichées quand un filtre ne retient
   aucune ligne, sans changement du contrat (US-4620/L2) : décision du livreur confirmée.
 
+Blocage de la file d'`epic/EP-38` du 2026-12-14, relevé par US-4480b, tranché le même jour (décision
+de l'auteur) ; un lot ajouté, US-4580b #6517, sonnet, sans dépendance, lancé avant tout autre :
+
+- #6510 — outil : `timelines-revision-service.spec.ts`, ajouté par US-4580, n'a pas son entrée dans
+  `tools/e2e-service-durations.json` ; `tools / check` est rouge pour toute pull request qui le
+  fait tourner — US-4580b #6517. Le trou de la file (la famille `tools` ne se réveille pas sur
+  `frontend/e2e/`) est reporté à EP-36, #6518, US-4830/L2 ;
+- #6511 — back : `isdigit()` puis `int()` hors des en-têtes — US-4520b #6506 ;
+- #6512 — test : les routes d'appoint du test du `Content-Length` illisible recopient les chemins
+  du contrat — US-4520b #6506 ;
+- #6513 — test : le garde de `VARIANT_TAGS` ne voit pas une union discriminée sous le premier
+  niveau du corps — US-4520b #6506.
+
 ## Conception
 
 Écrite au cadrage du 2026-12-11. EP-38 ne construit aucun module : il resserre le contrat, le schéma
