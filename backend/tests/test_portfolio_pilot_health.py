@@ -293,7 +293,7 @@ def test_the_signals_come_by_project_label_in_code_points_then_identifier(
 def test_two_projects_of_the_same_label_come_by_identifier(
     api: ContractClient, fabrics: Portfolio, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Propre à l'US (#4507): the identifier breaks a tie of labels, the codes being distinct. The
+    # Propre à l'US (#4507) : the identifier breaks a tie of labels, the codes being distinct. The
     # projects reach the view in the order contrary to their identifiers (the reading of the
     # states is given reversed), so that a tie left to the order of reading comes out otherwise
     # than one broken by the identifier.
