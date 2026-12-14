@@ -404,6 +404,30 @@ describe("the avatar of the account", () => {
     expect(sent(client, "PUT /me/avatar")).toHaveLength(1);
   });
 
+  it("tells an image the API cannot decode, its refusal pointing at the whole body by /body [US-4500]", async () => {
+    // The whole body refused is designated by `/body`, as any refusal by field: the form says it
+    // by the sentence of its code, with no case of its own for the pointer (CTA-06).
+    serve({
+      "PUT /me/avatar": {
+        problem: {
+          code: "VALIDATION_FAILED",
+          status: 422,
+          fields: [{ pointer: "/body", code: "VALIDATION_FAILED" }],
+        },
+      },
+    });
+    render(inFrench(<AvatarForm hasAvatar={false} maxBytes={MAX_BYTES} />));
+    await userEvent.upload(
+      screen.getByLabelText("Image PNG ou JPEG"),
+      new File([PNG], "camille.png", { type: "image/png" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Déposer l’image" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      CATALOGUES.fr.errors.VALIDATION_FAILED,
+    );
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it("tells an image the API finds too large", async () => {
     serve({ "PUT /me/avatar": { problem: { code: "FILE_TOO_LARGE", status: 413 } } });
     render(inFrench(<AvatarForm hasAvatar={false} maxBytes={MAX_BYTES} />));
