@@ -8,7 +8,11 @@ project's do (``revision``); the period of an import is ordered (``import_report
 category of a rate of a revision, which refuses — a category is deactivated, never deleted
 (WF-REF-0010) —; the structure a plan of a paste aims at, with its project, which the plan follows
 (``CASCADE``), as an import does (``0041``), the plans of a structure gone deleted before
-(``0070``). Every row the service writes holds them already.
+(``0070``). Every row the service writes holds them already. And the role of the service updates
+in ``installation`` the bound of the avatars alone (DON-14): ``0002`` granted it ``UPDATE`` on the
+whole row, of which the service writes that one column, by ``set_avatar_max_bytes``, when the
+witness is loaded (#3965) — the bootstrap, which writes it too, runs as the owner —; an ``UPDATE``
+on a column is enough to lock the row (``SELECT … FOR UPDATE``).
 
 ``node`` and ``revision_rate`` are partitioned by project, and ``paste_plan`` names a partitioned
 table: a constraint posed on the parent reaches each partition, those of the reserve included
@@ -27,7 +31,9 @@ stays open — a backup, an export —, its demand in the queue would hold every
 after it. Each step runs again if a later one stopped: the version stays ``0070`` until the last,
 and a constraint a stopped run posed is dropped and posed again.
 
-The descent drops the constraints, in one transaction.
+The right is restricted in the transaction that stamps the version, after the last validation.
+The descent drops the constraints and gives the role of the service back its ``UPDATE`` on the whole
+row, as ``0002`` granted it, in one transaction.
 """
 
 import logging
@@ -72,6 +78,29 @@ KEYS: tuple[tuple[str, list[str], str, list[str], str], ...] = (
         "CASCADE",
     ),
 )
+# The role of the service updates in the row of the installation the bound of the avatars alone; the
+# descent gives it back the whole row (``0002``). Revoked on the table, an ``UPDATE`` is revoked on
+# each of its columns too: whatever the role held, it holds after either what the statement grants.
+UPDATE_OF_THE_BOUND_ALONE = """
+DO $$
+DECLARE
+    service text := current_database() || '_service';
+BEGIN
+    EXECUTE format('REVOKE UPDATE ON installation FROM %I', service);
+    EXECUTE format('GRANT UPDATE (avatar_max_bytes) ON installation TO %I', service);
+END
+$$
+"""
+UPDATE_OF_THE_ROW = """
+DO $$
+DECLARE
+    service text := current_database() || '_service';
+BEGIN
+    EXECUTE format('REVOKE UPDATE ON installation FROM %I', service);
+    EXECUTE format('GRANT UPDATE ON installation TO %I', service);
+END
+$$
+"""
 # How long a step that takes the exclusive lock of a table waits for it, the readings and writings
 # queued behind it all the while; and the pause before it tries again.
 LOCK_WAIT = "500ms"
@@ -163,17 +192,22 @@ def _locking_briefly(table: str) -> None:
 
 
 def upgrade() -> None:
-    """Pose each constraint ``NOT VALID``, table by table, then validate it out of a transaction."""
+    """Pose each constraint ``NOT VALID``, table by table, then validate it out of a transaction.
+
+    Last, restrict the update of the row of the installation to the bound of the avatars.
+    """
     context = op.get_context()
     for table, names in _constraints().items():
         _locking_briefly(table)
         with context.autocommit_block():
             for name in names:
                 op.execute(f"ALTER TABLE {table} VALIDATE CONSTRAINT {name}")
+    op.execute(UPDATE_OF_THE_BOUND_ALONE)
 
 
 def downgrade() -> None:
-    """Drop the constraints; no row is lost."""
+    """Give back the update of the whole row of the installation; drop the constraints."""
+    op.execute(UPDATE_OF_THE_ROW)
     for table, names in reversed(_constraints().items()):
         for name in reversed(names):
             op.drop_constraint(op.f(name), table)

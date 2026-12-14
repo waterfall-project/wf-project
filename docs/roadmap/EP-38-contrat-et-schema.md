@@ -881,7 +881,7 @@ installation qui garde ses données.
 
 ## US-4570 — La base tient les invariants simples, et le rôle du service n'a que les droits qu'il emploie
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — schéma de la base (#4469)
 - **opérations** : aucune
 - **issue** : #6240

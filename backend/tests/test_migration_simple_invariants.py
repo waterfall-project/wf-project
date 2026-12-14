@@ -6,20 +6,25 @@ A correction of the schema, which no requirement states: the tests cite the stor
 is posed ``NOT VALID``, then validated apart, on the rows that exist, the partitions of a project
 included; a row that breaks one stops the migration, which runs again once it is gone; the descent
 drops them; and the witness, loaded, holds them all. That each refuses the row that breaks it is
-tried in the tests of the constraints of its table.
+tried in the tests of the constraints of its table. The role of the service updates the bound of
+the avatars alone in the row of the installation, which is all the bootstrap and the loading of
+the witness write there; the descent gives it back the whole row (DON-14).
 """
 
-from typing import TYPE_CHECKING
+import re
+from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
 import pytest
 from estimate_support import rate_row, write_reference
+from installed_reference import install
 from migrations_support import partition_parts
 from planning_support import node_row
 from project_rows import AT, insert_project, insert_revision, insert_structure
-from sqlalchemy import delete, func, insert, select, text
-from sqlalchemy.exc import IntegrityError
-from support import raw_account
+from psycopg.errors import InsufficientPrivilege
+from sqlalchemy import delete, event, func, insert, select, text, update
+from sqlalchemy.exc import IntegrityError, ProgrammingError
+from support import WITNESS, raw_account, service_role
 
 from waterfall.core.estimate.tables import RevisionRate
 from waterfall.core.history.tables import PastePlan
@@ -27,10 +32,18 @@ from waterfall.core.planning.tables import Node
 from waterfall.core.revisions.tables import CostStructure
 from waterfall.core.users.tables import UserAccount
 from waterfall.migrations.runner import downgrade, upgrade
+from waterfall.platform.audit import Act
+from waterfall.platform.database import utc_now
+from waterfall.platform.installation import THE_ROW, Installation, set_avatar_max_bytes
+from waterfall.witness import installation
+from waterfall.witness.description import Witness
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from sqlalchemy import Engine
     from sqlalchemy.engine import Connection
+    from sqlalchemy.orm import Session
 
     from waterfall.platform.database import Database
 
@@ -49,6 +62,39 @@ CONSTRAINTS = text(
     "SELECT conrelid::regclass::text, conname, convalidated FROM pg_constraint "
     "WHERE conname = ANY(:names)"
 )
+
+
+# The columns of the row of the installation the role of the service may not update.
+NOT_UPDATED = sorted(
+    column.name for column in Installation.__table__.columns if column.name != "avatar_max_bytes"
+)
+# The rights on the installation, the row's and each column's, as the catalogue keeps them.
+RIGHTS = text(
+    "SELECT attname, attacl::text, relacl::text FROM pg_attribute "
+    "JOIN pg_class ON pg_class.oid = attrelid "
+    "WHERE attrelid = 'installation'::regclass AND attnum > 0 AND NOT attisdropped"
+)
+# The columns of the installation a role may update, by the row or by the column.
+UPDATED_BY = text(
+    "SELECT attname FROM pg_attribute WHERE attrelid = 'installation'::regclass AND attnum > 0 "
+    "AND NOT attisdropped AND has_column_privilege(:role, attrelid, attnum, 'UPDATE')"
+)
+
+
+def installation_rights(engine: Engine) -> list[tuple[Any, ...]]:
+    """Give the rights the catalogue keeps on the row of the installation and on each column."""
+    with engine.connect() as connection:
+        return sorted(tuple(row) for row in connection.execute(RIGHTS))
+
+
+def updated_by_the_service(engine: Engine) -> tuple[bool, set[str]]:
+    """Tell whether the service updates the whole row of the installation, and which columns."""
+    role = service_role(engine.url)
+    with engine.connect() as connection:
+        whole = connection.execute(
+            text("SELECT has_table_privilege(:role, 'installation', 'UPDATE')"), {"role": role}
+        ).scalar_one()
+        return whole, set(connection.scalars(UPDATED_BY, {"role": role}))
 
 
 def constraints(engine: Engine) -> dict[tuple[str, str], bool]:
@@ -102,6 +148,9 @@ def test_the_constraints_are_validated_on_the_rows_that_exist_and_the_descent_dr
     # tables and on each partition of a project of before, alike those of a project of after; a
     # plan of a structure gone is deleted first (0070), a plan follows its structure (CASCADE).
     upgrade(empty_engine, "0069")
+    rights_before = installation_rights(empty_engine)
+    columns = {column.name for column in Installation.__table__.columns}
+    assert updated_by_the_service(empty_engine) == (True, columns)
     project, created, revision, structure, amendment, author = (uuid4() for _ in range(6))
     with empty_engine.begin() as connection:
         connection.execute(insert_project(id=project))
@@ -124,6 +173,8 @@ def test_the_constraints_are_validated_on_the_rows_that_exist_and_the_descent_dr
         plan(connection, project, (revision, uuid4(), node, author))
     upgrade(empty_engine)
     assert plans(empty_engine) == {kept, following}
+    # The service updates the bound of the avatars alone (DON-14).
+    assert updated_by_the_service(empty_engine) == (False, {"avatar_max_bytes"})
     found = constraints(empty_engine)
     assert {(table, name) for (table, name) in found if table in POSED.values()} == {
         (table, name) for name, table in POSED.items()
@@ -140,6 +191,8 @@ def test_the_constraints_are_validated_on_the_rows_that_exist_and_the_descent_dr
     assert plans(empty_engine) == {kept}
     downgrade(empty_engine, "0069")
     assert constraints(empty_engine) == {}
+    # The descent gives back the rights on the installation as they were, to the letter.
+    assert installation_rights(empty_engine) == rights_before
     with empty_engine.begin() as connection:
         connection.execute(insert(RevisionRate).values(**rate_row(project, revision, uuid4())))
 
@@ -148,8 +201,9 @@ def test_the_constraints_are_validated_on_the_rows_that_exist_and_the_descent_dr
 def test_a_row_that_breaks_a_constraint_stops_the_migration_which_runs_again_once_it_is_gone(
     empty_engine: Engine,
 ) -> None:
-    # [US-4570] the validation names the constraint broken, the version stays before 0071; the
-    # constraint posed not valid by the run stopped is posed again by the next, which goes through.
+    # [US-4570] the validation names the constraint broken, the version stays before 0071, the
+    # service still updating the whole row of the installation; the constraint posed not valid by
+    # the run stopped is posed again by the next, which goes through.
     upgrade(empty_engine, "0070")
     project, revision, structure = uuid4(), uuid4(), uuid4()
     with empty_engine.begin() as connection:
@@ -169,6 +223,7 @@ def test_a_row_that_breaks_a_constraint_stops_the_migration_which_runs_again_onc
         version = connection.execute(text("SELECT version_num FROM alembic_version"))
         assert version.scalar_one() == "0070"
     assert constraints(empty_engine)[("node", "ck_node_parent_not_self")] is False
+    assert updated_by_the_service(empty_engine)[0] is True
     with empty_engine.begin() as connection:
         connection.execute(delete(Node).where(Node.id == node_id))
     upgrade(empty_engine)
@@ -178,15 +233,92 @@ def test_a_row_that_breaks_a_constraint_stops_the_migration_which_runs_again_onc
 
 @pytest.mark.story("US-4570")
 def test_the_migrations_go_through_on_a_database_the_witness_is_loaded_on(
-    witness: Database, owner: Engine
+    witness_loaded: Database, owner: Engine
 ) -> None:
-    # [US-4570] the witness — twelve projects, their partitions, marked revisions, rates, lines —
-    # holds every constraint: they are dropped, then posed and validated on its rows again.
+    # [US-4570] the witness — twelve projects, their partitions, marked revisions, rates, lines —,
+    # loaded by its command as the service, which updates the bound of the avatars alone, holds
+    # every constraint: they are dropped, then posed and validated on its rows again. Loaded in the
+    # test, not copied from the template: the role of the service a copy is named after does not
+    # exist (``witness_template``), and the migration grants it its right on the installation.
     downgrade(owner, "0069")
     assert constraints(owner) == {}
+    assert updated_by_the_service(owner)[0] is True
     upgrade(owner)
     found = constraints(owner)
     assert len(found) > len(POSED)
     assert all(found.values())
     assert invalid(owner) == 0
-    del witness
+    assert updated_by_the_service(owner) == (False, {"avatar_max_bytes"})
+    del witness_loaded
+
+
+def statements_of(database: Database, write: Callable[[Session], object]) -> list[str]:
+    """Run ``write`` in a transaction of the service; give the statements it sent."""
+    sent: list[str] = []
+
+    def kept(*arguments: Any) -> None:
+        sent.append(str(arguments[2]))
+
+    event.listen(database.engine, "before_cursor_execute", kept)
+    try:
+        with database.transaction() as session:
+            write(session)
+    finally:
+        event.remove(database.engine, "before_cursor_execute", kept)
+    return sent
+
+
+def row_of_the_installation(owner: Engine) -> dict[str, Any]:
+    """Read the row of the installation, as the owner."""
+    with owner.connect() as connection:
+        found = connection.execute(select(Installation.__table__).where(Installation.id == THE_ROW))
+        return dict(found.mappings().one())
+
+
+def bound_as_the_bootstrap(session: Session) -> object:
+    """Write the bound of the avatars as each run of the bootstrap does, from its settings."""
+    return set_avatar_max_bytes(session, 1024**2)
+
+
+def bound_as_the_witness(session: Session) -> object:
+    """Write the bound of the avatars as the loading of the witness does."""
+    return installation.load(session, Witness(WITNESS, Act(None, utc_now())))
+
+
+@pytest.mark.story("US-4570")
+@pytest.mark.parametrize("write", [bound_as_the_bootstrap, bound_as_the_witness])
+def test_the_bootstrap_and_the_witness_write_the_bound_of_the_avatars_alone_as_the_service(
+    database: Database, owner: Engine, write: Callable[[Session], object]
+) -> None:
+    # [US-4570] the bound is written by ``set_avatar_max_bytes``, which the bootstrap runs at each
+    # run (as the owner) and the loading of the witness (as the service): under the service's
+    # right on that column alone, it locks the row, then updates the bound and nothing else.
+    install(owner)
+    before = row_of_the_installation(owner)
+    sent = statements_of(database, write)
+    after = row_of_the_installation(owner)
+    assert after["avatar_max_bytes"] != before["avatar_max_bytes"]
+    assert {**after, "avatar_max_bytes": before["avatar_max_bytes"]} == before
+    assert any("FOR UPDATE" in statement for statement in sent)
+    updates = [statement for statement in sent if statement.startswith("UPDATE installation")]
+    assert [re.findall(r"(\w+)=%", statement.split(" WHERE ")[0]) for statement in updates] == [
+        ["avatar_max_bytes"]
+    ]
+
+
+@pytest.mark.story("US-4570")
+@pytest.mark.parametrize("column", NOT_UPDATED)
+def test_the_service_may_update_no_other_column_of_the_installation(
+    database: Database, owner: Engine, column: str
+) -> None:
+    # [US-4570] DON-14: the right to update the row of the installation was withdrawn from the
+    # role of the service but for the bound of the avatars.
+    install(owner)
+    # The column set to itself: the value matters not, the right does.
+    itself = {column: Installation.__table__.c[column]}
+    with pytest.raises(ProgrammingError) as refused, database.engine.begin() as connection:
+        connection.execute(update(Installation).values(itself))
+    assert isinstance(refused.value.orig, InsufficientPrivilege), refused.value
+    with database.engine.begin() as connection:
+        updated = connection.execute(text("UPDATE installation SET avatar_max_bytes = 1024"))
+        assert updated.rowcount == 1
