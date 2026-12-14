@@ -85,6 +85,7 @@ vi.mock("next/headers", () => ({
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const PATHNAME = `/projects/${PROJECT}/revisions/${REVISION}/actual-costs`;
+const CAMILLE = "01926f3a-7c00-7000-8000-000000000301";
 const COMMAND = "01926f3a-7c00-7000-8000-000000000801";
 const NOT_FOUND = { problem: { code: "NOT_FOUND", status: 404 } } as const;
 const BANNER = '<section aria-label="Reading context"';
@@ -356,33 +357,24 @@ describe("the screen of the actual costs", () => {
     expect(calls).toContainEqual({ limit: "100" });
   });
 
-  it("offers the same authors on every page of the journal, one whose imports are not on the page shown among them [WF-IHM-0130-A] [US-4620]", async () => {
-    const CAMILLE = "01926f3a-7c00-7000-8000-000000000301";
-    const ROBERT = "01926f3a-7c00-7000-8000-000000000302";
-    const journal = example("cost_imports") as { items: { actor: object }[]; meta: object };
-    const [first] = journal.items;
-    const by = (user_id: string, display_name: string) => ({
-      ...first,
-      actor: { kind: "user", user_id, display_name },
-    });
-    const answer = (items: unknown[]) => ({
-      body: JSON.stringify({ ...journal, items }),
-      type: "application/json",
-      status: 200 as const,
-    });
+  it("offers the same authors on every page of the journal, the author of imports not on the page shown among them [WF-IHM-0130-A] [US-4620]", async () => {
     server.answers = {
       ...server.answers,
-      // The page shown (the second) has Camille only; the journal unfiltered has Robert Durand too.
-      [IMPORTS]: [answer([by(CAMILLE, "Camille Martin")]), answer([by(CAMILLE, "Camille Martin"), by(ROBERT, "Robert Durand")])],
+      // The page shown, the second, has no import; the journal read for the authors has five.
+      [IMPORTS]: [
+        { example: "cost_imports_beyond", status: 200 },
+        { example: "cost_imports", status: 200 },
+      ],
     };
     server.shared = true;
-    const markup = await costsAt({ imports_offset: "10", imports_actor_id: ROBERT });
+    const markup = await costsAt({ imports_offset: "12", imports_actor_id: CAMILLE });
     const calls = server.clients
       .flatMap((client) => client.calls)
       .filter((call) => call.route === IMPORTS)
       .map((call) => Object.fromEntries(call.query));
     expect(calls).toContainEqual({ limit: "100" });
-    expect(text(markup)).toContain("Robert Durand");
+    expect(markup).toContain("Camille Martin</option>");
+    expect(markup).not.toContain("Unknown account</option>");
   });
 
   it("says that the journal is not read when the API refuses its filters, and does not take the costs down [US-4620]", async () => {

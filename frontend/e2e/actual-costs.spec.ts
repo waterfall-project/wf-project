@@ -307,6 +307,12 @@ test("keeps the filters and the sort of the three tables in the address, that th
   await journal.getByRole("columnheader", { name: "Rejetées" }).getByRole("button").click();
   await expect(page).toHaveURL(/imports_sort_by=rejected_count/);
   await openFilters(page, journal);
+  // The panel opened, the header of the grid and the first and the last of its fields stand in the
+  // window, not only in their aside (défaut n° 13 de `typescript.md`).
+  await expect(journal.getByRole("columnheader", { name: "Rejetées" })).toBeInViewport();
+  await expect(journal.getByRole("combobox", { name: "Par" })).toBeInViewport();
+  await expect(journal.getByRole("textbox", { name: "Rejetées, du" })).toBeInViewport();
+  await expect(journal.getByRole("textbox", { name: "Rejetées, au" })).toBeInViewport();
   await journal.getByRole("textbox", { name: "Rejetées, du" }).fill("10");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/imports_rejected_count_min=10/);
