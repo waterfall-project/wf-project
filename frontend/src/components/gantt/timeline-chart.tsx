@@ -419,6 +419,13 @@ function Frieze({
   const say = (text: string) => {
     setMessage((last) => ({ text, count: (last?.count ?? 0) + 1 }));
   };
+  // A lane kept for a key that designates no inscribed task — a node identifier kept before 1.6.0,
+  // a task taken out — designates nothing: it is left out of what a colour writes, as it is of what
+  // a move writes, so that the unknown key disappears at the next write (US-4580).
+  const placedKnown =
+    placed === undefined
+      ? undefined
+      : Object.fromEntries(Object.entries(placed).filter(([id]) => inscribed.has(id)));
   const colouring = useColours({
     colors: coloured,
     setColors: setColoured,
@@ -427,7 +434,7 @@ function Frieze({
     active,
     say,
     record: writer.record,
-    lanes: placed,
+    lanes: placedKnown,
   });
   const { shown, selected, select, toggle } = colouring;
   // Scroll the axis to bring a rectangle into the frame, so that the focus stays seen.

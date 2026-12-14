@@ -86,7 +86,7 @@ from waterfall.api import (
     workload,
 )
 from waterfall.api.maintenance import MaintenanceMiddleware
-from waterfall.api.middleware import CorrelationMiddleware
+from waterfall.api.middleware import BodyBoundMiddleware, CorrelationMiddleware
 from waterfall.api.problems import install_problem_handlers
 from waterfall.api.status import StatusSources
 from waterfall.core.costs import interface as costs_interface
@@ -163,8 +163,11 @@ def create_app(
     )
     # An application served without its lifespan (tests) closes them when it is collected.
     weakref.finalize(app, observed.close)
-    # Added first, run second: a refusal in maintenance carries the correlation of its request.
+    # Added first, run last: a refusal in maintenance, or of a body too large, carries the
+    # correlation of its request; a body too large is refused before the platform is asked whether
+    # it is held, and before any route authenticates its caller (US-4480).
     app.add_middleware(MaintenanceMiddleware, maintenance=services.maintenance)
+    app.add_middleware(BodyBoundMiddleware)
     app.add_middleware(CorrelationMiddleware, metrics=observed.requests)
     install_problem_handlers(app)
     app.state.services = services
