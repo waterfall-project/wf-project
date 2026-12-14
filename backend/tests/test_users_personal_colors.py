@@ -1,10 +1,12 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""The colour of a task of a timeline, a preference of display of the person alone (US-4300/L2).
+"""The colour and the lane of a task of a timeline, preferences of display of the person alone.
 
 Kept by timeline in ``display_preferences`` (``TimelinePreferences.colors``): a colour ``#rrggbb``
-in lower case by ``node_id``, sixty-four at most; what the contract refuses is refused by 422,
-nothing being written. The helpers are those of ``test_users_personal.py``.
+in lower case, sixty-four at most (US-4300/L2). Since contract 1.6.0 (US-4580) the keys of the
+lanes and of the colours are the lineage (``lineage_id``) of the task, not its node; what the
+contract refuses is refused by 422, nothing being written. The helpers are those of
+``test_users_personal.py``.
 """
 
 from typing import TYPE_CHECKING
@@ -139,20 +141,28 @@ def test_a_layout_and_colours_kept_by_lineage_are_accepted_without_the_lineage_b
     assert response.status_code == 200, response.text
     assert response.json() == sent
     assert preferences_of(database, user_id) == sent
+    read = api.get(ME, headers=headers)
+    assert read.status_code == 200, read.text
+    assert read.json()["display_preferences"] == sent
 
 
 @pytest.mark.requirement("WF-PLA-0140-A")
 @pytest.mark.story("US-4580")
+@pytest.mark.parametrize("field_name", ["lanes", "colors"])
 def test_a_key_out_of_the_format_of_an_identifier_is_refused_as_before_and_nothing_is_written(
-    api: ContractClient, database: Database, realm: TestRealm
+    api: ContractClient, database: Database, realm: TestRealm, field_name: str
 ) -> None:
     held = {"timelines": {"t1": {"lanes": {LINEAGE: 1}}}}
     user_id, headers = person(database, realm, display_preferences=held)
-    sent = {"timelines": {"t1": {"lanes": {LINEAGE + "x" * 29: 0}}}}
+    value = 0 if field_name == "lanes" else "#0a1b2c"
+    sent = {"timelines": {"t1": {"lanes": {}, field_name: {LINEAGE + "x" * 29: value}}}}
     response = api.patch(PREFERENCES, headers=headers, json=sent)
     assert refusal(response)[:2] == (422, "VALIDATION_FAILED")
     [field] = refusal(response)[2]
-    assert (field["pointer"], field["code"]) == ("/timelines/t1/lanes", "VALUE_TOO_LONG")
+    assert (field["pointer"], field["code"]) == (
+        f"/timelines/t1/{field_name}",
+        "VALUE_TOO_LONG",
+    )
     assert preferences_of(database, user_id) == held
 
 
