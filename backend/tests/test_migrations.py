@@ -399,7 +399,8 @@ SERVICE_RIGHTS: dict[str, set[str]] = {
     # Read by getInstallation; its bound of the avatars alone updated, by the loading of the
     # witness, which runs as the service (#3965) — a grant on that column, which
     # test_migration_simple_invariants.py checks (US-4570); no operation changes it; its row
-    # inserted by the bootstrap, as the owner (US-0420, #701); never deleted: it is the installation.
+    # inserted by the bootstrap, as the owner (US-0420, #701); never deleted: it is the
+    # installation.
     "installation": {"SELECT"},
     # Created, read, changed, deactivated; never deleted (WF-DAT-0080).
     "user_account": {"SELECT", "INSERT", "UPDATE"},
