@@ -605,7 +605,7 @@ modèles locaux.
 
 ## US-4480 — Un corps JSON trop grand est refusé par 413
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — borne des entrées (CTC-03, #4464)
 - **opérations** : `previewPaste`, et toute écriture qui porte un corps JSON
 - **issue** : #6231

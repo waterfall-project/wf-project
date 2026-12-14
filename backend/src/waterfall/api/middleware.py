@@ -3,7 +3,8 @@
 """The correlation of a request: its identifier, bound to its logs, handed back in a header.
 
 The request is counted in the metrics of the process with its operation, its status and its
-duration (WF-OBS-0010): the operation by its identifier in the contract, never by its path.
+duration (WF-OBS-0010): the operation by its identifier in the contract, never by its path. Its
+body is bounded before any route reads it (``BodyBoundMiddleware``).
 """
 
 import re
@@ -16,6 +17,7 @@ from starlette.requests import Request
 from waterfall.api.problems import internal_error_response, problem_response
 from waterfall.platform.correlation import HEADER, SCOPE_KEY, correlation_id_from
 from waterfall.platform.database import is_unreachable
+from waterfall.platform.errors import PayloadTooLargeError
 from waterfall.platform.logs import ANONYMOUS, get_logger, logging_context
 
 if TYPE_CHECKING:
@@ -26,6 +28,19 @@ if TYPE_CHECKING:
 logger = get_logger(__name__)
 
 COMPONENT_UNAVAILABLE = "COMPONENT_UNAVAILABLE"
+FILE_TOO_LARGE = "FILE_TOO_LARGE"
+# The largest body a request may carry, but the deposit of a file: the bound the server of the
+# front already applies (``bodySizeLimit: "12mb"`` of ``next.config.ts``, 12 MiB), which the README
+# of the contract says once for every write (US-4480).
+LARGEST_BODY = 12 * 1024 * 1024
+# The deposits of a file, which bound their bodies themselves and say so as the contract does: the
+# avatar (``putMyAvatar``), the file of an import (``uploadFile``), a part of a backup
+# (``uploadChunk``). Said by the method and the path: the bound is judged before the routing.
+DEPOSITS = re.compile(
+    r"(?:PUT /api/v\d+/me/avatar"
+    r"|POST /api/v\d+/file-uploads"
+    r"|PUT /api/v\d+/chunked-uploads/[^/]+/parts/[^/]+)"
+)
 
 # The project a path names: the contract puts every route of a project under ``/projects/{id}``.
 PROJECT_PATH = re.compile(
@@ -109,3 +124,71 @@ class CorrelationMiddleware:
                 )
                 if self.metrics is not None:
                     self.metrics.request_ended(operation_of(scope), status, seconds)
+
+
+def is_deposit(scope: Scope) -> bool:
+    """Tell whether a request is the deposit of a file, whose route bounds its body itself."""
+    return DEPOSITS.fullmatch(f"{scope['method']} {scope['path']}") is not None
+
+
+class BodyBoundMiddleware:
+    """Refuse a body beyond ``LARGEST_BODY`` (413), without reading it further, the deposits apart.
+
+    A body that announces a larger length is refused before a byte of it is read, and before the
+    request is routed, authenticated or served. One sent without a length, in chunks, is counted as
+    it is received: the chunk that passes the bound is the last one read, and whatever the route
+    answers to a body cut short — a body it could not parse, the refusal it raises — gives way to
+    the 413. A route reads its body whole before it writes, so nothing is written. The deposits of a
+    file keep their own bounds, lower and said by their own refusals (``DEPOSITS``).
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Serve a request whose body is within the bound, or refuse it (413)."""
+        if scope["type"] != "http" or is_deposit(scope):
+            await self.app(scope, receive, send)
+            return
+        length = Headers(scope=scope).get("content-length", "")
+        if length.isdigit() and int(length) > LARGEST_BODY:
+            await self._refuse(scope, receive, send)
+            return
+        received = 0
+        overrun = False
+        started = False
+
+        async def bounded_receive() -> Message:
+            nonlocal received, overrun
+            if overrun:
+                raise PayloadTooLargeError(FILE_TOO_LARGE)
+            message = await receive()
+            received += len(message.get("body", b""))
+            if received > LARGEST_BODY:
+                overrun = True
+                raise PayloadTooLargeError(FILE_TOO_LARGE)
+            return message
+
+        async def send_unless_overrun(message: Message) -> None:
+            nonlocal started
+            if overrun and not started:
+                # The answer of the route to a body cut short: the 413 below replaces it.
+                return
+            if message["type"] == "http.response.start":
+                started = True
+            await send(message)
+
+        try:
+            await self.app(scope, bounded_receive, send_unless_overrun)
+        except Exception:
+            if not overrun or started:
+                raise
+        if overrun and not started:
+            await self._refuse(scope, receive, send)
+
+    @staticmethod
+    async def _refuse(scope: Scope, receive: Receive, send: Send) -> None:
+        """Answer 413 ``FILE_TOO_LARGE`` in the envelope, with the correlation of the request."""
+        logger.info("request.refused", code=FILE_TOO_LARGE, status=413)
+        response = problem_response(Request(scope), 413, FILE_TOO_LARGE)
+        await response(scope, receive, send)
