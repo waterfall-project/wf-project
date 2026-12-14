@@ -24,6 +24,8 @@ import { expectCommandRule } from "@/test/command-rule";
 import { holdReading, Reading, releaseReading } from "@/test/held-reading";
 import { example, type FakeAnswers, type FakeClient, fakeClient, held } from "@/test/fixtures";
 
+import { TaskTracker } from "@/components/tasks/task-tracker";
+
 import { RevisionCommands } from "./object-commands";
 import type { ProjectContext } from "@/navigation/context";
 
@@ -373,6 +375,84 @@ describe("the description of the current revision, written before its marking [U
   it("offers its writing to a draft revision, to whoever holds revisions.write alone [WF-REV-0090-A]", () => {
     drafted(["revisions.write"]);
     expect(screen.getAllByRole("button", { name: /^Modifier la description de/ })).toHaveLength(1);
+  });
+
+  it("offers it on a terminal project nowhere, which the API would refuse [WF-REV-0090-A] [WF-CYC-0100]", () => {
+    const [first] = history("revisions");
+    show(
+      <RevisionHistory
+        revisions={first === undefined ? [] : [{ ...first, status: "draft", lock_version: 2 }]}
+        context={CONTEXT}
+        projectLockVersion={LOCK}
+        hasActivities={false}
+        permissions={["revisions.write"]}
+        closed
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /^Modifier la description/ })).toBeNull();
+  });
+
+  it("gives the focus back to its button once written and the page read anew, the editor remounted [US-4610] [WF-REV-0090-A]", async () => {
+    serve({ [UPDATE]: "revision_updated" });
+    const [first, ...others] = history("revisions");
+    if (first === undefined) {
+      throw new Error("the example has no revision");
+    }
+    const page = (lock: number, description: string) => (
+      <RevisionHistory
+        revisions={[{ ...first, status: "draft", lock_version: lock, description }, ...others]}
+        context={CONTEXT}
+        projectLockVersion={LOCK}
+        hasActivities={false}
+        permissions={["revisions.write"]}
+      />
+    );
+    const view = show(page(2, "## Hypothèses"));
+    await writeDescription("!");
+    await userEvent.click(screen.getByRole("button", { name: "Enregistrer la description" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("form", { name: /^Modifier la description de/ })).toBeNull();
+    });
+    // The page read anew: the counter has advanced, the editor is remounted.
+    view.rerender(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+        <main>{page(3, "## Hypothèses!")}</main>
+      </NextIntlClientProvider>,
+    );
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /^Modifier la description de/ })).toHaveFocus();
+    });
+  });
+
+  it("proposes the description written to the marking, once the page is read anew [US-4610] [WF-REV-0090-A]", async () => {
+    const [first, ...others] = history("revisions");
+    if (first === undefined) {
+      throw new Error("the example has no revision");
+    }
+    const written = "Reprise des **taux** modifiée";
+    show(
+      <TaskTracker>
+        <RevisionCommands
+          revision={{ ...(example("revision") as Revision), lock_version: 3, description: written }}
+          context={CONTEXT}
+          project={example("project") as Project}
+        />
+        <RevisionHistory
+          revisions={[
+            { ...first, status: "draft", lock_version: 3, description: written },
+            ...others,
+          ]}
+          context={CONTEXT}
+          projectLockVersion={LOCK}
+          hasActivities={false}
+          permissions={["revisions.write"]}
+        />
+      </TaskTracker>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Marquer la révision" }));
+    const field = await screen.findByRole("textbox", { name: "Description (facultative)" });
+    expect(field).toHaveTextContent("Reprise des taux modifiée");
+    expect(field.querySelector("strong")).toHaveTextContent("taux");
   });
 
   it("offers it to a session without revisions.write nowhere [WF-REV-0090-A]", () => {

@@ -15,7 +15,7 @@
 
 import { Check, Pencil, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type SubmitEvent, useId, useRef, useState } from "react";
+import { type SubmitEvent, useEffect, useId, useRef, useState } from "react";
 
 import { updateRevisionDescription } from "@/api/actions/revisions";
 import type { Outcome } from "@/api/problem";
@@ -39,8 +39,43 @@ function sent(text: string): string | null {
   return text.trim() === "" ? null : text;
 }
 
-/** Offer the writing of the description of a draft revision, and open its editor when pressed. */
+/**
+ * Offer the writing of the description of a draft revision, and open its editor when pressed. The
+ * editor is remounted with the counter the page reads anew, so that it starts on the description
+ * the page holds; what outlives the remount — the focus to give back to the button — is kept here.
+ */
 export function DescriptionEdit({ revision }: { readonly revision: DescribedRevision }) {
+  const written = useRef(false);
+  return (
+    <DescriptionWriter
+      key={revision.lockVersion}
+      revision={revision}
+      onWritten={() => {
+        written.current = true;
+      }}
+      focusWanted={() => {
+        const wanted = written.current;
+        written.current = false;
+        return wanted;
+      }}
+    />
+  );
+}
+
+function DescriptionWriter({
+  revision,
+  onWritten,
+  focusWanted,
+}: {
+  readonly revision: DescribedRevision;
+  /**
+   * The memory that outlives this component, which its owner remounts once the page is read anew:
+   * `onWritten` notes a success, and `focusWanted` — read once, at the mounting — says whether the
+   * button takes the focus back, which would otherwise be left on the body of the page.
+   */
+  readonly onWritten?: () => void;
+  readonly focusWanted?: () => boolean;
+}) {
   const t = useTranslations("revisionScreen.history.descriptionEdit");
   const form = useId();
   const [open, setOpen] = useState(false);
@@ -52,6 +87,12 @@ export function DescriptionEdit({ revision }: { readonly revision: DescribedRevi
   const waiting = busy || reading;
   const button = useRef<HTMLButtonElement>(null);
   const held = useHeldCommand();
+
+  useEffect(() => {
+    if (focusWanted?.() === true) {
+      button.current?.focus();
+    }
+  }, [focusWanted]);
 
   const close = () => {
     setOpen(false);
@@ -72,6 +113,7 @@ export function DescriptionEdit({ revision }: { readonly revision: DescribedRevi
     ).then((result) => {
       setBusy(false);
       if (result.kind === "done") {
+        onWritten?.();
         close();
       } else {
         setOutcome(result);

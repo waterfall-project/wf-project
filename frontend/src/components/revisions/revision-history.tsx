@@ -112,6 +112,8 @@ export interface RevisionHistoryProps {
    * principal command; none, and the card offers none (the caller may not exercise it).
    */
   readonly creation?: RevisionCreation | undefined;
+  /** Whether the project is terminal (WF-CYC-0100): the description is then offered to none. */
+  readonly closed?: boolean;
 }
 
 /** What opening the current revision takes: the offer of the project, and its name. */
@@ -202,26 +204,27 @@ function Amendments({
 
 /**
  * The writing of the description of a revision (WF-REV-0090, US-4610), offered to a draft revision
- * and to whoever may write the revisions; remounted with the counter the page reads, so that its
- * editor starts on the description the page holds.
+ * and to whoever may write the revisions, on a project that is not terminal.
  */
 function DescriptionOffer({
   revision,
   name,
   projectId,
   offered,
+  closed,
 }: {
   readonly revision: HistoryRevision;
   readonly name: string;
   readonly projectId: string;
   readonly offered: boolean;
+  /** Whether the project is terminal, which refuses it (WF-CYC-0100). */
+  readonly closed: boolean;
 }) {
-  if (revision.status !== "draft" || !offered) {
+  if (revision.status !== "draft" || !offered || closed) {
     return null;
   }
   return (
     <DescriptionEdit
-      key={revision.lock_version}
       revision={{
         projectId,
         revisionId: revision.revision_id,
@@ -243,8 +246,11 @@ function HistoryRow({
   words,
   names,
   withActivity,
+  closed,
 }: {
   readonly withActivity: boolean;
+  /** Whether the project is terminal, which refuses every write of its revisions. */
+  readonly closed: boolean;
   readonly revision: HistoryRevision;
   readonly context: ProjectContext;
   readonly projectLockVersion: number;
@@ -319,6 +325,7 @@ function HistoryRow({
           name={name}
           projectId={context.projectId}
           offered={permissions.includes("revisions.write")}
+          closed={closed}
         />
       </TableCell>
       <TableCell className={`${CELL} whitespace-normal`}>
@@ -367,6 +374,7 @@ export function RevisionHistory({
   hasActivities,
   permissions,
   creation,
+  closed = false,
 }: RevisionHistoryProps) {
   const t = useTranslations("revisionScreen.history");
   const name = useRevisionName();
@@ -431,6 +439,7 @@ export function RevisionHistory({
             words={amendmentWords(revision, revisions)}
             names={names}
             withActivity={withActivity}
+            closed={closed}
           />
         ))}
       </ListTable>
