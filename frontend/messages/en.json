@@ -4726,17 +4726,15 @@
         "lines_outside_project": "Lines outside the project"
       }
     },
-    "Import": {
-      "status": {
-        "analysing": "Analysing",
-        "analysed": "Analysed",
-        "applying": "Applying",
-        "applied": "Applied",
-        "abandoned": "Abandoned",
-        "expired": "Expired",
-        "failed": "Failed",
-        "refused": "Refused"
-      }
+    "ImportStatus": {
+      "analysing": "Analysing",
+      "analysed": "Analysed",
+      "applying": "Applying",
+      "applied": "Applied",
+      "abandoned": "Abandoned",
+      "expired": "Expired",
+      "failed": "Failed",
+      "refused": "Refused"
     },
     "ImportCommand": {
       "apply": "Apply the import",

@@ -631,6 +631,9 @@ function ContributorEditor({
                             display_name: one.display_name,
                             kind: "contributor",
                             is_active: one.is_active,
+                            // The proposal carries no avatar: the list shows the initials (#4322).
+                            has_avatar: false,
+                            avatar_version: 0,
                           },
                         ]);
                       }}
@@ -661,6 +664,8 @@ function ContributorEditor({
                       display_name: account.display_name,
                       kind,
                       is_active: true,
+                      has_avatar: false,
+                      avatar_version: 0,
                     },
                   ],
             );

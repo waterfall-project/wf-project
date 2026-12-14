@@ -151,7 +151,7 @@ function drawnOf(tasks: readonly TimelineTask[], locale: Locale) {
       continue;
     }
     const drawn = {
-      id: node.node_id,
+      id: node.lineage_id,
       label: task.label,
       from: startTime(task.start),
       to: finishTime(task.finish),
@@ -379,7 +379,7 @@ function Frieze({
   const [chosen, setActive] = useState(reachable[0]?.id);
   // The item the keyboard is on, the first when the one chosen is no longer among the tasks.
   const active = reachable.some((each) => each.id === chosen) ? chosen : reachable[0]?.id;
-  const inscribed = useMemo(() => new Set(tasks.map((node) => node.node_id)), [tasks]);
+  const inscribed = useMemo(() => new Set(tasks.map((node) => node.lineage_id)), [tasks]);
   const [drag, setDrag] = useState<{ readonly id: string; readonly lane: number }>();
   // What was said last, counted: the same sentence said twice is replaced in the live region, and
   // so read again.
@@ -836,7 +836,7 @@ function Frieze({
           <TableBody>
             {tasks.map((node) => {
               const row = [...drawn.rectangles, ...drawn.milestones].find(
-                (each) => each.id === node.node_id,
+                (each) => each.id === node.lineage_id,
               );
               let lane = t("undrawn");
               if (node.task?.is_milestone === true) {
