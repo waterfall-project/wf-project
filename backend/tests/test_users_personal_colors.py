@@ -113,3 +113,60 @@ def test_a_timeline_sent_without_colours_replaces_the_colours_kept_with_none(
     assert response.status_code == 200, response.text
     assert response.json() == {"timelines": {"t1": {"lanes": {}}}}
     assert preferences_of(database, user_id) == response.json()
+
+
+LINEAGE = "6f1c2f0e-3a4b-4c5d-8e9f-0a1b2c3d4e5f"
+OTHER_LINEAGE = "0b9d8c7e-6f5a-4b3c-9d2e-1f0a9b8c7d6e"
+
+
+@pytest.mark.requirement("WF-PLA-0140-A")
+@pytest.mark.story("US-4580")
+def test_a_layout_and_colours_kept_by_lineage_are_accepted_without_the_lineage_being_checked(
+    api: ContractClient, database: Database, realm: TestRealm
+) -> None:
+    # The keys are lineage identifiers (contract 1.6.0): none is looked up, as a node or as a
+    # lineage, so a lineage nobody holds in the database is kept as any other (US-4580).
+    user_id, headers = person(database, realm)
+    sent = {
+        "timelines": {
+            "t1": {
+                "lanes": {LINEAGE: 2, OTHER_LINEAGE: 0},
+                "colors": {LINEAGE: "#0a1b2c"},
+            }
+        }
+    }
+    response = api.patch(PREFERENCES, headers=headers, json=sent)
+    assert response.status_code == 200, response.text
+    assert response.json() == sent
+    assert preferences_of(database, user_id) == sent
+
+
+@pytest.mark.requirement("WF-PLA-0140-A")
+@pytest.mark.story("US-4580")
+def test_a_key_out_of_the_format_of_an_identifier_is_refused_as_before_and_nothing_is_written(
+    api: ContractClient, database: Database, realm: TestRealm
+) -> None:
+    held = {"timelines": {"t1": {"lanes": {LINEAGE: 1}}}}
+    user_id, headers = person(database, realm, display_preferences=held)
+    sent = {"timelines": {"t1": {"lanes": {LINEAGE + "x" * 29: 0}}}}
+    response = api.patch(PREFERENCES, headers=headers, json=sent)
+    assert refusal(response)[:2] == (422, "VALIDATION_FAILED")
+    [field] = refusal(response)[2]
+    assert (field["pointer"], field["code"]) == ("/timelines/t1/lanes", "VALUE_TOO_LONG")
+    assert preferences_of(database, user_id) == held
+
+
+@pytest.mark.requirement("WF-PLA-0140-A")
+@pytest.mark.story("US-4580")
+def test_a_key_kept_by_node_is_not_carried_over_once_the_timeline_is_written_by_lineage(
+    api: ContractClient, database: Database, realm: TestRealm
+) -> None:
+    # No migration: the old key designates nothing any more, and the next write, which replaces
+    # the timeline whole, does not bring it back.
+    held = {"timelines": {"t1": {"lanes": {"n1": 3}, "colors": {"n1": "#0a1b2c"}}}}
+    user_id, headers = person(database, realm, display_preferences=held)
+    sent = {"timelines": {"t1": {"lanes": {LINEAGE: 0}, "colors": {LINEAGE: "#ffffff"}}}}
+    response = api.patch(PREFERENCES, headers=headers, json=sent)
+    assert response.status_code == 200, response.text
+    assert response.json() == sent
+    assert preferences_of(database, user_id) == sent
