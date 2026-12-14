@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.requests import Request
 
+from waterfall.api.lengths import announced_length
 from waterfall.api.problems import internal_error_response, problem_response
 from waterfall.platform.correlation import HEADER, SCOPE_KEY, correlation_id_from
 from waterfall.platform.database import is_unreachable
@@ -150,8 +151,8 @@ class BodyBoundMiddleware:
         if scope["type"] != "http" or is_deposit(scope):
             await self.app(scope, receive, send)
             return
-        length = Headers(scope=scope).get("content-length", "")
-        if length.isascii() and length.isdigit() and int(length) > LARGEST_BODY:
+        length = announced_length(Headers(scope=scope))
+        if length is not None and length > LARGEST_BODY:
             await self._refuse(scope, receive, send)
             return
         received = 0

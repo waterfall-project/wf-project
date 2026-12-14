@@ -273,6 +273,19 @@ describe("the screen of the revisions of a project", () => {
     ]);
   });
 
+  it("offers no modification of the description of a draft revision of a project completed, as it does of one in progress [US-4610] [WF-REV-0090-A]", async () => {
+    // The example of the contract holds no lost project: `completed` stands for the terminal
+    // states, which `isTerminalState` tells from the others (`lost -> true` is tested in
+    // src/components/commands/exits.test.ts, describe "isTerminalState").
+    const open = html(await RevisionsPage(at()));
+    expect(offered(open, "Modifier la description")).toBe("available");
+    server.clients = [];
+    server.answers = { ...server.answers, "GET /projects/{project_id}": "project_completed" };
+    const page = html(await RevisionsPage(at()));
+    expect(page).toContain("Révision en cours");
+    expect(offered(page, "Modifier la description")).toBe("absent");
+  });
+
   it("shows a revision of the history on this screen, the filters carried on, and opens it", async () => {
     server.answers = { ...server.answers, "GET /projects/{project_id}/subprojects": "subprojects" };
     const page = html(await RevisionsPage(at({ revision_id: DRAFT, subproject_id: SUBPROJECT })));

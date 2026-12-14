@@ -85,6 +85,17 @@ describe("a preference kept by the node of a task, as before 1.6.0 [US-4580]", (
     expect(station().style.backgroundColor).toBe("");
   });
 
+  it("does not offer the automatic layout, a preference of unknown keys alone placing no task [US-4580]", async () => {
+    const user = userEvent.setup();
+    const control = row(8);
+    friezeOf({ [control.node_id]: 1 }, {});
+    const restack = screen.getByRole("button", { name: "Disposition automatique" });
+    expect(restack).toHaveAttribute("aria-disabled", "true");
+    await user.click(restack);
+    await new Promise((done) => setTimeout(done, WRITE_DELAY * 2));
+    expect(written()).toEqual([]);
+  });
+
   it("disappears from what the next write sends, which holds the lineages alone [US-4580]", async () => {
     const user = userEvent.setup();
     const control = row(8);
