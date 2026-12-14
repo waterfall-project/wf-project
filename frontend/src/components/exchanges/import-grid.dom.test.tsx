@@ -96,7 +96,7 @@ describe("the grid of the imports of a project [US-4620]", () => {
     });
   });
 
-  it("says the list unread, its filters kept, when the API refuses them, and empty only when nothing narrows it", () => {
+  it("says the list unread, its filters kept, when the API refuses them, and empty only when nothing narrows it [WF-IHM-0130-A] [US-4620]", () => {
     page.search = "to=2020-01-01T00:00:00Z";
     const { unmount } = render(list(true));
     expect(screen.getByText(/La liste n’est pas lue/)).toBeVisible();
