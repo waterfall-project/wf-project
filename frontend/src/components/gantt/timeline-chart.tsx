@@ -352,6 +352,14 @@ function said(
   }
 }
 
+/** Whether a key of the lanes kept designates an inscribed task, else restacking is for nothing. */
+function designatesInscribed(
+  placed: Readonly<Record<string, number>> | undefined,
+  inscribed: ReadonlySet<string>,
+): boolean {
+  return Object.keys(placed ?? {}).some((id) => inscribed.has(id));
+}
+
 /** The frieze, in the Gantt around it: its commands, its axis, its drawing, its table. */
 function Frieze({
   name,
@@ -426,6 +434,9 @@ function Frieze({
     placed === undefined
       ? undefined
       : Object.fromEntries(Object.entries(placed).filter(([id]) => inscribed.has(id)));
+  // Restacking offers itself only when a key designates an inscribed task: a preference of unknown
+  // keys alone would be written as null for nothing (#6493).
+  const canRestack = designatesInscribed(placed, inscribed);
   const colouring = useColours({
     colors: coloured,
     setColors: setColoured,
@@ -460,6 +471,9 @@ function Frieze({
     }
   };
   const restack = () => {
+    if (!canRestack) {
+      return;
+    }
     setPlaced(undefined);
     writer.record(timelinePreferences(undefined, shown));
     say(t("restacked"));
@@ -627,18 +641,14 @@ function Frieze({
           <CommandTooltip
             label={t("restack")}
             help={commands("restack.help")}
-            unavailable={placed === undefined ? commands("restack.unavailable") : undefined}
+            unavailable={!canRestack ? commands("restack.unavailable") : undefined}
           >
             <Button
               type="button"
               variant="outline"
               size="sm"
               className={UNAVAILABLE}
-              onClick={() => {
-                if (placed !== undefined) {
-                  restack();
-                }
-              }}
+              onClick={restack}
             >
               <Rows3 aria-hidden="true" />
               {t("restack")}
