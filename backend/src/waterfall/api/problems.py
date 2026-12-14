@@ -190,7 +190,8 @@ def _pattern_of(model: type[RiskProbabilityBound | RiskSeverityBound]) -> str:
 _OPEN_INTERVALS = frozenset(
     _pattern_of(model) for model in (RiskProbabilityBound, RiskSeverityBound)
 )
-_DECIMAL_FORM = re.compile(DECIMAL_PATTERN)
+# The digits of the contract's patterns are 0 to 9 (``\d`` of a schema), not those of every script.
+_DECIMAL_FORM = re.compile(DECIMAL_PATTERN, re.ASCII)
 
 
 def _is_outside_open_interval(fault: Mapping[str, Any]) -> bool:

@@ -215,6 +215,7 @@ REFUSALS: list[Refusal] = [
         "ck_estimate_line_unit_disbursement_not_negative",
     ),
     (EstimateLine, {"payment_delay_days": -1}, "ck_estimate_line_payment_delay_days_not_negative"),
+    (EstimateLine, {"payment_delay_days": 3651}, "ck_estimate_line_payment_delay_days_at_most"),
     (EstimateLine, {"hours": None}, "ck_estimate_line_hours_of_a_role"),
     (EstimateLine, {**DISBURSEMENT, "hours": Decimal(1)}, "ck_estimate_line_hours_of_a_role"),
     (
