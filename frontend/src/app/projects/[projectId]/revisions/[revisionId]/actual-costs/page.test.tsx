@@ -19,14 +19,12 @@ import { queryOfCall } from "@/test/queries";
 
 import ActualCostsPage, { generateMetadata } from "./page";
 
-const server = vi.hoisted(
-  (): { answers: FakeAnswers; clients: FakeClient[]; shared: boolean } => ({
-    answers: {},
-    clients: [],
-    // One client for every call of a render, so that a sequence of answers serves them in turn.
-    shared: false,
-  }),
-);
+const server = vi.hoisted((): { answers: FakeAnswers; clients: FakeClient[]; shared: boolean } => ({
+  answers: {},
+  clients: [],
+  // One client for every call of a render, so that a sequence of answers serves them in turn.
+  shared: false,
+}));
 
 vi.mock("@/api/server", () => ({
   serverClient: () => {

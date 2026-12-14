@@ -189,8 +189,8 @@ const AUTHORS_READ = 100;
 /**
  * A page of the journal of the imports, from the place the address asks, sorted and filtered as it
  * asks, `meta.total` counting what the filters retain; and the authors the filter offers: those of
- * the newest imports of the journal unfiltered (`AUTHORS_READ`), the same on every page. Filters the API refuses
- * (422) leave the journal unread, the sides said at their fields.
+ * the newest imports of the journal unfiltered (`AUTHORS_READ`), the same on every page. Filters
+ * the API refuses (422) leave the journal unread, the sides said at their fields.
  */
 async function readImports(
   { revision, address }: GridAddress,
@@ -223,7 +223,7 @@ async function readImports(
     ),
   ]);
   // The authors the filter offers: the journal unfiltered when the API answers it, else the page.
-  const everyone = unfiltered?.kind === "read" ? unfiltered.data.items : undefined;
+  const everyone = unfiltered.kind === "read" ? unfiltered.data.items : undefined;
   if (listed.kind === "refused") {
     const fields = listed.problem.fields ?? [];
     return {
