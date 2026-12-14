@@ -57,6 +57,11 @@ def _in(column: str, values: tuple[str, ...]) -> str:
     return f"{column} IN ({', '.join(repr(value) for value in values)})"
 
 
+def _ratio(column: str) -> CheckConstraint:
+    """Bound a ratio a revision keeps of its project, from 0 to 1, as the project bounds it."""
+    return CheckConstraint(f"{column} BETWEEN 0 AND 1", name=f"{column}_between_zero_and_one")
+
+
 class Audited(Base):
     """The columns of audit and the counter of the writes of a row that changes (WF-DAT-0070).
 
@@ -110,6 +115,11 @@ class Revision(Audited):
             ondelete="RESTRICT",
         ),
         CheckConstraint("source_revision_id <> id", name="source_not_self"),
+        # Only a marked revision is the reference (WF-REV-0040); the two ratios it keeps of its
+        # project are bounded as the project bounds them (US-4570).
+        CheckConstraint("NOT is_reference OR status = 'marked'", name="reference_when_marked"),
+        _ratio("inflation_rate"),
+        _ratio("win_probability"),
         Index(
             "uq_revision_draft",
             "project_id",

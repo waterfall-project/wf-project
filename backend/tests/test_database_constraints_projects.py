@@ -284,6 +284,23 @@ REFUSALS: list[Refusal] = [
     (Revision, {"project_id": uuid4()}, "fk_revision_project_id_project"),
     (Revision, {"source_revision_id": uuid4()}, "fk_revision_project_id_revision"),
     (Revision, {"id": SELF, "source_revision_id": SELF}, "ck_revision_source_not_self"),
+    # [US-4570] only a marked revision is the reference; its ratios lie from 0 to 1, as the
+    # project's do.
+    (
+        Revision,
+        {"status": "draft", "version_name": None, "marked_at": None, "is_reference": True},
+        "ck_revision_reference_when_marked",
+    ),
+    (
+        Revision,
+        {"inflation_rate": Decimal("1.0001")},
+        "ck_revision_inflation_rate_between_zero_and_one",
+    ),
+    (
+        Revision,
+        {"win_probability": Decimal("-0.0001")},
+        "ck_revision_win_probability_between_zero_and_one",
+    ),
     # The activity a revision keeps, named whole or not at all, one that exists (US-4180).
     (Revision, {"activity_code": "NUC"}, "ck_revision_activity_whole"),
     (

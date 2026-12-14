@@ -19,7 +19,7 @@ from uuid import UUID, uuid4
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from project_rows import insert_revision, projects_with_partitions
+from project_rows import insert_revision, insert_structure, projects_with_partitions
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 from realm import KEY, TestRealm
@@ -54,6 +54,7 @@ from waterfall.core.history.interface import (
 )
 from waterfall.core.history.tables import PastePlan, UndoEntry
 from waterfall.core.revisions.interface import mark_revision
+from waterfall.core.revisions.tables import CostStructure
 from waterfall.core.users.tables import UserAccount
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
@@ -132,6 +133,8 @@ def stage(database: Database, owner: Engine) -> Iterator[Stage]:
                 row = raw_account(id=account, email=f"{account}@example.org")
                 connection.execute(insert(UserAccount).values(**row))
             connection.execute(insert_revision(project, id=revision))
+            # The structure the plans aim at, which their key names (US-4570).
+            connection.execute(insert_structure(project, revision, id=STRUCTURE))
         yield Stage(database, project, revision, claire, lucas)
 
 
@@ -527,7 +530,7 @@ def plan(stage: Stage, account: UUID | None = None) -> PlanToKeep:
     )
 
 
-# The structure a plan of the tests targets: the plan names it without a key.
+# The structure a plan of the tests targets, of the revision of the stage.
 STRUCTURE = uuid4()
 
 
@@ -572,7 +575,12 @@ def kept_in(scene: Scene, revision: dict[str, Any]) -> tuple[int, int]:
     write(ledger, stage.stack(), {uuid4(): "Câblage"})
     write(ledger, stage.stack(session_id=HOME), {uuid4(): "Essais"})
     with scene.database.transaction() as session:
-        keep_plan(session, replace(plan(stage), project_id=project), AT)
+        main = session.scalars(
+            select(CostStructure.id).where(
+                CostStructure.revision_id == revision_id, CostStructure.kind == "main"
+            )
+        ).one()
+        keep_plan(session, replace(plan(stage), project_id=project, structure_id=main), AT)
     return held_by(scene, revision_id)
 
 

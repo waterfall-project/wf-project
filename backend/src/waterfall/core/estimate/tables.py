@@ -177,12 +177,15 @@ class RevisionRate(Base):
     Kept as of the reference, projected from the year of its source, or kept from an activity its
     project left (WF-PRJ-0100), until an update of the rates is accepted.
 
-    One per category of a revision; written while the revision is current, never after.
+    One per category of a revision; written while the revision is current, never after. Its
+    category is a key that refuses: a category is deactivated, never deleted (WF-REF-0010,
+    US-4570).
     """
 
     __tablename__ = "revision_rate"
     __table_args__ = (
         _of_revision(),
+        ForeignKeyConstraint(["cost_category_id"], ["cost_category.id"], ondelete="RESTRICT"),
         CheckConstraint(_in("origin", RATE_ORIGINS), name="origin_known"),
         CheckConstraint("amount >= 0.01", name="amount_positive"),
         UniqueConstraint("revision_id", "cost_category_id", "project_id"),
@@ -201,7 +204,10 @@ class Image(Base):
     """What an image of an object of the reference keeps: its audit and its counter at the marking.
 
     Abstract: each image declares them as its own. Its texts are those of the object, bounded where
-    it lives; its authors are copied, not keys: an image outlives what it names.
+    it lives; its authors are copied, not keys: an image outlives what it names. So are the
+    identifiers it copies — of its object, of the node, the category, the calendar or the nature
+    that object named —: an image keeps what it copied, and does not depend on its source
+    (WF-REF-0130, US-4570).
     """
 
     __abstract__ = True

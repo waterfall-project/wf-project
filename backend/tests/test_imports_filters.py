@@ -108,7 +108,10 @@ def four(stage: Scene) -> None:
     write(stage, "Extraction Étude.xlsx", 1, status="applied", period_from=date(2026, 1, 1))
     write(stage, "extraction-mai.xlsx", 2, status="abandoned", period_from=None, period_to=None)
     write(stage, "Zéro.xlsx", 3, status="refused", period_from=date(2026, 2, 1))
-    write(stage, "avril.xlsx", 4, status="applied", period_to=date(2026, 3, 1))
+    # A period of March, ordered as the database wants it (US-4570): after the others by its start,
+    # before them by its end.
+    march = {"period_from": date(2026, 3, 1), "period_to": date(2026, 3, 31)}
+    write(stage, "avril.xlsx", 4, status="applied", **march)
 
 
 @pytest.mark.story("US-4620")

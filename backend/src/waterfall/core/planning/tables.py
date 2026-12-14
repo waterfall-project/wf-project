@@ -135,6 +135,8 @@ class Node(Stamped):
         _in_structure("parent_id", first=True),
         CheckConstraint(_in("kind", NODE_KINDS), name="kind_known"),
         CheckConstraint("rank >= 1", name="rank_positive"),
+        # No node is its own parent (US-4570).
+        CheckConstraint("parent_id <> id", name="parent_not_self"),
         # What a facet names: the node with its kind; what a facet, a child and a link name: the
         # node with its structure.
         UniqueConstraint("project_id", "id", "kind"),
