@@ -29,13 +29,25 @@ from waterfall.core.costs.interface.actual_costs import (
 
 # ``cost_imports`` (US-1580/L1; US-1610/L2, US-1610/L3): the log of the imports.
 from waterfall.core.costs.interface.cost_imports import (
+    CostImportFilters as CostImportFilters,
+)
+from waterfall.core.costs.interface.cost_imports import (
     CostImportList as CostImportList,
 )
 from waterfall.core.costs.interface.cost_imports import (
     CostImportLoad as CostImportLoad,
 )
 from waterfall.core.costs.interface.cost_imports import (
+    CostImportPage as CostImportPage,
+)
+from waterfall.core.costs.interface.cost_imports import (
+    CostImportSort as CostImportSort,
+)
+from waterfall.core.costs.interface.cost_imports import (
     CostImportView as CostImportView,
+)
+from waterfall.core.costs.interface.cost_imports import (
+    CountBounds as CountBounds,
 )
 from waterfall.core.costs.interface.cost_imports import (
     list_cost_imports as list_cost_imports,

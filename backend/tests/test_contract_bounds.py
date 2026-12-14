@@ -314,6 +314,42 @@ CHECKED_BY_THE_ROUTE: dict[tuple[str, str, str], str] = {
     ("getPortfolioWorkload", "query", "under_load_threshold"): (
         r"declared nothing, contract pattern='^-?\\d+(\\.\\d+)?$'"
     ),
+    # The bounds of the amount of the actual costs, read as text and judged by the route, as those
+    # of the portfolio: ``NUMBER_INVALID`` on the parameter, every fault named at once
+    # (``listActualCosts``, US-4620/L1).
+    ("listActualCosts", "query", "amount_min"): (
+        r"declared nothing, contract pattern='^-?\\d+(\\.\\d{1,2})?$'"
+    ),
+    ("listActualCosts", "query", "amount_max"): (
+        r"declared nothing, contract pattern='^-?\\d+(\\.\\d{1,2})?$'"
+    ),
+    # The bounds of the counts of the log of the imports, as those of the roles: a negative bound
+    # is a malformed number, ``NUMBER_INVALID``, where the contract has the minimum
+    # (``listCostImports``, US-4620/L1).
+    ("listCostImports", "query", "created_count_min"): (
+        "declared nothing, contract low=(Decimal('0'), False)"
+    ),
+    ("listCostImports", "query", "created_count_max"): (
+        "declared nothing, contract low=(Decimal('0'), False)"
+    ),
+    ("listCostImports", "query", "updated_count_min"): (
+        "declared nothing, contract low=(Decimal('0'), False)"
+    ),
+    ("listCostImports", "query", "updated_count_max"): (
+        "declared nothing, contract low=(Decimal('0'), False)"
+    ),
+    ("listCostImports", "query", "unchanged_count_min"): (
+        "declared nothing, contract low=(Decimal('0'), False)"
+    ),
+    ("listCostImports", "query", "unchanged_count_max"): (
+        "declared nothing, contract low=(Decimal('0'), False)"
+    ),
+    ("listCostImports", "query", "rejected_count_min"): (
+        "declared nothing, contract low=(Decimal('0'), False)"
+    ),
+    ("listCostImports", "query", "rejected_count_max"): (
+        "declared nothing, contract low=(Decimal('0'), False)"
+    ),
 }
 
 
