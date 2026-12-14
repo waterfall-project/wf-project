@@ -10,27 +10,29 @@ carries its correlation, those the middlewares answer before any route included 
 import ast
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
-from uuid import UUID
 
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from projects_support import PROJECTS
+from projects_support import scene as make_scene
 from sqlalchemy.exc import OperationalError
 from starlette.responses import PlainTextResponse
 
 from waterfall.api.contract.models import Problem
 from waterfall.api.maintenance import MaintenanceMiddleware
 from waterfall.api.middleware import CorrelationMiddleware
-from waterfall.core.planning.interface import create_timeline
-from waterfall.platform.errors import FieldError, UnprocessableError
+from waterfall.platform.errors import FieldError
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from sqlalchemy.orm import Session
+    from realm import TestRealm
+    from sqlalchemy import Engine
     from starlette.types import Receive, Scope, Send
+    from support import ContractClient
 
-    from waterfall.platform.audit import Act
+    from waterfall.platform.database import Database
     from waterfall.platform.maintenance import Maintenance, Restoring
 
 SOURCES = Path(__file__).resolve().parents[1] / "src" / "waterfall"
@@ -57,19 +59,40 @@ def _parameter_keys(function: ast.AST) -> Iterator[object]:
             yield node.slice.value if isinstance(node.slice, ast.Constant) else None
 
 
+def _bounds_with_maximum(tree: ast.Module) -> set[str]:
+    """Name each constant of a module that is a dictionary with the key ``maximum``."""
+    names: set[str] = set()
+    for node in tree.body:
+        match node:
+            case (
+                ast.Assign(targets=[ast.Name(id=name)], value=ast.Dict(keys=keys))
+                | ast.AnnAssign(target=ast.Name(id=name), value=ast.Dict(keys=keys))
+            ):
+                if any(isinstance(key, ast.Constant) and key.value == "maximum" for key in keys):
+                    names.add(name)
+            case _:
+                pass
+    return names
+
+
 def _too_long_with_maximum() -> list[str]:
-    """Name each function of the service that refuses ``VALUE_TOO_LONG`` and writes ``maximum``."""
+    """Name each function of the service that refuses ``VALUE_TOO_LONG`` and writes ``maximum``.
+
+    ``maximum`` is written in the function, or in a constant of its module the function names.
+    """
     found: list[str] = []
     for source in sorted(SOURCES.rglob("*.py")):
         if "contract" in source.parts or "migrations" in source.parts:
             continue
         tree = ast.parse(source.read_text(encoding="utf-8"))
+        bounds = _bounds_with_maximum(tree)
         for function in ast.walk(tree):
             if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef):
                 continue
             if not any(_names_too_long(node) for node in ast.walk(function)):
                 continue
-            if "maximum" in set(_parameter_keys(function)):
+            used = {node.id for node in ast.walk(function) if isinstance(node, ast.Name)}
+            if "maximum" in set(_parameter_keys(function)) or used & bounds:
                 found.append(f"{source.relative_to(SOURCES)}:{function.lineno} {function.name}")
     return found
 
@@ -98,13 +121,41 @@ def test_the_scan_of_the_service_finds_a_value_too_long_that_names_maximum(
 
 
 @pytest.mark.story("US-4500")
-def test_the_label_of_a_timeline_too_long_names_its_bound_by_max_length() -> None:
-    # The label is judged before anything is read: neither the session nor the act is touched.
-    with pytest.raises(UnprocessableError) as refused:
-        create_timeline(cast("Session", None), UUID(int=1), "x" * 201, cast("Act", None))
-    assert [(f.pointer, f.code, dict(f.params)) for f in refused.value.fields] == [
-        ("/label", TOO_LONG, {"max_length": 200})
-    ]
+def test_the_scan_finds_a_maximum_built_in_a_constant_of_the_module(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A bound written once at module level and named by the refusal does not escape the scan; a
+    # constant the function does not name, as that of a `VALUE_OUT_OF_RANGE` elsewhere, is not seen.
+    (tmp_path / "bounds.py").write_text(
+        "BOUNDS = {'maximum': 5}\n"
+        "OTHER = {'maximum': 9}\n"
+        "def refuse(label):\n"
+        "    return FieldError('/label', VALUE_TOO_LONG, BOUNDS)\n"
+        "def range_(label):\n"
+        "    return FieldError('/label', VALUE_OUT_OF_RANGE, OTHER)\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(f"{__name__}.SOURCES", tmp_path)
+    assert _too_long_with_maximum() == ["bounds.py:3 refuse"]
+
+
+@pytest.mark.story("US-4500")
+def test_the_label_of_a_timeline_too_long_names_its_bound_by_max_length(
+    api: ContractClient, owner: Engine, database: Database, realm: TestRealm
+) -> None:
+    # Asked through the route, the answer does not depend on where the service judges the label.
+    stage = make_scene(api, owner, database, realm)
+    answer = api.post(
+        f"{PROJECTS}/{stage.project['project_id']}/timelines",
+        headers=stage.manager.headers,
+        json={"label": "x" * 201},
+    )
+    problem = Problem.model_validate_json(answer.content)
+    assert answer.status_code == 422
+    assert [
+        (f.pointer, f.code.value, f.params and f.params.model_dump(exclude_none=True))
+        for f in problem.fields or []
+    ] == [("/label", TOO_LONG, {"max_length": 200})]
 
 
 @pytest.mark.story("US-4500")
