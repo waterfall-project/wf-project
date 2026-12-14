@@ -24,7 +24,8 @@ table, then validated out of a transaction (``autocommit_block``), under a lock 
 writes go. The exclusive lock of a step is awaited ``LOCK_WAIT`` at most at a time, in a savepoint
 that, refused, gives back every lock it took, and tried again after ``LOCK_RETRY_SECONDS``, as
 ``0056`` and ``0071`` do. Each step runs again if a later one stopped: the version stays ``0071``
-until the last, a constraint a stopped run posed is dropped and posed again, and a column already
+until the last, a constraint a stopped run posed is dropped and posed again — validated again too, even one a
+stopped run had validated, so that a resumption pays its validation twice —, and a column already
 of the type is left as it is.
 
 The descent drops the checks and gives the columns their type back.

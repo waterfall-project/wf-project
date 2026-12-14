@@ -104,6 +104,19 @@ def line_under_a_task(engine: Engine, delay: int = 0) -> tuple[UUID, UUID]:
 
 
 @pytest.mark.story("US-4470")
+def test_the_two_headcount_columns_of_the_tables_have_the_type_the_migration_gives_them() -> None:
+    # [US-4470] the precision lives in two modules of the core, which do not read each other: the
+    # two columns of the metadata agree between them, and with the type of 0072, the one the real
+    # columns of the database hold at the head (the test below).
+    kept = {
+        table.name: (column.type.precision, column.type.scale)
+        for table in (ResourceRole.__table__, RevisionRole.__table__)
+        for column in [table.c.headcount]
+    }
+    assert kept == {"resource_role": KEPT[1:], "revision_role": KEPT[1:]}
+
+
+@pytest.mark.story("US-4470")
 def test_the_checks_are_validated_on_the_rows_that_exist_and_the_headcounts_keep_two_decimals(
     empty_engine: Engine,
 ) -> None:
