@@ -149,7 +149,7 @@ const ON_FAKE_BACK =
 // The lanes are recorded by lineage (contract 1.6.0): the key is the lineage of the task moved,
 // read in the tasks of the witness, for the revision of the journey, from its node.
 const MOVED_NODE = "01926f3a-7c00-7000-8000-000000000565";
-const WITNESS_REVISION = 102;
+const WITNESS_REVISION = Number(REVISION.slice(-3));
 
 function lineageOfWitnessNode(nodeId: string): string {
   const witness: unknown = JSON.parse(

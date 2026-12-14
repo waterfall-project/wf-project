@@ -275,7 +275,8 @@ describe("the screen of the revisions of a project", () => {
 
   it("offers no modification of the description of a draft revision of a project completed, as it does of one in progress [US-4610] [WF-REV-0090-A]", async () => {
     // The example of the contract holds no lost project: `completed` stands for the terminal
-    // states, which `isTerminalState` tells from the others (tested with the exits).
+    // states, which `isTerminalState` tells from the others (`lost -> true` is tested in
+    // src/components/commands/exits.test.ts, describe "isTerminalState").
     const open = html(await RevisionsPage(at()));
     expect(offered(open, "Modifier la description")).toBe("available");
     server.clients = [];
