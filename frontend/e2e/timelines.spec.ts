@@ -147,19 +147,31 @@ test("offers the time/time tracking of a milestone beside its timelines, checked
 const ON_FAKE_BACK =
   "the fake back draws every node (#463) and keeps no preference: it plays neither the lanes nor their reading again";
 // The lanes are recorded by lineage (contract 1.6.0): the key is the lineage of the task moved,
-// read in the tasks of the witness from its node.
+// read in the tasks of the witness, for the revision of the journey, from its node.
 const MOVED_NODE = "01926f3a-7c00-7000-8000-000000000565";
-const MOVED = lineageOfWitnessNode(MOVED_NODE);
+const WITNESS_REVISION = 102;
 
 function lineageOfWitnessNode(nodeId: string): string {
-  const witness = JSON.parse(
+  const witness: unknown = JSON.parse(
     readFileSync(join(import.meta.dirname, "../../fixtures/api/witness_tasks.json"), "utf-8"),
-  ) as { value: { tasks: { node_id: string; lineage_id: string }[] } };
-  const task = witness.value.tasks.find((one) => one.node_id === nodeId);
-  if (task === undefined) {
-    throw new Error(`the witness holds no task of node ${nodeId}`);
+  );
+  const tasks: unknown =
+    isRecord(witness) && isRecord(witness.value) ? witness.value.tasks : undefined;
+  const task: unknown = Array.isArray(tasks)
+    ? (tasks as unknown[]).find(
+        (one) => isRecord(one) && one.revision === WITNESS_REVISION && one.node_id === nodeId,
+      )
+    : undefined;
+  if (!isRecord(task) || typeof task.lineage_id !== "string") {
+    throw new Error(
+      `the witness holds no task of node ${nodeId} in revision ${String(WITNESS_REVISION)}`,
+    );
   }
   return task.lineage_id;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
 }
 
 test("lays out the frieze of a timeline by the keyboard and the mouse, and records the lanes @shared [WF-IHM-0100-A] [WF-PLA-0140-A]", async ({
@@ -220,7 +232,7 @@ test("lays out the frieze of a timeline by the keyboard and the mouse, and recor
     await expect(said).toHaveText("« Mise en service » est dans le couloir 2.");
     // The PATCH is deferred after a pause: its answer is awaited before the page is read again.
     const answer = await recorded;
-    expect(answer.request().postData() ?? "").toContain(`"${MOVED}":1`);
+    expect(answer.request().postData() ?? "").toContain(`"${lineageOfWitnessNode(MOVED_NODE)}":1`);
     expect(answer.ok()).toBe(true);
     // Alone in the last lane, it goes no lower: said, and nothing moves.
     await page.keyboard.press("Alt+ArrowDown");

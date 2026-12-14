@@ -112,13 +112,28 @@ async function costsAt(search: PageSearchParams = {}) {
   );
 }
 
-/** The query of the one call the page made to an operation. */
+/** The calls the page made to an operation, in the order they were made. */
+function callsTo(route: string) {
+  return server.clients.flatMap((client) => client.calls).filter((each) => each.route === route);
+}
+
+/**
+ * The query of the one call the page made to an operation. The journal is read twice: its page,
+ * which is sorted, then the authors the filter offers (`limit=100`, unsorted, unfiltered): the two
+ * are told apart by their parameters, not by the order the page made them in.
+ */
 function queryOf(route: string): Record<string, string> {
-  const calls = server.clients.flatMap((client) => client.calls);
-  const [call, ...more] = calls.filter((each) => each.route === route);
-  // The journal is read twice: its page, then the authors the filter offers (`limit=100`).
-  expect(route === IMPORTS ? more.length : more).toEqual(route === IMPORTS ? 1 : []);
-  return queryOfCall(call?.query ?? []);
+  const sorted = (each: { query: Iterable<readonly [string, string]> }) =>
+    new Map(each.query).has("sort_by");
+  const calls = route === IMPORTS ? callsTo(route).filter(sorted) : callsTo(route);
+  expect(calls).toHaveLength(1);
+  return queryOfCall(calls[0]?.query ?? []);
+}
+
+/** The query of the read of the authors the filter of the journal offers. */
+function authorsQuery(): Record<string, string>[] {
+  const authors = callsTo(IMPORTS).filter((each) => !new Map(each.query).has("sort_by"));
+  return authors.map((each) => Object.fromEntries(each.query));
 }
 
 beforeEach(() => {
@@ -150,6 +165,8 @@ describe("the screen of the actual costs", () => {
     expect(page.startsWith(BANNER)).toBe(true);
     expect(queryOf(COSTS)).toEqual({});
     expect(queryOf(IMPORTS)).toEqual({ sort_by: "imported_at", sort_order: "desc" });
+    // The authors the filter offers: one more read of the journal, the newest hundred, unfiltered.
+    expect(authorsQuery()).toEqual([{ limit: "100" }]);
     // The title says no count of lines: the total line of the grid says they are the ones retained
     // (WF-CRE-0040-A) — said, not merely absent from a page that would be empty.
     expect(text(page)).toContain("General total of the lines retained");

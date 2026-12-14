@@ -457,7 +457,7 @@ describe("the description of the current revision, written before its marking [U
     expect(other).toHaveFocus();
   });
 
-  it("proposes the description written to the marking, once the page is read anew [US-4610] [WF-REV-0090-A]", async () => {
+  it("proposes in the marking the description its revision holds, as the page read anew would give it [US-4610] [WF-REV-0090-A]", async () => {
     const [first, ...others] = history("revisions");
     if (first === undefined) {
       throw new Error("the example has no revision");

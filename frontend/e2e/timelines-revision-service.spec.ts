@@ -138,9 +138,7 @@ test("a timeline laid out and coloured is found again in the revision opened aft
   );
   const nextAnswer = await request.get(
     `${nextAt}/structures/${nextMain?.structure_id ?? ""}/nodes`,
-    {
-      headers,
-    },
+    { headers },
   );
   expect(nextAnswer.status(), "GET nodes of the next revision").toBe(200);
   const nextNodes = ((await nextAnswer.json()) as Listed).items;
