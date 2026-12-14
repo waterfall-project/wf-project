@@ -119,7 +119,7 @@ test("a timeline laid out and coloured is found again in the revision opened aft
     return preferences.display_preferences?.timelines?.[timeline];
   };
   expect(await kept()).toEqual({
-    lanes: expect.objectContaining({ [installation]: 1 }) as Record<string, number>,
+    lanes: { [review]: 0, [installation]: 1 },
     colors: { [review]: "#1e3a8a" },
   });
 
@@ -130,6 +130,27 @@ test("a timeline laid out and coloured is found again in the revision opened aft
   const next = new URL(page.url()).searchParams.get("revision_id");
   expect(next).not.toBeNull();
   expect(next).not.toBe(ids.revision);
+  const nextAt = `${API}/projects/${ids.project}/revisions/${next ?? ""}`;
+  const nextStructures = await request.get(`${nextAt}/structures`, { headers });
+  expect(nextStructures.status(), "GET structures of the next revision").toBe(200);
+  const nextMain = ((await nextStructures.json()) as { structure_id: string; kind: string }[]).find(
+    ({ kind }) => kind === "main",
+  );
+  const nextAnswer = await request.get(
+    `${nextAt}/structures/${nextMain?.structure_id ?? ""}/nodes`,
+    {
+      headers,
+    },
+  );
+  expect(nextAnswer.status(), "GET nodes of the next revision").toBe(200);
+  const nextNodes = ((await nextAnswer.json()) as Listed).items;
+  const original = (await listed()).items;
+  for (const row of [3, 5]) {
+    const before = original.find((item) => item.node_id === seeded.nodes[row]);
+    const after = nextNodes.find((item) => item.lineage_id === before?.lineage_id);
+    expect(after, `row ${String(row)} in the next revision`).toBeDefined();
+    expect(after?.node_id).not.toBe(before?.node_id);
+  }
   await openHydrated(
     page,
     `${seeded.own.path}/revisions/${next ?? ""}/timelines?timeline=${timeline}`,

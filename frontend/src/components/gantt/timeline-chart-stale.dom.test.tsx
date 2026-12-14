@@ -77,7 +77,7 @@ afterEach(() => {
 describe("a preference kept by the node of a task, as before 1.6.0 [US-4580]", () => {
   // Une préférence gardée par `node_id` ne désigne plus rien : empilement automatique, couleurs
   // par défaut, et la clé inconnue disparaît à l'écriture suivante.
-  it("designates nothing: the frieze is stacked automatically, in the default colours [WF-PLA-0140-A] [US-4580]", () => {
+  it("designates nothing: the frieze is stacked automatically, in the default colours [US-4580]", () => {
     const control = row(8);
     expect(control.node_id).not.toBe(control.lineage_id);
     friezeOf({ [control.node_id]: 1 }, { [control.node_id]: "#1e3a8a" });
@@ -85,10 +85,47 @@ describe("a preference kept by the node of a task, as before 1.6.0 [US-4580]", (
     expect(station().style.backgroundColor).toBe("");
   });
 
-  it("disappears from what the next write sends, which holds the lineages alone [WF-PLA-0140-A] [US-4580]", async () => {
+  it("disappears from what the next write sends, which holds the lineages alone [US-4580]", async () => {
     const user = userEvent.setup();
     const control = row(8);
     friezeOf({ [control.node_id]: 1 }, {});
+    fireEvent.keyDown(screen.getByRole("group", { name: /^Frise de la chronologie/ }), {
+      key: "End",
+    });
+    await user.click(screen.getByRole("button", { name: "Couleur" }));
+    await user.click(await screen.findByRole("radio", { name: "Rouge" }));
+    await user.keyboard("{Escape}");
+    await waitFor(
+      () => {
+        expect(written()).toEqual([{ lanes: {}, colors: { [control.lineage_id]: "#dc2626" } }]);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+    expect(JSON.stringify(server.client?.calls)).not.toContain(control.node_id);
+  });
+
+  it("disappears from a move by the keyboard, which writes the lineages alone [US-4580]", async () => {
+    const control = row(8);
+    friezeOf({ [control.node_id]: 1 }, { [control.node_id]: "#1e3a8a" });
+    const frieze = screen.getByRole("group", { name: /^Frise de la chronologie/ });
+    fireEvent.keyDown(frieze, { key: "End" });
+    fireEvent.keyDown(frieze, { key: "ArrowDown", altKey: true });
+    await waitFor(
+      () => {
+        expect(written()).toHaveLength(1);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+    const sent = written()[0] as { lanes: Record<string, number>; colors?: Record<string, string> };
+    expect(Object.keys(sent.lanes).sort()).toEqual([row(1).lineage_id, control.lineage_id].sort());
+    expect(sent.colors ?? {}).toEqual({});
+    expect(JSON.stringify(server.client?.calls)).not.toContain(control.node_id);
+  });
+
+  it("disappears when a colour is set on a task inscribed, which writes the lineage alone [US-4580]", async () => {
+    const user = userEvent.setup();
+    const control = row(8);
+    friezeOf({}, { [control.node_id]: "#1e3a8a" });
     fireEvent.keyDown(screen.getByRole("group", { name: /^Frise de la chronologie/ }), {
       key: "End",
     });
