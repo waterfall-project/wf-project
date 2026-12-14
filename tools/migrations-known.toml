@@ -294,19 +294,6 @@ tests = [
 message = '\b1 != 0\b|\b2 != 1\b|assert [12] == [01]\b|\{.OPEN.: \(True, 1\)\} != \{.OPEN.: \(True, 0\)\}|\(.active., 1, None\) != \(.active., 0, None\)'
 cause = "établie : v0.3.0 attend lock_version 0 à la naissance d'une ressource, et 1 après une première écriture ; la branche fait naître à 1 (US-4560), la valeur lue est d'un de plus"
 
-# US-4570 : 0071 donne à revision_rate.cost_category_id sa clé vers cost_category. Ce test de v0.3.0
-# écrit, autour du service, le taux d'une catégorie inventée, que la clé refuse ; le code de v0.3.0
-# n'en écrit aucun, une catégorie ne se supprimant pas (WF-REF-0010).
-[[known]]
-version = "v0.3.0"
-part = "tests"
-category = "frozen schema"
-tests = [
-  "tests/test_rate_update.py::test_a_rate_projected_of_a_category_no_line_employs_offers_no_update",
-]
-message = 'fk_revision_rate_cost_category_id_cost_category'
-cause = "établie : le test écrit le taux d'une catégorie qui n'existe pas, que la clé de 0071 (US-4570) refuse"
-
 # US-4570 : 0071 donne à paste_plan sa clé vers la structure qu'il vise. Ces tests de v0.3.0 gardent,
 # par l'interface de l'historique, le plan d'une structure inventée, que la clé refuse ; le code de
 # v0.3.0 garde le plan d'une structure qu'il vient de lire.
@@ -317,7 +304,6 @@ category = "frozen schema"
 tests = [
   "tests/test_history.py::test_the_purge_removes_the_entries_of_the_sessions_over_and_the_plans_expired",
   "tests/test_history.py::test_a_plan_is_read_by_its_account_on_its_structure_for_an_hour_then_dropped",
-  "tests/test_history.py::test_the_marking_and_the_abandonment_empty_the_history_of_the_revision",
 ]
 message = 'fk_paste_plan_project_id_cost_structure'
 cause = "établie : les tests gardent le plan d'une structure qui n'existe pas, que la clé de 0071 (US-4570) refuse"
