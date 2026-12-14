@@ -1,7 +1,8 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
+import type { components } from "@/api/generated/schema";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { SessionLost } from "@/session/tokens";
 import {
@@ -42,6 +43,7 @@ import {
   readUnlessRefused,
   refusalOf,
   type Problem,
+  type ServedProblem,
   SignedOut,
   UnexpectedAnswer,
 } from "./problem";
@@ -316,6 +318,50 @@ function failure(correlationId: string): Response {
     { status: 500, headers: { "content-type": "application/problem+json" } },
   );
 }
+
+/** The schemas of the contract the envelope of a refusal is made of. */
+type Schemas = components["schemas"];
+
+describe("the envelope of a refusal, the same parameters everywhere [US-4500]", () => {
+  it("types the parameters several refusals share, which the client reads without a conversion (CTA-04)", () => {
+    type Params = Schemas["ProblemParams"];
+    expectTypeOf<Params["missing_condition"]>().toEqualTypeOf<
+      Schemas["CommandCondition"] | undefined
+    >();
+    expectTypeOf<Params["missing_permission"]>().toEqualTypeOf<
+      Schemas["PermissionCode"] | undefined
+    >();
+    expectTypeOf<Params["expected_lock_version"]>().toEqualTypeOf<
+      Schemas["LockVersion"] | undefined
+    >();
+    expectTypeOf<Params["component"]>().toEqualTypeOf<Schemas["PlatformComponent"] | undefined>();
+  });
+
+  it("requires the correlation identifier of every refusal served (CTA-05)", () => {
+    expectTypeOf<ServedProblem["correlation_id"]>().toEqualTypeOf<string>();
+  });
+
+  it("gives each parameter as the contract types it, read off the answer (CTA-04)", async () => {
+    const refused = await writeTask({
+      problem: {
+        code: "PERMISSION_MISSING",
+        status: 403,
+        params: { missing_permission: "planning.write" },
+      },
+    });
+    expect.assert(refused.kind === "refused");
+    const permission: Schemas["PermissionCode"] | undefined =
+      refused.problem.params?.missing_permission;
+    expect(permission).toBe("planning.write");
+    const stale = await writeTask({
+      problem: { code: "STALE_LOCK_VERSION", status: 412, params: { expected_lock_version: 4 } },
+    });
+    expect.assert(stale.kind === "stale");
+    const version: Schemas["LockVersion"] | undefined = stale.problem.params?.expected_lock_version;
+    expect(version).toBe(4);
+    expect(stale.problem.correlation_id).toBe(FAKE_CORRELATION);
+  });
+});
 
 describe("a read a screen cannot do without", () => {
   const readiness = (client: ReturnType<typeof answering>) =>
@@ -635,21 +681,20 @@ describe("a read refused for a component of the platform unavailable", () => {
     await expect(read).rejects.toMatchObject({ digest: componentDigest("database") });
   });
 
-  it.each([
+  it.each<readonly [string, Parameters<typeof behindTheContract>[2]]>([
     ["no component", { code: "COMPONENT_UNAVAILABLE", status: 503 }],
     [
       "a component the contract does not know",
-      { code: "COMPONENT_UNAVAILABLE", status: 503, params: { component: "toString" } },
+      // A component outside the enumeration of the contract, which the types refuse: the point of
+      // the case, and the one value converted (#6419).
+      { code: "COMPONENT_UNAVAILABLE", status: 503, params: { component: "toString" as never } },
     ],
     ["another code", { code: "INTERNAL_ERROR", status: 503, params: { component: "database" } }],
-  ] as const)(
+  ])(
     "throws an envelope 503 that names %s as unexpected, with its reference [WF-EXP-0040-A]",
     async (_, problem) => {
-      // `GET /me` declares no 503: the fake client serves it behind the contract. A component
-      // outside the enumeration of the contract, which the types refuse, is the point of one case.
-      const wire = { ...problem, correlation_id: "req-503" } as Parameters<
-        typeof behindTheContract
-      >[2];
+      // `GET /me` declares no 503: the fake client serves it behind the contract.
+      const wire = { ...problem, correlation_id: "req-503" };
       const client = behindTheContract(fakeClient({ "GET /me": "me" }), "GET /me", wire);
       const read = readOrFail("getMe", () => client.GET("/me"));
       await expect(read).rejects.toBeInstanceOf(UnexpectedAnswer);

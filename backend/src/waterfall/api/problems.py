@@ -21,7 +21,7 @@ from waterfall.api.contract.base import PLACED_FAULTS
 from waterfall.api.contract.models import ErrorCode, FieldProblem, Problem, ProblemParams
 from waterfall.platform.correlation import HEADER, SCOPE_KEY
 from waterfall.platform.database import is_deadlock
-from waterfall.platform.errors import FieldError, ServiceError, json_pointer
+from waterfall.platform.errors import WHOLE_BODY, FieldError, ServiceError, json_pointer
 from waterfall.platform.logs import get_logger
 
 if TYPE_CHECKING:
@@ -194,7 +194,12 @@ def _field_of(fault: Mapping[str, Any]) -> FieldError:
         # A key refused is pointed at the object that holds it, as a NUL in a key is: the key is
         # no field of its own (#874).
         path = path[:-2]
-    pointer = f"/{place}/{path[0]}" if place in {"query", "path"} else json_pointer(*path)
+    if place in {"query", "path"}:
+        pointer = f"/{place}/{path[0]}"
+    else:
+        # A fault of the body as a whole — a rule on all its fields, a key refused at its root — is
+        # pointed at the whole body, never at the empty pointer (CTA-06).
+        pointer = json_pointer(*path) if path else WHOLE_BODY
     params: dict[str, Any] = {}
     if kind == "missing":
         code = ErrorCode.VALUE_REQUIRED

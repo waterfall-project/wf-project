@@ -659,7 +659,7 @@ spécification ne borne pas l'arbre des tâches.
 
 ## US-4500 — L'enveloppe d'erreur dit les mêmes paramètres et les mêmes pointeurs partout
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — enveloppe des refus (#4465)
 - **opérations** : `putMyAvatar`, `createTimeline`, et tout refus par `Problem`
 - **issue** : #6233
