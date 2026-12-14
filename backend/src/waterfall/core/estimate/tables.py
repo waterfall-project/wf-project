@@ -47,6 +47,10 @@ QUANTITY_PRECISION, QUANTITY_SCALE = 14, 4
 DISBURSEMENT_PRECISION, DISBURSEMENT_SCALE = 14, 2
 HOURS_PRECISION, HOURS_SCALE = 12, 2
 AMOUNT_PRECISION, AMOUNT_SCALE = 14, 2
+# The headcount of a role an image keeps, as the role does (``resource_role``).
+HEADCOUNT_PRECISION, HEADCOUNT_SCALE = 12, 2
+# The most days a payment is delayed: ten years (CTB-04, US-4470).
+MOST_PAYMENT_DELAY = 3650
 YEARS = (2000, 2100)
 # A rate kept is as of the reference, projected from the year of the source, or kept from an
 # activity the project left (``previous_activity``, EP-43, US-4180).
@@ -97,6 +101,9 @@ class EstimateLine(Base):
         _not_negative("hours"),
         _not_negative("unit_disbursement"),
         _not_negative("payment_delay_days"),
+        CheckConstraint(
+            f"payment_delay_days <= {MOST_PAYMENT_DELAY}", name="payment_delay_days_at_most"
+        ),
         # A labour line has its role and its hours, and no disbursement; any other the reverse.
         CheckConstraint("(resource_role_id IS NULL) = (hours IS NULL)", name="hours_of_a_role"),
         CheckConstraint(
@@ -244,7 +251,7 @@ class RevisionRole(Image):
     calendar_id: Mapped[UUID]
     calendar_label: Mapped[str] = mapped_column(Text(collation=CODE_POINTS))
     monthly_hours: Mapped[Decimal] = mapped_column(Numeric)
-    headcount: Mapped[Decimal] = mapped_column(Numeric)
+    headcount: Mapped[Decimal] = mapped_column(Numeric(HEADCOUNT_PRECISION, HEADCOUNT_SCALE))
 
 
 class RevisionCalendar(Image):

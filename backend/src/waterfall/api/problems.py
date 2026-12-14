@@ -17,8 +17,15 @@ from psycopg.errors import LockNotAvailable
 from sqlalchemy.exc import OperationalError
 from starlette.exceptions import HTTPException
 
-from waterfall.api.contract.base import PLACED_FAULTS
-from waterfall.api.contract.models import ErrorCode, FieldProblem, Problem, ProblemParams
+from waterfall.api.contract.base import DECIMAL_PATTERN, PLACED_FAULTS
+from waterfall.api.contract.models import (
+    ErrorCode,
+    FieldProblem,
+    Problem,
+    ProblemParams,
+    RiskProbabilityBound,
+    RiskSeverityBound,
+)
 from waterfall.platform.correlation import HEADER, SCOPE_KEY
 from waterfall.platform.database import is_deadlock
 from waterfall.platform.errors import WHOLE_BODY, FieldError, ServiceError, json_pointer
@@ -167,6 +174,36 @@ def _is_blank(fault: Mapping[str, Any]) -> bool:
     )
 
 
+def _pattern_of(model: type[RiskProbabilityBound | RiskSeverityBound]) -> str:
+    """Read the pattern a type of the contract writes over that of ``Decimal`` (``allOf``)."""
+    for each in model.model_fields["root"].metadata:
+        pattern: str | None = getattr(each, "pattern", None)
+        if pattern is not None:
+            return pattern
+    msg = f"{model.__name__} has no pattern"
+    raise RuntimeError(msg)
+
+
+# The patterns that bound a decimal to an interval, and that the contract says a decimal of the form
+# but outside the interval is refused by, ``VALUE_OUT_OF_RANGE``, without a parameter: the interval
+# is open, with no value to name (the bounds of the matrix of risks, US-4470, BRC-05).
+_OPEN_INTERVALS = frozenset(
+    _pattern_of(model) for model in (RiskProbabilityBound, RiskSeverityBound)
+)
+_DECIMAL_FORM = re.compile(DECIMAL_PATTERN)
+
+
+def _is_outside_open_interval(fault: Mapping[str, Any]) -> bool:
+    """Tell a decimal that has the form, and lies outside the open interval its pattern bounds."""
+    value = fault.get("input")
+    return (
+        fault["type"] == "string_pattern_mismatch"
+        and fault.get("ctx", {}).get("pattern") in _OPEN_INTERVALS
+        and isinstance(value, str)
+        and _DECIMAL_FORM.fullmatch(value) is not None
+    )
+
+
 def _is_integer_not_admitted(fault: Mapping[str, Any]) -> bool:
     """Tell an integer that is none of the values an enumeration of integers admits.
 
@@ -222,7 +259,7 @@ def _field_of(fault: Mapping[str, Any]) -> FieldError:
         # code of a subproject): its context is the parameters of the refusal.
         code = ErrorCode(kind)
         params.update(fault.get("ctx", {}))
-    elif _is_integer_not_admitted(fault):
+    elif _is_integer_not_admitted(fault) or _is_outside_open_interval(fault):
         code = ErrorCode.VALUE_OUT_OF_RANGE
     elif kind in _NUMBER_FAULTS:
         code = ErrorCode.NUMBER_INVALID

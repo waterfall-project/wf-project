@@ -33,6 +33,8 @@ SINGLE_ROW = 1
 # The bounds the contract puts on a code and on a label.
 CODE_LENGTH = 20
 LABEL_LENGTH = 200
+# A headcount: ten digits before the point, two decimals (BRC-06, US-4470).
+HEADCOUNT_PRECISION, HEADCOUNT_SCALE = 12, 2
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 # The unique index that keeps one calendar the default.
 DEFAULT_INDEX = "uq_calendar_default"
@@ -136,7 +138,7 @@ class ResourceRole(Audited):
     calendar_id: Mapped[UUID] = mapped_column(
         ForeignKey(Calendar.id, ondelete="RESTRICT"), index=True
     )
-    headcount: Mapped[Decimal] = mapped_column(Numeric)
+    headcount: Mapped[Decimal] = mapped_column(Numeric(HEADCOUNT_PRECISION, HEADCOUNT_SCALE))
     is_active: Mapped[bool]
 
 

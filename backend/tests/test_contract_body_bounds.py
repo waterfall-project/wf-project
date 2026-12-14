@@ -29,6 +29,13 @@ if TYPE_CHECKING:
     from waterfall.api.authentication import Services
 
 
+# How the bounds of the body itself are named, beside those of its properties.
+ROOT = "(body)"
+GENERATED = "waterfall.api.contract.models"
+# A bound on the walk, which a schema that refers to itself would otherwise never end.
+MOST_PROPERTIES = 5000
+
+
 def body_schema(
     operation: dict[str, Any], at: Any, follow: Callable[[Any, Any], tuple[Any, Any]]
 ) -> tuple[Any, Any]:
@@ -139,13 +146,6 @@ def own_pattern(bounds: Bounds) -> Bounds:
         return bounds
     own = pattern.removeprefix(DECIMAL_LOOKAHEADS).removesuffix(")")
     return replace(bounds, pattern=own) if "(?=" not in own else bounds
-
-
-# How the bounds of the body itself are named, beside those of its properties.
-ROOT = "(body)"
-GENERATED = "waterfall.api.contract.models"
-# A bound on the walk, which a schema that refers to itself would otherwise never end.
-MOST_PROPERTIES = 5000
 
 
 def declared_locally(app: FastAPI) -> set[str]:

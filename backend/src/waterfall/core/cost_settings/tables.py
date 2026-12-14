@@ -90,6 +90,12 @@ class ReferenceSetting(Audited):
             "severity_bound_1 < severity_bound_2 AND severity_bound_2 < severity_bound_3",
             name="severity_bounds_increasing",
         ),
+        # A level no risk reaches is a bound at the end of the axis (BRC-05, US-4470).
+        CheckConstraint(
+            "probability_bound_1 > 0 AND probability_bound_3 < 1",
+            name="probability_bounds_open",
+        ),
+        CheckConstraint("severity_bound_1 > 0", name="severity_bounds_positive"),
         CheckConstraint(
             "array_ndims(risk_zones) = 1 AND cardinality(risk_zones) = 16",
             name="risk_zones_sixteen",

@@ -43,6 +43,7 @@ from waterfall.core.estimate.tables import (
     HOURS_PRECISION,
     HOURS_SCALE,
     LABEL_LENGTH,
+    MOST_PAYMENT_DELAY,
     QUANTITY_PRECISION,
     QUANTITY_SCALE,
     YEARS,
@@ -397,6 +398,9 @@ def _scalars(
     if delay is None:
         faults.add("payment_delay_days", VALUE_REQUIRED)
     _not_negative(faults, "payment_delay_days", delay)
+    if delay is not None and delay > MOST_PAYMENT_DELAY:
+        # Ten years: beyond, the column refuses it, a 500 (CTB-04, US-4470).
+        faults.add("payment_delay_days", VALUE_OUT_OF_RANGE, {"maximum": MOST_PAYMENT_DELAY})
     if entry.given("label") and entry.label is None:
         faults.add("label", VALUE_REQUIRED)
     return quantity or NOUGHT, delay or 0
