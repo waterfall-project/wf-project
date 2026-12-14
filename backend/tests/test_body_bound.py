@@ -30,6 +30,7 @@ from waterfall.api.middleware import (
     is_deposit,
 )
 from waterfall.api.problems import install_problem_handlers
+from waterfall.platform.errors import PayloadTooLargeError
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -93,10 +94,17 @@ class _Sent:
         self.pulled = 0
 
 
-def _sent(app: Any, method_path: tuple[str, str], chunks: list[bytes], *, announced: bool) -> _Sent:
+def _sent(
+    app: Any,
+    method_path: tuple[str, str],
+    chunks: list[bytes],
+    *,
+    announced: bool,
+    into: _Sent | None = None,
+) -> _Sent:
     """Send a body in chunks, its length announced or not; count the chunks the server read."""
     method, path = method_path
-    sent = _Sent()
+    sent = into or _Sent()
     headers = [(b"content-type", b"application/json"), (b"x-correlation-id", b"trace-4480")]
     if announced:
         headers.append((b"content-length", str(sum(map(len, chunks))).encode()))
@@ -121,6 +129,44 @@ def _sent(app: Any, method_path: tuple[str, str], chunks: list[bytes], *, announ
         sent.pulled += 1
         more = sent.pulled < len(chunks)
         return {"type": "http.request", "body": chunks[sent.pulled - 1], "more_body": more}
+
+    async def send(message: Message) -> None:
+        if message["type"] == "http.response.start":
+            sent.status = message["status"]
+        elif message["type"] == "http.response.body":
+            sent.body += message.get("body", b"")
+
+    async def serve() -> None:
+        await app(scope, receive, send)
+
+    anyio.run(serve)
+    return sent
+
+
+def _announcing(app: Any, length: bytes, chunks: list[bytes]) -> _Sent:
+    """Send a body whose ``Content-Length`` is the given bytes, whatever they say."""
+    sent = _Sent()
+    scope: Scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": WRITE[0],
+        "scheme": "http",
+        "path": WRITE[1],
+        "raw_path": WRITE[1].encode(),
+        "root_path": "",
+        "query_string": b"",
+        "headers": [(b"content-type", b"application/json"), (b"content-length", length)],
+        "client": ("testclient", 50000),
+        "server": ("testserver", 80),
+    }
+    queue = list(chunks)
+
+    async def receive() -> Message:
+        sent.pulled += 1
+        if not queue:
+            return {"type": "http.disconnect"}
+        return {"type": "http.request", "body": queue.pop(0), "more_body": bool(queue)}
 
     async def send(message: Message) -> None:
         if message["type"] == "http.response.start":
@@ -261,3 +307,30 @@ def test_the_preview_of_a_block_beyond_the_bound_is_refused_and_writes_nothing(
     assert problem.code.value == "FILE_TOO_LARGE"
     assert problem.correlation_id == answer.headers["X-Correlation-ID"]
     assert plans(stage) == []
+
+
+@pytest.mark.story("US-4480")
+@pytest.mark.parametrize("length", [b"\xb2", b"abc", b"-1", b"1.5", b""])
+def test_a_length_that_is_no_number_is_counted_as_a_body_without_a_length(length: bytes) -> None:
+    # ``"\xb2"`` is the superscript two: ``str.isdigit`` accepts it, ``int`` does not.
+    written: list[str] = []
+    body = _json_of(100)
+    sent = _announcing(_application(written), length, [body])
+    assert sent.status == 200, sent.body
+    assert len(written) == 1
+
+
+@pytest.mark.story("US-4480")
+def test_an_error_after_the_answer_began_is_raised_again_and_no_refusal_replaces_it() -> None:
+    async def late(_scope: Scope, receive: Any, send: Any) -> None:
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b"begun"})
+        while (await receive()).get("more_body"):
+            pass
+
+    chunks = _cut(b"\0" * (LARGEST_BODY + 2 * MEBIBYTE))
+    sent = _Sent()
+    with pytest.raises(PayloadTooLargeError):
+        _sent(BodyBoundMiddleware(late), WRITE, chunks, announced=False, into=sent)
+    # The answer that began stands: no 413 replaced it.
+    assert (sent.status, sent.body) == (200, b"begun")

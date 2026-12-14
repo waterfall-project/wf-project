@@ -151,7 +151,7 @@ class BodyBoundMiddleware:
             await self.app(scope, receive, send)
             return
         length = Headers(scope=scope).get("content-length", "")
-        if length.isdigit() and int(length) > LARGEST_BODY:
+        if length.isascii() and length.isdigit() and int(length) > LARGEST_BODY:
             await self._refuse(scope, receive, send)
             return
         received = 0
