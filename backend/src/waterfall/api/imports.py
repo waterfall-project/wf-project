@@ -151,7 +151,7 @@ async def sent_file(request: Request) -> Sent:
     bounded as it is read, with or without a length announced.
     """
     length = request.headers.get("content-length", "")
-    if length.isdigit() and int(length) > LARGEST_FILE + ENVELOPE:
+    if length.isascii() and length.isdigit() and int(length) > LARGEST_FILE + ENVELOPE:
         raise PayloadTooLargeError(FILE_TOO_LARGE)
     try:
         async with _bounded(request).form(max_files=1, max_fields=1) as form:

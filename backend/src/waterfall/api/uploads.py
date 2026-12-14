@@ -105,7 +105,7 @@ async def received_part(request: Request) -> bytes:
     without being read further.
     """
     length = request.headers.get("content-length", "")
-    if length.isdigit() and int(length) > LARGEST_PART:
+    if length.isascii() and length.isdigit() and int(length) > LARGEST_PART:
         raise wrong_size(None)
     part = bytearray()
     async for chunk in request.stream():

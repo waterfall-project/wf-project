@@ -65,7 +65,7 @@ async def received_avatar(request: Request, bound: Annotated[int, Depends(avatar
     if sent_type not in SENT_TYPES:
         raise BadRequestError(MALFORMED_REQUEST)
     length = request.headers.get("content-length", "")
-    if length.isdigit() and int(length) > bound:
+    if length.isascii() and length.isdigit() and int(length) > bound:
         raise PayloadTooLargeError(FILE_TOO_LARGE)
     image = bytearray()
     async for chunk in request.stream():

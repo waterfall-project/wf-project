@@ -368,9 +368,9 @@ def test_a_fate_that_mixes_the_two_branches_is_refused_with_its_pointer(
     api: ContractClient, stage: Scene
 ) -> None:
     # [US-4540] A value satisfies one branch at most: an abandon that names a version is the
-    # abandon plus a property it does not declare, refused (the pointer carries the variant's tag,
-    # which the contract does not say: #6481).
+    # abandon plus a property it does not declare, refused on the pointer the contract
+    # says, without the tag of the variant (#6481).
     open_revision(api, stage)
     answer = leave(api, stage, current_revision={"action": "abandon", "version_name": "Clôture"})
     assert answer.status_code == 422, answer.text
-    assert answer.json()["fields"][0]["pointer"].endswith("/version_name")
+    assert answer.json()["fields"][0]["pointer"] == "/current_revision/version_name"
