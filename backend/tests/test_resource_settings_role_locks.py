@@ -8,13 +8,14 @@ state left is coherent, and no error of the base escapes. The service is loaded 
 """
 
 import threading
-from concurrent.futures import ThreadPoolExecutor
+import time
+from concurrent.futures import Future, ThreadPoolExecutor
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from support import wait_for_a_lock
 
 from waterfall.api.resource_role_admission import category_admission
@@ -75,11 +76,43 @@ AUTOM, ING_ELEC, TECH_MES = (witness_id(each) for each in ("453", "451", "452"))
 # Two writes that cross, under a lock both wait for: the tree's, or the natures'.
 
 
+# What waits for the lock of the natures, whatever else waits in the database (an advisory lock
+# of a bigint key names its high half in ``classid``, its low half in ``objid``, ``objsubid`` 1).
+WAITING_FOR_NATURES = text(
+    "SELECT count(*) FROM pg_locks AS held JOIN pg_stat_activity AS backend USING (pid) "
+    "WHERE NOT held.granted AND held.locktype = 'advisory' AND held.objsubid = 1 "
+    "AND held.classid = :high AND held.objid = :low AND backend.datname = current_database()"
+)
+
 # The move of a role to another category reprices the structures of every current revision of the
-# witness in its transaction (``recalculate``, WF-REF-0090): 3.6 s on an idle machine, so more than
-# 10 s under the load of the merge queue (#6309). It is the work done once the lock is released that
-# is awaited, not the lock: 10 times what it takes idle.
-MOVE_SECONDS = 40
+# witness in its transaction (``recalculate``, WF-REF-0090). That work is not what the test
+# measures: once the lock is granted, a generous guard only tells a move that is slow from one
+# that is blocked, and its failure message gives the time taken.
+RECALCULATION_GUARD_SECONDS = 60
+# What a change that ends without waiting, or after the lock only, is given to answer.
+ANSWER_SECONDS = 10
+
+
+def wait_for_the_natures_lock_taken(database: Database) -> None:
+    """Wait, in 10 seconds, until no transaction waits any more for the lock of the natures."""
+    key = {"high": (NATURES_LOCK >> 32) & 0xFFFFFFFF, "low": NATURES_LOCK & 0xFFFFFFFF}
+    deadline = time.monotonic() + 10
+    with database.engine.connect() as watching:
+        while time.monotonic() < deadline:
+            if not watching.scalar(WAITING_FOR_NATURES, key):
+                return
+            watching.rollback()
+            time.sleep(0.05)
+    pytest.fail("a transaction still waits for the lock of the natures, released 10 s ago")
+
+
+def answer_within(future: Future[Any], seconds: int, what: str) -> Any:
+    """Give the answer of ``future``; a failure says how long it waited: slow, or blocked."""
+    started = time.monotonic()
+    try:
+        return future.result(timeout=seconds)
+    except TimeoutError:
+        pytest.fail(f"{what}: no answer in {time.monotonic() - started:.1f} s of the {seconds} s")
 
 
 def hold_the_lock(database: Database, key: int = TREE_LOCK) -> tuple[Any, Any]:
@@ -368,7 +401,7 @@ def test_a_role_changed_without_its_category_does_not_wait_for_the_natures_but_a
             renamed = other.submit(
                 api.patch, url, headers=headers, json={**kept, "label": "Renommé"}
             )
-            assert renamed.result(timeout=10).status_code == 200
+            assert answer_within(renamed, ANSWER_SECONDS, "rename").status_code == 200
             version = renamed.result().json()["lock_version"]
             # A move to another category asks for it, and waits until it is released.
             moving = {**kept, "cost_category_id": str(category_id), "lock_version": version}
@@ -377,7 +410,10 @@ def test_a_role_changed_without_its_category_does_not_wait_for_the_natures_but_a
             assert not moved.done()
             transaction.commit()
             connection.close()
-            assert moved.result(timeout=MOVE_SECONDS).status_code == 200
+            # The move took the lock released: that is what is asserted. Then it reprices.
+            wait_for_the_natures_lock_taken(witness)
+            answer = answer_within(moved, RECALCULATION_GUARD_SECONDS, "move")
+            assert answer.status_code == 200
     finally:
         # A failed assertion must not leave the lock held for the other tests.
         if not connection.closed:
@@ -399,7 +435,9 @@ def test_a_role_changed_without_its_category_does_not_wait_for_the_natures_but_a
             assert not stale.done()
             transaction.commit()
             connection.close()
-            answer = stale.result(timeout=10)
+            # Refused (412) when the role is locked, before any recalculation: it is quick.
+            wait_for_the_natures_lock_taken(witness)
+            answer = answer_within(stale, ANSWER_SECONDS, "stale change")
         assert (answer.status_code, answer.json()["code"]) == (412, "STALE_LOCK_VERSION")
     finally:
         if not connection.closed:
