@@ -171,6 +171,13 @@ def test_the_constraints_are_validated_on_the_rows_that_exist_and_the_descent_dr
         kept = plan(connection, project, (revision, structure, node, author))
         following = plan(connection, project, (revision, amendment, node, author))
         plan(connection, project, (revision, uuid4(), node, author))
+        # A plan whose structure lives in another project is gone too.
+        other, other_revision, other_structure = uuid4(), uuid4(), uuid4()
+        connection.execute(insert_project(id=other))
+        connection.execute(select(func.create_project_partitions(other)))
+        connection.execute(insert_revision(other, id=other_revision))
+        connection.execute(insert_structure(other, other_revision, id=other_structure))
+        plan(connection, project, (revision, other_structure, node, author))
     upgrade(empty_engine)
     assert plans(empty_engine) == {kept, following}
     # The service updates the bound of the avatars alone (DON-14).
