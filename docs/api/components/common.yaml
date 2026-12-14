@@ -173,7 +173,7 @@ ActorRef:
 
 Problem:
   type: object
-  required: [code, status]
+  required: [code, status, correlation_id]
   description: >-
     Single envelope of refusals and errors. It carries no sentence
     meant to be read: `code` and `params` are enough for the front to render the
@@ -191,8 +191,9 @@ Problem:
         Parameters of the code, as the case may be. Those that several refusals share are
         declared and typed by `ProblemParams` — `state` and `state_enum`,
         `subordinate_node_ids`, `missing_rates`, `resource_roles`, `projects`, `tasks`,
-        `estimate_lines`, `risks`, `subproject`, `columns` and `missing_columns` —, the others
-        remain open; all are described here: `missing_permission` (a `PermissionCode`),
+        `estimate_lines`, `risks`, `subproject`, `columns`, `missing_columns`,
+        `missing_condition`, `missing_permission`, `expected_lock_version` and `component` —,
+        the others remain open; all are described here: `missing_permission` (a `PermissionCode`),
         `missing_condition` (a `CommandCondition`), `conflicting_object_id` and
         `conflicting_object_label` (the object, and its label, that a later modification has
         taken up and that an undo or a redo would undo, `UNDO_CONFLICT`, WF-IHM-0110),
@@ -231,9 +232,10 @@ Problem:
         of a work instant sent (`/start/hours`, `/finish/hours` of `updateTaskFacet`), at most
         the hours the task's calendar grants that day, never `0` — a day without a working hour
         is refused by its date, `NON_WORKING_DAY` (#1244, #1271) —, the day of a weekly
-        backup, at most `7`, or the write counter of an object, at most `2147483647`, in the
-        body as `/lock_version` or as a parameter as `/query/lock_version`, #2232; and, in
-        `params`, the twenty uploads for an import an account keeps pending, `20`, when
+        backup, at most `7`, the payment delay of a line, at most `3650` days, or the write
+        counter of an object, at most `2147483647`, in the body as `/lock_version` or as a
+        parameter as `/query/lock_version`, #2232; and, in `params`, the twenty uploads for
+        an import an account keeps pending, `20`, when
         `missing_condition` names `pending_uploads_below_limit`, `uploadFile`, WF-DAT-0120;
         #4423), `component` (a `PlatformComponent`, WF-EXP-0040),
         `expected_format` (an `ExchangeKind`) and `expected_version` (a string) for an import
@@ -451,9 +453,10 @@ Problem:
         `DATE_INVALID`, `ImportRejection.params`, WF-CRE-0020; #2722), where `minimum` and
         `maximum` are the bounds of the amount, `-999999999999.99` and `999999999999.99`, as
         strings (`VALUE_OUT_OF_RANGE`, `column` at `amount`), and `max_length` the largest number
-        of characters of the document number, `200` (`VALUE_TOO_LONG`, `column` at
-        `document_number`) — a WBS element has no bound of its own: one longer than any code is no
-        code, and is rejected for it (`WBS_ELEMENT_OUTSIDE_PROJECT`; #3966); `label`, the label of a
+        of characters of the document number, or of its item, `200` (`VALUE_TOO_LONG`, `column`
+        at `document_number` or `document_item`) — a WBS element has no bound of its own: one
+        longer than any code is no code, and is rejected for it
+        (`WBS_ELEMENT_OUTSIDE_PROJECT`; #3966); `label`, the label of a
         task that several tasks carry, with `tasks` those that carry it (`AMBIGUOUS_TASK_LABEL`,
         `ImportRejection.params`, annex B); `start` and `finish`, the
         dates that an MS Project planning gives to a summary task in manual mode, imported in
@@ -699,7 +702,8 @@ ErrorCode:
     - NODE_CYCLE
     # The node after which a creation or a move is placed, which is not a sibling under the
     # target parent: a node of another parent, one of the moved nodes, or a node that the
-    # structure does not have (`/after_node_id`, `createNode`, `moveNodes`; #1183).
+    # structure does not have (`/after_node_id`, `createNode`, `moveNodes`; #1183); likewise
+    # for an organisation node (`/after_org_node_id`, `createOrgNode`, `updateOrgNode`; #6259).
     - NODE_NOT_SIBLING
     # A task created or moved under a milestone, which carries no subtasks (`/parent_id`,
     # `createNode`, `moveNodes`, WF-PLA-0050; F-04, #1771): `fields[].params` names the milestone,
@@ -902,7 +906,9 @@ FieldProblem:
         name, `/query/revision_id`; a path parameter that is not an identifier,
         under `/path` followed by its name, `/path/year` (a malformed identifier is a 404,
         like a nonexistent object); a body that is not a JSON object, the raw bytes of an
-        uploaded chunk, is designated whole by `/body` (`uploadChunk`, WF-ADM-0160). No body
+        uploaded chunk or of an avatar, is designated whole by `/body` (`uploadChunk`,
+        WF-ADM-0160; `putMyAvatar`, WF-ADM-0080), and no refusal designates it by the empty
+        pointer. No body
         field is named `query` or `body`, and the only `path` of a body is a text, with no
         field under it: a pointer thus designates only one field, whatever the operation.
     code: { $ref: '#/ErrorCode' }
@@ -927,6 +933,25 @@ ProblemParams:
     (`ErrorCode`). `state` and `state_enum` always travel together.
   properties:
     state_enum: { $ref: '#/StateEnumeration' }
+    missing_condition:
+      allOf: [{ $ref: schemas/projects.yaml#/CommandCondition }]
+      description: >-
+        The condition that is missing, the one the object says in advance of its command
+        (`available_commands`, WF-IHM-0090): `STATE_FORBIDS_OPERATION` and the refusals
+        `Problem.params` names with it.
+    missing_permission:
+      allOf: [{ $ref: schemas/access.yaml#/PermissionCode }]
+      description: >-
+        The permission the caller lacks (`PERMISSION_MISSING`, WF-ADM-0110, WF-IHM-0090).
+    expected_lock_version:
+      allOf: [{ $ref: '#/LockVersion' }]
+      description: >-
+        The current version of the object, the only parameter of a 412 `STALE_LOCK_VERSION`
+        (WF-IHM-0110).
+    component:
+      allOf: [{ $ref: schemas/platform.yaml#/PlatformComponent }]
+      description: >-
+        The unavailable component (`COMPONENT_UNAVAILABLE`, WF-EXP-0040).
     subordinate_node_ids:
       type: array
       minItems: 1

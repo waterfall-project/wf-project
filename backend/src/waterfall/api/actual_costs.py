@@ -15,7 +15,8 @@ from datetime import date
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
+from pydantic import BaseModel, Field
 
 from waterfall.api.actors import actor_ref
 from waterfall.api.authentication import Transaction
@@ -30,7 +31,7 @@ from waterfall.api.contract.models import (
 )
 from waterfall.api.evaluation import Acting, RequiresProject
 from waterfall.api.projects import viewer_of
-from waterfall.api.queries import Offset
+from waterfall.api.queries import Offset, money_bounds, passthrough_filters, refuse_query
 from waterfall.core.costs.interface import (
     CostLineFilters,
     CostLinePage,
@@ -84,14 +85,48 @@ def cost_line(view: CostLineView) -> dict[str, Any]:
     ).model_dump(mode="json", exclude_unset=True)
 
 
+class CostLineQuery(BaseModel):
+    """The filters of ``listActualCosts`` the service reads typed; the amount bounds are text.
+
+    The subproject is judged by the service, the amount bounds here (``NUMBER_INVALID``).
+    """
+
+    subproject_id: str | None = None
+    from_date: Annotated[date | None, Field(alias="from")] = None
+    to_date: Annotated[date | None, Field(alias="to")] = None
+    in_tracked_scope: bool | None = None
+    document_number: Annotated[Text | None, Field(min_length=1, max_length=200)] = None
+    document_item: Annotated[Text | None, Field(min_length=1, max_length=200)] = None
+    excluded_reason: Annotated[Text | None, Field(min_length=1, max_length=1000)] = None
+    amount_min: str | None = None
+    amount_max: str | None = None
+
+
 def cost_line_filters(
-    subproject_id: Annotated[str | None, Query()] = None,
-    from_date: Annotated[date | None, Query(alias="from")] = None,
-    to_date: Annotated[date | None, Query(alias="to")] = None,
-    in_tracked_scope: Annotated[bool | None, Query()] = None,
+    request: Request, query: Annotated[CostLineQuery, Query()]
 ) -> CostLineFilters:
-    """Read the filters of the list: a subproject, a period on the date of the document, a scope."""
-    return CostLineFilters(subproject_id, from_date, to_date, in_tracked_scope)
+    """Read the filters of the list: a column each, the period on the date of the document.
+
+    A subproject, a period, a scope, a text the document, the item or the reason contains, the two
+    bounds of the amount and a text per column kept (``passthrough[<column>]``). The faults of the
+    bounds and of the columns kept are named together (422); the period and the subproject are
+    judged by the service.
+    """
+    least, most, faults = money_bounds("amount", query.amount_min, query.amount_max)
+    kept, wrong = passthrough_filters(request)
+    refuse_query((*faults, *wrong))
+    return CostLineFilters(
+        query.subproject_id,
+        query.from_date,
+        query.to_date,
+        query.in_tracked_scope,
+        query.document_number,
+        query.document_item,
+        query.excluded_reason,
+        least,
+        most,
+        kept,
+    )
 
 
 def cost_line_sort(
@@ -165,6 +200,7 @@ def put_tracked_scope(
 ) -> dict[str, Any]:
     """Exclude a line from the tracked scope, or reinstate it, as aimed at (idempotent)."""
     act = Act(actor.user_id, utc_now())
-    change = ScopeChange(body.is_in_tracked_scope, body.reason)
+    reason = None if body.reason is None else body.reason.root
+    change = ScopeChange(body.is_in_tracked_scope, reason)
     line = set_tracked_scope(session, project_id, cost_line_id, change, (act, viewer_of(actor)))
     return cost_line(line)

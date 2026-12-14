@@ -371,6 +371,7 @@ _RENAMED = {
             "structure_rebase_report_risk.json",
             "structure_rebase_report_risk_refused.json",
             "structure_rebase_report_risk_clean.json",
+            "structure_rebase_report_link_removed.json",
         )
         for identifier in (universe(WIRING), mockcore.lineage(WIRING))
     ),
@@ -392,7 +393,7 @@ _RENAMED = {
 }
 """The nodes a write renames, by their node and their lineage, in the fixture that answers it:
 the wiring of the cabinets (``wftools.mockwrites``), as the update of the amendment 2 carries it
-(``wftools.mockrebase``), renamed again by the redo of its renaming
+(``wftools.mockrebase``, ``wftools.mockforms``), renamed again by the redo of its renaming
 undone (``wftools.mockundoable``, #2564), the three rows the block pasted on the
 amendment 2 relabels (``wftools.mockamendmentwrites``, #1277), and the trials on site the block
 that skips the line withdrawn relabels (#1278); and the own estimate of the risk 752 as the

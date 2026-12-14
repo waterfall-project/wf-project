@@ -5,11 +5,10 @@
 from typing import TYPE_CHECKING
 
 import inventory
+import pytest
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-    import pytest
 
 
 def test_the_inventory_reads_the_contract_and_neither_its_bundle_nor_its_lint_rules(
@@ -151,3 +150,168 @@ def test_a_requirement_cited_in_a_later_paragraph_of_a_description_is_the_operat
         "listNodes": ("WF-DEV-0020", "WF-IHM-0060"),
         "createNode": ("WF-DEV-0050",),
     }
+
+
+def _contract(root: Path, files: dict[str, str]) -> Path:
+    """Write a contract under `root/docs/api` and its fixtures under `root/fixtures/api`."""
+    api = root / "docs" / "api"
+    for name, text in files.items():
+        target = (api / name) if not name.startswith("fixtures/") else (root / name)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+    return api
+
+
+CONTRACT = {
+    "openapi.yaml": "paths:\n  /a:\n    $ref: ./paths/projects.yaml#/~1a\n",
+    "paths/projects.yaml": (
+        "/a:\n  get:\n    parameters:\n      - $ref: ../components/parameters.yaml#/Limit\n"
+        "    responses:\n      '200':\n        description: ok\n        content:\n"
+        "          application/json:\n            schema: { $ref: ../components/schemas/"
+        "projects.yaml#/Project }\n            examples:\n              one: "
+        "{ $ref: ../../../fixtures/api/project.json }\n      '404':\n"
+        "        $ref: ../components/responses.yaml#/NotFound\n"
+    ),
+    "components/parameters.yaml": "Limit:\n  name: limit\n  in: query\n",
+    "components/responses.yaml": (
+        "NotFound:\n  description: x\n  content:\n    application/problem+json:\n"
+        "      schema: { $ref: common.yaml#/Problem }\n"
+    ),
+    "components/common.yaml": "Problem:\n  type: object\n",
+    "components/schemas/projects.yaml": (
+        "Project:\n  type: object\n  properties:\n    code: { $ref: '#/Code' }\n"
+        "Code:\n  type: string\n"
+    ),
+    "fixtures/api/project.json": "{}",
+}
+
+
+def _sealed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, **changes: str) -> list[str]:
+    api = _contract(tmp_path, {**CONTRACT, **changes})
+    monkeypatch.setattr(inventory, "ROOT", api)
+    return inventory.unreferenced_components()
+
+
+def test_a_contract_whose_components_are_all_referred_to_has_no_dead_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # CTA-07: a schema reached through another, a response, a parameter and an example, all cited.
+    assert _sealed(tmp_path, monkeypatch) == []
+
+
+@pytest.mark.parametrize(
+    ("changes", "dead"),
+    [
+        (
+            {
+                "components/schemas/projects.yaml": CONTRACT["components/schemas/projects.yaml"]
+                + "ProjectSummary:\n  type: object\n"
+            },
+            "components/schemas/projects.yaml ProjectSummary",
+        ),
+        (
+            {
+                "components/common.yaml": CONTRACT["components/common.yaml"]
+                + "ActiveFlag:\n  type: boolean\n"
+            },
+            "components/common.yaml ActiveFlag",
+        ),
+        (
+            {
+                "components/responses.yaml": CONTRACT["components/responses.yaml"]
+                + "Conflict:\n  description: y\n"
+            },
+            "components/responses.yaml Conflict",
+        ),
+        (
+            {
+                "components/parameters.yaml": CONTRACT["components/parameters.yaml"]
+                + "Offset:\n  name: offset\n  in: query\n"
+            },
+            "components/parameters.yaml Offset",
+        ),
+        ({"fixtures/api/orphan.json": "{}"}, "fixtures/api/orphan.json"),
+        ({"fixtures/api/volume/orphan.json": "{}"}, "fixtures/api/volume/orphan.json"),
+    ],
+)
+def test_a_component_of_each_kind_that_nothing_refers_to_fails_the_inventory(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    changes: dict[str, str],
+    dead: str,
+) -> None:
+    found = _sealed(tmp_path, monkeypatch, **changes)
+
+    assert [line.removesuffix(" is referred to by nothing") for line in found] == [dead]
+    for family, _ in inventory.FAMILIES:
+        file = tmp_path / "docs" / "api" / "paths" / f"{family}.yaml"
+        if not file.exists():
+            file.write_text("", encoding="utf-8")
+    assert inventory.main() == 1
+    assert dead in capsys.readouterr().err
+
+
+def test_a_schema_only_a_discriminator_mapping_names_is_not_dead(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The mapping cites its schemas by a pointer, not by a `$ref` (US-4540 sets discriminators).
+    changes = {
+        "components/schemas/projects.yaml": CONTRACT["components/schemas/projects.yaml"]
+        + "Shape:\n  oneOf: []\n  discriminator:\n    propertyName: kind\n    mapping:\n"
+        "      round: '#/Round'\nRound:\n  type: object\n",
+        "paths/projects.yaml": CONTRACT["paths/projects.yaml"]
+        + "/b:\n  get:\n    responses:\n      '200':\n        description: ok\n"
+        "        content:\n          application/json:\n            schema: "
+        "{ $ref: ../components/schemas/projects.yaml#/Shape }\n",
+    }
+
+    assert _sealed(tmp_path, monkeypatch, **changes) == []
+
+
+def test_a_schema_no_discriminator_mapping_names_is_dead_still(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    changes = {
+        "components/schemas/projects.yaml": CONTRACT["components/schemas/projects.yaml"]
+        + "Round:\n  type: object\n"
+    }
+
+    assert _sealed(tmp_path, monkeypatch, **changes) == [
+        "components/schemas/projects.yaml Round is referred to by nothing"
+    ]
+
+
+def test_every_file_declared_as_no_example_exists_in_the_fixtures() -> None:
+    # A stale entry of `NOT_EXAMPLES` would excuse, silently, a file of the same name written later.
+    fixtures = inventory.ROOT.parent.parent / "fixtures" / "api"
+
+    assert [name for name in inventory.NOT_EXAMPLES if not (fixtures / name).is_file()] == []
+
+
+def test_a_component_only_a_dead_one_refers_to_is_dead_too(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    changes = {
+        "components/schemas/projects.yaml": CONTRACT["components/schemas/projects.yaml"]
+        + "Summary:\n  properties:\n    flag: { $ref: ../common.yaml#/Flag }\n",
+        "components/common.yaml": CONTRACT["components/common.yaml"] + "Flag:\n  type: boolean\n",
+    }
+
+    found = _sealed(tmp_path, monkeypatch, **changes)
+
+    assert [line.split(" is ")[0] for line in found] == [
+        "components/common.yaml Flag",
+        "components/schemas/projects.yaml Summary",
+    ]
+
+
+def test_the_data_files_of_the_tests_declared_as_no_example_need_no_reference(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert _sealed(tmp_path, monkeypatch, **{"fixtures/api/witness_costs.json": "{}"}) == []
+
+
+def test_the_contract_of_the_repository_has_no_component_nothing_refers_to() -> None:
+    # CTA-07: the dead components the first lot removed stay removed.
+    assert inventory.unreferenced_components() == []

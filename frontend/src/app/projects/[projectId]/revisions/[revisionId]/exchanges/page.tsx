@@ -28,21 +28,29 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
-import { readOrFail } from "@/api/problem";
+import { readOrRefused } from "@/api/problem";
 import { serverClient } from "@/api/server";
 import type { components } from "@/api/generated/schema";
 import { ContextBanner } from "@/components/context/context-banner";
 import { readProjectContext } from "@/components/context/reading";
 import { readPage } from "@/components/costs/address";
-import { KeptListSize } from "@/components/grid/kept-list-size";
 import { ListPages } from "@/components/grid/list-pages";
 import { CONTRACT_ADDRESS, readGridQuery } from "@/components/grid/query";
 import { ExportForm } from "@/components/exchanges/export-form";
+import {
+  EXCHANGES_LIST,
+  IMPORT_FILTER_PARAMETERS,
+  type ImportListFilters,
+  importListNarrowed,
+  importListQuery,
+  readImportListFilters,
+} from "@/components/exchanges/import-address";
+import { IMPORT_LIST_SORTS, NEWEST_OPENING_FIRST } from "@/components/exchanges/import-columns";
+import { ImportListFilterPanel } from "@/components/exchanges/import-filters";
 import { ImportList } from "@/components/exchanges/import-list";
 import { ImportPart, Part } from "@/components/exchanges/import-part";
 import { ImportReport } from "@/components/exchanges/import-report";
 import {
-  EXCHANGES_LIST,
   EXCHANGES_PAGE,
   IMPORT_GRID_KEY,
   EXCHANGE_KINDS,
@@ -58,6 +66,7 @@ import {
 import { readMappingGap } from "@/components/exchanges/mapping-gap";
 import { readEntry, readShownImport } from "@/components/exchanges/shown-import";
 import { PendingAddress } from "@/components/grid/pending-address";
+import { refusedPeriod } from "@/components/grid/period";
 import type { GridPreferences } from "@/components/grid/settings";
 import { LEAF_DENSITY, LEAF_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";
@@ -82,34 +91,53 @@ export async function generateMetadata({
   return screenMetadata("functions.exchanges", projectId);
 }
 
+/** The page of a list unread: the API refused its filters. */
+const NO_PAGE = { limit: 0, offset: 0, total: 0 } as const;
+
+/** The refusal of filters the server cannot apply (`listImports`, 422). */
+const FILTERS_REFUSED = [{ status: 422, code: "VALIDATION_FAILED" }] as const;
+
 /**
- * A page of the imports of the project, from the place the address asks, those of the nature it
- * names alone, `meta.total` counting them (US-4260, #6132).
+ * A page of the imports of the project, from the place the address asks, sorted and filtered as it
+ * asks, those of the nature it names alone, `meta.total` counting what the filters retain (US-4260,
+ * #6132, US-4620). Filters the API refuses (422) leave the list unread, the sides of the period
+ * said at their fields.
  */
 async function readImports(
   { revision, address }: GridAddress,
   offset: number,
   kind: ExchangeKind | undefined,
+  filters: ImportListFilters,
   kept: Promise<GridPreferences | undefined>,
 ) {
-  const { size } = readGridQuery(address, [], undefined, CONTRACT_ADDRESS, (await kept)?.page_size);
-  return readOrFail("listImports", () =>
+  const preferences = await kept;
+  const query = readGridQuery(
+    address,
+    IMPORT_LIST_SORTS,
+    preferences?.sort ?? NEWEST_OPENING_FIRST,
+    CONTRACT_ADDRESS,
+    preferences?.page_size,
+  );
+  const read = await readOrRefused("listImports", FILTERS_REFUSED, () =>
     serverClient().GET("/projects/{project_id}/imports", {
       params: {
         path: { project_id: revision.projectId },
-        query: {
-          ...(kind === undefined ? {} : { kind }),
-          ...(size === undefined ? {} : { limit: size }),
-          ...(offset === 0 ? {} : { offset }),
-        },
+        query: importListQuery({ offset, size: query.size, kind, filters, sort: query.sort }),
       },
     }),
   );
+  if (read.kind === "refused") {
+    return { refused: true, period: refusedPeriod(read.problem.fields ?? []), query } as const;
+  }
+  return { refused: false, items: read.data.items, meta: read.data.meta, query } as const;
 }
 
-/** The address of the screen without a report: its context, its nature and its page kept. */
+/**
+ * The address of the screen without a report: its context, its nature, its filters, its sort and
+ * its page kept; a nature chosen keeps the filters and the sort, and starts on its first page.
+ */
 function startOf(
-  { pathname, context }: GridAddress,
+  { pathname, context, address }: GridAddress,
   offset: number,
   kind: ExchangeKind | undefined,
 ): string {
@@ -117,12 +145,26 @@ function startOf(
   if (kind !== undefined) {
     query.set(KIND_PARAMETER, kind);
   }
+  for (const name of LIST_PARAMETERS) {
+    const value = address.get(name);
+    if (value !== null) {
+      query.set(name, value);
+    }
+  }
   if (offset > 0) {
     query.set(EXCHANGES_PAGE, String(offset));
   }
   const text = query.toString();
   return text === "" ? pathname : `${pathname}?${text}`;
 }
+
+/** What the list reads of the address besides its page and its nature: filters, sort, size. */
+const LIST_PARAMETERS: readonly string[] = [
+  ...IMPORT_FILTER_PARAMETERS,
+  CONTRACT_ADDRESS.sortBy,
+  CONTRACT_ADDRESS.sortOrder,
+  CONTRACT_ADDRESS.limit,
+];
 
 /**
  * The way to the natures of file (US-4260): the screen as a whole, and each nature, in the address
@@ -197,6 +239,13 @@ function ExchangesHeader() {
   );
 }
 
+/** What the list shows of its reading: nothing of a list the API refused, its filters kept. */
+function shownOf(imports: Awaited<ReturnType<typeof readImports>>) {
+  return imports.refused
+    ? { items: [], total: 0, page: NO_PAGE, period: imports.period }
+    : { items: imports.items, total: imports.meta.total, page: imports.meta, period: undefined };
+}
+
 /** Render the imports and exports of a project: the report shown, the imports, the export. */
 export default async function ExchangesPage({
   params,
@@ -211,6 +260,7 @@ export default async function ExchangesPage({
   // The nature the address names: one of the four, or the screen as a whole.
   const asked = at.address.get(KIND_PARAMETER);
   const kind = isExchangeKind(asked) ? asked : undefined;
+  const filters = readImportListFilters(at.address);
   const session = requestSession();
   const preferences = session.then(
     (account) => account?.display_preferences?.grids?.[IMPORT_GRID_KEY] ?? undefined,
@@ -218,7 +268,7 @@ export default async function ExchangesPage({
   const [reading, imports, named, account, kept] = await Promise.all([
     // The imports take neither a sub-project nor a date: the banner shows no filter (#302).
     readProjectContext(at.pathname, at.context, []),
-    readImports(at, offset, kind, preferences),
+    readImports(at, offset, kind, filters, preferences),
     readShownImport(revision.projectId, at.address),
     session,
     preferences,
@@ -243,6 +293,7 @@ export default async function ExchangesPage({
   const gap = await readMappingGap(offers, account?.permissions);
   const start = startOf(at, offset, kind);
   const { projectId } = revision;
+  const list = shownOf(imports);
   return (
     // The banner and the pages of the list compose the changes they make to the address: a filter
     // lifted, a page turned, then a revision chosen goes on from the address last asked.
@@ -257,20 +308,25 @@ export default async function ExchangesPage({
         <ImportPart projectId={projectId} offers={offers} start={start} gap={gap} />
         {/* The pages of the list keep the import shown, and turn from the address last asked. */}
         <ImportList
-          imports={imports.items}
-          total={imports.meta.total}
+          imports={list.items}
+          total={list.total}
           current={shown?.import_id}
           purged={named.kind === "purged"}
           ofKind={kind !== undefined}
           start={start}
+          query={imports.query}
+          preferences={kept}
+          filters={filters}
+          panel={<ImportListFilterPanel filters={filters} refused={list.period} />}
+          narrowed={importListNarrowed(filters)}
+          refused={imports.refused}
         >
           <ListPages
             list={EXCHANGES_LIST}
             texts="actualCosts.pages.exchanges"
-            page={imports.meta}
-            shown={imports.items.length}
+            page={list.page}
+            shown={list.items.length}
           />
-          <KeptListSize gridKey={IMPORT_GRID_KEY} address={CONTRACT_ADDRESS} preferences={kept} />
         </ImportList>
         <ExportPart revision={revision} offers={exports} kind={kind} />
       </Screen>

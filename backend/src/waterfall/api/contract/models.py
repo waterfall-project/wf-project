@@ -117,6 +117,159 @@ class StateEnumeration(StrEnum):
     ProjectState = "ProjectState"
 
 
+class CommandCondition(StrEnum):
+    is_contributor = "is_contributor"
+    is_project_manager = "is_project_manager"
+    project_not_terminal = "project_not_terminal"
+    project_in_progress = "project_in_progress"
+    project_in_pricing = "project_in_pricing"
+    project_code_set = "project_code_set"
+    reference_revision_designated = "reference_revision_designated"
+    at_least_one_task = "at_least_one_task"
+    no_current_revision = "no_current_revision"
+    revision_draft = "revision_draft"
+    revision_marked = "revision_marked"
+    reference_correctable = "reference_correctable"
+    revision_has_tasks_and_lines = "revision_has_tasks_and_lines"
+    unmerged_amendment_exists = "unmerged_amendment_exists"
+    rate_update_available = "rate_update_available"
+    task_not_completed = "task_not_completed"
+    task_not_started = "task_not_started"
+    line_not_provision = "line_not_provision"
+    task_is_milestone = "task_is_milestone"
+    task_not_milestone = "task_not_milestone"
+    task_without_lines = "task_without_lines"
+    completed_milestone = "completed_milestone"
+    no_background_task_running = "no_background_task_running"
+    may_create_revision = "may_create_revision"
+    restored_subproject_exists = "restored_subproject_exists"
+    risk_not_cited = "risk_not_cited"
+    risk_not_occurred = "risk_not_occurred"
+    risk_identified = "risk_identified"
+    active_provision_category = "active_provision_category"
+    org_node_parent_active = "org_node_parent_active"
+    org_node_active = "org_node_active"
+    calendar_not_default = "calendar_not_default"
+    calendar_active = "calendar_active"
+    cost_type_active = "cost_type_active"
+    cost_type_unused = "cost_type_unused"
+    cost_type_unrated = "cost_type_unrated"
+    cost_type_without_role = "cost_type_without_role"
+    cost_category_unused = "cost_category_unused"
+    cost_category_unrated = "cost_category_unrated"
+    cost_category_without_role = "cost_category_without_role"
+    cost_type_without_active_role = "cost_type_without_active_role"
+    cost_category_without_active_role = "cost_category_without_active_role"
+    calendar_without_active_role = "calendar_without_active_role"
+    last_administrator = "last_administrator"
+    backup_verified = "backup_verified"
+    no_backup_running = "no_backup_running"
+    no_restore_running = "no_restore_running"
+    project_before_in_progress = "project_before_in_progress"
+    subproject_not_cited = "subproject_not_cited"
+    subproject_without_actual_costs = "subproject_without_actual_costs"
+    subproject_without_estimate_lines = "subproject_without_estimate_lines"
+    main_structure_without_tasks = "main_structure_without_tasks"
+    main_structure = "main_structure"
+    structure_up_to_date = "structure_up_to_date"
+    structure_out_of_date = "structure_out_of_date"
+    own_estimate_whole = "own_estimate_whole"
+    own_estimate_up_to_date = "own_estimate_up_to_date"
+    own_estimate_pruned = "own_estimate_pruned"
+    import_awaiting_decision = "import_awaiting_decision"
+    import_file_accepted = "import_file_accepted"
+    import_not_applied = "import_not_applied"
+    import_calendar_gap = "import_calendar_gap"
+    import_structure_unchanged = "import_structure_unchanged"
+    pending_uploads_below_limit = "pending_uploads_below_limit"
+    is_local_account = "is_local_account"
+    is_active_account = "is_active_account"
+    is_deactivated_account = "is_deactivated_account"
+    is_not_anonymized = "is_not_anonymized"
+    known_to_identity_provider = "known_to_identity_provider"
+    holds_account_permissions = "holds_account_permissions"
+    actual_cost_mapping_complete = "actual_cost_mapping_complete"
+    undo_history_not_empty = "undo_history_not_empty"
+    redo_history_not_empty = "redo_history_not_empty"
+    task_succeeded = "task_succeeded"
+
+
+class PermissionCode(StrEnum):
+    users_read = "users.read"
+    users_write = "users.write"
+    access_roles_read = "access_roles.read"
+    access_roles_write = "access_roles.write"
+    system_status_read = "system_status.read"
+    backups_read = "backups.read"
+    backups_write = "backups.write"
+    audit_log_read = "audit_log.read"
+    installation_read = "installation.read"
+    installation_write = "installation.write"
+    portfolio_projects_read = "portfolio_projects.read"
+    portfolio_workload_read = "portfolio_workload.read"
+    portfolio_performance_read = "portfolio_performance.read"
+    portfolio_cost_structure_read = "portfolio_cost_structure.read"
+    portfolio_risks_read = "portfolio_risks.read"
+    portfolio_cost_curve_read = "portfolio_cost_curve.read"
+    portfolio_pilot_health_read = "portfolio_pilot_health.read"
+    cost_settings_read = "cost_settings.read"
+    cost_settings_write = "cost_settings.write"
+    resource_settings_read = "resource_settings.read"
+    resource_settings_write = "resource_settings.write"
+    risk_settings_read = "risk_settings.read"
+    risk_settings_write = "risk_settings.write"
+    indicator_settings_read = "indicator_settings.read"
+    indicator_settings_write = "indicator_settings.write"
+    revisions_read = "revisions.read"
+    revisions_write = "revisions.write"
+    project_settings_read = "project_settings.read"
+    project_settings_write = "project_settings.write"
+    planning_read = "planning.read"
+    planning_write = "planning.write"
+    estimate_read = "estimate.read"
+    estimate_write = "estimate.write"
+    remaining_read = "remaining.read"
+    remaining_write = "remaining.write"
+    risks_read = "risks.read"
+    risks_write = "risks.write"
+    actual_costs_read = "actual_costs.read"
+    actual_costs_write = "actual_costs.write"
+    project_indicators_read = "project_indicators.read"
+    lifecycle_read = "lifecycle.read"
+    revision_mark = "revision_mark"
+    revision_abandon = "revision_abandon"
+    reference_designate = "reference_designate"
+    structure_merge = "structure_merge"
+    project_exit = "project_exit"
+    risk_occurrence = "risk_occurrence"
+    cost_line_exclude = "cost_line_exclude"
+    platform_restore = "platform_restore"
+    project_create = "project_create"
+    all_projects_read = "all_projects_read"
+
+
+class LockVersion(RootModel[int]):
+    root: Annotated[
+        int,
+        Field(
+            description="Write counter of the object. Every modification carries it and requires it, a creation has none; a stale value is refused with 412, which makes undo safe with several contributors (WF-IHM-0110, WF-PRJ-0060). An object is created at 1, whether a request creates it or another write creates it with it — the main structure of a revision, the default work breakdown of a project —, and each write of it advances it by one: the marking of a revision created and then marked carries it to 2 (WF-IHM-0110). It follows the user's writes: what the server recalculates without anyone writing it — the dates of the successors of a link or of a duration, what the critical path moves, the amounts and dates of a summary task, the amounts, inflation included, of the lines and tasks that a write moves from one year to another — does not advance the counter of any node. What the server recalculates advances that of the structure, though: a structure repriced without a write of the user — after a change of the reference data, the calendar or the category of a role — carries a new counter, and whoever read it reads it again before writing (#5839, decision of the author of 2026-12-07).",
+            ge=0,
+            le=2147483647,
+        ),
+    ]
+
+
+class PlatformComponent(StrEnum):
+    api = "api"
+    worker = "worker"
+    database = "database"
+    cache = "cache"
+    object_storage = "object_storage"
+    identity_provider = "identity_provider"
+    metrics = "metrics"
+    front = "front"
+
+
 class Uuid(RootModel[UUID]):
     root: Annotated[
         UUID,
@@ -137,7 +290,12 @@ class Year(RootModel[int]):
 
 class MissingRate(ContractModel):
     cost_category_id: Uuid
-    label: str | None = None
+    label: Annotated[
+        str | None,
+        Field(
+            description="The label of the category, resolved on read. Always returned, and nullable as every field of #4467 that is required: the service always gives it a value."
+        ),
+    ]
     year: Year
 
 
@@ -271,6 +429,28 @@ class ProblemParams(ContractModel):
         extra="allow",
     )
     state_enum: StateEnumeration | None = None
+    missing_condition: Annotated[
+        CommandCondition | None,
+        Field(
+            description="The condition that is missing, the one the object says in advance of its command (`available_commands`, WF-IHM-0090): `STATE_FORBIDS_OPERATION` and the refusals `Problem.params` names with it."
+        ),
+    ] = None
+    missing_permission: Annotated[
+        PermissionCode | None,
+        Field(
+            description="The permission the caller lacks (`PERMISSION_MISSING`, WF-ADM-0110, WF-IHM-0090)."
+        ),
+    ] = None
+    expected_lock_version: Annotated[
+        LockVersion | None,
+        Field(
+            description="The current version of the object, the only parameter of a 412 `STALE_LOCK_VERSION` (WF-IHM-0110)."
+        ),
+    ] = None
+    component: Annotated[
+        PlatformComponent | None,
+        Field(description="The unavailable component (`COMPONENT_UNAVAILABLE`, WF-EXP-0040)."),
+    ] = None
     subordinate_node_ids: Annotated[
         list[Uuid] | None,
         Field(
@@ -352,7 +532,7 @@ class FieldProblem(ContractModel):
     pointer: Annotated[
         str,
         Field(
-            description="The faulty field. In the request body, its JSON pointer (RFC 6901), `/label` or `/lines/2/amount`; a query parameter, under `/query` followed by its name, `/query/revision_id`; a path parameter that is not an identifier, under `/path` followed by its name, `/path/year` (a malformed identifier is a 404, like a nonexistent object); a body that is not a JSON object, the raw bytes of an uploaded chunk, is designated whole by `/body` (`uploadChunk`, WF-ADM-0160). No body field is named `query` or `body`, and the only `path` of a body is a text, with no field under it: a pointer thus designates only one field, whatever the operation."
+            description="The faulty field. In the request body, its JSON pointer (RFC 6901), `/label` or `/lines/2/amount`; a query parameter, under `/query` followed by its name, `/query/revision_id`; a path parameter that is not an identifier, under `/path` followed by its name, `/path/year` (a malformed identifier is a 404, like a nonexistent object); a body that is not a JSON object, the raw bytes of an uploaded chunk or of an avatar, is designated whole by `/body` (`uploadChunk`, WF-ADM-0160; `putMyAvatar`, WF-ADM-0080), and no refusal designates it by the empty pointer. No body field is named `query` or `body`, and the only `path` of a body is a text, with no field under it: a pointer thus designates only one field, whatever the operation."
         ),
     ]
     code: ErrorCode
@@ -370,7 +550,7 @@ class Problem(ContractModel):
     params: Annotated[
         ProblemParams | None,
         Field(
-            description='Parameters of the code, as the case may be. Those that several refusals share are declared and typed by `ProblemParams` — `state` and `state_enum`, `subordinate_node_ids`, `missing_rates`, `resource_roles`, `projects`, `tasks`, `estimate_lines`, `risks`, `subproject`, `columns` and `missing_columns` —, the others remain open; all are described here: `missing_permission` (a `PermissionCode`), `missing_condition` (a `CommandCondition`), `conflicting_object_id` and `conflicting_object_label` (the object, and its label, that a later modification has taken up and that an undo or a redo would undo, `UNDO_CONFLICT`, WF-IHM-0110), `missing_rates` (the labour categories without an hourly rate for the reference year, `HOURLY_RATE_MISSING`, WF-DEV-0010), `expected_lock_version` (the current version of the object, the only parameter of a 412 `STALE_LOCK_VERSION`, WF-IHM-0110), `subordinate_node_ids` (the direct subordinates of a summary task, `SUMMARY_TASK_DERIVED`, WF-IHM-0030, WF-PLA-0040), `field` (a field the server does not calculate for the node whose dependencies are requested, WF-IHM-0030), `missing_prerequisites` (WF-CYC-0120), `state` and `state_enum` (the state of the object that forbids the operation, `STATE_FORBIDS_OPERATION`, and the name of the contract enumeration of which it is a value, which always travel together — one is never returned without the other: only `ProjectState` falls under it today — the state of a project that has not reached the In progress state, whose indicators are requested (WF-IND-0010), or without a reference revision, whose workload is requested on a basis it does not have (WF-DEV-0070); a new enumeration is a modification of the contract; the indicators and curves of a revision marked before the In progress state, or of a subproject created after its marking, are refused without them, and without any other parameter, the project being in progress: the only `STATE_FORBIDS_OPERATION` without parameters, `getProjectIndicators`, `getCostCurve` and `getEarnedValueCurves`, #247, #3604), `max_columns` (paste too wide, WF-IHM-0050), `minimum` (the smallest allowed value of a value too small, `VALUE_OUT_OF_RANGE`; in `fields[].params` for a field, such as the retention of the external copy of backups, at least that of the platform, WF-EXP-0050, the retention of backups, at least `1`, the interval between two reviews, at least `1` week, the win probability and the inflation rate of a project, at least `0`, the hours of a day of a calendar and the capacity of a role, at least `0`, the payment delay of a line, at least `0`, the level of a tree snapshot, at least `1`, the day of a weekly backup, at least `1`, the hours of a work instant sent (`/start/hours`, `/finish/hours` of `updateTaskFacet`), at least `0`, or the width of a column of the grid preferences, at least `20`), `maximum` (the largest allowed value of a value too large, `VALUE_OUT_OF_RANGE`, in `fields[].params`: such as the start of a portfolio period later than the end the server filled in, the win probability and the inflation rate of a project, at most `1`, the retention of backups, at most `365`, the interval between two reviews, at most `104` weeks, the hours of a day of a calendar, at most `24`, the hours of a work instant sent (`/start/hours`, `/finish/hours` of `updateTaskFacet`), at most the hours the task\'s calendar grants that day, never `0` — a day without a working hour is refused by its date, `NON_WORKING_DAY` (#1244, #1271) —, the day of a weekly backup, at most `7`, or the write counter of an object, at most `2147483647`, in the body as `/lock_version` or as a parameter as `/query/lock_version`, #2232; and, in `params`, the twenty uploads for an import an account keeps pending, `20`, when `missing_condition` names `pending_uploads_below_limit`, `uploadFile`, WF-DAT-0120; #4423), `component` (a `PlatformComponent`, WF-EXP-0040), `expected_format` (an `ExchangeKind`) and `expected_version` (a string) for an import file whose format or version is not recognised (`FILE_FORMAT_UNREADABLE`, WF-INTF-0070) — absent for an uploaded backup whose archive cannot be read (`uploadFile`, WF-ADM-0160), and `expected_version` absent for an actual cost extraction, which has no version (`expected_format` at `actual_costs`) —; `missing_columns` for an actual cost extraction that lacks a required column (`FILE_FORMAT_UNREADABLE`, `openImport`, WF-REF-0190): each required column that the file does not carry under any of its labels, in the order of the mapping, by its identifier (`column`, an `ActualCostSourceColumn`) and the labels the mapping declares for it (`labels`) — and for an estimate or a remaining to commit one of whose sheets of lines lacks a column it reads, each such column by its header as the format writes it and its sheet (`header`, `sheet`), sheet by sheet in the order of the file, then in the order of the format (WF-INTF-0070; #4421) —; `columns` when `missing_condition` names `actual_cost_mapping_complete` (`STATE_FORBIDS_OPERATION`, `openImport`, WF-REF-0190): the required columns of the mapping that have no label, each by its identifier (`ActualCostSourceColumn`), in the order of the mapping; `resource_roles` for any refusal that would leave a task without a working hour (`TASK_WITHOUT_WORKING_HOURS`, WF-PLA-0010) — a write to the reference data or to a revision, a pasted or imported line, a merge, the report of an MS Project import (`ImportReport.refusals`) —: the roles whose calendars never overlap — that role alone when, on a task of which that role is the only one, it has no hour in the week (EP-14/L42s); none when it is the default calendar of a task without a labour line that has no hour left —, active or deactivated, each by its identifier, its code and its label (`resource_role_id`, `code`, `label`), so that the refusal reads without rereading the roles, from the planning as from the grid, and without `resource_settings.read` (#768, point 1; #1684); `resource_roles` when `missing_condition` names `cost_type_without_role` or `cost_category_without_role` (`STATE_FORBIDS_OPERATION`, WF-REF-0030, WF-REF-0040): all the roles involved, active or deactivated, each by its identifier, its code and its label (`resource_role_id`, `code`, `label`) — the cost settings screen does not read deactivated roles —, to be attached first to a labour category outside the refused category, or cost type (WF-IHM-0090); `resource_roles` when `missing_condition` names `cost_category_without_active_role`, `cost_type_without_active_role` or `calendar_without_active_role` (`STATE_FORBIDS_OPERATION`, `setCostCategoryActivation`, `setCostTypeActivation`, `setCalendarActivation`, WF-REF-0010; US-4100): the active roles that carry the category, a category of the cost type or the calendar whose deactivation is refused, each by its identifier, its code and its label (`resource_role_id`, `code`, `label`), in the order of their code — to be deactivated or attached to another category or calendar first; `cost_categories` when `missing_condition` names `cost_type_unused` or `cost_type_unrated` (`updateCostType`, WF-REF-0030): all the categories of the cost type in use for `cost_type_unused`, all those that carry an hourly rate for `cost_type_unrated`, active or deactivated, each by its identifier, its code and its label (`cost_category_id`, `code`, `label`), in the order of their code — to be attached first to another cost type of the same kind (WF-IHM-0090; EP-14/L42s); `tasks` for an entry in a revision — `createNode`, `updateEstimateLine`, `moveNodes`, `mergeCostStructure`, and the reason of a pasted or imported line — or the opening of a revision, by its copy (`createRevision`, #4413), that would leave a task without a working hour (`TASK_WITHOUT_WORKING_HOURS`): the tasks involved, each by its project, its node and its label (`project_id`, `node_id`, `label`), the author of the entry consulting their project — in the reason of an imported line, by its lineage and its label (`lineage_id`, `label`), as the report names its objects (#768, point 2); `tasks` also for a write that prices an estimate line on a task dated so that the line\'s consumption year would leave 2000 to 2100, the years `consumption_year` holds (`VALIDATION_FAILED`, WF-DAT-0100, WF-DEV-0040; #4439, US-4050): the task that carries the line, by its project, its node and its label, or, for an import, by its lineage and its label — the lineage null for a task the file creates —, but not for a write of the reference data, which names the project (`projects`, below); `fields` names the field of the request that carries the change, as a derived amount that overflows its column (#3093, #3401); `projects` for a modification of the reference data that would produce the same effect (`updateCalendar`, `setDefaultCalendar`, `updateResourceRole`), one element per project involved, by its label and its code (`project_label`, `project_code`, null for a project without a code), without identifier or task — "without further detail", since the author may not consult the project (WF-PLA-0010, WF-ADM-0110); the same for the horizon (`PROJECT_HORIZON_EXCEEDED`) and for the consumption year (`VALIDATION_FAILED`) on these writes and `setDurationUnits`, each project refused for the latter, in the order of its label, as for the horizon, the horizon\'s refusal winning when both meet (US-4050, #5762); `estimate_lines` for the deletion of a subproject that estimate lines of the current revision carry (`STATE_FORBIDS_OPERATION`, `missing_condition` at `subproject_without_estimate_lines`, WF-DAT-0080): those lines, each by its structure, the label of that structure, its node, its row number and its label (`structure_id`, `structure_label`, `node_id`, `row_number`, `label`); `risks` for the deletion that would leave without a task a main structure that carries one (`STATE_FORBIDS_OPERATION`, `missing_condition` at `at_least_one_task`, `deleteNode`, WF-RIS-0010, WF-RIS-0060), or for the schedule of MS Project that would leave it so (`PROVISION_WITHOUT_TASK`, `ReportRefusal`; #4011): the risks whose provision line would no longer have a task to be placed in, each by its identifier and its label (`risk_id`, `label`), in the order of the list of risks; and for the deletion of a provision line itself (`missing_condition` at `line_not_provision`, `deleteNode`; #4007), the risk whose provision it is; `work_package_task` and `order_item_tasks` for a merge that would take the task of an order item out of the subtree of the task of its work package (`ORDER_ITEM_OUTSIDE_WORK_PACKAGE`, `mergeCostStructure`, WF-PLA-0170) : the task of the work package and those of the order items that would leave it, nodes of the main structure, each by its node in the main structure and its label (`node_id`, `label`), the node null for a task that the differential adds, not by its lineage as `TASK_WITHOUT_WORKING_HOURS` does — "the failure names what failed" (WF-IHM-0080; EP-14/L42k) —, and likewise for the import file that would be rejected whole for this reason (`ImportReport.refusals`) and the preliminary report of a merge (`StructureMergeReport.refusals`; EP-14/L42s); `task` for a planning that would extend the project\'s duration beyond fifteen years (`PROJECT_HORIZON_EXCEEDED`, WF-PLA-0150): the task involved, by its node and its label (`node_id`, `label`), the node null for a task that the file or the differential creates, or for a task of a base that its differential no longer holds, named by the label of the base (#4669); for a merge (`mergeCostStructure`, `StructureMergeReport.refusals`; #788), the task of the merged structure that finishes last, excluding summary tasks, which draw their dates from their subordinates (WF-PLA-0040), the first in plan order in case of a tie — and, for an entry that moves a date (`updateTaskFacet`, `setPredecessors`, `createNode`, `moveNodes`; EP-15/US-0460), the task the entry writes: the one whose duration, dates or predecessors are entered, the one the creation would add, named by the label sent and its node null, the moved task or the one that receives the moved line — and, for a paste (`applyPaste`; WF-PLA-0150-A, #2606, #3624), the task the engine finds beyond the horizon: a task that a row of the block writes or creates, or that bears a line the block writes, named with that row, the first that names it, counted from zero as `PasteRejection.row` counts it (`row`, an integer), so that two tasks created with one label, their node null, are told apart; a task the paste moves without writing it, a successor it pushes, named by its node and its label alone; `row` is absent from the refusal of any other operation; `cycle` for predecessors that would close a loop of links (`LINK_CYCLE`, `setPredecessors`, WF-PLA-0030): the tasks of the loop, each by its node and its label (`node_id`, `label`), from the one whose predecessors are being entered to the predecessor sent that already follows it, each preceding the next — "the reason is named to the user", since the grid, filtered, may not read them; when several predecessors sent close a loop, the shortest is returned, then, at equal length, the first in the order of the links, and a task given as its own predecessor returns the loop of that single task; and for a move or an indent that would close a loop through the summary task that would receive the node (`moveNodes`, WF-PLA-0030, WF-PLA-0040; #1164, #1167) — a summary task covers its subordinates: what precedes it precedes them, what follows it follows them —, the tasks of the chain of links that leads from that summary task, or from one of its ancestors, to the task it would receive or to one of its subordinates, or from these to the former, each preceding the next: the shortest, then, at equal length, the one that starts from the nearest ancestor, then from the received task and its subordinates in plan order; for a selection, judged on the structure the move would leave, all its nodes moved, the loop closed by the first node involved in the plan order of the structure read — not in that of `node_ids`, which only governs their placement (`NodeMove`; #1169); and for a merge that would close a loop in the main structure (`mergeCostStructure`, `StructureMergeReport.refusals`, WF-PLA-0030, WF-REV-0050; #788), the tasks of the loop that the merged structure would carry, each by its node in the main structure and its label, the node null for a task that the differential adds, from the first in the plan order of that structure to the one that precedes it, each preceding the next — the shortest when there are several, then the one whose first task comes first in plan order. A chain of a single link is the link between a summary task and its subordinate: `LINK_FORBIDDEN`, without parameter for an entry or a move; for a merge that would give rise to such a link (`mergeCostStructure`, `StructureMergeReport.refusals`, WF-PLA-0030; #1582), `link` names the two tasks, the summary task first, each by its node in the main structure and its label, the node null for a task that the differential adds — `tasks` does not fit, as it requires a project and a node. A chain, for a move as for predecessors, follows the links and crosses the hierarchy, a summary task covering its subordinates: from a task reached at its start to one of its subordinates, which what precedes it precedes, and from a task to its summary task, which what follows it follows; it names each task it crosses, the summary task and the subordinate — a loop P → W, W summary task of a task Z that precedes M, M moved under P, names P, W, Z and M (#1169). Between two equally short chains, the one returned takes, at each task, its links before the hierarchy, and its subordinates before its summary task. The parameters of a per-field reason are in `fields[].params`: such as `conflicting_object_id` and `conflicting_object_label`, the node and the label of the task that already carries the work package or the order item another one would carry (`WORK_BREAKDOWN_ITEM_ALREADY_ATTACHED`, WF-PLA-0170; EP-14/L42k); `work_package_task` and `order_item_tasks`, the task of the work package and those of its order items that would leave its subtree, each by its node and its label (`node_id`, `label`), like the failure of a merge (`ORDER_ITEM_OUTSIDE_WORK_PACKAGE`, `updateTaskFacet`, `createNode`, `moveNodes`, WF-PLA-0170; EP-14/L42s) — the node null for the task that `createNode` creates, named by the label sent, and the same parameters in the reason of a pasted `work_breakdown` cell (`PasteRejection.params`); `task_node_id`, in `fields[].params`, the task that a re-estimation would complete without its completion date (`COMPLETION_DATE_REQUIRED`, WF-RAE-0040); `subproject`, in `fields[].params`, the subproject that a line of a started or completed task cannot leave, because it has received actual costs, by its identifier and its label (`subproject_id`, `label`; `SUBPROJECT_HAS_ACTUAL_COSTS`, WF-PRJ-0050), and the same parameter in the reason of a pasted subproject cell (`PasteRejection.params`) or of a rejected import line (`ImportRejection.params`, WF-INTF-0100, WF-INTF-0120); `location`, the external backup location that the installation does not declare (`UNKNOWN_EXTERNAL_BACKUP_LOCATION`, WF-ADM-0170); `conflicting_object_id`, in `fields[].params`, the object that already carries the unique value of a field (`ALREADY_EXISTS`, WF-REF-0030, WF-REF-0040), and `conflicting_object_label`, next to it, its label, when the form does not know the list that carries it: the code of a project (WF-PRJ-0010), that of a subproject (WF-PRJ-0050), that of an organisation node (WF-REF-0070) and that of a resource role (WF-REF-0090); `backup_version` and `installed_version`, in `params`, the version of the application that took the backup and that of the installation that refuses to restore it (`BACKUP_FROM_NEWER_VERSION`, reason for the failure of the `restore` task, WF-ADM-0160); `risk`, in `fields[].params`, the risk to which a provision line moved in the grid belongs, by its identifier and its label (`risk_id`, `label`; `PROVISION_LINE_MOVED_BY_RISK`, `moveNodes`, WF-RIS-0010, #1227): the line is moved through the risk\'s form; `date` and `next_working_day`, in `fields[].params`, the date of a manual task sent on a day with no working hour at all on the task\'s calendar, and the next working day, which the entry can take — "the refusal names the next working day" (`NON_WORKING_DAY`, `updateTaskFacet`, WF-PLA-0020; #1271) —, and the same parameters in the signal of such an imported date (`ImportSignal.params`); `missing_parts`, the numbers, as an array of integers, of the parts that a chunked upload has not received (`completeChunkedUpload`, `STATE_FORBIDS_OPERATION`, WF-ADM-0160); `max_length`, in `fields[].params`, which accompanies every `VALUE_TOO_LONG`: the bound of the refused field, the largest number of characters a text allows (`maxLength`) or of elements a list allows (`maxItems`) — `50` for the code of a project, `100` for that of a subproject (WF-PRJ-0010, WF-PRJ-0050; J-02, #1796, #3966) —; `duplicate_of`, in `fields[].params`, the pointer of the label that a label of the mapping of the actual cost extraction duplicates (`DUPLICATE_COLUMN_LABEL`, `setActualCostMapping`, WF-REF-0190; EP-16/US-0620); `rows`, the row numbers, as an array of integers, of the other lines of the file that carry the same document and the same item as a rejected line of an actual cost extraction (`DUPLICATE_COST_LINE`, `ImportRejection.params`, WF-INTF-0140; EP-16/US-0630), compared among the lines whose WBS element is the code of the project or that of one of its subprojects alone (BRC-04; #3966); `lines`, the tab and the row number of the other lines of the file that carry the same lineage as a rejected line of an estimate or of a remaining to commit, as an array of objects (`sheet`, `row`), in the order of the file (`DUPLICATE_LINEAGE`, `ImportRejection.params`, WF-INTF-0100, WF-INTF-0120; #2798); `wbs_element`, the WBS element of a rejected line of an actual cost extraction, as the file carries it, empty for a line without one (`WBS_ELEMENT_OUTSIDE_PROJECT`, `ImportRejection.params`, WF-CRE-0020), alone, the element being compared whole (#3966); `value`, the value of the cell as the file carries it, of a line of an estimate or of a remaining to commit that cites an unknown task, role or subproject (`UNKNOWN_TASK`, `UNKNOWN_RESOURCE_ROLE`, `UNKNOWN_SUBPROJECT`, `ImportRejection.params`, WF-INTF-0100), the name of the sheet for a line of a remaining to commit whose sheet designates no subproject — with `subproject_code`, the code its head bears (cell B1), as the file carries it, which designates the subproject of a sheet whatever its name and which the user declares, absent from a head without a code, as a file exported before the code came to the head (`UNKNOWN_SUBPROJECT`, `ImportRejection.params`, WF-INTF-0120; #4898) —, and of a cell of a column of numbers of an estimate that carries a text (`NUMBER_INVALID`, `ImportRejection.params`); `header`, the header of the column of the workbook of an estimate that carries the refused cell, as the workbook carries it, for `NUMBER_INVALID` and the reason of a field of an imported line (`ImportRejection.params`, annex B; #2609) — and `column`, which names instead a column of an actual cost extraction, by its identifier (`ActualCostSourceColumn`), in every refusal of a cell of a line of such an extraction (`VALUE_REQUIRED`, `VALUE_TOO_LONG`, `VALUE_OUT_OF_RANGE`, `NUMBER_INVALID`, `DATE_INVALID`, `ImportRejection.params`, WF-CRE-0020; #2722), where `minimum` and `maximum` are the bounds of the amount, `-999999999999.99` and `999999999999.99`, as strings (`VALUE_OUT_OF_RANGE`, `column` at `amount`), and `max_length` the largest number of characters of the document number, `200` (`VALUE_TOO_LONG`, `column` at `document_number`) — a WBS element has no bound of its own: one longer than any code is no code, and is rejected for it (`WBS_ELEMENT_OUTSIDE_PROJECT`; #3966); `label`, the label of a task that several tasks carry, with `tasks` those that carry it (`AMBIGUOUS_TASK_LABEL`, `ImportRejection.params`, annex B); `start` and `finish`, the dates that an MS Project planning gives to a summary task in manual mode, imported in automatic mode (`SUMMARY_TASK_DERIVED`, `ImportSignal.params`, WF-INTF-0040); `typed_amount` and `written_amount`, the amount a line of an imported remaining to commit carries in the file and the amount its application writes, as strings (`Money`), when they differ (`AMOUNT_ROUNDED`, `ImportSignal.params`, WF-INTF-0120; #4428).'
+            description='Parameters of the code, as the case may be. Those that several refusals share are declared and typed by `ProblemParams` — `state` and `state_enum`, `subordinate_node_ids`, `missing_rates`, `resource_roles`, `projects`, `tasks`, `estimate_lines`, `risks`, `subproject`, `columns`, `missing_columns`, `missing_condition`, `missing_permission`, `expected_lock_version` and `component` —, the others remain open; all are described here: `missing_permission` (a `PermissionCode`), `missing_condition` (a `CommandCondition`), `conflicting_object_id` and `conflicting_object_label` (the object, and its label, that a later modification has taken up and that an undo or a redo would undo, `UNDO_CONFLICT`, WF-IHM-0110), `missing_rates` (the labour categories without an hourly rate for the reference year, `HOURLY_RATE_MISSING`, WF-DEV-0010), `expected_lock_version` (the current version of the object, the only parameter of a 412 `STALE_LOCK_VERSION`, WF-IHM-0110), `subordinate_node_ids` (the direct subordinates of a summary task, `SUMMARY_TASK_DERIVED`, WF-IHM-0030, WF-PLA-0040), `field` (a field the server does not calculate for the node whose dependencies are requested, WF-IHM-0030), `missing_prerequisites` (WF-CYC-0120), `state` and `state_enum` (the state of the object that forbids the operation, `STATE_FORBIDS_OPERATION`, and the name of the contract enumeration of which it is a value, which always travel together — one is never returned without the other: only `ProjectState` falls under it today — the state of a project that has not reached the In progress state, whose indicators are requested (WF-IND-0010), or without a reference revision, whose workload is requested on a basis it does not have (WF-DEV-0070); a new enumeration is a modification of the contract; the indicators and curves of a revision marked before the In progress state, or of a subproject created after its marking, are refused without them, and without any other parameter, the project being in progress: the only `STATE_FORBIDS_OPERATION` without parameters, `getProjectIndicators`, `getCostCurve` and `getEarnedValueCurves`, #247, #3604), `max_columns` (paste too wide, WF-IHM-0050), `minimum` (the smallest allowed value of a value too small, `VALUE_OUT_OF_RANGE`; in `fields[].params` for a field, such as the retention of the external copy of backups, at least that of the platform, WF-EXP-0050, the retention of backups, at least `1`, the interval between two reviews, at least `1` week, the win probability and the inflation rate of a project, at least `0`, the hours of a day of a calendar and the capacity of a role, at least `0`, the payment delay of a line, at least `0`, the level of a tree snapshot, at least `1`, the day of a weekly backup, at least `1`, the hours of a work instant sent (`/start/hours`, `/finish/hours` of `updateTaskFacet`), at least `0`, or the width of a column of the grid preferences, at least `20`), `maximum` (the largest allowed value of a value too large, `VALUE_OUT_OF_RANGE`, in `fields[].params`: such as the start of a portfolio period later than the end the server filled in, the win probability and the inflation rate of a project, at most `1`, the retention of backups, at most `365`, the interval between two reviews, at most `104` weeks, the hours of a day of a calendar, at most `24`, the hours of a work instant sent (`/start/hours`, `/finish/hours` of `updateTaskFacet`), at most the hours the task\'s calendar grants that day, never `0` — a day without a working hour is refused by its date, `NON_WORKING_DAY` (#1244, #1271) —, the day of a weekly backup, at most `7`, the payment delay of a line, at most `3650` days, or the write counter of an object, at most `2147483647`, in the body as `/lock_version` or as a parameter as `/query/lock_version`, #2232; and, in `params`, the twenty uploads for an import an account keeps pending, `20`, when `missing_condition` names `pending_uploads_below_limit`, `uploadFile`, WF-DAT-0120; #4423), `component` (a `PlatformComponent`, WF-EXP-0040), `expected_format` (an `ExchangeKind`) and `expected_version` (a string) for an import file whose format or version is not recognised (`FILE_FORMAT_UNREADABLE`, WF-INTF-0070) — absent for an uploaded backup whose archive cannot be read (`uploadFile`, WF-ADM-0160), and `expected_version` absent for an actual cost extraction, which has no version (`expected_format` at `actual_costs`) —; `missing_columns` for an actual cost extraction that lacks a required column (`FILE_FORMAT_UNREADABLE`, `openImport`, WF-REF-0190): each required column that the file does not carry under any of its labels, in the order of the mapping, by its identifier (`column`, an `ActualCostSourceColumn`) and the labels the mapping declares for it (`labels`) — and for an estimate or a remaining to commit one of whose sheets of lines lacks a column it reads, each such column by its header as the format writes it and its sheet (`header`, `sheet`), sheet by sheet in the order of the file, then in the order of the format (WF-INTF-0070; #4421) —; `columns` when `missing_condition` names `actual_cost_mapping_complete` (`STATE_FORBIDS_OPERATION`, `openImport`, WF-REF-0190): the required columns of the mapping that have no label, each by its identifier (`ActualCostSourceColumn`), in the order of the mapping; `resource_roles` for any refusal that would leave a task without a working hour (`TASK_WITHOUT_WORKING_HOURS`, WF-PLA-0010) — a write to the reference data or to a revision, a pasted or imported line, a merge, the report of an MS Project import (`ImportReport.refusals`) —: the roles whose calendars never overlap — that role alone when, on a task of which that role is the only one, it has no hour in the week (EP-14/L42s); none when it is the default calendar of a task without a labour line that has no hour left —, active or deactivated, each by its identifier, its code and its label (`resource_role_id`, `code`, `label`), so that the refusal reads without rereading the roles, from the planning as from the grid, and without `resource_settings.read` (#768, point 1; #1684); `resource_roles` when `missing_condition` names `cost_type_without_role` or `cost_category_without_role` (`STATE_FORBIDS_OPERATION`, WF-REF-0030, WF-REF-0040): all the roles involved, active or deactivated, each by its identifier, its code and its label (`resource_role_id`, `code`, `label`) — the cost settings screen does not read deactivated roles —, to be attached first to a labour category outside the refused category, or cost type (WF-IHM-0090); `resource_roles` when `missing_condition` names `cost_category_without_active_role`, `cost_type_without_active_role` or `calendar_without_active_role` (`STATE_FORBIDS_OPERATION`, `setCostCategoryActivation`, `setCostTypeActivation`, `setCalendarActivation`, WF-REF-0010; US-4100): the active roles that carry the category, a category of the cost type or the calendar whose deactivation is refused, each by its identifier, its code and its label (`resource_role_id`, `code`, `label`), in the order of their code — to be deactivated or attached to another category or calendar first; `cost_categories` when `missing_condition` names `cost_type_unused` or `cost_type_unrated` (`updateCostType`, WF-REF-0030): all the categories of the cost type in use for `cost_type_unused`, all those that carry an hourly rate for `cost_type_unrated`, active or deactivated, each by its identifier, its code and its label (`cost_category_id`, `code`, `label`), in the order of their code — to be attached first to another cost type of the same kind (WF-IHM-0090; EP-14/L42s); `tasks` for an entry in a revision — `createNode`, `updateEstimateLine`, `moveNodes`, `mergeCostStructure`, and the reason of a pasted or imported line — or the opening of a revision, by its copy (`createRevision`, #4413), that would leave a task without a working hour (`TASK_WITHOUT_WORKING_HOURS`): the tasks involved, each by its project, its node and its label (`project_id`, `node_id`, `label`), the author of the entry consulting their project — in the reason of an imported line, by its lineage and its label (`lineage_id`, `label`), as the report names its objects (#768, point 2); `tasks` also for a write that prices an estimate line on a task dated so that the line\'s consumption year would leave 2000 to 2100, the years `consumption_year` holds (`VALIDATION_FAILED`, WF-DAT-0100, WF-DEV-0040; #4439, US-4050): the task that carries the line, by its project, its node and its label, or, for an import, by its lineage and its label — the lineage null for a task the file creates —, but not for a write of the reference data, which names the project (`projects`, below); `fields` names the field of the request that carries the change, as a derived amount that overflows its column (#3093, #3401); `projects` for a modification of the reference data that would produce the same effect (`updateCalendar`, `setDefaultCalendar`, `updateResourceRole`), one element per project involved, by its label and its code (`project_label`, `project_code`, null for a project without a code), without identifier or task — "without further detail", since the author may not consult the project (WF-PLA-0010, WF-ADM-0110); the same for the horizon (`PROJECT_HORIZON_EXCEEDED`) and for the consumption year (`VALIDATION_FAILED`) on these writes and `setDurationUnits`, each project refused for the latter, in the order of its label, as for the horizon, the horizon\'s refusal winning when both meet (US-4050, #5762); `estimate_lines` for the deletion of a subproject that estimate lines of the current revision carry (`STATE_FORBIDS_OPERATION`, `missing_condition` at `subproject_without_estimate_lines`, WF-DAT-0080): those lines, each by its structure, the label of that structure, its node, its row number and its label (`structure_id`, `structure_label`, `node_id`, `row_number`, `label`); `risks` for the deletion that would leave without a task a main structure that carries one (`STATE_FORBIDS_OPERATION`, `missing_condition` at `at_least_one_task`, `deleteNode`, WF-RIS-0010, WF-RIS-0060), or for the schedule of MS Project that would leave it so (`PROVISION_WITHOUT_TASK`, `ReportRefusal`; #4011): the risks whose provision line would no longer have a task to be placed in, each by its identifier and its label (`risk_id`, `label`), in the order of the list of risks; and for the deletion of a provision line itself (`missing_condition` at `line_not_provision`, `deleteNode`; #4007), the risk whose provision it is; `work_package_task` and `order_item_tasks` for a merge that would take the task of an order item out of the subtree of the task of its work package (`ORDER_ITEM_OUTSIDE_WORK_PACKAGE`, `mergeCostStructure`, WF-PLA-0170) : the task of the work package and those of the order items that would leave it, nodes of the main structure, each by its node in the main structure and its label (`node_id`, `label`), the node null for a task that the differential adds, not by its lineage as `TASK_WITHOUT_WORKING_HOURS` does — "the failure names what failed" (WF-IHM-0080; EP-14/L42k) —, and likewise for the import file that would be rejected whole for this reason (`ImportReport.refusals`) and the preliminary report of a merge (`StructureMergeReport.refusals`; EP-14/L42s); `task` for a planning that would extend the project\'s duration beyond fifteen years (`PROJECT_HORIZON_EXCEEDED`, WF-PLA-0150): the task involved, by its node and its label (`node_id`, `label`), the node null for a task that the file or the differential creates, or for a task of a base that its differential no longer holds, named by the label of the base (#4669); for a merge (`mergeCostStructure`, `StructureMergeReport.refusals`; #788), the task of the merged structure that finishes last, excluding summary tasks, which draw their dates from their subordinates (WF-PLA-0040), the first in plan order in case of a tie — and, for an entry that moves a date (`updateTaskFacet`, `setPredecessors`, `createNode`, `moveNodes`; EP-15/US-0460), the task the entry writes: the one whose duration, dates or predecessors are entered, the one the creation would add, named by the label sent and its node null, the moved task or the one that receives the moved line — and, for a paste (`applyPaste`; WF-PLA-0150-A, #2606, #3624), the task the engine finds beyond the horizon: a task that a row of the block writes or creates, or that bears a line the block writes, named with that row, the first that names it, counted from zero as `PasteRejection.row` counts it (`row`, an integer), so that two tasks created with one label, their node null, are told apart; a task the paste moves without writing it, a successor it pushes, named by its node and its label alone; `row` is absent from the refusal of any other operation; `cycle` for predecessors that would close a loop of links (`LINK_CYCLE`, `setPredecessors`, WF-PLA-0030): the tasks of the loop, each by its node and its label (`node_id`, `label`), from the one whose predecessors are being entered to the predecessor sent that already follows it, each preceding the next — "the reason is named to the user", since the grid, filtered, may not read them; when several predecessors sent close a loop, the shortest is returned, then, at equal length, the first in the order of the links, and a task given as its own predecessor returns the loop of that single task; and for a move or an indent that would close a loop through the summary task that would receive the node (`moveNodes`, WF-PLA-0030, WF-PLA-0040; #1164, #1167) — a summary task covers its subordinates: what precedes it precedes them, what follows it follows them —, the tasks of the chain of links that leads from that summary task, or from one of its ancestors, to the task it would receive or to one of its subordinates, or from these to the former, each preceding the next: the shortest, then, at equal length, the one that starts from the nearest ancestor, then from the received task and its subordinates in plan order; for a selection, judged on the structure the move would leave, all its nodes moved, the loop closed by the first node involved in the plan order of the structure read — not in that of `node_ids`, which only governs their placement (`NodeMove`; #1169); and for a merge that would close a loop in the main structure (`mergeCostStructure`, `StructureMergeReport.refusals`, WF-PLA-0030, WF-REV-0050; #788), the tasks of the loop that the merged structure would carry, each by its node in the main structure and its label, the node null for a task that the differential adds, from the first in the plan order of that structure to the one that precedes it, each preceding the next — the shortest when there are several, then the one whose first task comes first in plan order. A chain of a single link is the link between a summary task and its subordinate: `LINK_FORBIDDEN`, without parameter for an entry or a move; for a merge that would give rise to such a link (`mergeCostStructure`, `StructureMergeReport.refusals`, WF-PLA-0030; #1582), `link` names the two tasks, the summary task first, each by its node in the main structure and its label, the node null for a task that the differential adds — `tasks` does not fit, as it requires a project and a node. A chain, for a move as for predecessors, follows the links and crosses the hierarchy, a summary task covering its subordinates: from a task reached at its start to one of its subordinates, which what precedes it precedes, and from a task to its summary task, which what follows it follows; it names each task it crosses, the summary task and the subordinate — a loop P → W, W summary task of a task Z that precedes M, M moved under P, names P, W, Z and M (#1169). Between two equally short chains, the one returned takes, at each task, its links before the hierarchy, and its subordinates before its summary task. The parameters of a per-field reason are in `fields[].params`: such as `conflicting_object_id` and `conflicting_object_label`, the node and the label of the task that already carries the work package or the order item another one would carry (`WORK_BREAKDOWN_ITEM_ALREADY_ATTACHED`, WF-PLA-0170; EP-14/L42k); `work_package_task` and `order_item_tasks`, the task of the work package and those of its order items that would leave its subtree, each by its node and its label (`node_id`, `label`), like the failure of a merge (`ORDER_ITEM_OUTSIDE_WORK_PACKAGE`, `updateTaskFacet`, `createNode`, `moveNodes`, WF-PLA-0170; EP-14/L42s) — the node null for the task that `createNode` creates, named by the label sent, and the same parameters in the reason of a pasted `work_breakdown` cell (`PasteRejection.params`); `task_node_id`, in `fields[].params`, the task that a re-estimation would complete without its completion date (`COMPLETION_DATE_REQUIRED`, WF-RAE-0040); `subproject`, in `fields[].params`, the subproject that a line of a started or completed task cannot leave, because it has received actual costs, by its identifier and its label (`subproject_id`, `label`; `SUBPROJECT_HAS_ACTUAL_COSTS`, WF-PRJ-0050), and the same parameter in the reason of a pasted subproject cell (`PasteRejection.params`) or of a rejected import line (`ImportRejection.params`, WF-INTF-0100, WF-INTF-0120); `location`, the external backup location that the installation does not declare (`UNKNOWN_EXTERNAL_BACKUP_LOCATION`, WF-ADM-0170); `conflicting_object_id`, in `fields[].params`, the object that already carries the unique value of a field (`ALREADY_EXISTS`, WF-REF-0030, WF-REF-0040), and `conflicting_object_label`, next to it, its label, when the form does not know the list that carries it: the code of a project (WF-PRJ-0010), that of a subproject (WF-PRJ-0050), that of an organisation node (WF-REF-0070) and that of a resource role (WF-REF-0090); `backup_version` and `installed_version`, in `params`, the version of the application that took the backup and that of the installation that refuses to restore it (`BACKUP_FROM_NEWER_VERSION`, reason for the failure of the `restore` task, WF-ADM-0160); `risk`, in `fields[].params`, the risk to which a provision line moved in the grid belongs, by its identifier and its label (`risk_id`, `label`; `PROVISION_LINE_MOVED_BY_RISK`, `moveNodes`, WF-RIS-0010, #1227): the line is moved through the risk\'s form; `date` and `next_working_day`, in `fields[].params`, the date of a manual task sent on a day with no working hour at all on the task\'s calendar, and the next working day, which the entry can take — "the refusal names the next working day" (`NON_WORKING_DAY`, `updateTaskFacet`, WF-PLA-0020; #1271) —, and the same parameters in the signal of such an imported date (`ImportSignal.params`); `missing_parts`, the numbers, as an array of integers, of the parts that a chunked upload has not received (`completeChunkedUpload`, `STATE_FORBIDS_OPERATION`, WF-ADM-0160); `max_length`, in `fields[].params`, which accompanies every `VALUE_TOO_LONG`: the bound of the refused field, the largest number of characters a text allows (`maxLength`) or of elements a list allows (`maxItems`) — `50` for the code of a project, `100` for that of a subproject (WF-PRJ-0010, WF-PRJ-0050; J-02, #1796, #3966) —; `duplicate_of`, in `fields[].params`, the pointer of the label that a label of the mapping of the actual cost extraction duplicates (`DUPLICATE_COLUMN_LABEL`, `setActualCostMapping`, WF-REF-0190; EP-16/US-0620); `rows`, the row numbers, as an array of integers, of the other lines of the file that carry the same document and the same item as a rejected line of an actual cost extraction (`DUPLICATE_COST_LINE`, `ImportRejection.params`, WF-INTF-0140; EP-16/US-0630), compared among the lines whose WBS element is the code of the project or that of one of its subprojects alone (BRC-04; #3966); `lines`, the tab and the row number of the other lines of the file that carry the same lineage as a rejected line of an estimate or of a remaining to commit, as an array of objects (`sheet`, `row`), in the order of the file (`DUPLICATE_LINEAGE`, `ImportRejection.params`, WF-INTF-0100, WF-INTF-0120; #2798); `wbs_element`, the WBS element of a rejected line of an actual cost extraction, as the file carries it, empty for a line without one (`WBS_ELEMENT_OUTSIDE_PROJECT`, `ImportRejection.params`, WF-CRE-0020), alone, the element being compared whole (#3966); `value`, the value of the cell as the file carries it, of a line of an estimate or of a remaining to commit that cites an unknown task, role or subproject (`UNKNOWN_TASK`, `UNKNOWN_RESOURCE_ROLE`, `UNKNOWN_SUBPROJECT`, `ImportRejection.params`, WF-INTF-0100), the name of the sheet for a line of a remaining to commit whose sheet designates no subproject — with `subproject_code`, the code its head bears (cell B1), as the file carries it, which designates the subproject of a sheet whatever its name and which the user declares, absent from a head without a code, as a file exported before the code came to the head (`UNKNOWN_SUBPROJECT`, `ImportRejection.params`, WF-INTF-0120; #4898) —, and of a cell of a column of numbers of an estimate that carries a text (`NUMBER_INVALID`, `ImportRejection.params`); `header`, the header of the column of the workbook of an estimate that carries the refused cell, as the workbook carries it, for `NUMBER_INVALID` and the reason of a field of an imported line (`ImportRejection.params`, annex B; #2609) — and `column`, which names instead a column of an actual cost extraction, by its identifier (`ActualCostSourceColumn`), in every refusal of a cell of a line of such an extraction (`VALUE_REQUIRED`, `VALUE_TOO_LONG`, `VALUE_OUT_OF_RANGE`, `NUMBER_INVALID`, `DATE_INVALID`, `ImportRejection.params`, WF-CRE-0020; #2722), where `minimum` and `maximum` are the bounds of the amount, `-999999999999.99` and `999999999999.99`, as strings (`VALUE_OUT_OF_RANGE`, `column` at `amount`), and `max_length` the largest number of characters of the document number, or of its item, `200` (`VALUE_TOO_LONG`, `column` at `document_number` or `document_item`) — a WBS element has no bound of its own: one longer than any code is no code, and is rejected for it (`WBS_ELEMENT_OUTSIDE_PROJECT`; #3966); `label`, the label of a task that several tasks carry, with `tasks` those that carry it (`AMBIGUOUS_TASK_LABEL`, `ImportRejection.params`, annex B); `start` and `finish`, the dates that an MS Project planning gives to a summary task in manual mode, imported in automatic mode (`SUMMARY_TASK_DERIVED`, `ImportSignal.params`, WF-INTF-0040); `typed_amount` and `written_amount`, the amount a line of an imported remaining to commit carries in the file and the amount its application writes, as strings (`Money`), when they differ (`AMOUNT_ROUNDED`, `ImportSignal.params`, WF-INTF-0120; #4428).'
         ),
     ] = None
     fields: Annotated[
@@ -380,23 +560,12 @@ class Problem(ContractModel):
         ),
     ] = None
     correlation_id: Annotated[
-        str | None,
+        str,
         Field(
             description="Correlation identifier of the request, repeated in the logs (WF-OBS-0020): generated by the platform, never empty, and made of these characters only — an identifier taken from an incoming header that does not respect them is replaced, not passed on. The front displays it as the reference of an unexpected error, and may put it as is in a path or a digest.",
             pattern="^[A-Za-z0-9._-]{1,64}$",
         ),
-    ] = None
-
-
-class PlatformComponent(StrEnum):
-    api = "api"
-    worker = "worker"
-    database = "database"
-    cache = "cache"
-    object_storage = "object_storage"
-    identity_provider = "identity_provider"
-    metrics = "metrics"
-    front = "front"
+    ]
 
 
 class Timestamp(RootModel[AwareDatetime]):
@@ -693,6 +862,16 @@ class UserOrigin(StrEnum):
     identity_provider = "identity_provider"
 
 
+class AvatarVersion(RootModel[int]):
+    root: Annotated[
+        int,
+        Field(
+            description="The version of the avatar of an account: 0 for an account that has never carried one, and advanced by one at each `putMyAvatar` and each `deleteMyAvatar` of its holder, so that an image replaced or withdrawn is never read again from a cache (WF-ADM-0080; #4322). Returned beside `has_avatar` wherever an account is cited with it — `getMe`, `getUser`, `listUsers` and the contributors of a project (`Contributor`) —, and given by `getUserAvatar` as its `ETag`. Opaque to the client, which only compares it: an account without an avatar may carry a version above 0, once its avatar has been withdrawn. Not a counter of the account (`lock_version`), which the avatar does not advance.",
+            ge=0,
+        ),
+    ]
+
+
 class Kind1(StrEnum):
     user = "user"
     platform = "platform"
@@ -714,17 +893,6 @@ class Audit(ContractModel):
     created_by: ActorRef
     updated_at: Timestamp
     updated_by: ActorRef
-
-
-class LockVersion(RootModel[int]):
-    root: Annotated[
-        int,
-        Field(
-            description="Write counter of the object. Every modification carries it and requires it, a creation has none; a stale value is refused with 412, which makes undo safe with several contributors (WF-IHM-0110, WF-PRJ-0060). An object is created at 1, whether a request creates it or another write creates it with it — the main structure of a revision, the default work breakdown of a project —, and each write of it advances it by one: the marking of a revision created and then marked carries it to 2 (WF-IHM-0110). It follows the user's writes: what the server recalculates without anyone writing it — the dates of the successors of a link or of a duration, what the critical path moves, the amounts and dates of a summary task, the amounts, inflation included, of the lines and tasks that a write moves from one year to another — does not advance the counter of any node. What the server recalculates advances that of the structure, though: a structure repriced without a write of the user — after a change of the reference data, the calendar or the category of a role — carries a new counter, and whoever read it reads it again before writing (#5839, decision of the author of 2026-12-07).",
-            ge=0,
-            le=2147483647,
-        ),
-    ]
 
 
 class LastName(RootModel[str]):
@@ -810,6 +978,7 @@ class UserAccount(ContractModel):
             description="True when the account carries an avatar (WF-ADM-0080); false, the default image."
         ),
     ]
+    avatar_version: AvatarVersion
     audit: Audit
     lock_version: Annotated[
         LockVersion,
@@ -928,14 +1097,14 @@ class TimelinePreferences(ContractModel):
     lanes: Annotated[
         dict[Annotated[str, StringConstraints(max_length=64)], LanesAdditionalProperty],
         Field(
-            description="The lane of each placed task, by its `node_id`: a rank from 0, the top lane. A negative rank is refused with 422, `VALUE_OUT_OF_RANGE` on `/timelines/<timeline>/lanes/<task>`, `fields[].params.minimum` at `0`.",
+            description="The lane of each placed task, by its lineage (`lineage_id`): a rank from 0, the top lane. A negative rank is refused with 422, `VALUE_OUT_OF_RANGE` on `/timelines/<timeline>/lanes/<task>`, `fields[].params.minimum` at `0`.",
             max_length=64,
         ),
     ]
     colors: Annotated[
         dict[Annotated[str, StringConstraints(max_length=64)], ColorsAdditionalProperty] | None,
         Field(
-            description="The colour the user has given to each task or milestone of the timeline, by its `node_id`: a colour `#rrggbb`, six hexadecimal digits in lower case, kept in the preferences of the user alone — it changes neither the same task in another timeline nor the view of another user (WF-PLA-0140, WF-ADM-0040). A task without a colour takes the default one; a colour kept for a task that is no longer registered is ignored. Sixty-four coloured tasks at most, as for `lanes` (`VALUE_TOO_LONG` beyond, `DisplayPreferences`). A key of more than 64 characters is refused likewise, as under `lanes`: 422, `VALUE_TOO_LONG` on `/timelines/<timeline>/colors`, the object that holds the key, `fields[].params.max_length` at `64`. A value that is not such a colour is refused with 422, `VALIDATION_FAILED` on `/timelines/<timeline>/colors/<task>`, nothing being kept. Absent, no task has a colour of its own (US-4300; #5978).",
+            description="The colour the user has given to each task or milestone of the timeline, by its lineage (`lineage_id`), as `lanes`: a colour `#rrggbb`, six hexadecimal digits in lower case, kept in the preferences of the user alone — it changes neither the same task in another timeline nor the view of another user (WF-PLA-0140, WF-ADM-0040). A task without a colour takes the default one; a colour kept for a task that is no longer registered is ignored. Sixty-four coloured tasks at most, as for `lanes` (`VALUE_TOO_LONG` beyond, `DisplayPreferences`). A key of more than 64 characters is refused likewise, as under `lanes`: 422, `VALUE_TOO_LONG` on `/timelines/<timeline>/colors`, the object that holds the key, `fields[].params.max_length` at `64`. A value that is not such a colour is refused with 422, `VALIDATION_FAILED` on `/timelines/<timeline>/colors/<task>`, nothing being kept. Absent, no task has a colour of its own (US-4300; #5978).",
             max_length=64,
         ),
     ] = None
@@ -1007,60 +1176,6 @@ class DisplayPreferences(ContractModel):
     ] = None
 
 
-class PermissionCode(StrEnum):
-    users_read = "users.read"
-    users_write = "users.write"
-    access_roles_read = "access_roles.read"
-    access_roles_write = "access_roles.write"
-    system_status_read = "system_status.read"
-    backups_read = "backups.read"
-    backups_write = "backups.write"
-    audit_log_read = "audit_log.read"
-    installation_read = "installation.read"
-    installation_write = "installation.write"
-    portfolio_projects_read = "portfolio_projects.read"
-    portfolio_workload_read = "portfolio_workload.read"
-    portfolio_performance_read = "portfolio_performance.read"
-    portfolio_cost_structure_read = "portfolio_cost_structure.read"
-    portfolio_risks_read = "portfolio_risks.read"
-    portfolio_cost_curve_read = "portfolio_cost_curve.read"
-    portfolio_pilot_health_read = "portfolio_pilot_health.read"
-    cost_settings_read = "cost_settings.read"
-    cost_settings_write = "cost_settings.write"
-    resource_settings_read = "resource_settings.read"
-    resource_settings_write = "resource_settings.write"
-    risk_settings_read = "risk_settings.read"
-    risk_settings_write = "risk_settings.write"
-    indicator_settings_read = "indicator_settings.read"
-    indicator_settings_write = "indicator_settings.write"
-    revisions_read = "revisions.read"
-    revisions_write = "revisions.write"
-    project_settings_read = "project_settings.read"
-    project_settings_write = "project_settings.write"
-    planning_read = "planning.read"
-    planning_write = "planning.write"
-    estimate_read = "estimate.read"
-    estimate_write = "estimate.write"
-    remaining_read = "remaining.read"
-    remaining_write = "remaining.write"
-    risks_read = "risks.read"
-    risks_write = "risks.write"
-    actual_costs_read = "actual_costs.read"
-    actual_costs_write = "actual_costs.write"
-    project_indicators_read = "project_indicators.read"
-    lifecycle_read = "lifecycle.read"
-    revision_mark = "revision_mark"
-    revision_abandon = "revision_abandon"
-    reference_designate = "reference_designate"
-    structure_merge = "structure_merge"
-    project_exit = "project_exit"
-    risk_occurrence = "risk_occurrence"
-    cost_line_exclude = "cost_line_exclude"
-    platform_restore = "platform_restore"
-    project_create = "project_create"
-    all_projects_read = "all_projects_read"
-
-
 class UserSelf(UserAccount):
     display_preferences: DisplayPreferences | None = None
     permissions: Annotated[
@@ -1083,83 +1198,6 @@ class UserCommand(StrEnum):
     set_access_roles = "set_access_roles"
     create_password_link = "create_password_link"
     resend_invitation = "resend_invitation"
-
-
-class CommandCondition(StrEnum):
-    is_contributor = "is_contributor"
-    is_project_manager = "is_project_manager"
-    project_not_terminal = "project_not_terminal"
-    project_in_progress = "project_in_progress"
-    project_in_pricing = "project_in_pricing"
-    project_code_set = "project_code_set"
-    reference_revision_designated = "reference_revision_designated"
-    at_least_one_task = "at_least_one_task"
-    no_current_revision = "no_current_revision"
-    revision_draft = "revision_draft"
-    revision_marked = "revision_marked"
-    reference_correctable = "reference_correctable"
-    revision_has_tasks_and_lines = "revision_has_tasks_and_lines"
-    unmerged_amendment_exists = "unmerged_amendment_exists"
-    rate_update_available = "rate_update_available"
-    task_not_completed = "task_not_completed"
-    task_not_started = "task_not_started"
-    line_not_provision = "line_not_provision"
-    task_is_milestone = "task_is_milestone"
-    task_not_milestone = "task_not_milestone"
-    task_without_lines = "task_without_lines"
-    completed_milestone = "completed_milestone"
-    no_background_task_running = "no_background_task_running"
-    may_create_revision = "may_create_revision"
-    restored_subproject_exists = "restored_subproject_exists"
-    risk_not_cited = "risk_not_cited"
-    risk_not_occurred = "risk_not_occurred"
-    risk_identified = "risk_identified"
-    active_provision_category = "active_provision_category"
-    org_node_parent_active = "org_node_parent_active"
-    org_node_active = "org_node_active"
-    calendar_not_default = "calendar_not_default"
-    calendar_active = "calendar_active"
-    cost_type_active = "cost_type_active"
-    cost_type_unused = "cost_type_unused"
-    cost_type_unrated = "cost_type_unrated"
-    cost_type_without_role = "cost_type_without_role"
-    cost_category_unused = "cost_category_unused"
-    cost_category_unrated = "cost_category_unrated"
-    cost_category_without_role = "cost_category_without_role"
-    cost_type_without_active_role = "cost_type_without_active_role"
-    cost_category_without_active_role = "cost_category_without_active_role"
-    calendar_without_active_role = "calendar_without_active_role"
-    last_administrator = "last_administrator"
-    backup_verified = "backup_verified"
-    no_backup_running = "no_backup_running"
-    no_restore_running = "no_restore_running"
-    project_before_in_progress = "project_before_in_progress"
-    subproject_not_cited = "subproject_not_cited"
-    subproject_without_actual_costs = "subproject_without_actual_costs"
-    subproject_without_estimate_lines = "subproject_without_estimate_lines"
-    main_structure_without_tasks = "main_structure_without_tasks"
-    main_structure = "main_structure"
-    structure_up_to_date = "structure_up_to_date"
-    structure_out_of_date = "structure_out_of_date"
-    own_estimate_whole = "own_estimate_whole"
-    own_estimate_up_to_date = "own_estimate_up_to_date"
-    own_estimate_pruned = "own_estimate_pruned"
-    import_awaiting_decision = "import_awaiting_decision"
-    import_file_accepted = "import_file_accepted"
-    import_not_applied = "import_not_applied"
-    import_calendar_gap = "import_calendar_gap"
-    import_structure_unchanged = "import_structure_unchanged"
-    pending_uploads_below_limit = "pending_uploads_below_limit"
-    is_local_account = "is_local_account"
-    is_active_account = "is_active_account"
-    is_deactivated_account = "is_deactivated_account"
-    is_not_anonymized = "is_not_anonymized"
-    known_to_identity_provider = "known_to_identity_provider"
-    holds_account_permissions = "holds_account_permissions"
-    actual_cost_mapping_complete = "actual_cost_mapping_complete"
-    undo_history_not_empty = "undo_history_not_empty"
-    redo_history_not_empty = "redo_history_not_empty"
-    task_succeeded = "task_succeeded"
 
 
 class UserCommandAvailability(ContractModel):
@@ -1269,6 +1307,16 @@ class PasswordSetupLink(ContractModel):
 
 class AvatarCacheControl(StrEnum):
     private = "private"
+
+
+class AvatarEntityTag(RootModel[str]):
+    root: Annotated[
+        str,
+        Field(
+            description="The `ETag` of `getUserAvatar`: the version of the avatar (`AvatarVersion`) between double quotes, a strong validator (RFC 9110, §8.8.3; #4322).",
+            pattern='^"[0-9]+"$',
+        ),
+    ]
 
 
 class Kind2(StrEnum):
@@ -1817,6 +1865,16 @@ class ToState(StrEnum):
     abandoned = "abandoned"
 
 
+class Reason(RootModel[str]):
+    root: Annotated[
+        str,
+        Field(
+            description="`project_exit`: the reason given at the confirmation, which the transition keeps (`ProjectExit.reason`, WF-CYC-0130); null if none was given.",
+            max_length=1000,
+        ),
+    ]
+
+
 class AuditParams(ContractModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -1828,7 +1886,7 @@ class AuditParams(ContractModel):
         ),
     ] = None
     reason: Annotated[
-        str | None,
+        Reason | None,
         Field(
             description="`project_exit`: the reason given at the confirmation, which the transition keeps (`ProjectExit.reason`, WF-CYC-0130); null if none was given."
         ),
@@ -1975,19 +2033,45 @@ class ReferenceReadiness(ContractModel):
     ]
 
 
+class RiskProbabilityBound(RootModel[str]):
+    model_config = ConfigDict(
+        regex_engine="python-re",
+    )
+    root: Annotated[
+        str,
+        Field(
+            description="A probability bound of the risk matrix: a ratio strictly between 0 and 1 (WF-REF-0160, WF-RIS-0040), as an exact decimal — `0.1`, `0.25`; neither `0` nor `1`. A decimal outside ]0, 1[, which the pattern refuses (`0`, `1`, `1.5`, `-0.2`), is refused with 422 `VALIDATION_FAILED`, `fields` designating its rank (`/risk_matrix/probability_bounds/<rank>`) with `VALUE_OUT_OF_RANGE`, without a parameter: the interval is open, and has neither a smallest nor a largest admitted value to name (`IndexThreshold`). Nothing is written.",
+            pattern="(?=^-?\\d+(\\.\\d+)?$)(?=^0+\\.\\d*[1-9]\\d*$)",
+        ),
+    ]
+
+
+class RiskSeverityBound(RootModel[str]):
+    model_config = ConfigDict(
+        regex_engine="python-re",
+    )
+    root: Annotated[
+        str,
+        Field(
+            description="A severity bound of the risk matrix, as a share of the project's base (WF-REF-0160, WF-RIS-0040): an exact decimal strictly greater than 0 — `0.01`, `0.5`, `2`; not `0`. A decimal at zero or below, which the pattern refuses (`0`, `0.00`, `-0.1`), is refused with 422 `VALIDATION_FAILED`, `fields` designating its rank (`/risk_matrix/severity_bounds/<rank>`) with `VALUE_OUT_OF_RANGE`, without a parameter: the interval is open below, and has no smallest admitted value to name. Nothing is written.",
+            pattern="(?=^-?\\d+(\\.\\d+)?$)(?=^(0*[1-9]\\d*(\\.\\d+)?|0+\\.\\d*[1-9]\\d*)$)",
+        ),
+    ]
+
+
 class RiskMatrixSettings(ContractModel):
     probability_bounds: Annotated[
-        list[Percent],
+        list[RiskProbabilityBound],
         Field(
-            description="From lowest to highest, strictly ascending (WF-REF-0160): a bound that is not greater than the previous one is refused with 422 `VALIDATION_FAILED`, `fields` designating its rank (`/risk_matrix/probability_bounds/<rank>`) with `BOUNDS_NOT_ORDERED`.",
+            description="From lowest to highest, strictly ascending (WF-REF-0160): a bound that is not greater than the previous one is refused with 422 `VALIDATION_FAILED`, `fields` designating its rank (`/risk_matrix/probability_bounds/<rank>`) with `BOUNDS_NOT_ORDERED`. Each bound is a probability strictly between 0 and 1 (`RiskProbabilityBound`): one outside ]0, 1[ would leave a level that no risk reaches.",
             max_length=3,
             min_length=3,
         ),
     ]
     severity_bounds: Annotated[
-        list[Percent],
+        list[RiskSeverityBound],
         Field(
-            description="From lowest to highest, strictly ascending (WF-REF-0160), refused likewise with `BOUNDS_NOT_ORDERED` on `/risk_matrix/severity_bounds/<rank>`.",
+            description="From lowest to highest, strictly ascending (WF-REF-0160), refused likewise with `BOUNDS_NOT_ORDERED` on `/risk_matrix/severity_bounds/<rank>`. Each bound is strictly positive (`RiskSeverityBound`): a share of the base is never negative, and a bound at zero or below would leave a level that no risk reaches.",
             max_length=3,
             min_length=3,
         ),
@@ -2165,6 +2249,12 @@ class OrgNodeWrite(ContractModel):
             description="The node's parent, absent or null on creation for a root; required on modification (`OrgNodeUpdate`), where the root is written `null` and an absent parent is refused with `VALUE_REQUIRED`. A node is only created or moved under an active node or at the root (WF-REF-0070): no active object remains in a closed department (WF-REF-0080). Refused with 422 on `/parent_id`: a node the reference data does not have, `UNKNOWN_ORG_NODE`; the node itself or one of its descendants, `ORG_NODE_CYCLE`; a deactivated node, `INACTIVE_REFERENCE_OBJECT` — on modification, only when it changes the parent, judged on the value sent: a deactivated node that keeps its deactivated parent can be modified. A single reason, the first in this order: unknown, then cycle, then deactivated."
         ),
     ] = None
+    after_org_node_id: Annotated[
+        Uuid | None,
+        Field(
+            description="The sibling after which the node is placed among the children of its parent — the roots among themselves —, the tree being read in that order (`listOrgNodes`, WF-REF-0070): null, at the head of its siblings; absent, after the last of them, on creation, and on modification when the parent changes; absent on a modification that keeps the parent, the node keeps its place. The place is designated by the sibling the grid reads, never by a rank, which a filtered read does not let it count, as for the nodes of a structure (`NodeCreate.after_node_id`, #1183). A node that is not a sibling under the parent sent — a node of another parent, the node itself, or one the tree does not have — is refused with 422 `VALIDATION_FAILED`, `fields[].pointer` at `/after_org_node_id`, reason `NODE_NOT_SIBLING`, without a parameter, nothing being written; judged after the parent (`parent_id`), whose refusal comes first (#6259)."
+        ),
+    ] = None
 
 
 class OrgNodeUpdate(OrgNodeWrite):
@@ -2253,7 +2343,12 @@ class RoleCapacityWrite(ContractModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    headcount: Decimal
+    headcount: Annotated[
+        Decimal,
+        Field(
+            description="The headcount, at most two decimals — a half, a quarter of a person, `0.25` — and at most ten digits before the point, the precision every decimal the service keeps shares: a headcount beyond, which the pattern refuses (`0.125`, `12345678901`), is refused with 422 `VALIDATION_FAILED`, `fields` designating `/capacity/headcount` with `VALIDATION_FAILED`, without a parameter, and nothing is written — never a failure of the database. A final zero counts for nothing: `0.250` is `0.25`."
+        ),
+    ]
 
 
 class ResourceRoleWrite(ContractModel):
@@ -2796,11 +2891,21 @@ class ProjectCommandAvailability(ContractModel):
     ]
 
 
+class Description1(RootModel[str]):
+    root: Annotated[
+        str,
+        Field(
+            description="Null when none is entered. Absent without `project_settings.read`, an attribute of the settings of the project (#3974).",
+            max_length=10000,
+        ),
+    ]
+
+
 class Project(ContractModel):
     project_id: Uuid
     label: Annotated[str, Field(max_length=300, min_length=1, pattern="\\S")]
     description: Annotated[
-        str | None,
+        Description1 | None,
         Field(
             description="Null when none is entered. Absent without `project_settings.read`, an attribute of the settings of the project (#3974)."
         ),
@@ -2868,10 +2973,16 @@ class ProjectListMeta(PaginationMeta):
     states: Annotated[list[ProjectState], Field(min_length=1)]
 
 
+class Description2(RootModel[str]):
+    root: Annotated[
+        str, Field(description="Null or absent, the project has none.", max_length=10000)
+    ]
+
+
 class ProjectCreate(ContractModel):
     label: Annotated[str, Field(max_length=300, min_length=1, pattern="\\S")]
     description: Annotated[
-        str | None, Field(description="Null or absent, the project has none.")
+        Description2 | None, Field(description="Null or absent, the project has none.")
     ] = None
     client: Annotated[
         ProjectClient | None,
@@ -2893,10 +3004,16 @@ class ProjectCreate(ContractModel):
     ] = None
 
 
+class Description3(RootModel[str]):
+    root: Annotated[
+        str, Field(description="Null clears it; absent, it does not change.", max_length=10000)
+    ]
+
+
 class ProjectUpdate(ContractModel):
     label: Annotated[str | None, Field(max_length=300, min_length=1, pattern="\\S")] = None
     description: Annotated[
-        str | None, Field(description="Null clears it; absent, it does not change.")
+        Description3 | None, Field(description="Null clears it; absent, it does not change.")
     ] = None
     client: Annotated[
         ProjectClient | None,
@@ -2929,6 +3046,16 @@ class ProjectUpdate(ContractModel):
     lock_version: LockVersion
 
 
+class Reason1(RootModel[str]):
+    root: Annotated[
+        str,
+        Field(
+            description="Reason given for the manual exit that produced the transition (WF-CYC-0090); null for an automatic transition or an exit confirmed without a reason.",
+            max_length=1000,
+        ),
+    ]
+
+
 class StateTransition(ContractModel):
     from_state: Annotated[
         ProjectState | None,
@@ -2940,7 +3067,7 @@ class StateTransition(ContractModel):
     occurred_at: Timestamp
     actor: ActorRef
     reason: Annotated[
-        str | None,
+        Reason1 | None,
         Field(
             description="Reason given for the manual exit that produced the transition (WF-CYC-0090); null for an automatic transition or an exit confirmed without a reason."
         ),
@@ -2974,11 +3101,24 @@ class NextState(ContractModel):
     ]
 
 
+class Description4(RootModel[str]):
+    root: Annotated[
+        str,
+        Field(
+            description="Absent, the description kept at the creation of the revision is carried over; present, it replaces it; null, it clears it — the rule of `updateProject` for `client` (#2171).",
+            max_length=10000,
+        ),
+    ]
+
+
 class CurrentRevisionMark(ContractModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
     action: Literal["mark"]
     version_name: Annotated[str, Field(max_length=100, min_length=1, pattern="\\S")]
     description: Annotated[
-        str | None,
+        Description4 | None,
         Field(
             description="Absent, the description kept at the creation of the revision is carried over; present, it replaces it; null, it clears it — the rule of `updateProject` for `client` (#2171)."
         ),
@@ -2986,6 +3126,9 @@ class CurrentRevisionMark(ContractModel):
 
 
 class CurrentRevisionAbandon(ContractModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
     action: Literal["abandon"]
 
 
@@ -2993,8 +3136,18 @@ class CurrentRevisionFate(RootModel[CurrentRevisionMark | CurrentRevisionAbandon
     root: Annotated[
         CurrentRevisionMark | CurrentRevisionAbandon,
         Field(
-            description="What the exit does with the current revision (WF-CYC-0090): one of the two variants, which `action` distinguishes. `mark` marks it like `markRevision` (WF-REV-0020), and `abandon` abandons it like `abandonRevision` (WF-REV-0010).",
+            description="What the exit does with the current revision (WF-CYC-0090): one of the two variants, which `action` distinguishes. `mark` marks it like `markRevision` (WF-REV-0020), and `abandon` abandons it like `abandonRevision` (WF-REV-0010). The two branches are mutually exclusive: each requires `action`, with a constant of its own, and is closed — a property it does not declare is refused with 422 `VALIDATION_FAILED` on its pointer (`/current_revision/<name>`) —, so that a value satisfies one branch at most, the one its `action` names (#3746).",
             discriminator="action",
+        ),
+    ]
+
+
+class Reason2(RootModel[str]):
+    root: Annotated[
+        str,
+        Field(
+            description="Optional reason, which the transition keeps (WF-CYC-0090, WF-CYC-0130). Null or absent, the transition carries none (`StateTransition.reason`).",
+            max_length=1000,
         ),
     ]
 
@@ -3008,7 +3161,7 @@ class ProjectExit(ContractModel):
         ),
     ] = None
     reason: Annotated[
-        str | None,
+        Reason2 | None,
         Field(
             description="Optional reason, which the transition keeps (WF-CYC-0090, WF-CYC-0130). Null or absent, the transition carries none (`StateTransition.reason`)."
         ),
@@ -3016,7 +3169,7 @@ class ProjectExit(ContractModel):
     current_revision: Annotated[
         CurrentRevisionFate | None,
         Field(
-            description="The fate of the current revision, required when the project holds one (`Project.current_revision_id`): absent or null, the exit is refused with 422 `VALIDATION_FAILED`, `fields` designating `/current_revision` with `VALUE_REQUIRED`, and nothing is written (`project_exit_revision_required`). Absent or null when the project holds none (D-01, US-0701/L9); sent when the project holds none, it is ignored: the exit applies within the request (200), the permission its action requires (`revision_abandon`, `revision_mark`) still being asked (403)."
+            description="The fate of the current revision, required when the project holds one (`Project.current_revision_id`): absent or null, the exit is refused with 422 `VALIDATION_FAILED`, `fields` designating `/current_revision` with `VALUE_REQUIRED`, and nothing is written (`project_exit_revision_required`). Absent or null when the project holds none (D-01, US-0701/L9); sent when the project holds none, it is ignored: the exit applies within the request (200), the permission its action requires (`revision_abandon`, `revision_mark`) still being asked (403). An object follows the one variant of `CurrentRevisionFate` its `action` names, null the absence of a fate: no value satisfies two branches (#3746)."
         ),
     ] = None
     lock_version: Annotated[
@@ -3093,17 +3246,36 @@ class Deliverable(ContractModel):
 class OrderItem(ContractModel):
     order_item_id: Uuid | None = None
     label: Annotated[str, Field(max_length=300, min_length=1, pattern="\\S")]
-    deliverables: list[Deliverable]
+    deliverables: Annotated[
+        list[Deliverable],
+        Field(
+            description="At most 500 elements: beyond, the list is refused with 422 `VALIDATION_FAILED`, `fields` designating `/work_packages/<n>/order_items/<m>/deliverables` with `VALUE_TOO_LONG`, `fields[].params.max_length` at `500`, and nothing is written.",
+            max_length=500,
+        ),
+    ]
 
 
 class WorkPackage(ContractModel):
     work_package_id: Uuid | None = None
     label: Annotated[str, Field(max_length=300, min_length=1, pattern="\\S")]
-    order_items: list[OrderItem]
+    order_items: Annotated[
+        list[OrderItem],
+        Field(
+            description="At most 500 elements: beyond, the list is refused with 422 `VALIDATION_FAILED`, `fields` designating `/work_packages/<n>/order_items` with `VALUE_TOO_LONG`, `fields[].params.max_length` at `500`, and nothing is written.",
+            max_length=500,
+        ),
+    ]
 
 
 class WorkBreakdown(ContractModel):
-    work_packages: Annotated[list[WorkPackage], Field(min_length=1)]
+    work_packages: Annotated[
+        list[WorkPackage],
+        Field(
+            description="At most 500 elements: beyond, the list is refused with 422 `VALIDATION_FAILED`, `fields` designating `/work_packages` with `VALUE_TOO_LONG`, `fields[].params.max_length` at `500`, and nothing is written.",
+            max_length=500,
+            min_length=1,
+        ),
+    ]
     lock_version: Annotated[
         LockVersion,
         Field(
@@ -3185,6 +3357,18 @@ class Contributor(ContractModel):
         bool,
         Field(
             description="False for an account deactivated since its registration, which the list keeps and flags (WF-ADM-0060). Always returned: the screen guesses nothing from an absent value."
+        ),
+    ]
+    has_avatar: Annotated[
+        bool,
+        Field(
+            description="True when the account carries an avatar, as `UserAccount.has_avatar` says: the list shows it beside the name, and an account without one by its initials, without asking `getUserAvatar` for each contributor (WF-ADM-0080; #4322). False for an anonymised account, whose avatar is withdrawn (WF-ADM-0060)."
+        ),
+    ]
+    avatar_version: Annotated[
+        AvatarVersion,
+        Field(
+            description="The version of the avatar of the account, as `UserAccount.avatar_version` says, so that an image replaced shows in the list without emptying the cache (WF-ADM-0080; #4322)."
         ),
     ]
 
@@ -3382,6 +3566,16 @@ class VersionName(RootModel[str]):
     ]
 
 
+class Description5(RootModel[str]):
+    root: Annotated[
+        str,
+        Field(
+            description="The revision's description, optional (WF-REV-0090). On the current revision, the one received at its creation (`RevisionCreate.description`) or since by its modification (`updateRevision`, #5182), kept until marking, which takes it over; null if none was received, or the last one received was null (#2171). On a marked revision, the one from its marking, null if there is none (E-10, #1780).",
+            max_length=10000,
+        ),
+    ]
+
+
 class SourceVersionName(RootModel[str]):
     root: Annotated[
         str,
@@ -3402,9 +3596,9 @@ class Revision(ContractModel):
         ),
     ]
     description: Annotated[
-        str | None,
+        Description5 | None,
         Field(
-            description="The revision's description, optional (WF-REV-0090). On the current revision, the one received at its creation (`RevisionCreate.description`), kept until marking, which takes it over; null if the creation received none (#2171). On a marked revision, the one from its marking, null if there is none (E-10, #1780)."
+            description="The revision's description, optional (WF-REV-0090). On the current revision, the one received at its creation (`RevisionCreate.description`) or since by its modification (`updateRevision`, #5182), kept until marking, which takes it over; null if none was received, or the last one received was null (#2171). On a marked revision, the one from its marking, null if there is none (E-10, #1780)."
         ),
     ]
     status: RevisionStatus
@@ -3476,14 +3670,24 @@ class Revision(ContractModel):
     lock_version: Annotated[
         LockVersion,
         Field(
-            description="The counter of the revision itself, 1 at its creation (`LockVersion`): it advances at each write of the revision — the rate update (`applyRateUpdate`), the marking, and what a background task writes on it —, never at an entry into its structures or its risks, which advances the counter of the node, of the structure or of the risk (`CostStructure.lock_version`, `Risk.lock_version`). The marking and the abandonment carry it as read (`RevisionMark.lock_version`, `abandonRevision`): an entry by another contributor does not make them stale (WF-IHM-0110)."
+            description="The counter of the revision itself, 1 at its creation (`LockVersion`): it advances at each write of the revision — the rate update (`applyRateUpdate`), the modification of its description (`updateRevision`), the marking, and what a background task writes on it —, never at an entry into its structures or its risks, which advances the counter of the node, of the structure or of the risk (`CostStructure.lock_version`, `Risk.lock_version`). The marking and the abandonment carry it as read (`RevisionMark.lock_version`, `abandonRevision`): an entry by another contributor does not make them stale (WF-IHM-0110)."
+        ),
+    ]
+
+
+class Description6(RootModel[str]):
+    root: Annotated[
+        str,
+        Field(
+            description="The revision's description, optional (WF-REV-0090): kept on the current revision, which `getRevision` and `listRevisions` return with it (`Revision.description`), and taken over at its marking (`markRevision`). Absent or null, the current revision has none (#2171).",
+            max_length=10000,
         ),
     ]
 
 
 class RevisionCreate(ContractModel):
     description: Annotated[
-        str | None,
+        Description6 | None,
         Field(
             description="The revision's description, optional (WF-REV-0090): kept on the current revision, which `getRevision` and `listRevisions` return with it (`Revision.description`), and taken over at its marking (`markRevision`). Absent or null, the current revision has none (#2171)."
         ),
@@ -3496,10 +3700,45 @@ class RevisionCreate(ContractModel):
     ] = False
 
 
+class Description7(RootModel[str]):
+    root: Annotated[
+        str,
+        Field(
+            description="The new description, written in Markdown like that of the creation and of the marking (EP-37/US-3740), 10 000 characters at most (`VALUE_TOO_LONG` beyond); null clears it. Required: the whole description is sent, and an absent one is refused with 422 `VALUE_REQUIRED` on `/description`.",
+            max_length=10000,
+        ),
+    ]
+
+
+class RevisionUpdate(ContractModel):
+    description: Annotated[
+        Description7 | None,
+        Field(
+            description="The new description, written in Markdown like that of the creation and of the marking (EP-37/US-3740), 10 000 characters at most (`VALUE_TOO_LONG` beyond); null clears it. Required: the whole description is sent, and an absent one is refused with 422 `VALUE_REQUIRED` on `/description`."
+        ),
+    ]
+    lock_version: Annotated[
+        LockVersion,
+        Field(
+            description="The counter of the revision as read (`Revision.lock_version`): stale, the modification is refused with 412 and nothing is written (WF-IHM-0110). The modification advances it."
+        ),
+    ]
+
+
+class Description8(RootModel[str]):
+    root: Annotated[
+        str,
+        Field(
+            description="Absent, the description kept at the creation of the revision is carried over; present, it replaces it; null, it clears it — the rule of `updateProject` for `client` (#2171).",
+            max_length=10000,
+        ),
+    ]
+
+
 class RevisionMark(ContractModel):
     version_name: Annotated[str, Field(max_length=100, min_length=1, pattern="\\S")]
     description: Annotated[
-        str | None,
+        Description8 | None,
         Field(
             description="Absent, the description kept at the creation of the revision is carried over; present, it replaces it; null, it clears it — the rule of `updateProject` for `client` (#2171)."
         ),
@@ -3562,9 +3801,9 @@ class RateUpdateProposal(ContractModel):
     target_year: Annotated[
         Year | None,
         Field(
-            description="The reference year of the created revision (`Revision.reference_year`), for which the rates are proposed; the previous rates are those of the reference year of the revision of which it is the copy (WF-REV-0060). Under a change of the project's activity alone, the year does not change: it is the reference year of the current revision. A category that keeps its rate, with neither a rate of the year nor one of the activity to propose, is not listed."
+            description="The reference year of the created revision (`Revision.reference_year`), for which the rates are proposed; the previous rates are those of the reference year of the revision of which it is the copy (WF-REV-0060). Under a change of the project's activity alone, the year does not change: it is the reference year of the current revision. A category that keeps its rate, with neither a rate of the year nor one of the activity to propose, is not listed. Always returned, and nullable as every field of #4467 that is required: the service always gives it a value."
         ),
-    ] = None
+    ]
     categories: list[Category]
     activity_change: Annotated[
         ActivityChange | None,
@@ -3578,7 +3817,8 @@ class RateUpdateApply(ContractModel):
     cost_category_ids: Annotated[
         list[Uuid],
         Field(
-            description="The categories accepted among those the proposal presents (`getRateUpdateProposal`); a category it does not present is refused with 422 `VALIDATION_FAILED`, `fields` on `/cost_category_ids/<n>`, and an empty list likewise, on `/cost_category_ids`; nothing is written.",
+            description="The categories accepted among those the proposal presents (`getRateUpdateProposal`); a category it does not present is refused with 422 `VALIDATION_FAILED`, `fields` on `/cost_category_ids/<n>`, and an empty list likewise, on `/cost_category_ids`; nothing is written. At most 500 elements: beyond, the list is refused with 422 `VALIDATION_FAILED`, `fields` designating `/cost_category_ids` with `VALUE_TOO_LONG`, `fields[].params.max_length` at `500`, and nothing is written.",
+            max_length=500,
             min_length=1,
         ),
     ]
@@ -3744,6 +3984,10 @@ class TrackingEntry(ContractModel):
     ] = None
 
 
+class Description9(RootModel[str]):
+    root: Annotated[str, Field(description="Null when none is entered.", max_length=10000)]
+
+
 class ExternalId(RootModel[str]):
     root: Annotated[
         str,
@@ -3756,7 +4000,9 @@ class ExternalId(RootModel[str]):
 
 class ComparedTaskFacet(ContractModel):
     label: Annotated[str | None, Field(max_length=300, min_length=1, pattern="\\S")] = None
-    description: Annotated[str | None, Field(description="Null when none is entered.")] = None
+    description: Annotated[Description9 | None, Field(description="Null when none is entered.")] = (
+        None
+    )
     scheduling_mode: SchedulingMode | None = None
     duration: Duration | None = None
     start: WorkInstant | None = None
@@ -3890,6 +4136,17 @@ class PaymentDelayDays(RootModel[int]):
         Field(
             description="Payment delay, by which the cumulative cost curve shifts the line's amount when it presents the cash-out (WF-IND-0100). Null for a provision line, which carries none and stays at the date of the task that carries it (WF-DEV-0020, WF-IND-0100; EP-14/L42s).",
             ge=0,
+            le=3650,
+        ),
+    ]
+
+
+class RemainingReason(RootModel[str]):
+    root: Annotated[
+        str,
+        Field(
+            description="Reason sent with the last re-estimate of the line (`RemainingUpdate.reason`), which the remaining-to-commit grid can present next to the previous remaining to commit (WF-RAE-0040); overwritten by each re-estimate, null when the last one sent none, and before the first.",
+            max_length=1000,
         ),
     ]
 
@@ -3917,7 +4174,9 @@ class ComparedEstimateLineFacet(ContractModel):
     quantity: Decimal | None = None
     resource_role_id: Annotated[
         Uuid | None,
-        Field(description="Required for a labour category, absent otherwise (WF-DEV-0020)."),
+        Field(
+            description="Required for a labour category, null otherwise (WF-DEV-0020). Always returned."
+        ),
     ] = None
     resource_role_label: Annotated[
         str | None,
@@ -3946,7 +4205,7 @@ class ComparedEstimateLineFacet(ContractModel):
     subproject_id: Annotated[
         Uuid | None,
         Field(
-            description='Optional subproject; without it, the line falls under "Hors sous-projet" (WF-IND-0020). Null for a line under no subproject.'
+            description='Optional subproject; without it, the line falls under "Hors sous-projet" (WF-IND-0020). Null for a line under no subproject. Always returned.'
         ),
     ] = None
     subproject_label: Annotated[
@@ -3998,7 +4257,7 @@ class ComparedEstimateLineFacet(ContractModel):
         ),
     ] = None
     remaining_reason: Annotated[
-        str | None,
+        RemainingReason | None,
         Field(
             description="Reason sent with the last re-estimate of the line (`RemainingUpdate.reason`), which the remaining-to-commit grid can present next to the previous remaining to commit (WF-RAE-0040); overwritten by each re-estimate, null when the last one sent none, and before the first."
         ),
@@ -4445,7 +4704,7 @@ class CostStructure(ContractModel):
         Field(
             description="Set for a structure of kind `risk` (WF-RIS-0030). Null for the main structure and a differential."
         ),
-    ] = None
+    ]
     is_merged: Annotated[
         bool,
         Field(
@@ -4502,7 +4761,9 @@ class StructureUpdate(ContractModel):
 
 class TaskFacet(ContractModel):
     label: Annotated[str, Field(max_length=300, min_length=1, pattern="\\S")]
-    description: Annotated[str | None, Field(description="Null when none is entered.")] = None
+    description: Annotated[Description9 | None, Field(description="Null when none is entered.")] = (
+        None
+    )
     scheduling_mode: SchedulingMode
     duration: Duration
     start: WorkInstant | None
@@ -4648,8 +4909,10 @@ class EstimateLineFacet(ContractModel):
     quantity: Decimal
     resource_role_id: Annotated[
         Uuid | None,
-        Field(description="Required for a labour category, absent otherwise (WF-DEV-0020)."),
-    ] = None
+        Field(
+            description="Required for a labour category, null otherwise (WF-DEV-0020). Always returned."
+        ),
+    ]
     resource_role_label: Annotated[
         str | None,
         Field(
@@ -4677,9 +4940,9 @@ class EstimateLineFacet(ContractModel):
     subproject_id: Annotated[
         Uuid | None,
         Field(
-            description='Optional subproject; without it, the line falls under "Hors sous-projet" (WF-IND-0020). Null for a line under no subproject.'
+            description='Optional subproject; without it, the line falls under "Hors sous-projet" (WF-IND-0020). Null for a line under no subproject. Always returned.'
         ),
-    ] = None
+    ]
     subproject_label: Annotated[
         str | None,
         Field(
@@ -4729,7 +4992,7 @@ class EstimateLineFacet(ContractModel):
         ),
     ] = None
     remaining_reason: Annotated[
-        str | None,
+        RemainingReason | None,
         Field(
             description="Reason sent with the last re-estimate of the line (`RemainingUpdate.reason`), which the remaining-to-commit grid can present next to the previous remaining to commit (WF-RAE-0040); overwritten by each re-estimate, null when the last one sent none, and before the first."
         ),
@@ -5069,11 +5332,21 @@ class StructureMergeReport(ContractModel):
     ]
 
 
+class Description11(RootModel[str]):
+    root: Annotated[
+        str,
+        Field(
+            description="The description attached to the marked revision, as at marking (`RevisionMark.description`, WF-REV-0020, WF-REV-0090). Null or absent, the marked revision has none.",
+            max_length=10000,
+        ),
+    ]
+
+
 class StructureMerge(ContractModel):
     confirmed: Literal[True]
     version_name: Annotated[str, Field(max_length=100, min_length=1, pattern="\\S")]
     description: Annotated[
-        str | None,
+        Description11 | None,
         Field(
             description="The description attached to the marked revision, as at marking (`RevisionMark.description`, WF-REV-0020, WF-REV-0090). Null or absent, the marked revision has none."
         ),
@@ -5219,11 +5492,15 @@ class WorkInstantWrite(ContractModel):
     hours: Hours | None = None
 
 
+class Description12(RootModel[str]):
+    root: Annotated[str, Field(description="Null or absent, the task has none.", max_length=10000)]
+
+
 class TaskFacetWrite(ContractModel):
     label: Annotated[str, Field(max_length=300, min_length=1, pattern="\\S")]
-    description: Annotated[str | None, Field(description="Null or absent, the task has none.")] = (
-        None
-    )
+    description: Annotated[
+        Description12 | None, Field(description="Null or absent, the task has none.")
+    ] = None
     scheduling_mode: SchedulingMode | None = None
     duration: Duration | None = None
     start: WorkInstantWrite | None = None
@@ -5240,8 +5517,9 @@ class PaymentDelayDays2(RootModel[int]):
     root: Annotated[
         int,
         Field(
-            description="Payment delay, in days. Absent, zero, for a labour line as for any other line this write creates; only a provision line carries none (null), and it is not created here (WF-DEV-0020, WF-RIS-0010).",
+            description="Payment delay, in days. Absent, zero, for a labour line as for any other line this write creates; only a provision line carries none (null), and it is not created here (WF-DEV-0020, WF-RIS-0010). At most 3 650 days, ten years: beyond, refused with 422 `VALIDATION_FAILED`, `fields` designating `/payment_delay_days` with `VALUE_OUT_OF_RANGE`, `fields[].params.maximum` at `3650`, and nothing is written.",
             ge=0,
+            le=3650,
         ),
     ]
 
@@ -5286,7 +5564,7 @@ class EstimateLineWrite(ContractModel):
     payment_delay_days: Annotated[
         PaymentDelayDays2 | None,
         Field(
-            description="Payment delay, in days. Absent, zero, for a labour line as for any other line this write creates; only a provision line carries none (null), and it is not created here (WF-DEV-0020, WF-RIS-0010)."
+            description="Payment delay, in days. Absent, zero, for a labour line as for any other line this write creates; only a provision line carries none (null), and it is not created here (WF-DEV-0020, WF-RIS-0010). At most 3 650 days, ten years: beyond, refused with 422 `VALIDATION_FAILED`, `fields` designating `/payment_delay_days` with `VALUE_OUT_OF_RANGE`, `fields[].params.maximum` at `3650`, and nothing is written."
         ),
     ] = None
     subproject_id: Annotated[
@@ -5376,9 +5654,13 @@ class ComputedValueDependencies(ContractModel):
     rows: Annotated[list[DependencyRow], Field(description="Each row once, in outline order.")]
 
 
+class Description13(RootModel[str]):
+    root: Annotated[str, Field(description="Null clears it.", max_length=10000)]
+
+
 class TaskFacetUpdate(ContractModel):
     label: Annotated[str | None, Field(max_length=300, min_length=1, pattern="\\S")] = None
-    description: Annotated[str | None, Field(description="Null clears it.")] = None
+    description: Annotated[Description13 | None, Field(description="Null clears it.")] = None
     scheduling_mode: SchedulingMode | None = None
     duration: Duration | None = None
     start: WorkInstantWrite | None = None
@@ -5399,7 +5681,14 @@ class TaskFacetUpdate(ContractModel):
 
 
 class PaymentDelayDays3(RootModel[int]):
-    root: Annotated[int, Field(ge=0)]
+    root: Annotated[
+        int,
+        Field(
+            description="Payment delay, in days, at most 3 650, ten years: beyond, refused with 422 `VALIDATION_FAILED`, `fields` designating `/payment_delay_days` with `VALUE_OUT_OF_RANGE`, `fields[].params.maximum` at `3650`, and nothing is written.",
+            ge=0,
+            le=3650,
+        ),
+    ]
 
 
 class EstimateLineUpdate(ContractModel):
@@ -5414,7 +5703,12 @@ class EstimateLineUpdate(ContractModel):
     resource_role_id: Uuid | None = None
     hours: Hours | None = None
     unit_disbursement: Money | None = None
-    payment_delay_days: PaymentDelayDays3 | None = None
+    payment_delay_days: Annotated[
+        PaymentDelayDays3 | None,
+        Field(
+            description="Payment delay, in days, at most 3 650, ten years: beyond, refused with 422 `VALIDATION_FAILED`, `fields` designating `/payment_delay_days` with `VALUE_OUT_OF_RANGE`, `fields[].params.maximum` at `3650`, and nothing is written."
+        ),
+    ] = None
     subproject_id: Annotated[
         Uuid | None,
         Field(
@@ -5428,7 +5722,8 @@ class PredecessorsReplace(ContractModel):
     predecessors: Annotated[
         list[PredecessorWrite],
         Field(
-            description='The task\'s predecessors, which replace its own. "Two tasks are connected by at most one link" (WF-PLA-0030): a `predecessor_node_id` appears in it only once, and each occurrence after the first is refused with 422 `VALIDATION_FAILED`, `fields` designating `/predecessors/<n>/predecessor_node_id`, `n` its rank starting from 0, reason `DUPLICATE_PREDECESSOR`, without parameter; nothing is written (F-03, US-0702/L2).'
+            description='The task\'s predecessors, which replace its own. "Two tasks are connected by at most one link" (WF-PLA-0030): a `predecessor_node_id` appears in it only once, and each occurrence after the first is refused with 422 `VALIDATION_FAILED`, `fields` designating `/predecessors/<n>/predecessor_node_id`, `n` its rank starting from 0, reason `DUPLICATE_PREDECESSOR`, without parameter; nothing is written (F-03, US-0702/L2). At most 100 elements: beyond, the list is refused with 422 `VALIDATION_FAILED`, `fields` designating `/predecessors` with `VALUE_TOO_LONG`, `fields[].params.max_length` at `100`, and nothing is written.',
+            max_length=100,
         ),
     ]
     lock_version: LockVersion
@@ -5446,6 +5741,16 @@ class ReestimatedAmountBasis(ContractModel):
     unit_disbursement: Money | None = None
 
 
+class Reason3(RootModel[str]):
+    root: Annotated[
+        str,
+        Field(
+            description="Free reason of the re-estimate, kept with the line and returned by its reading (`EstimateLineFacet.remaining_reason`), overwritten by the next re-estimate; absent or null, the line keeps none. A client need not send it.",
+            max_length=1000,
+        ),
+    ]
+
+
 class RemainingUpdate(ContractModel):
     reestimated_amount_basis: Annotated[
         ReestimatedAmountBasis,
@@ -5454,7 +5759,7 @@ class RemainingUpdate(ContractModel):
         ),
     ]
     reason: Annotated[
-        str | None,
+        Reason3 | None,
         Field(
             description="Free reason of the re-estimate, kept with the line and returned by its reading (`EstimateLineFacet.remaining_reason`), overwritten by the next re-estimate; absent or null, the line keeps none. A client need not send it."
         ),
@@ -5469,7 +5774,14 @@ class RemainingUpdate(ContractModel):
 
 
 class NodeMove(ContractModel):
-    node_ids: Annotated[list[Uuid], Field(min_length=1)]
+    node_ids: Annotated[
+        list[Uuid],
+        Field(
+            description="At most 500 elements: beyond, the list is refused with 422 `VALIDATION_FAILED`, `fields` designating `/node_ids` with `VALUE_TOO_LONG`, `fields[].params.max_length` at `500`, and nothing is written.",
+            max_length=500,
+            min_length=1,
+        ),
+    ]
     parent_id: Annotated[
         Uuid | None, Field(description="Null for the first level of the structure.")
     ]
@@ -6060,7 +6372,12 @@ class AmountByKey(ContractModel):
 
 class SubprojectBalance(ContractModel):
     key: str
-    label: str | None = None
+    label: Annotated[
+        str | None,
+        Field(
+            description='The label of the subproject, resolved on read; null for `unassigned`, the "out of any subproject" set, which the front names in the reader\'s language (WF-ARC-0110). Always returned.'
+        ),
+    ]
     budget: Annotated[
         Money,
         Field(
@@ -6460,11 +6777,21 @@ class RiskCommandAvailability(ContractModel):
     ]
 
 
+class Description14(RootModel[str]):
+    root: Annotated[str, Field(description="Null when none is entered.", max_length=10000)]
+
+
+class MitigationNotes(RootModel[str]):
+    root: Annotated[str, Field(description="Null when none is entered.", max_length=10000)]
+
+
 class Risk(ContractModel):
     risk_id: Uuid
     label: Annotated[str, Field(max_length=300, min_length=1, pattern="\\S")]
-    description: Annotated[str | None, Field(description="Null when none is entered.")]
-    mitigation_notes: Annotated[str | None, Field(description="Null when none is entered.")]
+    description: Annotated[Description14 | None, Field(description="Null when none is entered.")]
+    mitigation_notes: Annotated[
+        MitigationNotes | None, Field(description="Null when none is entered.")
+    ]
     probability: Percent
     severity: Annotated[
         Money,
@@ -6586,13 +6913,21 @@ class ProvisionTotals(ContractModel):
     ]
 
 
+class Description15(RootModel[str]):
+    root: Annotated[str, Field(description="Null or absent, the risk has none.", max_length=10000)]
+
+
+class MitigationNotes1(RootModel[str]):
+    root: Annotated[str, Field(description="Null or absent, the risk has none.", max_length=10000)]
+
+
 class RiskWrite(ContractModel):
     label: Annotated[str, Field(max_length=300, min_length=1, pattern="\\S")]
-    description: Annotated[str | None, Field(description="Null or absent, the risk has none.")] = (
-        None
-    )
+    description: Annotated[
+        Description15 | None, Field(description="Null or absent, the risk has none.")
+    ] = None
     mitigation_notes: Annotated[
-        str | None, Field(description="Null or absent, the risk has none.")
+        MitigationNotes1 | None, Field(description="Null or absent, the risk has none.")
     ] = None
     probability: Annotated[
         Percent, Field(description="From `0` to `1` inclusive, a ratio (WF-RIS-0010).")
@@ -6617,10 +6952,22 @@ class RiskWrite(ContractModel):
     ] = None
 
 
+class Description16(RootModel[str]):
+    root: Annotated[str, Field(description="Null, the risk has none.", max_length=10000)]
+
+
+class MitigationNotes2(RootModel[str]):
+    root: Annotated[str, Field(description="Null, the risk has none.", max_length=10000)]
+
+
 class RiskUpdate(ContractModel):
     label: Annotated[str, Field(max_length=300, min_length=1, pattern="\\S")]
-    description: Annotated[str | None, Field(description="Null, the risk has none.")] = None
-    mitigation_notes: Annotated[str | None, Field(description="Null, the risk has none.")] = None
+    description: Annotated[Description16 | None, Field(description="Null, the risk has none.")] = (
+        None
+    )
+    mitigation_notes: Annotated[
+        MitigationNotes2 | None, Field(description="Null, the risk has none.")
+    ] = None
     lock_version: LockVersion
 
 
@@ -6866,12 +7213,32 @@ class RiskCoverage(RiskCoverageTotals):
     context: CalculationContext
 
 
+class DocumentItem(RootModel[str]):
+    root: Annotated[
+        str,
+        Field(
+            description="Number of the line's item within its document, as the extraction carries it (WF-CRE-0010); null when the extraction gives none — the mapping does not declare the item, or the cell is empty. The project, the document number and the item number identify the line (D-4): an invoice split over two WBS elements, as two items of the same document, gives two lines (WF-INTF-0140). A null item is a value like any other: two lines of the same document without an item are the same line. At most 200 characters, the bound of the document number: a longer item is rejected at the import, as a longer document number is (`VALUE_TOO_LONG`, `column` and `max_length` named).",
+            max_length=200,
+        ),
+    ]
+
+
 class SubprojectCode(RootModel[str]):
     root: Annotated[
         str,
         Field(
             description="The code of the subproject the line is charged to, which its WBS element, compared whole, equals (WF-CRE-0020); null for a line charged to the project alone, whose element is the code of the project. A line whose element is neither is rejected at its import, never kept (#3966): no line awaits the creation of its subproject, which charges no line, only a re-import charging one. A re-import that changes the WBS element recomputes the charging of the line — an `updated` difference of the report on the `subproject` column (`ActualCostColumn`, WF-INTF-0140). Its bound is that of the code of a subproject (`DeclaredSubprojectCode`).",
             max_length=100,
+        ),
+    ]
+
+
+class ExcludedReason(RootModel[str]):
+    root: Annotated[
+        str,
+        Field(
+            description="The reason for the exclusion, as the user entered it; null for a tracked line, or one excluded without a reason (WF-CRE-0030). Always returned.",
+            max_length=1000,
         ),
     ]
 
@@ -6885,9 +7252,9 @@ class ActualCostLine(ContractModel):
         ),
     ]
     document_item: Annotated[
-        str | None,
+        DocumentItem | None,
         Field(
-            description="Number of the line's item within its document, as the extraction carries it (WF-CRE-0010); null when the extraction gives none — the mapping does not declare the item, or the cell is empty. The project, the document number and the item number identify the line (D-4): an invoice split over two WBS elements, as two items of the same document, gives two lines (WF-INTF-0140). A null item is a value like any other: two lines of the same document without an item are the same line."
+            description="Number of the line's item within its document, as the extraction carries it (WF-CRE-0010); null when the extraction gives none — the mapping does not declare the item, or the cell is empty. The project, the document number and the item number identify the line (D-4): an invoice split over two WBS elements, as two items of the same document, gives two lines (WF-INTF-0140). A null item is a value like any other: two lines of the same document without an item are the same line. At most 200 characters, the bound of the document number: a longer item is rejected at the import, as a longer document number is (`VALUE_TOO_LONG`, `column` and `max_length` named)."
         ),
     ]
     document_date: PlanningDate
@@ -6903,7 +7270,7 @@ class ActualCostLine(ContractModel):
         Field(
             description='The subproject charged; null when the line is charged to the project alone, hence "hors sous-projet" — its WBS element being the code of the project (WF-CRE-0020).'
         ),
-    ] = None
+    ]
     subproject_code: Annotated[
         SubprojectCode | None,
         Field(
@@ -6923,7 +7290,7 @@ class ActualCostLine(ContractModel):
         ),
     ]
     excluded_reason: Annotated[
-        str | None,
+        ExcludedReason | None,
         Field(
             description="The reason for the exclusion, as the user entered it; null for a tracked line, or one excluded without a reason (WF-CRE-0030). Always returned."
         ),
@@ -6952,12 +7319,22 @@ class ActualCostListMeta(PaginationMeta):
     ]
 
 
+class Reason4(RootModel[str]):
+    root: Annotated[
+        str,
+        Field(
+            description="The reason for an exclusion, as the user enters it; null or absent, an exclusion without a reason (WF-CRE-0030). A reinstated line carries none (`ActualCostLine.excluded_reason`). At most 1 000 characters, as every reason entered: beyond, refused with 422 `VALIDATION_FAILED`, `fields` designating `/reason` with `VALUE_TOO_LONG`, `fields[].params.max_length` at `1000`, and nothing is written.",
+            max_length=1000,
+        ),
+    ]
+
+
 class ScopeExclusion(ContractModel):
     is_in_tracked_scope: bool
     reason: Annotated[
-        str | None,
+        Reason4 | None,
         Field(
-            description="The reason for an exclusion, as the user enters it; null or absent, an exclusion without a reason (WF-CRE-0030). A reinstated line carries none (`ActualCostLine.excluded_reason`)."
+            description="The reason for an exclusion, as the user enters it; null or absent, an exclusion without a reason (WF-CRE-0030). A reinstated line carries none (`ActualCostLine.excluded_reason`). At most 1 000 characters, as every reason entered: beyond, refused with 422 `VALIDATION_FAILED`, `fields` designating `/reason` with `VALUE_TOO_LONG`, `fields[].params.max_length` at `1000`, and nothing is written."
         ),
     ] = None
 
@@ -7085,6 +7462,17 @@ class ChunkedUpload(ContractModel):
             description="Twenty-four hours after the opening: beyond that, the upload and its chunks are deleted, like an expired import file (WF-DAT-0120)."
         ),
     ]
+
+
+class ImportStatus(StrEnum):
+    analysing = "analysing"
+    analysed = "analysed"
+    applying = "applying"
+    applied = "applied"
+    abandoned = "abandoned"
+    expired = "expired"
+    failed = "failed"
+    refused = "refused"
 
 
 class ImportRejection(ContractModel):
@@ -7386,17 +7774,6 @@ class ImportCommandAvailability(ContractModel):
     ]
 
 
-class Status(StrEnum):
-    analysing = "analysing"
-    analysed = "analysed"
-    applying = "applying"
-    applied = "applied"
-    abandoned = "abandoned"
-    expired = "expired"
-    failed = "failed"
-    refused = "refused"
-
-
 class Import(ContractModel):
     import_id: Uuid
     kind: ExchangeKind
@@ -7431,7 +7808,7 @@ class Import(ContractModel):
         ),
     ]
     status: Annotated[
-        Status,
+        ImportStatus,
         Field(
             description="Where the import stands (WF-ARC-0100): `analysing`, its analysis is running, without a report — that of its opening, or the one that a change of its duration rule runs again (`setImportDurationRule`), the previous report set aside; `analysed`, its report awaits the user's decision until `expires_at`; `applying`, the confirmed application is running; `applied`, it has written; `abandoned`, the user abandoned it; `expired`, twenty-four hours passed without application; `failed`, the task of its analysis or of its application failed (`task.problem`), without writing anything (WF-INTF-0080); `refused`, the application was refused — when checking again the permission, the contributor status or the state of the project, because the report rejected the file, or because the structure has been written since the analysis (`import_structure_unchanged`, #4420) —, the file is deleted (WF-ARC-0100), and the import no longer applies (I-01, #1789). An import `abandoned` or `expired` is deleted, its report included, by the pass of the purge that follows its abandonment or its expiry: neither the list nor the reading returns it any more, and every operation on it is a 404 (§4.4.1, WF-DAT-0080); an import `applied`, `failed` or `refused` stays, in the log of the imports (#4425). Only an `analysed` import applies (`import_awaiting_decision`); an `applying` or `applied` import cannot be abandoned (`import_not_applied`), and abandoning an import that ended without writing — `abandoned`, `expired`, `failed`, `refused` — returns 204 without effect."
         ),

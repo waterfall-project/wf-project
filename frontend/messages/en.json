@@ -129,7 +129,9 @@
       "projects": "List of projects",
       "backups": "Backups",
       "workloadDetail": "Workload detail by role and by task",
-      "spendingDetail": "Spending projection by cost type and by category"
+      "spendingDetail": "Spending projection by cost type and by category",
+      "costImports": "Log of the imports",
+      "imports": "Imports of the project"
     },
     "columns": {
       "rowNumber": "No.",
@@ -259,7 +261,19 @@
       "resendInvitation": "Resend email",
       "passwordLink": "Setup link",
       "month": "Month",
-      "total": "Total"
+      "total": "Total",
+      "importedAt": "Date",
+      "importedBy": "By",
+      "periodStart": "Period start",
+      "periodEnd": "Period end",
+      "createdCount": "Created",
+      "updatedCount": "Updated",
+      "unchangedCount": "Unchanged",
+      "rejectedCount": "Rejected",
+      "importFile": "File",
+      "importKind": "Kind",
+      "importStatus": "Status",
+      "openedAt": "Opened on"
     },
     "computed": "Computed",
     "compared": {
@@ -763,7 +777,8 @@
     "refused": {
       "period": "The actual costs cannot be read over this period: its end precedes its start.",
       "subproject": "The actual costs cannot be read: the sub-project asked for does not exist.",
-      "invalid": "The actual costs cannot be read: the API refuses the filters asked for."
+      "invalid": "The actual costs cannot be read: the API refuses the filters asked for.",
+      "amount": "The actual costs are not read: the bounds of the amount are refused."
     },
     "generalTotal": "General total of the lines retained",
     "totals": {
@@ -792,7 +807,8 @@
       "unknownSubproject": "Unknown subproject",
       "period": "Period of the documents",
       "from": "Documents from",
-      "to": "Documents up to"
+      "to": "Documents up to",
+      "amountBounds": "Amount bounds"
     },
     "pages": {
       "costs": {
@@ -814,17 +830,17 @@
     "imports": {
       "title": "Journal of the imports",
       "none": "No actual cost has been imported yet.",
-      "importedAt": "Date",
-      "actor": "By",
-      "period": "Period extracted",
-      "created": "Created",
-      "updated": "Updated",
-      "unchanged": "Unchanged",
-      "rejected": "Rejected",
-      "periodRange": "from {from} to {to}",
-      "periodFrom": "from {from}",
-      "periodTo": "until {to}",
-      "periodUnknown": "Not given"
+      "count": "{count, plural, =0 {No import} one {# import} other {# imports}}",
+      "refused": "The log is not read: the API refuses the filters asked.",
+      "filters": {
+        "period": "Date of the import",
+        "from": "Imported from",
+        "to": "Imported before",
+        "actor": "By",
+        "everyActor": "Every account",
+        "unknownActor": "Unknown account",
+        "counts": "Bounds of the counts of lines"
+      }
     },
     "line": {
       "title": "Line {document}",
@@ -2283,6 +2299,52 @@
       },
       "month": {
         "help": "The part of the spending the server spreads over the month, on the basis and under the filter of the projection. Blank for a month without amount. The total of the month, at the foot, is the projection’s."
+      }
+    },
+    "costImports": {
+      "importedAt": {
+        "help": "Date and time of the import, in the time of this workstation."
+      },
+      "importedBy": {
+        "help": "Account that made the import, under the name it bore then, or the platform."
+      },
+      "periodStart": {
+        "help": "Start of the period the import extracted; empty when the import declared none."
+      },
+      "periodEnd": {
+        "help": "End of the period the import extracted, included; empty when the import declared none."
+      },
+      "createdCount": {
+        "help": "Lines whose document and item were not yet imported."
+      },
+      "updatedCount": {
+        "help": "Lines already imported of which the file changes a value."
+      },
+      "unchangedCount": {
+        "help": "Lines already imported, which the file carries identically."
+      },
+      "rejectedCount": {
+        "help": "Lines rejected in the report: a WBS element that is neither the code of the project nor that of a subproject, or two lines with the same document and item."
+      }
+    },
+    "imports": {
+      "importFile": {
+        "help": "Name of the file as the user sent it; it leads to the report of the import."
+      },
+      "importKind": {
+        "help": "Kind of file imported: planning, estimate, remaining to commit or actual costs."
+      },
+      "importStatus": {
+        "help": "State where the import stopped, or where it stands."
+      },
+      "openedAt": {
+        "help": "Date and time the import was opened, in the time of this workstation."
+      },
+      "periodStart": {
+        "help": "Start of the extracted period, which only an actual cost import declares."
+      },
+      "periodEnd": {
+        "help": "End of the extracted period, included, which only an actual cost import declares."
       }
     }
   },
@@ -4726,17 +4788,15 @@
         "lines_outside_project": "Lines outside the project"
       }
     },
-    "Import": {
-      "status": {
-        "analysing": "Analysing",
-        "analysed": "Analysed",
-        "applying": "Applying",
-        "applied": "Applied",
-        "abandoned": "Abandoned",
-        "expired": "Expired",
-        "failed": "Failed",
-        "refused": "Refused"
-      }
+    "ImportStatus": {
+      "analysing": "Analysing",
+      "analysed": "Analysed",
+      "applying": "Applying",
+      "applied": "Applied",
+      "abandoned": "Abandoned",
+      "expired": "Expired",
+      "failed": "Failed",
+      "refused": "Refused"
     },
     "ImportCommand": {
       "apply": "Apply the import",
@@ -4945,10 +5005,12 @@
       "title": "Imports of the project",
       "none": "No import has been opened on this project yet.",
       "noneOfKind": "No import of this kind of file on this project.",
-      "file": "File",
-      "kind": "Kind",
-      "status": "Status",
-      "openedAt": "Opened on"
+      "everyStatus": "Every status",
+      "period": "Date of opening",
+      "from": "Opened from",
+      "to": "Opened before",
+      "count": "{count, plural, =0 {No import} one {# import} other {# imports}}",
+      "refused": "The list is not read: the API refuses the filters asked."
     },
     "export": {
       "title": "Request an export",

@@ -32,7 +32,7 @@ Project:
     project_id: { $ref: ../common.yaml#/Uuid }
     label: { type: string, minLength: 1, pattern: '\S', maxLength: 300 }
     description:
-      anyOf: [{ type: string }, { type: 'null' }]
+      anyOf: [{ type: string, maxLength: 10000 }, { type: 'null' }]
       description: >-
         Null when none is entered. Absent without `project_settings.read`, an attribute of the
         settings of the project (#3974).
@@ -763,7 +763,7 @@ ProjectCreate:
   properties:
     label: { type: string, minLength: 1, pattern: '\S', maxLength: 300 }
     description:
-      anyOf: [{ type: string }, { type: 'null' }]
+      anyOf: [{ type: string, maxLength: 10000 }, { type: 'null' }]
       description: Null or absent, the project has none.
     client:
       anyOf: [{ $ref: '#/ProjectClient' }, { type: 'null' }]
@@ -789,7 +789,7 @@ ProjectUpdate:
   properties:
     label: { type: string, minLength: 1, pattern: '\S', maxLength: 300 }
     description:
-      anyOf: [{ type: string }, { type: 'null' }]
+      anyOf: [{ type: string, maxLength: 10000 }, { type: 'null' }]
       description: Null clears it; absent, it does not change.
     client:
       anyOf: [{ $ref: '#/ProjectClient' }, { type: 'null' }]
@@ -843,7 +843,7 @@ StateTransition:
     occurred_at: { $ref: ../common.yaml#/Timestamp }
     actor: { $ref: ../common.yaml#/ActorRef }
     reason:
-      anyOf: [{ type: string }, { type: 'null' }]
+      anyOf: [{ type: string, maxLength: 1000 }, { type: 'null' }]
       description: >-
         Reason given for the manual exit that produced the transition (WF-CYC-0090); null
         for an automatic transition or an exit confirmed without a reason.
@@ -905,7 +905,7 @@ ProjectExit:
         schema does not require it and does not fix its value, so that it is the guard that refuses,
         and not the validation of the body with 422 (US-0702/L3).
     reason:
-      anyOf: [{ type: string }, { type: 'null' }]
+      anyOf: [{ type: string, maxLength: 1000 }, { type: 'null' }]
       description: >-
         Optional reason, which the transition keeps (WF-CYC-0090, WF-CYC-0130). Null or absent, the
         transition carries none (`StateTransition.reason`).
@@ -918,7 +918,9 @@ ProjectExit:
         nothing is written (`project_exit_revision_required`). Absent or null when the project
         holds none (D-01, US-0701/L9); sent when the project holds none, it is ignored: the exit
         applies within the request (200), the permission its action requires
-        (`revision_abandon`, `revision_mark`) still being asked (403).
+        (`revision_abandon`, `revision_mark`) still being asked (403). An object follows the one
+        variant of `CurrentRevisionFate` its `action` names, null the absence of a fate: no value
+        satisfies two branches (#3746).
     lock_version:
       allOf: [{ $ref: ../common.yaml#/LockVersion }]
       description: >-
@@ -930,7 +932,10 @@ CurrentRevisionFate:
   description: >-
     What the exit does with the current revision (WF-CYC-0090): one of the two variants, which
     `action` distinguishes. `mark` marks it like `markRevision` (WF-REV-0020), and `abandon`
-    abandons it like `abandonRevision` (WF-REV-0010).
+    abandons it like `abandonRevision` (WF-REV-0010). The two branches are mutually exclusive:
+    each requires `action`, with a constant of its own, and is closed — a property it does not
+    declare is refused with 422 `VALIDATION_FAILED` on its pointer (`/current_revision/<name>`)
+    —, so that a value satisfies one branch at most, the one its `action` names (#3746).
   oneOf:
     - { $ref: '#/CurrentRevisionMark' }
     - { $ref: '#/CurrentRevisionAbandon' }
@@ -942,6 +947,7 @@ CurrentRevisionFate:
 
 CurrentRevisionMark:
   type: object
+  additionalProperties: false
   required: [action, version_name]
   description: >-
     Mark the current revision at the exit (WF-CYC-0090, WF-REV-0020), under `version_name`,
@@ -957,18 +963,20 @@ CurrentRevisionMark:
     action: { type: string, const: mark }
     version_name: { type: string, minLength: 1, pattern: '\S', maxLength: 100 }
     description:
-      anyOf: [{ type: string }, { type: 'null' }]
+      anyOf: [{ type: string, maxLength: 10000 }, { type: 'null' }]
       description: >-
         Absent, the description kept at the creation of the revision is carried over; present, it
         replaces it; null, it clears it — the rule of `updateProject` for `client` (#2171).
 
 CurrentRevisionAbandon:
   type: object
+  additionalProperties: false
   required: [action]
   description: >-
     Abandon the current revision at the exit (WF-CYC-0090, WF-REV-0010), like
     `abandonRevision`, within the request: the exit returns 200 and the project. No version name or
-    description, which only a marking freezes.
+    description, which only a marking freezes: sent, they are refused as any property the variant
+    does not declare.
   properties:
     action: { type: string, const: abandon }
 
@@ -996,6 +1004,11 @@ WorkBreakdown:
     work_packages:
       type: array
       minItems: 1
+      maxItems: 500
+      description: >-
+        At most 500 elements: beyond, the list is refused with 422 `VALIDATION_FAILED`,
+        `fields` designating `/work_packages` with `VALUE_TOO_LONG`, `fields[].params.max_length` at
+        `500`, and nothing is written.
       items: { $ref: '#/WorkPackage' }
     lock_version:
       allOf: [{ $ref: ../common.yaml#/LockVersion }]
@@ -1036,6 +1049,11 @@ WorkPackage:
     label: { type: string, minLength: 1, pattern: '\S', maxLength: 300 }
     order_items:
       type: array
+      maxItems: 500
+      description: >-
+        At most 500 elements: beyond, the list is refused with 422 `VALIDATION_FAILED`,
+        `fields` designating `/work_packages/<n>/order_items` with `VALUE_TOO_LONG`, `fields[].params.max_length` at
+        `500`, and nothing is written.
       items: { $ref: '#/OrderItem' }
 
 OrderItem:
@@ -1047,6 +1065,11 @@ OrderItem:
     label: { type: string, minLength: 1, pattern: '\S', maxLength: 300 }
     deliverables:
       type: array
+      maxItems: 500
+      description: >-
+        At most 500 elements: beyond, the list is refused with 422 `VALIDATION_FAILED`,
+        `fields` designating `/work_packages/<n>/order_items/<m>/deliverables` with `VALUE_TOO_LONG`, `fields[].params.max_length` at
+        `500`, and nothing is written.
       items: { $ref: '#/Deliverable' }
 
 Deliverable:
@@ -1253,7 +1276,7 @@ ContributorKind:
 
 Contributor:
   type: object
-  required: [user_id, display_name, kind, is_active]
+  required: [user_id, display_name, kind, is_active, has_avatar, avatar_version]
   description: >-
     Contributor of a project, with their capacity. Viewing and entering data on a project
     are reserved to its contributors, each under its permission; the permission
@@ -1275,6 +1298,18 @@ Contributor:
       description: >-
         False for an account deactivated since its registration, which the list keeps and flags
         (WF-ADM-0060). Always returned: the screen guesses nothing from an absent value.
+    has_avatar:
+      type: boolean
+      description: >-
+        True when the account carries an avatar, as `UserAccount.has_avatar` says: the list shows
+        it beside the name, and an account without one by its initials, without asking
+        `getUserAvatar` for each contributor (WF-ADM-0080; #4322). False for an anonymised
+        account, whose avatar is withdrawn (WF-ADM-0060).
+    avatar_version:
+      allOf: [{ $ref: access.yaml#/AvatarVersion }]
+      description: >-
+        The version of the avatar of the account, as `UserAccount.avatar_version` says, so that an
+        image replaced shows in the list without emptying the cache (WF-ADM-0080; #4322).
 
 ContributorList:
   type: object

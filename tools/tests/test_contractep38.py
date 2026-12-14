@@ -18,8 +18,9 @@ import pytest
 import yaml
 
 from wftools import REPOSITORY, mockawaited, mocktext
+from wftools.mockids import universe
 from wftools.mockportfoliotime import SIGNALS
-from wftools.mockwitness import FIXTURES, fixture
+from wftools.mockwitness import FIXTURES, N, fixture, lineage_id
 
 API = REPOSITORY / "docs" / "api"
 
@@ -292,3 +293,409 @@ def test_the_fourth_rule_of_an_update_removes_the_link() -> None:
     assert "Three keep, each signalled by a `kept` difference" in said
     assert "The fourth removes" in said
     assert "a `removed` difference of target `link`" in said
+
+
+# The modifications that US-4460/L2 poses — 1 to 10, 14 and 23 —, held by US-4470, US-4480,
+# US-4500, US-4520 and US-4540, and the citation of WF-REV-0110 (#4402).
+
+
+def test_each_modification_of_the_second_lot_has_its_entry() -> None:
+    for title, issue in (
+        ("Les bornes de la matrice des risques", "#4464"),
+        ("L'effectif d'un rôle borné", "#4464"),
+        ("Le motif d'une exclusion et le poste d'une ligne de coût", "#4464"),
+        ("`payment_delay_days` borné à 3 650 jours", "#4464"),
+        ("Les textes libres bornés", "#4464"),
+        ("Les listes d'écriture bornées", "#4464"),
+        ("La borne d'un corps JSON, dite une fois", "#4464"),
+        ("Les paramètres d'un refus typés", "#4465"),
+        ("`correlation_id` exigé dans `Problem`", "#4465"),
+        ("Le corps entier d'un avatar se désigne par `/body`", "#4465"),
+        ("Exigés et nuls : sept champs toujours rendus", "#4467"),
+        ("Les deux compositions de la sortie d'un projet, exclusives", "#3746"),
+        ("WF-REV-0110 cité par la mise à jour d'un différentiel", "#4402"),
+    ):
+        entry = _decision(title)
+        assert issue in entry, title
+        assert "de l'auteur" in entry, title
+
+
+def _bound(schema: Entry, key: str) -> Any:
+    """Return a bound of a schema written as a text or a null (`anyOf`), or directly."""
+    for branch in schema.get("anyOf", [schema]):
+        if key in branch:
+            return branch[key]
+    return None
+
+
+def test_the_risk_matrix_and_the_headcount_are_bounded() -> None:
+    # BRC-05: a probability in ]0, 1[, a severity strictly positive.
+    reference = _component("schemas/reference.yaml")
+    matrix = reference["RiskMatrixSettings"]["properties"]
+    assert matrix["probability_bounds"]["items"] == {"$ref": "#/RiskProbabilityBound"}
+    assert matrix["severity_bounds"]["items"] == {"$ref": "#/RiskSeverityBound"}
+    probability = re.compile(reference["RiskProbabilityBound"]["pattern"])
+    severity = re.compile(reference["RiskSeverityBound"]["pattern"])
+    assert [
+        bool(probability.match(each)) for each in ("0.1", "0.999", "0", "1", "1.5", "-0.2")
+    ] == [
+        True,
+        True,
+        False,
+        False,
+        False,
+        False,
+    ]
+    assert [bool(severity.match(each)) for each in ("0.01", "2", "10.5", "0", "0.00", "-1")] == [
+        True,
+        True,
+        True,
+        False,
+        False,
+        False,
+    ]
+    # BRC-06: two decimals, a final zero counting for nothing, ten digits before the point; the
+    # sign left to its own refusal.
+    headcount = re.compile(reference["RoleCapacityWrite"]["properties"]["headcount"]["pattern"])
+    for kept in ("2", "0.5", "0.25", "0.250", "1234567890.5", "-1"):
+        assert headcount.match(kept), kept
+    for refused in ("0.125", "12345678901", "1,5"):
+        assert not headcount.match(refused), refused
+
+
+def test_the_texts_the_payment_delay_and_the_write_lists_are_bounded() -> None:
+    # BRC-08, CTB-04, CTB-05.
+    costs = _component("schemas/costs.yaml")
+    assert _bound(costs["ScopeExclusion"]["properties"]["reason"], "maxLength") == 1000
+    assert _bound(costs["ActualCostLine"]["properties"]["document_item"], "maxLength") == 200
+    revisions = _component("schemas/revisions.yaml")
+    for name in ("EstimateLineWrite", "EstimateLineUpdate", "EstimateLineFacet"):
+        delay = revisions[name]["properties"]["payment_delay_days"]
+        assert _bound(delay, "maximum") == 3650, name
+    described = {
+        "schemas/projects.yaml": (
+            "Project",
+            "ProjectCreate",
+            "ProjectUpdate",
+            "CurrentRevisionMark",
+        ),
+        "schemas/revisions.yaml": (
+            "Revision",
+            "RevisionCreate",
+            "RevisionMark",
+            "StructureMerge",
+            "TaskFacet",
+            "TaskFacetWrite",
+            "TaskFacetUpdate",
+        ),
+        "schemas/risks.yaml": ("Risk", "RiskWrite", "RiskUpdate"),
+    }
+    for file, names in described.items():
+        schemas = _component(file)
+        for name in names:
+            properties = schemas[name]["properties"]
+            assert _bound(properties["description"], "maxLength") == 10000, name
+            if file == "schemas/risks.yaml":
+                assert _bound(properties["mitigation_notes"], "maxLength") == 10000, name
+    projects = _component("schemas/projects.yaml")
+    for schema in (projects["ProjectExit"], projects["StateTransition"]):
+        assert _bound(schema["properties"]["reason"], "maxLength") == 1000
+    assert _bound(revisions["RemainingUpdate"]["properties"]["reason"], "maxLength") == 1000
+    # CTB-06: five hundred elements, a hundred predecessors.
+    assert projects["WorkBreakdown"]["properties"]["work_packages"]["maxItems"] == 500
+    assert projects["WorkPackage"]["properties"]["order_items"]["maxItems"] == 500
+    assert projects["OrderItem"]["properties"]["deliverables"]["maxItems"] == 500
+    assert revisions["RateUpdateApply"]["properties"]["cost_category_ids"]["maxItems"] == 500
+    assert revisions["NodeMove"]["properties"]["node_ids"]["maxItems"] == 500
+    assert revisions["PredecessorsReplace"]["properties"]["predecessors"]["maxItems"] == 100
+    body = _operations()["setNodeTracking"]["requestBody"]["content"]["application/json"]
+    assert body["schema"]["properties"]["entries"]["maxItems"] == 500
+
+
+def test_the_bound_of_a_json_body_is_said_once() -> None:
+    # CTC-03: once in the README, in both languages; the paste keeps its declared 413.
+    english = (API / "README.md").read_text(encoding="utf-8")
+    french = (API / "README-fr.md").read_text(encoding="utf-8")
+    assert "A JSON body beyond 12 MB" in english
+    assert "Un corps JSON au-delà de 12 Mo" in french
+    assert "413" in _operations()["previewPaste"]["responses"]
+
+
+def test_the_envelope_is_typed_and_the_avatar_body_is_designated_by_body() -> None:
+    # CTA-04: the four shared parameters, typed.
+    params = _component("common.yaml", "ProblemParams")["properties"]
+    assert params["missing_condition"]["allOf"] == [
+        {"$ref": "schemas/projects.yaml#/CommandCondition"}
+    ]
+    assert params["missing_permission"]["allOf"] == [
+        {"$ref": "schemas/access.yaml#/PermissionCode"}
+    ]
+    assert params["expected_lock_version"]["allOf"] == [{"$ref": "#/LockVersion"}]
+    assert params["component"]["allOf"] == [{"$ref": "schemas/platform.yaml#/PlatformComponent"}]
+    # CTA-05: the correlation is required, and every example of a refusal carries it.
+    assert "correlation_id" in _component("common.yaml", "Problem")["required"]
+    # CTA-06: the whole body of an avatar is `/body`, never the empty pointer.
+    assert "pointer `/body`" in _said("putMyAvatar", "422")
+    assert '`""`' not in _said("putMyAvatar")
+    assert [field["pointer"] for field in fixture("avatar_not_image")["fields"]] == ["/body"]
+
+
+def test_the_seven_fields_are_required_and_their_examples_carry_them() -> None:
+    # CTB-09.
+    costs, revisions = _component("schemas/costs.yaml"), _component("schemas/revisions.yaml")
+    indicators = _component("schemas/indicators.yaml")
+    assert "subproject_id" in costs["ActualCostLine"]["required"]
+    assert "risk_id" in revisions["CostStructure"]["required"]
+    assert {"resource_role_id", "subproject_id"} <= set(revisions["EstimateLineFacet"]["required"])
+    assert "target_year" in revisions["RateUpdateProposal"]["required"]
+    assert "label" in indicators["MissingRate"]["required"]
+    assert "label" in indicators["SubprojectBalance"]["required"]
+    # Required and null, the seven: the two the service always fills are nullable too.
+    null = {"type": "null"}
+    assert null in revisions["RateUpdateProposal"]["properties"]["target_year"]["anyOf"]
+    assert null in indicators["MissingRate"]["properties"]["label"]["anyOf"]
+    assert fixture("rate_update_none")["target_year"] == 2026
+    for name in ("structures", "structures_amendments", "amendment_created"):
+        found = fixture(name)
+        structures = cast("list[Entry]", found if isinstance(found, list) else [found])
+        for structure in structures:
+            assert "risk_id" in structure, name
+            assert (structure["risk_id"] is None) == (structure["kind"] != "risk"), name
+    unassigned = [
+        each
+        for each in fixture("remaining_indicators")["by_subproject"]
+        if each["key"] == "unassigned"
+    ]
+    assert [each["label"] for each in unassigned] == [None]
+
+
+def test_the_two_fates_of_the_current_revision_are_closed_and_exclusive() -> None:
+    # #3746: each variant closed, each its constant; the discriminator kept.
+    projects = _component("schemas/projects.yaml")
+    for name, action in (("CurrentRevisionMark", "mark"), ("CurrentRevisionAbandon", "abandon")):
+        assert projects[name]["additionalProperties"] is False, name
+        assert "action" in projects[name]["required"], name
+        assert projects[name]["properties"]["action"]["const"] == action, name
+    assert projects["CurrentRevisionFate"]["discriminator"]["propertyName"] == "action"
+
+
+def test_the_update_of_a_differential_cites_its_requirement() -> None:
+    # #4402: both operations cite WF-REV-0110, and the inventory no longer excuses its domain.
+    for operation in ("getStructureRebaseReport", "rebaseCostStructure"):
+        said = _said(operation)
+        assert "WF-REV-0110" in said, operation
+        assert "WF-REV-0050" in said, operation
+    assert '"REV":' not in (API / "tools" / "inventory.py").read_text(encoding="utf-8")
+
+
+# The modifications that US-4460/L3 poses — 25 to 30 —, held by US-4580, US-4590, US-4600,
+# US-4610, US-4620 and US-4550, and the description of the report of an update folded (#6420).
+
+
+def test_each_modification_of_the_third_lot_has_its_entry() -> None:
+    for title, issue in (
+        ("Les couloirs et les couleurs d'une chronologie par lignée", "#4463"),
+        ("Le rang des nœuds d'organisation", "#6259"),
+        ("La version de l'avatar", "#4322"),
+        ("`updateRevision`", "#5182"),
+        ("Les coûts réels et les deux journaux d'import", "#4468"),
+        ("Un exemple de la liaison qu'une mise à jour retire", "#6389"),
+    ):
+        entry = _decision(title)
+        assert issue in entry, title
+        assert "de l'auteur" in entry, title
+    assert "US-4460/L3 (25 à 30)" in _decision("La version 1.6.0 : le contrat d'EP-38")
+
+
+def _parameters(operation: str) -> dict[str, Entry]:
+    return {
+        cast("str", each["name"]): each
+        for each in cast("list[Entry]", _operations()[operation]["parameters"])
+        if "name" in each
+    }
+
+
+def test_the_lanes_and_the_colours_of_a_timeline_are_kept_by_lineage() -> None:
+    # #4463: the copy of a revision keeps the lineage, and draws the node anew.
+    preferences = _component("schemas/access.yaml", "TimelinePreferences")
+    assert "keyed by the lineage of the task" in _flat(preferences["description"])
+    for name in ("lanes", "colors"):
+        said = _flat(preferences["properties"][name]["description"])
+        assert "lineage (`lineage_id`)" in said, name
+    lineages = {lineage_id(each) for each in (N.STUDIES_RECEIVED, N.FACTORY_ACCEPTANCE)}
+    for name in ("preferences_timeline_lanes", "me_grid_settings", "me_timeline_colors"):
+        found = fixture(name)
+        preferences_read = found.get("display_preferences", found)
+        for layout in cast("dict[str, Entry]", preferences_read["timelines"]).values():
+            keys = {*layout["lanes"], *layout.get("colors", {})}
+            assert keys & lineages, name
+            assert not keys & {universe(525), universe(556), universe(565)}, name
+
+
+def test_an_org_node_is_placed_after_a_sibling_and_the_tree_reads_by_rank() -> None:
+    # #6259: null, at the head; absent, at the end; a node that is not a sibling, refused.
+    write = _component("schemas/reference.yaml", "OrgNodeWrite")["properties"]
+    assert (
+        "after_org_node_id" not in _component("schemas/reference.yaml", "OrgNodeWrite")["required"]
+    )
+    said = _flat(write["after_org_node_id"]["description"])
+    assert "null, at the head of its siblings" in said
+    assert "`/after_org_node_id`" in said
+    assert "`NODE_NOT_SIBLING`" in said
+    # The precedent of #1183: the code is the one of the nodes of a structure, said on both.
+    lines = (API / "components" / "common.yaml").read_text("utf-8").splitlines()
+    comment: list[str] = []
+    for line in lines[: lines.index("    - NODE_NOT_SIBLING")][::-1]:
+        if not line.startswith("    #"):
+            break
+        comment.append(line.removeprefix("    #"))
+    cited = _flat(" ".join(reversed(comment)))
+    for named in ("`/after_node_id`", "`/after_org_node_id`", "`createOrgNode`", "`updateOrgNode`"):
+        assert named in cited, named
+    assert "in the order of their rank" in _said("listOrgNodes")
+    assert "sorted by label" not in _said("listOrgNodes")
+    assert _cited("listOrgNodes", "200")["ranked"] == "org_nodes_ranked"
+    ranked = cast("list[Entry]", fixture("org_nodes_ranked"))
+    witness = cast("list[Entry]", fixture("org_nodes"))
+    assert [node["label"] for node in ranked] == [
+        "Direction technique",
+        "Service des achats",
+        "Bureau d'études électricité",
+        "Atelier de câblage",
+    ]
+    assert sorted(node["org_node_id"] for node in ranked) == sorted(
+        node["org_node_id"] for node in witness
+    )
+    for operation, example in (
+        ("createOrgNode", "org_node_not_sibling"),
+        ("updateOrgNode", "org_node_move_not_sibling"),
+    ):
+        assert _cited(operation, "422")["not_sibling"] == example
+        refused = fixture(example)
+        assert [(each["pointer"], each["code"]) for each in refused["fields"]] == [
+            ("/after_org_node_id", "NODE_NOT_SIBLING")
+        ]
+
+
+def test_an_account_and_a_contributor_carry_the_version_of_their_avatar() -> None:
+    # #4322: an integer, 0 for an account that never carried one; the ETag, the 304.
+    access = _component("schemas/access.yaml")
+    assert {"has_avatar", "avatar_version"} <= set(access["UserAccount"]["required"])
+    assert access["AvatarVersion"] == {**access["AvatarVersion"], "type": "integer", "minimum": 0}
+    contributor = _component("schemas/projects.yaml", "Contributor")
+    assert {"has_avatar", "avatar_version"} <= set(contributor["required"])
+    avatar = _operations()["getUserAvatar"]
+    assert "ETag" in avatar["responses"]["200"]["headers"]
+    assert "304" in avatar["responses"]
+    assert "If-None-Match" in {each.get("name") for each in avatar["parameters"]}
+    assert re.fullmatch(access["AvatarEntityTag"]["pattern"], '"3"')
+    for path in FIXTURES.glob("*.json"):
+        value: object = json.loads(path.read_text(encoding="utf-8"))["value"]
+        if not isinstance(value, dict):
+            continue
+        read = cast("Entry", value)
+        items: object = read.get("items")
+        accounts = [read, *(cast("list[Entry]", items) if isinstance(items, list) else [])]
+        for account in accounts:
+            if "has_avatar" in account:
+                assert account["avatar_version"] == (1 if account["has_avatar"] else 0), path.name
+
+
+def test_the_description_of_a_current_revision_is_modified_by_update_revision() -> None:
+    # #5182: the description alone, under the counter, refused on a marked revision.
+    operation = _operations()["updateRevision"]
+    body = operation["requestBody"]["content"]["application/json"]["schema"]
+    assert body == {"$ref": "../components/schemas/revisions.yaml#/RevisionUpdate"}
+    update = _component("schemas/revisions.yaml", "RevisionUpdate")
+    assert set(update["required"]) == {"description", "lock_version"}
+    assert set(update["properties"]) == {"description", "lock_version"}
+    assert _bound(update["properties"]["description"], "maxLength") == 10000
+    assert _cited("updateRevision", "200") == {"updated": "revision_updated"}
+    read, updated = fixture("revision_created"), fixture("revision_updated")
+    assert updated["lock_version"] == read["lock_version"] + 1
+    changed = {key for key in read if read[key] != updated[key]}
+    assert {"description", "lock_version"} <= changed <= {"description", "audit", "lock_version"}
+    forbidden = fixture(_cited("updateRevision", "403")["permission_missing"])
+    assert forbidden["params"] == {"missing_permission": "revisions.write"}
+    marked = fixture(_cited("updateRevision", "409")["revision_marked"])
+    assert marked["params"] == {"missing_condition": "revision_draft"}
+    stale = fixture(_cited("updateRevision", "412")["stale"])
+    assert stale["params"] == {"expected_lock_version": fixture("revision")["lock_version"]}
+
+
+def test_the_three_lists_are_filtered_and_sorted_on_each_column() -> None:
+    # #4468, by the conventions of the README.
+    costs = _parameters("listActualCosts")
+    for name in ("document_number", "document_item", "excluded_reason", "amount_min"):
+        assert name in costs, name
+    assert costs["passthrough"]["style"] == "deepObject"
+    imports = _parameters("listCostImports")
+    sort_order = {"$ref": "../components/parameters.yaml#/SortOrder"}
+    for name in ("from", "to", "actor_id", "sort_by"):
+        assert name in imports, name
+    assert sort_order in _operations()["listCostImports"]["parameters"]
+    assert sort_order in _operations()["listImports"]["parameters"]
+    for count in ("created", "updated", "unchanged", "rejected"):
+        assert {f"{count}_count_min", f"{count}_count_max"} <= set(imports), count
+    listed = _parameters("listImports")
+    for name in ("kind", "status", "filename", "from", "to", "sort_by"):
+        assert name in listed, name
+    # Each column of a table is sorted: the period by both of its bounds, on both journals.
+    assert imports["sort_by"]["schema"]["enum"] == [
+        "imported_at",
+        "actor",
+        "period_from",
+        "period_to",
+        "created_count",
+        "updated_count",
+        "unchanged_count",
+        "rejected_count",
+    ]
+    assert listed["sort_by"]["schema"]["enum"] == [
+        "created_at",
+        "kind",
+        "filename",
+        "status",
+        "period_from",
+        "period_to",
+    ]
+    assert listed["status"]["schema"] == {
+        "$ref": "../components/schemas/exchanges.yaml#/ImportStatus"
+    }
+    for operation, key, example in (
+        ("listActualCosts", "amount_bounds_inverted", "actual_costs_amount_bounds_inverted"),
+        ("listCostImports", "period_inverted", "cost_imports_period_inverted"),
+        ("listImports", "period_inverted", "imports_period_inverted"),
+    ):
+        assert _cited(operation, "422")[key] == example
+        [field] = fixture(example)["fields"]
+        assert field["code"] == "VALUE_OUT_OF_RANGE", example
+
+
+def test_the_link_an_update_removes_has_its_example() -> None:
+    # #6389: cited by the report and named by the update; the fourth rule, never kept.
+    assert _cited("getStructureRebaseReport", "200")["link_removed"] == (
+        "structure_rebase_report_link_removed"
+    )
+    assert "`structure_rebase_report_link_removed`" in _said("rebaseCostStructure")
+    report = fixture("structure_rebase_report_link_removed")
+    links = [each for each in report["differences"] if each["target"] == "link"]
+    assert {"change": "removed", "lineage_id": lineage_id(N.TESTS_RESUMED)}.items() <= links[
+        -1
+    ].items()
+    assert not [each for each in links if each["change"] == "kept"]
+    changes = [each["change"] for each in report["differences"]]
+    order = ["added", "updated", "removed", "kept"]
+    assert changes == sorted(changes, key=order.index)
+    base = fixture("structure_rebase_report")
+    assert report["main_structure_lock_version"] == base["main_structure_lock_version"] + 1
+
+
+def test_the_description_of_the_report_of_an_update_is_folded() -> None:
+    # #6420: no line of the block wider than the rest of it.
+    lines = (API / "paths" / "revisions.yaml").read_text(encoding="utf-8").splitlines()
+    start = next(
+        n for n, line in enumerate(lines) if "operationId: getStructureRebaseReport" in line
+    )
+    end = next(n for n in range(start, len(lines)) if lines[n].strip() == "parameters:")
+    assert [n + 1 for n in range(start, end) if len(lines[n]) > 96] == []

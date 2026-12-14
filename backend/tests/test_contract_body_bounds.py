@@ -9,6 +9,7 @@ and ``maxItems`` included, is the contract's (CTC-05, #4452). A bound that drift
 wrong, is found here and not by a user. The parameters are held in ``test_contract_bounds.py``.
 """
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Annotated, Any, cast
 
 from contract_support import Bounds, Contract, agrees, bounds_of
@@ -18,6 +19,7 @@ from pydantic import BaseModel, Field
 from support import CONTRACT
 
 from waterfall.api.app import create_app
+from waterfall.api.contract.base import DECIMAL_PATTERN
 from waterfall.api.contract.models import LockVersion
 
 if TYPE_CHECKING:
@@ -112,8 +114,31 @@ def served_body_bounds(served: dict[str, Any]) -> dict[str, dict[str, Bounds]]:
             schema, _ = body_schema(operation, None, resolve)
             if schema is None:
                 continue
-            found[operation["operationId"]] = walk_body(schema, None, resolve)
+            found[operation["operationId"]] = {
+                name: own_pattern(bounds)
+                for name, bounds in walk_body(schema, None, resolve).items()
+            }
     return found
+
+
+# How an engendered model writes a type of the contract that adds its pattern to that of
+# ``Decimal`` (``allOf``): the two as lookaheads, ``Decimal``'s first.
+DECIMAL_LOOKAHEADS = f"(?={DECIMAL_PATTERN})(?="
+
+
+def own_pattern(bounds: Bounds) -> Bounds:
+    """Read a pattern the engendered model writes over ``Decimal``'s as the type's own.
+
+    The contract reads such a type — a bound of the risk matrix (``RiskProbabilityBound``), a
+    threshold — by its own pattern over ``Decimal``'s (``bounds_of``); the model writes both as
+    lookaheads, ``(?=<Decimal>)(?=<own>)``. Read so, a model engendered from the contract and
+    nested in a body the service declares agrees with it (US-4460/L2).
+    """
+    pattern = bounds.pattern
+    if pattern is None or not pattern.startswith(DECIMAL_LOOKAHEADS) or not pattern.endswith(")"):
+        return bounds
+    own = pattern.removeprefix(DECIMAL_LOOKAHEADS).removesuffix(")")
+    return replace(bounds, pattern=own) if "(?=" not in own else bounds
 
 
 # How the bounds of the body itself are named, beside those of its properties.
@@ -444,3 +469,13 @@ def test_a_body_bound_that_drifts_from_the_contract_is_found(tmp_path: Path) -> 
     assert "changeThings periods[].label: declared " in text
     assert "changeThings extra: not in the contract" in text
     assert f"changeList {ROOT}: declared " in text
+
+
+def test_a_pattern_written_over_that_of_a_decimal_is_read_as_its_own() -> None:
+    """[US-3470] The lookaheads of an engendered model read as the contract's own pattern."""
+    own = r"^0+\.\d*[1-9]\d*$"
+    assert own_pattern(Bounds(pattern=f"(?={DECIMAL_PATTERN})(?={own})")).pattern == own
+    # Another pattern, or a single one, is left as it is.
+    assert own_pattern(Bounds(pattern=own)).pattern == own
+    assert own_pattern(Bounds(pattern=f"(?=^a$)(?={own})")).pattern == f"(?=^a$)(?={own})"
+    assert own_pattern(Bounds(max_length=3)) == Bounds(max_length=3)

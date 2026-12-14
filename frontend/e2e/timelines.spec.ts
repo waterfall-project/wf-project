@@ -1,5 +1,8 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { expect, type Locator, type Page, type Request } from "@playwright/test";
 
 import { expectProject, revisionButton } from "./banner";
@@ -143,7 +146,21 @@ test("offers the time/time tracking of a milestone beside its timelines, checked
 // timeline of the witness holds two rectangles that overlap.
 const ON_FAKE_BACK =
   "the fake back draws every node (#463) and keeps no preference: it plays neither the lanes nor their reading again";
-const MOVED = "01926f3a-7c00-7000-8000-000000000565";
+// The lanes are recorded by lineage (contract 1.6.0): the key is the lineage of the task moved,
+// read in the tasks of the witness from its node.
+const MOVED_NODE = "01926f3a-7c00-7000-8000-000000000565";
+const MOVED = lineageOfWitnessNode(MOVED_NODE);
+
+function lineageOfWitnessNode(nodeId: string): string {
+  const witness = JSON.parse(
+    readFileSync(join(import.meta.dirname, "../../fixtures/api/witness_tasks.json"), "utf-8"),
+  ) as { value: { tasks: { node_id: string; lineage_id: string }[] } };
+  const task = witness.value.tasks.find((one) => one.node_id === nodeId);
+  if (task === undefined) {
+    throw new Error(`the witness holds no task of node ${nodeId}`);
+  }
+  return task.lineage_id;
+}
 
 test("lays out the frieze of a timeline by the keyboard and the mouse, and records the lanes @shared [WF-IHM-0100-A] [WF-PLA-0140-A]", async ({
   page,

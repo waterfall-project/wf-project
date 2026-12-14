@@ -129,7 +129,9 @@
       "projects": "Liste des projets",
       "backups": "Sauvegardes",
       "workloadDetail": "Détail du plan de charge par rôle et par tâche",
-      "spendingDetail": "Projection de dépenses par nature de coût et par catégorie"
+      "spendingDetail": "Projection de dépenses par nature de coût et par catégorie",
+      "costImports": "Journal des imports",
+      "imports": "Imports du projet"
     },
     "columns": {
       "rowNumber": "N°",
@@ -259,7 +261,19 @@
       "resendInvitation": "Renvoi du courriel",
       "passwordLink": "Lien de fixation",
       "month": "Mois",
-      "total": "Total"
+      "total": "Total",
+      "importedAt": "Date",
+      "importedBy": "Par",
+      "periodStart": "Début de la période",
+      "periodEnd": "Fin de la période",
+      "createdCount": "Créées",
+      "updatedCount": "Mises à jour",
+      "unchangedCount": "Inchangées",
+      "rejectedCount": "Rejetées",
+      "importFile": "Fichier",
+      "importKind": "Nature",
+      "importStatus": "État",
+      "openedAt": "Ouvert le"
     },
     "computed": "Calculé",
     "compared": {
@@ -763,7 +777,8 @@
     "refused": {
       "period": "Les coûts réels ne se lisent pas sur cette période : sa fin précède son début.",
       "subproject": "Les coûts réels ne se lisent pas : le sous-projet demandé n’existe pas.",
-      "invalid": "Les coûts réels ne se lisent pas : l’API refuse les filtres demandés."
+      "invalid": "Les coûts réels ne se lisent pas : l’API refuse les filtres demandés.",
+      "amount": "Les coûts réels ne se lisent pas : les bornes du montant sont refusées."
     },
     "generalTotal": "Total général des lignes retenues",
     "totals": {
@@ -792,7 +807,8 @@
       "unknownSubproject": "Sous-projet inconnu",
       "period": "Période des pièces",
       "from": "Pièces du",
-      "to": "Pièces jusqu’au"
+      "to": "Pièces jusqu’au",
+      "amountBounds": "Bornes du montant"
     },
     "pages": {
       "costs": {
@@ -814,17 +830,17 @@
     "imports": {
       "title": "Journal des imports",
       "none": "Aucun coût réel n’a encore été importé.",
-      "importedAt": "Date",
-      "actor": "Par",
-      "period": "Période extraite",
-      "created": "Créées",
-      "updated": "Mises à jour",
-      "unchanged": "Inchangées",
-      "rejected": "Rejetées",
-      "periodRange": "du {from} au {to}",
-      "periodFrom": "à partir du {from}",
-      "periodTo": "jusqu’au {to}",
-      "periodUnknown": "Non renseignée"
+      "count": "{count, plural, =0 {Aucun import} one {# import} other {# imports}}",
+      "refused": "Le journal n’est pas lu : l’API refuse les filtres demandés.",
+      "filters": {
+        "period": "Date de l’import",
+        "from": "Importés depuis le",
+        "to": "Importés avant le",
+        "actor": "Par",
+        "everyActor": "Tous les comptes",
+        "unknownActor": "Compte inconnu",
+        "counts": "Bornes des comptes de lignes"
+      }
     },
     "line": {
       "title": "Ligne {document}",
@@ -2283,6 +2299,52 @@
       },
       "month": {
         "help": "La part de la dépense que le serveur répartit sur le mois, sur la base et sous le filtre de la projection. Vide pour un mois sans montant. Le total du mois, en pied, est celui de la projection."
+      }
+    },
+    "costImports": {
+      "importedAt": {
+        "help": "Date et heure de l’import, à l’heure de ce poste."
+      },
+      "importedBy": {
+        "help": "Compte qui a fait l’import, sous le nom qu’il portait alors, ou la plateforme."
+      },
+      "periodStart": {
+        "help": "Début de la période que l’import a extraite ; vide quand l’import n’en a déclaré aucun."
+      },
+      "periodEnd": {
+        "help": "Fin de la période que l’import a extraite, incluse ; vide quand l’import n’en a déclaré aucune."
+      },
+      "createdCount": {
+        "help": "Lignes dont la pièce et le poste n’étaient pas encore importés."
+      },
+      "updatedCount": {
+        "help": "Lignes déjà importées dont le fichier change une valeur."
+      },
+      "unchangedCount": {
+        "help": "Lignes déjà importées que le fichier porte à l’identique."
+      },
+      "rejectedCount": {
+        "help": "Lignes rejetées dans le compte rendu : un élément OTP qui n’est ni le code du projet ni celui d’un sous-projet, ou deux lignes de la même pièce et du même poste."
+      }
+    },
+    "imports": {
+      "importFile": {
+        "help": "Nom du fichier tel que l’utilisateur l’a envoyé ; il mène au compte rendu de l’import."
+      },
+      "importKind": {
+        "help": "Nature du fichier importé : planning, devis, reste à engager ou coûts réels."
+      },
+      "importStatus": {
+        "help": "État où l’import s’est arrêté, ou où il en est."
+      },
+      "openedAt": {
+        "help": "Date et heure de l’ouverture de l’import, à l’heure de ce poste."
+      },
+      "periodStart": {
+        "help": "Début de la période extraite, que seul un import de coûts réels déclare."
+      },
+      "periodEnd": {
+        "help": "Fin de la période extraite, incluse, que seul un import de coûts réels déclare."
       }
     }
   },
@@ -4726,17 +4788,15 @@
         "lines_outside_project": "Lignes hors du projet"
       }
     },
-    "Import": {
-      "status": {
-        "analysing": "Analyse en cours",
-        "analysed": "Analysé",
-        "applying": "Application en cours",
-        "applied": "Appliqué",
-        "abandoned": "Abandonné",
-        "expired": "Expiré",
-        "failed": "Échoué",
-        "refused": "Refusé"
-      }
+    "ImportStatus": {
+      "analysing": "Analyse en cours",
+      "analysed": "Analysé",
+      "applying": "Application en cours",
+      "applied": "Appliqué",
+      "abandoned": "Abandonné",
+      "expired": "Expiré",
+      "failed": "Échoué",
+      "refused": "Refusé"
     },
     "ImportCommand": {
       "apply": "Appliquer l’import",
@@ -4945,10 +5005,12 @@
       "title": "Imports du projet",
       "none": "Aucun import n’a encore été ouvert sur ce projet.",
       "noneOfKind": "Aucun import de ce type de fichier sur ce projet.",
-      "file": "Fichier",
-      "kind": "Nature",
-      "status": "État",
-      "openedAt": "Ouvert le"
+      "everyStatus": "Tous les états",
+      "period": "Date d’ouverture",
+      "from": "Ouverts depuis le",
+      "to": "Ouverts avant le",
+      "count": "{count, plural, =0 {Aucun import} one {# import} other {# imports}}",
+      "refused": "La liste n’est pas lue : l’API refuse les filtres demandés."
     },
     "export": {
       "title": "Demander un export",

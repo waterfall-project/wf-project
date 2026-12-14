@@ -17,6 +17,7 @@
       "Chef de projet"
     ],
     "has_avatar": false,
+    "avatar_version": 0,
     "available_commands": [
       {
         "command": "deactivate",

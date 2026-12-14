@@ -24,6 +24,7 @@ from waterfall.platform.errors import (
     NOT_FOUND,
     STATE_FORBIDS_OPERATION,
     VALIDATION_FAILED,
+    WHOLE_BODY,
     ConflictError,
     FieldError,
     NotFoundError,
@@ -118,7 +119,7 @@ def wrong_size(expected: int | None) -> UnprocessableError:
     """Refuse a part of the wrong size, naming the size expected when it is known (422)."""
     params = {} if expected is None else {"minimum": expected, "maximum": expected}
     return UnprocessableError(
-        VALIDATION_FAILED, fields=(FieldError("/body", VALUE_OUT_OF_RANGE, params),)
+        VALIDATION_FAILED, fields=(FieldError(WHOLE_BODY, VALUE_OUT_OF_RANGE, params),)
     )
 
 

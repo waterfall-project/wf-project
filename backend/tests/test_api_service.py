@@ -32,6 +32,7 @@ from support import (
     Logs,
     UndeclaredPropertyError,
     ambiguous_compositions,
+    branches,
     compositions,
     documents,
     found_in,
@@ -214,6 +215,7 @@ REFUSAL_WITH_A_MESSAGE = {
                 "problem": {
                     "code": "HOURLY_RATE_MISSING",
                     "status": 422,
+                    "correlation_id": "front-7f3a",
                     "detail": "Taux horaire manquant",
                 },
             },
@@ -397,20 +399,6 @@ def test_a_composition_of_an_object_and_a_list_is_followed_by_the_shape_of_the_v
     assert rejected.value.pointers == ["/hint"]
 
 
-# The compositions of the contract that the client would refuse, known: the body of a request, which
-# the client never reads, offers the two branches of an object that are not apart (#3746).
-# The list can only empty: the test fails on one that is no longer ambiguous.
-KNOWN_AMBIGUOUS = {
-    "docs/api/components/schemas/projects.yaml#/ProjectExit/properties/current_revision",
-    "docs/api/components/schemas/projects.yaml#/CurrentRevisionFate",
-}
-
-
-def known(where: str) -> str:
-    """Give where a composition is as ``KNOWN_AMBIGUOUS`` writes it, from ``docs/api``."""
-    return "docs/api/" + where.split("/docs/api/", 1)[1]
-
-
 @pytest.mark.requirement("WF-ARC-0110-A")
 def test_no_composition_of_the_contract_offers_a_value_more_than_one_branch_to_follow(
     contract: OpenAPI,
@@ -418,13 +406,60 @@ def test_no_composition_of_the_contract_offers_a_value_more_than_one_branch_to_f
     # Every ``anyOf`` and ``oneOf`` of the whole contract, ``components`` and the bodies of the
     # requests included, not those an answer of a test happens to reach: a composition that the
     # client would refuse is found when the contract changes.
-    found = {known(where) for where in ambiguous_compositions(contract)}
-    assert found - KNOWN_AMBIGUOUS == set(), "a composition the client cannot follow"
-    assert KNOWN_AMBIGUOUS - found == set(), "a known composition that is no longer ambiguous"
+    assert ambiguous_compositions(contract) == [], "a composition the client cannot follow"
     # Positive controls: the walk reaches the compositions of the contract, and finds an ambiguous
     # one when there is one, or it would pass on nothing.
     assert len(list(compositions(contract))) > 100
     assert len(ambiguous_compositions(minimal_contract(two_objects("oneOf")))) == 1
+
+
+def tagged(
+    first: object, second: object, opening: dict[str, object] | None = None
+) -> dict[str, object]:
+    """Compose two objects that both require ``action``, a constant of its own to each."""
+    return {
+        "oneOf": [
+            {
+                "type": "object",
+                "required": ["action"],
+                **(opening if opening is not None else {"additionalProperties": False}),
+                "properties": {"action": {"const": const}},
+            }
+            for const in (first, second)
+        ]
+    }
+
+
+@pytest.mark.requirement("WF-ARC-0110-A")
+def test_branches_apart_by_the_constant_of_a_required_property_are_not_ambiguous() -> None:
+    # [US-4540] Positive: closed objects that require the same property with a constant each; a
+    # null beside them, and the discriminated union of the contract itself. Negative: the same
+    # constant, or an open branch, stays ambiguous.
+    nullable: dict[str, object] = {"anyOf": [tagged("a", "b"), {"type": "null"}]}
+    assert ambiguous_compositions(minimal_contract(tagged("a", "b"))) == []
+    assert ambiguous_compositions(minimal_contract(nullable)) == []
+    assert len(ambiguous_compositions(minimal_contract(tagged("a", "a")))) == 1
+    assert len(ambiguous_compositions(minimal_contract(tagged("a", "b", opening={})))) == 1
+
+
+@pytest.mark.requirement("WF-ARC-0110-A")
+def test_a_value_follows_the_branch_whose_constant_it_holds() -> None:
+    # [US-4540] The composition and the one branch the ``action`` names; none for a constant that
+    # no branch holds. (A closed branch refuses the rest at validation: only the walk is looked at.)
+    ((_, schema),) = list(compositions(minimal_contract(tagged("a", "b"))))
+    assert len(branches([schema], {"action": "a"})) == 2
+    assert len(branches([schema], {"action": "b"})) == 2
+    assert len(branches([schema], {"action": "c"})) == 1
+    # A value without the property that tells the branches apart follows both.
+    assert len(branches([schema], {})) == 3
+    # ``1`` is not ``true``, nor ``0`` ``false``: the comparison reads the type too.
+    yes, no = bool(1), bool(0)
+    ((_, typed),) = list(compositions(minimal_contract(tagged(1, yes))))
+    assert ambiguous_compositions(minimal_contract(tagged(1, yes))) == []
+    assert ambiguous_compositions(minimal_contract(tagged(0, no))) == []
+    assert len(ambiguous_compositions(minimal_contract(tagged(1, 1)))) == 1
+    assert len(branches([typed], {"action": yes})) == 2
+    assert len(branches([typed], {"action": 1})) == 2
 
 
 @pytest.mark.requirement("WF-ARC-0110-A")

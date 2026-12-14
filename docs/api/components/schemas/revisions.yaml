@@ -38,11 +38,12 @@ Revision:
         Version name entered at marking, unique among the project's marked revisions
         (WF-REV-0020). Null while the revision is in progress.
     description:
-      anyOf: [{ type: string }, { type: 'null' }]
+      anyOf: [{ type: string, maxLength: 10000 }, { type: 'null' }]
       description: >-
         The revision's description, optional (WF-REV-0090). On the current revision, the one
-        received at its creation (`RevisionCreate.description`), kept until marking, which takes
-        it over; null if the creation received none (#2171). On a marked revision, the one from
+        received at its creation (`RevisionCreate.description`) or since by its modification
+        (`updateRevision`, #5182), kept until marking, which takes it over; null if none was
+        received, or the last one received was null (#2171). On a marked revision, the one from
         its marking, null if there is none (E-10, #1780).
     status: { $ref: '#/RevisionStatus' }
     marked_at:
@@ -148,9 +149,9 @@ Revision:
       allOf: [{ $ref: ../common.yaml#/LockVersion }]
       description: >-
         The counter of the revision itself, 1 at its creation (`LockVersion`): it advances at
-        each write of the revision — the rate update (`applyRateUpdate`), the marking, and
-        what a background task writes on it —, never at an entry into its structures or its
-        risks, which advances the counter of the node, of the structure or of the risk
+        each write of the revision — the rate update (`applyRateUpdate`), the modification of its
+        description (`updateRevision`), the marking, and what a background task writes on it —,
+        never at an entry into its structures or its risks, which advances the counter of the node, of the structure or of the risk
         (`CostStructure.lock_version`, `Risk.lock_version`). The marking and the abandonment
         carry it as read (`RevisionMark.lock_version`, `abandonRevision`): an entry by another
         contributor does not make them stale (WF-IHM-0110).
@@ -391,7 +392,7 @@ RevisionCreate:
     (WF-REV-0010, WF-DAT-0010). A project has only one at a time.
   properties:
     description:
-      anyOf: [{ type: string }, { type: 'null' }]
+      anyOf: [{ type: string, maxLength: 10000 }, { type: 'null' }]
       description: >-
         The revision's description, optional (WF-REV-0090): kept on the current revision,
         which `getRevision` and `listRevisions` return with it (`Revision.description`), and
@@ -422,11 +423,33 @@ RevisionMark:
   properties:
     version_name: { type: string, minLength: 1, pattern: '\S', maxLength: 100 }
     description:
-      anyOf: [{ type: string }, { type: 'null' }]
+      anyOf: [{ type: string, maxLength: 10000 }, { type: 'null' }]
       description: >-
         Absent, the description kept at the creation of the revision is carried over; present, it
         replaces it; null, it clears it — the rule of `updateProject` for `client` (#2171).
     lock_version: { $ref: ../common.yaml#/LockVersion }
+
+RevisionUpdate:
+  type: object
+  required: [description, lock_version]
+  description: >-
+    Modifies the description of the current revision before its marking (WF-REV-0090; #5182): the
+    one the marking proposes, and which the description it receives then replaces
+    (`RevisionMark.description`). Nothing else of the revision is modified here — neither its
+    version name, given at its marking, nor its reference year, nor any other attribute (US-4610).
+  properties:
+    description:
+      anyOf: [{ type: string, maxLength: 10000 }, { type: 'null' }]
+      description: >-
+        The new description, written in Markdown like that of the creation and of the marking
+        (EP-37/US-3740), 10 000 characters at most (`VALUE_TOO_LONG` beyond); null clears it.
+        Required: the whole description is sent, and an absent one is refused with 422
+        `VALUE_REQUIRED` on `/description`.
+    lock_version:
+      allOf: [{ $ref: ../common.yaml#/LockVersion }]
+      description: >-
+        The counter of the revision as read (`Revision.lock_version`): stale, the modification is
+        refused with 412 and nothing is written (WF-IHM-0110). The modification advances it.
 
 ReferenceDesignation:
   type: object
@@ -454,7 +477,7 @@ ReferenceDesignation:
 
 RateUpdateProposal:
   type: object
-  required: [categories]
+  required: [target_year, categories]
   description: >-
     Rate difference proposed category by category at the creation of a revision, when its
     reference year differs from that of the previous revision. A category without a rate
@@ -467,14 +490,15 @@ RateUpdateProposal:
     year (author's decision of 2026-12-06).
   properties:
     target_year:
-      allOf: [{ $ref: ../common.yaml#/Year }]
+      anyOf: [{ $ref: ../common.yaml#/Year }, { type: 'null' }]
       description: >-
         The reference year of the created revision (`Revision.reference_year`), for which
         the rates are proposed; the previous rates are those of the reference year of the
         revision of which it is the copy (WF-REV-0060). Under a change of the project's activity
         alone, the year does not change: it is the reference year of the current revision. A
         category that keeps its rate, with neither a rate of the year nor one of the activity to
-        propose, is not listed.
+        propose, is not listed. Always returned, and nullable as every field of #4467 that is
+        required: the service always gives it a value.
     categories:
       type: array
       items:
@@ -526,12 +550,16 @@ RateUpdateApply:
     cost_category_ids:
       type: array
       minItems: 1
+      maxItems: 500
       uniqueItems: true
       description: >-
         The categories accepted among those the proposal presents
         (`getRateUpdateProposal`); a category it does not present is refused with 422
         `VALIDATION_FAILED`, `fields` on `/cost_category_ids/<n>`, and an empty list likewise, on
         `/cost_category_ids`; nothing is written.
+        At most 500 elements: beyond, the list is refused with 422 `VALIDATION_FAILED`,
+        `fields` designating `/cost_category_ids` with `VALUE_TOO_LONG`, `fields[].params.max_length` at
+        `500`, and nothing is written.
       items: { $ref: ../common.yaml#/Uuid }
     lock_version:
       allOf: [{ $ref: ../common.yaml#/LockVersion }]
@@ -554,6 +582,7 @@ CostStructure:
     - kind
     - label
     - planning_start_on
+    - risk_id
     - is_merged
     - out_of_date_since
     - available_commands
@@ -824,7 +853,7 @@ StructureMerge:
       const: true
     version_name: { type: string, minLength: 1, pattern: '\S', maxLength: 100 }
     description:
-      anyOf: [{ type: string }, { type: 'null' }]
+      anyOf: [{ type: string, maxLength: 10000 }, { type: 'null' }]
       description: >-
         The description attached to the marked revision, as at marking
         (`RevisionMark.description`, WF-REV-0020, WF-REV-0090).
@@ -1896,7 +1925,7 @@ TaskFacet:
   properties: &task_facet_properties
     label: { type: string, minLength: 1, pattern: '\S', maxLength: 300 }
     description:
-      anyOf: [{ type: string }, { type: 'null' }]
+      anyOf: [{ type: string, maxLength: 10000 }, { type: 'null' }]
       description: Null when none is entered.
     scheduling_mode: { $ref: '#/SchedulingMode' }
     duration: { $ref: '#/Duration' }
@@ -2068,7 +2097,9 @@ EstimateLineFacet:
     - label
     - cost_category_id
     - cost_category_label
+    - resource_role_id
     - resource_role_label
+    - subproject_id
     - subproject_label
     - quantity
     - base_amount
@@ -2113,7 +2144,7 @@ EstimateLineFacet:
     quantity: { $ref: ../common.yaml#/Decimal }
     resource_role_id:
       anyOf: [{ $ref: ../common.yaml#/Uuid }, { type: 'null' }]
-      description: Required for a labour category, absent otherwise (WF-DEV-0020).
+      description: Required for a labour category, null otherwise (WF-DEV-0020). Always returned.
     resource_role_label:
       anyOf: [{ type: string }, { type: 'null' }]
       description: >-
@@ -2139,7 +2170,7 @@ EstimateLineFacet:
         (`previous_unit_disbursement`), which say what was kept, at its year; the budgeted amount
         does not move.
     payment_delay_days:
-      anyOf: [{ type: integer, minimum: 0 }, { type: 'null' }]
+      anyOf: [{ type: integer, minimum: 0, maximum: 3650 }, { type: 'null' }]
       description: >-
         Payment delay, by which the cumulative cost curve shifts the line's amount
         when it presents the cash-out (WF-IND-0100). Null for a provision line, which
@@ -2149,7 +2180,7 @@ EstimateLineFacet:
       anyOf: [{ $ref: ../common.yaml#/Uuid }, { type: 'null' }]
       description: >-
         Optional subproject; without it, the line falls under "Hors sous-projet" (WF-IND-0020). Null
-        for a line under no subproject.
+        for a line under no subproject. Always returned.
     subproject_label:
       anyOf: [{ type: string }, { type: 'null' }]
       description: Label of the subproject, resolved on read; null for a line outside any subproject.
@@ -2217,7 +2248,7 @@ EstimateLineFacet:
         figures from which it was computed (`previous_quantity`, `previous_hours`,
         `previous_unit_disbursement`); null before the first review.
     remaining_reason:
-      anyOf: [{ type: string }, { type: 'null' }]
+      anyOf: [{ type: string, maxLength: 1000 }, { type: 'null' }]
       description: >-
         Reason sent with the last re-estimate of the line (`RemainingUpdate.reason`), which the
         remaining-to-commit grid can present next to the previous remaining to commit
@@ -2295,6 +2326,7 @@ PredecessorsReplace:
   properties:
     predecessors:
       type: array
+      maxItems: 100
       description: >-
         The task's predecessors, which replace its own. "Two tasks are connected by at most
         one link" (WF-PLA-0030): a `predecessor_node_id` appears in it only once,
@@ -2302,6 +2334,9 @@ PredecessorsReplace:
         designating `/predecessors/<n>/predecessor_node_id`, `n` its rank starting from 0,
         reason `DUPLICATE_PREDECESSOR`, without parameter; nothing is written (F-03,
         US-0702/L2).
+        At most 100 elements: beyond, the list is refused with 422 `VALIDATION_FAILED`,
+        `fields` designating `/predecessors` with `VALUE_TOO_LONG`, `fields[].params.max_length` at
+        `100`, and nothing is written.
       items: { $ref: '#/PredecessorWrite' }
     lock_version: { $ref: ../common.yaml#/LockVersion }
 
@@ -2400,7 +2435,7 @@ TaskFacetWrite:
   properties:
     label: { type: string, minLength: 1, pattern: '\S', maxLength: 300 }
     description:
-      anyOf: [{ type: string }, { type: 'null' }]
+      anyOf: [{ type: string, maxLength: 10000 }, { type: 'null' }]
       description: Null or absent, the task has none.
     scheduling_mode: { $ref: '#/SchedulingMode' }
     duration: { $ref: '#/Duration' }
@@ -2466,7 +2501,7 @@ TaskFacetUpdate:
   properties:
     label: { type: string, minLength: 1, pattern: '\S', maxLength: 300 }
     description:
-      anyOf: [{ type: string }, { type: 'null' }]
+      anyOf: [{ type: string, maxLength: 10000 }, { type: 'null' }]
       description: Null clears it.
     scheduling_mode: { $ref: '#/SchedulingMode' }
     duration: { $ref: '#/Duration' }
@@ -2540,11 +2575,14 @@ EstimateLineWrite:
         Null or absent for a labour line, which carries no disbursement. Two decimals at most, as
         any `Money`.
     payment_delay_days:
-      anyOf: [{ type: integer, minimum: 0 }, { type: 'null' }]
+      anyOf: [{ type: integer, minimum: 0, maximum: 3650 }, { type: 'null' }]
       description: >-
         Payment delay, in days. Absent, zero, for a labour line as for any other line this
         write creates; only a provision line carries none (null), and it is not created here
         (WF-DEV-0020, WF-RIS-0010).
+        At most 3 650 days, ten years: beyond, refused with 422 `VALIDATION_FAILED`, `fields`
+        designating `/payment_delay_days` with `VALUE_OUT_OF_RANGE`, `fields[].params.maximum`
+        at `3650`, and nothing is written.
     subproject_id:
       anyOf: [{ $ref: ../common.yaml#/Uuid }, { type: 'null' }]
       description: >-
@@ -2589,7 +2627,11 @@ EstimateLineUpdate:
     unit_disbursement:
       anyOf: [{ $ref: ../common.yaml#/Money }, { type: 'null' }]
     payment_delay_days:
-      anyOf: [{ type: integer, minimum: 0 }, { type: 'null' }]
+      anyOf: [{ type: integer, minimum: 0, maximum: 3650 }, { type: 'null' }]
+      description: >-
+        Payment delay, in days, at most 3 650, ten years: beyond, refused with 422
+        `VALIDATION_FAILED`, `fields` designating `/payment_delay_days` with
+        `VALUE_OUT_OF_RANGE`, `fields[].params.maximum` at `3650`, and nothing is written.
     subproject_id:
       anyOf: [{ $ref: ../common.yaml#/Uuid }, { type: 'null' }]
       description: >-
@@ -2659,6 +2701,11 @@ NodeMove:
     node_ids:
       type: array
       minItems: 1
+      maxItems: 500
+      description: >-
+        At most 500 elements: beyond, the list is refused with 422 `VALIDATION_FAILED`,
+        `fields` designating `/node_ids` with `VALUE_TOO_LONG`, `fields[].params.max_length` at
+        `500`, and nothing is written.
       items: { $ref: ../common.yaml#/Uuid }
     parent_id:
       anyOf: [{ $ref: ../common.yaml#/Uuid }, { type: 'null' }]
@@ -2723,7 +2770,7 @@ RemainingUpdate:
         unit_disbursement:
           anyOf: [{ $ref: ../common.yaml#/Money }, { type: 'null' }]
     reason:
-      anyOf: [{ type: string }, { type: 'null' }]
+      anyOf: [{ type: string, maxLength: 1000 }, { type: 'null' }]
       description: >-
         Free reason of the re-estimate, kept with the line and returned by its reading
         (`EstimateLineFacet.remaining_reason`), overwritten by the next re-estimate; absent or

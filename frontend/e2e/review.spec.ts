@@ -263,7 +263,8 @@ for (const language of [FRENCH, ENGLISH]) {
       // a select in it (#2916): chosen again until the address says it.
       const subprojects = page.getByRole("combobox", { name: names.subprojectFilter, exact: true });
       await setExpanded(
-        page.getByRole("button", { name: new RegExp(`^${names.filtersPanel}( \\(|$)`) }),
+        // The first: the bar of the costs, before that of the journal of their imports.
+        page.getByRole("button", { name: new RegExp(`^${names.filtersPanel}( \\(|$)`) }).first(),
         true,
       );
       await expect(async () => {
