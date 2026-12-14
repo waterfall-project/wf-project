@@ -453,12 +453,11 @@ def test_a_value_follows_the_branch_whose_constant_it_holds() -> None:
     # A value without the property that tells the branches apart follows both.
     assert len(branches([schema], {})) == 3
     # ``1`` is not ``true``, nor ``0`` ``false``: the comparison reads the type too.
-    yes, no = bool(1), bool(0)
-    ((_, typed),) = list(compositions(minimal_contract(tagged(1, yes))))
-    assert ambiguous_compositions(minimal_contract(tagged(1, yes))) == []
-    assert ambiguous_compositions(minimal_contract(tagged(0, no))) == []
+    ((_, typed),) = list(compositions(minimal_contract(tagged(1, second=True))))
+    assert ambiguous_compositions(minimal_contract(tagged(1, second=True))) == []
+    assert ambiguous_compositions(minimal_contract(tagged(0, second=False))) == []
     assert len(ambiguous_compositions(minimal_contract(tagged(1, 1)))) == 1
-    assert len(branches([typed], {"action": yes})) == 2
+    assert len(branches([typed], {"action": True})) == 2
     assert len(branches([typed], {"action": 1})) == 2
 
 

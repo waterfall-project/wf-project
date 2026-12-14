@@ -214,7 +214,8 @@ def _references(node: object) -> Iterator[str]:
     """Yield every `$ref` value, and every schema a `discriminator.mapping` names, under a node.
 
     A discriminator's mapping cites its schemas by a pointer, not by a `$ref`: a schema only a
-    mapping names is not dead.
+    mapping names is not dead. OpenAPI also admits a bare schema name (`round: Round`): it is read
+    as the schema of that name in the file the mapping is written in, as `#/Round` would be.
     """
     if isinstance(node, dict):
         for key, value in cast("dict[object, object]", node).items():
@@ -225,7 +226,7 @@ def _references(node: object) -> Iterator[str]:
                 mapping = found.get("mapping")
                 if isinstance(mapping, dict):
                     yield from (
-                        each
+                        each if "/" in each or "#" in each else f"#/{each}"
                         for each in cast("dict[object, object]", mapping).values()
                         if isinstance(each, str)
                     )

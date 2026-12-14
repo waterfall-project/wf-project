@@ -227,6 +227,7 @@ def test_a_terminal_project_modifies_no_revision(
 
 
 @pytest.mark.requirement("WF-REV-0090-A")
+@pytest.mark.requirement("WF-IHM-0110-A")
 def test_a_marked_revision_at_a_stale_counter_is_refused_as_stale_first(
     api: ContractClient, stage: Scene, worker: Worker
 ) -> None:
@@ -268,6 +269,7 @@ def test_a_marked_revision_takes_no_row_lock_to_be_refused(
     )
 
 
+@pytest.mark.requirement("WF-ADM-0110-A")
 def test_an_unknown_revision_or_one_of_another_project_is_not_found(
     api: ContractClient, stage: Scene
 ) -> None:

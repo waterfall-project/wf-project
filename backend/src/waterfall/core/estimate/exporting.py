@@ -337,7 +337,11 @@ def _line(
 
 
 def _parts(number: str) -> tuple[int, ...]:
-    """Order the numbers « 1.2 » by their parts, as integers."""
+    """Order the numbers « 1.2 » by their parts, as integers.
+
+    The numbers are the service's own (``_numbering``, ``outline``: ranks and counters it writes
+    itself), never typed: ``isdigit`` meets ASCII digits only, and ``int`` cannot refuse one.
+    """
     return tuple(int(part) if part.isdigit() else 0 for part in number.split(".") if part)
 
 

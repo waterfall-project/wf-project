@@ -52,6 +52,8 @@ from waterfall.platform.database import utc_now
 from waterfall.platform.errors import ConflictError, ServiceError
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from sqlalchemy.orm import Session
     from support import ContractClient, ReferenceSessions
 
@@ -93,17 +95,35 @@ RECALCULATION_GUARD_SECONDS = 60
 ANSWER_SECONDS = 10
 
 
-def wait_for_the_natures_lock_taken(database: Database) -> None:
-    """Wait, in 10 seconds, until no transaction waits any more for the lock of the natures."""
+def _wait_on_the_natures_lock(
+    database: Database, done: Callable[[int], bool], failure: str
+) -> None:
+    """Wait, in 10 seconds, until ``done`` accepts the count of those waiting for the lock."""
     key = {"high": (NATURES_LOCK >> 32) & 0xFFFFFFFF, "low": NATURES_LOCK & 0xFFFFFFFF}
     deadline = time.monotonic() + 10
     with database.engine.connect() as watching:
         while time.monotonic() < deadline:
-            if not watching.scalar(WAITING_FOR_NATURES, key):
+            if done(watching.scalar(WAITING_FOR_NATURES, key) or 0):
                 return
             watching.rollback()
             time.sleep(0.05)
-    pytest.fail("a transaction still waits for the lock of the natures, released 10 s ago")
+    pytest.fail(failure)
+
+
+def wait_for_the_natures_lock_asked(database: Database) -> None:
+    """Wait, in 10 seconds, until a transaction waits for the lock of the natures."""
+    _wait_on_the_natures_lock(
+        database, lambda waiting: waiting >= 1, "no transaction waits for the lock of the natures"
+    )
+
+
+def wait_for_the_natures_lock_taken(database: Database) -> None:
+    """Wait, in 10 seconds, until no transaction waits any more for the lock of the natures."""
+    _wait_on_the_natures_lock(
+        database,
+        lambda waiting: waiting == 0,
+        "a transaction still waits for the lock of the natures, 10 s after its release",
+    )
 
 
 def answer_within(future: Future[Any], seconds: int, what: str) -> Any:
@@ -406,11 +426,11 @@ def test_a_role_changed_without_its_category_does_not_wait_for_the_natures_but_a
             # A move to another category asks for it, and waits until it is released.
             moving = {**kept, "cost_category_id": str(category_id), "lock_version": version}
             moved = other.submit(api.patch, url, headers=headers, json=moving)
-            wait_for_a_lock(witness)
+            wait_for_the_natures_lock_asked(witness)
             assert not moved.done()
             transaction.commit()
             connection.close()
-            # The move took the lock released: that is what is asserted. Then it reprices.
+            # The wait is over: the move asked for the lock, was granted it, then reprices.
             wait_for_the_natures_lock_taken(witness)
             answer = answer_within(moved, RECALCULATION_GUARD_SECONDS, "move")
             assert answer.status_code == 200
@@ -431,7 +451,7 @@ def test_a_role_changed_without_its_category_does_not_wait_for_the_natures_but_a
                 headers=headers,
                 json={**kept, "cost_category_id": str(category_id), "label": "Périmé"},
             )
-            wait_for_a_lock(witness)
+            wait_for_the_natures_lock_asked(witness)
             assert not stale.done()
             transaction.commit()
             connection.close()

@@ -148,13 +148,13 @@ Revision:
     lock_version:
       allOf: [{ $ref: ../common.yaml#/LockVersion }]
       description: >-
-        The counter of the revision itself, 1 at its creation (`LockVersion`): it advances at
-        each write of the revision — the rate update (`applyRateUpdate`), the modification of its
+        The counter of the revision itself, 1 at its creation (`LockVersion`): it advances at each
+        write of the revision — the rate update (`applyRateUpdate`), the modification of its
         description (`updateRevision`), the marking, and what a background task writes on it —,
-        never at an entry into its structures or its risks, which advances the counter of the node, of the structure or of the risk
-        (`CostStructure.lock_version`, `Risk.lock_version`). The marking and the abandonment
-        carry it as read (`RevisionMark.lock_version`, `abandonRevision`): an entry by another
-        contributor does not make them stale (WF-IHM-0110).
+        never at an entry into its structures or its risks, which advances the counter of the node,
+        of the structure or of the risk (`CostStructure.lock_version`, `Risk.lock_version`). The
+        marking and the abandonment carry it as read (`RevisionMark.lock_version`,
+        `abandonRevision`): an entry by another contributor does not make them stale (WF-IHM-0110).
 
 RevisionDifferential:
   type: object
