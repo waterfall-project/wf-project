@@ -399,6 +399,15 @@ Soldés par le recadrage du 2026-12-12 (décisions de l'auteur du même jour), s
   `test_planning_depth_stored.py` — reporté → EP-38, dont ce sont les fichiers, absents de `main` ;
   revient sur la décision « reporté → EP-36 » de leurs issues.
 
+Reçu d'EP-38 le 2026-12-14 (décision de l'auteur), rattaché à US-4830/L2 #6378 :
+
+- #6518 — outil : la famille `tools` ne se réveille pas sur `frontend/e2e/`, alors que
+  `test_the_service_durations_follow_the_files_the_service_projects_play` le lit ; un parcours de
+  service ajouté sans sa durée passe la file et fait rougir la pull request suivante (#6510, sur
+  `epic/EP-38`). La famille se réveille au plus juste sur ce que le test lit, sans faire payer
+  `tools / check` à chaque lot du front, ou le contrôle passe dans une famille que ces fichiers
+  réveillent.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
