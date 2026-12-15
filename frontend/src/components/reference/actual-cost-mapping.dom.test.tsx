@@ -425,8 +425,12 @@ describe("the correspondence of the extraction of the actual costs, written", ()
     async (_name, params, sentence) => {
       const refused = example("actual_cost_mapping_labels_too_many") as Problem & { status: 422 };
       const [field] = refused.fields ?? [];
+      expect(field).toBeDefined();
+      if (field === undefined) {
+        throw new Error("the example of the contract designates no field");
+      }
       // The refusal of the contract, with the ceiling the test gives it, or none.
-      const designated = { pointer: field?.pointer ?? "", code: field?.code ?? "VALUE_TOO_LONG" };
+      const designated = { pointer: field.pointer, code: field.code };
       serve({
         [SET]: {
           problem: { ...refused, fields: [params ? { ...designated, params } : designated] },
