@@ -1261,6 +1261,35 @@
     "provenance": {
       "subproject": "Sous-projet : {subproject}",
       "wholeProject": "Projet entier, non restreint au sous-projet filtré"
+    },
+    "help": {
+      "button": "Aide du graphique : {chart}",
+      "tooltip": "Ce qu’on lit dans ce graphique et comment c’est calculé.",
+      "notion": "Pour aller plus loin, la page « {notion} » de l’aide, dans le menu d’aide de l’écran, section des notions.",
+      "costIndex": {
+        "reads": "L’indice de coût du projet et de chacune de ses mailles, un point à la fin de chaque mois et le dernier à la date de calcul, avec les seuils de vigilance et d’alerte. En dessous de 1, le travail fait a coûté plus que promis ; un mois dont l’indice n’est pas calculable ne porte pas de point.",
+        "computed": "C’est la valeur acquise rapportée au coût réel, sur les valeurs cumulées à la fin de chaque mois. Le coût réel est la somme des lignes de coût du périmètre suivi dont la date de pièce est antérieure ou égale à la date.",
+        "notion": "Les indices de coût et de délai"
+      },
+      "scheduleIndex": {
+        "reads": "L’indice de délai du projet et de chacune de ses mailles, un point à la fin de chaque mois et le dernier à la date de calcul, avec les seuils de vigilance et d’alerte. En dessous de 1, moins de travail a été fait que prévu à cette date ; un mois dont l’indice n’est pas calculable ne porte pas de point.",
+        "computed": "C’est la valeur acquise rapportée à la valeur planifiée à la même date, sur les valeurs cumulées à la fin de chaque mois. Il n’est pas calculable tant que la valeur planifiée est nulle.",
+        "notion": "Les indices de coût et de délai"
+      },
+      "earnedValue": {
+        "reads": "Trois courbes cumulées : la valeur planifiée, prolongée jusqu’à la fin de la référence, la valeur acquise et le coût réel, jusqu’à la date de calcul. Une valeur acquise sous la valeur planifiée dit un retard ; sous le coût réel, un dépassement.",
+        "computed": "La valeur acquise à une date est la somme des montants budgétés des lignes portées par les tâches terminées à cette date, hors lignes de provision ; la valeur planifiée suit les dates de la référence ; le coût réel suit les dates de pièce.",
+        "notion": "La valeur acquise"
+      },
+      "costCurve": {
+        "reads": "La courbe en S : le budget de référence cumulé selon les dates de la référence, le coût réel cumulé jusqu’à la date de calcul, puis la projection du chef de projet, qui part de ce point. Une marche du budget est un avenant contractualisé.",
+        "computed": "Le budget de référence cumule les montants budgétés des lignes à la date de la référence ; le coût réel, les lignes de coût à leur date de pièce ; la projection du chef de projet ajoute au coût réel le reste à engager. Décalée, la courbe compte chaque montant à sa date de paiement.",
+        "notion": "Le budget de référence"
+      },
+      "milestones": {
+        "reads": "Pour chaque jalon inscrit au suivi, la date que prévoyait chaque révision marquée, en fonction de la date de marquage de cette révision. Au-dessus de la diagonale des dates égales, le jalon est prévu plus tard ; la courbe s’arrête à la date de terminaison du jalon.",
+        "computed": "Chaque point est la date prévue du jalon dans une révision marquée, telle qu’elle l’a conservée : le jour courant n’en donne aucun. Un jalon qu’aucune révision marquée ne prévoit encore est présenté sans courbe."
+      }
     }
   },
   "workload": {

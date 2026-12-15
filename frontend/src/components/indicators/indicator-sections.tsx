@@ -27,6 +27,7 @@ import type { ChartProvenance } from "@/components/chart/chart";
 import { SectionCard } from "@/components/shell/section-card";
 import { buttonVariants } from "@/components/ui/button";
 
+import { ChartHelp, type HelpedChart } from "./chart-help";
 import { type CurveSeries, CurveSeriesChart } from "./curve-series-chart";
 import { type MilestoneTracking, MilestoneChart } from "./milestone-chart";
 
@@ -57,15 +58,26 @@ function addressWith(address: ScreenAddress, name: string, value: string | undef
  */
 function Section({
   title,
+  help,
   commands,
   children,
 }: {
   readonly title: string;
+  /** The chart of the section, whose help the card carries at the right of its title. */
+  readonly help: HelpedChart;
   readonly commands?: ReactNode;
   readonly children: ReactNode;
 }) {
   return (
-    <SectionCard title={title} commands={commands}>
+    <SectionCard
+      title={title}
+      commands={
+        <>
+          {commands}
+          <ChartHelp chart={help} title={title} />
+        </>
+      }
+    >
       <div className="flex min-w-0 flex-col gap-3">{children}</div>
     </SectionCard>
   );
@@ -141,7 +153,7 @@ export function MilestoneSection({
 }) {
   const t = useTranslations("projectIndicators");
   return (
-    <Section title={t("milestones.title")}>
+    <Section title={t("milestones.title")} help="milestones">
       {wholeProject ? <WholeProject>{t("wholeProject.milestones")}</WholeProject> : null}
       {tracking.milestones.length === 0 ? (
         <Said>{t("milestones.none")}</Said>
@@ -173,6 +185,7 @@ export function CostCurveSection({
   return (
     <Section
       title={t("title")}
+      help="costCurve"
       commands={
         isEmptyCurve(curves) && !shifted ? undefined : (
           <Link
@@ -209,7 +222,7 @@ export function EarnedValueSection({
 }) {
   const t = useTranslations("projectIndicators.earnedValue");
   return (
-    <Section title={t("title")}>
+    <Section title={t("title")} help="earnedValue">
       <CurveOrNothing curves={curves}>
         <CurveSeriesChart
           curves={curves}

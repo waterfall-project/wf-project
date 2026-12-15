@@ -1261,6 +1261,35 @@
     "provenance": {
       "subproject": "Subproject: {subproject}",
       "wholeProject": "Whole project, not restricted to the filtered subproject"
+    },
+    "help": {
+      "button": "Help for the chart: {chart}",
+      "tooltip": "What this chart shows and how it is computed.",
+      "notion": "To go further, the “{notion}” page of the help, in the help menu of the screen, notions section.",
+      "costIndex": {
+        "reads": "The cost index of the project and of each of its scopes, a point at the end of each month and the last at the date of calculation, with the watch and alert thresholds. Below 1, the work done cost more than promised; a month whose index cannot be computed carries no point.",
+        "computed": "It is the earned value divided by the actual cost, on the cumulative values at the end of each month. The actual cost is the sum of the cost lines of the tracked scope whose document date is on or before the date.",
+        "notion": "Cost and schedule indices"
+      },
+      "scheduleIndex": {
+        "reads": "The schedule index of the project and of each of its scopes, a point at the end of each month and the last at the date of calculation, with the watch and alert thresholds. Below 1, less work was done than planned at that date; a month whose index cannot be computed carries no point.",
+        "computed": "It is the earned value divided by the planned value at the same date, on the cumulative values at the end of each month. It cannot be computed while the planned value is zero.",
+        "notion": "Cost and schedule indices"
+      },
+      "earnedValue": {
+        "reads": "Three cumulative curves: the planned value, extended to the end of the baseline, the earned value and the actual cost, up to the date of calculation. An earned value under the planned value says a delay; under the actual cost, an overrun.",
+        "computed": "The earned value at a date is the sum of the budgeted amounts of the lines carried by the tasks finished at that date, provision lines left out; the planned value follows the dates of the baseline; the actual cost follows the document dates.",
+        "notion": "Earned value"
+      },
+      "costCurve": {
+        "reads": "The S-curve: the cumulative reference budget by the dates of the baseline, the cumulative actual cost up to the date of calculation, then the project manager’s projection, which starts from that point. A step of the budget is a contracted amendment.",
+        "computed": "The reference budget accumulates the budgeted amounts of the lines at the date of the baseline; the actual cost, the cost lines at their document date; the project manager’s projection adds the remaining to commit to the actual cost. Shifted, the curve counts each amount at its payment date.",
+        "notion": "Reference budget"
+      },
+      "milestones": {
+        "reads": "For each milestone tracked, the date that each marked revision forecast, against the marking date of that revision. Above the diagonal of equal dates, the milestone is forecast later; the curve stops at the date the milestone was completed.",
+        "computed": "Each point is the forecast date of the milestone in a marked revision, as it kept it: the current day gives none. A milestone that no marked revision forecasts yet is shown without a curve."
+      }
     }
   },
   "workload": {

@@ -301,7 +301,10 @@ function parametersOf(search: PageSearchParams): ScreenAddress["parameters"] {
 /** The version name of a revision: `null` for the one under way, `undefined` when unnamed. */
 type RevisionName = (revisionId: string) => string | null | undefined;
 
-/** What the screen shows below the cards of the indicators, each chart with its provenance. */
+/**
+ * What the screen shows below the cards of the indicators, each chart with its provenance: the
+ * curves of earned value, the cumulative costs, then the tracking of the milestones (US-4680).
+ */
 function Sections({
   reading,
   figures,
@@ -336,25 +339,25 @@ function Sections({
   });
   return (
     <>
+      {figures === undefined ? null : (
+        <>
+          <EarnedValueSection
+            curves={figures.earnedValue}
+            provenance={provenance(figures.earnedValue.context.revision_id, true)}
+          />
+          <CostCurveSection
+            curves={figures.costs}
+            address={address}
+            provenance={provenance(figures.costs.context.revision_id, true)}
+          />
+        </>
+      )}
       {milestones === undefined ? null : (
         <MilestoneSection
           tracking={milestones}
           provenance={provenance(milestones.context.revision_id, false)}
           wholeProject={filtered !== undefined}
         />
-      )}
-      {figures === undefined ? null : (
-        <>
-          <CostCurveSection
-            curves={figures.costs}
-            address={address}
-            provenance={provenance(figures.costs.context.revision_id, true)}
-          />
-          <EarnedValueSection
-            curves={figures.earnedValue}
-            provenance={provenance(figures.earnedValue.context.revision_id, true)}
-          />
-        </>
       )}
     </>
   );
