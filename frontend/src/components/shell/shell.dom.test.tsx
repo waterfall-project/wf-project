@@ -489,7 +489,9 @@ describe("the shell", () => {
       "data-state",
       "collapsed",
     );
-    const leaves = within(nav).getByRole("link", { name: "Plan de charge" }).closest("ul");
+    // Offered under the estimate and under the remaining to commit (US-4650): the first is the
+    // estimate's.
+    const leaves = within(nav).getAllByRole("link", { name: "Plan de charge" })[0]?.closest("ul");
     expect(leaves).toHaveAttribute("data-rail-hidden");
     expect(leaves?.parentElement).toBe(estimate.closest("li"));
   });
