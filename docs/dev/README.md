@@ -4042,15 +4042,16 @@ The chain is made of GitHub Actions workflows (`.github/workflows/`):
   `front-cache.yml` writes that cache and the pnpm store after each merge, on the branch whose
   caches the pull requests and the merge queue read: without it, they would find nothing.
   `back.yml` spreads the back likewise: one runner holds the lint, the types and the boundaries of
-  the core (`make check-back-static`), six each play a sixth of the tests, with their services
-  (`make check-back-tests`, `SHARD=1/6` to `SHARD=6/6`), and in the full tier a last one gathers
-  their coverage and holds it to its thresholds (`make coverage-back-merge`). A sixth is one test
-  in six in the order of their collection (`--shard`, `backend/tests/conftest.py`), rather than
-  whole files: the files that load the witness, the longest, are spread over all six. The witness
+  the core (`make check-back-static`), seven each play a seventh of the tests, with their services
+  (`make check-back-tests`, `SHARD=1/7` to `SHARD=7/7`), and in the full tier a last one gathers
+  their coverage and holds it to its thresholds (`make coverage-back-merge`). A seventh is one test
+  in seven in the order of their collection (`--shard`, `backend/tests/conftest.py`), rather than
+  whole files: the files that load the witness, the longest, are spread over all seven. The witness
   is loaded by the command once per part, into a template database that each test asking for it
   copies (`backend/tests/witness_template.py`, #4653, « A test against PostgreSQL »): the eight parts
   of 10 to 17 minutes, several of them frozen, went down to 6 to 10 minutes (runs 44945620214, then
-  44957647502), then the six parts 7 to 14 minutes (run 44958967745), each under 20 minutes.
+  44957647502), then the six parts 7 to 14 minutes (run 44958967745), each under 20 minutes. The
+  back has had seven parts since #6530 (`back.yml` gives the measure).
   `keycloak.yml` builds the image of Keycloak and puts it to the proof on the service platform, its
   realm applied (`make check-keycloak`), at both tiers: the `keycloak` family wakes on
   `deploy/keycloak/`, on the files of the platform that start it, on its tests, on all the code of
