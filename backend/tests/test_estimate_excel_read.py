@@ -61,8 +61,7 @@ from waterfall.platform.errors import UnprocessableError
 D = Decimal
 # XlsxWriter ships no stubs: the module is loaded as Any.
 xlsxwriter: Any = importlib.import_module("xlsxwriter")
-ROOT = Path(__file__).resolve().parents[2]
-PROTOTYPE = ROOT / "docs" / "spec" / "exemples" / "devis-prototype.xlsx"
+PROTOTYPE = Path(__file__).parent / "workbooks" / "devis-prototype.xlsx"
 HEADERS = [
     "Tâche",
     "Rôle ou catégorie",

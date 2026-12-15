@@ -56,6 +56,7 @@ from waterfall.core.estimate.entries import (
     without_held,
 )
 from waterfall.core.estimate.excel import reader
+from waterfall.core.estimate.excel.model import BASE_AMOUNT, REESTIMATED
 from waterfall.core.estimate.excel.writer import LINE_HEADERS
 from waterfall.core.estimate.importing import reference_of
 from waterfall.core.estimate.remaining.excel import layout
@@ -164,27 +165,38 @@ _EXPORT_FILLS = {
     reader.SUBPROJECT_HEADER: ExportHeader("subproject"),
 }
 # « Tâche », which the import places a line under, and « ID ligne », its lineage: no paste carries
-# them, the lines going below the active row. « Montant » is the base amount of the grid, « Montant
-# Waterfall » its re-estimated amount, both computed; the other headers are of computed columns the
-# grid has not.
+# them, the lines going below the active row. « Montant (année de réf.) » is the base amount of the
+# grid, « Montant réestimé » its re-estimated amount, both computed (« Montant » and « Montant
+# Waterfall » of the exports before US-4660 stay read); the other headers are of computed columns
+# the grid has not.
 _EXPORT_UNCARRIED = (reader.TASK_HEADER, reader.LINEAGE_HEADER)
 _EXPORT_COMPUTED = {
+    BASE_AMOUNT: ExportHeader("base_amount", "computed"),
+    REESTIMATED: ExportHeader("reestimated_amount", "computed"),
+}
+# The headers of the files exported before US-4660, which a block copied from one still carries.
+_EXPORT_LEGACY = {
     "Montant": ExportHeader("base_amount", "computed"),
     "Montant Waterfall": ExportHeader("reestimated_amount", "computed"),
 }
 
 
 # The headers of a tab of lines of the export « Reste à engager » a paste fills, and the column each
-# fills (US-4010): the import reads the same (``remaining.excel.reader``). « Budget », « Reste
-# précédent » and « Reste à engager » are the columns of the grid they stand for, computed.
+# fills (US-4010): the import reads the same (``remaining.excel.reader``). « Montant budgété »,
+# « Réestimé à la revue précédente » and « Reste à engager » are the columns of the grid they stand
+# for, computed (« Budget » and « Reste précédent » of the exports before US-4660 stay read).
 _REMAINING_FILLS = {
     reader.ROLE_OR_CATEGORY_HEADER: ExportHeader("resource_role", cell=ROLE_OR_CATEGORY),
     reader.LABEL_HEADER: ExportHeader("label"),
     DAYS_HEADER: ExportHeader("hours", cell=REMAINING_DAYS),
     DISBURSEMENT_HEADER: ExportHeader("unit_disbursement", cell=REMAINING_DISBURSEMENT),
+    layout.BUDGETED: ExportHeader("budgeted_amount", "computed"),
+    layout.PREVIOUS: ExportHeader("previous_reestimated_amount", "computed"),
+    "Reste à engager": ExportHeader("reestimated_amount", "computed"),
+}
+_REMAINING_LEGACY = {
     "Budget": ExportHeader("budgeted_amount", "computed"),
     "Reste précédent": ExportHeader("previous_reestimated_amount", "computed"),
-    "Reste à engager": ExportHeader("reestimated_amount", "computed"),
 }
 
 
@@ -194,20 +206,21 @@ def export_headers(grid: str) -> dict[str, ExportHeader]:
     The export writes them fixed and in French (WF-INTF-0180, annex B); a block copied from one is
     pasted as it is (US-3970): the columns the import reads fill their column, « Tâche » and « ID
     ligne » are not carried, the others are computed. The grid of the remaining to commit has the
-    headers of « Reste à engager » (US-4010), the estimate's those of the export of the estimate.
+    headers of « Reste à engager » (US-4010), the estimate's those of the export of the estimate;
+    both keep the headers of the exports before US-4660 (« Montant », « Budget »…), still pasted.
     """
     if grid == REMAINING_GRID:
         return {
             header: _REMAINING_FILLS.get(header)
             or ExportHeader(None, "not_carried" if header in _EXPORT_UNCARRIED else "computed")
             for header in layout.HEADERS
-        }
+        } | _REMAINING_LEGACY
     return {
         header: _EXPORT_FILLS.get(header)
         or _EXPORT_COMPUTED.get(header)
         or ExportHeader(None, "not_carried" if header in _EXPORT_UNCARRIED else "computed")
         for header in LINE_HEADERS
-    }
+    } | _EXPORT_LEGACY
 
 
 def _roles(pasted: CellsPasted) -> dict[UUID, UUID | None]:

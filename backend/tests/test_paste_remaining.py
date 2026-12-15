@@ -430,6 +430,30 @@ def test_the_headers_of_the_export_are_known_and_three_days_give_twenty_four_hou
     assert (wired["unit_disbursement"], wired["reestimated_amount"]) == ("250.00", "250.00")
 
 
+@pytest.mark.story("US-4660")
+@pytest.mark.requirement("WF-INTF-0120-A")
+@pytest.mark.parametrize(
+    ("budget", "previous"),
+    [
+        ("Montant budgété", "Réestimé à la revue précédente"),
+        ("Budget", "Reste précédent"),  # the headers of the exports before US-4660
+    ],
+)
+def test_the_headers_of_the_export_are_known_under_their_new_and_their_former_names(
+    review: Review, budget: str, previous: str
+) -> None:
+    tree = review.tree
+    supplies = line_named(tree, "Fournitures")
+    rows = [["Désignation", budget, previous, "Reste à engager"], ["Fournitures", "100", "2", "3"]]
+    plan = planned(tree, supplies, "label", rows, **REMAINING)
+    assert plan["columns"] == [
+        {"column": "label", "header": "Désignation"},
+        {"column": "budgeted_amount", "header": budget, "ignored": "computed"},
+        {"column": "previous_reestimated_amount", "header": previous, "ignored": "computed"},
+        {"column": "reestimated_amount", "header": "Reste à engager", "ignored": "computed"},
+    ]
+
+
 @pytest.mark.requirement("WF-INTF-0120-A")
 def test_days_on_a_line_other_than_labour_and_an_amount_on_a_labour_line_are_refused(
     review: Review,

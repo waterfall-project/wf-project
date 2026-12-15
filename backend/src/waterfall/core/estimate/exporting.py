@@ -17,7 +17,7 @@ writing nothing.
   the reference when it keeps none (marked before US-1500). A category is designated by its
   accounting code, not its technical code (WF-REF-0040, #2688). The rate of a category of labour is
   the one the revision is priced at (``held_rates``): its own, else the reference's for its year.
-- **The lines.** Each as the facet keeps it, in the order of the plan; « Montant Waterfall » is its
+- **The lines.** Each as the facet keeps it, in the order of the plan; « Montant réestimé » is its
   re-estimated amount, inflation included (WF-DEV-0050). The designation is the label stored, so
   that the import finds the line as it was; the role of a line of labour, the category of any
   other.
