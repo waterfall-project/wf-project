@@ -104,10 +104,8 @@ def listed_contributors(read: ContributorsRead) -> ContributorList:
                     "display_name": view.display_name,
                     "kind": view.kind,
                     "is_active": view.is_active,
-                    # The avatar of a contributor is read by US-4600; until then, none
-                    # (contract 1.6.0, US-4460/L3).
-                    "has_avatar": False,
-                    "avatar_version": 0,
+                    "has_avatar": view.has_avatar,
+                    "avatar_version": view.avatar_version,
                 }
             )
             for view in read.items

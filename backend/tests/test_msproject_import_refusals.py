@@ -188,7 +188,7 @@ def test_a_task_without_a_label_or_with_too_long_a_one_is_rejected_its_subtasks_
     )
     report = imported(api, stage, worker, content)
     assert report["rejected"] == [
-        {"sheet": None, "row": 1, "code": "VALUE_REQUIRED", "params": {}},
+        {"sheet": None, "row": 1, "code": "VALUE_REQUIRED", "params": {"column": "label"}},
         {
             "sheet": None,
             "row": 3,

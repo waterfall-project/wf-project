@@ -79,7 +79,7 @@ def test_the_nodes_that_exist_are_ranked_in_the_order_they_were_read_in_and_the_
     with empty_engine.begin() as connection:
         connection.execute(insert(OrgNode), roots)
         connection.execute(insert(OrgNode), children)
-    upgrade(empty_engine)
+    upgrade(empty_engine, "0074")
     assert version(empty_engine) == "0074"
     ranked = ranks(empty_engine)
     for rows in (roots, children):

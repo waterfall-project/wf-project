@@ -224,7 +224,13 @@ def test_a_change_to_an_account_that_does_not_exist_is_a_missing_object(session:
 def test_the_label_of_an_account_says_whether_it_may_sign_in(session: Session) -> None:
     account = born(session)
     assert read_account_label(session, account.id) == interface.AccountLabel(
-        account.id, "Martin", "Claire", "claire.martin@example.org", is_active=True
+        account.id,
+        "Martin",
+        "Claire",
+        "claire.martin@example.org",
+        is_active=True,
+        has_avatar=False,
+        avatar_version=0,
     )
     session.execute(text("UPDATE user_account SET state = 'deactivated'"))
     session.expire_all()
