@@ -2702,10 +2702,11 @@ numérotées par leur place parmi les nœuds montrés — l'API les rend dans l'
 aucun n'est sans numéro, quels que soient les filtres. Avant ou après un frère, le nœud prend le
 parent de ce frère et se place d'après les frères de l'arbre lu entier (`after_org_node_id`, nul en
 tête), les nœuds déplacés quittant leur place ; une place qui laisse les frères comme ils sont n'est
-pas offerte. Jamais sous un nœud désactivé, sous le nœud lui-même ou l'un de ses descendants : la
-règle est écrite une fois, `mayTake`, que `parentsFor` appelle. Les sélecteurs de nœud gardent
-l'ordre de `listOrgNodes`, sans le retrier. Chaque nœud d'une sélection s'écrit par `updateOrgNode`, l'un après l'autre, le
-premier refus arrêtant les autres ; la grille est relue dès qu'un a été écrit.
+pas offerte. Jamais sous un nœud désactivé — l'état du parent ne comptant, comme au service, que
+pour un nœud qui change de parent —, sous le nœud lui-même ou l'un de ses descendants : la règle
+est écrite une fois, `mayTake`, que `parentsFor` appelle. Les sélecteurs de nœud gardent l'ordre de
+`listOrgNodes`, sans le retrier. Chaque nœud d'une sélection s'écrit par `updateOrgNode`, l'un après
+l'autre, le premier refus arrêtant les autres ; la grille est relue dès qu'un a été écrit.
 Une création passe par un dialogue qui la nomme, et nomme la ligne sous laquelle il agit
 (libellé ; pour une ligne, catégorie et quantité, que le contrat exige), `createNode` et
 `deleteNode` sont les actions de `src/api/actions/nodes.ts`. Une création désigne sa place par le

@@ -397,6 +397,15 @@ describe("the screens of the portfolio", () => {
     );
   });
 
+  it("offers the nodes of the workload in the rank the reference gives them, not sorted again by label [WF-REF-0070-A] [US-4590]", async () => {
+    server.answers = { ...server.answers, "GET /reference/org-nodes": "org_nodes_ranked" };
+    const markup = await render(WorkloadPage, {});
+    const at = (code: string) => markup.indexOf(`${code} · `);
+    expect(at("DT")).toBeLessThan(at("ACHATS"));
+    expect(at("ACHATS")).toBeLessThan(at("BE-ELEC"));
+    expect(at("BE-ELEC")).toBeLessThan(at("AT-CABL"));
+  });
+
   it("shows the threshold of under-load the server retained when the address names none", async () => {
     const markup = await render(WorkloadPage);
     expect(queryOf("GET /portfolio/workload")).toEqual({});

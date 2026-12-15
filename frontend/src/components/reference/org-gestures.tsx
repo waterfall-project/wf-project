@@ -18,7 +18,7 @@
 
 import { ArrowDownToLine, ArrowUpToLine, CornerDownRight, CornerUpLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 
 import {
   characterOfCode,
@@ -53,6 +53,7 @@ import type { Choice, ReferenceObject } from "./kinds";
 import {
   type Beside,
   besideFor,
+  familyOf,
   mayPlace,
   mayTake,
   notRoots,
@@ -248,6 +249,8 @@ export function useOrgGestures(
   // Whether a write of the last gesture was made: a gesture on several nodes refused at the second
   // leaves the first moved, and the grid, read anew, must show it.
   const written = useRef(false);
+  // The family of the tree, gathered once for each tree read, not at each hover of a drag.
+  const family = useMemo(() => familyOf(tree), [tree]);
   /**
    * Write the move of nodes under a parent — none for the root — or beside a node, one
    * `updateOrgNode` each: the first after the sibling the place names, each next after the one
@@ -333,7 +336,7 @@ export function useOrgGestures(
     opening: number | undefined,
     cell: HTMLElement | undefined,
   ): "sent" | undefined => {
-    const placed = mayPlace(tree, moved, beside, place);
+    const placed = mayPlace(tree, moved, beside, place, family);
     if (placed === undefined) {
       return undefined;
     }
@@ -435,7 +438,7 @@ export function useOrgGestures(
             accepts: (rows, target, place) =>
               place === "into"
                 ? mayTake(tree, rows, { id: target.org_node_id, active: target.is_active })
-                : mayPlace(tree, rows, { id: target.org_node_id }, place) !== undefined,
+                : mayPlace(tree, rows, { id: target.org_node_id }, place, family) !== undefined,
             drop: (rows, target, place, cell, tools) => {
               if (place !== "into") {
                 return put(

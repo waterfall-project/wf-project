@@ -16,9 +16,8 @@ import {
 } from "./org-moves";
 import type { OrgNode } from "./resource-grids";
 
-// Where a node of the organisation may go (US-3710, US-4590, WF-REF-0070-A), on the tree read
-// with its
-// deactivated nodes: DT, under it BE-AUTO (deactivated, with CEL-ROBOT below), BE-ELEC (with
+// Where a node of the organisation may go (US-3710, US-4590, WF-REF-0070-A), on the tree read with
+// its deactivated nodes: DT, under it BE-AUTO (deactivated, with CEL-ROBOT below), BE-ELEC (with
 // AT-CABL below) and ACHATS.
 const tree = example("org_nodes_with_inactive") as OrgNode[];
 const choices: Choice[] = tree.map((node) => ({
@@ -141,6 +140,22 @@ describe("where a node of the organisation may be put beside a sibling", () => {
     expect(placedBeside("before", "CEL-ROBOT", "ACHATS")).toBeUndefined();
     expect(mayPlace(choices, [], { id: nodeOf("DT").org_node_id }, "after")).toBeUndefined();
     expect(mayPlace(choices, [nodeOf("ACHATS")], { id: "unknown" }, "after")).toBeUndefined();
+  });
+
+  it("judges the state of the parent only for a node that changes parent, as the service does [WF-REF-0070-A] [US-4590]", () => {
+    // A second cell under BE-AUTO, deactivated: the cells may be reordered there, none may come in.
+    const robot = nodeOf("CEL-ROBOT");
+    const twin: Choice = {
+      id: "twin",
+      code: "CEL-TWIN",
+      label: "Cellule jumelle",
+      level: robot.level,
+      active: true,
+    };
+    const at = choices.findIndex((node) => node.id === robot.org_node_id) + 1;
+    const wider = [...choices.slice(0, at), twin, ...choices.slice(at)];
+    expect(mayPlace(wider, [robot], { id: "twin" }, "after")?.parent).toBe(robot.parent_id);
+    expect(mayPlace(wider, [nodeOf("ACHATS")], { id: "twin" }, "after")).toBeUndefined();
   });
 
   it("lists the nodes a node may be put beside, in the order of the tree [WF-REF-0070-A] [US-4590]", () => {

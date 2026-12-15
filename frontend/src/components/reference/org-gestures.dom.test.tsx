@@ -21,8 +21,8 @@ import { type NodeOffered, OrgNodeList } from "./resource-lists";
 
 // The gestures of the tree of the organisation (US-3710, US-4590): under a node, before or after a
 // node, to the root, each written by `updateOrgNode`, the node whole. The adapter is driven through
-// a row and its menu, as the
-// engine's own tests do (`gesture-engine.dom.test.tsx`), and proven in the grid of the nodes.
+// a row and its menu, as the engine's own tests do (`gesture-engine.dom.test.tsx`), and proven in
+// the grid of the nodes.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 const refresh = vi.hoisted(() => vi.fn());
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
@@ -482,6 +482,20 @@ describe("the gestures of the organisation", () => {
       `Déplacement refusé à « ${PURCHASING.label} » :`,
     );
     expect(router.refresh).not.toHaveBeenCalled();
+  });
+
+  it("says several nodes dropped before a node, the first named and the others counted, in the singular for one [WF-REF-0070-A] [US-4590]", async () => {
+    serve();
+    show(CABLING);
+    act(() => {
+      given.commands?.drag?.drop([CABLING, PURCHASING], DIRECTION, "before");
+    });
+    await waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledOnce();
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      `« ${CABLING.label} » et un autre nœud placés avant « ${DIRECTION.label} ».`,
+    );
   });
 
   it("moves several nodes under one, one write each in the order of the rows, and says so once [WF-REF-0070-A]", async () => {
