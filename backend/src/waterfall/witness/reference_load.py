@@ -321,6 +321,9 @@ def placed_by_label(session: Session, nodes: Sequence[DrawnNode]) -> list[NodeWr
     every = NodeFilters(states=frozenset({True, False}))
     for view in list_nodes(session, every, may_change=False):
         held.setdefault(view.parent_id, []).append((view.label, view.node_id))
+    for siblings in held.values():
+        # list_nodes reads by rank, which bisect does not follow: order by (label, id) first.
+        siblings.sort()
     writes: list[NodeWrite] = []
     for node in nodes:
         siblings = held.setdefault(node.parent_id, [])

@@ -277,3 +277,18 @@ def test_the_nodes_the_reference_set_draws_are_placed_among_the_witness_s_by_lab
         "Zone",
         "Direction zinc",
     ]
+
+
+@pytest.mark.story("US-4590")
+def test_the_reference_set_is_placed_by_label_among_nodes_already_reordered(
+    database: Database,
+) -> None:
+    # [US-4590] the nodes the platform holds read by rank, here against the order of their
+    # labels: the place of a node drawn follows the order of the labels, not that of the ranks.
+    act = Act(None, DAY)
+    with database.transaction() as session:
+        last = create_node(session, NodeWrite("Z", "Zeta"), act).node_id
+        create_node(session, NodeWrite("A", "Alpha", None, last, after_given=True), act)
+        drawn = [DrawnNode(uuid4(), "ZZ", "Zetb", None)]
+        writes = placed_by_label(session, drawn)
+    assert writes[0].after_node_id == last
