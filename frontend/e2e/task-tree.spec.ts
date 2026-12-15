@@ -117,7 +117,7 @@ test("leads from the planning to its task tree, read only, its depth in the addr
     }
   }
   // The image is asked from the head, at the level shown: a task of the shell, followed.
-  await page.getByRole("button", { name: "Exporter l’image de l’arborescence de tâches" }).click();
+  await page.getByRole("button", { name: "Exporter en PNG" }).click();
   await page.getByRole("button", { name: /^Tâches et messages\s:/ }).click();
   const tasks = page
     .getByRole("dialog", { name: "Tâches et messages" })

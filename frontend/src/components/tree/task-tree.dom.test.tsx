@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { NodeList } from "@/components/grid/nodes";
 import { expectAccessible } from "@/test/axe";
@@ -49,6 +49,34 @@ describe("the task tree drawn", () => {
     // The first level is laid side by side, the deeper ones down.
     expect(lot.parentElement).toHaveClass("flex");
     expect(within(lot).getByRole("group")).not.toHaveClass("flex");
+  });
+
+  it("centres the root over a first level that never wraps, and joins the levels by strokes [WF-PLA-0120-A]", () => {
+    renderTree();
+    const root = item(new RegExp(`^${PROJECT}`));
+    expect(root).toHaveClass("items-center");
+    const row = within(root).getAllByRole("group").at(0) ?? root;
+    expect(row).toHaveClass("flex-nowrap");
+    expect(row).not.toHaveClass("flex-wrap");
+    // The link from the root to the row, and the elbow to a deeper box, are CSS strokes.
+    expect(row.className).toContain("before:border-l");
+    expect(item(/^14 Retard de livraison/).className).toContain("before:border-b");
+  });
+
+  it("scrolls horizontally in its frame, and brings the task that takes the focus into view [WF-PLA-0120-A]", async () => {
+    renderTree();
+    const tree = screen.getByRole("tree", { name: "Arborescence" });
+    expect(tree).toHaveClass("overflow-x-auto");
+    const scroll = vi
+      .spyOn(Element.prototype, "scrollIntoView")
+      .mockImplementation(() => undefined);
+    try {
+      await userEvent.tab();
+      await userEvent.keyboard("{ArrowRight}");
+      expect(scroll.mock.contexts).toContain(item(/^1 Études/));
+    } finally {
+      scroll.mockRestore();
+    }
   });
 
   it("is one stop of the tabulation, whose arrows go through the items as in any tree, and change nothing", async () => {
