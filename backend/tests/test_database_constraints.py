@@ -865,6 +865,8 @@ REFUSALS: list[tuple[type[Base], dict[str, object], str]] = [
     (OrgNode, {"label": " "}, "ck_org_node_label_not_blank"),
     (OrgNode, {"parent_id": uuid4()}, "fk_org_node_parent_id_org_node"),
     (OrgNode, {"id": SELF, "parent_id": SELF}, "ck_org_node_not_its_own_parent"),
+    (OrgNode, {"rank": 1}, "uq_org_node_parent_id"),
+    (OrgNode, {"rank": 0}, "ck_org_node_rank_positive"),
     (Calendar, {"label": "Pris"}, "uq_calendar_label"),
     (Calendar, {"label": ""}, "ck_calendar_label_length"),
     (Calendar, {"label": "x" * 201}, "ck_calendar_label_length"),

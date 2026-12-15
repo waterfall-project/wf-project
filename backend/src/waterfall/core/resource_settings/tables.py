@@ -22,6 +22,7 @@ from sqlalchemy import (
     Numeric,
     SmallInteger,
     Text,
+    UniqueConstraint,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -61,13 +62,26 @@ class Audited(Base):
 
 
 class OrgNode(Audited):
-    """A node of the tree of the organisation (WF-REF-0070); a root has no parent."""
+    """A node of the tree of the organisation (WF-REF-0070); a root has no parent.
+
+    Its place among its siblings — the roots among themselves — is its ``rank``, positive and
+    unique under its parent, the roots included (``NULLS NOT DISTINCT``), checked at the end of the
+    statement so that one statement shifts the siblings a node is placed before (US-4590).
+    """
 
     __tablename__ = "org_node"
     __table_args__ = (
         *bounded("code", CODE_LENGTH),
         *bounded("label", LABEL_LENGTH),
         CheckConstraint("parent_id <> id", name="not_its_own_parent"),
+        CheckConstraint("rank >= 1", name="rank_positive"),
+        UniqueConstraint(
+            "parent_id",
+            "rank",
+            postgresql_nulls_not_distinct=True,
+            deferrable=True,
+            initially="IMMEDIATE",
+        ),
         counted(),
     )
 
@@ -77,6 +91,7 @@ class OrgNode(Audited):
     parent_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("org_node.id", ondelete="RESTRICT"), index=True
     )
+    rank: Mapped[int] = mapped_column(Integer)
     is_active: Mapped[bool]
 
 
