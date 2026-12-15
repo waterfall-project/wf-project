@@ -523,6 +523,12 @@ Toutes de l'auteur, au cadrage du 2026-12-11, sauf mention.
   2026-11-24, 2026-12-07), reprises telles quelles.
 - **#5526 sans sens nouveau** : `removed` existe dans `ImportDifference.change` ; constaté au
   cadrage, contre la proposition de l'issue.
+- **Une image figée garde ses valeurs, pas leur écriture** (décision de l'auteur du 2026-12-15,
+  question d'US-4470/L1, #6249) : `revision_role.headcount` passe en `numeric(12, 2)` comme
+  `resource_role`, et `1` s'y écrit `1.00` ; l'API le sert normalisé, donc inchangé. Le test des
+  révisions marquées de `test_earlier_backup.py` compare la valeur décimale de chaque nombre.
+  Écarté : laisser `revision_role` sans précision, contre la conception, pour garder une écriture
+  que rien ne lit.
 
 ---
 
