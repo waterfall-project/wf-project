@@ -7,19 +7,21 @@ middleware does, ASCII digits alone (US-4480, #6491). h11 and httptools refuse s
 the application sees it, so the requests are built at the level of the application.
 """
 
-from typing import TYPE_CHECKING, Annotated
+from typing import TYPE_CHECKING, Annotated, Any, cast
 
 import anyio
 import pytest
+import yaml
 from avatar_images import PNG
 from fastapi import Depends, FastAPI
 from starlette.requests import Request
 from starlette.responses import JSONResponse
+from support import CONTRACT
 
 from waterfall.api import imports
 from waterfall.api.avatars import avatar_bound, received_avatar
 from waterfall.api.imports import Sent, sent_file
-from waterfall.api.middleware import BodyBoundMiddleware, CorrelationMiddleware
+from waterfall.api.middleware import DEPOSITS, BodyBoundMiddleware, CorrelationMiddleware
 from waterfall.api.problems import install_problem_handlers
 from waterfall.api.uploads import LARGEST_PART, received_part
 from waterfall.platform.errors import BadRequestError
@@ -29,11 +31,39 @@ if TYPE_CHECKING:
 
 
 AVATAR_BOUND = 1024
-AVATAR = ("PUT", "/api/v1/me/avatar", "image/png")
-IMPORT_FILE = ("POST", "/api/v1/file-uploads", "multipart/form-data; boundary=x")
-BACKUP_PART = ("PUT", "/api/v1/chunked-uploads/0b6f3c55-0000-4000-8000-000000000001/parts/1", "")
-WRITE = ("POST", "/api/v1/written", "application/json")
 NOT_A_NUMBER = b"\xb2"
+
+
+def _operation(operation_id: str) -> tuple[str, str]:
+    """Read the method and the path of an operation of the contract, under its version prefix.
+
+    The routes of the test are the contract's, never copied: a route that moves in the contract
+    moves here, and the middleware's ``DEPOSITS`` no longer matches it, which turns a test red.
+    """
+    prefix = CONTRACT.parent / "paths"
+    for file in sorted(prefix.glob("*.yaml")):
+        paths: dict[str, dict[str, Any]] = yaml.safe_load(file.read_text(encoding="utf-8"))
+        for path, item in paths.items():
+            for method, operation in item.items():
+                named = cast("dict[str, Any]", operation) if isinstance(operation, dict) else {}
+                if named.get("operationId") == operation_id:
+                    return method.upper(), f"/api/v1{path}"
+    raise LookupError(operation_id)
+
+
+AVATAR_OPERATION = _operation("putMyAvatar")
+IMPORT_OPERATION = _operation("uploadFile")
+PART_OPERATION = _operation("uploadChunk")
+AVATAR = (*AVATAR_OPERATION, "image/png")
+IMPORT_FILE = (*IMPORT_OPERATION, "multipart/form-data; boundary=x")
+BACKUP_PART = (
+    PART_OPERATION[0],
+    PART_OPERATION[1]
+    .replace("{chunked_upload_id}", "0b6f3c55-0000-4000-8000-000000000001")
+    .replace("{part_number}", "1"),
+    "",
+)
+WRITE = ("POST", "/api/v1/written", "application/json")
 
 
 def _application() -> FastAPI:
@@ -48,15 +78,15 @@ def _application() -> FastAPI:
     install_problem_handlers(app)
     app.dependency_overrides[avatar_bound] = lambda: AVATAR_BOUND
 
-    @app.put("/api/v1/me/avatar", status_code=204)
+    @app.put(AVATAR_OPERATION[1], status_code=204)
     async def avatar(_: Annotated[object, Depends(received_avatar)]) -> None:
         return None
 
-    @app.post("/api/v1/file-uploads")
+    @app.post(IMPORT_OPERATION[1])
     async def deposit(sent: Annotated[Sent, Depends(sent_file)]) -> JSONResponse:
         return JSONResponse({"length": len(sent.content)})
 
-    @app.put("/api/v1/chunked-uploads/{upload}/parts/{number}")
+    @app.put(PART_OPERATION[1])
     async def part(received: Annotated[bytes, Depends(received_part)]) -> JSONResponse:
         return JSONResponse({"length": len(received)})
 
@@ -185,3 +215,12 @@ def test_the_file_of_an_import_with_a_length_that_is_no_number_keeps_its_bound(
     monkeypatch.setattr(imports, "LARGEST_FILE", 10)
     monkeypatch.setattr(imports, "ENVELOPE", 0)
     assert _served(_application(), IMPORT_FILE, _form(b"x" * 500)) == 413
+
+
+@pytest.mark.requirement("WF-ARC-0110-A")
+def test_the_routes_of_the_test_are_the_deposits_the_middleware_lets_through_unbounded() -> None:
+    # [US-4520b] The deposits the test serves are the contract's; the middleware's DEPOSITS must
+    # match every one of them (#6512), and no other route of the test.
+    for method, path, _ in (AVATAR, IMPORT_FILE, BACKUP_PART):
+        assert DEPOSITS.fullmatch(f"{method} {path}"), (method, path)
+    assert not DEPOSITS.fullmatch(f"{WRITE[0]} {WRITE[1]}")

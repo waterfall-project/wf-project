@@ -809,24 +809,67 @@ def _discriminated_unions() -> dict[str, set[str]]:
     return unions
 
 
-def _holders(node: Any, name: str, holder: str | None = None) -> Iterator[str]:
-    """Name the properties that refer to a schema, wherever they stand."""
+def _holders(
+    node: Any, name: str, holder: str | None = None, depth: int = 0
+) -> Iterator[tuple[str, int]]:
+    """Name the properties that refer to a schema, wherever they stand, with their depth.
+
+    The depth counts the ``properties`` a holder stands under: 1 is a property of the body itself.
+    """
     if isinstance(node, dict):
         members = cast("dict[str, Any]", node)
         reference = members.get("$ref", "")
         if isinstance(reference, str) and reference.endswith(f"#/{name}") and holder is not None:
-            yield holder
+            yield holder, depth
         for key, value in members.items():
             if key == "properties" and isinstance(value, dict):
                 properties = cast("dict[str, Any]", value)
                 for property_name, schema in properties.items():
-                    yield from _holders(schema, name, property_name)
+                    yield from _holders(schema, name, property_name, depth + 1)
             else:
-                yield from _holders(value, name, holder)
+                yield from _holders(value, name, holder, depth)
     elif isinstance(node, list):
         items = cast("list[Any]", node)
         for item in items:
-            yield from _holders(item, name, holder)
+            yield from _holders(item, name, holder, depth)
+
+
+def _referred_by_a_property(node: Any, name: str, *, under_property: bool = False) -> bool:
+    """Tell whether a property, at any depth, refers to a schema: the schema is no body then."""
+    if isinstance(node, dict):
+        members = cast("dict[str, Any]", node)
+        reference = members.get("$ref", "")
+        if isinstance(reference, str) and reference.endswith(f"#/{name}") and under_property:
+            return True
+        return any(
+            _referred_by_a_property(
+                value, name, under_property=under_property or key == "properties"
+            )
+            for key, value in members.items()
+        )
+    if isinstance(node, list):
+        items = cast("list[Any]", node)
+        return any(
+            _referred_by_a_property(item, name, under_property=under_property) for item in items
+        )
+    return False
+
+
+def _unions_out_of_reach(documents: list[dict[str, Any]], name: str) -> set[str]:
+    """Name the unions that stand below the top of a body, where ``_without_variant_tag`` is blind.
+
+    A union held by a property under another property, or by a schema that a property refers to,
+    is no property at the top of a body.
+    """
+    out: set[str] = set()
+    for document in documents:
+        for schema_name, schema in document.items():
+            for holder, depth in _holders(schema, name):
+                if depth > 1:
+                    out.add(f"{schema_name}.{holder}")
+                if any(_referred_by_a_property(other, schema_name) for other in documents):
+                    out.add(f"{schema_name}.{holder}")
+    return out
 
 
 @pytest.mark.requirement("WF-ARC-0110-A")
@@ -839,5 +882,22 @@ def test_the_table_of_variant_tags_covers_every_union_the_contract_discriminates
     assert set().union(*unions.values()) <= declared
     documents = _contract_documents()
     for name in unions:
-        holders = {holder for document in documents for holder in _holders(document, name)}
+        holders = {holder for document in documents for holder, _ in _holders(document, name)}
         assert holders <= set(VARIANT_TAGS), (name, holders)
+        assert not _unions_out_of_reach(documents, name), name
+
+
+@pytest.mark.requirement("WF-ARC-0110-A")
+def test_the_guard_of_variant_tags_fails_on_a_union_below_the_top_of_a_body() -> None:
+    # [US-4520b] A union under another property, or in a schema a property refers to, would give
+    # the pointer with the tag of its variant (#6513): the guard sees it, and fails.
+    union = {"$ref": "./x.yaml#/Fate"}
+    nested = {"Body": {"properties": {"a": {"properties": {"current_revision": union}}}}}
+    reached = {
+        "Body": {"properties": {"inner": {"$ref": "./x.yaml#/Inner"}}},
+        "Inner": {"properties": {"current_revision": union}},
+    }
+    top = {"Body": {"properties": {"current_revision": union}}}
+    assert _unions_out_of_reach([nested], "Fate") == {"Body.current_revision"}
+    assert _unions_out_of_reach([reached], "Fate") == {"Inner.current_revision"}
+    assert not _unions_out_of_reach([top], "Fate")

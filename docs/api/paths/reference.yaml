@@ -182,26 +182,27 @@
     description: >-
       It classifies the resource roles and carries no access right (WF-REF-0070). The nodes come in
       the order of the tree, depth first: each node followed by its descendants, the children of a
-      same parent — the roots among themselves too — in the order of their rank, the place each
-      was given among its siblings (`OrgNodeWrite.after_org_node_id`), and no longer by label;
-      each one states its depth (`level`). The nodes that existed before the rank keep the order
-      they were read in, by label compared in the order of the Unicode code points, then by
-      identifier: no tree changes its look (WF-REF-0070; #6259). A tree is neither sorted nor read
-      by pages: a page would cut a node off from its descendants. The search (`search`) covers the label and the code of the node
-      (WF-REF-0070); each column is filtered (WF-IHM-0060, WF-IHM-0130) — the code (`code`), the
-      depth (`level`, or its bounds `level_min` and `level_max`) and the state (`is_active`) —, and
-      the filters combine with it. They return the nodes retained and their ancestors, in the same
-      order, so that the tree reads without gaps; an ancestor returned for that reason alone may not
-      satisfy them. Each node carries the command that changes its state, available or not
-      (`available_commands`, WF-IHM-0090): reactivating a node whose parent is deactivated is
-      unavailable (WF-REF-0080). The nodes are read under the permission to consult the resource
-      settings (`resource_settings.read`, FBS-3.2, WF-ADM-0100): without it, 404, as for a tree that
-      did not exist, a session without a role included (WF-ADM-0110, WF-ADM-0020; author's decision
-      of 2026-11-18, #3349, #3960): a project screen read without it offers no choice of a node, the
-      roles carrying the consultation (#3961). The deactivated nodes (`include_inactive`,
-      `is_active` false) and any write fall under the permission to modify the resource settings
-      (`resource_settings.write`, WF-ADM-0100): without it, both are refused with 403
-      `PERMISSION_MISSING`, `params.missing_permission` naming it (WF-REF-0150; C-01, US-0702/L2).
+      same parent — the roots among themselves too — in the order of their rank, the place each was
+      given among its siblings (`OrgNodeWrite.after_org_node_id`), and no longer by label; each one
+      states its depth (`level`). The nodes that existed before the rank keep the order they were
+      read in, by label compared in the order of the Unicode code points, then by identifier: no
+      tree changes its look (WF-REF-0070; #6259). A tree is neither sorted nor read by pages: a page
+      would cut a node off from its descendants. The search (`search`) covers the label and the code
+      of the node (WF-REF-0070); each column is filtered (WF-IHM-0060, WF-IHM-0130) — the code
+      (`code`), the depth (`level`, or its bounds `level_min` and `level_max`) and the state
+      (`is_active`) —, and the filters combine with it. They return the nodes retained and their
+      ancestors, in the same order, so that the tree reads without gaps; an ancestor returned for
+      that reason alone may not satisfy them. Each node carries the command that changes its state,
+      available or not (`available_commands`, WF-IHM-0090): reactivating a node whose parent is
+      deactivated is unavailable (WF-REF-0080). The nodes are read under the permission to consult
+      the resource settings (`resource_settings.read`, FBS-3.2, WF-ADM-0100): without it, 404, as
+      for a tree that did not exist, a session without a role included (WF-ADM-0110, WF-ADM-0020;
+      author's decision of 2026-11-18, #3349, #3960): a project screen read without it offers no
+      choice of a node, the roles carrying the consultation (#3961). The deactivated nodes
+      (`include_inactive`, `is_active` false) and any write fall under the permission to modify the
+      resource settings (`resource_settings.write`, WF-ADM-0100): without it, both are refused with
+      403 `PERMISSION_MISSING`, `params.missing_permission` naming it (WF-REF-0150; C-01,
+      US-0702/L2).
     parameters:
       - $ref: ../components/parameters.yaml#/IncludeInactive
       - $ref: ../components/parameters.yaml#/Search

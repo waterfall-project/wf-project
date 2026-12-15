@@ -269,6 +269,23 @@ def test_a_schema_only_a_discriminator_mapping_names_is_not_dead(
     assert _sealed(tmp_path, monkeypatch, **changes) == []
 
 
+def test_a_schema_a_discriminator_mapping_names_bare_is_not_dead(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # CTB-14: OpenAPI admits `round: Round`, a bare name, read as a schema of the same file.
+    changes = {
+        "components/schemas/projects.yaml": CONTRACT["components/schemas/projects.yaml"]
+        + "Shape:\n  oneOf: []\n  discriminator:\n    propertyName: kind\n    mapping:\n"
+        "      round: Round\nRound:\n  type: object\n",
+        "paths/projects.yaml": CONTRACT["paths/projects.yaml"]
+        + "/b:\n  get:\n    responses:\n      '200':\n        description: ok\n"
+        "        content:\n          application/json:\n            schema: "
+        "{ $ref: ../components/schemas/projects.yaml#/Shape }\n",
+    }
+
+    assert _sealed(tmp_path, monkeypatch, **changes) == []
+
+
 def test_a_schema_no_discriminator_mapping_names_is_dead_still(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

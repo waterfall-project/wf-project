@@ -308,16 +308,16 @@ def test_a_rate_set_for_a_year_that_bears_none_is_born_at_lock_version_1(
     del stage
 
 
+@pytest.mark.usefixtures("database")
 def test_the_singletons_installed_by_the_bootstrap_are_born_at_lock_version_1(
-    owner: Engine, database: Database
+    owner: Engine,
 ) -> None:
     # [US-4560] the settings, the units of duration and the mapping of the actual costs are written
     # once by the bootstrap, not created by an operation of the contract (their writes, ``PUT``,
     # change a row that exists): the installation is what is read. Each answers 200 or 202 where it
-    # is written, and none is a creation of the contract. ``database`` is asked for what it does
-    # after the test, not for itself: it empties the database of the process of what ``owner``
-    # wrote, which the tests that follow on that process would find installed.
-    del database
+    # is written, and none is a creation of the contract. The ``database`` fixture is asked for what
+    # it does after the test, not for itself: it empties the database of the process of what
+    # ``owner`` wrote, which the tests that follow on that process would find installed.
     act = Act(None, utc_now())
     with Session(owner) as session, session.begin():
         install_reference_settings(session, "EUR", "Mairie", act)
