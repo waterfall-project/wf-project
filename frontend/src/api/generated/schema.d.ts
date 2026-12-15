@@ -3103,6 +3103,8 @@ export interface components {
             expected_lock_version?: components["schemas"]["LockVersion"];
             /** @description The unavailable component (`COMPONENT_UNAVAILABLE`, WF-EXP-0040). */
             component?: components["schemas"]["PlatformComponent"];
+            /** @description The bound a text, a list or an object exceeds, in characters or in elements: the one parameter of every `VALUE_TOO_LONG`, a field, a pasted or imported cell, a line of an import (`fields[].params`, `PasteRejection.params`, `ImportRejection.params`). */
+            max_length?: number;
             /** @description The direct subordinates of a summary task, from which it draws the value sent — its state, its dates —, in plan order (`SUMMARY_TASK_DERIVED`, WF-PLA-0040, WF-IHM-0030). */
             subordinate_node_ids?: components["schemas"]["Uuid"][];
             /** @description The labour categories without an hourly rate for the reference year of the revision, one by one, as `getMissingRates` lists them (`HOURLY_RATE_MISSING`, WF-DEV-0010). */
