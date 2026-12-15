@@ -2,7 +2,7 @@
 
 ## Ce que montre l’écran
 
-La section des [paramètres de coûts réels](FBS-3.5.md) : pour chacune des cinq colonnes que l’import des coûts réels lit, la liste des intitulés sous lesquels l’extraction de l’ERP la nomme, puis les **Colonnes conservées**, que Waterfall garde à titre d’information. Une barre dit les colonnes exigées qui n’ont pas d’intitulé, ou que la correspondance est complète. Elle garde son code, FBS-3.1.3, sous la fonction « Paramètres de coûts réels ».
+La section des [paramètres de coûts réels](FBS-3.5.md) : pour chacune des cinq colonnes que l’import des coûts réels lit, la liste des intitulés sous lesquels l’extraction de l’ERP la nomme, puis les **Colonnes conservées**, que Waterfall garde à titre d’information. Une barre dit les colonnes exigées qui n’ont pas d’intitulé, ou que la correspondance est complète. Pour la lire ou la régler, ouvrez « Paramètres de coûts réels » parmi les paramètres du menu : elle en est l’écran entier, et garde son code, FBS-3.1.3.
 
 ## Ses commandes
 
@@ -19,5 +19,4 @@ Aucune table : la barre des colonnes exigées sans intitulé est celle que le se
 
 ## Voir aussi
 
-- [Les paramètres de coûts réels](FBS-3.5.md), l’écran qui porte cette section ;
-- [l’import des coûts réels](FBS-4.3.4.md) et [les coûts réels d’un projet](FBS-4.7.md).
+- [L’import des coûts réels](FBS-4.3.4.md) et [les coûts réels d’un projet](FBS-4.7.md).

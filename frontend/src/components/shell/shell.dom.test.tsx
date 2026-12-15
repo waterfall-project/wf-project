@@ -480,7 +480,7 @@ describe("the shell", () => {
   });
 
   it("shows, in the rail, the function alone, marked current when the page is one of its leaves, and hides the list of its leaves", () => {
-    visit(`/projects/${PROJECT}/revisions/${REVISION}/workload`);
+    visit(`/projects/${PROJECT}/revisions/${REVISION}/workload`, "basis=reference_budget");
     shell({ sidebarOpen: false });
     const nav = screen.getByRole("navigation", { name: "Fonctions" });
     const estimate = within(nav).getByRole("link", { name: "Chiffrage et devis" });

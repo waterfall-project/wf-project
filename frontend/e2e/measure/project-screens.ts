@@ -24,6 +24,8 @@ import { armScreen, type Watched } from "./screen-watch";
 interface Screen {
   readonly step: string;
   readonly link: string;
+  /** The function whose item holds the link, when the menu offers it under more than one. */
+  readonly under?: string;
   readonly address: RegExp;
   readonly sections: readonly Watched[];
 }
@@ -32,6 +34,7 @@ interface Screen {
 const WORKLOAD: Screen = {
   step: "workload.from-planning",
   link: "Plan de charge",
+  under: "Chiffrage et devis",
   address: /\/workload(\?|$)/,
   sections: [
     { name: "Plan de charge du projet", chart: true, empty: "^Aucun rôle", windowed: true },
@@ -42,6 +45,7 @@ const WORKLOAD: Screen = {
 const SPENDING: Screen = {
   step: "spending.from-workload",
   link: "Projection de dépenses",
+  under: "Chiffrage et devis",
   address: /\/spending(\?|$)/,
   sections: [
     { name: "Projection de dépenses", chart: true, empty: "^Aucune nature", windowed: true },
@@ -76,16 +80,17 @@ export const INDICATORS_STEP = INDICATORS.step;
 const ARMED = "wfMeasureScreen";
 
 /** Open a screen of the project by the navigation, from the screen shown: from the click. */
-async function opened(page: Page, { sections, link, address }: Screen): Promise<Interval> {
+async function opened(page: Page, { sections, link, under, address }: Screen): Promise<Interval> {
   await forget(page);
   await page.evaluate(armScreen, { sections, address: address.source, armed: ARMED });
-  await page
-    .getByRole("navigation", { name: "Fonctions" })
-    .getByRole("link", { name: link, exact: true })
-    // The workload and the spending are offered under the estimate and under the remaining to
-    // commit (US-4650): the first, under the estimate, is the one measured.
-    .first()
-    .click();
+  // The workload and the spending are offered under the estimate and under the remaining to
+  // commit (US-4650): the one measured is found within the item of the estimate.
+  const nav = page.getByRole("navigation", { name: "Fonctions" });
+  const within =
+    under === undefined
+      ? nav
+      : nav.getByRole("link", { name: under, exact: true }).locator("xpath=ancestor::li[1]");
+  await within.getByRole("link", { name: link, exact: true }).click();
   const read = () =>
     page.evaluate((armed) => (window as unknown as Record<string, number | null>)[armed], ARMED);
   const names = sections.map(({ name }) => name).join(", ");

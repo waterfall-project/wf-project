@@ -239,6 +239,22 @@ export function linksRead(
 }
 
 /**
+ * The basis a leaf is also offered on, under the function it is a link of — `current_remaining` for
+ * the workload and the spending projection, under the remaining to commit —, or `undefined` for a
+ * leaf the menu offers once (US-4650).
+ */
+export function linkedBasisOf(code: string): FunctionLink["basis"] | undefined {
+  return functions()
+    .flatMap((fn) => fn.links ?? [])
+    .find((link) => link.code === code)?.basis;
+}
+
+/** The function a leaf is a link of — the remaining to commit for the workload — (US-4650). */
+export function linkOwnerOf(code: string): NavigationFunction | undefined {
+  return functions().find((fn) => (fn.links ?? []).some((link) => link.code === code));
+}
+
+/**
  * The function of the table of a code of the FBS — `FBS-3.5` — which the code names, a defect of
  * the table when there is none (see `missing`): for the screens that lead to a function that
  * shares its permission with another, where `functionOf` would find the first.

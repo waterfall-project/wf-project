@@ -51,10 +51,9 @@ import {
 } from "@/navigation/context";
 import {
   diagnosticGroups,
-  FUNCTION_GROUPS,
   type FunctionGroup,
-  type FunctionLink,
   functionHref,
+  linkedBasisOf,
   linksRead,
   type NavigationFunction,
   readableGroups,
@@ -62,7 +61,7 @@ import {
 } from "@/navigation/functions";
 import { HOME } from "@/navigation/home";
 
-import { onBasis } from "@/components/workload/workload-basis";
+import { askedBasis, estimateBasis, onBasis } from "@/components/workload/workload-basis";
 
 import {
   FUNCTION_ICONS,
@@ -72,6 +71,7 @@ import {
 } from "./function-display";
 import { BarLogo } from "./logo";
 import { ProjectSwitcher } from "./project-switcher";
+import { type ShownProject, useShownProject } from "./shown-project";
 
 /** What the navigation offers, and where it leads back to. */
 export interface NavigationProps {
@@ -172,32 +172,27 @@ interface Shown {
   /** The `basis` of the address: the base of the workload and the spending projection, or none. */
   readonly basis: string | null;
   readonly permissions: readonly components["schemas"]["PermissionCode"][];
+  /** The project the page reads in, as its screen handed it on, if it has. */
+  readonly project: ShownProject | undefined;
 }
-
-/**
- * The basis each leaf the menu also offers as a link is led to on, by its code: the workload and
- * the spending projection, on the remaining to commit, under the remaining (US-4650).
- */
-const LINKED_BASIS = new Map<string, FunctionLink["basis"]>(
-  FUNCTION_GROUPS.flatMap((group) => group.functions).flatMap((fn) =>
-    (fn.links ?? []).map((link) => [link.code, link.basis] as const),
-  ),
-);
 
 /**
  * Whether the page shown is the leaf an entry leads to: its path is, and so is its basis when the
  * leaf is also offered on one — the entry under the remaining is current on its basis, the leaf
- * under the estimate on any other, or none (US-4650).
+ * under the estimate on any other. The basis of the address is read as the screen reads it, an
+ * unknown one being the remaining; where the two entries lead to the same address — a project
+ * priced —, the entry under the remaining is the one current (US-4650).
  */
 function isShown(shown: Shown, code: string, href: string, basis: string | undefined): boolean {
   if (href.split("?")[0] !== shown.pathname) {
     return false;
   }
-  const linkedBasis = basis ?? LINKED_BASIS.get(code);
+  const linkedBasis = basis ?? linkedBasisOf(code);
   if (linkedBasis === undefined) {
     return true;
   }
-  return basis === undefined ? shown.basis !== linkedBasis : shown.basis === linkedBasis;
+  const asked = askedBasis(shown.basis);
+  return basis === undefined ? asked !== linkedBasis : asked === linkedBasis;
 }
 
 /**
@@ -231,7 +226,13 @@ function leafEntries(
         ];
   });
   const leaves = (fn.leaves ?? []).flatMap((leaf): Entry[] => {
-    const href = functionHref(leaf, context);
+    const plain = functionHref(leaf, context);
+    // A leaf the menu also offers under the remaining is opened on the basis the estimate gives it
+    // (`estimateBasis`), once the project it reads in is known; its address says it (US-4650).
+    const href =
+      shown.project === undefined || linkedBasisOf(leaf.code) === undefined
+        ? plain
+        : onBasis(plain, estimateBasis(shown.project));
     const icon = LEAF_ICON_OF.get(leaf.code);
     if (icon === undefined) {
       throw new Error(`the leaf ${leaf.code} has no icon`);
@@ -432,11 +433,13 @@ function NavigationGroups({ permissions, remembered }: NavigationProps) {
     context === undefined ? undefined : contextAddress(pathname, context),
     remembered,
   );
+  const shownProject = useShownProject(context?.projectId);
   const groups = permissions === "unreadable" ? diagnosticGroups() : readableGroups(permissions);
   const functions = groups.flatMap((group) => group.functions);
   const shown: Shown = {
     pathname,
     basis: search.get("basis"),
+    project: shownProject,
     permissions: permissions === "unreadable" ? [] : permissions,
   };
   const name: Naming = (fn) => t(fn.label satisfies NavigationFunction["label"]);

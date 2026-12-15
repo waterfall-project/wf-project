@@ -2,7 +2,7 @@
 
 ## What the screen shows
 
-The section of the [actual cost settings](FBS-3.5.md): for each of the five columns the actual cost import reads, the list of the labels under which the ERP extraction names it, then the **Kept columns**, which Waterfall keeps for information. A bar says the required columns that have no label, or that the mapping is complete. It keeps its code, FBS-3.1.3, under the function “Actual cost settings”.
+The section of the [actual cost settings](FBS-3.5.md): for each of the five columns the actual cost import reads, the list of the labels under which the ERP extraction names it, then the **Kept columns**, which Waterfall keeps for information. A bar says the required columns that have no label, or that the mapping is complete. To read or set it, open “Actual cost settings” among the settings of the menu: it is the whole screen, and keeps its code, FBS-3.1.3.
 
 ## Its commands
 
@@ -19,5 +19,4 @@ No table: the bar of the required columns without a label is the one the server 
 
 ## See also
 
-- [The actual cost settings](FBS-3.5.md), the screen that holds this section;
-- [the actual cost import](FBS-4.3.4.md) and [the actual costs of a project](FBS-4.7.md).
+- [The actual cost import](FBS-4.3.4.md) and [the actual costs of a project](FBS-4.7.md).

@@ -14,6 +14,7 @@ import { expectAccessible } from "@/test/axe";
 import { example } from "@/test/fixtures";
 
 import { Navigation } from "./navigation";
+import { ShowProject, ShownProjectProvider } from "./shown-project";
 
 // The address the browser shows, as the router of Next gives it to a client component.
 const address = vi.hoisted(() => ({ pathname: "/", search: new URLSearchParams() }));
@@ -34,6 +35,8 @@ const CONTEXT = `?subproject_id=${SUBPROJECT}&as_of=2026-05-31`;
 const PLATFORM_FUNCTIONS = 18;
 const SETTINGS_FUNCTIONS = 5;
 
+type Project = components["schemas"]["Project"];
+
 /** The permissions of a session of the contract. */
 function permissions(name: string) {
   return (example(name) as components["schemas"]["UserSelf"]).permissions;
@@ -49,15 +52,21 @@ function visit(pathname: string, search = "") {
 function navigation(
   session: string | components["schemas"]["PermissionCode"][] = "me",
   remembered?: string,
+  project?: Pick<Project, "state" | "reference_revision_id">,
 ) {
   return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
-      <SidebarProvider>
-        <Navigation
-          permissions={typeof session === "string" ? permissions(session) : session}
-          remembered={remembered}
-        />
-      </SidebarProvider>
+      <ShownProjectProvider>
+        {project === undefined ? null : (
+          <ShowProject project={{ project_id: PROJECT, label: "Projet", code: null, ...project }} />
+        )}
+        <SidebarProvider>
+          <Navigation
+            permissions={typeof session === "string" ? permissions(session) : session}
+            remembered={remembered}
+          />
+        </SidebarProvider>
+      </ShownProjectProvider>
     </NextIntlClientProvider>
   );
 }
@@ -328,7 +337,7 @@ describe("the navigation", () => {
   });
 
   it("marks current the leaf the page shows, and its function as the path that leads to it", async () => {
-    visit(`${IN_PROJECT}/workload`, CONTEXT);
+    visit(`${IN_PROJECT}/workload`, `${CONTEXT.slice(1)}&basis=reference_budget`);
     render(navigation());
     await openBlocks();
     expect(linkUnder("Chiffrage et devis", "Plan de charge")).toHaveAttribute(
@@ -392,6 +401,55 @@ describe("the navigation", () => {
       "aria-current",
       "true",
     );
+  });
+
+  it("opens the workload and the spending projection under the estimate on the basis the estimate gives, the reference budget of a project under way with a reference revision, and marks current the entry whose basis is the screen's [US-4650]", async () => {
+    visit(`${IN_PROJECT}/workload`, `${CONTEXT.slice(1)}&basis=reference_budget`);
+    render(navigation("me", undefined, { state: "in_progress", reference_revision_id: REVISION }));
+    await openBlocks();
+    const under = linkUnder("Chiffrage et devis", "Plan de charge");
+    expect(under).toHaveAttribute(
+      "href",
+      `${IN_PROJECT}/workload${CONTEXT}&basis=reference_budget`,
+    );
+    expect(under).toHaveAttribute("aria-current", "page");
+    expect(linkUnder("Chiffrage et devis", "Projection de dépenses")).toHaveAttribute(
+      "href",
+      `${IN_PROJECT}/spending${CONTEXT}&basis=reference_budget`,
+    );
+    const remaining = linkUnder("Estimation du reste à engager", "Plan de charge");
+    expect(remaining).toHaveAttribute(
+      "href",
+      `${IN_PROJECT}/workload${CONTEXT}&basis=current_remaining`,
+    );
+    expect(remaining).not.toHaveAttribute("aria-current");
+  });
+
+  it("opens the workload under the estimate on the remaining for a project in pricing, where the two entries lead to the same address and the one under the remaining is the one current [US-4650]", async () => {
+    visit(`${IN_PROJECT}/workload`, `${CONTEXT.slice(1)}&basis=current_remaining`);
+    render(navigation("me", undefined, { state: "pricing", reference_revision_id: null }));
+    await openBlocks();
+    const under = linkUnder("Chiffrage et devis", "Plan de charge");
+    expect(under).toHaveAttribute(
+      "href",
+      `${IN_PROJECT}/workload${CONTEXT}&basis=current_remaining`,
+    );
+    expect(under).not.toHaveAttribute("aria-current");
+    expect(linkUnder("Estimation du reste à engager", "Plan de charge")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("reads an unknown basis of the address as the screen does, the remaining, and marks the remaining's entry current [US-4650]", async () => {
+    visit(`${IN_PROJECT}/workload`, `${CONTEXT.slice(1)}&basis=xyz`);
+    render(navigation());
+    await openBlocks();
+    expect(linkUnder("Estimation du reste à engager", "Plan de charge")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(linkUnder("Chiffrage et devis", "Plan de charge")).not.toHaveAttribute("aria-current");
   });
 
   it("offers the settings of the actual costs among the settings, and the correspondence no more under the cost settings [US-4650]", async () => {

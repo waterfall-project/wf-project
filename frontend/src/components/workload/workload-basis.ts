@@ -15,6 +15,18 @@ type Project = components["schemas"]["Project"];
 /** The basis of a workload, as the contract names it. */
 type Basis = components["schemas"]["WorkloadPlan"]["basis"];
 
+/** The bases of a workload, as the contract names them. */
+const BASES: readonly Basis[] = ["reference_budget", "marked_remaining", "current_remaining"];
+
+/**
+ * The basis an address asks of the workload: the one it names, the remaining of the revision under
+ * way when it names none or one the contract does not know — what the screen reads, and what the
+ * menu and the breadcrumb follow (US-4650).
+ */
+export function askedBasis(named: string | null): Basis {
+  return BASES.find((basis) => basis === named) ?? "current_remaining";
+}
+
 /**
  * The address of the workload, opened on a basis: the parameter added to the context it carries.
  */

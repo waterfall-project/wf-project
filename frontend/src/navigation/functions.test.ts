@@ -19,6 +19,8 @@ import {
   functionOf,
   PLATFORM_FUNCTIONS,
   leafOf,
+  linkedBasisOf,
+  linkOwnerOf,
   linksRead,
   projectFunctionsRead,
   readableGroups,
@@ -205,6 +207,14 @@ describe("the links of the table", () => {
     ).toEqual(["FBS-4.4.4", "FBS-4.4.5"]);
     expect(linksRead(remaining, ["remaining.read"])).toEqual([]);
     expect(linksRead(functionOf("estimate"), ["estimate.read"])).toEqual([]);
+  });
+
+  it("tell, by the code of a leaf, the basis it is also offered on and the function it is a link of, none for a leaf offered once [US-4650]", () => {
+    expect(linkedBasisOf("FBS-4.4.4")).toBe("current_remaining");
+    expect(linkedBasisOf("FBS-4.4.5")).toBe("current_remaining");
+    expect(linkOwnerOf("FBS-4.4.4")?.code).toBe("FBS-4.5");
+    expect(linkedBasisOf("FBS-4.5.3")).toBeUndefined();
+    expect(linkOwnerOf("FBS-4.5.3")).toBeUndefined();
   });
 
   it("lead to a leaf whose own address is its function's, the basis alone telling the two entries apart [US-4650]", () => {

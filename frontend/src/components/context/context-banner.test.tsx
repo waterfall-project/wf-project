@@ -24,7 +24,7 @@ vi.mock("@/components/shell/shown-project", () => ({
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 
 describe("the banner of the reading context", () => {
-  it("hands the shell only what it shows of the project: its identifier, label, code and state", () => {
+  it("hands the shell only what it shows of the project: its identifier, label, code, state and reference revision", () => {
     const pathname = `/projects/${PROJECT}/lifecycle`;
     const context = readContext(pathname, new URLSearchParams());
     if (context === undefined) {
@@ -52,6 +52,7 @@ describe("the banner of the reading context", () => {
         label: "Modernisation du poste de commande",
         code: "PRJ-001",
         state: "in_progress",
+        reference_revision_id: project.reference_revision_id,
       },
     ]);
   });
