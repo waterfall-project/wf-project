@@ -15,8 +15,8 @@ import pytest
 from access_rows import role
 from avatar_images import JPEG, PNG
 from projects_support import scene as make_scene
-from test_contributors import read
 from support import wait_for_a_lock
+from test_contributors import read
 from test_users_personal import ME, installed, person, put
 
 from waterfall.core.users.interface import (

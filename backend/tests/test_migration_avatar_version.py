@@ -103,9 +103,7 @@ def test_the_filling_never_brings_back_to_1_a_version_the_code_after_it_already_
             update(UserAccount).where(UserAccount.id == advanced).values(avatar_version=5)
         )
         connection.execute(text(filling))
-        found = dict(
-            connection.execute(select(UserAccount.id, UserAccount.avatar_version)).all()
-        )
+        found = dict(connection.execute(select(UserAccount.id, UserAccount.avatar_version)).all())
     assert found == {advanced: 5, unfilled: 1}
 
 
