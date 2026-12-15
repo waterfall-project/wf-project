@@ -135,6 +135,8 @@ export function ExportMenu(props: ExportMenuProps) {
   };
   const [only] = formats;
   const single = formats.length === 1 && only !== undefined ? only : undefined;
+  const singleName = single === undefined ? "" : t(`enums.ExportKind.${single.kind}`);
+  const singleLabel = t("commands.exportMenu.nameOne", { format: singleName });
   const content = (
     <>
       <WaitingIcon waiting={waiting} icon={<FileDown aria-hidden="true" />} />
@@ -184,17 +186,15 @@ export function ExportMenu(props: ExportMenuProps) {
       ) : (
         // One format: no menu to open, the press asks it; the name and the tooltip say which.
         <CommandTooltip
-          label={t("commands.exportMenu.nameOne", { format: t(`enums.ExportKind.${single.kind}`) })}
-          help={t("commands.exportMenu.helpOne", { format: t(`enums.ExportKind.${single.kind}`) })}
+          label={singleLabel}
+          help={t("commands.exportMenu.helpOne", { format: singleName })}
           unavailable={single.offer.is_available ? undefined : unmet(single.offer)}
         >
           <Button
             type="button"
             variant="outline"
             size="sm"
-            aria-label={t("commands.exportMenu.nameOne", {
-              format: t(`enums.ExportKind.${single.kind}`),
-            })}
+            aria-label={singleLabel}
             {...waitingAttributes(waiting)}
             className={className}
             onClick={() => {

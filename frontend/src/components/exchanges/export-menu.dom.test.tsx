@@ -99,7 +99,10 @@ describe("the button « Exporter » of a grid [US-4260]", () => {
   it("offers in its menu the formats the service lists for the grid, and asks the one chosen for the structure read", async () => {
     const client = serve({ [EXPORT]: { example: "task_export_queued", status: 202 } });
     open("ms_project_schedule", example("revision") as Revision);
-    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
+    const trigger = screen.getByRole("button", { name: "Exporter" });
+    expect(trigger).toHaveAttribute("aria-haspopup", "menu");
+    await userEvent.click(trigger);
+    expect(screen.getAllByRole("menuitem")).toHaveLength(2);
     const items = screen.getAllByRole("menuitem").map((item) => item.textContent);
     expect(items).toEqual([
       CATALOGUES.fr.enums.ExportKind.ms_project_schedule,
@@ -193,7 +196,7 @@ describe("the button « Exporter » of a grid [US-4260]", () => {
 });
 
 describe("the button « Exporter » of one format asks it without a menu [US-4660]", () => {
-  it("asks the only format on the press, names it for the screen reader and in its tooltip, and keeps the menu from two formats [US-4660]", async () => {
+  it("asks the only format on the press, names it for the screen reader and in its tooltip [US-4660]", async () => {
     const client = serve({ [EXPORT]: { example: "task_export_queued", status: 202 } });
     open("estimate", example("revision") as Revision);
     const button = screen.getByRole("button", { name: ESTIMATE });

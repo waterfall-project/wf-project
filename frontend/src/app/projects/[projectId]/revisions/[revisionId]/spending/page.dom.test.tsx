@@ -96,7 +96,11 @@ describe("the button « Exporter » of the spending projection", () => {
       payment_delays: "true",
       subproject_id: SUBPROJECT,
     });
-    await userEvent.click(screen.getByRole("button", { name: /^Exporter : / }));
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: `Exporter : ${CATALOGUES.fr.enums.ExportKind.spending_detail}`,
+      }),
+    );
     await waitFor(() => {
       expect(exported()).toEqual([
         {
@@ -111,7 +115,11 @@ describe("the button « Exporter » of the spending projection", () => {
   it("asks the remaining of the revision under way, with no date of payment nor sub-project, by default", async () => {
     serve();
     await show();
-    await userEvent.click(screen.getByRole("button", { name: /^Exporter : / }));
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: `Exporter : ${CATALOGUES.fr.enums.ExportKind.spending_detail}`,
+      }),
+    );
     await waitFor(() => {
       expect(exported()).toEqual([
         { kind: "spending_detail", revision_id: REVISION, reading: { basis: "current_remaining" } },
