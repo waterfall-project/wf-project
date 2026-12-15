@@ -15,9 +15,11 @@ import {
   functionAt,
   FUNCTION_GROUPS,
   functionHref,
+  functionNamed,
   functionOf,
   PLATFORM_FUNCTIONS,
   leafOf,
+  linksRead,
   projectFunctionsRead,
   readableGroups,
 } from "./functions";
@@ -57,7 +59,7 @@ describe("the table of the functions", () => {
       "FBS-3",
       "FBS-4",
     ]);
-    const sizes = { "FBS-1": 6, "FBS-2": 7, "FBS-3": 4, "FBS-4": 9 };
+    const sizes = { "FBS-1": 6, "FBS-2": 7, "FBS-3": 5, "FBS-4": 9 };
     for (const group of FUNCTION_GROUPS) {
       const expected = Array.from(
         { length: sizes[group.code as keyof typeof sizes] },
@@ -68,9 +70,10 @@ describe("the table of the functions", () => {
   });
 
   it("lists as functions outside any project exactly those of the table", () => {
-    expect(PLATFORM_FUNCTIONS).toEqual(
-      FUNCTIONS.filter((fn) => fn.scope === "platform").map((fn) => fn.permission),
-    );
+    // FBS-3.5 reads with the permission of FBS-3.1: one name for the two.
+    expect(PLATFORM_FUNCTIONS).toEqual([
+      ...new Set(FUNCTIONS.filter((fn) => fn.scope === "platform").map((fn) => fn.permission)),
+    ]);
   });
 
   it("names each function and block by a key of both catalogues", () => {
@@ -105,6 +108,13 @@ describe("the table of the functions", () => {
         expect(fn.route, fn.code).toMatch(
           /^\/projects\/\[projectId\]\/revisions\/\[revisionId\]\/[a-z-]+$/,
         );
+      } else if (fn.code === "FBS-3.5") {
+        // The correspondence keeps its address, under the cost settings (US-4650).
+        expect([fn.code, fn.scope, fn.route]).toEqual([
+          fn.code,
+          "platform",
+          "/reference/costs/actual-cost-mapping",
+        ]);
       } else {
         expect([fn.code, fn.scope]).toEqual([fn.code, "platform"]);
         expect(fn.route, fn.code).toMatch(/^\/(admin|portfolio|reference)\/[a-z-]+$|^\/system$/);
@@ -116,9 +126,8 @@ describe("the table of the functions", () => {
 describe("the leaves of the table", () => {
   const leaves = FUNCTIONS.flatMap((fn) => (fn.leaves ?? []).map((leaf) => ({ fn, leaf })));
 
-  it("hold the correspondence of the actual costs of the cost settings (FBS-3.1.3), the timelines, the imports and exports and the task tree of the planning (FBS-4.3.1, FBS-4.3.4, FBS-4.3.5), the workload and the spending projection of the project, leaves of the estimate (FBS-4.4.4, FBS-4.4.5), and the Kanban of the remaining to commit (FBS-4.5.3)", () => {
+  it("hold the timelines, the imports and exports and the task tree of the planning (FBS-4.3.1, FBS-4.3.4, FBS-4.3.5), the workload and the spending projection of the project, leaves of the estimate (FBS-4.4.4, FBS-4.4.5), and the Kanban of the remaining to commit (FBS-4.5.3)", () => {
     expect(leaves.map(({ fn, leaf }) => [fn.code, leaf.code])).toEqual([
-      ["FBS-3.1", "FBS-3.1.3"],
       ["FBS-4.3", "FBS-4.3.1"],
       ["FBS-4.3", "FBS-4.3.4"],
       ["FBS-4.3", "FBS-4.3.5"],
@@ -126,7 +135,7 @@ describe("the leaves of the table", () => {
       ["FBS-4.4", "FBS-4.4.5"],
       ["FBS-4.5", "FBS-4.5.3"],
     ]);
-    expect(leafOf("FBS-3.1.3").route).toBe("/reference/costs/actual-cost-mapping");
+    expect(() => leafOf("FBS-3.1.3")).toThrow("the table of functions has no leaf FBS-3.1.3");
     expect(leafOf("FBS-4.5.3").route).toBe("/projects/[projectId]/revisions/[revisionId]/kanban");
     expect(leafOf("FBS-4.3.4").route).toBe(
       "/projects/[projectId]/revisions/[revisionId]/exchanges",
@@ -169,6 +178,43 @@ describe("the leaves of the table", () => {
   });
 });
 
+describe("the links of the table", () => {
+  it("name, under the remaining to commit, the workload and the spending projection on its basis, leaves of the estimate and no leaf of the remaining [US-4650]", () => {
+    const linked = FUNCTIONS.filter((fn) => fn.links !== undefined);
+    expect(linked.map((fn) => [fn.code, fn.links])).toEqual([
+      [
+        "FBS-4.5",
+        [
+          { code: "FBS-4.4.4", basis: "current_remaining" },
+          { code: "FBS-4.4.5", basis: "current_remaining" },
+        ],
+      ],
+    ]);
+    const remaining = functionOf("remaining");
+    expect((remaining.leaves ?? []).map((leaf) => leaf.code)).toEqual(["FBS-4.5.3"]);
+    for (const link of remaining.links ?? []) {
+      expect(leafOf(link.code).code.startsWith(`${remaining.code}.`)).toBe(false);
+      expect(LEAF_ICONS).toHaveProperty([link.code]);
+    }
+  });
+
+  it("are offered to who reads the leaf they lead to, the permission of the estimate, and to no one else [US-4650]", () => {
+    const remaining = functionOf("remaining");
+    expect(
+      linksRead(remaining, ["remaining.read", "estimate.read"]).map(({ leaf }) => leaf.code),
+    ).toEqual(["FBS-4.4.4", "FBS-4.4.5"]);
+    expect(linksRead(remaining, ["remaining.read"])).toEqual([]);
+    expect(linksRead(functionOf("estimate"), ["estimate.read"])).toEqual([]);
+  });
+
+  it("lead to a leaf whose own address is its function's, the basis alone telling the two entries apart [US-4650]", () => {
+    const [first] = functionOf("remaining").links ?? [];
+    expect(first && leafOf(first.code).route).toBe(
+      "/projects/[projectId]/revisions/[revisionId]/workload",
+    );
+  });
+});
+
 describe("the sections of the table", () => {
   const sections = FUNCTIONS.flatMap((fn) =>
     (fn.sections ?? []).map((section) => ({ fn, section })),
@@ -183,6 +229,7 @@ describe("the sections of the table", () => {
     ).toEqual([
       ["FBS-3.1", ["FBS-3.1.1", "FBS-3.1.2"]],
       ["FBS-3.2", ["FBS-3.2.1", "FBS-3.2.2", "FBS-3.2.3"]],
+      ["FBS-3.5", ["FBS-3.1.3"]],
       ["FBS-4.2", ["FBS-4.2.1", "FBS-4.2.2", "FBS-4.2.3", "FBS-4.2.4", "FBS-4.2.5"]],
       ["FBS-4.3", ["FBS-4.3.2", "FBS-4.3.3"]],
       ["FBS-4.4", ["FBS-4.4.1", "FBS-4.4.2", "FBS-4.4.3"]],
@@ -206,8 +253,14 @@ describe("the sections of the table", () => {
 
   it("are under the code of their function, and none is a leaf with a screen of its own", () => {
     const screens = new Set(FUNCTIONS.flatMap((fn) => (fn.leaves ?? []).map((leaf) => leaf.code)));
+    // A function moved under another keeps its code (§3.4.1): the correspondence, FBS-3.1.3, is a
+    // section of FBS-3.5.
+    const moved: Readonly<Record<string, string>> = { "FBS-3.1.3": "FBS-3.5" };
     for (const { fn, section } of sections) {
-      expect(section.code.startsWith(`${fn.code}.`), section.code).toBe(true);
+      expect(
+        moved[section.code] === fn.code || section.code.startsWith(`${fn.code}.`),
+        section.code,
+      ).toBe(true);
       expect(screens.has(section.code), section.code).toBe(false);
     }
   });
@@ -278,6 +331,16 @@ describe("the function of a permission", () => {
   it("is the function of the table that reads with it", () => {
     expect(functionOf("revisions").route).toBe("/projects/[projectId]/revisions");
     expect(functionOf("cost_settings").code).toBe("FBS-3.1");
+  });
+
+  it("is the first of two functions that read with the same permission, FBS-3.5 sharing that of FBS-3.1 [US-4650]", () => {
+    const sharing = FUNCTIONS.filter((fn) => fn.permission === "cost_settings");
+    expect(sharing.map((fn) => fn.code)).toEqual(["FBS-3.1", "FBS-3.5"]);
+    expect(functionNamed("FBS-3.5").route).toBe("/reference/costs/actual-cost-mapping");
+    expect(findScreen(["reference", "costs", "actual-cost-mapping"])?.fn.code).toBe("FBS-3.5");
+    expect(() => functionNamed("FBS-3.9")).toThrow(
+      "the table of functions has no function FBS-3.9",
+    );
   });
 
   it("is a defect of the table when no function reads with it", () => {

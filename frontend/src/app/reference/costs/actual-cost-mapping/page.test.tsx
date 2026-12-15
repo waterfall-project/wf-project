@@ -36,7 +36,7 @@ beforeEach(() => {
 describe("the page of the correspondence of the actual costs", () => {
   it("offers the form to a session that holds cost_settings.write, with no mock-up notice [WF-REF-0190-A]", async () => {
     const page = await rendered();
-    expect(page).toContain("Correspondance des coûts réels");
+    expect(page).toContain("Paramètres de coûts réels");
     expect(page).toContain('aria-label="Correspondance de l’extraction des coûts réels"');
     expect(page).toContain("Enregistrer la correspondance");
     expect(page).not.toContain('role="note"');

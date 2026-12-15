@@ -45,7 +45,9 @@ test("folded into a rail on the page of a leaf, the bar shows its function alone
   await page.goto(`/projects/${PROJECT}/revisions/${REVISION}/workload`);
   const bar = page.getByRole("banner");
   const nav = page.getByRole("navigation", { name: "Fonctions" });
-  const leaf = nav.getByRole("link", { name: "Plan de charge", exact: true });
+  // Offered under the estimate and under the remaining to commit (US-4650): the first is the
+  // estimate's, whose address the page is.
+  const leaf = nav.getByRole("link", { name: "Plan de charge", exact: true }).first();
   const parent = nav.getByRole("link", { name: "Chiffrage et devis", exact: true });
   await expect(leaf).toBeVisible();
   await setExpanded(bar.getByRole("button", { name: /la barre latérale$/ }), false);

@@ -538,7 +538,7 @@ seule la chronologie donne.
 
 ## US-4650 — Le menu offre le plan de charge et la projection de dépenses sous le reste à engager, et une entrée « Paramètres de coûts réels »
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — l'arbre des fonctions (§3.4.1), que l'issue `specification` de l'US amende
 - **opérations** : `getProject`, `getProjectWorkload`, `getProjectSpending`
 - **issue** : #6326

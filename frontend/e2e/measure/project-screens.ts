@@ -82,6 +82,9 @@ async function opened(page: Page, { sections, link, address }: Screen): Promise<
   await page
     .getByRole("navigation", { name: "Fonctions" })
     .getByRole("link", { name: link, exact: true })
+    // The workload and the spending are offered under the estimate and under the remaining to
+    // commit (US-4650): the first, under the estimate, is the one measured.
+    .first()
     .click();
   const read = () =>
     page.evaluate((armed) => (window as unknown as Record<string, number | null>)[armed], ARMED);

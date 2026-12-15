@@ -90,11 +90,10 @@ describe("the breadcrumb", () => {
     ]);
   });
 
-  it("sits a leaf of platform scope after its function, in its block, a link for a session that may read it [WF-REF-0190-A]", () => {
+  it("sits the settings of the actual costs, a function of the settings block, directly in the block, the correspondence being their section [WF-REF-0190-A, WF-INTF-0020-A]", () => {
     expect(steps("/reference/costs/actual-cost-mapping")).toEqual([
       { kind: "label", label: "functionGroups.applicationSettings" },
-      { kind: "label", label: "functions.costSettings", href: "/reference/costs" },
-      { kind: "label", label: "functions.actualCostMapping" },
+      { kind: "label", label: "functions.actualCostSettings" },
     ]);
   });
 
