@@ -118,7 +118,8 @@ describe("the help of a chart of the indicators", () => {
     const { container } = help("costCurve", "Cumulative costs");
     await expectAccessible(container);
     await user.click(screen.getByRole("button"));
-    await screen.findByRole("dialog");
-    await expectAccessible(document.body);
+    // The dialog alone: Radix, modal, hides the rest of the page and leaves its focus guards, which
+    // axe takes for hidden focusable elements; the browser audit plays the whole page.
+    await expectAccessible(await screen.findByRole("dialog"));
   });
 });

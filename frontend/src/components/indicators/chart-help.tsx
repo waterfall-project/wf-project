@@ -4,9 +4,10 @@
  * The help of a chart of the indicators (WF-IHM-0140, US-4680): a button in the header of its card
  * that opens a popover saying what the chart reads and how it is computed, after the definitions of
  * the specification (WF-IND-0030 to WF-IND-0130), and the notion of the online help that goes
- * deeper when there is one. The popover is the dialog of Radix: it opens and closes by the keyboard
- * (Enter, Space, Escape), gives the focus back to its button, and opens above the button, over the
- * header, not over the chart it describes. Its texts are in the catalogue, in each language.
+ * deeper when there is one. The popover is the dialog of Radix, modal as the harness of
+ * accessibility wants of a dialog (Tab stays in it): it opens and closes by the keyboard (Enter,
+ * Space, Escape), gives the focus back to its button, and opens above the button, over the header,
+ * not over the chart it describes. Its texts are in the catalogue, in each language.
  */
 "use client";
 
@@ -33,7 +34,7 @@ export function ChartHelp({
   const t = useTranslations("projectIndicators.help");
   const label = t("button", { chart: title });
   return (
-    <Popover>
+    <Popover modal>
       <CommandTooltip label={label} help={t("tooltip")}>
         <PopoverTrigger asChild>
           <Button type="button" variant="ghost" size="icon" className="size-7 shrink-0">
