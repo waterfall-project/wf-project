@@ -18,8 +18,10 @@ import type { Permission } from "@/session/request";
 
 import type { ImportOffers, MappingGap } from "./offers";
 
-/** The page of the correspondence of the extraction of the actual costs (FBS-3.5, whose section is
- * FBS-3.1.3). */
+/**
+ * The page of the settings of the actual costs (FBS-3.5), whose section is the correspondence of
+ * the extraction (FBS-3.1.3).
+ */
 const MAPPING_PAGE = functionNamed("FBS-3.5");
 
 /**
