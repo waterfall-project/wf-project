@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from xdist.workermanage import WorkerController
 
 BACK = Path(__file__).parent.parent
-PARTS = 6
+PARTS = 7
 WORKERS = 4
 # The seconds a collection of the real tests may take: some ten seconds on a workstation.
 COLLECTION_TIMEOUT = 180
@@ -197,7 +197,7 @@ def test_a_test_that_loads_the_witness_itself_is_heavy_marked_or_not() -> None:
 def test_the_parts_of_the_real_list_hold_every_test_once_and_place_the_heavy_ones(
     tmp_path: Path,
 ) -> None:
-    """Collect the real tests once, then cut the six parts and order each for four processes.
+    """Collect the real tests once, then cut the seven parts and order each for four processes.
 
     One part is run under pytest-xdist besides, by two processes: the order its first process
     computed, with the count the controller handed it, is the one computed here (#5155).
