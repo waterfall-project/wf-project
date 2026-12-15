@@ -19,8 +19,9 @@ import { useOrgGestures } from "./org-gestures";
 import { type OrgNode } from "./resource-grids";
 import { type NodeOffered, OrgNodeList } from "./resource-lists";
 
-// The gestures of the tree of the organisation (US-3710): under a node, to the root, each written
-// by `updateOrgNode`, the node whole. The adapter is driven through a row and its menu, as the
+// The gestures of the tree of the organisation (US-3710, US-4590): under a node, before or after a
+// node, to the root, each written by `updateOrgNode`, the node whole. The adapter is driven through
+// a row and its menu, as the
 // engine's own tests do (`gesture-engine.dom.test.tsx`), and proven in the grid of the nodes.
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 const refresh = vi.hoisted(() => vi.fn());
@@ -261,13 +262,11 @@ describe("the gestures of the organisation", () => {
     expect(router.refresh).not.toHaveBeenCalled();
   });
 
-  it("drops a node under a node by its handle, never beside one, under a deactivated node, itself or a descendant [WF-REF-0070-A]", async () => {
+  it("drops a node under a node by its handle, never under a deactivated node, itself or a descendant [WF-REF-0070-A]", async () => {
     const client = serve();
     show(ELECTRICITY);
     const drag = given.commands?.drag;
     expect(drag?.accepts([ELECTRICITY], PURCHASING, "into")).toBe(true);
-    expect(drag?.accepts([ELECTRICITY], PURCHASING, "before")).toBe(false);
-    expect(drag?.accepts([ELECTRICITY], PURCHASING, "after")).toBe(false);
     expect(drag?.accepts([ELECTRICITY], AUTOMATION, "into")).toBe(false);
     expect(drag?.accepts([ELECTRICITY], ELECTRICITY, "into")).toBe(false);
     expect(drag?.accepts([ELECTRICITY], CABLING, "into")).toBe(false);
@@ -281,6 +280,208 @@ describe("the gestures of the organisation", () => {
     expect(client.calls.map((call) => call.body)).toEqual([
       expect.objectContaining({ parent_id: PURCHASING.org_node_id, label: ELECTRICITY.label }),
     ]);
+  });
+
+  it("drops a node before or after a sibling by its handle, never beside itself, a descendant, or where it already is [WF-REF-0070-A] [US-4590]", () => {
+    show(ELECTRICITY);
+    const drag = given.commands?.drag;
+    // The direction holds BE-AUTO, BE-ELEC, ACHATS in that rank: the node stays where it is
+    // before ACHATS and after BE-AUTO.
+    expect(drag?.accepts([ELECTRICITY], PURCHASING, "before")).toBe(false);
+    expect(drag?.accepts([ELECTRICITY], AUTOMATION, "after")).toBe(false);
+    expect(drag?.accepts([ELECTRICITY], PURCHASING, "after")).toBe(true);
+    expect(drag?.accepts([ELECTRICITY], AUTOMATION, "before")).toBe(true);
+    expect(drag?.accepts([ELECTRICITY], ELECTRICITY, "before")).toBe(false);
+    expect(drag?.accepts([ELECTRICITY], CABLING, "after")).toBe(false);
+    // The beside of a root is the root, which a node leaves its parent for.
+    expect(drag?.accepts([ELECTRICITY], DIRECTION, "after")).toBe(true);
+  });
+
+  it("writes a node dropped before a sibling after the sibling that precedes it, the parent of the sibling and the version read [WF-REF-0070-A] [US-4590]", async () => {
+    const client = serve();
+    show(PURCHASING);
+    act(() => {
+      given.commands?.drag?.drop([PURCHASING], ELECTRICITY, "before");
+    });
+    await waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledOnce();
+    });
+    expect(writes(client)).toEqual([
+      {
+        route: NODE,
+        path: `/reference/org-nodes/${PURCHASING.org_node_id}`,
+        body: {
+          code: PURCHASING.code,
+          label: PURCHASING.label,
+          parent_id: DIRECTION.org_node_id,
+          after_org_node_id: AUTOMATION.org_node_id,
+          lock_version: PURCHASING.lock_version,
+        },
+      },
+    ]);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      `« ${PURCHASING.label} » placé avant « ${ELECTRICITY.label} ».`,
+    );
+  });
+
+  it("writes a node dropped before the first sibling at the head, with a null place [WF-REF-0070-A] [US-4590]", async () => {
+    const client = serve();
+    show(PURCHASING);
+    act(() => {
+      given.commands?.drag?.drop([PURCHASING], AUTOMATION, "before");
+    });
+    await waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledOnce();
+    });
+    expect(client.calls.map((call) => call.body)).toEqual([
+      expect.objectContaining({ parent_id: DIRECTION.org_node_id, after_org_node_id: null }),
+    ]);
+  });
+
+  it("writes several nodes dropped after a node, the first after it and each next after the one before, whatever their parent [WF-REF-0070-A] [US-4590]", async () => {
+    const client = serve();
+    show(CABLING);
+    // Out of the tree, to the root: after the direction, a root.
+    act(() => {
+      given.commands?.drag?.drop([CABLING, PURCHASING], DIRECTION, "after");
+    });
+    await waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledOnce();
+    });
+    expect(client.calls.map(({ path, body }) => [path, body])).toEqual([
+      [
+        `/reference/org-nodes/${CABLING.org_node_id}`,
+        expect.objectContaining({ parent_id: null, after_org_node_id: DIRECTION.org_node_id }),
+      ],
+      [
+        `/reference/org-nodes/${PURCHASING.org_node_id}`,
+        expect.objectContaining({ parent_id: null, after_org_node_id: CABLING.org_node_id }),
+      ],
+    ]);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      `« ${CABLING.label} » et un autre nœud placés après « ${DIRECTION.label} ».`,
+    );
+  });
+
+  it("asks the node beside in a dialog from the menu of the row, offering where the node may go and writing the place [WF-REF-0070-A] [US-4590]", async () => {
+    const client = serve();
+    show(PURCHASING);
+    const menu = await openMenu(PURCHASING);
+    await userEvent.click(await menuItemIn(menu, "Placer avant…"));
+    expect(await screen.findByRole("dialog", { name: "Placer avant un nœud" })).toBeVisible();
+    const choice = screen.getByRole("combobox", { name: "Nœud voisin" });
+    // The direction (a root), BE-AUTO, BE-ELEC and AT-CABL: not ACHATS, the descendants of a
+    // deactivated node, nor the place it holds already.
+    expect(
+      within(choice)
+        .getAllByRole("option")
+        .map((option) => option.textContent.trim()),
+    ).toEqual([
+      "Choisir un nœud",
+      expect.stringContaining(DIRECTION.label),
+      expect.stringContaining(AUTOMATION.label),
+      expect.stringContaining(ELECTRICITY.label),
+      expect.stringContaining(CABLING.label),
+    ]);
+    await userEvent.selectOptions(choice, ELECTRICITY.org_node_id);
+    await userEvent.click(screen.getByRole("button", { name: "Placer" }));
+    await waitFor(() => {
+      expect(screen.getByRole("status")).toHaveTextContent(
+        `« ${PURCHASING.label} » placé avant « ${ELECTRICITY.label} ».`,
+      );
+    });
+    expect(client.calls.map((call) => call.body)).toEqual([
+      expect.objectContaining({
+        parent_id: DIRECTION.org_node_id,
+        after_org_node_id: AUTOMATION.org_node_id,
+      }),
+    ]);
+  });
+
+  it("places a node after a node from the menu of the row, under the parent of that node [WF-REF-0070-A] [US-4590]", async () => {
+    const client = serve();
+    show(CABLING);
+    const menu = await openMenu(CABLING);
+    await userEvent.click(await menuItemIn(menu, "Placer après…"));
+    expect(await screen.findByRole("dialog", { name: "Placer après un nœud" })).toBeVisible();
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Nœud voisin" }),
+      PURCHASING.org_node_id,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Placer" }));
+    await waitFor(() => {
+      expect(router.refresh).toHaveBeenCalledOnce();
+    });
+    expect(client.calls.map((call) => call.body)).toEqual([
+      expect.objectContaining({
+        parent_id: DIRECTION.org_node_id,
+        after_org_node_id: PURCHASING.org_node_id,
+        lock_version: CABLING.lock_version,
+      }),
+    ]);
+  });
+
+  it("asks the same places from the keyboard, Alt+Shift+B before a node and Alt+Shift+A after one [WF-REF-0070-A] [US-4590]", async () => {
+    serve();
+    show(PURCHASING);
+    const row = screen.getByRole("button", { name: PURCHASING.label });
+    row.focus();
+    fireEvent.keyDown(row, { key: "B", code: "KeyB", altKey: true, shiftKey: true });
+    expect(await screen.findByRole("dialog", { name: "Placer avant un nœud" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    row.focus();
+    fireEvent.keyDown(row, { key: "A", code: "KeyA", altKey: true, shiftKey: true });
+    expect(await screen.findByRole("dialog", { name: "Placer après un nœud" })).toBeVisible();
+  });
+
+  it("shows a place unavailable, and says why, to a node that has none to go to, and does nothing on its key [WF-REF-0070-A] [US-4590]", async () => {
+    const client = serve();
+    show(DIRECTION);
+    const menu = await openMenu(DIRECTION);
+    const before = await menuItemIn(menu, "Placer avant…");
+    expect(before).toHaveAttribute("aria-disabled", "true");
+    expect(await menuItemIn(menu, "Placer après…")).toHaveAttribute("aria-disabled", "true");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("menu")).toBeNull();
+    });
+    const row = screen.getByRole("button", { name: DIRECTION.label });
+    row.focus();
+    fireEvent.keyDown(row, { key: "B", code: "KeyB", altKey: true, shiftKey: true });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(client.calls).toHaveLength(0);
+  });
+
+  it("says a node and one other moved under a node in the singular, the dialog naming them [WF-REF-0070-A] [US-4590]", async () => {
+    serve();
+    show(CABLING, [CABLING, AUTOMATION]);
+    const row = screen.getByRole("button", { name: CABLING.label });
+    row.focus();
+    fireEvent.keyDown(row, { key: "M", code: "KeyM", altKey: true, shiftKey: true });
+    const dialog = await screen.findByRole("dialog", { name: "Déplacer sous un nœud" });
+    expect(dialog).toHaveTextContent(
+      `« ${CABLING.label} », un autre nœud, avec leurs descendants, prennent place sous le nœud choisi.`,
+    );
+  });
+
+  it("tells a place the server refuses at the node it was asked for [WF-REF-0070-A] [US-4590]", async () => {
+    serve({
+      [NODE]: { problem: example("org_node_move_not_sibling") as Problem & { status: 422 } },
+    });
+    show(PURCHASING);
+    act(() => {
+      given.commands?.drag?.drop([PURCHASING], ELECTRICITY, "before");
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      `Déplacement refusé à « ${PURCHASING.label} » :`,
+    );
+    expect(router.refresh).not.toHaveBeenCalled();
   });
 
   it("moves several nodes under one, one write each in the order of the rows, and says so once [WF-REF-0070-A]", async () => {
@@ -434,6 +635,32 @@ describe("the grid of the nodes", () => {
       ["BE-ELEC", "3"],
       ["AT-CABL", "4"],
     ]);
+  });
+
+  it("shows the nodes in the rank the server gives, which is no longer the order of their labels [WF-REF-0070-A] [US-4590]", () => {
+    serve();
+    const ranked = example("org_nodes_ranked") as OrgNode[];
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <PendingAddress>
+          <OrgNodeList
+            rows={ranked}
+            query={{ sort: undefined, search: undefined, size: undefined }}
+            preferences={undefined}
+            editable
+            filters={{ code: undefined, level: undefined, state: undefined, levels: NO_BOUNDS }}
+            levels={[1, 2, 3]}
+            nodes={CHOICES}
+          />
+        </PendingAddress>
+      </NextIntlClientProvider>,
+    );
+    const codes = [...document.querySelectorAll<HTMLElement>('tbody td[data-column="code"]')].map(
+      (cell) => cell.textContent,
+    );
+    // The purchasing, placed before the electrical design office, is read first, by no label.
+    expect(codes).toEqual(["DT", "ACHATS", "BE-ELEC", "AT-CABL"]);
+    expect(ranked.map((node) => node.code)).toEqual(codes);
   });
 
   it("gives the rows of the grid a handle to drag only to a session that may modify the tree [WF-REF-0070-A]", () => {

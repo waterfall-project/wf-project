@@ -204,6 +204,18 @@ export const SHORTCUTS = {
     name: "names.putUnder",
     screens: ["organisation"],
   },
+  putBefore: {
+    keys: "Alt+Shift+B",
+    group: "structure",
+    name: "names.putBefore",
+    screens: ["organisation"],
+  },
+  putAfter: {
+    keys: "Alt+Shift+A",
+    group: "structure",
+    name: "names.putAfter",
+    screens: ["organisation"],
+  },
   putAtRoot: {
     keys: "Alt+Shift+R",
     group: "structure",

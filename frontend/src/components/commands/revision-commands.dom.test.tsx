@@ -446,7 +446,7 @@ describe("the description of the current revision, written before its marking [U
     });
   });
 
-  it("does not take the focus back from where the user moved it, at a render with the same counter [US-4610] [WF-REV-0090-A]", async () => {
+  it("does not take the focus back from where the user moved it, at a render with the same counter nor at the new one [US-4610] [WF-REV-0090-A]", async () => {
     const { again } = await writtenDraft();
     const other = screen.getAllByRole("button").find((b) => b !== describeButton());
     if (other === undefined) {
@@ -455,6 +455,14 @@ describe("the description of the current revision, written before its marking [U
     other.focus();
     again(2);
     expect(other).toHaveFocus();
+    // The counter new, the writer remounted, the focus wanted: only one left on the body is given.
+    const writer = describeButton();
+    again(3);
+    await waitFor(() => {
+      expect(describeButton()).not.toBe(writer);
+    });
+    expect(other).toHaveFocus();
+    expect(describeButton()).not.toHaveFocus();
   });
 
   it("proposes in the marking the description its revision holds, as the page read anew would give it [US-4610] [WF-REV-0090-A]", async () => {

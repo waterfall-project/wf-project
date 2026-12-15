@@ -2694,11 +2694,17 @@ tâche (ci-dessous). Ces gestes sont l'adaptateur des nœuds d'une structure pou
 ils se montrent et s'écrivent ; le moteur les offre dans la barre, le menu et aux touches, envoie
 leurs écritures, dit leurs réponses et dépose les lignes que les poignées de `DenseGrid` glissent.
 L'arbre de l'organisation a son adaptateur (`reference/org-gestures.tsx`, règles dans
-`org-moves.ts`, US-3710) : « Déplacer sous… » — qui demande le nœud d'arrivée dans un dialogue — et
-« Placer à la racine », dans le menu et aux touches Alt+Maj+M et Alt+Maj+R, et les nœuds déposés
-sous une ligne par les poignées de sa grille, numérotées par leur place parmi les nœuds montrés — l'API les rend dans l'ordre de l'arbre, et aucun n'est sans numéro, quels que soient les filtres ; jamais
-avant ou après un frère, ni sous un nœud désactivé, sous le nœud lui-même ou l'un de ses
-descendants. Chaque nœud d'une sélection s'écrit par `updateOrgNode`, l'un après l'autre, le
+`org-moves.ts`, US-3710, US-4590) : « Déplacer sous… » — qui demande le nœud d'arrivée dans un
+dialogue —, « Placer avant… » et « Placer après… » — qui demandent de même le nœud voisin —, et
+« Placer à la racine », dans le menu et aux touches Alt+Maj+M, Alt+Maj+B, Alt+Maj+A et Alt+Maj+R, et
+les nœuds déposés sous une ligne, ou au-dessus ou au-dessous d'elle, par les poignées de sa grille,
+numérotées par leur place parmi les nœuds montrés — l'API les rend dans l'ordre de leur rang, et
+aucun n'est sans numéro, quels que soient les filtres. Avant ou après un frère, le nœud prend le
+parent de ce frère et se place d'après les frères de l'arbre lu entier (`after_org_node_id`, nul en
+tête), les nœuds déplacés quittant leur place ; une place qui laisse les frères comme ils sont n'est
+pas offerte. Jamais sous un nœud désactivé, sous le nœud lui-même ou l'un de ses descendants : la
+règle est écrite une fois, `mayTake`, que `parentsFor` appelle. Les sélecteurs de nœud gardent
+l'ordre de `listOrgNodes`, sans le retrier. Chaque nœud d'une sélection s'écrit par `updateOrgNode`, l'un après l'autre, le
 premier refus arrêtant les autres ; la grille est relue dès qu'un a été écrit.
 Une création passe par un dialogue qui la nomme, et nomme la ligne sous laquelle il agit
 (libellé ; pour une ligne, catégorie et quantité, que le contrat exige), `createNode` et
