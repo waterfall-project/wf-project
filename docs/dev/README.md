@@ -2678,16 +2678,20 @@ adapter of the nodes of a structure for the engine of the gestures (`gesture-eng
 US-3700): an adapter per grid says which gestures a row offers, how they show and are written; the
 engine offers them in the bar, the menu and on the keys, sends their writes, tells their answers and
 drops the rows the handles of `DenseGrid` drag. The tree of the organisation has its own adapter
-(`reference/org-gestures.tsx`, rules in `org-moves.ts`, US-3710): « Move under… » — which asks the
-node of arrival in a dialog — and « Place at the root », in the menu and on Alt+Shift+M and
-Alt+Shift+R, and the nodes dropped under a row by the handles of its grid, numbered by their place
-among the nodes shown — the API gives them in the order of the tree, so none is left without a number,
-whatever the filters; never before or after a sibling, and never under a deactivated node, the node
-itself or one of its descendants. Each node of a selection is written by `updateOrgNode`, one after
-the other, the first refusal stopping the others; the grid is read anew as soon as one has been
-written. A creation goes through
-a dialog that names it, and names the row under which it acts (label; for a line, category and
-quantity, which the contract requires), `createNode` and `deleteNode` are the actions of
+(`reference/org-gestures.tsx`, rules in `org-moves.ts`, US-3710, US-4590): « Move under… » — which asks the node of arrival in a dialog —,
+« Place before… » and « Place after… » — which ask the neighbouring node likewise —, and « Place at
+the root », in the menu and on Alt+Shift+M, Alt+Shift+B, Alt+Shift+A and Alt+Shift+R, and the nodes
+dropped under a row, or above or below it, by the handles of its grid, numbered by their place among
+the nodes shown — the API gives them in the order of their rank, so none is left without a number,
+whatever the filters. Before or after a sibling, the node takes the parent of that sibling and is
+placed among the siblings of the whole tree read (`after_org_node_id`, null at the head), the nodes
+moved leaving their place; a place that leaves the siblings as they are is not offered. Never under
+a deactivated node — the state of the parent counting, as in the service, only for a node that
+changes parent —, under the node itself or one of its descendants: the rule is written once,
+`mayTake`, which `parentsFor` calls. The selectors of nodes keep the order of `listOrgNodes`, without
+sorting it again. Each node of a selection is written by `updateOrgNode`, one after the other, the
+first refusal stopping the others; the grid is read anew as soon as one has been written. A creation goes through a dialog that names it, and names the row under
+which it acts (label; for a line, category and quantity, which the contract requires), `createNode` and `deleteNode` are the actions of
 `src/api/actions/nodes.ts`. A creation designates its place by the node it follows among its
 siblings (`after_node_id`), never by a rank that a filtered grid could not count: the active row
 for « Insert below » and for a line under a line; without it, a sub-task goes after the last
