@@ -101,8 +101,8 @@ function useStepsTitle(steps: CurveSeries["steps"]): string {
 function useMarkName(steps: CurveSeries["steps"]): string {
   const t = useTranslations();
   return steps.some((step) => step.cause === "risk_occurrence")
-    ? t("projectIndicators.curves.markOccurrence")
-    : t("projectIndicators.curves.markAmendment");
+    ? t("enums.CurveSeries.steps.cause.risk_occurrence")
+    : t("enums.CurveSeries.steps.cause.amendment");
 }
 
 /** The tables of the values of the curves: each point, each step, each month of cash out. */
@@ -273,7 +273,10 @@ export function CurveSeriesChart({
             ...(steps.length === 0 || (!occurrences && amendments.length === 0) ? [] : [markName]),
           ],
         },
-        grid: { left: 80, right: END_LABEL_WIDTH + 16, top: 56, bottom: 32 },
+        // The legend wraps on a narrow card: the grid leaves it two lines, and the label of the
+        // mark under them (as the workload of the portfolio leaves a band of its own), so that no
+        // entry covers the head of the plot.
+        grid: { left: 80, right: END_LABEL_WIDTH + 16, top: 80, bottom: 32 },
         xAxis: timeAxis(
           palette,
           formatLocale(locale),

@@ -550,7 +550,7 @@ describe("the cumulative curves", () => {
       })),
     }));
     expect(lastOption()?.legend).toMatchObject({
-      data: expect.arrayContaining(["Actual cost"]) as string[],
+      data: ["Reference budget", "Actual cost", "Project manager’s projection"],
     });
     expect(lastSeries()[1]?.data).toEqual([]);
   });
