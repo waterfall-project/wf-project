@@ -3,7 +3,7 @@
 """The reading of the earlier backup compares values, not their writing (WF-REF-0130)."""
 
 import pytest
-from earlier_backup_support import canonical_json, compared
+from earlier_backup_support import NotARowError, canonical_json, canonical_row, compared
 
 pytestmark = pytest.mark.requirement("WF-REF-0130-A")
 
@@ -14,6 +14,8 @@ pytestmark = pytest.mark.requirement("WF-REF-0130-A")
         ("1", "1.00"),
         ("1.5", "1.50"),
         ("100", "1E+2"),
+        ("1." + "0" * 30, "1"),
+        ("1e1000000000", "10e999999999"),
         ("0", "-0.00"),
         (
             '{"a": [1, {"b": 2.50}], "c": null, "d": true}',
@@ -33,6 +35,12 @@ def test_a_number_is_the_same_whatever_its_writing(one: str, other: str) -> None
         ("1", "true"),
         ("0", "null"),
         ("1", '"1"'),
+        ("\"Decimal('1')\"", "1"),
+        ('{"$decimal": "1"}', "1"),
+        ('{"$object": {}}', "{}"),
+        ('{"$array": []}', "[]"),
+        ("0." + "1" * 29 + "7", "0." + "1" * 29 + "8"),
+        ("1" * 31 + "2", "1" * 31 + "3"),
     ],
 )
 def test_a_change_of_value_is_still_seen(one: str, other: str) -> None:
@@ -43,3 +51,8 @@ def test_a_decimal_beyond_the_float_precision_is_kept() -> None:
     assert compared(canonical_json("0.1234567890123456789")) != compared(
         canonical_json("0.1234567890123456788")
     )
+
+
+def test_a_row_that_is_not_an_object_says_what_it_is() -> None:
+    with pytest.raises(NotARowError, match="got list"):
+        canonical_row("[1]")

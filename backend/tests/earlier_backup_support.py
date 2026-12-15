@@ -15,10 +15,16 @@ type Json = Decimal | str | bool | list[Json] | dict[str, Json] | None
 
 
 def _canonical(value: Json) -> Json:
-    """Give a JSON value with each number as the decimal of its canonical writing."""
+    """Give a JSON value with each number stripped of its trailing zeros, without any rounding."""
     if isinstance(value, Decimal):
-        written = format(value.normalize(), "f")
-        return Decimal("0" if written in {"-0", ""} else written)
+        _, digits, exponent = value.as_tuple()
+        if not any(digits) or not isinstance(exponent, int):
+            return Decimal(0)
+        kept = list(digits)
+        while kept[-1] == 0:
+            kept.pop()
+            exponent += 1
+        return Decimal((value.as_tuple().sign, tuple(kept), exponent))
     if isinstance(value, list):
         return [_canonical(each) for each in value]
     if isinstance(value, dict):
@@ -38,18 +44,34 @@ def canonical_json(text: str) -> Json:
 class NotARowError(TypeError):
     """The JSON text of a row is not an object."""
 
+    def __init__(self, got: object) -> None:
+        super().__init__(f"a row is a JSON object, got {type(got).__name__}: {got!r:.80}")
+
 
 def canonical_row(text: str) -> dict[str, Json]:
     """Read the JSON text of a row, every number in its canonical form."""
     row = canonical_json(text)
     if not isinstance(row, dict):
-        raise NotARowError
+        raise NotARowError(row)
     return row
+
+
+def _tagged(value: Json) -> object:
+    """Give a value whose containers and numbers are all tagged: no native value imitates one."""
+    if isinstance(value, Decimal):
+        return {"$decimal": str(value)}
+    if isinstance(value, list):
+        return {"$array": [_tagged(each) for each in value]}
+    if isinstance(value, dict):
+        return {"$object": {key: _tagged(each) for key, each in value.items()}}
+    return value
 
 
 def compared(value: Json) -> str:
     """Write a value so that two are the same text when they hold the same values.
 
-    A number stays apart from a boolean and from a string, which ``==`` on decimals would not.
+    A number stays apart from a boolean and from a string, and from a native object that would
+    carry a ``$decimal`` key, which ``==`` on decimals would not: every number, array and object is
+    written under its own tag.
     """
-    return json.dumps(value, sort_keys=True, default=repr)
+    return json.dumps(_tagged(value), sort_keys=True)
