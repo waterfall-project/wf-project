@@ -361,6 +361,20 @@ l'auteur) ; un lot ajouté, US-4570b #6533, sonnet, sans dépendance :
 - #6529 — fermé, déjà corrigé par US-4480b (`api/lengths.py`) ;
 - #6528 — fermé sans règle de largeur pour `DECISIONS.md`.
 
+Constats des revues locales d'US-4470/L1 et d'US-4470/L2, tranchés le 2026-12-15 au soir (décision
+de l'auteur) ; un lot ajouté, US-4470b #6544, sonnet, après US-4470/L2, hors de la chaîne des
+migrations :
+
+- #6538 — back : la borne 0..1 des ratios écrite dans `_ratio_faults` et dans la contrainte —
+  `_ratio_faults` garde son jugement en service (le 422 parlant) et lit les constantes de
+  `bounds.py`, US-4470b #6544 ;
+- #6539 — back : le refus du libellé MS Project trop long porte `column`, comme la description et
+  l'import des coûts — US-4470b #6544 ;
+- #6536 — test : `NotARowError` éprouvé sur un nombre, une chaîne et `null` — US-4470b #6544 ;
+- #6540, #6541, #6542 — contrat, test et front, dans le périmètre d'US-4470/L2 : corrigés avant sa
+  fusion — US-4470/L2 #6250 ;
+- #6537 — fermé sans suite : jsonb ne produit pas d'exposant démesuré, et l'échec reste bruyant.
+
 ## Conception
 
 Écrite au cadrage du 2026-12-11. EP-38 ne construit aucun module : il resserre le contrat, le schéma
