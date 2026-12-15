@@ -456,7 +456,8 @@ Problem:
         strings (`VALUE_OUT_OF_RANGE`, `column` at `amount`), and `max_length` the largest number
         of characters of the document number, or of its item, `200` (`VALUE_TOO_LONG`, `column`
         at `document_number` or `document_item`; an MS Project import rejects likewise a task
-        whose notes exceed 10 000 characters, `column` at `description`) — a WBS element has no
+        whose notes exceed 10 000 characters, `column` at `description`, and a task whose label
+        exceeds 300 characters, `column` at `label`) — a WBS element has no
         bound of its own: one longer than any code is no code, and is rejected for it
         (`WBS_ELEMENT_OUTSIDE_PROJECT`; #3966); `label`, the label of a
         task that several tasks carry, with `tasks` those that carry it (`AMBIGUOUS_TASK_LABEL`,
