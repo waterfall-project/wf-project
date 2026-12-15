@@ -4050,8 +4050,8 @@ The chain is made of GitHub Actions workflows (`.github/workflows/`):
   is loaded by the command once per part, into a template database that each test asking for it
   copies (`backend/tests/witness_template.py`, #4653, « A test against PostgreSQL »): the eight parts
   of 10 to 17 minutes, several of them frozen, went down to 6 to 10 minutes (runs 44945620214, then
-  44957647502), then the six parts 7 to 14 minutes (run 44958967745), each under 20 minutes. The back has had seven parts since #6530 (`back.yml` gives the
-  measure).
+  44957647502), then the six parts 7 to 14 minutes (run 44958967745), each under 20 minutes. The
+  back has had seven parts since #6530 (`back.yml` gives the measure).
   `keycloak.yml` builds the image of Keycloak and puts it to the proof on the service platform, its
   realm applied (`make check-keycloak`), at both tiers: the `keycloak` family wakes on
   `deploy/keycloak/`, on the files of the platform that start it, on its tests, on all the code of

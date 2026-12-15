@@ -4089,10 +4089,10 @@ La chaîne est faite de workflows GitHub Actions (`.github/workflows/`) :
   Le témoin n'est chargé par la commande qu'une fois par part, dans une base modèle que copie
   chaque test qui le demande (`backend/tests/witness_template.py`, #4653, « Un test contre
   PostgreSQL ») : les huit parts de 10 à 17 minutes, dont plusieurs figées, sont passées à 6 à
-  10 minutes (passages 44945620214, puis 44957647502), puis les six parts de 7 à 14 minutes (passage 44958967745), chacune sous 20 minutes. Le back a sept parts depuis #6530 (`back.yml` donne la
-  mesure). `keycloak.yml`
-  construit l'image de Keycloak et l'éprouve sur la plateforme de service, son royaume appliqué
-  (`make check-keycloak`), aux deux paliers : la famille `keycloak` se réveille sur
+  10 minutes (passages 44945620214, puis 44957647502), puis les six parts de 7 à 14 minutes
+  (passage 44958967745), chacune sous 20 minutes. Le back a sept parts depuis #6530 (`back.yml`
+  donne la mesure). `keycloak.yml` construit l'image de Keycloak et l'éprouve sur la plateforme de
+  service, son royaume appliqué (`make check-keycloak`), aux deux paliers : la famille `keycloak` se réveille sur
   `deploy/keycloak/`, sur les fichiers de la plateforme qui la démarrent, sur ses tests, sur tout le
   code du back, dont ses tests servent l'API, et sur le contrat, auquel ils confrontent ses réponses
   (#671) ; en échec, le travail imprime les journaux de Keycloak (`make service-logs`).
