@@ -53,6 +53,9 @@ def test_a_decimal_beyond_the_float_precision_is_kept() -> None:
     )
 
 
-def test_a_row_that_is_not_an_object_says_what_it_is() -> None:
-    with pytest.raises(NotARowError, match="got list"):
-        canonical_row("[1]")
+@pytest.mark.parametrize(
+    ("text", "kind"), [("[1]", "list"), ("1", "Decimal"), ('"a"', "str"), ("null", "NoneType")]
+)
+def test_a_row_that_is_not_an_object_says_what_it_is(text: str, kind: str) -> None:
+    with pytest.raises(NotARowError, match=f"got {kind}"):
+        canonical_row(text)

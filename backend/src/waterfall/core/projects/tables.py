@@ -56,6 +56,9 @@ CONTRIBUTOR_KINDS = (PROJECT_MANAGER, "contributor")
 CODE_LENGTH = 50
 LABEL_LENGTH = 300
 SUBPROJECT_CODE_LENGTH = 100
+# The bounds of a ratio of the project, which its check and the service that judges it both read.
+RATIO_MINIMUM = 0
+RATIO_MAXIMUM = 1
 
 
 def _in(column: str, values: tuple[str, ...]) -> str:
@@ -64,7 +67,10 @@ def _in(column: str, values: tuple[str, ...]) -> str:
 
 def ratio_between_zero_and_one(column: str) -> CheckConstraint:
     """Bound a ratio of the project, its rate of inflation or its probability of winning."""
-    return CheckConstraint(f"{column} BETWEEN 0 AND 1", name=f"{column}_between_zero_and_one")
+    return CheckConstraint(
+        f"{column} BETWEEN {RATIO_MINIMUM} AND {RATIO_MAXIMUM}",
+        name=f"{column}_between_zero_and_one",
+    )
 
 
 def _ranked(table: str, parent: str, *, marked: bool) -> Index:
