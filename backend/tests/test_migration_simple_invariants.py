@@ -238,6 +238,7 @@ def test_a_row_that_breaks_a_constraint_stops_the_migration_which_runs_again_onc
     assert invalid(empty_engine) == 0
 
 
+@pytest.mark.heavy
 @pytest.mark.story("US-4570")
 def test_the_migrations_go_through_on_a_database_the_witness_is_loaded_on(
     witness_loaded: Database, owner: Engine

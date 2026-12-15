@@ -13,6 +13,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, NamedTuple, cast
 
+from sharding import heavy as is_heavy
 from sharding import in_order, part_of, processes, slices
 from witness_template import TEST_DATABASE_VARIABLE
 from xdist.scheduler.worksteal import WorkStealingScheduling
@@ -175,6 +176,22 @@ def pytest_run(*arguments: str, order: Path) -> subprocess.CompletedProcess[str]
         check=False,
         env=environment | {"PYTHONPATH": str(BACK / "tests"), "WATERFALL_ORDER_FILE": str(order)},
     )
+
+
+def test_a_test_that_loads_the_witness_itself_is_heavy_marked_or_not() -> None:
+    # #6530: a migration test on the loaded witness took 160 seconds of setup in a part unmarked.
+    def test(fixtures: list[str], marked: bool) -> pytest.Item:
+        def marker(_name: str) -> object | None:
+            return object() if marked else None
+
+        return cast(
+            "pytest.Item",
+            SimpleNamespace(fixturenames=fixtures, get_closest_marker=marker),
+        )
+
+    assert is_heavy(test(["database", "witness_loaded"], marked=False))
+    assert is_heavy(test(["database"], marked=True))
+    assert not is_heavy(test(["database", "witness"], marked=False))
 
 
 def test_the_parts_of_the_real_list_hold_every_test_once_and_place_the_heavy_ones(
