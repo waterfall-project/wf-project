@@ -8,14 +8,16 @@ account nor its date of change. The check refuses a negative version, an account
 the migration writes lands at 0, and the descent drops the column and the check.
 """
 
+import importlib
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import insert, text, update
+from sqlalchemy import insert, select, text, update
 from sqlalchemy.exc import IntegrityError
-from support import raw_account
+from support import RefusalClock, raw_account
 
 from waterfall.core.users.tables import UserAccount
 from waterfall.migrations.runner import downgrade, upgrade
@@ -84,3 +86,49 @@ def test_a_negative_version_is_refused_and_an_account_written_without_one_lands_
         connection.execute(
             update(UserAccount).where(UserAccount.id == user_id).values(avatar_version=-1)
         )
+
+
+@pytest.mark.story("US-4600")
+def test_the_filling_never_brings_back_to_1_a_version_the_code_after_it_already_advanced(
+    empty_engine: Engine,
+) -> None:
+    # [US-4600] « avancé à chaque écriture » : the filling takes the accounts at version 0 only; a
+    # held avatar already at 5 stays at 5, one at 0 takes 1.
+    filling = importlib.import_module("waterfall.migrations.versions.0075_avatar_version").FILL
+    upgrade(empty_engine)
+    with empty_engine.begin() as connection:
+        advanced = an_account(connection, avatar=b"x", avatar_media_type="image/png")
+        unfilled = an_account(connection, avatar=b"x", avatar_media_type="image/png")
+        connection.execute(
+            update(UserAccount).where(UserAccount.id == advanced).values(avatar_version=5)
+        )
+        connection.execute(text(filling))
+        found = dict(
+            connection.execute(select(UserAccount.id, UserAccount.avatar_version)).all()
+        )
+    assert found == {advanced: 5, unfilled: 1}
+
+
+@pytest.mark.story("US-4600")
+@pytest.mark.requirement("WF-DAT-0140-A")
+def test_a_table_read_while_the_column_is_added_refuses_the_lock_and_the_step_is_tried_again(
+    empty_engine: Engine, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # [US-4600] No lock that stops the writes is awaited: a reader that holds the table makes the
+    # step refuse its exclusive lock, which is written to the log and tried again until it goes.
+    clock = RefusalClock(monkeypatch, ("0075_avatar_version.py",), stop_after=3)
+    upgrade(empty_engine, "0074")
+    caplog.set_level("WARNING")
+    with ThreadPoolExecutor(1) as pool:
+        with empty_engine.connect() as reading, reading.begin():
+            reading.execute(select(UserAccount.id)).all()
+            migrating = pool.submit(upgrade, empty_engine, "0075")
+            assert clock.reached.wait(60)
+        clock.gate.set()
+        migrating.result(timeout=60)
+    refused = [each for each in caplog.messages if "lock refused" in each]
+    assert len(refused) == 1
+    assert "user_account" in refused[0]
+    assert "refused 1 time(s)" in refused[0]
+    with empty_engine.connect() as connection:
+        assert connection.execute(COLUMN).scalar_one() == 1

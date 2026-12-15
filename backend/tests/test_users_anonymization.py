@@ -181,6 +181,18 @@ def test_an_anonymized_account_is_named_on_no_screen_of_the_accounts_and_is_not_
     assert not names_paul(stored)
 
 
+@pytest.mark.story("US-4600")
+def test_anonymizing_an_account_that_holds_an_avatar_advances_the_version_of_its_avatar(
+    client: ContractClient, database: Database, headers: dict[str, str], paul: UUID
+) -> None:
+    # [US-4600] « avancé à chaque écriture et retrait de l'avatar »: the anonymisation withdraws
+    # the avatar, so a validator held for it is never that of a later one.
+    assert row(database, paul)["avatar_version"] == 0
+    assert anonymize(client, headers, paul, 1).status_code == 200
+    stored = row(database, paul)
+    assert (stored["avatar"], stored["avatar_version"]) == (None, 1)
+
+
 def links_inscribed(database: Database) -> list[tuple[str, str | None]]:
     """Give the author of each inscription of a password link, by identifier and name."""
     return [

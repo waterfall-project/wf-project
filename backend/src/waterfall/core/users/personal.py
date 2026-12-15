@@ -196,7 +196,8 @@ def withdraw_avatar(session: Session, user_id: UUID) -> None:
     """Withdraw the avatar of an account, which shows its image by default again.
 
     Its version advances too, even when it had none: a validator held for the image withdrawn is
-    never that of a later one (US-4600).
+    never that of a later one (US-4600). The anonymisations withdraw it too, and advance it the same
+    way (``states.AVATAR_WITHDRAWN``).
     """
     session.execute(
         update(UserAccount)

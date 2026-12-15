@@ -52,7 +52,12 @@ CHECK = "ck_user_account_avatar_version_not_negative"
 LOCK_WAIT = "500ms"
 LOCK_RETRY_SECONDS = 1.0
 LOG_EVERY_SECONDS = 10.0
-FILL = "UPDATE user_account SET avatar_version = 1 WHERE avatar_media_type IS NOT NULL"
+# ``avatar_version = 0``: a version the code after this migration already advanced is never
+# brought back to 1 (the code may run while the filling does).
+FILL = (
+    "UPDATE user_account SET avatar_version = 1 "
+    "WHERE avatar_media_type IS NOT NULL AND avatar_version = 0"
+)
 
 
 def _column() -> None:

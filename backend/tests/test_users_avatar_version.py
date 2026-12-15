@@ -8,6 +8,7 @@ is read in ``getMe``, ``getUser`` and ``listUsers`` beside ``has_avatar``, and i
 are tried with the project (``test_contributors.py``).
 """
 
+import threading
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -15,9 +16,15 @@ from access_rows import role
 from avatar_images import JPEG, PNG
 from projects_support import scene as make_scene
 from test_contributors import read
+from support import wait_for_a_lock
 from test_users_personal import ME, installed, person, put
 
-from waterfall.core.users.interface import Avatar, put_avatar, withdraw_avatar
+from waterfall.core.users.interface import (
+    Avatar,
+    put_avatar,
+    read_avatar_version,
+    withdraw_avatar,
+)
 
 if TYPE_CHECKING:
     from uuid import UUID
@@ -158,3 +165,31 @@ def test_a_contributor_carries_whether_it_has_an_avatar_and_its_version(
     with stage.database.transaction() as session:
         withdraw_avatar(session, stage.manager.user_id)
     assert (shown()[manager], shown()[other]) == ((False, 3), (False, 0))
+
+
+@pytest.mark.story("US-4600")
+@pytest.mark.requirement("WF-ADM-0080-A")
+@pytest.mark.usefixtures("installation")
+def test_two_writes_in_parallel_leave_two_distinct_versions(
+    database: Database, realm: TestRealm
+) -> None:
+    # [US-4600] « avancé à chaque écriture » : the version moves in the statement that writes the
+    # image, so a second write that waits for the first reads the version it left, not the one
+    # before: 1, then 2, never 1 twice.
+    user_id, _ = person(database, realm)
+    versions: list[int | None] = []
+
+    def second() -> None:
+        with database.transaction() as session:
+            put_avatar(session, user_id, Avatar(JPEG, "image/jpeg"))
+            versions.append(read_avatar_version(session, user_id))
+
+    with database.transaction() as first:
+        put_avatar(first, user_id, Avatar(PNG, "image/png"))
+        versions.append(read_avatar_version(first, user_id))
+        writing = threading.Thread(target=second)
+        writing.start()
+        wait_for_a_lock(database)
+    writing.join(timeout=10)
+    assert not writing.is_alive()
+    assert versions == [1, 2]
