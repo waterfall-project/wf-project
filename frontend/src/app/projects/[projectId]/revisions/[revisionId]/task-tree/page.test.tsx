@@ -179,7 +179,7 @@ describe("the screen of the task tree", () => {
 
   it("offers the export of the image at the level shown, the command the revision lists [WF-PLA-0120-A]", async () => {
     const page = await treeAt({ depth: "1" });
-    expect(text(page)).toContain("Export the task tree image");
+    expect(text(page)).toContain("Export as PNG");
   });
 });
 
