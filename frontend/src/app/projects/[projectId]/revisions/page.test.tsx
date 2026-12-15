@@ -137,10 +137,10 @@ describe("the screen of the revisions of a project", () => {
       `/projects/${PROJECT}/revisions/${DRAFT}/structures`,
     );
     expect(callTo("GET /projects/{project_id}/risks")?.query.get("states")).toBe("identified");
-    expect(page.indexOf("Ce qui dépend du projet")).toBeLessThan(
+    expect(page.indexOf("Avenants et devis propres des risques")).toBeLessThan(
       page.indexOf("Historique des révisions"),
     );
-    const panel = table(page, "Ce qui dépend du projet");
+    const panel = table(page, "Avenants et devis propres des risques");
     expect(panel).toContain("Avenant 2 — reprise des essais Avenant À jour");
     // The own estimate of the risk dismissed is not a line.
     expect(panel).not.toContain("Indisponibilité de l’automaticien");
@@ -152,7 +152,7 @@ describe("the screen of the revisions of a project", () => {
       "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures_amendments",
     };
     const page = html(await RevisionsPage(at()));
-    const panel = table(page, "Ce qui dépend du projet");
+    const panel = table(page, "Avenants et devis propres des risques");
     expect(panel).toContain("Avenant 2 — reprise des essais Avenant À actualiser depuis le");
     expect(panel).toContain("Sa contractualisation commence par sa mise à jour.");
     expect(offered(page, "Mettre à jour l’avenant")).toBe("unavailable");
@@ -167,7 +167,7 @@ describe("the screen of the revisions of a project", () => {
       },
     };
     const page = html(await RevisionsPage(at()));
-    const panel = table(page, "Ce qui dépend du projet");
+    const panel = table(page, "Avenants et devis propres des risques");
     expect(panel).toContain("Avenant 2 — reprise des essais");
     expect(panel).not.toContain("Devis propre d’un risque");
     expect(
@@ -194,7 +194,7 @@ describe("the screen of the revisions of a project", () => {
       },
     };
     const markup = html(await RevisionsPage(at()));
-    const panel = table(markup, "Ce qui dépend du projet");
+    const panel = table(markup, "Avenants et devis propres des risques");
     expect(panel).toContain("Risque de reprise");
     expect(panel).toContain("Ce qu’il empêche n’a pas pu être déterminé.");
   });
@@ -205,7 +205,7 @@ describe("the screen of the revisions of a project", () => {
       "GET /projects/{project_id}": "project_without_current_revision",
     };
     const page = html(await RevisionsPage(at()));
-    expect(text(page)).not.toContain("Ce qui dépend du projet");
+    expect(text(page)).not.toContain("Avenants et devis propres des risques");
     expect(callTo("GET /projects/{project_id}/revisions/{revision_id}/structures")).toBeUndefined();
   });
 
