@@ -36,7 +36,16 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from waterfall.platform.database import CODE_POINTS, Base, UtcDateTime, bounded, counted
+from waterfall.core.projects.interface import ratio_bound
+from waterfall.platform.database import (
+    CODE_POINTS,
+    DESCRIPTION_LENGTH,
+    Base,
+    UtcDateTime,
+    at_most,
+    bounded,
+    counted,
+)
 
 # The statuses of a revision and the kinds of a structure (``RevisionStatus``, ``StructureKind``):
 # the main one, an amendment (a differential), the own estimate of a risk (EP-08), and the base of a
@@ -55,11 +64,6 @@ BY_PROJECT = "LIST (project_id)"
 
 def _in(column: str, values: tuple[str, ...]) -> str:
     return f"{column} IN ({', '.join(repr(value) for value in values)})"
-
-
-def _ratio(column: str) -> CheckConstraint:
-    """Bound a ratio a revision keeps of its project, from 0 to 1, as the project bounds it."""
-    return CheckConstraint(f"{column} BETWEEN 0 AND 1", name=f"{column}_between_zero_and_one")
 
 
 class Audited(Base):
@@ -118,8 +122,9 @@ class Revision(Audited):
         # Only a marked revision is the reference (WF-REV-0040); the two ratios it keeps of its
         # project are bounded as the project bounds them (US-4570).
         CheckConstraint("NOT is_reference OR status = 'marked'", name="reference_when_marked"),
-        _ratio("inflation_rate"),
-        _ratio("win_probability"),
+        ratio_bound("inflation_rate"),
+        ratio_bound("win_probability"),
+        at_most("description", DESCRIPTION_LENGTH),
         Index(
             "uq_revision_draft",
             "project_id",

@@ -198,6 +198,38 @@ def test_a_task_without_a_label_or_with_too_long_a_one_is_rejected_its_subtasks_
     ]
 
 
+@pytest.mark.story("US-4470")
+def test_notes_beyond_the_length_of_a_description_reject_their_task_at_the_row(
+    api: ContractClient, stage: Scene, worker: Worker
+) -> None:
+    # [US-4470] CTB-05: the notes of a task are its description, which the column keeps to 10 000
+    # characters; the notes at the bound are kept, those one character beyond reject the task at its
+    # row, ``VALUE_TOO_LONG``, the column and the bound named, and the others apply.
+    opened(api, stage)
+
+    def notes(size: int) -> str:
+        return f"<Notes>{'é' * size}</Notes>"
+
+    content = planning(
+        task(1, "À la borne", besides=notes(10_000)),
+        task(2, "Au-delà", besides=notes(10_001)),
+        task(3, "Essais"),
+    )
+    report = imported(api, stage, worker, content)
+    assert report["rejected"] == [
+        {
+            "sheet": None,
+            "row": 2,
+            "code": "VALUE_TOO_LONG",
+            "params": {"column": "description", "max_length": 10_000},
+        }
+    ]
+    assert {task.label: task.description for _, task in tasks(stage)} == {
+        "À la borne": "é" * 10_000,
+        "Essais": None,
+    }
+
+
 @pytest.mark.requirement("WF-PLA-0040-A")
 def test_a_summary_the_file_makes_a_leaf_takes_its_duration_and_keeps_its_state(
     api: ContractClient, stage: Scene, worker: Worker

@@ -182,7 +182,7 @@ def test_a_headcount_the_column_would_change_stops_the_migration_which_goes_on_o
         connection.execute(
             update(ResourceRole).where(ResourceRole.id == role).values(headcount=Decimal("1.25"))
         )
-    upgrade(empty_engine)
+    upgrade(empty_engine, "0072")
     assert version(empty_engine) == "0072"
     assert headcount_type(empty_engine, "resource_role") == KEPT
     assert invalid(empty_engine) == 0
@@ -232,7 +232,7 @@ def test_a_row_that_breaks_a_check_stops_the_migration_which_runs_again_once_it_
                 "probability_bound_3 = 0.75, severity_bound_1 = 0.01"
             )
         )
-    upgrade(empty_engine)
+    upgrade(empty_engine, "0072")
     assert version(empty_engine) == "0072"
     assert all(constraints(empty_engine).values())
     assert invalid(empty_engine) == 0

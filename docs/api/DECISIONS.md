@@ -15327,6 +15327,16 @@ prose : `missing_condition` (`CommandCondition`), `missing_permission` (`Permiss
 facultatives, ajout compatible ; chaque valeur que les exemples portent est déjà une valeur de son
 énumération. Le client engendré les lit sans transtypage.
 
+### `max_length` déclaré dans `ProblemParams` (US-4470/L2, #6479)
+
+Décision de l'auteur du 2026-12-14, constat de la revue d'US-4500 : le service rend `max_length` sur
+chaque `VALUE_TOO_LONG` (BAC-06), que le contrat ne nommait qu'en prose, si bien que le front le lisait
+derrière une garde `typeof … === "number"`. `ProblemParams` le déclare, entier d'au moins 1 : le
+nombre de caractères ou d'éléments admis, jamais un autre paramètre (`maximum` est celui d'une borne
+numérique). Propriété facultative, ajout compatible, dans le contrat 1.6.0 que `epic/EP-38` n'a pas
+encore porté dans `main` : la version ne change pas. Le client engendré le lit typé ; la garde de
+`maxOf` (`actual-cost-mapping.tsx`) se retire avec le client régénéré.
+
 ### `correlation_id` exigé dans `Problem` (US-4460/L2, #4465)
 
 CTA-05, décision de l'auteur au cadrage d'EP-38 (2026-12-11), « `correlation_id` exigé et `/body`

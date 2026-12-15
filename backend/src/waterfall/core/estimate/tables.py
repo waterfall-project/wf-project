@@ -37,7 +37,15 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from waterfall.platform.database import CODE_POINTS, Base, UtcDateTime, bounded, counted
+from waterfall.platform.database import (
+    CODE_POINTS,
+    REASON_LENGTH,
+    Base,
+    UtcDateTime,
+    at_most,
+    bounded,
+    counted,
+)
 
 # The bound the contract puts on the label of a line; the years of a consumption (``Year``); the
 # origins of a rate kept; the kinds of a nature of cost (``CostTypeKind``), which an image keeps.
@@ -101,6 +109,7 @@ class EstimateLine(Base):
         _not_negative("hours"),
         _not_negative("unit_disbursement"),
         _not_negative("payment_delay_days"),
+        at_most("remaining_reason", REASON_LENGTH),
         CheckConstraint(
             f"payment_delay_days <= {MOST_PAYMENT_DELAY}", name="payment_delay_days_at_most"
         ),

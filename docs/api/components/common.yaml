@@ -192,7 +192,8 @@ Problem:
         declared and typed by `ProblemParams` — `state` and `state_enum`,
         `subordinate_node_ids`, `missing_rates`, `resource_roles`, `projects`, `tasks`,
         `estimate_lines`, `risks`, `subproject`, `columns`, `missing_columns`,
-        `missing_condition`, `missing_permission`, `expected_lock_version` and `component` —,
+        `missing_condition`, `missing_permission`, `expected_lock_version`, `component` and
+        `max_length` —,
         the others remain open; all are described here: `missing_permission` (a `PermissionCode`),
         `missing_condition` (a `CommandCondition`), `conflicting_object_id` and
         `conflicting_object_label` (the object, and its label, that a later modification has
@@ -454,8 +455,9 @@ Problem:
         `maximum` are the bounds of the amount, `-999999999999.99` and `999999999999.99`, as
         strings (`VALUE_OUT_OF_RANGE`, `column` at `amount`), and `max_length` the largest number
         of characters of the document number, or of its item, `200` (`VALUE_TOO_LONG`, `column`
-        at `document_number` or `document_item`) — a WBS element has no bound of its own: one
-        longer than any code is no code, and is rejected for it
+        at `document_number` or `document_item`; an MS Project import rejects likewise a task
+        whose notes exceed 10 000 characters, `column` at `description`) — a WBS element has no
+        bound of its own: one longer than any code is no code, and is rejected for it
         (`WBS_ELEMENT_OUTSIDE_PROJECT`; #3966); `label`, the label of a
         task that several tasks carry, with `tasks` those that carry it (`AMBIGUOUS_TASK_LABEL`,
         `ImportRejection.params`, annex B); `start` and `finish`, the
@@ -952,6 +954,13 @@ ProblemParams:
       allOf: [{ $ref: schemas/platform.yaml#/PlatformComponent }]
       description: >-
         The unavailable component (`COMPONENT_UNAVAILABLE`, WF-EXP-0040).
+    max_length:
+      type: integer
+      minimum: 1
+      description: >-
+        The bound a text, a list or an object exceeds, in characters or in elements: the one
+        parameter of every `VALUE_TOO_LONG`, a field, a pasted or imported cell, a line of an
+        import (`fields[].params`, `PasteRejection.params`, `ImportRejection.params`).
     subordinate_node_ids:
       type: array
       minItems: 1

@@ -409,6 +409,42 @@ describe("the correspondence of the extraction of the actual costs, written", ()
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [
+      "says the ceiling the server names, whatever the contract gives",
+      { max_length: 7 },
+      "7 intitulés au plus.",
+    ],
+    [
+      "says the ceiling of the contract when the server names none",
+      undefined,
+      `${String(LABELS_LIMIT)} intitulés au plus.`,
+    ],
+  ])(
+    "%s, in the refusal of the list of the labels [WF-REF-0190-A]",
+    async (_name, params, sentence) => {
+      const refused = example("actual_cost_mapping_labels_too_many") as Problem & { status: 422 };
+      const [field] = refused.fields ?? [];
+      expect(field).toBeDefined();
+      if (field === undefined) {
+        throw new Error("the example of the contract designates no field");
+      }
+      // The refusal of the contract, with the ceiling the test gives it, or none.
+      const designated = { pointer: field.pointer, code: field.code };
+      serve({
+        [SET]: {
+          problem: { ...refused, fields: [params ? { ...designated, params } : designated] },
+        },
+      });
+      shown(witness, true);
+      await userEvent.click(screen.getByRole("button", { name: "Enregistrer la correspondance" }));
+      await screen.findByRole("alert");
+      const said = screen.getAllByText(/La liste des intitulés de « .+ » est trop longue/);
+      expect(said).toHaveLength(1);
+      expect(said[0]).toHaveTextContent(sentence);
+    },
+  );
+
   it("tells the version stale under the form, and offers to read the page anew [WF-IHM-0110, WF-REF-0190-A]", async () => {
     serve({
       [SET]: { problem: example("actual_cost_mapping_stale") as Problem & { status: 412 } },

@@ -119,6 +119,7 @@ from waterfall.core.planning.tree import Tree, read_links, read_tree
 from waterfall.core.planning.views import NOT_STARTED, state_of
 from waterfall.core.projects.interface import work_breakdown_items
 from waterfall.core.revisions.interface import structure_facts
+from waterfall.platform.database import DESCRIPTION_LENGTH
 from waterfall.platform.errors import UnprocessableError
 from waterfall.platform.identifiers import new_id
 
@@ -314,14 +315,22 @@ def _rejection(row: Row, code: str, params: Json) -> Json:
     return {"sheet": None, "row": row.number, "code": code, "params": params}
 
 
-def _judge_labels(plan: Plan) -> None:
-    """Reject a row whose label is empty or too long; a task created then is not."""
+def _judge_texts(plan: Plan) -> None:
+    """Reject a row whose label is empty or too long, or whose notes are too long for a description.
+
+    A task created then is not (US-4470/L2, CTB-05): the notes are the description, which the
+    column keeps to ``DESCRIPTION_LENGTH`` characters, as the entry of a task does.
+    """
     for row in plan.rows:
         name = row.task.name
+        description = _description(row.task.notes)
         if not name.strip():
             plan.rejected.append(_rejection(row, VALUE_REQUIRED, {}))
         elif len(name) > LABEL_LENGTH:
             plan.rejected.append(_rejection(row, VALUE_TOO_LONG, {"max_length": LABEL_LENGTH}))
+        elif description is not None and len(description) > DESCRIPTION_LENGTH:
+            params = {"column": "description", "max_length": DESCRIPTION_LENGTH}
+            plan.rejected.append(_rejection(row, VALUE_TOO_LONG, params))
         else:
             continue
         row.dropped = row.old is None
@@ -704,7 +713,7 @@ def plan_import(
         refusals=[],
     )
     file_children = {uid for uid in project.parents().values() if uid is not None}
-    _judge_labels(plan)
+    _judge_texts(plan)
     _place(plan, project)
     _carry_provisions(session, plan)
     _judge_milestones(plan, file_children)

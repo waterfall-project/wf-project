@@ -428,8 +428,7 @@ function LabelList({
 
 /** The ceiling the server names in a refusal of the list, the contract's when it names none. */
 function maxOf(problem: FieldProblem, contract: number): number {
-  const max = problem.params?.max_length;
-  return typeof max === "number" ? max : contract;
+  return problem.params?.max_length ?? contract;
 }
 
 /** The pointer of a list as a whole, which the contract refuses when it is too long. */

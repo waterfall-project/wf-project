@@ -245,6 +245,11 @@ def test_the_document_its_item_and_the_columns_kept_are_read_as_texts() -> None:
             ("VALUE_TOO_LONG", {"column": "document_number", "max_length": 200}),
             id="long-doc",
         ),
+        pytest.param(
+            {"item": "9" * 201},
+            ("VALUE_TOO_LONG", {"column": "document_item", "max_length": 200}),
+            id="long-item",
+        ),
         pytest.param({"on": None}, ("VALUE_REQUIRED", {"column": "document_date"}), id="no-date"),
         pytest.param(
             {"on": "02/04/2026"},
@@ -300,6 +305,18 @@ def test_a_line_is_rejected_for_the_first_fault_of_its_cells(
     cells: dict[str, Any], expected: tuple[str, dict[str, Any]]
 ) -> None:
     assert rejection(**cells) == expected
+
+
+@pytest.mark.story("US-4470")
+def test_the_item_of_a_document_is_read_at_the_length_of_the_column_and_rejected_beyond() -> None:
+    # [US-4470] BRC-08: an item of 200 characters, the bound of the document, is read, its edge
+    # spaces aside; one of 201 rejects its line as a document too long is, the column named.
+    (only,) = lines_of(line(item=f" {'9' * 200} "))
+    assert only[3] == "9" * 200
+    assert rejection(item="9" * 201) == (
+        "VALUE_TOO_LONG",
+        {"column": "document_item", "max_length": 200},
+    )
 
 
 @pytest.mark.requirement("WF-CRE-0010-A")

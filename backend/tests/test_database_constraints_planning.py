@@ -283,6 +283,7 @@ REFUSALS: list[Refusal] = [
     ),
     (Task, {"completed_on": date(2026, 11, 2)}, "ck_task_completed_on_when_completed"),
     (Task, {"external_id": "x" * 201}, "ck_task_external_id_length"),
+    (Task, {"description": "é" * 10_001}, "ck_task_description_length"),
     (Task, {"order_item_id": TAKEN, "work_package_id": TAKEN}, "ck_task_one_work_breakdown_item"),
     (Task, {"order_item_id": uuid4()}, "fk_task_order_item_id_order_item"),
     (Task, {"work_package_id": uuid4()}, "fk_task_work_package_id_work_package"),

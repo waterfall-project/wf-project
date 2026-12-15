@@ -42,7 +42,7 @@ from waterfall.core.costs.interface import (
     set_tracked_scope,
 )
 from waterfall.platform.audit import Act
-from waterfall.platform.database import utc_now
+from waterfall.platform.database import REASON_LENGTH, utc_now
 
 router = APIRouter(tags=["actual-costs"])
 
@@ -97,7 +97,7 @@ class CostLineQuery(BaseModel):
     in_tracked_scope: bool | None = None
     document_number: Annotated[Text | None, Field(min_length=1, max_length=200)] = None
     document_item: Annotated[Text | None, Field(min_length=1, max_length=200)] = None
-    excluded_reason: Annotated[Text | None, Field(min_length=1, max_length=1000)] = None
+    excluded_reason: Annotated[Text | None, Field(min_length=1, max_length=REASON_LENGTH)] = None
     amount_min: str | None = None
     amount_max: str | None = None
 

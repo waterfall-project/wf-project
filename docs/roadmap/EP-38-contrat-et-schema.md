@@ -638,7 +638,7 @@ encore est tenu par l'US nommée dans « Opérations du contrat ».
 
 ## US-4470 — Le service refuse une entrée hors de ses bornes au lieu de l'écrire ou d'échouer
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — bornes des entrées, constats de la revue du 2026-11-14
 - **opérations** : `updateReferenceSettings`, `createResourceRole`, `updateResourceRole`,
   `setActualCostTrackedScope`, `createProject`, `updateProject`, `exitProject`, `createRevision`,
