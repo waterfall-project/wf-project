@@ -375,6 +375,12 @@ migrations :
   fusion — US-4470/L2 #6250 ;
 - #6537 — fermé sans suite : jsonb ne produit pas d'exposant démesuré, et l'échec reste bruyant.
 
+Constat de la revue locale d'US-4470b, tranché le 2026-12-15 (décision de l'auteur) :
+
+- #6546 — back : le refus `VALUE_REQUIRED` du libellé vide à l'import MS Project porte `column`,
+  comme les autres refus d'une valeur à l'import — US-4600/L1 #6255 (US-4470b fusionné ; aucun
+  schéma touché).
+
 ## Conception
 
 Écrite au cadrage du 2026-12-11. EP-38 ne construit aucun module : il resserre le contrat, le schéma
