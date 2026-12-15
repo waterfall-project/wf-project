@@ -385,8 +385,8 @@ describe("the cumulative curves", () => {
       "Reference budget",
       "Actual cost",
       "Project manager’s projection",
-      // The amendment 1, which made the revision « Référence » the reference.
-      "Steps of the reference budget",
+      // The amendment 1 of the example, which made the revision « Référence » the reference, is a
+      // nil step: no mark, so no series of marks (US-4680).
     ]);
     expect(series[1]?.data?.slice(-2)).toEqual([
       ["2026-05-31T00:00:00Z", "1316334.96"],
@@ -433,6 +433,7 @@ describe("the cumulative curves", () => {
     const named = `Occurrence of the risk “${step?.risk_label ?? ""}”`;
     const marks = lastSeries().at(-1)?.markLine?.data as { name: string }[] | undefined;
     expect(marks?.map(({ name }) => name)).toEqual([named]);
+    expect(lastSeries().at(-1)?.name).toBe("Risk occurrence");
     const table = screen.getByRole("table", { name: "Steps of the earned value" });
     const row = within(table).getByRole("row", { name: /Occurrence of the risk/ });
     expect(row).toHaveTextContent(named);
@@ -482,17 +483,31 @@ describe("the cumulative curves", () => {
         })),
       };
     });
-    const steps = lastSeries().at(-1);
-    expect(steps?.data).toEqual([]);
-    const marks = steps?.markLine?.data as { xAxis: string; name: string }[] | undefined;
-    // One mark by step of the example, at its date, the null one included (WF-IND-0100-A).
+    const series = lastSeries();
+    // The mark is a point of the budget at the month of the step, with its signed amount: no line
+    // across the chart (US-4680, WF-IND-0100-A). The nil step has none, the other has.
     expect(data.steps.length).toBeGreaterThan(1);
-    expect(marks?.map(({ xAxis, name }) => [name, xAxis])).toEqual(
-      data.steps.map((step) => ["Amendment", `${step.date}T00:00:00Z`]),
+    expect(series.some((each) => each.markLine !== undefined)).toBe(false);
+    const budgetMarks = series[0]?.markPoint?.data as
+      { name: string; coord: string[]; label: { formatter: string } }[] | undefined;
+    const budget = data.series.find((each) => each.name === "reference_budget");
+    const marked = data.steps.filter((step) => step.amount !== "0.00");
+    expect(marked).toHaveLength(1);
+    expect(budgetMarks?.map(({ name, coord }) => [name, coord[0]])).toEqual(
+      marked.map((step) => ["Amendment", `${step.date}T00:00:00Z`]),
     );
+    expect(budgetMarks?.[0]?.coord[1]).toBe(
+      budget?.points.find((point) => point.date === marked[0]?.date)?.amount,
+    );
+    // Named, not only coloured (WF-IHM-0070-A): the label says what it is and its signed amount.
+    expect(budgetMarks?.[0]?.label.formatter).toBe(`Amendment +${formatMoney("11000.00", "en")}`);
+    // The legend names it, as a series of its own without a point (US-4680).
+    expect(series.at(-1)).toMatchObject({ name: "Amendment", data: [] });
+    expect(lastOption()?.legend).toMatchObject({
+      data: ["Reference budget", "Actual cost", "Project manager’s projection", "Amendment"],
+    });
     // The step is a point of the series, at the end of its month: the curve bears no second point
     // at the date of the step.
-    const budget = data.series.find((series) => series.name === "reference_budget");
     for (const step of data.steps) {
       expect(budget?.points.filter((point) => point.date === step.date)).toHaveLength(1);
       // Nor does the table of the values: the budget is listed once at the date of the step.
@@ -512,6 +527,42 @@ describe("the cumulative curves", () => {
           `${formatPlanningDate(step.date, "en")}Amendment${formatMoney(step.amount, "en")}`,
       ),
     );
+  });
+
+  it("names every series in a legend at the head of the chart, and no mark when the curve draws none [US-4680] [WF-IHM-0070-A]", () => {
+    // The nil step of the example draws no mark, which the legend does not name either.
+    curves("cost_curve", (data) => ({
+      ...data,
+      series: data.series.map((series) => ({ ...series, points: series.points.slice(0, 2) })),
+    }));
+    expect(lastOption()?.legend).toMatchObject({
+      top: 0,
+      data: ["Reference budget", "Actual cost", "Project manager’s projection"],
+    });
+  });
+
+  it("names a series without a point in the legend, drawn at no zero [US-4680]", () => {
+    curves("cost_curve", (data) => ({
+      ...data,
+      series: data.series.map((series, index) => ({
+        ...series,
+        points: index === 1 ? [] : series.points.slice(0, 2),
+      })),
+    }));
+    expect(lastOption()?.legend).toMatchObject({
+      data: expect.arrayContaining(["Actual cost"]) as string[],
+    });
+    expect(lastSeries()[1]?.data).toEqual([]);
+  });
+
+  it("names the occurrences of the earned value in the legend, and the three series [US-4680] [WF-IND-0110-A]", () => {
+    curves("earned_value_curves_occurrence", (each) => ({
+      ...each,
+      series: each.series.map((series) => ({ ...series, points: series.points.slice(0, 4) })),
+    }));
+    expect(lastOption()?.legend).toMatchObject({
+      data: ["Planned value", "Earned value", "Actual cost", "Risk occurrence"],
+    });
   });
 
   it("lists the cash out by month the API gives with the payment delays, the shifted points as given [WF-IND-0100-A]", () => {

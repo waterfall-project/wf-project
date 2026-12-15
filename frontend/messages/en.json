@@ -1247,6 +1247,8 @@
       "cause": "Cause",
       "earnedSteps": "Steps of the earned value",
       "occurrenceOf": "Occurrence of the risk “{risk}”",
+      "markAmendment": "Amendment",
+      "markOccurrence": "Risk occurrence",
       "stepAmount": "Amount of the step",
       "cashOut": "Cash-out by month",
       "month": "Month",
