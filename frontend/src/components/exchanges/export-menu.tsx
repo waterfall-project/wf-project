@@ -17,6 +17,9 @@
  * by its kind, and read again in the formats listed: the refusal goes when a page read anew makes
  * it available, and can be dismissed.
  *
+ * With one format the button has no menu (US-4660): it asks the format on the press, and its
+ * name and tooltip say which; the wait and the refusal, told under it, are the same.
+ *
  * The formats are given, not deduced: the grid names its nature (`exportMenuView`). The monthly
  * breakdown tables — the spending projection and the workload of a project, the aggregated workload
  * of the portfolio — use the same menu with their one format (US-4270): the project's two send the
@@ -101,7 +104,10 @@ function targetOf(props: ExportMenuProps): {
   };
 }
 
-/** Render the button « Exporter » and its menu; nothing when the server lists no format. */
+/**
+ * Render the button « Exporter »: a button that asks its format when the server lists one
+ * (US-4660), its menu from two; nothing when it lists none.
+ */
 export function ExportMenu(props: ExportMenuProps) {
   const { formats, className, labelClassName } = props;
   const t = useTranslations();
@@ -127,43 +133,80 @@ export function ExportMenu(props: ExportMenuProps) {
     setPressed(undefined);
     ask(format.kind, more);
   };
+  const [only] = formats;
+  const single = formats.length === 1 && only !== undefined ? only : undefined;
+  const content = (
+    <>
+      <WaitingIcon waiting={waiting} icon={<FileDown aria-hidden="true" />} />
+      <span className={labelClassName}>{t("commands.exportMenu.short")}</span>
+    </>
+  );
   return (
     <div className="relative">
-      <DropdownMenu
-        open={open && !waiting}
-        onOpenChange={(next) => {
-          setOpen(next && !waiting);
-        }}
-      >
-        <CommandTooltip label={t("commands.exportMenu.name")} help={t("commands.exportMenu.help")}>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              {...waitingAttributes(waiting)}
-              className={className}
-            >
-              <WaitingIcon waiting={waiting} icon={<FileDown aria-hidden="true" />} />
-              <span className={labelClassName}>{t("commands.exportMenu.short")}</span>
-            </Button>
-          </DropdownMenuTrigger>
+      {single === undefined ? (
+        <DropdownMenu
+          open={open && !waiting}
+          onOpenChange={(next) => {
+            setOpen(next && !waiting);
+          }}
+        >
+          <CommandTooltip
+            label={t("commands.exportMenu.name")}
+            help={t("commands.exportMenu.help")}
+          >
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                {...waitingAttributes(waiting)}
+                className={className}
+              >
+                {content}
+              </Button>
+            </DropdownMenuTrigger>
+          </CommandTooltip>
+          <DropdownMenuContent align="end">
+            {formats.map((format) => (
+              <MenuCommand
+                key={format.kind}
+                item={DropdownMenuItem}
+                label={t(`enums.ExportKind.${format.kind}`)}
+                help={t("commands.exportRequest.help")}
+                unavailable={format.offer.is_available ? undefined : unmet(format.offer)}
+                onSelect={() => {
+                  choose(format);
+                }}
+              />
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : (
+        // One format: no menu to open, the press asks it; the name and the tooltip say which.
+        <CommandTooltip
+          label={t("commands.exportMenu.nameOne", { format: t(`enums.ExportKind.${single.kind}`) })}
+          help={t("commands.exportMenu.helpOne", { format: t(`enums.ExportKind.${single.kind}`) })}
+          unavailable={single.offer.is_available ? undefined : unmet(single.offer)}
+        >
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label={t("commands.exportMenu.nameOne", {
+              format: t(`enums.ExportKind.${single.kind}`),
+            })}
+            {...waitingAttributes(waiting)}
+            className={className}
+            onClick={() => {
+              if (!waiting) {
+                choose(single);
+              }
+            }}
+          >
+            {content}
+          </Button>
         </CommandTooltip>
-        <DropdownMenuContent align="end">
-          {formats.map((format) => (
-            <MenuCommand
-              key={format.kind}
-              item={DropdownMenuItem}
-              label={t(`enums.ExportKind.${format.kind}`)}
-              help={t("commands.exportRequest.help")}
-              unavailable={format.offer.is_available ? undefined : unmet(format.offer)}
-              onSelect={() => {
-                choose(format);
-              }}
-            />
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      )}
       <div className="absolute top-full right-0 z-20 mt-1 w-72 max-w-[80vw]">
         {refused === undefined ? null : (
           <div

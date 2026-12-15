@@ -557,7 +557,7 @@ charge hors du chiffrage.
 
 ## US-4660 — Le fichier Excel du devis nomme ses montants comme l'écran, et « Exporter » exporte d'un clic quand il n'y a qu'un format
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-INTF-0180-A`
 - **opérations** : `requestExport`, `getBackgroundTask`, `getBackgroundTaskResult`, `previewPaste`, `applyPaste`
 - **issue** : #6329

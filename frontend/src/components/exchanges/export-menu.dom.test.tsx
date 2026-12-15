@@ -33,6 +33,7 @@ const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const STRUCTURE = "01926f3a-7c00-7000-8000-000000000201";
 const EXPORT = "POST /projects/{project_id}/exports";
 const TASK = "GET /tasks/{task_id}";
+const ESTIMATE = "Exporter : Devis";
 const SHOWN = window.location.href;
 
 /** Serve the fake back, and give it back to read its calls. */
@@ -119,10 +120,9 @@ describe("the button « Exporter » of a grid [US-4260]", () => {
       [TASK]: "task_export_succeeded",
     });
     open("estimate", example("revision") as Revision);
-    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
-    await userEvent.click(screen.getByRole("menuitem"));
+    await userEvent.click(screen.getByRole("button", { name: ESTIMATE }));
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Exporter" })).toHaveAttribute("aria-busy", "true");
+      expect(screen.getByRole("button", { name: ESTIMATE })).toHaveAttribute("aria-busy", "true");
     });
     await waitFor(() => {
       expect(client.calls).toHaveLength(1);
@@ -141,25 +141,22 @@ describe("the button « Exporter » of a grid [US-4260]", () => {
   it("tells a refusal on the spot, under the button", async () => {
     serve({ [EXPORT]: { problem: { code: "PERMISSION_MISSING", status: 403 } } });
     open("estimate", example("revision") as Revision);
-    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
-    await userEvent.click(screen.getByRole("menuitem"));
+    await userEvent.click(screen.getByRole("button", { name: ESTIMATE }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       CATALOGUES.fr.errors.PERMISSION_MISSING,
     );
   });
 
-  it("is offered on a revision marked, which lists its exports", async () => {
+  it("is offered on a revision marked, which lists its exports", () => {
     serve({});
     open("estimate", example("revision_marked") as Revision);
-    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
-    expect(screen.getByRole("menuitem")).toBeVisible();
+    expect(screen.getByRole("button", { name: ESTIMATE })).toBeVisible();
   });
 
   it("says what an export lacks when it is listed unavailable, and asks nothing", async () => {
     const client = serve({});
     open("estimate", lacking());
-    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
-    await userEvent.click(screen.getByRole("menuitem"));
+    await userEvent.click(screen.getByRole("button", { name: ESTIMATE }));
     expect(await screen.findByRole("alert")).toHaveTextContent("révision marquée");
     expect(client.calls).toEqual([]);
     await expectAccessible(document.body);
@@ -168,13 +165,11 @@ describe("the button « Exporter » of a grid [US-4260]", () => {
   it("dismisses the lack it told, and drops it when the page read anew lists the format available", async () => {
     serve({});
     const { rerender } = open("estimate", lacking());
-    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
-    await userEvent.click(screen.getByRole("menuitem"));
+    await userEvent.click(screen.getByRole("button", { name: ESTIMATE }));
     expect(await screen.findByRole("alert")).toHaveTextContent("révision marquée");
     await userEvent.click(screen.getByRole("button", { name: CATALOGUES.fr.outcome.dismiss }));
     expect(screen.queryByRole("alert")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
-    await userEvent.click(screen.getByRole("menuitem"));
+    await userEvent.click(screen.getByRole("button", { name: ESTIMATE }));
     expect(await screen.findByRole("alert")).toBeVisible();
     rerender(shell("estimate", example("revision") as Revision));
     expect(screen.queryByRole("alert")).toBeNull();
@@ -182,9 +177,9 @@ describe("the button « Exporter » of a grid [US-4260]", () => {
 
   it("does not open while an export is awaited, the button saying it is inert", async () => {
     const client = serve({ [EXPORT]: { example: "task_export_queued", status: 202 } });
-    open("estimate", example("revision") as Revision);
+    open("ms_project_schedule", example("revision") as Revision);
     await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
-    await userEvent.click(screen.getByRole("menuitem"));
+    await userEvent.click(screen.getByRole("menuitem", { name: /MS Project/ }));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Exporter" })).toHaveAttribute(
         "aria-disabled",
@@ -194,5 +189,45 @@ describe("the button « Exporter » of a grid [US-4260]", () => {
     await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
     expect(screen.queryByRole("menuitem")).toBeNull();
     expect(client.calls).toHaveLength(1);
+  });
+});
+
+describe("the button « Exporter » of one format asks it without a menu [US-4660]", () => {
+  it("asks the only format on the press, names it for the screen reader and in its tooltip, and keeps the menu from two formats [US-4660]", async () => {
+    const client = serve({ [EXPORT]: { example: "task_export_queued", status: 202 } });
+    open("estimate", example("revision") as Revision);
+    const button = screen.getByRole("button", { name: ESTIMATE });
+    expect(screen.queryByRole("button", { name: "Exporter" })).toBeNull();
+    expect(button).not.toHaveAttribute("aria-haspopup");
+    await userEvent.hover(button);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Demande le fichier « Devis »");
+    await userEvent.click(button);
+    expect(screen.queryByRole("menuitem")).toBeNull();
+    await waitFor(() => {
+      expect(client.calls.map((call) => call.body)).toEqual([
+        { kind: "estimate", revision_id: REVISION, structure_id: STRUCTURE },
+      ]);
+    });
+    await expectAccessible(document.body);
+  });
+
+  it("keeps its wheel while the export is awaited, and asks nothing twice [US-4660]", async () => {
+    const client = serve({ [EXPORT]: { example: "task_export_queued", status: 202 } });
+    open("estimate", example("revision") as Revision);
+    await userEvent.click(screen.getByRole("button", { name: ESTIMATE }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: ESTIMATE })).toHaveAttribute("aria-busy", "true");
+    });
+    expect(document.querySelector("[data-waiting]")).not.toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: ESTIMATE }));
+    expect(client.calls).toHaveLength(1);
+  });
+
+  it("says under the button, at the press, what the only format lacks, and asks nothing [US-4660] [WF-IHM-0090]", async () => {
+    const client = serve({});
+    open("estimate", lacking());
+    await userEvent.click(screen.getByRole("button", { name: ESTIMATE }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("révision marquée");
+    expect(client.calls).toEqual([]);
   });
 });

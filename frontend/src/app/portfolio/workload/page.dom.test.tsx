@@ -70,8 +70,7 @@ describe("the button « Exporter » of the aggregated workload of the portfolio"
       horizon_months: "12",
       under_load_threshold: "0.3",
     });
-    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
-    await userEvent.click(screen.getByRole("menuitem"));
+    await userEvent.click(screen.getByRole("button", { name: /^Exporter : / }));
     await waitFor(() => {
       expect(client.calls.filter((call) => call.route === PORTFOLIO_EXPORT)).toHaveLength(1);
     });
@@ -89,8 +88,7 @@ describe("the button « Exporter » of the aggregated workload of the portfolio"
 
   it("is offered on the default perimeter, which names nothing", async () => {
     await show();
-    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
-    await userEvent.click(screen.getByRole("menuitem"));
+    await userEvent.click(screen.getByRole("button", { name: /^Exporter : / }));
     await waitFor(() => {
       expect(client.calls.filter((call) => call.route === PORTFOLIO_EXPORT)).toHaveLength(1);
     });

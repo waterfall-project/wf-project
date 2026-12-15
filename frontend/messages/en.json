@@ -1427,6 +1427,8 @@
       "help": "Asks for the file of the chosen kind; it downloads by itself once it is ready."
     },
     "exportMenu": {
+      "helpOne": "Requests the “{format}” file; it downloads by itself once ready.",
+      "nameOne": "Export: {format}",
       "help": "Offers the export formats of this grid; the file downloads by itself once it is ready.",
       "name": "Export the grid",
       "short": "Export"
