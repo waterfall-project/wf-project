@@ -23,7 +23,16 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Literal
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, SQLColumnExpression, case, false, func, or_, select
+from sqlalchemy import (
+    CheckConstraint,
+    ColumnElement,
+    SQLColumnExpression,
+    case,
+    false,
+    func,
+    or_,
+    select,
+)
 from sqlalchemy.exc import IntegrityError
 
 from waterfall.core.cost_settings.interface import (
@@ -65,6 +74,7 @@ from waterfall.core.projects.tables import (
     ProjectStateTransition,
     Subproject,
     WorkPackage,
+    ratio_between_zero_and_one,
 )
 from waterfall.core.resource_settings.interface import share_reference
 from waterfall.core.users.interface import inscribed_actor
@@ -505,6 +515,15 @@ def project_facts(session: Session, project_id: UUID) -> ProjectFacts:
     if project is None:
         raise NotFoundError(NOT_FOUND)
     return _facts(project)
+
+
+def ratio_bound(column: str) -> CheckConstraint:
+    """Give the check that bounds a ratio of a project, from 0 to 1, as its table does.
+
+    What a revision keeps of its project — the rate of inflation, the probability of winning — is
+    bounded by this one rule, written once with the project (US-4470/L2, #6516).
+    """
+    return ratio_between_zero_and_one(column)
 
 
 def rate_followers(written: UUID | None, rated: Collection[UUID]) -> Select[UUID] | None:

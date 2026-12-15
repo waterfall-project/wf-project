@@ -36,7 +36,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from waterfall.core.projects.interface import ratio_between_zero_and_one
+from waterfall.core.projects.interface import ratio_bound
 from waterfall.platform.database import (
     CODE_POINTS,
     DESCRIPTION_LENGTH,
@@ -122,8 +122,8 @@ class Revision(Audited):
         # Only a marked revision is the reference (WF-REV-0040); the two ratios it keeps of its
         # project are bounded as the project bounds them (US-4570).
         CheckConstraint("NOT is_reference OR status = 'marked'", name="reference_when_marked"),
-        ratio_between_zero_and_one("inflation_rate"),
-        ratio_between_zero_and_one("win_probability"),
+        ratio_bound("inflation_rate"),
+        ratio_bound("win_probability"),
         at_most("description", DESCRIPTION_LENGTH),
         Index(
             "uq_revision_draft",

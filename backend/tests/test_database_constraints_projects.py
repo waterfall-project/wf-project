@@ -212,6 +212,7 @@ REFUSALS: list[Refusal] = [
     *bounds(Project, "code", 50),
     (Project, {"code": TAKEN}, "uq_project_code"),
     *bounds(Project, "client", 300),
+    (Project, {"description": "é" * 10_001}, "ck_project_description_length"),
     (Project, {"state": "archived"}, "ck_project_state_known"),
     (Project, {"inflation_rate": RATIO_ABOVE}, "ck_project_inflation_rate_between_zero_and_one"),
     (Project, {"inflation_rate": RATIO_BELOW}, "ck_project_inflation_rate_between_zero_and_one"),
@@ -236,6 +237,7 @@ REFUSALS: list[Refusal] = [
         "ck_project_state_transition_from_state_known",
     ),
     (ProjectStateTransition, {"to_state": "closed"}, "ck_project_state_transition_to_state_known"),
+    (ProjectStateTransition, {"reason": "é" * 1001}, "ck_project_state_transition_reason_length"),
     (
         ProjectStateTransition,
         {"project_id": uuid4()},
@@ -276,6 +278,7 @@ REFUSALS: list[Refusal] = [
     (Revision, {"version_name": None}, "ck_revision_version_name_when_marked"),
     (Revision, {"marked_at": None}, "ck_revision_marked_at_when_marked"),
     (Revision, {"status": "draft", "version_name": None}, "ck_revision_marked_at_when_marked"),
+    (Revision, {"description": "é" * 10_001}, "ck_revision_description_length"),
     (Revision, {"reference_year": 1999}, "ck_revision_reference_year_bound"),
     (Revision, {"reference_year": 2101}, "ck_revision_reference_year_bound"),
     (Revision, {"status": "draft", "version_name": None, "marked_at": None}, "uq_revision_draft"),
