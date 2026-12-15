@@ -220,8 +220,9 @@ from waterfall.core.projects.interface.work_breakdown import (
 )
 
 # ``tables`` (US-3270/L2, BPR-09): the bound of the code of a subproject, which the API reads here
-# rather than in the private tables.
-from waterfall.core.projects.tables import SUBPROJECT_CODE_LENGTH
+# rather than in the private tables; the bound of a ratio of a project, which the revisions that
+# keep it write once with the projects (US-4470/L2, #6516).
+from waterfall.core.projects.tables import SUBPROJECT_CODE_LENGTH, ratio_between_zero_and_one
 
 __all__ = [
     "ACTIVE_PROVISION_CATEGORY",
@@ -345,6 +346,7 @@ __all__ = [
     "projects_present",
     "quality_conditions",
     "rate_followers",
+    "ratio_between_zero_and_one",
     "read_next_state",
     "read_project",
     "read_work_breakdown",

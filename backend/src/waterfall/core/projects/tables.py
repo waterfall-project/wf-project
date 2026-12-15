@@ -34,7 +34,16 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from waterfall.core.projects.commands import PROJECT_MANAGER
-from waterfall.platform.database import CODE_POINTS, Base, UtcDateTime, bounded, counted
+from waterfall.platform.database import (
+    CODE_POINTS,
+    DESCRIPTION_LENGTH,
+    REASON_LENGTH,
+    Base,
+    UtcDateTime,
+    at_most,
+    bounded,
+    counted,
+)
 
 # The six states of the cycle of life and the two kinds of contributor, as the contract says them
 # (``ProjectState``, ``ContributorKind``); the kind of the project manager is written once, in the
@@ -53,7 +62,7 @@ def _in(column: str, values: tuple[str, ...]) -> str:
     return f"{column} IN ({', '.join(repr(value) for value in values)})"
 
 
-def _ratio(column: str) -> CheckConstraint:
+def ratio_between_zero_and_one(column: str) -> CheckConstraint:
     """Bound a ratio of the project, its rate of inflation or its probability of winning."""
     return CheckConstraint(f"{column} BETWEEN 0 AND 1", name=f"{column}_between_zero_and_one")
 
@@ -108,9 +117,10 @@ class Project(Audited):
         *bounded("label", LABEL_LENGTH),
         *bounded("code", CODE_LENGTH),
         *bounded("client", LABEL_LENGTH),
+        at_most("description", DESCRIPTION_LENGTH),
         CheckConstraint(_in("state", STATES), name="state_known"),
-        _ratio("inflation_rate"),
-        _ratio("win_probability"),
+        ratio_between_zero_and_one("inflation_rate"),
+        ratio_between_zero_and_one("win_probability"),
         counted(),
         CheckConstraint(
             "contributors_lock_version >= 0", name="contributors_lock_version_not_negative"
@@ -156,6 +166,7 @@ class ProjectStateTransition(Base):
     __table_args__ = (
         CheckConstraint(_in("from_state", STATES), name="from_state_known"),
         CheckConstraint(_in("to_state", STATES), name="to_state_known"),
+        at_most("reason", REASON_LENGTH),
         Index(None, "project_id", "occurred_at"),
     )
 

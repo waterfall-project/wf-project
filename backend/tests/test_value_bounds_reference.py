@@ -140,6 +140,46 @@ def test_a_bound_beyond_its_interval_is_refused_at_its_rank_and_nothing_is_writt
 
 @pytest.mark.story("US-4470")
 @pytest.mark.requirement("WF-REF-0160-A")
+@pytest.mark.parametrize(
+    ("field", "size", "expected"),
+    [
+        ("probability_bounds", 3, None),
+        ("probability_bounds", 2, (FAILED, {})),
+        ("probability_bounds", 4, ("VALUE_TOO_LONG", {"max_length": 3})),
+        ("severity_bounds", 3, None),
+        ("severity_bounds", 2, (FAILED, {})),
+        ("severity_bounds", 4, ("VALUE_TOO_LONG", {"max_length": 3})),
+        ("zones", 16, None),
+        ("zones", 15, (FAILED, {})),
+        ("zones", 17, ("VALUE_TOO_LONG", {"max_length": 16})),
+    ],
+)
+def test_the_lists_of_the_matrix_have_the_size_the_contract_fixes_and_refuse_one_more_or_less(
+    api: ContractClient,
+    risks: PartSessions,
+    field: str,
+    size: int,
+    expected: tuple[str, dict[str, Any]] | None,
+) -> None:
+    # [US-4470] #6526: ``probability_bounds`` and ``severity_bounds`` hold 3 bounds, ``zones`` 16
+    # cells — ``minItems`` and ``maxItems`` the same —: the size is kept; one fewer is refused with
+    # ``VALIDATION_FAILED``, one more with ``VALUE_TOO_LONG`` and its ``max_length``, the list
+    # named, nothing written.
+    before = settings(api, risks.changing)
+    matrix = before["risk_matrix"]
+    held = matrix[field]
+    stretched = (held + [held[-1]] * 4)[:size]
+    sent = {"risk_matrix": {**matrix, field: stretched}, "lock_version": before["lock_version"]}
+    answer = api.patch(SETTINGS, headers=risks.changing, json=sent)
+    if expected is None:
+        assert answer.status_code == 200, answer.text
+        return
+    assert faults(answer) == [(f"/risk_matrix/{field}", *expected)]
+    assert settings(api, risks.changing) == before
+
+
+@pytest.mark.story("US-4470")
+@pytest.mark.requirement("WF-REF-0160-A")
 def test_a_bound_that_is_no_decimal_is_not_said_out_of_range(
     api: ContractClient, risks: PartSessions
 ) -> None:

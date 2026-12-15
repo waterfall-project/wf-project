@@ -25,8 +25,6 @@ from waterfall.api.middleware import CorrelationMiddleware
 from waterfall.platform.errors import FieldError
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
-
     from realm import TestRealm
     from sqlalchemy import Engine
     from starlette.types import Receive, Scope, Send
@@ -50,13 +48,30 @@ def _names_too_long(node: ast.AST) -> bool:
             return False
 
 
-def _parameter_keys(function: ast.AST) -> Iterator[object]:
-    """Give each key a function writes in a parameter: a key of a literal, or one it assigns."""
+def _names_maximum(node: ast.AST) -> bool:
+    """Tell a dictionary literal that has the key ``maximum``."""
+    return isinstance(node, ast.Dict) and any(
+        isinstance(key, ast.Constant) and key.value == "maximum" for key in node.keys
+    )
+
+
+def _locals_with_maximum(function: ast.AST) -> set[str]:
+    """Name each variable of a function that is given the key ``maximum``, by a literal or a key."""
+    names: set[str] = set()
     for node in ast.walk(function):
-        if isinstance(node, ast.Dict):
-            yield from (key.value for key in node.keys if isinstance(key, ast.Constant))
-        elif isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Store):
-            yield node.slice.value if isinstance(node.slice, ast.Constant) else None
+        match node:
+            case (
+                ast.Assign(targets=[ast.Name(id=name)], value=value)
+                | ast.AnnAssign(target=ast.Name(id=name), value=value)
+            ) if value is not None and _names_maximum(value):
+                names.add(name)
+            case ast.Assign(targets=[ast.Subscript(value=ast.Name(id=name), slice=key)]) if (
+                isinstance(key, ast.Constant) and key.value == "maximum"
+            ):
+                names.add(name)
+            case _:
+                pass
+    return names
 
 
 def _bounds_with_maximum(tree: ast.Module) -> set[str]:
@@ -65,20 +80,27 @@ def _bounds_with_maximum(tree: ast.Module) -> set[str]:
     for node in tree.body:
         match node:
             case (
-                ast.Assign(targets=[ast.Name(id=name)], value=ast.Dict(keys=keys))
-                | ast.AnnAssign(target=ast.Name(id=name), value=ast.Dict(keys=keys))
-            ):
-                if any(isinstance(key, ast.Constant) and key.value == "maximum" for key in keys):
-                    names.add(name)
+                ast.Assign(targets=[ast.Name(id=name)], value=value)
+                | ast.AnnAssign(target=ast.Name(id=name), value=value)
+            ) if value is not None and _names_maximum(value):
+                names.add(name)
             case _:
                 pass
     return names
 
 
 def _too_long_with_maximum() -> list[str]:
-    """Name each function of the service that refuses ``VALUE_TOO_LONG`` and writes ``maximum``.
+    """Name each function of the service that refuses ``VALUE_TOO_LONG`` with ``maximum``.
 
-    ``maximum`` is written in the function, or in a constant of its module the function names.
+    The refusal is a call that names the code and, in the same call, a dictionary with the key
+    ``maximum`` — written there, in a variable of the function that holds it, or in a constant of
+    the module — so that a function that refuses ``VALUE_TOO_LONG`` for a field and reads a
+    ``maximum`` for a ``VALUE_OUT_OF_RANGE`` is not signalled (#6480).
+
+    Blind spots, which the scan does not see, none of them in the service today: a bound imported
+    from another module, a bound written ``dict(maximum=…)`` or ``{**base, "maximum": …}``, a code
+    that reaches the call by a variable, and a ``maximum`` written in a function the refusal calls.
+    The test of the route below does not depend on where the service judges.
     """
     found: list[str] = []
     for source in sorted(SOURCES.rglob("*.py")):
@@ -89,11 +111,15 @@ def _too_long_with_maximum() -> list[str]:
         for function in ast.walk(tree):
             if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef):
                 continue
-            if not any(_names_too_long(node) for node in ast.walk(function)):
-                continue
-            used = {node.id for node in ast.walk(function) if isinstance(node, ast.Name)}
-            if "maximum" in set(_parameter_keys(function)) or used & bounds:
-                found.append(f"{source.relative_to(SOURCES)}:{function.lineno} {function.name}")
+            held = bounds | _locals_with_maximum(function)
+            for call in (node for node in ast.walk(function) if isinstance(node, ast.Call)):
+                parts = list(ast.walk(call))
+                names = {node.id for node in parts if isinstance(node, ast.Name)}
+                if any(_names_too_long(node) for node in parts) and (
+                    any(_names_maximum(node) for node in parts) or names & held
+                ):
+                    found.append(f"{source.relative_to(SOURCES)}:{function.lineno} {function.name}")
+                    break
     return found
 
 
@@ -140,6 +166,25 @@ def test_the_scan_finds_a_maximum_built_in_a_constant_of_the_module(
 
 
 @pytest.mark.story("US-4500")
+def test_a_maximum_read_for_another_refusal_is_not_the_bound_of_a_value_too_long(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The constant is paired with the code in the same call (#6480): a function that refuses
+    # `VALUE_TOO_LONG` by its own `max_length` and a `VALUE_OUT_OF_RANGE` by a `maximum` is clean.
+    (tmp_path / "mixed.py").write_text(
+        "RANGE = {'maximum': 9}\n"
+        "def judge(label, count):\n"
+        "    faults = []\n"
+        "    faults.append(FieldError('/label', VALUE_TOO_LONG, {'max_length': 5}))\n"
+        "    faults.append(FieldError('/count', VALUE_OUT_OF_RANGE, RANGE))\n"
+        "    return faults\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(f"{__name__}.SOURCES", tmp_path)
+    assert _too_long_with_maximum() == []
+
+
+@pytest.mark.story("US-4500")
 def test_the_label_of_a_timeline_too_long_names_its_bound_by_max_length(
     api: ContractClient, owner: Engine, database: Database, realm: TestRealm
 ) -> None:
@@ -152,10 +197,13 @@ def test_the_label_of_a_timeline_too_long_names_its_bound_by_max_length(
     )
     problem = Problem.model_validate_json(answer.content)
     assert answer.status_code == 422
-    assert [
-        (f.pointer, f.code.value, f.params and f.params.model_dump(exclude_none=True))
-        for f in problem.fields or []
-    ] == [("/label", TOO_LONG, {"max_length": 200})]
+    refused: list[tuple[str, str, dict[str, Any]]] = []
+    for field in problem.fields or []:
+        assert field.params
+        refused.append(
+            (field.pointer, field.code.value, field.params.model_dump(exclude_none=True))
+        )
+    assert refused == [("/label", TOO_LONG, {"max_length": 200})]
 
 
 @pytest.mark.story("US-4500")

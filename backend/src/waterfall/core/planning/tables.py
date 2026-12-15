@@ -41,7 +41,15 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from waterfall.platform.database import CODE_POINTS, Base, UtcDateTime, bounded, counted
+from waterfall.platform.database import (
+    CODE_POINTS,
+    DESCRIPTION_LENGTH,
+    Base,
+    UtcDateTime,
+    at_most,
+    bounded,
+    counted,
+)
 
 # The kinds of a node (``NodeKind``), the modes, the units, the states and the types of the
 # contract (``SchedulingMode``, ``DurationUnit``, ``LagUnit``, ``TaskProgress``, ``LinkType``), and
@@ -198,6 +206,7 @@ class Task(Base):
         _in_structure("node_id"),
         CheckConstraint("kind = 'task'", name="kind_task"),
         *bounded("label", LABEL_LENGTH),
+        at_most("description", DESCRIPTION_LENGTH),
         CheckConstraint(_in("scheduling_mode", SCHEDULING_MODES), name="scheduling_mode_known"),
         CheckConstraint(_in("duration_unit", DURATION_UNITS), name="duration_unit_known"),
         CheckConstraint("duration_value >= 0", name="duration_value_not_negative"),

@@ -451,6 +451,13 @@ class ProblemParams(ContractModel):
         PlatformComponent | None,
         Field(description="The unavailable component (`COMPONENT_UNAVAILABLE`, WF-EXP-0040)."),
     ] = None
+    max_length: Annotated[
+        int | None,
+        Field(
+            description="The bound a text, a list or an object exceeds, in characters or in elements: the one parameter of every `VALUE_TOO_LONG`, a field, a pasted or imported cell, a line of an import (`fields[].params`, `PasteRejection.params`, `ImportRejection.params`).",
+            ge=1,
+        ),
+    ] = None
     subordinate_node_ids: Annotated[
         list[Uuid] | None,
         Field(
