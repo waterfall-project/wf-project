@@ -23,15 +23,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Literal
 from uuid import UUID
 
-from sqlalchemy import (
-    ColumnElement,
-    SQLColumnExpression,
-    case,
-    false,
-    func,
-    or_,
-    select,
-)
+from sqlalchemy import ColumnElement, SQLColumnExpression, case, false, func, or_, select
 from sqlalchemy.exc import IntegrityError
 
 from waterfall.core.cost_settings.interface import (

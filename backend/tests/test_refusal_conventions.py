@@ -113,11 +113,14 @@ def _too_long_with_maximum() -> list[str]:
                 continue
             held = bounds | _locals_with_maximum(function)
             for call in (node for node in ast.walk(function) if isinstance(node, ast.Call)):
+                # Only the leaf call that names the code itself: a call around two sibling faults
+                # does not pair the bound of one with the code of the other.
+                own = [*call.args, *(each.value for each in call.keywords)]
+                if not any(_names_too_long(node) for node in own):
+                    continue
                 parts = list(ast.walk(call))
                 names = {node.id for node in parts if isinstance(node, ast.Name)}
-                if any(_names_too_long(node) for node in parts) and (
-                    any(_names_maximum(node) for node in parts) or names & held
-                ):
+                if any(_names_maximum(node) for node in parts) or names & held:
                     found.append(f"{source.relative_to(SOURCES)}:{function.lineno} {function.name}")
                     break
     return found
@@ -177,7 +180,12 @@ def test_a_maximum_read_for_another_refusal_is_not_the_bound_of_a_value_too_long
         "    faults = []\n"
         "    faults.append(FieldError('/label', VALUE_TOO_LONG, {'max_length': 5}))\n"
         "    faults.append(FieldError('/count', VALUE_OUT_OF_RANGE, RANGE))\n"
-        "    return faults\n",
+        "    return faults\n"
+        "def judge_together(label, count):\n"
+        "    return Refusal(fields=(\n"
+        "        FieldError('/label', VALUE_TOO_LONG, {'max_length': 5}),\n"
+        "        FieldError('/count', VALUE_OUT_OF_RANGE, RANGE),\n"
+        "    ))\n",
         encoding="utf-8",
     )
     monkeypatch.setattr(f"{__name__}.SOURCES", tmp_path)

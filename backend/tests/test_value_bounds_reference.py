@@ -172,6 +172,7 @@ def test_the_lists_of_the_matrix_have_the_size_the_contract_fixes_and_refuse_one
     answer = api.patch(SETTINGS, headers=risks.changing, json=sent)
     if expected is None:
         assert answer.status_code == 200, answer.text
+        assert settings(api, risks.changing)["risk_matrix"][field] == stretched
         return
     assert faults(answer) == [(f"/risk_matrix/{field}", *expected)]
     assert settings(api, risks.changing) == before

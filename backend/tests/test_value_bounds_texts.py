@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 import paste_support
 import pytest
+import yaml
 from estimate_support import Costing, costing
 from nodes_support import Tree, faults, opened
 from paste_support import block
@@ -23,6 +24,7 @@ from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 from risks_support import Risks, costed
 from sqlalchemy import select
+from support import CONTRACT
 
 from waterfall.core.planning.tables import Task
 from waterfall.platform.database import DESCRIPTION_LENGTH, REASON_LENGTH
@@ -57,8 +59,17 @@ def tree(api: ContractClient, stage: Scene) -> Tree:
 
 @pytest.mark.story("US-4470")
 def test_the_bounds_of_the_service_are_those_the_contract_says() -> None:
-    # [US-4470] CTB-05: 10 000 characters for a description, 1 000 for a reason.
-    assert (DESCRIPTION_LENGTH, REASON_LENGTH) == (10_000, 1_000)
+    # [US-4470] CTB-05: 10 000 characters for a description, 1 000 for a reason — the `maxLength`
+    # the contract carries, read where it says it, is the constant the service uses.
+    projects = yaml.safe_load(
+        (CONTRACT.parent / "components" / "schemas" / "projects.yaml").read_text(encoding="utf-8")
+    )
+
+    def said(schema: str, field: str) -> int:
+        return projects[schema]["properties"][field]["anyOf"][0]["maxLength"]
+
+    assert said("ProjectCreate", "description") == DESCRIPTION_LENGTH
+    assert said("StateTransition", "reason") == REASON_LENGTH
 
 
 @pytest.mark.story("US-4470")
