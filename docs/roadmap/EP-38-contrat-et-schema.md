@@ -346,6 +346,21 @@ de l'auteur) ; un lot ajouté, US-4580b #6517, sonnet, sans dépendance, lancé 
 - #6513 — test : le garde de `VARIANT_TAGS` ne voit pas une union discriminée sous le premier
   niveau du corps — US-4520b #6506.
 
+Constats des revues locales du 2026-12-14 et du 2026-12-15, tranchés le 2026-12-15 (décision de
+l'auteur) ; un lot ajouté, US-4570b #6533, sonnet, sans dépendance :
+
+- #6530 — outil : les morceaux de `back / tests` sans marge sous 25 min, mesurés trois fois —
+  US-4570b #6533 ;
+- #6516 — back : `_ratio` écrit dans `projects` et dans `revisions` — US-4470/L2 #6250 ;
+- #6525 — back : une migration de bornes s'arrête sur une ligne existante hors borne — gardé et
+  écrit (« Les tables et les migrations ») ; la phrase pour l'exploitant, US-4470/L2 #6250 ;
+- #6526 — contrat : des listes d'écriture sans `maxItems` — aucune borne nouvelle (énumérations,
+  identifiants, 413 au-delà de 12 Mo) ; les tests des tailles fixes de `updateReferenceSettings`,
+  US-4470/L2 #6250 ;
+- #6514 — front : le garde du focus de la description n'est pas éprouvé — US-4590/L2 #6254 ;
+- #6529 — fermé, déjà corrigé par US-4480b (`api/lengths.py`) ;
+- #6528 — fermé sans règle de largeur pour `DECISIONS.md`.
+
 ## Conception
 
 Écrite au cadrage du 2026-12-11. EP-38 ne construit aucun module : il resserre le contrat, le schéma
@@ -398,6 +413,9 @@ Les valeurs nouvelles suivent les conventions du README du contrat : deux bornes
 Les migrations partent de `0069`, après celles d'EP-43 (`0064` à `0067`) et d'EP-42 (`0068`) ; chaque
 lot prend le numéro suivant à sa fusion. Toute contrainte se pose `NOT VALID` puis se valide dans
 une seconde transaction (`docs/dev/sql.md`), et toute migration se défait.
+Une ligne existante hors d'une borne nouvelle n'est ni arrondie ni tronquée : la migration s'arrête
+en nommant la table, et l'exploitant corrige la ligne avant de relancer ; aucune installation ne
+garde encore de données (décision de l'auteur du 2026-12-15, #6525).
 
 | Table | Changement | US |
 |---|---|---|
