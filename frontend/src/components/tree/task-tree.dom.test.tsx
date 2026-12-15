@@ -61,19 +61,37 @@ describe("the task tree drawn", () => {
     // The link from the root to the row, and the elbow to a deeper box, are CSS strokes.
     expect(row.className).toContain("before:border-l");
     expect(item(/^14 Retard de livraison/).className).toContain("before:border-b");
+    // The horizontal stroke over the first level, and the trunk down a deeper one.
+    expect(item(/^1 Études/).className).toContain("after:border-t");
+    expect(item(/^14 Retard de livraison/).className).toContain("after:border-l");
+    // The group of children starts right under the box of its parent, no gap between them.
+    expect(within(item(/^8 Poste/)).getByRole("group").className).not.toMatch(/(^| )mt-/);
   });
 
   it("scrolls horizontally in its frame, and brings the task that takes the focus into view [WF-PLA-0120-A]", async () => {
     renderTree();
     const tree = screen.getByRole("tree", { name: "Arborescence" });
-    expect(tree).toHaveClass("overflow-x-auto");
+    expect(tree).toHaveClass("overflow-auto");
     const scroll = vi
       .spyOn(Element.prototype, "scrollIntoView")
       .mockImplementation(() => undefined);
     try {
       await userEvent.tab();
       await userEvent.keyboard("{ArrowRight}");
-      expect(scroll.mock.contexts).toContain(item(/^1 Études/));
+      expect(scroll.mock.contexts).toContain(item(/^1 Études/).firstElementChild);
+    } finally {
+      scroll.mockRestore();
+    }
+  });
+
+  it("brings into view the task that takes the focus by a click [WF-PLA-0120-A]", async () => {
+    renderTree();
+    const scroll = vi
+      .spyOn(Element.prototype, "scrollIntoView")
+      .mockImplementation(() => undefined);
+    try {
+      await userEvent.click(within(item(/^8 Poste/)).getByText("Poste de commande"));
+      expect(scroll.mock.contexts).toContain(item(/^8 Poste/).firstElementChild);
     } finally {
       scroll.mockRestore();
     }

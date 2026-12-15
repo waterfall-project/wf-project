@@ -4,7 +4,7 @@
  * The task tree drawn (FBS-4.3.5, WF-PLA-0110): a `tree` of ARIA, read and never entered (EP-02,
  * « Arborescence de tâches ») — the root for the project, centred over the first level, which is
  * one row that never wraps, each deeper level down under its parent, joined by elbow strokes: the
- * geometry of the image (WF-PLA-0120), in CSS alone. The frame scrolls horizontally past the
+ * geometry of the image (WF-PLA-0120), in CSS alone. The frame scrolls, horizontally past the
  * width of the page, and the task that takes the focus is brought into view (US-4630). Each
  * summary is named by its number and its label, as the API gives them.
  *
@@ -63,15 +63,34 @@ const BOX =
   "inline-flex items-baseline gap-1.5 rounded-md border bg-background px-2 py-1 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /**
- * The strokes of the first level, in CSS alone (WF-PLA-0120): a stub up from each box and a
+ * The strokes of the first level, in CSS alone (WF-PLA-0120): a stub up from each box, and a
  * horizontal stroke over the row, halved at its two ends, absent for an only child.
  */
-const FIRST_LEVEL =
-  "relative flex flex-col items-center px-2 pt-4 before:absolute before:top-0 before:left-1/2 before:h-4 before:border-l before:border-border before:content-[''] after:absolute after:top-0 after:left-0 after:w-full after:border-t after:border-border after:content-[''] first:after:left-1/2 first:after:w-1/2 last:after:w-1/2 only:after:hidden";
+const FIRST_LEVEL = cn(
+  "relative flex flex-col items-center px-2 pt-4",
+  // The stub, up from the middle of the box.
+  "before:absolute before:top-0 before:left-1/2 before:h-4 before:border-l before:border-border before:content-['']",
+  // The horizontal stroke, from the first box and to the last only as far as their middle.
+  "after:absolute after:top-0 after:left-0 after:w-full after:border-t after:border-border after:content-['']",
+  "first:after:left-1/2 first:after:w-1/2 last:after:w-1/2 only:after:hidden",
+);
 
 /** The strokes of a deeper level: an elbow to each box, the trunk going on but under the last. */
-const DEEPER_LEVEL =
-  "relative pt-2 pl-5 before:absolute before:top-0 before:left-0 before:h-[1.375rem] before:w-4 before:rounded-bl-md before:border-b before:border-l before:border-border before:content-[''] after:absolute after:top-0 after:left-0 after:h-full after:border-l after:border-border after:content-[''] last:after:hidden";
+const DEEPER_LEVEL = cn(
+  "relative pt-2 pl-5",
+  // The elbow, from the trunk to the middle of the box.
+  "before:absolute before:top-0 before:left-0 before:h-[1.375rem] before:w-4 before:rounded-bl-md",
+  "before:border-b before:border-l before:border-border before:content-['']",
+  // The trunk, down the whole level; the last box ends it with its elbow.
+  "after:absolute after:top-0 after:left-0 after:h-full after:border-l after:border-border",
+  "after:content-[''] last:after:hidden",
+);
+
+/**
+ * The group of a summary: no gap above it, which would break the link from the box, and the trunk
+ * of its children (at its left) one rem inside the box, so under it.
+ */
+const GROUP = "ml-4 self-start";
 
 /** A summary, and those under it, at its level. */
 function Branch({
@@ -96,12 +115,12 @@ function Branch({
         level === 2 ? FIRST_LEVEL : DEEPER_LEVEL,
       )}
     >
-      <span className={BOX}>
+      <span className={cn(BOX, level === 2 && "justify-center self-stretch")}>
         <span className="text-xs text-muted-foreground tabular-nums">{node.row}</span>
         <span>{node.label}</span>
       </span>
       {node.children.length === 0 ? null : (
-        <ul role="group" className="mt-2">
+        <ul role="group" className={GROUP}>
           {node.children.map((child) => (
             <Branch key={child.id} node={child} level={level + 1} active={active} />
           ))}
@@ -142,7 +161,12 @@ export function TaskTree({
   };
   // The task that takes the focus, by key or by click, is brought into view in the frame.
   const onFocus = (event: FocusEvent) => {
-    event.target.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // Its box, not the whole item, which holds every level under it and is taller than the frame.
+    const target = event.target as HTMLElement;
+    (target.querySelector(":scope > span") ?? target).scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+    });
   };
   return (
     <ul
@@ -151,7 +175,7 @@ export function TaskTree({
       aria-label={name}
       onKeyDown={onKeyDown}
       onFocus={onFocus}
-      className="overflow-x-auto overflow-y-hidden pb-2"
+      className="scroll-p-1 overflow-auto p-1 pb-2"
     >
       <li
         role="treeitem"
