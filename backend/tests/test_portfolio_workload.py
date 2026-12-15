@@ -573,7 +573,8 @@ def test_the_filter_by_node_keeps_its_roles_and_those_of_its_descendants_and_a_m
 ) -> None:
     # « Le déplacement d'un nœud sous un autre emporte ses descendants et ses rôles ; le plan de
     # charge agrégé filtré sur le nœud d'arrivée inclut désormais ces rôles, et les valeurs par
-    # rôle sont inchangées » : read with the arrival node before and after ``updateOrgNode``.
+    # rôle sont inchangées » : read with the arrival node before and after ``updateOrgNode``, the
+    # node moved at the head of its new siblings, before the child that was there (US-4590).
     base = fabrics.stage.database
     arrival = node(base, "TECH")
     child = node(base, "TECH-A", arrival)
@@ -607,10 +608,14 @@ def test_the_filter_by_node_keeps_its_roles_and_those_of_its_descendants_and_a_m
         "code": held["code"],
         "label": held["label"],
         "parent_id": str(arrival),
+        "after_org_node_id": None,
         "lock_version": held["lock_version"],
     }
     answer = api.patch(f"{NODES}/{other}", headers=writer.headers, json=sent)
     assert answer.status_code == 200, answer.text
+    read_again = api.get(NODES, headers=writer.headers).json()
+    under = [each["org_node_id"] for each in read_again if each["parent_id"] == str(arrival)]
+    assert under == [str(other), str(child)]
     after = workload(api, fabrics, f"{READ}&org_node_id={arrival}")
     assert {each["resource_role_id"] for each in after["roles"]} == {
         str(in_arrival),

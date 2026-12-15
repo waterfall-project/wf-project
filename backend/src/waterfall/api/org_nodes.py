@@ -68,6 +68,14 @@ class OrgNodeActivationChanged(ContractModel):
     resource_roles: list[ResourceRoleRead]
 
 
+def node_write(body: OrgNodeWrite) -> NodeWrite:
+    """Read what a node is written with: its parent, and the place asked, absent told from null."""
+    parent_id = None if body.parent_id is None else body.parent_id.root
+    after = None if body.after_org_node_id is None else body.after_org_node_id.root
+    given = "after_org_node_id" in body.model_fields_set
+    return NodeWrite(body.code, body.label, parent_id, after_node_id=after, after_given=given)
+
+
 def described(session: Session, views: list[NodeView]) -> list[OrgNode]:
     """Describe nodes as the contract does, their authors named as they are today."""
     wanted = {
@@ -151,7 +159,8 @@ def get_org_nodes(
 ) -> list[OrgNode]:
     """Give the tree whole, depth first, the nodes the filters keep with their ancestors.
 
-    Neither paged nor sorted: a page would cut a node from its descendants (WF-REF-0070).
+    The siblings by their rank (US-4590). Neither paged nor sorted: a page would cut a node from its
+    descendants (WF-REF-0070).
     """
     views = list_nodes(session, filters, may_change=CHANGE in actor.permissions)
     return described(session, views)
@@ -165,10 +174,8 @@ def get_org_nodes(
     response_model_exclude_unset=True,
 )
 def post_org_node(body: OrgNodeWrite, account: Caller, session: Transaction) -> OrgNode:
-    """Create a node under an active parent, or a root (WF-REF-0070)."""
-    parent_id = None if body.parent_id is None else body.parent_id.root
-    write = NodeWrite(body.code, body.label, parent_id)
-    created = create_node(session, write, Act(account.user_id, utc_now()))
+    """Create a node under an active parent, or a root, at the place asked (WF-REF-0070)."""
+    created = create_node(session, node_write(body), Act(account.user_id, utc_now()))
     return described(session, [created])[0]
 
 
@@ -181,11 +188,12 @@ def post_org_node(body: OrgNodeWrite, account: Caller, session: Transaction) -> 
 def patch_org_node(
     org_node_id: UUID, body: OrgNodeUpdate, account: Caller, session: Transaction
 ) -> OrgNode:
-    """Change a node, and move it with its descendants and its roles (WF-REF-0070)."""
-    parent_id = None if body.parent_id is None else body.parent_id.root
-    write = NodeWrite(body.code, body.label, parent_id)
+    """Change a node, and move it with its descendants and its roles (WF-REF-0070).
+
+    At the place asked among its siblings, or at its own when it keeps its parent (US-4590).
+    """
     act = Act(account.user_id, utc_now())
-    changed = update_node(session, org_node_id, write, body.lock_version.root, act)
+    changed = update_node(session, org_node_id, node_write(body), body.lock_version.root, act)
     return described(session, [changed])[0]
 
 

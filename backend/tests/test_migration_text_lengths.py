@@ -127,7 +127,7 @@ def test_the_checks_are_validated_on_the_rows_that_exist_at_the_bound_and_the_de
     with empty_engine.begin() as connection:
         for table, column, longest in CHECKS.values():
             connection.execute(write(table, column, longest))
-    upgrade(empty_engine)
+    upgrade(empty_engine, "0073")
     found = posed(empty_engine)
     assert {(table, name) for table, name in found if "_p_" not in table} == {
         (table, name) for name, (table, _, _) in CHECKS.items()
@@ -157,7 +157,7 @@ def test_a_text_beyond_its_bound_stops_the_migration_which_names_its_table_and_g
     with empty_engine.begin() as connection:
         connection.execute(write(table, column, longest + 1))
     with pytest.raises(RuntimeError) as stopped:
-        upgrade(empty_engine)
+        upgrade(empty_engine, "0073")
     message = str(stopped.value)
     assert f"of {table} have a {column} of more than {longest} characters" in message
     assert "shorten" in message
@@ -166,7 +166,7 @@ def test_a_text_beyond_its_bound_stops_the_migration_which_names_its_table_and_g
     assert posed(empty_engine) == {}
     with empty_engine.begin() as connection:
         connection.execute(shorten(table, column, longest))
-    upgrade(empty_engine)
+    upgrade(empty_engine, "0073")
     assert version(empty_engine) == "0073"
     assert all(posed(empty_engine).values())
     assert name in {name for _, name in posed(empty_engine)}

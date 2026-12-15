@@ -1005,7 +1005,7 @@ CTB-03).
 
 ## US-4590 — Un nœud d'organisation se place avant ou après un frère, et l'arbre se lit dans cet ordre
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-REF-0070-A`
 - **opérations** : `listOrgNodes`, `createOrgNode`, `updateOrgNode`
 - **issue** : #6242
