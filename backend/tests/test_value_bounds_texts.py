@@ -66,7 +66,18 @@ def test_the_bounds_of_the_service_are_those_the_contract_says() -> None:
     )
 
     def said(schema: str, field: str) -> int:
-        return projects[schema]["properties"][field]["anyOf"][0]["maxLength"]
+        node = projects[schema]["properties"][field]
+        found = [
+            branch["maxLength"]
+            for branch in [node, *node.get("anyOf", [])]
+            if "maxLength" in branch
+        ]
+        assert found, (
+            f"{schema}.{field}: expected a `maxLength` on the field or on a branch of its "
+            f"`anyOf`, found none in {node}"
+        )
+        assert len(set(found)) == 1, f"{schema}.{field}: conflicting maxLength {found}"
+        return found[0]
 
     assert said("ProjectCreate", "description") == DESCRIPTION_LENGTH
     assert said("StateTransition", "reason") == REASON_LENGTH
