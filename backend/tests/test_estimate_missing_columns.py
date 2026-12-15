@@ -138,9 +138,7 @@ def test_a_workbook_as_exported_opens_and_a_column_the_format_can_do_without_may
     # que le format ne lit pas peut manquer. »
     exported = opening(api, stage, workbook(as_exported(held), held["tasks"]))
     assert exported.status_code == 202, exported.text
-    kept = [
-        each for each in HEADERS if each not in {"Description de la tâche", "Montant Waterfall"}
-    ]
+    kept = [each for each in HEADERS if each not in {"Description de la tâche", "Montant réestimé"}]
     positions = [HEADERS.index(each) for each in kept]
     rows = [[row[at] for at in positions] for row in as_exported(held)]
     lean = opening(api, stage, workbook(rows, held["tasks"], sheet=kept))

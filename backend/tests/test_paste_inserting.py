@@ -577,6 +577,7 @@ def test_whoever_writes_the_estimate_alone_inserts_lines_from_a_task(
 
 
 @pytest.mark.story("US-3970")
+@pytest.mark.story("US-4660")
 def test_the_headers_of_the_export_are_those_of_its_tabs_of_lines() -> None:
     # Les en-têtes de l'export sont ceux de ``LINE_COLUMNS`` (notes d'US-3970).
     headers = export_headers(ESTIMATE_GRID)
@@ -597,10 +598,13 @@ def test_the_headers_of_the_export_are_those_of_its_tabs_of_lines() -> None:
         "Heures totales",
         "Main-d’œuvre",
         "Débours",
-        "Montant",
-        "Montant Waterfall",
+        "Montant (année de réf.)",
+        "Montant réestimé",
         "ID ligne",
         "Type",
+        # The headers of the exports before US-4660, still pasted (US-4660).
+        "Montant",
+        "Montant Waterfall",
     ]
     assert headers["Rôle ou catégorie"].cell == ROLE_OR_CATEGORY
     assert {header for header, each in headers.items() if each.ignored is None} == {
@@ -618,11 +622,15 @@ def test_the_headers_of_the_export_are_those_of_its_tabs_of_lines() -> None:
     }
     # The headers of an amount name the column of the grid they stand for, set aside as computed;
     # the others, which the grid has not as a column, name none, the reason saying why.
-    amounts = (headers["Montant"], headers["Montant Waterfall"])
-    assert [(each.column, each.ignored) for each in amounts] == [
-        ("base_amount", "computed"),
-        ("reestimated_amount", "computed"),
-    ]
+    for base, reestimated in (
+        ("Montant (année de réf.)", "Montant réestimé"),
+        ("Montant", "Montant Waterfall"),
+    ):
+        amounts = (headers[base], headers[reestimated])
+        assert [(each.column, each.ignored) for each in amounts] == [
+            ("base_amount", "computed"),
+            ("reestimated_amount", "computed"),
+        ]
     assert (headers["Nature"].column, headers["Nature"].ignored) == (None, "computed")
     assert (headers["Tâche"].column, headers["Tâche"].ignored) == (None, "not_carried")
 

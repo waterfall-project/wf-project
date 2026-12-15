@@ -5,8 +5,8 @@
 The measure the bounds of the workbooks were set on (EP-33, "Les bornes des classeurs"), kept so
 that a bound can be measured again. It reads workbooks it engenders alone, never a file deposited:
 the swollen ones of ``tests/workbook_bombs.py``, the exports of the writers and the extractions of
-the tests' support, and the prototypes of the specification the tests read. Six commands, each
-printing a JSON line by point:
+the tests' support, and the prototypes of the specification, copied under ``tests/workbooks/``,
+that the tests read. Six commands, each printing a JSON line by point:
 
 - ``books``: the vectors of the workbooks engendered — strings, elements of a string, text, the
   lists of ``styles.xml``, the defined names, rows and cells of the tabs —, against which the
@@ -117,7 +117,7 @@ from waterfall.platform.errors import UnprocessableError
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence, Sized
 
-_PROTOTYPES = Path(__file__).resolve().parents[2] / "docs" / "spec" / "exemples"
+_PROTOTYPES = Path(__file__).resolve().parents[1] / "tests" / "workbooks"
 _MAIN = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 _SHEET = "1 Études"
 _MEBIBYTE = 1024 * 1024
