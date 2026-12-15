@@ -10,7 +10,7 @@ it poses anything, the version stays at 0072, and it goes through once the text 
 each refusal is tried with the service, ``test_value_bounds_texts``.
 """
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
 import pytest
@@ -27,7 +27,7 @@ from waterfall.core.risks.tables import Risk
 from waterfall.migrations.runner import downgrade, upgrade
 
 if TYPE_CHECKING:
-    from sqlalchemy import Engine
+    from sqlalchemy import ColumnClause, Engine
     from sqlalchemy.sql.base import Executable
 
     from waterfall.platform.database import Database
@@ -61,7 +61,7 @@ def write(table: str, column: str, size: int | None) -> Executable:
     """Give the statement that writes a text of ``size`` characters, or none, to a column."""
     if table == "project_state_transition":
         return TRANSITION.bindparams(size=0 if size is None else size)
-    columns = [sa.column(column), sa.column("is_in_tracked_scope")]
+    columns: list[ColumnClause[Any]] = [sa.column(column), sa.column("is_in_tracked_scope")]
     value = None if size is None else func.repeat("é", size)
     values: dict[str, object] = {column: value}
     if column == "excluded_reason":

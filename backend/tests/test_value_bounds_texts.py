@@ -191,7 +191,8 @@ def test_the_description_and_the_notes_of_a_risk_are_kept_at_ten_thousand_charac
     risk = risks.risk(declared)
     assert (risk["description"], risk["mitigation_notes"]) == (longest, longest)
     for field in ("description", "mitigation_notes"):
-        changed = risks.update(risk, **{field: longest + "x"})
+        body: dict[str, Any] = {field: longest + "x"}
+        changed = risks.update(risk, **body)
         assert (changed.status_code, faults(changed)) == (422, beyond(field, DESCRIPTION_LENGTH))
     assert risks.risk(declared)["description"] == longest
 

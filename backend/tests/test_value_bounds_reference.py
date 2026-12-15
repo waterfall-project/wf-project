@@ -49,6 +49,18 @@ FIRST = "/risk_matrix/{axis}_bounds/{rank}"
 SMALLEST = "0.0000000001"
 LARGEST = "0.9999999999"
 FAILED = "VALIDATION_FAILED"
+# The size of a list of the matrix, and the refusal that a list of that size is answered with.
+SIZES: list[tuple[str, int, tuple[str, dict[str, Any]] | None]] = [
+    ("probability_bounds", 3, None),
+    ("probability_bounds", 2, (FAILED, {})),
+    ("probability_bounds", 4, ("VALUE_TOO_LONG", {"max_length": 3})),
+    ("severity_bounds", 3, None),
+    ("severity_bounds", 2, (FAILED, {})),
+    ("severity_bounds", 4, ("VALUE_TOO_LONG", {"max_length": 3})),
+    ("zones", 16, None),
+    ("zones", 15, (FAILED, {})),
+    ("zones", 17, ("VALUE_TOO_LONG", {"max_length": 16})),
+]
 
 
 @pytest.fixture
@@ -140,20 +152,7 @@ def test_a_bound_beyond_its_interval_is_refused_at_its_rank_and_nothing_is_writt
 
 @pytest.mark.story("US-4470")
 @pytest.mark.requirement("WF-REF-0160-A")
-@pytest.mark.parametrize(
-    ("field", "size", "expected"),
-    [
-        ("probability_bounds", 3, None),
-        ("probability_bounds", 2, (FAILED, {})),
-        ("probability_bounds", 4, ("VALUE_TOO_LONG", {"max_length": 3})),
-        ("severity_bounds", 3, None),
-        ("severity_bounds", 2, (FAILED, {})),
-        ("severity_bounds", 4, ("VALUE_TOO_LONG", {"max_length": 3})),
-        ("zones", 16, None),
-        ("zones", 15, (FAILED, {})),
-        ("zones", 17, ("VALUE_TOO_LONG", {"max_length": 16})),
-    ],
-)
+@pytest.mark.parametrize(("field", "size", "expected"), SIZES)
 def test_the_lists_of_the_matrix_have_the_size_the_contract_fixes_and_refuse_one_more_or_less(
     api: ContractClient,
     risks: PartSessions,
