@@ -160,9 +160,39 @@ describe("the screen of the indicators of a project", () => {
       "Physical progress",
       "Cost performance index (CPI)",
       "Schedule performance index (SPI)",
-      "Milestone tracking",
-      "Cumulative costs",
       "Earned value curves",
+      "Cumulative costs",
+      "Milestone tracking",
+    ]);
+  });
+
+  it("lays the cards out in the order they are read: the financial figures and the projections in half width, the physical progress across the width on one line, the indices side by side, then the curves and the milestones [WF-IHM-0140-A]", async () => {
+    const page = html(await IndicatorsPage(at()));
+    const regions = [...page.matchAll(/<div[^>]*role="region" aria-label="([^"]*)"([^>]*)>/g)];
+    expect(regions.map((m) => m[1])).toEqual([
+      "Financial progress",
+      "Projection at completion",
+      "Physical progress",
+      "Cost performance index (CPI)",
+      "Schedule performance index (SPI)",
+    ]);
+    // Only the physical progress takes the two columns of the grid; its figures are one flex row.
+    const wide = regions.filter((m) => m[0].includes("lg:col-span-2")).map((m) => m[1]);
+    expect(wide).toEqual(["Physical progress"]);
+    expect(page).toMatch(/<dl class="flex flex-wrap[^"]*"><div[^>]*><dt[^>]*>Earned value/);
+    // The cards stack in this order in a narrow window: one column, the same sequence.
+    expect(page).toMatch(/<div class="grid gap-6 lg:grid-cols-2">/);
+  });
+
+  it("gives the card of each chart a help button in its header, named after the chart [WF-IHM-0140-A]", async () => {
+    const page = html(await IndicatorsPage(at()));
+    const names = [...page.matchAll(/<span class="sr-only">(Help for the chart: [^<]*)</g)];
+    expect(names.map((m) => m[1])).toEqual([
+      "Help for the chart: Cost performance index (CPI)",
+      "Help for the chart: Schedule performance index (SPI)",
+      "Help for the chart: Earned value curves",
+      "Help for the chart: Cumulative costs",
+      "Help for the chart: Milestone tracking",
     ]);
   });
 
@@ -532,7 +562,7 @@ describe("the screen of the indicators of a project", () => {
       payment_delays: "true",
     });
     expect(text(page)).toContain(
-      "Cumulative costs Remove the shift by the payment delays Nothing to draw: no line and no actual cost belong to this scope.",
+      "Cumulative costs Remove the shift by the payment delays Help for the chart: Cumulative costs Nothing to draw: no line and no actual cost belong to this scope.",
     );
     // The link keeps the sub-project, and lifts the shift alone.
     expect(page).toContain(`href="${SCREEN}?subproject_id=${essays}"`);
@@ -597,7 +627,9 @@ describe("the curves and the milestones of the screen", () => {
       "GET /projects/{project_id}/indicators/milestone-tracking": "milestone_tracking_none",
     };
     const page = text(html(await IndicatorsPage(at())));
-    expect(page).toContain("Milestone tracking No milestone is tracked. Cumulative costs");
+    expect(page).toContain(
+      "Milestone tracking Help for the chart: Milestone tracking No milestone is tracked.",
+    );
   });
 
   it("asks the cumulative costs and the earned value at the date and for the sub-project the address filters [WF-IND-0100-A] [WF-IND-0110-A]", async () => {
@@ -622,7 +654,9 @@ describe("the curves and the milestones of the screen", () => {
     expect(page).toContain(
       `href="/projects/${PROJECT}/revisions/${REVISION}/indicators?subproject_id=${SUBPROJECT}&amp;payment_delays=true"`,
     );
-    expect(text(page)).toContain("Shift by the payment delays S-curve");
+    expect(text(page)).toContain(
+      "Shift by the payment delays Help for the chart: Cumulative costs S-curve",
+    );
 
     server.clients = [];
     server.answers = {
@@ -636,7 +670,7 @@ describe("the curves and the milestones of the screen", () => {
     });
     expect(page).toContain(`href="/projects/${PROJECT}/revisions/${REVISION}/indicators"`);
     expect(text(page)).toContain(
-      "Remove the shift by the payment delays Cash-out Export as PNG Computed on",
+      "Remove the shift by the payment delays Help for the chart: Cumulative costs Cash-out Export as PNG Computed on",
     );
     expect(text(page)).toContain("Cash-out by month");
   });
@@ -654,9 +688,9 @@ describe("the provenance of the charts the screen exports", () => {
     exported.charts = [];
     html(await IndicatorsPage(at({ subproject_id: SUBPROJECT })));
     expect(exported.charts.map(([chart, provenance]) => [chart, provenance.detail])).toEqual([
-      ["milestones", "Whole project, not restricted to the filtered subproject"],
-      ["s-curve", "Subproject: PRJ-001/SP-CMD — Poste de commande"],
       ["earned-value", "Subproject: PRJ-001/SP-CMD — Poste de commande"],
+      ["s-curve", "Subproject: PRJ-001/SP-CMD — Poste de commande"],
+      ["milestones", "Whole project, not restricted to the filtered subproject"],
     ]);
     // No sub-project filtered: every chart is the project whole, and says nothing more.
     exported.charts = [];

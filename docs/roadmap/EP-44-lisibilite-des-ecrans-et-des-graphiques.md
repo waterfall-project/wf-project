@@ -623,7 +623,7 @@ la page des échanges.
 
 ## US-4680 — Les indicateurs du projet se lisent dans l'ordre, chaque courbe avec sa légende, le repère d'un avenant sur le budget, et une aide par graphique
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-IND-0100-A`, `WF-IHM-0070-A`, `WF-IHM-0140-A`
 - **opérations** : `getProjectIndicators`, `getCostCurve`, `getEarnedValueCurves`, `getIndexHistory`, `getMilestoneTracking`
 - **issue** : #6332

@@ -20,8 +20,10 @@ import type { components } from "@/api/generated/schema";
 import { type CalculationContext, ComputedIndicator } from "@/components/context/indicator";
 import { FiguresCard } from "@/components/figures-card";
 import { Signal } from "@/components/signal/signal";
+import { cn } from "@/components/ui/utils";
 import { formatMoney } from "@/i18n/format";
 
+import { ChartHelp, type HelpedChart } from "./chart-help";
 import { type IndexHistory, IndexChart } from "./index-chart";
 
 /** The indicators of a project, as the API computes them. */
@@ -40,18 +42,23 @@ type FigureName =
   | "costVariance"
   | "scheduleVariance";
 
-/** The figures of a card, each named, its amount the API's; one the API leaves out, not shown. */
+/**
+ * The figures of a card, each named, its amount the API's; one the API leaves out, not shown. In
+ * two columns, or, for a card as wide as the screen, on one line (`row`).
+ */
 function Figures({
   figures,
   currency,
+  row = false,
 }: {
   readonly figures: readonly [FigureName, Money | undefined][];
   readonly currency: string | undefined;
+  readonly row?: boolean;
 }) {
   const t = useTranslations("projectIndicators.figures");
   const locale = useLocale();
   return (
-    <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+    <dl className={cn(row ? "flex flex-wrap gap-x-8 gap-y-2" : "grid grid-cols-2 gap-x-4 gap-y-2")}>
       {figures.map(([name, amount]) =>
         amount === undefined ? null : (
           <div key={name} className="space-y-0.5">
@@ -64,18 +71,31 @@ function Figures({
   );
 }
 
-/** A card of the screen: its title, the date its figures are computed at, its content. */
+/**
+ * A card of the screen: its title, the date its figures are computed at, its content; a chart's
+ * card carries in its header the button of the help of the chart (`help`, WF-IHM-0140).
+ */
 function IndicatorCard({
   title,
   context,
+  help,
+  className,
   children,
 }: {
   readonly title: string;
   readonly context: CalculationContext;
+  readonly help?: HelpedChart;
+  readonly className?: string;
   readonly children: ReactNode;
 }) {
   return (
-    <FiguresCard title={title} context={context} spacious>
+    <FiguresCard
+      title={title}
+      context={context}
+      spacious
+      {...(className === undefined ? {} : { className })}
+      {...(help === undefined ? {} : { aside: <ChartHelp chart={help} title={title} /> })}
+    >
       {children}
     </FiguresCard>
   );
@@ -170,7 +190,11 @@ function IndexCard({
           ["plannedValue", indicators.planned_value],
         ];
   return (
-    <IndicatorCard title={t(`${kind}.title`)} context={indicators.context}>
+    <IndicatorCard
+      title={t(`${kind}.title`)}
+      context={indicators.context}
+      help={kind === "cost" ? "costIndex" : "scheduleIndex"}
+    >
       <div className="flex flex-wrap items-start gap-4">
         <ComputedIndicator
           indicator={
@@ -236,25 +260,26 @@ export function ProjectIndicatorCards({
       <IndicatorCard title={t("projections.title")} context={context}>
         <Projections indicators={indicators} currency={currency} />
       </IndicatorCard>
-      <IndicatorCard title={t("physical.title")} context={context}>
-        <ComputedIndicator
-          indicator="indicator.names.physicalProgress"
-          value={indicators.physical_progress}
-          context={context}
-          date="held"
-        />
-        <Figures
-          figures={[
-            ["earnedValue", indicators.earned_value],
-            ["referenceBudget", indicators.reference_budget],
-          ]}
-          currency={currency}
-        />
+      <IndicatorCard title={t("physical.title")} context={context} className="lg:col-span-2">
+        <div className="flex flex-wrap items-center gap-x-10 gap-y-2">
+          <ComputedIndicator
+            indicator="indicator.names.physicalProgress"
+            value={indicators.physical_progress}
+            context={context}
+            date="held"
+          />
+          <Figures
+            row
+            figures={[
+              ["earnedValue", indicators.earned_value],
+              ["referenceBudget", indicators.reference_budget],
+            ]}
+            currency={currency}
+          />
+        </div>
       </IndicatorCard>
-      <div className="grid gap-6 lg:col-span-2 lg:grid-cols-2">
-        <IndexCard kind="cost" indicators={indicators} history={history} currency={currency} />
-        <IndexCard kind="schedule" indicators={indicators} history={history} currency={currency} />
-      </div>
+      <IndexCard kind="cost" indicators={indicators} history={history} currency={currency} />
+      <IndexCard kind="schedule" indicators={indicators} history={history} currency={currency} />
     </div>
   );
 }
