@@ -79,9 +79,9 @@ closent : `WF-PLA-0110-A`, `WF-PLA-0120-A` et `WF-PLA-0140-A` (EP-06), `WF-INTF-
 `WF-CRE-0050-A` (EP-09), `WF-IND-0090-A`, `WF-IND-0100-A`, `WF-IND-0110-A` et `WF-IND-0130-A`
 (EP-10), `WF-IHM-0060-A`, `WF-IHM-0070-A` et `WF-IHM-0140-A` (leurs EPIC d'origine).
 
-Quatre décisions de l'auteur s'écartaient du texte de la spécification 1.0.13 ; la révision de la
-spécification qui entre par `epic/EP-44` les porte, par ses issues `specification`, et les US
-concernées citent ses phrases :
+Quatre décisions de l'auteur s'écartaient du texte de la spécification 1.0.13 ; la révision 1.0.14
+de la spécification les porte (#6393, fusionnée dans `main` le 2026-12-13, et donc dans
+`epic/EP-44`), par ses issues `specification`, et les US concernées citent ses phrases :
 
 - l'arbre des fonctions (§3.4.1) : le plan de charge et la projection de dépenses atteints aussi
   depuis le reste à engager, et la fonction « Paramètres de coûts réels », FBS-3.5, que
@@ -127,7 +127,9 @@ Modifications du contrat, que la conception arrêtera ; le contrat est figé (`d
 - Les quatre issues `specification` tranchées, et la révision de la spécification avant les lots
   qui en dépendent : l'arbre des fonctions pour le menu d'US-4650, `WF-IND-0090-A` pour US-4690,
   `WF-IND-0130-A` pour US-4700, `WF-PLA-0110-A` et `WF-PLA-0120-A` pour la couleur dans l'image
-  d'US-4630. La conception dit par où elle entre.
+  d'US-4630. Fait : la révision 1.0.14 (#6393) est dans `main` depuis le 2026-12-13, après le lot
+  d'outillage US-4650/L1 (#6357), et `epic/EP-44`, tirée ensuite de `main`, la porte ; #6344 à
+  #6347 sont fermées.
 
 ## Définition de fini
 
@@ -193,7 +195,8 @@ L'EPIC ne construit aucun module et ne pose aucune table. Ce qui lie ses US tien
   construction les met en série sur ses fichiers, et le plan de lots marquera « pas avec » ce qui
   reste ;
 - **la spécification** : quatre issues `specification`, et une révision qui ne peut pas entrer
-  dans `main` avant un lot d'outillage (« La spécification »).
+  dans `main` avant un lot d'outillage (« La spécification ») ; entrée dans `main` le 2026-12-13,
+  après lui.
 
 Le front ne calcule rien de plus qu'aujourd'hui (WF-ARC-0020) : les indices de chaque mois et le
 dépassement d'un jalon sont rendus par le service ; la disposition de l'arbre, la légende, les
@@ -260,6 +263,15 @@ les US qui les citent, celles d'EP-44 et celles des EPIC livrés (`make roadmap`
 échoue sans elles). C'est une exception à « Branches » du README, qui envoie la
 spécification dans `main` : elle s'écrit ici parce que la révision et le code qui la tolère ne
 peuvent pas se fusionner séparément.
+
+**Ce qui s'est fait** (décision de l'auteur du 2026-12-13) : le lot d'outillage US-4650/L1 #6327
+a été fusionné dans `main` (#6357, le 2026-12-12), `epic/EP-44` n'étant pas encore tirée ; la
+révision est donc entrée par `main`, en spécification 1.0.14 (#6393, le 2026-12-13), avec trois
+autres issues `specification` (#5981, #6291, #6020) et les citations préparées sur
+`roadmap/EP-44-citations-spec`. `epic/EP-44`, tirée de `main` ensuite, porte l'outillage et la
+révision : l'exception à « Branches » n'a pas servi. `tools/src/wftools/screens.py` admet, par
+`AHEAD_OF_THE_FRONT`, que la table du front range encore FBS-3.1.3 sous FBS-3.1 ; US-4650/L2
+#6328 déplace l'entrée et retire la déclaration.
 
 **Le dossier `docs/spec/exemples`.** L'auteur le supprimera lui-même, en entier (décision du
 2026-12-12) : les deux prototypes, leurs classeurs, `check_xlsx.py`, le README. EP-44 ne met rien
@@ -405,8 +417,9 @@ prouve le défilement de mille lignes par un parcours.
    (US-4650).
 2. Les indicateurs (US-4680), en série sur leurs fichiers : l'ordre des cartes et l'aide, puis la
    légende et le repère de l'avenant.
-3. La révision de la spécification, par l'auteur, vers `epic/EP-44`, après l'outillage, les
-   Vérif nouveaux cités dans la roadmap ; puis le menu (US-4650).
+3. La révision de la spécification, par l'auteur, après l'outillage, les Vérif nouveaux cités
+   dans la roadmap ; puis le menu (US-4650). Faite par `main` : 1.0.14 (#6393), après US-4650/L1
+   (#6357).
 
 **Vague 2, après EP-38 dans `main` :**
 
@@ -424,7 +437,7 @@ prouve le défilement de mille lignes par un parcours.
 |---|---|
 | EP-44 ne dépend d'EP-38 que par sa vague 2 (auteur, 2026-12-12) | attendre EP-38 en entier : six US de front n'y touchent pas |
 | La phrase du contrat sur les en-têtes Excel attend le lot de contrat | la porter dans le lot du service : `revisions.yaml` est réécrit par US-4460, et la vague 1 toucherait `docs/api` |
-| La révision de la spécification entre par `epic/EP-44`, après le lot d'outillage | dans `main` d'abord : `projection.py` et le test de WF-ADM-0100 la refusent ; une pull request d'outillage vers `main` avant elle : du code hors d'un lot, et hors de la file de l'EPIC |
+| La révision de la spécification entre après le lot d'outillage — par `main` finalement, en 1.0.14 (#6393), l'outillage y étant fusionné (#6357) avant que la branche de l'EPIC soit tirée (auteur, 2026-12-13) | dans `main` avant l'outillage : `projection.py` et le test de WF-ADM-0100 la refusent ; par `epic/EP-44`, comme écrit au cadrage : la branche n'existait pas encore |
 | Les outils lisent l'arbre des fonctions par les flèches de la figure | garder le préfixe du code : il contredit le §3.4.1, « une fonction déplacée garde le sien » |
 | FBS-3.5 reste sous `cost_settings`, par une exception écrite dans WF-ADM-0100 (auteur, 2026-12-12) | une permission nouvelle : le catalogue, `PermissionCode`, les rôles prédéfinis, et des habilitations qui changent ; laisser l'arbre et ne changer que le menu : le menu ne suivrait plus l'arbre |
 | Le plan de charge et la projection sont des liens sous FBS-4.5, non des feuilles | les déplacer ou les dédoubler dans l'arbre : une fonction n'a qu'un parent, et un code |
