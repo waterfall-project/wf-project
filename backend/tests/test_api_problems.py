@@ -809,7 +809,9 @@ def _discriminated_unions() -> dict[str, set[str]]:
     return unions
 
 
-def _holders(node: Any, name: str, holder: str | None = None, depth: int = 0) -> Iterator[Any]:
+def _holders(
+    node: Any, name: str, holder: str | None = None, depth: int = 0
+) -> Iterator[tuple[str, int]]:
     """Name the properties that refer to a schema, wherever they stand, with their depth.
 
     The depth counts the ``properties`` a holder stands under: 1 is a property of the body itself.

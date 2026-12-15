@@ -133,7 +133,9 @@ class RemainingWorkbook:
 def _outline(number: str) -> tuple[int, ...]:
     """Give the outline number of a task as integers: "1.10" comes after "1.2".
 
-    The number is the service's own (``exporting.outline``: ranks it counts itself), never read
-    from a workbook or typed: ``isdigit`` meets ASCII digits only, and ``int`` cannot refuse one.
+    ``isdigit`` also accepts digits ``int`` may refuse (superscripts, say). That cannot happen
+    as long as ``exporting.outline`` (and its ``_numbering``) stays the only source of these
+    numbers: it writes ASCII ranks it counts itself. A number read from a workbook or typed would
+    break that, and this function with it.
     """
     return tuple(int(part) for part in number.split(".") if part.isdigit())
