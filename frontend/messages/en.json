@@ -1269,12 +1269,12 @@
       "costIndex": {
         "reads": "The cost index of the project and of each of its scopes, a point at the end of each month and the last at the date of calculation, with the watch and alert thresholds. Below 1, the work done cost more than promised; a month whose index cannot be computed carries no point.",
         "computed": "It is the earned value divided by the actual cost, on the cumulative values at the end of each month. The actual cost is the sum of the cost lines of the tracked scope whose document date is on or before the date.",
-        "notion": "Cost index and schedule index"
+        "notion": "Cost and schedule indices"
       },
       "scheduleIndex": {
         "reads": "The schedule index of the project and of each of its scopes, a point at the end of each month and the last at the date of calculation, with the watch and alert thresholds. Below 1, less work was done than planned at that date; a month whose index cannot be computed carries no point.",
         "computed": "It is the earned value divided by the planned value at the same date, on the cumulative values at the end of each month. It cannot be computed while the planned value is zero.",
-        "notion": "Cost index and schedule index"
+        "notion": "Cost and schedule indices"
       },
       "earnedValue": {
         "reads": "Three cumulative curves: the planned value, extended to the end of the baseline, the earned value and the actual cost, up to the date of calculation. An earned value under the planned value says a delay; under the actual cost, an overrun.",

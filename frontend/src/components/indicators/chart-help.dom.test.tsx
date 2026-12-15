@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
@@ -61,9 +63,41 @@ describe("the help of a chart of the indicators", () => {
         unmount();
       }
     }
-    expect(CATALOGUES.fr.projectIndicators.help.costIndex.reads).not.toBe(
-      CATALOGUES.en.projectIndicators.help.costIndex.reads,
-    );
+    // Each of the ten texts differs from one language to the other.
+    for (const chart of CHARTS) {
+      for (const text of ["reads", "computed"] as const) {
+        expect(CATALOGUES.fr.projectIndicators.help[chart][text]).not.toBe(
+          CATALOGUES.en.projectIndicators.help[chart][text],
+        );
+      }
+    }
+  });
+
+  // The limit of this file: jsdom has no layout, so « the popover does not hide the chart » (it
+  // opens with side="top", over the header) is not measured here, and Radix may flip it below the
+  // button when the room above is short; the end-to-end test of the screen is the place for it.
+
+  it("names, in each language, the exact first title of the notion page it sends to [WF-IHM-0140-A]", () => {
+    const notions: Record<string, string> = {
+      costIndex: "indices",
+      scheduleIndex: "indices",
+      earnedValue: "valeur-acquise",
+      costCurve: "budget-de-reference",
+    };
+    for (const locale of ["fr", "en"] as const) {
+      for (const [chart, notion] of Object.entries(notions)) {
+        const file = readFileSync(
+          resolve(process.cwd(), `help/${locale}/notions/${notion}.md`),
+          "utf8",
+        );
+        const title = /^# (.+)$/m.exec(file)?.[1];
+        const help = CATALOGUES[locale].projectIndicators.help as unknown as Record<
+          string,
+          { notion?: string }
+        >;
+        expect(help[chart]?.notion).toBe(title);
+      }
+    }
   });
 
   it("sends to the notion of the online help when there is one, and to none for the milestones [WF-IHM-0140-A]", async () => {
