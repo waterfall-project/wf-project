@@ -15,6 +15,7 @@ from uuid import uuid4
 
 import psycopg
 import pytest
+from bounds_refusals import BOUNDS_REFUSALS
 from sqlalchemy import Engine, delete, insert, select, text
 from sqlalchemy.exc import IntegrityError
 from support import raw_account
@@ -920,7 +921,7 @@ REFUSALS: list[tuple[type[Base], dict[str, object], str]] = [
 @pytest.mark.requirement("WF-DAT-0090-A")
 @pytest.mark.parametrize(
     ("table", "overrides", "constraint"),
-    [*REFUSALS, *AUDIT_REFUSALS],
+    [*REFUSALS, *AUDIT_REFUSALS, *BOUNDS_REFUSALS],
     ids=lambda value: value if isinstance(value, str) else "",
 )
 def test_the_database_refuses_an_object_of_the_reference_that_breaks_a_rule(
@@ -970,7 +971,7 @@ def test_every_named_constraint_of_the_reference_has_its_refusal_tried() -> None
         for index in Base.metadata.tables[name].indexes
         if index.unique
     }
-    tried = {constraint for _, _, constraint in (*REFUSALS, *AUDIT_REFUSALS)}
+    tried = {constraint for _, _, constraint in (*REFUSALS, *AUDIT_REFUSALS, *BOUNDS_REFUSALS)}
     assert named == tried
 
 

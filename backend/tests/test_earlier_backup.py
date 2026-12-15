@@ -15,15 +15,15 @@ the indicators it kept. Without the archive, as everywhere but in the family ``m
 tests are skipped.
 """
 
-import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import pytest
+from earlier_backup_support import Json, canonical_row, compared
 from migrations_support import scratch_database
-from sqlalchemy import Connection, Uuid, column, exists, func, select, table, text
+from sqlalchemy import Connection, Text, Uuid, cast, column, exists, func, select, table, text
 from support import service_role
 
 from waterfall.migrations.runner import upgrade
@@ -145,18 +145,26 @@ class Reading:
             for name in tables
         }
         self.marked = list(connection.execute(MARKED).scalars())
-        self.rows: dict[str, list[dict[str, Any]]] = {}
+        self.rows: dict[str, list[dict[str, Json]]] = {}
         for name, owner in owners.items():
             held = _held(name, owner).alias("held")
-            selected = select(func.to_jsonb(held.table_valued())).where(
+            # The text of the jsonb, not the value psycopg decodes: every decimal as written.
+            selected = select(cast(func.to_jsonb(held.table_valued()), Text)).where(
                 owner.condition(held, self.marked)
             )
-            self.rows[name] = list(connection.execute(selected).scalars())
+            self.rows[name] = [
+                canonical_row(each) for each in connection.execute(selected).scalars()
+            ]
 
     def held(self, table: str, columns: set[str]) -> list[str]:
-        """Give the rows of the marked revisions in a table, on the columns named, in one order."""
+        """Give the rows of the marked revisions in a table, on the columns named, in one order.
+
+        The values are compared, not their writing: a frozen image keeps its values (WF-REF-0130;
+        decision of the author, 2026-12-15, #6249 option A), and ``1`` is ``1.00`` once a
+        migration widens the column to ``numeric(12, 2)``.
+        """
         return sorted(
-            json.dumps({column: row[column] for column in columns if column in row}, sort_keys=True)
+            compared({column: row[column] for column in columns if column in row})
             for row in self.rows.get(table, [])
         )
 

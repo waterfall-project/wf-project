@@ -106,4 +106,5 @@ def test_a_chain_of_two_thousand_levels_is_planned_copied_undone_and_redone(
     redone(second, who)
     assert count(stage, copied["revision_id"]) == 1
     # No duration assertion: it would measure the machine, not the code. A recursion fails with
-    # RecursionError; the pytest timeout bounds a quadratic walk (40 s locally, 150 s on a runner).
+    # RecursionError; a quadratic walk is bounded by the pytest timeout, set by ``timeout`` of
+    # ``pyproject.toml``.
