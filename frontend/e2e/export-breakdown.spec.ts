@@ -38,15 +38,17 @@ for (const { address, kind } of SCREENS) {
     } else {
       await openHydrated(page, address);
     }
-    const exporting = page.getByRole("main").getByRole("button", { name: "Exporter", exact: true });
+    // One format: the button asks it at once, with no menu [US-4660].
+    const exporting = page
+      .getByRole("main")
+      .getByRole("button", { name: `Exporter : ${catalogue.enums.ExportKind[kind]}` });
     await expect(exporting).toBeVisible({ timeout: WORKING });
-    await exporting.click();
-    await expect(page.getByRole("menuitem")).toHaveText([catalogue.enums.ExportKind[kind]]);
+    await expect(page.getByRole("menuitem")).toHaveCount(0);
     const asked = page.waitForRequest(
       (request) => request.method() === "POST" && request.headers()["next-action"] !== undefined,
       { timeout: WORKING },
     );
-    await page.getByRole("menuitem", { name: catalogue.enums.ExportKind[kind] }).click();
+    await exporting.click();
     await asked;
     await expect(page).toHaveURL(new RegExp(address));
   });

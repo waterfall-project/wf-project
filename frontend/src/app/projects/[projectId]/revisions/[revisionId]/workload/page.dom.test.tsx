@@ -95,8 +95,11 @@ describe("the button « Exporter » of the workload of a project", () => {
       workload_revision: MARKED,
       org_node_id: ORG_NODE,
     });
-    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
-    await userEvent.click(screen.getByRole("menuitem"));
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: `Exporter : ${CATALOGUES.fr.enums.ExportKind.workload_detail}`,
+      }),
+    );
     await waitFor(() => {
       expect(exported()).toEqual([
         {
@@ -111,8 +114,11 @@ describe("the button « Exporter » of the workload of a project", () => {
   it("asks the remaining of the revision under way, with no node of organisation, by default", async () => {
     serve();
     await show();
-    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
-    await userEvent.click(screen.getByRole("menuitem"));
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: `Exporter : ${CATALOGUES.fr.enums.ExportKind.workload_detail}`,
+      }),
+    );
     await waitFor(() => {
       expect(exported()).toEqual([
         { kind: "workload_detail", revision_id: REVISION, reading: { basis: "current_remaining" } },
@@ -125,6 +131,6 @@ describe("the button « Exporter » of the workload of a project", () => {
       [WORKLOAD_ROUTE]: { problem: example("workload_no_reference") as Problem & { status: 409 } },
     });
     await show({ basis: "reference_budget" });
-    expect(screen.queryByRole("button", { name: "Exporter" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Exporter/ })).toBeNull();
   });
 });
