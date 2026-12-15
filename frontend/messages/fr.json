@@ -2770,7 +2770,7 @@
   },
   "revisionScreen": {
     "dependents": {
-      "title": "Ce qui dépend du projet",
+      "title": "Avenants et devis propres des risques",
       "label": "Libellé",
       "kind": "Nature",
       "state": "État",

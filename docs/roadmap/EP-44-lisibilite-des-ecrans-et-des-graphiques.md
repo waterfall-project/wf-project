@@ -759,7 +759,7 @@ service, le front.
 
 ## US-4710 — La section des avenants et des devis propres porte un titre qui les nomme
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — un libellé de la page des révisions (US-4230)
 - **opérations** : `listCostStructures`
 - **issue** : #6335

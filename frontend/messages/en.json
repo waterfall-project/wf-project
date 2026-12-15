@@ -2770,7 +2770,7 @@
   },
   "revisionScreen": {
     "dependents": {
-      "title": "What depends on the project",
+      "title": "Amendments and own estimates of risks",
       "label": "Label",
       "kind": "Kind",
       "state": "State",
