@@ -13,6 +13,7 @@
  */
 import { type APIRequestContext, type Browser, expect, type Page, test } from "@playwright/test";
 
+import { WORKING } from "../bounds";
 import { compileAnswered } from "../compile";
 import { openMenu, setExpanded, untilHydrated } from "../hydration";
 import { heldToTheContract } from "./contract";
@@ -85,7 +86,7 @@ async function choose(page: Page, name: string): Promise<void> {
   await expect(async () => {
     await radio.click();
     await expect(radio).toBeChecked({ timeout: 500 });
-  }).toPass();
+  }).toPass({ timeout: WORKING });
 }
 
 test("a browser asking for English gets the interface in English at the first sign-in, one asking for French gets it in French, one asking for a language not offered the language of the installation [WF-INTF-0160-A]", async ({
@@ -209,7 +210,7 @@ test("a user puts, replaces and withdraws the avatar of the account herself, and
         buffer: Buffer.from(bytes, "base64"),
       });
       await expect(upload).not.toHaveAttribute("aria-disabled", "true", { timeout: 500 });
-    }).toPass();
+    }).toPass({ timeout: WORKING });
     await upload.click();
     await expect(page.getByRole("main").getByRole("status")).toHaveText(
       "Votre avatar est enregistré.",
@@ -222,7 +223,7 @@ test("a user puts, replaces and withdraws the avatar of the account herself, and
       const shown = (await image.getAttribute("src")) ?? "";
       expect(shown).toMatch(address);
       expect(seen).not.toContain(shown);
-    }).toPass();
+    }).toPass({ timeout: WORKING });
     const source = (await image.getAttribute("src")) ?? "";
     seen.push(source);
     await expect(inMenu).toHaveAttribute("src", source);

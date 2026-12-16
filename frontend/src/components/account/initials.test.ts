@@ -18,9 +18,9 @@ describe("the initials of the name the API gives an account", () => {
 });
 
 describe("the initials of a compound name", () => {
-  // Non-regression: `display_name` is one string, the contract not saying where the first name
+  // `display_name` is one string, the contract not saying where the first name
   // ends, so the words are cut at the first and the last, which `initials` need not do.
-  it("differ between the single name of a contributor and the two names of an account", () => {
+  it("differ between the single name of a contributor and the two names of an account [WF-ADM-0080-A]", () => {
     expect(nameInitials("Anne Marie Le Gall", "fr")).toBe("AG");
     expect(initials({ first_name: "Anne Marie", last_name: "Le Gall" }, "fr")).toBe("AL");
   });
