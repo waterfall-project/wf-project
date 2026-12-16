@@ -19,6 +19,12 @@ key than its own and those of an extension (``summary``, ``description``, ``valu
 its data may be generated, as long as it reproduces the sentence. With ``--write``, the listing
 is regenerated. Without it, the listing is checked against the document, every key
 a fixture cites must exist, and the examples no fixture cites yet are reported.
+
+Each example of the listing is a test case of the core (WF-QUA-0020): a test of the harness
+(``backend/tests/examples``) cites its key, or it is declared out of the harness
+(``OUT_OF_HARNESS``), with its reason and the EPIC that proves it otherwise, because it is no
+calculation of the core — exploitation, observability, front. An example neither cited nor
+declared fails the check, and so does one both cited and declared (US-4730).
 """
 
 import argparse
@@ -26,6 +32,7 @@ import hashlib
 import json
 import re
 import sys
+from collections import Counter
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
@@ -36,6 +43,10 @@ if TYPE_CHECKING:
 
 FIXTURES = REPOSITORY / "fixtures"
 LISTING = FIXTURES / "examples.json"
+HARNESS = REPOSITORY / "backend" / "tests" / "examples"
+
+# The key of an example, as a test of the harness cites it.
+_KEY = re.compile(r"WF-[A-Z]+-\d{4}-[A-Z]#[0-9a-f]{12}")
 
 # What carries digits without being a number of the example: identifiers, section
 # references, function and flow codes, flexibility levels.
@@ -114,6 +125,131 @@ def _keys(path: Path, name: str, keys: object) -> list[str]:
     return [str(key) for key in items]
 
 
+@dataclass(frozen=True, slots=True)
+class OutOfHarness:
+    """An example no test of the harness replays: why, and the EPIC that proves it otherwise."""
+
+    key: str
+    reason: str
+    epic: str
+
+
+_FRONT = "front"
+_EXPLOITATION = "exploitation"
+_OBSERVABILITY = "observability"
+
+OUT_OF_HARNESS: tuple[OutOfHarness, ...] = (
+    OutOfHarness(
+        "WF-INTF-0180-A#ade0abdb1ba2",
+        f"{_FRONT}: an amount is written in the language of the interface by the front; the "
+        "service sends it as a decimal, the same in every language",
+        "EP-07",
+    ),
+    OutOfHarness(
+        "WF-IHM-0060-A#fa0de5bb7aa5",
+        f"{_FRONT}: the number of rows a flat table opens on is the front's",
+        "EP-07",
+    ),
+    OutOfHarness(
+        "WF-IHM-0100-A#bcb52ee478df",
+        f"{_FRONT}: the commands reachable at a zoom of 150 % are measured in a browser",
+        "EP-14",
+    ),
+    OutOfHarness(
+        "WF-DAT-0100-A#2b7bc2707022",
+        f"{_FRONT}: a date of planning shown whatever the time zone of the client is the front's",
+        "EP-07",
+    ),
+    OutOfHarness(
+        "WF-DAT-0100-A#f38afb8d9c16",
+        f"{_EXPLOITATION}: the day of the installation is read from its time zone and the clock "
+        "by the platform, which the core never reads, taking the day as an argument",
+        "EP-25",
+    ),
+    OutOfHarness(
+        "WF-DAT-0140-A#0d1c5ff97ae7",
+        f"{_EXPLOITATION}: a migration from the version N to N+1 is played on PostgreSQL",
+        "EP-13",
+    ),
+    OutOfHarness(
+        "WF-EXP-0030-A#cf6a050caccd",
+        f"{_EXPLOITATION}: an update without interruption is played on the deployed service",
+        "EP-13",
+    ),
+    OutOfHarness(
+        "WF-EXP-0030-A#3f98608a6470",
+        f"{_EXPLOITATION}: a rollback is played on the schema of the version N+1, on PostgreSQL",
+        "EP-13",
+    ),
+    OutOfHarness(
+        "WF-OBS-0030-A#55d29ebda3a3",
+        f"{_OBSERVABILITY}: the alert on a storage at 85 % is a rule of the supervision",
+        "EP-13",
+    ),
+    OutOfHarness(
+        "WF-CMP-0010-A#22c11bd90d6d",
+        f"{_FRONT}: the four browsers at 1 366 points are a recette of the front",
+        "EP-41",
+    ),
+    OutOfHarness(
+        "WF-CMP-0010-A#f11d4089327f",
+        f"{_FRONT}: the views of the indicators at 360 points are measured in a browser",
+        "EP-13",
+    ),
+    OutOfHarness(
+        "WF-CMP-0020-A#1377e4bac603",
+        f"{_EXPLOITATION}: the start refused on another PostgreSQL or too few locks is the "
+        "platform's, against the server",
+        "EP-13",
+    ),
+)
+"""The examples out of the harness: no calculation of the core, each proved by its EPIC otherwise.
+
+An example that is a calculation of the core never enters it: it receives its test (US-4730).
+"""
+
+
+def harness_citations(harness: Path = HARNESS) -> dict[str, list[str]]:
+    """Return, for each key a test of the harness cites, the tests that cite it."""
+    found: dict[str, list[str]] = {}
+    for path in sorted(harness.glob("test_*.py")):
+        name = path.relative_to(REPOSITORY).as_posix()
+        for key in dict.fromkeys(_KEY.findall(path.read_text(encoding="utf-8"))):
+            found.setdefault(key, []).append(name)
+    return found
+
+
+def check_tests(
+    found: list[Example],
+    cited_by: dict[str, list[str]],
+    declared: tuple[OutOfHarness, ...] = OUT_OF_HARNESS,
+) -> list[str]:
+    """Return the problems of the harness: an example neither tested nor declared, or both.
+
+    A declaration of a key no sentence has any more, or of one key twice, is one too.
+    """
+    keys = {example.key for example in found}
+    out = [each.key for each in declared]
+    twice = sorted(key for key, count in Counter(out).items() if count > 1)
+    problems = [f"{key}: declared out of the harness twice" for key in twice]
+    problems.extend(
+        f"{key}: declared out of the harness, but no sentence of the document any more"
+        for key in out
+        if key not in keys
+    )
+    for example in found:
+        tests = cited_by.get(example.key, [])
+        if not tests and example.key not in out:
+            problems.append(
+                f"{example.key}: no test of the harness cites it, nor is it declared out of it"
+            )
+        elif tests and example.key in out:
+            problems.append(
+                f"{example.key}: cited by {', '.join(tests)}, and declared out of the harness"
+            )
+    return problems
+
+
 def check(found: list[Example], fixtures: dict[str, list[str]]) -> list[str]:
     """Return the problems: an outdated listing, or a fixture citing a key that is gone."""
     problems: list[str] = []
@@ -130,7 +266,7 @@ def check(found: list[Example], fixtures: dict[str, list[str]]) -> list[str]:
 
 
 def main(arguments: list[str]) -> int:
-    """Write the listing, or check it and the fixtures, and report what is not covered."""
+    """Write the listing, or check it, the fixtures and the harness; report what is not covered."""
     parser = argparse.ArgumentParser(
         prog="wftools.examples", description="List and check the numeric examples."
     )
@@ -143,12 +279,14 @@ def main(arguments: list[str]) -> int:
         print(f"{LISTING.relative_to(REPOSITORY)}: {len(found)} numeric examples")
         return 0
     fixtures = cited()
-    problems = check(found, fixtures)
+    problems = [*check(found, fixtures), *check_tests(found, harness_citations())]
     for problem in problems:
         print(problem, file=sys.stderr)
     covered = {key for keys in fixtures.values() for key in keys}
-    uncovered = [example for example in found if example.key not in covered]
-    print(f"{len(found)} numeric examples, {len(found) - len(uncovered)} cited by a fixture")
+    out = {each.key for each in OUT_OF_HARNESS}
+    uncovered = [example for example in found if example.key not in covered | out]
+    within = sum(example.key in covered for example in found)
+    print(f"{len(found)} numeric examples, {within} cited by a fixture, {len(out)} out of harness")
     for example in uncovered:
         print(f"  not covered  {example.key}  {example.sentence[:70]}")
     return 1 if problems else 0

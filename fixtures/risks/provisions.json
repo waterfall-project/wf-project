@@ -1,0 +1,7 @@
+{
+  "summary": "Un risque de gravité 200 à 30 % porte une provision de 60 ; de gravité −100 à la même probabilité, une provision nulle, et non de −30 (WF-RIS-0010).",
+  "examples": ["WF-RIS-0010-A#64f8dd73669b", "WF-RIS-0010-A#7d120fa212cd"],
+  "probability": "0.30",
+  "risk": {"severity": "200", "provision": "60.00"},
+  "opportunity": {"severity": "-100", "provision": "0.00", "refused": "-30.00"}
+}

@@ -3,6 +3,7 @@
 """Tests of the listing of numeric examples and of the fixtures that cite them."""
 
 import json
+import re
 from typing import TYPE_CHECKING
 
 import pytest
@@ -138,3 +139,55 @@ def test_an_outdated_listing_is_a_problem() -> None:
 
 def test_the_listing_of_the_repository_is_up_to_date() -> None:
     assert examples.main([]) == 0
+
+
+SENTENCE = Example("WF-PTF-0020-A", "Une offre à 40 % pèse 40 000.")
+OUT = examples.OutOfHarness(SENTENCE.key, "front: a reason", "EP-07")
+
+
+def test_the_harness_cites_the_keys_its_tests_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    harness = tmp_path / "backend" / "tests" / "examples"
+    harness.mkdir(parents=True)
+    monkeypatch.setattr(examples, "REPOSITORY", tmp_path)
+    key = SENTENCE.key
+    (harness / "test_value.py").write_text(f'example("{key}")\nexample("{key}")\n')
+    (harness / "conftest.py").write_text('example("WF-PTF-0050-A#000000000000")\n')
+    assert examples.harness_citations(harness) == {key: ["backend/tests/examples/test_value.py"]}
+
+
+def test_an_example_neither_tested_nor_declared_out_of_the_harness_is_a_problem() -> None:
+    assert examples.check_tests([SENTENCE], {}, ()) == [
+        f"{SENTENCE.key}: no test of the harness cites it, nor is it declared out of it"
+    ]
+
+
+def test_an_example_tested_or_declared_out_of_the_harness_is_no_problem() -> None:
+    assert examples.check_tests([SENTENCE], {SENTENCE.key: ["test_value.py"]}, ()) == []
+    assert examples.check_tests([SENTENCE], {}, (OUT,)) == []
+
+
+def test_an_example_both_tested_and_declared_out_of_the_harness_is_a_problem() -> None:
+    assert examples.check_tests([SENTENCE], {SENTENCE.key: ["test_value.py"]}, (OUT,)) == [
+        f"{SENTENCE.key}: cited by test_value.py, and declared out of the harness"
+    ]
+
+
+def test_a_declaration_of_a_sentence_gone_or_made_twice_is_a_problem() -> None:
+    gone = examples.OutOfHarness("WF-PTF-0020-A#000000000000", "front: gone", "EP-11")
+    assert examples.check_tests([SENTENCE], {}, (OUT, OUT, gone)) == [
+        f"{SENTENCE.key}: declared out of the harness twice",
+        f"{gone.key}: declared out of the harness, but no sentence of the document any more",
+    ]
+
+
+def test_each_example_out_of_the_harness_is_no_calculation_and_names_the_epic_that_proves_it() -> (
+    None
+):
+    # « exploitation, observabilité, front » (US-4730), each with its reason and its EPIC.
+    for each in examples.OUT_OF_HARNESS:
+        kind, _, reason = each.reason.partition(": ")
+        assert kind in {"exploitation", "observability", "front"}, each.key
+        assert reason, each.key
+        assert re.fullmatch(r"EP-\d{2}", each.epic), each.key

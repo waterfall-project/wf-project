@@ -121,8 +121,22 @@ def open_tasks(
     )
     if not rows:
         return frozenset()
-    provisions = provisions_of(session, rows)
-    held = {row.node_id for row in rows if row.node_id not in provisions}
+    remaining = {row.node_id: row.reestimated_amount for row in rows}
+    return holding_tasks(lines_by_task, remaining, provisions_of(session, rows))
+
+
+def holding_tasks(
+    lines_by_task: Mapping[UUID, Sequence[UUID]],
+    remaining: Mapping[UUID, Decimal],
+    provisions: Collection[UUID],
+) -> frozenset[UUID]:
+    """Give the tasks one of whose lines keeps a remaining to commit, a provision never.
+
+    The calculation of ``open_tasks``, without a base (WF-PLA-0040): ``remaining`` the re-estimated
+    amount of each line, ``provisions`` the provision lines among them; a line not in ``remaining``
+    keeps nothing.
+    """
+    held = {line for line, amount in remaining.items() if amount != 0 and line not in provisions}
     return frozenset(task for task, lines in lines_by_task.items() if held.intersection(lines))
 
 
