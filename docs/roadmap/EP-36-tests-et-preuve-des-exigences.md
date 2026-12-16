@@ -180,13 +180,13 @@ plus qu'un à la fois (`WATERFALL_SLOTS`, `docs/dev/agents.md`, « Le pilote »)
 petits et sans dépendance entre eux pour la plupart, prennent le créneau quand EP-38 et EP-44 le
 laissent.
 
-**Les modèles** (règle de l'auteur pour ce cadrage, 2026-12-12). Les agents qwen4-roc tiennent,
-pour tous les lots d'EP-36, la place de ceux en Sonnet : `python-developer-qwen4-roc` et
-`typescript-developer-qwen4-roc` développent, et font les tours de correction ;
-`python-reviewer-qwen4-roc` et `typescript-reviewer-qwen4-roc` relisent, la pull request d'un lot
-développé en Opus comprise. Opus garde ses raisons — celles du README, « Lots » — et l'escalade,
-une fois par lot. Le champ « Modèle » de l'issue d'un lot dit `qwen4-roc` ou `opus`, et c'est lui
-que le livreur suit d'abord.
+**Les modèles** (décision de l'auteur du 2026-12-16, qui remplace la règle du cadrage du
+2026-12-12). Les lots d'EP-36 se font avec les agents en Sonnet — `python-developer` et
+`typescript-developer` développent, et font les tours de correction ; `python-reviewer` et
+`typescript-reviewer` relisent, la pull request d'un lot développé en Opus comprise —, les agents
+qwen4-roc n'étant plus disponibles. Opus garde ses raisons — celles du README, « Lots » — et
+l'escalade, une fois par lot. Le champ « Modèle » de l'issue d'un lot dit `sonnet` ou `opus`, et
+c'est lui que le livreur suit d'abord.
 
 ## Définition de fini
 
@@ -630,6 +630,9 @@ l'auteur du 2026-12-12) :
   dit. Écarté : les seuls développeurs, les relecteurs restant en Sonnet ; aucun lot en Opus
   d'emblée. Les fichiers des agents et le README, « Lots », ne changent pas : la règle vaut pour
   cet EPIC, par le champ « Modèle » de ses issues.
+- **Le 2026-12-16 : retour aux agents en Sonnet** (décision de l'auteur), la règle précédente
+  abrogée : les agents qwen4-roc ne sont plus disponibles (question d'US-4780/L2, #6380). Le champ
+  « Modèle » des issues passe de `qwen4-roc` à `sonnet` ; les lots en Opus ne changent pas.
 - **Recadrage : `epic/EP-36` n'attend ni EP-38 ni EP-44.** Écarté : dépendre d'EP-38, ou des deux —
   les lots d'EP-36 n'écrivent presque aucun de leurs fichiers, et deux seulement attendent. Précise
   « le recadrage d'EP-36 suit EP-38 » du fichier d'EP-38 : le recadrage le suit, non la livraison.
