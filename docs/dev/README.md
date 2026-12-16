@@ -5055,8 +5055,9 @@ to end. `E2E_API_PORT` and `E2E_FRONT_PORT`, set in the environment, prevail ove
 — the front of the paths takes as many as it has workers, starting from it (below), forty at most in
 a block; a port that is not an integer from 1 to 65535 is refused. `make e2e-chromium` installs
 Chromium, the browser of the paths; `make e2e-browsers` installs every one of the specification
-(Chromium, Chrome, Edge, Firefox, WebKit) and `make e2e-compat`, the part `browsers` of the chain
-(`E2E_PART=browsers`), plays on them the paths tagged `@browsers` — grids, Gantt, curves — at 1366
+(Chromium, Chrome, Edge, Firefox, WebKit) — on a workstation: the work image of the chain carries
+Chrome and Edge, so that the part `browsers` installs nothing (US-4840) — and `make e2e-compat`, the
+part `browsers` of the chain (`E2E_PART=browsers`), plays on them the paths tagged `@browsers` — grids, Gantt, curves — at 1366
 points, and in the project `mobile`, at 360 points, those tagged `@mobile`: the views of the
 indicators, readable and with no input (WF-CMP-0010-A, US-0290).
 `make e2e SHARD=i/N` plays only the i-th of N shards of the paths, spread by measured

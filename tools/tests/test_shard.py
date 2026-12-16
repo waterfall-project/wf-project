@@ -73,7 +73,7 @@ def test_every_job_of_the_tools_is_known_by_the_name_the_workflow_gives_it() -> 
         assert all(entry.job.search(name) for name in names), entry.family
 
 
-def test_the_part_of_the_tools_does_not_leak_into_the_make_of_their_tests() -> None:
+def test_the_variable_of_the_tools_does_not_leak_as_shard_into_the_make_of_their_tests() -> None:
     # The tests run make themselves (back, paths), where SHARD means another thing: the job and the
     # target name the part by a variable of their own.
     workflow = yaml.safe_load(

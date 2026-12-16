@@ -143,6 +143,10 @@ def test_the_image_carries_chrome_and_edge_from_the_playwright_the_lock_resolves
     assert len(install) == 1
     assert "--with-deps chrome msedge" in install[0]
     assert "npm install --global --offline /tmp/playwright-core.tgz" in install[0]
+    # The archive is mounted from its own stage, not added to a layer of the image.
+    assert "--mount=from=playwright-core,source=/playwright-core.tgz" in install[0]
+    added = [line for line in text.splitlines() if line.startswith("ADD ")]
+    assert not [line for line in added if "playwright-core.tgz /tmp" in line]
     assert "/opt/google/chrome/chrome" in install[0]
     assert "/opt/microsoft/msedge/msedge" in install[0]
 

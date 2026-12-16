@@ -21,6 +21,11 @@ ADD --checksum=sha256:3fb5d1f13014c18cc54945bc177c58a9056a482dada031e17d12cf2e69
     https://download.docker.com/linux/static/stable/x86_64/docker-29.9.3.tgz /docker.tgz
 RUN tar --extract --gzip --file /docker.tgz --directory / docker/docker
 
+# Playwright's installer alone, the archive of playwright-core, checked by its hash.
+FROM mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579 AS playwright-core
+ADD --checksum=sha256:6f5a60be62a4fddfbe7d10c448d8fbd54547da3358f2f8a04211440471ee863e \
+    https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.1.tgz /playwright-core.tgz
+
 # uv, which installs the Python of the tools and is left out of the image.
 FROM ghcr.io/astral-sh/uv:0.13.10@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f AS uv
 
@@ -60,17 +65,16 @@ RUN npm install --global --offline /tmp/pnpm/pnpm.tgz /tmp/pnpm/exe.tgz && rm -r
     && pnpm --version
 
 # Chrome and Edge, the channels of Chromium that the job `browsers` of e2e.yml plays (US-4840,
-# #6062, #5165): Playwright installs them from the vendors' packages, through apt, which they bring
-# their system packages with. Chromium, Firefox and WebKit, and the system packages of the three,
-# are the base image's. The installer is the package of Playwright at the version of the lock
-# (playwright-core, which has no dependency), its archive checked by its hash and installed without
-# the network; it is left out of the image once it has run. The packages of the vendors are the
-# stable channel of the day the image is built: the layer is the one place that downloads them, and
-# the job no longer runs apt.
-ADD --checksum=sha256:6f5a60be62a4fddfbe7d10c448d8fbd54547da3358f2f8a04211440471ee863e \
-    https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.1.tgz /tmp/playwright-core.tgz
-RUN npm install --global --offline /tmp/playwright-core.tgz \
+# #6062, #5165): Playwright installs them from the vendors' packages, through apt, which also brings
+# the system packages they need. Chromium, Firefox and WebKit, and the system packages of the
+# three, are the base image's. The installer is the package of Playwright at the version of the lock
+# (playwright-core, which has no dependency), its archive checked by its hash in a stage of its own
+# and mounted for the one command that installs it offline: it is in no layer of the image. The
+# packages of the vendors are the stable channel of the day the image is built: the layer is the one
+# place that downloads them, and the job no longer runs apt.
+RUN --mount=from=playwright-core,source=/playwright-core.tgz,target=/tmp/playwright-core.tgz \
+    npm install --global --offline /tmp/playwright-core.tgz \
     && playwright-core install --with-deps chrome msedge \
     && npm uninstall --global playwright-core \
-    && rm -r /tmp/playwright-core.tgz /var/lib/apt/lists/* \
+    && rm -r /var/lib/apt/lists/* \
     && test -x /opt/google/chrome/chrome && test -x /opt/microsoft/msedge/msedge

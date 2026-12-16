@@ -396,14 +396,22 @@ def test_the_chain_plays_the_paths_against_the_service_in_five_parts() -> None:
     assert played["env"]["SHARD"] == "${{ matrix.part }}"
 
 
+@pytest.mark.story("US-4840")
 def test_the_versioned_durations_spread_the_paths_evenly_over_the_four_shares() -> None:
-    # US-4840 (#6487): in three shares one part held 1574 s of units against 972 for another and
-    # was cancelled at its 25 minutes; four shares of the measured durations stay within 5 %.
+    # #6487: in three shares one part held 1574 s of units against 972 for another and was
+    # cancelled at its 25 minutes. The test holds what matters to the timeout, not the figures a
+    # refresh by `make e2e-durations` moves: no share is more than 15 % over the mean share. The
+    # best the greedy spread can promise is the mean plus three quarters of the longest unit (230 s
+    # of 966 s today, 18 %), and it does better in practice (under 1 % today); 15 % stays clear of
+    # a refresh and well below the 31 % that failed. The units are those the plan spreads: the
+    # measured ones, and a few of new files, which weigh the mean of the measured ones.
     durations = e2eparts.read(e2eparts.SERVICE_DURATIONS)
-    parts = e2eparts.spread(sorted(durations), durations, FIVE_PARTS - 1)
-    loads = [sum(durations[name] for name in part) for part in parts]
-    assert all(parts)
-    assert max(loads) <= min(loads) * 1.05
+    names = sorted(durations) + [f"[service]{SEPARATOR}service/new-{i}.spec.ts" for i in range(4)]
+    mean = sum(durations.values()) / len(durations)
+    shares = [e2eparts.part(i, FIVE_PARTS - 1, names, durations) for i in range(1, FIVE_PARTS)]
+    assert sorted(name for share in shares for name in share) == sorted(names)
+    loads = [sum(durations.get(name, mean) for name in share) for share in shares]
+    assert max(loads) <= sum(loads) / len(loads) * 1.15
 
 
 def make_dry(*arguments: str) -> subprocess.CompletedProcess[str]:

@@ -5107,8 +5107,9 @@ et `E2E_FRONT_PORT`, posés dans l'environnement, l'emportent sur ceux du créne
 parcours en prend autant qu'il a de workers, à partir de lui (ci-dessous), quarante au plus dans
 un bloc ; un port qui n'est pas un entier de 1 à 65535 est refusé. `make e2e-chromium` installe
 Chromium, le navigateur des parcours ; `make e2e-browsers` installe tous ceux de la spécification
-(Chromium, Chrome, Edge, Firefox, WebKit) et `make e2e-compat`, la part `browsers` de la chaîne
-(`E2E_PART=browsers`), joue sur eux les parcours étiquetés `@browsers` — grilles, Gantt, courbes — à
+(Chromium, Chrome, Edge, Firefox, WebKit) — sur un poste : l'image de travail de la chaîne porte
+Chrome et Edge, et la part `browsers` n'installe rien (US-4840) — et `make e2e-compat`, la part
+`browsers` de la chaîne (`E2E_PART=browsers`), joue sur eux les parcours étiquetés `@browsers` — grilles, Gantt, courbes — à
 1366 points, et dans le projet `mobile`, à 360 points, ceux étiquetés `@mobile` : les vues
 d'indicateurs, lisibles et sans saisie (WF-CMP-0010-A, US-0290).
 `make e2e SHARD=i/N` ne joue que le i-ième de N morceaux des parcours, répartis par durée
