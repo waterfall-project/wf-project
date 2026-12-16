@@ -18,7 +18,7 @@ from waterfall.api.evaluation import RequiresProject
 from waterfall.api.scopes import kept_document
 from waterfall.core.costs.interface import PROJECT
 from waterfall.core.estimate.interface import remaining_indicators
-from waterfall.core.indicators.interface import remaining_document
+from waterfall.core.indicators.interface import kept_remaining_document, remaining_document
 from waterfall.core.revisions.interface import read_revision_for
 from waterfall.core.risks.interface import kept_coverage
 from waterfall.platform.database import utc_now
@@ -51,6 +51,6 @@ def get_remaining_indicators(
         coverage = None if kept is None else kept_coverage(session, project_id, held)
         if kept is not None and coverage is not None:
             # The reserve is the reference's, never the marking's (as ``getProjectRiskCoverage``).
-            return {**kept, "coverage": coverage}
+            return {**kept_remaining_document(kept), "coverage": coverage}
     found = remaining_indicators(session, project_id, read.revision_id, utc_now())
     return remaining_document(found)

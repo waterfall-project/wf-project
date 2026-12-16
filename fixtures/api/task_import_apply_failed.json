@@ -1,0 +1,14 @@
+{
+  "summary": "L'autre issue de l'application de l'import du devis de l'avenant 2 « reprise des essais » (task_import_succeeded, 01926f3a-7c00-7000-8000-000000000932) : sa tâche échouée à 14 h 07, à 60 %, sur une défaillance du service ; rien n'est écrit, et l'import se lit échoué (failed). Une variante contrefactuelle : l'application du témoin aboutit (WF-INTF-0080, WF-ARC-0090, WF-IHM-0080, #4904).",
+  "description": "Exemple engendré par `make mock-data` (`wftools.mockdata`) : il ne se retouche pas.",
+  "value": {
+    "task_id": "01926f3a-7c00-7000-8000-000000000932",
+    "kind": "import_apply",
+    "status": "failed",
+    "progress": 60,
+    "submitted_at": "2026-06-03T14:06:00Z",
+    "finished_at": "2026-06-03T14:07:10Z",
+    "problem": {"code":"INTERNAL_ERROR","status":500,"correlation_id":"01926f3a-7c00-7000-8000-d1f0c26756e2"},
+    "result_url": null
+  }
+}

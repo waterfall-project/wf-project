@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The menu of the account, at the right of the bar of the shell: the button shows the avatar of
- * the user, and opens the name and the address of the account; its display preferences — the
+ * the user — its image, by the version the account carries, or its initials (`AccountAvatar`,
+ * WF-ADM-0080) —, and opens the name and the address of the account; its display preferences — the
  * language of the interface (WF-INTF-0160) and the mode (WF-ADM-0040) —; the pages of the
  * account (`ACCOUNT_PAGES`); and the way out.
  *
@@ -31,12 +32,12 @@ import { updateLanguage, updateTheme } from "@/api/actions/preferences";
 import { signOut } from "@/api/actions/session";
 import type { components } from "@/api/generated/schema";
 import type { Outcome } from "@/api/problem";
+import { AccountAvatar } from "@/components/account/account-avatar";
 import { useAccountNaming } from "@/components/account/account-name";
 import { initials } from "@/components/account/initials";
 import { OutcomeNotice, useReadAnew } from "@/components/commands/outcome-notice";
 import { rejectedWrite } from "@/components/commands/rejection";
 import { useForgetTasks } from "@/components/tasks/task-tracker";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -60,14 +61,14 @@ import { THEME_PREFERENCES, type ThemePreference } from "@/theme/theme";
 
 import { ACCOUNT_ICONS } from "./function-display";
 
-/** What the menu shows of the account: the name and the address of the user. */
+/**
+ * What the menu shows of the account: the name and the address of the user, and its avatar; the
+ * account is also whose the stores of the tab are (`TaskTracker`).
+ */
 export type MenuAccount = Pick<
   components["schemas"]["UserSelf"],
-  "first_name" | "last_name" | "email"
-> & {
-  /** Whose the stores of the tab are (`TaskTracker`): none known, none checked. */
-  readonly user_id?: string;
-};
+  "user_id" | "first_name" | "last_name" | "email" | "has_avatar" | "avatar_version"
+>;
 
 /** The account, and its display preferences: `default` included. */
 export interface AccountMenuProps {
@@ -239,17 +240,13 @@ export function AccountMenu({ account, language, theme }: AccountMenuProps) {
             }
             aria-busy={pending || reading}
           >
-            <Avatar aria-hidden="true">
-              <AvatarFallback>{mark}</AvatarFallback>
-            </Avatar>
+            <AccountAvatar holder={account} initials={mark} />
             <ChevronDown aria-hidden="true" className="text-muted-foreground" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-80">
           <DropdownMenuLabel className="flex items-center gap-2.5 font-normal">
-            <Avatar className="size-9">
-              <AvatarFallback>{mark}</AvatarFallback>
-            </Avatar>
+            <AccountAvatar holder={account} initials={mark} className="size-9" />
             <span className="grid min-w-0">
               <span className="truncate font-semibold">{name}</span>
               <span className="truncate text-xs text-muted-foreground">{account.email}</span>

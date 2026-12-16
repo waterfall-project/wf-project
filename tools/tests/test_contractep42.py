@@ -124,12 +124,11 @@ def _course(revision: Entry, lineage: str) -> Entry:
 
 
 @pytest.mark.story("US-4230")
-def test_the_version_is_1_5_0_and_each_modification_has_its_entry() -> None:
+def test_each_modification_has_its_entry_under_1_4_0_then_1_5_0() -> None:
     # 1.4.0, one past the 1.3.0 of the reprise of EP-31 in EP-35: the design of EP-42 said 1.2.0,
     # written against a base that was still at 1.1.0 (#5930). The contract of EP-43 took main to
-    # 1.4.0 as well (#5801): the reprise of EP-43 in EP-42 gathers both under 1.5.0 (#5982).
-    contract = yaml.safe_load((API / "openapi.yaml").read_text(encoding="utf-8"))
-    assert contract["info"]["version"] == "1.5.0"
+    # 1.4.0 as well (#5801): the reprise of EP-43 in EP-42 gathers both under 1.5.0 (#5982). The
+    # current version is held by the test of the contract of EP-38 (1.6.0, US-4460/L1).
     assert "`1.3.0` à `1.4.0`" in _decision("La version 1.4.0 : le contrat d'EP-42")
     assert "`1.5.0`" in _decision("La version 1.5.0 : la reprise d'EP-43 dans EP-42")
     for title, issue in (

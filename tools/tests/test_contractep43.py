@@ -91,7 +91,7 @@ def _decision(title: str) -> str:
 def test_each_modification_of_the_contract_of_ep_43_has_its_entry() -> None:
     # 1.4.0 for the contract of EP-43; the reprise of EP-43 in EP-42 gathers it with the contract of
     # EP-42 under 1.5.0 (#5982), and the current version is held by the test of the contract of
-    # EP-42.
+    # EP-38.
     assert "`1.3.0` à `1.4.0`" in _decision("La version 1.4.0 : le contrat d'EP-43")
     for title, issue in (
         ("La version 1.4.0 : le contrat d'EP-43", "#5801"),

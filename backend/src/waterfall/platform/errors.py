@@ -26,6 +26,10 @@ NOT_FOUND = "NOT_FOUND"
 STALE_LOCK_VERSION = "STALE_LOCK_VERSION"
 VALIDATION_FAILED = "VALIDATION_FAILED"
 
+# The pointer of a whole body: the bytes of an avatar or of a chunk, a body that is no JSON object,
+# a rule on a body as a whole. No refusal designates it by the empty pointer (CTA-06, #4465).
+WHOLE_BODY = "/body"
+
 
 def json_pointer(*parts: str | int) -> str:
     """Point at a place of a body, as RFC 6901 writes it: ``~`` and ``/`` of a key escaped.
@@ -43,6 +47,12 @@ class FieldError:
     pointer: str
     code: str
     params: Mapping[str, Any] = field(default_factory=dict[str, Any])
+
+    def __post_init__(self) -> None:
+        """Refuse the empty pointer, a defect as an unknown code is: the whole body is ``/body``."""
+        if not self.pointer:
+            message = f"a refusal points at the whole body by {WHOLE_BODY}, never by ''"
+            raise ValueError(message)
 
 
 class ServiceError(Exception):

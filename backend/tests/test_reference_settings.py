@@ -673,14 +673,16 @@ def test_a_bound_of_more_than_ten_decimals_or_digits_is_refused_at_its_rank_alon
     api: ContractClient, installed: Database, session_of: Any, place: tuple[str, int], value: str
 ) -> None:
     # Refused for its precision, a bound is not judged in its order, before or after it: one field.
+    # Ten digits before the point is no probability, which ]0, 1[ refuses (BRC-05, US-4470).
     axis, rank = place
+    code = "VALUE_OUT_OF_RANGE" if axis == "probability" and value == ELEVEN_DIGITS else PRECISION
     bounds = {"probability": ["0.25", "0.5", "0.75"], "severity": ["0.01", "0.05", "0.1"]}
     bounds[axis][rank] = value
     matrix = matrix_with(bounds["probability"], bounds["severity"])
     refused = api.patch(
         SETTINGS, headers=session_of(RISKS), json={"risk_matrix": matrix, "lock_version": 1}
     )
-    assert refusal(refused) == (422, "VALIDATION_FAILED", {}, [bound(axis, rank, PRECISION)])
+    assert refusal(refused) == (422, "VALIDATION_FAILED", {}, [bound(axis, rank, code)])
     assert version(installed) == 1
 
 

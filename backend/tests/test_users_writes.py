@@ -356,7 +356,7 @@ def test_who_changes_the_accounts_alone_creates_one_and_gives_it_no_role(
     created = api.post(USERS, headers=headers, json=sent)
     assert created.status_code == 201, created.text
     user_id = created.json()["user_id"]
-    given = {"access_role_ids": [str(administration)], "lock_version": 0}
+    given = {"access_role_ids": [str(administration)], "lock_version": 1}
     response = api.request("PUT", f"{USERS}/{user_id}/access-roles", headers=headers, json=given)
     assert fields(response) == [("403", "PERMISSION_MISSING")]
     assert response.json()["params"] == {"missing_permission": "access_roles.write"}
@@ -418,7 +418,7 @@ def test_a_local_account_is_written_without_a_role_and_its_creation_inscribed(
     assert (user.access_role_ids, user.access_role_labels) == ([], [])
     assert (user.is_active, user.lock_version.root, user.audit.created_by.kind.value) == (
         True,
-        0,
+        1,
         "user",
     )
     with database.transaction() as session:
@@ -507,7 +507,7 @@ def test_a_change_of_a_local_account_the_provider_does_not_take_writes_nothing(
     assert watching.held == [("change_identity", 0)]
     with database.transaction() as session:
         held = session.get_one(UserAccount, jeanne)
-        assert (held.last_name, held.lock_version) == ("Montgolfier", 0)
+        assert (held.last_name, held.lock_version) == ("Montgolfier", 1)
     assert journal(database) == []
     # A change of nothing the provider holds does not ask it.
     unchanged = change(client, headers, jeanne, first_name="Jeanne", org_node_id=None)
@@ -547,7 +547,7 @@ def test_the_names_and_the_address_of_an_account_of_the_provider_are_not_changed
         org_node_id=None,
     )
     assert unchanged.status_code == 200, unchanged.text
-    assert (unchanged.json()["last_name"], unchanged.json()["lock_version"]) == ("Bernard", 0)
+    assert (unchanged.json()["last_name"], unchanged.json()["lock_version"]) == ("Bernard", 1)
     assert journal(database) == []
 
 
@@ -592,17 +592,17 @@ def test_a_change_with_a_field_in_fault_is_refused_on_it(
 def test_a_change_made_on_a_version_that_is_not_the_current_one_is_refused(
     client: ContractClient, database: Database, headers: dict[str, str]
 ) -> None:
-    jeanne = account(database, "Montgolfier", "Jeanne", lock_version=3)
-    response = change(client, headers, jeanne, first_name="Jeanne-Marie", lock_version=2)
+    jeanne = account(database, "Montgolfier", "Jeanne", lock_version=4)
+    response = change(client, headers, jeanne, first_name="Jeanne-Marie", lock_version=3)
     assert fields(response) == [("412", "STALE_LOCK_VERSION")]
-    assert response.json()["params"] == {"expected_lock_version": 3}
+    assert response.json()["params"] == {"expected_lock_version": 4}
     # A change that changes nothing still checks the version it is made on.
-    stale = change(client, headers, jeanne, first_name="Jeanne", lock_version=2)
+    stale = change(client, headers, jeanne, first_name="Jeanne", lock_version=3)
     assert fields(stale) == [("412", "STALE_LOCK_VERSION")]
 
 
 def test_a_change_to_an_account_that_does_not_exist_is_a_missing_object(
     client: ContractClient, headers: dict[str, str]
 ) -> None:
-    response = change(client, headers, uuid4(), first_name="Jeanne", lock_version=0)
+    response = change(client, headers, uuid4(), first_name="Jeanne", lock_version=1)
     assert fields(response) == [("404", "NOT_FOUND")]

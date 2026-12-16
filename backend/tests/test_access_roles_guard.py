@@ -82,13 +82,13 @@ def test_two_writes_that_each_take_one_of_the_last_two_administrators_do_not_bot
     def withdraw_second() -> None:
         try:
             with logging_context(correlation_id=CORRELATION), database.transaction() as session:
-                update_role(session, second, RoleWrite("Administration", []), 0, PLATFORM)
+                update_role(session, second, RoleWrite("Administration", []), 1, PLATFORM)
         except ConflictError as refusal:
             refusals.append(refusal.code)
 
     concurrent = threading.Thread(target=withdraw_second)
     with logging_context(correlation_id=CORRELATION), database.transaction() as session:
-        update_role(session, first, RoleWrite("Direction", []), 0, PLATFORM)
+        update_role(session, first, RoleWrite("Direction", []), 1, PLATFORM)
         concurrent.start()
         # Without the lock, the second write would not wait: it would decide on the first not
         # yet committed, and pass too.
@@ -136,8 +136,8 @@ def test_an_installation_without_administrator_is_not_refused_for_having_none(
     # found it, and is not refused for it.
     held = role(database, "Direction", permissions=("users.write",), holders=(holder(database),))
     with logging_context(correlation_id=CORRELATION), database.transaction() as session:
-        changed = update_role(session, held, RoleWrite("Direction", []), 0, PLATFORM)
-    assert (changed.permissions, changed.lock_version) == ((), 1)
+        changed = update_role(session, held, RoleWrite("Direction", []), 1, PLATFORM)
+    assert (changed.permissions, changed.lock_version) == ((), 2)
 
 
 def test_a_permission_outside_the_catalogue_is_refused_by_the_core_too(database: Database) -> None:

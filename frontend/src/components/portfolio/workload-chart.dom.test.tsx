@@ -106,8 +106,8 @@ describe("the aggregated workload in a stack of bars", () => {
     const roles = series.slice(0, 3) as BarSeriesOption[];
     expect(roles.map((each) => [each.type, each.name, each.stack])).toEqual([
       ["bar", "Ingénieur électricien", "load"],
-      ["bar", "Technicien de mise en service", "load"],
       ["bar", "Monteur câbleur", "load"],
+      ["bar", "Technicien de mise en service", "load"],
     ]);
     // In plain colours: the palette says the account never asked for the patterns.
     expect(roles.map((each) => each.itemStyle?.decal)).toEqual([undefined, undefined, undefined]);

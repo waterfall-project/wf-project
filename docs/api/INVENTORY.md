@@ -6,8 +6,8 @@ cite dans ses propres mots, résumé ou description ; les paramètres, les corps
 les réponses en citent d'autres, comptées dans la couverture ci-dessous mais pas
 dans le tableau.
 
-**182 opérations sur 140 chemins, dans 13 familles.**
-Le contrat cite **203 des 227 exigences** de la spécification.
+**183 opérations sur 140 chemins, dans 13 familles.**
+Le contrat cite **204 des 227 exigences** de la spécification.
 
 ## Système, métriques et traitements de fond
 
@@ -21,7 +21,7 @@ Le contrat cite **203 des 227 exigences** de la spécification.
 | GET | `/metrics` | Metrics in Prometheus format | WF-ADM-0130, WF-OBS-0010, WF-SEC-0010 |
 | GET | `/system/status` | System status screen | WF-ADM-0100, WF-ADM-0130, WF-ADM-0170, WF-EXP-0030, WF-OBS-0030 |
 | GET | `/tasks` | The caller's background tasks | WF-ARC-0090, WF-IHM-0080 |
-| GET | `/tasks/{task_id}` | Progress of a background task | WF-ARC-0090, WF-IHM-0080 |
+| GET | `/tasks/{task_id}` | Progress of a background task | WF-ADM-0110, WF-ARC-0090, WF-IHM-0080 |
 | GET | `/tasks/{task_id}/result` | Result of a background task | WF-ADM-0110, WF-ARC-0040, WF-ARC-0090, WF-DAT-0120 |
 
 ## Compte courant, préférences et avatar
@@ -161,13 +161,14 @@ Le contrat cite **203 des 227 exigences** de la spécification.
 
 ## Révisions, structures et arbre commun
 
-`paths/revisions.yaml` — 35 opérations
+`paths/revisions.yaml` — 36 opérations
 
 | Méthode | Chemin | Opération | Exigences citées |
 |---|---|---|---|
 | GET | `/projects/{project_id}/revisions` | Revision history | WF-IHM-0020, WF-REV-0030, WF-REV-0070, WF-REV-0090 |
 | POST | `/projects/{project_id}/revisions` | Open the current revision | WF-CYC-0020, WF-DAT-0010, WF-DAT-0020, WF-PLA-0170, WF-REV-0010, WF-REV-0050, WF-REV-0060, WF-REV-0080, WF-REV-0090, WF-REV-0100, WF-RIS-0060 |
 | GET | `/projects/{project_id}/revisions/{revision_id}` | A revision and its snapshot | WF-PRJ-0100, WF-REV-0030, WF-REV-0090 |
+| PATCH | `/projects/{project_id}/revisions/{revision_id}` | Modify the description of the current revision | WF-ADM-0100, WF-DAT-0020, WF-IHM-0110, WF-REV-0020, WF-REV-0090 |
 | DELETE | `/projects/{project_id}/revisions/{revision_id}` | Abandon the current revision | WF-CYC-0020, WF-DAT-0010, WF-DAT-0020, WF-IHM-0110, WF-REV-0010, WF-RIS-0020, WF-RIS-0060 |
 | POST | `/projects/{project_id}/revisions/{revision_id}/mark` | Mark the revision | WF-ARC-0090, WF-DAT-0040, WF-DEV-0010, WF-IHM-0080, WF-REV-0020, WF-RIS-0030, WF-RIS-0070, WF-SEC-0030 |
 | PUT | `/projects/{project_id}/reference-revision` | Designate the reference revision | WF-CYC-0030, WF-IHM-0110, WF-REV-0040, WF-SEC-0030 |
@@ -180,8 +181,8 @@ Le contrat cite **203 des 227 exigences** de la spécification.
 | DELETE | `/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}` | Abandon a differential | WF-IHM-0110, WF-REV-0050, WF-REV-0100, WF-SEC-0030 |
 | GET | `/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/merge` | Preliminary report of the merge of a differential | WF-PLA-0030, WF-PLA-0150, WF-PLA-0170, WF-REV-0010, WF-REV-0050 |
 | POST | `/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/merge` | Merge a differential into the main structure | WF-ARC-0090, WF-DEV-0020, WF-IHM-0080, WF-PLA-0010, WF-PLA-0030, WF-PLA-0150, WF-PLA-0170, WF-REV-0010, WF-REV-0020, WF-REV-0050, WF-REV-0060, WF-RIS-0070, WF-SEC-0030 |
-| GET | `/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rebase` | Preliminary report of the update of a differential | WF-REV-0050, WF-REV-0100, WF-RIS-0030, WF-RIS-0070 |
-| POST | `/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rebase` | Update a differential from the main structure | WF-IHM-0110, WF-REV-0010, WF-REV-0100, WF-RIS-0040, WF-RIS-0070 |
+| GET | `/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rebase` | Preliminary report of the update of a differential | WF-PLA-0030, WF-PLA-0150, WF-REV-0050, WF-REV-0100, WF-REV-0110, WF-RIS-0030, WF-RIS-0070 |
+| POST | `/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rebase` | Update a differential from the main structure | WF-IHM-0110, WF-REV-0010, WF-REV-0050, WF-REV-0100, WF-REV-0110, WF-RIS-0040, WF-RIS-0070 |
 | POST | `/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/recompose` | Recompose a pruned own estimate | WF-RIS-0030, WF-RIS-0070 |
 | GET | `/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes` | Common tree of the structure | WF-DEV-0020, WF-DEV-0050, WF-IHM-0030, WF-IHM-0060, WF-IHM-0130, WF-PLA-0080, WF-PLA-0090, WF-PLA-0110, WF-PLA-0140, WF-PLA-0170, WF-REV-0100, WF-RIS-0030, WF-RIS-0060 |
 | POST | `/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes` | Create a task or an estimate line | WF-CYC-0100, WF-DAT-0020, WF-DEV-0020, WF-DEV-0050, WF-PLA-0010, WF-PLA-0020, WF-PLA-0040, WF-PLA-0050, WF-PLA-0080, WF-PLA-0150, WF-PLA-0170, WF-RAE-0040, WF-RAE-0050, WF-REV-0050, WF-RIS-0010 |
@@ -244,9 +245,9 @@ Le contrat cite **203 des 227 exigences** de la spécification.
 
 | Méthode | Chemin | Opération | Exigences citées |
 |---|---|---|---|
-| GET | `/projects/{project_id}/actual-costs` | Actual costs of the project | WF-CRE-0010, WF-CRE-0040 |
+| GET | `/projects/{project_id}/actual-costs` | Actual costs of the project | WF-CRE-0010, WF-CRE-0040, WF-IHM-0130 |
 | PUT | `/projects/{project_id}/actual-costs/{cost_line_id}/tracked-scope` | Exclude a line from the tracked scope, or reinstate it | WF-ADM-0100, WF-CRE-0030, WF-PRJ-0060, WF-SEC-0030 |
-| GET | `/projects/{project_id}/cost-imports` | Log of the actual cost imports | WF-CRE-0050 |
+| GET | `/projects/{project_id}/cost-imports` | Log of the actual cost imports | WF-CRE-0050, WF-IHM-0130 |
 
 ## Échanges par fichier
 
@@ -258,7 +259,7 @@ Le contrat cite **203 des 227 exigences** de la spécification.
 | POST | `/chunked-uploads` | Open the chunked upload of a backup | WF-ADM-0160, WF-DAT-0120 |
 | PUT | `/chunked-uploads/{chunked_upload_id}/parts/{part_number}` | Upload a chunk | WF-ADM-0160 |
 | POST | `/chunked-uploads/{chunked_upload_id}/completion` | Complete the chunked upload | WF-ADM-0160 |
-| GET | `/projects/{project_id}/imports` | Imports of the project | WF-ARC-0100, WF-DAT-0080, WF-INTF-0080 |
+| GET | `/projects/{project_id}/imports` | Imports of the project | WF-ARC-0100, WF-DAT-0080, WF-IHM-0130, WF-INTF-0080 |
 | POST | `/projects/{project_id}/imports` | Open an import and start its analysis | WF-ARC-0090, WF-ARC-0100, WF-CRE-0020, WF-CRE-0050, WF-DAT-0120, WF-INTF-0040, WF-INTF-0070, WF-INTF-0080, WF-INTF-0090, WF-INTF-0100, WF-INTF-0120, WF-INTF-0140, WF-PLA-0020, WF-PLA-0150, WF-PLA-0170, WF-PRJ-0050, WF-REF-0190, WF-REV-0060, WF-RIS-0010 |
 | GET | `/projects/{project_id}/imports/{import_id}` | Report of an import | WF-ARC-0110, WF-CRE-0020, WF-DAT-0080, WF-IHM-0090, WF-INTF-0040, WF-INTF-0080, WF-INTF-0100, WF-INTF-0120, WF-INTF-0140, WF-PLA-0020, WF-PLA-0160, WF-REF-0190 |
 | DELETE | `/projects/{project_id}/imports/{import_id}` | Abandon an import | WF-ARC-0100, WF-DAT-0080, WF-DAT-0120, WF-INTF-0080 |
@@ -284,7 +285,7 @@ Le contrat cite **203 des 227 exigences** de la spécification.
 
 ## Exigences que le contrat ne cite pas
 
-24 sur 227. Aucune n'est un oubli : ce sont celles qui n'ont pas de
+23 sur 227. Aucune n'est un oubli : ce sont celles qui n'ont pas de
 surface d'interface, et il vaut mieux qu'elles n'en aient pas.
 
 | Domaine | Exigences | Pourquoi aucune surface d'API |
@@ -296,4 +297,3 @@ surface d'interface, et il vaut mieux qu'elles n'en aient pas.
 | IHM | WF-IHM-0010, WF-IHM-0100, WF-IHM-0140 | Invariants d'interface : navigation, accessibilité, aide en ligne. Ils vivent dans le front. |
 | INTF | WF-INTF-0010, WF-INTF-0020, WF-INTF-0030, WF-INTF-0170 | Les trois usages d'acteurs décrivent le contenu des rôles prédéfinis, servi par le catalogue des permissions ; la règle de traduction vit dans le front. |
 | QUA | WF-QUA-0010, WF-QUA-0020, WF-QUA-0030, WF-QUA-0040, WF-QUA-0050, WF-QUA-0060, WF-QUA-0070, WF-QUA-0080 | Chaîne de vérification : tests, analyse statique, jeu de données, mesures. Elle s'exerce sur le contrat, elle n'y figure pas. |
-| REV | WF-REV-0110 | La base d'un différentiel et sa mise à jour (WF-REV-0110), ajoutées par la spécification 1.0.8 : les opérations qu'EP-08 écrit pour elles (US-3050) les servent, et leur citation au contrat reste à écrire (#4402). |

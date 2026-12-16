@@ -431,7 +431,7 @@ def test_the_accounts_of_a_directory_withdrawn_stay_deactivated_then_sign_in_onc
     renamed = api.patch(
         f"{USERS}/{paul['id']}",
         headers=as_dominique,
-        json={"last_name": "Dumas", "lock_version": 0},
+        json={"last_name": "Dumas", "lock_version": 1},
     )
     assert renamed.status_code == 200, renamed.text
     with directory_removed() as federate:
@@ -505,7 +505,7 @@ def test_a_person_relayed_at_the_address_an_account_holds_is_not_admitted_and_it
         assert (kept.idp_subject, kept.origin, kept.lock_version) == (
             row["idp_subject"],
             "local",
-            0,
+            1,
         )
     assert journal(database, UUID(str(row["id"]))) == []
 
@@ -693,7 +693,7 @@ def test_a_local_account_the_realm_holds_otherwise_is_given_back_its_identity_by
     assert (held.last_name, held.first_name, held.email) == ("Durand", "Paul", paul.email)
     with database.transaction() as session:
         stored = session.get_one(UserAccount, row["id"])
-        assert (stored.last_name, stored.email, stored.lock_version) == ("Durand", paul.email, 0)
+        assert (stored.last_name, stored.email, stored.lock_version) == ("Durand", paul.email, 1)
     assert read_accounts(database, reading).restored == 0
 
 

@@ -12,8 +12,9 @@ tasks of one unique identifier, a link to a task the file does not carry.
 
 It refuses so a file beyond its bounds too (US-3180), so that a hostile value is the refusal of the
 format and not an error of the engine or of the database: more than 10 000 tasks — ten times the
-volume of §4.6.2 — or than 50 outline levels, which the engine recurses through; an integer of more
-than 18 digits, so that a unique identifier of 19 characters at most fits ``external_id`` and no
+volume of §4.6.2 — or than 50 outline levels, a bound of the import and no longer of the engine,
+which recurses through no level (US-4490); an integer of more than 18 digits, so that a unique
+identifier of 19 characters at most fits ``external_id`` and no
 computation on an integer overflows; a duration of more than a million hours, which a ``timedelta``
 holds.
 """

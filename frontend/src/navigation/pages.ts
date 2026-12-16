@@ -32,6 +32,11 @@ export interface PagedList {
    * is not one of them.
    */
   readonly reads: readonly string[];
+  /**
+   * The beginnings of the names of parameters the list reads besides `reads`, whose names the
+   * address alone knows — `passthrough[`, a text filter on each column kept from a file.
+   */
+  readonly prefixes?: readonly string[];
 }
 
 /**
@@ -40,10 +45,21 @@ export interface PagedList {
  * whether two addresses read the same list. A parameter absent (`null`) is told from one given
  * empty (`""`), as the address means them otherwise: `sort_by` empty is a sort lifted, the order of
  * the plan, while absent it is the sort the account keeps (`readGridQuery`). Written as JSON, a
- * value that holds `&` or `=` never reads as two.
+ * value that holds `&` or `=` never reads as two. The parameters whose names begin with a prefix
+ * (`PagedList.prefixes`) are read too, each told with its name.
  */
-export function readingOf(address: URLSearchParams, reads: readonly string[]): string {
-  return JSON.stringify(reads.map((name) => address.get(name)));
+export function readingOf(
+  address: URLSearchParams,
+  reads: readonly string[],
+  prefixes: readonly string[] = [],
+): string {
+  const named = [...new Set(address.keys())]
+    .filter((name) => prefixes.some((prefix) => name.startsWith(prefix)) && !reads.includes(name))
+    .sort();
+  const values = reads.map((name) => address.get(name));
+  return JSON.stringify(
+    named.length === 0 ? values : [values, named.map((name) => [name, address.get(name)])],
+  );
 }
 
 /**

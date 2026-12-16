@@ -26,16 +26,18 @@ leaves the import refused is answered once it is committed.
 
 from contextlib import suppress
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import JSONResponse
+from pydantic import AwareDatetime, BaseModel, Field
 from sqlalchemy.orm import Session
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException
 
 from waterfall.api.authentication import Caller, ServicesOf, Transaction
+from waterfall.api.contract.base import Text
 from waterfall.api.contract.models import (
     BackgroundTaskRef,
     FileUpload,
@@ -45,10 +47,13 @@ from waterfall.api.contract.models import (
     ImportDurationRule,
     ImportDurationRuleWrite,
     ImportRequest,
+    ImportStatus,
     PaginationMeta,
+    SortOrder,
 )
 from waterfall.api.evaluation import Acting, Requires, RequiresProject
-from waterfall.api.queries import Offset
+from waterfall.api.lengths import announced_length
+from waterfall.api.queries import Offset, inverted_period, refuse_query
 from waterfall.api.tasks import task_ref
 from waterfall.core.access_roles.interface import Actor, require_project
 from waterfall.core.exchanges.interface import (
@@ -57,10 +62,12 @@ from waterfall.core.exchanges.interface import (
     LARGEST_FILE,
     Confirmer,
     ExchangeKind,
+    ImportFilters,
     ImportMeans,
     ImportOpening,
     ImportPage,
     ImportRefused,
+    ImportSort,
     ImportView,
     RuleChange,
     abandon_import,
@@ -144,8 +151,8 @@ async def sent_file(request: Request) -> Sent:
     itself (422); a form that cannot be read, as a request that cannot be (400). The body is
     bounded as it is read, with or without a length announced.
     """
-    length = request.headers.get("content-length", "")
-    if length.isdigit() and int(length) > LARGEST_FILE + ENVELOPE:
+    length = announced_length(request.headers)
+    if length is not None and length > LARGEST_FILE + ENVELOPE:
         raise PayloadTooLargeError(FILE_TOO_LARGE)
     try:
         async with _bounded(request).form(max_files=1, max_fields=1) as form:
@@ -288,13 +295,37 @@ def detailed(session: Session, view: ImportView) -> ImportDetail:
     )
 
 
+# The columns a sort of the list names; none, the latest opened first.
+type ImportColumn = Literal["created_at", "kind", "filename", "status", "period_from", "period_to"]
+
+
+class ImportQuery(BaseModel):
+    """The parameters of ``listImports`` the service reads typed: filters, sort and kind."""
+
+    kind: ExchangeKind | None = None
+    status: ImportStatus | None = None
+    filename: Annotated[Text | None, Field(min_length=1, max_length=255)] = None
+    from_instant: Annotated[AwareDatetime | None, Field(alias="from")] = None
+    to_instant: Annotated[AwareDatetime | None, Field(alias="to")] = None
+    sort_by: ImportColumn | None = None
+    sort_order: SortOrder = SortOrder.asc
+
+
 def imports_page(
+    query: Annotated[ImportQuery, Query()],
     limit: Annotated[int, Query(ge=1, le=GREATEST_LIMIT)] = DEFAULT_LIMIT,
     offset: Offset = 0,
-    kind: Annotated[ExchangeKind | None, Query()] = None,
 ) -> ImportPage:
-    """Read the page of the list of the imports: how many, from which, and of which kind."""
-    return ImportPage(limit, offset, kind)
+    """Read the page of the list of the imports: how many, from which, which, in what order.
+
+    The nature, the state, the name of the file and the date of the opening retain the imports, the
+    column sorts them; a period whose end precedes its start is refused (422).
+    """
+    refuse_query(inverted_period(query.from_instant, query.to_instant))
+    status = None if query.status is None else query.status.value
+    filters = ImportFilters(status, query.filename, query.from_instant, query.to_instant)
+    sort = ImportSort(query.sort_by, descending=query.sort_order is SortOrder.desc)
+    return ImportPage(limit, offset, query.kind, filters, sort)
 
 
 @router.get(IMPORTS, operation_id="listImports", dependencies=VISIBLE, response_model=None)

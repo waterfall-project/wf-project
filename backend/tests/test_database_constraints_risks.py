@@ -172,6 +172,8 @@ REFUSALS: list[Refusal] = [
     (Risk, {"label": ""}, "ck_risk_label_length"),
     (Risk, {"label": "x" * 301}, "ck_risk_label_length"),
     (Risk, {"label": " \t"}, "ck_risk_label_not_blank"),
+    (Risk, {"description": "é" * 10_001}, "ck_risk_description_length"),
+    (Risk, {"mitigation_notes": "é" * 10_001}, "ck_risk_mitigation_notes_length"),
     (Risk, {"lock_version": -1}, "ck_risk_lock_version_not_negative"),
     *stamped(Risk, changed=True),
     # The structure with its revision and its risk: an unknown one, one of another revision, one

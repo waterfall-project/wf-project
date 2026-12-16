@@ -137,10 +137,14 @@ masquées et les largeurs, sous une clé libre (US-5000).
   fusions. Aucun autre lot ne part avant. Sa réserve : EP-38 (US-4570) pose des contraintes et des
   clés sur les tables mesurées ; la part des clés étrangères est relevée de nouveau après lui, par
   le dernier lot d'US-4870, qui rejoue la mesure.
-- EP-38 et EP-44 dans `main`, pour tous les autres lots (décision de l'auteur du 2026-12-13) : le contrat d'EP-45 se pose sur
-  le 1.7.0 d'EP-44, ses migrations se chaînent après celles d'EP-38 (depuis `0069`), et ses écrans
-  reprennent ceux d'EP-44 (le menu d'export, la grille commune, le titre de la section des
-  avenants).
+- EP-38 dans `main`, repris par `epic/EP-45`, pour tous les autres lots : les migrations d'EP-45
+  se chaînent après celles d'EP-38 (depuis `0069`).
+- EP-44 dans `main`, repris par `epic/EP-45`, pour les seuls lots qui le croisent (décision de
+  l'auteur du 2026-12-16, qui revient sur celle du 2026-12-13, « EP-38 et EP-44 dans `main`, pour
+  tous les autres lots ») : le lot de contrat, qui se pose sur le 1.7.0 d'EP-44, et avec lui tout
+  ce qui en dépend ; US-4970, US-5000 et US-4960, dont les écrans reprennent ceux d'EP-44 (le
+  titre de la section des avenants, la grille commune, le bandeau). Le premier lot d'US-4880 et
+  US-4900, qui ne croisent qu'EP-38, ne l'attendent pas (« Ce qui croise EP-38 et EP-44 »).
 - **Les bases de données se refont** (décision de l'auteur du 2026-12-13) : la migration du lien de
   la base ne reprend rien et refuse de s'appliquer sur une base qui porte un avenant, un devis
   propre ou une base de différentiel. À la livraison, les bases de développement se recréent, le
@@ -233,6 +237,8 @@ colonne du délai de paiement masquée par défaut.
 Écrite le 2026-12-13, contre `main` à 725e0f307 — contrat 1.5.0, dernière migration `0068`,
 spécification 1.0.14. EP-38 et EP-44 sont en cours et EP-45 les attend dans `main` : les fichiers
 nommés sont ceux de `main`, et ce qu'ils changeront est dit dans « Ce qui croise EP-38 et EP-44 ».
+Revue le 2026-12-16 : EP-45 part dès EP-38 dans `main`, et seuls les lots qui croisent EP-44
+l'attendent (« Ce que l'auteur a décidé le 2026-12-16 »).
 
 ### Ce que l'auteur a décidé le 2026-12-13
 
@@ -279,6 +285,21 @@ du montant d'un avenant (US-4940) ; la barre de la base au Gantt (US-4930) ; la 
 rejouée et la date seule dite avant d'entrer dans une branche (US-4980) ; les quatre points de
 l'export filtré (US-4950) ; une branche sans colonnes d'écart — « la valeur d'avant suffit ». Les
 Vérif proposés restent des propositions jusqu'à la révision 1.0.15, que l'auteur rédige.
+
+### Ce que l'auteur a décidé le 2026-12-16
+
+- **EP-45 part dès EP-38 dans `main`, sans attendre EP-44.** EP-38 est en cours de fusion, EP-44
+  n'est pas prêt et arrivera avant la livraison d'EP-45. **Cela revient sur la décision du
+  2026-12-13**, « EP-45 attend EP-38 et EP-44 dans `main` » : un lot n'attend plus EP-44 que s'il
+  le croise.
+- **Attendent EP-44 dans `main`, repris par `epic/EP-45`** : le lot de contrat d'US-4910, sur le
+  1.7.0, et par lui tous les lots qui en dépendent ; US-4970, US-5000 et US-4960, dont les
+  fichiers sont changés par `epic/EP-44` (`frontend/messages/`, `dependents-panel.tsx`,
+  `dense-grid.tsx`, `context-banner.tsx`, relevés le 2026-12-16).
+- **N'attendent qu'EP-38** : le premier lot d'US-4880, après l'arrêt de la mesure, et US-4900 —
+  les deux migrations, que seule la chaîne d'EP-38 précède. La mesure garde son exception.
+- **`epic/EP-45` reprend `main` deux fois**, après chacune des deux fusions, comme l'exception de
+  la mesure le prévoyait déjà.
 
 ### Le principe : mesurer, puis quatre fils qui ne partagent que le contrat
 
@@ -548,6 +569,11 @@ d'EP-45 et celles des EPIC livrés, faute de quoi `make roadmap` échoue : le ca
 | le menu « Exporter » de l'avenant | US-4660, le bouton sans menu pour un seul format (`export-menu.tsx`) | l'avenant a deux entrées, le menu revient pour lui |
 | le titre de la section des avenants | US-4710 | US-4970 le réécrit |
 | `ListTable`, `grid-table.ts` | US-4620 (filtres des tables plates), US-4720 (`dense-grid.tsx`) | à relire contre `main` au lot d'US-5000 |
+| l'onglet « Avenants » du bandeau | `context-banner.tsx`, que `epic/EP-44` change (relevé le 2026-12-16) | à relire contre `main` au lot d'US-4960 |
+
+Ce qui attend EP-44 dans `main` (décision de l'auteur du 2026-12-16) : les lignes de ce tableau qui
+le nomment — le lot de contrat, sur le 1.7.0, et ce qui en dépend ; US-4950, US-4970, US-5000 et
+US-4960. Les deux migrations ne croisent qu'EP-38 et partent dès qu'il est dans `main`.
 
 ### Les tests et le témoin
 
@@ -561,18 +587,20 @@ d'EP-45 et celles des EPIC livrés, faute de quoi `make roadmap` échoue : le ca
 
 ### Ordre de construction
 
-EP-38 et EP-44 dans `main`, `epic/EP-45` tirée :
+`epic/EP-45` tirée, EP-38 dans `main` et repris ; EP-44 n'est attendu que par les étapes qui le
+disent (décision de l'auteur du 2026-12-16) :
 
 1. **La mesure** (US-4870) : le projet à vingt risques, les relevés, le rapport « avant ». **Arrêt :
    l'auteur lit les chiffres et confirme le modèle.**
-2. En parallèle de la mesure, ce qui ne dépend ni du modèle ni du contrat : la passe des mots et son
-   garde (US-4970) ; l'historique (US-5000) ; l'onglet « Avenants », sa création et sa
+2. Une fois EP-44 dans `main` et repris, ce qui ne dépend ni du modèle ni du contrat : la passe des
+   mots et son garde (US-4970) ; l'historique (US-5000) ; l'onglet « Avenants », sa création et sa
    contractualisation (US-4960).
-3. **Le contrat 1.8.0** (C1 à C7), ses exemples, le faux back, le client et les modèles ; les
-   citations de la spécification préparées.
-4. **Le stockage**, en série sur `core/revisions` : la migration du lien et la base partagée
-   (US-4880), puis l'élagage contre la base et la copie (US-4890) ; la mesure rejouée.
-5. **L'ouverture d'une révision** : les déclencheurs (US-4900), qui n'attendent que la mesure ; la
+3. **Le contrat 1.8.0** (C1 à C7), une fois EP-44 dans `main` et repris, sur son 1.7.0 : ses
+   exemples, le faux back, le client et les modèles ; les citations de la spécification préparées.
+4. **Le stockage**, en série sur `core/revisions` : la migration du lien, qui n'attend qu'EP-38
+   et l'arrêt de la mesure, et la base partagée (US-4880), puis l'élagage contre la base et la copie (US-4890) ; la mesure rejouée.
+5. **L'ouverture d'une révision** : les déclencheurs (US-4900), qui n'attendent que la mesure et
+   EP-38 ; la
    tâche de fond, le service puis l'écran (US-4910), après le contrat, et après US-4890 sur les
    fichiers de la copie.
 6. **Les lectures**, après le contrat et US-4880, le service avant le front dans chacune : les
@@ -584,6 +612,7 @@ EP-38 et EP-44 dans `main`, `epic/EP-45` tirée :
 
 | Décision | Option écartée, et pourquoi |
 |---|---|
+| EP-45 part dès EP-38 dans `main` ; seuls les lots qui croisent EP-44 l'attendent — retour sur la décision du 2026-12-13 (auteur, 2026-12-16) | attendre EP-38 et EP-44 pour tout lot : EP-44 n'est pas prêt, et les deux migrations ne le croisent pas ; lancer aussi le contrat et les écrans sans lui : le contrat se poserait sur un 1.6.0 qu'EP-44 monte de son côté, et les écrans sur des fichiers que `epic/EP-44` change |
 | Deux EPIC (auteur, 2026-12-13) | un seul, en trois vagues : la page des coûts attend le texte le plus long de la spécification et n'est pas une affaire de branche ; trois : le stockage et la lecture des différences touchent le même code |
 | La branche nomme sa base, une base par état de la structure principale | garder une base par branche : deux copies du projet par risque entier, et rien pour élaguer un devis propre à actualiser |
 | L'avenant reste entier, seule sa base est partagée (auteur, 2026-12-13) | l'avenant élagué : `WF-REV-0110-A` à réécrire, et un avenant est peu nombreux et travaillé souvent |

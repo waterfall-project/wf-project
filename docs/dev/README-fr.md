@@ -479,10 +479,13 @@ Waterfall ne demande, n'affiche ni ne change un mot de passe : le fournisseur d'
 (`realmAccountPage`, `src/session/settings.ts`), dans un autre onglet ; un compte de l'annuaire ou
 d'un fournisseur externe n'y a pas de mot de passe, ni le faux back de royaume. Il n'envoie la
 langue que si elle a changé : l'API la reporte au fournisseur d'identité, et un changement du seul
-mode n'attend pas Keycloak (#877). L'image de l'avatar, servie par l'API seule, est lue par le
-serveur de Next en rendant la page et écrite dans la page en adresse `data:` (`avatar-source.ts`) :
-ni appel du navigateur à l'API, ni relais ; l'écran de l'avatar seul la montre, le menu du compte
-garde les initiales.
+mode n'attend pas Keycloak (#877). L'image de l'avatar, servie par l'API seule, passe par une
+route du front, `/users/[userId]/avatar`, qui relaie `getUserAvatar` en flux comme le résultat d'une
+tâche : un PNG ou un JPEG seulement, en cache privé du navigateur, sa version en `ETag` et le 304
+relayé ; sans session, sans avatar ou d'un autre type, 404. `AccountAvatar`
+(`frontend/src/components/account/account-avatar.tsx`) la montre là où un compte est cité — le
+menu du compte, la table des utilisateurs, les contributeurs d'un projet, l'écran de l'avatar —,
+son adresse nommée par la version de l'avatar (`?v=`), et les initiales sans elle (US-4600).
 
 ### Le nom d'un compte
 
@@ -2704,12 +2707,19 @@ tâche (ci-dessous). Ces gestes sont l'adaptateur des nœuds d'une structure pou
 ils se montrent et s'écrivent ; le moteur les offre dans la barre, le menu et aux touches, envoie
 leurs écritures, dit leurs réponses et dépose les lignes que les poignées de `DenseGrid` glissent.
 L'arbre de l'organisation a son adaptateur (`reference/org-gestures.tsx`, règles dans
-`org-moves.ts`, US-3710) : « Déplacer sous… » — qui demande le nœud d'arrivée dans un dialogue — et
-« Placer à la racine », dans le menu et aux touches Alt+Maj+M et Alt+Maj+R, et les nœuds déposés
-sous une ligne par les poignées de sa grille, numérotées par leur place parmi les nœuds montrés — l'API les rend dans l'ordre de l'arbre, et aucun n'est sans numéro, quels que soient les filtres ; jamais
-avant ou après un frère, ni sous un nœud désactivé, sous le nœud lui-même ou l'un de ses
-descendants. Chaque nœud d'une sélection s'écrit par `updateOrgNode`, l'un après l'autre, le
-premier refus arrêtant les autres ; la grille est relue dès qu'un a été écrit.
+`org-moves.ts`, US-3710, US-4590) : « Déplacer sous… » — qui demande le nœud d'arrivée dans un
+dialogue —, « Placer avant… » et « Placer après… » — qui demandent de même le nœud voisin —, et
+« Placer à la racine », dans le menu et aux touches Alt+Maj+M, Alt+Maj+B, Alt+Maj+A et Alt+Maj+R, et
+les nœuds déposés sous une ligne, ou au-dessus ou au-dessous d'elle, par les poignées de sa grille,
+numérotées par leur place parmi les nœuds montrés — l'API les rend dans l'ordre de leur rang, et
+aucun n'est sans numéro, quels que soient les filtres. Avant ou après un frère, le nœud prend le
+parent de ce frère et se place d'après les frères de l'arbre lu entier (`after_org_node_id`, nul en
+tête), les nœuds déplacés quittant leur place ; une place qui laisse les frères comme ils sont n'est
+pas offerte. Jamais sous un nœud désactivé — l'état du parent ne comptant, comme au service, que
+pour un nœud qui change de parent —, sous le nœud lui-même ou l'un de ses descendants : la règle
+est écrite une fois, `mayTake`, que `parentsFor` appelle. Les sélecteurs de nœud gardent l'ordre de
+`listOrgNodes`, sans le retrier. Chaque nœud d'une sélection s'écrit par `updateOrgNode`, l'un après
+l'autre, le premier refus arrêtant les autres ; la grille est relue dès qu'un a été écrit.
 Une création passe par un dialogue qui la nomme, et nomme la ligne sous laquelle il agit
 (libellé ; pour une ligne, catégorie et quantité, que le contrat exige), `createNode` et
 `deleteNode` sont les actions de `src/api/actions/nodes.ts`. Une création désigne sa place par le
@@ -4090,18 +4100,19 @@ La chaîne est faite de workflows GitHub Actions (`.github/workflows/`) :
   écrit ce cache et le magasin de pnpm après chaque fusion, sur la branche dont les pull requests et
   la file de fusion lisent les caches : sans lui, elles ne trouveraient rien.
   `back.yml` répartit de même le back : un runner tient le lint, les types et les frontières du
-  cœur (`make check-back-static`), six jouent chacun le sixième des tests, avec leurs services
-  (`make check-back-tests`, `SHARD=1/6` à `SHARD=6/6`), et au palier complet un dernier rassemble
-  leur couverture et la tient à ses seuils (`make coverage-back-merge`). Un sixième est un test sur
-  six dans l'ordre de leur collecte (`--shard`, `backend/tests/conftest.py`), plutôt que des
+  cœur (`make check-back-static`), sept jouent chacun le septième des tests, avec leurs services
+  (`make check-back-tests`, `SHARD=1/7` à `SHARD=7/7`), et au palier complet un dernier rassemble
+  leur couverture et la tient à ses seuils (`make coverage-back-merge`). Un septième est un test sur
+  sept dans l'ordre de leur collecte (`--shard`, `backend/tests/conftest.py`), plutôt que des
   fichiers entiers : les fichiers qui chargent le témoin, les plus longs, sont répartis sur les
-  six.
+  sept.
   Le témoin n'est chargé par la commande qu'une fois par part, dans une base modèle que copie
   chaque test qui le demande (`backend/tests/witness_template.py`, #4653, « Un test contre
   PostgreSQL ») : les huit parts de 10 à 17 minutes, dont plusieurs figées, sont passées à 6 à
-  10 minutes (passages 44945620214, puis 44957647502), puis les six parts de 7 à 14 minutes (passage 44958967745), chacune sous 20 minutes. `keycloak.yml`
-  construit l'image de Keycloak et l'éprouve sur la plateforme de service, son royaume appliqué
-  (`make check-keycloak`), aux deux paliers : la famille `keycloak` se réveille sur
+  10 minutes (passages 44945620214, puis 44957647502), puis les six parts de 7 à 14 minutes
+  (passage 44958967745), chacune sous 20 minutes. Le back a sept parts depuis #6530 (`back.yml`
+  donne la mesure). `keycloak.yml` construit l'image de Keycloak et l'éprouve sur la plateforme de
+  service, son royaume appliqué (`make check-keycloak`), aux deux paliers : la famille `keycloak` se réveille sur
   `deploy/keycloak/`, sur les fichiers de la plateforme qui la démarrent, sur ses tests, sur tout le
   code du back, dont ses tests servent l'API, et sur le contrat, auquel ils confrontent ses réponses
   (#671) ; en échec, le travail imprime les journaux de Keycloak (`make service-logs`).

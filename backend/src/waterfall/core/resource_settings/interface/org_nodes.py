@@ -5,17 +5,19 @@
 Read whole, created, changed, moved, deactivated in cascade and reactivated (WF-REF-0070,
 0080); the label of a node and whether it is active, for an account attached to it.
 
-The nodes are read whole, depth first, their depth resolved at the reading and never stored; a
-write of the tree runs under its lock, and its refusals are those the contract names. The
-deactivation of a node reaches its descendants and the roles of resources attached to it or to one
-of them, in the transaction and under the lock of the tree, which the creation and the activation
-of a role take too (``resource_roles``); its reactivation reaches the node alone.
+The nodes are read whole, depth first, the siblings by their rank, their depth resolved at the
+reading and never stored; a write of the tree runs under its lock, and its refusals are those the
+contract names. A node created or moved takes its place after the sibling named, at their head when
+none is, after the last when none is asked (US-4590). The deactivation of a node reaches its
+descendants and the roles of resources attached to it or to one of them, in the transaction and
+under the lock of the tree, which the creation and the activation of a role take too
+(``resource_roles``); its reactivation reaches the node alone.
 """
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ColumnElement, SQLColumnExpression, and_, func, or_, select, update
+from sqlalchemy import ColumnElement, SQLColumnExpression, and_, case, func, or_, select, update
 
 from waterfall.core.resource_settings.interface.readiness import lock_reference
 from waterfall.core.resource_settings.org_tree import (
@@ -23,6 +25,7 @@ from waterfall.core.resource_settings.org_tree import (
     in_tree_order,
     is_within,
     levels_of,
+    ranks_placed,
     with_ancestors,
 )
 from waterfall.core.resource_settings.tables import OrgNode, ResourceRole
@@ -55,6 +58,11 @@ ALREADY_EXISTS = "ALREADY_EXISTS"
 UNKNOWN_ORG_NODE = "UNKNOWN_ORG_NODE"
 ORG_NODE_CYCLE = "ORG_NODE_CYCLE"
 INACTIVE_REFERENCE_OBJECT = "INACTIVE_REFERENCE_OBJECT"
+# A node to be placed after that is not a sibling under the parent sent (#6259).
+NODE_NOT_SIBLING = "NODE_NOT_SIBLING"
+# The rank a moved node holds while its siblings shift, beyond any a tree reaches: the key of the
+# ranks is checked at the end of each statement, and the node and its siblings are two statements.
+PARKED = 1_000_000_000
 # The condition the reactivation of a node lacks while its parent is deactivated (WF-REF-0080).
 PARENT_ACTIVE_CONDITION = "org_node_parent_active"
 DEACTIVATE = "deactivate"
@@ -100,11 +108,18 @@ class NodeView:
 
 @dataclass(frozen=True, slots=True)
 class NodeWrite:
-    """What a node is created or changed with; no parent is a root."""
+    """What a node is created or changed with; no parent is a root.
+
+    ``after_given`` false asks no place: a node created, or moved under another parent, goes after
+    the last of its siblings, a node that keeps its parent keeps its place. Given, the node goes
+    after ``after_node_id``, a sibling under the parent, or at their head when it is ``None``.
+    """
 
     code: str
     label: str
     parent_id: UUID | None = None
+    after_node_id: UUID | None = None
+    after_given: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -172,7 +187,7 @@ def _view(
 
 
 def _branches(nodes: Mapping[UUID, OrgNode]) -> list[Branch]:
-    return [Branch(node.id, node.parent_id, node.label) for node in nodes.values()]
+    return [Branch(node.id, node.parent_id, node.rank) for node in nodes.values()]
 
 
 def _criteria(filters: NodeFilters) -> list[ColumnElement[bool]]:
@@ -197,10 +212,10 @@ def _is_deep_enough(level: int, filters: NodeFilters) -> bool:
 def list_nodes(session: Session, filters: NodeFilters, *, may_change: bool) -> list[NodeView]:
     """Read the tree whole, depth first: the nodes the filters keep and their ancestors.
 
-    Every node tells its depth, the children of a parent come by label in the order of the code
-    points. An ancestor is rendered for the tree to read without a hole, whether or not it
-    satisfies the filters. The nodes, their levels and the filters come from one reading: a node
-    validated meanwhile is in all of them or in none.
+    Every node tells its depth, the children of a parent come by their rank (US-4590). An ancestor
+    is rendered for the tree to read without a hole, whether or not it satisfies the filters. The
+    nodes, their levels and the filters come from one reading: a node validated meanwhile is in all
+    of them or in none.
     """
     rows = session.execute(
         select(OrgNode, and_(*_criteria(filters)).label("matched")).execution_options(
@@ -250,6 +265,62 @@ def _refuse_parent(
         raise _unprocessable(INACTIVE_REFERENCE_OBJECT)
 
 
+def _refuse_place(nodes: Mapping[UUID, OrgNode], node_id: UUID | None, write: NodeWrite) -> None:
+    """Refuse a node to be placed after that is no sibling under the parent sent (422).
+
+    A node of another parent, the node itself, or one the tree does not have; judged after the
+    parent, whose refusal comes first.
+    """
+    after = write.after_node_id
+    if not write.after_given or after is None:
+        return
+    sibling = nodes.get(after)
+    if sibling is None or after == node_id or sibling.parent_id != write.parent_id:
+        raise UnprocessableError(
+            VALIDATION_FAILED, fields=(FieldError("/after_org_node_id", NODE_NOT_SIBLING),)
+        )
+
+
+def _placed(nodes: Mapping[UUID, OrgNode], node_id: UUID, write: NodeWrite) -> dict[UUID, int]:
+    """Give the rank of a node placed under the parent sent, and those of the siblings it shifts.
+
+    After the sibling named, at their head when none is, after the last when none is asked; the
+    sibling, judged before, is one of them.
+    """
+    siblings = sorted(
+        (
+            Branch(each.id, each.parent_id, each.rank)
+            for each in nodes.values()
+            if each.parent_id == write.parent_id and each.id != node_id
+        ),
+        key=lambda each: (each.rank, each.node_id),
+    )
+    if not write.after_given:
+        at = len(siblings)
+    elif write.after_node_id is None:
+        at = 0
+    else:
+        at = next(
+            index for index, each in enumerate(siblings) if each.node_id == write.after_node_id
+        )
+        at += 1
+    return ranks_placed(siblings, node_id, at)
+
+
+def _shift(session: Session, ranks: Mapping[UUID, int]) -> None:
+    """Write the ranks of the siblings, in one statement, their counters and authors unchanged.
+
+    The key of the ranks is checked at its end: a sibling may take the rank another leaves.
+    """
+    if ranks:
+        session.execute(
+            update(OrgNode)
+            .where(OrgNode.id.in_(ranks))
+            .values(rank=case(dict(ranks), value=OrgNode.id))
+            .execution_options(synchronize_session=False)
+        )
+
+
 def _refuse_code_taken(nodes: Mapping[UUID, OrgNode], code: str, own: UUID | None) -> None:
     """Refuse a code another node bears, deactivated or not, naming that node (409)."""
     holder = next((each for each in nodes.values() if each.code == code and each.id != own), None)
@@ -263,18 +334,25 @@ def create_node(
 ) -> NodeView:
     """Create an active node under its parent, or a root, under the lock of the tree.
 
-    Refused if the parent is unknown or deactivated (422), if the code is borne by another node,
-    deactivated or not (409). ``node_id`` is the identifier the witness imposes.
+    It takes its place among its siblings as ``write`` asks, those it goes before shifted. Refused
+    if the parent is unknown or deactivated, then if the sibling named is none under it (422), if
+    the code is borne by another node, deactivated or not (409). ``node_id`` is the identifier the
+    witness imposes.
     """
     lock_tree(session)
     nodes = _every_node(session)
     _refuse_parent(nodes, None, write.parent_id, judged=True)
+    _refuse_place(nodes, None, write)
     _refuse_code_taken(nodes, write.code, None)
+    created_id = new_id() if node_id is None else node_id
+    ranks = _placed(nodes, created_id, write)
+    _shift(session, {each: rank for each, rank in ranks.items() if each != created_id})
     created = OrgNode(
-        id=new_id() if node_id is None else node_id,
+        id=created_id,
         code=write.code,
         label=write.label,
         parent_id=write.parent_id,
+        rank=ranks[created_id],
         is_active=True,
         created_at=act.at,
         created_by=act.author,
@@ -330,14 +408,28 @@ def update_node(
 
     Under the lock of the tree. Refused if unknown (404), at another version (412), if the parent
     is unknown, the node or one of its descendants, or — when the parent changes — deactivated
-    (422, one reason), if the code is borne by another node (409). The depth of the descendants
-    follows, resolved at the reading.
+    (422, one reason), then if the sibling named is none under the parent (422), if the code is
+    borne by another node (409). The depth of the descendants follows, resolved at the reading.
+    The node takes the place ``write`` asks, or keeps its own if it keeps its parent and none is
+    asked: it is written at a parked rank first, then it and the siblings it goes before take
+    their ranks in one statement; only its counter advances (US-4590).
     """
     nodes, node = _locked(session, node_id, lock_version)
-    _refuse_parent(nodes, node_id, write.parent_id, judged=write.parent_id != node.parent_id)
+    moved = write.parent_id != node.parent_id
+    _refuse_parent(nodes, node_id, write.parent_id, judged=moved)
+    _refuse_place(nodes, node_id, write)
     _refuse_code_taken(nodes, write.code, node_id)
-    values = {"code": write.code, "label": write.label, "parent_id": write.parent_id}
-    _write_node(session, node, values, lock_version, act)
+    values: dict[str, object] = {
+        "code": write.code,
+        "label": write.label,
+        "parent_id": write.parent_id,
+    }
+    if not moved and not write.after_given:
+        _write_node(session, node, values, lock_version, act)
+    else:
+        ranks = _placed(nodes, node_id, write)
+        _write_node(session, node, {**values, "rank": PARKED}, lock_version, act)
+        _shift(session, ranks)
     return read_node(session, node_id, may_change=True)
 
 

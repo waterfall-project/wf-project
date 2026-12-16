@@ -310,6 +310,32 @@ describe("the grid of the resource roles", () => {
     );
   });
 
+  it("offers the nodes in the rank the server gives, not sorted again by label [WF-REF-0070-A] [US-4590]", () => {
+    serve();
+    const ranked = example("org_nodes_ranked") as OrgNode[];
+    render(
+      inFrench(
+        <OrgNodeFilter
+          name="role_org_node_id"
+          nodes={ranked.map((node) => ({
+            id: node.org_node_id,
+            code: node.code,
+            label: node.label,
+            level: node.level,
+          }))}
+          chosen={undefined}
+        />,
+      ),
+    );
+    const filter = screen.getByRole("combobox", { name: "Nœud d’organisation" });
+    expect(
+      within(filter)
+        .getAllByRole("option")
+        .slice(1)
+        .map((option) => option.textContent.trim().split(" · ")[0]),
+    ).toEqual(["DT", "ACHATS", "BE-ELEC", "AT-CABL"]);
+  });
+
   it("keeps a node the address names that the tree does not hold, to be cleared", async () => {
     serve();
     page.search = "role_org_node_id=gone";

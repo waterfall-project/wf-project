@@ -16,6 +16,7 @@ from uuid import UUID, uuid4
 import pytest
 from estimate_support import Costing, Lines, costing
 from nodes_support import Tree, mark, opened
+from org_node_rows import insert_org_node
 from project_rows import STAMP
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
@@ -99,11 +100,7 @@ def service(stage: Scene, code: str, role_code: str, costs: Costing) -> tuple[UU
     node, role = uuid4(), uuid4()
     with stage.database.transaction() as session:
         calendar = session.scalars(select(Calendar.id).where(Calendar.is_default)).one()
-        session.execute(
-            insert(OrgNode).values(
-                id=node, code=code, label=f"Service {code}", is_active=True, **STAMP
-            )
-        )
+        insert_org_node(session, id=node, code=code, label=f"Service {code}")
         session.execute(
             insert(ResourceRole).values(
                 id=role,
@@ -179,15 +176,8 @@ def test_an_account_attached_to_a_child_node_of_the_service_of_a_role_is_not_pro
     direction = node_of(stage, "DIR")
     child = uuid4()
     with stage.database.transaction() as session:
-        session.execute(
-            insert(OrgNode).values(
-                id=child,
-                code="DIR-SUB",
-                label="Sous-direction",
-                parent_id=direction,
-                is_active=True,
-                **STAMP,
-            )
+        insert_org_node(
+            session, id=child, code="DIR-SUB", label="Sous-direction", parent_id=direction
         )
     clara = attached(stage, direction, "Clara", "Durand")
     attached(stage, child, "Denis", "Dessous")

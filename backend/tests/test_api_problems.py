@@ -6,12 +6,14 @@ import threading
 import time
 from datetime import date
 from enum import IntEnum, StrEnum
-from typing import TYPE_CHECKING, Annotated, Any
+from pathlib import Path as Folder
+from typing import TYPE_CHECKING, Annotated, Any, cast
 from uuid import UUID
 
 import httpx2
 import pytest
 import uvicorn
+import yaml
 from fastapi import FastAPI, Header, Path, Query
 from fastapi.exceptions import RequestValidationError
 from fastapi.testclient import TestClient
@@ -22,7 +24,16 @@ from sqlalchemy.exc import OperationalError
 from support import PLATFORM_SECRETS, Logs, found_in
 
 from waterfall.api.app import create_app
-from waterfall.api.contract.models import DisplayPreferences, FieldProblem, Problem
+from waterfall.api.contract.models import (
+    CommandCondition,
+    DisplayPreferences,
+    FieldProblem,
+    LockVersion,
+    PermissionCode,
+    PlatformComponent,
+    Problem,
+)
+from waterfall.api.problems import VARIANT_TAGS
 from waterfall.platform.errors import (
     BadRequestError,
     ConflictError,
@@ -37,6 +48,8 @@ from waterfall.platform.errors import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from waterfall.api.authentication import Services
 
 PREFIX = "/api/v1"
@@ -338,6 +351,51 @@ def test_a_typed_parameter_of_a_shape_the_contract_does_not_give_is_an_internal_
     assert problem.params is None
 
 
+SHARED: list[tuple[str, Any, type]] = [
+    ("missing_condition", "project_not_terminal", CommandCondition),
+    ("missing_permission", "users.write", PermissionCode),
+    ("expected_lock_version", 7, LockVersion),
+    ("component", "database", PlatformComponent),
+]
+"""The four parameters the most refusals share, each by a value of the type the contract gives it:
+a `CommandCondition`, a `PermissionCode`, a `LockVersion`, a `PlatformComponent` (CTA-04)."""
+
+
+@pytest.mark.story("US-4500")
+@pytest.mark.parametrize(("name", "value", "kind"), SHARED)
+def test_a_shared_parameter_leaves_the_envelope_typed_as_the_contract_declares_it(
+    app: FastAPI, name: str, value: Any, kind: type
+) -> None:
+    response = TestClient(app).post("/refusals", json={name: value})
+    assert (response.status_code, response.json()["params"]) == (422, {name: value})
+    params = problem_of(response).params
+    assert params is not None
+    assert isinstance(getattr(params, name), kind)
+
+
+@pytest.mark.story("US-4500")
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"missing_condition": "no_such_condition"},
+        {"missing_permission": "users.everything"},
+        {"expected_lock_version": -1},
+        {"component": "nowhere"},
+    ],
+)
+def test_a_shared_parameter_outside_its_type_is_an_internal_error(
+    app: FastAPI, params: dict[str, Any]
+) -> None:
+    # The service cannot answer a value the front would have to read without its type.
+    response = TestClient(app, raise_server_exceptions=False).post("/refusals", json=params)
+    problem = problem_of(response)
+    assert (response.status_code, problem.code.value, problem.params) == (
+        500,
+        "INTERNAL_ERROR",
+        None,
+    )
+
+
 @pytest.mark.requirement("WF-ARC-0110-A")
 def test_a_typed_parameter_given_as_none_is_left_out_but_an_open_one_travels(
     app: FastAPI,
@@ -634,14 +692,16 @@ def test_an_identifier_in_the_path_that_cannot_name_an_object_is_a_not_found(
     assert (response.status_code, problem_of(response).code.value) == (404, "NOT_FOUND")
 
 
-def test_a_rule_on_a_whole_body_that_can_be_read_is_a_422_not_a_malformed_request(
+@pytest.mark.story("US-4500")
+def test_a_rule_on_a_whole_body_that_can_be_read_is_a_422_on_the_whole_body(
     app: FastAPI,
 ) -> None:
+    # The body as a whole is designated by `/body`, never by the empty pointer (CTA-06).
     response = TestClient(app).post("/spans", json={"first": 3, "last": 1})
     problem = problem_of(response)
     assert (response.status_code, problem.code.value) == (422, "VALIDATION_FAILED")
     assert problem.fields is not None
-    assert [(f.pointer, f.code.value) for f in problem.fields] == [("", "VALIDATION_FAILED")]
+    assert [(f.pointer, f.code.value) for f in problem.fields] == [("/body", "VALIDATION_FAILED")]
 
 
 @pytest.mark.parametrize("body", [None, [1, 2], "text", 3])
@@ -724,3 +784,120 @@ def test_an_enumeration_of_integers_is_told_only_when_it_names_digits_of_0_to_9(
     problem = problem_of(TestClient(app).post("/enumerated", params={"expected": expected}))
     assert problem.fields is not None
     assert [(f.pointer, f.code.value) for f in problem.fields] == [("/size", code)]
+
+
+CONTRACT_FILES = sorted((Folder(__file__).resolve().parents[2] / "docs" / "api").rglob("*.yaml"))
+
+
+def _contract_documents() -> list[dict[str, Any]]:
+    """Read every file of the contract that is a mapping."""
+    documents: list[Any] = [
+        yaml.safe_load(path.read_text(encoding="utf-8")) for path in CONTRACT_FILES
+    ]
+    return [document for document in documents if isinstance(document, dict)]
+
+
+def _discriminated_unions() -> dict[str, set[str]]:
+    """Read the unions the contract discriminates, by the name of their schema, with their tags."""
+    unions: dict[str, set[str]] = {}
+    for document in _contract_documents():
+        schemas: dict[str, Any] = document
+        for name, schema in schemas.items():
+            if isinstance(schema, dict) and "discriminator" in schema:
+                discriminator = cast("dict[str, Any]", schema["discriminator"])
+                unions[name] = set(cast("dict[str, Any]", discriminator.get("mapping", {})))
+    return unions
+
+
+def _holders(
+    node: Any, name: str, holder: str | None = None, depth: int = 0
+) -> Iterator[tuple[str, int]]:
+    """Name the properties that refer to a schema, wherever they stand, with their depth.
+
+    The depth counts the ``properties`` a holder stands under: 1 is a property of the body itself.
+    """
+    if isinstance(node, dict):
+        members = cast("dict[str, Any]", node)
+        reference = members.get("$ref", "")
+        if isinstance(reference, str) and reference.endswith(f"#/{name}") and holder is not None:
+            yield holder, depth
+        for key, value in members.items():
+            if key == "properties" and isinstance(value, dict):
+                properties = cast("dict[str, Any]", value)
+                for property_name, schema in properties.items():
+                    yield from _holders(schema, name, property_name, depth + 1)
+            else:
+                yield from _holders(value, name, holder, depth)
+    elif isinstance(node, list):
+        items = cast("list[Any]", node)
+        for item in items:
+            yield from _holders(item, name, holder, depth)
+
+
+def _referred_by_a_property(node: Any, name: str, *, under_property: bool = False) -> bool:
+    """Tell whether a property, at any depth, refers to a schema: the schema is no body then."""
+    if isinstance(node, dict):
+        members = cast("dict[str, Any]", node)
+        reference = members.get("$ref", "")
+        if isinstance(reference, str) and reference.endswith(f"#/{name}") and under_property:
+            return True
+        return any(
+            _referred_by_a_property(
+                value, name, under_property=under_property or key == "properties"
+            )
+            for key, value in members.items()
+        )
+    if isinstance(node, list):
+        items = cast("list[Any]", node)
+        return any(
+            _referred_by_a_property(item, name, under_property=under_property) for item in items
+        )
+    return False
+
+
+def _unions_out_of_reach(documents: list[dict[str, Any]], name: str) -> set[str]:
+    """Name the unions that stand below the top of a body, where ``_without_variant_tag`` is blind.
+
+    A union held by a property under another property, or by a schema that a property refers to,
+    is no property at the top of a body.
+    """
+    out: set[str] = set()
+    for document in documents:
+        for schema_name, schema in document.items():
+            for holder, depth in _holders(schema, name):
+                if depth > 1:
+                    out.add(f"{schema_name}.{holder}")
+                if any(_referred_by_a_property(other, schema_name) for other in documents):
+                    out.add(f"{schema_name}.{holder}")
+    return out
+
+
+@pytest.mark.requirement("WF-ARC-0110-A")
+def test_the_table_of_variant_tags_covers_every_union_the_contract_discriminates() -> None:
+    # [US-4480b] A union the table does not know would show the tag of its variant in the pointer
+    # of its faults (#6481): the tags, and the property that holds each union, are in the table.
+    unions = _discriminated_unions()
+    assert unions
+    declared = {tag for tags in VARIANT_TAGS.values() for tag in tags}
+    assert set().union(*unions.values()) <= declared
+    documents = _contract_documents()
+    for name in unions:
+        holders = {holder for document in documents for holder, _ in _holders(document, name)}
+        assert holders <= set(VARIANT_TAGS), (name, holders)
+        assert not _unions_out_of_reach(documents, name), name
+
+
+@pytest.mark.requirement("WF-ARC-0110-A")
+def test_the_guard_of_variant_tags_fails_on_a_union_below_the_top_of_a_body() -> None:
+    # [US-4520b] A union under another property, or in a schema a property refers to, would give
+    # the pointer with the tag of its variant (#6513): the guard sees it, and fails.
+    union = {"$ref": "./x.yaml#/Fate"}
+    nested = {"Body": {"properties": {"a": {"properties": {"current_revision": union}}}}}
+    reached = {
+        "Body": {"properties": {"inner": {"$ref": "./x.yaml#/Inner"}}},
+        "Inner": {"properties": {"current_revision": union}},
+    }
+    top = {"Body": {"properties": {"current_revision": union}}}
+    assert _unions_out_of_reach([nested], "Fate") == {"Body.current_revision"}
+    assert _unions_out_of_reach([reached], "Fate") == {"Inner.current_revision"}
+    assert not _unions_out_of_reach([top], "Fate")

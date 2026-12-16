@@ -119,7 +119,9 @@ class PastePlan(Base):
     """The plan of a paste, kept between its preview and its application, an hour at most.
 
     ``structure_lock_version`` is the counter of the structure at the preview: an application on a
-    structure that moved since is refused (412).
+    structure that moved since is refused (412). The plan goes with the structure it aims at, with
+    its project (``CASCADE``, US-4570), as an import does; ``target_node_id`` is no key: the plan
+    lives an hour, and its application reads the node again under the counter of the structure.
     """
 
     __tablename__ = "paste_plan"
@@ -128,6 +130,11 @@ class PastePlan(Base):
             ["project_id", "revision_id"],
             ["revision.project_id", "revision.id"],
             ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["project_id", "structure_id"],
+            ["cost_structure.project_id", "cost_structure.id"],
+            ondelete="CASCADE",
         ),
         CheckConstraint(_in("target_column", NODE_COLUMNS), name="target_column_known"),
         CheckConstraint("structure_lock_version >= 0", name="structure_lock_version_not_negative"),

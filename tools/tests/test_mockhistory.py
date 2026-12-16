@@ -110,6 +110,7 @@ _SEQUELS = {
     "task_exit_mark_relaunched_succeeded.json",
     "task_import_queued.json",
     "task_import_succeeded.json",
+    "task_import_apply_failed.json",
     "task_export_queued.json",
     "task_export_succeeded.json",
     "task_export_tree_image_too_large.json",

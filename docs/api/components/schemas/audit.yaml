@@ -248,7 +248,7 @@ AuditParams:
         (`ProjectExit`, WF-CYC-0060); an auditor thus tells a completed project from a lost
         project without opening it (WF-ADM-0190).
     reason:
-      anyOf: [{ type: string }, { type: 'null' }]
+      anyOf: [{ type: string, maxLength: 1000 }, { type: 'null' }]
       description: >-
         `project_exit`: the reason given at the confirmation, which the transition keeps
         (`ProjectExit.reason`, WF-CYC-0130); null if none was given.

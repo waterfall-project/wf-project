@@ -258,7 +258,7 @@ describe("the screen of the revisions of a project", () => {
       "Parcours Version État Marquée le Année de référence Copie de Taux d’inflation " +
         "Probabilité de gain Description Avenants Consultation Commandes " +
         "Révision en cours En cours d’élaboration Non marquée 2026 Référence 3 % 100 % " +
-        "Avenant 2 — reprise des essais : repris, créé dans « Référence » Ouvrir " +
+        "Modifier la description Avenant 2 — reprise des essais : repris, créé dans « Référence » Ouvrir " +
         "Référence Référence Marquée 2026 Offre v1.0 3 % 100 % " +
         "Avenant 1 — extension du poste : créé et fusionné " +
         "Avenant 2 — reprise des essais : créé Ouvrir " +
@@ -271,6 +271,19 @@ describe("the screen of the revisions of a project", () => {
       "2026-02-01T09:00:00Z",
       "2025-12-15T16:00:00Z",
     ]);
+  });
+
+  it("offers no modification of the description of a draft revision of a project completed, as it does of one in progress [US-4610] [WF-REV-0090-A]", async () => {
+    // The example of the contract holds no lost project: `completed` stands for the terminal
+    // states, which `isTerminalState` tells from the others (`lost -> true` is tested in
+    // src/components/commands/exits.test.ts, describe "isTerminalState").
+    const open = html(await RevisionsPage(at()));
+    expect(offered(open, "Modifier la description")).toBe("available");
+    server.clients = [];
+    server.answers = { ...server.answers, "GET /projects/{project_id}": "project_completed" };
+    const page = html(await RevisionsPage(at()));
+    expect(page).toContain("Révision en cours");
+    expect(offered(page, "Modifier la description")).toBe("absent");
   });
 
   it("shows a revision of the history on this screen, the filters carried on, and opens it", async () => {

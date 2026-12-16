@@ -15,7 +15,7 @@ import { sentLanes } from "./lanes";
 /** What the account keeps of a timeline: its lanes and its colours. */
 type TimelinePreferences = components["schemas"]["TimelinePreferences"];
 
-/** The colour of each task, by its `node_id`: `#rrggbb`, in lower case. */
+/** The colour of each task, by its `lineage_id`: `#rrggbb`, in lower case. */
 export type Colors = Readonly<Record<string, string>>;
 
 /** The most tasks of a timeline the account keeps a colour for, as the contract bounds them. */

@@ -1,11 +1,11 @@
 {
-  "summary": "Les préférences enregistrées avec la « Réception des études » placée au couloir -1 de la chronologie « Comité de pilotage » : refusées, le couloir au-dessous du premier, 0, le champ désigné avec la borne franchie ; rien n'est enregistré (WF-PLA-0140).",
+  "summary": "Les préférences enregistrées avec la « Réception des études » placée au couloir -1 de la chronologie « Comité de pilotage » : refusées, le couloir au-dessous du premier, 0, le champ désigné, sous la lignée de la tâche, avec la borne franchie ; rien n'est enregistré (WF-PLA-0140).",
   "value": {
     "code": "VALIDATION_FAILED",
     "status": 422,
     "fields": [
       {
-        "pointer": "/timelines/01926f3a-7c00-7000-8000-000000001000/lanes/01926f3a-7c00-7000-8000-000000000525",
+        "pointer": "/timelines/01926f3a-7c00-7000-8000-000000001000/lanes/01926f3a-7c00-7000-8000-000000000625",
         "code": "VALUE_OUT_OF_RANGE",
         "params": {
           "minimum": 0

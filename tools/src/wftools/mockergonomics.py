@@ -30,7 +30,7 @@ from typing import TYPE_CHECKING, cast
 
 from wftools import mocktext
 from wftools.mockids import universe
-from wftools.mockwitness import fixture
+from wftools.mockwitness import N, fixture, lineage_id
 
 if TYPE_CHECKING:
     from wftools.mockstructure import JsonObject, JsonValue
@@ -48,9 +48,10 @@ MERGED_NAME = "Avenant 2"
 TIMELINE = universe(1000)
 """The timeline « Comité de pilotage », which ``me_grid_settings`` lays out."""
 
-COLORS = {universe(525): "#2e7d32", universe(556): "#c62828"}
+COLORS = {lineage_id(N.STUDIES_RECEIVED): "#2e7d32", lineage_id(N.FACTORY_ACCEPTANCE): "#c62828"}
 """The colours of the « Réception des études » and of the « Réception usine »: a green and a red,
-six hexadecimal digits in lower case (``TimelinePreferences.colors``)."""
+six hexadecimal digits in lower case, each by the lineage of its milestone, which the copy of a
+revision keeps (``TimelinePreferences.colors``, #4463)."""
 
 LINK_COMMANDS = ("create_password_link", "resend_invitation")
 OUTRANKING = "holds_account_permissions"
@@ -198,8 +199,10 @@ def examples() -> dict[str, JsonObject]:
             "comme dans me_grid_settings, porte deux couleurs à elle : la « Réception des études » "
             "en vert, #2e7d32, et la « Réception usine » en rouge, #c62828 ; les autres jalons "
             "gardent la couleur par défaut. La couleur reste dans ses préférences, par chronologie "
-            "et par tâche : elle ne change ni la même tâche dans une autre chronologie, ni la vue "
-            "d'un autre utilisateur (WF-PLA-0140, WF-ADM-0040 ; US-4300, #5978).",
+            "et par tâche, désignée par sa lignée, que la copie d'une révision garde : elle ne "
+            "change ni la même tâche dans une autre chronologie, ni la vue d'un autre utilisateur, "
+            "et se retrouve dans la révision suivante (WF-PLA-0140, WF-ADM-0040 ; US-4300, #5978, "
+            "#4463).",
             me_timeline_colors(),
         ),
         "user_outranking.json": mocktext.example(

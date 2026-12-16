@@ -125,7 +125,8 @@ def test_a_project_in_another_state_changes_neither_the_workload_nor_the_health(
 def test_the_cable_fitter_shows_his_capacity_without_load_and_every_month_its_zone() -> None:
     plan = mockwitness.fixture("portfolio_workload")
     roles = {role["resource_role_id"]: role for role in plan["roles"]}
-    assert list(roles) == [ENGINEER, TECHNICIAN, FITTER]
+    # By label in code points, then identifier (#4507): the fitter between the two others.
+    assert list(roles) == [ENGINEER, FITTER, TECHNICIAN]
     assert {month["hours"] for month in roles[FITTER]["months"]} == {"0"}
     zones: set[str] = set()
     for role in plan["roles"]:

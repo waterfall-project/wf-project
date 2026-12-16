@@ -171,9 +171,9 @@ def make_and_delete_a_role(api: ContractClient, headers: dict[str, str]) -> dict
     """Create a role, change it, delete it, as an administrator does; give the role created."""
     made = done(api.post(ROLES, headers=headers, json={"label": "Pilote", "permissions": []}), 201)
     role = f"{ROLES}/{made['access_role_id']}"
-    renamed = {"label": "Pilotage", "permissions": ["planning.read"], "lock_version": 0}
+    renamed = {"label": "Pilotage", "permissions": ["planning.read"], "lock_version": 1}
     done(api.patch(role, headers=headers, json=renamed), 200)
-    assert api.delete(f"{role}?lock_version=1", headers=headers).status_code == 204
+    assert api.delete(f"{role}?lock_version=2", headers=headers).status_code == 204
     return made
 
 
@@ -239,10 +239,10 @@ def test_each_action_the_service_does_is_inscribed_dated_attributed_and_names_it
     project = create(api, manager, label="Second projet")
     project_id, base = project["project_id"], f"{PROJECTS}/{project['project_id']}"
     alone = [(manager.user_id, MANAGER)]
-    put_contributors(api, stage, project_id, [*alone, (newcomer, MANAGER)], 0)
-    put_contributors(api, stage, project_id, [*alone, (newcomer, CONTRIBUTOR)], 1)
-    put_contributors(api, stage, project_id, [*alone, (newcomer, MANAGER)], 2)
-    put_contributors(api, stage, project_id, alone, 3)
+    put_contributors(api, stage, project_id, [*alone, (newcomer, MANAGER)], 1)
+    put_contributors(api, stage, project_id, [*alone, (newcomer, CONTRIBUTOR)], 2)
+    put_contributors(api, stage, project_id, [*alone, (newcomer, MANAGER)], 3)
+    put_contributors(api, stage, project_id, alone, 4)
     revisions = f"{base}/revisions"
     marked = done(api.post(revisions, headers=headers, json={}), 201)
     sent = {"version_name": "Offre v1.0", "lock_version": marked["lock_version"]}

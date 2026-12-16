@@ -5,14 +5,16 @@
 import re
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from typing import TYPE_CHECKING, Annotated
 from uuid import UUID
 
-from fastapi import Query
+from fastapi import Query, Request
 from pydantic import AwareDatetime, BaseModel, Field
 
 from waterfall.api.contract.base import Text
 from waterfall.api.contract.models import AuditActorKind, ProjectState
+from waterfall.api.wire import money_of
 from waterfall.core.portfolio.interface import PortfolioAsked
 from waterfall.platform.audit_columns import AuditColumnFilters, AuthorFilter, Period
 from waterfall.platform.errors import VALIDATION_FAILED, FieldError, UnprocessableError
@@ -22,6 +24,19 @@ if TYPE_CHECKING:
 
 VALUE_OUT_OF_RANGE = "VALUE_OUT_OF_RANGE"
 NUMBER_INVALID = "NUMBER_INVALID"
+VALUE_TOO_LONG = "VALUE_TOO_LONG"
+VALUE_REQUIRED = "VALUE_REQUIRED"
+# The form of an amount, as the pattern of ``Money`` says it: its digits are 0 to 9.
+MONEY = re.compile(r"-?[0-9]+(\.[0-9]{1,2})?")
+# ``passthrough[<column>]`` of a query, a parameter object (``style: deepObject``): the bounds of
+# the contract, twenty columns at most, a name of 200 characters, a text of 500.
+PASSTHROUGH = re.compile(r"passthrough\[(.+)\]", re.DOTALL)
+PASSTHROUGH_POINTER = "/query/passthrough"
+MOST_COLUMNS = 20
+NAME_LENGTH = 200
+TEXT_LENGTH = 500
+# The greatest count of a column of ``integer``: a bound beyond it keeps what it would have kept.
+GREATEST_COUNT = 2**31 - 1
 # The form of an integer, as the contract writes it.
 INTEGER = re.compile(r"-?[0-9]+")
 # The horizon, in months, of the views that look ahead: its default and its greatest.
@@ -35,6 +50,82 @@ Search = Annotated[Text | None, Query(min_length=1, max_length=200)]
 GREATEST_OFFSET = 2147483647
 # The parameter ``offset`` of the contract, the items skipped before the page, 0 by default.
 Offset = Annotated[int, Query(ge=0, le=GREATEST_OFFSET)]
+
+
+def money_bounds(
+    name: str, least: str | None, most: str | None
+) -> tuple[Decimal | None, Decimal | None, list[FieldError]]:
+    """Read the two bounds of a column of amounts, ``<name>_min`` and ``<name>_max`` (README).
+
+    A bound that is no amount is ``NUMBER_INVALID`` at its parameter; the upper bound under the
+    lower one ``VALUE_OUT_OF_RANGE`` at ``<name>_max``, the lower bound sent its minimum.
+    """
+    faults: list[FieldError] = []
+    read: list[Decimal | None] = []
+    for suffix, text in (("min", least), ("max", most)):
+        if text is not None and MONEY.fullmatch(text) is None:
+            faults.append(FieldError(f"/query/{name}_{suffix}", NUMBER_INVALID))
+        read.append(Decimal(text) if text is not None and MONEY.fullmatch(text) else None)
+    low, high = read
+    if low is not None and high is not None and high < low:
+        named = {"minimum": money_of(low)}
+        faults.append(FieldError(f"/query/{name}_max", VALUE_OUT_OF_RANGE, named))
+    return low, high, faults
+
+
+def count_bounds(
+    name: str, least: int | None, most: int | None
+) -> tuple[tuple[int | None, int | None], list[FieldError]]:
+    """Read the two bounds of a column of counts, ``<name>_min`` and ``<name>_max`` (README).
+
+    A negative bound is a malformed number (``NUMBER_INVALID``), the upper bound under the lower
+    one ``VALUE_OUT_OF_RANGE`` at ``<name>_max``, the lower bound its minimum. A bound beyond the
+    integers of the column is brought back to the greatest of them.
+    """
+    faults = [
+        FieldError(f"/query/{name}_{suffix}", NUMBER_INVALID)
+        for suffix, bound in (("min", least), ("max", most))
+        if bound is not None and bound < 0
+    ]
+    if not faults and least is not None and most is not None and most < least:
+        faults.append(FieldError(f"/query/{name}_max", VALUE_OUT_OF_RANGE, {"minimum": least}))
+    bounds = tuple(None if bound is None else min(bound, GREATEST_COUNT) for bound in (least, most))
+    return (bounds[0], bounds[1]), faults
+
+
+def passthrough_filters(request: Request) -> tuple[dict[str, str], list[FieldError]]:
+    """Read ``passthrough[<column>]=<text>`` of the query: a text each kept column must contain.
+
+    The parameter is an object the framework does not read, so the query is read here. A column
+    given twice keeps its last text. At most one fault, at ``/query/passthrough``: more than twenty
+    columns, a name or a text too long (``VALUE_TOO_LONG``, the bound named), an empty text
+    (``VALUE_REQUIRED``), a NUL (``VALIDATION_FAILED``).
+    """
+    found: dict[str, str] = {}
+    for key, text in request.query_params.multi_items():
+        matched = PASSTHROUGH.fullmatch(key)
+        if matched is not None:
+            found[matched.group(1)] = text
+    too_long = (
+        (len(found), MOST_COLUMNS),
+        (max(map(len, found), default=0), NAME_LENGTH),
+        (max(map(len, found.values()), default=0), TEXT_LENGTH),
+    )
+    for size, bound in too_long:
+        if size > bound:
+            return {}, [FieldError(PASSTHROUGH_POINTER, VALUE_TOO_LONG, {"max_length": bound})]
+    if not all(found.values()):
+        return {}, [FieldError(PASSTHROUGH_POINTER, VALUE_REQUIRED)]
+    if any("\x00" in value for pair in found.items() for value in pair):
+        return {}, [FieldError(PASSTHROUGH_POINTER, VALIDATION_FAILED)]
+    return found, []
+
+
+def inverted_period(since: datetime | None, until: datetime | None) -> list[FieldError]:
+    """Name the end of a period of instants that precedes its start, the start named (``to``)."""
+    if since is None or until is None or until >= since:
+        return []
+    return [FieldError("/query/to", VALUE_OUT_OF_RANGE, {"minimum": since.astimezone(UTC)})]
 
 
 def horizon_faults(text: str) -> list[FieldError]:
