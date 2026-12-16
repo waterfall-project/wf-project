@@ -104,6 +104,29 @@ describe("the avatar of an account, relayed", () => {
     }
   });
 
+  it("does not keep a stale address a year: the version it names must be the one the API gives [US-4600b]", async () => {
+    answering(
+      () =>
+        new Response(new Blob([PNG]), {
+          headers: { "content-type": "image/png", "cache-control": "private", etag: '"4"' },
+        }),
+    );
+    const stale = await ask(USER, undefined, "?v=3");
+    expect(stale.status).toBe(200);
+    expect(stale.headers.get("cache-control")).toBe("private");
+    answering(() => new Response(new Blob([PNG]), { headers: { "content-type": "image/png" } }));
+    const untagged = await ask(USER, undefined, "?v=3");
+    expect(untagged.headers.get("cache-control")).toBe("private");
+  });
+
+  it("does not keep a stale address a year on a 304 either [US-4600b]", async () => {
+    answering(() => new Response(null, { status: 304, headers: { etag: '"4"' } }));
+    const response = await ask(USER, '"4"', "?v=3");
+    expect(response.status).toBe(304);
+    expect(response.headers.get("cache-control")).toBe("private");
+    expect(response.headers.get("etag")).toBe('"4"');
+  });
+
   it("serves a JPEG as a JPEG, the parameters of its type left out [US-4600]", async () => {
     answering(
       () => new Response(new Blob([PNG]), { headers: { "content-type": "Image/JPEG; q=1" } }),
