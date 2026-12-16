@@ -1,0 +1,524 @@
+# SPDX-FileCopyrightText: 2026 waterfall-project
+# SPDX-License-Identifier: AGPL-3.0-only
+"""What the branches cost to carry (US-4870, EP-45; #5851, #5714), rolled back.
+
+``make measure-core ONLY=branches`` reads, on PRJ-001 of the witness (three own estimates) and on
+the project of twenty risks the loader writes beside it (``waterfall.witness.branches``), the
+duration and the rows written — by table and by structure (``written.py``) — of:
+
+- **the marking** of the current revision, which prunes the own estimates whole and up to date;
+- **the opening of a revision after that ordinary marking**, a copy of it: the own estimates pruned;
+- **the recomposition** of an own estimate so pruned, in the revision just opened;
+- **the opening of a revision after the merge of an amendment**: a differential opened, a duration
+  entered in it, merged by the loader's merge (``load_merge``), which marks the revision; the own
+  estimates out of date by the merge stay whole, and the copy takes each with its base (#6404);
+- **the update** of an own estimate whole, out of date by a duration entered in the main structure;
+- **the opening of the grid** of an own estimate whole, read as ``listNodes`` serves it.
+
+Each of the two openings is decomposed: the replay of each structure by the redating that ends the
+copy, summed by kind — the main structure, the own estimates, their bases, the amendments
+(``timing_replays``) —, in the timed runs; then, in passes of their own as the owner of the tables
+(``explained.py``), the time of every trigger and of every foreign key, and of the statements by
+what they write. The passes of the decomposition are slower than the timed ones, the plans being
+timed node by node: their parts are read against their own total, which they report.
+
+A run is one transaction, rolled back whole, the marking and the merge with it: the next run, and
+the other parts, read the witness as it was. One run of each warms the statements first, and is
+not counted. No objective is set (US-4870): the figures are reports.
+"""
+
+from collections import Counter
+from contextlib import ExitStack
+from dataclasses import dataclass, field, replace
+from statistics import median
+from time import perf_counter
+from typing import TYPE_CHECKING
+from uuid import UUID, uuid4
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from measure.explained import (
+    Explained,
+    as_service,
+    explaining,
+    owner_address_from_environment,
+)
+from measure.figures import summarise
+from measure.reading import measure_whole
+from measure.report import Measure, Scalar
+from measure.target import PROJECT_CODE, MeasureError, database_of, locate
+from measure.writing import entered_leaf, entry
+from measure.written import (
+    Counts,
+    structure_kinds,
+    structure_rows,
+    structures_written,
+    table_rows,
+    tables_written,
+    timing_replays,
+    transaction_of,
+    written_between,
+)
+from waterfall.core.planning.interface import (
+    NodeFilters,
+    Place,
+    Writer,
+    list_nodes,
+    load_merge,
+    open_differential,
+    rebase_differential,
+    recompose_own_estimate,
+    update_task_facet,
+)
+from waterfall.core.projects.interface import Viewer
+from waterfall.core.revisions.interface import (
+    KEPT,
+    create_revision,
+    list_cost_structures,
+    mark_revision,
+    own_estimate_state,
+)
+from waterfall.platform.audit import Act
+from waterfall.platform.database import utc_now
+from waterfall.witness.branches import CODE as BRANCHES_CODE
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence
+
+    from measure.target import Target
+    from waterfall.platform.database import Database
+
+PROJECTS = (PROJECT_CODE, BRANCHES_CODE)
+"""The projects measured: the witness's, and the one of twenty risks beside it."""
+OWN_ESTIMATE = "risk"
+"""The kind of the structure of an own estimate (``STRUCTURE_KINDS`` of the revisions)."""
+_LABEL = "measure"
+_VERSION = "measure"
+_MILLISECOND = 1000
+
+
+@dataclass(frozen=True, slots=True)
+class Step:
+    """One operation of a run: its seconds, and what it wrote, by table and by structure.
+
+    ``kinds`` the kind of every structure of the project once it ran, bases included.
+    """
+
+    seconds: float
+    tables: Counts
+    structures: Counter[UUID]
+    kinds: Mapping[UUID, str]
+
+
+@dataclass(slots=True)
+class Steps:
+    """The steps of the runs of a project, by operation, with what the decomposition read."""
+
+    steps: dict[str, list[Step]] = field(default_factory=dict[str, list[Step]])
+    replays: dict[str, list[dict[str, float]]] = field(
+        default_factory=dict[str, list[dict[str, float]]]
+    )
+    notes: dict[str, list[str]] = field(default_factory=dict[str, list[str]])
+    # The role of the service, when the plans of the openings are read (``explained.py``) in a
+    # session of the owner which took it; and what they gave.
+    explain_as: str | None = None
+    explained: list[Explained] = field(default_factory=list[Explained])
+
+    def add(self, name: str, step: Step) -> None:
+        """Keep the step of an operation."""
+        self.steps.setdefault(name, []).append(step)
+
+
+def _manager_act(target: Target) -> Act:
+    return Act(target.manager_id, utc_now())
+
+
+def _written(
+    session: Session, target: Target, transaction: int, work: Callable[[], object]
+) -> Step:
+    """Time ``work``, then count what it wrote, by table and by structure."""
+    project_id = target.place.project_id
+    tables, structures = (
+        tables_written(session),
+        structures_written(session, project_id, transaction),
+    )
+    started = perf_counter()
+    work()
+    session.flush()
+    seconds = perf_counter() - started
+    after = structures_written(session, project_id, transaction)
+    return Step(
+        seconds,
+        written_between(tables, tables_written(session)),
+        after - structures,
+        structure_kinds(session, project_id),
+    )
+
+
+def _own_estimates(session: Session, target: Target, revision_id: UUID) -> list[UUID]:
+    """Give the own estimates of a revision of the project, in the order of their identifier."""
+    viewer = Viewer(target.manager_id, ())
+    structures = list_cost_structures(session, target.place.project_id, revision_id, viewer)
+    return sorted(each.structure_id for each in structures if each.kind == OWN_ESTIMATE)
+
+
+def _states(session: Session, target: Target, revision_id: UUID) -> dict[UUID, tuple[bool, bool]]:
+    """Give, for each own estimate of a revision, whether it is pruned, and whether consumed."""
+    project_id = target.place.project_id
+    found: dict[UUID, tuple[bool, bool]] = {}
+    for structure_id in _own_estimates(session, target, revision_id):
+        state = own_estimate_state(session, project_id, structure_id)
+        found[structure_id] = (state.pruned, state.consumed)
+    return found
+
+
+def _opened(session: Session, target: Target, transaction: int, steps: Steps) -> tuple[Step, UUID]:
+    """Open a revision, its replays timed; give the step and the revision opened."""
+    act, viewer = Act(None, utc_now()), Viewer(target.manager_id, ())
+    opened: list[UUID] = []
+    with timing_replays() as replays, ExitStack() as stack:
+        if steps.explain_as is not None:
+            steps.explained.append(stack.enter_context(explaining(session, steps.explain_as)))
+        step = _written(
+            session,
+            target,
+            transaction,
+            lambda: opened.append(
+                create_revision(session, target.place.project_id, act, viewer).revision_id
+            ),
+        )
+    steps.replays.setdefault("open", []).append(replays.by_kind(step.kinds))
+    return step, opened[0]
+
+
+def after_marking(session: Session, target: Target, steps: Steps, *, opening: str) -> None:
+    """Mark the current revision, open the next, recompose an own estimate pruned in it.
+
+    ``opening`` the name the opening is kept under. An own estimate the marking left whole — out
+    of date at the marking — is not recomposed: the step is then missing, and a note says so.
+    """
+    transaction = transaction_of(session)
+    act = Act(None, utc_now())
+    marking = _written(
+        session,
+        target,
+        transaction,
+        lambda: mark_revision(
+            session, target.place.revision_id, f"{_VERSION} {uuid4().hex}", KEPT, act
+        ),
+    )
+    steps.add("mark", marking)
+    opened, revision_id = _opened(session, target, transaction, steps)
+    steps.add(opening, opened)
+    states = _states(session, target, revision_id)
+    pruned = [each for each, (is_pruned, consumed) in states.items() if is_pruned and not consumed]
+    if not pruned:
+        steps.notes.setdefault("recompose", []).append(
+            "no own estimate is pruned in the revision opened: nothing to recompose"
+        )
+        return
+    place = Place(target.place.project_id, revision_id, pruned[0])
+    writer = Writer(_manager_act(target), None)
+    steps.add(
+        "recompose",
+        _written(
+            session, target, transaction, lambda: recompose_own_estimate(session, place, writer)
+        ),
+    )
+
+
+def _merged(session: Session, target: Target) -> None:
+    """Open an amendment, enter a duration in it, and merge it by the loader's merge."""
+    place = target.place
+    act = _manager_act(target)
+    opened = open_differential(
+        session, (place.project_id, place.revision_id), _LABEL, Writer(act, None)
+    )
+    session.flush()
+    amendment = Place(place.project_id, place.revision_id, opened)
+    leaf = entered_leaf(list_nodes(session, amendment, NodeFilters(kinds=("task",))).items)
+    update_task_facet(session, amendment, leaf.node_id, entry(leaf, "duration"), Writer(act, None))
+    session.flush()
+    load_merge(session, amendment, (_VERSION, None), act)
+    session.flush()
+
+
+def after_merge(session: Session, target: Target, steps: Steps, *, opening: str) -> None:
+    """Merge an amendment, which marks the revision, then open the next one."""
+    transaction = transaction_of(session)
+    _merged(session, target)
+    opened, _ = _opened(session, target, transaction, steps)
+    steps.add(opening, opened)
+
+
+def update(session: Session, target: Target, steps: Steps) -> None:
+    """Enter a duration in the main structure, then update an own estimate whole it put late.
+
+    An own estimate pruned is recomposed first, untimed, when none of the revision is whole.
+    """
+    transaction = transaction_of(session)
+    place = target.place
+    states = _states(session, target, place.revision_id)
+    live = [each for each, (_, consumed) in states.items() if not consumed]
+    whole = [each for each in live if not states[each][0]]
+    if not live:
+        steps.notes.setdefault("update", []).append("the project has no own estimate to update")
+        return
+    chosen = whole[0] if whole else live[0]
+    own = Place(place.project_id, place.revision_id, chosen)
+    writer = Writer(_manager_act(target), None)
+    if not whole:
+        recompose_own_estimate(session, own, writer)
+        session.flush()
+    leaf = entered_leaf(list_nodes(session, place, NodeFilters(kinds=("task",))).items)
+    update_task_facet(session, place, leaf.node_id, entry(leaf, "duration"), writer)
+    session.flush()
+    steps.add(
+        "update",
+        _written(
+            session,
+            target,
+            transaction,
+            lambda: rebase_differential(session, own, writer, None),
+        ),
+    )
+
+
+def _rolled_back(database: Database, work: Callable[[Session], None]) -> None:
+    with Session(database.engine) as session:
+        try:
+            work(session)
+        finally:
+            session.rollback()
+
+
+def _runs(database: Database, work: Callable[[Session, Steps], None], runs: int) -> Steps:
+    """Play ``work`` once to warm it, not counted, then ``runs`` times, each rolled back."""
+    _rolled_back(database, lambda session: work(session, Steps()))
+    steps = Steps()
+    for _ in range(runs):
+        _rolled_back(database, lambda session: work(session, steps))
+    return steps
+
+
+def _facts_of(step: Step, kinds: Mapping[UUID, str]) -> dict[str, Scalar]:
+    """Give the totals of what a step wrote: rows by verb, structures by kind."""
+    by_kind: Counter[str] = Counter()
+    for structure_id, count in step.structures.items():
+        by_kind[kinds.get(structure_id, "deleted")] += count
+    return {
+        "rows_inserted": sum(each[0] for each in step.tables.values()),
+        "rows_updated": sum(each[1] for each in step.tables.values()),
+        "rows_deleted": sum(each[2] for each in step.tables.values()),
+        "structures_written": len(step.structures),
+        **{f"rows_in_{kind}_structures": count for kind, count in sorted(by_kind.items())},
+    }
+
+
+def _replay_facts(replays: Sequence[Mapping[str, float]]) -> dict[str, Scalar]:
+    """Give the median seconds of the replays of an opening, by kind of structure, in ms."""
+    kinds = sorted({kind for each in replays for kind in each})
+    return {
+        f"replay_{kind}_median_ms": round(
+            median(each.get(kind, 0.0) for each in replays) * _MILLISECOND, 1
+        )
+        for kind in kinds
+    }
+
+
+# How a foreign key is named among the triggers of a plan (``Explained``).
+_FOREIGN_KEY = "fk "
+_EXPLAINED_NOTES = (
+    (
+        "passes as the owner of the tables, each statement of the opening explained and timed "
+        "node by node: its parts are read against the total of these passes, slower than the timed "
+        "runs"
+    ),
+    "a trigger deferred to the commit is never fired in a transaction rolled back",
+)
+_NAMES = {
+    "mark": "mark the current revision",
+    "open after marking": "open a revision after a marking",
+    "recompose": "recompose an own estimate",
+    "open after merge": "open a revision after the merge of an amendment",
+    "update": "update an own estimate",
+}
+
+
+def _measures(
+    code: str, steps: Steps, replays: Mapping[str, Sequence[Mapping[str, float]]]
+) -> list[Measure]:
+    found: list[Measure] = []
+    for key, name in _NAMES.items():
+        taken = steps.steps.get(key)
+        notes = tuple(steps.notes.get(key, ()))
+        if not taken:
+            if notes:
+                found.append(Measure(name=f"{name} [{code}]", notes=notes))
+            continue
+        first = taken[0]
+        facts = _facts_of(first, first.kinds)
+        if key in replays:
+            facts |= _replay_facts(replays[key])
+        found.append(
+            Measure(
+                name=f"{name} [{code}]",
+                summary=summarise([each.seconds for each in taken]),
+                facts=facts,
+                rows=(
+                    *table_rows(first.tables),
+                    *structure_rows(first.structures, first.kinds),
+                ),
+                notes=notes,
+            )
+        )
+    return found
+
+
+def _explained(
+    owner: Database, role: str, chain: Callable[[Session, Steps], None], runs: int
+) -> tuple[list[Explained], list[float]]:
+    """Play a chain ``runs`` times as the owner, the plans of its opening read; give them, timed."""
+    explained: list[Explained] = []
+    seconds: list[float] = []
+
+    def once(session: Session) -> None:
+        as_service(session, role)
+        steps = Steps(explain_as=role)
+        chain(session, steps)
+        explained.extend(steps.explained)
+        seconds.extend(
+            step.seconds
+            for name, taken in steps.steps.items()
+            if name.startswith("open")
+            for step in taken
+        )
+
+    for _ in range(runs):
+        _rolled_back(owner, once)
+    return explained, seconds
+
+
+def _decomposition(name: str, explained: Sequence[Explained], seconds: Sequence[float]) -> Measure:
+    """Give the parts of an opening read in its plans: the median of each over the passes."""
+    triggers: dict[tuple[str, str], list[float]] = {}
+    calls: dict[tuple[str, str], int] = {}
+    statements: dict[str, list[float]] = {}
+    sent: dict[str, int] = {}
+    for each in explained:
+        for key, part in each.triggers.items():
+            triggers.setdefault(key, []).append(part.milliseconds)
+            calls[key] = part.calls
+        for kind, part in each.statements.items():
+            statements.setdefault(kind, []).append(part.milliseconds)
+            sent[kind] = part.calls
+    passes = len(explained)
+    trigger_parts = sorted(
+        (
+            (key, median([*values, *([0.0] * (passes - len(values)))]))
+            for key, values in triggers.items()
+        ),
+        key=lambda item: -item[1],
+    )
+    by_table: dict[str, float] = {}
+    for (key, table), value in trigger_parts:
+        if key.startswith(_FOREIGN_KEY):
+            by_table[table] = by_table.get(table, 0.0) + value
+    user = sum(value for (key, _), value in trigger_parts if not key.startswith(_FOREIGN_KEY))
+    return Measure(
+        name=name,
+        summary=summarise(list(seconds)),
+        facts={
+            "triggers_median_ms": round(user, 1),
+            "foreign_keys_median_ms": round(sum(by_table.values()), 1),
+            "statements_median_ms": round(sum(median(values) for values in statements.values()), 1),
+            **{
+                f"foreign_keys_on_{table}_median_ms": round(value, 1)
+                for table, value in sorted(by_table.items(), key=lambda item: -item[1])
+            },
+        },
+        rows=(
+            *(
+                {
+                    "trigger": key,
+                    "table": table,
+                    "median_ms": round(value, 1),
+                    "calls": calls[(key, table)],
+                }
+                for (key, table), value in trigger_parts
+            ),
+            *(
+                {"statement": kind, "median_ms": round(median(values), 1), "count": sent[kind]}
+                for kind, values in sorted(statements.items(), key=lambda item: -median(item[1]))
+            ),
+        ),
+        notes=_EXPLAINED_NOTES,
+    )
+
+
+def measure_branches(database: Database, runs: int) -> tuple[Measure, ...]:
+    """Measure the branches on PRJ-001 and on the project of twenty risks; see the module."""
+    owner = database_of(owner_address_from_environment())
+    found: list[Measure] = []
+    for code in PROJECTS:
+        try:
+            target = locate(database, code)
+        except MeasureError as missing:
+            found.append(Measure(name=f"branches [{code}]", notes=(str(missing),)))
+            continue
+        found.extend(measure_project(database, owner, target, code, runs))
+    return tuple(found)
+
+
+def measure_project(
+    database: Database, owner: Database, target: Target, code: str, runs: int
+) -> tuple[Measure, ...]:
+    """Measure the branches of one project, named ``code`` in the report; ``owner`` its owner's."""
+
+    def chain_marking(session: Session, kept: Steps) -> None:
+        after_marking(session, target, kept, opening="open after marking")
+
+    def chain_merge(session: Session, kept: Steps) -> None:
+        after_merge(session, target, kept, opening="open after merge")
+
+    def chain_update(session: Session, kept: Steps) -> None:
+        update(session, target, kept)
+
+    steps = Steps()
+    replays: dict[str, list[dict[str, float]]] = {}
+    for chain, opening in (
+        (chain_marking, "open after marking"),
+        (chain_merge, "open after merge"),
+        (chain_update, None),
+    ):
+        played = _runs(database, chain, runs)
+        for name, taken in played.steps.items():
+            steps.steps.setdefault(name, []).extend(taken)
+        for name, notes in played.notes.items():
+            steps.notes.setdefault(name, []).extend(notes)
+        if opening is not None:
+            replays[opening] = played.replays.get("open", [])
+    found = _measures(code, steps, replays)
+    with database.transaction() as session:
+        role = str(session.execute(select(func.current_user())).scalar_one())
+    for chain, opening in (
+        (chain_marking, "open a revision after a marking"),
+        (chain_merge, "open a revision after the merge of an amendment"),
+    ):
+        explained, seconds = _explained(owner, role, chain, runs)
+        found.append(_decomposition(f"{opening}, decomposed [{code}]", explained, seconds))
+    found.append(_grid(database, target, code, runs))
+    return tuple(found)
+
+
+def _grid(database: Database, target: Target, code: str, runs: int) -> Measure:
+    """Measure the reading whole of the grid of an own estimate whole of the current revision."""
+    with database.transaction() as session:
+        states = _states(session, target, target.place.revision_id)
+    whole = [each for each, (pruned, consumed) in states.items() if not pruned and not consumed]
+    name = f"open the grid of a whole own estimate [{code}]"
+    if not whole:
+        return Measure(name=name, notes=("no own estimate of the current revision is whole",))
+    place = Place(target.place.project_id, target.place.revision_id, whole[0])
+    return replace(measure_whole(database, place, runs, None), name=name)

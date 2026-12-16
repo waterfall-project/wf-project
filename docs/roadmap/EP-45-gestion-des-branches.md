@@ -644,7 +644,7 @@ disent (décision de l'auteur du 2026-12-16) :
 
 ## US-4870 — Les branches sont mesurées, en volume et en durée, avant de trancher leur modèle
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — un outil de mesure ; les relevés sont sans objectif nouveau (WF-QUA-0060
   reste tenue par son tableau)
 - **opérations** : `createRevision`, `markRevision`, `recomposeCostStructure`,
