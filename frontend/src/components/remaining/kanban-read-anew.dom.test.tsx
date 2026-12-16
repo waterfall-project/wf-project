@@ -69,7 +69,7 @@ afterEach(() => {
 beforeEach(browserOffline);
 
 describe("the readings anew of the writes lost of the Kanban", () => {
-  it("mounts the reading anew of a write lost once sent once for the board, not in each card, and reads the tasks anew once per write lost (US-2240) [US-3400]", async () => {
+  it("mounts the reading anew of a write lost once sent once for the board, not in each card, and reads the tasks anew once per write lost [US-3400]", async () => {
     onTestFinished(browserOnline());
     failing.on = true;
     serve({});
@@ -80,6 +80,7 @@ describe("the readings anew of the writes lost of the Kanban", () => {
     // The state the counts start from, not a proof: no reading is mounted while nothing is lost,
     // and it holds as well for a reading mounted by each card. The proof is the two counts below.
     readAnew.mounts = 0;
+    // Rendered again, not mounted again: a mounting per render would skew the count of 1 below.
     again(columns);
 
     await choose("Études de détail", "Rouvrir");
@@ -101,7 +102,7 @@ describe("the readings anew of the writes lost of the Kanban", () => {
     await expect.poll(() => screen.queryByText(/Relecture de l’écran/)).toBeNull();
   });
 
-  it("keeps the card of a write lost waiting for its own reading when another write is lost or refused meanwhile (US-2240) [US-3400]", async () => {
+  it("keeps the card of a write lost waiting for its own reading when another write is lost or refused meanwhile [US-3400]", async () => {
     onTestFinished(browserOnline());
     readAnew.held = true;
     onTestFinished(() => {
@@ -122,7 +123,10 @@ describe("the readings anew of the writes lost of the Kanban", () => {
     failing.on = false;
     serve({ [PROGRESS]: REFUSED });
     await choose("Revue de conception", "Rouvrir");
-    await within(card("Revue de conception")).findByRole("alert");
+    const refusal = await within(card("Revue de conception")).findByRole("alert");
+    // The refusal is told, not a write lost: the text of the API's answer, not the one of a loss.
+    expect(refusal).toHaveTextContent("ne permet pas cette opération");
+    expect(refusal).not.toHaveTextContent("a pu aboutir");
     expect(card("Études de détail")).toHaveAttribute("draggable", "false");
     await act(async () => {
       readAnew.held = false;
