@@ -71,7 +71,7 @@ def test_the_migration_keeps_the_headcount_and_drops_the_hours_and_the_descent_c
     upgrade(empty_engine, "0071")
     project, revision = uuid4(), uuid4()
     with empty_engine.begin() as connection:
-        reference = write_reference(connection)
+        reference = write_reference(connection, ranked=False)
         thin = uuid4()
         days = {"monday": Decimal("0.03")} | dict.fromkeys(
             ("tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"), Decimal(0)

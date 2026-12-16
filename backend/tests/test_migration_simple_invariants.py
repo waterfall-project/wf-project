@@ -165,7 +165,7 @@ def test_the_constraints_are_validated_on_the_rows_that_exist_and_the_descent_dr
         connection.execute(insert(Node).values(**task))
         line = node_row(project, revision, structure, kind="estimate_line", parent_id=task["id"])
         connection.execute(insert(Node).values(**line))
-        category = write_reference(connection).category
+        category = write_reference(connection, ranked=False).category
         connection.execute(insert(RevisionRate).values(**rate_row(project, revision, category)))
         node = UUID(str(task["id"]))
         kept = plan(connection, project, (revision, structure, node, author))

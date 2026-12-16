@@ -82,7 +82,7 @@ def seed(engine: Engine) -> UUID:
     """Write a project, a revision, a task, a line, a risk and a line of cost; give the project."""
     project, revision, structure = uuid4(), uuid4(), uuid4()
     with engine.begin() as connection:
-        reference = write_reference(connection)
+        reference = write_reference(connection, ranked=False)
         connection.execute(insert_project(id=project))
         connection.execute(select(func.create_project_partitions(project)))
         connection.execute(insert_revision(project, id=revision))
