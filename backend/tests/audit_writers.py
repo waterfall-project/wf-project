@@ -42,6 +42,7 @@ ACTION_OF: dict[str, tuple[int, str] | None] = {
     "waterfall.core.revisions.interface.shared.inscribe_revision": (2, "action"),
 }
 LITERAL = "typing.Literal"
+# The same union twice: a ``type`` alias cannot be given to ``isinstance``, this value can.
 FUNCTIONS = ast.FunctionDef | ast.AsyncFunctionDef
 type Function = ast.FunctionDef | ast.AsyncFunctionDef
 
