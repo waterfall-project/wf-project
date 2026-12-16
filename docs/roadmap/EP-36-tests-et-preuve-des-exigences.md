@@ -408,12 +408,16 @@ Reçu d'EP-38 le 2026-12-14 (décision de l'auteur), rattaché à US-4830/L2 #63
   `tools / check` à chaque lot du front, ou le contrôle passe dans une famille que ces fichiers
   réveillent.
 
+Constats de la revue d'US-4830/L2, tranchés le 2026-12-16 (décision de l'auteur) :
 
-Constat de la revue d'US-4830/L2, tranché le 2026-12-16 (décision de l'auteur) :
-
+- #6594 — le premier critère d'US-4840 (#5909) est tenu par US-4830/L2 #6378 (#6593), qui
+  fait lire `frontend/e2e/**/*.spec.ts` à `[families.tools]` et le fait tenir par
+  `test_families.py` : US-4840 le note tenu et ne garde que #4984 et #6062 ; le « Pas avec »
+  US-4830/L2 / US-4840 tombe. #5909 est fermé.
 - #6595 — outil : `test_shard.py` ne voit `SHARD` que dans les étapes du job `tests` de
   `tools.yml` ; il lit aussi l'`env` du workflow et de chaque job, et le refuse partout —
   US-4840 #6364.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
@@ -887,7 +891,7 @@ deux langues.
 
 ## US-3400 — Le test des relectures du Kanban ne dépend plus de la charge du poste, et éprouve le refus que son titre promet
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — tests du front
 - **opérations** : aucune en propre
 - **issue** : #4599
@@ -914,8 +918,9 @@ chaîne d'un lot qui ne touche pas le Kanban (#4000, trois occurrences du 2026-1
 correction est le modèle. Les deux constats touchent le même fichier : un seul lot. Relu au
 recadrage du 2026-12-12 : la cause est écrite dans #4000 depuis le 2026-11-22 — une `act` synchrone
 fermée avec du travail encore dans sa file —, deux attentes sont déjà dans `main` (e054413ad,
-d2a2acea0), et le correctif de la branche `fix/4000-kanban-yield` n'a pas été poussé : le lot le
-refait. Aucune occurrence relevée depuis le 2026-11-22 ; le critère des cinquante passages reste.
+d2a2acea0), et le correctif (`frontend/src/test/render-without-yield.ts`, de7cd52d7) est entré
+par US-2650/L2 dans `main` et cette branche : le lot ne le refait pas. Aucune occurrence relevée
+depuis le 2026-11-22 ; le critère des cinquante passages reste.
 Le fichier compte 999 lignes : la relecture en sort avant tout ajout.
 
 ---
@@ -1699,10 +1704,11 @@ suivant, ni la file rejetée pour un miroir (#4984, #5909, #6062).
 
 **Critères d'acceptation.**
 
-- propre à l'US (#5909) : la famille `tools` de `tools/paths.toml` compte les fichiers de
-  `frontend/e2e/` que `test_e2eparts.py` lit ; `test_families.py` le tient, et un lot de front qui
-  ajoute un parcours de service sans son entrée dans `tools/e2e-service-durations.json` fait
-  échouer `tools / check` sur sa propre pull request.
+- propre à l'US (#5909) : tenu par US-4830/L2 #6378 (décision de l'auteur du 2026-12-16, #6594) —
+  la famille `tools` de `tools/paths.toml` compte les spécifications de `frontend/e2e/` que
+  `test_e2eparts.py` lit, `test_families.py` le tient, et un lot de front qui ajoute un parcours
+  de service sans son entrée dans `tools/e2e-service-durations.json` fait échouer `tools / check`
+  sur sa propre pull request. US-4840 n'y revient pas.
 - propre à l'US (#4984) : la durée de `service/administrator-path.spec.ts` est celle d'un passage
   de `service / paths` qui le joue, rafraîchie par `make e2e-durations`.
 - propre à l'US (#6062, décision de l'auteur du 2026-12-09) : l'`apt-get update` de `make
