@@ -56,6 +56,7 @@ import {
   type ChartPalette,
   type ChartExport,
   type ChartProvenance,
+  type ExportSize,
   exportPng,
   Probes,
   readPalette,
@@ -109,6 +110,11 @@ const INSET = 4;
 
 /** The height of the foot of the frieze, where the milestones are named. */
 const FOOT = 36;
+
+/** The room the drawing of the image leaves on each side and above, the axis below, in pixels. */
+const IMAGE_SIDE = 16;
+const IMAGE_TOP = 16;
+const IMAGE_AXIS = 32;
 
 /** The width a name of a milestone takes at most, centred on its line. */
 const MILESTONE_NAME = 128;
@@ -204,9 +210,14 @@ function friezeOption(
   lanes: Lanes,
   ticks: readonly number[],
   colors: Colors,
+  image: { readonly width: number; readonly foot: number; readonly screen: number },
 ): ChartOption {
   const first = ticks[0] ?? 0;
-  const bounds = [first, ticks.at(-1) ?? first];
+  // The axis of the image spans the months of the screen, no month more: ticks are the first of the
+  // months up to the first one after the latest instant, so the last tick stands at the very end
+  // (`monthTicks` adds a month when an instant falls on a tick).
+  const last = ticks.at(-1) ?? first;
+  const bounds = [first, Math.max(last - 1, first)];
   const count = Math.max(laneCount(lanes), 1);
   const font = (size: number) => `${String(size)}px ${palette.font}`;
   const rectangle: NonNullable<CustomSeriesOption["renderItem"]> = (params, api) => {
@@ -277,7 +288,13 @@ function friezeOption(
             text: `${each?.label ?? ""}\n${each?.finish ?? ""}`,
             width: MILESTONE_NAME,
             overflow: "truncate",
-            align: "center",
+            // Written as on the screen: centred on its line, inwards near the edges (US-4640).
+            align: textAlign(
+              nameAnchor(
+                ((x - IMAGE_SIDE) / (image.width - 2 * IMAGE_SIDE)) * image.screen,
+                image.screen,
+              ).align,
+            ),
             fill: palette.mark,
             font: font(10),
           },
@@ -288,7 +305,7 @@ function friezeOption(
   return {
     useUTC: true,
     textStyle: { fontFamily: palette.font, color: palette.text },
-    grid: { left: 16, right: 16, top: 16, bottom: 32 + FOOT },
+    grid: { left: IMAGE_SIDE, right: IMAGE_SIDE, top: IMAGE_TOP, bottom: IMAGE_AXIS + image.foot },
     xAxis: timeAxis(
       palette,
       formatLocale(locale),
@@ -315,16 +332,44 @@ function friezeOption(
   };
 }
 
-/** Export the frieze as an image, in the palette the document shows now. */
+/** The alignment of the text of an image for the way the screen writes a name of a milestone. */
+function textAlign(anchor: string): "left" | "center" | "right" {
+  if (anchor === "text-left") {
+    return "left";
+  }
+  return anchor === "text-right" ? "right" : "center";
+}
+
+/**
+ * The size of the image of a frieze: the width of its drawing at the zoom shown and the height of
+ * its lanes and its foot, between the margins and under the head the image is given (US-4640).
+ */
+export function friezeSize(drawing: number, lanes: number, foot: number, head: number): ExportSize {
+  return {
+    width: Math.ceil(drawing) + 2 * IMAGE_SIDE,
+    height: head + IMAGE_TOP + lanes * LANE + IMAGE_AXIS + foot,
+  };
+}
+
+/**
+ * Export the frieze as an image, in the palette the document shows now: the whole of the timeline
+ * at the scale of the screen (`friezeSize`), not drawn, and the side that passes the bound of a
+ * canvas returned, when it would be too large.
+ */
 function exportFrieze(
   probes: HTMLElement | null,
-  option: (palette: ChartPalette) => ChartOption,
+  option: (palette: ChartPalette, width: number) => ChartOption,
   image: ChartExport,
-) {
-  if (probes !== null) {
-    const palette = readPalette(probes, false);
-    exportPng(option(palette), palette, image);
+  drawing: { readonly width: number; readonly lanes: number; readonly foot: number },
+): "width" | "height" | undefined {
+  if (probes === null) {
+    return undefined;
   }
+  const palette = readPalette(probes, false);
+  const { width } = friezeSize(drawing.width, drawing.lanes, drawing.foot, 0);
+  return exportPng(option(palette, width), palette, image, (head) =>
+    friezeSize(drawing.width, drawing.lanes, drawing.foot, head),
+  );
 }
 
 /** What a move says, or nothing for one that changes nothing. */
@@ -576,11 +621,20 @@ function Frieze({
   const refused =
     drag !== undefined && movedTo(spans, lanes, drag.id, drag.lane).kind === "overlap";
   const exportImage = () => {
-    exportFrieze(
+    const tooLarge = exportFrieze(
       probes.current,
-      (palette) => friezeOption(palette, locale, drawn, lanes, view.layout.ticks, shown),
+      (palette, imageWidth) =>
+        friezeOption(palette, locale, drawn, lanes, view.layout.ticks, shown, {
+          width: imageWidth,
+          foot,
+          screen: view.width ?? width,
+        }),
       exported(),
+      { width: view.width ?? width, lanes: Math.max(count, 1), foot },
     );
+    if (tooLarge !== undefined) {
+      say(t(tooLarge === "width" ? "exportTooWide" : "exportTooHigh"));
+    }
   };
   const laneName = (id: string) => (lanes.get(id) ?? 0) + 1;
 

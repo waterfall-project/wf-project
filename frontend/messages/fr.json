@@ -621,6 +621,8 @@
       "bottom": "« {task} » est seule dans le dernier couloir.",
       "restack": "Disposition automatique",
       "restacked": "Les tâches de la chronologie sont rangées automatiquement.",
+      "exportTooWide": "L’image serait trop large pour le navigateur : réduisez le zoom.",
+      "exportTooHigh": "L’image serait trop haute pour le navigateur : elle compte trop de couloirs.",
       "milestoneFixed": "Un jalon ne change pas de couloir.",
       "zoom": "Zoom de la chronologie",
       "table": "Lecture en table",

@@ -286,9 +286,15 @@ test("exports the frieze of a timeline as a PNG image, named after the project @
     figure.getByRole("button", { name: "Exporter en PNG" }).click(),
   ]);
   expect(download.suggestedFilename()).toBe("chronologie-PRJ-001.png");
-  // The signature of a PNG checked, then the width and the height of its header, twice as dense as
-  // the screen.
-  expect(await pngSize(download)).toEqual([2560, 1440]);
+  // The signature of a PNG checked, then the width and the height of its header: the image is at
+  // the scale of the screen (US-4640), its size that of the drawing and not a fixed 1280 × 720,
+  // twice as dense as the screen; the tests of the component prove the exact sizes.
+  const [width, height] = await pngSize(download);
+  expect(width % 2).toBe(0);
+  expect(height % 2).toBe(0);
+  expect([width, height]).not.toEqual([2560, 1440]);
+  expect(width).toBeGreaterThan(0);
+  expect(height).toBeGreaterThan(0);
 });
 
 test("leads from the planning to the timelines of the project, read only @shared", async ({
