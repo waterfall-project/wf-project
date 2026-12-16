@@ -233,7 +233,8 @@ def test_an_offer_designated_by_mistake_and_replaced_before_any_actual_cost_draw
     # of v2 (v3 marked before v2 was designated): v2 is no reference the project had.
     data = example("WF-IND-0100-A#c0554918c80b")
     task = cast("Figures", data["task"])
-    designations, held = [], {}
+    designations: list[tuple[UUID, datetime, datetime]] = []
+    held: dict[UUID, IndicatorLine] = {}
     for name in ("v2", "v3"):
         each = cast("Figures", data[name])
         revision = uuid4()

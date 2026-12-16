@@ -7,8 +7,8 @@ The contract carries the totals of the revision read, those of the base and thei
 computing them (WF-ARC-0020), so they are a calculation of the core, which ``compared_totals`` makes
 on the union of two structures (``unite``), the nodes counted those a comparison no filter
 restricts retains of each structure, as ``compare_united`` counts them (WF-IHM-0160). From the
-fixture ``fixtures/estimate/comparison_totals.json``; each line carries the same figure as its hours, its
-base amount, its budgeted amount and its re-estimated amount.
+fixture ``fixtures/estimate/comparison_totals.json``; each line carries the same figure as its
+hours, its base amount, its budgeted amount and its re-estimated amount.
 """
 
 from decimal import Decimal

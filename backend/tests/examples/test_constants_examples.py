@@ -79,9 +79,10 @@ MUTATIONS = {
         Decimal(1),
         pricing_examples.test_labour_line_two_years_later_is_the_product_times_1_0609,
     ),
-    # The step an amount is rounded to (an exponent, as ``quantize`` reads it), here the thousand: the amount re-estimated from the 80
-    # hours entered, 4 120, is no longer 4 120 (WF-RAE-0040-A#a27e44651c10). The sum of the
-    # remaining has no constant of its own but its origin, a neutral element.
+    # The step an amount is rounded to (an exponent, as ``quantize`` reads it), here the thousand:
+    # the amount re-estimated from the 80 hours entered, 4 120, is no longer 4 120
+    # (WF-RAE-0040-A#a27e44651c10). The sum of the remaining has no constant of its own but its
+    # origin, a neutral element.
     "remaining to commit": Mutation(
         amounts,
         "CENT",
