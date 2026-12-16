@@ -759,22 +759,20 @@ def test_the_state_at_a_marking_is_read_in_the_transitions_of_the_project_not_fr
 
 @pytest.fixture
 def fresh_witness() -> Iterator[None]:
-    """Forget the witness of the portfolio around a test that changes what it is computed from.
-
-    The witness is computed once a process: computed under a patch, it would stay so for every
-    later test of the worker, whichever ran first.
-    """
+    """Forget the witness of the portfolio around a test that changes what it is computed from."""
     mockportfolio.forget_witness()
     yield
     mockportfolio.forget_witness()
 
 
-@pytest.mark.usefixtures("fresh_witness")
+@pytest.mark.story("US-4830")
+@pytest.mark.usefixtures("fresh_witness", "forget_generation")
 def test_one_run_writes_the_portfolio_from_the_indicators_it_writes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # The portfolio sums the indicators of the witness: it reads them in memory, not from the
     # file the same command writes, so that indicators changed are written whole by one run.
+    # It changes an input of the generator — the actual costs — and launches it itself (US-4830).
     monkeypatch.setattr(mocktoday, "actual_costs", _no_costs)
     mockdata.write(tmp_path)
     assert mockdata.check(tmp_path) == []

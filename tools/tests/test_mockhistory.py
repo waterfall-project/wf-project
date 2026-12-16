@@ -45,6 +45,7 @@ from wftools.mockwitness import (
 from wftools.mockwitnessrisks import REGISTER
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
 type Node = dict[str, Any]
@@ -789,8 +790,9 @@ def test_a_risk_identified_after_the_reference_has_no_share_in_it() -> None:
     assert (counted["dismissed"], counted["reserve"]) == ("600000.00", "850060.00")
 
 
+@pytest.mark.story("US-4830")
 def test_one_run_of_the_generator_reaches_its_fixed_point(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, forget_generation: Callable[[], None]
 ) -> None:
     # The portfolio sums the register, the matrix and the coverage of the witness: it reads them
     # in memory, not from the files the same command writes (defect no. 7 of the rules), so that
@@ -803,6 +805,9 @@ def test_one_run_of_the_generator_reaches_its_fixed_point(
         ),
     )
     monkeypatch.setattr(mockhistory, "REGISTER", (rework, *REGISTER[1:]))
+    # This test changes what the generator reads — the register —: it launches the generator
+    # itself, around the patch, and leaves no trace of the patched generation (US-4830).
+    forget_generation()
     mockdata.write(tmp_path)
     assert mockdata.check(tmp_path) == []
     written = json.loads((tmp_path / "volume" / "portfolio_risks.json").read_text("utf-8"))
