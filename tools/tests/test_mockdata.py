@@ -24,6 +24,7 @@ from wftools import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     from wftools.mockstructure import JsonObject
@@ -51,8 +52,11 @@ def _written(directory: Path) -> dict[str, str]:
     }
 
 
+@pytest.mark.story("US-4830")
 def test_two_runs_in_a_row_write_the_same_examples(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    forget_generation: Callable[[], None],
 ) -> None:
     # #792: the generator reads nothing it wrote itself — a run may not read the state the previous
     # run left. The fixtures are copied without what ``make mock-data`` writes, the generator runs
@@ -64,10 +68,15 @@ def test_two_runs_in_a_row_write_the_same_examples(
     for name in generated:
         (fixtures / name).unlink()
     monkeypatch.setattr(mockwitness, "FIXTURES", fixtures)
+    # This test changes what the generator reads — the fixtures it reads by hand —: it launches
+    # the generator itself, each run assembling its examples anew, not the memo of the session
+    # (US-4830).
+    forget_generation()
     mockdata.write(fixtures)
     first = _written(fixtures)
     assert {*generated} <= first.keys()
     assert f"{mockdata.VOLUME}/cost_categories.json" in first
+    forget_generation()
     mockdata.write(fixtures)
     assert _written(fixtures) == first
 
@@ -791,20 +800,27 @@ def test_the_missing_rates_are_those_the_estimate_indicators_name() -> None:
     assert mockwitness.fixture("missing_rates") == indicators["total"]["params"]["missing_rates"]
 
 
+@pytest.mark.story("US-4830")
 def test_two_runs_write_the_same_bytes(
     universe_computed: tuple[dict[str, Any], dict[str, Any]],
+    forget_generation: Callable[[], None],
 ) -> None:
     # What is compared is how the examples are assembled, not the whole computation: a run reads
     # again what an earlier one of the process left in its caches (`functools.cache`) — the dated
     # structure and its readings, the drawn invoices, the witness and the rates of the portfolio:
     # `mockdating._schedule`, `mockcore._core`, `mockindicators._read`, `mockcosts.drawn`,
     # `mockportfolio._witness`, `mockportfoliotime._rates`. Clearing them would cost some thirty
-    # seconds a run, for little (#653).
+    # seconds a run, for little (#653). The two runs compare here are two assemblies of the entry
+    # points of the generation: each assembles anew, the memo of the session emptied between them
+    # (US-4830), so that the comparison says something of the assembly and not of the memo alone.
+    forget_generation()
     first = {name: mockdata.render(example) for name, example in mockvolumes.volumes().items()}
+    forget_generation()
     second = {name: mockdata.render(example) for name, example in mockvolumes.volumes().items()}
     assert first == second
     # The named examples too, assembled anew against those the session shares.
     _, named = universe_computed
+    forget_generation()
     anew = {name: mockdata.render(example) for name, example in mockdata.named().items()}
     assert anew == {name: mockdata.render(example) for name, example in named.items()}
 

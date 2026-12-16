@@ -180,13 +180,13 @@ plus qu'un à la fois (`WATERFALL_SLOTS`, `docs/dev/agents.md`, « Le pilote »)
 petits et sans dépendance entre eux pour la plupart, prennent le créneau quand EP-38 et EP-44 le
 laissent.
 
-**Les modèles** (règle de l'auteur pour ce cadrage, 2026-12-12). Les agents qwen4-roc tiennent,
-pour tous les lots d'EP-36, la place de ceux en Sonnet : `python-developer-qwen4-roc` et
-`typescript-developer-qwen4-roc` développent, et font les tours de correction ;
-`python-reviewer-qwen4-roc` et `typescript-reviewer-qwen4-roc` relisent, la pull request d'un lot
-développé en Opus comprise. Opus garde ses raisons — celles du README, « Lots » — et l'escalade,
-une fois par lot. Le champ « Modèle » de l'issue d'un lot dit `qwen4-roc` ou `opus`, et c'est lui
-que le livreur suit d'abord.
+**Les modèles** (décision de l'auteur du 2026-12-16, qui remplace la règle du cadrage du
+2026-12-12). Les lots d'EP-36 se font avec les agents en Sonnet — `python-developer` et
+`typescript-developer` développent, et font les tours de correction ; `python-reviewer` et
+`typescript-reviewer` relisent, la pull request d'un lot développé en Opus comprise —, les agents
+qwen4-roc n'étant plus disponibles. Opus garde ses raisons — celles du README, « Lots » — et
+l'escalade, une fois par lot. Le champ « Modèle » de l'issue d'un lot dit `sonnet` ou `opus`, et
+c'est lui que le livreur suit d'abord.
 
 ## Définition de fini
 
@@ -399,6 +399,15 @@ Soldés par le recadrage du 2026-12-12 (décisions de l'auteur du même jour), s
   `test_planning_depth_stored.py` — reporté → EP-38, dont ce sont les fichiers, absents de `main` ;
   revient sur la décision « reporté → EP-36 » de leurs issues.
 
+Reçu d'EP-38 le 2026-12-14 (décision de l'auteur), rattaché à US-4830/L2 #6378 :
+
+- #6518 — outil : la famille `tools` ne se réveille pas sur `frontend/e2e/`, alors que
+  `test_the_service_durations_follow_the_files_the_service_projects_play` le lit ; un parcours de
+  service ajouté sans sa durée passe la file et fait rougir la pull request suivante (#6510, sur
+  `epic/EP-38`). La famille se réveille au plus juste sur ce que le test lit, sans faire payer
+  `tools / check` à chaque lot du front, ou le contrôle passe dans une famille que ces fichiers
+  réveillent.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
@@ -477,9 +486,20 @@ Au recadrage, trois US changent du code de production, par des défauts que l'au
   de calcul — sept, celles que l'US nomme — : il remplace une constante nommée du noyau le temps du
   test et attend l'échec d'un exemple qu'il nomme ; il ne réécrit aucune source. Le choix de la
   constante et de l'exemple, par famille, revient au lot.
+  **Deux lots** (décision de l'auteur du 2026-12-16, #6371) : le relevé compte 52 exemples du
+  noyau sans test du harnais, dont ≈ 25 ne se calculent qu'en SQL. US-4730/L1 #6590 donne leur
+  test aux exemples qui ont une fonction pure, et pose une liste « en attente », nommée dans
+  `wftools.examples`, que `check-fixtures` tolère et qui ne peut que décroître ; US-4730/L2 #6591
+  extrait de `core/risks` et de `core/revisions` les parties pures des autres, sans changer de
+  comportement, leur donne leur test, et retire la liste. La conception de cette extraction est
+  posée en question sur l'issue de L2 et validée par l'auteur avant tout code, puis écrite ici.
+  Les totaux d'une comparaison (IHM-0160) : un calcul du noyau s'ils sont au contrat, sinon hors
+  du harnais avec le test du front qui les prouve.
 - La suite des outils (US-4830). Deux gestes, dans cet ordre, deux lots. D'abord une fixture de
-  session de `tools/tests/conftest.py` engendre le témoin et les données du faux back une fois,
-  dans un répertoire de la session ; les tests qui lançaient le générateur la lisent, et ceux qui
+  session de `tools/tests/conftest.py` engendre le témoin et les données du faux back une fois par
+  processus de test, mémoïsés en mémoire — un engendrement par travailleur sous xdist, sans
+  coordination entre travailleurs ni fichier écrit (décision de l'auteur du 2026-12-13, question
+  de #6377) ; les tests qui lançaient le générateur la lisent, et ceux qui
   doivent le lancer eux-mêmes — parce qu'ils en changent une entrée — le disent. Les contrôles
   « held by the check of `make mock-data-up-to-date` » deviennent un seul test paramétré sur une
   exécution du contrôle. Ensuite `tools.yml` joue la suite en plusieurs jobs, sur le modèle de la
@@ -619,6 +639,12 @@ l'auteur du 2026-12-12) :
   dit. Écarté : les seuls développeurs, les relecteurs restant en Sonnet ; aucun lot en Opus
   d'emblée. Les fichiers des agents et le README, « Lots », ne changent pas : la règle vaut pour
   cet EPIC, par le champ « Modèle » de ses issues.
+- **US-4730 en deux lots** (décision de l'auteur du 2026-12-16, #6371). Écarté : tout dans un lot,
+  plus de 1 500 lignes et une refonte du noyau non conçue ; déclarer hors du harnais les calculs
+  du noyau prouvés sur base, qui ne tiendrait plus `WF-QUA-0020-A` (des tests sans base).
+- **Le 2026-12-16 : retour aux agents en Sonnet** (décision de l'auteur), la règle précédente
+  abrogée : les agents qwen4-roc ne sont plus disponibles (question d'US-4780/L2, #6380). Le champ
+  « Modèle » des issues passe de `qwen4-roc` à `sonnet` ; les lots en Opus ne changent pas.
 - **Recadrage : `epic/EP-36` n'attend ni EP-38 ni EP-44.** Écarté : dépendre d'EP-38, ou des deux —
   les lots d'EP-36 n'écrivent presque aucun de leurs fichiers, et deux seulement attendent. Précise
   « le recadrage d'EP-36 suit EP-38 » du fichier d'EP-38 : le recadrage le suit, non la livraison.
@@ -1285,6 +1311,13 @@ par une relecture (#3877, le lot US-2780/L2 qu'EP-11 n'a pas livré ; #4021).
 dépendances — US-2780/L1, US-2670/L2, les lots du back d'EP-08 — sont toutes dans `main`. EP-11
 clôt toujours l'exigence (décision de l'auteur du 2026-12-12).
 
+**Lots** (décision de l'auteur du 2026-12-16, #6371). US-4730/L1 #6590 — le contrôle et sa liste
+hors du harnais, les sept épreuves par constante, #4021, les exemples du noyau à fonction pure, la
+liste « en attente » ; ferme le deuxième critère et celui de #4021. US-4730/L2 #6591 — les
+exemples du noyau calculés en SQL, par une extraction pure conçue d'abord ; vide la liste « en
+attente », ferme le premier critère et l'US. Un exemple du noyau n'entre jamais dans la liste hors
+du harnais : la liste « en attente » n'en est pas une, elle nomme L2 et disparaît avec lui.
+
 **Hors périmètre.** La reprise des doublons du noyau (US-2780/L4 d'EP-11, retiré : EP-35 et EP-34).
 
 ---
@@ -1452,7 +1485,7 @@ nomme aussi pour deux commentaires collés, se corrige ici.
 
 ## US-4780 — Six comportements du back que rien n'éprouvait reçoivent leur test
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — tests du back
 - **opérations** : aucune en propre
 - **issue** : #6370
@@ -1615,7 +1648,7 @@ pull request.
 
 ## US-4830 — La suite des outils engendre le faux back une fois, et se joue en plusieurs jobs
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — chaîne et outils du dépôt
 - **opérations** : aucune
 - **issue** : #6363
@@ -1627,8 +1660,8 @@ check` ne soit plus annulé à son délai sans test en échec (#5924).
 **Critères d'acceptation.**
 
 - propre à l'US (décision de l'auteur du 2026-12-12, d'après la mesure du 2026-12-08) : le témoin
-  et les données du faux back sont engendrés une fois par session de tests, dans une fixture
-  partagée, et les tests qui les refaisaient — une trentaine, de 4 à 7 min chacun en local — les
+  et les données du faux back sont engendrés une fois par session de tests — une fois par
+  processus, sous xdist par travailleur —, dans une fixture partagée, et les tests qui les refaisaient — une trentaine, de 4 à 7 min chacun en local — les
   lisent.
 - propre à l'US : les vérifications « held by the check of make mock-data-up-to-date » des tests du
   témoin et de la chronologie tiennent en une seule exécution du contrôle.
