@@ -325,7 +325,7 @@ def _judge_texts(plan: Plan) -> None:
         name = row.task.name
         description = _description(row.task.notes)
         if not name.strip():
-            plan.rejected.append(_rejection(row, VALUE_REQUIRED, {}))
+            plan.rejected.append(_rejection(row, VALUE_REQUIRED, {"column": "label"}))
         elif len(name) > LABEL_LENGTH:
             params = {"column": "label", "max_length": LABEL_LENGTH}
             plan.rejected.append(_rejection(row, VALUE_TOO_LONG, params))

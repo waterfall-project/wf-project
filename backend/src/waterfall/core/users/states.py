@@ -22,7 +22,7 @@ designates nobody, lest nobody enter the copy (WF-ADM-0120).
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import ColumnElement, func, literal, or_, select, update
+from sqlalchemy import ColumnElement, case, func, literal, or_, select, update
 
 from waterfall.core.users.accounts import Stamp, change_columns, lock_account_at
 from waterfall.core.users.commands import DEACTIVATED_CONDITION, anonymized
@@ -51,6 +51,12 @@ ACTIVE = "active"
 DEACTIVATED = "deactivated"
 # What an anonymised account no longer holds: nothing replaces it (#832).
 FORGOTTEN = ("last_name", "first_name", "email", "avatar", "avatar_media_type")
+# The avatar withdrawn, if the account holds one, advances its version, as ``withdraw_avatar`` does
+# (US-4600, #4322): a validator held for the image is never that of a later one.
+AVATAR_WITHDRAWN = {
+    "avatar_version": UserAccount.avatar_version
+    + case((UserAccount.avatar.is_not(None), 1), else_=0)
+}
 # The domain an administrator kept by the anonymisation of a copy is addressed in, reserved: no
 # mail reaches it (RFC 2606, WF-EXP-0010). Its first name; its name is its rank.
 SYNTHETIC_DOMAIN = "waterfall.test"
@@ -133,7 +139,11 @@ def anonymize(session: Session, user_id: UUID, lock_version: int, act: Act) -> U
     """
     account = lock_account_at(session, user_id, lock_version)
     refuse_anonymization(account)
-    values: dict[str, object] = {**dict.fromkeys(FORGOTTEN), "anonymized_at": act.at}
+    values: dict[str, object] = {
+        **dict.fromkeys(FORGOTTEN),
+        **AVATAR_WITHDRAWN,
+        "anonymized_at": act.at,
+    }
     account = change_columns(session, user_id, values, lock_version, Stamp(act.author, act.at))
     actor = inscribed_actor(session, act.author)
     forget_account(session, user_id)
@@ -170,6 +180,7 @@ def anonymize_again(session: Session) -> list[str]:
     for user_id, lock_version, at in named:
         values: dict[str, object] = {
             **dict.fromkeys(FORGOTTEN),
+            **AVATAR_WITHDRAWN,
             "state": DEACTIVATED,
             "anonymized_at": at,
         }
@@ -208,6 +219,7 @@ def anonymize_every_account(
         .where(UserAccount.anonymized_at.is_(None), UserAccount.id.not_in(list(administrators)))
         .values(
             **dict.fromkeys(FORGOTTEN),
+            **AVATAR_WITHDRAWN,
             state=DEACTIVATED,
             anonymized_at=at,
             sessions_closed_at=closed,
@@ -262,6 +274,7 @@ def _keep(
                 **identity,
                 avatar=None,
                 avatar_media_type=None,
+                **AVATAR_WITHDRAWN,
                 origin=LOCAL,
                 sessions_closed_at=closed,
                 lock_version=UserAccount.lock_version + 1,

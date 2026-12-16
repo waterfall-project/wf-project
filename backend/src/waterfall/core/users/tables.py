@@ -79,6 +79,7 @@ class UserAccount(Base):
             "(avatar IS NULL) = (avatar_media_type IS NULL)", name="avatar_with_its_media_type"
         ),
         CheckConstraint("lock_version >= 0", name="lock_version_not_negative"),
+        CheckConstraint("avatar_version >= 0", name="avatar_version_not_negative"),
         # The names and the address are null for an anonymised account, and for it alone; it stays
         # deactivated, without its avatar (WF-ADM-0060).
         CheckConstraint(
@@ -114,6 +115,10 @@ class UserAccount(Base):
     # Read only when asked for: up to 8 MiB that reading an account does not need.
     avatar: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
     avatar_media_type: Mapped[str | None] = mapped_column(Text)
+    # Advanced by each write and withdrawal of the avatar — ``put_avatar``, ``withdraw_avatar`` and
+    # the anonymisations, which withdraw it — and by nothing else: the validator the image is
+    # served with, so that a replaced image is read again (US-4600, #4322).
+    avatar_version: Mapped[int] = mapped_column(Integer, server_default="0")
     lock_version: Mapped[int] = mapped_column(Integer, server_default="1")
     # When its sessions were last closed — signed out or deactivated —, null until they first are:
     # a token of a sign-in before is refused (WF-SEC-0020, #668, #835). Not a change of the
