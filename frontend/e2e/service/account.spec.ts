@@ -227,12 +227,17 @@ test("a user puts, replaces and withdraws the avatar of the account herself, and
     const source = (await image.getAttribute("src")) ?? "";
     seen.push(source);
     await expect(inMenu).toHaveAttribute("src", source);
-    // The route serves the image just put, byte for byte, as a PNG kept by the browser alone.
+    // The route serves the image just put, byte for byte, as a PNG kept by the browser alone: for
+    // a year at the address that names the version the API gives (#6576), and revalidated at an
+    // address that names none.
     const served = await page.request.get(source);
     expect(served.status()).toBe(200);
     expect(served.headers()["content-type"]).toBe("image/png");
-    expect(served.headers()["cache-control"]).toBe("private");
+    expect(served.headers()["cache-control"]).toBe("private, max-age=31536000, immutable");
     expect((await served.body()).toString("base64")).toBe(bytes);
+    const unversioned = await page.request.get(`/users/${second.id}/avatar`);
+    expect(unversioned.status()).toBe(200);
+    expect(unversioned.headers()["cache-control"]).toBe("private");
   }
 
   await page.getByRole("button", { name: "Retirer l’avatar" }).click();
