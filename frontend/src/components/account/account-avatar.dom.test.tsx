@@ -9,6 +9,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "@/api/client";
 import type { components } from "@/api/generated/schema";
 import { userGrid } from "@/components/admin/admin-grids";
+import { PendingAddress } from "@/components/grid/pending-address";
+import type { CommandOffer } from "@/components/commands/offer";
+import { ContributorList } from "@/components/projects/settings-lists";
 import { CONTRIBUTOR_GRID } from "@/components/projects/settings-grids";
 import { AccountMenu } from "@/components/shell/account-menu";
 import { TaskTracker } from "@/components/tasks/task-tracker";
@@ -23,6 +26,8 @@ vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   useRouter: () => ({ refresh: vi.fn() }),
+  usePathname: () => "/projects/p/settings",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 type Me = components["schemas"]["UserSelf"];
@@ -101,6 +106,8 @@ describe("the avatar of an account", () => {
     expect(screen.getByText("CM")).toBeInTheDocument();
   });
 
+  // Non-regression (no requirement of its own): the avatar beside a name is decoration, so a
+  // reader of the screen hears the name once, not an image too.
   it("is hidden from the readers of the screen beside the name it stands next to", async () => {
     const { container } = render(<AccountAvatar holder={WITH_AVATAR} initials="CM" />);
     await waitFor(() => {
@@ -198,8 +205,51 @@ describe("the avatar in the list of the contributors", () => {
     expect(imageIn(shown)).toBeNull();
   });
 
+  // Non-regression (no requirement of its own, WF-ADM-0060 giving the label): an anonymised
+  // contributor has no name to draw initials from.
   it("shows no initials for an anonymised contributor, who has no name, but the neutral label", () => {
     cell({ ...CONTRIBUTOR, display_name: null });
     expect(screen.getByRole("cell")).toHaveTextContent(/^Compte anonymisé$/);
+  });
+});
+
+describe("the avatar in the draft of the contributors being edited", () => {
+  /** Open the dialog that edits the contributors, over a list whose first row is given. */
+  async function draft(first: Contributor) {
+    const whole = example("contributors") as { items: Contributor[]; lock_version: number };
+    const offer: CommandOffer = { is_available: true, missing_conditions: [] };
+    render(
+      inFrench(
+        <PendingAddress>
+          <ContributorList
+            contributors={[first]}
+            editing={{
+              project: "01926f3a-7c00-7000-8000-000000000001",
+              label: "Tour Horizon",
+              offer,
+              counter: whole.lock_version,
+              whole: { ...whole, items: [first] },
+              suggestions: [],
+              terminal: false,
+            }}
+          />
+        </PendingAddress>,
+      ),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Modifier les contributeurs" }));
+    return screen.getByRole("table", { name: "Contributeurs à enregistrer" });
+  }
+
+  it("shows the image of a contributor with an avatar before its name, by its version [US-4600] [WF-ADM-0080-A]", async () => {
+    const table = await draft({ ...CONTRIBUTOR, has_avatar: true, avatar_version: 4 });
+    await waitFor(() => {
+      expect(imageIn(table)).toHaveAttribute("src", `/users/${CONTRIBUTOR.user_id}/avatar?v=4`);
+    });
+  });
+
+  it("shows the initials of a contributor without an avatar before its name [WF-ADM-0080-A]", async () => {
+    const table = await draft(CONTRIBUTOR);
+    expect(within(table).getByText("CM")).toBeInTheDocument();
+    expect(imageIn(table)).toBeNull();
   });
 });

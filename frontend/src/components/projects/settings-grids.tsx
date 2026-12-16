@@ -303,7 +303,7 @@ export function subprojectGrid(editable = false): GridConfig<Subproject, Subproj
  * The name of the account of a contributor, after its avatar: its image, or the initials of its
  * name (WF-ADM-0080).
  */
-function ContributorName({ contributor }: { readonly contributor: Contributor }) {
+export function ContributorName({ contributor }: { readonly contributor: Contributor }) {
   const locale = useLocale();
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5">

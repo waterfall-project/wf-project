@@ -21,6 +21,11 @@ export function initials(account: NamedAccount, locale: string): string {
 /**
  * The initials of the name the API gives an account, its first name followed by its last name: the
  * first letter of its first and of its last word, in the case of the language; none without a name.
+ *
+ * It assumes `display_name` is written first name then last name, which the contract does not
+ * fix (it gives one string). So it can differ from {@link initials}, which has the two names
+ * apart: « Anne Marie Le Gall » (first name « Anne Marie », last name « Le Gall ») gives « AG »
+ * here and « AL » there. The contributors have no other name to draw from.
  */
 export function nameInitials(name: string | null, locale: string): string {
   const words =

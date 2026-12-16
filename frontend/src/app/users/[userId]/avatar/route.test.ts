@@ -111,7 +111,7 @@ describe("the avatar of an account, relayed", () => {
     expect(response.body).toBeNull();
   });
 
-  it("asks the image without a validator when the browser holds none", async () => {
+  it("asks the image without a validator when the browser holds none [US-4600]", async () => {
     const received = answering(
       () => new Response(new Blob([PNG]), { headers: { "content-type": "image/png" } }),
     );
@@ -119,7 +119,7 @@ describe("the avatar of an account, relayed", () => {
     expect(received[0]?.headers.has("if-none-match")).toBe(false);
   });
 
-  it("hands on no validator but the version of the avatar", async () => {
+  it("hands on no validator but the version of the avatar [US-4600]", async () => {
     answering(
       () =>
         new Response(new Blob([PNG]), {
@@ -172,12 +172,12 @@ describe("the avatar of an account, relayed", () => {
     },
   );
 
-  it("serves no avatar when the API is out of reach", async () => {
+  it("serves no avatar when the API is out of reach [US-4600]", async () => {
     server.client = unreachable();
     await expectAbsent(await ask());
   });
 
-  it("asks the API nothing for an address that names no account", async () => {
+  it("asks the API nothing for an address that names no account [US-4600]", async () => {
     const client = serve({});
     await expectAbsent(await ask(".."));
     expect(client.calls).toEqual([]);
