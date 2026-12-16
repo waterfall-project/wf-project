@@ -646,8 +646,8 @@ family = "délai de service / paths"
 issue = "#6174"
 job = '^service / paths(?: \(\d+/\d+\))?$'
 message = 'The operation was canceled\.'
-runs = [48626332752]
-frequency = "1 passage : 48626332752 (2026-12-10, file d'`epic/EP-42`, pr-6169, `service / paths (3/4)` annulé au délai de 25 minutes : 12 min de mise en place, 97 parcours sur 118 passés en 13 min, aucun en échec)"
+runs = [48626332752, 49855126895]
+frequency = "2 passages : 48626332752 (2026-12-10, file d'`epic/EP-42`, pr-6169, `service / paths (3/4)` annulé au délai de 25 minutes : 12 min de mise en place, 97 parcours sur 118 passés en 13 min, aucun en échec) ; 49855126895 (2026-12-16, file d'`epic/EP-36`, pr-6600, `service / paths (1/4)` annulé au délai de 25 minutes : 11 min de mise en place, 98 parcours sur 101 passés en 13 min, aucun en échec ; suivi par #6487)"
 cause = "hypothèse : sous la charge de la file, la mise en place du morceau (images, plateforme) prend près de la moitié du délai du job, et le morceau 3/4 ne finit plus ses parcours dans les 25 minutes (#6174)"
 
 # Famille A, à défaut des entrées ci-dessus : tout autre parcours de ces 17 passages qui crée son

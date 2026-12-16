@@ -1,75 +1,39 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import {
-  act,
-  createEvent,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { createEvent, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { NextIntlClientProvider } from "next-intl";
-import { useEffect, useReducer } from "react";
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { ApiClient } from "@/api/client";
-import { CATALOGUES } from "@/i18n/catalogues";
+import { held } from "@/test/fixtures";
 import {
-  example,
-  type FakeAnswers,
-  type FakeClient,
-  fakeClient,
-  held,
-  type Problem,
-} from "@/test/fixtures";
-import { browserOffline, browserOnline } from "@/test/offline";
+  card,
+  choose,
+  column,
+  columnsOfExample,
+  board,
+  labels,
+  openMenu,
+  PROGRESS,
+  REFUSED,
+  REMAINING,
+  STRUCTURE,
+  serve,
+  written,
+} from "@/test/kanban-kit";
+import { failing, router } from "@/test/kanban-state";
+import { browserOffline } from "@/test/offline";
 
-import { Kanban } from "./kanban";
-import { columnsOf, type KanbanColumns, type StartableTasks } from "./kanban-cards";
+import type { KanbanColumns } from "./kanban-cards";
 
-// The gestures of the cards: the cards are those the contract lists (`startable_tasks`), the
-// answers of the gestures its examples, and the fake back keeps nothing — it answers the example
-// whatever was sent, so that what a gesture sends is read in the calls it records, and what the
-// screen does with the answer in the card it shows.
-const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
-const router = vi.hoisted(() => ({ refresh: vi.fn() }));
-
-// A gesture whose server action rejects, the API out of reach as `fetch` rejects in the browser.
-const failing = vi.hoisted(() => ({ on: false }));
-
-// The readings anew of a write lost once sent, counted by mounts: one per write lost, made by the
-// board, not mounted by each of its cards (#3442).
-// A reading can be held, as Next holds it until the server answers: while it is, the readings
-// mounted say they last, and let go, they say what they read.
-const readAnew = vi.hoisted(() => ({
-  mounts: 0,
-  held: false,
-  watchers: new Set<() => void>(),
-}));
-
-vi.mock("@/components/commands/outcome-notice", async (original) => {
-  const actual = await original<typeof import("@/components/commands/outcome-notice")>();
-  return {
-    ...actual,
-    useReadAnew: (...asked: Parameters<typeof actual.useReadAnew>) => {
-      const [, wake] = useReducer((count: number) => count + 1, 0);
-      useEffect(() => {
-        readAnew.mounts += 1;
-        readAnew.watchers.add(wake);
-        return () => {
-          readAnew.watchers.delete(wake);
-        };
-      }, []);
-      const reading = actual.useReadAnew(...asked);
-      return reading || (readAnew.held && asked[0]?.kind === "unreachable");
-    },
-  };
+// The gestures of the cards (`@/test/kanban-kit`). The readings anew of a write lost are in
+// `kanban-read-anew.dom.test.tsx`.
+vi.mock("@/api/server", async () => {
+  const { server } = await import("@/test/kanban-state");
+  return { serverClient: () => server.client };
 });
-vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
 vi.mock("@/api/actions/nodes", async (original) => {
   const actual = await original<typeof import("@/api/actions/nodes")>();
+  const { failing } = await import("@/test/kanban-state");
   return {
     ...actual,
     setTaskProgress: (...asked: Parameters<typeof actual.setTaskProgress>) =>
@@ -78,105 +42,15 @@ vi.mock("@/api/actions/nodes", async (original) => {
         : actual.setTaskProgress(...asked),
   };
 });
-vi.mock("next/navigation", async (original) => ({
-  ...(await original<typeof import("next/navigation")>()),
-  useRouter: () => router,
-  usePathname: () => "/projects/p/revisions/r/kanban",
-  useSearchParams: () => new URLSearchParams(),
-}));
-
-const PROGRESS =
-  "PUT /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes/{node_id}/progress" as const;
-const STRUCTURE = {
-  project_id: "01926f3a-7c00-7000-8000-000000000001",
-  revision_id: "01926f3a-7c00-7000-8000-000000000102",
-  structure_id: "01926f3a-7c00-7000-8000-000000000201",
-};
-const REMAINING = `/projects/${STRUCTURE.project_id}/revisions/${STRUCTURE.revision_id}/remaining`;
-const REFUSED = {
-  problem: example("task_reopen_not_started_refused") as Problem & { status: 409 },
-};
-
-/** The first cards of each column of an example, enough for every gesture, few enough for speed. */
-function columnsOfExample(name: string): KanbanColumns {
-  const all = columnsOf(example(name) as StartableTasks);
+vi.mock("next/navigation", async (original) => {
+  const { router } = await import("@/test/kanban-state");
   return {
-    not_started: all.not_started.slice(0, 4),
-    started: all.started.slice(0, 4),
-    completed: all.completed.slice(0, 4),
+    ...(await original<typeof import("next/navigation")>()),
+    useRouter: () => router,
+    usePathname: () => "/projects/p/revisions/r/kanban",
+    useSearchParams: () => new URLSearchParams(),
   };
-}
-
-/** Serve the fake back, the calls of the progress held until `hold` settles when it is given. */
-function serve(answers: FakeAnswers, hold?: Promise<unknown>): FakeClient {
-  const client = fakeClient(answers, { hold: (route) => (route === PROGRESS ? hold : undefined) });
-  server.client = client;
-  return client;
-}
-
-/** Render the Kanban in French, as the shell hands its texts to a screen. */
-function board(columns: KanbanColumns = columnsOfExample("startable_tasks")) {
-  const tree = (shown: KanbanColumns) => (
-    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
-      <Kanban
-        columns={shown}
-        structure={STRUCTURE}
-        remaining={REMAINING}
-        filters={{ text: "", ready: false }}
-      />
-    </NextIntlClientProvider>
-  );
-  const rendered = render(tree(columns));
-  return {
-    ...rendered,
-    again: (shown: KanbanColumns) => {
-      rendered.rerender(tree(shown));
-    },
-  };
-}
-
-/** A column of the Kanban, by its title. */
-function column(name: string): HTMLElement {
-  return screen.getByRole("region", { name });
-}
-
-/** The card of a task, by its label, wherever it is. */
-function card(label: string): HTMLElement {
-  const found = screen.getByText(label, { selector: "span" }).closest("li");
-  if (found === null) {
-    throw new Error(`no card for ${label}`);
-  }
-  return found;
-}
-
-/** The names of the cards of a column, in order. */
-function labels(name: string): string[] {
-  return within(column(name))
-    .queryAllByRole("listitem")
-    .map((each) => within(each).getByText(/./, { selector: "span.font-medium" }).textContent);
-}
-
-/** Choose a card by a click, and open the menu of its gestures. */
-async function openMenu(label: string) {
-  const user = userEvent.setup();
-  await user.click(card(label));
-  await user.click(
-    within(card(label)).getByRole("button", { name: `Gestes de la tâche ${label}` }),
-  );
-  return user;
-}
-
-/** Make a gesture of the menu of a card. */
-async function choose(label: string, gesture: string | RegExp) {
-  const user = await openMenu(label);
-  await user.click(await screen.findByRole("menuitem", { name: gesture }));
-  return user;
-}
-
-/** The body of the gestures the fake back received. */
-function written(client: FakeClient): unknown[] {
-  return client.calls.filter((call) => call.route === PROGRESS).map((call) => call.body);
-}
+});
 
 /** What a drag carries, as far as the Kanban reads and writes it. */
 function dataTransfer() {
@@ -769,64 +643,6 @@ describe("the gestures of the cards of the Kanban", () => {
     await choose("Études de détail", "Rouvrir");
     await within(card("Études de détail")).findByRole("alert");
     expect(router.refresh).toHaveBeenCalledTimes(1);
-  });
-
-  it("mounts the reading anew of a write lost once sent once for the board, not in each card, and reads the tasks anew once per write lost, (US-2240)", async () => {
-    onTestFinished(browserOnline());
-    failing.on = true;
-    serve({});
-    const columns = columnsOfExample("startable_tasks");
-    const cards = Object.values(columns).flat().length;
-    const { again } = board(columns);
-    expect(cards).toBeGreaterThan(3);
-    // No reading mounted while nothing is lost, whatever the number of cards or of renders.
-    readAnew.mounts = 0;
-    again(columns);
-    expect(readAnew.mounts).toBe(0);
-
-    await choose("Études de détail", "Rouvrir");
-    expect(await within(card("Études de détail")).findByRole("alert")).toHaveTextContent(
-      "a pu aboutir",
-    );
-    expect(router.refresh).toHaveBeenCalledTimes(1);
-    // One reading mounted for the write lost, not one per card.
-    expect(readAnew.mounts).toBe(1);
-
-    // Another write lost, on another card: the tasks are read anew once more, not twice.
-    await choose("Réception usine", /^Terminer/);
-    await userEvent.click(
-      within(card("Réception usine")).getByRole("button", { name: "Terminer" }),
-    );
-    await expect.poll(() => router.refresh).toHaveBeenCalledTimes(2);
-    expect(readAnew.mounts).toBe(2);
-    await within(card("Réception usine")).findByRole("alert");
-    await expect.poll(() => screen.queryByText(/Relecture de l’écran/)).toBeNull();
-  });
-
-  it("keeps the card of a write lost waiting for its own reading when another write is lost or refused meanwhile (US-2240)", async () => {
-    onTestFinished(browserOnline());
-    readAnew.held = true;
-    onTestFinished(() => {
-      readAnew.held = false;
-    });
-    failing.on = true;
-    serve({});
-    board();
-    await choose("Études de détail", "Rouvrir");
-    await within(card("Études de détail")).findByRole("alert");
-    expect(card("Études de détail")).toHaveAttribute("draggable", "false");
-    // Another write lost, on another card, while the first reading is held: the first waits on.
-    await choose("Réception des études", "Rouvrir");
-    await within(card("Réception des études")).findByRole("alert");
-    expect(card("Études de détail")).toHaveAttribute("draggable", "false");
-    await act(async () => {
-      readAnew.held = false;
-      for (const wake of readAnew.watchers) wake();
-      await Promise.resolve();
-    });
-    await waitFor(() => {
-      expect(card("Études de détail")).toHaveAttribute("draggable", "true");
-    });
   });
 
   it("reads the tasks anew when the API refuses a gesture for a version past, and tells it on the card [WF-IHM-0090-A]", async () => {

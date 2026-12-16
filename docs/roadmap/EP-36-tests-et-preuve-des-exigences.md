@@ -888,7 +888,7 @@ deux langues.
 
 ## US-3400 — Le test des relectures du Kanban ne dépend plus de la charge du poste, et éprouve le refus que son titre promet
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — tests du front
 - **opérations** : aucune en propre
 - **issue** : #4599
@@ -915,8 +915,9 @@ chaîne d'un lot qui ne touche pas le Kanban (#4000, trois occurrences du 2026-1
 correction est le modèle. Les deux constats touchent le même fichier : un seul lot. Relu au
 recadrage du 2026-12-12 : la cause est écrite dans #4000 depuis le 2026-11-22 — une `act` synchrone
 fermée avec du travail encore dans sa file —, deux attentes sont déjà dans `main` (e054413ad,
-d2a2acea0), et le correctif de la branche `fix/4000-kanban-yield` n'a pas été poussé : le lot le
-refait. Aucune occurrence relevée depuis le 2026-11-22 ; le critère des cinquante passages reste.
+d2a2acea0), et le correctif (`frontend/src/test/render-without-yield.ts`, de7cd52d7) est entré
+par US-2650/L2 dans `main` et cette branche : le lot ne le refait pas. Aucune occurrence relevée
+depuis le 2026-11-22 ; le critère des cinquante passages reste.
 Le fichier compte 999 lignes : la relecture en sort avant tout ajout.
 
 ---
