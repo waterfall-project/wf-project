@@ -24,7 +24,10 @@ Each example of the listing is a test case of the core (WF-QUA-0020): a test of 
 (``backend/tests/examples``) cites its key, or it is declared out of the harness
 (``OUT_OF_HARNESS``), with its reason and the EPIC that proves it otherwise, because it is no
 calculation of the core — exploitation, observability, front. An example neither cited nor
-declared fails the check, and so does one both cited and declared (US-4730).
+declared fails the check, and so does one both cited and declared (US-4730). An example of the
+core that only the base computes today waits for its test in ``PENDING``, which names the lot
+that gives it, and which only shrinks: no key ``FROZEN_PENDING`` does not hold, none cited by a
+test, none out of the harness.
 """
 
 import argparse
@@ -209,6 +212,181 @@ An example that is a calculation of the core never enters it: it receives its te
 """
 
 
+@dataclass(frozen=True, slots=True)
+class Pending:
+    """An example of the core waiting for its test of the harness: why, and the lot that gives it.
+
+    No exemption: the example is a calculation of the core, which only the base computes today; the
+    lot named extracts it pure and gives it its test, then takes it out of the list (US-4730).
+    """
+
+    key: str
+    reason: str
+    lot: str
+
+
+_L2 = "US-4730/L2"
+_IN_SQL = "in SQL alone"
+_SQL = f"computed {_IN_SQL}"
+_MERGE = f"the merge of a differential writes its lines, {_SQL} (core/revisions)"
+_OCCURRENCE = f"the occurrence of a risk writes its lines into the main structure, {_SQL}"
+_OWN_ESTIMATE = (
+    f"the severity of an own estimate is the gap of its totals and its base's, {_SQL} "
+    "(estimate.severities, own_estimate_gap)"
+)
+_ACTIVITY_RATE = (
+    f"the rate an activity resolves, its own else the default one, is chosen {_IN_SQL} "
+    "(cost_settings, resolved_rates)"
+)
+_OCCURRED_LINES = (
+    f"the re-estimated amount of the lines an occurred risk added is read {_IN_SQL} "
+    "(risks.reading, occurred_amounts)"
+)
+
+PENDING: tuple[Pending, ...] = (
+    Pending("WF-CRE-0020-A#8ccc97711b47", f"the reimport imputes the lines, {_SQL}", _L2),
+    Pending(
+        "WF-IND-0090-A#b198d7334a38",
+        "the mark of a forecast date overdue is not drawn yet: EP-44 draws it (US-4690)",
+        _L2,
+    ),
+    Pending(
+        "WF-IND-0100-A#c0554918c80b",
+        f"a designation corrected is left out of the references in force {_IN_SQL} "
+        "(revisions, reference_history)",
+        _L2,
+    ),
+    Pending(
+        "WF-IND-0130-A#d635bdef585d",
+        "the indices by month-end are not served yet: EP-44 draws them (US-4700)",
+        _L2,
+    ),
+    Pending("WF-PLA-0170-A#f074a9bf18fa", _MERGE, _L2),
+    Pending(
+        "WF-PRJ-0090-A#16d1304bee60",
+        "the estimate and the indicators of a project, which no probability enters, are read "
+        "from the base",
+        _L2,
+    ),
+    Pending("WF-PRJ-0100-A#2d53b9a4f262", _ACTIVITY_RATE, _L2),
+    Pending(
+        "WF-PRJ-0100-A#965a4dbdbbcf",
+        f"the own estimate of a risk and an amendment are priced {_IN_SQL}",
+        _L2,
+    ),
+    Pending("WF-RAE-0010-A#ad832f038c00", _MERGE, _L2),
+    Pending(
+        "WF-REF-0100-A#91525288dcb7",
+        f"the hours a month of a role are {_SQL} (resource_settings, _monthly_hours)",
+        _L2,
+    ),
+    Pending("WF-REF-0210-A#496c02d9857b", _ACTIVITY_RATE, _L2),
+    Pending("WF-REF-0210-A#7eb317379cc7", _ACTIVITY_RATE, _L2),
+    Pending(
+        "WF-REV-0040-A#33816107e968",
+        f"the designation of a reference is judged and written {_IN_SQL} (core/revisions)",
+        _L2,
+    ),
+    Pending("WF-REV-0050-A#1779578395bf", _MERGE, _L2),
+    Pending("WF-REV-0050-A#96932a83414d", _MERGE, _L2),
+    Pending(
+        "WF-RIS-0010-A#43948c17123a",
+        f"the subproject of a provision line is written {_IN_SQL} (core/risks)",
+        _L2,
+    ),
+    Pending(
+        "WF-RIS-0010-A#69846466edd4",
+        f"the copy of a revision keeps the severity of an occurred risk {_IN_SQL} (core/risks)",
+        _L2,
+    ),
+    Pending(
+        "WF-RIS-0010-A#bd03f92aacb4",
+        f"the deletion of a task moves its provision line {_IN_SQL} (core/risks)",
+        _L2,
+    ),
+    Pending(
+        "WF-RIS-0030-A#e3d0deb23d6b",
+        f"the own estimate is compared with its base {_IN_SQL} (core/risks)",
+        _L2,
+    ),
+    Pending("WF-RIS-0050-A#805fb12808c2", _OWN_ESTIMATE, _L2),
+    Pending("WF-RIS-0050-A#8bab623f59d2", _OCCURRED_LINES, _L2),
+    Pending("WF-RIS-0050-A#a69535a39dd6", _OCCURRED_LINES, _L2),
+    Pending(
+        "WF-RIS-0050-A#ba9e53e8bcb3",
+        f"the reserve is the share the designation writes for each risk, {_SQL} (risks.sharing)",
+        _L2,
+    ),
+    Pending(
+        "WF-RIS-0050-A#f3002ed87630",
+        f"the reserve and the reference budget after an amendment are written by the merge, {_SQL}",
+        _L2,
+    ),
+    Pending("WF-RIS-0060-A#1640209a578f", _OCCURRENCE, _L2),
+    Pending("WF-RIS-0060-A#474d7bce167a", _OCCURRENCE, _L2),
+    Pending("WF-RIS-0060-A#700192196e52", _OCCURRENCE, _L2),
+    Pending("WF-RIS-0060-A#9bb09779ea42", _OCCURRENCE, _L2),
+    Pending(
+        "WF-RIS-0070-A#812c8f07b789",
+        f"the update of an own estimate is written {_IN_SQL} (core/risks)",
+        _L2,
+    ),
+    Pending("WF-RIS-0080-A#3a9a16157bae", _OWN_ESTIMATE, _L2),
+    Pending("WF-RIS-0080-A#a89181f35d17", _OWN_ESTIMATE, _L2),
+    Pending("WF-RIS-0080-A#b9862643d55d", _OWN_ESTIMATE, _L2),
+    Pending("WF-RIS-0080-A#bf900fdf50f0", _OWN_ESTIMATE, _L2),
+    Pending("WF-RIS-0080-A#f6d9bb91f45c", _OWN_ESTIMATE, _L2),
+)
+"""The examples of the core that wait for their test, each naming the lot that gives it (US-4730).
+
+Not a list out of the harness: these are calculations of the core, and the list only shrinks. It
+may hold no key that ``FROZEN_PENDING`` does not, and US-4730/L2 empties it, then removes it.
+"""
+
+FROZEN_PENDING: frozenset[str] = frozenset(
+    {
+        "WF-CRE-0020-A#8ccc97711b47",
+        "WF-IND-0090-A#b198d7334a38",
+        "WF-IND-0100-A#c0554918c80b",
+        "WF-IND-0130-A#d635bdef585d",
+        "WF-PLA-0170-A#f074a9bf18fa",
+        "WF-PRJ-0090-A#16d1304bee60",
+        "WF-PRJ-0100-A#2d53b9a4f262",
+        "WF-PRJ-0100-A#965a4dbdbbcf",
+        "WF-RAE-0010-A#ad832f038c00",
+        "WF-REF-0100-A#91525288dcb7",
+        "WF-REF-0210-A#496c02d9857b",
+        "WF-REF-0210-A#7eb317379cc7",
+        "WF-REV-0040-A#33816107e968",
+        "WF-REV-0050-A#1779578395bf",
+        "WF-REV-0050-A#96932a83414d",
+        "WF-RIS-0010-A#43948c17123a",
+        "WF-RIS-0010-A#69846466edd4",
+        "WF-RIS-0010-A#bd03f92aacb4",
+        "WF-RIS-0030-A#e3d0deb23d6b",
+        "WF-RIS-0050-A#805fb12808c2",
+        "WF-RIS-0050-A#8bab623f59d2",
+        "WF-RIS-0050-A#a69535a39dd6",
+        "WF-RIS-0050-A#ba9e53e8bcb3",
+        "WF-RIS-0050-A#f3002ed87630",
+        "WF-RIS-0060-A#1640209a578f",
+        "WF-RIS-0060-A#474d7bce167a",
+        "WF-RIS-0060-A#700192196e52",
+        "WF-RIS-0060-A#9bb09779ea42",
+        "WF-RIS-0070-A#812c8f07b789",
+        "WF-RIS-0080-A#3a9a16157bae",
+        "WF-RIS-0080-A#a89181f35d17",
+        "WF-RIS-0080-A#b9862643d55d",
+        "WF-RIS-0080-A#bf900fdf50f0",
+        "WF-RIS-0080-A#f6d9bb91f45c",
+    }
+)
+"""The keys the pending list held when US-4730/L1 froze it: it never grows beyond them.
+
+Never added to: an example of the core without its test receives it, it does not wait here.
+"""
+
+
 def harness_citations(harness: Path = HARNESS) -> dict[str, list[str]]:
     """Return, for each key a test of the harness cites, the tests that cite it."""
     found: dict[str, list[str]] = {}
@@ -223,13 +401,19 @@ def check_tests(
     found: list[Example],
     cited_by: dict[str, list[str]],
     declared: tuple[OutOfHarness, ...] = OUT_OF_HARNESS,
+    pending: tuple[Pending, ...] = PENDING,
+    frozen: frozenset[str] = FROZEN_PENDING,
 ) -> list[str]:
     """Return the problems of the harness: an example neither tested nor declared, or both.
 
-    A declaration of a key no sentence has any more, or of one key twice, is one too.
+    A declaration of a key no sentence has any more, or of one key twice, is one too. An example
+    pending (``PENDING``) is tolerated while it has no test, and only if the frozen list held it:
+    one that has its test now, that is also out of the harness, or that the list did not hold, is
+    a problem — the list only shrinks.
     """
     keys = {example.key for example in found}
     out = [each.key for each in declared]
+    waiting = [each.key for each in pending]
     twice = sorted(key for key, count in Counter(out).items() if count > 1)
     problems = [f"{key}: declared out of the harness twice" for key in twice]
     problems.extend(
@@ -237,9 +421,10 @@ def check_tests(
         for key in out
         if key not in keys
     )
+    problems.extend(_pending_problems(pending, keys, cited_by, out, frozen))
     for example in found:
         tests = cited_by.get(example.key, [])
-        if not tests and example.key not in out:
+        if not tests and example.key not in out and example.key not in waiting:
             problems.append(
                 f"{example.key}: no test of the harness cites it, nor is it declared out of it"
             )
@@ -247,6 +432,35 @@ def check_tests(
             problems.append(
                 f"{example.key}: cited by {', '.join(tests)}, and declared out of the harness"
             )
+    return problems
+
+
+def _pending_problems(
+    pending: tuple[Pending, ...],
+    keys: set[str],
+    cited_by: dict[str, list[str]],
+    out: list[str],
+    frozen: frozenset[str],
+) -> list[str]:
+    """Return the problems of the pending list: it grows, it is stale, or it lingers."""
+    counts = Counter(each.key for each in pending)
+    twice = sorted(key for key, count in counts.items() if count > 1)
+    problems = [f"{key}: pending twice" for key in twice]
+    for each in pending:
+        tests = cited_by.get(each.key, [])
+        if each.key not in frozen:
+            problems.append(
+                f"{each.key}: pending, but not in the list US-4730/L1 froze: an example of the "
+                "core receives its test, the list never grows"
+            )
+        if each.key not in keys:
+            problems.append(f"{each.key}: pending, but no sentence of the document any more")
+        if tests:
+            problems.append(
+                f"{each.key}: cited by {', '.join(tests)}: take it out of the pending list"
+            )
+        if each.key in out:
+            problems.append(f"{each.key}: pending, and declared out of the harness")
     return problems
 
 
@@ -284,9 +498,13 @@ def main(arguments: list[str]) -> int:
         print(problem, file=sys.stderr)
     covered = {key for keys in fixtures.values() for key in keys}
     out = {each.key for each in OUT_OF_HARNESS}
-    uncovered = [example for example in found if example.key not in covered | out]
+    waiting = {each.key for each in PENDING}
+    uncovered = [example for example in found if example.key not in covered | out | waiting]
     within = sum(example.key in covered for example in found)
-    print(f"{len(found)} numeric examples, {within} cited by a fixture, {len(out)} out of harness")
+    print(
+        f"{len(found)} numeric examples, {within} cited by a fixture, {len(out)} out of harness, "
+        f"{len(waiting)} pending"
+    )
     for example in uncovered:
         print(f"  not covered  {example.key}  {example.sentence[:70]}")
     return 1 if problems else 0

@@ -30,7 +30,7 @@ from waterfall.core.risks.sharing import reserve_of
 from waterfall.core.risks.tables import RiskEvaluation
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterable, Mapping
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -51,21 +51,36 @@ def coverage_of(session: Session, project_id: UUID, revision_id: UUID) -> Covera
             RiskEvaluation.state.in_((IDENTIFIED, OCCURRED)),
         )
     ).all()
+    by_risk: Mapping[UUID, Decimal] = {}
+    if any(each.state == OCCURRED for each in evaluations):
+        by_risk = occurred_amounts(session, project_id, revision_id)
+    return coverage_from(reserve, evaluations, by_risk)
+
+
+def coverage_from(
+    reserve: Decimal, evaluations: Iterable[RiskEvaluation], reestimated: Mapping[UUID, Decimal]
+) -> Coverage:
+    """Give the coverage of the risks of a revision from its reserve and the evaluations read.
+
+    Pure: the provisions left are those of the identified risks, the cost of the occurred is the
+    sum of their costs at occurrence, signed, and the variance is the reserve less the two
+    (WF-RIS-0050); ``reestimated`` the re-estimated amount of the lines each occurred risk added,
+    by risk. A dismissed risk counts nowhere. The numeric examples of WF-RIS-0050 replay it
+    (US-4730).
+    """
+    held = list(evaluations)
     remaining = sum(
         (
             provision_of(recorded_severity(each), each.probability)
-            for each in evaluations
+            for each in held
             if each.state == IDENTIFIED
         ),
         NOUGHT,
     )
-    occurred = [each for each in evaluations if each.state == OCCURRED]
+    occurred = [each for each in held if each.state == OCCURRED]
     cost = sum((each.occurrence_cost or NOUGHT for each in occurred), NOUGHT)
-    reestimated = NOUGHT
-    if occurred:
-        by_risk = occurred_amounts(session, project_id, revision_id)
-        reestimated = sum((by_risk.get(each.risk_id, NOUGHT) for each in occurred), NOUGHT)
-    return Coverage(reserve, remaining, cost, reestimated, reserve - (remaining + cost))
+    added = sum((reestimated.get(each.risk_id, NOUGHT) for each in occurred), NOUGHT)
+    return Coverage(reserve, remaining, cost, added, reserve - (remaining + cost))
 
 
 def conserved_coverage(

@@ -75,6 +75,11 @@ from waterfall.core.estimate.comparing import (
     compared_places as compared_places,
 )
 
+# ``comparing`` (US-4730/L1): the totals of the base of a comparison and their difference, pure.
+from waterfall.core.estimate.comparing import (
+    compared_totals as compared_totals,
+)
+
 # ``calendars`` (US-1490/L1; US-1500): the calendars of the roles, which a change must not idle.
 # ``entries`` (US-1490/L3): what a write sends of a line.
 from waterfall.core.estimate.entries import (
@@ -234,6 +239,9 @@ from waterfall.core.estimate.interface.indicator_lines import (
 )
 from waterfall.core.estimate.interface.indicator_lines import (
     lines_stamp as lines_stamp,
+)
+from waterfall.core.estimate.interface.indicator_lines import (
+    payment_delay_of as payment_delay_of,
 )
 from waterfall.core.estimate.interface.indicator_lines import (
     planned_value_at as planned_value_at,
@@ -614,6 +622,12 @@ from waterfall.core.estimate.uniting import (
 )
 from waterfall.core.estimate.uniting import (
     UnitedNode as UnitedNode,
+)
+
+# ``uniting`` (US-4730/L1): the union of two structures, pure, which the totals of a comparison
+# count.
+from waterfall.core.estimate.uniting import (
+    unite as unite,
 )
 
 # ``workloading`` (US-1520; US-2040/L2): what a plan of workload is asked and gives, and its detail.

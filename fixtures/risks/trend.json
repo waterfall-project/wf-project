@@ -1,0 +1,11 @@
+{
+  "summary": "Un risque identifié dont le produit de la gravité par la probabilité est passé de 60 à 75 depuis la révision marquée précédente est en hausse ; de 60 à 45, en baisse ; resté à 60, stable (WF-RIS-0040).",
+  "examples": ["WF-RIS-0040-A#8b79aae81ee1"],
+  "before": "60",
+  "probability": "0.30",
+  "now": [
+    {"severity": "250", "product": "75", "trend": "up"},
+    {"severity": "150", "product": "45", "trend": "down"},
+    {"severity": "200", "product": "60", "trend": "stable"}
+  ]
+}

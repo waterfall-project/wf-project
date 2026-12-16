@@ -1,0 +1,11 @@
+{
+  "summary": "Un projet de 1 000 portant un risque de gravité 400 à 10 %, de provision 40 : le reste à engager compte cette provision une fois, 1 040 et non 1 080 ; écarter ce risque le ramène à 1 000 ; en identifier un nouveau, de gravité 100 à 30 %, l'augmente de sa provision, 30 (WF-RAE-0010).",
+  "examples": ["WF-RAE-0010-A#1dfcd306dada", "WF-RAE-0010-A#2930c2668aa3"],
+  "lines": ["600.00", "400.00"],
+  "risk": {"severity": "400.00", "probability": "0.10", "provision": "40.00"},
+  "remaining_with_risk": "1040.00",
+  "counted_twice": "1080.00",
+  "remaining_dismissed": "1000.00",
+  "new_risk": {"severity": "100.00", "probability": "0.30", "provision": "30.00"},
+  "remaining_with_new_risk": "1030.00"
+}

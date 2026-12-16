@@ -52,13 +52,18 @@ def _midnight(day: date) -> datetime:
     return datetime.combine(day, time.min, tzinfo=UTC)
 
 
-def _milestone(
+def milestone_points(
     task: IndicatorTask,
     kept: list[tuple[UUID, datetime]],
     forecasts: Mapping[UUID, Mapping[UUID, date]],
     at: datetime,
 ) -> dict[str, Any]:
-    """Draw a milestone: a point by marking that holds it, then its completion or the day."""
+    """Draw a milestone: a point by marking that holds it, then its completion or the day.
+
+    Pure: ``kept`` the revisions that kept the indicators, by their marking, earliest first;
+    ``forecasts`` the finish of each milestone in each, by lineage; ``at`` the instant of the
+    computation. The numeric examples of WF-IND-0090 replay it without the database (US-4730).
+    """
     done = task.completed_on if task.progress == COMPLETED else None
     points: list[dict[str, str]] = []
     for revision_id, marked_at in kept:
@@ -94,5 +99,5 @@ def milestone_tracking(session: Session, project_id: UUID, at: datetime) -> Docu
     )
     return {
         "context": context_document(reading.context),
-        "milestones": [_milestone(each, kept, forecasts, at) for each in tasks],
+        "milestones": [milestone_points(each, kept, forecasts, at) for each in tasks],
     }

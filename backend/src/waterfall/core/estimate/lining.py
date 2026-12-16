@@ -5,7 +5,8 @@
 What ``interface.indicator_lines`` offers is read here, so that the estimate reads it without
 importing its own interface (#3591): ``lines_for_indicators`` gives each line of the main structure
 of a revision, the provisions left out unless asked for (``provisions=True``), on the task that
-bears it; ``planned_value_at`` the planned value of lines at the end of a day.
+bears it; ``planned_value_at`` the planned value of lines at the end of a day; ``payment_delay_of``
+the delay a line is spread with, none for a provision line.
 """
 
 from dataclasses import dataclass
@@ -60,6 +61,15 @@ class LinesStamp:
     updated_at: datetime | None
 
 
+def payment_delay_of(entered: int, *, is_provision: bool) -> int:
+    """Give the payment delay a line is spread with: the one entered, none for a provision line.
+
+    A provision line stays at its task's date, as the projection and the cash-out count it
+    (WF-IND-0100-A, US-2630/L1).
+    """
+    return 0 if is_provision else entered
+
+
 def lines_for_indicators(
     session: Session,
     project_id: UUID,
@@ -112,7 +122,9 @@ def lines_for_indicators(
                     subproject_id=row.subproject_id,
                     budgeted_amount=budgeted_of(row),
                     reestimated_amount=row.reestimated_amount,
-                    payment_delay_days=0 if is_provision else row.payment_delay_days,
+                    payment_delay_days=payment_delay_of(
+                        row.payment_delay_days, is_provision=is_provision
+                    ),
                     placement=Placement(week, task.start, task.finish),
                     is_provision=is_provision,
                 )

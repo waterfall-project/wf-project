@@ -158,25 +158,25 @@ def test_the_harness_cites_the_keys_its_tests_name(
 
 
 def test_an_example_neither_tested_nor_declared_out_of_the_harness_is_a_problem() -> None:
-    assert examples.check_tests([SENTENCE], {}, ()) == [
+    assert examples.check_tests([SENTENCE], {}, (), ()) == [
         f"{SENTENCE.key}: no test of the harness cites it, nor is it declared out of it"
     ]
 
 
 def test_an_example_tested_or_declared_out_of_the_harness_is_no_problem() -> None:
-    assert examples.check_tests([SENTENCE], {SENTENCE.key: ["test_value.py"]}, ()) == []
-    assert examples.check_tests([SENTENCE], {}, (OUT,)) == []
+    assert examples.check_tests([SENTENCE], {SENTENCE.key: ["test_value.py"]}, (), ()) == []
+    assert examples.check_tests([SENTENCE], {}, (OUT,), ()) == []
 
 
 def test_an_example_both_tested_and_declared_out_of_the_harness_is_a_problem() -> None:
-    assert examples.check_tests([SENTENCE], {SENTENCE.key: ["test_value.py"]}, (OUT,)) == [
+    assert examples.check_tests([SENTENCE], {SENTENCE.key: ["test_value.py"]}, (OUT,), ()) == [
         f"{SENTENCE.key}: cited by test_value.py, and declared out of the harness"
     ]
 
 
 def test_a_declaration_of_a_sentence_gone_or_made_twice_is_a_problem() -> None:
     gone = examples.OutOfHarness("WF-PTF-0020-A#000000000000", "front: gone", "EP-11")
-    assert examples.check_tests([SENTENCE], {}, (OUT, OUT, gone)) == [
+    assert examples.check_tests([SENTENCE], {}, (OUT, OUT, gone), ()) == [
         f"{SENTENCE.key}: declared out of the harness twice",
         f"{gone.key}: declared out of the harness, but no sentence of the document any more",
     ]
@@ -191,3 +191,54 @@ def test_each_example_out_of_the_harness_is_no_calculation_and_names_the_epic_th
         assert kind in {"exploitation", "observability", "front"}, each.key
         assert reason, each.key
         assert re.fullmatch(r"EP-\d{2}", each.epic), each.key
+
+
+WAITING = examples.Pending(SENTENCE.key, "computed in SQL alone", "US-4730/L2")
+FROZEN = frozenset({SENTENCE.key})
+
+
+def test_an_example_pending_without_a_test_is_no_problem_while_the_frozen_list_holds_it() -> None:
+    assert examples.check_tests([SENTENCE], {}, (), (WAITING,), FROZEN) == []
+
+
+def test_a_pending_example_the_frozen_list_does_not_hold_is_a_problem_the_list_never_grows() -> (
+    None
+):
+    assert examples.check_tests([SENTENCE], {}, (), (WAITING,), frozenset()) == [
+        (
+            f"{SENTENCE.key}: pending, but not in the list US-4730/L1 froze: an example of the "
+            "core receives its test, the list never grows"
+        )
+    ]
+
+
+def test_a_pending_example_that_has_its_test_now_is_a_problem() -> None:
+    assert examples.check_tests(
+        [SENTENCE], {SENTENCE.key: ["test_value.py"]}, (), (WAITING,), FROZEN
+    ) == [f"{SENTENCE.key}: cited by test_value.py: take it out of the pending list"]
+
+
+def test_a_pending_example_also_out_of_the_harness_is_a_problem() -> None:
+    assert examples.check_tests([SENTENCE], {}, (OUT,), (WAITING,), FROZEN) == [
+        f"{SENTENCE.key}: pending, and declared out of the harness"
+    ]
+
+
+def test_a_pending_example_gone_from_the_document_or_pending_twice_is_a_problem() -> None:
+    gone = examples.Pending("WF-PTF-0020-A#000000000000", "computed in SQL alone", "US-4730/L2")
+    frozen = FROZEN | {gone.key}
+    assert examples.check_tests([SENTENCE], {}, (), (WAITING, WAITING, gone), frozen) == [
+        f"{SENTENCE.key}: pending twice",
+        f"{gone.key}: pending, but no sentence of the document any more",
+    ]
+
+
+def test_the_pending_list_is_within_the_frozen_one_and_each_entry_names_us_4730_l2() -> None:
+    # The list « en attente » of US-4730/L1: the calculations of the core that L2 extracts pure.
+    keys = [each.key for each in examples.PENDING]
+    assert set(keys) <= examples.FROZEN_PENDING
+    assert len(keys) == len(set(keys))
+    for each in examples.PENDING:
+        assert each.lot == "US-4730/L2", each.key
+        assert each.reason, each.key
+    assert not set(keys) & {each.key for each in examples.OUT_OF_HARNESS}

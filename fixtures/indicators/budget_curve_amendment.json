@@ -1,0 +1,17 @@
+{
+  "summary": "Une référence de 1 000, deux tâches de 500 en janvier et en février 2027, et un avenant fusionné le 15 février qui porte la seconde à 700 et le budget à 1 200 : la courbe du budget présente au point de février une marche de 200, l'écart des deux cumulés à cette date, 1 200 moins 1 000, et atteint 1 200 à la fin de la nouvelle référence (WF-IND-0100).",
+  "examples": ["WF-IND-0100-A#a494a6a86a06"],
+  "day": "2027-03-10",
+  "first_marked_on": "2026-12-01",
+  "amendment_merged_on": "2027-02-15",
+  "tasks": [
+    {"start": "2027-01-04", "finish": "2027-01-29", "before": "500.00", "after": "500.00"},
+    {"start": "2027-02-01", "finish": "2027-02-26", "before": "500.00", "after": "700.00"}
+  ],
+  "reference_budget": [
+    {"date": "2026-12-31", "amount": "0.00"},
+    {"date": "2027-01-31", "amount": "500.00"},
+    {"date": "2027-02-28", "amount": "1200.00"}
+  ],
+  "steps": [{"date": "2027-02-28", "amount": "200.00", "cause": "amendment"}]
+}

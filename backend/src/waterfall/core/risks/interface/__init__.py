@@ -40,6 +40,9 @@ from waterfall.core.revisions.interface import (
     register_own_estimate_counted,
 )
 from waterfall.core.risks.commands import state_named as state_named
+
+# ``covering`` (US-4730/L1): the arithmetic of the coverage, pure, which the examples replay.
+from waterfall.core.risks.covering import coverage_from as coverage_from
 from waterfall.core.risks.designations import marked_designations, undesignate
 from waterfall.core.risks.following import (
     close_evaluations,
