@@ -4059,10 +4059,10 @@ The chain is made of GitHub Actions workflows (`.github/workflows/`):
   `service.yml` plays the paths against the real service, at the full tier only
   (`make check-service`, that is `make e2e-service`, on the build of the front that the paths of
   `e2e.yml` share): the `service` family wakes on the front, the back, the contract and the files of
-  the platform. They play in four parts (US-1910), each on its own runner and platform
-  (`make check-service SHARD=i/4`), through a matrix in which no part cancels the others: the first
-  three share the projects `service` and `shared`, spread like those of `e2e.yml` by measured
-  duration (`wftools.e2eparts`, `tools/e2e-service-durations.json`); the fourth plays
+  the platform. They play in five parts (US-1910, US-4840), each on its own runner and platform
+  (`make check-service SHARD=i/5`), through a matrix in which no part cancels the others: the first
+  four share the projects `service` and `shared`, spread like those of `e2e.yml` by measured
+  duration (`wftools.e2eparts`, `tools/e2e-service-durations.json`); the fifth plays
   `shared-serial`, `realm` and `restoration`, which play one at a time after the others, alone on
   its platform, where they wait for nothing more (`E2E_SERVICE_SERIAL`, `playwright.config.ts`).
   The list of a part names the project of each line (`[service] › service/x.spec.ts`): a file

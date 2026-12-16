@@ -4098,11 +4098,11 @@ La chaîne est faite de workflows GitHub Actions (`.github/workflows/`) :
   `service.yml` joue les parcours contre le vrai service, au palier complet seulement
   (`make check-service`, soit `make e2e-service`, sur le build du front que partagent les parcours
   d'`e2e.yml`) : la famille `service` se réveille sur le front, le back, le contrat et les fichiers
-  de la plateforme. Ils se jouent en quatre morceaux (US-1910), chacun sur son runner et sa
-  plateforme (`make check-service SHARD=i/4`), par une matrice dont aucun morceau n'annule les
-  autres : les trois premiers se partagent les projets `service` et `shared`, répartis comme ceux
+  de la plateforme. Ils se jouent en cinq morceaux (US-1910, US-4840), chacun sur son runner et sa
+  plateforme (`make check-service SHARD=i/5`), par une matrice dont aucun morceau n'annule les
+  autres : les quatre premiers se partagent les projets `service` et `shared`, répartis comme ceux
   d'`e2e.yml` par durée mesurée (`wftools.e2eparts`, `tools/e2e-service-durations.json`) ; le
-  quatrième joue `shared-serial`, `realm` et `restoration`, qui se jouent un à un après les autres,
+  cinquième joue `shared-serial`, `realm` et `restoration`, qui se jouent un à un après les autres,
   seuls sur sa plateforme, où ils n'attendent plus rien (`E2E_SERVICE_SERIAL`,
   `playwright.config.ts`). La liste d'un morceau nomme le projet de chaque ligne
   (`[service] › service/x.spec.ts`) : un fichier sans son projet ferait jouer à `realm` ses tests
