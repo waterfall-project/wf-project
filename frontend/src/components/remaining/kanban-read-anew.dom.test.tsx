@@ -77,8 +77,8 @@ describe("the readings anew of the writes lost of the Kanban", () => {
     const cards = Object.values(columns).flat().length;
     const { again } = board(columns);
     expect(cards).toBeGreaterThan(3);
-    // The state the counts start from, not a proof: no reading is mounted while nothing is lost, and
-    // it holds as well for a reading mounted by each card. The proof is the two counts below.
+    // The state the counts start from, not a proof: no reading is mounted while nothing is lost,
+    // and it holds as well for a reading mounted by each card. The proof is the two counts below.
     readAnew.mounts = 0;
     again(columns);
 
