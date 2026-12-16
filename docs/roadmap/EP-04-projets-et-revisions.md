@@ -1128,6 +1128,21 @@ version du projet soit une révision, et une seule à la fois.
   et la fusion de l'une laisse l'autre intacte. » : EP-08 ;
 - écart : `WF-REV-0100-A` — « Un risque déclaré ajoute une structure propre, présente dans chaque
   révision marquée postérieure tant qu'il n'est pas survenu. » : EP-08 ;
+- écart : `WF-REV-0100-A` — « Un différentiel qui vient d'être créé présente un montant nul. » :
+  ajouté par la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4940) ;
+- écart : `WF-REV-0100-A` — « Un différentiel qui ajoute deux lignes de 120 et 80 présente un
+  montant de 200. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4940) ;
+- écart : `WF-REV-0100-A` — « Un différentiel qui ajoute une ligne de 300 et retire une tâche dont
+  les lignes totalisent 100 présente un montant de 200. » : ajouté par la spécification 1.0.15
+  (#6400) ; EP-45 le réalise (US-4940) ;
+- écart : `WF-REV-0100-A` — « Un différentiel qui porte de 100 à 130 le montant réestimé d'une ligne
+  existante présente un montant de 30. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le
+  réalise (US-4940) ;
+- écart : `WF-REV-0100-A` — « Le montant d'un différentiel à actualiser est celui de sa dernière
+  mise à jour ou de sa dernière saisie. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le
+  réalise (US-4940) ;
+- écart : `WF-REV-0100-A` — « Le compte rendu de sa fusion présente le même montant. » : ajouté par
+  la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4940) ;
 - `WF-DAT-0010-A` — « Après marquage d'une révision puis création de la suivante, le nombre de
   lignes de chaque table portant l'identifiant de la nouvelle révision égale celui de la révision
   marquée, hors les lignes des structures différentielles fusionnées, de leur base (WF-REV-0110) et

@@ -784,6 +784,14 @@ que lorsque j'ai une décision à prendre (#5675).
   mis à jour sans confirmation, et sa grille présente ce que la structure principale a reçu ; celui
   dont la mise à jour garde une valeur reste à actualiser jusqu'à la confirmation de son compte
   rendu. » : ajouté par la spécification 1.0.14 (#5981) ; réalisé ici.
+- écart : `WF-REV-0110-A` — « Dans un différentiel, une tâche dont la fin est repoussée de cinq
+  jours est présentée modifiée dans la grille de planning, avec la date de fin de sa base, et ne
+  l'est pas dans la grille de devis ; une ligne portée de 100 à 130 heures est présentée modifiée
+  dans la grille de devis, avec les 100 heures de sa base, et sa tâche ne l'est pas dans la grille
+  de planning. » : ajouté par la spécification 1.0.15 (#6465) ; EP-45 le réalise (US-4920).
+- écart : `WF-REV-0110-A` — « Après la saisie d'une autre cellule de la même ligne, elle est
+  toujours présentée modifiée. » : ajouté par la spécification 1.0.15 (#6465) ; EP-45 le réalise
+  (US-4920).
 - propre à l'US : à l'ouverture de la grille d'un avenant à actualiser de la révision en cours, par qui peut le mettre à jour, la mise à jour dont le compte rendu ne signale rien est appliquée sans confirmation, et la grille présente ce que le projet a reçu ; un avis dit qu'elle a eu lieu.
 - propre à l'US : à la contractualisation d'un avenant à actualiser, la même mise à jour est appliquée d'abord, puis le compte rendu de la fusion est présenté ; quand elle garde une valeur ou est refusée, la contractualisation n'aboutit pas et le dit, la mise à jour restant proposée.
 - propre à l'US : qui lit la grille sans pouvoir mettre l'avenant à jour le lit tel qu'il est, dit à actualiser ; une révision marquée n'est jamais mise à jour.
