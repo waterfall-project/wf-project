@@ -486,6 +486,15 @@ Au recadrage, trois US changent du code de production, par des défauts que l'au
   de calcul — sept, celles que l'US nomme — : il remplace une constante nommée du noyau le temps du
   test et attend l'échec d'un exemple qu'il nomme ; il ne réécrit aucune source. Le choix de la
   constante et de l'exemple, par famille, revient au lot.
+  **Deux lots** (décision de l'auteur du 2026-12-16, #6371) : le relevé compte 52 exemples du
+  noyau sans test du harnais, dont ≈ 25 ne se calculent qu'en SQL. US-4730/L1 #6590 donne leur
+  test aux exemples qui ont une fonction pure, et pose une liste « en attente », nommée dans
+  `wftools.examples`, que `check-fixtures` tolère et qui ne peut que décroître ; US-4730/L2 #6591
+  extrait de `core/risks` et de `core/revisions` les parties pures des autres, sans changer de
+  comportement, leur donne leur test, et retire la liste. La conception de cette extraction est
+  posée en question sur l'issue de L2 et validée par l'auteur avant tout code, puis écrite ici.
+  Les totaux d'une comparaison (IHM-0160) : un calcul du noyau s'ils sont au contrat, sinon hors
+  du harnais avec le test du front qui les prouve.
 - La suite des outils (US-4830). Deux gestes, dans cet ordre, deux lots. D'abord une fixture de
   session de `tools/tests/conftest.py` engendre le témoin et les données du faux back une fois par
   processus de test, mémoïsés en mémoire — un engendrement par travailleur sous xdist, sans
@@ -630,6 +639,9 @@ l'auteur du 2026-12-12) :
   dit. Écarté : les seuls développeurs, les relecteurs restant en Sonnet ; aucun lot en Opus
   d'emblée. Les fichiers des agents et le README, « Lots », ne changent pas : la règle vaut pour
   cet EPIC, par le champ « Modèle » de ses issues.
+- **US-4730 en deux lots** (décision de l'auteur du 2026-12-16, #6371). Écarté : tout dans un lot,
+  plus de 1 500 lignes et une refonte du noyau non conçue ; déclarer hors du harnais les calculs
+  du noyau prouvés sur base, qui ne tiendrait plus `WF-QUA-0020-A` (des tests sans base).
 - **Le 2026-12-16 : retour aux agents en Sonnet** (décision de l'auteur), la règle précédente
   abrogée : les agents qwen4-roc ne sont plus disponibles (question d'US-4780/L2, #6380). Le champ
   « Modèle » des issues passe de `qwen4-roc` à `sonnet` ; les lots en Opus ne changent pas.
@@ -1298,6 +1310,13 @@ par une relecture (#3877, le lot US-2780/L2 qu'EP-11 n'a pas livré ; #4021).
 **Notes de réalisation.** L'issue #3877 fait foi pour le périmètre, écrit au cadrage d'EP-11 ; ses
 dépendances — US-2780/L1, US-2670/L2, les lots du back d'EP-08 — sont toutes dans `main`. EP-11
 clôt toujours l'exigence (décision de l'auteur du 2026-12-12).
+
+**Lots** (décision de l'auteur du 2026-12-16, #6371). US-4730/L1 #6590 — le contrôle et sa liste
+hors du harnais, les sept épreuves par constante, #4021, les exemples du noyau à fonction pure, la
+liste « en attente » ; ferme le deuxième critère et celui de #4021. US-4730/L2 #6591 — les
+exemples du noyau calculés en SQL, par une extraction pure conçue d'abord ; vide la liste « en
+attente », ferme le premier critère et l'US. Un exemple du noyau n'entre jamais dans la liste hors
+du harnais : la liste « en attente » n'en est pas une, elle nomme L2 et disparaît avec lui.
 
 **Hors périmètre.** La reprise des doublons du noyau (US-2780/L4 d'EP-11, retiré : EP-35 et EP-34).
 
