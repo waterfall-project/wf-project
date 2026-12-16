@@ -67,6 +67,11 @@ class OrgNode(Audited):
     Its place among its siblings — the roots among themselves — is its ``rank``, positive and
     unique under its parent, the roots included (``NULLS NOT DISTINCT``), checked at the end of the
     statement so that one statement shifts the siblings a node is placed before (US-4590).
+
+    A trigger of the table (``org_node_rank_of_a_writer_without_it``, migration 0074) gives a node
+    written without a rank the one after its last sibling: it serves the version in place during an
+    update (WF-DAT-0140), which writes none, and a migration of a later version drops it. The
+    service always writes the rank and never relies on it.
     """
 
     __tablename__ = "org_node"

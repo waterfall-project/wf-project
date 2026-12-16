@@ -31,6 +31,16 @@ import { isUuid } from "@/navigation/context";
 /** Kept by the cache of the reader's browser alone, as the API serves the image. */
 const PRIVATE: components["schemas"]["AvatarCacheControl"] = "private";
 
+/**
+ * An address that names the version the API gives is never revalidated: another version is another
+ * address, so the browser keeps the image for a year (#6576). The API keeps its own, unversioned,
+ * revalidation.
+ */
+const VERSIONED = "private, max-age=31536000, immutable";
+
+/** The version an address names (`?v=`, `avatarAddress`): the number of the avatar. */
+const VERSION = /^[0-9]+$/;
+
 /** The validator the API gives an image: its version between double quotes (`AvatarEntityTag`). */
 const ENTITY_TAG = /^"[0-9]+"$/;
 
@@ -39,11 +49,17 @@ function absent(): Response {
   return new Response(null, { status: 404, headers: { "cache-control": NOT_KEPT } });
 }
 
-/** The headers of an image kept by the browser: private, its version as its validator if given. */
-function kept(headers: Headers | undefined): Headers {
-  const given = new Headers({ "cache-control": PRIVATE });
+/**
+ * The headers of an image kept by the browser: private, its version as its validator if given, and
+ * kept without revalidation only when the address names the very version the API has given: a stale
+ * address (another version, or a validator missing) is revalidated, as the API serves it.
+ */
+function kept(headers: Headers | undefined, version: string | null): Headers {
   const tag = headers?.get("etag");
-  if (tag != null && ENTITY_TAG.test(tag)) {
+  const valid = tag != null && ENTITY_TAG.test(tag);
+  const named = valid && version !== null && VERSION.test(version) && tag === `"${version}"`;
+  const given = new Headers({ "cache-control": named ? VERSIONED : PRIVATE });
+  if (valid) {
     given.set("etag", tag);
   }
   return given;
@@ -58,6 +74,7 @@ export async function GET(
   if (!isUuid(userId)) {
     return absent();
   }
+  const version = new URL(request.url).searchParams.get("v");
   const held = request.headers.get("if-none-match");
   const { outcome, status, headers } = await readFile(() =>
     serverClient().GET("/users/{user_id}/avatar", {
@@ -70,7 +87,7 @@ export async function GET(
   );
   if (status === 304) {
     // The image the browser holds is the avatar as it is: it shows it again.
-    return new Response(null, { status: 304, headers: kept(headers) });
+    return new Response(null, { status: 304, headers: kept(headers, version) });
   }
   if (outcome.kind !== "done") {
     return absent();
@@ -80,7 +97,7 @@ export async function GET(
     await outcome.data?.cancel();
     return absent();
   }
-  const given = kept(headers);
+  const given = kept(headers, version);
   given.set("content-type", type);
   given.set("x-content-type-options", "nosniff");
   return new Response(outcome.data ?? null, { status: 200, headers: given });

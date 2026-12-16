@@ -15522,6 +15522,15 @@ front le lira tel quel au lieu d'ajouter la différence à la main. Rattaché au
 description de `getStructureRebaseReport` est repliée d'un bloc à 96 colonnes, sa ligne de 108
 colonnes comprise ; ses mots ne changent que par la citation de l'exemple.
 
+### Le 400 d'un en-tête trop long, déclaré (US-4600b, #6568)
+
+Décision de l'auteur du 2026-12-16. `getUserAvatar` borne `If-None-Match` à 1 000 caractères
+(`maxLength`) ; au-delà, le service rend 400 `MALFORMED_REQUEST` (`_on_validation_error`), que
+l'opération ne déclarait pas : la règle `operation-with-body-declares-400-and-422` ne vise que les
+opérations à corps. L'opération déclare ce 400 (`Problem`). Recensement : `getUserAvatar` est la
+seule opération du contrat qui déclare un paramètre d'en-tête (`in: header`), donc la seule
+concernée ; toute opération sans corps qui en borne un déclarera de même son 400.
+
 ## Organisation des fichiers
 
 **Les schémas sont groupés par famille**, un fichier par famille, et non un fichier par schéma —

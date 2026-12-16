@@ -19,8 +19,10 @@ moves a node under another parent keeping the rank it had. A trigger gives such 
 after the last of its new siblings, as the code after it does for a place it is not told
 (``org_node_rank_of_a_writer_without_it``); that code always writes a rank, and moves a node by
 another rank first, so that the trigger never acts for it. Both versions write the tree under the
-same advisory lock, which serialises the readings of the last rank. A later version, once no code
-before this one runs, drops the trigger.
+same advisory lock, which serialises the readings of the last rank. The trigger only serves the
+version in place during an update (WF-DAT-0140): a migration of a later version, once no code before
+this one runs, drops it, and with it the function. Until then the tests do not lean on it: they
+write a rank (``tests/org_node_rows.py``), so that a rank the service forgets is not hidden.
 
 No lock that stops the writes is held while it is awaited (``docs/dev/sql.md``, rule 6): the column,
 its ranks, its key and its trigger are written in one step under the exclusive lock of the table,

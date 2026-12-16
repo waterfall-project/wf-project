@@ -745,6 +745,13 @@
           ETag:
             description: The version of the avatar, as the image would carry it.
             schema: { $ref: ../components/schemas/access.yaml#/AvatarEntityTag }
+      '400':
+        description: >-
+          `MALFORMED_REQUEST`: the `If-None-Match` header is longer than 1 000 characters, the
+          bound of its schema (#6568).
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '500': { $ref: ../components/responses.yaml#/InternalError }

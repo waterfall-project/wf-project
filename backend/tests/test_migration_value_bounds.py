@@ -83,7 +83,7 @@ def line_under_a_task(engine: Engine, delay: int = 0) -> tuple[UUID, UUID]:
     """Write a project, a role, an image of it and a line of the delay given; give them."""
     project, revision, structure = uuid4(), uuid4(), uuid4()
     with engine.begin() as connection:
-        reference = write_reference(connection)
+        reference = write_reference(connection, ranked=False)
         connection.execute(insert_project(id=project))
         connection.execute(select(func.create_project_partitions(project)))
         connection.execute(insert_revision(project, id=revision))

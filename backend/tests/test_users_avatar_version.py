@@ -122,6 +122,23 @@ def test_the_avatar_is_served_with_its_version_as_etag_and_a_reader_that_holds_i
 @pytest.mark.story("US-4600")
 @pytest.mark.requirement("WF-ADM-0080-A")
 @pytest.mark.usefixtures("installation")
+def test_a_validator_longer_than_the_bound_is_a_400_the_contract_declares(
+    api: ContractClient, database: Database, realm: TestRealm
+) -> None:
+    # [US-4600b] « getUserAvatar déclare le 400 d'un If-None-Match de plus de 1 000 caractères » :
+    # the bound itself still gets the image or 304, one character more is MALFORMED_REQUEST.
+    user_id, headers = person(database, realm)
+    assert put(api, headers, PNG, "image/png").status_code == 204
+    at_bound = served(api, headers, user_id, **{"If-None-Match": "x" * 1000})
+    assert at_bound.status_code == 200
+    over = served(api, headers, user_id, **{"If-None-Match": "x" * 1001})
+    assert over.status_code == 400
+    assert over.json()["code"] == "MALFORMED_REQUEST"
+
+
+@pytest.mark.story("US-4600")
+@pytest.mark.requirement("WF-ADM-0080-A")
+@pytest.mark.usefixtures("installation")
 def test_a_replaced_avatar_is_served_with_a_new_validator_and_the_old_one_no_longer_holds(
     api: ContractClient, database: Database, realm: TestRealm
 ) -> None:

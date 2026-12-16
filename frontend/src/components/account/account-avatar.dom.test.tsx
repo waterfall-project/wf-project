@@ -106,9 +106,9 @@ describe("the avatar of an account", () => {
     expect(screen.getByText("CM")).toBeInTheDocument();
   });
 
-  // Non-regression (no requirement of its own): the avatar beside a name is decoration, so a
-  // reader of the screen hears the name once, not an image too.
-  it("is hidden from the readers of the screen beside the name it stands next to", async () => {
+  // The avatar beside a name is decoration, so a reader of the screen hears the name once, not an
+  // image too.
+  it("is hidden from the readers of the screen beside the name it stands next to [WF-ADM-0080-A]", async () => {
     const { container } = render(<AccountAvatar holder={WITH_AVATAR} initials="CM" />);
     await waitFor(() => {
       expect(imageIn(container)).not.toBeNull();
@@ -205,9 +205,8 @@ describe("the avatar in the list of the contributors", () => {
     expect(imageIn(shown)).toBeNull();
   });
 
-  // Non-regression (no requirement of its own, WF-ADM-0060 giving the label): an anonymised
-  // contributor has no name to draw initials from.
-  it("shows no initials for an anonymised contributor, who has no name, but the neutral label", () => {
+  // An anonymised contributor has no name to draw initials from.
+  it("shows no initials for an anonymised contributor, who has no name, but the neutral label [WF-ADM-0060]", () => {
     cell({ ...CONTRIBUTOR, display_name: null });
     expect(screen.getByRole("cell")).toHaveTextContent(/^Compte anonymisé$/);
   });

@@ -47,9 +47,9 @@ function answering(answer: () => Response, options: { readonly signedOut?: true 
 }
 
 /** Ask the front for the avatar of an account, with the validator the browser holds, if any. */
-function ask(userId = USER, held?: string): Promise<Response> {
+function ask(userId = USER, held?: string, query = "?v=3"): Promise<Response> {
   const headers = held === undefined ? {} : { "if-none-match": held };
-  return GET(new Request(`http://front.invalid/users/${userId}/avatar?v=3`, { headers }), {
+  return GET(new Request(`http://front.invalid/users/${userId}/avatar${query}`, { headers }), {
     params: Promise.resolve({ userId }),
   });
 }
@@ -80,11 +80,51 @@ describe("the avatar of an account, relayed", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("image/png");
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
-    expect(response.headers.get("cache-control")).toBe("private");
+    expect(response.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
     expect(response.headers.get("etag")).toBe('"3"');
     expect(response.headers.get("content-disposition")).toBeNull();
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(PNG);
     expect(client.calls.map((call) => call.path)).toEqual([`/users/${USER}/avatar`]);
+  });
+
+  it("keeps the image a year without revalidation when its address names its version, and relays the API's revalidation when it does not [US-4600b]", async () => {
+    answering(
+      () =>
+        new Response(new Blob([PNG]), {
+          headers: { "content-type": "image/png", "cache-control": "private", etag: '"3"' },
+        }),
+    );
+    expect((await ask(USER, undefined, "?v=3")).headers.get("cache-control")).toBe(
+      "private, max-age=31536000, immutable",
+    );
+    for (const query of ["", "?v=", "?v=x", "?w=3"]) {
+      const response = await ask(USER, undefined, query);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toBe("private");
+    }
+  });
+
+  it("does not keep a stale address a year: the version it names must be the one the API gives [US-4600b]", async () => {
+    answering(
+      () =>
+        new Response(new Blob([PNG]), {
+          headers: { "content-type": "image/png", "cache-control": "private", etag: '"4"' },
+        }),
+    );
+    const stale = await ask(USER, undefined, "?v=3");
+    expect(stale.status).toBe(200);
+    expect(stale.headers.get("cache-control")).toBe("private");
+    answering(() => new Response(new Blob([PNG]), { headers: { "content-type": "image/png" } }));
+    const untagged = await ask(USER, undefined, "?v=3");
+    expect(untagged.headers.get("cache-control")).toBe("private");
+  });
+
+  it("does not keep a stale address a year on a 304 either [US-4600b]", async () => {
+    answering(() => new Response(null, { status: 304, headers: { etag: '"4"' } }));
+    const response = await ask(USER, '"4"', "?v=3");
+    expect(response.status).toBe(304);
+    expect(response.headers.get("cache-control")).toBe("private");
+    expect(response.headers.get("etag")).toBe('"4"');
   });
 
   it("serves a JPEG as a JPEG, the parameters of its type left out [US-4600]", async () => {
@@ -107,7 +147,7 @@ describe("the avatar of an account, relayed", () => {
     expect(received[0]?.headers.get("if-none-match")).toBe('"3"');
     expect(response.status).toBe(304);
     expect(response.headers.get("etag")).toBe('"3"');
-    expect(response.headers.get("cache-control")).toBe("private");
+    expect(response.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
     expect(response.body).toBeNull();
   });
 

@@ -13,6 +13,7 @@
  */
 import { type APIRequestContext, type Browser, expect, type Page, test } from "@playwright/test";
 
+import { WORKING } from "../bounds";
 import { compileAnswered } from "../compile";
 import { openMenu, setExpanded, untilHydrated } from "../hydration";
 import { heldToTheContract } from "./contract";
@@ -85,7 +86,7 @@ async function choose(page: Page, name: string): Promise<void> {
   await expect(async () => {
     await radio.click();
     await expect(radio).toBeChecked({ timeout: 500 });
-  }).toPass();
+  }).toPass({ timeout: WORKING });
 }
 
 test("a browser asking for English gets the interface in English at the first sign-in, one asking for French gets it in French, one asking for a language not offered the language of the installation [WF-INTF-0160-A]", async ({
@@ -209,7 +210,7 @@ test("a user puts, replaces and withdraws the avatar of the account herself, and
         buffer: Buffer.from(bytes, "base64"),
       });
       await expect(upload).not.toHaveAttribute("aria-disabled", "true", { timeout: 500 });
-    }).toPass();
+    }).toPass({ timeout: WORKING });
     await upload.click();
     await expect(page.getByRole("main").getByRole("status")).toHaveText(
       "Votre avatar est enregistré.",
@@ -222,16 +223,21 @@ test("a user puts, replaces and withdraws the avatar of the account herself, and
       const shown = (await image.getAttribute("src")) ?? "";
       expect(shown).toMatch(address);
       expect(seen).not.toContain(shown);
-    }).toPass();
+    }).toPass({ timeout: WORKING });
     const source = (await image.getAttribute("src")) ?? "";
     seen.push(source);
     await expect(inMenu).toHaveAttribute("src", source);
-    // The route serves the image just put, byte for byte, as a PNG kept by the browser alone.
+    // The route serves the image just put, byte for byte, as a PNG kept by the browser alone: for
+    // a year at the address that names the version the API gives (#6576), and revalidated at an
+    // address that names none.
     const served = await page.request.get(source);
     expect(served.status()).toBe(200);
     expect(served.headers()["content-type"]).toBe("image/png");
-    expect(served.headers()["cache-control"]).toBe("private");
+    expect(served.headers()["cache-control"]).toBe("private, max-age=31536000, immutable");
     expect((await served.body()).toString("base64")).toBe(bytes);
+    const unversioned = await page.request.get(`/users/${second.id}/avatar`);
+    expect(unversioned.status()).toBe(200);
+    expect(unversioned.headers()["cache-control"]).toBe("private");
   }
 
   await page.getByRole("button", { name: "Retirer l’avatar" }).click();
