@@ -1269,7 +1269,17 @@ content lines up below (the actual costs, the risks) —, does not fill the wind
 below (`fillWide`, `lg:min-h-0`), just as `/admin/backups` and the reference data of resources and
 costs, which stack their grids, do not fill it: the grid would overflow onto it (#1033).
 `frontend/e2e/grid-frame.spec.ts` measures it on the eight screens that fill the window, in a low
-window, at the two widths of the harness: the frame overlaps nothing. The width of a table is CSS,
+window, at the two widths of the harness: the frame overlaps nothing.
+
+A table that is read, on a screen the
+document scrolls — the spending projection, the detail of the workload —, takes instead the height
+of the rows its folds leave (`height="free"` of `DenseGrid`, `GridHeight`, US-4720): its frame
+scrolls sideways alone, the page scrolls its rows (`useRowWindow`, `page`), and the header and the
+totals, which a frame that scrolls sideways keeps from sticking to the window, are held there by an
+offset measured as the page scrolls (`usePageFrame`); the grids of entry keep their frame
+(`free-height-guard.test.ts`, `free-height.spec.ts`).
+
+The width of a table is CSS,
 measured by no script (`table-width.ts`, US-2080, #3075): the frame has the width of its card, the
 table the larger of the card and of the sum of its columns, and the label column (`label`) — failing
 one, the last column before any pinned at the end — takes what the others leave, the width chosen
