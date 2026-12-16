@@ -381,6 +381,25 @@ Constat de la revue locale d'US-4470b, tranché le 2026-12-15 (décision de l'au
   comme les autres refus d'une valeur à l'import — US-4600/L1 #6255 (US-4470b fusionné ; aucun
   schéma touché).
 
+Constats des revues locales d'US-4590/L1 et d'US-4600, tranchés le 2026-12-16 (décision de
+l'auteur), tous les lots fusionnés ; un lot ajouté, US-4600b #6580, sonnet, avant la reprise de
+`main` et la pull request vers `main` :
+
+- #6568 — contrat : `getUserAvatar` déclare le 400 d'un `If-None-Match` trop long, que le service
+  sert déjà — US-4600b #6580 ;
+- #6576 — front : la route de l'avatar sert une adresse versionnée (`?v=`) sans revalidation
+  (`max-age`, `immutable`) ; le contrat de l'API ne change pas — US-4600b #6580 ;
+- #6577 — front : trois tests de l'avatar citent leur exigence — US-4600b #6580 ;
+- #6579 — front : trois `toPass()` des parcours bornés par `WORKING` — US-4600b #6580 ;
+- #6547 — back : le déclencheur du rang des nœuds reste, écrit, et une version ultérieure le
+  retire ; les aides de test posent le rang — US-4600b #6580 ;
+- #6575 — contrat : `ActorRef` porte l'avatar (option 1) — reporté hors d'EP-38, à un EPIC que
+  l'auteur désignera ;
+- #5182 — fermé, corrigé par US-4610 #6244.
+
+La ligne `org_node` de « Les tables et les migrations » suit le code : unique par parent, racines
+comprises (relevé du pilote à la définition de fini, approuvé à la revue).
+
 ## Conception
 
 Écrite au cadrage du 2026-12-11. EP-38 ne construit aucun module : il resserre le contrat, le schéma
@@ -451,7 +470,7 @@ garde encore de données (décision de l'auteur du 2026-12-15, #6525).
 | `revision_rate` | clé étrangère `cost_category_id` vers `cost_category`, `RESTRICT` : une catégorie se désactive et ne se supprime pas (WF-REF-0010 ; aucune opération du contrat ni droit `DELETE` du rôle du service, vérifié au cadrage) | US-4570 |
 | `paste_plan` | clé `(project_id, structure_id)` vers la structure, `CASCADE`, sur le modèle d'`import_report` (`0041`) | US-4570 |
 | rôle du service | `UPDATE` sur `installation` limité à la colonne `avatar_max_bytes`, que `set_avatar_max_bytes` écrit au démarrage et au chargement du témoin (décision de l'auteur du 2026-12-14, #6240) | US-4570 |
-| `org_node` | `rank` entier, positif, unique par parent (un index pour les racines), initialisé par libellé puis identifiant | US-4590 |
+| `org_node` | `rank` entier, positif, unique par parent, racines comprises (`UNIQUE NULLS NOT DISTINCT (parent_id, rank)`, `DEFERRABLE INITIALLY IMMEDIATE`), initialisé par libellé puis identifiant ; un déclencheur donne le rang après le dernier frère à la version en place pendant une mise à jour, retiré par une version ultérieure (#6547) | US-4590 |
 | `user_account` | `avatar_version` entier, 0 par défaut, avancé à chaque écriture et retrait de l'avatar | US-4600 |
 
 Sans clé étrangère, et la raison s'écrit dans la docstring de la table (DON-09) :
