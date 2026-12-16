@@ -11,7 +11,7 @@ run it themselves, around themselves, by the fixture ``forget_generation``.
 
 import json
 import os
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 
@@ -24,6 +24,42 @@ if TYPE_CHECKING:
 # A test that skips without declaring it by the mark ``unexecuted`` fails (US-2440); Pytester runs
 # the plugin on tests written for its own tests.
 pytest_plugins = ("pytester", "wftools.unexecuted")
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    """Declare ``--shard``: one part of the tests, as the chain spreads them (tools.yml)."""
+    parser.addoption(
+        "--shard",
+        default=None,
+        help="i/N: run the i-th of N parts of the tests, one in N in the order of their collection",
+    )
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Keep the part of ``--shard``: the tests at the positions that are i modulo N, from 1.
+
+    The order of the collection is the same in every process of pytest-xdist, which compare what
+    they collected: each keeps the same part. One in N, rather than N runs of files, spreads the
+    files that read the generator of the fake back over all the parts; the tests that run it
+    themselves (``forget_generation``) are counted apart, to spread them evenly, as the heavy tests
+    of the back are (backend/tests/sharding.py). Each part pays the generator once a process.
+    """
+    shard = cast("str | None", config.getoption("shard"))
+    if shard is None:
+        return
+    part, _, parts = shard.partition("/")
+    if not (part.isdigit() and parts.isdigit() and 1 <= int(part) <= int(parts)):
+        message = f"--shard must be i/N, 1 <= i <= N, not {shard!r}"
+        raise pytest.UsageError(message)
+    seen = {False: 0, True: 0}
+    kept: list[pytest.Item] = []
+    left: list[pytest.Item] = []
+    for item in items:
+        own = "forget_generation" in getattr(item, "fixturenames", [])
+        (kept if seen[own] % int(parts) == int(part) - 1 else left).append(item)
+        seen[own] += 1
+    config.hook.pytest_deselected(items=left)
+    items[:] = kept
 
 
 @pytest.fixture(autouse=True)

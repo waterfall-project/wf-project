@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
 
-# The tools of the repository: lint, strict types, tests. Five minutes on a runner, run when what
-# they are made of or read changes (tools/paths.toml), not at every change as the repo family.
+# The tools of the repository: lint and strict types on one runner, the tests in three parts, as the
+# back (back.yml). Run when what they are made of or read changes (tools/paths.toml), not at every
+# change as the repo family.
 name: tools
 
 on:
@@ -14,7 +15,41 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    # 30 seconds on a runner (lint and types, run 49794614912): ten times that, for a cold cache of uv.
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          save-cache: false
+          cache-local-path: /tmp/setup-uv-cache
+          cache-dependency-glob: tools/uv.lock
+      - run: make check-repo-tools-static
+
+  tests:
+    name: tests (${{ matrix.part }})
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ["1/3", "2/3", "3/3"]
+    # One job played the whole suite in 12 to 19 minutes, cancelled at its delay of 30 without a test
+    # failing (#5924). What it costs is the generator of the fake back (wftools.mockdata): some ten
+    # minutes of one core, which each process of pytest-xdist runs once for the tests that read it
+    # (US-4830/L1), against some seven for all the other tests together. The parts cannot go below
+    # that one run: three parts, each with a third of the other tests, took 10 min 37 s (1/3), 8 min 8 s
+    # (2/3) and 8 min 33 s (3/3) of job where one took 14 (runs 49768096219 and 49794614912, whose
+    # pytest ran 605, 464 and 488 s), and two would gain a minute less for four more of runner; a
+    # fourth would gain under a minute. The first part is the longest, probably for the tests that
+    # run the generator themselves, spread over the parts but not by weight. The second pass of the
+    # pull request (run 49800065094), the whole chain at once on the runners, gave 10 min 52 s,
+    # 13 min 19 s and 12 min 24 s (pytest 613, 770 and 714 s): the same parts, a third longer on
+    # some, for the load of the runners. The delay is 1.5 times the longest part of the two passes
+    # (13 min 19 s): 20 minutes, so that a slow runner is not cut off with no test failed (#5924).
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,4 +71,7 @@ jobs:
           save-cache: false
           cache-local-path: /tmp/setup-uv-cache
           cache-dependency-glob: tools/uv.lock
-      - run: make check-repo-tools
+      - run: make check-repo-tools-tests
+        env:
+          # Not SHARD: the tests run make themselves (back, paths), where SHARD means another thing.
+          TOOLS_SHARD: ${{ matrix.part }}

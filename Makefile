@@ -83,7 +83,7 @@ FRONT_TOOLS = $(FRONT_WITNESS)
 	test-tools test-openldap lint-tools typecheck-tools sources fixtures check-fixtures requirements \
 	requirements-release screens implementations readmes reuse lint-workflows \
 	lint-shell check slot slot-release e2e-down slots test-services test-services-down \
-	check-all check-repo check-repo-tools check-spec \
+	check-all check-repo check-repo-tools check-repo-tools-static check-repo-tools-tests check-spec \
 	check-contract check-back check-back-static check-back-tests coverage-back-merge lint-back typecheck-back imports-back test-back check-front \
 	check-front-code check-front-e2e check-front-image \
 	install-front lint-front typecheck-front test-front build-front prerendered-front generate-client client-up-to-date generate-server-models server-models-up-to-date catalogs \
@@ -281,8 +281,10 @@ dev-down: ## Stop the development platform
 # stealing, as a few tests of the witness take minutes each and would otherwise wait behind a
 # worker's queue: on four cores, eleven minutes become under five. A heavy run, which takes its
 # share of the processors, unless it selects a single file (TESTS).
-test-tools: install-front ## Run the tests of the repository tools (TESTS=<file> runs one file); one of them bundles the contract with the Redocly of the front
-	@cd $(TOOLS) && $(capped) $(heavy) uv run --frozen pytest -n $(WATERFALL_PROCESSORS) --dist worksteal $(TESTS)
+TOOLS_PART = $(if $(TOOLS_SHARD),--shard=$(TOOLS_SHARD))
+
+test-tools: install-front ## Run the tests of the repository tools (TESTS=<file> runs one file; TOOLS_SHARD=i/N one part of them, as the chain spreads them); one of them bundles the contract with the Redocly of the front
+	@cd $(TOOLS) && $(capped) $(heavy) uv run --frozen pytest -n $(WATERFALL_PROCESSORS) --dist worksteal $(TOOLS_PART) $(TESTS)
 
 # The entrypoint of the directory, tried in Docker on throwaway volumes: a minute of starts that the
 # tools leave out (the marker openldap), run by the keycloak family, which deploy/openldap wakes.
@@ -690,7 +692,14 @@ check-all: check-repo check-repo-tools check-spec check-contract check-back chec
 check-repo: reuse lint-workflows lint-shell lint-docker lint-compose sources check-fixtures \
 	requirements screens implementations readmes ## Checks that run on any change
 
-check-repo-tools: lint-tools typecheck-tools test-tools ## The tools of the repository: lint, types, tests
+# The chain runs the tools apart, as the back (tools.yml): check-repo-tools-static on one runner,
+# check-repo-tools-tests TOOLS_SHARD=i/N on each of the others (three in the chain, 1/3 to 3/3). Not SHARD: the tests
+# run make themselves (back, paths), where SHARD means another thing, and the variable of the job reaches them.
+check-repo-tools: check-repo-tools-static check-repo-tools-tests ## The tools of the repository: lint, types, tests
+
+check-repo-tools-static: lint-tools typecheck-tools ## The tools of the repository but their tests: lint, types
+
+check-repo-tools-tests: test-tools ## The tests of the tools, TOOLS_SHARD=i/N one part of them
 
 check-spec: build-doc-strict ## The projection builds without warning and is up to date
 	@git diff --exit-code --stat -- $(SPEC)/waterfall-spec.md \
