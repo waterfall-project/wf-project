@@ -112,13 +112,13 @@ def organisation(api: ContractClient, headers: dict[str, str]) -> dict[str, dict
     """Create the organisation the tests share, by the API, and give its nodes by code.
 
     The technical direction holds two offices and the purchases; the electrical office holds the
-    wiring workshop.
+    wiring workshop. Each created after its siblings, in the order of their labels.
     """
     direction = make(api, headers, "DT", "Direction technique")
     root = direction["org_node_id"]
     nodes = {"DT": direction}
-    nodes["BE-ELEC"] = make(api, headers, "BE-ELEC", "Bureau d'études électricité", root)
     nodes["BE-AUTO"] = make(api, headers, "BE-AUTO", "Bureau d'études automatismes", root)
+    nodes["BE-ELEC"] = make(api, headers, "BE-ELEC", "Bureau d'études électricité", root)
     nodes["ACHATS"] = make(api, headers, "ACHATS", "Service des achats", root)
     nodes["AT-CABL"] = make(
         api, headers, "AT-CABL", "Atelier de câblage", nodes["BE-ELEC"]["org_node_id"]
@@ -138,50 +138,38 @@ def deactivate(
 # The arrangement of the tree, without a database.
 
 
-def branch(label: str, parent: Branch | None = None) -> Branch:
-    """Give a branch of a tree with a new identifier, under another or at the root."""
-    return Branch(uuid4(), None if parent is None else parent.node_id, label)
+def branch(rank: int, parent: Branch | None = None) -> Branch:
+    """Give a branch of a tree with a new identifier and its rank, under another or at the root."""
+    return Branch(uuid4(), None if parent is None else parent.node_id, rank)
 
 
 @pytest.mark.requirement("WF-REF-0070-A")
 def test_the_depth_of_a_node_is_resolved_from_its_parents_one_for_a_root() -> None:
     # « Un arbre de six niveaux peut être créé. » : the depth is computed, from 1 for a root.
-    chain = [branch("n1")]
-    for depth in range(2, 7):
-        chain.append(branch(f"n{depth}", chain[-1]))
+    chain = [branch(1)]
+    for _ in range(2, 7):
+        chain.append(branch(1, chain[-1]))
     levels = levels_of(reversed(chain))
     assert [levels[each.node_id] for each in chain] == [1, 2, 3, 4, 5, 6]
 
 
 @pytest.mark.requirement("WF-REF-0070-A")
-def test_the_siblings_come_by_label_in_the_order_of_the_code_points_each_before_its_children() -> (
-    None
-):
-    # Capitals before lowercase, an accent after the letters: not the order of a language.
-    root = branch("Racine")
-    zebra, accent, lower, upper = (
-        branch(label, root) for label in ("Zèbre", "Édith", "abc", "Zed")
-    )
-    under_zed = branch("Fils", upper)
-    other_root = branch("Autre")
-    ordered = in_tree_order([under_zed, lower, root, accent, upper, zebra, other_root])
-    assert [each.label for each in ordered] == [
-        "Autre",
-        "Racine",
-        "Zed",
-        "Fils",
-        "Zèbre",
-        "abc",
-        "Édith",
-    ]
+def test_the_siblings_come_by_rank_each_before_its_children() -> None:
+    # « Un nœud placé avant un frère se lit avant lui » : the children of a parent, and the roots
+    # among themselves, by their rank, a gap between two ranks changing nothing (US-4590).
+    root, other_root = branch(2), branch(1)
+    last, first, middle = (branch(rank, root) for rank in (4, 1, 3))
+    under_middle = branch(1, middle)
+    ordered = in_tree_order([under_middle, last, root, first, middle, other_root])
+    assert ordered == [other_root, root, first, middle, under_middle, last]
 
 
 @pytest.mark.requirement("WF-REF-0070-A")
 def test_a_node_is_within_itself_and_its_descendants_and_nowhere_else() -> None:
-    root = branch("a")
-    child = branch("b", root)
-    grandchild = branch("c", child)
-    sibling = branch("d", root)
+    root = branch(1)
+    child = branch(1, root)
+    grandchild = branch(1, child)
+    sibling = branch(2, root)
     parents = {each.node_id: each.parent_id for each in (root, child, grandchild, sibling)}
     assert is_within(parents, grandchild.node_id, root.node_id)
     assert is_within(parents, child.node_id, child.node_id)
@@ -191,10 +179,10 @@ def test_a_node_is_within_itself_and_its_descendants_and_nowhere_else() -> None:
 
 @pytest.mark.requirement("WF-REF-0070-A")
 def test_the_ancestors_of_the_nodes_kept_are_kept_with_them() -> None:
-    root = branch("a")
-    child = branch("b", root)
-    grandchild = branch("c", child)
-    sibling = branch("d", root)
+    root = branch(1)
+    child = branch(1, root)
+    grandchild = branch(1, child)
+    sibling = branch(2, root)
     every = [root, child, grandchild, sibling]
     assert with_ancestors(every, [grandchild.node_id]) == {
         root.node_id,
@@ -237,24 +225,23 @@ def test_the_level_is_never_stored() -> None:
 
 
 @pytest.mark.requirement("WF-REF-0070-A")
-def test_the_children_of_a_parent_come_by_label_in_the_order_of_the_code_points(
+def test_a_node_created_without_a_place_is_the_last_of_its_siblings_whatever_its_label(
     api: ContractClient, sessions: PartSessions
 ) -> None:
-    # Roots and children alike, with no page and no sort: « abc » before « Zed » would be
-    # a language's order; the code points put the capitals first, then the lowercase, then the
-    # accents.
+    # « un nœud créé sans rang prend le dernier parmi ses frères » : roots and children alike, in
+    # the order they were created, no longer by label (US-4590).
     root = make(api, sessions.changing, "R", "Racine")["org_node_id"]
     for code, label in (("e", "Édith"), ("a", "abc"), ("z", "Zèbre"), ("d", "Zed")):
         make(api, sessions.changing, code, label, root)
     make(api, sessions.changing, "A", "Autre racine")
     nodes = tree(api, sessions.changing)
     assert [each["label"] for each in nodes] == [
-        "Autre racine",
         "Racine",
-        "Zed",
-        "Zèbre",
-        "abc",
         "Édith",
+        "abc",
+        "Zèbre",
+        "Zed",
+        "Autre racine",
     ]
 
 
@@ -340,7 +327,7 @@ def test_a_node_moved_to_the_root_is_a_root_and_a_parent_is_asked_of_every_chang
     lacking = api.patch(
         f"{NODES}/{nodes['ACHATS']['org_node_id']}",
         headers=sessions.changing,
-        json={"code": "ACHATS", "label": "Achats", "lock_version": 0},
+        json={"code": "ACHATS", "label": "Achats", "lock_version": 1},
     )
     assert refusal(lacking) == (422, "VALIDATION_FAILED", [("/parent_id", "VALUE_REQUIRED")])
 
@@ -467,9 +454,9 @@ def test_a_change_at_another_version_is_refused_and_an_unknown_node_is_not_found
     api: ContractClient, sessions: PartSessions
 ) -> None:
     nodes = organisation(api, sessions.changing)
-    stale = move(api, sessions.changing, {**nodes["ACHATS"], "lock_version": 9}, None)
+    stale = move(api, sessions.changing, {**nodes["ACHATS"], "lock_version": 10}, None)
     assert refusal(stale) == (412, "STALE_LOCK_VERSION", [])
-    assert stale.json()["params"] == {"expected_lock_version": 0}
+    assert stale.json()["params"] == {"expected_lock_version": 1}
     absent = move(api, sessions.changing, {**nodes["ACHATS"], "org_node_id": UNKNOWN}, None)
     assert absent.status_code == 404
     assert tree(api, sessions.changing)[2]["parent_id"] == nodes["DT"]["org_node_id"]
@@ -592,7 +579,7 @@ def test_every_write_of_the_tree_asks_for_the_permission_to_change_the_settings(
 ) -> None:
     nodes = organisation(api, sessions.changing)
     node = nodes["ACHATS"]
-    sent = {"code": "X", "label": "X", "parent_id": None, "lock_version": 0}
+    sent = {"code": "X", "label": "X", "parent_id": None, "lock_version": 1}
     for who in (sessions.without, sessions.reading):
         responses = [
             api.post(NODES, headers=who, json={"code": "X", "label": "X"}),
@@ -600,7 +587,7 @@ def test_every_write_of_the_tree_asks_for_the_permission_to_change_the_settings(
             api.put(
                 f"{NODES}/{node['org_node_id']}/activation",
                 headers=who,
-                json={"is_active": False, "lock_version": 0},
+                json={"is_active": False, "lock_version": 1},
             ),
         ]
         for refused in responses:
@@ -680,13 +667,13 @@ def test_an_activation_at_another_version_or_of_an_unknown_node_is_refused_none_
     stale = api.put(
         f"{NODES}/{node['org_node_id']}/activation",
         headers=sessions.changing,
-        json={"is_active": False, "lock_version": 4},
+        json={"is_active": False, "lock_version": 5},
     )
     assert refusal(stale) == (412, "STALE_LOCK_VERSION", [])
     absent = api.put(
         f"{NODES}/{UNKNOWN}/activation",
         headers=sessions.changing,
-        json={"is_active": False, "lock_version": 0},
+        json={"is_active": False, "lock_version": 1},
     )
     assert absent.status_code == 404
     unchanged = deactivate(api, sessions.changing, node, is_active=True)
@@ -786,7 +773,7 @@ def test_the_subtree_of_the_arrival_holds_what_the_moved_node_holds_by_its_ident
         assert session.scalars(select(ResourceRole.org_node_id)).one() == UUID(
             nodes["AT-CABL"]["org_node_id"]
         )
-        assert session.scalars(select(ResourceRole.lock_version)).one() == 0
+        assert session.scalars(select(ResourceRole.lock_version)).one() == 1
 
 
 # The lock of the tree.

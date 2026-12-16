@@ -125,6 +125,12 @@ REFUSALS: list[Refusal] = [
     (CostLine, {"document_number": "9" * 201}, "ck_cost_line_document_number_length"),
     (CostLine, {"document_number": " \t"}, "ck_cost_line_document_number_not_blank"),
     (CostLine, {"subproject_code": "S" * 101}, "ck_cost_line_subproject_code_length"),
+    (CostLine, {"document_item": "9" * 201}, "ck_cost_line_document_item_length"),
+    (
+        CostLine,
+        {"is_in_tracked_scope": False, "excluded_reason": "é" * 1001},
+        "ck_cost_line_excluded_reason_length",
+    ),
     (
         CostLine,
         {"excluded_reason": "Réception du client"},

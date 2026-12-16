@@ -151,7 +151,7 @@ function drawnOf(tasks: readonly TimelineTask[], locale: Locale) {
       continue;
     }
     const drawn = {
-      id: node.node_id,
+      id: node.lineage_id,
       label: task.label,
       from: startTime(task.start),
       to: finishTime(task.finish),
@@ -352,6 +352,14 @@ function said(
   }
 }
 
+/** Whether a key of the lanes kept designates an inscribed task, else restacking is for nothing. */
+function designatesInscribed(
+  placed: Readonly<Record<string, number>> | undefined,
+  inscribed: ReadonlySet<string>,
+): boolean {
+  return Object.keys(placed ?? {}).some((id) => inscribed.has(id));
+}
+
 /** The frieze, in the Gantt around it: its commands, its axis, its drawing, its table. */
 function Frieze({
   name,
@@ -379,7 +387,7 @@ function Frieze({
   const [chosen, setActive] = useState(reachable[0]?.id);
   // The item the keyboard is on, the first when the one chosen is no longer among the tasks.
   const active = reachable.some((each) => each.id === chosen) ? chosen : reachable[0]?.id;
-  const inscribed = useMemo(() => new Set(tasks.map((node) => node.node_id)), [tasks]);
+  const inscribed = useMemo(() => new Set(tasks.map((node) => node.lineage_id)), [tasks]);
   const [drag, setDrag] = useState<{ readonly id: string; readonly lane: number }>();
   // What was said last, counted: the same sentence said twice is replaced in the live region, and
   // so read again.
@@ -419,6 +427,16 @@ function Frieze({
   const say = (text: string) => {
     setMessage((last) => ({ text, count: (last?.count ?? 0) + 1 }));
   };
+  // A lane kept for a key that designates no inscribed task — a node identifier kept before 1.6.0,
+  // a task taken out — designates nothing: it is left out of what a colour writes, as it is of what
+  // a move writes, so that the unknown key disappears at the next write (US-4580).
+  const placedKnown =
+    placed === undefined
+      ? undefined
+      : Object.fromEntries(Object.entries(placed).filter(([id]) => inscribed.has(id)));
+  // Restacking offers itself only when a key designates an inscribed task: a preference of unknown
+  // keys alone would be written as null for nothing (#6493).
+  const canRestack = designatesInscribed(placed, inscribed);
   const colouring = useColours({
     colors: coloured,
     setColors: setColoured,
@@ -427,7 +445,7 @@ function Frieze({
     active,
     say,
     record: writer.record,
-    lanes: placed,
+    lanes: placedKnown,
   });
   const { shown, selected, select, toggle } = colouring;
   // Scroll the axis to bring a rectangle into the frame, so that the focus stays seen.
@@ -453,6 +471,9 @@ function Frieze({
     }
   };
   const restack = () => {
+    if (!canRestack) {
+      return;
+    }
     setPlaced(undefined);
     writer.record(timelinePreferences(undefined, shown));
     say(t("restacked"));
@@ -620,18 +641,14 @@ function Frieze({
           <CommandTooltip
             label={t("restack")}
             help={commands("restack.help")}
-            unavailable={placed === undefined ? commands("restack.unavailable") : undefined}
+            unavailable={!canRestack ? commands("restack.unavailable") : undefined}
           >
             <Button
               type="button"
               variant="outline"
               size="sm"
               className={UNAVAILABLE}
-              onClick={() => {
-                if (placed !== undefined) {
-                  restack();
-                }
-              }}
+              onClick={restack}
             >
               <Rows3 aria-hidden="true" />
               {t("restack")}
@@ -836,7 +853,7 @@ function Frieze({
           <TableBody>
             {tasks.map((node) => {
               const row = [...drawn.rectangles, ...drawn.milestones].find(
-                (each) => each.id === node.node_id,
+                (each) => each.id === node.lineage_id,
               );
               let lane = t("undrawn");
               if (node.task?.is_milestone === true) {

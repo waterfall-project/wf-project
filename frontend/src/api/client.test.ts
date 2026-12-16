@@ -50,6 +50,20 @@ describe("createApiClient", () => {
     expect(new URL(urls[0] ?? "").search).toBe("?status=queued,running");
   });
 
+  it("writes an object of the query as a deep object, each key between brackets, as the contract declares the text filters of the kept columns [US-4620]", async () => {
+    const { send, urls } = recorder();
+    const client = createApiClient({ address: "http://localhost:4010", fetch: send });
+    await client.GET("/projects/{project_id}/actual-costs", {
+      params: {
+        path: { project_id: "p" },
+        query: { passthrough: { Atelier: "zzz", "Texte de commande": "câbles" } },
+      },
+    });
+    const search = new URL(urls[0] ?? "").searchParams;
+    expect(search.get("passthrough[Atelier]")).toBe("zzz");
+    expect(search.get("passthrough[Texte de commande]")).toBe("câbles");
+  });
+
   it("sends the bearer token it is given, asked for at each request, none otherwise", async () => {
     const { send, requests } = recorder();
     const tokens = ["t0k", undefined, "t1k"];

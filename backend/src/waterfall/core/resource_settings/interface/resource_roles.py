@@ -50,6 +50,7 @@ from waterfall.core.resource_settings.interface.org_nodes import lock_tree, with
 from waterfall.core.resource_settings.interface.readiness import lock_reference
 from waterfall.core.resource_settings.tables import DAYS, Calendar, OrgNode, ResourceRole
 from waterfall.platform.database import contains, unique_violated
+from waterfall.platform.decimals import exceeds_precision
 from waterfall.platform.errors import (
     NOT_FOUND,
     STALE_LOCK_VERSION,
@@ -88,6 +89,9 @@ TASK_WITHOUT_WORKING_HOURS = "TASK_WITHOUT_WORKING_HOURS"
 NODE_ACTIVE_CONDITION = "org_node_active"
 # The least a headcount holds (WF-REF-0100).
 LEAST_CAPACITY = Decimal(0)
+# The decimals a headcount keeps: its columns are ``numeric(12, 2)``, ten digits before the point
+# (BRC-06). A final zero counts for nothing: ``0.250`` is ``0.25``.
+HEADCOUNT_DECIMALS = 2
 # The hours a month of a role are its weekly hours times 52, divided by 12 (WF-REF-0100), to the
 # hundredth.
 WEEKS_A_YEAR = 52
@@ -426,8 +430,26 @@ def list_roles(
     return RolePage([_view(row, may_change=may_change) for row in rows], total)
 
 
+def _too_precise(headcount: Decimal) -> bool:
+    """Tell a headcount of more digits before the point, or of more decimals, than its column keeps.
+
+    The precision shared by the decimals of the service is judged first, so that a value of twenty
+    thousand decimals is not normalised; then the decimals of the value, a final zero dropped.
+    """
+    if exceeds_precision(headcount):
+        return True
+    exponent = headcount.normalize().as_tuple().exponent
+    return isinstance(exponent, int) and -exponent > HEADCOUNT_DECIMALS
+
+
 def _capacity_fault(headcount: Decimal) -> FieldError | None:
-    """Name a headcount under the least admitted (WF-REF-0100)."""
+    """Name a headcount the column cannot keep, or under the least admitted (WF-REF-0100).
+
+    One of more than two decimals or ten digits before the point is a ``VALIDATION_FAILED``, as
+    the pattern of the contract says it: never a failure of the database (BRC-06).
+    """
+    if _too_precise(headcount):
+        return FieldError("/capacity/headcount", VALIDATION_FAILED)
     if headcount >= LEAST_CAPACITY:
         return None
     return FieldError("/capacity/headcount", VALUE_OUT_OF_RANGE, {"minimum": str(LEAST_CAPACITY)})

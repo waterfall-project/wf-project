@@ -684,7 +684,7 @@ def test_a_role_withdrawn_takes_effect_at_the_next_request_with_the_same_token(
     planning = role(database, "Planification", permissions=(PLANNING,), holders=(row["id"],))
     tokens = tokens_of(colleague.email, PASSWORD)
     assert api.get(USERS, headers=bearer(tokens)).status_code == 200
-    body = {"access_role_ids": [str(planning)], "lock_version": 0}
+    body = {"access_role_ids": [str(planning)], "lock_version": 1}
     path = f"{USERS}/{row['id']}/access-roles"
     withdrawn = api.request("PUT", path, headers=administrator, json=body)
     assert withdrawn.status_code == 200, withdrawn.text

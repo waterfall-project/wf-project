@@ -119,7 +119,7 @@ def test_a_role_is_not_changed_to_a_code_withdrawn_from_the_catalogue(
     sent: dict[str, object] = {
         "label": "Pilotage",
         "permissions": [withdrawn, "planning.read"],
-        "lock_version": 0,
+        "lock_version": 1,
     }
     assert refusal(api.patch(f"{ROLES}/{changed}", headers=headers, json=sent)) == (
         422,
@@ -127,7 +127,7 @@ def test_a_role_is_not_changed_to_a_code_withdrawn_from_the_catalogue(
         [{"pointer": "/permissions/0", "code": "VALIDATION_FAILED"}],
     )
     body = api.get(f"{ROLES}/{changed}", headers=headers).json()
-    assert (body["permissions"], body["lock_version"]) == (["planning.read"], 0)
+    assert (body["permissions"], body["lock_version"]) == (["planning.read"], 1)
     assert inscriptions(database) == []
 
 

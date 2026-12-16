@@ -245,7 +245,12 @@ def workload(portfolio: Portfolio) -> JsonObject:
     roles: list[JsonValue] = []
     capacities = Decimal(0)
     totals = dict.fromkeys(months, Decimal(0))
-    for role in by_identifier("resource_roles", "resource_role_id"):
+    # By label in code points then identifier, as the service ranks them (#4507).
+    ranked = sorted(
+        by_identifier("resource_roles", "resource_role_id"),
+        key=lambda role: (str(role["label"]), str(role["resource_role_id"])),
+    )
+    for role in ranked:
         if not role["is_active"]:
             continue
         capacity = Decimal(role["capacity"]["monthly_hours"])
@@ -464,6 +469,9 @@ def risks(portfolio: Portfolio) -> JsonObject:
                 occurred += provision if state == OCCURRED else 0
                 dismissed += provision if state == DISMISSED else 0
     total = _sum(risk.provision for _, _, risk in found)
+    # The points by project label in code points then identifier; a project's own keep the order
+    # of its declaration, the sort being stable (#4507).
+    found.sort(key=lambda entry: (entry[0].label, entry[0].project_id))
     occurred_cost = occurred_reestimated = Decimal(0)
     kept_occurred, kept_dismissed = held[OCCURRED], held[DISMISSED]
     points: list[JsonValue] = []

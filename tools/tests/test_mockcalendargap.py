@@ -55,8 +55,10 @@ def test_a_file_whose_constants_or_calendars_differ_is_signalled_with_its_rule()
         if report["unit_constants"] is not None:
             assert report["calendar_gap"] is not None, name
     gaps = {name: report["calendar_gap"] for name, report in reports.items()}
+    # The import in calendar gap refused keeps its report (#4904).
     assert {name for name, gap in gaps.items() if gap is not None} == {
         "import_planning_calendar_gap",
+        "import_planning_calendar_gap_refused",
         "import_planning_other_constants",
     }
     other = gaps["import_planning_other_constants"]

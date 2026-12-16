@@ -134,7 +134,7 @@ def test_an_account_the_reading_updates_carries_the_platform_as_its_author(
     assert (stored.last_name, stored.email, stored.lock_version) == (
         "Martin-Dupont",
         "claire.dupont@example.org",
-        1,
+        2,
     )
     assert journal(session) == [
         ("user_update", None, row["id"], {"fields": ["last_name", "email"]})
@@ -144,7 +144,7 @@ def test_an_account_the_reading_updates_carries_the_platform_as_its_author(
 def test_an_account_the_provider_holds_as_it_was_is_left_unwritten(session: Session) -> None:
     row = held(session)
     assert follow(session, of_provider(row), NOON) == "unchanged"
-    assert session.get_one(UserAccount, row["id"]).lock_version == 0
+    assert session.get_one(UserAccount, row["id"]).lock_version == 1
     assert journal(session) == []
 
 
@@ -165,7 +165,7 @@ def test_a_local_account_the_provider_holds_otherwise_is_left_for_it_to_take_bac
         "Martin",
         "Claire",
         "claire.martin@example.org",
-        0,
+        1,
     )
     assert journal(session) == []
 
@@ -224,7 +224,7 @@ def test_an_anonymized_account_is_neither_renamed_nor_created_again(session: Ses
     row = held(session, **dict.fromkeys(named), anonymized_at=NOON, state="deactivated")
     assert follow(session, of_provider(row, **named), NOON) == "unchanged"
     stored = session.get_one(UserAccount, row["id"])
-    assert (stored.last_name, stored.email, stored.lock_version) == (None, None, 0)
+    assert (stored.last_name, stored.email, stored.lock_version) == (None, None, 1)
     assert session.scalars(select(UserAccount.id).where(UserAccount.email == "d@x.org")).all() == []
 
 
@@ -244,7 +244,7 @@ def test_an_identity_the_account_cannot_take_leaves_it_as_it_was(
     row = held(session)
     assert follow(session, of_provider(row, **changed), NOON) == NotFollowed(reason, row["id"])
     stored = session.get_one(UserAccount, row["id"])
-    assert (stored.email, stored.first_name, stored.lock_version) == (row["email"], "Claire", 0)
+    assert (stored.email, stored.first_name, stored.lock_version) == (row["email"], "Claire", 1)
     assert journal(session) == []
 
 
@@ -420,9 +420,9 @@ def test_an_empty_directory_deactivates_the_others_at_once_and_the_administrator
         # Each one deactivated is versioned and dated as the platform's own write; the kept not.
         for row in everyone[:3]:
             account = session.get_one(UserAccount, row["id"], populate_existing=True)
-            assert (account.lock_version, account.updated_at, account.updated_by) == (1, NOON, None)
+            assert (account.lock_version, account.updated_at, account.updated_by) == (2, NOON, None)
         kept = session.get_one(UserAccount, last["id"], populate_existing=True)
-        assert (kept.lock_version, kept.updated_at) == (0, datetime(2026, 10, 1, tzinfo=UTC))
+        assert (kept.lock_version, kept.updated_at) == (1, datetime(2026, 10, 1, tzinfo=UTC))
 
 
 @pytest.mark.story("US-3550")
@@ -610,7 +610,7 @@ def test_the_reading_and_a_change_of_roles_queue_without_a_deadlock(
         try:
             with logging_context(correlation_id=CORRELATION), database.transaction() as session:
                 session.execute(text("SET LOCAL lock_timeout = '10s'"))
-                set_access_roles(session, renamed["id"], [planning], 1, Act(None, NOON))
+                set_access_roles(session, renamed["id"], [planning], 2, Act(None, NOON))
         except DBAPIError as error:
             outcomes.append(error)
         else:
@@ -639,7 +639,7 @@ def test_the_reading_and_a_change_of_roles_queue_without_a_deadlock(
     assert outcomes == ["given"]
     with database.transaction() as session:
         stored = session.get_one(UserAccount, renamed["id"])
-        assert (stored.last_name, stored.lock_version) == ("Martin-Dupont", 2)
+        assert (stored.last_name, stored.lock_version) == ("Martin-Dupont", 3)
         held_roles = roles_held_by(session, [renamed["id"]])[renamed["id"]]
         assert [each.access_role_id for each in held_roles] == [planning]
         assert session.get_one(UserAccount, gone["id"]).state == "deactivated"
@@ -669,8 +669,8 @@ ADMINISTRATORS_WAITED_FOR = text(
 # Each route that changes an account: the method, the path and the body, and the answer once the
 # lock is released (the account is the directory's: the provider is not reached).
 LOCKED_ROUTES: dict[str, tuple[str, str, dict[str, Any] | None, int]] = {
-    "updateUser": ("PATCH", "/users/{id}", {"org_node_id": None, "lock_version": 0}, 200),
-    "anonymizeUser": ("POST", "/users/{id}/anonymization", {"lock_version": 0}, 409),
+    "updateUser": ("PATCH", "/users/{id}", {"org_node_id": None, "lock_version": 1}, 200),
+    "anonymizeUser": ("POST", "/users/{id}/anonymization", {"lock_version": 1}, 409),
     "createPasswordSetupLink": ("POST", "/users/{id}/password-link", None, 409),
     "resendInvitation": ("POST", "/users/{id}/invitation", None, 409),
     "createUser": (
@@ -789,7 +789,7 @@ def test_the_reading_and_a_change_of_an_account_by_an_administrator_it_renames_q
         answer = api.patch(path, headers=headers, json=sent)
         answers.append((answer.status_code, answer.json()))
 
-    concurrent = threading.Thread(target=attach, args=(0,))
+    concurrent = threading.Thread(target=attach, args=(1,))
 
     def follow_then_attach(session: Session, person: ProviderAccount, at: datetime) -> object:
         followed = follow(session, person, at)
@@ -818,10 +818,10 @@ def test_the_reading_and_a_change_of_an_account_by_an_administrator_it_renames_q
     assert (status, body["code"], body["params"]) == (
         412,
         "STALE_LOCK_VERSION",
-        {"expected_lock_version": 1},
+        {"expected_lock_version": 2},
     )
     # Asked again at the version read, the attachment passes, inscribed under her new name.
-    attach(1)
+    attach(2)
     assert answers[1][0] == 200
     assert answers[1][1]["org_node_id"] == str(node)
     with database.transaction() as session:

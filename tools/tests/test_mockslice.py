@@ -439,6 +439,29 @@ def test_the_matrix_counts_each_kept_risk_once_and_the_period_outcome_by_its_rev
     }
 
 
+@pytest.mark.story("US-4530")
+def test_the_three_lists_are_ranked_by_label_in_code_points_then_identifier() -> None:
+    # #4507, décision du 2026-11-21 : the roles of the workload by their label, the points of the
+    # matrix by the label of their project, the signals by that of theirs — the identifier then
+    # breaking a tie —, as the service ranks them.
+    readings = _readings()
+    roles = [
+        (each["label"], each["resource_role_id"])
+        for each in readings["portfolio_workload"]["roles"]
+    ]
+    points = [
+        (each["project_label"], each["project_id"])
+        for each in readings["portfolio_risks"]["matrix"]["points"]
+    ]
+    # The signals were already ranked so before the lot: that part passed before it.
+    signals = [
+        (each["project_label"], each["project_id"]) for each in readings["pilot_health"]["signals"]
+    ]
+    for ranked in (roles, points, signals):
+        assert len(ranked) > 1
+        assert ranked == sorted(ranked)
+
+
 @pytest.mark.requirement("WF-PTF-0100-A")
 def test_at_a_past_date_the_actual_cost_and_the_projection_need_not_meet_at_the_day() -> None:
     # US-2740, « à une date passée, la vue somme les courbes que les révisions marquées ont

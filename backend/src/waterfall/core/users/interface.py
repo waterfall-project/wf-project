@@ -89,10 +89,12 @@ from waterfall.core.users.password_link import (
 )
 from waterfall.core.users.personal import (
     Avatar,
+    ServedAvatar,
     change_preferences,
     kept_avatar,
     put_avatar,
     read_avatar,
+    read_avatar_version,
     shown_preferences,
     withdraw_avatar,
 )
@@ -182,6 +184,7 @@ __all__ = [
     "NotAdmitted",
     "NotFollowed",
     "Page",
+    "ServedAvatar",
     "Skipped",
     "SkippedAccount",
     "SkippedAddressHeld",
@@ -242,6 +245,7 @@ __all__ = [
     "read_author",
     "read_authors",
     "read_avatar",
+    "read_avatar_version",
     "read_installation_administrator",
     "read_sync_schedule",
     "record_report",
@@ -269,6 +273,8 @@ class AccountLabel:
     first_name: str | None
     email: str | None
     is_active: bool
+    has_avatar: bool
+    avatar_version: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -313,6 +319,7 @@ class Account:
     origin: str
     display_preferences: Mapping[str, Any]
     has_avatar: bool
+    avatar_version: int
     created_at: datetime
     created_by: Author | None
     updated_at: datetime
@@ -360,11 +367,21 @@ def read_account_labels(session: Session, user_ids: Collection[UUID]) -> dict[UU
             UserAccount.first_name,
             UserAccount.email,
             UserAccount.state,
+            UserAccount.avatar_media_type,
+            UserAccount.avatar_version,
         ).where(UserAccount.id.in_(set(user_ids)))
     )
     return {
-        user_id: AccountLabel(user_id, last_name, first_name, email, state == "active")
-        for user_id, last_name, first_name, email, state in found
+        user_id: AccountLabel(
+            user_id,
+            last_name,
+            first_name,
+            email,
+            state == "active",
+            media_type is not None,
+            version,
+        )
+        for user_id, last_name, first_name, email, state, media_type, version in found
     }
 
 
@@ -375,6 +392,8 @@ def _label(account: UserAccount) -> AccountLabel:
         first_name=account.first_name,
         email=account.email,
         is_active=account.state == "active",
+        has_avatar=account.avatar_media_type is not None,
+        avatar_version=account.avatar_version,
     )
 
 
@@ -688,6 +707,7 @@ def _accounts(session: Session, accounts: list[UserAccount]) -> list[Account]:
             # The image and its type are set and removed together (``avatar_with_its_media_type``):
             # the type says whether there is one without reading up to 8 MiB.
             has_avatar=account.avatar_media_type is not None,
+            avatar_version=account.avatar_version,
             created_at=account.created_at,
             created_by=None if account.created_by is None else authors[account.created_by],
             updated_at=account.updated_at,

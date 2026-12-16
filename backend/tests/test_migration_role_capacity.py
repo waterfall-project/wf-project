@@ -66,11 +66,12 @@ def test_the_migration_keeps_the_headcount_and_drops_the_hours_and_the_descent_c
     # abandonnées : la capacité d'un rôle peut changer à la migration ; les images des révisions
     # marquées gardent leurs heures d'alors ». The descent gives the column back filled with the
     # hours calculated — 2 * 40 * 52 / 12, and 0.5 * 0.03 * 52 / 12, 0.065, a half to the even —,
-    # required and never negative; the rise drops them again, the headcount kept.
-    upgrade(empty_engine)
+    # required and never negative; the rise drops them again, the headcount kept. The rise stops at
+    # 0071: from 0072 (US-4470) a headcount keeps two decimals, and the three of these would not.
+    upgrade(empty_engine, "0071")
     project, revision = uuid4(), uuid4()
     with empty_engine.begin() as connection:
-        reference = write_reference(connection)
+        reference = write_reference(connection, ranked=False)
         thin = uuid4()
         days = {"monday": Decimal("0.03")} | dict.fromkeys(
             ("tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"), Decimal(0)
@@ -148,7 +149,7 @@ def test_the_migration_keeps_the_headcount_and_drops_the_hours_and_the_descent_c
     # Hours entered apart from the calculation, as before US-2410: given up by the rise.
     with empty_engine.begin() as connection:
         connection.execute(text("UPDATE resource_role SET monthly_hours = 140 WHERE code = 'ING'"))
-    upgrade(empty_engine)
+    upgrade(empty_engine, "0071")
     with empty_engine.connect() as connection:
         assert connection.execute(text(HOURS)).all() == []
         assert connection.execute(text(CONSTRAINT)).all() == []

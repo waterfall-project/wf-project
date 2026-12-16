@@ -4,8 +4,11 @@
     tags: [actual-costs]
     summary: Actual costs of the project
     description: >-
-      List filterable by subproject, by period and by exclusion, with the total of the
-      tracked scope, the excluded total and the grand total (WF-CRE-0040). The kept columns of
+      List filterable on each of its columns — the subproject, the period, the exclusion, the
+      document, the item, the amount, the reason of an exclusion and each kept column of the file
+      (WF-IHM-0130; #4468) —, with the total of the tracked scope, the excluded total and the
+      grand total (WF-CRE-0040). The filters apply together, and the three totals and
+      `meta.total` are those of the lines they retain. The kept columns of
       the file are returned (WF-CRE-0010), line by line (`passthrough`), and their union named
       once for the whole read (`meta.passthrough_columns`): the grid presents them all, on
       every page. Sorting and filtering are done by the server, and the totals, like this
@@ -32,6 +35,55 @@
           When true, the tracked lines only; when false, the excluded lines only; when absent,
           all of them (WF-CRE-0030, WF-CRE-0040).
         schema: { type: boolean }
+      - name: document_number
+        in: query
+        description: >-
+          Retains the lines whose document number contains the given text, compared like the
+          search, ignoring case and accents (README, « Conventions »; WF-IHM-0130, #4468).
+        schema: { type: string, minLength: 1, maxLength: 200 }
+      - name: document_item
+        in: query
+        description: >-
+          Retains the lines whose item contains the given text, compared likewise; a line without
+          an item is not retained (WF-IHM-0130, #4468).
+        schema: { type: string, minLength: 1, maxLength: 200 }
+      - name: excluded_reason
+        in: query
+        description: >-
+          Retains the excluded lines whose reason contains the given text, compared likewise; a
+          tracked line, without a reason, is not retained (WF-CRE-0030, WF-IHM-0130, #4468).
+        schema: { type: string, minLength: 1, maxLength: 1000 }
+      - name: amount_min
+        in: query
+        description: >-
+          Lower bound, inclusive, of the amount of the line: restricts to the lines that carry at
+          least as much (WF-IHM-0130, #4468). A malformed bound is refused with 422
+          `NUMBER_INVALID` on `/query/amount_min`.
+        schema: { $ref: ../components/common.yaml#/Money }
+      - name: amount_max
+        in: query
+        description: >-
+          Upper bound, inclusive, of the amount of the line: restricts to the lines that carry no
+          more (WF-IHM-0130, #4468). Lower than `amount_min`, refused with 422
+          `VALUE_OUT_OF_RANGE` on `/query/amount_max`, `params.minimum` the lower bound given; a
+          malformed bound, with `NUMBER_INVALID`.
+        schema: { $ref: ../components/common.yaml#/Money }
+      - name: passthrough
+        in: query
+        style: deepObject
+        description: >-
+          A text filter on each kept column of the file, named as `passthrough` names it:
+          `passthrough[<column>]=<text>` retains the lines whose value of that column contains the
+          text, compared like the search, ignoring case and accents; a line without that column is
+          not retained. Several columns apply together (WF-CRE-0010, WF-IHM-0130; #4468). Twenty
+          columns at most, a name of 200 characters and a text of 500 at most: beyond, refused
+          with 422 `VALUE_TOO_LONG` on `/query/passthrough`. A column that no line carries retains
+          nothing, and is not refused.
+        schema:
+          type: object
+          maxProperties: 20
+          propertyNames: { maxLength: 200 }
+          additionalProperties: { type: string, minLength: 1, maxLength: 500 }
       - name: sort_by
         in: query
         description: >-
@@ -91,7 +143,11 @@
           `VALUE_OUT_OF_RANGE`, `params.minimum` the start given, the rule of every period of the
           contract), a malformed date (`/query/from` or `/query/to`,
           `DATE_INVALID`), a subproject that the project does not have or a malformed identifier
-          (`/query/subproject_id`, `UNKNOWN_SUBPROJECT`). No empty list stands in for a
+          (`/query/subproject_id`, `UNKNOWN_SUBPROJECT`), an upper bound of the amount lower than
+          the lower one (`/query/amount_max`, `VALUE_OUT_OF_RANGE`, `params.minimum` the lower
+          bound given) or a malformed bound (`/query/amount_min` or `/query/amount_max`,
+          `NUMBER_INVALID`), too many filters on the kept columns, or too long
+          (`/query/passthrough`, `VALUE_TOO_LONG`; #4468). No empty list stands in for a
           refusal.
         content:
           application/problem+json:
@@ -99,6 +155,7 @@
             examples:
               period_inverted: { $ref: ../../../fixtures/api/actual_costs_period_inverted.json }
               subproject_unknown: { $ref: ../../../fixtures/api/actual_costs_subproject_unknown.json }
+              amount_bounds_inverted: { $ref: ../../../fixtures/api/actual_costs_amount_bounds_inverted.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
@@ -180,14 +237,115 @@
     summary: Log of the actual cost imports
     description: >-
       Date, author, extracted period and number of lines created, updated, unchanged and
-      rejected: how recent the figures being read are (WF-CRE-0050).
+      rejected: how recent the figures being read are (WF-CRE-0050). Filtered and sorted on each
+      of its columns (WF-IHM-0130; #4468): the date of the import by its period (`from`, `to`),
+      its author (`actor_id`), each of its four counts by two bounds; sorted on each column,
+      the most recent first when no sort is asked, as before. The filters apply together, and
+      `meta.total` counts the entries they retain.
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/Limit
       - $ref: ../components/parameters.yaml#/Offset
+      - name: from
+        in: query
+        description: >-
+          Start, inclusive, of the period on the date of the import (`imported_at`): retains the
+          imports made at this instant or after it (WF-IHM-0130, #4468).
+        schema: { $ref: ../components/common.yaml#/Timestamp }
+      - name: to
+        in: query
+        description: >-
+          End, exclusive, of the period on the date of the import: retains the imports made
+          before this instant. Earlier than `from`, refused with 422 `VALUE_OUT_OF_RANGE` on
+          `/query/to`, `params.minimum` the start given (README, « Conventions »).
+        schema: { $ref: ../components/common.yaml#/Timestamp }
+      - name: actor_id
+        in: query
+        description: >-
+          Retains the imports made by this account (`actor.user_id`), deactivated or anonymised
+          included: its acts remain attributed to it (WF-ADM-0060, WF-IHM-0130). An identifier
+          that designates no account retains nothing.
+        schema: { $ref: ../components/common.yaml#/Uuid }
+      - name: created_count_min
+        in: query
+        description: >-
+          Lower bound, inclusive, of the number of lines created: restricts to the imports that
+          count at least as many (WF-IHM-0130, #4468).
+        schema: { type: integer, minimum: 0 }
+      - name: created_count_max
+        in: query
+        description: >-
+          Upper bound, inclusive, of the number of lines created: restricts to the imports that
+          count no more (WF-IHM-0130, #4468). Lower than `created_count_min`, refused with 422
+          `VALUE_OUT_OF_RANGE` on `/query/created_count_max`, `params.minimum` the lower bound
+          given.
+        schema: { type: integer, minimum: 0 }
+      - name: updated_count_min
+        in: query
+        description: >-
+          Lower bound, inclusive, of the number of lines updated: restricts to the imports that
+          count at least as many (WF-IHM-0130, #4468).
+        schema: { type: integer, minimum: 0 }
+      - name: updated_count_max
+        in: query
+        description: >-
+          Upper bound, inclusive, of the number of lines updated: restricts to the imports that
+          count no more (WF-IHM-0130, #4468). Lower than `updated_count_min`, refused with 422
+          `VALUE_OUT_OF_RANGE` on `/query/updated_count_max`, `params.minimum` the lower bound
+          given.
+        schema: { type: integer, minimum: 0 }
+      - name: unchanged_count_min
+        in: query
+        description: >-
+          Lower bound, inclusive, of the number of lines unchanged: restricts to the imports that
+          count at least as many (WF-IHM-0130, #4468).
+        schema: { type: integer, minimum: 0 }
+      - name: unchanged_count_max
+        in: query
+        description: >-
+          Upper bound, inclusive, of the number of lines unchanged: restricts to the imports that
+          count no more (WF-IHM-0130, #4468). Lower than `unchanged_count_min`, refused with 422
+          `VALUE_OUT_OF_RANGE` on `/query/unchanged_count_max`, `params.minimum` the lower bound
+          given.
+        schema: { type: integer, minimum: 0 }
+      - name: rejected_count_min
+        in: query
+        description: >-
+          Lower bound, inclusive, of the number of lines rejected: restricts to the imports that
+          count at least as many (WF-IHM-0130, #4468).
+        schema: { type: integer, minimum: 0 }
+      - name: rejected_count_max
+        in: query
+        description: >-
+          Upper bound, inclusive, of the number of lines rejected: restricts to the imports that
+          count no more (WF-IHM-0130, #4468). Lower than `rejected_count_min`, refused with 422
+          `VALUE_OUT_OF_RANGE` on `/query/rejected_count_max`, `params.minimum` the lower bound
+          given.
+        schema: { type: integer, minimum: 0 }
+      - name: sort_by
+        in: query
+        description: >-
+          Sort column; when absent, the most recent imports first (`imported_at` descending). The
+          author is sorted by its displayed name, compared in the order of the Unicode code points,
+          an anonymised account, without a name, after the names in ascending order; the period
+          by its start (`period_from`) or its end (`period_to`), an import that declared none
+          after the others in ascending order, before them in descending order (WF-IHM-0060,
+          #4468).
+        schema:
+          type: string
+          enum:
+            - imported_at
+            - actor
+            - period_from
+            - period_to
+            - created_count
+            - updated_count
+            - unchanged_count
+            - rejected_count
+      - $ref: ../components/parameters.yaml#/SortOrder
     responses:
       '200':
-        description: Log entries, from the most recent to the oldest.
+        description: Log entries, from the most recent to the oldest unless another sort is asked.
         content:
           application/json:
             schema:
@@ -204,6 +362,19 @@
               empty: { $ref: ../../../fixtures/api/cost_imports_empty.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
-      '422': { $ref: ../components/responses.yaml#/UnprocessableEntity }
+      '422':
+        description: >-
+          `VALIDATION_FAILED`: a filter that the server cannot apply, designated in `fields` — a
+          period whose end precedes its start (`/query/to`, `VALUE_OUT_OF_RANGE`,
+          `params.minimum` the start given), a malformed instant (`/query/from` or `/query/to`,
+          `DATE_INVALID`), an upper bound of a count lower than the lower one
+          (`/query/<count>_max`, `VALUE_OUT_OF_RANGE`, `params.minimum` the lower bound given) or a
+          malformed one (`NUMBER_INVALID`), a malformed account (`/query/actor_id`), a sort
+          outside its columns (`/query/sort_by`). No empty list stands in for a refusal (#4468).
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              period_inverted: { $ref: ../../../fixtures/api/cost_imports_period_inverted.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }

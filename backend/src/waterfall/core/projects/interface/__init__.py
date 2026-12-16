@@ -39,6 +39,10 @@ from waterfall.core.projects.interface.attachments import (
     share_items,
 )
 
+# ``bounds`` (US-4470/L2, #6516): the bound of a ratio of a project, which the revisions that keep
+# it write once with the projects.
+from waterfall.core.projects.interface.bounds import ratio_bound
+
 # ``contributors`` (US-0930; the kind and the existence, US-0910/L2): a project's contributors, and
 # the quality a caller lacks for a command, which the revisions name too (US-4140).
 from waterfall.core.projects.interface.contributors import (
@@ -345,6 +349,7 @@ __all__ = [
     "projects_present",
     "quality_conditions",
     "rate_followers",
+    "ratio_bound",
     "read_next_state",
     "read_project",
     "read_work_breakdown",

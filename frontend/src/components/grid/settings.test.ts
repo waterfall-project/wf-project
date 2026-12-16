@@ -8,6 +8,8 @@ import { describe, expect, it } from "vitest";
 import { accessRoleGrid, userGrid } from "../admin/admin-grids";
 import { backupGrid } from "../admin/backup-columns";
 import { auditGrid } from "../audit/audit-columns";
+import { COST_IMPORT_GRID } from "../costs/import-columns";
+import { importGrid } from "../exchanges/import-columns";
 import { COST_GRID } from "../costs/cost-grid";
 import { PROJECT_GRID } from "../portfolio/portfolio-grid";
 import { PROJECT_LIST_GRID } from "../projects/project-list-grid";
@@ -363,6 +365,8 @@ describe("the columns a grid records as known", () => {
     accessRoles: accessRoleGrid(true),
     backups: backupGrid({ marks: true, downloads: true, restores: true }),
     audit: auditGrid({ functions: [], revision: true }),
+    costImports: COST_IMPORT_GRID,
+    imports: importGrid("", undefined),
     // A plan of fifteen years: a column for each of its 180 months.
     workloadDetail: detailGrid(FIFTEEN_YEARS, (month) => month),
     spendingDetail: spendingGrid(FIFTEEN_YEARS, (month) => month),

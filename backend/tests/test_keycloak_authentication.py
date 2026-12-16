@@ -942,7 +942,7 @@ def test_the_deactivation_of_an_account_signed_in_on_two_devices_interrupts_both
     # the front of.
     user_id, devices = signed_in_twice(database, colleague, "planning.read")
     assert [api.get(ME, headers=bearer(device)).status_code for device in devices] == [200, 200]
-    body = {"is_active": False, "lock_version": 0}
+    body = {"is_active": False, "lock_version": 1}
     response = api.request("PUT", f"{USERS}/{user_id}/activation", headers=administrator, json=body)
     assert response.status_code == 200, response.text
     for device in devices:
@@ -962,7 +962,7 @@ def test_an_account_withdrawn_all_its_roles_is_refused_its_next_request_and_its_
     # of both devices.
     user_id, devices = signed_in_twice(database, colleague, "users.read")
     assert [api.get(USERS, headers=bearer(device)).status_code for device in devices] == [200, 200]
-    body: dict[str, object] = {"access_role_ids": [], "lock_version": 0}
+    body: dict[str, object] = {"access_role_ids": [], "lock_version": 1}
     path = f"{USERS}/{user_id}/access-roles"
     response = api.request("PUT", path, headers=administrator, json=body)
     assert response.status_code == 200, response.text
@@ -983,7 +983,7 @@ def test_a_local_account_anonymized_is_removed_from_the_realm(
     # WF-ADM-0060: « un compte local anonymisé est en outre retiré du fournisseur d'identité »,
     # before the anonymisation is written (#856).
     row = known(database, colleague, state="deactivated")
-    body = {"lock_version": 0}
+    body = {"lock_version": 1}
     path = f"{USERS}/{row['id']}/anonymization"
     response = api.request("POST", path, headers=administrator, json=body)
     assert response.status_code == 200, response.text

@@ -52,17 +52,6 @@ def expected() -> list[dict[str, Any]]:
     ]
 
 
-# Three lists whose order neither the contract nor the specification fixes (finding #4507): the
-# roles of the workload, the points of the matrix, the signals of the pilot health are compared by
-# their content, sorted on both sides by a stable key, not by their order.
-UNORDERED = ("/roles", "/matrix/points", "/signals")
-
-
-def _by_content(items: list[object]) -> list[object]:
-    """Sort items by their canonical JSON, the same on both sides."""
-    return sorted(items, key=lambda each: json.dumps(each, sort_keys=True))
-
-
 def differences(
     found: object, wanted: object, hours: frozenset[str] = frozenset(), path: str = ""
 ) -> list[str]:
@@ -81,8 +70,6 @@ def differences(
         ]
     if isinstance(found, list) and isinstance(wanted, list):
         items, expected_items = cast("list[object]", found), cast("list[object]", wanted)
-        if path in UNORDERED:
-            items, expected_items = _by_content(items), _by_content(expected_items)
         if len(items) != len(expected_items):
             return [
                 f"{path}: {len(items)} items, expected {len(expected_items)}",

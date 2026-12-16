@@ -133,6 +133,15 @@ def _plain(value: Decimal) -> str:
     return format(value, "f")
 
 
+def _headcount(value: Decimal) -> str:
+    """Write a headcount without the useless zeros its column keeps: ``2``, ``0.5`` (BRC-06).
+
+    ``numeric(12, 2)`` keeps ``2.00``; a final zero counts for nothing, and the contract's examples
+    write ``2``, ``0.25``.
+    """
+    return format(value.normalize(), "f")
+
+
 def headcount_of(capacity: RoleCapacityWrite) -> Decimal:
     """Read the capacity a body sends, its headcount alone: the service calculates the hours."""
     return Decimal(capacity.headcount.root)
@@ -164,7 +173,7 @@ def described(session: Session, views: Sequence[RoleView]) -> list[ResourceRole]
                 "calendar_label": view.calendar_label,
                 "capacity": {
                     "monthly_hours": _plain(view.capacity.monthly_hours),
-                    "headcount": _plain(view.capacity.headcount),
+                    "headcount": _headcount(view.capacity.headcount),
                 },
                 "is_active": view.is_active,
                 "available_commands": [

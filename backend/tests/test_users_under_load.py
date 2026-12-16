@@ -276,7 +276,7 @@ def test_a_change_of_an_account_waits_for_a_reading_of_five_hundred_persons_with
         return status, waited, held_for
 
     provider.directory = {**kept, **engendered(EFFECTIVE)}
-    status, waited, held_for = reading_while_attaching(str(node), 0)
+    status, waited, held_for = reading_while_attaching(str(node), 1)
     record_property("wait_of_the_change_while_creating_seconds", round(waited, 2))
     record_property("lock_held_while_creating_seconds", round(held_for, 2))
     assert status == 200
@@ -288,7 +288,7 @@ def test_a_change_of_an_account_waits_for_a_reading_of_five_hundred_persons_with
         assert session.get_one(UserAccount, paul["id"]).org_node_id == node
 
     provider.directory = kept
-    status, waited, held_for = reading_while_attaching(None, 1)
+    status, waited, held_for = reading_while_attaching(None, 2)
     record_property("wait_of_the_change_while_deactivating_seconds", round(waited, 2))
     record_property("lock_held_while_deactivating_seconds", round(held_for, 2))
     assert status == 200
@@ -305,8 +305,8 @@ def test_a_change_of_an_account_waits_for_a_reading_of_five_hundred_persons_with
 # Each write of the administration that waits for the lock of the rule: the method, the path and
 # the body, ``{account}`` the account written, ``{role}`` a role it holds.
 BOUNDED_ROUTES: dict[str, tuple[str, str, dict[str, Any] | None]] = {
-    "updateUser": ("PATCH", "/users/{account}", {"org_node_id": None, "lock_version": 0}),
-    "anonymizeUser": ("POST", "/users/{account}/anonymization", {"lock_version": 0}),
+    "updateUser": ("PATCH", "/users/{account}", {"org_node_id": None, "lock_version": 1}),
+    "anonymizeUser": ("POST", "/users/{account}/anonymization", {"lock_version": 1}),
     "createPasswordSetupLink": ("POST", "/users/{account}/password-link", None),
     "resendInvitation": ("POST", "/users/{account}/invitation", None),
     "createUser": (
@@ -317,19 +317,19 @@ BOUNDED_ROUTES: dict[str, tuple[str, str, dict[str, Any] | None]] = {
     "setUserActivation": (
         "PUT",
         "/users/{account}/activation",
-        {"is_active": False, "lock_version": 0},
+        {"is_active": False, "lock_version": 1},
     ),
     "setUserAccessRoles": (
         "PUT",
         "/users/{account}/access-roles",
-        {"access_role_ids": [], "lock_version": 0},
+        {"access_role_ids": [], "lock_version": 1},
     ),
     "updateAccessRole": (
         "PATCH",
         "/access-roles/{role}",
-        {"label": "Planification", "permissions": [], "lock_version": 0},
+        {"label": "Planification", "permissions": [], "lock_version": 1},
     ),
-    "deleteAccessRole": ("DELETE", "/access-roles/{role}?lock_version=0", None),
+    "deleteAccessRole": ("DELETE", "/access-roles/{role}?lock_version=1", None),
 }
 
 
@@ -396,8 +396,8 @@ def test_a_write_of_the_administration_that_waits_beyond_the_bound_is_refused_an
     with database.transaction() as session:
         accounts = session.scalars(select(UserAccount).order_by(UserAccount.last_name)).all()
         assert [(each.last_name, each.lock_version, each.state) for each in accounts] == [
-            ("Durand", 0, "active"),
-            ("Martin", 0, "active"),
+            ("Durand", 1, "active"),
+            ("Martin", 1, "active"),
         ]
         assert session.scalars(select(AuditEntry.id)).all() == []
     created = [call for call, _ in provider.held if call == "create_account"]
@@ -424,7 +424,7 @@ def test_an_error_of_the_database_but_a_lock_not_obtained_stays_the_error_nobody
     with stage.database.transaction() as session:
         camille = held(session, last_name="Martin", first_name="Camille")
     administrator(stage.database, camille)
-    sent = {"org_node_id": None, "lock_version": 0}
+    sent = {"org_node_id": None, "lock_version": 1}
     path = f"/api/v1/users/{camille['id']}"
     answer = stage.api.patch(path, headers=stage.headers(camille), json=sent)
     assert (answer.status_code, answer.json()["code"]) == (500, "INTERNAL_ERROR")
@@ -482,19 +482,19 @@ CROSSED: dict[str, tuple[str, str, Callable[[UUID, UUID], dict[str, Any]], list[
     "updateUser": (
         "PATCH",
         "",
-        lambda node, _: {"org_node_id": str(node), "lock_version": 0},
+        lambda node, _: {"org_node_id": str(node), "lock_version": 1},
         [200, 200],
     ),
     "setUserActivation": (
         "PUT",
         "/activation",
-        lambda _node, _role: {"is_active": False, "lock_version": 0},
+        lambda _node, _role: {"is_active": False, "lock_version": 1},
         [200, 409],
     ),
     "setUserAccessRoles": (
         "PUT",
         "/access-roles",
-        lambda _, planning: {"access_role_ids": [str(planning)], "lock_version": 0},
+        lambda _, planning: {"access_role_ids": [str(planning)], "lock_version": 1},
         [200, 409],
     ),
 }
@@ -554,7 +554,7 @@ def test_an_account_created_at_the_address_another_administrator_gives_the_creat
         dominique = held(session, last_name="Roux", first_name="Dominique", email="d@example.org")
     administrator(database, camille, dominique)
     created = {"last_name": "Neuve", "first_name": "Louise", "email": address}
-    changed = {"email": address, "lock_version": 0}
+    changed = {"email": address, "lock_version": 1}
     answers = queued(
         database,
         [

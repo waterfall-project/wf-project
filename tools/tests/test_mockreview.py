@@ -438,8 +438,9 @@ def test_the_decision_of_the_kanban_summary_is_written_and_the_version_kept() ->
     # conditions (US-4060/L1, « La version 1.2.0 »), and a correction of the step of an amendment
     # (US-4080/L2), and the reprise of main in EP-35 gathers them under 1.3.0 (#5718). The
     # contracts of EP-43 (US-4150/L1, #5801) and of EP-42 (US-4230/L1, #5930) each took it to
-    # 1.4.0, which the reprise of EP-43 in EP-42 gathers under 1.5.0 (#5982). Each has its entry;
-    # the current version is held by the test of the contract of EP-42.
+    # 1.4.0, which the reprise of EP-43 in EP-42 gathers under 1.5.0 (#5982), and the contract of
+    # EP-38 takes it to 1.6.0 (US-4460/L1). Each has its entry; the current version is held by the
+    # test of the contract of EP-38.
     assert "La version 1.1.0 : le contrat d'EP-29" in text
     assert "### Le collage suit ce que la grille montre" in text
     assert "La version 1.2.0 : le contrat d'EP-35" in text
@@ -447,6 +448,7 @@ def test_the_decision_of_the_kanban_summary_is_written_and_the_version_kept() ->
     assert "La version 1.4.0 : le contrat d'EP-42" in text
     assert "La version 1.4.0 : le contrat d'EP-43" in text
     assert "La version 1.5.0 : la reprise d'EP-43 dans EP-42" in text
+    assert "La version 1.6.0 : le contrat d'EP-38" in text
 
 
 COMPLETED_REFUSED = {
@@ -599,7 +601,11 @@ def test_the_register_filters_each_of_its_columns_and_totals_the_risks_retained(
 def test_an_import_says_its_commands_and_refuses_what_its_state_forbids() -> None:
     # I-01 to I-04, #1789, #1792: the state `refused`, the commands of an import and their
     # conditions, the refusals of the opening, the application and the abandonment.
-    status = _schemas("exchanges.yaml")["Import"]["properties"]["status"]["enum"]
+    # The enumeration named since the list filters on it (#4468), the property referring to it.
+    assert _schemas("exchanges.yaml")["Import"]["properties"]["status"]["allOf"] == [
+        {"$ref": "#/ImportStatus"}
+    ]
+    status = _schemas("exchanges.yaml")["ImportStatus"]["enum"]
     assert status[-1] == "refused"
     # ImportDetail is an Import that requires what the list omits, its state the one of Import.
     base, added = _schemas("exchanges.yaml")["ImportDetail"]["allOf"]

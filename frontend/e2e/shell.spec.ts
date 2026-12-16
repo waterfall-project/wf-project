@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, type Route, test } from "@playwright/test";
 
+import { WORKING } from "./bounds";
 import { compile } from "./compile";
 import { handledAlready, openMenu, setExpanded } from "./hydration";
 
@@ -244,7 +245,7 @@ test("the bar tells the refusal of a write whose screen was left by « Précéde
     await expect(async () => {
       await dark.click();
       await expect(dark).toBeChecked({ timeout: 500 });
-    }).toPass();
+    }).toPass({ timeout: WORKING });
     const sent = page.waitForRequest((request) => request.headers()["next-action"] !== undefined);
     await page.getByRole("button", { name: "Enregistrer" }).click();
     await sent;

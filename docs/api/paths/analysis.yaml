@@ -20,9 +20,7 @@
       each work package (WF-IND-0020).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
-      - name: revision_id
-        in: query
-        schema: { $ref: ../components/common.yaml#/Uuid }
+      - $ref: ../components/parameters.yaml#/EstimateRevision
       - $ref: ../components/parameters.yaml#/Scope
     responses:
       '200':
@@ -59,12 +57,11 @@
     description: >-
       Rates are required only for the categories an estimate actually uses, and for the
       reference year of its revision (`Revision.reference_year`, WF-REV-0060; WF-DEV-0010,
-      WF-CYC-0120): each category without a rate for that year is named.
+      WF-CYC-0120): each category without a rate for that year is named. Without pagination: a
+      single year, and at most the two hundred cost categories that §4.6.2 counts (CTB-10, #4467).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
-      - name: revision_id
-        in: query
-        schema: { $ref: ../components/common.yaml#/Uuid }
+      - $ref: ../components/parameters.yaml#/EstimateRevision
     responses:
       '200':
         description: Categories and years without a rate.
@@ -251,9 +248,7 @@
       WF-IND-0020).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
-      - name: revision_id
-        in: query
-        schema: { $ref: ../components/common.yaml#/Uuid }
+      - $ref: ../components/parameters.yaml#/EstimateRevision
     responses:
       '200':
         description: Remaining-to-commit indicators.
@@ -290,7 +285,9 @@
       any other task to the started state (`setTaskProgress`). Each task is a `KanbanTask`:
       it lists the gestures of its card, available or not with the conditions they lack, and
       the state each one sends (`available_commands`, WF-IHM-0090); the Kanban offers only
-      those, and deduces nothing from the nature of the task or from its lines.
+      those, and deduces nothing from the nature of the task or from its lines. Without
+      pagination: the Kanban shows its three columns whole, and §4.6.2 counts a thousand tasks in
+      the main structure, the bound of the response (CTB-10, #4467).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
     responses:

@@ -64,6 +64,23 @@ test("the history of the revisions of a project, each attribute of a revision in
   ).toBeVisible();
 });
 
+test("the description of the current revision is written in the editor of Markdown, where the history shows it, and the form closes once saved [US-4610] [WF-REV-0090-A]", async ({
+  page,
+}) => {
+  test.skip(inService, "The fake back answers the writing with the revision of its example.");
+  await openHydrated(page, `/projects/${PROJECT}/revisions`);
+  const history = page.getByRole("main").getByRole("table", { name: "Historique des révisions" });
+  const current = history.getByRole("row").nth(1);
+  await current.getByRole("button", { name: /^Modifier la description de/ }).click();
+  const form = page.getByRole("form", { name: /^Modifier la description de/ });
+  const editor = form.getByRole("textbox", { name: "Description de la révision" });
+  await editor.click();
+  await page.keyboard.type("Hypothèses du chiffrage");
+  await form.getByRole("button", { name: "Enregistrer la description" }).click();
+  await expect(form).toBeHidden();
+  await expect(current.getByRole("alert")).toHaveCount(0);
+});
+
 test("the revisions of a project, the history and the commands, no list of structures nor of rates @shared [WF-ARC-0020-A]", async ({
   page,
 }) => {
