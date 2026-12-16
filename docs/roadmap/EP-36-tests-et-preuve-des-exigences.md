@@ -881,7 +881,7 @@ deux langues.
 
 ## US-3400 — Le test des relectures du Kanban ne dépend plus de la charge du poste, et éprouve le refus que son titre promet
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — tests du front
 - **opérations** : aucune en propre
 - **issue** : #4599

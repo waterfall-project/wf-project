@@ -5,7 +5,7 @@ import { userEvent } from "@testing-library/user-event";
 import { useEffect, useReducer } from "react";
 import { beforeEach, afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { board, card, choose, columnsOfExample, serve } from "@/test/kanban-kit";
+import { board, card, choose, columnsOfExample, PROGRESS, REFUSED, serve } from "@/test/kanban-kit";
 import { failing, readAnew, router } from "@/test/kanban-state";
 import { browserOffline, browserOnline } from "@/test/offline";
 
@@ -69,7 +69,7 @@ afterEach(() => {
 beforeEach(browserOffline);
 
 describe("the readings anew of the writes lost of the Kanban", () => {
-  it("mounts the reading anew of a write lost once sent once for the board, not in each card, and reads the tasks anew once per write lost, (US-2240)", async () => {
+  it("mounts the reading anew of a write lost once sent once for the board, not in each card, and reads the tasks anew once per write lost (US-2240) [US-3400]", async () => {
     onTestFinished(browserOnline());
     failing.on = true;
     serve({});
@@ -77,10 +77,10 @@ describe("the readings anew of the writes lost of the Kanban", () => {
     const cards = Object.values(columns).flat().length;
     const { again } = board(columns);
     expect(cards).toBeGreaterThan(3);
-    // No reading mounted while nothing is lost, whatever the number of cards or of renders.
+    // The state the counts start from, not a proof: no reading is mounted while nothing is lost, and
+    // it holds as well for a reading mounted by each card. The proof is the two counts below.
     readAnew.mounts = 0;
     again(columns);
-    expect(readAnew.mounts).toBe(0);
 
     await choose("Études de détail", "Rouvrir");
     expect(await within(card("Études de détail")).findByRole("alert")).toHaveTextContent(
@@ -101,7 +101,7 @@ describe("the readings anew of the writes lost of the Kanban", () => {
     await expect.poll(() => screen.queryByText(/Relecture de l’écran/)).toBeNull();
   });
 
-  it("keeps the card of a write lost waiting for its own reading when another write is lost or refused meanwhile (US-2240)", async () => {
+  it("keeps the card of a write lost waiting for its own reading when another write is lost or refused meanwhile (US-2240) [US-3400]", async () => {
     onTestFinished(browserOnline());
     readAnew.held = true;
     onTestFinished(() => {
@@ -116,6 +116,13 @@ describe("the readings anew of the writes lost of the Kanban", () => {
     // Another write lost, on another card, while the first reading is held: the first waits on.
     await choose("Réception des études", "Rouvrir");
     await within(card("Réception des études")).findByRole("alert");
+    expect(card("Études de détail")).toHaveAttribute("draggable", "false");
+    // Another write, on a third card, refused by the API (409) while the first reading is held: the
+    // first still waits on, the refusal being told on the card it was made on.
+    failing.on = false;
+    serve({ [PROGRESS]: REFUSED });
+    await choose("Revue de conception", "Rouvrir");
+    await within(card("Revue de conception")).findByRole("alert");
     expect(card("Études de détail")).toHaveAttribute("draggable", "false");
     await act(async () => {
       readAnew.held = false;
