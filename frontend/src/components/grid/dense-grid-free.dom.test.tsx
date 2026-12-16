@@ -13,6 +13,7 @@ import type { GridConfig } from "./columns";
 import { DenseGrid } from "./dense-grid";
 import { ESTIMATE_GRID, type EstimateNode } from "./estimate";
 import type { GridHeight } from "./frame-width";
+import { EDGE_REM } from "./grid-floor";
 import { type NodeList, type NodeSortColumn, type NodeTotals } from "./nodes";
 
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
@@ -156,8 +157,8 @@ describe("a grid of free height, which the page scrolls", () => {
     const { table } = renderGrid("free");
     expect(table.tHead?.classList).toContain("z-40");
     expect(table.tFoot?.classList).toContain("z-40");
-    // Two rem, the height of the header and of the totals (`EDGE_REM`).
-    expect(table.classList).toContain("[&_tbody_*]:scroll-my-8");
+    // The height of the header and of the totals: `scroll-my-8` is `EDGE_REM` times four.
+    expect(table.classList).toContain(`[&_tbody_*]:scroll-my-${(EDGE_REM * 4).toString()}`);
   });
 
   it("moves nothing in a grid of entry, whose frame scrolls its rows [US-4720]", () => {

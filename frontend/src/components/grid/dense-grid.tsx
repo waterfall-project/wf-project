@@ -262,7 +262,10 @@ export interface DenseGridProps<Row extends RowData, Sort extends string, Totals
   readonly target?: string | undefined;
   /** The commands the screen gives the rows of the grid; none for a grid it writes nothing from. */
   readonly commands?: RowCommands<Row> | undefined;
-  /** How the grid is laid out in height (`GridHeight`); none, bounded to the window. */
+  /**
+   * How the grid is laid out in height (`GridHeight`); none, bounded to the window. Fixed for the
+   * life of the component: the window of rows reads it once.
+   */
   readonly height?: GridHeight | undefined;
   /**
    * Whether the rows of a flat table are selected, picked one by one (Ctrl or Cmd and a click, Ctrl

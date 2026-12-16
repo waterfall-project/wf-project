@@ -207,5 +207,29 @@ test("lays the grid of the spending projection out at the height of its rows, th
   expect(await withinBox(grid, last)).toBe(true);
   const { header, totals } = edges(grid, "Total de la projection");
   await expect(totals).toBeInViewport({ ratio: 1 });
-  await expect(header).toBeAttached();
+  // A window lower than the table, so that the page scrolls it: the header sticks to the top of
+  // the window and the totals to its foot all the way.
+  await page.setViewportSize({ width: 1280, height: 200 });
+  const tall = await scroller(grid).evaluate(
+    (frame) =>
+      (frame.querySelector("table")?.getBoundingClientRect().height ?? 0) > window.innerHeight,
+  );
+  expect(tall, "the table is taller than the window").toBe(true);
+  // Down the table, from its top to its foot: the page scrolled by a share of what it overflows.
+  for (const at of [0.25, 0.5, 0.75]) {
+    await scroller(grid).evaluate((element, share) => {
+      const box = element.querySelector("table")?.getBoundingClientRect();
+      if (box === undefined) {
+        return;
+      }
+      window.scrollTo({
+        top: box.top + window.scrollY + share * (box.height - window.innerHeight),
+        behavior: "instant",
+      });
+    }, at);
+    await expect(header).toBeInViewport({ ratio: 1 });
+    await expect(totals).toBeInViewport({ ratio: 1 });
+    expect(await withinHeight(header), `the header at ${at.toString()}`).toBe(true);
+    expect(await withinHeight(totals), `the totals at ${at.toString()}`).toBe(true);
+  }
 });

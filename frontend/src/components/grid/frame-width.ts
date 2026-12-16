@@ -145,6 +145,9 @@ export function usePageFrame(
       typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
     observer?.observe(document.body);
     observer?.observe(table);
+    if (frame.current?.parentElement) {
+      observer?.observe(frame.current.parentElement);
+    }
     return () => {
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", follow);
@@ -219,7 +222,9 @@ export function useRowView(
  * The classes of the frame of a grid, of its table and of its header and totals, by its height. A
  * grid of free height (US-4720) is not bounded, and scrolls sideways alone; a cell brought into
  * view by the page comes out from under the header and the totals stuck to the window — two rem
- * each, `EDGE_REM` —, whose sections lie above the rows they are moved over.
+ * each, `EDGE_REM` —, whose sections lie above the rows they are moved over. A class cannot be
+ * built from `EDGE_REM` (the stylesheet reads it whole), and a custom property is not allowed in
+ * a style: `scroll-my-8` is `EDGE_REM` times four, which `dense-grid-free.dom.test.tsx` holds.
  */
 export function frameClasses(height: GridHeight | undefined): {
   readonly frame: string;
