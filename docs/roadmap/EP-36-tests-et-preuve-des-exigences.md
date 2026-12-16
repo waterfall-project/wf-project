@@ -415,6 +415,19 @@ Constat de la revue d'US-4830/L2, tranché le 2026-12-16 (décision de l'auteur)
   `test_families.py` : US-4840 le note tenu et ne garde que #4984 et #6062 ; le « Pas avec »
   US-4830/L2 / US-4840 tombe. #5909 est fermé.
 
+
+Constats et instabilités tranchés le 2026-12-16 au soir (décision de l'auteur) ; un lot ajouté,
+US-4830b #6604, sonnet, sans dépendance :
+
+- #6487 — outil : `service / paths (1/4)` annulé à sa borne de 25 min sans échec, vu trois fois
+  (deux dans la file d'`epic/EP-38`, une dans celle d'`epic/EP-36`), passé d'EP-38 à EP-36 :
+  rééquilibrer les morceaux sur les durées mesurées, mesurer le démarrage de la plateforme, un
+  cinquième morceau ou un démarrage resserré, mesure à l'appui — US-4840 #6364 ;
+- #6584, #6585, #6586, #6588 — tests : la cardinalité des fichiers engendrés, une seule
+  mémoïsation du générateur, une coquille, la garde des écrivains éprouvée par un vrai cycle —
+  US-4830b #6604 ;
+- #6583 — fermé sans suite : la garde de `make sources` arrête le lot qui dépasse 1 000 lignes ;
+- #6599 — fermé sans suite : instabilité locale, sur poste chargé, jamais vue en CI ni en file.
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
