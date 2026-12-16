@@ -408,12 +408,15 @@ Reçu d'EP-38 le 2026-12-14 (décision de l'auteur), rattaché à US-4830/L2 #63
   `tools / check` à chaque lot du front, ou le contrôle passe dans une famille que ces fichiers
   réveillent.
 
-Constat de la revue d'US-4830/L2, tranché le 2026-12-16 (décision de l'auteur) :
+Constats de la revue d'US-4830/L2, tranchés le 2026-12-16 (décision de l'auteur) :
 
 - #6594 — le premier critère d'US-4840 (#5909) est tenu par US-4830/L2 #6378 (#6593), qui
   fait lire `frontend/e2e/**/*.spec.ts` à `[families.tools]` et le fait tenir par
   `test_families.py` : US-4840 le note tenu et ne garde que #4984 et #6062 ; le « Pas avec »
   US-4830/L2 / US-4840 tombe. #5909 est fermé.
+- #6595 — outil : `test_shard.py` ne voit `SHARD` que dans les étapes du job `tests` de
+  `tools.yml` ; il lit aussi l'`env` du workflow et de chaque job, et le refuse partout —
+  US-4840 #6364.
 
 
 Constats et instabilités tranchés le 2026-12-16 au soir (décision de l'auteur) ; un lot ajouté,
