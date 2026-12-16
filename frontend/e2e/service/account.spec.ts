@@ -214,10 +214,16 @@ test("a user puts, replaces and withdraws the avatar of the account herself, and
     await expect(page.getByRole("main").getByRole("status")).toHaveText(
       "Votre avatar est enregistré.",
     );
-    // Shown once loaded: the route served it, at an address the image before never had.
-    await expect(image).toHaveAttribute("src", address);
+    // Shown once loaded: the route served it, at an address the image before never had. The notice
+    // can stand before the page rendered again has reached the browser, the image of the version
+    // before still in place at an address of the same form: the address is read again until it is
+    // a new one (US-4600, criterion 8).
+    await expect(async () => {
+      const shown = (await image.getAttribute("src")) ?? "";
+      expect(shown).toMatch(address);
+      expect(seen).not.toContain(shown);
+    }).toPass();
     const source = (await image.getAttribute("src")) ?? "";
-    expect(seen).not.toContain(source);
     seen.push(source);
     await expect(inMenu).toHaveAttribute("src", source);
     // The route serves the image just put, byte for byte, as a PNG kept by the browser alone.
