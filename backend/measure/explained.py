@@ -20,6 +20,7 @@ and is not counted.
 
 import json
 import os
+from collections import Counter
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, cast
@@ -98,11 +99,13 @@ class Explained:
 
     ``statements`` by what each writes — ``insert node``, ``update estimate_line`` — or ``select``;
     ``triggers`` by trigger, a foreign key under ``fk <constraint>``, each with the table it is
-    fired on (its partitions counted under it).
+    fired on (its partitions counted under it); ``selected`` the text of each ``select``, and how
+    many times it was sent: what tells a reading of the operation from any other.
     """
 
     statements: dict[str, Part] = field(default_factory=dict[str, Part])
     triggers: dict[tuple[str, str], Part] = field(default_factory=dict[tuple[str, str], Part])
+    selected: Counter[str] = field(default_factory=Counter[str])
 
     def add_plan(self, plan: Mapping[str, Any], roots: Mapping[str, str]) -> None:
         """Count one plan: its duration under what it writes, then each trigger it fired."""
@@ -113,6 +116,8 @@ class Explained:
         part = self.statements.setdefault(kind, Part())
         part.milliseconds += float(top.get("Actual Total Time", 0.0))
         part.calls += 1
+        if operation is None:
+            self.selected[str(plan.get("Query Text", ""))] += 1
         for trigger in plan.get("Triggers", ()):
             constraint = trigger.get("Constraint Name")
             name = f"fk {constraint}" if constraint else str(trigger.get("Trigger Name"))
@@ -154,7 +159,9 @@ def explaining(session: Session, role: str) -> Generator[Explained]:
     ``role`` the role of the service the session took.
 
     The role is left to lay the duration from which a plan is written, then taken again; the same
-    after the block. The notices that are no plan are left aside.
+    after the block, when it ends normally: an error leaves the transaction aborted, which takes no
+    statement any more and which the measure rolls back, the error raised as it is. The notices
+    that are no plan are left aside.
     """
     roots = {str(name): str(root) for name, root in session.execute(_ROOTS).all()}
     explained = Explained()
@@ -171,4 +178,5 @@ def explaining(session: Session, role: str) -> Generator[Explained]:
         yield explained
     finally:
         connection.remove_notice_handler(heard)
-        _execute(session, (_RESET, _OFF, _taking(role)))
+    # Not on an error: the transaction is aborted then, and the measure rolls it back whole.
+    _execute(session, (_RESET, _OFF, _taking(role)))

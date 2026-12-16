@@ -8,22 +8,38 @@ is no requirement's: its tests cite the story whose criteria it carries, and hol
 database of the tests, to leaving nothing written and to counting what each operation wrote.
 """
 
-from typing import TYPE_CHECKING, Any
+import importlib
+import inspect
+from annotationlib import Format
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Any, cast
+from uuid import UUID, uuid4
 
 import pytest
 from estimate_support import costing
 from occurrence_support import occurring
 from projects_support import scene as make_scene
+from psycopg import errors
 from risks_support import Costed, costed
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text, update
+from sqlalchemy.exc import DataError
+from sqlalchemy.orm import Session
 
 from measure.__main__ import PARTS
-from measure.branches import OWN_ESTIMATE, measure_project
-from measure.explained import Explained, parse_notice
+from measure.branches import OWN_ESTIMATE, Steps, after_marking, measure_project
+from measure.explained import Explained, as_service, explaining, parse_notice
 from measure.target import Target
-from measure.written import table_rows, written_between
+from measure.written import (
+    apart,
+    replayed_structure,
+    rows_written,
+    table_rows,
+    tables_written,
+    timing_replays,
+    written_between,
+)
 from waterfall.core.estimate.tables import EstimateLine
-from waterfall.core.planning.interface import Place
+from waterfall.core.planning.interface import Place, redate_copy
 from waterfall.core.planning.tables import Node, Task
 from waterfall.core.projects.interface import Viewer
 from waterfall.core.revisions.interface import MAIN, list_cost_structures
@@ -33,11 +49,14 @@ from waterfall.platform.database import Database
 from waterfall.platform.logs import PLATFORM, logging_context
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from realm import TestRealm
     from sqlalchemy import Engine
     from support import ContractClient
 
     from measure.report import Measure
+    from waterfall.core.revisions.interface import RevisionCopy
 
 pytestmark = pytest.mark.story("US-4870")
 
@@ -51,6 +70,13 @@ def project(api: ContractClient, owner: Engine, database: Database, realm: TestR
     made = costed(api, stage, costing(stage.database))
     occurring(api, made)
     return made
+
+
+@pytest.fixture
+def unrisked(api: ContractClient, owner: Engine, database: Database, realm: TestRealm) -> Costed:
+    """Give a project costed, with no risk: no own estimate in any revision."""
+    stage = make_scene(api, owner, database, realm)
+    return costed(api, stage, costing(stage.database))
 
 
 def _target(project: Costed) -> Target:
@@ -81,6 +107,29 @@ def _state(database: Database) -> dict[str, Any]:
 
 def _named(measures: tuple[Measure, ...]) -> dict[str, Measure]:
     return {each.name: each for each in measures}
+
+
+def _own_estimates(project: Costed, target: Target) -> int:
+    with project.stage.database.transaction() as session:
+        structures = list_cost_structures(
+            session, project.project_id, target.place.revision_id, Viewer(target.manager_id, ())
+        )
+    return sum(1 for each in structures if each.kind == OWN_ESTIMATE)
+
+
+def _role(database: Database) -> str:
+    with database.transaction() as session:
+        return str(session.execute(select(func.current_user())).scalar_one())
+
+
+@pytest.fixture
+def as_owner(owner: Engine) -> Iterator[Session]:
+    """Give a session of the owner of the tables, rolled back whole at the end."""
+    with Session(owner) as session:
+        try:
+            yield session
+        finally:
+            session.rollback()
 
 
 def test_the_branches_are_a_part_of_the_measure() -> None:
@@ -120,6 +169,23 @@ def test_the_branches_measured_are_relayed_decomposed_and_leave_nothing_written(
     merged = measures["open a revision after the merge of an amendment [P]"]
     # The own estimate the merge put out of date is copied whole, with its base.
     assert int(merged.facts["rows_in_base_structures"]) > 0
+    assert int(merged.facts["own_estimates_whole"]) > 0
+    assert any("whole, not pruned" in note for note in merged.notes)
+    counted = _own_estimates(project, target)
+    for name in (
+        "mark the current revision [P]",
+        "open a revision after a marking [P]",
+        "open a revision after the merge of an amendment [P]",
+    ):
+        facts = measures[name].facts
+        states = ("pruned", "whole", "consumed")
+        assert sum(int(facts[f"own_estimates_{each}"]) for each in states) == counted, name
+        # Every row written and left is under a structure, or outside every one.
+        assert int(facts["rows_written"]) == int(facts["rows_written_in_structures"]) + int(
+            facts["rows_written_outside_structures"]
+        )
+    assert int(opening.facts["own_estimates_pruned"]) == counted
+    assert not opening.notes
     decomposed = measures["open a revision after a marking, decomposed [P]"]
     assert decomposed.summary is not None
     assert decomposed.summary.runs == 2
@@ -163,3 +229,162 @@ def test_a_plan_is_counted_by_what_it_writes_and_by_the_triggers_it_fired() -> N
 
 def test_a_notice_that_is_no_plan_is_left_aside() -> None:
     assert parse_notice("relation x does not exist, skipping") is None
+
+
+def test_a_project_without_own_estimate_says_what_it_could_not_measure(
+    unrisked: Costed, owner: Engine
+) -> None:
+    database = unrisked.stage.database
+    target = _target(unrisked)
+
+    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+        measures = _named(measure_project(database, Database(owner), target, "P", 1))
+
+    assert measures["recompose an own estimate [P]"].notes == (
+        "no own estimate is pruned in the revision opened: nothing to recompose",
+    )
+    assert measures["update an own estimate [P]"].notes == (
+        "the project has no own estimate to update",
+    )
+    assert measures["open the grid of a whole own estimate [P]"].notes == (
+        "no own estimate of the current revision is whole",
+    )
+    opening = measures["open a revision after a marking [P]"].facts
+    assert (
+        opening["own_estimates_pruned"],
+        opening["own_estimates_whole"],
+        opening["own_estimates_consumed"],
+    ) == (0, 0, 0)
+
+
+def test_a_row_an_earlier_step_wrote_counts_under_its_structure_when_written_again(
+    project: Costed,
+) -> None:
+    target = _target(project)
+    place = target.place
+    database = project.stage.database
+    touched = (
+        update(Node)
+        .where(Node.project_id == place.project_id, Node.structure_id == place.structure_id)
+        .values(lock_version=Node.lock_version)
+    )
+    with Session(database.engine) as session:
+        try:
+            with apart(session):
+                session.execute(touched)
+            with apart(session) as since:
+                before = tables_written(session)
+                session.execute(touched)
+                rows = rows_written(session, place.project_id, since)
+                moved = written_between(before, tables_written(session))
+        finally:
+            session.rollback()
+
+    nodes = moved["node"][1]
+    assert nodes > 0
+    assert moved["node"] == (0, nodes, 0)
+    # By table and by structure, the rows written again are counted alike.
+    assert dict(rows.structures) == {place.structure_id: nodes}
+    assert sum(rows.structures.values()) == sum(ins + upd for ins, upd, _ in moved.values())
+    assert rows.tables["node"] == nodes
+    assert rows.outside == 0
+
+
+def test_the_plans_of_an_opening_decomposed_are_its_own_and_the_role_is_the_services_after(
+    project: Costed, as_owner: Session
+) -> None:
+    role = _role(project.stage.database)
+    as_service(as_owner, role)
+    steps = Steps(explain_as=role)
+
+    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+        after_marking(as_owner, _target(project), steps, opening="open")
+
+    assert len(steps.explained) == 1
+    plans = steps.explained[0]
+    assert "insert node" in plans.statements
+    probes = ("pg_stat_xact_user_tables", "pg_class", "pg_attribute", "measure_step", "xmin")
+    assert not [text for text in plans.selected if any(each in text for each in probes)]
+    assert as_owner.execute(select(func.current_user())).scalar_one() == role
+
+
+def test_an_error_in_a_block_explained_is_raised_as_it_is(
+    database: Database, as_owner: Session
+) -> None:
+    role = _role(database)
+    as_service(as_owner, role)
+
+    with pytest.raises(DataError) as raised, explaining(as_owner, role):
+        as_owner.execute(text("SELECT 1 / 0"))
+
+    assert isinstance(raised.value.orig, errors.DivisionByZero)
+
+
+class _Session:
+    """What the redating of a copy reads of a session: the structures of the revision copied."""
+
+    def __init__(self, structures: list[UUID]) -> None:
+        self.structures = structures
+
+    def scalars(self, _statement: object) -> SimpleNamespace:
+        return SimpleNamespace(all=lambda: self.structures)
+
+
+def _copy(structures: list[UUID]) -> RevisionCopy:
+    copy = SimpleNamespace(
+        session=_Session(structures), project_id=uuid4(), target=uuid4(), at=None
+    )
+    return cast("RevisionCopy", copy)
+
+
+def test_the_replays_of_a_copy_are_timed_by_structure_then_the_probe_lifted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    module = importlib.import_module(redate_copy.__module__)
+    called: list[UUID] = []
+
+    def replay(_session: object, _project: object, structure_id: UUID, *_rest: object) -> None:
+        called.append(structure_id)
+
+    monkeypatch.setattr(module, "reschedule", replay)
+    first, second = uuid4(), uuid4()
+
+    with timing_replays() as replays:
+        redate_copy(_copy([first, second]))
+        # A call from elsewhere in the module, a change of the reference, is not timed.
+        module.reschedule(None, None, uuid4(), None)
+
+    assert called[:2] == [first, second]
+    assert set(replays.seconds) == {first, second}
+    assert module.reschedule is replay
+
+
+def test_the_probe_of_the_replays_is_lifted_when_the_block_raises(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    module = importlib.import_module(redate_copy.__module__)
+
+    def refused(_session: object, _project: object, structure_id: UUID, *_rest: object) -> None:
+        raise LookupError(structure_id)
+
+    monkeypatch.setattr(module, "reschedule", refused)
+
+    with pytest.raises(LookupError), timing_replays() as replays:
+        redate_copy(_copy([uuid4()]))
+
+    assert module.reschedule is refused
+    # The replay that raised is timed all the same.
+    assert len(replays.seconds) == 1
+
+
+def test_the_structure_replayed_is_read_by_its_name_however_it_is_passed() -> None:
+    module = importlib.import_module(redate_copy.__module__)
+    signature = inspect.signature(module.reschedule, annotation_format=Format.FORWARDREF)
+    structure_id = uuid4()
+
+    by_name = replayed_structure(
+        signature, (None,), {"project_id": None, "structure_id": structure_id, "at": None}
+    )
+    by_place = replayed_structure(signature, (None, None, structure_id, None), {})
+
+    assert by_name == by_place == structure_id

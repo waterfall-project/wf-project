@@ -19,8 +19,13 @@ Each of the two openings is decomposed: the replay of each structure by the reda
 copy, summed by kind — the main structure, the own estimates, their bases, the amendments
 (``timing_replays``) —, in the timed runs; then, in passes of their own as the owner of the tables
 (``explained.py``), the time of every trigger and of every foreign key, and of the statements by
-what they write. The passes of the decomposition are slower than the timed ones, the plans being
+what they write — the statements of the opening alone, the probes read outside the plans. The
+passes of the decomposition are slower than the timed ones, the plans being
 timed node by node: their parts are read against their own total, which they report.
+
+Each marking and each opening says its own estimates by state — pruned, whole, consumed —, and a
+note says when some are whole: a copy takes each whole with its base, and two openings are only
+alike when their own estimates are in the same states.
 
 A run is one transaction, rolled back whole, the marking and the merge with it: the next run, and
 the other parts, read the witness as it was. One run of each warms the statements first, and is
@@ -51,13 +56,14 @@ from measure.target import PROJECT_CODE, MeasureError, database_of, locate
 from measure.writing import entered_leaf, entry
 from measure.written import (
     Counts,
+    Rows,
+    apart,
+    rows_written,
     structure_kinds,
     structure_rows,
-    structures_written,
     table_rows,
     tables_written,
     timing_replays,
-    transaction_of,
     written_between,
 )
 from waterfall.core.planning.interface import (
@@ -99,16 +105,47 @@ _MILLISECOND = 1000
 
 
 @dataclass(frozen=True, slots=True)
+class OwnEstimates:
+    """The own estimates of a revision, by state: pruned, whole, consumed by their risk's merge."""
+
+    pruned: int
+    whole: int
+    consumed: int
+
+    def facts(self) -> dict[str, Scalar]:
+        """Give the three counts, as the facts of a measure."""
+        return {
+            "own_estimates_pruned": self.pruned,
+            "own_estimates_whole": self.whole,
+            "own_estimates_consumed": self.consumed,
+        }
+
+    def note(self) -> str | None:
+        """Say how many are whole, when some are: a copy takes each whole, with its base."""
+        if not self.whole:
+            return None
+        total = self.pruned + self.whole + self.consumed
+        return (
+            f"{self.whole} own estimate(s) of {total} whole, not pruned: a revision opened copies "
+            "each whole, with its base"
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class Step:
     """One operation of a run: its seconds, and what it wrote, by table and by structure.
 
-    ``kinds`` the kind of every structure of the project once it ran, bases included.
+    ``tables`` the writes by table, a row written twice counted twice; ``rows`` the rows written
+    and left, each once, by table and by structure; ``kinds`` the kind of every structure of the
+    project once it ran, bases included; ``own`` the own estimates of the revision it marked or
+    opened, by state.
     """
 
     seconds: float
     tables: Counts
-    structures: Counter[UUID]
+    rows: Rows
     kinds: Mapping[UUID, str]
+    own: OwnEstimates | None = None
 
 
 @dataclass(slots=True)
@@ -134,26 +171,21 @@ def _manager_act(target: Target) -> Act:
     return Act(target.manager_id, utc_now())
 
 
-def _written(
-    session: Session, target: Target, transaction: int, work: Callable[[], object]
-) -> Step:
-    """Time ``work``, then count what it wrote, by table and by structure."""
+def _written(session: Session, target: Target, work: Callable[[], object]) -> Step:
+    """Time ``work``, in a savepoint of its own, then count what it wrote, by table and structure.
+
+    The probes are read before and after ``work``, never timed with it.
+    """
     project_id = target.place.project_id
-    tables, structures = (
-        tables_written(session),
-        structures_written(session, project_id, transaction),
-    )
-    started = perf_counter()
-    work()
-    session.flush()
-    seconds = perf_counter() - started
-    after = structures_written(session, project_id, transaction)
-    return Step(
-        seconds,
-        written_between(tables, tables_written(session)),
-        after - structures,
-        structure_kinds(session, project_id),
-    )
+    with apart(session) as since:
+        tables = tables_written(session)
+        started = perf_counter()
+        work()
+        session.flush()
+        seconds = perf_counter() - started
+        rows = rows_written(session, project_id, since)
+        moved = written_between(tables, tables_written(session))
+    return Step(seconds, moved, rows, structure_kinds(session, project_id))
 
 
 def _own_estimates(session: Session, target: Target, revision_id: UUID) -> list[UUID]:
@@ -161,6 +193,13 @@ def _own_estimates(session: Session, target: Target, revision_id: UUID) -> list[
     viewer = Viewer(target.manager_id, ())
     structures = list_cost_structures(session, target.place.project_id, revision_id, viewer)
     return sorted(each.structure_id for each in structures if each.kind == OWN_ESTIMATE)
+
+
+def _census(states: Mapping[UUID, tuple[bool, bool]]) -> OwnEstimates:
+    """Count the own estimates by state: consumed first, then pruned, the others whole."""
+    consumed = sum(1 for _, is_consumed in states.values() if is_consumed)
+    pruned = sum(1 for is_pruned, is_consumed in states.values() if is_pruned and not is_consumed)
+    return OwnEstimates(pruned, len(states) - consumed - pruned, consumed)
 
 
 def _states(session: Session, target: Target, revision_id: UUID) -> dict[UUID, tuple[bool, bool]]:
@@ -173,23 +212,37 @@ def _states(session: Session, target: Target, revision_id: UUID) -> dict[UUID, t
     return found
 
 
-def _opened(session: Session, target: Target, transaction: int, steps: Steps) -> tuple[Step, UUID]:
-    """Open a revision, its replays timed; give the step and the revision opened."""
+def _opened(session: Session, target: Target, steps: Steps, opening: str) -> UUID:
+    """Open a revision, its replays timed, and keep its step under ``opening``; give it.
+
+    When the plans are read (``steps.explain_as``), they are those of the opening alone: the probes
+    of ``_written`` are read outside.
+    """
     act, viewer = Act(None, utc_now()), Viewer(target.manager_id, ())
     opened: list[UUID] = []
-    with timing_replays() as replays, ExitStack() as stack:
-        if steps.explain_as is not None:
-            steps.explained.append(stack.enter_context(explaining(session, steps.explain_as)))
-        step = _written(
-            session,
-            target,
-            transaction,
-            lambda: opened.append(
+
+    def work() -> None:
+        with ExitStack() as stack:
+            if steps.explain_as is not None:
+                steps.explained.append(stack.enter_context(explaining(session, steps.explain_as)))
+            opened.append(
                 create_revision(session, target.place.project_id, act, viewer).revision_id
-            ),
-        )
+            )
+            session.flush()
+
+    with timing_replays() as replays:
+        step = _written(session, target, work)
     steps.replays.setdefault("open", []).append(replays.by_kind(step.kinds))
-    return step, opened[0]
+    _counted(steps, opening, step, _census(_states(session, target, opened[0])))
+    return opened[0]
+
+
+def _counted(steps: Steps, name: str, step: Step, own: OwnEstimates) -> None:
+    """Keep the step of a marking or of an opening, with its own estimates by state."""
+    steps.add(name, replace(step, own=own))
+    note = own.note()
+    if note is not None:
+        steps.notes.setdefault(name, []).append(note)
 
 
 def after_marking(session: Session, target: Target, steps: Steps, *, opening: str) -> None:
@@ -198,19 +251,16 @@ def after_marking(session: Session, target: Target, steps: Steps, *, opening: st
     ``opening`` the name the opening is kept under. An own estimate the marking left whole — out
     of date at the marking — is not recomposed: the step is then missing, and a note says so.
     """
-    transaction = transaction_of(session)
     act = Act(None, utc_now())
     marking = _written(
         session,
         target,
-        transaction,
         lambda: mark_revision(
             session, target.place.revision_id, f"{_VERSION} {uuid4().hex}", KEPT, act
         ),
     )
-    steps.add("mark", marking)
-    opened, revision_id = _opened(session, target, transaction, steps)
-    steps.add(opening, opened)
+    _counted(steps, "mark", marking, _census(_states(session, target, target.place.revision_id)))
+    revision_id = _opened(session, target, steps, opening)
     states = _states(session, target, revision_id)
     pruned = [each for each, (is_pruned, consumed) in states.items() if is_pruned and not consumed]
     if not pruned:
@@ -222,9 +272,7 @@ def after_marking(session: Session, target: Target, steps: Steps, *, opening: st
     writer = Writer(_manager_act(target), None)
     steps.add(
         "recompose",
-        _written(
-            session, target, transaction, lambda: recompose_own_estimate(session, place, writer)
-        ),
+        _written(session, target, lambda: recompose_own_estimate(session, place, writer)),
     )
 
 
@@ -246,10 +294,8 @@ def _merged(session: Session, target: Target) -> None:
 
 def after_merge(session: Session, target: Target, steps: Steps, *, opening: str) -> None:
     """Merge an amendment, which marks the revision, then open the next one."""
-    transaction = transaction_of(session)
     _merged(session, target)
-    opened, _ = _opened(session, target, transaction, steps)
-    steps.add(opening, opened)
+    _opened(session, target, steps, opening)
 
 
 def update(session: Session, target: Target, steps: Steps) -> None:
@@ -257,7 +303,6 @@ def update(session: Session, target: Target, steps: Steps) -> None:
 
     An own estimate pruned is recomposed first, untimed, when none of the revision is whole.
     """
-    transaction = transaction_of(session)
     place = target.place
     states = _states(session, target, place.revision_id)
     live = [each for each, (_, consumed) in states.items() if not consumed]
@@ -276,12 +321,7 @@ def update(session: Session, target: Target, steps: Steps) -> None:
     session.flush()
     steps.add(
         "update",
-        _written(
-            session,
-            target,
-            transaction,
-            lambda: rebase_differential(session, own, writer, None),
-        ),
+        _written(session, target, lambda: rebase_differential(session, own, writer, None)),
     )
 
 
@@ -302,17 +342,25 @@ def _runs(database: Database, work: Callable[[Session, Steps], None], runs: int)
     return steps
 
 
-def _facts_of(step: Step, kinds: Mapping[UUID, str]) -> dict[str, Scalar]:
-    """Give the totals of what a step wrote: rows by verb, structures by kind."""
+def _facts_of(step: Step) -> dict[str, Scalar]:
+    """Give the totals of what a step wrote: writes by verb, rows by table and by structure.
+
+    ``rows_written`` is ``rows_written_in_structures`` and ``rows_written_outside_structures``
+    together; ``rows_inserted`` and ``rows_updated`` count a row as many times as it was written.
+    """
     by_kind: Counter[str] = Counter()
-    for structure_id, count in step.structures.items():
-        by_kind[kinds.get(structure_id, "deleted")] += count
+    for structure_id, count in step.rows.structures.items():
+        by_kind[step.kinds.get(structure_id, "deleted")] += count
     return {
         "rows_inserted": sum(each[0] for each in step.tables.values()),
         "rows_updated": sum(each[1] for each in step.tables.values()),
         "rows_deleted": sum(each[2] for each in step.tables.values()),
-        "structures_written": len(step.structures),
+        "rows_written": sum(step.rows.tables.values()),
+        "rows_written_in_structures": sum(step.rows.structures.values()),
+        "rows_written_outside_structures": step.rows.outside,
+        "structures_written": len(step.rows.structures),
         **{f"rows_in_{kind}_structures": count for kind, count in sorted(by_kind.items())},
+        **({} if step.own is None else step.own.facts()),
     }
 
 
@@ -352,13 +400,13 @@ def _measures(
     found: list[Measure] = []
     for key, name in _NAMES.items():
         taken = steps.steps.get(key)
-        notes = tuple(steps.notes.get(key, ()))
+        notes = tuple(dict.fromkeys(steps.notes.get(key, ())))
         if not taken:
             if notes:
                 found.append(Measure(name=f"{name} [{code}]", notes=notes))
             continue
         first = taken[0]
-        facts = _facts_of(first, first.kinds)
+        facts = _facts_of(first)
         if key in replays:
             facts |= _replay_facts(replays[key])
         found.append(
@@ -367,8 +415,8 @@ def _measures(
                 summary=summarise([each.seconds for each in taken]),
                 facts=facts,
                 rows=(
-                    *table_rows(first.tables),
-                    *structure_rows(first.structures, first.kinds),
+                    *table_rows(first.tables, first.rows.tables),
+                    *structure_rows(first.rows.structures, first.kinds),
                 ),
                 notes=notes,
             )

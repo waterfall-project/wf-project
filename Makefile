@@ -473,9 +473,10 @@ service-purge: ## Deposit the purge of what expired on the service platform, sta
 # current, indicators, merge, occurrence, reference, branches (several by repeating: ONLY="read write"), JSON=<file>
 # the report also written as JSON. A lot that corrects the back measures before and after it in one pass: ONLY and RUNS
 # the same, two commands in one. The part branches (US-4870, EP-45) reads PRJ-001 and the project of twenty risks
-# `waterfall-api load-branches` writes beside the witness, loaded after it when the part is played; it connects as the
-# owner of the tables too (WATERFALL_POSTGRES_PASSWORD), for the plans of the openings it decomposes:
-# `make measure-core ONLY=branches JSON=docs/measures/branches/<name>.json` replays the report of EP-45 as it stands.
+# `waterfall-api load-branches` writes beside the witness, loaded after it only when ONLY names branches: the measure of
+# a version, without ONLY, reads the witness alone, as before, the part branches last and its second project said
+# missing; it connects as the owner of the tables too (WATERFALL_POSTGRES_PASSWORD), for the plans of the openings it
+# decomposes: `make measure-core ONLY=branches JSON=docs/measures/branches/<name>.json` replays the report of EP-45.
 .PHONY: measure-core measure-core-run measure-fresh-witness measure-secrets
 # The secrets of service-up, asked before the workstation is taken: the Compose file refuses to
 # render without them and names the one missing (the same check as lint-compose).
@@ -488,7 +489,7 @@ measure-core: measure-secrets ## Measure the core in process, the workstation fo
 
 $(call slot-export,measure-core-run,$(SLOT_SERVICE))
 measure-core-run: measure-fresh-witness
-	@$(if $(filter branches,$(or $(ONLY),branches)),$(COMPOSE_SERVICE) run --rm --no-TTY witness waterfall-api load-branches)
+	@$(if $(filter branches,$(ONLY)),$(COMPOSE_SERVICE) run --rm --no-TTY witness waterfall-api load-branches)
 	@cd $(BACK) && PYTHONDONTWRITEBYTECODE=1 uv run --frozen python -m measure $(if $(RUNS),--runs $(RUNS)) \
 		$(foreach part,$(ONLY),--only $(part)) $(if $(JSON),--json $(abspath $(JSON))) --commit "$$(git rev-parse HEAD)"
 

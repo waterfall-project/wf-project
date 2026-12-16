@@ -8,6 +8,8 @@ interfaces of the modules. The description first, without a base; then the comma
 witness, with two risks rather than twenty, which cost the same each and would take minutes.
 """
 
+import inspect
+from annotationlib import Format
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
@@ -71,6 +73,13 @@ def test_the_leaves_are_the_tasks_no_task_is_under_below_the_first_level() -> No
     assert found
     assert all(each.lineage_id not in parents for each in found)
     assert all(each.parent_lineage_id is not None for each in found)
+
+
+def test_the_command_loads_twenty_risks_by_default() -> None:
+    assert branches.RISKS == 20
+    for loader in (branches.load_branches, branches.write_branches):
+        parameters = inspect.signature(loader, annotation_format=Format.FORWARDREF).parameters
+        assert parameters["risks"].default == branches.RISKS
 
 
 def test_the_command_refuses_an_argument() -> None:
