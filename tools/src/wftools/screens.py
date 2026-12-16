@@ -69,13 +69,11 @@ and realised ahead of the revision of the specification that draws it. The revis
 tree and removes it from this table, and the check fails until then to say so. None today: FBS-1.6
 (#3197) and FBS-4.4.5 (#3643) are in the tree since the specification 1.0.7."""
 
-AHEAD_OF_THE_FRONT: dict[str, str] = {
-    "FBS-3.1.3": "under FBS-3.5 since the specification 1.0.14 (#6344); US-4650/L2 (#6328)",
-}
+AHEAD_OF_THE_FRONT: dict[str, str] = {}
 """Provisional exceptions, each with its reason and the lot that ends it: a leaf the specification
 has moved under another function, that the table still addresses under the one it had. The lot
 moves it in the table and removes it from here, and the check fails once the table follows the
-tree, to say so."""
+tree, to say so. None today: FBS-3.1.3 is a section of FBS-3.5 in the table since US-4650/L2."""
 
 LED_BY_THE_MENU: frozenset[str] = frozenset({"FBS-4.3.1", "FBS-4.3.5"})
 """The leaves with a screen of their own that the page of their function does not link to: the

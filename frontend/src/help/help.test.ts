@@ -613,11 +613,7 @@ describe("the reading of the help", () => {
     ["/portfolio/cost-curve", "FBS-2.6", "Courbe en S du portefeuille"],
     ["/portfolio/pilot-health", "FBS-2.7", "Santé du pilotage"],
     ["/reference/costs", "FBS-3.1", "Paramètres de coûts"],
-    [
-      "/reference/costs/actual-cost-mapping",
-      "FBS-3.1.3",
-      "Correspondance de l’extraction des coûts réels",
-    ],
+    ["/reference/costs/actual-cost-mapping", "FBS-3.5", "Paramètres de coûts réels"],
     ["/reference/resources", "FBS-3.2", "Paramètres de ressources"],
     ["/reference/risks", "FBS-3.3", "Paramètres de risques"],
     ["/reference/indicators", "FBS-3.4", "Paramètres d’indicateurs"],

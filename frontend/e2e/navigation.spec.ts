@@ -25,7 +25,7 @@ async function open(page: Page, name: string, block?: string) {
   if (block !== undefined) {
     await setExpanded(nav.getByRole("button", { name: block, exact: true }), true);
   }
-  await nav.getByRole("link", { name }).click();
+  await nav.getByRole("link", { name, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
 }
 

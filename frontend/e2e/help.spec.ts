@@ -60,9 +60,8 @@ for (const screen of tableScreens()) {
     const help = page.getByRole("button", { name: "Aide", exact: true });
     await help.focus();
     await page.keyboard.press("F1");
-    // Named by the title of its page, which is the screen's own, or longer (« Correspondance de
-    // l’extraction des coûts réels » for the screen « Correspondance des coûts réels »): the first
-    // line of the page of its code.
+    // Named by the title of its page, which is the screen's own, or longer: the first line of the
+    // page of its code.
     const panel = page.getByRole("dialog");
     await expect(panel).toHaveAccessibleName(pageTitle(screen.code));
     await expect(panel.getByRole("heading", { name: "Ce que montre l’écran" })).toBeVisible({
