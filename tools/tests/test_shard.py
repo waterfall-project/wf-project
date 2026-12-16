@@ -71,3 +71,17 @@ def test_every_job_of_the_tools_is_known_by_the_name_the_workflow_gives_it() -> 
     for entry in whole:
         assert entry.job is not None
         assert all(entry.job.search(name) for name in names), entry.family
+
+
+def test_the_part_of_the_tools_does_not_leak_into_the_make_of_their_tests() -> None:
+    # The tests run make themselves (back, paths), where SHARD means another thing: the job and the
+    # target name the part by a variable of their own.
+    workflow = yaml.safe_load(
+        (REPOSITORY / ".github" / "workflows" / "tools.yml").read_text(encoding="utf-8")
+    )
+    steps = workflow["jobs"]["tests"]["steps"]
+    environments = [step["env"] for step in steps if "env" in step]
+    assert environments == [{"TOOLS_SHARD": "${{ matrix.part }}"}]
+    makefile = (REPOSITORY / "Makefile").read_text(encoding="utf-8")
+    line = next(line for line in makefile.splitlines() if line.startswith("TOOLS_PART ="))
+    assert "$(SHARD)" not in line

@@ -15,7 +15,8 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    # 30 seconds on a runner (lint and types, run 49794614912): ten times that, for a cold cache of uv.
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,11 +40,13 @@ jobs:
     # failing (#5924). What it costs is the generator of the fake back (wftools.mockdata): some ten
     # minutes of one core, which each process of pytest-xdist runs once for the tests that read it
     # (US-4830/L1), against some seven for all the other tests together. The parts cannot go below
-    # that one run: three parts, each with a third of the other tests, are expected at 9 to 11
-    # minutes where one took 14 (run 49768096219) and two, at 10 to 12, would gain a minute less
-    # for four more of runner; a fourth would gain under a minute. The delay is that of a part on the
-    # slowest runner seen (1.5 times its time), and its margin: 20 minutes.
-    timeout-minutes: 20
+    # that one run: three parts, each with a third of the other tests, took 10 min 37 s (1/3), 8 min 8 s
+    # (2/3) and 8 min 33 s (3/3) of job where one took 14 (runs 49768096219 and 49794614912, whose
+    # pytest ran 605, 464 and 488 s), and two would gain a minute less for four more of runner; a
+    # fourth would gain under a minute. The first part is the longest, probably for the tests that
+    # run the generator themselves, spread over the parts but not by weight. The delay is that of the
+    # longest part as measured (10 min 37 s) with 1.5 times for the slowest runners seen: 16 minutes.
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,4 +70,5 @@ jobs:
           cache-dependency-glob: tools/uv.lock
       - run: make check-repo-tools-tests
         env:
-          SHARD: ${{ matrix.part }}
+          # Not SHARD: the tests run make themselves (back, paths), where SHARD means another thing.
+          TOOLS_SHARD: ${{ matrix.part }}
