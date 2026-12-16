@@ -58,3 +58,19 @@ ADD --checksum=sha256:6c1c71d00f82765d8f7488df6d1a94533fd1ad5d47c86da41211b1da10
     https://registry.npmjs.org/@pnpm/exe.linux-x64/-/exe.linux-x64-12.17.0.tgz /tmp/pnpm/exe.tgz
 RUN npm install --global --offline /tmp/pnpm/pnpm.tgz /tmp/pnpm/exe.tgz && rm -r /tmp/pnpm \
     && pnpm --version
+
+# Chrome and Edge, the channels of Chromium that the job `browsers` of e2e.yml plays (US-4840,
+# #6062, #5165): Playwright installs them from the vendors' packages, through apt, which they bring
+# their system packages with. Chromium, Firefox and WebKit, and the system packages of the three,
+# are the base image's. The installer is the package of Playwright at the version of the lock
+# (playwright-core, which has no dependency), its archive checked by its hash and installed without
+# the network; it is left out of the image once it has run. The packages of the vendors are the
+# stable channel of the day the image is built: the layer is the one place that downloads them, and
+# the job no longer runs apt.
+ADD --checksum=sha256:6f5a60be62a4fddfbe7d10c448d8fbd54547da3358f2f8a04211440471ee863e \
+    https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.1.tgz /tmp/playwright-core.tgz
+RUN npm install --global --offline /tmp/playwright-core.tgz \
+    && playwright-core install --with-deps chrome msedge \
+    && npm uninstall --global playwright-core \
+    && rm -r /tmp/playwright-core.tgz /var/lib/apt/lists/* \
+    && test -x /opt/google/chrome/chrome && test -x /opt/microsoft/msedge/msedge

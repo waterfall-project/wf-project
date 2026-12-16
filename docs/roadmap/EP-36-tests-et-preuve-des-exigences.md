@@ -1689,7 +1689,7 @@ dans chaque job.
 
 ## US-4840 — La chaîne des parcours de service : une durée par parcours, mesurée, et des navigateurs installés malgré un miroir en synchronisation
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — chaîne et outils du dépôt
 - **opérations** : aucune
 - **issue** : #6364
