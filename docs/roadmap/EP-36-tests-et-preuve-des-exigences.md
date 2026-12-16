@@ -180,13 +180,13 @@ plus qu'un à la fois (`WATERFALL_SLOTS`, `docs/dev/agents.md`, « Le pilote »)
 petits et sans dépendance entre eux pour la plupart, prennent le créneau quand EP-38 et EP-44 le
 laissent.
 
-**Les modèles** (règle de l'auteur pour ce cadrage, 2026-12-12). Les agents qwen4-roc tiennent,
-pour tous les lots d'EP-36, la place de ceux en Sonnet : `python-developer-qwen4-roc` et
-`typescript-developer-qwen4-roc` développent, et font les tours de correction ;
-`python-reviewer-qwen4-roc` et `typescript-reviewer-qwen4-roc` relisent, la pull request d'un lot
-développé en Opus comprise. Opus garde ses raisons — celles du README, « Lots » — et l'escalade,
-une fois par lot. Le champ « Modèle » de l'issue d'un lot dit `qwen4-roc` ou `opus`, et c'est lui
-que le livreur suit d'abord.
+**Les modèles** (décision de l'auteur du 2026-12-16, qui remplace la règle du cadrage du
+2026-12-12). Les lots d'EP-36 se font avec les agents en Sonnet — `python-developer` et
+`typescript-developer` développent, et font les tours de correction ; `python-reviewer` et
+`typescript-reviewer` relisent, la pull request d'un lot développé en Opus comprise —, les agents
+qwen4-roc n'étant plus disponibles. Opus garde ses raisons — celles du README, « Lots » — et
+l'escalade, une fois par lot. Le champ « Modèle » de l'issue d'un lot dit `sonnet` ou `opus`, et
+c'est lui que le livreur suit d'abord.
 
 ## Définition de fini
 
@@ -399,6 +399,15 @@ Soldés par le recadrage du 2026-12-12 (décisions de l'auteur du même jour), s
   `test_planning_depth_stored.py` — reporté → EP-38, dont ce sont les fichiers, absents de `main` ;
   revient sur la décision « reporté → EP-36 » de leurs issues.
 
+Reçu d'EP-38 le 2026-12-14 (décision de l'auteur), rattaché à US-4830/L2 #6378 :
+
+- #6518 — outil : la famille `tools` ne se réveille pas sur `frontend/e2e/`, alors que
+  `test_the_service_durations_follow_the_files_the_service_projects_play` le lit ; un parcours de
+  service ajouté sans sa durée passe la file et fait rougir la pull request suivante (#6510, sur
+  `epic/EP-38`). La famille se réveille au plus juste sur ce que le test lit, sans faire payer
+  `tools / check` à chaque lot du front, ou le contrôle passe dans une famille que ces fichiers
+  réveillent.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
@@ -478,8 +487,10 @@ Au recadrage, trois US changent du code de production, par des défauts que l'au
   test et attend l'échec d'un exemple qu'il nomme ; il ne réécrit aucune source. Le choix de la
   constante et de l'exemple, par famille, revient au lot.
 - La suite des outils (US-4830). Deux gestes, dans cet ordre, deux lots. D'abord une fixture de
-  session de `tools/tests/conftest.py` engendre le témoin et les données du faux back une fois,
-  dans un répertoire de la session ; les tests qui lançaient le générateur la lisent, et ceux qui
+  session de `tools/tests/conftest.py` engendre le témoin et les données du faux back une fois par
+  processus de test, mémoïsés en mémoire — un engendrement par travailleur sous xdist, sans
+  coordination entre travailleurs ni fichier écrit (décision de l'auteur du 2026-12-13, question
+  de #6377) ; les tests qui lançaient le générateur la lisent, et ceux qui
   doivent le lancer eux-mêmes — parce qu'ils en changent une entrée — le disent. Les contrôles
   « held by the check of `make mock-data-up-to-date` » deviennent un seul test paramétré sur une
   exécution du contrôle. Ensuite `tools.yml` joue la suite en plusieurs jobs, sur le modèle de la
@@ -619,6 +630,9 @@ l'auteur du 2026-12-12) :
   dit. Écarté : les seuls développeurs, les relecteurs restant en Sonnet ; aucun lot en Opus
   d'emblée. Les fichiers des agents et le README, « Lots », ne changent pas : la règle vaut pour
   cet EPIC, par le champ « Modèle » de ses issues.
+- **Le 2026-12-16 : retour aux agents en Sonnet** (décision de l'auteur), la règle précédente
+  abrogée : les agents qwen4-roc ne sont plus disponibles (question d'US-4780/L2, #6380). Le champ
+  « Modèle » des issues passe de `qwen4-roc` à `sonnet` ; les lots en Opus ne changent pas.
 - **Recadrage : `epic/EP-36` n'attend ni EP-38 ni EP-44.** Écarté : dépendre d'EP-38, ou des deux —
   les lots d'EP-36 n'écrivent presque aucun de leurs fichiers, et deux seulement attendent. Précise
   « le recadrage d'EP-36 suit EP-38 » du fichier d'EP-38 : le recadrage le suit, non la livraison.
@@ -1627,8 +1641,8 @@ check` ne soit plus annulé à son délai sans test en échec (#5924).
 **Critères d'acceptation.**
 
 - propre à l'US (décision de l'auteur du 2026-12-12, d'après la mesure du 2026-12-08) : le témoin
-  et les données du faux back sont engendrés une fois par session de tests, dans une fixture
-  partagée, et les tests qui les refaisaient — une trentaine, de 4 à 7 min chacun en local — les
+  et les données du faux back sont engendrés une fois par session de tests — une fois par
+  processus, sous xdist par travailleur —, dans une fixture partagée, et les tests qui les refaisaient — une trentaine, de 4 à 7 min chacun en local — les
   lisent.
 - propre à l'US : les vérifications « held by the check of make mock-data-up-to-date » des tests du
   témoin et de la chronologie tiennent en une seule exécution du contrôle.
