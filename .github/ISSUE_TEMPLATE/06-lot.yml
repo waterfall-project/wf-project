@@ -95,10 +95,12 @@ body:
       description: >-
         The model that develops the lot, chosen by the framer from the lot plan:
         `opus` only for a reason of the list in `docs/roadmap/README.md`, section « Lots »;
-        `sonnet` otherwise. The delivery agent escalates once per lot if it has to.
+        `sonnet` otherwise; `qwen4-roc` when the author chooses it for the lot.
+        The delivery agent escalates once per lot if it has to.
       options:
         - sonnet
         - opus
+        - qwen4-roc
     validations:
       required: false
   - type: input

@@ -17,7 +17,7 @@ nombre_exigences: 227
   </picture>
 </p>
 
-Révision 1.0.13
+Révision 1.0.14
 
 © 2026 Projet Waterfall. Ce document est publié sous licence Creative Commons Attribution – Partage dans les mêmes conditions 4.0 International (CC BY-SA 4.0) : <https://creativecommons.org/licenses/by-sa/4.0/deed.fr>
 
@@ -43,6 +43,7 @@ Historique des modifications
 | 1.0.11 | 28/11/2026 | Description d’une tâche et d’une révision mise en forme en Markdown : WF-PLA-0130, WF-REV-0090 ; colonnes du planning visibles par défaut ou réaffichables : WF-PLA-0130 ; 10 lignes par page par défaut dans une table plate : WF-IHM-0060 ; ordre choisi des nœuds frères de l’organisation : WF-REF-0070 ; devis propre d’un risque mis en retard, et non rechiffré, par le taux d’inflation : WF-PRJ-0040, WF-RIS-0010 ; Kubernetes dans une version maintenue : WF-CMP-0020 | bengeek |
 | 1.0.12 | 06/12/2026 | Activités, taux horaire propre à une activité et activité d’un projet : WF-REF-0200, WF-REF-0210, WF-PRJ-0100 ; par conséquence WF-REF-0050, WF-PRJ-0080, WF-REV-0030, WF-REV-0060, WF-REV-0090, WF-DEV-0010, WF-DAT-0090, WF-INTF-0020, le modèle conceptuel du référentiel et le glossaire | bengeek |
 | 1.0.13 | 07/12/2026 | Activité portée par le devis et le reste à engager exportés : annexe B, WF-INTF-0110, WF-INTF-0130 ; arrondi du débours projeté : WF-REV-0080 ; grandeur importée arrondie à l’échelle conservée : WF-INTF-0100 ; export Excel des ventilations mensuelles : WF-IHM-0130 ; parcours des différentiels à l’historique des révisions : WF-REV-0070 ; « à actualiser » au lieu de « en retard » pour un différentiel et un devis propre : WF-REV-0050, WF-REV-0110, WF-PRJ-0040, WF-RIS-0070 ; couleur des tâches et des jalons d’une chronologie : WF-PLA-0140 ; collage en remplaçant qui dépasse la dernière ligne : WF-IHM-0050 ; retrait permis sur un devis propre à actualiser : WF-RIS-0070 ; compte que le fournisseur d’identité tient pour désactivé : WF-ADM-0070 ; action évaluée de nouveau quand elle est servie : WF-ADM-0110 | bengeek |
+| 1.0.14 | 13/12/2026 | Mise à jour d’un différentiel qui ne signale rien, appliquée sans confirmation : WF-REV-0110 ; refus d’une consultation dans un projet que l’utilisateur voit : WF-ADM-0110 ; points de métriques des composants : TFX-09, WF-SEC-0010 ; arbre des fonctions, « Paramètres de coûts réels » (FBS-3.5) qui reçoit FBS-3.1.3, plan de charge et projection de dépenses atteints depuis le reste à engager : §3.4.1, §3.4.4, §3.4.5.5, WF-ADM-0100, WF-INTF-0020 ; diagramme temps/temps fondé sur les seules révisions marquées, repère du jalon dépassé : WF-IND-0090 ; évolution des indices au pas du mois, révisions marquées en repères : WF-IND-0130 ; couleur des tâches de l’arborescence, portée par l’image exportée : WF-PLA-0110, WF-PLA-0120 | bengeek |
 
 # 1. Généralités
 
@@ -411,7 +412,7 @@ fbs: "FBS-1.2"
 pbs: "PBS-1.1, PBS-2.1, PBS-2.3, PBS-3.1"
 corps: "Waterfall doit permettre à un utilisateur habilité de paramétrer le référentiel commun — l’organisation de l’entreprise, les rôles de ressources, les calendriers, les natures et catégories de coût, les taux horaires, les activités, la correspondance de l’extraction des coûts réels, les bornes de la matrice de risques, les seuils d’alerte des indices et le délai maximal entre deux revues (FBS-3) — et de consulter les indicateurs agrégeant les données de plusieurs projets. Il peut consulter tout projet sans en être contributeur (WF-PRJ-0060). Le rôle prédéfini « manager » accorde ces permissions."
 motif: "Ces paramètres sont communs à tous les projets : les regrouper sous un acteur qui raisonne au niveau de l’entreprise désigne du même coup le destinataire naturel des indicateurs consolidés."
-verification: "Un utilisateur porteur du rôle prédéfini « manager » mène à leur terme le paramétrage de chacune des fonctions FBS-3.1 à FBS-3.4 — nœuds d’organisation, rôles de ressources, calendriers, natures et catégories de coût, taux horaires, correspondance de l’extraction des coûts réels, bornes de la matrice de risques, seuils d’alerte, délai maximal entre deux revues —, ouvre les vues du portefeuille (FBS-2), lesquelles portent sur l’ensemble des projets, et ouvre un projet dont il n’est pas contributeur."
+verification: "Un utilisateur porteur du rôle prédéfini « manager » mène à leur terme le paramétrage de chacune des fonctions FBS-3.1 à FBS-3.5 — nœuds d’organisation, rôles de ressources, calendriers, natures et catégories de coût, taux horaires, correspondance de l’extraction des coûts réels, bornes de la matrice de risques, seuils d’alerte, délai maximal entre deux revues —, ouvre les vues du portefeuille (FBS-2), lesquelles portent sur l’ensemble des projets, et ouvre un projet dont il n’est pas contributeur."
 ```
 
 ```yaml exigence
@@ -1132,6 +1133,7 @@ flowchart LR
     FBS_3_1_1_Nature_et_categories_de_couts["FBS-3.1.1<br>Nature et catégories de coûts"]
     FBS_3_1_2_Taux_horaires["FBS-3.1.2<br>Taux horaires"]
     FBS_3_1_3_Correspondance_de_l_extraction_des_couts_reels["FBS-3.1.3<br>Correspondance de l’extraction des coûts réels"]
+    FBS_3_5_Parametres_de_couts_reels["FBS-3.5<br>Paramètres de coûts réels"]
     FBS_3_2_Parametres_de_ressources["FBS-3.2<br>Paramètres de ressources"]
     FBS_3_2_1_Arbre_d_organisation["FBS-3.2.1<br>Arbre d’organisation"]
     FBS_3_2_2_Roles_de_ressources["FBS-3.2.2<br>Rôles de ressources"]
@@ -1179,7 +1181,8 @@ flowchart LR
     FBS_3_Parametres_applicatifs --> FBS_3_4_Parametres_d_indicateurs
     FBS_3_1_Parametres_de_couts --> FBS_3_1_1_Nature_et_categories_de_couts
     FBS_3_1_Parametres_de_couts --> FBS_3_1_2_Taux_horaires
-    FBS_3_1_Parametres_de_couts --> FBS_3_1_3_Correspondance_de_l_extraction_des_couts_reels
+    FBS_3_Parametres_applicatifs --> FBS_3_5_Parametres_de_couts_reels
+    FBS_3_5_Parametres_de_couts_reels --> FBS_3_1_3_Correspondance_de_l_extraction_des_couts_reels
     FBS_3_2_Parametres_de_ressources --> FBS_3_2_1_Arbre_d_organisation
     FBS_3_2_Parametres_de_ressources --> FBS_3_2_2_Roles_de_ressources
     FBS_3_2_Parametres_de_ressources --> FBS_3_2_3_Calendriers
@@ -1194,7 +1197,7 @@ flowchart LR
     FBS_4_Projets --> FBS_4_9_Cycle_de_vie_du_projet
 
     classDef c1 fill:#1ba1e2,stroke:#006EAF
-    class FBS_1_Administration,FBS_2_Portefeuille,FBS_3_1_Parametres_de_couts,FBS_3_2_Parametres_de_ressources,FBS_3_3_Parametres_de_risques,FBS_3_4_Parametres_d_indicateurs,FBS_3_Parametres_applicatifs,FBS_4_2_Parametres_de_projets,FBS_4_3_Planification,FBS_4_4_Chiffrage_et_devis,FBS_4_5_Estimation_du_reste_a_engager,FBS_4_6_Gestion_des_risques,FBS_4_8_Indicateurs_projets,FBS_4_Projets,Waterfall c1
+    class FBS_1_Administration,FBS_2_Portefeuille,FBS_3_1_Parametres_de_couts,FBS_3_2_Parametres_de_ressources,FBS_3_3_Parametres_de_risques,FBS_3_4_Parametres_d_indicateurs,FBS_3_5_Parametres_de_couts_reels,FBS_3_Parametres_applicatifs,FBS_4_2_Parametres_de_projets,FBS_4_3_Planification,FBS_4_4_Chiffrage_et_devis,FBS_4_5_Estimation_du_reste_a_engager,FBS_4_6_Gestion_des_risques,FBS_4_8_Indicateurs_projets,FBS_4_Projets,Waterfall c1
     classDef c2 fill:#dae8fc,stroke:#6c8ebf
     class FBS_1_1_Gestion_des_utilisateurs,FBS_1_2_Gestion_des_roles_d_habilitation,FBS_1_3_Surveillance_de_l_etat_du_systeme,FBS_1_4_Sauvegarde_et_restauration,FBS_1_5_Journal_d_audit,FBS_1_6_Installation,FBS_2_1_Portefeuille_de_projets,FBS_2_2_Plan_de_charge_agrege,FBS_2_3_Performance_du_portefeuille,FBS_2_4_Structure_des_couts_du_portefeuille,FBS_2_5_Risques_du_portefeuille,FBS_2_6_Courbe_en_S_du_portefeuille,FBS_2_7_Sante_du_pilotage,FBS_3_1_1_Nature_et_categories_de_couts,FBS_3_1_2_Taux_horaires,FBS_3_1_3_Correspondance_de_l_extraction_des_couts_reels,FBS_3_2_1_Arbre_d_organisation,FBS_3_2_2_Roles_de_ressources,FBS_3_2_3_Calendriers,FBS_4_1_Gestion_des_revisions,FBS_4_7_Couts_reels,FBS_4_9_Cycle_de_vie_du_projet c2
 ```
@@ -1358,9 +1361,9 @@ titre: "Catalogue des permissions"
 flexibilite: "F0"
 fbs: "FBS-1.2"
 pbs: "PBS-1.1, PBS-2.1, PBS-2.3, PBS-3.1"
-corps: "Les permissions sont définies par fonction de second niveau de l’arborescence fonctionnelle (FBS-x.y), à deux niveaux — consulter, modifier —, la permission d’une fonction couvrant ses sous-fonctions. Les fonctions en lecture seule — la surveillance de l’état du système (FBS-1.3), le journal d’audit (FBS-1.5), les vues du portefeuille (FBS-2.1 à FBS-2.7), les indicateurs d’un projet (FBS-4.8) et son cycle de vie (FBS-4.9), où la seule saisie est la déclaration d’une sortie, qui a sa permission propre — n’ont que la permission de consulter. Pour les fonctions d’administration et de référentiel (FBS-1 et FBS-3), la permission de modifier tient lieu de permission de gérer. S’y ajoutent des permissions distinctes pour les actions irréversibles ou structurantes : créer un projet, marquer une révision, abandonner une révision en cours, désigner la révision de référence, fusionner un différentiel (WF-REV-0050), déclarer une sortie du cycle de vie, déclarer un risque survenu, exclure une ligne de coût du périmètre suivi, restaurer la plateforme, et la permission de consulter tous les projets (WF-PRJ-0060). Parmi elles, celles qui portent sur un projet — marquer une révision, en abandonner une, désigner la référence, fusionner un différentiel, déclarer une sortie, déclarer un risque survenu, exclure ou réintégrer une ligne de coût — sont ses actions structurantes, qu’un projet réserve à ses chefs de projet (WF-PRJ-0060). La déclaration de survenance d’un risque emporte la fusion qu’elle déclenche et n’exige pas la permission de fusionner. Le catalogue est livré avec la plateforme et n’est pas modifiable."
+corps: "Les permissions sont définies par fonction de second niveau de l’arborescence fonctionnelle (FBS-x.y), à deux niveaux — consulter, modifier —, la permission d’une fonction couvrant ses sous-fonctions. Par exception, les paramètres de coûts réels (FBS-3.5) n’ont pas de permission propre : ils sont couverts par celles des paramètres de coûts (FBS-3.1), dont ils sont issus. Les fonctions en lecture seule — la surveillance de l’état du système (FBS-1.3), le journal d’audit (FBS-1.5), les vues du portefeuille (FBS-2.1 à FBS-2.7), les indicateurs d’un projet (FBS-4.8) et son cycle de vie (FBS-4.9), où la seule saisie est la déclaration d’une sortie, qui a sa permission propre — n’ont que la permission de consulter. Pour les fonctions d’administration et de référentiel (FBS-1 et FBS-3), la permission de modifier tient lieu de permission de gérer. S’y ajoutent des permissions distinctes pour les actions irréversibles ou structurantes : créer un projet, marquer une révision, abandonner une révision en cours, désigner la révision de référence, fusionner un différentiel (WF-REV-0050), déclarer une sortie du cycle de vie, déclarer un risque survenu, exclure une ligne de coût du périmètre suivi, restaurer la plateforme, et la permission de consulter tous les projets (WF-PRJ-0060). Parmi elles, celles qui portent sur un projet — marquer une révision, en abandonner une, désigner la référence, fusionner un différentiel, déclarer une sortie, déclarer un risque survenu, exclure ou réintégrer une ligne de coût — sont ses actions structurantes, qu’un projet réserve à ses chefs de projet (WF-PRJ-0060). La déclaration de survenance d’un risque emporte la fusion qu’elle déclenche et n’exige pas la permission de fusionner. Le catalogue est livré avec la plateforme et n’est pas modifiable."
 motif: "Deux niveaux par fonction suffisent au quotidien et gardent le catalogue lisible. Les actions irréversibles méritent une permission propre parce qu’on veut pouvoir les confier à moins de monde que la saisie : un chiffreur modifie le devis sans pour autant marquer la révision. Un catalogue fixe est ce qui garantit qu’une permission a le même sens sur toutes les installations."
-verification: "Chaque fonction de second niveau de l’arborescence est représentée par ses deux permissions, ou par la seule permission de consulter pour FBS-1.3, FBS-1.5, FBS-2.1 à FBS-2.7, FBS-4.8 et FBS-4.9. Un rôle disposant de la modification du chiffrage mais non du marquage permet de modifier un devis et refuse de marquer la révision ; un rôle disposant du marquage mais non de la fusion refuse de fusionner un différentiel. Un utilisateur sans la permission de créer un projet n’en crée pas. Aucun écran ne permet de créer une permission."
+verification: "Chaque fonction de second niveau de l’arborescence est représentée par ses deux permissions, ou par la seule permission de consulter pour FBS-1.3, FBS-1.5, FBS-2.1 à FBS-2.7, FBS-4.8 et FBS-4.9 ; les paramètres de coûts réels (FBS-3.5) n’ont pas de permission propre et suivent celles des paramètres de coûts (FBS-3.1). Un rôle disposant de la modification du chiffrage mais non du marquage permet de modifier un devis et refuse de marquer la révision ; un rôle disposant du marquage mais non de la fusion refuse de fusionner un différentiel. Un utilisateur sans la permission de créer un projet n’en crée pas. Aucun écran ne permet de créer une permission."
 ```
 
 ```yaml exigence
@@ -1370,9 +1373,9 @@ titre: "Évaluation d’une action"
 flexibilite: "F0"
 fbs: "FBS-1.2"
 pbs: "PBS-1.1, PBS-2.1, PBS-2.3, PBS-3.1"
-corps: "Une action est autorisée si l’utilisateur dispose de la permission correspondante et, lorsqu’elle modifie les données d’un projet, s’il est contributeur de ce projet et, pour une action structurante ou le paramétrage du projet, s’il y est chef de projet (WF-PRJ-0060), hors l’inscription d’un chef de projet que WF-PRJ-0060 ouvre à un non-contributeur lorsque le compte du dernier chef de projet est désactivé. Un projet se voit, dans les listes comme par son adresse, de qui porte la permission de consulter l’une au moins de ses fonctions (FBS-4.1 à FBS-4.9) et en est contributeur, ou porte en outre la permission « consulter tous les projets » ; chaque fonction du projet exige sa propre permission de consulter. Une action refusée l’est quel que soit le point d’entrée — écran, import ou traitement automatique — et le refus nomme la condition manquante, hors celui d’une consultation, qui ne se distingue pas d’un objet inexistant. Les permissions effectives d'un utilisateur lui sont connues, de sorte que l'interface puisse ne pas présenter ce qu'il n'a pas le droit de faire (WF-IHM-0090). Les connaître ne dispense d'aucune évaluation : chaque action est évaluée au moment où elle est demandée. Ce qui est servi après avoir été demandé — le fichier d’un export, l’application d’un import confirmé, un marquage — est évalué de nouveau quand il est servi : un retrait de droits ou une désactivation survenu entre-temps le refuse. L’interface présente le même écran pour un objet inexistant et pour un objet dont la consultation n’est pas permise."
+corps: "Une action est autorisée si l’utilisateur dispose de la permission correspondante et, lorsqu’elle modifie les données d’un projet, s’il est contributeur de ce projet et, pour une action structurante ou le paramétrage du projet, s’il y est chef de projet (WF-PRJ-0060), hors l’inscription d’un chef de projet que WF-PRJ-0060 ouvre à un non-contributeur lorsque le compte du dernier chef de projet est désactivé. Un projet se voit, dans les listes comme par son adresse, de qui porte la permission de consulter l’une au moins de ses fonctions (FBS-4.1 à FBS-4.9) et en est contributeur, ou porte en outre la permission « consulter tous les projets » ; chaque fonction du projet exige sa propre permission de consulter. Une action refusée l’est quel que soit le point d’entrée — écran, import ou traitement automatique — et le refus nomme la condition manquante, hors celui de la consultation d’un projet que l’utilisateur ne voit pas, qui ne se distingue pas d’un objet inexistant ; dans un projet qu’il voit, le refus de consulter une fonction nomme sa permission. Les permissions effectives d'un utilisateur lui sont connues, de sorte que l'interface puisse ne pas présenter ce qu'il n'a pas le droit de faire (WF-IHM-0090). Les connaître ne dispense d'aucune évaluation : chaque action est évaluée au moment où elle est demandée. Ce qui est servi après avoir été demandé — le fichier d’un export, l’application d’un import confirmé, un marquage — est évalué de nouveau quand il est servi : un retrait de droits ou une désactivation survenu entre-temps le refuse. L’interface présente le même écran pour un objet inexistant et pour un objet dont la consultation n’est pas permise."
 motif: "Les deux conditions répondent à deux questions distinctes : la permission dit ce que l’utilisateur sait faire, la liste des contributeurs dit sur quelle affaire, et sa qualité de chef de projet ou de participant ce qu’il peut y décider. Les combiner à l’évaluation de chaque action, et non seulement à l’affichage des écrans, est ce qui rend la règle valable pour les imports et les traitements de fond."
-verification: "Un utilisateur habilité à modifier le planning et porteur de « consulter tous les projets », mais non contributeur d’un projet, voit ce planning et ne peut pas le modifier, ni par la grille ni par import. Inscrit comme contributeur, il le modifie. Un utilisateur sans la permission de consultation ne voit pas le projet, même contributeur ; un contributeur sans « consulter tous les projets » ne voit que ses projets. Une adresse d’objet inexistant et une adresse d’objet non consultable mènent au même écran. Un utilisateur connaît la liste de ses permissions effectives, et elle change immédiatement lorsqu'un de ses rôles est modifié. Un contributeur retiré du projet après avoir demandé un export n’en télécharge pas le fichier."
+verification: "Un utilisateur habilité à modifier le planning et porteur de « consulter tous les projets », mais non contributeur d’un projet, voit ce planning et ne peut pas le modifier, ni par la grille ni par import. Inscrit comme contributeur, il le modifie. Un utilisateur sans la permission de consultation ne voit pas le projet, même contributeur ; un contributeur sans « consulter tous les projets » ne voit que ses projets. Une adresse d’objet inexistant et une adresse d’objet non consultable mènent au même écran. Un utilisateur connaît la liste de ses permissions effectives, et elle change immédiatement lorsqu'un de ses rôles est modifié. Un contributeur retiré du projet après avoir demandé un export n’en télécharge pas le fichier. Un contributeur d’un projet sans la permission de consulter ses risques s’en voit refuser la liste, et le refus nomme cette permission."
 ```
 
 ```yaml exigence
@@ -1645,11 +1648,13 @@ verification: "Un projet en cours sans révision marquée depuis plus que le dé
 
 ### 3.4.4. FBS-3 : Paramètres applicatifs
 
-Ce bloc porte le référentiel commun de l’entreprise : ce qui est partagé par tous les projets et qu’aucun projet ne redéfinit pour lui-même. Il se divise en quatre :
+Ce bloc porte le référentiel commun de l’entreprise : ce qui est partagé par tous les projets et qu’aucun projet ne redéfinit pour lui-même. Il se divise en cinq :
 
 - les **paramètres de coûts** définissent la nature des dépenses et le coût d’une heure ;
 
 - les **paramètres de ressources** définissent les rôles, leur rattachement dans l’organisation et leur calendrier ;
+
+- les paramètres de coûts réels disent comment lire l’extraction de l’ERP (FBS-3.5) ;
 
 - les paramètres de risques fixent les bornes de la matrice (FBS-3.3) ;
 
@@ -1707,7 +1712,7 @@ verification: "Un objet désactivé n’apparaît pas dans la liste par défaut,
 
 #### 3.4.4.1. FBS-3.1 : Paramètres de coûts
 
-Deux paramétrages distincts, souvent confondus. Les natures et les catégories décrivent ce qu’est une dépense : elles servent à la ventiler dans le devis et à la nommer en comptabilité. Les taux horaires disent combien elle coûte, année par année. La correspondance de l’extraction des coûts réels, elle, dit comment lire les coûts que l’ERP a engagés.
+Deux paramétrages distincts, souvent confondus. Les natures et les catégories décrivent ce qu’est une dépense : elles servent à la ventiler dans le devis et à la nommer en comptabilité. Les taux horaires disent combien elle coûte, année par année.
 
 ```yaml exigence
 section: "3.4.4.1"
@@ -1805,22 +1810,6 @@ pbs: "PBS-1.1, PBS-2.1, PBS-2.3, PBS-3.1"
 corps: "Une activité peut porter, pour une catégorie de coût de main-d’œuvre et une année de la grille, au plus un taux horaire qui lui est propre, y compris là où le taux par défaut (WF-REF-0050) manque. Le taux d’une catégorie pour une activité et une année est son taux propre ou, à défaut, le taux par défaut. Les années de la grille sont communes au taux par défaut et aux activités (WF-REF-0060). Le retrait d’un taux propre rend la catégorie au taux par défaut."
 motif: "Seuls les écarts se saisissent : une activité qui ne déroge que pour deux catégories ne ressaisit pas la grille, et une augmentation commune se porte une fois, au taux par défaut."
 verification: "Avec un taux par défaut de 100 pour une catégorie en 2027 et un taux propre de 120 pour l’activité A, le taux de la catégorie en 2027 est de 120 pour l’activité A et de 100 pour l’activité B, qui n’en porte pas. La saisie d’un second taux pour une même activité, une même catégorie et une même année est refusée. Aucun taux propre ne peut être saisi pour une catégorie hors main-d’œuvre. Après le retrait du taux propre de l’activité A, son taux est de 100. Une colonne ajoutée à la grille vaut pour le taux par défaut et pour chaque activité."
-```
-
-##### 3.4.4.1.3. FBS-3.1.3 : Correspondance de l’extraction des coûts réels
-
-L’extraction de l’ERP nomme ses colonnes à sa façon : la correspondance dit, pour l’installation, quel intitulé donne chaque colonne lue et quelles colonnes sont conservées (WF-REF-0190).
-
-```yaml exigence
-section: "3.4.4.1.3"
-id: "WF-REF-0190-A"
-titre: "Correspondance de l’extraction des coûts réels"
-flexibilite: "F0"
-fbs: "FBS-3.1.3"
-pbs: "PBS-1.1, PBS-2.1, PBS-2.3, PBS-3.1"
-corps: "Un utilisateur habilité déclare la correspondance entre l’extraction de l’ERP et le format « Coûts réels » (annexe B) : pour chacune des colonnes lues — élément d’OTP, numéro de pièce, poste, date de pièce, montant —, le ou les intitulés qui la désignent dans l’extraction, et les colonnes de l’extraction conservées à titre d’information (WF-CRE-0010). Les intitulés se comparent sans égard à la casse, aux accents ni aux espaces en bout. Le poste est facultatif, les quatre autres colonnes lues sont exigées. Une colonne de l’extraction qui n’est ni lue ni déclarée conservée est ignorée, et le compte rendu de l’import la nomme. La correspondance est vide à l’installation : tant que les quatre colonnes exigées n’ont pas d’intitulé, l’import des coûts réels (WF-INTF-0140) est refusé en nommant la condition manquante. Sa modification vaut pour les imports suivants et ne change aucune ligne déjà importée."
-motif: "L’extraction sort de l’ERP avec ses propres intitulés, qui dépendent de l’ERP, de son paramétrage et de la langue de qui l’extrait : les fixer dans Waterfall obligerait à renommer des colonnes à chaque revue périodique. Déclarer une à une les colonnes conservées fait de chaque donnée copiée de l’ERP un choix de l’entreprise : une extraction porte souvent des colonnes nominatives, comme le nom d’un salarié et le coût de son mois, que le suivi d’un projet n’a pas à connaître (§4.6.1)."
-verification: "Sur une installation neuve, l’import d’un fichier de coûts réels est refusé et nomme la correspondance à régler. Après déclaration de « Elément d’OTP », « Nº pièce référence », « Date de la pièce » et « Val./Devise objet », une extraction dont l’en-tête est « Élément d’OTP » s’importe. Une colonne « Nom Matricule » non déclarée n’est pas conservée, et le compte rendu la nomme ; déclarée conservée, elle est restituée à la consultation des lignes importées ensuite. Une extraction à laquelle manque une colonne exigée est refusée, et le message nomme la colonne attendue."
 ```
 
 #### 3.4.4.2. FBS-3.2 : Paramètres de ressources
@@ -1959,6 +1948,24 @@ pbs: "PBS-1.1, PBS-2.1, PBS-2.3, PBS-3.1"
 corps: "Le référentiel porte le délai maximal attendu entre deux révisions marquées d’un projet en cours, exprimé en semaines. Un projet dont la dernière révision marquée est plus ancienne est signalé par la vue de santé du pilotage (WF-PTF-0110)."
 motif: "Le rythme des revues est une règle de l’entreprise, non d’un projet : c’est elle qui décide qu’une revue mensuelle est due, ou trimestrielle. Le porter au référentiel rend le signal commun à tous les projets."
 verification: "Le délai est saisissable en semaines. Un projet dont la dernière révision marquée date de plus que ce délai est signalé ; il ne l’est plus après un marquage."
+```
+
+#### 3.4.4.5. FBS-3.5 : Paramètres de coûts réels
+
+##### 3.4.4.5.1. FBS-3.1.3 : Correspondance de l’extraction des coûts réels
+
+L’extraction de l’ERP nomme ses colonnes à sa façon : la correspondance dit, pour l’installation, quel intitulé donne chaque colonne lue et quelles colonnes sont conservées (WF-REF-0190).
+
+```yaml exigence
+section: "3.4.4.5.1"
+id: "WF-REF-0190-A"
+titre: "Correspondance de l’extraction des coûts réels"
+flexibilite: "F0"
+fbs: "FBS-3.1.3"
+pbs: "PBS-1.1, PBS-2.1, PBS-2.3, PBS-3.1"
+corps: "Un utilisateur habilité déclare la correspondance entre l’extraction de l’ERP et le format « Coûts réels » (annexe B) : pour chacune des colonnes lues — élément d’OTP, numéro de pièce, poste, date de pièce, montant —, le ou les intitulés qui la désignent dans l’extraction, et les colonnes de l’extraction conservées à titre d’information (WF-CRE-0010). Les intitulés se comparent sans égard à la casse, aux accents ni aux espaces en bout. Le poste est facultatif, les quatre autres colonnes lues sont exigées. Une colonne de l’extraction qui n’est ni lue ni déclarée conservée est ignorée, et le compte rendu de l’import la nomme. La correspondance est vide à l’installation : tant que les quatre colonnes exigées n’ont pas d’intitulé, l’import des coûts réels (WF-INTF-0140) est refusé en nommant la condition manquante. Sa modification vaut pour les imports suivants et ne change aucune ligne déjà importée."
+motif: "L’extraction sort de l’ERP avec ses propres intitulés, qui dépendent de l’ERP, de son paramétrage et de la langue de qui l’extrait : les fixer dans Waterfall obligerait à renommer des colonnes à chaque revue périodique. Déclarer une à une les colonnes conservées fait de chaque donnée copiée de l’ERP un choix de l’entreprise : une extraction porte souvent des colonnes nominatives, comme le nom d’un salarié et le coût de son mois, que le suivi d’un projet n’a pas à connaître (§4.6.1)."
+verification: "Sur une installation neuve, l’import d’un fichier de coûts réels est refusé et nomme la correspondance à régler. Après déclaration de « Elément d’OTP », « Nº pièce référence », « Date de la pièce » et « Val./Devise objet », une extraction dont l’en-tête est « Élément d’OTP » s’importe. Une colonne « Nom Matricule » non déclarée n’est pas conservée, et le compte rendu la nomme ; déclarée conservée, elle est restituée à la consultation des lignes importées ensuite. Une extraction à laquelle manque une colonne exigée est refusée, et le message nomme la colonne attendue."
 ```
 
 ### 3.4.5. FBS-4 : Projets
@@ -2100,9 +2107,9 @@ titre: "Base et mise à jour d'un différentiel"
 flexibilite: "F0"
 fbs: "FBS-4.1"
 pbs: "PBS-1.1, PBS-1.3, PBS-2.1, PBS-2.3, PBS-3.1"
-corps: "Une structure différentielle naît copie de la structure principale de la révision en cours, et se rapporte à l'état que celle-ci avait alors, sa base. Ce qu'un différentiel désigne est ce par quoi il diffère de sa base : les tâches et les lignes qu'il ajoute, modifie ou retire. La base est conservée avec le différentiel : la révision suivante la reprend avec lui, et elle disparaît avec lui, à sa fusion ou à son abandon. Un différentiel est à actualiser dès que la structure principale a changé depuis sa base. La grille d'un différentiel présente ajouté, modifié ou retiré ce qu'il désigne, par rapport à sa base, que la structure principale ait changé ou non depuis ; elle dit quand le différentiel est à actualiser. La mise à jour d'un différentiel y reporte ce que la structure principale a reçu depuis sa base — saisies, imports, réestimations, survenance d'un risque, fusion d'un autre différentiel —, sans rien changer de ce qu'il désigne, et fait de l'état de la structure principale sa nouvelle base. Elle est proposée dès que le différentiel est à actualiser, et présente un compte rendu. Ce que la mise à jour ne peut reporter est gardé au différentiel et nommé à son compte rendu : une valeur que le différentiel désigne et que la structure principale a changée aussi garde celle du différentiel ; une tâche ou une ligne qu'il modifie et que la structure principale n'a plus reste au différentiel, qui la désigne désormais comme un ajout ; une tâche ou une ligne qu'il ajoute sous une tâche que la structure principale n'a plus passe sous l'ancêtre le plus proche qui reste ; une liaison qu'il ajoute vers une tâche que la structure principale n'a plus est retirée. La mise à jour est refusée, en nommant le motif, lorsqu'elle laisserait dans le différentiel une boucle de liaisons, une liaison interdite ou une date au-delà de l'horizon (WF-PLA-0030, WF-PLA-0150)."
+corps: "Une structure différentielle naît copie de la structure principale de la révision en cours, et se rapporte à l'état que celle-ci avait alors, sa base. Ce qu'un différentiel désigne est ce par quoi il diffère de sa base : les tâches et les lignes qu'il ajoute, modifie ou retire. La base est conservée avec le différentiel : la révision suivante la reprend avec lui, et elle disparaît avec lui, à sa fusion ou à son abandon. Un différentiel est à actualiser dès que la structure principale a changé depuis sa base. La grille d'un différentiel présente ajouté, modifié ou retiré ce qu'il désigne, par rapport à sa base, que la structure principale ait changé ou non depuis ; elle dit quand le différentiel est à actualiser. La mise à jour d'un différentiel y reporte ce que la structure principale a reçu depuis sa base — saisies, imports, réestimations, survenance d'un risque, fusion d'un autre différentiel —, sans rien changer de ce qu'il désigne, et fait de l'état de la structure principale sa nouvelle base. Elle est proposée dès que le différentiel est à actualiser, et présente un compte rendu. Une mise à jour qui ne signale rien s'applique sans confirmation, à l'ouverture de la grille du différentiel et avant sa fusion (WF-REV-0050) ; celle qui garde une valeur contre la structure principale présente son compte rendu, à confirmer. Ce que la mise à jour ne peut reporter est gardé au différentiel et nommé à son compte rendu : une valeur que le différentiel désigne et que la structure principale a changée aussi garde celle du différentiel ; une tâche ou une ligne qu'il modifie et que la structure principale n'a plus reste au différentiel, qui la désigne désormais comme un ajout ; une tâche ou une ligne qu'il ajoute sous une tâche que la structure principale n'a plus passe sous l'ancêtre le plus proche qui reste ; une liaison qu'il ajoute vers une tâche que la structure principale n'a plus est retirée. La mise à jour est refusée, en nommant le motif, lorsqu'elle laisserait dans le différentiel une boucle de liaisons, une liaison interdite ou une date au-delà de l'horizon (WF-PLA-0030, WF-PLA-0150)."
 motif: "Un avenant se négocie pendant que le projet avance et passe plusieurs revues : l'écart qu'il décrit ne se lit que contre l'état que le différentiel a copié. Lu contre la structure principale du jour, il déferait ce qu'elle a reçu depuis — une tâche ajoutée en revue, une réestimation, un risque survenu, un autre avenant. La mise à jour remet le différentiel au niveau du projet sans toucher à ce qu'il désigne, et ce qu'elle ne peut reporter se règle par une saisie dans le différentiel, sous les yeux de celui qui prépare l'avenant, avant la fusion et non pendant."
-verification: "Après l'ajout d'une tâche à la structure principale, la grille d'un différentiel ouvert auparavant ne la présente pas retirée, et le dit à actualiser. Un différentiel créé dans une révision, repris par la suivante puis mis à jour, présente les tâches que la structure principale a reçues entre-temps, sans les désigner. Après la mise à jour, le différentiel n'est plus à actualiser, et ce qu'il désignait est inchangé. Une valeur changée à la fois dans le différentiel et dans la structure principale garde, après la mise à jour, celle du différentiel, et le compte rendu la nomme. Une tâche que le différentiel modifie et que la structure principale a perdue depuis y figure, après la mise à jour, comme une tâche ajoutée. Une mise à jour qui laisserait une boucle de liaisons dans le différentiel est refusée et nomme le motif."
+verification: "Après l'ajout d'une tâche à la structure principale, la grille d'un différentiel ouvert auparavant ne la présente pas retirée, et le dit à actualiser. Un différentiel créé dans une révision, repris par la suivante puis mis à jour, présente les tâches que la structure principale a reçues entre-temps, sans les désigner. Après la mise à jour, le différentiel n'est plus à actualiser, et ce qu'il désignait est inchangé. Une valeur changée à la fois dans le différentiel et dans la structure principale garde, après la mise à jour, celle du différentiel, et le compte rendu la nomme. Une tâche que le différentiel modifie et que la structure principale a perdue depuis y figure, après la mise à jour, comme une tâche ajoutée. Une mise à jour qui laisserait une boucle de liaisons dans le différentiel est refusée et nomme le motif. Un différentiel à actualiser dont la mise à jour ne signale rien, ouvert, est mis à jour sans confirmation, et sa grille présente ce que la structure principale a reçu ; celui dont la mise à jour garde une valeur reste à actualiser jusqu'à la confirmation de son compte rendu."
 ```
 
 #### 3.4.5.2. FBS-4.2 : Paramètres de projets
@@ -2524,9 +2531,9 @@ titre: "Vue en arborescence de tâches"
 flexibilite: "F0"
 fbs: "FBS-4.3.5"
 pbs: "PBS-1.1, PBS-1.3, PBS-2.1, PBS-2.3, PBS-3.1"
-corps: "Waterfall présente les tâches récapitulatives sous forme d’arborescence graphique, sous un nœud racine qui représente le projet. Les jalons et les tâches feuilles n’y figurent pas. L’utilisateur choisit le niveau de profondeur affiché : au-delà de ce niveau, les tâches subordonnées ne sont pas représentées. Un planning sans tâche récapitulative produit une arborescence réduite au seul nœud du projet."
+corps: "Waterfall présente les tâches récapitulatives sous forme d’arborescence graphique, sous un nœud racine qui représente le projet. Les jalons et les tâches feuilles n’y figurent pas. L’utilisateur choisit le niveau de profondeur affiché : au-delà de ce niveau, les tâches subordonnées ne sont pas représentées. Un planning sans tâche récapitulative produit une arborescence réduite au seul nœud du projet. L’utilisateur donne une couleur à une tâche de l’arborescence, ou au nœud du projet, prise dans une palette ou choisie librement, ou lui rend la couleur par défaut ; ces couleurs, qui lui sont propres et propres au projet, se retrouvent d’une session à l’autre et d’une révision à la suivante. Le libellé d’une tâche reste lisible quelle que soit sa couleur, et rien ne tient à la seule couleur (WF-IHM-0070)."
 motif: "Le WBS sert à montrer la structure d’une affaire, en revue ou au client. Un planning complet est illisible dans cet usage, et c’est le choix du niveau qui décide de ce qu’on montre. Les jalons et les tâches feuilles en sont exclus parce qu’ils décrivent le travail à faire, non le découpage de l’affaire."
-verification: "Sur un planning de quatre niveaux, l’affichage demandé au niveau 2 ne représente que les récapitulatives des deux premiers niveaux, sous le nœud du projet. Aucun jalon ni aucune tâche feuille n’apparaît, quel que soit le niveau demandé. Un planning composé uniquement de tâches feuilles produit une arborescence réduite au nœud du projet."
+verification: "Sur un planning de quatre niveaux, l’affichage demandé au niveau 2 ne représente que les récapitulatives des deux premiers niveaux, sous le nœud du projet. Aucun jalon ni aucune tâche feuille n’apparaît, quel que soit le niveau demandé. Un planning composé uniquement de tâches feuilles produit une arborescence réduite au nœud du projet. La couleur donnée à une tâche de l’arborescence se retrouve d’une session à l’autre et dans la révision suivante, et ne change pas la vue d’un autre utilisateur."
 ```
 
 ```yaml exigence
@@ -2536,9 +2543,9 @@ titre: "Export de l’arborescence de tâches"
 flexibilite: "F0"
 fbs: "FBS-4.3.5"
 pbs: "PBS-1.1, PBS-1.3, PBS-2.1, PBS-2.3, PBS-3.1"
-corps: "L’arborescence de tâches peut être exportée au format PNG. Sa mise en page dispose le premier niveau horizontalement et les niveaux suivants verticalement sous leur parent, disposition pensée pour l’impression sur une page A4 en portrait. Aucune pagination ni réduction automatique n’est appliquée : l’image a la taille que son contenu exige, et c’est le niveau de profondeur qui règle l’encombrement. Une image qui dépasserait cent millions de pixels n’est pas produite : l’export échoue en le disant, et l’utilisateur choisit un niveau moins profond."
+corps: "L’arborescence de tâches peut être exportée au format PNG. L’image porte les couleurs que l’utilisateur qui l’exporte a données aux tâches (WF-PLA-0110), leur libellé restant lisible. Sa mise en page dispose le premier niveau horizontalement et les niveaux suivants verticalement sous leur parent, disposition pensée pour l’impression sur une page A4 en portrait. Aucune pagination ni réduction automatique n’est appliquée : l’image a la taille que son contenu exige, et c’est le niveau de profondeur qui règle l’encombrement. Une image qui dépasserait cent millions de pixels n’est pas produite : l’export échoue en le disant, et l’utilisateur choisit un niveau moins profond."
 motif: "Le WBS est fait pour être imprimé ou inséré dans un document. Une arborescence entièrement horizontale déborde dès le troisième niveau ; disposer le premier niveau en largeur et les suivants en hauteur est ce qui la fait tenir sur une page. Si l’image déborde malgré tout, c’est que le niveau demandé est trop fin ou que le découpage est trop large : le remède appartient à l’utilisateur, non au logiciel."
-verification: "L’export d’un planning de trois niveaux produit un fichier PNG dont le premier niveau est disposé horizontalement et les suivants verticalement. Le contenu ne dépend que du niveau demandé. L’export d’une arborescence trop large pour une page produit une image plus large que la page, sans réduction. L’export d’une arborescence dont l’image dépasserait cent millions de pixels échoue, et l’échec le dit."
+verification: "L’export d’un planning de trois niveaux produit un fichier PNG dont le premier niveau est disposé horizontalement et les suivants verticalement. Le contenu ne dépend que du niveau demandé et des couleurs que l’utilisateur qui exporte a données. L’export d’une arborescence trop large pour une page produit une image plus large que la page, sans réduction. L’export d’une arborescence dont l’image dépasserait cent millions de pixels échoue, et l’échec le dit. Une tâche colorée par un utilisateur porte sa couleur dans le fichier PNG qu’il exporte, et non dans celui d’un autre utilisateur."
 ```
 
 #### 3.4.5.4. FBS-4.4 : Chiffrage et devis
@@ -2714,7 +2721,7 @@ verification: "Une ligne de 1 200 portée par une tâche qui couvre exactement d
 
 #### 3.4.5.5. FBS-4.5 : Estimation du reste à engager
 
-Le reste à engager est la projection de ce qu’il reste à dépenser pour terminer le projet. Il n’introduit aucun objet : ce sont les lignes de devis de la structure principale de la révision courante, vues sous un autre angle.
+Le reste à engager est la projection de ce qu’il reste à dépenser pour terminer le projet. Il n’introduit aucun objet : ce sont les lignes de devis de la structure principale de la révision courante, vues sous un autre angle. Le plan de charge du projet (FBS-4.4.4) et la projection de dépenses du projet (FBS-4.4.5), fonctions du chiffrage, sont aussi atteints depuis le reste à engager, ouverts sur sa base (WF-DEV-0070, WF-DEV-0100).
 
 Trois cas se présentent, selon l’état de la tâche qui porte les lignes. Une tâche non démarrée vaut ce que la référence prévoyait, à moins d’avoir été réestimée depuis la grille ; une tâche démarrée vaut ce que le chef de projet réestime ; une tâche terminée vaut zéro. C’est le Kanban qui fait passer une tâche du premier cas au deuxième (§3.4.5.5.2), la grille qui permet de réestimer sans attendre, et la saisie d’un reste à engager nul qui fait passer au troisième.
 
@@ -3182,9 +3189,9 @@ titre: "Évolution des indices"
 flexibilite: "F1"
 fbs: "FBS-4.8.4, FBS-4.8.5"
 pbs: "PBS-1.1, PBS-1.3, PBS-2.1, PBS-2.3, PBS-3.1, PBS-3.2"
-corps: "Waterfall présente, pour le projet et pour chaque sous-projet, l’évolution de l’indice de coût et de l’indice de délai : un point par révision marquée, à sa date de marquage, et le dernier point au jour courant (WF-IND-0010), avec les seuils de vigilance et d’alerte du référentiel (WF-REF-0170)."
+corps: "Waterfall présente, pour le projet et pour chaque sous-projet, l’évolution de l’indice de coût et de l’indice de délai au pas du mois : un point à la fin de chaque mois et le dernier à la date de calcul (WF-IND-0010), chacun calculé sur les valeurs cumulées des courbes de valeur acquise (WF-IND-0110) — la valeur acquise rapportée au coût réel, et à la valeur planifiée —, avec les seuils de vigilance et d’alerte du référentiel (WF-REF-0170). Un mois dont un indice n’est pas calculable ne porte pas de point pour cet indice. Les révisions marquées à partir de l’état En cours y figurent comme repères, à leur date de marquage, avec les indices qu’elles ont conservés (WF-DAT-0040)."
 motif: "Un indice ne se lit qu’avec sa tendance : 0,9 qui remonte et 0,9 qui descend ne demandent pas la même décision. Les indicateurs des révisions marquées sont conservés (§4.4.2) ; les montrer dans le temps ne coûte rien de plus."
-verification: "Sur un projet de trois révisions marquées à partir de l’état En cours, chaque courbe porte quatre points, le dernier au jour courant ; une révision marquée pendant le chiffrage n’en donne aucun (WF-DAT-0040) ; les deux seuils sont tracés ; un sous-projet a ses courbes."
+verification: "Sur un projet dont les courbes de valeur acquise couvrent quatre mois, chaque courbe d’indice porte un point par fin de mois et un dernier à la date de calcul ; avec une valeur acquise cumulée de 400 pour un coût réel cumulé de 500 à la fin d’un mois, l’indice de coût de ce mois vaut 0,8 ; un mois sans coût réel ne porte pas de point d’indice de coût ; trois révisions marquées à partir de l’état En cours donnent trois repères, et une révision marquée pendant le chiffrage n’en donne aucun (WF-DAT-0040) ; les deux seuils sont tracés ; un sous-projet a ses courbes."
 ```
 
 ##### 3.4.5.8.6. FBS-4.8.6 : Diagramme temps/temps
@@ -3198,9 +3205,9 @@ titre: "Diagramme temps/temps"
 flexibilite: "F0"
 fbs: "FBS-4.8.6"
 pbs: "PBS-1.1, PBS-1.3, PBS-2.1, PBS-2.3, PBS-3.1, PBS-3.2"
-corps: "Le diagramme temps/temps présente, pour chaque jalon inscrit au suivi, la date que chaque révision marquée prévoyait pour lui, en fonction de la date de marquage de cette révision. La diagonale des dates égales y figure ; la courbe d’un jalon s’arrête par un point à sa date de terminaison, en abscisse comme en ordonnée, et aucune révision marquée après cette date n’y ajoute de point. Le dernier point est celui du jour courant (WF-IND-0010) : il est fourni par la révision en cours ou, à défaut, par la dernière révision marquée. Les révisions marquées avant l’état En cours ne donnent aucun point."
+corps: "Le diagramme temps/temps présente, pour chaque jalon inscrit au suivi, la date que chaque révision marquée prévoyait pour lui, en fonction de la date de marquage de cette révision. La diagonale des dates égales y figure ; la courbe d’un jalon s’arrête par un point à sa date de terminaison, en abscisse comme en ordonnée, et aucune révision marquée après cette date n’y ajoute de point. Seules les révisions marquées donnent des points : le jour courant n’en donne aucun, et la révision en cours ne fournit que la liste des jalons et leur terminaison. Lorsqu’une révision marquée prévoit un jalon non terminé à une date antérieure à son propre marquage, la courbe porte, sur la diagonale et à cette date, un repère distinct de celui de la terminaison, qui dit la date prévue dépassée et le jalon non franchi ; une révision marquée ensuite, qui le prévoit de nouveau après son marquage, reprend la courbe. Un jalon qu’aucune révision marquée ne prévoit encore est présenté sans courbe. Les révisions marquées avant l’état En cours ne donnent aucun point."
 motif: "Un jalon qui glisse à chaque revue se voit sur ce diagramme avant que quiconque ne l’ait dit : la pente de sa courbe est la vitesse de son glissement. Les révisions marquées sont ce qui rend ce diagramme possible, puisque chacune conserve les dates qu’on prévoyait à sa date."
-verification: "Un jalon prévu au 30 juin dans trois revues successives trace une horizontale. Un jalon repoussé d’un mois à chacune de trois revues mensuelles trace une droite de pente 1. Un jalon terminé n’a plus de point après sa terminaison, et son dernier point est sur la diagonale."
+verification: "Un jalon prévu au 30 juin dans trois revues successives trace une horizontale. Un jalon repoussé d’un mois à chacune de trois revues mensuelles trace une droite de pente 1. Un jalon terminé n’a plus de point après sa terminaison, et son dernier point est sur la diagonale. Entre deux marquages, la courbe d’un jalon non terminé ne change pas d’un jour à l’autre. Un jalon prévu au 30 juin par une révision marquée en mai, non terminé, que la révision marquée en août prévoit toujours au 30 juin, porte au 30 juin, sur la diagonale, un repère de date prévue dépassée, distinct du point de terminaison."
 ```
 
 ##### 3.4.5.8.7. FBS-4.8.7 : Coûts cumulés (courbe en S)
@@ -3761,7 +3768,7 @@ La matrice donne, pour chaque fonction de l’arborescence fonctionnelle, les co
 | FBS-1.5 Journal d’audit | — (lecture de la table du journal, WF-SEC-0030) |
 | FBS-1.6 Installation | — |
 | FBS-2.1 à FBS-2.7 Portefeuille | PBS-3.2 (indicateurs au jour courant ; lit les indicateurs conservés aux dates passées, WF-DAT-0040) |
-| FBS-3.1 à FBS-3.4 Paramètres applicatifs | — |
+| FBS-3.1 à FBS-3.5 Paramètres applicatifs | — |
 | FBS-4.1 Gestion des révisions | PBS-2.2 (marquage), PBS-3.2 (indicateurs au jour courant) |
 | FBS-4.2 Paramètres de projets | — |
 | FBS-4.3.1 Chronologie | PBS-1.3 |
@@ -3922,7 +3929,7 @@ Chaque flux technique porte un identifiant de la forme TFX-nn, stable, sur le mo
 | TFX-06 | Fournisseur d’identité | Annuaire LDAP | LDAPS | Compte de service |
 | TFX-07 | Navigateur | Fournisseur d’identité | HTTPS, redirections OIDC | — |
 | TFX-08 | Front, service d’API, worker, service de restauration | Fournisseur d’identité | HTTPS : échange du code (front), clés publiques (API), API d’administration (API, worker et service de restauration) | Secret client ; compte de service |
-| TFX-09 | Prometheus | Front, API, worker | HTTP, point /metrics | Réseau interne au cluster |
+| TFX-09 | Prometheus | Front, API, worker ; fournisseur d’identité, stockage objet, exportateurs de PostgreSQL et de Redis | HTTP, point de métriques de chaque composant ; HTTPS pour le stockage objet | Réseau interne au cluster ; jeton pour le stockage objet |
 | TFX-10 | Tâches planifiées (PBS-5.3) | PostgreSQL, Redis | Connexion chiffrée : inscription et mise en file d’une tâche planifiée par la commande du worker | Secret de la plateforme |
 | TFX-11 | Fournisseur d’identité | Fournisseur d’identité externe | HTTPS, OIDC | Secret client |
 | TFX-12 | Fournisseur d’identité | PostgreSQL | Connexion chiffrée | Secret de la plateforme |
@@ -4461,9 +4468,9 @@ titre: "Transport et secrets"
 flexibilite: "F0"
 fbs: "FBS-1"
 pbs: "PBS-5.1"
-corps: "Tout échange est chiffré : entre le navigateur et la plateforme, entre le front et l'API, et entre les services et les composants de données, conformément au tableau des flux techniques. Seul le point de métriques (TFX-09), qui n'expose ni donnée de projet, ni identité, ni secret, est servi en HTTP, et il n'est joignable que du réseau interne au cluster. Aucun secret — mot de passe de base, clé du stockage objet, secret client du fournisseur d'identité — ne figure dans le dépôt, dans une image de conteneur ; ils sont injectés par la plateforme d'exploitation au démarrage."
+corps: "Tout échange est chiffré : entre le navigateur et la plateforme, entre le front et l'API, et entre les services et les composants de données, conformément au tableau des flux techniques. Seuls les points de métriques (TFX-09) — ceux du front, de l'API et du worker, du fournisseur d'identité et des exportateurs de PostgreSQL et de Redis —, qui n'exposent ni donnée de projet, ni identité, ni secret, sont servis en HTTP, et ils ne sont joignables que du réseau interne au cluster ; celui du stockage objet est servi en HTTPS, contre un jeton. Aucun secret — mot de passe de base, clé du stockage objet, secret client du fournisseur d'identité — ne figure dans le dépôt, dans une image de conteneur ; ils sont injectés par la plateforme d'exploitation au démarrage."
 motif: "Un échange en clair à l'intérieur d'un cluster reste un échange en clair, et les données de coûts de tous les projets d'une entreprise valent d'être protégées de bout en bout. Un secret dans une image est un secret publié : il survit dans l'historique du dépôt et dans le registre, longtemps après avoir été changé."
-verification: "Aucune connexion en clair n'est acceptée par un composant de la plateforme, hors le point de métriques, qui n'est pas joignable hors du cluster. Une recherche des secrets connus dans le dépôt, les images publiées et les journaux ne les trouve pas. Le démarrage d'un service sans les secrets attendus échoue en le disant, plutôt que de démarrer sans."
+verification: "Aucune connexion en clair n'est acceptée par un composant de la plateforme, hors les points de métriques, qui ne sont pas joignables hors du cluster. Une recherche des secrets connus dans le dépôt, les images publiées et les journaux ne les trouve pas. Le démarrage d'un service sans les secrets attendus échoue en le disant, plutôt que de démarrer sans."
 ```
 
 ```yaml exigence
@@ -4981,7 +4988,7 @@ verification: "L'ajout d'une clé dans un seul catalogue fait échouer la chaîn
 | WF-REF-0160-A | 3.4.4.3 | Matrice de risques | F0 |
 | WF-REF-0170-A | 3.4.4.4 | Seuils d’alerte des indices | F0 |
 | WF-REF-0180-A | 3.4.4.4 | Délai maximal entre deux revues | F0 |
-| WF-REF-0190-A | 3.4.4.1.3 | Correspondance de l’extraction des coûts réels | F0 |
+| WF-REF-0190-A | 3.4.4.5.1 | Correspondance de l’extraction des coûts réels | F0 |
 | WF-REF-0200-A | 3.4.4.1.2 | Activités | F1 |
 | WF-REF-0210-A | 3.4.4.1.2 | Taux horaire propre à une activité | F1 |
 | WF-REV-0010-A | 3.4.5.1 | Unicité de la révision en cours | F0 |

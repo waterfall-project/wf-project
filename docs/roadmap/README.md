@@ -188,6 +188,9 @@ closes. Four rules, which each slice follows:
 | [EP-41](EP-41-recette-d-exploitation.md) | Operations acceptance: recovery exercise, restore test, isolated network, browsers | à planifier | EP-13 |
 | [EP-42](EP-42-ergonomie-et-supervision.md) | Ergonomics and supervision improvements, from the manual trials of December | livré | EP-13, EP-37, EP-31, EP-35 |
 | [EP-43](EP-43-activites-et-taux-horaires.md) | Activities and hourly rates by activity | livré | EP-35 |
+| [EP-44](EP-44-lisibilite-des-ecrans-et-des-graphiques.md) | Readability of the screens and charts, from the manual trials of mid-December | en cours | EP-42, EP-43 |
+| [EP-45](EP-45-gestion-des-branches.md) | Management of the branches: amendments and own estimates of the risks | en cours | EP-30, EP-42, EP-38, EP-44 |
+| [EP-46](EP-46-page-des-couts.md) | A single costs page: the estimate and the remaining to commit brought together | à planifier | EP-44, EP-45 |
 
 The distribution of 2026-11-14, at the delivery of EP-24, spread what remains by theme — that of
 the code touched — and no longer by date of deferral: EP-25 keeps only the ergonomic redesign and
@@ -332,7 +335,7 @@ a technical lot, is placed under the first story it prepares, and names the othe
 | the pull request gives the real size of the lot, measured by `make lot-size`, next to the estimate of its issue; an overrun makes nothing fail | the estimate gets it wrong, and a stop rule would block an epic delivered overnight; the gap is read in the delivery report, and the next lot plan corrects itself from it |
 | a lot is not cut at its measure: it is delivered as it is, and the gap recalibrates the next plan; only the reviewer who cannot read it in one piece asks for a cut, at the first round, and the cap of six review rounds bounds the loop | cutting at the measure (2026-11-05 and 06) did not change the number of rounds, two to three for 180 as for 4,300 lines; it cost an issue, a table row, a rebase and a conflict with the neighbouring lots |
 | the local review fixes every finding of its first round; in the following rounds, only the major ones and those a fix introduced, the minor ones becoming issues | that is what makes the review go round in circles, six rounds for one lot during the delivery of EP-03, when each fix gives birth to a new minor one |
-| the issue of a lot says the model of its development, `sonnet` or `opus`, and why — authentication, security, data migration, contract, shared interface, or a design that leaves a part open to interpretation; without this field, the delivery agent applies the same list, and it escalates once per lot | the framer knows which part of the design remains to be interpreted, the deliverer discovers it only when reading the lot; a lot marked `sonnet` that escalates says that the rule underestimated, and that is what calibrates it |
+| the issue of a lot says the model of its development, `sonnet`, `opus` or `qwen4-roc`, and why — authentication, security, data migration, contract, shared interface, or a design that leaves a part open to interpretation; without this field, the delivery agent applies the same list, and it escalates once per lot | the framer knows which part of the design remains to be interpreted, the deliverer discovers it only when reading the lot; a lot marked `sonnet` that escalates says that the rule underestimated, and that is what calibrates it |
 
 This table is the only definition of the target size: the pull request template, the one
 of the lots and the agents point to it, and none copies it.

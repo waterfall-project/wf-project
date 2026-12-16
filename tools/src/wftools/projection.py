@@ -124,13 +124,21 @@ class Requirement:
 
 @dataclass(frozen=True, slots=True)
 class Function:
-    """A function of the functional breakdown (§3.4.1), by its code and its name."""
+    """A function of the functional breakdown (§3.4.1), by its code and its name.
+
+    ``ancestors`` are the codes above it, from the root down, as the arrows of the figures draw
+    them: a function moved under another keeps its code (§3.4.1), so the tree is the arrows', not
+    the codes'. ``None`` for a function built by hand, which the prefix of its code places.
+    """
 
     code: str
     label: str
+    ancestors: tuple[str, ...] | None = None
 
     def is_under(self, other: Function) -> bool:
         """Whether this function is below another in the tree: FBS-4.3.1 under FBS-4.3."""
+        if self.ancestors is not None:
+            return other.code in self.ancestors
         return self.code.startswith(f"{other.code}.")
 
 
@@ -139,21 +147,21 @@ def functions(text: str) -> tuple[Function, ...]:
 
     The figures name every function; a heading that names one they missed adds it all the same,
     a protection that costs nothing. A function keeps the name of its heading, the figures drawing
-    it in fewer words. Raises ProjectionError when the projection names none, and on an arrow of a
-    figure whose child does not extend the code of its parent by one level.
+    it in fewer words. Its parent is the one the arrow of a figure gives it, whatever its code: the
+    function moved keeps it. A function no arrow reaches is under the parent its code names.
+    Raises ProjectionError when the projection names none, and on a function two arrows reach.
     """
     named: dict[str, str] = {}
     for code, label in _FBS_HEADING.findall(text):
         named.setdefault(code, normalize(label))
     for _box, code, label in _FBS_BOX.findall(text):
         named.setdefault(code, normalize(label))
-    for parent, child in arrows(text):
-        _extends(parent, child)
+    parents = _parents(text)
     if not named:
         message = "the projection names no function of the FBS"
         raise ProjectionError(message)
     order = sorted(named, key=lambda code: tuple(int(part) for part in code[4:].split(".")))
-    return tuple(Function(code, named[code]) for code in order)
+    return tuple(Function(code, named[code], _ancestors(code, parents)) for code in order)
 
 
 def arrows(text: str) -> tuple[tuple[str, str], ...]:
@@ -166,11 +174,25 @@ def arrows(text: str) -> tuple[tuple[str, str], ...]:
     )
 
 
-def _extends(parent: str, child: str) -> None:
-    """Raise ProjectionError unless a code extends its parent's by one level: FBS-4.3, FBS-4.3.1."""
-    if child.rpartition(".")[0] != parent:
-        message = f"the figure puts {child} under {parent}, whose code it does not extend"
-        raise ProjectionError(message)
+def _parents(text: str) -> dict[str, str]:
+    """Return the parent each arrow gives a function, by codes; raise if two arrows reach one."""
+    parents: dict[str, str] = {}
+    for parent, child in arrows(text):
+        if parents.setdefault(child, parent) != parent:
+            message = f"the figures put {child} under {parents[child]} and under {parent}"
+            raise ProjectionError(message)
+    return parents
+
+
+def _ancestors(code: str, parents: dict[str, str]) -> tuple[str, ...]:
+    """Return the codes above a function, from the root down: its arrows', else its prefix's."""
+    found: list[str] = []
+    while True:
+        above = parents.get(code) or code.rpartition(".")[0]
+        if not above or above in found:
+            return tuple(reversed(found))
+        found.append(above)
+        code = above
 
 
 def leaves(tree: tuple[Function, ...]) -> tuple[Function, ...]:

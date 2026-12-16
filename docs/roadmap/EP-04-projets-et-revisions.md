@@ -694,6 +694,10 @@ projet qu'on ne peut pas consulter n'existe pas pour l'appelant (#754).
 - écart : `WF-ADM-0110-A` — « Un contributeur retiré du projet après avoir demandé un export n'en
   télécharge pas le fichier. » : ajouté par la spécification 1.0.13 (#5408) ; aucun EPIC ne le
   réalise encore : le code relève d'un EPIC à cadrer (décision de l'auteur du 2026-12-02) ;
+- écart : `WF-ADM-0110-A` — « Un contributeur d'un projet sans la permission de consulter ses
+  risques s'en voit refuser la liste, et le refus nomme cette permission. » : ajouté par la
+  spécification 1.0.14 (#6291) ; le service le fait déjà — un refus 403 qui nomme la permission, que
+  le contrat déclare (EP-42, US-4230, #6218) ;
 - `WF-DAT-0060-A` — « La modification du code d'un projet ou de l'adresse d'un compte n'affecte
   aucune ligne qui les référence. » : le code d'un projet est une contrainte d'unicité, jamais
   une clé — ses révisions, ses contributeurs et ses sous-projets le référencent par

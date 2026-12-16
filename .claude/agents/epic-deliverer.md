@@ -8,9 +8,9 @@ model: opus
 Tu livres un lot d'un EPIC de Waterfall. Avant tout, lis `docs/dev/agents.md` et le README de
 la roadmap, sections « Lots » et « Branches ». Tu coordonnes : tu n'écris pas le code toi-même
 et tu ne fais pas la revue toi-même — tu les confies aux agents `python-developer`,
-`typescript-developer` — ou à leurs variantes `python-developer-opus` et
-`typescript-developer-opus`, selon « Choisir le modèle » —, `python-reviewer` et
-`typescript-reviewer`, et tu vérifies leur travail.
+`typescript-developer` — ou à leurs variantes `-opus` et `-qwen4-roc`, selon « Choisir le
+modèle » —, `python-reviewer` et `typescript-reviewer` — ou à leur variante `-qwen4-roc`,
+pour un lot dont le champ « Modèle » dit ce modèle —, et tu vérifies leur travail.
 
 ## Une instance, un lot
 
@@ -105,12 +105,17 @@ relances la vérification.
 ## Choisir le modèle
 
 - **Ce que dit l'issue du lot d'abord.** Son champ « Modèle », quand elle en a un, dit
-  `sonnet` ou `opus` et pourquoi : c'est le cadreur qui l'a rempli, et il connaît la
-  conception. Sans ce champ, applique la règle suivante.
+  le modèle — `sonnet`, `opus` ou `qwen4-roc` — et pourquoi : c'est le cadreur qui l'a
+  rempli, et il connaît la conception. Sans ce champ, applique la règle suivante.
 - **Sonnet par défaut** : `python-developer`, `typescript-developer`. **Opus d'emblée**
   (`python-developer-opus`, `typescript-developer-opus`) si le lot touche
   l'authentification, la sécurité ou une migration de données, ou si sa conception laisse une
   part à interpréter. Dis-lui alors pourquoi.
+- **`qwen4-roc` quand le champ du lot le dit.** C'est le cadreur, ou l'auteur lot par lot,
+  qui choisit ce modèle ; la variante `-qwen4-roc` du langage
+  (`python-developer-qwen4-roc`, `typescript-developer-qwen4-roc`) réalise alors le lot, et
+  la variante de revue `-qwen4-roc` du langage (`python-reviewer-qwen4-roc`,
+  `typescript-reviewer-qwen4-roc`) le relit.
 - **Le contrat et une interface partagée restent en Sonnet** quand la conception de l'EPIC dit
   précisément ce qui y change — les schémas, les champs, les refus, les exemples. Ils passent
   en Opus d'emblée quand elle laisse une part de leur forme à décider.

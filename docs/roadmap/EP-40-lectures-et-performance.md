@@ -141,11 +141,9 @@ soir » du fichier d'EP-11), à rattacher à un lot :
 Reportés d'EP-30 le 2026-12-05 (décision de l'auteur, après la mesure d'US-3070/L6 #5668), à
 rattacher à un lot :
 
-- #5714 — back : l'ouverture d'une révision reste au triple de sa référence après US-3070/L6
-  (≈ 14,4 s sous charge, pour 4 640 ms) : les déclencheurs « marked » par ligne, les clés étrangères
-  des nœuds et des lignes, le rejeu des devis propres et de leurs bases ; à mesurer poste entier
 - #5666 — back : le compte rendu de survenance d'un gros projet sans révision en cours répond
-  toujours 503, la copie durant plus que la tenue de 10 s ; il suit #5714
+  toujours 503, la copie durant plus que la tenue de 10 s ; il suit #5714, passée à EP-45
+  le 2026-12-13 (décision de l'auteur)
 
 Reporté d'EP-30 le 2026-12-06 (décision de l'auteur), relevé à la revue d'US-3070/L6 :
 
@@ -158,13 +156,10 @@ Reporté d'EP-30 le 2026-12-06 (décision de l'auteur), rouvert par US-3150/L2 #
   d'US-3150/L1 n'a pas montré de gain (médiane 155 s avant, 168 s après, bruit de ± 15 s), les
   délais tiennent ; à mesurer poste entier, avec #5714
 
-Reporté d'EP-30 le 2026-12-07 (décision de l'auteur), relevé par US-3150/L2 #4617 :
-
-- #5851 — outil : la grille d'un devis propre entier sur un projet de mille tâches, et la
-  recomposition, la mise à jour et le marquage d'un projet à vingt risques, que la définition de
-  fini d'EP-30 demandait de relever, ne sont mesurés par aucun outil ; EP-30 est livré avec cet
-  écart nommé. Un projet de mille tâches à vingt risques, préparé par les interfaces, et les
-  quatre mesures
+Reporté d'EP-30 le 2026-12-07 (décision de l'auteur), relevé par US-3150/L2 #4617, puis passé à
+EP-45 le 2026-12-13, à son cadrage (décision de l'auteur) : #5851, les mesures de la grille d'un
+devis propre entier et de la recomposition, de la mise à jour et du marquage d'un projet à vingt
+risques (EP-45, US-4870).
 
 Reçu d'EP-30 à sa livraison, le 2026-12-07 (décision de l'auteur) — il y était reporté depuis le
 2026-12-03 sans EPIC receveur :
@@ -175,6 +170,14 @@ Reçu d'EP-30 à sa livraison, le 2026-12-07 (décision de l'auteur) — il y é
   la file. US-3090/L2b l'a ramené à un seul test, au délai de 1 000 s, mais le chargement du
   gabarit y prend encore de 342 à 686 s selon le morceau (passages du 2026-12-07) ; avec #4859,
   même cause. L'entrée de `tools/queue-known.toml` reste jusque-là.
+
+Reporté d'EP-38 le 2026-12-14 (décision de l'auteur), relevé à la revue locale d'US-4490/L3 :
+
+- #6478 — back : le déplacement d'un rôle de ressource vers une autre catégorie recalcule, dans la
+  transaction de la requête, les structures de toutes les révisions courantes (`recalculate`,
+  `core/resource_settings/interface/resource_roles.py`) : environ 3,2 s sur le témoin au repos ;
+  la cause de l'instabilité #6309. À mesurer sur un jeu réaliste, puis borner : recalcul ciblé
+  sur les révisions qui portent le rôle, ou hors de la transaction de la requête.
 
 ## Conception
 
