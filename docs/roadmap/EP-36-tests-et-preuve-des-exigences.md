@@ -1629,7 +1629,7 @@ pull request.
 
 ## US-4830 — La suite des outils engendre le faux back une fois, et se joue en plusieurs jobs
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — chaîne et outils du dépôt
 - **opérations** : aucune
 - **issue** : #6363
