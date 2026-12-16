@@ -236,8 +236,9 @@ Reçue d'EP-36 au cadrage du 2026-12-11 (décision de l'auteur), avec son issue 
 - US-3470 — les bornes des corps que le service redéclare, tenues au contrat par un test : c'est le
   filet d'US-4470, qui resserre ces bornes.
 
-Reçus d'EP-36 à son recadrage du 2026-12-12 (décisions de l'auteur), à trancher — aucun lot ne les
-porte encore :
+Reçus d'EP-36 à son recadrage du 2026-12-12 (décisions de l'auteur), tranchés le 2026-12-13
+(« Constats reçus », plus bas) et fermés : #4402 par US-4460/L2 #6247, #6354 et #6359 par
+US-4470/L1 #6249 :
 
 - #4402 — contrat : citer WF-REV-0110 dans les descriptions de `getStructureRebaseReport` et de
   `rebaseCostStructure`, et retirer `REASONS["REV"]` de l'inventaire (`docs/api/tools/inventory.py`) ;
