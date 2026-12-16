@@ -479,10 +479,13 @@ Waterfall ne demande, n'affiche ni ne change un mot de passe : le fournisseur d'
 (`realmAccountPage`, `src/session/settings.ts`), dans un autre onglet ; un compte de l'annuaire ou
 d'un fournisseur externe n'y a pas de mot de passe, ni le faux back de royaume. Il n'envoie la
 langue que si elle a changé : l'API la reporte au fournisseur d'identité, et un changement du seul
-mode n'attend pas Keycloak (#877). L'image de l'avatar, servie par l'API seule, est lue par le
-serveur de Next en rendant la page et écrite dans la page en adresse `data:` (`avatar-source.ts`) :
-ni appel du navigateur à l'API, ni relais ; l'écran de l'avatar seul la montre, le menu du compte
-garde les initiales.
+mode n'attend pas Keycloak (#877). L'image de l'avatar, servie par l'API seule, passe par une
+route du front, `/users/[userId]/avatar`, qui relaie `getUserAvatar` en flux comme le résultat d'une
+tâche : un PNG ou un JPEG seulement, en cache privé du navigateur, sa version en `ETag` et le 304
+relayé ; sans session, sans avatar ou d'un autre type, 404. `AccountAvatar`
+(`frontend/src/components/account/account-avatar.tsx`) la montre là où un compte est cité — le
+menu du compte, la table des utilisateurs, les contributeurs d'un projet, l'écran de l'avatar —,
+son adresse nommée par la version de l'avatar (`?v=`), et les initiales sans elle (US-4600).
 
 ### Le nom d'un compte
 

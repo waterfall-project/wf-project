@@ -487,10 +487,10 @@ describe("the settings of a project", () => {
     );
     expect(rows(page, "Contributors")).toEqual([
       "Name Capacity Account",
-      "Camille Martin Project manager Active",
-      "Alix Moreau Contributor Deactivated",
-      "Lucas Petit Contributor Active",
-      "Inès Roux Contributor Active",
+      "CM Camille Martin Project manager Active",
+      "AM Alix Moreau Contributor Deactivated",
+      "LP Lucas Petit Contributor Active",
+      "IR Inès Roux Contributor Active",
       "4 contributors",
     ]);
     expect(sortable(page, "Contributors")).toEqual(["Name", "Capacity", "Account"]);

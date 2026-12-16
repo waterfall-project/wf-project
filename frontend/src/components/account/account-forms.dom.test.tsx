@@ -20,6 +20,7 @@ import { browserOffline } from "@/test/offline";
 
 import { AvatarForm } from "./avatar-form";
 import { AvatarPicture } from "./avatar-picture";
+import type { Me } from "./me";
 import { PreferencesForm } from "./preferences-form";
 
 // The server of Next, as far as the forms need it: the fake back behind serverClient, and the
@@ -490,31 +491,25 @@ describe("the avatar of the account", () => {
 });
 
 describe("the picture of the avatar", () => {
-  it("shows the image the page holds, named after the account, once loaded", async () => {
-    const source = `data:image/png;base64,${Buffer.from(PNG).toString("base64")}`;
-    const account = { first_name: "Camille", last_name: "Martin" };
+  it("shows the image the route of the front relays, named by the version of the avatar and after the account, once loaded [US-4600]", async () => {
+    const account = example("me_with_avatar") as Me;
     // happy-dom loads an image without decoding it: its width, which says a browser decoded it,
     // is given here.
     const decoded = vi
       .spyOn(window.HTMLImageElement.prototype, "naturalWidth", "get")
       .mockReturnValue(96);
-    render(inFrench(<AvatarPicture account={account} source={source} />));
+    render(inFrench(<AvatarPicture account={account} />));
     const image = await screen.findByRole("img", { name: "Camille Martin" });
-    expect(image).toHaveAttribute("src", source);
+    // The page holds the address of the image, never the image itself.
+    expect(image).toHaveAttribute("src", `/users/${account.user_id}/avatar?v=1`);
     expect(screen.queryByText("CM")).toBeNull();
     decoded.mockRestore();
   });
 
-  it("shows the initials of an account without an image, its default image [WF-ADM-0080-A]", () => {
-    render(
-      inFrench(
-        <AvatarPicture
-          account={{ first_name: "Camille", last_name: "Martin" }}
-          source={undefined}
-        />,
-      ),
-    );
+  it("shows the initials of an account without an image, its default image, and asks for none [WF-ADM-0080-A]", () => {
+    render(inFrench(<AvatarPicture account={example("me") as Me} />));
     expect(screen.getByText("CM")).toBeInTheDocument();
+    expect(screen.getByText("Aucune image : vos initiales en tiennent lieu.")).toBeInTheDocument();
     expect(screen.queryByRole("img")).toBeNull();
   });
 });
