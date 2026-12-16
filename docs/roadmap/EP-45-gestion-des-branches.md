@@ -387,11 +387,27 @@ que la base partagée ne rapporte rien hors de ce cas, elle se construit quand m
 rend l'élagage d'un devis propre à actualiser possible sans rien perdre de sa mise à jour.
 
 Le rapport d'avant, `docs/measures/branches/before.json` (`make measure-core ONLY=branches RUNS=3`,
-trois passages, médianes), donne ces quatre chiffres, PRJ-001 puis le projet à vingt risques :
-l'ouverture après un marquage écrit 65 078 lignes en 8,4 s, puis 13 440 lignes en 6,2 s ; après la
-fusion d'un avenant, 91 105 lignes en 11,6 s, puis 533 337 lignes en 178 s ; une recomposition prend
-4,6 s, puis 15,0 s ; les clés étrangères font environ 35 % de l'ouverture décomposée, puis 75 % (dont
-`fk_node_project_id_node` seule, 64 s sur 157 s après un avenant).
+trois passages, médianes, le pire entre parenthèses), donne ces quatre chiffres, PRJ-001 puis le
+projet à vingt risques, les lignes comptées chacune une fois (`rows_written`) : l'ouverture après un
+marquage écrit 65 080 lignes en 8,4 s (8,4 s), puis 13 460 lignes en 2,3 s (2,3 s) ; après la fusion
+d'un avenant, 91 107 lignes en 11,6 s (11,8 s), puis 533 357 lignes en 65 s (65 s) ; une
+recomposition prend 4,6 s (4,6 s), puis 4,5 s (4,5 s) ; les clés étrangères font environ 35 % de
+l'ouverture décomposée après un marquage, puis 27 %, et 69 % après un avenant, puis 37 %.
+
+Les deux ouvertures après un marquage ne sont pas homologues : sur PRJ-001, le marquage élague un
+devis propre sur trois, un autre est consommé, et le troisième reste entier, que l'ouverture copie
+avec sa base (26 011 lignes de bases, 13 028 de devis propres) ; sur le projet à vingt risques, les
+vingt sont élagués. Chaque marquage et chaque ouverture du rapport disent leurs devis propres
+élagués, entiers et consommés (`own_estimates_pruned`, `own_estimates_whole`,
+`own_estimates_consumed`), et une note quand certains restent entiers.
+
+Ces chiffres se lisent en ordre de grandeur. La prise précédente (commit `702f6a945`, avant que
+chaque étape ne se joue dans un point de sauvegarde pour en compter les lignes) donnait, sur le
+projet à vingt risques, 178 s (pire 229 s) pour l'ouverture après un avenant, 6,2 s après un
+marquage et 15,0 s pour la recomposition ; celle-ci donne, sur PRJ-001, 24,6 s à l'ouverture
+décomposée après un avenant, contre 11,7 s. L'écart n'est pas expliqué ; il se concentre, dans les
+deux sens, sur les clés étrangères qui nomment un nœud (`fk_node_project_id_node` : 64 s puis
+5,5 s sur le projet à vingt risques, 0,9 s puis 9,2 s sur PRJ-001).
 
 ### Tables et migrations
 
