@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * What the routes of the front that hand a file of the API on as a stream share — the result of a
- * task (`app/tasks/[taskId]/result`), a backup (`app/admin/backups/[backupId]/content`) —: the read
- * of the answer with its headers, the file handed on as an attachment never sniffed nor kept, and
- * the way back to the screen a refusal sends the browser to (#416).
+ * task (`app/tasks/[taskId]/result`), a backup (`app/admin/backups/[backupId]/content`), the avatar
+ * of an account (`app/users/[userId]/avatar`) —: the read of the answer with its status and its
+ * headers, the file handed on as an attachment never sniffed nor kept, and the way back to the
+ * screen a refusal sends the browser to (#416).
  *
  * Neither server nor client: the routes alone import it, on the server.
  */
@@ -28,17 +29,24 @@ export function mediaType(type: string | null): string {
   return type?.split(";")[0]?.trim().toLowerCase() ?? "";
 }
 
-/** Call the API for a file, and decode its answer, keeping the headers it came with. */
-export async function readFile<T>(
-  call: () => Promise<Answer<T>>,
-): Promise<{ readonly outcome: Outcome<T>; readonly headers: Headers | undefined }> {
+/**
+ * Call the API for a file, and decode its answer, keeping the status and the headers it came with —
+ * none when the request did not leave, or the API was out of reach.
+ */
+export async function readFile<T>(call: () => Promise<Answer<T>>): Promise<{
+  readonly outcome: Outcome<T>;
+  readonly status: number | undefined;
+  readonly headers: Headers | undefined;
+}> {
+  let status: number | undefined;
   let headers: Headers | undefined;
   const outcome = await decode(async () => {
     const answer = await call();
+    status = answer.response.status;
     headers = answer.response.headers;
     return answer;
   });
-  return { outcome, headers };
+  return { outcome, status, headers };
 }
 
 /** Send the browser back to a screen of the front, by a relative address nothing keeps. */

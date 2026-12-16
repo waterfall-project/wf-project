@@ -3,9 +3,9 @@
 /**
  * The avatar of shadcn/ui, copied into the repository: the round mark of the account, its image
  * or, until the image is loaded or without one, its initials on the muted token. The image of an
- * account is served by the API (`getUserAvatar`), which only the server of Next calls: the
- * screen of the avatar writes it into the page as a `data:` address (`avatar-source.ts`); the
- * menu of the account shows the initials.
+ * account is served by the API (`getUserAvatar`), which only the server of Next calls: the route of
+ * the front relays it (`app/users/[userId]/avatar`), and `AccountAvatar` names it by its version
+ * wherever the account is cited.
  */
 "use client";
 

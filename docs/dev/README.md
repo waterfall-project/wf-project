@@ -470,10 +470,14 @@ No screen of Waterfall asks for, displays or changes a password: the identity pr
 (`realmAccountPage`, `src/session/settings.ts`), in another tab; an account of the directory or of
 an external provider has no password there, nor does the fake realm back. It sends the language
 only if it has changed: the API passes it on to the identity provider, and a change of the mode
-alone does not wait for Keycloak (#877). The image of the avatar, served by the API alone, is read
-by the Next server while rendering the page and written into the page as a `data:` address
-(`avatar-source.ts`): neither a call from the browser to the API, nor a relay; the avatar screen
-alone shows it, the account menu keeps the initials.
+alone does not wait for Keycloak (#877). The image of the avatar, served by the API alone, goes
+through a route of the front, `/users/[userId]/avatar`, which relays `getUserAvatar` as a stream as
+the result of a task is: a PNG or a JPEG only, in the private cache of the browser, its version as
+its `ETag` and the 304 relayed; without a session, without an avatar or of another type, 404.
+`AccountAvatar` (`frontend/src/components/account/account-avatar.tsx`) shows it wherever an
+account is cited — the account menu, the users table, the contributors of a project, the avatar
+screen —, its address named by the version of the avatar (`?v=`), and the initials without it
+(US-4600).
 
 ### The name of an account
 

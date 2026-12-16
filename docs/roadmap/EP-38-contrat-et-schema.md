@@ -1049,7 +1049,7 @@ spécification 1.0.11).
 
 ## US-4600 — L'avatar d'un compte se voit partout où le compte est cité, et se rafraîchit quand il change
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-ADM-0080-A`
 - **opérations** : `getUserAvatar`, `putMyAvatar`, `deleteMyAvatar`, `getMe`, `getUser`,
   `listUsers`, `listContributors`
