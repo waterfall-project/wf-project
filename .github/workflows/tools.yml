@@ -44,9 +44,12 @@ jobs:
     # (2/3) and 8 min 33 s (3/3) of job where one took 14 (runs 49768096219 and 49794614912, whose
     # pytest ran 605, 464 and 488 s), and two would gain a minute less for four more of runner; a
     # fourth would gain under a minute. The first part is the longest, probably for the tests that
-    # run the generator themselves, spread over the parts but not by weight. The delay is that of the
-    # longest part as measured (10 min 37 s) with 1.5 times for the slowest runners seen: 16 minutes.
-    timeout-minutes: 16
+    # run the generator themselves, spread over the parts but not by weight. The second pass of the
+    # pull request (run 49800065094), the whole chain at once on the runners, gave 10 min 52 s,
+    # 13 min 19 s and 12 min 24 s (pytest 613, 770 and 714 s): the same parts, a third longer on
+    # some, for the load of the runners. The delay is 1.5 times the longest part of the two passes
+    # (13 min 19 s): 20 minutes, so that a slow runner is not cut off with no test failed (#5924).
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
