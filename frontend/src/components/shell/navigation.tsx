@@ -59,9 +59,10 @@ import {
   readableGroups,
   type Scope,
 } from "@/navigation/functions";
+import { askedBasis } from "@/navigation/basis";
 import { HOME } from "@/navigation/home";
 
-import { askedBasis, estimateBasis, onBasis } from "@/components/workload/workload-basis";
+import { estimateBasis, onBasis } from "@/components/workload/workload-basis";
 
 import {
   FUNCTION_ICONS,
@@ -228,7 +229,8 @@ function leafEntries(
   const leaves = (fn.leaves ?? []).flatMap((leaf): Entry[] => {
     const plain = functionHref(leaf, context);
     // A leaf the menu also offers under the remaining is opened on the basis the estimate gives it
-    // (`estimateBasis`), once the project it reads in is known; its address says it (US-4650).
+    // (`estimateBasis`), once the project it reads in is known; until the screen has handed its
+    // project on (`ShowProject`), the entry keeps the address without a basis (US-4650).
     const href =
       shown.project === undefined || linkedBasisOf(leaf.code) === undefined
         ? plain

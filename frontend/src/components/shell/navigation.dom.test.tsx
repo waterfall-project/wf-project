@@ -441,6 +441,29 @@ describe("the navigation", () => {
     );
   });
 
+  it("keeps the address without a basis under the estimate until the screen has handed its project on [US-4650]", async () => {
+    visit(`${IN_PROJECT}/workload`, `${CONTEXT.slice(1)}&basis=reference_budget`);
+    render(navigation());
+    await openBlocks();
+    expect(linkUnder("Chiffrage et devis", "Plan de charge")).toHaveAttribute(
+      "href",
+      `${IN_PROJECT}/workload${CONTEXT}`,
+    );
+  });
+
+  it("marks current, on a project under way, the entry under the estimate for the workload opened on the marked remaining, which is not the basis of the remaining's entry [US-4650]", async () => {
+    visit(`${IN_PROJECT}/workload`, `${CONTEXT.slice(1)}&basis=marked_remaining`);
+    render(navigation("me", undefined, { state: "in_progress", reference_revision_id: REVISION }));
+    await openBlocks();
+    expect(linkUnder("Chiffrage et devis", "Plan de charge")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(linkUnder("Estimation du reste à engager", "Plan de charge")).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
+
   it("reads an unknown basis of the address as the screen does, the remaining, and marks the remaining's entry current [US-4650]", async () => {
     visit(`${IN_PROJECT}/workload`, `${CONTEXT.slice(1)}&basis=xyz`);
     render(navigation());

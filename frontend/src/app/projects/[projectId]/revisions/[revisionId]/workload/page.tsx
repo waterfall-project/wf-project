@@ -33,7 +33,7 @@ import { LEAF_DENSITY, LEAF_ICONS } from "@/components/shell/function-display";
 import { DETAIL_GRID_KEY } from "@/components/workload/detail-rows";
 import { planningOf, WorkloadDetailSection } from "@/components/workload/detail-section";
 import { PageHeader, Screen } from "@/components/shell/page-header";
-import { askedBasis } from "@/components/workload/workload-basis";
+import { askedBasis } from "@/navigation/basis";
 import {
   BASIS_REFUSED,
   type WorkloadAsked,

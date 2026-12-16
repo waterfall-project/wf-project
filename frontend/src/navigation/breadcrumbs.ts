@@ -12,9 +12,8 @@
  */
 import type { components } from "@/api/generated/schema";
 
-import { askedBasis } from "@/components/workload/workload-basis";
-
 import { findAccountPage } from "./account";
+import { askedBasis } from "./basis";
 import { contextQuery, type ProjectContext } from "./context";
 import {
   findScreen,
