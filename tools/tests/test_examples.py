@@ -157,6 +157,27 @@ def test_the_harness_cites_the_keys_its_tests_name(
     assert examples.harness_citations(harness) == {key: ["backend/tests/examples/test_value.py"]}
 
 
+def test_a_key_in_a_comment_a_docstring_or_a_message_is_no_designation_of_an_example(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    harness = tmp_path / "backend" / "tests" / "examples"
+    harness.mkdir(parents=True)
+    monkeypatch.setattr(examples, "REPOSITORY", tmp_path)
+    key = SENTENCE.key
+    (harness / "test_value.py").write_text(
+        f'"""The example {key}."""\n'
+        f"# the sentence of {key}\n"
+        f'pytest.raises(ValueError, match="{key}")\n'
+        f'message = "{key}"\n'
+        f'parametrize("key", ["{key}"])\n'
+    )
+    assert list(examples.harness_citations(harness)) == [key]
+    (harness / "test_value.py").write_text(
+        f'"""The example {key}."""\n# the sentence of {key}\nmessage = "{key}"\n'
+    )
+    assert examples.harness_citations(harness) == {}
+
+
 def test_an_example_neither_tested_nor_declared_out_of_the_harness_is_a_problem() -> None:
     assert examples.check_tests([SENTENCE], {}, (), ()) == [
         f"{SENTENCE.key}: no test of the harness cites it, nor is it declared out of it"
@@ -242,3 +263,9 @@ def test_the_pending_list_is_within_the_frozen_one_and_each_entry_names_us_4730_
         assert each.lot == "US-4730/L2", each.key
         assert each.reason, each.key
     assert not set(keys) & {each.key for each in examples.OUT_OF_HARNESS}
+
+
+def test_the_frozen_list_holds_at_most_the_pending_examples_the_lot_left_and_only_shrinks() -> None:
+    # Adding a key to PENDING and to FROZEN_PENDING at once is no way round the freeze: the size
+    # of the frozen list is pinned at the value US-4730/L1 reached.
+    assert len(examples.FROZEN_PENDING) <= 33

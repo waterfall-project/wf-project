@@ -17,6 +17,7 @@ them, written once by the designation of the reference and never computed again,
 the reference of the project as everywhere else, and the variance deduced (``conserved_coverage``).
 """
 
+from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING
 
@@ -34,6 +35,21 @@ if TYPE_CHECKING:
     from uuid import UUID
 
     from sqlalchemy.orm import Session
+
+
+@dataclass(frozen=True, slots=True)
+class RiskFigures:
+    """A risk as the coverage counts it: its state, the severity it is recorded at, its figures.
+
+    ``severity`` is the signed one of the evaluation (``recorded_severity``), ``occurrence_cost``
+    its cost at occurrence, none while it has not occurred.
+    """
+
+    risk_id: UUID
+    state: str
+    severity: Decimal
+    probability: Decimal
+    occurrence_cost: Decimal | None = None
 
 
 def _reserve(session: Session, project_id: UUID) -> Decimal:
@@ -54,13 +70,23 @@ def coverage_of(session: Session, project_id: UUID, revision_id: UUID) -> Covera
     by_risk: Mapping[UUID, Decimal] = {}
     if any(each.state == OCCURRED for each in evaluations):
         by_risk = occurred_amounts(session, project_id, revision_id)
-    return coverage_from(reserve, evaluations, by_risk)
+    risks = [
+        RiskFigures(
+            each.risk_id,
+            each.state,
+            recorded_severity(each),
+            each.probability,
+            each.occurrence_cost,
+        )
+        for each in evaluations
+    ]
+    return coverage_from(reserve, risks, by_risk)
 
 
 def coverage_from(
-    reserve: Decimal, evaluations: Iterable[RiskEvaluation], reestimated: Mapping[UUID, Decimal]
+    reserve: Decimal, risks: Iterable[RiskFigures], reestimated: Mapping[UUID, Decimal]
 ) -> Coverage:
-    """Give the coverage of the risks of a revision from its reserve and the evaluations read.
+    """Give the coverage of the risks of a revision from its reserve and the risks read.
 
     Pure: the provisions left are those of the identified risks, the cost of the occurred is the
     sum of their costs at occurrence, signed, and the variance is the reserve less the two
@@ -68,10 +94,10 @@ def coverage_from(
     by risk. A dismissed risk counts nowhere. The numeric examples of WF-RIS-0050 replay it
     (US-4730).
     """
-    held = list(evaluations)
+    held = list(risks)
     remaining = sum(
         (
-            provision_of(recorded_severity(each), each.probability)
+            provision_of(each.severity, each.probability)
             for each in held
             if each.state == IDENTIFIED
         ),

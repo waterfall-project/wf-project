@@ -7,6 +7,10 @@ harness, which passes with the constants of the core, then replaces a named cons
 for its own duration — no source rewritten, the module's attribute set back after the test — and
 expects that example to fail. The constant is read by the calculation at each call, in the module
 that defines it, so that the replacement reaches it.
+
+A step of rounding serves several families, each with its own example. One family has no constant
+of calculation but a neutral element: the aggregations of the portfolio, whose sum starts from
+nought (``ZERO_AMOUNT``), which no step or rate of the module replaces.
 """
 
 from dataclasses import dataclass
@@ -34,11 +38,9 @@ from tests.examples import (
     test_scheduling_examples as scheduling_examples,
 )
 from waterfall.core.estimate.pricing import amounts
-from waterfall.core.estimate.remaining import summing
-from waterfall.core.indicators.formulas import rounding, summaries
+from waterfall.core.indicators.formulas import rounding
 from waterfall.core.planning.scheduling import units
 from waterfall.core.portfolio.aggregation import sums
-from waterfall.core.risks import reading
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -77,28 +79,30 @@ MUTATIONS = {
         Decimal(1),
         pricing_examples.test_labour_line_two_years_later_is_the_product_times_1_0609,
     ),
-    # The origin the remaining to commit is summed from: a cent off it, the line budgeted at 100
-    # no longer gives a remaining of 100 (WF-RAE-0010-A#05923b0a3a8f).
+    # The step an amount is rounded to (an exponent, as ``quantize`` reads it), here the thousand: the amount re-estimated from the 80
+    # hours entered, 4 120, is no longer 4 120 (WF-RAE-0040-A#a27e44651c10). The sum of the
+    # remaining has no constant of its own but its origin, a neutral element.
     "remaining to commit": Mutation(
-        summing,
-        "NOUGHT",
-        Decimal("0.01"),
-        remaining_examples.test_a_line_budgeted_at_100_reestimated_at_120_moves_the_remaining_from_100_to_120,
+        amounts,
+        "CENT",
+        Decimal("1E+3"),
+        remaining_examples.test_80_hours_entered_give_80_times_the_rate_projected_on_the_year_of_consumption,
     ),
-    # The floor of a provision: below nought, an opportunity of -100 at 30 % provisions -30
-    # (WF-RIS-0010-A#7d120fa212cd).
+    # The step a provision is rounded to, here by the hundred: a risk of severity 200 at 30 %
+    # provisions 100, not 60 (WF-RIS-0010-A#64f8dd73669b). The floor of nought of an opportunity
+    # is no other constant than that neutral element.
     "provisions": Mutation(
-        reading,
-        "NOUGHT",
-        Decimal("-100.00"),
-        provision_examples.test_a_risk_of_severity_minus_100_at_the_same_probability_bears_no_provision,
+        amounts,
+        "CENT",
+        Decimal("1E+2"),
+        provision_examples.test_a_risk_of_severity_200_at_30_percent_bears_a_provision_of_60,
     ),
-    # The origin of what a summary's subtree bears and earns: from 100, two completed subordinates
-    # of 100 out of 400 earn 60 %, not 50 % (WF-IND-0060-A#40f59fb2a26d).
+    # The step the ratio of a summary is rounded to (``round_ratio``, shared with the indices):
+    # to the tenth, 75 % becomes 80 % (WF-IND-0060-A#40f59fb2a26d).
     "earned value": Mutation(
-        summaries,
-        "NOUGHT",
-        Decimal(100),
+        rounding,
+        "RATIO_STEP",
+        Decimal("0.1"),
         indicators_examples.test_a_summary_of_subordinates_100_100_200_shows_50_then_75_percent,
     ),
     # The step an index is rounded to: to the unit, 400 earned for 500 spent gives 1, not 0,8
@@ -137,5 +141,14 @@ def test_a_constant_of_the_family_changed_makes_its_named_example_fail(
 def test_each_family_the_requirement_names_has_its_constant() -> None:
     # « dates et chemin critique, montants et inflation, reste à engager, provisions, valeur
     # acquise, indices et projections, agrégations de portefeuille »
-    assert len(MUTATIONS) == 7
-    assert len({(id(each.module), each.name) for each in MUTATIONS.values()}) == 7
+    assert list(MUTATIONS) == [
+        "dates and critical path",
+        "amounts and inflation",
+        "remaining to commit",
+        "provisions",
+        "earned value",
+        "indices and projections",
+        "aggregations of the portfolio",
+    ]
+    # A constant may serve two families, each with the example that it makes fail.
+    assert len({(id(each.module), each.name, each.replay) for each in MUTATIONS.values()}) == 7

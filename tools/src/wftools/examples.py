@@ -31,6 +31,7 @@ test, none out of the harness.
 """
 
 import argparse
+import ast
 import hashlib
 import json
 import re
@@ -251,12 +252,6 @@ PENDING: tuple[Pending, ...] = (
         _L2,
     ),
     Pending(
-        "WF-IND-0100-A#c0554918c80b",
-        f"a designation corrected is left out of the references in force {_IN_SQL} "
-        "(revisions, reference_history)",
-        _L2,
-    ),
-    Pending(
         "WF-IND-0130-A#d635bdef585d",
         "the indices by month-end are not served yet: EP-44 draws them (US-4700)",
         _L2,
@@ -347,7 +342,6 @@ FROZEN_PENDING: frozenset[str] = frozenset(
     {
         "WF-CRE-0020-A#8ccc97711b47",
         "WF-IND-0090-A#b198d7334a38",
-        "WF-IND-0100-A#c0554918c80b",
         "WF-IND-0130-A#d635bdef585d",
         "WF-PLA-0170-A#f074a9bf18fa",
         "WF-PRJ-0090-A#16d1304bee60",
@@ -387,12 +381,35 @@ Never added to: an example of the core without its test receives it, it does not
 """
 
 
+def _passed_keys(source: str) -> list[str]:
+    """Return the keys a source passes as a string to a call, alone or in a list of them.
+
+    The two forms the tests of the harness use to designate an example: ``example("KEY")`` (or a
+    helper given the key) and ``parametrize("key", ["KEY", ...])``. A key in a comment, a
+    docstring or a message is no designation.
+    """
+    keys: list[str] = []
+    for node in ast.walk(ast.parse(source)):
+        if not isinstance(node, ast.Call):
+            continue
+        for argument in node.args:
+            held = argument.elts if isinstance(argument, ast.List | ast.Tuple) else [argument]
+            keys.extend(
+                each.value
+                for each in held
+                if isinstance(each, ast.Constant)
+                and isinstance(each.value, str)
+                and _KEY.fullmatch(each.value)
+            )
+    return keys
+
+
 def harness_citations(harness: Path = HARNESS) -> dict[str, list[str]]:
-    """Return, for each key a test of the harness cites, the tests that cite it."""
+    """Return, for each key a test of the harness designates, the tests that do."""
     found: dict[str, list[str]] = {}
     for path in sorted(harness.glob("test_*.py")):
         name = path.relative_to(REPOSITORY).as_posix()
-        for key in dict.fromkeys(_KEY.findall(path.read_text(encoding="utf-8"))):
+        for key in dict.fromkeys(_passed_keys(path.read_text(encoding="utf-8"))):
             found.setdefault(key, []).append(name)
     return found
 
@@ -499,11 +516,12 @@ def main(arguments: list[str]) -> int:
     covered = {key for keys in fixtures.values() for key in keys}
     out = {each.key for each in OUT_OF_HARNESS}
     waiting = {each.key for each in PENDING}
+    tested = {each.key for each in found} & set(harness_citations())
     uncovered = [example for example in found if example.key not in covered | out | waiting]
-    within = sum(example.key in covered for example in found)
+    # Disjoint: each example counts once, out of the harness, pending, or tested by the harness.
     print(
-        f"{len(found)} numeric examples, {within} cited by a fixture, {len(out)} out of harness, "
-        f"{len(waiting)} pending"
+        f"{len(found)} numeric examples: {len(tested - out - waiting)} tested by the harness, "
+        f"{len(out)} out of harness, {len(waiting)} pending, {len(uncovered)} not covered"
     )
     for example in uncovered:
         print(f"  not covered  {example.key}  {example.sentence[:70]}")

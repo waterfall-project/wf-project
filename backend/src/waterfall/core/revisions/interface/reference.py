@@ -59,7 +59,7 @@ from waterfall.platform.database import utc_now
 from waterfall.platform.errors import STALE_LOCK_VERSION, PreconditionFailedError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterable
     from datetime import datetime
     from uuid import UUID
 
@@ -143,9 +143,22 @@ def reference_history(session: Session, project_id: UUID) -> list[tuple[UUID, da
         )
         .order_by(AuditEntry.occurred_at, AuditEntry.id)
     ).all()
+    return references_in_force(rows)
+
+
+def references_in_force(
+    designations: Iterable[tuple[UUID, datetime | None, datetime]],
+) -> list[tuple[UUID, datetime]]:
+    """Give the references in force from the designations, each ``(revision, marked, designated)``.
+
+    The designations come in the order they were made. One whose revision was marked before the
+    designation that precedes it corrects that one (WF-IND-0100-A, #4815): it replaces it in the
+    history, which is what ``reference_history`` reads from the journal. A revision not marked is
+    no reference, and is left aside.
+    """
     history: list[tuple[UUID, datetime]] = []
     designated_before: datetime | None = None
-    for revision_id, marked_at, designated_at in rows:
+    for revision_id, marked_at, designated_at in designations:
         if marked_at is None:
             continue
         if designated_before is not None and marked_at < designated_before:

@@ -5,9 +5,9 @@
 The contract carries the totals of the revision read, those of the base and their difference
 (``RevisionComparison.totals``, ``base_totals``, ``totals_delta``): the grid displays them without
 computing them (WF-ARC-0020), so they are a calculation of the core, which ``compared_totals`` makes
-on the union of two structures (``unite``), every node of the union counted, as a comparison no
-filter restricts counts them (WF-IHM-0160). From the fixture
-``fixtures/estimate/comparison_totals.json``; each line carries the same figure as its hours, its
+on the union of two structures (``unite``), the nodes counted those a comparison no filter
+restricts retains of each structure, as ``compare_united`` counts them (WF-IHM-0160). From the
+fixture ``fixtures/estimate/comparison_totals.json``; each line carries the same figure as its hours, its
 base amount, its budgeted amount and its re-estimated amount.
 """
 
@@ -56,7 +56,8 @@ def _totals(data: Figures) -> tuple[CountedTotals, CountedTotals, CountedTotals]
     base = _structure(cast("list[str]", data["base"]), lineages)
     read = _structure(cast("list[str]", data["read"]), lineages)
     union = unite(base, read, CONSTANTS)
-    return compared_totals(union, set(union.nodes))
+    sides = ({each.node_id for each in base}, {each.node_id for each in read})
+    return compared_totals(union, sides)
 
 
 def _amount(totals: CountedTotals) -> Decimal:

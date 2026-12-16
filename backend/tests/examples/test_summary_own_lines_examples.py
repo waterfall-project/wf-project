@@ -18,7 +18,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from waterfall.core.estimate.remaining.reviewing import holding_tasks
+from waterfall.core.estimate.interface import holding_tasks
 from waterfall.core.planning.tree import LINE, TASK, NodeRow, TaskRow, Tree
 from waterfall.core.planning.views import State, awaits, derived_states, own_lines
 

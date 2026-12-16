@@ -36,6 +36,7 @@ from waterfall.core.indicators.interface import milestone_points, schedule_index
 from waterfall.core.indicators.series import cumulative_until
 from waterfall.core.indicators.shaping import Context
 from waterfall.core.planning.interface import IndicatorTask, WorkInstant, weekly_calendar
+from waterfall.core.revisions.interface import references_in_force
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -221,3 +222,39 @@ def test_a_payment_delay_of_60_days_shifts_the_budget_and_the_projection_but_not
     document = cast("dict[str, object]", cost_curve_document(reading, CONTEXT, payment_delays=True))
     for name in ("reference_budget", "project_manager_projection", "actual_cost"):
         assert _series(document, name) == data[name], name
+
+
+@pytest.mark.requirement("WF-IND-0100-A")
+def test_an_offer_designated_by_mistake_and_replaced_before_any_actual_cost_draws_no_step(
+    example: Callable[[str], Example],
+) -> None:
+    # « Un projet dont l'offre v2, désignée par erreur, est remplacée par v3 avant tout coût réel
+    # présente la courbe du budget de v3 seule, sans marche. » The designation of v3 corrects that
+    # of v2 (v3 marked before v2 was designated): v2 is no reference the project had.
+    data = example("WF-IND-0100-A#c0554918c80b")
+    task = cast("Figures", data["task"])
+    designations, held = [], {}
+    for name in ("v2", "v3"):
+        each = cast("Figures", data[name])
+        revision = uuid4()
+        held[revision] = _line(task, each["amount"])
+        designations.append(
+            (
+                revision,
+                datetime.fromisoformat(each["marked_at"]),
+                datetime.fromisoformat(each["designated_at"]),
+            )
+        )
+    history = references_in_force(designations)
+    assert [revision for revision, _ in history] == [designations[1][0]]
+    # As ``earlier_references`` reads it: the references before the last, when there are several.
+    earlier = tuple(InForce(marked.date(), (held[revision],)) for revision, marked in history[:-1])
+    since = history[-1][1].date() if earlier else None
+    reading = CurveReading(
+        _day(data["day"]), (held[history[-1][0]],), (), (), (), earlier=earlier, since=since
+    )
+    document = cast(
+        "dict[str, object]", cost_curve_document(reading, CONTEXT, payment_delays=False)
+    )
+    assert _series(document, "reference_budget") == data["reference_budget"]
+    assert document["steps"] == data["steps"]

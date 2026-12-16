@@ -299,6 +299,9 @@ from waterfall.core.estimate.interface.kanban import (
     StartableTasks as StartableTasks,
 )
 from waterfall.core.estimate.interface.kanban import (
+    holding_tasks as holding_tasks,
+)
+from waterfall.core.estimate.interface.kanban import (
     open_lines as open_lines,
 )
 from waterfall.core.estimate.interface.kanban import (

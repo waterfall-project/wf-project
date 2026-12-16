@@ -17,7 +17,7 @@ from uuid import uuid4
 import pytest
 
 from waterfall.core.risks.commands import IDENTIFIED
-from waterfall.core.risks.interface import coverage_from
+from waterfall.core.risks.interface import RiskFigures, coverage_from
 from waterfall.core.risks.reading import trend_of
 from waterfall.core.risks.tables import RiskEvaluation
 
@@ -35,19 +35,29 @@ def _decimal(data: Example, name: str) -> Decimal:
 
 
 def _evaluation(figures: Figures) -> RiskEvaluation:
-    """Give an evaluation of a risk in a revision: its state, severity, probability, cost."""
-    cost = figures.get("occurrence_cost")
+    """Give an evaluation of a risk in a revision, of the severity and probability: its trend."""
     return RiskEvaluation(
         risk_id=uuid4(),
-        state=cast("str", figures.get("state", IDENTIFIED)),
+        state=IDENTIFIED,
         severity=Decimal(cast("str", figures["severity"])),
         probability=Decimal(cast("str", figures["probability"])),
-        occurrence_cost=None if cost is None else Decimal(cast("str", cost)),
+    )
+
+
+def _figures(figures: Figures) -> RiskFigures:
+    """Give a risk as the coverage counts it: its state, severity, probability, cost."""
+    cost = figures.get("occurrence_cost")
+    return RiskFigures(
+        uuid4(),
+        cast("str", figures.get("state", IDENTIFIED)),
+        Decimal(cast("str", figures["severity"])),
+        Decimal(cast("str", figures["probability"])),
+        None if cost is None else Decimal(cast("str", cost)),
     )
 
 
 def _coverage(reserve: str, *risks: Figures) -> Coverage:
-    return coverage_from(Decimal(reserve), [_evaluation(each) for each in risks], {})
+    return coverage_from(Decimal(reserve), [_figures(each) for each in risks], {})
 
 
 @pytest.mark.requirement("WF-RIS-0040-A")
