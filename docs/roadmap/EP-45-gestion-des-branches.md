@@ -386,6 +386,13 @@ une copie du projet ; la part des clés étrangères ne justifie aucune correcti
 que la base partagée ne rapporte rien hors de ce cas, elle se construit quand même : c'est elle qui
 rend l'élagage d'un devis propre à actualiser possible sans rien perdre de sa mise à jour.
 
+Le rapport d'avant, `docs/measures/branches/before.json` (`make measure-core ONLY=branches RUNS=3`,
+trois passages, médianes), donne ces quatre chiffres, PRJ-001 puis le projet à vingt risques :
+l'ouverture après un marquage écrit 65 078 lignes en 8,4 s, puis 13 440 lignes en 6,2 s ; après la
+fusion d'un avenant, 91 105 lignes en 11,6 s, puis 533 337 lignes en 178 s ; une recomposition prend
+4,6 s, puis 15,0 s ; les clés étrangères font environ 35 % de l'ouverture décomposée, puis 75 % (dont
+`fk_node_project_id_node` seule, 64 s sur 157 s après un avenant).
+
 ### Tables et migrations
 
 Les tables révisées restent partitionnées par projet. Aucune table nouvelle.
