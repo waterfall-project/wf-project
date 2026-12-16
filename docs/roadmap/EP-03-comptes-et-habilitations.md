@@ -1247,7 +1247,7 @@ chaque EPIC suivant écrive ses tables et ses journaux sans décider à nouveau 
 - `WF-DAT-0140-A` — « Une migration déjà appliquée ne se rejoue pas. »
 - écart : `WF-DAT-0140-A` — « Après une suite de migrations, les montants et les indicateurs conservés d’une révision marquée antérieure sont inchangés. » : la révision marquée arrive en EP-04 ; EP-13 le
   constate.
-- écart : `WF-SEC-0010-A` — « Aucune connexion en clair n'est acceptée par un composant de la plateforme, hors le point de métriques, qui n'est pas joignable hors du cluster. » : le chiffrement des échanges relève d'EP-13.
+- écart : `WF-SEC-0010-A` — « Aucune connexion en clair n'est acceptée par un composant de la plateforme, hors les points de métriques, qui ne sont pas joignables hors du cluster. » : le chiffrement des échanges relève d'EP-13.
 - écart : `WF-SEC-0010-A` — « Une recherche des secrets connus dans le dépôt, les images publiées et les journaux ne les trouve pas. » : pour le dépôt et les journaux, EP-13 ;
   les images publiées, qu'EP-03 publie, passent à US-0430 (auteur, 2026-10-11, #824).
 - `WF-SEC-0010-A` — « Le démarrage d'un service sans les secrets attendus échoue en le disant, plutôt que de démarrer sans. »
@@ -1538,7 +1538,7 @@ droits selon son organisation, et non selon celle que le logiciel imagine.
 - `WF-ADM-0090-A` — « Le retrait d’une permission à un rôle en prive tous ses porteurs sans qu’ils aient à se reconnecter. »
 - `WF-ADM-0090-A` — « La suppression d’un rôle est refusée tant qu’un compte le porte. »
 - `WF-ADM-0090-A` — « Un rôle supprimé n’apparaît plus dans la liste des rôles ni dans les choix d’attribution ; l’inscription du journal d’audit qui l’attribuait à un compte le nomme toujours. » : l'inscription est celle d'US-0410.
-- `WF-ADM-0100-A` — « Chaque fonction de second niveau de l’arborescence est représentée par ses deux permissions, ou par la seule permission de consulter pour FBS-1.3, FBS-1.5, FBS-2.1 à FBS-2.7, FBS-4.8 et FBS-4.9. »
+- `WF-ADM-0100-A` — « Chaque fonction de second niveau de l’arborescence est représentée par ses deux permissions, ou par la seule permission de consulter pour FBS-1.3, FBS-1.5, FBS-2.1 à FBS-2.7, FBS-4.8 et FBS-4.9 ; les paramètres de coûts réels (FBS-3.5) n’ont pas de permission propre et suivent celles des paramètres de coûts (FBS-3.1). »
 - écart : `WF-ADM-0100-A` — « Un rôle disposant de la modification du chiffrage mais non du marquage permet de modifier un devis et refuse de marquer la révision ; un rôle disposant du marquage mais non de la fusion refuse de fusionner un différentiel. » : le marquage arrive en EP-04, le devis en EP-07,
   la fusion en EP-08, qui clôt l'exigence.
 - écart : `WF-ADM-0100-A` — « Un utilisateur sans la permission de créer un projet n’en crée pas. » : la création d'un projet arrive en EP-04.
@@ -1604,6 +1604,10 @@ contourner un refus en appelant l'API.
 - écart : `WF-ADM-0110-A` — « Un contributeur retiré du projet après avoir demandé un export n'en
   télécharge pas le fichier. » : ajouté par la spécification 1.0.13 (#5408) ; aucun EPIC ne le
   réalise encore : le code relève d'un EPIC à cadrer (décision de l'auteur du 2026-12-02).
+- écart : `WF-ADM-0110-A` — « Un contributeur d'un projet sans la permission de consulter ses
+  risques s'en voit refuser la liste, et le refus nomme cette permission. » : ajouté par la
+  spécification 1.0.14 (#6291) ; le service le fait déjà — un refus 403 qui nomme la permission, que
+  le contrat déclare (EP-42, US-4230, #6218).
 - propre à l'US : une opération demandée sans sa permission est refusée par l'API, quel que
   soit ce que le front présente, et le refus nomme la permission manquante.
 
@@ -1765,7 +1769,7 @@ d'images que la chaîne publie, derrière un frontal HTTPS, **afin de** montrer 
   de fichiers de chaque image, avant sa publication, des valeurs de développement connues — la
   marque `development-only` et les secrets de poste de la chaîne (auteur, 2026-10-11, #824) ; le
   dépôt et les journaux restent un écart d'US-0330.
-- écart : `WF-SEC-0010-A` — « Aucune connexion en clair n'est acceptée par un composant de la plateforme, hors le point de métriques, qui n'est pas joignable hors du cluster. » : le chiffrement entre les services
+- écart : `WF-SEC-0010-A` — « Aucune connexion en clair n'est acceptée par un composant de la plateforme, hors les points de métriques, qui ne sont pas joignables hors du cluster. » : le chiffrement entre les services
   relève d'EP-13 ; ici, le navigateur ne parle qu'en HTTPS, et y revient seul (HSTS).
 - écart : `WF-SEC-0010-A` — « Le démarrage d'un service sans les secrets attendus échoue en le disant, plutôt que de démarrer sans. » : constaté par US-0330 ; le Compose de
   production refuse de même de démarrer un service dont un secret manque à son fichier de

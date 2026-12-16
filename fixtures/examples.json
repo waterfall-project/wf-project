@@ -547,6 +547,11 @@
       "sentence": "Une valeur acquise de 400 pour une valeur planifiée de 500 donne un écart de délai de −100."
     },
     {
+      "key": "WF-IND-0130-A#d635bdef585d",
+      "requirement": "WF-IND-0130-A",
+      "sentence": "Sur un projet dont les courbes de valeur acquise couvrent quatre mois, chaque courbe d'indice porte un point par fin de mois et un dernier à la date de calcul ; avec une valeur acquise cumulée de 400 pour un coût réel cumulé de 500 à la fin d'un mois, l'indice de coût de ce mois vaut 0,8 ; un mois sans coût réel ne porte pas de point d'indice de coût ; trois révisions marquées à partir de l'état En cours donnent trois repères, et une révision marquée pendant le chiffrage n'en donne aucun (WF-DAT-0040) ; les deux seuils sont tracés ; un sous-projet a ses courbes."
+    },
+    {
       "key": "WF-IND-0090-A#eee08fe6b818",
       "requirement": "WF-IND-0090-A",
       "sentence": "Un jalon prévu au 30 juin dans trois revues successives trace une horizontale."
@@ -555,6 +560,11 @@
       "key": "WF-IND-0090-A#e71e7076f679",
       "requirement": "WF-IND-0090-A",
       "sentence": "Un jalon repoussé d'un mois à chacune de trois revues mensuelles trace une droite de pente 1."
+    },
+    {
+      "key": "WF-IND-0090-A#b198d7334a38",
+      "requirement": "WF-IND-0090-A",
+      "sentence": "Un jalon prévu au 30 juin par une révision marquée en mai, non terminé, que la révision marquée en août prévoit toujours au 30 juin, porte au 30 juin, sur la diagonale, un repère de date prévue dépassée, distinct du point de terminaison."
     },
     {
       "key": "WF-IND-0100-A#a494a6a86a06",

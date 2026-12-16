@@ -186,6 +186,9 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-41](EP-41-recette-d-exploitation.md) | Recette d'exploitation : exercice de reprise, test de restauration, réseau isolé, navigateurs | à planifier | EP-13 |
 | [EP-42](EP-42-ergonomie-et-supervision.md) | Améliorations d'ergonomie et de supervision, d'après les essais manuels de décembre | livré | EP-13, EP-37, EP-31, EP-35 |
 | [EP-43](EP-43-activites-et-taux-horaires.md) | Activités et taux horaires par activité | livré | EP-35 |
+| [EP-44](EP-44-lisibilite-des-ecrans-et-des-graphiques.md) | Lisibilité des écrans et des graphiques, d'après les essais manuels de mi-décembre | en cours | EP-42, EP-43 |
+| [EP-45](EP-45-gestion-des-branches.md) | Gestion des branches : avenants et devis propres des risques | en cours | EP-30, EP-42, EP-38, EP-44 |
+| [EP-46](EP-46-page-des-couts.md) | Une seule page des coûts : le devis et le reste à engager réunis | à planifier | EP-44, EP-45 |
 
 La ventilation du 2026-11-14, à la livraison d'EP-24, a réparti le reste à faire par thème — celui du
 code touché — et non plus par date de report : EP-25 ne garde que la refonte ergonomique et passe en
@@ -329,7 +332,7 @@ lot technique, se range sous la première US qu'il prépare, et nomme les autres
 | la pull request donne la taille réelle du lot, mesurée par `make lot-size`, à côté de l'estimation de son issue ; un dépassement ne fait rien échouer | l'estimation se trompe, et une règle d'arrêt bloquerait un EPIC livré la nuit ; l'écart se lit au relevé de livraison, et le plan de lots suivant s'en corrige |
 | un lot ne se coupe pas à sa mesure : il se livre tel quel, et l'écart recale le plan suivant ; seul le relecteur qui ne peut pas le relire d'un seul tenant demande une coupe, au premier tour, et le plafond de six tours de revue borne la boucle | la coupe à la mesure (2026-11-05 et 06) n'a pas changé le nombre de tours, deux à trois pour 180 comme pour 4 300 lignes ; elle coûtait une issue, une ligne de tableau, un rebase et un conflit avec les lots voisins |
 | la revue locale corrige tous les constats de son premier tour ; aux tours suivants, seuls les majeurs et ceux qu'une correction a introduits, les mineurs devenant des issues | c'est ce qui fait tourner la revue en boucle, six tours pour un lot pendant la livraison d'EP-03, quand chaque correction fait naître un nouveau mineur |
-| l'issue d'un lot dit le modèle de son développement, `sonnet` ou `opus`, et pourquoi — authentification, sécurité, migration de données, contrat, interface partagée, ou conception qui laisse une part à interpréter ; sans ce champ, l'agent de livraison applique la même liste, et il escalade une fois par lot | le cadreur sait quelle part de la conception reste à interpréter, le livreur ne la découvre qu'en lisant le lot ; un lot marqué `sonnet` qui escalade dit que la règle a sous-estimé, et c'est ce qui la calibre |
+| l'issue d'un lot dit le modèle de son développement, `sonnet`, `opus` ou `qwen4-roc`, et pourquoi — authentification, sécurité, migration de données, contrat, interface partagée, ou conception qui laisse une part à interpréter ; sans ce champ, l'agent de livraison applique la même liste, et il escalade une fois par lot | le cadreur sait quelle part de la conception reste à interpréter, le livreur ne la découvre qu'en lisant le lot ; un lot marqué `sonnet` qui escalade dit que la règle a sous-estimé, et c'est ce qui la calibre |
 
 Ce tableau est la seule définition de la taille visée : le gabarit de pull request, celui
 des lots et les agents y renvoient, et aucun ne la recopie.

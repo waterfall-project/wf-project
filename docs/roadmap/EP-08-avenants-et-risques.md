@@ -962,9 +962,7 @@ ni ce qui a été réestimé, ni ce qui a été fait.
 - `WF-PLA-0170-A` — « Une tâche rattachée au poste 2 dont un différentiel allonge la durée porte
   toujours ce rattachement après la fusion. » : la tâche garde son rattachement au poste 2 après la
   fusion ;
-- écart : `WF-ADM-0100-A` — « Chaque fonction de second niveau de l’arborescence est représentée par
-  ses deux permissions, ou par la seule permission de consulter pour FBS-1.3, FBS-1.5, FBS-2.1 à
-  FBS-2.7, FBS-4.8 et FBS-4.9. » : réécrit par la spécification 1.0.7 (#3354) : FBS-4.8 et FBS-4.9
+- écart : `WF-ADM-0100-A` — « Chaque fonction de second niveau de l’arborescence est représentée par ses deux permissions, ou par la seule permission de consulter pour FBS-1.3, FBS-1.5, FBS-2.1 à FBS-2.7, FBS-4.8 et FBS-4.9 ; les paramètres de coûts réels (FBS-3.5) n’ont pas de permission propre et suivent celles des paramètres de coûts (FBS-3.1). » : réécrit par la spécification 1.0.7 (#3354) : FBS-4.8 et FBS-4.9
   n'ont que la permission de consulter, quand le livré leur donne encore celle de modifier ; #3975
   l'éprouve ;
 - `WF-ADM-0100-A` — « Un rôle disposant de la modification du chiffrage mais non du marquage permet
@@ -1128,6 +1126,10 @@ projet a reçu entre-temps.
   refusée et nomme le motif. » : la mise à jour est refusée, le motif et la tâche nommés au compte
   rendu (`ReportRefusal`), et rien n'est écrit ; le lien fautif retiré du différentiel, elle aboutit
   ;
+- écart : `WF-REV-0110-A` — « Un différentiel à actualiser dont la mise à jour ne signale rien,
+  ouvert, est mis à jour sans confirmation, et sa grille présente ce que la structure principale a
+  reçu ; celui dont la mise à jour garde une valeur reste à actualiser jusqu'à la confirmation de
+  son compte rendu. » : ajouté par la spécification 1.0.14 (#5981) ; EP-42 le réalise (US-4240) ;
 - propre à l'US : `createCostStructure` crée avec le différentiel sa base, copie de la structure
   principale au même instant ; `listCostStructures` ne la rend pas, et toute opération qui la nomme
   par son identifiant répond 404 ; `deleteCostStructure` la supprime avec son différentiel ; une
