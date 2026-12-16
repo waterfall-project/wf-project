@@ -202,3 +202,84 @@ def test_every_public_function_that_writes_the_journal_is_known_to_the_guard() -
     writing = writing_functions(source, module)
     assert writing
     assert writing <= set(ACTION_OF), writing - set(ACTION_OF)
+
+
+@pytest.mark.story("US-4780")
+def test_a_public_function_that_writes_through_a_private_one_is_a_writing_function() -> None:
+    # The public caller is the one the guard must know (#5109): a batch that hands the rows to a
+    # private function which adds them, an async one, and a private chain of two steps.
+    source = (
+        "def record_batch(session, rows):\n"
+        "    _write(session, rows)\n"
+        "async def record_later(session, rows):\n"
+        "    _write(session, rows)\n"
+        "def record_deep(session, rows):\n"
+        "    _outer(session, rows)\n"
+        "def unrelated(session):\n"
+        "    _quiet(session)\n"
+        "def _write(session, rows):\n"
+        "    session.add_all(rows)\n"
+        "def _outer(session, rows):\n"
+        "    _write(session, rows)\n"
+        "def _quiet(session):\n"
+        "    return session\n"
+    )
+    assert writing_functions(source, "m") == {
+        "m.record_batch",
+        "m.record_later",
+        "m.record_deep",
+    }
+
+
+@pytest.mark.story("US-4780")
+def test_an_async_public_function_that_writes_the_journal_is_a_writing_function() -> None:
+    source = (
+        "async def put(session):\n"
+        "    session.add(AuditEntry(id=1))\n"
+        "async def record(session, inscription):\n"
+        "    await session.execute(insert(AuditEntry).values(**inscription))\n"
+    )
+    assert writing_functions(source, "m") == {"m.put", "m.record"}
+
+
+@pytest.mark.story("US-4780")
+@pytest.mark.parametrize(
+    "parameters",
+    [
+        "action: AuditAction, /",
+        "*, action: AuditAction",
+        "*actions: AuditAction",
+        "**kw: AuditAction",
+    ],
+    ids=["positional-only", "keyword-only", "variadic", "keywords"],
+)
+def test_an_action_typed_by_any_kind_of_parameter_is_read_as_the_actions_of_the_contract(
+    parameters: str,
+) -> None:
+    # Every parameter of a signature is read (#5109), not only the positional and keyword-only
+    # ones: ``carry`` types its action and spells one, ``inscribe`` calls without resolving it.
+    source = (
+        "from waterfall.platform.audit import AuditAction, Inscription\n"
+        "def inscribe(value): return Inscription(value)\n"
+        f"def carry({parameters}): return 'backup'\n"
+    )
+    assert read(source) == Writer(frozenset({"backup"}), is_unresolved=True)
+
+
+@pytest.mark.story("US-4780")
+def test_an_async_function_that_inscribes_is_read_like_any_other() -> None:
+    # The action passed in an ``async def`` is resolved as in a function (#5109): a literal, a name
+    # bound there, and the unresolved one that reads what the function spells.
+    resolved_source = (
+        "from waterfall.platform.audit import Inscription, record\n"
+        "async def f(s):\n"
+        "    action = 'backup'\n"
+        "    record(s, Inscription(action))\n"
+    )
+    assert read(resolved_source) == Writer(frozenset({"backup"}), is_unresolved=False)
+    unresolved = (
+        "from waterfall.platform.audit import AuditAction, Inscription\n"
+        "async def f(action: AuditAction):\n"
+        "    return Inscription(action) if action != 'restore' else None\n"
+    )
+    assert read(unresolved) == Writer(frozenset({"restore"}), is_unresolved=True)
