@@ -408,6 +408,12 @@ Reçu d'EP-38 le 2026-12-14 (décision de l'auteur), rattaché à US-4830/L2 #63
   `tools / check` à chaque lot du front, ou le contrôle passe dans une famille que ces fichiers
   réveillent.
 
+
+Constat de la revue d'US-4830/L2, tranché le 2026-12-16 (décision de l'auteur) :
+
+- #6595 — outil : `test_shard.py` ne voit `SHARD` que dans les étapes du job `tests` de
+  `tools.yml` ; il lit aussi l'`env` du workflow et de chaque job, et le refuse partout —
+  US-4840 #6364.
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
