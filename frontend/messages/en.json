@@ -621,6 +621,8 @@
       "bottom": "“{task}” is alone in the last lane.",
       "restack": "Automatic layout",
       "restacked": "The tasks of the timeline are laid out automatically.",
+      "exportTooWide": "The image would be too wide for the browser: zoom out.",
+      "exportTooHigh": "The image would be too tall for the browser: it has too many lanes.",
       "milestoneFixed": "A milestone does not change lane.",
       "zoom": "Timeline zoom",
       "table": "Read as a table",

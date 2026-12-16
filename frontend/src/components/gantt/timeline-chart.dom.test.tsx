@@ -560,7 +560,7 @@ describe("the export of the frieze", () => {
     // The first milestone of the plan: the reception of the studies.
     const [, text] = shown(milestones?.renderItem, 0).children;
     expect(text).toMatchObject({
-      style: { text: "Réception des études\n24/04/2026", align: "center" },
+      style: { text: "Réception des études\n24/04/2026", align: "left" },
     });
   });
 });

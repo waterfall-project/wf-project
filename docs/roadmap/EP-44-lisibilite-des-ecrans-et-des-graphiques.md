@@ -506,7 +506,7 @@ pliage de l'arbre : c'est le niveau de profondeur qui règle ce qui s'affiche.
 
 ## US-4640 — L'image d'une chronologie est exportée à l'échelle de l'écran
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PLA-0140-A`
 - **opérations** : `listTimelines`
 - **issue** : #6325
