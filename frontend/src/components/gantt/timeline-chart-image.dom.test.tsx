@@ -205,52 +205,61 @@ describe("the image of a timeline at the scale of the screen [US-4640]", () => {
     expect(canvas.sizes.at(-1)?.height).toBeGreaterThan(HEAD + BODY);
   });
 
-  it("draws the names of two milestones that do not overlap on the screen apart, as the screen does [US-4640]", async () => {
-    const milestone = rowOf(6);
-    const names = [
-      dated(milestone, "01926f3a-7c00-7000-8000-00000000a001", "Ouverture", "2026-03-02"),
-      dated(milestone, "01926f3a-7c00-7000-8000-00000000a002", "Revue", "2026-05-04"),
-      dated(milestone, "01926f3a-7c00-7000-8000-00000000a003", "Bilan", "2026-06-15"),
-      dated(milestone, "01926f3a-7c00-7000-8000-00000000a004", "Clôture", "2026-07-30"),
-    ];
-    renderFrieze([rowOf(1), ...names]);
-    // The boxes of the names on the screen: where each line is, and where its name is written.
-    const onScreen = names.map((each) => {
-      const item = screen.getByRole("img", {
-        name: new RegExp(`^${each.task?.label ?? ""}, jalon`),
+  it.each([
+    ["on a whole number of pixels", 1000],
+    ["on a drawing that is a fraction of a pixel wider than the image", 1000.4],
+  ])(
+    "draws the names of two milestones that do not overlap on the screen apart, as the screen does, %s [US-4640]",
+    async (_, room) => {
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(room);
+      const milestone = rowOf(6);
+      const names = [
+        dated(milestone, "01926f3a-7c00-7000-8000-00000000a001", "Ouverture", "2026-03-02"),
+        dated(milestone, "01926f3a-7c00-7000-8000-00000000a002", "Revue", "2026-05-04"),
+        dated(milestone, "01926f3a-7c00-7000-8000-00000000a003", "Bilan", "2026-06-15"),
+        dated(milestone, "01926f3a-7c00-7000-8000-00000000a004", "Clôture", "2026-07-30"),
+      ];
+      renderFrieze([rowOf(1), ...names]);
+      // The boxes of the names on the screen: where each line is, and where its name is written.
+      const onScreen = names.map((each) => {
+        const item = screen.getByRole("img", {
+          name: new RegExp(`^${each.task?.label ?? ""}, jalon`),
+        });
+        const line = Number.parseFloat(item.getAttribute("x") ?? "") / 100;
+        const shift = Number(item.querySelector("foreignObject")?.getAttribute("x"));
+        return line * room + shift;
       });
-      const line = Number.parseFloat(item.getAttribute("x") ?? "") / 100;
-      const shift = Number(item.querySelector("foreignObject")?.getAttribute("x"));
-      return line * 1000 + shift;
-    });
-    await userEvent.click(screen.getByRole("button", { name: "Exporter en PNG" }));
-    const option = canvas.options.at(-1) as ChartOption & {
-      series: { renderItem: RenderItem; data: number[][] }[];
-    };
-    const [low, high] = bounds(option);
-    const plot = (canvas.sizes.at(-1)?.width ?? 0) - 32;
-    const api = (index: number) => ({
-      value: (dimension: number) => option.series[1]?.data[index]?.[dimension],
-      coord: ([time, lane]: number[]) => [16 + (((time ?? 0) - low) / (high - low)) * plot, lane],
-    });
-    const inImage = names.map((_, index) => {
-      const shown = option.series[1]?.renderItem({ dataIndex: index }, api(index)) as {
-        children: { x?: number; style: { align?: string } }[];
+      await userEvent.click(screen.getByRole("button", { name: "Exporter en PNG" }));
+      const option = canvas.options.at(-1) as ChartOption & {
+        series: { renderItem: RenderItem; data: number[][] }[];
       };
-      const text = shown.children.at(-1);
-      const at = (text?.x ?? 0) - 16;
-      const shifts = { left: 0, center: -64, right: -128 } as const;
-      return at + shifts[text?.style.align as keyof typeof shifts];
-    });
-    // Each name starts where it starts on the screen; so no two that are apart there overlap here.
-    inImage.forEach((start, index) => {
-      expect(start).toBeCloseTo(onScreen[index] ?? NaN, 0);
-    });
-    const [first, second, third, fourth] = inImage;
-    expect(second).toBeGreaterThanOrEqual((first ?? 0) + 128);
-    expect(third).toBeGreaterThanOrEqual((second ?? 0) + 128);
-    expect(fourth).toBeGreaterThanOrEqual((third ?? 0) + 128);
-  });
+      const [low, high] = bounds(option);
+      const plot = (canvas.sizes.at(-1)?.width ?? 0) - 32;
+      // The image is a whole number of pixels, the screen is not: both read the same room.
+      expect(plot).toBe(Math.ceil(room));
+      const api = (index: number) => ({
+        value: (dimension: number) => option.series[1]?.data[index]?.[dimension],
+        coord: ([time, lane]: number[]) => [16 + (((time ?? 0) - low) / (high - low)) * plot, lane],
+      });
+      const inImage = names.map((_, index) => {
+        const shown = option.series[1]?.renderItem({ dataIndex: index }, api(index)) as {
+          children: { x?: number; style: { align?: string } }[];
+        };
+        const text = shown.children.at(-1);
+        const at = (text?.x ?? 0) - 16;
+        const shifts = { left: 0, center: -64, right: -128 } as const;
+        return at + shifts[text?.style.align as keyof typeof shifts];
+      });
+      // The same anchor (a wrong one is 64 pixels off); the line may differ by a rounded pixel.
+      inImage.forEach((start, index) => {
+        expect(Math.abs(start - (onScreen[index] ?? NaN))).toBeLessThan(1);
+      });
+      const [first, second, third, fourth] = inImage;
+      expect(second).toBeGreaterThanOrEqual((first ?? 0) + 128);
+      expect(third).toBeGreaterThanOrEqual((second ?? 0) + 128);
+      expect(fourth).toBeGreaterThanOrEqual((third ?? 0) + 128);
+    },
+  );
 
   it("keeps the colours of the tasks in the image at the new scale [WF-PLA-0140-A]", async () => {
     // La couleur donnée à une tâche figure dans le fichier PNG exporté.
@@ -266,6 +275,37 @@ describe("the image of a timeline at the scale of the screen [US-4640]", () => {
   });
 
   describe("the bound of a canvas", () => {
+    /** Tasks over the same days, each in a lane of its own. */
+    function lanes(count: number): TimelineTask[] {
+      return Array.from({ length: count }, (_, each) =>
+        dated(
+          rowOf(1),
+          `01926f3a-7c00-7000-8000-${String(each).padStart(12, "0")}`,
+          `Tâche ${String(each)}`,
+          "2026-03-02",
+        ),
+      );
+    }
+
+    it("is 16 384 pixels high: an image of the lanes that fit is drawn, one lane more is not, nor shrunk [US-4640]", async () => {
+      // One lane of 32 pixels under a head of HEAD, the margin above and the axis below.
+      const fit = Math.floor((16_384 - HEAD - 16 - 32) / 32);
+      const { unmount } = renderFrieze(lanes(fit));
+      await userEvent.click(screen.getByRole("button", { name: "Exporter en PNG" }));
+      expect(canvas.sizes.at(-1)?.height).toBe(HEAD + 16 + fit * 32 + 32);
+      expect(canvas.options).toHaveLength(1);
+      expect(screen.queryByText(/trop haute/)).not.toBeInTheDocument();
+      unmount();
+      canvas.options = [];
+      canvas.sizes = [];
+      renderFrieze(lanes(fit + 1));
+      await userEvent.click(screen.getByRole("button", { name: "Exporter en PNG" }));
+      expect(canvas.sizes).toHaveLength(0);
+      expect(canvas.options).toHaveLength(0);
+      expect(screen.getByText(/trop haute/)).toBeInTheDocument();
+      expect(screen.queryByText(/trop large/)).not.toBeInTheDocument();
+    });
+
     it("is 16 384 pixels a side: an image of exactly that is drawn [US-4640]", async () => {
       vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(16_384 - 32);
       renderFrieze();

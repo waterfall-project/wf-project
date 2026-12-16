@@ -210,7 +210,7 @@ function friezeOption(
   lanes: Lanes,
   ticks: readonly number[],
   colors: Colors,
-  image: { readonly width: number; readonly foot: number },
+  image: { readonly width: number; readonly foot: number; readonly screen: number },
 ): ChartOption {
   const first = ticks[0] ?? 0;
   // The axis of the image spans the months of the screen, no month more: ticks are the first of the
@@ -289,7 +289,12 @@ function friezeOption(
             width: MILESTONE_NAME,
             overflow: "truncate",
             // Written as on the screen: centred on its line, inwards near the edges (US-4640).
-            align: textAlign(nameAnchor(x - IMAGE_SIDE, image.width - 2 * IMAGE_SIDE).align),
+            align: textAlign(
+              nameAnchor(
+                ((x - IMAGE_SIDE) / (image.width - 2 * IMAGE_SIDE)) * image.screen,
+                image.screen,
+              ).align,
+            ),
             fill: palette.mark,
             font: font(10),
           },
@@ -616,18 +621,19 @@ function Frieze({
   const refused =
     drag !== undefined && movedTo(spans, lanes, drag.id, drag.lane).kind === "overlap";
   const exportImage = () => {
-    const refused = exportFrieze(
+    const tooLarge = exportFrieze(
       probes.current,
       (palette, imageWidth) =>
         friezeOption(palette, locale, drawn, lanes, view.layout.ticks, shown, {
           width: imageWidth,
           foot,
+          screen: view.width ?? width,
         }),
       exported(),
       { width: view.width ?? width, lanes: Math.max(count, 1), foot },
     );
-    if (refused !== undefined) {
-      say(t(refused === "width" ? "exportTooWide" : "exportTooHigh"));
+    if (tooLarge !== undefined) {
+      say(t(tooLarge === "width" ? "exportTooWide" : "exportTooHigh"));
     }
   };
   const laneName = (id: string) => (lanes.get(id) ?? 0) + 1;
