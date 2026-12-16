@@ -23,7 +23,11 @@ if TYPE_CHECKING:
 
 
 def insert_org_node(executor: Connection | Session, *, ranked: bool = True, **row: Any) -> None:
-    """Write an active node (``id``, ``code``, ``label``, ``parent_id``…) after its siblings."""
+    """Write an active node (``id``, ``code``, ``label``, ``parent_id``…) after its siblings.
+
+    The last rank is read, then the row written, with no lock: that is safe because the callers
+    write in series inside one transaction, and would not be with concurrent writers.
+    """
     values: dict[str, Any] = {"is_active": True, **STAMP, **row}
     if ranked:
         parent = values.get("parent_id")
