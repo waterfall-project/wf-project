@@ -9,8 +9,9 @@
  * summed here (WF-ARC-0020).
  *
  * Only the rows in view are rendered (TanStack Virtual), and a thousand read as one: the header
- * and the totals stay at the top and at the foot of the grid as it scrolls, the row numbers and
- * the labels at its start as it scrolls sideways (WF-IHM-0060). It is a `grid` whose row count
+ * and the totals stay at the top and at the foot of the grid as it scrolls — of the window, for a
+ * grid of free height, which the page scrolls (US-4720) —, the row numbers and the labels at its
+ * start as it scrolls sideways (WF-IHM-0060). It is a `grid` whose row count
  * is the whole answer's, each rendered row carrying its index among them, so that a reader
  * knows where it is whatever is rendered.
  *
@@ -108,7 +109,14 @@ import {
   useRunSlots,
   withFoldToggle,
 } from "./folded-runs";
-import { useRoomBelow } from "./frame-width";
+import {
+  frameClasses,
+  type GridHeight,
+  useRowView,
+  usePageFrame,
+  usePageScroll,
+  useRoomBelow,
+} from "./frame-width";
 import { EDGE_REM, floorOf, ROW_REM, withBar } from "./grid-floor";
 import { HEADER_ROW, samePosition, useCursor, useGridKeyboard } from "./grid-keyboard";
 import { configColumn, useGridTable } from "./grid-table";
@@ -254,15 +262,8 @@ export interface DenseGridProps<Row extends RowData, Sort extends string, Totals
   readonly target?: string | undefined;
   /** The commands the screen gives the rows of the grid; none for a grid it writes nothing from. */
   readonly commands?: RowCommands<Row> | undefined;
-  /**
-   * Whether the screen may lay the grid low on the page, below what it stacks above it: the frame
-   * is then bounded to the window less where it starts, so that its totals stay in view
-   * (US-0710, #1209). The bound is kept at every width, though the stacking exists below the
-   * large breakpoint alone: above it the grid starts high and the bound is the window less a
-   * little, which `max-h-svh` already gives, so nothing visible changes for the cost of one
-   * observer of the page.
-   */
-  readonly stacked?: boolean | undefined;
+  /** How the grid is laid out in height (`GridHeight`); none, bounded to the window. */
+  readonly height?: GridHeight | undefined;
   /**
    * Whether the rows of a flat table are selected, picked one by one (Ctrl or Cmd and a click, Ctrl
    * and Space), all at once by the box of the header of the handles, and acted on from a bar above
@@ -327,7 +328,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   narrowing,
   target,
   commands,
-  stacked,
+  height,
   selecting,
   filtering,
   ending,
@@ -420,7 +421,11 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
   useKeptPageSize(config.address, keptSize, recordSize, config.paged === true);
   const scroller = useRef<HTMLDivElement>(null);
   const room = useFrameRoom(scroller);
-  const roomBelow = useRoomBelow(scroller, stacked, panelLayout(filtering, filtersOpen));
+  const above = panelLayout(filtering, filtersOpen);
+  const roomBelow = useRoomBelow(scroller, height === "stacked", above);
+  const free = height === "free";
+  const classes = frameClasses(height);
+  const pageMargin = usePageFrame(scroller, free, above);
   const rowHeight = ROW_REM * useRootFontSize();
 
   // The address the last navigation of the grid — or of its screen — asked for: a search entered
@@ -564,11 +569,13 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
         : `run:${slot.run.key}`;
     },
     kept: runSlots.focused ?? slotOf[cursor.active.row],
+    page: free,
+    margin: pageMargin,
   });
   const placeOf = (row: number) => slotOf[row] ?? row;
   const shownColumns = columns.map((column) => column.id);
-  const page = () =>
-    Math.max(1, Math.floor(((scroller.current?.offsetHeight ?? 0) - 2 * edge) / rowHeight));
+  const view = useRowView(scroller, free, edge, rowHeight);
+  const { page } = view;
   const heading = (column: ColumnName) => headingOf(column, (key) => t(`columns.${key}`));
   const keyboard = useGridKeyboard({
     config,
@@ -580,17 +587,14 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
       scrollToIndex(placeOf(index));
     },
     page,
-    inView: (index) => {
-      const element = scroller.current;
-      const top = edge + placeOf(index) * rowHeight - (element?.scrollTop ?? 0);
-      return top + rowHeight > edge && top < (element?.offsetHeight ?? 0) - edge;
-    },
+    inView: (index) => view.inView(placeOf(index)),
     writes: keptWrites,
     reading: readingCells,
     locale,
     currency,
     entry: entry !== undefined,
   });
+  usePageScroll(free, keyboard.followScroll);
   const paste = useGridPaste({
     config,
     rows: shownRows,
@@ -822,10 +826,11 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
         // the pinned columns to its start and to its end: a cell the focus brings into view comes
         // out from under them. A refusal whose row scrolls out of view closes. The frame takes the
         // width of its card, and the table the wider of the frame and of its columns, one of which
-        // takes what the others leave (`table-width.ts`, #3075).
+        // takes what the others leave (`table-width.ts`, #3075). Of free height, the page scrolls
+        // its rows, the header and the totals stuck to the window (`usePageFrame`, US-4720).
         container={{
           ref: scroller,
-          className: "w-full max-h-svh rounded-md border",
+          className: classes.frame,
           style: {
             minHeight: floorOf(slots.length + Number(entry !== undefined)),
             maxHeight: roomBelow,
@@ -835,7 +840,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
           },
           onScroll: keyboard.followScroll,
         }}
-        className="table-fixed text-xs tabular-nums"
+        className={cn("table-fixed text-xs tabular-nums", classes.table)}
         style={{ width: tableWidth(table) }}
       >
         <colgroup>
@@ -848,6 +853,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
         </colgroup>
         <TableHeader
           {...keyboard.header}
+          className={classes.edges}
           onKeyDown={(event) => {
             if (!runs.onKeyDown(event)) {
               keyboard.header.onKeyDown(event);
@@ -961,7 +967,7 @@ function SharedGrid<Row extends RowData, Sort extends string, Totals>({
           keys={keyboard}
           heading={heading}
         />
-        <TableFooter>
+        <TableFooter className={classes.edges}>
           <TotalsRow
             table={table}
             config={config}

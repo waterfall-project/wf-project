@@ -776,7 +776,7 @@ propres des risques les nomme, **afin de** savoir ce que j'y trouve sans l'ouvri
 
 ## US-4720 — Une table arborescente de lecture prend la hauteur de ses lignes
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0060-A`
 - **opérations** : `getProjectSpending`, `getProjectWorkload`
 - **issue** : #6336

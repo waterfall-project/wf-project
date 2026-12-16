@@ -1274,7 +1274,13 @@ pas la fenêtre là où il l'a dessous (`fillWide`, `lg:min-h-0`), de même que 
 référentiel des ressources et des coûts, qui empilent leurs grilles, ne la remplissent pas : la
 grille déborderait sur lui (#1033). `frontend/e2e/grid-frame.spec.ts` le mesure sur les huit écrans
 qui remplissent la fenêtre, dans une fenêtre basse, aux deux largeurs du harnais : le cadre ne
-chevauche rien. La largeur d'une table est du CSS, sans mesure en script (`table-width.ts`, US-2080,
+chevauche rien. Une table de lecture, sur un écran que le document fait défiler — la
+projection de dépenses, le détail du plan de charge —, prend au contraire la hauteur des lignes que
+son pliage laisse (`height="free"` de `DenseGrid`, `GridHeight`, US-4720) : son cadre ne défile que
+de côté, la page fait défiler ses lignes (`useRowWindow`, `page`), et l'en-tête et les totaux, qu'un
+cadre qui défile de côté ne laisse pas se coller à la fenêtre, y sont tenus par un décalage mesuré au
+défilement de la page (`usePageFrame`) ; les grilles de saisie gardent leur cadre
+(`free-height-guard.test.ts`, `free-height.spec.ts`). La largeur d'une table est du CSS, sans mesure en script (`table-width.ts`, US-2080,
 #3075) : le cadre a la largeur de sa carte, la table la plus grande de la carte et de la somme de ses
 colonnes, et la colonne du libellé (`label`) — à défaut, la dernière avant une colonne figée à la
 fin — prend ce que les autres laissent, la largeur choisie pour elle devenant son minimum : sa

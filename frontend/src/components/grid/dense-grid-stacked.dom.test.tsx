@@ -46,7 +46,7 @@ function renderGrid(stacked: boolean | undefined): HTMLElement {
         totalsCaption={() => "—"}
         query={{ sort: undefined, search: undefined, size: undefined }}
         preferences={allShown(ESTIMATE_GRID.columns)}
-        stacked={stacked}
+        height={stacked ? "stacked" : undefined}
       />
     </NextIntlClientProvider>,
   );
@@ -144,7 +144,7 @@ describe("the grid a screen stacks under its cards", () => {
           totalsCaption={() => "—"}
           query={{ sort: undefined, search: undefined, size: undefined }}
           preferences={allShown(ESTIMATE_GRID.columns)}
-          stacked
+          height="stacked"
           filtering={{ panel: <p>The filters</p>, chips }}
         />
       </NextIntlClientProvider>
