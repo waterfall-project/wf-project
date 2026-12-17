@@ -265,6 +265,42 @@ describe("the image of a timeline at the scale of the screen [US-4640]", () => {
     },
   );
 
+  it("anchors the name of a milestone just inside the threshold on the width of the screen, not on that of the drawing, which is a fraction of a pixel wider [US-4640]", async () => {
+    // The drawing is 1001 pixels (the width of the screen, rounded up), the screen 1000,4. The
+    // milestone of 2026-04-15 stands at 63,96 pixels on the screen, under the 64 of the anchor, so
+    // its name is written inwards from its line; on the width of the drawing it would stand at
+    // 64,01 and be centred.
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1000.4);
+    const milestone = rowOf(6);
+    const names = [
+      dated(milestone, "01926f3a-7c00-7000-8000-00000000b001", "Ouverture", "2026-01-01"),
+      dated(milestone, "01926f3a-7c00-7000-8000-00000000b002", "Revue", "2026-04-15"),
+      dated(milestone, "01926f3a-7c00-7000-8000-00000000b003", "Clôture", "2030-01-15"),
+    ];
+    renderFrieze(names);
+    const item = screen.getByRole("img", { name: /^Revue, jalon/ });
+    const line = Number.parseFloat(item.getAttribute("x") ?? "") / 100;
+    expect(line * 1000.4).toBeGreaterThan(63.9);
+    expect(line * 1000.4).toBeLessThan(64);
+    expect(item.querySelector("foreignObject")?.getAttribute("x")).toBe("0");
+    expect(item.querySelector("foreignObject div")).toHaveClass("text-left");
+    await userEvent.click(screen.getByRole("button", { name: "Exporter en PNG" }));
+    const option = canvas.options.at(-1) as ChartOption & {
+      series: { renderItem: RenderItem; data: number[][] }[];
+    };
+    const [low, high] = bounds(option);
+    const plot = (canvas.sizes.at(-1)?.width ?? 0) - 32;
+    expect(plot).toBe(1001);
+    const api = (index: number) => ({
+      value: (dimension: number) => option.series[1]?.data[index]?.[dimension],
+      coord: ([time, lane]: number[]) => [16 + (((time ?? 0) - low) / (high - low)) * plot, lane],
+    });
+    const shown = option.series[1]?.renderItem({ dataIndex: 1 }, api(1)) as {
+      children: { style: { align?: string } }[];
+    };
+    expect(shown.children.at(-1)?.style.align).toBe("left");
+  });
+
   it("keeps the colours of the tasks in the image at the new scale [WF-PLA-0140-A]", async () => {
     // La couleur donnée à une tâche figure dans le fichier PNG exporté.
     renderFrieze(STUDIES, { [lineage(1)]: NAVY });
