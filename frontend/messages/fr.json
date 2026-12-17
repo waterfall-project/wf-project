@@ -430,7 +430,7 @@
       "lineWaiting": "Écriture de la ligne en cours : une saisie validée maintenant est ignorée, la ligne suivante attend la réponse.",
       "entryRequired": "Choisissez un rôle ou une catégorie.",
       "quantityField": "Quantité",
-      "taskHint": "Nommez la tâche. Elle est créée feuille, en mode automatique, d'un jour, sans prédécesseur.",
+      "taskHint": "Nommez la tâche. Elle est créée feuille, en mode automatique, d’un jour, sans prédécesseur.",
       "lineHint": "Choisissez la nature, puis le rôle ou la catégorie en tapant quelques lettres, et la quantité de la ligne. Les autres champs se saisissent dans la grille.",
       "composedLabel": "Facultatif : à défaut, le libellé de la tâche qui porte la ligne, suivi de celui de son rôle.",
       "busy": "Attend la fin de l’écriture en cours."
@@ -3374,8 +3374,6 @@
     "audit": {
       "everyAuthor": "Tous les auteurs",
       "anyAccount": "Un compte",
-      "find": "Chercher un compte pour « {column} »",
-      "findButton": "Chercher",
       "found": "{count, plural, =0 {Aucun compte trouvé pour « {column} ».} one {# compte trouvé, à choisir dans « {column} ».} other {# comptes trouvés, à choisir dans « {column} ».}}"
     },
     "permissions": {
@@ -4173,7 +4171,7 @@
       "task_not_started": "tâche non démarrée",
       "task_succeeded": "traitement de fond abouti",
       "task_is_milestone": "la tâche est un jalon",
-      "task_not_milestone": "la tâche n'est pas un jalon",
+      "task_not_milestone": "la tâche n’est pas un jalon",
       "task_without_lines": "tâche sans ligne hors provision",
       "line_not_provision": "ligne hors provision",
       "completed_milestone": "jalon terminé",

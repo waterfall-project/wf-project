@@ -6,8 +6,8 @@
  *
  * happy-dom lays nothing out and applies no stylesheet of Tailwind: what depends on them —
  * the contrast of the colours, the size of a target — cannot be judged here. The contrast of the
- * tokens is measured by contrast.test.ts; the rest waits for the accessibility check in a browser
- * (US-0200, to come — today only `e2e/paste.spec.ts` runs axe in one, on the paste dialog).
+ * tokens is measured by contrast.test.ts; the rest is checked in a browser, which
+ * `e2e/accessibility.spec.ts` does for every screen (US-0200).
  * Everything else axe knows is checked here: names, roles, labels, landmarks, the structure of
  * lists and headings.
  *

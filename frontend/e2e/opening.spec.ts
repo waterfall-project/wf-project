@@ -48,8 +48,8 @@ import { withinBox } from "./scroll";
 // writes the median and the worst, drawn and hydrated, and where the time went by the address,
 // and so does the summary of the job of the chain. An opening over the second is a warning, not
 // a failure: measured against the fake back, for one user, on a shared machine of the chain, it
-// does not say what the service will hold — the second is held, failing, in EP-13, on the
-// reference data set, with fifty users, against the real service. Once
+// does not say what the service will hold — nothing fails on the second, EP-26 having closed
+// WF-QUA-0060-A, and no run fails on an objective. Once
 // measured, the document is checked for a field of a node the grid does not read: the page hands
 // its grid what it shows alone (`projectNodes`).
 //

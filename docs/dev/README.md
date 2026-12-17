@@ -5603,8 +5603,8 @@ the browser read it. **The measurement fails nothing on the second**: an opening
 a warning — of the test, and of the chain —, never a failure, neither of `make e2e`, nor of the
 chain, nor of the merge queue. Against the fake back, for a single user, on a shared machine of the
 chain, it does not tell what the service will hold: its figures varied from one run to the next by a
-factor of two on the same revision. It is a declared deviation of US-0110 and US-0220; the second is
-held, blocking, in EP-13, on the reference data set, with fifty users, against the real service. The
+factor of two on the same revision. It is a declared deviation of US-0110 and US-0220; EP-26 closed
+WF-QUA-0060-A, and no run fails on an objective: the second stays a warning. The
 path keeps only operating bounds, far from the second, which measure nothing: fifteen seconds for a
 grid to become usable and for a page to settle (`WORKING`), Playwright's five seconds for each
 assertion: the address after a click, then what the grid shows; three minutes for each test. Past

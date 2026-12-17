@@ -1548,7 +1548,7 @@
         "help": "Generates the skeleton of the planning of the revision."
       },
       "declare_risk": {
-        "help": "Leads to the screen of the risks of the revision, where « Identify a risk » is offered."
+        "help": "Leads to the screen of the risks of the revision, where “Identify a risk” is offered."
       },
       "export_task_tree_image": {
         "help": "Asks for the image of the task tree at the level shown, drawn in the background: the file is downloaded from the follow-up of the tasks."
@@ -1996,7 +1996,7 @@
         "help": "Every entry that concerns the same object."
       },
       "project": {
-        "help": "Project of the object, or « No project »."
+        "help": "Project of the object, or “No project”."
       },
       "correlation": {
         "help": "Identifier of the request that produced the entry: it links the entries of one request."
@@ -3374,8 +3374,6 @@
     "audit": {
       "everyAuthor": "Every author",
       "anyAccount": "An account",
-      "find": "Find an account for “{column}”",
-      "findButton": "Find",
       "found": "{count, plural, =0 {No account found for “{column}”.} one {# account found, to choose in “{column}”.} other {# accounts found, to choose in “{column}”.}}"
     },
     "permissions": {
