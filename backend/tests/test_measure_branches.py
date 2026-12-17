@@ -51,7 +51,7 @@ from waterfall.platform.database import Database
 from waterfall.platform.logs import PLATFORM, logging_context
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator, Iterator
 
     from realm import TestRealm
     from sqlalchemy import Engine
@@ -311,7 +311,7 @@ def test_the_plans_of_an_opening_decomposed_are_its_own_and_the_role_is_the_serv
 
 
 @contextmanager
-def _heard(engine: Engine) -> Iterator[list[str]]:
+def _heard(engine: Engine) -> Generator[list[str]]:
     """Give the statements the engine sends while the block runs."""
     sent: list[str] = []
 
@@ -327,11 +327,15 @@ def _heard(engine: Engine) -> Iterator[list[str]]:
 
 def _played(engine: Engine, target: Target, steps: Steps) -> list[str]:
     """Mark, open and recompose, then update, each in a session rolled back; give what was sent."""
+
+    def marked(session: Session) -> None:
+        after_marking(session, target, steps, opening="open")
+
+    def brought_up_to_date(session: Session) -> None:
+        updated(session, target, steps)
+
     with _heard(engine) as sent:
-        for chain in (
-            lambda session: after_marking(session, target, steps, opening="open"),
-            lambda session: updated(session, target, steps),
-        ):
+        for chain in (marked, brought_up_to_date):
             with Session(engine) as session:
                 try:
                     chain(session)

@@ -18,8 +18,7 @@ duration and the rows written — by table and by structure (``written.py``) —
 Every duration is read on the path of the service: the operation runs in the transaction of the
 run as the service runs it, no savepoint around it. What each step wrote is counted in a pass of
 its own, untimed, played after the timed runs: there each step runs in a savepoint (``apart``),
-whose identifiers its rows carry — a savepoint the service does not make, and whose locks on the
-rows an earlier step wrote cost more than the service pays.
+whose identifiers its rows carry — a savepoint the service does not make.
 
 Each of the two openings is decomposed: the replay of each structure by the redating that ends the
 copy, summed by kind — the main structure, the own estimates, their bases, the amendments
