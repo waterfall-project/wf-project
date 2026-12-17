@@ -193,6 +193,13 @@ US-4630b #6628, sonnet, sans dépendance, « Pas avec » US-4630/L5 (`task-tree.
   lecture des indicateurs ;
 - #6556, #6559 — sans suite : une redondance de test et des césures de docstrings, sans effet.
 
+Le même jour (décision de l'auteur) : un second lot, US-4680b #6636, sonnet, sans dépendance,
+« Pas avec » US-4690/L2 et US-4700/L2 (la page des indicateurs et son aide) :
+
+- #6553 — l'aide d'un graphique renvoie à sa page de notion par un lien : la coquille de l'aide
+  offre une entrée qui ouvre le panneau sur une notion depuis un composant extérieur ;
+- #6560 — la modalité de l'aide d'un graphique tenue par un test DOM, et non plus par l'e2e seul.
+
 ## Conception
 
 Écrite le 2026-12-12, contre `main` à adfe235f2 — EP-42 et EP-43 livrés, contrat 1.5.0, dernière
@@ -445,15 +452,18 @@ prouve le défilement de mille lignes par un parcours.
 **Vague 2, après EP-38 dans `main` :**
 
 4. La reprise de `main` dans `epic/EP-44`.
-5. Le contrat 1.7.0 (C1 à C5), ses exemples, le faux back, le client et les modèles.
+5. Le contrat 1.7.0 (C1 à C5), ses exemples, le faux back, le client et les modèles, livré avec
+   le service d'US-4690/L1 et d'US-4700/L1 sur la branche `lot/US-4630/L3`, en une seule pull
+   request : un commit et une revue par lot, une fusion (décision de l'auteur du 2026-12-17).
 6. Derrière le contrat, en parallèle par US, le service avant le front dans chacune : le suivi
    des jalons (US-4690) ; les indices puis le curseur (US-4700) ; la sélection, la couleur et la
    factorisation puis l'image (US-4630). US-4690 et US-4700 passent après US-4680 sur les
    fichiers de la page.
 7. Le journal des imports (US-4670), qui n'attend que la reprise de `main`.
 
-Hors des deux vagues : US-4630b #6628, le ménage des revues de la vague 1, sans dépendance, pas en
-même temps qu'US-4630/L5 (décision de l'auteur du 2026-12-17).
+Hors des deux vagues : US-4630b #6628 et US-4680b #6636, le ménage des revues de la vague 1, sans
+dépendance ; US-4630b pas en même temps qu'US-4630/L5, US-4680b pas en même temps qu'US-4690/L2
+ni qu'US-4700/L2 (décision de l'auteur du 2026-12-17).
 
 ### Décisions
 
@@ -478,6 +488,7 @@ même temps qu'US-4630/L5 (décision de l'auteur du 2026-12-17).
 | L'en-tête et les totaux d'une table à hauteur libre se collent par un décalage mesuré | deux tables synchronisées, l'en-tête à part : les largeurs de colonnes tenues deux fois, et une table de plus pour un lecteur d'écran ; retirer le défilement horizontal : trente-six mois ne tiennent pas dans la page |
 | Seules des colonnes calculées changent de nom dans les fichiers Excel (auteur, 2026-12-12) | renommer les colonnes saisies : une version nouvelle du format (annexe B) |
 | Les classeurs des prototypes sont copiés sous `backend/tests/`, et les contrôles de `check_xlsx.py` repris dans le support de test | laisser les tests lire `docs/spec/exemples` : la suppression que l'auteur a décidée casserait la chaîne ; supprimer ces tests : ils tiennent les bornes des classeurs et la lecture d'un fichier construit hors de Waterfall |
+| Le contrat 1.7.0 se livre avec US-4690/L1 et US-4700/L1, une branche et une pull request, un commit et une revue par lot (auteur, 2026-12-17, #6322) | le service minimal dans le lot du contrat : deux US fondues dans un lot de contrat ; un service provisoire : le service et une douzaine de tests faits deux fois, et aucun genre honnête pour le point du jour |
 | Le refus de l'export d'une chronologie dit de réduire le zoom quand c'est la largeur qui dépasse, pas la hauteur (auteur, 2026-12-17, #6569) | un seul message qui dit toujours de réduire le zoom : le zoom ne change pas la hauteur |
 | Le plafond de l'image d'une chronologie reste par côté (auteur, 2026-12-17, #6570) | un plafond de surface : 16 384 par côté borne déjà la surface à 16 384², et la borne de Safari sur iOS ne vise pas un export que WF-CMP-0010 n'exige pas sur mobile |
 | L'aide d'un graphique est un texte du catalogue, dans un popover | une page de l'aide par graphique : cinq pages par langue pour quelques phrases, et l'aide de l'écran les dit déjà en long |
