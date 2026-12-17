@@ -423,18 +423,17 @@ _NAMES = {
 }
 
 
-def _vacuumed(owner: Database, chain: str, *, first: bool) -> dict[str, Scalar]:
-    """Vacuum and analyse the database as its owner, and say what the chain that follows reads.
+def _vacuumed(owner: Database, name: str) -> dict[str, Scalar]:
+    """Vacuum and analyse the database as its owner, and say what the pass ``name`` reads.
 
-    ``VACUUM`` runs outside a transaction, hence the autocommit. The first call also gives the dead
-    tuples as the loader left them, before it vacuums them.
+    ``VACUUM`` runs outside a transaction, hence the autocommit. The statistics are read before
+    the vacuum too (``<name>_dead_tuples_before``): what it cleaned, as the previous pass left it.
     """
-    state: dict[str, Scalar] = {}
     with owner.engine.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
-        if first:
-            state["loaded_dead_tuples"] = _statistics(connection)["dead_tuples"]
+        before = _statistics(connection)["dead_tuples"]
         connection.execute(text("VACUUM (ANALYZE)"))
-        state |= {f"{chain}_{name}": value for name, value in _statistics(connection).items()}
+        state: dict[str, Scalar] = {f"{name}_dead_tuples_before": before}
+        state |= {f"{name}_{key}": value for key, value in _statistics(connection).items()}
     return state
 
 
@@ -450,9 +449,13 @@ _STATISTICS = """
     )
 """
 _STATE = (
-    "the database is vacuumed and analysed (VACUUM (ANALYZE)) before each chain of passes: the "
-    "dead tuples, the last autovacuum and the last analyse are those of the tables copied "
-    "(and their partitions) at that moment, as the chain reads them"
+    "the database is vacuumed and analysed (VACUUM (ANALYZE)) before each timed pass: the three "
+    "chains (marking, merge, update), the two decompositions (marking_decomposed, "
+    "merge_decomposed) and the grid; the dead tuples, the last autovacuum and the last analyse "
+    "are those of the tables copied (and their partitions), read after the vacuum, as the pass "
+    "reads them, the dead tuples read before it too (_dead_tuples_before), to tell what it "
+    "cleaned; the statistics of the other sessions can be published with a slight delay, so the "
+    "dead tuples may be undercounted"
 )
 
 
@@ -462,10 +465,10 @@ def _statistics(connection: Connection) -> dict[str, Scalar]:
         "dead_tuples": int(row.dead_tuples),
         "last_autovacuum": "never"
         if row.last_autovacuum is None
-        else row.last_autovacuum.isoformat(timespec="seconds"),
+        else row.last_autovacuum.isoformat(timespec="milliseconds"),
         "last_analyze": "never"
         if row.last_analyze is None
-        else row.last_analyze.isoformat(timespec="seconds"),
+        else row.last_analyze.isoformat(timespec="milliseconds"),
     }
 
 
@@ -621,7 +624,7 @@ def measure_project(
         (chain_merge, "open after merge"),
         (chain_update, None),
     ):
-        state |= _vacuumed(owner, chain.__name__.removeprefix("chain_"), first=not state)
+        state |= _vacuumed(owner, chain.__name__.removeprefix("chain_"))
         played = _runs(database, chain, runs)
         for name, taken in played.steps.items():
             steps.steps.setdefault(name, []).extend(taken)
@@ -631,16 +634,21 @@ def measure_project(
         if opening is not None:
             replays[opening] = played.replays.get("open", [])
     found = measures_of(code, steps, replays)
-    found.append(Measure(name=f"state of the tables copied [{code}]", facts=state, notes=(_STATE,)))
+    state_at = len(found)
     with database.transaction() as session:
         role = str(session.execute(select(func.current_user())).scalar_one())
-    for chain, opening in (
-        (chain_marking, "open a revision after a marking"),
-        (chain_merge, "open a revision after the merge of an amendment"),
+    for chain, opening, key in (
+        (chain_marking, "open a revision after a marking", "marking_decomposed"),
+        (chain_merge, "open a revision after the merge of an amendment", "merge_decomposed"),
     ):
+        state |= _vacuumed(owner, key)
         explained, seconds = _explained(owner, role, chain, runs)
         found.append(_decomposition(f"{opening}, decomposed [{code}]", explained, seconds))
+    state |= _vacuumed(owner, "grid")
     found.append(_grid(database, target, code, runs))
+    found.insert(
+        state_at, Measure(name=f"state of the tables copied [{code}]", facts=state, notes=(_STATE,))
+    )
     return tuple(found)
 
 

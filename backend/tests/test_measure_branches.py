@@ -10,6 +10,7 @@ database of the tests, to leaving nothing written and to counting what each oper
 
 import importlib
 import inspect
+import itertools
 from annotationlib import Format
 from collections import Counter
 from contextlib import contextmanager
@@ -509,10 +510,15 @@ def test_the_database_is_vacuumed_between_the_chains_and_each_says_its_state(
         measures = _named(measure_project(database, Database(owner), _target(project), "P", 1))
 
     facts = measures["state of the tables copied [P]"].facts
-    assert "loaded_dead_tuples" in facts
-    for chain in ("marking", "merge", "update"):
-        assert int(facts[f"{chain}_dead_tuples"]) >= 0
-        assert f"{chain}_last_autovacuum" in facts
-        assert f"{chain}_last_analyze" in facts
-    # The vacuum has analysed the tables before the first chain.
-    assert facts["marking_last_analyze"] != "never"
+    passes = ("marking", "merge", "update", "marking_decomposed", "merge_decomposed", "grid")
+    assert "loaded_dead_tuples" not in facts
+    dates: list[str] = []
+    for name in passes:
+        assert isinstance(facts[f"{name}_dead_tuples"], int)
+        assert isinstance(facts[f"{name}_dead_tuples_before"], int)
+        assert f"{name}_last_autovacuum" in facts
+        analysed = str(facts[f"{name}_last_analyze"])
+        assert analysed != "never"
+        dates.append(analysed)
+    # Each pass is vacuumed anew: the last analyse grows from one to the next (ISO, comparable).
+    assert all(earlier < later for earlier, later in itertools.pairwise(dates))
