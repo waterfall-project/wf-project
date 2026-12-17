@@ -607,7 +607,7 @@ charge hors du chiffrage.
 
 ## US-4660 — Le fichier Excel du devis nomme ses montants comme l'écran, et « Exporter » exporte d'un clic quand il n'y a qu'un format
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-INTF-0180-A`
 - **opérations** : `requestExport`, `getBackgroundTask`, `getBackgroundTaskResult`, `previewPaste`, `applyPaste`
 - **issue** : #6329
@@ -718,7 +718,7 @@ contrat ne porte pas. Le suivi des jalons (US-4690) et l'évolution des indices 
 
 ## US-4690 — Le suivi des jalons ne porte que les points des révisions marquées, et signale le jalon dépassé
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-IND-0090-A`
 - **opérations** : `getMilestoneTracking`
 - **issue** : #6338
@@ -755,7 +755,7 @@ contrat, le service, le front.
 
 ## US-4700 — Les indices de coût et de délai évoluent au pas du mois, et la courbe de valeur acquise se lit au curseur
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-IND-0130-A`, `WF-IND-0110-A`
 - **opérations** : `getIndexHistory`, `getEarnedValueCurves`
 - **issue** : #6341

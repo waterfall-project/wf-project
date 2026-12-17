@@ -4069,6 +4069,17 @@
         "identity_sync": "Lecture des comptes du fournisseur d’identité"
       }
     },
+    "MilestoneTracking": {
+      "milestones": {
+        "points": {
+          "kind": {
+            "marking": "Marquage",
+            "completion": "Terminaison",
+            "overdue": "Date prévue dépassée"
+          }
+        }
+      }
+    },
     "BackgroundTaskStatus": {
       "queued": "En attente",
       "running": "En cours",

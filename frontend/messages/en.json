@@ -4069,6 +4069,17 @@
         "identity_sync": "Reading of the identity provider accounts"
       }
     },
+    "MilestoneTracking": {
+      "milestones": {
+        "points": {
+          "kind": {
+            "marking": "Marking",
+            "completion": "Completion",
+            "overdue": "Planned date overdue"
+          }
+        }
+      }
+    },
     "BackgroundTaskStatus": {
       "queued": "Queued",
       "running": "Running",
