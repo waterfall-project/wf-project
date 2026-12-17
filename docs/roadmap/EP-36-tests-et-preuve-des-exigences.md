@@ -443,6 +443,26 @@ sonnet, prioritaire, avant tout autre lot de l'EPIC :
   ne tiendrait pas — US-4830c #6625. Le commit, seul, se reprend tel quel dans `epic/EP-44` par
   la pull request d'US-4630/L2 (#6621), et dans EP-45 par la première qui rencontre l'échec.
 
+Constats des revues et des relevés du 2026-12-17, tranchés le même jour (décision de l'auteur) ;
+deux lots ajoutés :
+
+- #6645, #6652, #6646 — le reste à engager du témoin servi 200 € sous son exemple (la cause
+  d'abord), le parcours qui affirme alors la valeur servie, et les parcours du volume de
+  `grid.spec.ts` et `keyboard.spec.ts` joués contre le service — US-4750b #6660, opus, « Pas
+  avec » US-3410 et US-4740 ;
+- #6631, #6615, #6616, #6617, #6618 — la version de uv en un seul lieu, tenue par un test, et
+  l'image de l'e2e sur 0.13.17 ; `dry_run` qui retire `TESTS` ; les versions de Chrome et d'Edge
+  au journal de la part `browsers` ; deux tests qui éprouvent ce qu'ils disent — US-4840b #6661,
+  sonnet ;
+- #6608 — les deux exemples « en attente » qui attendent EP-44 le nomment ; US-4820 #6376, après
+  la reprise de `main` qui suit la livraison d'EP-44, écrit leur test si besoin, les retire, puis
+  la liste et sa tolérance ;
+- #6609 — la conception d'US-4730/L2 couvre aussi `resource_settings`, `cost_settings` et
+  `estimate.severities`, et la propriété négative de PRJ-0090#16d1 ; #6610, #6611, #6612 —
+  US-4730/L2 #6591 ;
+- #6635 — la garde des sauts lit la place d'un nom — US-4740 #6369 ;
+- #6633 — instabilité vue une fois en CI : surveillée, un lot à la seconde.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
@@ -1350,9 +1370,13 @@ clôt toujours l'exigence (décision de l'auteur du 2026-12-12).
 **Lots** (décision de l'auteur du 2026-12-16, #6371). US-4730/L1 #6590 — le contrôle et sa liste
 hors du harnais, les sept épreuves par constante, #4021, les exemples du noyau à fonction pure, la
 liste « en attente » ; ferme le deuxième critère et celui de #4021. US-4730/L2 #6591 — les
-exemples du noyau calculés en SQL, par une extraction pure conçue d'abord ; vide la liste « en
-attente », ferme le premier critère et l'US. Un exemple du noyau n'entre jamais dans la liste hors
-du harnais : la liste « en attente » n'en est pas une, elle nomme L2 et disparaît avec lui.
+exemples du noyau calculés en SQL, par une extraction pure conçue d'abord — `core/risks`,
+`core/revisions`, et aussi `resource_settings`, `cost_settings` et `estimate.severities` (#6609) ;
+vide la liste « en attente » de ses entrées. Les deux exemples qui attendent une fonction
+qu'EP-44 livre (#6608) nomment EP-44 : US-4820 #6376, après la reprise de `main` qui suit EP-44,
+les retire avec la liste, et ferme le premier critère et l'US (décision de l'auteur du
+2026-12-17). Un exemple du noyau n'entre jamais dans la liste hors du harnais : la liste « en
+attente » n'en est pas une.
 
 **Hors périmètre.** La reprise des doublons du noyau (US-2780/L4 d'EP-11, retiré : EP-35 et EP-34).
 
