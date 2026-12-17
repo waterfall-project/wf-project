@@ -1237,7 +1237,6 @@
       "completedOn": "Terminé le",
       "notCompleted": "Non terminé",
       "note": "Remarque",
-      "overdueMark": "Date prévue dépassée",
       "overdueNote": "Date prévue dépassée, jalon non franchi",
       "noReview": "Aucune revue ne le prévoit encore",
       "diagonal": "Dates égales",
@@ -1309,7 +1308,7 @@
         "notion": "Le budget de référence"
       },
       "milestones": {
-        "reads": "Pour chaque jalon inscrit au suivi, la date que prévoyait chaque révision marquée, en fonction de la date de marquage de cette révision. Au-dessus de la diagonale des dates égales, le jalon est prévu plus tard ; la courbe s’arrête à la date de terminaison du jalon, par un point sur la diagonale. Quand une révision marquée prévoit un jalon encore ouvert à une date déjà passée, la courbe s’arrête sur la diagonale, à cette date, par une croix « date prévue dépassée, jalon non franchi », distincte du point de terminaison ; une révision marquée ensuite qui le prévoit de nouveau plus tard reprend la courbe.",
+        "reads": "Pour chaque jalon inscrit au suivi, la date que prévoyait chaque révision marquée, en fonction de la date de marquage de cette révision. Au-dessus de la diagonale des dates égales, le jalon est prévu plus tard ; la courbe s’arrête à la date de terminaison du jalon, par un point sur la diagonale, le symbole de la courbe. Quand une révision marquée prévoit un jalon encore ouvert à une date déjà passée, la courbe s’arrête sur la diagonale, à cette date, par une croix « date prévue dépassée, jalon non franchi », distincte du point de terminaison ; une révision marquée ensuite qui le prévoit de nouveau plus tard reprend la courbe.",
         "computed": "Chaque point est la date prévue du jalon dans une révision marquée, telle qu’elle l’a conservée : le jour courant n’en donne aucun, et la courbe ne change pas d’un jour à l’autre sans marquage. Le service dit le genre de chaque point — marquage, terminaison, date prévue dépassée — ; l’écran ne compare aucune date. Un jalon qu’aucune révision marquée ne prévoit encore est présenté sans courbe, dans la table, avec la mention qu’aucune revue ne le prévoit encore."
       }
     }

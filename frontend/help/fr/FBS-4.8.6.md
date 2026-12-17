@@ -6,7 +6,7 @@ Le **Diagramme temps/temps**, sous les cartes des [indicateurs projets](FBS-4.8.
 
 - Un jalon dont la date ne bouge pas trace une horizontale ; un jalon qui glisse monte, et la pente de sa courbe est la vitesse de son glissement.
 - Terminé, sa courbe s’arrête par un point à sa date de terminaison, sur la diagonale des **Dates égales**, et aucune révision marquée ensuite n’y ajoute de point.
-- Quand une révision marquée prévoit un jalon encore ouvert à une date déjà passée, la courbe s’arrête sur la diagonale, à cette date, par une **croix** portant « Date prévue dépassée » : la date prévue est dépassée et le jalon n’est pas franchi. Ce repère se distingue du point de terminaison, un rond, par sa forme et son libellé, non par sa seule couleur. Une révision marquée ensuite qui le prévoit de nouveau plus tard reprend la courbe, le repère restant où il est.
+- Quand une révision marquée prévoit un jalon encore ouvert à une date déjà passée, la courbe s’arrête sur la diagonale, à cette date, par une **croix** portant « Date prévue dépassée, jalon non franchi » : la date prévue est dépassée et le jalon n’est pas franchi. Ce repère se distingue du point de terminaison, le symbole de la courbe, par sa forme et son libellé, non par sa seule couleur. Une révision marquée ensuite qui le prévoit de nouveau plus tard reprend la courbe, le repère restant où il est.
 - Un jalon qu’aucune révision marquée ne prévoit encore, inscrit depuis la dernière revue, figure dans la table sans courbe, avec la mention « Aucune revue ne le prévoit encore ».
 - Les révisions marquées avant l’état En cours ne donnent aucun point.
 

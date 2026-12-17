@@ -13,8 +13,8 @@
  * cross bearing its mention, where the crossing `completion` is a dot: they differ by their shape
  * and their words, not by their colour alone (WF-IHM-0070). The table says the same on the row of
  * the point, and says of a milestone that no marked revision forecasts yet — no point — that no
- * review forecasts it yet. The chart is offered for
- * export as a PNG image that names its project, its revision and its date (WF-IHM-0130).
+ * review forecasts it yet. The chart is offered for export as a PNG image that names its project,
+ * its revision and its date (WF-IHM-0130).
  *
  * The forecast is a date of planning, without a time zone: it is placed at midnight in UTC and
  * its axis written in UTC, so that no zone moves it a day (`planningInstant`). ECharts places the
@@ -139,7 +139,7 @@ export function MilestoneChart({ tracking, provenance }: MilestoneChartProps) {
                       label: {
                         show: true,
                         position: "top" as const,
-                        formatter: t("overdueMark"),
+                        formatter: t("overdueNote"),
                         color: palette.text,
                       },
                     }

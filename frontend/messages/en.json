@@ -1237,7 +1237,6 @@
       "completedOn": "Completed on",
       "notCompleted": "Not completed",
       "note": "Note",
-      "overdueMark": "Planned date overdue",
       "overdueNote": "Planned date overdue, milestone not crossed",
       "noReview": "No review forecasts it yet",
       "diagonal": "Equal dates",
@@ -1309,7 +1308,7 @@
         "notion": "Reference budget"
       },
       "milestones": {
-        "reads": "For each milestone tracked, the date that each marked revision forecast, against the marking date of that revision. Above the diagonal of equal dates, the milestone is forecast later; the curve stops at the date the milestone was completed, by a point on the diagonal. When a marked revision forecasts a milestone that is still open at a date already past, the curve stops on the diagonal, at that date, by a cross, “planned date overdue, milestone not crossed”, distinct from the completion point; a revision marked afterwards that forecasts it again later resumes the curve.",
+        "reads": "For each milestone tracked, the date that each marked revision forecast, against the marking date of that revision. Above the diagonal of equal dates, the milestone is forecast later; the curve stops at the date the milestone was completed, by a point on the diagonal, the symbol of the curve. When a marked revision forecasts a milestone that is still open at a date already past, the curve stops on the diagonal, at that date, by a cross, “planned date overdue, milestone not crossed”, distinct from the completion point; a revision marked afterwards that forecasts it again later resumes the curve.",
         "computed": "Each point is the forecast date of the milestone in a marked revision, as it kept it: the current day gives none, and the curve does not change from one day to the next without a marking. The service says the kind of each point — marking, completion, planned date overdue —; the screen compares no date. A milestone that no marked revision forecasts yet is shown without a curve, in the table, with the mention that no review forecasts it yet."
       }
     }

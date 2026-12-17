@@ -6,7 +6,7 @@ The **Time/time diagram**, under the cards of the [project indicators](FBS-4.8.m
 
 - A milestone whose date does not move draws a horizontal line; a milestone that slips rises, and the slope of its curve is the speed of its slipping.
 - Completed, its curve stops by a point at its date of completion, on the diagonal of the **Equal dates**, and no revision marked afterwards adds a point to it.
-- When a marked revision plans a milestone that is still open at a date already past, the curve stops on the diagonal, at that date, by a **cross** bearing “Planned date overdue”: the planned date has passed and the milestone is not crossed. This mark differs from the completion point, a dot, by its shape and its words, not by its colour alone. A revision marked afterwards that plans it again later resumes the curve, the mark staying where it is.
+- When a marked revision plans a milestone that is still open at a date already past, the curve stops on the diagonal, at that date, by a **cross** bearing “Planned date overdue, milestone not crossed”: the planned date has passed and the milestone is not crossed. This mark differs from the completion point, the symbol of the curve, by its shape and its words, not by its colour alone. A revision marked afterwards that plans it again later resumes the curve, the mark staying where it is.
 - A milestone that no marked revision plans yet, entered since the last review, appears in the table without a curve, with the mention “No review forecasts it yet”.
 - The revisions marked before the state In progress give no point.
 
