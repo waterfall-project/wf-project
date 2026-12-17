@@ -1,0 +1,23 @@
+{
+  "summary": "Un délai de paiement de 60 jours saisi sur une ligne de main-d'œuvre de 500 d'une tâche de janvier 2027, et une ligne de provision de 100 sur une tâche de janvier, au 31 décembre 2026 après 100 de coût réel en décembre : le budget de référence compte les 500 en mars, décalés de 60 jours ; la projection aussi, la provision restant en janvier ; le coût réel reste en décembre (WF-IND-0100).",
+  "examples": ["WF-IND-0100-A#e82fb54dd583"],
+  "day": "2026-12-31",
+  "payment_delay_days": 60,
+  "labour": {"start": "2027-01-04", "finish": "2027-01-29", "amount": "500.00"},
+  "provision": {"start": "2027-01-04", "finish": "2027-01-29", "amount": "100.00"},
+  "costs": [{"date": "2026-12-15", "amount": "100.00"}],
+  "reference_budget": [
+    {"date": "2027-02-28", "amount": "0.00"},
+    {"date": "2027-03-31", "amount": "500.00"}
+  ],
+  "project_manager_projection": [
+    {"date": "2026-12-31", "amount": "100.00"},
+    {"date": "2027-01-31", "amount": "200.00"},
+    {"date": "2027-02-28", "amount": "200.00"},
+    {"date": "2027-03-31", "amount": "700.00"}
+  ],
+  "actual_cost": [
+    {"date": "2026-11-30", "amount": "0.00"},
+    {"date": "2026-12-31", "amount": "100.00"}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "summary": "Les totaux du devis d'une comparaison : entre une base à 1 000 et une révision lue à 1 200, 1 200, 1 000 et l'écart de 200, non nul, qui marque la ligne modifiée ; une ligne de 100 retirée depuis la base compte dans le total de la base et dans l'écart, non dans celui de la révision lue (WF-IHM-0160).",
+  "examples": ["WF-IHM-0160-A#3c0e1839abfb", "WF-IHM-0160-A#b6001b5b2348"],
+  "modified": {
+    "base": ["1000.00"],
+    "read": ["1200.00"],
+    "totals": "1200.00",
+    "base_totals": "1000.00",
+    "totals_delta": "200.00"
+  },
+  "removed": {
+    "base": ["1000.00", "100.00"],
+    "read": ["1000.00"],
+    "totals": "1000.00",
+    "base_totals": "1100.00",
+    "totals_delta": "-100.00"
+  }
+}

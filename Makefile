@@ -309,7 +309,7 @@ sources: ## No suppression comment, no source file over 1,000 lines (US-0050)
 fixtures: ## Regenerate the listing of the numeric examples of the document
 	@$(WFTOOLS).examples --write
 
-check-fixtures: ## The listing is up to date, and every fixture cites an existing example
+check-fixtures: ## The listing is up to date, every fixture cites an existing example, each example has its test or its declaration out of the harness
 	@$(WFTOOLS).examples
 
 requirements: ## Report which F0 requirements the tests cover (WF-QUA-0010)

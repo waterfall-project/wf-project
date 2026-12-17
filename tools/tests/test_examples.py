@@ -3,6 +3,7 @@
 """Tests of the listing of numeric examples and of the fixtures that cite them."""
 
 import json
+import re
 from typing import TYPE_CHECKING
 
 import pytest
@@ -138,3 +139,133 @@ def test_an_outdated_listing_is_a_problem() -> None:
 
 def test_the_listing_of_the_repository_is_up_to_date() -> None:
     assert examples.main([]) == 0
+
+
+SENTENCE = Example("WF-PTF-0020-A", "Une offre à 40 % pèse 40 000.")
+OUT = examples.OutOfHarness(SENTENCE.key, "front: a reason", "EP-07")
+
+
+def test_the_harness_cites_the_keys_its_tests_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    harness = tmp_path / "backend" / "tests" / "examples"
+    harness.mkdir(parents=True)
+    monkeypatch.setattr(examples, "REPOSITORY", tmp_path)
+    key = SENTENCE.key
+    (harness / "test_value.py").write_text(f'example("{key}")\nexample("{key}")\n')
+    (harness / "conftest.py").write_text('example("WF-PTF-0050-A#000000000000")\n')
+    assert examples.harness_citations(harness) == {key: ["backend/tests/examples/test_value.py"]}
+
+
+def test_a_key_in_a_comment_a_docstring_or_a_message_is_no_designation_of_an_example(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    harness = tmp_path / "backend" / "tests" / "examples"
+    harness.mkdir(parents=True)
+    monkeypatch.setattr(examples, "REPOSITORY", tmp_path)
+    key = SENTENCE.key
+    (harness / "test_value.py").write_text(
+        f'"""The example {key}."""\n'
+        f"# the sentence of {key}\n"
+        f'pytest.raises(ValueError, match="{key}")\n'
+        f'message = "{key}"\n'
+        f'parametrize("key", ["{key}"])\n'
+    )
+    assert list(examples.harness_citations(harness)) == [key]
+    (harness / "test_value.py").write_text(
+        f'"""The example {key}."""\n# the sentence of {key}\nmessage = "{key}"\n'
+    )
+    assert examples.harness_citations(harness) == {}
+
+
+def test_an_example_neither_tested_nor_declared_out_of_the_harness_is_a_problem() -> None:
+    assert examples.check_tests([SENTENCE], {}, (), ()) == [
+        f"{SENTENCE.key}: no test of the harness cites it, nor is it declared out of it"
+    ]
+
+
+def test_an_example_tested_or_declared_out_of_the_harness_is_no_problem() -> None:
+    assert examples.check_tests([SENTENCE], {SENTENCE.key: ["test_value.py"]}, (), ()) == []
+    assert examples.check_tests([SENTENCE], {}, (OUT,), ()) == []
+
+
+def test_an_example_both_tested_and_declared_out_of_the_harness_is_a_problem() -> None:
+    assert examples.check_tests([SENTENCE], {SENTENCE.key: ["test_value.py"]}, (OUT,), ()) == [
+        f"{SENTENCE.key}: cited by test_value.py, and declared out of the harness"
+    ]
+
+
+def test_a_declaration_of_a_sentence_gone_or_made_twice_is_a_problem() -> None:
+    gone = examples.OutOfHarness("WF-PTF-0020-A#000000000000", "front: gone", "EP-11")
+    assert examples.check_tests([SENTENCE], {}, (OUT, OUT, gone), ()) == [
+        f"{SENTENCE.key}: declared out of the harness twice",
+        f"{gone.key}: declared out of the harness, but no sentence of the document any more",
+    ]
+
+
+def test_each_example_out_of_the_harness_is_no_calculation_and_names_the_epic_that_proves_it() -> (
+    None
+):
+    # « exploitation, observabilité, front » (US-4730), each with its reason and its EPIC.
+    for each in examples.OUT_OF_HARNESS:
+        kind, _, reason = each.reason.partition(": ")
+        assert kind in {"exploitation", "observability", "front"}, each.key
+        assert reason, each.key
+        assert re.fullmatch(r"EP-\d{2}", each.epic), each.key
+
+
+WAITING = examples.Pending(SENTENCE.key, "computed in SQL alone", "US-4730/L2")
+FROZEN = frozenset({SENTENCE.key})
+
+
+def test_an_example_pending_without_a_test_is_no_problem_while_the_frozen_list_holds_it() -> None:
+    assert examples.check_tests([SENTENCE], {}, (), (WAITING,), FROZEN) == []
+
+
+def test_a_pending_example_the_frozen_list_does_not_hold_is_a_problem_the_list_never_grows() -> (
+    None
+):
+    assert examples.check_tests([SENTENCE], {}, (), (WAITING,), frozenset()) == [
+        (
+            f"{SENTENCE.key}: pending, but not in the list US-4730/L1 froze: an example of the "
+            "core receives its test, the list never grows"
+        )
+    ]
+
+
+def test_a_pending_example_that_has_its_test_now_is_a_problem() -> None:
+    assert examples.check_tests(
+        [SENTENCE], {SENTENCE.key: ["test_value.py"]}, (), (WAITING,), FROZEN
+    ) == [f"{SENTENCE.key}: cited by test_value.py: take it out of the pending list"]
+
+
+def test_a_pending_example_also_out_of_the_harness_is_a_problem() -> None:
+    assert examples.check_tests([SENTENCE], {}, (OUT,), (WAITING,), FROZEN) == [
+        f"{SENTENCE.key}: pending, and declared out of the harness"
+    ]
+
+
+def test_a_pending_example_gone_from_the_document_or_pending_twice_is_a_problem() -> None:
+    gone = examples.Pending("WF-PTF-0020-A#000000000000", "computed in SQL alone", "US-4730/L2")
+    frozen = FROZEN | {gone.key}
+    assert examples.check_tests([SENTENCE], {}, (), (WAITING, WAITING, gone), frozen) == [
+        f"{SENTENCE.key}: pending twice",
+        f"{gone.key}: pending, but no sentence of the document any more",
+    ]
+
+
+def test_the_pending_list_is_within_the_frozen_one_and_each_entry_names_us_4730_l2() -> None:
+    # The list « en attente » of US-4730/L1: the calculations of the core that L2 extracts pure.
+    keys = [each.key for each in examples.PENDING]
+    assert set(keys) <= examples.FROZEN_PENDING
+    assert len(keys) == len(set(keys))
+    for each in examples.PENDING:
+        assert each.lot == "US-4730/L2", each.key
+        assert each.reason, each.key
+    assert not set(keys) & {each.key for each in examples.OUT_OF_HARNESS}
+
+
+def test_the_frozen_list_holds_at_most_the_pending_examples_the_lot_left_and_only_shrinks() -> None:
+    # Adding a key to PENDING and to FROZEN_PENDING at once is no way round the freeze: the size
+    # of the frozen list is pinned at the value US-4730/L1 reached.
+    assert len(examples.FROZEN_PENDING) <= 33

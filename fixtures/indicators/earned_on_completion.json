@@ -1,0 +1,9 @@
+{
+  "summary": "Une tâche budgétée à 1 000 terminée le 12 juin contribue à la valeur acquise dès ce jour, non à la revue suivante : 0 la veille, 1 000 le 12 (WF-IND-0030).",
+  "examples": ["WF-IND-0030-A#c3aebc79b97d"],
+  "completed_on": "2026-06-12",
+  "budgeted_amount": "1000.00",
+  "eve": "2026-06-11",
+  "earned_on_the_eve": "0.00",
+  "earned_on_completion": "1000.00"
+}

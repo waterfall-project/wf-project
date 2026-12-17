@@ -267,6 +267,23 @@ def _less(read: CountedTotals, base: CountedTotals) -> CountedTotals:
     )
 
 
+def compared_totals[K](
+    union: Union[K], sides: tuple[Collection[K], Collection[K]]
+) -> tuple[CountedTotals, CountedTotals, CountedTotals]:
+    """Give the totals of the revision read and of the base, and their gap.
+
+    ``sides`` the nodes of each structure, the base one first: the nodes counted are those the
+    comparison retains of them, as ``compare_united`` counts them (``_retained``, no subtree). Pure,
+    the tasks counted: a removed node in the base alone, an added one in the revision read alone,
+    the gap the revision read less the base (WF-IHM-0160). The numeric examples of the totals of a
+    comparison replay it (US-4730).
+    """
+    counted = _retained(union, sides, None)
+    read = _summed(union, counted, base=False, tasks=True)
+    base_totals = _summed(union, counted, base=True, tasks=True)
+    return read, base_totals, _less(read, base_totals)
+
+
 def _ordered[K](union: Union[K], held: set[K], *, ancestors: bool) -> list[K]:
     """Give the nodes returned in the order of the union: those held, and their ancestors."""
     returned = set(held)
@@ -699,10 +716,10 @@ def compare_united[K](
     every = ({each.node_id for each in base}, {each.node_id for each in compared})
     counted = _retained(union, every, None)
     held = _marked(union, counted, differences)
-    base_totals = _summed(union, counted, base=True, tasks=True)
+    _, base_totals, totals_delta = compared_totals(union, every)
     return UnitedComparison(
         tuple(union.placed(each) for each in _ordered(union, held, ancestors=True)),
         _amount_deltas(session, project_id, reads, _counted(union, held)),
         base_totals,
-        _less(_summed(union, counted, base=False, tasks=True), base_totals),
+        totals_delta,
     )

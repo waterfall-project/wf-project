@@ -25,6 +25,9 @@ from waterfall.core.planning.cell_reading import (
     read_decimal as read_decimal,
 )
 from waterfall.core.planning.cell_reading import (
+    read_duration as read_duration,
+)
+from waterfall.core.planning.cell_reading import (
     read_integer as read_integer,
 )
 
@@ -443,6 +446,7 @@ __all__ = [
     "outside_bases",
     "read_decimal",
     "read_defaults",
+    "read_duration",
     "read_integer",
     "read_structure",
     "record_of",

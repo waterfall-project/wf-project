@@ -1314,7 +1314,7 @@ EP-40 et EP-39.
 
 ## US-4730 — Aucun exemple chiffré sans test, et une constante changée fait échouer un exemple
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-QUA-0020-A`
 - **opérations** : aucune
 - **issue** : #6371

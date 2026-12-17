@@ -1,0 +1,9 @@
+{
+  "summary": "Un projet de deux tâches, budgétées à 600 et 400 et terminées chacune à la date de fin que la référence leur prévoit, le 12 février 2027 pour la dernière : à cette date, la valeur acquise égale la valeur planifiée, et l'indice de délai affiche 1 (WF-IND-0080).",
+  "examples": ["WF-IND-0080-A#5854f69feeaf"],
+  "tasks": [
+    {"start": "2027-02-01", "finish": "2027-02-05", "budgeted_amount": "600.00"},
+    {"start": "2027-02-08", "finish": "2027-02-12", "budgeted_amount": "400.00"}
+  ],
+  "schedule_index": "1"
+}

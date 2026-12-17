@@ -1,0 +1,21 @@
+{
+  "summary": "Un jalon prévu au 30 juin par trois revues successives trace une horizontale ; un jalon repoussé d'un mois à chacune de trois revues mensuelles, une droite de pente 1 : un mois de prévision par mois de revue (WF-IND-0090).",
+  "examples": ["WF-IND-0090-A#eee08fe6b818", "WF-IND-0090-A#e71e7076f679"],
+  "computed_at": "2027-06-05T09:00:00Z",
+  "finish": "2027-06-30",
+  "horizontal": {
+    "reviews": [
+      {"marked_at": "2027-03-31T09:00:00Z", "forecast_date": "2027-06-30"},
+      {"marked_at": "2027-04-30T09:00:00Z", "forecast_date": "2027-06-30"},
+      {"marked_at": "2027-05-31T09:00:00Z", "forecast_date": "2027-06-30"}
+    ]
+  },
+  "pushed_back": {
+    "slope": 1,
+    "reviews": [
+      {"marked_at": "2027-03-15T09:00:00Z", "forecast_date": "2027-06-15"},
+      {"marked_at": "2027-04-15T09:00:00Z", "forecast_date": "2027-07-15"},
+      {"marked_at": "2027-05-15T09:00:00Z", "forecast_date": "2027-08-15"}
+    ]
+  }
+}

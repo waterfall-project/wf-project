@@ -1,0 +1,13 @@
+{
+  "summary": "Une offre v2 de 1 000, désignée par erreur le 2 décembre 2026, que l'offre v3 de 1 200, marquée le 1er décembre à 18 h, remplace avant tout coût réel : la désignation de v3 corrige celle de v2, qui ne compte pas parmi les références du projet, et la courbe du budget est celle de v3 seule, sans marche (WF-IND-0100).",
+  "examples": ["WF-IND-0100-A#c0554918c80b"],
+  "day": "2027-03-10",
+  "v2": {"marked_at": "2026-12-01T09:00:00Z", "designated_at": "2026-12-02T09:00:00Z", "amount": "1000.00"},
+  "v3": {"marked_at": "2026-12-01T18:00:00Z", "designated_at": "2026-12-02T10:00:00Z", "amount": "1200.00"},
+  "task": {"start": "2027-01-04", "finish": "2027-01-29"},
+  "reference_budget": [
+    {"date": "2026-12-31", "amount": "0.00"},
+    {"date": "2027-01-31", "amount": "1200.00"}
+  ],
+  "steps": []
+}
