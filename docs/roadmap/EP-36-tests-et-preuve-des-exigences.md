@@ -1391,7 +1391,7 @@ nomme, et elle devient un constat.
 
 ## US-4750 — Les gardes `NO_VOLUME_IN_SERVICE` disent ce que le service sert aujourd'hui
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — parcours du front
 - **opérations** : aucune en propre
 - **issue** : #6368

@@ -1687,8 +1687,8 @@ date is named by a counter, not by `crypto.randomUUID()`, which a page served ov
 localhost does not provide (#2818). The screen no longer carries `MockupNotice`: the grid, the
 indicators and the Kanban are the service's. The whole of `e2e/remaining.spec.ts` carries `@shared`
 (the grid and the Kanban); the path that writes plays on a project the run creates (`seedPlanning`,
-`bringInProgress`, #2193), and those that read the volume witness stay guarded by `inService`
-until **EP-13**. The Kanban of task starts, FBS-4.5.3, is a leaf of the
+`bringInProgress`, #2193), and those that read the witness play there too from US-4750 (#6368),
+the grid of the service rendering the started tasks alone. The Kanban of task starts, FBS-4.5.3, is a leaf of the
 function, `…/revisions/[r]/kanban`, where the header of the grid leads: all the non-started tasks,
 the started and the completed ones with their date, as `listStartableTasks` renders them, each a
 card, a non-started milestone whose predecessors are completed flagged to be completed
@@ -5353,15 +5353,6 @@ The consolidated list of what a path does not replay against the service yet is 
 skipped by `inService` (`test.skip(inService, …)`) when tagged, or stays untagged, each entry naming
 the epic that lifts it; that epic removes the guard and its entry:
 
-- `revisions.spec.ts` — the volume (5,999 nodes) alone (`NO_VOLUME_IN_SERVICE`): the volume project
-  exists in the fake back only, until the volumes of EP-13 (#2696); **EP-13** removes the guard. The
-  current revision and its parts, the comparison and « Écarts seulement » play against the service
-  from US-1570/L2 (#2385), whose loader gives the witness its tasks and lines (the service serves
-  `compareRevisions` and `getRateUpdateProposal`); the comparison there is of the whole structure of
-  PRJ-001, 5,966 nodes against the service, where the fake back renders the window of its example.
-  The screen of a current revision reads the rate proposal as any read (`readOrFail`), no longer by
-  `readUnlessRefused`: the service serves `getRateUpdateProposal` (#2173). The history plays against
-  the service from US-0960, with the revisions 100 and 101 of the witness marked from US-0970.
 - `revision-cycle.spec.ts` — the commands of the revision 102 of PRJ-001 and the opening unavailable
   (`NOT_REPLAYED_IN_SERVICE`): the account of the run is not enrolled as project manager of the
   projects of the witness, by decision (#2193, option A) which no epic reverses, so the service
@@ -5414,9 +5405,9 @@ the epic that lifts it; that epic removes the guard and its entry:
   `@shared`; those that read the witness of PRJ-001 In progress play there from US-1570/L3 (the main
   structure read only, `structure.spec.ts`; the computed amounts and the dates of the summaries,
   `computed.spec.ts`; the grid, its indicators by lot, its filter, its sort, its columns and its
-  keyboard; the four paths of the workload plan). Do not play, for lack of what the service serves:
-  the volume of 5,999 nodes and its marks, which the fake back alone holds until the volumes of
-  **EP-13** (#2696) : the opening and the scroll of the grid, its low and narrow windows, its
+  keyboard; the four paths of the workload plan). Do not play, for lack of a tag:
+  the volume of 5,999 nodes and its marks, which these paths read against the fake back alone,
+  though the witness loaded in the service holds them (#6646): the opening and the scroll of the grid, its low and narrow windows, its
   folding by level, and the scroll of the keyboard to the six thousandth row (`grid.spec.ts`,
   `keyboard.spec.ts`). The untagged paths of the remaining to commit of
   PRJ-001 do not replay, the account of the run being no contributor of PRJ-001 (#2193), and their
@@ -5443,18 +5434,19 @@ the epic that lifts it; that epic removes the guard and its entry:
 - `remaining.spec.ts` — the remaining-to-commit grid and the Kanban (US-1640): the whole file carries
   `@shared`. The path that writes — a task started and a milestone completed on the Kanban, the lines
   of the started task in the grid, the tasks not started on demand — plays against the service on a
-  project the run creates (`seedPlanning`, `bringInProgress`, #2193). Those that read the volume
-  witness (a thousand tasks, `NO_VOLUME_IN_SERVICE`, lifted by **EP-13**), the risk coverage it
-  reads included, stay guarded by `inService`; the gestures on the Kanban of
+  project the run creates (`seedPlanning`, `bringInProgress`, #2193). Those that read the witness —
+  the grid, the risk coverage, the Kanban of a thousand tasks, the command bar — play on both sides
+  from US-4750, the service serving what they read (survey of #6368): against it, the grid renders
+  the started tasks alone, its total is that of its answer (`WITNESS_TOTALS`), and the amount of
+  the remaining to commit is affirmed against the fake back alone, the service answering 200 € under
+  the example (#6645), to return to with it; the gestures on the Kanban of
   the fake back, which keeps nothing, and the « Sub-project » submenu (`FAKE_BACK_KEEPS_NOTHING`) play
   against the fake back alone, their equivalent against the service being the path that writes.
 - `header-views.spec.ts` — the command bar of the header and its links to the views, on the estimate
-  and on the remaining to commit of the revision (US-4320): its paths are skipped against the service
-  by `inService` (`NO_VOLUME_IN_SERVICE`), because the remaining to commit of the witness, with its
-  four views, exists only in the fake back. The `@shared` tag is taken off them for that reason
-  (US-4320b): a skipped path has no seconds, and the durations of the service would never know the
-  file. **EP-36** lifts the guard (#6084); whoever lifts it puts the tag back, then runs
-  `make e2e-durations`.
+  and on the remaining to commit of the revision (US-4320): no entry. Its paths carry `@shared` and
+  play on both sides from US-4750 (#6084), the witness loaded in the service holding the remaining
+  to commit of PRJ-001 and its four views (survey of #6368); their duration is in
+  `tools/e2e-service-durations.json`.
 - `timelines.spec.ts` — the frieze and the focus (WF-IHM-0100-A) play against the service from
   US-1570/L3: the lines of the witness give their role calendars to the tasks (#2594). Three paths
   that write to the witness of PRJ-001, whose account of the run is no contributor (#2193), stay
@@ -6575,10 +6567,12 @@ refuses, hence this section.
 the guard and the entry above:
 
 - **EP-11** — the opening, from `/`, of the portfolio of `navigation.spec.ts`.
-- **EP-13** — the volumes: the project of 5,999 nodes and its marks (`NO_VOLUME_IN_SERVICE` of
-  `revisions.spec.ts` and of `remaining.spec.ts`, the opening and the scroll of the grid, its windows
-  and its folding, the keyboard to the six thousandth row), the three hundred projects and the
-  eighteen thousand cost lines of §4.6.2, and the status screen of the system.
+- **To read again against the service (#6646)** — the volume of 5,999 nodes and its marks of
+  `grid.spec.ts` and of `keyboard.spec.ts` (the opening and the scroll of the grid, its windows and
+  its folding, the keyboard to the six thousandth row): EP-13 was delivered without tagging them,
+  and the witness loaded in the service holds the structure of six thousand rows (survey of #6368).
+  The three hundred projects and the eighteen thousand cost lines of §4.6.2 are read in the paths of
+  `make e2e-reference`.
 - **No epic reverses them** — the paths that write PRJ-001, whose account of the run is no
   contributor (#2193): their twins play the service on a project of the run (`FAKE_BACK_ONLY`,
   `FAKE_BACK_KEEPS_NOTHING`, `NOT_REPLAYED_IN_SERVICE`, `WITNESS_KEPT`), those that enter or paste in

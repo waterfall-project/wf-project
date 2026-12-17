@@ -24,19 +24,24 @@ import { scrollToPosition, withinBox } from "./scroll";
 import { isServerAction } from "./server-action";
 
 // Every path is tagged `@shared` (EP-09, US-1640): it plays against the fake back, and against the
-// service when the service serves what it reads. The paths below that read the witness's own
-// structure — the volumes of §4.6.2, which only the fake back holds (`NO_VOLUME_IN_SERVICE`,
-// EP-13) — stay guarded by `inService`; a short path, not guarded, reads the cards of the
-// indicators and the link to the workload on a project the run creates; the paths that write play
-// against the service on a project the run creates (`seedPlanning`, `bringInProgress`, #2193), the
-// last of the file. The fake back serves the first example of each read, whatever it asks: the
-// structure of the volumes of §4.6.2 for the nodes — its lines show here whatever `progress` asks,
-// where the service renders the lines of the tasks started alone; the page tests prove what the
-// screen asks —, the indicators of the remaining to commit of the witness, and its Kanban on 3 June
-// 2026. The journey reads the structure by marks the generator writes
-// (`test_the_marks_the_journeys_read`): row 3, a task completed; row 22, started.
-const NO_VOLUME_IN_SERVICE =
-  "the structure of volumes of §4.6.2, its risk coverage and its Kanban count exist only in the fake back (EP-13)";
+// service when the service serves what it reads. The paths that read the witness play on both: the
+// service loads its structure of §4.6.2, its risk coverage and its Kanban (US-4750, surveyed in
+// #6368); a short path reads the cards of the indicators and the link to the workload on a project
+// the run creates; the paths that write play against the service on a project the run creates
+// (`seedPlanning`, `bringInProgress`, #2193), the last of the file. The fake back serves the first
+// example of each read, whatever it asks: the structure of the volumes of §4.6.2 for the nodes —
+// its lines show here whatever `progress` asks, where the service renders the lines of the tasks
+// started alone, completed ones not read (`WITNESS_TOTALS`); the page tests prove what the screen
+// asks —, the indicators of the remaining to commit of the witness, and its Kanban on 3 June 2026.
+// The journey reads the structure by marks the generator writes
+// (`test_the_marks_the_journeys_read`).
+// The total of the grid under sub-project 801: the service renders the started tasks alone, and
+// answers none of them there, the two lines of task 9 (survey of #6368); the fake back its whole.
+const WITNESS_TOTALS = inService
+  ? /^Total — aucune tâche, 2 lignes$/
+  : /^Total — 1\s000 tâches, 5\s000 lignes$/;
+// The first row of the grid in service: row 1 is the total, row 9 the first task started (#6368).
+const FIRST_STARTED_ROW = 2;
 const FAKE_BACK_KEEPS_NOTHING =
   "the fake back keeps nothing of what a gesture writes; the path of the run below plays it against the service";
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
@@ -80,14 +85,13 @@ async function expectCards(column: Locator, count: number, first: readonly RegEx
 async function expectWholeGridIn(page: Page, size: { width: number; height: number }) {
   await page.setViewportSize(size);
   await openHydrated(page, `${IN_REVISION}/remaining?subproject_id=${SUBPROJECT}`);
-  // The fake back's example of the indicators gives both deviations (`delta_to_reference`,
-  // `delta_to_previous_revision`): the card shows them, as the real indicators do.
+  // Both sides give the two deviations (`delta_to_reference`, `delta_to_previous_revision`).
   const indicators = page.getByRole("region", { name: "Indicateurs du reste à engager" });
   await expect(indicators).toContainText(/Marge sur le budget de référence/);
   await expect(indicators).toContainText(/Écart à la revue précédente/);
   const grid = page.getByRole("treegrid", { name: "Grille de reste à engager" });
   const header = grid.getByRole("columnheader", { name: "Libellé", exact: true });
-  const totals = grid.getByRole("gridcell", { name: /^Total — 1\s000 tâches, 5\s000 lignes$/ });
+  const totals = grid.getByRole("gridcell", { name: WITNESS_TOTALS });
   await expect(header).toBeVisible();
   await expect(totals).toBeVisible();
   expect(page.viewportSize()).toEqual(size);
@@ -106,7 +110,6 @@ async function expectWholeGridIn(page: Page, size: { width: number; height: numb
 test("keeps the whole grid of the remaining to commit in a window of 1366 × 768 under the cards of the deviations to the reference and to the previous review @shared [WF-CMP-0010-A]", async ({
   page,
 }) => {
-  test.skip(inService, NO_VOLUME_IN_SERVICE);
   test.slow();
   await expectWholeGridIn(page, { width: 1366, height: 768 });
 });
@@ -114,7 +117,6 @@ test("keeps the whole grid of the remaining to commit in a window of 1366 × 768
 test("keeps the whole grid of the remaining to commit in the window of 1280 × 720 of the browser of the tests under the same cards @shared", async ({
   page,
 }) => {
-  test.skip(inService, NO_VOLUME_IN_SERVICE);
   test.slow();
   await expectWholeGridIn(page, { width: 1280, height: 720 });
 });
@@ -123,7 +125,6 @@ for (const width of [360, 900, 1000, 1100, 1280]) {
   test(`lays the commands of the remaining to commit out whole, beside the title on one row or under it, in a window of ${String(width)} points @shared`, async ({
     page,
   }) => {
-    test.skip(inService, NO_VOLUME_IN_SERVICE);
     await page.setViewportSize({ width, height: 800 });
     await openHydrated(page, `${IN_REVISION}/remaining?subproject_id=${SUBPROJECT}`);
     const commands = page.locator('[data-slot="screen-commands"]').first();
@@ -156,7 +157,6 @@ for (const width of [360, 900, 1000, 1100, 1280]) {
 test("reads the remaining to commit of a revision: its indicators, its grid, the tasks not started on demand, and the Kanban of the three states without any percentage to enter @shared [WF-RAE-0030-A]", async ({
   page,
 }) => {
-  test.skip(inService, NO_VOLUME_IN_SERVICE);
   // Three bounds of a screen of grid (`WORKING`): more than the thirty seconds of a test.
   test.slow();
   // The Kanban, a screen of its own reached by a click, compiled first (`e2e/compile.ts`).
@@ -167,9 +167,15 @@ test("reads the remaining to commit of a revision: its indicators, its grid, the
   );
 
   // The indicators in cards, dated, each figure as the server gives it, the coverage of the risks
-  // in a card of its own.
+  // in a card of its own. The service answers 200 € under the example of 3 June 2026 (#6645), to
+  // return to with #6645. Its amount is computed the day of the run, so that the path asks for a
+  // positive one, never its value: it fails on a remaining at 0,00 €.
   const indicators = page.getByRole("region", { name: "Indicateurs du reste à engager" });
-  await expect(indicators).toContainText(/Reste à engager\s*69\s226\s836,25\s€/);
+  await expect(indicators).toContainText(
+    inService
+      ? /Reste à engager\s*(?:\d\s?)*[1-9](?:\s?\d)*,\d\d\s€/
+      : /Reste à engager\s*69\s226\s836,25\s€/,
+  );
   await expect(indicators).toContainText("Calculé le");
   await expect(page.getByRole("region", { name: "Couverture des risques" })).toHaveText(
     /Réserve pour risques\s*850\s060,00\s€\s*Provisions restantes\s*500\s000,00\s€\s*Coût des risques survenus\s*200,00\s€\s*réestimé\s*Réestimé des risques survenus \(information\)\s*200,00\s€\s*Écart de couverture\s*349\s860,00\s€/,
@@ -197,23 +203,25 @@ test("reads the remaining to commit of a revision: its indicators, its grid, the
   ]) {
     await expect(grid.getByRole("columnheader", { name, exact: true })).toBeVisible();
   }
-  const totals = grid.getByRole("gridcell", { name: /^Total — 1\s000 tâches, 5\s000 lignes$/ });
+  const totals = grid.getByRole("gridcell", { name: WITNESS_TOTALS });
   expect(await withinBox(grid, totals)).toBe(true);
-  await expect(
-    grid.getByRole("row", { name: /^2 .*Études de détail/ }).getByRole("img", {
-      name: "Terminée",
-    }),
-  ).toBeVisible();
+  // The service reads the tasks started alone (`WITNESS_TOTALS`): no completed task, so that row 2
+  // is not rendered, and row 9 in view.
+  const done = grid.getByRole("row", { name: /^2 .*Études de détail/ });
+  await (inService
+    ? expect(done).toHaveCount(0)
+    : expect(done.getByRole("img", { name: "Terminée" })).toHaveCount(1));
   // Row 9 may be past the rows in view under the indicators: scrolled to, so that it is checked in
   // the window whatever the height of the grid, never in the margin the grid renders around it.
-  const review = await scrollToPosition(grid, 9);
+  const review = await scrollToPosition(grid, inService ? FIRST_STARTED_ROW : 9);
   await expect(review).toHaveAccessibleName(/^9 .*Câblage des armoires/);
   await expect(review.getByRole("img", { name: "Démarrée" })).toBeVisible();
-  // The revision in progress may be re-estimated: undo and redo are placed, not wired yet.
-  await expect(page.getByRole("button", { name: "Annuler" })).toHaveAttribute(
-    "aria-disabled",
-    "true",
-  );
+  // The revision in progress may be re-estimated: undo and redo are placed, not wired yet. The
+  // account of the run reads PRJ-001 alone in the service (#2193): no undo there.
+  const undo = page.getByRole("button", { name: "Annuler" });
+  await (inService
+    ? expect(undo).toHaveCount(0)
+    : expect(undo).toHaveAttribute("aria-disabled", "true"));
 
   // The tasks not started, on demand, a filter of the bar of the grid (US-4320): the address asks
   // the server for them, the context kept, and the filter shows it pressed. The address changes
@@ -252,7 +260,10 @@ test("reads the remaining to commit of a revision: its indicators, its grid, the
     /^9\s*Câblage des armoires\s*Fin le 30\/06\/2026$/,
     /^311\s*Revue 1\.2\.11\s*Fin le 10\/06\/2026$/,
   ]);
-  await expect(started.getByRole("img", { name: "Fin dépassée" })).toHaveCount(1);
+  // A finish is overdue against the date of the calculation: that of the example, 3 June 2026, for
+  // the fake back; that of the schedule of the witness for the service, which flags none (#6645):
+  // to return to with #6645.
+  await expect(started.getByRole("img", { name: "Fin dépassée" })).toHaveCount(inService ? 0 : 1);
   // The tasks completed, each with the date it was, which the Kanban reopens (#425).
   const completed = page.getByRole("region", { name: "Terminées" });
   await expectCards(completed, 27, [
