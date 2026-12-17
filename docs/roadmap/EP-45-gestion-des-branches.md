@@ -386,6 +386,40 @@ une copie du projet ; la part des clés étrangères ne justifie aucune correcti
 que la base partagée ne rapporte rien hors de ce cas, elle se construit quand même : c'est elle qui
 rend l'élagage d'un devis propre à actualiser possible sans rien perdre de sa mise à jour.
 
+Le rapport d'avant, `docs/measures/branches/before.json` (`make measure-core ONLY=branches RUNS=3`,
+trois passages, médianes, le pire entre parenthèses), donne ces quatre chiffres, PRJ-001 puis le
+projet à vingt risques, les lignes comptées chacune une fois (`rows_written`) : l'ouverture après un
+marquage écrit 65 080 lignes en 8,1 s (22,4 s), puis 13 460 lignes en 6,1 s (6,1 s) ; après la
+fusion d'un avenant, 91 107 lignes en 24 s (30 s), puis 533 357 lignes en 226 s (226 s) ; une
+recomposition prend 11,7 s (11,7 s), puis 14,8 s (15,1 s). Les clés étrangères font, de la durée de
+l'ouverture décomposée, sur PRJ-001 69 % après un marquage (12,3 s sur 17,7 s) et 69 % après un
+avenant (16,9 s sur 24,4 s), sur le projet à vingt risques 73 % après un marquage (4,6 s sur 6,3 s)
+et 81 % après un avenant (185 s sur 227 s).
+
+Les deux ouvertures après un marquage ne sont pas homologues : sur PRJ-001, le marquage élague un
+devis propre sur trois, un autre est consommé, et le troisième reste entier, que l'ouverture copie
+avec sa base (26 011 lignes de bases, 13 028 de devis propres) ; sur le projet à vingt risques, les
+vingt sont élagués. Chaque marquage et chaque ouverture du rapport disent leurs devis propres
+élagués, entiers et consommés (`own_estimates_pruned`, `own_estimates_whole`,
+`own_estimates_consumed`), et une note quand certains restent entiers.
+
+Ces chiffres se lisent en ordre de grandeur. La mesure chronomètre, et décompose, sur le chemin du
+service : chaque opération dans la transaction seule, sans autre point de sauvegarde que ceux du
+service ; les lignes écrites se comptent dans une passe à part, non chronométrée, où chaque étape se
+joue dans un point de sauvegarde. Trois prises diffèrent du simple au triple sur les mêmes
+opérations : l'ouverture après un avenant du projet à vingt risques prend 178 s (pire 229 s) à la
+première (commit `702f6a945`, sans point de sauvegarde), 65 s à la deuxième (`487e62b53`, chaque
+étape chronométrée dans un point de sauvegarde), 226 s à celle-ci (sans point de sauvegarde) ; la
+recomposition, 15,0 s, 4,5 s et 14,8 s. L'écart ne tient pas au point de sauvegarde : sur la
+plateforme de cette prise, l'ouverture après un avenant jouée deux fois en alternance avec et sans
+lui prend 154 s et 156 s avec, 154 s et 154 s sans, sur le projet à vingt risques, et de 24 s à
+29 s dans les deux cas sur PRJ-001. Il varie avec l'état de la plateforme — sur la même, 226 s
+pendant la mesure puis 154 s une heure plus tard, l'autovacuum passé sur les écritures annulées des
+passages —, mais reste inexpliqué ; il se concentre sur la clé étrangère d'un nœud vers son parent (`fk_node_project_id_node`), dans
+l'ouverture décomposée après un avenant : 64 s, 5,5 s puis 110 s sur le projet à vingt risques,
+0,9 s, 9,2 s puis 9,2 s sur PRJ-001. La part des clés étrangères va ainsi de 27 % à 81 % selon la
+prise : elle se lit sur plusieurs prises avant de décider du modèle.
+
 ### Tables et migrations
 
 Les tables révisées restent partitionnées par projet. Aucune table nouvelle.
@@ -644,7 +678,7 @@ disent (décision de l'auteur du 2026-12-16) :
 
 ## US-4870 — Les branches sont mesurées, en volume et en durée, avant de trancher leur modèle
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — un outil de mesure ; les relevés sont sans objectif nouveau (WF-QUA-0060
   reste tenue par son tableau)
 - **opérations** : `createRevision`, `markRevision`, `recomposeCostStructure`,
