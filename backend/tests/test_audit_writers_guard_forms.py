@@ -106,6 +106,13 @@ def test_an_action_typed_literal_by_a_positional_only_parameter_is_resolved() ->
 @pytest.mark.story("US-4780")
 def test_private_functions_that_call_each_other_or_themselves_end_the_calculation() -> None:
     # A cycle of private functions, and a private one that calls itself, must not loop (#5109).
+    # Only the cases that write nothing in the loop hold the ``name not in seen`` guard: with a
+    # write in the loop, ``writes`` answers ``True`` before any recursion. ``record_cycle`` writes
+    # in ``_w``, called after the cycle ``_a`` <-> ``_b``: ``_a`` precedes ``_w`` in the sorted
+    # order of the callees, so the walk meets ``_a`` again before it reaches the write and the
+    # guard stops it (were ``_w`` first, ``writes`` would answer ``True`` with no recursion);
+    # ``record_none`` (a cycle) and ``_loop`` (a self call) write nothing.
+    # ``record_self`` writes itself, and does not try the guard.
     source = (
         "def record_cycle(session):\n"
         "    _a(session)\n"
@@ -118,6 +125,8 @@ def test_private_functions_that_call_each_other_or_themselves_end_the_calculatio
         "    _b(session)\n"
         "def _b(session):\n"
         "    _a(session)\n"
+        "    _w(session)\n"
+        "def _w(session):\n"
         "    session.add(1)\n"
         "def _own(session):\n"
         "    _own(session)\n"

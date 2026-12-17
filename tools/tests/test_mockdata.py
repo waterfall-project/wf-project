@@ -801,16 +801,13 @@ def test_the_missing_rates_are_those_the_estimate_indicators_name() -> None:
 
 
 @pytest.mark.story("US-4830")
-def test_two_runs_write_the_same_bytes(
-    universe_computed: tuple[dict[str, Any], dict[str, Any]],
-    forget_generation: Callable[[], None],
-) -> None:
+def test_two_runs_write_the_same_bytes(forget_generation: Callable[[], None]) -> None:
     # What is compared is how the examples are assembled, not the whole computation: a run reads
     # again what an earlier one of the process left in its caches (`functools.cache`) — the dated
     # structure and its readings, the drawn invoices, the witness and the rates of the portfolio:
     # `mockdating._schedule`, `mockcore._core`, `mockindicators._read`, `mockcosts.drawn`,
     # `mockportfolio._witness`, `mockportfoliotime._rates`. Clearing them would cost some thirty
-    # seconds a run, for little (#653). The two runs compare here are two assemblies of the entry
+    # seconds a run, for little (#653). The two runs compared here are two assemblies of the entry
     # points of the generation: each assembles anew, the memo of the session emptied between them
     # (US-4830), so that the comparison says something of the assembly and not of the memo alone.
     forget_generation()
@@ -818,11 +815,12 @@ def test_two_runs_write_the_same_bytes(
     forget_generation()
     second = {name: mockdata.render(example) for name, example in mockvolumes.volumes().items()}
     assert first == second
-    # The named examples too, assembled anew against those the session shares.
-    _, named = universe_computed
+    # The named examples too: two fresh assemblies, the memo of the session emptied before each.
+    forget_generation()
+    named = {name: mockdata.render(example) for name, example in mockdata.named().items()}
     forget_generation()
     anew = {name: mockdata.render(example) for name, example in mockdata.named().items()}
-    assert anew == {name: mockdata.render(example) for name, example in named.items()}
+    assert anew == named
 
 
 def test_an_example_is_written_one_line_per_item() -> None:
@@ -847,7 +845,6 @@ def test_an_object_below_the_value_that_holds_a_long_list_is_laid_out_too() -> N
     assert f'    "levels": {{"items":{json.dumps(short, separators=(",", ":"))}}}' in lines
 
 
-@pytest.mark.usefixtures("computed_once")
 def test_the_written_volumes_and_readings_check_up_to_date(tmp_path: Path) -> None:
     assert mockdata.main([], tmp_path) == 0
     volume = tmp_path / mockdata.VOLUME
@@ -857,7 +854,6 @@ def test_the_written_volumes_and_readings_check_up_to_date(tmp_path: Path) -> No
     assert mockdata.main(["--check"], tmp_path) == 0
 
 
-@pytest.mark.usefixtures("computed_once")
 def test_an_outdated_missing_or_left_over_volume_fails_the_check(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -881,7 +877,6 @@ def test_an_outdated_missing_or_left_over_volume_fails_the_check(
     assert "run make mock-data" in capsys.readouterr().err
 
 
-@pytest.mark.usefixtures("computed_once")
 def test_any_entry_left_over_or_unreadable_fails_the_check(tmp_path: Path) -> None:
     mockdata.write(tmp_path)
     volume = tmp_path / mockdata.VOLUME
@@ -898,7 +893,6 @@ def test_any_entry_left_over_or_unreadable_fails_the_check(tmp_path: Path) -> No
     ]
 
 
-@pytest.mark.usefixtures("computed_once")
 def test_writing_removes_a_file_the_generator_no_longer_makes(tmp_path: Path) -> None:
     volume = tmp_path / mockdata.VOLUME
     volume.mkdir()
@@ -916,7 +910,6 @@ def test_writing_removes_a_file_the_generator_no_longer_makes(tmp_path: Path) ->
     ]
 
 
-@pytest.mark.usefixtures("computed_once")
 def test_a_directory_left_over_is_not_sent_to_make_mock_data(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -928,7 +921,6 @@ def test_a_directory_left_over_is_not_sent_to_make_mock_data(
     assert "run make mock-data" not in err
 
 
-@pytest.mark.usefixtures("computed_once")
 def test_the_examples_are_written_with_plain_line_ends_whatever_was_there(tmp_path: Path) -> None:
     volume = tmp_path / mockdata.VOLUME
     volume.mkdir()
