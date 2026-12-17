@@ -555,6 +555,9 @@ describe("the screen of the actual costs", () => {
     const journal = page.indexOf("Journal of the imports");
     expect(totals).toBeGreaterThan(-1);
     expect(journal).toBeGreaterThan(totals);
+    const grid = page.indexOf('data-slot="grid-card"');
+    expect(grid).toBeGreaterThan(-1);
+    expect(grid).toBeGreaterThan(journal);
     expect(page).not.toContain("<aside");
   });
 
