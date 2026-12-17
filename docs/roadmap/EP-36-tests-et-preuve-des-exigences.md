@@ -1561,7 +1561,7 @@ réserve. #5130 et #5095 touchent le journal d'audit et une migration.
 
 ## US-4790 — Six tests du back disent ce qu'ils comparent, et l'un ne dépend plus de l'heure
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — tests du back
 - **opérations** : aucune en propre
 - **issue** : #6365
