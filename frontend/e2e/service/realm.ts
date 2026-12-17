@@ -493,14 +493,20 @@ export async function frontTokens(browser: Browser, person: Person): Promise<Fro
     });
     await page.goto(`${REALM}/protocol/openid-connect/auth?${query.toString()}`);
     await giveIdentifiers(page, person);
-    // The realm redirects as it answers the identifiers, which `giveIdentifiers` waited for.
+    // The realm redirects as it answers the identifiers, which `giveIdentifiers` waited for — for
+    // a local account. By a provider, `giveIdentifiers` returns on the click: the return comes
+    // after the other realm and its chain of redirects, within the thirty seconds a wait had
+    // before, the Playwright default that the `waitForRequest` of before kept.
     await expect
       .poll(() => returned, {
         message: `the realm led ${person.login} back to the callback of the front`,
-        timeout: CHECKING,
+        timeout: person.provider === undefined ? CHECKING : 30_000,
       })
       .toBeDefined();
-    const code = new URL(returned ?? "").searchParams.get("code") ?? "";
+    if (returned === undefined) {
+      throw new Error(`no return of the realm to the callback of the front for ${person.login}`);
+    }
+    const code = new URL(returned).searchParams.get("code") ?? "";
     const answer = await context.request.post(`${REALM}/protocol/openid-connect/token`, {
       form: {
         grant_type: "authorization_code",

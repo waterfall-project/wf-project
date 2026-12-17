@@ -157,7 +157,7 @@ function rowsOf(widths: readonly number[], room: number, gap: number): number {
 // the title they sit on one row and the title keeps its 24 rem, under it they take the rows their
 // widths need in the width of the header, no more, and the title its 24 rem, or the whole header
 // when the window is narrower (`min(100%,24rem)`).
-for (const width of [360, 900, 1000, 1100, 1280]) {
+for (const width of [360, 480, 600, 840, 900, 1000, 1100, 1280]) {
   test(`lays the commands of the remaining to commit out at their natural width, beside the title on one row with 24 rem left to it, or under it on the rows their widths need, in a window of ${String(width)} points @shared [US-3410]`, async ({
     page,
   }) => {
@@ -178,12 +178,19 @@ for (const width of [360, 900, 1000, 1100, 1280]) {
       // Measured in the same render as the layout, then given back: the container of the header
       // is sized by its parent, so its links keep their state while the bar is out of the flow.
       const kept = slot.getAttribute("style");
-      slot.style.cssText += ";position:absolute;width:max-content;max-width:none;flex-wrap:nowrap;";
-      const natural = items.map((item) => item.getBoundingClientRect().width);
-      if (kept === null) {
-        slot.removeAttribute("style");
-      } else {
-        slot.setAttribute("style", kept);
+      let natural: number[];
+      try {
+        slot.style.setProperty("position", "absolute", "important");
+        slot.style.setProperty("width", "max-content", "important");
+        slot.style.setProperty("max-width", "none", "important");
+        slot.style.setProperty("flex-wrap", "nowrap", "important");
+        natural = items.map((item) => item.getBoundingClientRect().width);
+      } finally {
+        if (kept === null) {
+          slot.removeAttribute("style");
+        } else {
+          slot.setAttribute("style", kept);
+        }
       }
       return {
         widths: laid.map((box) => box.width),
