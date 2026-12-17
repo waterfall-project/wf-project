@@ -1740,8 +1740,8 @@ file gives it, its values as imported (`passthrough.<colonne>`), each column sor
 — the kept columns are those of all the retained lines, in the order the server names them
 (`meta.passthrough_columns`, #414): the same from one page to the next —; and the import log,
 paginated apart (`imports_offset`, `imports_limit`), with its « Rows per page » and its grid key
-(`cost_imports`, `KeptListSize` of `grid/kept-list-size.tsx`, which records the size like a dense
-grid: the log is not a grid). The imports of a project (`imports`) do the same. When the project
+(`cost_imports`: the log is a dense grid, `DenseGrid`, which records its size like any grid, since
+US-4620). The imports of a project (`imports`) do the same. When the project
 lists the exclusion of its lines (`exclude_cost_lines`), the document number of a line is a link
 out of the tabbing, which the grid follows on Enter, to the same address naming the line
 (`line`): its place in the tracked scope shows there (`CostLineScope`), with the command that

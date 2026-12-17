@@ -1753,8 +1753,8 @@ que le fichier lui donne, ses valeurs telles qu'importées (`passthrough.<colonn
 triée par le serveur — les colonnes conservées sont celles de toutes les lignes retenues, dans
 l'ordre où le serveur les nomme (`meta.passthrough_columns`, #414) : les mêmes d'une page à l'autre
 — ; et le journal des imports, paginé à part (`imports_offset`, `imports_limit`), avec son « Lignes
-par page » et sa clé de grille (`cost_imports`, `KeptListSize` de `grid/kept-list-size.tsx`, qui
-enregistre la taille comme une grille dense : le journal n'est pas une grille). Les imports d'un
+par page » et sa clé de grille (`cost_imports` : le journal est une grille dense, `DenseGrid`, qui
+enregistre sa taille comme toute grille, depuis US-4620). Les imports d'un
 projet (`imports`) font de même. Quand le projet liste l'exclusion de ses lignes
 (`exclude_cost_lines`), le numéro de pièce d'une ligne est un lien hors de la tabulation, que la
 grille suit à Entrée, vers la même adresse nommant la ligne (`line`) : sa place dans le périmètre
