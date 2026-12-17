@@ -68,5 +68,5 @@ def test_each_generated_example_is_declared_once_and_by_the_generator(name: str)
     # (WF-QUA-0040-A): one declaration of ``paths.toml`` names the file, and it is the generator's
     # — a second one, or one by another command, would let the check hold a file it does not write.
     path = (mockwitness.FIXTURES / name).relative_to(REPOSITORY).as_posix()
-    declarations = [entry for entry in paths.read().generated if path in entry.paths]
+    declarations = [entry for entry in paths.read().generated if paths.matches(path, entry.paths)]
     assert [entry.by for entry in declarations] == [mockdata.BY]

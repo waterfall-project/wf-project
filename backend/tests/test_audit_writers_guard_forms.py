@@ -108,8 +108,10 @@ def test_private_functions_that_call_each_other_or_themselves_end_the_calculatio
     # A cycle of private functions, and a private one that calls itself, must not loop (#5109).
     # Only the cases that write nothing in the loop hold the ``name not in seen`` guard: with a
     # write in the loop, ``writes`` answers ``True`` before any recursion. ``record_cycle`` writes
-    # in ``_w``, called after the cycle ``_a`` <-> ``_b``, so the walk meets ``_a`` again and the
-    # guard stops it; ``record_none`` (a cycle) and ``_loop`` (a self call) write nothing.
+    # in ``_w``, called after the cycle ``_a`` <-> ``_b``: ``_a`` precedes ``_w`` in the sorted
+    # order of the callees, so the walk meets ``_a`` again before it reaches the write and the
+    # guard stops it (were ``_w`` first, ``writes`` would answer ``True`` with no recursion);
+    # ``record_none`` (a cycle) and ``_loop`` (a self call) write nothing.
     # ``record_self`` writes itself, and does not try the guard.
     source = (
         "def record_cycle(session):\n"

@@ -815,11 +815,12 @@ def test_two_runs_write_the_same_bytes(forget_generation: Callable[[], None]) ->
     forget_generation()
     second = {name: mockdata.render(example) for name, example in mockvolumes.volumes().items()}
     assert first == second
-    # The named examples too, assembled anew against those the session shares.
-    named = mockdata.named()
+    # The named examples too: two fresh assemblies, the memo of the session emptied before each.
+    forget_generation()
+    named = {name: mockdata.render(example) for name, example in mockdata.named().items()}
     forget_generation()
     anew = {name: mockdata.render(example) for name, example in mockdata.named().items()}
-    assert anew == {name: mockdata.render(example) for name, example in named.items()}
+    assert anew == named
 
 
 def test_an_example_is_written_one_line_per_item() -> None:
