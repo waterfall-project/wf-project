@@ -680,6 +680,17 @@ describe("the reading of the help", () => {
     },
   );
 
+  it("says in the help of FBS-4.8.6 the cross of the planned date overdue and the milestone that no review forecasts yet, in each language [WF-IND-0090-A] [US-4690]", () => {
+    for (const [locale, cross, none] of [
+      ["fr", "Date prévue dépassée, jalon non franchi", "Aucune revue ne le prévoit encore"],
+      ["en", "Planned date overdue, milestone not crossed", "No review forecasts it yet"],
+    ] as const) {
+      const text = readFileSync(path.join(process.cwd(), `help/${locale}/FBS-4.8.6.md`), "utf8");
+      expect(text).toContain(cross);
+      expect(text).toContain(none);
+    }
+  });
+
   // The exclusion written under US-0670 in the file of EP-16 (#1439): the screens outside the table
   // of the functions open no help — the account, the avatar, the pages of error and of the session.
   it.each([

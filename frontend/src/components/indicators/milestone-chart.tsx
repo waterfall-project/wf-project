@@ -3,11 +3,18 @@
 /**
  * The tracking of the milestones, the time/time diagram (WF-IND-0090): for each milestone entered
  * in the tracking, the date each marked revision forecast for it, as a function of the date of its
- * marking, and the last point at the current day for the revision under way — a milestone that
- * holds draws a horizontal line, one that slips climbs. The diagonal of equal dates is drawn
- * from the earliest marking the API gives, of any milestone, to the date of calculation; the
- * curve of a milestone stops where the API stops it, at its completion. The chart is offered for
- * export as a PNG image that names its project, its revision and its date (WF-IHM-0130).
+ * marking, and no point at the current day — a milestone that holds draws a horizontal line, one
+ * that slips climbs. The diagonal of equal dates is drawn from the earliest marking the API gives,
+ * of any milestone, to the date of calculation; the curve of a milestone stops where the API
+ * stops it, at its completion.
+ *
+ * Each point is drawn by its kind, which the service says (US-4690): the front compares no date
+ * (WF-ARC-0020). A point `overdue`, the forecast date passed with the milestone not crossed, is a
+ * cross bearing its mention, where the crossing `completion` is a dot: they differ by their shape
+ * and their words, not by their colour alone (WF-IHM-0070). The table says the same on the row of
+ * the point, and says of a milestone that no marked revision forecasts yet — no point — that no
+ * review forecasts it yet. The chart is offered for export as a PNG image that names its project,
+ * its revision and its date (WF-IHM-0130).
  *
  * The forecast is a date of planning, without a time zone: it is placed at midnight in UTC and
  * its axis written in UTC, so that no zone moves it a day (`planningInstant`). ECharts places the
@@ -59,12 +66,17 @@ function earliestMarking(tracking: MilestoneTracking): string | undefined {
   return earliest;
 }
 
+/** A cross, which the symbols of the series — dot, triangle, square, diamond — never are. */
+const OVERDUE_SYMBOL = "path://M-1,-3L1,-3L1,-1L3,-1L3,1L1,1L1,3L-1,3L-1,1L-3,1L-3,-1L-1,-1Z";
+
 /** Render the time/time diagram of the milestones, and the table of its values. */
 export function MilestoneChart({ tracking, provenance }: MilestoneChartProps) {
   const t = useTranslations("projectIndicators.milestones");
   const locale = useLocale();
   const { milestones, context } = tracking;
   const first = earliestMarking(tracking);
+  const completion = (on: string | null) =>
+    on === null ? t("notCompleted") : formatPlanningDate(on, locale);
   const exported = useProvenance(provenance, t("chartTitle"), context.computed_at, t("file"));
 
   const option = useCallback(
@@ -105,16 +117,36 @@ export function MilestoneChart({ tracking, provenance }: MilestoneChartProps) {
           true,
         ),
         series: [
-          ...milestones.map((milestone, index) => ({
-            name: milestone.label,
-            ...curve(
+          ...milestones.map((milestone, index) => {
+            const drawn = curve(
               palette,
               index,
               milestone.points.map(
                 (point) => [point.marked_at, planningInstant(point.forecast_date)] as const,
               ),
-            ),
-          })),
+            );
+            return {
+              name: milestone.label,
+              ...drawn,
+              // The point of a date passed is a cross with its mention; the others keep the
+              // symbol of the curve. The kind is the service's: no date is compared here.
+              data: milestone.points.map((point, at) =>
+                point.kind === "overdue"
+                  ? {
+                      value: drawn.data[at],
+                      symbol: OVERDUE_SYMBOL,
+                      symbolSize: 14,
+                      label: {
+                        show: true,
+                        position: "top" as const,
+                        formatter: t("overdueNote"),
+                        color: palette.text,
+                      },
+                    }
+                  : drawn.data[at],
+              ),
+            };
+          }),
           ...diagonal,
         ],
       };
@@ -137,26 +169,36 @@ export function MilestoneChart({ tracking, provenance }: MilestoneChartProps) {
             <th scope="col">{t("markedAt")}</th>
             <th scope="col">{t("forecast")}</th>
             <th scope="col">{t("completedOn")}</th>
+            <th scope="col">{t("note")}</th>
           </tr>
         </thead>
         <tbody>
           {milestones.flatMap((milestone) =>
-            milestone.points.map((point) => (
-              <tr key={`${milestone.lineage_id}-${point.marked_at}`}>
-                <th scope="row" className="font-normal">
-                  {milestone.label}
-                </th>
-                <td>
-                  <LocalTime value={point.marked_at} />
-                </td>
-                <td>{formatPlanningDate(point.forecast_date, locale)}</td>
-                <td>
-                  {milestone.completed_on === null
-                    ? t("notCompleted")
-                    : formatPlanningDate(milestone.completed_on, locale)}
-                </td>
-              </tr>
-            )),
+            milestone.points.length === 0
+              ? [
+                  <tr key={milestone.lineage_id}>
+                    <th scope="row" className="font-normal">
+                      {milestone.label}
+                    </th>
+                    <td />
+                    <td />
+                    <td>{completion(milestone.completed_on)}</td>
+                    <td>{t("noReview")}</td>
+                  </tr>,
+                ]
+              : milestone.points.map((point) => (
+                  <tr key={`${milestone.lineage_id}-${point.kind}-${point.marked_at}`}>
+                    <th scope="row" className="font-normal">
+                      {milestone.label}
+                    </th>
+                    <td>
+                      <LocalTime value={point.marked_at} />
+                    </td>
+                    <td>{formatPlanningDate(point.forecast_date, locale)}</td>
+                    <td>{completion(milestone.completed_on)}</td>
+                    <td>{point.kind === "overdue" ? t("overdueNote") : ""}</td>
+                  </tr>
+                )),
           )}
         </tbody>
       </table>

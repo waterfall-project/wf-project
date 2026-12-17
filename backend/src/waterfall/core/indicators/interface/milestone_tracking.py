@@ -11,8 +11,8 @@ milestone before its own day of marking, the milestone not being completed then;
 that keep the same date give one, and its x-coordinate never goes back before the previous point's;
 a later revision that forecasts it again after its own marking resumes by a point ``marking``.
 ``completion``, at midnight of the completion date, ends a completed milestone. A revision marked on
-the very day of the completion keeps its point (the sentence says « aucune révision marquée après
-cette date »; #6644), one marked after gives none. No point of the current day, none of the current
+the day of the completion or after it adds no point (#6644): the curve never goes back, and ends at
+the completion. No point of the current day, none of the current
 revision: a milestone no marked revision forecasts has no point.
 
 Nothing is kept for the diagram: the dates of a milestone in a marked revision are lines of ``task``
@@ -72,7 +72,7 @@ def _points(
     latest: datetime | None = None
     for revision_id, marked_at in kept:
         marked_on = marked_at.astimezone(UTC).date()
-        if done is not None and marked_on > done:
+        if done is not None and marked_on >= done:
             break
         found = forecasts.get(revision_id, {}).get(task.lineage_id)
         if found is None:

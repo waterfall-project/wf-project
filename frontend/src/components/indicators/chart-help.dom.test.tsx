@@ -191,6 +191,25 @@ describe("the help of a chart of the indicators", () => {
     expect(button).toHaveFocus();
   });
 
+  it("says, in the help of the milestones, the cross of the planned date overdue and the milestone that no review forecasts yet [WF-IND-0090-A] [US-4690]", async () => {
+    const user = userEvent.setup();
+    for (const [locale, cross, none] of [
+      ["en", /cross, “planned date overdue, milestone not crossed”/, /no review forecasts it yet/],
+      [
+        "fr",
+        /croix « date prévue dépassée, jalon non franchi »/,
+        /qu’aucune revue ne le prévoit encore/,
+      ],
+    ] as const) {
+      const { unmount } = help("milestones", "Titre", locale);
+      await user.click(screen.getByRole("button"));
+      const dialog = await screen.findByRole("dialog");
+      expect(dialog).toHaveTextContent(cross);
+      expect(dialog).toHaveTextContent(none);
+      unmount();
+    }
+  });
+
   it("names the notion without a link when there is none, as for the milestones [US-4680]", async () => {
     const user = userEvent.setup();
     help("milestones", "Milestone tracking");

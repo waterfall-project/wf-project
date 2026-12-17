@@ -15574,10 +15574,8 @@ marquée après la date qu'elle prévoit pour un jalon non terminé. La règle e
 conception d'EP-44 (« La règle des points d'un jalon ») : plusieurs révisions de suite qui gardent
 la même date dépassée n'en donnent qu'un ; l'abscisse ne recule jamais devant le point précédent ;
 une révision qui prévoit de nouveau le jalon après son marquage reprend la courbe par un point
-`marking`. La règle va jusqu'à la terminaison : une révision marquée le jour même de la terminaison
-garde son point `marking`, une marquée après cette date n'en donne aucun (WF-IND-0090-A : « aucune
-révision marquée après cette date n'y ajoute de point » ; la spécification ne tranche pas le jour
-même, le faux back garde son point comme avant). Plus de point du jour : la révision en cours ne donne que la liste des jalons, leur
+`marking`. La règle va jusqu'à la terminaison : une révision marquée le jour même de la terminaison ou après
+n'ajoute aucun point (WF-IND-0090-A ; voir l'entrée suivante pour le jour même). Plus de point du jour : la révision en cours ne donne que la liste des jalons, leur
 libellé et leur terminaison ; `points` peut être vide, pour un jalon qu'aucune révision marquée ne
 prévoit encore. Écarté par l'auteur : un booléen `overdue`, qui laisserait le front déduire le
 franchissement de `completed_on` (WF-ARC-0020). Exemples : `milestone_tracking`, engendré de
@@ -15587,6 +15585,22 @@ la « Réception usine » n'a plus que le point de la référence ; `milestone_t
 la même règle (`tools/tests/test_contractep44.py`) ; `milestone_tracking_none` ne change pas.
 `milestone_completed` et `milestone_reopened`, que l'issue nommait, sont des réponses de
 `updateTaskProgress`, sans point du diagramme : ils ne changent pas.
+
+### Un marquage du jour de la terminaison n'ajoute pas de point (US-4690/L2, #6644)
+
+Précise C2, tranché par l'auteur le 2026-12-17, option 3 de #6644. La lecture littérale de
+WF-IND-0090-A (« aucune révision marquée après cette date ») gardait le point `marking` d'une
+révision marquée le jour même de la terminaison, ce qui donnait deux défauts : un point `marking`
+à 09:00 rendu avant le point `completion` de minuit du même jour, dans l'ordre inverse des
+abscisses, et un point `overdue` pour une révision marquée ce jour-là qui prévoyait le jalon avant
+lui, alors que le jalon est terminé. Désormais une révision marquée le jour de la terminaison ou
+après n'ajoute aucun point, ni `marking` ni `overdue` : la courbe ne recule jamais et s'arrête à la
+terminaison (`marked_at.date() >= completed`, dans le service et dans
+`wftools.mockindicators.milestone_points`). Seule la description de `MilestoneTracking.milestones[]
+.points` change, pas la forme. Aucun exemple ne change. La spécification dira « aucune révision
+marquée ce jour-là ou après » à sa prochaine révision (label `specification`, par l'auteur) ; le
+code n'attend pas. Écartées : garder le point du jour (les deux défauts), ou trier les points par
+abscisse (le service dit l'ordre, le front ne trie pas).
 
 ### Les indices de chaque mois avec les courbes de valeur acquise (US-4630/L3, #6350)
 

@@ -309,19 +309,32 @@ export async function expectIndexPoints(
 
 /** Expect the table of the time/time diagram to hold the forecasts of the answer, in order. */
 export async function expectMilestonePoints(figure: Locator, tracking: MilestoneTracking) {
+  const mention = catalogue.projectIndicators.milestones;
+  const completion = (milestone: MilestoneTracking["milestones"][number]) =>
+    milestone.completed_on === null
+      ? mention.notCompleted
+      : formatPlanningDate(milestone.completed_on, LOCALE);
+  // A milestone that no marked revision forecasts yet has one row, without a forecast date, which
+  // says that no review forecasts it; the point of a date passed says it on its row.
   const wanted = tracking.milestones.flatMap((milestone) =>
-    milestone.points.map((point) => [
-      milestone.label,
-      formatPlanningDate(point.forecast_date, LOCALE),
-      milestone.completed_on === null
-        ? catalogue.projectIndicators.milestones.notCompleted
-        : formatPlanningDate(milestone.completed_on, LOCALE),
-    ]),
+    milestone.points.length === 0
+      ? [[milestone.label, "", completion(milestone), mention.noReview]]
+      : milestone.points.map((point) => [
+          milestone.label,
+          formatPlanningDate(point.forecast_date, LOCALE),
+          completion(milestone),
+          point.kind === "overdue" ? mention.overdueNote : "",
+        ]),
   );
   expect(wanted.length, "the answer holds points to compare").toBeGreaterThan(0);
   const cells = await cellsOf(valuesOf(figure));
   expect(
-    cells.map(([label = "", , forecast = "", completed = ""]) => [label, forecast, completed]),
+    cells.map(([label = "", , forecast = "", completed = "", note = ""]) => [
+      label,
+      forecast,
+      completed,
+      note,
+    ]),
     "the points of the tracking",
   ).toEqual(wanted);
 }
