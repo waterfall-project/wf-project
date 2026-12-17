@@ -12,7 +12,7 @@ and the risks not reviewed since an instant (``not_reviewed_since``).
 """
 
 from dataclasses import replace
-from datetime import timedelta
+from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
@@ -54,7 +54,7 @@ from waterfall.worker.runner import Timing, Worker
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
-    from datetime import date, datetime
+    from datetime import date
 
     from openapi_core import OpenAPI
     from realm import TestRealm
@@ -504,11 +504,13 @@ def test_the_outcomes_of_projects_are_ordered_and_a_risk_dismissed_keeps_its_sha
     # Le lot : ``outcomes_between`` rend ses résultats « par projet, jour, risque ». A risk
     # identified in the reference then dismissed bears the share it held there, 60 — not none —;
     # two projects, each with a second risk declared and dismissed (no share), come out by project,
-    # then day, then risk. The day is held by the test (#4765): the service writes its reviews at
-    # one instant, taken before them, so that a run which crosses midnight does not drop one of
-    # them from the interval of the day, which stays that of a single day.
-    instant = utc_now()
-    monkeypatch.setattr("waterfall.api.risks.utc_now", lambda: instant)
+    # then day, then risk. The day is held by the test (#4765): the clock of the routes the reviews
+    # go through (``Writing``, in ``api.nodes``, which gives ``reviewed_on``; the identity patch, in
+    # ``api.risks``) is set one second before midnight, so that the reviews, however slow the run,
+    # all fall on the one day the interval reads, whatever the real hour.
+    instant = datetime.combine(utc_now().date() - timedelta(days=1), time(23, 59, 59), tzinfo=UTC)
+    for route in ("waterfall.api.nodes", "waterfall.api.risks"):
+        monkeypatch.setattr(f"{route}.utc_now", lambda: instant)
     second = another_ready(ready, api)
     expected: set[tuple[UUID, str, str, Decimal]] = set()
     for each, shares in ((ready, D("60.00")), (second, D("60.00"))):
