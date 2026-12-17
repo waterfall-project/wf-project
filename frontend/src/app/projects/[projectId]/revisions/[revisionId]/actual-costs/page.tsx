@@ -309,7 +309,7 @@ function JournalPart({
   );
 }
 
-/** Render the actual costs of a project: their totals, their filters, their grid, their imports. */
+/** Render the actual costs of a project: their totals, the journal of their imports, their grid. */
 export default async function ActualCostsPage({
   params,
   searchParams,
@@ -390,9 +390,7 @@ export default async function ActualCostsPage({
             <CostSummary totals={costs.costs.totals} lastImport={costs.lastImport} />
           )}
           {/* The journal of the imports, over the whole width, above the lines (US-4670). */}
-          <div className="shrink-0">
-            <JournalPart imports={imports} filters={importFilters} preferences={imported} />
-          </div>
+          <JournalPart imports={imports} filters={importFilters} preferences={imported} />
           <div className="flex flex-col gap-4 lg:flex-row">
             <div className="flex min-w-0 flex-col lg:flex-1">
               <GridCard fill>

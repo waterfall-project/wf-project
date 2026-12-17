@@ -521,11 +521,12 @@ test("a grid of a few rows is no taller than its content, in a window that would
  * harness, in a window 768 high: the totals of the grid stay in the window at both. Two ways hold
  * the criterion at 911 (US-0710, #1209): on the estimate and the remaining to commit, `folded`, the
  * cards are folded into a summary that unfolds (`FoldingFigures`, below 1024 points) and are
- * hidden; on the others they stay visible, the actual costs, whose grid and journal of imports lie
- * one under the other below 1024, bounding the grid to the height of the window less where it
- * starts (`useRoomBelow`, `max-h-svh` alone not being enough). The risks always draw the chart of
- * their matrix between the cards and the grid (US-3810): the page scrolls to the grid, and the
- * totals stay in the window once it is reached (`scrolls`).
+ * hidden; on the others they stay visible, the actual costs, whose journal of imports lies
+ * above the grid at every width (US-4670). The actual costs and the risks draw something between
+ * the cards and the grid, the journal or the chart of the matrix (US-3810): the page scrolls to
+ * the grid (`scrolls`), and the totals stay in the window once its foot is brought to the foot
+ * of the window. `grid` names which grid of the screen that is: the first, or the `last` when
+ * the journal stands above with a grid of its own.
  */
 const CARD_SCREENS = [
   {
@@ -534,6 +535,7 @@ const CARD_SCREENS = [
     height: 768,
     folded: true,
     scrolls: false,
+    grid: "first",
   },
   {
     address: path(`${REVISION}/remaining`),
@@ -541,6 +543,7 @@ const CARD_SCREENS = [
     height: 768,
     folded: true,
     scrolls: false,
+    grid: "first",
   },
   {
     address: path(`${REVISION}/actual-costs`),
@@ -548,6 +551,7 @@ const CARD_SCREENS = [
     height: 768,
     folded: false,
     scrolls: true,
+    grid: "last",
   },
   {
     address: path(`${REVISION}/risks`),
@@ -555,10 +559,11 @@ const CARD_SCREENS = [
     height: 768,
     folded: false,
     scrolls: true,
+    grid: "first",
   },
 ] as const;
 
-for (const { address, widths, height, folded, scrolls } of CARD_SCREENS) {
+for (const { address, widths, height, folded, scrolls, grid: which } of CARD_SCREENS) {
   test(`${address}: the cards of figures leave the totals of the grid in the window at 911 points as at 1366 [WF-IHM-0100-A]`, async ({
     page,
   }) => {
@@ -577,17 +582,18 @@ for (const { address, widths, height, folded, scrolls } of CARD_SCREENS) {
       }
       const grids = page.locator("main [role='grid'], main [role='treegrid']");
       // The actual costs stack the grid of the journal of the imports above their own (US-4670).
-      const grid = address.endsWith("/actual-costs") ? grids.last() : grids.first();
-      // Under the journal, the grid starts low on the page: a pixel of its foot may stay out.
-      const tolerance = address.endsWith("/actual-costs") ? 0.98 : 1;
+      const grid = which === "last" ? grids.last() : grids.first();
       if (scrolls) {
-        await grid.scrollIntoViewIfNeeded();
+        // The totals stick to the foot of the frame, a pixel or two under the table's: align it.
+        await grid.evaluate((element) => {
+          (element.parentElement ?? element).scrollIntoView({ block: "end" });
+        });
       }
       // The totals stick to the foot of the grid: the cell that holds them tells where they are.
       await expect(
         grid.getByRole("row").last().locator("td, th").first(),
         `the totals of ${address} at ${String(width)}`,
-      ).toBeInViewport({ ratio: tolerance });
+      ).toBeInViewport({ ratio: 1 });
     }
   });
 }

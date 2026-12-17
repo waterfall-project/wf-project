@@ -27,7 +27,7 @@ const COSTS = `/projects/${PROJECT}/revisions/${REVISION}/actual-costs`;
 // The address that names a page of a hundred lines, which holds the twenty-seven at once.
 const WHOLE = `${COSTS}?limit=100`;
 
-test("reads the actual costs of a project: the lines and their three totals, the last import, its journal, the sort and the filter asked of the server @shared [WF-CRE-0040-A]", async ({
+test("reads the actual costs of a project: the lines and their three totals, the last import, its journal, the sort and the filter asked of the server @shared [WF-CRE-0040-A] [WF-CRE-0050-A] [US-4670]", async ({
   page,
 }) => {
   // The opening and the dense grid read anew by each click, each in the bound of a grid
@@ -116,8 +116,10 @@ test("chooses the number of rows per page of the actual costs, carried by the ad
 }) => {
   test.slow();
   await openHydrated(page, `${COSTS}?sort_by=amount&sort_order=asc&offset=10`);
-  // Two journals, two sizes: the one of the lines of costs is the last, under the journal.
-  const size = page.getByRole("combobox", { name: "Lignes par page", exact: true }).last();
+  // Two journals, two sizes: the one of the lines of costs is the one of the card of the grid.
+  const size = page
+    .locator("[data-slot=grid-card]")
+    .getByRole("combobox", { name: "Lignes par page", exact: true });
   await size.scrollIntoViewIfNeeded();
   await expect(size).toBeInViewport();
   // No size chosen for the table: it asks ten rows per page, not the fifty of `limit`, and the
@@ -332,11 +334,12 @@ test("keeps the filters and the sort of the three tables in the address, that th
   // Opened anew at that address, each table shows its own filters again.
   const address = page.url();
   await openHydrated(page, address);
-  // The journal is above the lines: its chips come first.
-  await expect(page.getByRole("list", { name: "Filtres actifs" }).first()).toContainText(
-    "Rejetées : 10 au moins",
-  );
-  await expect(page.getByRole("list", { name: "Filtres actifs" }).last()).toContainText(
-    "N° de pièce : FA-2026",
-  );
+  await expect(
+    page
+      .getByRole("region", { name: "Journal des imports" })
+      .getByRole("list", { name: "Filtres actifs" }),
+  ).toContainText("Rejetées : 10 au moins");
+  await expect(
+    page.locator("[data-slot=grid-card]").getByRole("list", { name: "Filtres actifs" }),
+  ).toContainText("N° de pièce : FA-2026");
 });
