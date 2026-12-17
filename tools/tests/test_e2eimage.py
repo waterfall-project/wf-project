@@ -114,22 +114,41 @@ def test_no_job_of_the_paths_installs_a_package_of_ubuntu() -> None:
     # Dockerfile, downloaded only when the image changes. back.yml and spec.yml, which install
     # packages of their own, are other networks of US-1900, outside the paths.
     # What the workflows do, without their comments, which may name what they no longer do.
-    # One exception, named: the job `browsers` of e2e.yml installs Chrome and Edge, which Playwright
-    # takes from the vendors' packages and the image does not carry (US-0290, EP-14, « Les
-    # navigateurs »; putting them in the image is #5165). It alone runs `make e2e-browsers`, and
-    # that command runs apt inside `playwright install`, out of what a workflow can show: the
-    # test holds the job to the other interdictions, `--with-deps` included, and no more.
+    # No exception since US-4840 (#6062): Chrome and Edge are in the image, and the job `browsers`
+    # of e2e.yml runs `make e2e-compat` alone, which installs nothing.
     for name in ("ci.yml", "e2e.yml", "service.yml"):
         content = workflow(name)
         text = json.dumps(content)
         if name == "e2e.yml":
             runs = [step["run"] for step in content["jobs"]["browsers"]["steps"] if "run" in step]
-            assert runs == ["make e2e-browsers", "make e2e-compat"]
-            assert text.count("make e2e-browsers") == 1
-            # The command, and the name of the artifact of the traces of the same job.
-            text = text.replace("make e2e-browsers", "").replace("test-results-e2e-browsers", "")
+            assert runs == ["make e2e-compat"]
+            # The name of the artifact of the traces of the same job.
+            text = text.replace("test-results-e2e-browsers", "")
         for forbidden in ("archive.ubuntu.com", "apt-get", "dpkg", "e2e-browsers", "--with-deps"):
             assert forbidden not in text, f"{name} names {forbidden}"
+
+
+@pytest.mark.story("US-4840")
+def test_the_image_carries_chrome_and_edge_from_the_playwright_the_lock_resolves() -> None:
+    # WF-CMP-0010-A: the five browsers of the specification are in the image, so that the job
+    # `browsers` installs nothing (#6062). Their installer is the playwright-core archive at the
+    # version of the lock, checked by its hash, and the layer proves both channels are there.
+    lock = (REPOSITORY / "frontend" / "pnpm-lock.yaml").read_text(encoding="utf-8")
+    resolved = re.search(r"^  playwright-core@([0-9][^:]*):", lock, re.MULTILINE)
+    assert resolved is not None
+    archive = r"https://registry\.npmjs\.org/playwright-core/-/playwright-core-([0-9][^/]*)\.tgz"
+    assert re.findall(archive, dockerfile()) == [resolved.group(1)]
+    text = re.sub(r"\\\n", " ", dockerfile())
+    install = [line for line in text.splitlines() if "playwright-core install" in line]
+    assert len(install) == 1
+    assert "--with-deps chrome msedge" in install[0]
+    assert "npm install --global --offline /tmp/playwright-core.tgz" in install[0]
+    # The archive is mounted from its own stage, not added to a layer of the image.
+    assert "--mount=from=playwright-core,source=/playwright-core.tgz" in install[0]
+    added = [line for line in text.splitlines() if line.startswith("ADD ")]
+    assert not [line for line in added if "playwright-core.tgz /tmp" in line]
+    assert "/opt/google/chrome/chrome" in install[0]
+    assert "/opt/microsoft/msedge/msedge" in install[0]
 
 
 @pytest.mark.story("US-2490")
@@ -349,7 +368,8 @@ def test_the_image_carries_the_pnpm_the_front_names_and_its_binary() -> None:
     assert named is not None
     archive = r"https://registry\.npmjs\.org/(\S+)/-/\S+-([0-9][^/]*)\.tgz"
     archives = re.findall(archive, dockerfile())
-    assert archives == [("pnpm", named.group(1)), ("@pnpm/exe.linux-x64", named.group(1))]
+    pnpm = [archive for archive in archives if archive[0] != "playwright-core"]
+    assert pnpm == [("pnpm", named.group(1)), ("@pnpm/exe.linux-x64", named.group(1))]
 
 
 def test_every_source_of_the_image_is_pinned() -> None:

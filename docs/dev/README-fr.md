@@ -4098,11 +4098,11 @@ La chaîne est faite de workflows GitHub Actions (`.github/workflows/`) :
   `service.yml` joue les parcours contre le vrai service, au palier complet seulement
   (`make check-service`, soit `make e2e-service`, sur le build du front que partagent les parcours
   d'`e2e.yml`) : la famille `service` se réveille sur le front, le back, le contrat et les fichiers
-  de la plateforme. Ils se jouent en quatre morceaux (US-1910), chacun sur son runner et sa
-  plateforme (`make check-service SHARD=i/4`), par une matrice dont aucun morceau n'annule les
-  autres : les trois premiers se partagent les projets `service` et `shared`, répartis comme ceux
+  de la plateforme. Ils se jouent en cinq morceaux (US-1910, US-4840), chacun sur son runner et sa
+  plateforme (`make check-service SHARD=i/5`), par une matrice dont aucun morceau n'annule les
+  autres : les quatre premiers se partagent les projets `service` et `shared`, répartis comme ceux
   d'`e2e.yml` par durée mesurée (`wftools.e2eparts`, `tools/e2e-service-durations.json`) ; le
-  quatrième joue `shared-serial`, `realm` et `restoration`, qui se jouent un à un après les autres,
+  cinquième joue `shared-serial`, `realm` et `restoration`, qui se jouent un à un après les autres,
   seuls sur sa plateforme, où ils n'attendent plus rien (`E2E_SERVICE_SERIAL`,
   `playwright.config.ts`). La liste d'un morceau nomme le projet de chaque ligne
   (`[service] › service/x.spec.ts`) : un fichier sans son projet ferait jouer à `realm` ses tests
@@ -5107,8 +5107,9 @@ et `E2E_FRONT_PORT`, posés dans l'environnement, l'emportent sur ceux du créne
 parcours en prend autant qu'il a de workers, à partir de lui (ci-dessous), quarante au plus dans
 un bloc ; un port qui n'est pas un entier de 1 à 65535 est refusé. `make e2e-chromium` installe
 Chromium, le navigateur des parcours ; `make e2e-browsers` installe tous ceux de la spécification
-(Chromium, Chrome, Edge, Firefox, WebKit) et `make e2e-compat`, la part `browsers` de la chaîne
-(`E2E_PART=browsers`), joue sur eux les parcours étiquetés `@browsers` — grilles, Gantt, courbes — à
+(Chromium, Chrome, Edge, Firefox, WebKit) — sur un poste : l'image de travail de la chaîne porte
+Chrome et Edge, et la part `browsers` n'installe rien (US-4840) — et `make e2e-compat`, la part
+`browsers` de la chaîne (`E2E_PART=browsers`), joue sur eux les parcours étiquetés `@browsers` — grilles, Gantt, courbes — à
 1366 points, et dans le projet `mobile`, à 360 points, ceux étiquetés `@mobile` : les vues
 d'indicateurs, lisibles et sans saisie (WF-CMP-0010-A, US-0290).
 `make e2e SHARD=i/N` ne joue que le i-ième de N morceaux des parcours, répartis par durée

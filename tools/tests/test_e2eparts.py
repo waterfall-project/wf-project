@@ -280,7 +280,7 @@ T ✓    4 [shared] \u203a e2e/grid.spec.ts:10:1 \u203a edits a cell (1.2m)
 T ✓    5 [shared] \u203a e2e/wide.spec.ts:8:1 \u203a first \u203a one (4.0s)
 T ✓    6 [realm] \u203a e2e/service/account.spec.ts:30:1 \u203a idles out @realm-wide (9.0s)
 """
-FOUR_PARTS = 4
+FIVE_PARTS = 5
 """Three parts of `service` and `shared`, and the projects in series (US-1910/L3)."""
 SERIAL_PROJECTS = {"installation", "shared-serial", "realm", "restoration", "contract"}
 
@@ -382,7 +382,7 @@ def test_the_versioned_durations_of_the_service_name_the_paths_of_the_repository
         assert (e2eparts.FRONT / "e2e" / file).is_file(), name
 
 
-def test_the_chain_plays_the_paths_against_the_service_in_four_parts() -> None:
+def test_the_chain_plays_the_paths_against_the_service_in_five_parts() -> None:
     workflow = yaml.safe_load(
         (REPOSITORY / ".github" / "workflows" / "service.yml").read_text(encoding="utf-8")
     )
@@ -391,9 +391,27 @@ def test_the_chain_plays_the_paths_against_the_service_in_four_parts() -> None:
     assert job["strategy"]["fail-fast"] is False
     parts = job["strategy"]["matrix"]["part"]
     assert parts == [f"{i}/{len(parts)}" for i in range(1, len(parts) + 1)]
-    assert len(parts) == FOUR_PARTS
+    assert len(parts) == FIVE_PARTS
     (played,) = [step for step in job["steps"] if step.get("run") == "make check-service"]
     assert played["env"]["SHARD"] == "${{ matrix.part }}"
+
+
+@pytest.mark.story("US-4840")
+def test_the_versioned_durations_spread_the_paths_evenly_over_the_four_shares() -> None:
+    # #6487: in three shares one part held 1574 s of units against 972 for another and was
+    # cancelled at its 25 minutes. The test holds what matters to the timeout, not the figures a
+    # refresh by `make e2e-durations` moves: no share is more than 15 % over the mean share. The
+    # best the greedy spread can promise is the mean plus three quarters of the longest unit (230 s
+    # of 966 s today, 18 %), and it does better in practice (under 1 % today); 15 % stays clear of
+    # a refresh and well below the 31 % that failed. The units are those the plan spreads: the
+    # measured ones, and a few of new files, which weigh the mean of the measured ones.
+    durations = e2eparts.read(e2eparts.SERVICE_DURATIONS)
+    names = sorted(durations) + [f"[service]{SEPARATOR}service/new-{i}.spec.ts" for i in range(4)]
+    mean = sum(durations.values()) / len(durations)
+    shares = [e2eparts.part(i, FIVE_PARTS - 1, names, durations) for i in range(1, FIVE_PARTS)]
+    assert sorted(name for share in shares for name in share) == sorted(names)
+    loads = [sum(durations.get(name, mean) for name in share) for share in shares]
+    assert max(loads) <= sum(loads) / len(loads) * 1.15
 
 
 def make_dry(*arguments: str) -> subprocess.CompletedProcess[str]:
