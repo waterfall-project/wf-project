@@ -431,6 +431,18 @@ US-4830b #6604, sonnet, sans dépendance :
   US-4830b #6604 ;
 - #6583 — fermé sans suite : la garde de `make sources` arrête le lot qui dépasse 1 000 lignes ;
 - #6599 — fermé sans suite : instabilité locale, sur poste chargé, jamais vue en CI ni en file.
+
+Constat bloquant tranché le 2026-12-17 (décision de l'auteur) ; un lot ajouté, US-4830c #6625,
+sonnet, prioritaire, avant tout autre lot de l'EPIC :
+
+- #6620 — outil : la CI prend la dernière version de uv (0.13.17), qui ajoute `--tls-ca-store`,
+  absent de la table `_UV` du garde ; le test PLC-07 de `tools/tests/test_guardforms.py` rougit
+  toute pull request qui joue les tests des outils, sur toutes les branches (US-4730/L1 #6590,
+  US-4840 #6364, et US-4630/L2 d'EP-44). L'option entre dans la table, et `setup-uv` est
+  épinglé à `0.13.17` dans les cinq workflows, sans `required-version`, que le poste en 0.13.7
+  ne tiendrait pas — US-4830c #6625. Le commit, seul, se reprend tel quel dans `epic/EP-44` par
+  la pull request d'US-4630/L2 (#6621), et dans EP-45 par la première qui rencontre l'échec.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
