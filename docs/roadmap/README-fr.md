@@ -179,7 +179,7 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-36](EP-36-tests-et-preuve-des-exigences.md) | Tests et preuve des exigences | en cours | EP-08, EP-11 |
 | [EP-35](EP-35-projets-chiffrage-couts-et-indicateurs.md) | Projets, chiffrage, coûts et indicateurs : règles et calculs | livré | EP-30 |
 | [EP-37](EP-37-ecrans-et-ergonomie.md) | Écrans et ergonomie | livré | EP-08, EP-11, EP-13 |
-| [EP-39](EP-39-exploitation-et-deploiement-suites.md) | Exploitation et déploiement : suites d'EP-13 | à planifier | EP-13 |
+| [EP-39](EP-39-exploitation-et-deploiement-suites.md) | Exploitation et déploiement : suites d'EP-13 | prêt | EP-13 |
 | [EP-38](EP-38-contrat-et-schema.md) | Contrat et schéma | livré | EP-13, EP-11, EP-42, EP-43 |
 | [EP-40](EP-40-lectures-et-performance.md) | Lectures et performance | à planifier | EP-13 |
 | [EP-31](EP-31-copier-et-coller-dans-les-grilles.md) | Copier-coller et exports de l'annexe B | livré | EP-08 |
