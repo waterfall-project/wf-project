@@ -179,6 +179,20 @@ dans EP-36 par US-4830c #6625 ; EP-44 n'ouvre aucun lot : dès sa fusion dans `e
 livreur relancé sur US-4630/L2 reprend son commit (cherry-pick) dans #6621, relance la chaîne, met
 en file et fusionne.
 
+Constats des revues de la vague 1, tranchés le 2026-12-17 (décision de l'auteur) ; un lot ajouté,
+US-4630b #6628, sonnet, sans dépendance, « Pas avec » US-4630/L5 (`task-tree.tsx`) :
+
+- #6552, #6554, #6555, #6571 — l'aide de l'arborescence (FBS-4.3.5) au libellé et à la disposition
+  d'US-4630/L1, le cadrage au focus prouvé par le parcours, un cast retiré de `task-tree.tsx`, un
+  jalon au seuil d'ancrage dans le test de l'image d'une chronologie — US-4630b #6628 ;
+- #6565 — le commentaire de la marge des courbes dit sa raison seule — US-4700/L2 #6343 ;
+- #6569 — les deux messages du refus de l'export restent ; le critère d'US-4640 est précisé : la
+  hauteur vient du nombre de couloirs, que le zoom ne change pas ;
+- #6570 — sans suite : le plafond par côté borne déjà la surface à 16 384², comme
+  `gantt-image.ts` ; la borne plus basse est celle de Safari sur iOS, où WF-CMP-0010 n'exige que la
+  lecture des indicateurs ;
+- #6556, #6559 — sans suite : une redondance de test et des césures de docstrings, sans effet.
+
 ## Conception
 
 Écrite le 2026-12-12, contre `main` à adfe235f2 — EP-42 et EP-43 livrés, contrat 1.5.0, dernière
@@ -438,6 +452,9 @@ prouve le défilement de mille lignes par un parcours.
    fichiers de la page.
 7. Le journal des imports (US-4670), qui n'attend que la reprise de `main`.
 
+Hors des deux vagues : US-4630b #6628, le ménage des revues de la vague 1, sans dépendance, pas en
+même temps qu'US-4630/L5 (décision de l'auteur du 2026-12-17).
+
 ### Décisions
 
 | Décision | Option écartée, et pourquoi |
@@ -461,6 +478,8 @@ prouve le défilement de mille lignes par un parcours.
 | L'en-tête et les totaux d'une table à hauteur libre se collent par un décalage mesuré | deux tables synchronisées, l'en-tête à part : les largeurs de colonnes tenues deux fois, et une table de plus pour un lecteur d'écran ; retirer le défilement horizontal : trente-six mois ne tiennent pas dans la page |
 | Seules des colonnes calculées changent de nom dans les fichiers Excel (auteur, 2026-12-12) | renommer les colonnes saisies : une version nouvelle du format (annexe B) |
 | Les classeurs des prototypes sont copiés sous `backend/tests/`, et les contrôles de `check_xlsx.py` repris dans le support de test | laisser les tests lire `docs/spec/exemples` : la suppression que l'auteur a décidée casserait la chaîne ; supprimer ces tests : ils tiennent les bornes des classeurs et la lecture d'un fichier construit hors de Waterfall |
+| Le refus de l'export d'une chronologie dit de réduire le zoom quand c'est la largeur qui dépasse, pas la hauteur (auteur, 2026-12-17, #6569) | un seul message qui dit toujours de réduire le zoom : le zoom ne change pas la hauteur |
+| Le plafond de l'image d'une chronologie reste par côté (auteur, 2026-12-17, #6570) | un plafond de surface : 16 384 par côté borne déjà la surface à 16 384², et la borne de Safari sur iOS ne vise pas un export que WF-CMP-0010 n'exige pas sur mobile |
 | L'aide d'un graphique est un texte du catalogue, dans un popover | une page de l'aide par graphique : cinq pages par langue pour quelques phrases, et l'aide de l'écran les dit déjà en long |
 
 ---
@@ -531,7 +550,7 @@ jalons se chevauchent (constat 4).
 - écart : `WF-PLA-0140-A` — « Une tâche d'une couleur sombre et une d'une couleur claire gardent toutes deux un libellé lisible. » : EP-42 le constate (US-4300), non touché.
 - propre à l'US : deux jalons dont les noms ne se chevauchent pas à l'écran ne se chevauchent pas dans l'image.
 - propre à l'US : l'image garde son titre et sa provenance — le projet, la révision, la date de calcul (WF-IHM-0130) —, sur la largeur qu'elle prend.
-- propre à l'US : une image qui dépasserait le plafond de taille n'est pas produite et n'est jamais réduite en silence : l'export échoue en le disant, et dit de réduire le zoom ; le plafond est une constante nommée, éprouvée de part et d'autre.
+- propre à l'US : une image qui dépasserait le plafond de taille n'est pas produite et n'est jamais réduite en silence : l'export échoue en le disant, et dit de réduire le zoom quand c'est la largeur qui dépasse — la hauteur vient du nombre de couloirs, que le zoom ne change pas (décision de l'auteur du 2026-12-17, #6569) ; le plafond est une constante nommée, éprouvée de part et d'autre.
 - propre à l'US : les graphiques à barres et à courbes — plan de charge, projection de dépenses, indicateurs, risques — gardent leur image de 1280 × 720.
 
 **Notes de réalisation.** `exportPng`, commun aux graphiques, dessine toujours 1280 × 720
