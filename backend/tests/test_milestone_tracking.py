@@ -216,6 +216,7 @@ def test_a_forecast_on_the_very_day_of_the_marking_is_a_marking_and_not_an_overd
 
 
 @pytest.mark.requirement("WF-IND-0090-A")
+@pytest.mark.story("US-4690")
 def test_a_forecast_date_passed_gives_an_overdue_on_the_diagonal_once_then_the_curve_resumes(
     project: Project,
 ) -> None:

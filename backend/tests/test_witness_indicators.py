@@ -376,6 +376,7 @@ def test_the_index_of_the_day_is_the_indicators_of_the_day_of_each_mesh(
 
 
 @QUA
+@pytest.mark.story("US-4690")
 def test_the_time_time_diagram_is_the_example_its_points_those_of_the_revisions_marked_in_progress(
     api: ContractClient, witness: Database, realm: TestRealm, the_day: None
 ) -> None:
