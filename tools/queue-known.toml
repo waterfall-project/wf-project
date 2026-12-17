@@ -557,7 +557,7 @@ class = "infrastructure"
 family = "ghcr.io, au pull du miroir comme au push des images"
 issue = "#4894"
 message = '''ghcr\.io[^\n]*(?:dial tcp[^\n]*(?:i/o timeout|connection (?:refused|reset)|no such host)|TLS handshake timeout|Client\.Timeout exceeded|unexpected EOF|\": EOF)'''
-frequency = "3 passages : 2 le 2026-11-24 : service / paths (4/4) (45392474366), service / paths (1/4) (45460308679) ; le 2026-12-01 (46736969123, file d'`epic/EP-30`, pr-5468, production / trial), la connexion tombée au téléchargement d'une couche de `grafana/grafana`"
+frequency = "4 passages : 2 le 2026-11-24 : service / paths (4/4) (45392474366), service / paths (1/4) (45460308679) ; le 2026-12-01 (46736969123, file d'`epic/EP-30`, pr-5468, production / trial), la connexion tombée au téléchargement d'une couche de `grafana/grafana`"
 cause = "établie : le registre ghcr.io est injoignable depuis le runner, au pull du miroir comme au push des images du projet (`publish` d'`images.yml`), `dial tcp … i/o timeout` au bout de 60 s ; `make e2e-service` ne finit pas de tirer `node:26-alpine`. Depuis US-3270b, la commande est rejouée quatre fois (`wftools.retried`) : l'échec qui reste est celui d'un registre injoignable pendant tous les essais"
 
 # ghcr.io répond « not found » à la résolution d'une référence du miroir qu'un job voisin du même
@@ -618,17 +618,17 @@ runs = [42739027879, 43046175348, 46012877699, 46016622523, 46179239904, 4728474
 frequency = "6 passages : 2 du 2026-11-05 au 2026-11-12 (#2950), 2 le 2026-11-27 (`back / tests (3/6)` puis `(2/6)`, annulés à 98 % après 20 minutes), 1 le 2026-11-28 (`back / tests (5/6)`, 1237 passés en 19 min 33 s, annulé au délai, pr-5219), 1 le 2026-12-04 (47284741926, `back / tests (2/6)` annulé à 92 % au délai de 25 minutes, sans échec, pr-5683)"
 cause = "hypothèse : le morceau dépasse son délai de 20 minutes, les tests passant ; US-1910/L2 (#2950) avait coupé `back / tests` en morceaux, l'écart revient (#5155)"
 
-# Les morceaux 1/4 et 2/4 des parcours de service annulés à la borne de 25 min de leur job, tous leurs parcours
+# Les morceaux 1/4 à 3/4 des parcours de service annulés à la borne de 25 min de leur job, tous leurs parcours
 # passés (#6487) : le job annulé n'a pas de message, l'étape seule le reconnaît, et `runs` le borne
 # au passage relevé.
 [[known]]
 class = "known flakiness"
 family = "délai de service / paths, un morceau à sa borne"
 issue = "#6487"
-job = '^service / paths \([12]/4\)$'
+job = '^service / paths \([123]/4\)$'
 step = '^Run make check-service$'
-runs = [49203707472, 49855126895, 50050475562]
-frequency = "3 passages : le 2026-12-14 (49203707472, file d'`epic/EP-38`, pr-6483, `service / paths (1/4)`, job 151367699403, annulé à 25 min 05 s, 110 passés et 6 sautés en 13,4 min, sans échec) ; le 2026-12-16 (49855126895, file d'`epic/EP-36`, pr-6600, `(1/4)`, 98 passés sur 101, sans échec) ; le 2026-12-17 (50050475562, file d'`epic/EP-45`, pr-6651, `(1/4)` et `(2/4)` annulés à 25 min, Playwright lancé 17 à 18 min après le début du job, 93 et 68 passés, sans échec). Corrigé par US-4840 (#6364) dans `epic/EP-36`, pas encore dans `main`"
+runs = [49203707472, 49855126895, 50050475562, 50061898490]
+frequency = "4 passages : le 2026-12-14 (49203707472, file d'`epic/EP-38`, pr-6483, `service / paths (1/4)`, job 151367699403, annulé à 25 min 05 s, 110 passés et 6 sautés en 13,4 min, sans échec) ; le 2026-12-16 (49855126895, file d'`epic/EP-36`, pr-6600, `(1/4)`, 98 passés sur 101, sans échec) ; le 2026-12-17 (50050475562, file d'`epic/EP-45`, pr-6651, `(1/4)` et `(2/4)` annulés à 25 min, Playwright lancé 17 à 18 min après le début du job, 93 et 68 passés, sans échec) ; le 2026-12-17 (50061898490, même pull request remise en file, `(1/4)` et `(3/4)` annulés à 25 min, Playwright lancé 15 et 18 min après le début du job, 11 min de silence après l'installation, 105 et 81 passés, sans échec). Corrigé par US-4840 (#6364) dans `epic/EP-36`, pas encore dans `main`"
 cause = "hypothèse : le morceau 1/4 (dont `e2e/undo.spec.ts`, 5 min) finit d'ordinaire en 20 à 21 min, près de sa borne de 25 min, que la charge de la file fait franchir"
 
 # Famille A, à défaut des entrées ci-dessus : tout autre parcours de ces 17 passages qui crée son
