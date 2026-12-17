@@ -27,7 +27,7 @@ ADD --checksum=sha256:6f5a60be62a4fddfbe7d10c448d8fbd54547da3358f2f8a04211440471
     https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.1.tgz /playwright-core.tgz
 
 # uv, which installs the Python of the tools and is left out of the image.
-FROM ghcr.io/astral-sh/uv:0.13.10@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa037338d8113d5771efa01774f AS uv
+FROM ghcr.io/astral-sh/uv:0.13.17@sha256:8378047194bd6f361220fb1a9af9cebb3f348ae967f2c7d5997d47fc3dd64fe9 AS uv
 
 # The tag follows the version of @playwright/test frontend/pnpm-lock.yaml resolves, which
 # tools/tests/test_e2eimage.py holds: its browser is the one that version expects.

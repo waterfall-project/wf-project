@@ -252,7 +252,7 @@ def dry_run(target: str, tier: str, *variables: str) -> list[str]:
     environment = {
         name: value
         for name, value in os.environ.items()
-        if name not in {"E2E_BUILT", "E2E_DEV_SERVER", "SHARD", "MAKEFLAGS", "MAKELEVEL"}
+        if name not in {"E2E_BUILT", "E2E_DEV_SERVER", "SHARD", "TESTS", "MAKEFLAGS", "MAKELEVEL"}
     } | slots.variables(0)
     result = subprocess.run(
         ["make", "--dry-run", "--no-print-directory", target, f"TIER={tier}", *variables],

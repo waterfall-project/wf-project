@@ -404,10 +404,12 @@ def test_the_versioned_durations_spread_the_paths_evenly_over_the_four_shares() 
     # best the greedy spread can promise is the mean plus three quarters of the longest unit (230 s
     # of 966 s today, 18 %), and it does better in practice (under 1 % today); 15 % stays clear of
     # a refresh and well below the 31 % that failed. The units are those the plan spreads: the
-    # measured ones, and a few of new files, which weigh the mean of the measured ones.
+    # measured ones, and a few of new files, which weigh as `spread` weighs them (#6618): the mean
+    # of the measured units of their kind, the files here, not that of every unit.
     durations = e2eparts.read(e2eparts.SERVICE_DURATIONS)
     names = sorted(durations) + [f"[service]{SEPARATOR}service/new-{i}.spec.ts" for i in range(4)]
-    mean = sum(durations.values()) / len(durations)
+    files = [seconds for name, seconds in durations.items() if not e2eparts.is_per_test(name)]
+    mean = sum(files) / len(files)
     shares = [e2eparts.part(i, FIVE_PARTS - 1, names, durations) for i in range(1, FIVE_PARTS)]
     assert sorted(name for share in shares for name in share) == sorted(names)
     loads = [sum(durations.get(name, mean) for name in share) for share in shares]
