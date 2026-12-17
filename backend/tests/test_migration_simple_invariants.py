@@ -178,7 +178,8 @@ def test_the_constraints_are_validated_on_the_rows_that_exist_and_the_descent_dr
         connection.execute(insert_revision(other, id=other_revision))
         connection.execute(insert_structure(other, other_revision, id=other_structure))
         plan(connection, project, (revision, other_structure, node, author))
-    upgrade(empty_engine)
+    # Up to 0076: 0077 takes up no differential, which this one is (EP-45, US-4880/L1).
+    upgrade(empty_engine, "0076")
     assert plans(empty_engine) == {kept, following}
     # The service updates the bound of the avatars alone (DON-14).
     assert updated_by_the_service(empty_engine) == (False, {"avatar_max_bytes"})
