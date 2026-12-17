@@ -166,26 +166,6 @@ def forget_generation() -> Iterator[Callable[[], None]]:
     forget()
 
 
-@pytest.fixture(scope="session")
-def universe_computed() -> tuple[dict[str, Any], dict[str, Any]]:
-    """Return the volumes and the named examples of the universe, computed once a session."""
-    return mockvolumes.volumes(), mockdata.named()
-
-
-@pytest.fixture
-def computed_once(
-    universe_computed: tuple[dict[str, Any], dict[str, Any]], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Make the writing and the check of the universe use the one computation of the session.
-
-    Never for a test that changes what the generator reads — a register, a description —, which
-    must compute its own universe: it does not ask for this fixture.
-    """
-    volumes, named = universe_computed
-    monkeypatch.setattr(mockvolumes, "volumes", lambda: volumes)
-    monkeypatch.setattr(mockdata, "named", lambda: named)
-
-
 @pytest.fixture(scope="module")
 def readings() -> dict[str, Any]:
     """Read the named examples back from the text the generator writes."""

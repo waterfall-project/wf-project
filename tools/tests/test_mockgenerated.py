@@ -11,6 +11,7 @@ over the one run of the check, holds them all (US-4830).
 import pytest
 
 from wftools import (
+    REPOSITORY,
     mockchronology,
     mockdata,
     mockwitness,
@@ -18,6 +19,7 @@ from wftools import (
     mockwitnesslines,
     mockwitnessrisksfile,
     mockwitnesstasks,
+    paths,
 )
 
 HELD_BY_THE_CHECK = (
@@ -56,3 +58,15 @@ def test_the_generated_examples_are_held_by_the_check_of_make_mock_data_up_to_da
         mockdata.named()[name]
     )
     assert not [problem for problem in the_check if name in problem]
+
+
+@pytest.mark.story("US-4830")
+@pytest.mark.requirement("WF-QUA-0040-A")
+@pytest.mark.parametrize("name", HELD_BY_THE_CHECK)
+def test_each_generated_example_is_declared_once_and_by_the_generator(name: str) -> None:
+    # « L'engendrement du jeu aboutit sur une plateforme neuve et produit les volumes annoncés »
+    # (WF-QUA-0040-A): one declaration of ``paths.toml`` names the file, and it is the generator's
+    # — a second one, or one by another command, would let the check hold a file it does not write.
+    path = (mockwitness.FIXTURES / name).relative_to(REPOSITORY).as_posix()
+    declarations = [entry for entry in paths.read().generated if path in entry.paths]
+    assert [entry.by for entry in declarations] == [mockdata.BY]
