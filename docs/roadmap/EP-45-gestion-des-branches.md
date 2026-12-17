@@ -240,6 +240,18 @@ tests) :
 - #6643 — un test vérifie que chaque partition d'une table gardée porte ses trois déclencheurs à
   l'instruction, et la règle s'écrit avec celles des migrations.
 
+Constats de la revue d'US-4870/L1, tranchés le 2026-12-17 (décision de l'auteur) ; un lot ajouté,
+US-4870b #6658, sonnet, sans dépendance, fusionné avant US-4870/L2 :
+
+- #6622 — la dispersion des durées d'une prise à l'autre : un `VACUUM (ANALYZE)` entre les chaînes
+  de passages, et l'état de la base (`n_dead_tup`, dernier autovacuum et `ANALYZE`) dans le sujet du
+  rapport ; le rapport « avant » n'est pas repris, la comparaison du modèle tenant sur les lignes
+  écrites — US-4870b #6658 ;
+- #6624 — l'appariement des durées et des faits ne lève plus sur une étape non comptée, et a son
+  test — US-4870b #6658 ;
+- #6623 — le paragraphe « ordre de grandeur » de la conception réécrit : l'hypothèse dite non
+  vérifiée, l'essai manuel dit tel, les parts données par opération et par prise, et leur base.
+
 ## Conception
 
 Écrite le 2026-12-13, contre `main` à 725e0f307 — contrat 1.5.0, dernière migration `0068`,
@@ -427,15 +439,21 @@ joue dans un point de sauvegarde. Trois prises diffèrent du simple au triple su
 opérations : l'ouverture après un avenant du projet à vingt risques prend 178 s (pire 229 s) à la
 première (commit `702f6a945`, sans point de sauvegarde), 65 s à la deuxième (`487e62b53`, chaque
 étape chronométrée dans un point de sauvegarde), 226 s à celle-ci (sans point de sauvegarde) ; la
-recomposition, 15,0 s, 4,5 s et 14,8 s. L'écart ne tient pas au point de sauvegarde : sur la
+recomposition, 15,0 s, 4,5 s et 14,8 s. Le point de sauvegarde n'explique pas l'écart, d'après
+un essai manuel, joué hors du dépôt et dont aucun script ni rapport ne garde la trace : sur la
 plateforme de cette prise, l'ouverture après un avenant jouée deux fois en alternance avec et sans
 lui prend 154 s et 156 s avec, 154 s et 154 s sans, sur le projet à vingt risques, et de 24 s à
-29 s dans les deux cas sur PRJ-001. Il varie avec l'état de la plateforme — sur la même, 226 s
-pendant la mesure puis 154 s une heure plus tard, l'autovacuum passé sur les écritures annulées des
-passages —, mais reste inexpliqué ; il se concentre sur la clé étrangère d'un nœud vers son parent (`fk_node_project_id_node`), dans
-l'ouverture décomposée après un avenant : 64 s, 5,5 s puis 110 s sur le projet à vingt risques,
-0,9 s, 9,2 s puis 9,2 s sur PRJ-001. La part des clés étrangères va ainsi de 27 % à 81 % selon la
-prise : elle se lit sur plusieurs prises avant de décider du modèle.
+29 s dans les deux cas sur PRJ-001. L'écart varie avec l'état de la plateforme — sur la même,
+226 s pendant la mesure puis 154 s une heure plus tard —, et reste inexpliqué ; que l'autovacuum
+soit passé entre-temps sur les écritures annulées des passages est une hypothèse, non vérifiée
+(#6622, que US-4870b #6658 instrumente). L'écart se concentre sur la clé étrangère d'un nœud vers
+son parent (`fk_node_project_id_node`), dans l'ouverture décomposée après un avenant : 64 s,
+5,5 s puis 110 s sur le projet à vingt risques, 0,9 s, 9,2 s puis 9,2 s sur PRJ-001. Les parts
+des clés étrangères se calculent sur la passe décomposée, plus lente que la passe chronométrée
+(17,7 s contre 8,1 s pour l'ouverture après un marquage de PRJ-001). Dans cette prise, elles sont,
+après un marquage puis après un avenant, de 69 % et 69 % sur PRJ-001, de 73 % et 81 % sur le
+projet à vingt risques ; les autres prises en donnent de plus basses, jusqu'à 27 %. Elles se
+lisent sur plusieurs prises avant de décider (décision de l'auteur du 2026-12-17, #6623).
 
 ### Tables et migrations
 
