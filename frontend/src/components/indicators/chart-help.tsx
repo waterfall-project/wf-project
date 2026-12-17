@@ -5,10 +5,10 @@
  * that opens a popover saying what the chart reads and how it is computed, after the definitions of
  * the specification (WF-IND-0030 to WF-IND-0130), and the notion of the online help that goes
  * deeper when there is one, a link that opens the panel of the help of the screen on its page. The
- * popover is the dialog of Radix, modal as the harness of
- * accessibility wants of a dialog (Tab stays in it): it opens and closes by the keyboard (Enter,
- * Space, Escape), gives the focus back to its button, and opens above the button, over the header,
- * not over the chart it describes. Its texts are in the catalogue, in each language.
+ * popover is the dialog of Radix, modal as the harness of accessibility wants of a dialog (Tab
+ * stays in it): it opens and closes by the keyboard (Enter, Space, Escape), gives the focus back to
+ * its button, and opens above the button, over the header, not over the chart it describes. Its
+ * texts are in the catalogue, in each language.
  */
 "use client";
 
@@ -30,7 +30,7 @@ export type HelpedChart =
  * The notion of the online help that goes deeper on a chart, when there is one: the name of its
  * page, the same in each language. The milestones have none.
  */
-const NOTIONS: Partial<Record<HelpedChart, string>> = {
+export const NOTIONS: Record<Exclude<HelpedChart, "milestones">, string> = {
   costIndex: "indices",
   scheduleIndex: "indices",
   earnedValue: "valeur-acquise",
@@ -52,8 +52,10 @@ export function ChartHelp({
   const button = useRef<HTMLButtonElement>(null);
   // The notion asked from the popover, which the help opens on once the popover has closed.
   const asked = useRef<string | undefined>(undefined);
-  const notion = NOTIONS[chart];
-  const notionTitle = chart === "milestones" ? undefined : t(`${chart}.notion`);
+  // The one place that says which charts have a notion: the milestones are not in `NOTIONS`.
+  const notioned = chart === "milestones" ? undefined : chart;
+  const notion = notioned === undefined ? undefined : NOTIONS[notioned];
+  const notionTitle = notioned === undefined ? undefined : t(`${notioned}.notion`);
   return (
     <Popover modal open={open} onOpenChange={setOpen}>
       <CommandTooltip label={label} help={t("tooltip")}>
@@ -80,8 +82,10 @@ export function ChartHelp({
           if (name !== undefined) {
             // The panel of the help opens on the notion, and gives the focus back to the button.
             asked.current = undefined;
-            event.preventDefault();
-            openHelpNotion(name, button.current);
+            // Nothing listens where the screen has no help: the focus then goes back by default.
+            if (openHelpNotion(name, button.current)) {
+              event.preventDefault();
+            }
           }
         }}
       >

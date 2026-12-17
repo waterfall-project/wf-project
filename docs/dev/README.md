@@ -3037,7 +3037,9 @@ index per language. No page is read in another language in the place of its own:
 page is a failure, as a missing French page is. The panel holds the focus, closes by
 Escape and gives the focus back to what had it — the button, or the cell where F1 was pressed; a
 page followed through a link gives the focus to its title. An answer arrived after another request
-is ignored.
+is ignored. A component of a screen opens the panel on a notion through `openHelpNotion`
+(`shell/help-panel.tsx`), the help of a chart of the indicators for example; the function returns
+`false` when the screen has no help, and the caller then keeps its focus.
 
 The page of a screen follows the structure of #1075, its second-level headings in this order, said
 in its language (`SCREEN_HEADINGS`): « Ce que montre l'écran », « Ses commandes », « Ses colonnes et

@@ -77,10 +77,17 @@ interface NotionAsked {
 /**
  * Ask for the panel of the help of the screen on the page of a notion, from a component outside its
  * header — the help of a chart, say (US-4680): the focus goes back to `returnTo` when it closes.
- * Nothing opens where the screen has no help.
+ * Nothing opens where the screen has no help, and the answer is then `false`: the caller keeps
+ * the focus it would have had.
  */
-export function openHelpNotion(name: string, returnTo: HTMLElement | null): void {
-  window.dispatchEvent(new CustomEvent<NotionAsked>(OPEN_NOTION, { detail: { name, returnTo } }));
+export function openHelpNotion(name: string, returnTo: HTMLElement | null): boolean {
+  // The panel that takes the request cancels the event, which `dispatchEvent` reports as `false`.
+  return !window.dispatchEvent(
+    new CustomEvent<NotionAsked>(OPEN_NOTION, {
+      cancelable: true,
+      detail: { name, returnTo },
+    }),
+  );
 }
 
 /**
@@ -397,6 +404,7 @@ function ScreenHelp({ code }: { readonly code: string }) {
   useEffect(() => {
     const onAsk = (event: Event) => {
       const { name, returnTo: back } = (event as CustomEvent<NotionAsked>).detail;
+      event.preventDefault();
       returnTo.current = back;
       toTitle.current = false;
       setOpen(true);

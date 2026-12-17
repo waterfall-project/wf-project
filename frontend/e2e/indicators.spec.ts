@@ -83,8 +83,8 @@ test("opens the help of the screen on the page of the notion from the help of a 
     .getByRole("link", { name: "La valeur acquise" })
     .click();
   // The popover gives way to the panel of the help, on the page of the notion.
-  const panel = page.getByRole("dialog");
-  await expect(panel).toHaveAccessibleName("La valeur acquise", { timeout: WORKING });
+  const panel = page.getByRole("dialog", { name: "La valeur acquise" });
+  await expect(panel).toBeVisible({ timeout: WORKING });
   await expect(panel.getByRole("region", { name: "La valeur acquise" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);

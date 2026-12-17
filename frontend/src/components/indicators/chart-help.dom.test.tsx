@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -12,7 +12,7 @@ import { expectAccessible } from "@/test/axe";
 
 import { PageHeader } from "@/components/shell/page-header";
 
-import { ChartHelp, type HelpedChart } from "./chart-help";
+import { ChartHelp, type HelpedChart, NOTIONS } from "./chart-help";
 
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
@@ -107,6 +107,16 @@ describe("the help of a chart of the indicators", () => {
     }
   });
 
+  it("only names pages of notions that exist in each language [US-4680] [WF-IHM-0140-A]", () => {
+    for (const locale of ["fr", "en"] as const) {
+      for (const notion of Object.values(NOTIONS)) {
+        expect(existsSync(resolve(process.cwd(), `help/${locale}/notions/${notion}.md`))).toBe(
+          true,
+        );
+      }
+    }
+  });
+
   it("sends to the notion of the online help when there is one, and to none for the milestones [WF-IHM-0140-A]", async () => {
     const user = userEvent.setup();
     const { unmount } = help("costIndex", "Cost index", "fr");
@@ -130,7 +140,7 @@ describe("the help of a chart of the indicators", () => {
     await expectAccessible(await screen.findByRole("dialog"));
   });
 
-  it("keeps the focus in its dialog through Tab, and gives it back to its button on Escape: the popover is modal [US-4680] [WF-IHM-0140-A]", async () => {
+  it("hides the rest of the page from assistive technologies while it is open, which is what makes it modal (Tab alone cannot tell it under jsdom), and gives the focus back to its button on Escape [US-4680] [WF-IHM-0140-A]", async () => {
     const user = userEvent.setup();
     help("costIndex", "Cost index");
     const button = screen.getByRole("button", { name: "Help for the chart: Cost index" });
@@ -149,7 +159,6 @@ describe("the help of a chart of the indicators", () => {
       "{Shift>}{Tab}{/Shift}",
     ]) {
       await user.keyboard(key);
-      expect(dialog).toContainElement(document.activeElement as HTMLElement);
       expect(dialog).toContainElement(document.activeElement as HTMLElement);
     }
     await user.keyboard("{Escape}");
@@ -187,5 +196,17 @@ describe("the help of a chart of the indicators", () => {
     help("milestones", "Milestone tracking");
     await user.click(screen.getByRole("button"));
     expect(within(await screen.findByRole("dialog")).queryByRole("link")).toBeNull();
+  });
+
+  it("gives the focus back to its button when the screen has no help to open on the notion [US-4680] [WF-IHM-0140-A]", async () => {
+    const user = userEvent.setup();
+    help("earnedValue", "Earned value curves");
+    const button = screen.getByRole("button", { name: "Help for the chart: Earned value curves" });
+    await user.click(button);
+    await user.click(within(await screen.findByRole("dialog")).getByRole("link"));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(button).toHaveFocus();
   });
 });
