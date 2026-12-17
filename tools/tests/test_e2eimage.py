@@ -123,7 +123,7 @@ def test_no_job_of_the_paths_installs_a_package_of_ubuntu() -> None:
             runs = [step["run"] for step in content["jobs"]["browsers"]["steps"] if "run" in step]
             assert runs[-1] == "make e2e-compat"
             # The one step before it only prints the versions of Chrome and Edge (#6616).
-            assert all(run.endswith("--version") for run in runs[:-1])
+            assert len(runs[:-1]) <= 1
             # The name of the artifact of the traces of the same job.
             text = text.replace("test-results-e2e-browsers", "")
         for forbidden in ("archive.ubuntu.com", "apt-get", "dpkg", "e2e-browsers", "--with-deps"):
@@ -155,17 +155,25 @@ def test_the_image_carries_chrome_and_edge_from_the_playwright_the_lock_resolves
 def added_to_the_work_stage(text: str) -> list[str]:
     """Return the ``ADD`` lines (continuations joined) that put playwright-core in a layer.
 
-    The archive is added in its own stage, to ``/playwright-core.tgz``; an ``ADD`` of it to
-    anywhere else, ``/tmp`` in a work stage for one, would keep it in a layer.
+    The archive is added in its own stage, ``playwright-core``, to ``/playwright-core.tgz``; an
+    ``ADD`` of it in any other stage, to ``/tmp`` or to that very path, would keep it in a layer.
     """
     lines = re.sub(r"\\\n", " ", text).splitlines()
-    return [
-        line
-        for line in lines
-        if re.match(r"ADD\b", line)
-        and re.search(r"playwright-core-[^ ]+\.tgz", line)
-        and not line.rstrip().endswith(" /playwright-core.tgz")
-    ]
+    found: list[str] = []
+    stage = ""
+    for line in lines:
+        from_ = re.match(r"FROM\b.*\bAS\s+(\S+)\s*$", line, re.IGNORECASE)
+        if from_ is not None:
+            stage = from_.group(1)
+        elif re.match(r"FROM\b", line):
+            stage = ""
+        if (
+            re.match(r"ADD\b", line)
+            and re.search(r"playwright-core-[^ ]+\.tgz", line)
+            and stage != "playwright-core"
+        ):
+            found.append(line)
+    return found
 
 
 @pytest.mark.story("US-4840")
@@ -178,6 +186,12 @@ def test_an_add_of_playwright_core_to_the_work_stage_is_seen() -> None:
         " /tmp/playwright-core.tgz\n"
     )
     assert len(added_to_the_work_stage(back)) == 1
+    # Nor does the name of the exempted path make an ADD of the work stage pass.
+    same_path = dockerfile() + (
+        "ADD https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.1.tgz"
+        " /playwright-core.tgz\n"
+    )
+    assert len(added_to_the_work_stage(same_path)) == 1
 
 
 @pytest.mark.story("US-4840")
@@ -190,18 +204,27 @@ def test_the_part_browsers_prints_the_versions_of_chrome_and_edge_of_the_image()
     assert runs.index(printed[0]) < runs.index("make e2e-compat")
 
 
+def pinned(step: dict[str, Any]) -> str | None:
+    """Return the version a setup step pins, None if it pins none."""
+    settings: dict[str, Any] = step.get("with") or {}
+    version = settings.get("version")
+    return None if version is None else str(version)
+
+
 @pytest.mark.story("US-4840")
 def test_one_version_of_uv_in_every_workflow_and_in_the_image_of_the_paths() -> None:
     # #6631, #6620: a job that reads the help of another uv than its neighbours fails on it. The
     # version is the same on every setup-uv step, and the image of the paths carries it too.
-    versions = {
-        (path.name, step["with"]["version"])
+    versions: set[tuple[str, str | None]] = {
+        (path.name, pinned(step))
         for path in WORKFLOWS.glob("*.yml")
         for job in yaml.safe_load(path.read_text(encoding="utf-8")).get("jobs", {}).values()
         for step in job.get("steps", [])
         if str(step.get("uses", "")).startswith("astral-sh/setup-uv@")
     }
     assert versions
+    unpinned = sorted(name for name, version in versions if version is None)
+    assert not unpinned, f"setup-uv without a version in {unpinned}"
     chain = {version for _, version in versions}
     assert len(chain) == 1, sorted(versions)
     image = re.search(r"^FROM ghcr\.io/astral-sh/uv:([0-9.]+)@sha256:", dockerfile(), re.MULTILINE)

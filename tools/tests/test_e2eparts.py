@@ -416,6 +416,22 @@ def test_the_versioned_durations_spread_the_paths_evenly_over_the_four_shares() 
     assert max(loads) <= sum(loads) / len(loads) * 1.15
 
 
+@pytest.mark.story("US-4840")
+def test_a_new_file_weighs_the_mean_of_the_files_not_that_of_every_unit() -> None:
+    # #6618: the files measured weigh 1 s, the tests 50 s. A new file weighs 1 s, the mean of the
+    # files; with the mean of every unit (about 17 s) it would leave the part of the slow tests
+    # lighter than it is, and the true loads would differ by 3 s instead of 1.
+    tests = [f"[service]{SEPARATOR}service/slow.spec.ts{SEPARATOR}t{i}" for i in (1, 2)]
+    files = [f"[service]{SEPARATOR}service/f{i}.spec.ts" for i in range(1, 5)]
+    new = f"[service]{SEPARATOR}service/z-new.spec.ts"
+    durations = dict.fromkeys(tests, 50.0) | dict.fromkeys(files, 1.0)
+    names = [*tests, *files, new]
+    shares = [e2eparts.part(i, 2, names, durations) for i in (1, 2)]
+    assert sorted(name for share in shares for name in share) == sorted(names)
+    loads = [sum(durations.get(name, 1.0) for name in share) for share in shares]
+    assert abs(loads[0] - loads[1]) <= 1.0
+
+
 def make_dry(*arguments: str) -> subprocess.CompletedProcess[str]:
     """Run make without running its recipes, as the chain or a developer would call it.
 
