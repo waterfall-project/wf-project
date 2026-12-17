@@ -794,7 +794,7 @@ sans les présenter les écarts de risques identifiés.
 
 ## US-4900 — La copie d'une révision ne paie plus les déclencheurs ligne à ligne
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — une correction de durée ; WF-QUA-0060 reste « signalé et documenté »
 - **opérations** : `createRevision`
 - **issue** : #6434
@@ -814,6 +814,25 @@ d'**attendre moins (#5714).
 lignes insérées, 4,2 s supposées pour les clés étrangères, 6 s pour le rejeu des devis propres et de
 leurs bases, que traitent US-4880 et US-4890. EP-38 (US-4570) pose des contraintes et des clés sur
 les mêmes tables : la migration se chaîne après les siennes.
+
+Réalisée par la migration `0076` : chaque table garde sa fonction `<table>_refuse_marked_change`,
+appelée par trois déclencheurs après l'instruction, `<table>_refuse_marked_insert`, `_update` et
+`_delete` — une table de transition n'admet qu'un événement par déclencheur —, posés aussi sur
+chaque partition, celles qui existent et celles que `create_project_partitions` et
+`reserve_project_partitions` créent : un déclencheur à l'instruction ne se clone pas, et une
+écriture qui nomme la partition est refusée comme par la table. Une garde à
+l'instruction juge après l'écriture : une ligne qu'une autre contrainte refuse aussi (clé en double,
+clé étrangère) est refusée par celle-ci d'abord. Aucune clé étrangère n'est touchée : la conception
+n'en a arrêté aucune correction sur le chiffre d'US-4870.
+
+La mesure, poste entier (`make measure-core ONLY="revision branches" RUNS=3`, trois passages,
+médianes, le pire entre parenthèses), avant (`docs/measures/branches/us-4900-before.json`, commit
+`fe08490bc`) puis après (`us-4900-after.json`, `b2144de9f`) : l'ouverture d'une révision du témoin
+passe de 16 691 ms (16 976) à 11 976 ms (12 107), toujours au-dessus de la référence de 4 640 ms,
+ce qui reste signalé (#5714) ; la part des gardes dans l'ouverture décomposée de PRJ-001 après un
+marquage, de 1 495 ms à 66 ms, après la fusion d'un avenant de 2 081 ms à 92 ms, et sur le projet à
+vingt risques après un avenant de 12 138 ms à 669 ms ; celle des clés étrangères ne bouge pas
+(3,1 s, 4,2 s, 112 s).
 
 **Hors périmètre.** Le rejeu des devis propres. #5747 et #4859, restés en EP-40.
 
