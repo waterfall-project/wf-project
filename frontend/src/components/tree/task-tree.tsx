@@ -87,9 +87,9 @@ const DEEPER_LEVEL = cn(
 );
 
 /**
- * The group of a summary, with two roles: `self-start` keeps it from stretching, with no gap above
- * it, which would break the link from the box; `ml-4` sets the trunk of its children (at its
- * left) one rem inside the box, so under it.
+ * The group of a summary, with two layout classes: `self-start` keeps it from stretching across the
+ * level, so that no gap opens above it, which would break the link from the box; `ml-4` shifts it
+ * one rem to the right, so that the trunk of its children, at its left edge, lies under the box.
  */
 const GROUP = "ml-4 self-start";
 

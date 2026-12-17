@@ -159,9 +159,9 @@ for (const mode of ["light", "dark"] as const) {
       expect(frame.scroll).toBeGreaterThan(frame.client);
       // The root is centred over the row (within a pixel).
       const root = tree.getByRole("treeitem", { level: 1 });
-      const rootBox = root.locator("> span").first();
+      const rootLabel = root.locator("> span").first();
       const row = root.getByRole("group").first();
-      const [box, rowBox] = [await rootBox.boundingBox(), await row.boundingBox()];
+      const [box, rowBox] = [await rootLabel.boundingBox(), await row.boundingBox()];
       if (box === null || rowBox === null) {
         throw new Error("the root and its row are laid out");
       }
@@ -211,14 +211,14 @@ for (const mode of ["light", "dark"] as const) {
       await root.focus();
       await expect(root).toBeFocused();
       const frameBox = await tree.boundingBox();
-      const ringed = await rootBox.boundingBox();
+      const ringed = await rootLabel.boundingBox();
       if (frameBox === null || ringed === null) {
         throw new Error("the frame and the root are laid out");
       }
       expect(ringed.y - frameBox.y).toBeGreaterThanOrEqual(2);
-      // The last task of the first level, reached by the keyboard from the root with the frame
-      // scrolled back to its start, is brought into view by the frame (the focus handler of the
-      // tree): the frame scrolls, and the box of the task ends within it.
+      // End is the way there: from the root, with the frame scrolled back to its start, the
+      // keyboard reaches the last task of the first level, and the frame scrolls to it (the native
+      // focus is enough here), so the box of the task ends within the frame.
       await tree.evaluate((element) => {
         element.scrollLeft = 0;
       });
@@ -236,18 +236,21 @@ for (const mode of ["light", "dark"] as const) {
       }
       expect(boxed.x).toBeGreaterThanOrEqual(framed.x);
       expect(boxed.x + boxed.width).toBeLessThanOrEqual(framed.x + framed.width);
-      // And back to the root, from the far end of the frame, which the focus alone does not scroll
-      // to: the frame scrolls back, and the box of the root ends within it.
+      // Home is the step that proves the focus handler of the tree (it fails without it): back to
+      // the root, from the far end of the frame, which the native focus does not scroll to, the
+      // frame scrolls back and the box of the root ends within it.
       const far = await tree.evaluate((element) => element.scrollLeft);
       await page.keyboard.press("Home");
       await expect(root).toBeFocused();
       await expect.poll(() => tree.evaluate((element) => element.scrollLeft)).toBeLessThan(far);
-      const [home, frame2] = [await rootBox.boundingBox(), await tree.boundingBox()];
-      if (home === null || frame2 === null) {
+      const [rootAtHome, frameAtHome] = [await rootLabel.boundingBox(), await tree.boundingBox()];
+      if (rootAtHome === null || frameAtHome === null) {
         throw new Error("the root and the frame are laid out");
       }
-      expect(home.x).toBeGreaterThanOrEqual(frame2.x);
-      expect(home.x + home.width).toBeLessThanOrEqual(frame2.x + frame2.width);
+      expect(rootAtHome.x).toBeGreaterThanOrEqual(frameAtHome.x);
+      expect(rootAtHome.x + rootAtHome.width).toBeLessThanOrEqual(
+        frameAtHome.x + frameAtHome.width,
+      );
     });
   });
 }
