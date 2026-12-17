@@ -127,3 +127,94 @@ test.describe("measures the switch of the links of a header to icons alone at ev
     });
   }
 });
+
+/** The width of the title block the commands leave beside them: 24 rem (`page-header.tsx`). */
+const TITLE_FLOOR = 384;
+
+/**
+ * Count the rows a flex row that wraps lays items of these widths out on, in a room so wide, with
+ * this gap between two of them: each goes on the row under way while it fits, as the browser does.
+ */
+function rowsOf(widths: readonly number[], room: number, gap: number): number {
+  let rows = 0;
+  let line = 0;
+  for (const width of widths) {
+    if (rows === 0 || line + gap + width > room + 0.5) {
+      rows += 1;
+      line = width;
+    } else {
+      line += gap + width;
+    }
+  }
+  return rows;
+}
+
+// #3997: the commands of the remaining to commit (`commandsKeepWidth`) keep their natural width and
+// go under the title, whole, when they do not fit beside it with the title at 24 rem. A command
+// cannot be proven whole by its own `scrollWidth`: a label that wraps, or that cannot, overflows
+// nothing. Each is compared with its width measured with no constraint — the bar of the commands
+// taken out of the flow, at its widest, its links as the query of the header left them —; beside
+// the title they sit on one row and the title keeps its 24 rem, under it they take the rows their
+// widths need in the width of the header, no more, and the title its 24 rem, or the whole header
+// when the window is narrower (`min(100%,24rem)`).
+for (const width of [360, 900, 1000, 1100, 1280]) {
+  test(`lays the commands of the remaining to commit out at their natural width, beside the title on one row with 24 rem left to it, or under it on the rows their widths need, in a window of ${String(width)} points @shared [US-3410]`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openHydrated(page, `${IN_REVISION}/remaining?subproject_id=${SUBPROJECT}`);
+    const commands = page.locator('[data-slot="screen-commands"]').first();
+    await expect(commands.locator(":scope > *").first()).toBeVisible();
+    const read = await commands.evaluate((slot: HTMLElement) => {
+      const header = slot.parentElement;
+      const block = slot.previousElementSibling;
+      if (header === null || block === null) {
+        throw new Error("the commands are not beside a title block in a header");
+      }
+      const items = [...slot.children];
+      const laid = items.map((item) => item.getBoundingClientRect());
+      const bar = slot.getBoundingClientRect();
+      const title = block.getBoundingClientRect();
+      // Measured in the same render as the layout, then given back: the container of the header
+      // is sized by its parent, so its links keep their state while the bar is out of the flow.
+      const kept = slot.getAttribute("style");
+      slot.style.cssText += ";position:absolute;width:max-content;max-width:none;flex-wrap:nowrap;";
+      const natural = items.map((item) => item.getBoundingClientRect().width);
+      if (kept === null) {
+        slot.removeAttribute("style");
+      } else {
+        slot.setAttribute("style", kept);
+      }
+      return {
+        widths: laid.map((box) => box.width),
+        tops: laid.map((box) => Math.round(box.top)),
+        natural,
+        gap: Number.parseFloat(getComputedStyle(slot).columnGap) || 0,
+        room: header.getBoundingClientRect().width,
+        right: bar.right,
+        under: bar.top >= title.bottom - 1,
+        block: title.width,
+      };
+    });
+    expect(read.widths.length).toBeGreaterThanOrEqual(1);
+    expect(read.right).toBeLessThanOrEqual(width);
+    for (const [index, natural] of read.natural.entries()) {
+      expect(
+        read.widths[index],
+        `command ${String(index + 1)} at its natural width`,
+      ).toBeGreaterThanOrEqual(natural - 0.5);
+    }
+    const rows = new Set(read.tops).size;
+    if (read.under) {
+      expect(rows, "the rows of the commands under the title").toBe(
+        rowsOf(read.natural, read.room, read.gap),
+      );
+    } else {
+      // Beside the title: on one row, not a column of buttons squeezed by it.
+      expect(rows, "the rows of the commands beside the title").toBe(1);
+    }
+    expect(read.block, "the title block").toBeGreaterThanOrEqual(
+      Math.min(TITLE_FLOOR, read.room) - 0.5,
+    );
+  });
+}

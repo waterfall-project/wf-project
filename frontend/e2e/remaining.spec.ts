@@ -121,39 +121,6 @@ test("keeps the whole grid of the remaining to commit in the window of 1280 × 7
   await expectWholeGridIn(page, { width: 1280, height: 720 });
 });
 
-for (const width of [360, 900, 1000, 1100, 1280]) {
-  test(`lays the commands of the remaining to commit out whole, beside the title on one row or under it, in a window of ${String(width)} points @shared`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 800 });
-    await openHydrated(page, `${IN_REVISION}/remaining?subproject_id=${SUBPROJECT}`);
-    const commands = page.locator('[data-slot="screen-commands"]').first();
-    await expect(commands).toBeVisible();
-    const title = page.getByRole("heading", { level: 1 }).first();
-    const [box, head] = await Promise.all([commands.boundingBox(), title.boundingBox()]);
-    if (box === null || head === null) {
-      throw new Error("the header has no box");
-    }
-    expect(box.x + box.width).toBeLessThanOrEqual(width);
-    const buttons = commands.locator(":scope > *");
-    const count = await buttons.count();
-    expect(count).toBeGreaterThanOrEqual(1);
-    const rows = new Set<number>();
-    for (let index = 0; index < count; index += 1) {
-      const button = buttons.nth(index);
-      const fits = await button.evaluate((node) => node.scrollWidth <= node.clientWidth);
-      expect(fits).toBe(true);
-      const at = await button.boundingBox();
-      rows.add(Math.round(at?.y ?? 0));
-    }
-    const under = box.y >= head.y + head.height - 1;
-    if (!under) {
-      // Beside the title: on one row, not a column of buttons squeezed by it.
-      expect(rows.size).toBe(1);
-    }
-  });
-}
-
 test("reads the remaining to commit of a revision: its indicators, its grid, the tasks not started on demand, and the Kanban of the three states without any percentage to enter @shared [WF-RAE-0030-A]", async ({
   page,
 }) => {
