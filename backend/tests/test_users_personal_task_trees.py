@@ -29,6 +29,7 @@ TASK, OTHER_TASK = str(uuid4()), str(uuid4())
 
 
 @pytest.mark.requirement("WF-PLA-0110-A")
+@pytest.mark.story("US-4630")
 def test_the_colours_of_a_tree_are_kept_by_project_and_by_lineage_and_leave_another_untouched(
     api: ContractClient, database: Database, realm: TestRealm
 ) -> None:
@@ -50,6 +51,7 @@ def test_the_colours_of_a_tree_are_kept_by_project_and_by_lineage_and_leave_anot
 
 
 @pytest.mark.requirement("WF-PLA-0110-A")
+@pytest.mark.story("US-4630")
 def test_the_tree_of_a_project_is_replaced_whole_and_sent_null_it_is_forgotten(
     api: ContractClient, database: Database, realm: TestRealm
 ) -> None:
@@ -165,3 +167,40 @@ def test_a_table_of_a_hundred_and_one_projects_is_shown_as_a_hundred_and_kept_wh
     held: dict[str, Any] = {"task_trees": {f"p{rank:03}": {"colors": {}} for rank in range(101)}}
     assert len(shown_preferences(held)["task_trees"]) == 100
     assert len(merged(held, {"theme": "dark"})["task_trees"]) == 101
+
+
+@pytest.mark.requirement("WF-PLA-0110-A")
+@pytest.mark.story("US-4630")
+@pytest.mark.parametrize(
+    ("sent", "fault"),
+    [
+        pytest.param(
+            {"task_trees": {f"p{rank}": None for rank in range(101)}},
+            ("/task_trees", "VALUE_TOO_LONG"),
+            id="a hundred and one projects",
+        ),
+        pytest.param(
+            {"task_trees": {"p" * 65: None}},
+            ("/task_trees", "VALUE_TOO_LONG"),
+            id="a project key of sixty-five characters",
+        ),
+        pytest.param(
+            {"task_trees": {PROJECT: {}}},
+            (f"/task_trees/{PROJECT}/colors", "VALUE_REQUIRED"),
+            id="no colours",
+        ),
+    ],
+)
+def test_a_table_of_trees_past_its_bounds_or_without_colours_is_refused_and_nothing_is_written(
+    api: ContractClient,
+    database: Database,
+    realm: TestRealm,
+    sent: dict[str, Any],
+    fault: tuple[str, str],
+) -> None:
+    # As under `timelines`: the bounds are those of the contract, shown on the field at fault.
+    user_id, headers = person(database, realm)
+    response = api.patch(PREFERENCES, headers=headers, json=sent)
+    assert refusal(response)[:2] == (422, "VALIDATION_FAILED")
+    assert [(field["pointer"], field["code"]) for field in refusal(response)[2]] == [fault]
+    assert preferences_of(database, user_id) == {}

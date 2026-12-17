@@ -387,8 +387,13 @@ def test_a_chain_of_two_thousand_levels_is_laid_out_without_recursion() -> None:
 
 
 # What the image of a tree without any colour was before the colours (US-4630), as the digest of
-# its PNG, drawn by the embedded font: the image of an account that coloured nothing is this one.
-UNCOLOURED_DIGEST = "a0f0256525f4affa7d3dc789d18a89497ef6d48d9c8ea70bd0494d39945319b0"
+# its decoded pixels (the size, then the RGB bytes), not of the PNG, whose bytes follow the
+# compression of Pillow and zlib: the image of an account that coloured nothing is this one.
+# Recompute it only if the font or the drawing of Pillow changed, never for a change of this
+# service: draw `_uncoloured()` (depth 3, "fr", "v1.0", DAY) with the code of before US-4630/L4
+# (`git show origin/epic/EP-44:backend/src/waterfall/core/planning/task_tree_image.py`, with the
+# embedded font), then hash `repr(image.size).encode() + image.convert("RGB").tobytes()`.
+UNCOLOURED_DIGEST = "eb5604362a97ed58485052c28c46206254c4509407fa5f3ba7882315de2e764d"
 
 
 def _uncoloured() -> TreeNode:
@@ -405,11 +410,13 @@ def _uncoloured() -> TreeNode:
 @pytest.mark.story("US-4630")
 def test_the_image_of_a_tree_without_colour_is_the_one_drawn_before_the_colours() -> None:
     # « Le contenu ne dépend que du niveau demandé et des couleurs que l'utilisateur qui exporte
-    # a données »: without any, the bytes are those of the image of before.
+    # a données »: without any, the pixels are those of the image of before.
     png = render_task_tree_image(
         project=_uncoloured(), depth=3, language="fr", revision="v1.0", computed_on=DAY
     )
-    assert hashlib.sha256(png).hexdigest() == UNCOLOURED_DIGEST
+    image = Image.open(BytesIO(png)).convert("RGB")
+    pixels = repr(image.size).encode() + image.tobytes()
+    assert hashlib.sha256(pixels).hexdigest() == UNCOLOURED_DIGEST
 
 
 def _coloured_png(colors: dict[str, str]) -> tuple[Image.Image, TreeLayout]:

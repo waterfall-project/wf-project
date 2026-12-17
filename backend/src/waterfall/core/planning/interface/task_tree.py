@@ -18,7 +18,7 @@ Declared by US-1380/L1; filled by US-1440/L2.
 """
 
 import re
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from waterfall.core.exchanges.interface import ExportedFile
 from waterfall.core.planning import task_tree_image
@@ -93,16 +93,21 @@ def _summaries(
         stack[-1][4].append(TreeNode(label, tuple(made), color))
 
 
-def _colors(session: Session, requested_by: UUID, project_id: UUID) -> dict[str, str]:
-    """Give the colours the account that asks kept for the tree of the project, by lineage.
+def _dictionary(value: object) -> dict[str, Any]:
+    """Give the value if it is a dictionary, an empty one otherwise."""
+    return cast("dict[str, Any]", value) if isinstance(value, dict) else {}
+
+
+def _colors(preferences: Mapping[str, Any], project_id: UUID) -> dict[str, str]:
+    """Give the colours kept in the preferences for the tree of the project, by lineage.
 
     Read as the preferences hold them, written by the service; what is not a colour of the
-    contract is left out, so that an image is never drawn with a value it cannot paint.
+    contract, or not shaped as the contract says (a dictionary at each level), is left out, so
+    that an image is never drawn with a value it cannot paint.
     """
-    preferences: Mapping[str, Any] = read_account(session, requested_by).display_preferences
-    trees: Mapping[str, Any] = preferences.get("task_trees") or {}
-    tree: Mapping[str, Any] = trees.get(str(project_id)) or {}
-    colors: Mapping[str, Any] = tree.get("colors") or {}
+    colors = _dictionary(preferences)
+    for key in ("task_trees", str(project_id), "colors"):
+        colors = _dictionary(colors.get(key))
     return {
         key: value
         for key, value in colors.items()
@@ -110,9 +115,9 @@ def _colors(session: Session, requested_by: UUID, project_id: UUID) -> dict[str,
     }
 
 
-def _language(session: Session, requested_by: UUID) -> str:
+def _language(session: Session, preferences: Mapping[str, Any]) -> str:
     """Give the language of the account that asks, the installation's if it follows the default."""
-    chosen = read_account(session, requested_by).display_preferences.get("language")
+    chosen = preferences.get("language")
     if isinstance(chosen, str) and chosen != FOLLOWED:
         return chosen
     return read_settings(session).default_language
@@ -129,8 +134,9 @@ class TaskTreeExporter:
         project_id = order.project_id
         tree = read_tree(session, project_id, order.structure_id)
         facts = structure_facts(session, project_id, order.structure_id, lock=False)
-        language = _language(session, order.requested_by)
-        colors = _colors(session, order.requested_by, project_id)
+        preferences = read_account(session, order.requested_by).display_preferences
+        language = _language(session, preferences)
+        colors = _colors(preferences, project_id)
         revision = read_revision(
             session, project_id, order.revision_id, Viewer(order.requested_by, ())
         )

@@ -7,7 +7,8 @@ second time for the image the worker draws: light or dark ink by the relative lu
 WCAG 2 — of white and black, the one that contrasts the more with the colour, so at least 4.58:1,
 above the 4.5:1 of the level AA. It is a rule of presentation, not a calculation of WF-ARC-0010.
 Both suites read the same cases, ``fixtures/planning/label_ink_cases.json``, so that the two
-rules do not diverge.
+rules do not diverge. The rim is not drawn in the image, which has no frieze behind its boxes: it
+is here only to hold the rule common with the front.
 """
 
 import re

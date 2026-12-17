@@ -158,11 +158,7 @@ def keep_colors(
 
 
 def drawn(
-    columns: tuple[TreeNode, ...],
-    language: str,
-    day: date,
-    depth: int,
-    revision: str | None = None,
+    columns: tuple[TreeNode, ...], language: str, day: date, depth: int, revision: str | None = None
 ) -> bytes:
     """Draw the tree these inputs say, as the exporter must: the PNG the worker has to give."""
     return render_task_tree_image(
@@ -557,3 +553,21 @@ def test_a_value_kept_that_is_not_a_colour_is_not_painted_and_does_not_fail_the_
     assert downloaded(api, stage, task_id).content == drawn(
         (STUDIES, SITE), "en", scheduled_at(tree).date(), 4
     )
+    # A structure that is not the one of the contract, at each level, leaves every colour out.
+    faulty: list[dict[str, object]] = [
+        {"task_trees": []},
+        {"task_trees": {stage.project["project_id"]: []}},
+        {"task_trees": {stage.project["project_id"]: {"colors": ["x"]}}},
+        {"task_trees": {stage.project["project_id"]: {"colors": "#FACC15"}}},
+    ]
+    plain = drawn((STUDIES, SITE), "en", scheduled_at(tree).date(), 4)
+    for preferences in faulty:
+        with stage.owner.begin() as connection:
+            connection.execute(
+                update(UserAccount)
+                .where(UserAccount.id == stage.manager.user_id)
+                .values(display_preferences={"language": "en", **preferences})
+            )
+        task_id, done = exported(api, stage, worker, tree)
+        assert done["status"] == "succeeded", preferences
+        assert downloaded(api, stage, task_id).content == plain, preferences

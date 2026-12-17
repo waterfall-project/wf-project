@@ -188,12 +188,6 @@
       "rim": true
     },
     {
-      "name": "black",
-      "background": "#000000",
-      "ink": "#ffffff",
-      "rim": true
-    },
-    {
       "name": "white",
       "background": "#ffffff",
       "ink": "#000000",
