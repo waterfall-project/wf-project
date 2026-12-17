@@ -115,13 +115,15 @@ def test_no_job_of_the_paths_installs_a_package_of_ubuntu() -> None:
     # packages of their own, are other networks of US-1900, outside the paths.
     # What the workflows do, without their comments, which may name what they no longer do.
     # No exception since US-4840 (#6062): Chrome and Edge are in the image, and the job `browsers`
-    # of e2e.yml runs `make e2e-compat` alone, which installs nothing.
+    # of e2e.yml runs `make e2e-compat`, which installs nothing, after printing two versions.
     for name in ("ci.yml", "e2e.yml", "service.yml"):
         content = workflow(name)
         text = json.dumps(content)
         if name == "e2e.yml":
             runs = [step["run"] for step in content["jobs"]["browsers"]["steps"] if "run" in step]
-            assert runs == ["make e2e-compat"]
+            assert runs[-1] == "make e2e-compat"
+            # The one step before it only prints the versions of Chrome and Edge (#6616).
+            assert len(runs[:-1]) <= 1
             # The name of the artifact of the traces of the same job.
             text = text.replace("test-results-e2e-browsers", "")
         for forbidden in ("archive.ubuntu.com", "apt-get", "dpkg", "e2e-browsers", "--with-deps"):
@@ -145,10 +147,89 @@ def test_the_image_carries_chrome_and_edge_from_the_playwright_the_lock_resolves
     assert "npm install --global --offline /tmp/playwright-core.tgz" in install[0]
     # The archive is mounted from its own stage, not added to a layer of the image.
     assert "--mount=from=playwright-core,source=/playwright-core.tgz" in install[0]
-    added = [line for line in text.splitlines() if line.startswith("ADD ")]
-    assert not [line for line in added if "playwright-core.tgz /tmp" in line]
+    assert not added_to_the_work_stage(dockerfile())
     assert "/opt/google/chrome/chrome" in install[0]
     assert "/opt/microsoft/msedge/msedge" in install[0]
+
+
+def added_to_the_work_stage(text: str) -> list[str]:
+    """Return the ``ADD`` lines (continuations joined) that put playwright-core in a layer.
+
+    The archive is added in its own stage, ``playwright-core``, to ``/playwright-core.tgz``; an
+    ``ADD`` of it in any other stage, to ``/tmp`` or to that very path, would keep it in a layer.
+    """
+    lines = re.sub(r"\\\n", " ", text).splitlines()
+    found: list[str] = []
+    stage = ""
+    for line in lines:
+        from_ = re.match(r"FROM\b.*\bAS\s+(\S+)\s*$", line, re.IGNORECASE)
+        if from_ is not None:
+            stage = from_.group(1)
+        elif re.match(r"FROM\b", line):
+            stage = ""
+        if (
+            re.match(r"ADD\b", line)
+            and re.search(r"playwright-core-[^ ]+\.tgz", line)
+            and stage != "playwright-core"
+        ):
+            found.append(line)
+    return found
+
+
+@pytest.mark.story("US-4840")
+def test_an_add_of_playwright_core_to_the_work_stage_is_seen() -> None:
+    # #6617: the assertion above must fail when the ADD comes back, in the form the Dockerfile
+    # writes it, a checksum and a continuation included.
+    back = dockerfile() + (
+        "ADD --checksum=sha256:00 \\\n"
+        "    https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.1.tgz"
+        " /tmp/playwright-core.tgz\n"
+    )
+    assert len(added_to_the_work_stage(back)) == 1
+    # Nor does the name of the exempted path make an ADD of the work stage pass.
+    same_path = dockerfile() + (
+        "ADD https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.1.tgz"
+        " /playwright-core.tgz\n"
+    )
+    assert len(added_to_the_work_stage(same_path)) == 1
+
+
+@pytest.mark.story("US-4840")
+def test_the_part_browsers_prints_the_versions_of_chrome_and_edge_of_the_image() -> None:
+    # #6616: the two browsers are those of the day the image was built, not pinned; the journal
+    # of the part says which they are.
+    runs = [step.get("run", "") for step in steps("e2e.yml", "browsers")]
+    printed = [run for run in runs if "chrome --version" in run and "msedge --version" in run]
+    assert printed
+    assert runs.index(printed[0]) < runs.index("make e2e-compat")
+
+
+def pinned(step: dict[str, Any]) -> str | None:
+    """Return the version a setup step pins, None if it pins none."""
+    settings: dict[str, Any] = step.get("with") or {}
+    version = settings.get("version")
+    return None if version is None else str(version)
+
+
+@pytest.mark.story("US-4840")
+def test_one_version_of_uv_in_every_workflow_and_in_the_image_of_the_paths() -> None:
+    # #6631, #6620: a job that reads the help of another uv than its neighbours fails on it. The
+    # version is the same on every setup-uv step, and the image of the paths carries it too.
+    versions: set[tuple[str, str | None]] = {
+        (path.name, pinned(step))
+        for path in WORKFLOWS.glob("*.yml")
+        for job in yaml.safe_load(path.read_text(encoding="utf-8")).get("jobs", {}).values()
+        for step in job.get("steps", [])
+        if str(step.get("uses", "")).startswith("astral-sh/setup-uv@")
+    }
+    assert versions
+    unpinned = sorted(name for name, version in versions if version is None)
+    assert not unpinned, f"setup-uv without a version in {unpinned}"
+    chain = {version for _, version in versions}
+    assert len(chain) == 1, sorted(versions)
+    image = re.search(r"^FROM ghcr\.io/astral-sh/uv:([0-9.]+)@sha256:", dockerfile(), re.MULTILINE)
+    assert image is not None
+    assert {image.group(1)} == chain
 
 
 @pytest.mark.story("US-2490")
