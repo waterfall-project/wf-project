@@ -2,15 +2,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { CATALOGUES } from "@/i18n/catalogues";
 import { expectAccessible } from "@/test/axe";
 
+import { PageHeader } from "@/components/shell/page-header";
+
 import { ChartHelp, type HelpedChart } from "./chart-help";
+
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  usePathname: () => "/projects/p/revisions/r/indicators",
+}));
 
 const CHARTS: readonly HelpedChart[] = [
   "costIndex",
@@ -121,5 +128,64 @@ describe("the help of a chart of the indicators", () => {
     // The dialog alone: Radix, modal, hides the rest of the page and leaves its focus guards, which
     // axe takes for hidden focusable elements; the browser audit plays the whole page.
     await expectAccessible(await screen.findByRole("dialog"));
+  });
+
+  it("keeps the focus in its dialog through Tab, and gives it back to its button on Escape: the popover is modal [US-4680] [WF-IHM-0140-A]", async () => {
+    const user = userEvent.setup();
+    help("costIndex", "Cost index");
+    const button = screen.getByRole("button", { name: "Help for the chart: Cost index" });
+    await user.click(button);
+    const dialog = await screen.findByRole("dialog");
+    // Modal: the rest of the page is hidden to assistive technologies, and cannot be reached; a
+    // popover that is not modal leaves its button in the tree (jsdom wraps Tab in either).
+    expect(screen.queryByRole("button", { name: "Help for the chart: Cost index" })).toBeNull();
+    // The notion link is the one focusable element of the dialog: Tab, forwards or backwards, goes
+    // round it, and never out to the page.
+    for (const key of [
+      "{Tab}",
+      "{Tab}",
+      "{Tab}",
+      "{Shift>}{Tab}{/Shift}",
+      "{Shift>}{Tab}{/Shift}",
+    ]) {
+      await user.keyboard(key);
+      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    }
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(button).toHaveFocus();
+  });
+
+  it("opens the help of the screen on the page of the notion from the name of the notion, which is a link, and Escape gives the focus back to its button [US-4680] [WF-IHM-0140-A]", async () => {
+    const user = userEvent.setup();
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <PageHeader title="Indicateurs" />
+        <ChartHelp chart="earnedValue" title="Valeur acquise" />
+      </NextIntlClientProvider>,
+    );
+    const button = screen.getByRole("button", { name: "Aide du graphique : Valeur acquise" });
+    await user.click(button);
+    const popover = await screen.findByRole("dialog", {
+      name: "Aide du graphique : Valeur acquise",
+    });
+    await user.click(within(popover).getByRole("link", { name: "La valeur acquise" }));
+    // The popover gives way to the panel of the help, on the page of the notion.
+    const panel = await screen.findByRole("dialog", { name: "La valeur acquise" });
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(within(panel).getByRole("region", { name: "La valeur acquise" })).toBeVisible();
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(button).toHaveFocus();
+  });
+
+  it("names the notion without a link when there is none, as for the milestones [US-4680]", async () => {
+    const user = userEvent.setup();
+    help("milestones", "Milestone tracking");
+    await user.click(screen.getByRole("button"));
+    expect(within(await screen.findByRole("dialog")).queryByRole("link")).toBeNull();
   });
 });

@@ -65,6 +65,24 @@ import type { Locale } from "@/i18n/locale";
 import { HelpLink } from "./help-link";
 import { openShortcuts } from "./shortcuts-panel";
 
+/** The event that asks the panel of the help to open on a notion, from outside its header. */
+const OPEN_NOTION = "waterfall:open-help-notion";
+
+/** What the event carries: the notion, and where the focus goes back to once the panel closes. */
+interface NotionAsked {
+  readonly name: string;
+  readonly returnTo: HTMLElement | null;
+}
+
+/**
+ * Ask for the panel of the help of the screen on the page of a notion, from a component outside its
+ * header — the help of a chart, say (US-4680): the focus goes back to `returnTo` when it closes.
+ * Nothing opens where the screen has no help.
+ */
+export function openHelpNotion(name: string, returnTo: HTMLElement | null): void {
+  window.dispatchEvent(new CustomEvent<NotionAsked>(OPEN_NOTION, { detail: { name, returnTo } }));
+}
+
 /**
  * The renderer of the Markdown, loaded when the panel first shows a page: `react-markdown` and its
  * plugins are the weight of the help, which a screen whose help stays closed does not carry.
@@ -375,6 +393,20 @@ function ScreenHelp({ code }: { readonly code: string }) {
     setOpen(true);
     show({ kind: "screen", code }, []);
   }, [code, open, show]);
+
+  useEffect(() => {
+    const onAsk = (event: Event) => {
+      const { name, returnTo: back } = (event as CustomEvent<NotionAsked>).detail;
+      returnTo.current = back;
+      toTitle.current = false;
+      setOpen(true);
+      show({ kind: "notion", name }, []);
+    };
+    window.addEventListener(OPEN_NOTION, onAsk);
+    return () => {
+      window.removeEventListener(OPEN_NOTION, onAsk);
+    };
+  }, [show]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

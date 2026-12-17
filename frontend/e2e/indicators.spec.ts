@@ -70,6 +70,27 @@ test("paints its series with the tokens of the charter, drawn again when the acc
   await expect(cost.locator(`path[stroke="${SERIES_LIGHT}"]`)).toHaveCount(0);
 });
 
+test("opens the help of the screen on the page of the notion from the help of a chart, Escape giving the focus back to its button @shared [US-4680] [WF-IHM-0140-A]", async ({
+  page,
+}) => {
+  await openHydrated(page, SCREEN);
+  const button = page.getByRole("button", {
+    name: "Aide du graphique : Courbes de valeur acquise",
+  });
+  await button.click();
+  await page
+    .getByRole("dialog", { name: "Aide du graphique : Courbes de valeur acquise" })
+    .getByRole("link", { name: "La valeur acquise" })
+    .click();
+  // The popover gives way to the panel of the help, on the page of the notion.
+  const panel = page.getByRole("dialog");
+  await expect(panel).toHaveAccessibleName("La valeur acquise", { timeout: WORKING });
+  await expect(panel.getByRole("region", { name: "La valeur acquise" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(button).toBeFocused();
+});
+
 test("names each curve at its end, two names ending close together drawn apart, their letters never overlapping @browsers @shared [WF-CMP-0010-A]", async ({
   page,
 }) => {

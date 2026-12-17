@@ -1283,7 +1283,7 @@
     "help": {
       "button": "Help for the chart: {chart}",
       "tooltip": "What this chart shows and how it is computed.",
-      "notion": "To go further, the “{notion}” page of the help, in the help menu of the screen, notions section.",
+      "notion": "To go further, the “<link>{notion}</link>” page of the help, in the help menu of the screen, notions section.",
       "costIndex": {
         "reads": "The cost index of the project and of each of its scopes, a point at the end of each month and the last at the date of calculation, with the watch and alert thresholds. Below 1, the work done cost more than promised; a month whose index cannot be computed carries no point.",
         "computed": "It is the earned value divided by the actual cost, on the cumulative values at the end of each month. The actual cost is the sum of the cost lines of the tracked scope whose document date is on or before the date.",
