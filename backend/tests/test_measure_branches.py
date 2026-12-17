@@ -11,6 +11,7 @@ database of the tests, to leaving nothing written and to counting what each oper
 import importlib
 import inspect
 from annotationlib import Format
+from collections import Counter
 from contextlib import contextmanager
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, cast
@@ -27,11 +28,12 @@ from sqlalchemy.exc import DataError
 from sqlalchemy.orm import Session
 
 from measure.__main__ import PARTS
-from measure.branches import OWN_ESTIMATE, Steps, after_marking, measure_project
+from measure.branches import OWN_ESTIMATE, Step, Steps, after_marking, measure_project, measures_of
 from measure.branches import update as updated
 from measure.explained import Explained, as_service, explaining, parse_notice
 from measure.target import Target
 from measure.written import (
+    Rows,
     apart,
     replayed_structure,
     rows_written,
@@ -468,3 +470,49 @@ def test_the_structure_replayed_is_read_by_its_name_however_it_is_passed() -> No
     by_place = replayed_structure(signature, (None, None, structure_id, None), {})
 
     assert by_name == by_place == structure_id
+
+
+def _fabricated_step(seconds: float) -> Step:
+    return Step(seconds=seconds, tables={"node": (2, 0, 0)}, rows=Rows({}, Counter()), kinds={})
+
+
+def test_a_step_timed_and_not_counted_is_reported_with_its_durations_and_a_note() -> None:
+    """[US-4870] The pass that counts may lack a step the timed runs gave: no KeyError, a note."""
+    steps = Steps()
+    steps.add("mark", _fabricated_step(0.5))
+    steps.add("mark", _fabricated_step(1.5))
+    steps.add("update", _fabricated_step(2.0))
+    steps.counted = {"mark": _fabricated_step(0.0)}
+
+    measures = _named(tuple(measures_of("P", steps, {})))
+
+    counted = measures["mark the current revision [P]"]
+    assert counted.summary is not None
+    assert counted.summary.runs == 2
+    assert counted.facts["rows_inserted"] == 2
+    assert not counted.notes
+    missing = measures["update an own estimate [P]"]
+    assert missing.summary is not None
+    assert missing.summary.runs == 1
+    assert "rows_inserted" not in missing.facts
+    assert missing.rows == ()
+    assert any("did not play this step" in note for note in missing.notes)
+    assert "recompose an own estimate [P]" not in measures
+
+
+def test_the_database_is_vacuumed_between_the_chains_and_each_says_its_state(
+    project: Costed, owner: Engine
+) -> None:
+    """[US-4870] Each chain's state is told: dead tuples, last autovacuum, last analyse."""
+    database = project.stage.database
+    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+        measures = _named(measure_project(database, Database(owner), _target(project), "P", 1))
+
+    facts = measures["state of the tables copied [P]"].facts
+    assert "loaded_dead_tuples" in facts
+    for chain in ("marking", "merge", "update"):
+        assert int(facts[f"{chain}_dead_tuples"]) >= 0
+        assert f"{chain}_last_autovacuum" in facts
+        assert f"{chain}_last_analyze" in facts
+    # The vacuum has analysed the tables before the first chain.
+    assert facts["marking_last_analyze"] != "never"

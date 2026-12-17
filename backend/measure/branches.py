@@ -45,7 +45,7 @@ from time import perf_counter
 from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from measure.explained import (
@@ -96,6 +96,8 @@ from waterfall.witness.branches import CODE as BRANCHES_CODE
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
+
+    from sqlalchemy import Connection
 
     from measure.target import Target
     from waterfall.platform.database import Database
@@ -408,6 +410,10 @@ _EXPLAINED_NOTES = (
     ),
     "a trigger deferred to the commit is never fired in a transaction rolled back",
 )
+_NOT_COUNTED = (
+    "the pass that counts did not play this step (the state differed): what it wrote is not "
+    "counted, only its durations are reported"
+)
 _NAMES = {
     "mark": "mark the current revision",
     "open after marking": "open a revision after a marking",
@@ -417,9 +423,56 @@ _NAMES = {
 }
 
 
-def _measures(
+def _vacuumed(owner: Database, chain: str, *, first: bool) -> dict[str, Scalar]:
+    """Vacuum and analyse the database as its owner, and say what the chain that follows reads.
+
+    ``VACUUM`` runs outside a transaction, hence the autocommit. The first call also gives the dead
+    tuples as the loader left them, before it vacuums them.
+    """
+    state: dict[str, Scalar] = {}
+    with owner.engine.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
+        if first:
+            state["loaded_dead_tuples"] = _statistics(connection)["dead_tuples"]
+        connection.execute(text("VACUUM (ANALYZE)"))
+        state |= {f"{chain}_{name}": value for name, value in _statistics(connection).items()}
+    return state
+
+
+_COPIED = ("node", "task", "estimate_line", "cost_structure", "revision")
+_STATISTICS = """
+    SELECT coalesce(sum(s.n_dead_tup), 0) AS dead_tuples,
+           max(s.last_autovacuum) AS last_autovacuum,
+           max(greatest(s.last_analyze, s.last_autoanalyze)) AS last_analyze
+    FROM pg_stat_user_tables s JOIN pg_class c ON c.oid = s.relid
+    WHERE s.relname = ANY(:tables) OR EXISTS (
+        SELECT 1 FROM pg_inherits i JOIN pg_class p ON p.oid = i.inhparent
+        WHERE i.inhrelid = c.oid AND p.relname = ANY(:tables)
+    )
+"""
+_STATE = (
+    "the database is vacuumed and analysed (VACUUM (ANALYZE)) before each chain of passes: the "
+    "dead tuples, the last autovacuum and the last analyse are those of the tables copied "
+    "(and their partitions) at that moment, as the chain reads them"
+)
+
+
+def _statistics(connection: Connection) -> dict[str, Scalar]:
+    row = connection.execute(text(_STATISTICS), {"tables": list(_COPIED)}).one()
+    return {
+        "dead_tuples": int(row.dead_tuples),
+        "last_autovacuum": "never"
+        if row.last_autovacuum is None
+        else row.last_autovacuum.isoformat(timespec="seconds"),
+        "last_analyze": "never"
+        if row.last_analyze is None
+        else row.last_analyze.isoformat(timespec="seconds"),
+    }
+
+
+def measures_of(
     code: str, steps: Steps, replays: Mapping[str, Sequence[Mapping[str, float]]]
 ) -> list[Measure]:
+    """Pair the durations of the steps with the facts of the counting pass, by operation."""
     found: list[Measure] = []
     for key, name in _NAMES.items():
         taken = steps.steps.get(key)
@@ -428,8 +481,10 @@ def _measures(
             if notes:
                 found.append(Measure(name=f"{name} [{code}]", notes=notes))
             continue
-        first = steps.counted[key]
-        facts = _facts_of(first)
+        first = steps.counted.get(key)
+        facts = {} if first is None else _facts_of(first)
+        if first is None:
+            notes = (*notes, _NOT_COUNTED)
         if key in replays:
             facts |= _replay_facts(replays[key])
         found.append(
@@ -437,7 +492,9 @@ def _measures(
                 name=f"{name} [{code}]",
                 summary=summarise([each.seconds for each in taken]),
                 facts=facts,
-                rows=(
+                rows=()
+                if first is None
+                else (
                     *table_rows(first.tables, first.rows.tables),
                     *structure_rows(first.rows.structures, first.kinds),
                 ),
@@ -558,11 +615,13 @@ def measure_project(
 
     steps = Steps()
     replays: dict[str, list[dict[str, float]]] = {}
+    state: dict[str, Scalar] = {}
     for chain, opening in (
         (chain_marking, "open after marking"),
         (chain_merge, "open after merge"),
         (chain_update, None),
     ):
+        state |= _vacuumed(owner, chain.__name__.removeprefix("chain_"), first=not state)
         played = _runs(database, chain, runs)
         for name, taken in played.steps.items():
             steps.steps.setdefault(name, []).extend(taken)
@@ -571,7 +630,8 @@ def measure_project(
             steps.notes.setdefault(name, []).extend(notes)
         if opening is not None:
             replays[opening] = played.replays.get("open", [])
-    found = _measures(code, steps, replays)
+    found = measures_of(code, steps, replays)
+    found.append(Measure(name=f"state of the tables copied [{code}]", facts=state, notes=(_STATE,)))
     with database.transaction() as session:
         role = str(session.execute(select(func.current_user())).scalar_one())
     for chain, opening in (
