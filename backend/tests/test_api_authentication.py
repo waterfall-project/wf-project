@@ -495,10 +495,11 @@ def test_a_request_whose_key_is_held_does_not_wait_for_the_keys_being_read(
     # Keycloak answers later than the client waits; the delays are shortened, that between two
     # readings below the time a reading takes.
     later = [0.0]
-    keycloak_of_test = Keycloak(
-        realm_settings, clock=lambda: time.monotonic() + later[0], timeout=0.5, keys_reread=0.4
-    )
-    with closing(keycloak_of_test) as keycloak:
+    with closing(
+        Keycloak(
+            realm_settings, clock=lambda: time.monotonic() + later[0], timeout=0.5, keys_reread=0.4
+        )
+    ) as keycloak:
         signed = realm.token(SUBJECT, KEY)
         assert keycloak.validate(signed).subject == SUBJECT
         realm.delay = 5.0

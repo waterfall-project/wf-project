@@ -187,10 +187,7 @@ def tokens_of(username: str, password: str, *, provider: str | None = None) -> d
 def exchanged(code: str, verifier: str) -> dict[str, Any]:
     """Exchange the code the front received for its tokens, as the front does."""
     response = front_grant(
-        grant_type="authorization_code",
-        code=code,
-        redirect_uri=callback(),
-        code_verifier=verifier,
+        grant_type="authorization_code", code=code, redirect_uri=callback(), code_verifier=verifier
     )
     assert response.status_code == 200, response.text
     return cast("dict[str, Any]", response.json())
@@ -499,7 +496,9 @@ class Counting(Keycloak):
 
     def send(self, method: str, path: str, **options: Any) -> httpx2.Response:
         """Count a request for a token, note how long the realm lends it, then send it."""
-        self.tokens += (asking := path == f"{self.protocol}/token")
+        asking = path == f"{self.protocol}/token"
+        if asking:
+            self.tokens += 1
         response = super().send(method, path, **options)
         if asking and response.is_success:
             self.lifetime = float(response.json()["expires_in"])
@@ -531,7 +530,8 @@ def test_the_token_of_the_service_account_is_renewed_shortly_before_it_expires(
     settings: ServiceSettings,
 ) -> None:
     # The realm lends it for five minutes, less a second when the second changes while it signs it
-    # (`expires_in` 299, on a slow runner): it says how long, 300 s at most. Kept till 30 s before.
+    # (`expires_in` 299, on a slow runner): it says how long, 300 s at most. Kept till 30 s before
+    # (#670): the lifetime exceeds 31, those 30 s and the second the clock is set short of them.
     now = [1000.0]
     with closing(Counting(settings)) as counting:
         client = KeycloakAdmin(counting, settings, clock=lambda: now[0])
