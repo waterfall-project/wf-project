@@ -197,7 +197,8 @@ def test_the_rule_of_the_points_of_a_milestone() -> None:
         same_day = milestone_points([(may, june), (day, forecast), (aug, june)], date(2026, 7, 2))
         assert [cast("Entry", each)["kind"] for each in same_day] == ["marking", "completion"]
     midnight = datetime(2026, 7, 2, tzinfo=UTC)
-    assert len(milestone_points([(may, june), (midnight, june)], date(2026, 7, 2))) == 2
+    at_midnight = milestone_points([(may, june), (midnight, june)], date(2026, 7, 2))
+    assert [cast("Entry", each)["kind"] for each in at_midnight] == ["marking", "completion"]
     overdue = milestone_points([(may, june), (aug, june), (sep, june)], None)
     assert overdue == [
         {"kind": "marking", "marked_at": "2026-05-01T09:00:00Z", "forecast_date": "2026-06-30"},

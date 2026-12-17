@@ -171,8 +171,17 @@ def test_a_review_marked_the_day_of_the_completion_adds_no_point_marking_nor_ove
     project.clock(done)
     project.progress(STUDIES, "completed", done)
     review_at(project, done, JUNE_30, "v2")
-    project.date(STUDIES, eve - timedelta(days=30))
-    review_at(project, done, JUNE_30, "v3")
+    # The revision marked as v3 forecasts the milestone before the day of the completion: the
+    # forecast it holds is read back, so that the absence of an `overdue` is a proof.
+    earlier = eve - timedelta(days=30)
+    project.date(STUDIES, earlier)
+    lineage = UUID(project.node(STUDIES)["lineage_id"])
+    v3 = UUID(project.tree.revision["revision_id"])
+    project.review(done, "v3")
+    with project.stage.database.transaction() as session:
+        held = milestone_forecasts(session, project.project_id, [lineage], [v3])
+    assert dict(held[v3]) == {lineage: earlier}
+    assert earlier < done
     review_at(project, done + timedelta(days=1), JUNE_30, "v4")
     found = milestone(project.diagram(done + timedelta(days=3)), STUDIES)
     assert points(found) == [
