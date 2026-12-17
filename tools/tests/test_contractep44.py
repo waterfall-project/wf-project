@@ -124,10 +124,25 @@ def test_each_point_of_a_milestone_says_its_kind_and_none_is_of_the_day() -> Non
         found = _example(name)
         for milestone in found["milestones"]:
             for each in milestone["points"]:
+                assert each["kind"] in {"marking", "completion", "overdue"}, name
                 assert each["marked_at"] != found["context"]["computed_at"], name
                 if each["kind"] != "marking":
                     # The completion and the overdue mark stand on the diagonal, at midnight.
                     assert each["marked_at"] == f"{each['forecast_date']}T00:00:00Z", name
+
+
+def test_the_kinds_of_the_points_of_the_examples() -> None:
+    studies, factory = _example("milestone_tracking")["milestones"]
+    assert [each["kind"] for each in studies["points"]] == ["marking", "completion"]
+    assert [each["kind"] for each in factory["points"]] == ["marking"]
+    overdue = _example("milestone_tracking_overdue")["milestones"]
+    kinds = [[each["kind"] for each in milestone["points"]] for milestone in overdue]
+    assert any("overdue" in each for each in kinds)
+    for milestone, each in zip(overdue, kinds, strict=True):
+        if milestone["completed_on"]:
+            assert each[-1] == "completion"
+    nothing = _example("milestone_tracking_none")["milestones"]
+    assert all(each["points"] == [] for each in nothing)
 
 
 def test_the_witness_draws_the_factory_acceptance_by_its_reference_alone() -> None:
@@ -175,6 +190,13 @@ def test_the_rule_of_the_points_of_a_milestone() -> None:
         "forecast_date": "2026-07-02",
     }
     assert len(completed) == 2
+    # A revision marked on the very day of the completion keeps its point; one after, none.
+    day = datetime(2026, 7, 2, 15, tzinfo=UTC)
+    marked = [(may, june), (day, date(2026, 7, 30)), (aug, june)]
+    same_day = milestone_points(marked, date(2026, 7, 2))
+    kinds = [cast("Entry", each)["kind"] for each in same_day]
+    assert kinds == ["marking", "marking", "completion"]
+    assert cast("Entry", same_day[1])["marked_at"] == "2026-07-02T15:00:00Z"
     overdue = milestone_points([(may, june), (aug, june), (sep, june)], None)
     assert overdue == [
         {"kind": "marking", "marked_at": "2026-05-01T09:00:00Z", "forecast_date": "2026-06-30"},

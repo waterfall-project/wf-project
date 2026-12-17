@@ -6617,7 +6617,7 @@ class Milestone(ContractModel):
     points: Annotated[
         list[Point],
         Field(
-            description="In the order of the revisions marked from the In progress state that forecast the milestone, up to its completion (WF-IND-0090): a revision whose forecast date is not before the day of its marking gives a point `marking`, at its marking; a revision that forecasts the milestone before its own day of marking, the milestone not being completed at that marking, gives a point `overdue`, on the diagonal — several revisions in a row that keep that same date give only one, and its x-coordinate never goes back before the previous point —; a later revision that forecasts it again after its own marking resumes the curve by a point `marking`, the `overdue` point staying where it is. The completion gives the point `completion`, and nothing after. No point of the current day. Empty for a milestone that no marked revision forecasts yet — inscribed since the last review —, which the screen presents without a curve."
+            description="In the order of the revisions marked from the In progress state that forecast the milestone, up to its completion (WF-IND-0090) — a revision marked on the very day of the completion still gives its point, one marked after that day gives none —: a revision whose forecast date is not before the day of its marking gives a point `marking`, at its marking; a revision that forecasts the milestone before its own day of marking, the milestone not being completed at that marking, gives a point `overdue`, on the diagonal — several revisions in a row that keep that same date give only one, and its x-coordinate never goes back before the previous point —; a later revision that forecasts it again after its own marking resumes the curve by a point `marking`, the `overdue` point staying where it is. The completion gives the point `completion`, and nothing after. No point of the current day. Empty for a milestone that no marked revision forecasts yet — inscribed since the last review —, which the screen presents without a curve."
         ),
     ]
 
@@ -6641,7 +6641,7 @@ class CurveIndexPoint(ContractModel):
     cost_index: Annotated[
         IndexValue,
         Field(
-            description="The cumulated earned value over the cumulated actual cost at that date — 400 against 500 gives 0.8 —; not computable, `no_actual_cost`, while the cumulated actual cost is nought, never zero (WF-IND-0010, WF-IND-0070), its zone then null."
+            description="The cumulated earned value over the cumulated actual cost at that date — 400 against 500 gives 0.8 —; not computable, `no_actual_cost`, while the cumulated actual cost is nought, never given as zero (WF-IND-0010, WF-IND-0070), its zone then null."
         ),
     ]
     schedule_index: Annotated[

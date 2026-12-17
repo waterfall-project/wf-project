@@ -922,8 +922,8 @@ def milestone_points(
     """Return the points of a milestone on the time/time chart (WF-IND-0090; EP-44, C2).
 
     ``forecasts``, the marking and the forecast finish of each revision marked In progress that
-    bears the milestone, in the order of their markings. Up to its completion — a marking on its
-    day or after it would stand right of the last point, midnight of that day —: a revision whose
+    bears the milestone, in the order of their markings. Up to its completion — a marking on the day
+    of the completion still gives its point, one after that day gives none —: a revision whose
     forecast is not before its day of marking gives a point ``marking``, at its marking; one that
     forecasts the milestone before its own day of marking gives a point ``overdue`` on the diagonal,
     at that date, several in a row keeping the same date giving only one, the x-coordinate never
@@ -933,7 +933,7 @@ def milestone_points(
     points: list[JsonValue] = []
     held: date | None = None
     for marked_at, forecast in forecasts:
-        if completed is not None and marked_at.date() >= completed:
+        if completed is not None and marked_at.date() > completed:
             break
         if forecast >= marked_at.date():
             points.append(_milestone_point(MARKING, mockhistory.stamp(marked_at), forecast))

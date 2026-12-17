@@ -398,8 +398,8 @@
       on the vertical. Only the marked revisions give points: the current day gives none, and the
       current revision — or, failing it, the last marked revision — gives only the list of the
       milestones, their label and their completion (WF-IND-0090, WF-IND-0010; #6349); a
-      milestone no marked revision forecasts yet has no point. Computed for the project alone, without `scope`: it tracks milestones,
-      which a subproject does not have (WF-IND-0020). On a project before the In progress
+      milestone no marked revision forecasts yet has no point. Computed for the project alone,
+      without `scope`: it tracks milestones, which a subproject does not have (WF-IND-0020). On a project before the In progress
       state, only the estimate indicators exist (WF-IND-0010): refused with 409, like the
       three other reads of project indicators (author's decision of 2026-11-01, #1778).
     parameters:
@@ -602,8 +602,9 @@
       For the project and for each subproject, the "hors sous-projet" set included
       (WF-IND-0020), the marks of the marked revisions on the charts of the cost index and of the
       schedule index: one point per marked revision, at its marking date, with the indices its
-      marking kept (WF-DAT-0040), and the last point on the current day (WF-IND-0010) — on the current revision, or, on a project
-      that has none, on its last marked revision with the day's actual cost —, with the
+      marking kept (WF-DAT-0040), and the last point on the current day (WF-IND-0010) — on the
+      current revision, or, on a project that has none, on its last marked revision with the
+      day's actual cost —, with the
       watch and alert thresholds of the reference data (WF-IND-0130, WF-REF-0170). A
       revision marked before the In progress state kept no project indicator (WF-DAT-0040):
       it gives no point. An index that a revision marked In progress could not compute —

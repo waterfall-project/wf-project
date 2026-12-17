@@ -15574,7 +15574,10 @@ marquée après la date qu'elle prévoit pour un jalon non terminé. La règle e
 conception d'EP-44 (« La règle des points d'un jalon ») : plusieurs révisions de suite qui gardent
 la même date dépassée n'en donnent qu'un ; l'abscisse ne recule jamais devant le point précédent ;
 une révision qui prévoit de nouveau le jalon après son marquage reprend la courbe par un point
-`marking`. Plus de point du jour : la révision en cours ne donne que la liste des jalons, leur
+`marking`. La règle va jusqu'à la terminaison : une révision marquée le jour même de la terminaison
+garde son point `marking`, une marquée après cette date n'en donne aucun (WF-IND-0090-A : « aucune
+révision marquée après cette date n'y ajoute de point » ; la spécification ne tranche pas le jour
+même, le faux back garde son point comme avant). Plus de point du jour : la révision en cours ne donne que la liste des jalons, leur
 libellé et leur terminaison ; `points` peut être vide, pour un jalon qu'aucune révision marquée ne
 prévoit encore. Écarté par l'auteur : un booléen `overdue`, qui laisserait le front déduire le
 franchissement de `completed_on` (WF-ARC-0020). Exemples : `milestone_tracking`, engendré de
