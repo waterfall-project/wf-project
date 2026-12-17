@@ -87,8 +87,9 @@ const DEEPER_LEVEL = cn(
 );
 
 /**
- * The group of a summary: no gap above it, which would break the link from the box, and the trunk
- * of its children (at its left) one rem inside the box, so under it.
+ * The group of a summary, with two roles: `self-start` keeps it from stretching, with no gap above
+ * it, which would break the link from the box; `ml-4` sets the trunk of its children (at its
+ * left) one rem inside the box, so under it.
  */
 const GROUP = "ml-4 self-start";
 
@@ -162,7 +163,10 @@ export function TaskTree({
   // The task that takes the focus, by key or by click, is brought into view in the frame.
   const onFocus = (event: FocusEvent) => {
     // Its box, not the whole item, which holds every level under it and is taller than the frame.
-    const target = event.target as HTMLElement;
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) {
+      return;
+    }
     (target.querySelector(":scope > span") ?? target).scrollIntoView({
       block: "nearest",
       inline: "nearest",

@@ -216,9 +216,38 @@ for (const mode of ["light", "dark"] as const) {
         throw new Error("the frame and the root are laid out");
       }
       expect(ringed.y - frameBox.y).toBeGreaterThanOrEqual(2);
-      // The last task of the first level, focused, is brought into view in the frame.
-      await first.last().focus();
-      await expect(first.last()).toBeInViewport();
+      // The last task of the first level, reached by the keyboard from the root with the frame
+      // scrolled back to its start, is brought into view by the frame (the focus handler of the
+      // tree): the frame scrolls, and the box of the task ends within it.
+      await tree.evaluate((element) => {
+        element.scrollLeft = 0;
+      });
+      await root.focus();
+      await page.keyboard.press("End");
+      const last = tree.getByRole("treeitem").last();
+      await expect(last).toBeFocused();
+      await expect.poll(() => tree.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+      const [boxed, framed] = [
+        await last.locator("> span").boundingBox(),
+        await tree.boundingBox(),
+      ];
+      if (boxed === null || framed === null) {
+        throw new Error("the box of the task and the frame are laid out");
+      }
+      expect(boxed.x).toBeGreaterThanOrEqual(framed.x);
+      expect(boxed.x + boxed.width).toBeLessThanOrEqual(framed.x + framed.width);
+      // And back to the root, from the far end of the frame, which the focus alone does not scroll
+      // to: the frame scrolls back, and the box of the root ends within it.
+      const far = await tree.evaluate((element) => element.scrollLeft);
+      await page.keyboard.press("Home");
+      await expect(root).toBeFocused();
+      await expect.poll(() => tree.evaluate((element) => element.scrollLeft)).toBeLessThan(far);
+      const [home, frame2] = [await rootBox.boundingBox(), await tree.boundingBox()];
+      if (home === null || frame2 === null) {
+        throw new Error("the root and the frame are laid out");
+      }
+      expect(home.x).toBeGreaterThanOrEqual(frame2.x);
+      expect(home.x + home.width).toBeLessThanOrEqual(frame2.x + frame2.width);
     });
   });
 }
