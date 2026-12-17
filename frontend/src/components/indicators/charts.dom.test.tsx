@@ -211,6 +211,10 @@ describe("the evolution of an index", () => {
 
 const TRACKING = example("milestone_tracking") as MilestoneTracking;
 
+/** The pairs [marked_at, planned on at midnight in UTC] drawn by the points of a milestone. */
+const drawnBy = (points: MilestoneTracking["milestones"][number]["points"]) =>
+  points.map((point) => [point.marked_at, `${point.forecast_date}T00:00:00Z`]);
+
 /** Where the charts of the witness project come from. */
 const PROVENANCE = {
   project: "Modernisation du poste de commande",
@@ -232,8 +236,9 @@ describe("the tracking of the milestones", () => {
       ["2026-02-01T09:00:00Z", "2026-04-24T00:00:00Z"],
       ["2026-04-24T00:00:00Z", "2026-04-24T00:00:00Z"],
     ]);
-    // The contract 1.7.0 gives no point of the day (#6349): the open milestone has its marking.
-    expect(series[1]?.data).toEqual([["2026-02-01T09:00:00Z", "2026-06-30T00:00:00Z"]]);
+    // The contract 1.7.0 gives no point of the day [WF-IND-0090-A]: the open milestone draws the
+    // points of the example alone, its marking.
+    expect(series[1]?.data).toEqual(drawnBy(TRACKING.milestones[1]?.points ?? []));
     expect(series[2]?.data).toEqual([
       ["2026-02-01T09:00:00Z", "2026-02-01T09:00:00Z"],
       ["2026-06-03T14:05:00Z", "2026-06-03T14:05:00Z"],
@@ -313,8 +318,10 @@ describe("the tracking of the milestones", () => {
     expect(factory?.points).toEqual([
       { kind: "marking", marked_at: "2026-02-01T09:00:00Z", forecast_date: "2026-06-30" },
     ]);
-    // And the series drawn holds that point alone: no mark of overdue, no point of the day.
-    expect(lastSeries()[1]?.data).toEqual([["2026-02-01T09:00:00Z", "2026-06-30T00:00:00Z"]]);
+    // And the series drawn holds the points of the example alone, that one: no mark of overdue,
+    // no point of the day.
+    expect(lastSeries()[1]?.data).toEqual(drawnBy(factory?.points ?? []));
+    expect(lastSeries()[1]?.data).toHaveLength(1);
   });
 
   it("lists a milestone that no marked revision forecasts yet, without a curve, and says no review forecasts it [WF-IND-0090-A][US-4690]", async () => {
