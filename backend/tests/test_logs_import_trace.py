@@ -9,7 +9,7 @@ record of the API and of the worker carries the correlation, the author, the sev
 there is one, the project.
 """
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
@@ -24,6 +24,7 @@ from imports_trial import (
     run,
     stand_in,
 )
+from jsonschema_path import SchemaPath
 from projects_support import Scene
 from projects_support import scene as make_scene
 from support import ContractClient
@@ -33,7 +34,6 @@ from waterfall.api.authentication import Services
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 
 if TYPE_CHECKING:
-    from jsonschema_path import SchemaPath
     from openapi_core import OpenAPI
     from realm import TestRealm
     from sqlalchemy import Engine
@@ -198,8 +198,9 @@ def test_what_a_task_binds_to_its_records_does_not_outlive_it(
 
 
 # What the contract lets a request name a project by, outside the path /projects/{id}: a filter of
-# the query of the journal of audit, which the middleware (PROJECT_PATH) does not read. Reported
-# by the test, not decided: a new one must be looked at before it is added here.
+# the query of the journal of audit, which the middleware (PROJECT_PATH) does not read; the
+# parameters and the properties of the bodies are read alike (#4396). Reported by the test, not
+# decided: a new one must be looked at before it is added here.
 PROJECT_OUTSIDE_THE_PATH = {
     ("/audit-events", "get", "project_id", "query"),
     # The bounds of the column of the projection of the project manager in the list of the portfolio
@@ -209,33 +210,107 @@ PROJECT_OUTSIDE_THE_PATH = {
 }
 
 
-@pytest.mark.story("US-2900")
-def test_the_contract_designates_a_project_only_by_the_path_the_middleware_reads(
-    contract: OpenAPI,
-) -> None:
-    # Read through the loaded contract, whose references are resolved as it is walked: nothing
-    # generated (the bundle) is needed.
-    def parameters_of(node: SchemaPath) -> list[SchemaPath]:
-        if "parameters" not in node:
-            return []
-        count = len(node.read_value()["parameters"])
-        return [node / "parameters" / index for index in range(count)]
+# The methods of an element of path (OpenAPI): the other keys of it — ``parameters``, ``summary``,
+# ``description``, ``servers``, ``$ref`` — are not operations.
+HTTP_METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
 
+
+def properties_of(schema: SchemaPath, seen: set[int] | None = None) -> set[str]:
+    """Name every property a schema of body gives, references resolved, down to what it nests."""
+    seen = set() if seen is None else seen
+    value = cast("dict[str, Any]", schema.read_value())
+    if id(value) in seen:
+        return set()
+    seen.add(id(value))
+    names: set[str] = set()
+    if "properties" in schema:
+        for name in value["properties"]:
+            names.add(str(name))
+            names |= properties_of(schema / "properties" / name, seen)
+    if "items" in schema:
+        names |= properties_of(schema / "items", seen)
+    for combined in ("allOf", "oneOf", "anyOf"):
+        if combined in schema:
+            for index in range(len(value[combined])):
+                names |= properties_of(schema / combined / index, seen)
+    return names
+
+
+def parameters_of(node: SchemaPath) -> list[SchemaPath]:
+    """Give the parameters an element of path or an operation declares."""
+    if "parameters" not in node:
+        return []
+    count = len(node.read_value()["parameters"])
+    return [node / "parameters" / index for index in range(count)]
+
+
+def bodies_of(operation: SchemaPath) -> list[SchemaPath]:
+    """Give the schemas of the bodies an operation accepts, one per media type."""
+    if "requestBody" not in operation:
+        return []
+    content = operation / "requestBody" / "content"
+    medias = sorted(content.keys(), key=str)
+    return [content / media / "schema" for media in medias if "schema" in content / media]
+
+
+def designations(
+    contract: OpenAPI, *, inside: bool
+) -> tuple[set[tuple[str, str, str, str]], set[str]]:
+    """Give what names a project in the requests, and the keys taken for methods.
+
+    The paths under ``/projects/{`` are left out unless ``inside``.
+    """
     found: set[tuple[str, str, str, str]] = set()
+    methods: set[str] = set()
     paths = contract.spec / "paths"
     for key in sorted(paths.keys(), key=str):
         path = str(key)
-        if path.startswith("/projects/{"):
+        if path.startswith("/projects/{") and not inside:
             continue
         item = paths / path
         shared = parameters_of(item)
         for verb in sorted(item.keys(), key=str):
             method = str(verb)
-            if method == "parameters":
+            if method not in HTTP_METHODS:
                 continue
+            methods.add(method)
             operation = item / method
             for named in [*shared, *parameters_of(operation)]:
                 name = str((named / "name").read_value())
                 if "project" in name.lower():
                     found.add((path, method, name, str((named / "in").read_value())))
+            for body in bodies_of(operation):
+                found |= {
+                    (path, method, name, "body")
+                    for name in properties_of(body)
+                    if "project" in name.lower()
+                }
+    return found, methods
+
+
+@pytest.mark.story("US-2900")
+def test_the_contract_designates_a_project_only_by_the_path_the_middleware_reads(
+    contract: OpenAPI,
+) -> None:
+    # Read through the loaded contract, whose references are resolved as it is walked: nothing
+    # generated (the bundle) is needed. The parameters and the bodies of the requests are read
+    # (#4396): a body that carries a project outside the path would otherwise go unseen.
+    found, _ = designations(contract, inside=False)
     assert found == PROJECT_OUTSIDE_THE_PATH
+
+
+@pytest.mark.story("US-2900")
+def test_the_walk_of_the_bodies_of_the_contract_reads_them_through_their_references(
+    contract: OpenAPI,
+) -> None:
+    # Proof of the walk above (#4396): it would stay green if it read no body, or failed to follow
+    # a reference. Under ``/projects/{`` — which it leaves out — a body names a project behind a
+    # ``$ref``; only operations are taken for methods; a recursive schema ends the walk.
+    found, methods = designations(contract, inside=True)
+    assert methods <= set(HTTP_METHODS)
+    assert {"get", "post"} <= methods
+    assert any(kind == "body" for _, _, _, kind in found), found
+    assert any(path.startswith("/projects/{") and kind == "body" for path, _, _, kind in found)
+    node = {"properties": {"child": {"$ref": "#/components/schemas/Node"}}}
+    recursive = SchemaPath.from_dict({"components": {"schemas": {"Node": node}}})
+    assert properties_of(recursive / "components" / "schemas" / "Node") == {"child"}

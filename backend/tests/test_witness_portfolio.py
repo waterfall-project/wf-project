@@ -194,12 +194,14 @@ def test_the_slice_is_written_at_the_instants_and_under_the_identifiers_of_its_d
                     RiskReview.project_id == each.project_id
                 )
             )
-            # A risk is declared with a first review; the ones the description adds follow it.
+            # A risk is declared with a first review, dated by its declaration; the ones the
+            # description adds follow it. All of them, the first included, and no other: equality.
             dated = sorted((row.risk_id, row.reviewed_on) for row in reviewed)
-            later = sorted(
-                (row.risk_id, found.at.date()) for row in each.risks for found in row.reviews
+            expected_reviews = sorted(
+                [(row.risk_id, row.declared_at.date()) for row in each.risks]
+                + [(row.risk_id, found.at.date()) for row in each.risks for found in row.reviews]
             )
-            assert set(later) <= set(dated), code
+            assert dated == expected_reviews, code
             lines = set(
                 session.scalars(select(CostLine.id).where(CostLine.project_id == each.project_id))
             )

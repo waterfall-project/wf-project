@@ -501,10 +501,49 @@ def test_the_own_estimates_read_are_the_examples_but_for_their_budget(
     extra = deviations({**designated, **whole}, {**expected, **whole}) - apart
     assert not extra, "\n".join(sorted(extra))
     listed = {path.removeprefix("/items[]") for path in apart}
-    for mine, theirs in zip(designated_items, expected["items"], strict=True):
-        lineage = theirs["lineage_id"]
-        extra = deviations(mine, theirs) - listed - declared.get(lineage, set())
+    compared_with_declared(designated_items, expected["items"], listed, declared)
+
+
+def compared_with_declared(
+    mine: list[dict[str, Any]],
+    theirs: list[dict[str, Any]],
+    listed: set[str],
+    declared: dict[str, set[str]],
+) -> None:
+    """Compare the nodes read with those of the example, the deviations declared by lineage.
+
+    The declaration is exact (#5858): a deviation observed and not declared fails, and so does one
+    declared that nothing observes any more, or whose lineage no node read holds.
+    """
+    compared: set[str] = set()
+    for ours, expected in zip(mine, theirs, strict=True):
+        lineage = expected["lineage_id"]
+        found = deviations(ours, expected)
+        extra = found - listed - declared.get(lineage, set())
         assert not extra, f"{lineage}: " + ", ".join(sorted(extra))
+        stale = declared.get(lineage, set()) - found
+        assert not stale, f"{lineage}: declared, no longer observed: " + ", ".join(sorted(stale))
+        compared.add(lineage)
+    unread = set(declared) - compared
+    assert not unread, "declared of no node read: " + ", ".join(sorted(unread))
+
+
+@pytest.mark.story("US-3150")
+def test_a_deviation_declared_that_nothing_observes_is_refused() -> None:
+    # Proof of the exactness of the declaration (#5858): the comparison fails on a deviation
+    # declared that the nodes no longer show, and on a declaration of a lineage no node read holds.
+    node = {"lineage_id": "a", "lock_version": 1}
+    same = [dict(node)]
+    compared_with_declared(same, [dict(node)], set(), {})
+    compared_with_declared(
+        [{**node, "lock_version": 2}], [dict(node)], set(), {"a": {"/lock_version"}}
+    )
+    with pytest.raises(AssertionError, match="a: declared, no longer observed: /lock_version"):
+        compared_with_declared(same, [dict(node)], set(), {"a": {"/lock_version"}})
+    with pytest.raises(AssertionError, match="a: /lock_version"):
+        compared_with_declared([{**node, "lock_version": 2}], [dict(node)], set(), {})
+    with pytest.raises(AssertionError, match="declared of no node read: b"):
+        compared_with_declared(same, [dict(node)], set(), {"b": {"/lock_version"}})
 
 
 def _entered(monkeypatch: pytest.MonkeyPatch, held: set[UUID]) -> tuple[Any, Any]:
