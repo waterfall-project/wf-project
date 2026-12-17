@@ -15,13 +15,24 @@ from uuid import UUID
 
 import pytest
 from costs_support import load_import
-from curves_support import COST_CURVE, EARNED_VALUE_CURVES, TODAY, curve, over_three_months, series
-from day_indicators_support import Planned, completed, dated, indicators, priced
+from curves_support import (
+    COST_CURVE,
+    EARNED_VALUE_CURVES,
+    TODAY,
+    curve,
+    curve_answer,
+    over_three_months,
+    series,
+)
+from day_indicators_support import Planned, completed, dated, indicators, priced, subproject
 from indicators_support import clock_setter, marked, thresholds
+from nodes_support import refusal
 from planning_support import DAY
 from projects_support import scene as make_scene
+from sqlalchemy import delete, text
 
 from waterfall.core.indicators.interface import stored_document
+from waterfall.core.indicators.tables import RevisionIndicator
 from waterfall.platform.database import utc_now
 
 if TYPE_CHECKING:
@@ -84,6 +95,7 @@ def test_the_curves_give_a_point_of_indices_at_each_point_of_the_earned_value(
 
 
 @pytest.mark.requirement("WF-IND-0130-A")
+@pytest.mark.story("US-4700")
 def test_a_month_without_actual_cost_or_planned_value_is_not_computable_never_zero(
     api: ContractClient, stage: Scene, clock: Clock
 ) -> None:
@@ -97,6 +109,7 @@ def test_a_month_without_actual_cost_or_planned_value_is_not_computable_never_ze
 
 
 @pytest.mark.requirement("WF-IND-0130-A")
+@pytest.mark.story("US-4700")
 def test_the_last_point_has_the_indices_of_the_card_zones_included(
     api: ContractClient, stage: Scene, clock: Clock
 ) -> None:
@@ -111,6 +124,7 @@ def test_the_last_point_has_the_indices_of_the_card_zones_included(
 
 
 @pytest.mark.requirement("WF-IND-0130-A")
+@pytest.mark.story("US-4700")
 def test_the_zones_of_the_points_follow_the_thresholds_of_the_day(
     api: ContractClient, stage: Scene, clock: Clock
 ) -> None:
@@ -128,6 +142,7 @@ def test_the_zones_of_the_points_follow_the_thresholds_of_the_day(
 
 
 @pytest.mark.requirement("WF-IND-0130-A")
+@pytest.mark.story("US-4700")
 def test_the_cost_curve_carries_no_indices(api: ContractClient, stage: Scene, clock: Clock) -> None:
     # Propre à l'US : the cost curve carries no earned value, its ``indices`` are null, for both
     # kinds of the cost curve.
@@ -137,6 +152,7 @@ def test_the_cost_curve_carries_no_indices(api: ContractClient, stage: Scene, cl
 
 
 @pytest.mark.requirement("WF-DAT-0040-A")
+@pytest.mark.story("US-4700")
 def test_the_curves_a_marking_kept_have_their_indices_deduced_at_the_reading(
     api: ContractClient, stage: Scene, clock: Clock, database: Database
 ) -> None:
@@ -163,3 +179,59 @@ def test_the_curves_a_marking_kept_have_their_indices_deduced_at_the_reading(
         document = stored_document(session, UUID(revision_id), "earned_value_curves", "project")
     assert document is not None
     assert "indices" not in document
+
+
+@pytest.mark.requirement("WF-IND-0130-A")
+@pytest.mark.story("US-4700")
+def test_the_indices_of_a_subproject_are_those_of_its_card_the_day_and_as_a_marking_kept_them(
+    api: ContractClient, stage: Scene, clock: Clock
+) -> None:
+    # Propre à l'US : the scope of a subproject has its own indices, its last point the card of the
+    # same scope, for the curves of the day and for the ones a marking kept.
+    lot = subproject(api, stage, "10001", "Lot 10001")
+    found = over_three_months(api, stage, clock, subproject_id=lot)
+    query = f"?scope={lot}"
+    today = curve(api, stage, EARNED_VALUE_CURVES, query)
+    card = indicators(api, stage, query)
+    assert len(today["indices"]) > 1
+    assert today["indices"][-1]["cost_index"] == card["cost_index"]
+    assert today["indices"][-1]["schedule_index"] == card["schedule_index"]
+    assert today["indices"][-1] != curve(api, stage, EARNED_VALUE_CURVES)["indices"][-1]
+    revision_id = found.tree.revision["revision_id"]
+    clock(utc_now().date() + timedelta(days=1))
+    marked(stage, found.tree.revision, "Revue de novembre")
+    kept_query = f"{query}&revision_id={revision_id}"
+    kept = curve(api, stage, EARNED_VALUE_CURVES, kept_query)
+    assert kept["context"]["is_stored"] is True
+    assert kept["indices"][-1]["cost_index"] == indicators(api, stage, kept_query)["cost_index"]
+    assert (
+        kept["indices"][-1]["schedule_index"]
+        == (indicators(api, stage, kept_query)["schedule_index"])
+    )
+
+
+@pytest.mark.requirement("WF-DAT-0040-A")
+@pytest.mark.story("US-4700")
+def test_a_marking_that_kept_the_curves_without_its_card_is_refused_for_the_earned_value_only(
+    api: ContractClient, stage: Scene, clock: Clock, owner: Engine
+) -> None:
+    # Propre à l'US : the indices read the planned value of the day in the document « project » the
+    # marking kept; without it the earned value curves are a 409 ``STATE_FORBIDS_OPERATION``, the
+    # cost curve, which needs none, still served.
+    found = overspent(api, stage, clock)
+    revision_id = found.tree.revision["revision_id"]
+    clock(utc_now().date() + timedelta(days=1))
+    marked(stage, found.tree.revision, "Revue de novembre")
+    query = f"?revision_id={revision_id}"
+    with owner.begin() as connection:
+        connection.execute(text("SET LOCAL session_replication_role = replica"))
+        connection.execute(
+            delete(RevisionIndicator).where(
+                RevisionIndicator.revision_id == UUID(revision_id),
+                RevisionIndicator.kind == "project",
+                RevisionIndicator.scope == "project",
+            )
+        )
+    refused = curve_answer(api, stage, EARNED_VALUE_CURVES, query)
+    assert refusal(refused) == (409, "STATE_FORBIDS_OPERATION", {})
+    assert curve_answer(api, stage, COST_CURVE, query).status_code == 200

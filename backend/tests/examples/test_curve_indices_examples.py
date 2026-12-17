@@ -50,6 +50,7 @@ def test_four_months_of_curves_give_a_point_by_month_end_and_a_last_one_at_the_d
 
 
 @pytest.mark.requirement("WF-IND-0130-A")
+@pytest.mark.story("US-4700")
 def test_an_earned_value_of_400_for_an_actual_cost_of_500_gives_an_index_of_cost_of_0_8(
     example: Callable[[str], Example],
 ) -> None:
@@ -67,6 +68,7 @@ def test_an_earned_value_of_400_for_an_actual_cost_of_500_gives_an_index_of_cost
 
 
 @pytest.mark.requirement("WF-IND-0130-A")
+@pytest.mark.story("US-4700")
 def test_a_month_without_actual_cost_or_planned_value_is_not_computable_never_zero(
     example: Callable[[str], Example],
 ) -> None:

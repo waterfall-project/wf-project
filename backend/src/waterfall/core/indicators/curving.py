@@ -71,7 +71,7 @@ from waterfall.core.revisions.interface import reference_history
 from waterfall.core.risks.interface import OccurrenceStep, occurrence_steps
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
     from datetime import date
     from uuid import UUID
 
@@ -513,10 +513,18 @@ def earned_value_curves_document(reading: CurveReading, context: Context) -> Doc
     }
 
 
-def _cumulated_at(points: Sequence[Mapping[str, str]], day: str) -> Decimal:
-    """Give a cumulative series at a day: its last point not after it, nought before the first."""
-    found = bisect_right([point["date"] for point in points], day)
-    return Decimal(points[found - 1]["amount"]) if found else Decimal(0)
+def _cumulated(points: Sequence[Mapping[str, str]]) -> Callable[[str], Decimal]:
+    """Give a cumulative series as its reading at a day: the last point not after it, else nought.
+
+    The days are listed once, however many days are read.
+    """
+    days = [point["date"] for point in points]
+
+    def at(day: str) -> Decimal:
+        found = bisect_right(days, day)
+        return Decimal(points[found - 1]["amount"]) if found else Decimal(0)
+
+    return at
 
 
 def _named(curves: Document, name: str) -> Sequence[Mapping[str, str]]:
@@ -540,13 +548,16 @@ def curve_indices(
     curves a marking kept, whose document is not rewritten, are read as the curves of the day.
     """
     earned = _named(curves, "earned_value")
-    spent, planned = _named(curves, "actual_cost"), _named(curves, "planned_value")
+    spent, planned = (
+        _cumulated(_named(curves, "actual_cost")),
+        _cumulated(_named(curves, "planned_value")),
+    )
     found: list[Document] = []
     for position, point in enumerate(earned):
         on, gained = point["date"], Decimal(point["amount"])
-        value = planned_at_day if position == len(earned) - 1 else _cumulated_at(planned, on)
+        value = planned_at_day if position == len(earned) - 1 else planned(on)
         both = {
-            "cost_index": unzoned_index(cost_index(gained, _cumulated_at(spent, on))),
+            "cost_index": unzoned_index(cost_index(gained, spent(on))),
             "schedule_index": unzoned_index(schedule_index(gained, value)),
         }
         found.append({"date": on, **classified(both, thresholds)})
