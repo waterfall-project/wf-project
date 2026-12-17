@@ -9,7 +9,7 @@ record of the API and of the worker carries the correlation, the author, the sev
 there is one, the project.
 """
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
@@ -209,17 +209,51 @@ PROJECT_OUTSIDE_THE_PATH = {
 }
 
 
+# The methods of an element of path (OpenAPI): the other keys of it — ``parameters``, ``summary``,
+# ``description``, ``servers``, ``$ref`` — are not operations.
+HTTP_METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
+
+
+def properties_of(schema: SchemaPath, seen: set[int] | None = None) -> set[str]:
+    """Name every property a schema of body gives, references resolved, down to what it nests."""
+    seen = set() if seen is None else seen
+    value = cast("dict[str, Any]", schema.read_value())
+    if id(value) in seen:
+        return set()
+    seen.add(id(value))
+    names: set[str] = set()
+    if "properties" in schema:
+        for name in value["properties"]:
+            names.add(str(name))
+            names |= properties_of(schema / "properties" / name, seen)
+    if "items" in schema:
+        names |= properties_of(schema / "items", seen)
+    for combined in ("allOf", "oneOf", "anyOf"):
+        if combined in schema:
+            for index in range(len(value[combined])):
+                names |= properties_of(schema / combined / index, seen)
+    return names
+
+
 @pytest.mark.story("US-2900")
 def test_the_contract_designates_a_project_only_by_the_path_the_middleware_reads(
     contract: OpenAPI,
 ) -> None:
     # Read through the loaded contract, whose references are resolved as it is walked: nothing
-    # generated (the bundle) is needed.
+    # generated (the bundle) is needed. The parameters and the bodies of the requests are read
+    # (#4396): a body that carries a project outside the path would otherwise go unseen.
     def parameters_of(node: SchemaPath) -> list[SchemaPath]:
         if "parameters" not in node:
             return []
         count = len(node.read_value()["parameters"])
         return [node / "parameters" / index for index in range(count)]
+
+    def bodies_of(operation: SchemaPath) -> list[SchemaPath]:
+        if "requestBody" not in operation:
+            return []
+        content = operation / "requestBody" / "content"
+        medias = sorted(content.keys(), key=str)
+        return [content / media / "schema" for media in medias if "schema" in content / media]
 
     found: set[tuple[str, str, str, str]] = set()
     paths = contract.spec / "paths"
@@ -231,11 +265,17 @@ def test_the_contract_designates_a_project_only_by_the_path_the_middleware_reads
         shared = parameters_of(item)
         for verb in sorted(item.keys(), key=str):
             method = str(verb)
-            if method == "parameters":
+            if method not in HTTP_METHODS:
                 continue
             operation = item / method
             for named in [*shared, *parameters_of(operation)]:
                 name = str((named / "name").read_value())
                 if "project" in name.lower():
                     found.add((path, method, name, str((named / "in").read_value())))
+            for body in bodies_of(operation):
+                found |= {
+                    (path, method, name, "body")
+                    for name in properties_of(body)
+                    if "project" in name.lower()
+                }
     assert found == PROJECT_OUTSIDE_THE_PATH
