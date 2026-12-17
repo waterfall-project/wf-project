@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { DARK_INK, FRIEZE_BACKGROUNDS, LIGHT_INK, NO_COLOUR, PALETTE } from "./color-palette";
@@ -97,6 +99,20 @@ describe("la teinte du libellé", () => {
     expect(new Set(PALETTE.map((hue) => hue.value)).size).toBe(PALETTE.length);
     for (const hue of PALETTE) {
       expect(isHexColor(hue.value), hue.key).toBe(true);
+    }
+  });
+});
+
+describe("le fichier de cas commun au front et au service [US-4630]", () => {
+  const { cases } = JSON.parse(
+    readFileSync(`${import.meta.dirname}/../../../../fixtures/planning/label_ink_cases.json`, "utf-8"),
+  ) as { cases: { name: string; background: string; ink: string; rim: boolean }[] };
+
+  it("garde lisible le libellé d'une tâche colorée, à l'écran et dans l'image [US-4630]", () => {
+    expect(cases.length).toBeGreaterThanOrEqual(49);
+    for (const item of cases) {
+      expect(labelInk(item.background), `${item.name} : encre`).toBe(item.ink);
+      expect(needsRim(item.background), `${item.name} : liseré`).toBe(item.rim);
     }
   });
 });
