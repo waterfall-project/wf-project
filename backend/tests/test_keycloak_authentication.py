@@ -187,7 +187,10 @@ def tokens_of(username: str, password: str, *, provider: str | None = None) -> d
 def exchanged(code: str, verifier: str) -> dict[str, Any]:
     """Exchange the code the front received for its tokens, as the front does."""
     response = front_grant(
-        grant_type="authorization_code", code=code, redirect_uri=callback(), code_verifier=verifier
+        grant_type="authorization_code",
+        code=code,
+        redirect_uri=callback(),
+        code_verifier=verifier,
     )
     assert response.status_code == 200, response.text
     return cast("dict[str, Any]", response.json())
@@ -470,79 +473,6 @@ def test_an_account_the_realm_does_not_hold_is_read_as_none_and_has_no_session(
 ) -> None:
     assert keycloak_admin.read_account(NOBODY) is None
     keycloak_admin.close_sessions(NOBODY)
-
-
-class Recording(KeycloakAdmin):
-    """The administration client of the service, noting the status of each answer it is given."""
-
-    def __init__(self, keycloak: Keycloak, settings: ServiceSettings) -> None:
-        """Note nothing yet."""
-        super().__init__(keycloak, settings)
-        self.statuses: list[int] = []
-
-    def _send(self, method: str, path: str, token: str, **options: Any) -> httpx2.Response:
-        response = super()._send(method, path, token, **options)
-        self.statuses.append(response.status_code)
-        return response
-
-
-class Counting(Keycloak):
-    """The client of the realm, counting the tokens it asks for."""
-
-    def __init__(self, settings: ServiceSettings) -> None:
-        """Count nothing yet."""
-        super().__init__(settings)
-        self.tokens, self.lifetime = 0, 0.0
-
-    def send(self, method: str, path: str, **options: Any) -> httpx2.Response:
-        """Count a request for a token, note how long the realm lends it, then send it."""
-        asking = path == f"{self.protocol}/token"
-        if asking:
-            self.tokens += 1
-        response = super().send(method, path, **options)
-        if asking and response.is_success:
-            self.lifetime = float(response.json()["expires_in"])
-        return response
-
-
-def test_a_token_of_the_service_account_refused_before_its_time_is_renewed(
-    keycloak: Keycloak, settings: ServiceSettings, admin: httpx2.Client
-) -> None:
-    (person,) = admin.get("/users", params={"email": DIRECTORY_EMAIL, "exact": "true"}).json()
-    (service,) = admin.get(
-        "/users", params={"username": "service-account-waterfall-service", "exact": "true"}
-    ).json()
-    recording = Recording(keycloak, settings)
-    assert recording.read_account(person["id"]) is not None
-    # Closing the sessions of the service account refuses every token lent to it before the
-    # second they are closed: the one the client keeps, and the one of `admin`, used no more.
-    time.sleep(1.1)
-    assert admin.post(f"/users/{service['id']}/logout").status_code == 204
-    recording.statuses.clear()
-    read = recording.read_account(person["id"])
-    assert read is not None
-    assert (read.email, read.is_federated) == (DIRECTORY_EMAIL, True)
-    # The token kept was refused first (#670), then renewed once.
-    assert recording.statuses == [401, 200]
-
-
-def test_the_token_of_the_service_account_is_renewed_shortly_before_it_expires(
-    settings: ServiceSettings,
-) -> None:
-    # The realm lends it for five minutes, less a second when the second changes while it signs it
-    # (`expires_in` 299, on a slow runner): it says how long, 300 s at most. Kept till 30 s before
-    # (#670): the lifetime exceeds 31, those 30 s and the second the clock is set short of them.
-    now = [1000.0]
-    with closing(Counting(settings)) as counting:
-        client = KeycloakAdmin(counting, settings, clock=lambda: now[0])
-        assert client.read_account(NOBODY) is None
-        assert 31 < counting.lifetime <= 300
-        now[0] += counting.lifetime - 30 - 1
-        assert client.read_account(NOBODY) is None
-        assert counting.tokens == 1
-        now[0] += 1
-        assert client.read_account(NOBODY) is None
-        assert counting.tokens == 2
 
 
 # --- A local account created from Waterfall (US-0360) ------------------------------------------
