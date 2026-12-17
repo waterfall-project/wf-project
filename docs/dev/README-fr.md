@@ -1698,8 +1698,8 @@ récapitulative, que le refus ne dit pas quelle subordonnée cause, le lien port
 ne fournit pas une page servie en HTTP hors localhost (#2818). L'écran ne porte plus `MockupNotice` : la
 grille, les indicateurs et le Kanban sont ceux du service. `e2e/remaining.spec.ts` entier porte `@shared`
 (la grille et le Kanban) ; le parcours qui écrit se joue sur un projet que la course crée
-(`seedPlanning`, `bringInProgress`, #2193), et ceux qui lisent le témoin de volume restent gardés par
-`inService` jusqu'à **EP-13**. Le
+(`seedPlanning`, `bringInProgress`, #2193), et ceux qui lisent le témoin s'y jouent aussi depuis
+US-4750 (#6368), la grille du service ne rendant que les tâches démarrées. Le
 Kanban du démarrage des tâches, FBS-4.5.3, est une feuille de la fonction,
 `…/revisions/[r]/kanban`, où l'en-tête de la grille mène : toutes les tâches non démarrées, les
 démarrées et les terminées avec leur date, telles que les rend
@@ -5414,16 +5414,6 @@ La liste consolidée de ce qu'un parcours ne rejoue pas encore contre le service
 saute par `inService` (`test.skip(inService, …)`) quand il est étiqueté, ou reste sans étiquette,
 chaque entrée nommant l'EPIC qui la lève ; cet EPIC retire la garde et son entrée :
 
-- `revisions.spec.ts` — la volumétrie (5 999 nœuds) seule (`NO_VOLUME_IN_SERVICE`) : le projet de
-  volume n'existe qu'au faux back, jusqu'aux volumes d'EP-13 (#2696) ; **EP-13** retire la garde. La
-  révision en cours et ses parties, la comparaison et « Écarts seulement » se jouent contre le
-  service depuis US-1570/L2 (#2385), dont le chargeur donne au témoin ses tâches et ses lignes (le
-  service sert `compareRevisions` et `getRateUpdateProposal`) ; la comparaison y est celle de toute
-  la structure de PRJ-001, 5 966 nœuds en service, là où le faux back rend la fenêtre de son
-  exemple. L'écran d'une révision en cours lit la proposition des taux comme toute lecture
-  (`readOrFail`), non plus par `readUnlessRefused` : le service sert `getRateUpdateProposal`
-  (#2173). L'historique se joue contre le service dès US-0960, avec les révisions 100 et 101 du
-  témoin marquées dès US-0970.
 - `revision-cycle.spec.ts` — les commandes de la révision 102 de PRJ-001 et l'ouverture indisponible
   (`NOT_REPLAYED_IN_SERVICE`) : le compte de la course n'est pas inscrit chef de projet des projets
   du témoin, par décision (#2193, option A) que nul EPIC ne renverse, si bien que le service ne lui
@@ -5476,10 +5466,10 @@ chaque entrée nommant l'EPIC qui la lève ; cet EPIC retire la garde et son ent
   portent `@shared` ; ceux qui lisent le témoin de PRJ-001 En cours s'y jouent depuis US-1570/L3 (la
   lecture seule de la structure principale, `structure.spec.ts` ; les montants calculés et les dates
   des récapitulatives, `computed.spec.ts` ; la grille, ses indicateurs par lot, son filtre, son tri,
-  ses colonnes et son clavier ; les quatre parcours du plan de charge). Ne se jouent pas, faute de
-  ce que le service sert : le volume de 5 999 nœuds et ses marques, que seul le faux back porte
-  jusqu'aux volumes d'**EP-13** (#2696) : l'ouverture et le défilement de la grille, ses fenêtres
-  basse et étroite, son pli par niveau, et le défilement du clavier jusqu'à la six millième ligne
+  ses colonnes et son clavier ; les quatre parcours du plan de charge). Ne se jouent pas, faute
+  d'étiquette : le volume de 5 999 nœuds et ses marques, que ces parcours ne lisent qu'au faux back,
+  bien que le témoin chargé au service les porte (#6646) : l'ouverture et le défilement de la grille,
+  ses fenêtres basse et étroite, son pli par niveau, et le défilement du clavier jusqu'à la six millième ligne
   (`grid.spec.ts`, `keyboard.spec.ts`). Les parcours sans étiquette du reste à
   engager de PRJ-001 ne se rejouent pas, le compte de la course n'étant pas contributeur de PRJ-001
   (#2193), et leur jumeau n'est pas toujours celui qu'on croit : le tri après une écriture de
@@ -5506,17 +5496,19 @@ chaque entrée nommant l'EPIC qui la lève ; cet EPIC retire la garde et son ent
 - `remaining.spec.ts` — la grille du reste à engager et le Kanban (US-1640) : le fichier entier porte
   `@shared`. Le parcours qui écrit — une tâche démarrée et un jalon terminé au Kanban, les lignes de la
   tâche démarrée dans la grille, les non démarrées à la demande — se joue contre le service sur un projet
-  que la course crée (`seedPlanning`, `bringInProgress`, #2193). Ceux qui lisent le témoin de volume
-  (mille tâches, `NO_VOLUME_IN_SERVICE`, levé par **EP-13**), dont la couverture des risques qu'il
-  lit, restent gardés par `inService` ; les gestes sur le Kanban du faux
+  que la course crée (`seedPlanning`, `bringInProgress`, #2193). Ceux qui lisent le témoin — la grille,
+  la couverture des risques, le Kanban de mille tâches, la barre des commandes — se jouent des deux
+  côtés depuis US-4750, le service servant ce qu'ils lisent (relevé de #6368) : contre lui, la grille
+  ne rend que les tâches démarrées, son total est celui de sa réponse (`WITNESS_TOTALS`), et le
+  montant du reste à engager n'est affirmé qu'au faux back, le service répondant 200 € sous
+  l'exemple (#6645) ; les gestes sur le Kanban du faux
   back, qui ne garde rien, et le sous-menu « Sous-projet » (`FAKE_BACK_KEEPS_NOTHING`) ne se rejouent
   qu'en faux back, leur équivalent contre le service étant le parcours qui écrit.
 - `header-views.spec.ts` — la barre des commandes de l'en-tête et ses liens vers les vues, sur
-  l'estimation et sur le reste à engager de la révision (US-4320) : ses parcours sont sautés en service
-  par `inService` (`NO_VOLUME_IN_SERVICE`), parce que le reste à engager du témoin, avec ses quatre
-  vues, n'existe qu'au faux back. L'étiquette `@shared` leur est retirée pour cette raison (US-4320b) :
-  un parcours sauté n'a pas de secondes, et les durées du service ne connaîtraient jamais le fichier.
-  **EP-36** lève la garde (#6084) ; qui la lève remet l'étiquette, puis lance `make e2e-durations`.
+  l'estimation et sur le reste à engager de la révision (US-4320) : aucune entrée. Ses parcours portent
+  `@shared` et se jouent des deux côtés depuis US-4750 (#6084), le témoin chargé au service portant le
+  reste à engager de PRJ-001 et ses quatre vues (relevé de #6368) ; leur durée est dans
+  `tools/e2e-service-durations.json`.
 - `timelines.spec.ts` — la frise et le focus (WF-IHM-0100-A) se jouent contre le service depuis
   US-1570/L3 : les lignes du témoin donnent leurs calendriers de rôles aux tâches (#2594). Restent
   sans étiquette trois parcours qui écrivent sur le témoin de PRJ-001, dont le compte de la course
@@ -5589,10 +5581,11 @@ projet, ses contributeurs et ses révisions ; le premier le crée et ouvre une r
 la garde et l'entrée ci-dessus :
 
 - **EP-11** — l'ouverture, depuis `/`, du portefeuille de `navigation.spec.ts`.
-- **EP-13** — les volumes : le projet de 5 999 nœuds et ses marques (`NO_VOLUME_IN_SERVICE` de
-  `revisions.spec.ts` et de `remaining.spec.ts`, l'ouverture et le défilement de la grille, ses fenêtres
-  et son pli, le clavier jusqu'à la six millième ligne), les trois cents projets et les dix-huit mille
-  lignes de coût du §4.6.2, et l'écran d'état du système.
+- **À relire contre le service (#6646)** — le volume de 5 999 nœuds et ses marques de `grid.spec.ts`
+  et de `keyboard.spec.ts` (l'ouverture et le défilement de la grille, ses fenêtres et son pli, le
+  clavier jusqu'à la six millième ligne) : EP-13 est livré sans les étiqueter, et le témoin chargé au
+  service porte la structure de six mille lignes (relevé de #6368). Les trois cents projets et les
+  dix-huit mille lignes de coût du §4.6.2 se lisent dans les parcours de `make e2e-reference`.
 - **Aucun EPIC ne les renverse** — les parcours qui écrivent PRJ-001, dont le compte de la course n'est
   pas contributeur (#2193) : leurs jumeaux jouent le service sur un projet de la course
   (`FAKE_BACK_ONLY`, `FAKE_BACK_KEEPS_NOTHING`, `NOT_REPLAYED_IN_SERVICE`, `WITNESS_KEPT`), ceux qui

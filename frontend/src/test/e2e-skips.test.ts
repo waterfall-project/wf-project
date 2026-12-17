@@ -33,7 +33,8 @@ interface NamedSkip {
 /**
  * The constants, other than the mode, that a `test.skip` names: in its condition, or in its reason.
  * `NOT_BUILT` and `NO_VOLUME_IN_SERVICE` are the two cases `main` held when the guard was written.
- * `NOT_BUILT` is a mode of replay, permanent; `NO_VOLUME_IN_SERVICE` waits for its issue.
+ * `NOT_BUILT` is a mode of replay, permanent; US-4750 lifted `NO_VOLUME_IN_SERVICE`, the witness
+ * the service loads holding what its paths read (#6368).
  */
 export const NAMED_SKIPS: readonly NamedSkip[] = [
   {
@@ -43,14 +44,6 @@ export const NAMED_SKIPS: readonly NamedSkip[] = [
     lift: { permanent: true },
     reason:
       "the path starts the front built for production on ports of its own: it is not played on the development server, nor against a service",
-  },
-  {
-    name: "NO_VOLUME_IN_SERVICE",
-    files: ["e2e/header-views.spec.ts", "e2e/remaining.spec.ts"],
-    in: "reason",
-    lift: { issue: 6368 },
-    reason:
-      "the witness of the volumes of §4.6.2, its remaining to commit and its Kanban, is served by the fake back alone; US-4750 reads what the service serves",
   },
 ];
 
@@ -196,7 +189,7 @@ describe("the skips of the paths [US-3440]", () => {
           "test.skip(true);",
           "test.skip(NOT_BUILT);",
           'test.skip(!other, "x");',
-          "test.skip(true, NO_VOLUME_IN_SERVICE);",
+          "test.skip(true, A_REASON);",
           "test.skip(other, NOT_BUILT);",
         ].join("\n"),
       ),

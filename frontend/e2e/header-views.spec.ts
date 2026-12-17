@@ -11,15 +11,11 @@
 import { expect } from "@playwright/test";
 
 import { openHydrated } from "./hydration";
-import { inService, test } from "./mode";
+import { test } from "./mode";
 
-// These paths do not carry the tag of the project `shared`: against the service they are skipped,
-// and a skipped test has no seconds, so the durations of the service could never know the file.
-// Whoever lifts the guard below gives them the tag back and refreshes the durations
-// (`make e2e-durations`).
-// The fake back alone holds the remaining to commit of the witness (EP-36), which each link offers:
-const NO_VOLUME_IN_SERVICE =
-  "the remaining to commit of the witness, with its four views, exists only in the fake back (EP-36)";
+// The paths play against the fake back and against the service (`@shared`): the witness the
+// service loads holds the remaining to commit of PRJ-001 and its four views, as the fake back does
+// (US-4750, surveyed in #6368). The links and their widths do not depend on the figures read.
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
 const IN_REVISION = `/projects/${PROJECT}/revisions/${REVISION}`;
@@ -28,10 +24,9 @@ const SUBPROJECT = "01926f3a-7c00-7000-8000-000000000801";
 /** The short labels of the links of the header of the remaining to commit, in their order. */
 const VIEW_LABELS = ["Kanban", "Charge", "Dépenses", "Importer / Exporter"];
 
-test("shows the links of its header with their labels where there is room, and all as icons alone where there is not, never one in two, named and with their tooltip [US-4320]", async ({
+test("shows the links of its header with their labels where there is room, and all as icons alone where there is not, never one in two, named and with their tooltip @shared [US-4320]", async ({
   page,
 }) => {
-  test.skip(inService, NO_VOLUME_IN_SERVICE);
   test.slow();
   const commands = page.locator('[data-slot="screen-commands"]').first();
   const links = commands.getByRole("link");
@@ -73,14 +68,13 @@ test("shows the links of its header with their labels where there is room, and a
  * none cut; and once icons alone, never labels again as the window narrows — so that the switch is
  * where there is no room left, neither before (labels cut) nor long after.
  */
-test.describe("measures the switch of the links of a header to icons alone at every width [US-4320]", () => {
+test.describe("measures the switch of the links of a header to icons alone at every width @shared [US-4320]", () => {
   const SCREENS = [
     { name: "estimate", path: "estimate", links: 3 },
     { name: "remaining", path: "remaining?subproject_id=" + SUBPROJECT, links: 4 },
   ] as const;
   for (const screen of SCREENS) {
     test(`on the ${screen.name} (${String(screen.links)} links)`, async ({ page }) => {
-      test.skip(inService, NO_VOLUME_IN_SERVICE);
       test.slow();
       await page.setViewportSize({ width: 1600, height: 800 });
       await openHydrated(page, `${IN_REVISION}/${screen.path}`);
