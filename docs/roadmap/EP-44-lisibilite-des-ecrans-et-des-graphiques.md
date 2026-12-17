@@ -200,6 +200,18 @@ Le même jour (décision de l'auteur) : un second lot, US-4680b #6636, sonnet, s
   offre une entrée qui ouvre le panneau sur une notion depuis un composant extérieur ;
 - #6560 — la modalité de l'aide d'un graphique tenue par un test DOM, et non plus par l'e2e seul.
 
+Constats de la livraison commune d'US-4630/L3, US-4690/L1 et US-4700/L1, tranchés le 2026-12-17
+au soir (décision de l'auteur) :
+
+- #6644 — un marquage fait le jour même de la terminaison d'un jalon n'ajoute pas de point : la
+  courbe ne recule jamais et s'arrête à la terminaison (option 3). Le service et le faux back
+  passent à `>=`, la description de `MilestoneTracking.points` le dit — US-4690/L2 #6340 ; le
+  texte de WF-IND-0090-A (« marquée ce jour-là ou après ») suit, par l'auteur ;
+- #6655 — le test du diagramme des jalons cite l'exigence et lit l'attendu dans l'exemple —
+  US-4690/L2 #6340 ;
+- #6654 — le test des indices servis par le cache affirme la présence de l'entrée — US-4700/L2
+  #6343.
+
 ## Conception
 
 Écrite le 2026-12-12, contre `main` à adfe235f2 — EP-42 et EP-43 livrés, contrat 1.5.0, dernière
@@ -489,6 +501,7 @@ ni qu'US-4700/L2 (décision de l'auteur du 2026-12-17).
 | Seules des colonnes calculées changent de nom dans les fichiers Excel (auteur, 2026-12-12) | renommer les colonnes saisies : une version nouvelle du format (annexe B) |
 | Les classeurs des prototypes sont copiés sous `backend/tests/`, et les contrôles de `check_xlsx.py` repris dans le support de test | laisser les tests lire `docs/spec/exemples` : la suppression que l'auteur a décidée casserait la chaîne ; supprimer ces tests : ils tiennent les bornes des classeurs et la lecture d'un fichier construit hors de Waterfall |
 | Le contrat 1.7.0 se livre avec US-4690/L1 et US-4700/L1, une branche et une pull request, un commit et une revue par lot (auteur, 2026-12-17, #6322) | le service minimal dans le lot du contrat : deux US fondues dans un lot de contrat ; un service provisoire : le service et une douzaine de tests faits deux fois, et aucun genre honnête pour le point du jour |
+| Un marquage fait le jour de la terminaison d'un jalon n'ajoute pas de point (auteur, 2026-12-17, #6644) | le garder, l'abscisse reculant de 15 h à minuit, ou triée et passant la terminaison ; caler la terminaison sur le point précédent : contraire à « en abscisse comme en ordonnée » |
 | Le refus de l'export d'une chronologie dit de réduire le zoom quand c'est la largeur qui dépasse, pas la hauteur (auteur, 2026-12-17, #6569) | un seul message qui dit toujours de réduire le zoom : le zoom ne change pas la hauteur |
 | Le plafond de l'image d'une chronologie reste par côté (auteur, 2026-12-17, #6570) | un plafond de surface : 16 384 par côté borne déjà la surface à 16 384², et la borne de Safari sur iOS ne vise pas un export que WF-CMP-0010 n'exige pas sur mobile |
 | L'aide d'un graphique est un texte du catalogue, dans un popover | une page de l'aide par graphique : cinq pages par langue pour quelques phrases, et l'aide de l'écran les dit déjà en long |
