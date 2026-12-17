@@ -470,9 +470,18 @@ export async function frontTokens(browser: Browser, person: Person): Promise<Fro
   const context = await browser.newContext({ locale: "fr-FR", ignoreHTTPSErrors: true });
   try {
     const page = await context.newPage();
-    // A redirect the realm answers is not routed: its request is watched for, the front left to
-    // answer it — without the cookie of a sign-in of its own, it exchanges nothing.
-    const returned = page.waitForRequest((asked) => asked.url().startsWith(`${callback}?`));
+    // A redirect the realm answers is not routed: its request is noted as it goes, the front left
+    // to answer it — without the cookie of a sign-in of its own, it exchanges nothing. Noted by a
+    // listener, and awaited, bounded, before the context closes; never by a `waitForRequest` left
+    // pending across the sign-in (#4141): when the opening of the realm or the sign-in failed, the
+    // `finally` below closed its page under it, and the report led with « page.waitForRequest:
+    // Target page, context or browser has been closed », the failure itself second.
+    let returned: string | undefined;
+    page.on("request", (asked) => {
+      if (returned === undefined && asked.url().startsWith(`${callback}?`)) {
+        returned = asked.url();
+      }
+    });
     const query = new URLSearchParams({
       client_id: "waterfall-front",
       response_type: "code",
@@ -484,7 +493,14 @@ export async function frontTokens(browser: Browser, person: Person): Promise<Fro
     });
     await page.goto(`${REALM}/protocol/openid-connect/auth?${query.toString()}`);
     await giveIdentifiers(page, person);
-    const code = new URL((await returned).url()).searchParams.get("code") ?? "";
+    // The realm redirects as it answers the identifiers, which `giveIdentifiers` waited for.
+    await expect
+      .poll(() => returned, {
+        message: `the realm led ${person.login} back to the callback of the front`,
+        timeout: CHECKING,
+      })
+      .toBeDefined();
+    const code = new URL(returned ?? "").searchParams.get("code") ?? "";
     const answer = await context.request.post(`${REALM}/protocol/openid-connect/token`, {
       form: {
         grant_type: "authorization_code",
