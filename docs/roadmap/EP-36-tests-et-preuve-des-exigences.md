@@ -408,12 +408,40 @@ Reçu d'EP-38 le 2026-12-14 (décision de l'auteur), rattaché à US-4830/L2 #63
   `tools / check` à chaque lot du front, ou le contrôle passe dans une famille que ces fichiers
   réveillent.
 
-Constat de la revue d'US-4830/L2, tranché le 2026-12-16 (décision de l'auteur) :
+Constats de la revue d'US-4830/L2, tranchés le 2026-12-16 (décision de l'auteur) :
 
 - #6594 — le premier critère d'US-4840 (#5909) est tenu par US-4830/L2 #6378 (#6593), qui
   fait lire `frontend/e2e/**/*.spec.ts` à `[families.tools]` et le fait tenir par
   `test_families.py` : US-4840 le note tenu et ne garde que #4984 et #6062 ; le « Pas avec »
   US-4830/L2 / US-4840 tombe. #5909 est fermé.
+- #6595 — outil : `test_shard.py` ne voit `SHARD` que dans les étapes du job `tests` de
+  `tools.yml` ; il lit aussi l'`env` du workflow et de chaque job, et le refuse partout —
+  US-4840 #6364.
+
+
+Constats et instabilités tranchés le 2026-12-16 au soir (décision de l'auteur) ; un lot ajouté,
+US-4830b #6604, sonnet, sans dépendance :
+
+- #6487 — outil : `service / paths (1/4)` annulé à sa borne de 25 min sans échec, vu trois fois
+  (deux dans la file d'`epic/EP-38`, une dans celle d'`epic/EP-36`), passé d'EP-38 à EP-36 :
+  rééquilibrer les morceaux sur les durées mesurées, mesurer le démarrage de la plateforme, un
+  cinquième morceau ou un démarrage resserré, mesure à l'appui — US-4840 #6364 ;
+- #6584, #6585, #6586, #6588 — tests : la cardinalité des fichiers engendrés, une seule
+  mémoïsation du générateur, une coquille, la garde des écrivains éprouvée par un vrai cycle —
+  US-4830b #6604 ;
+- #6583 — fermé sans suite : la garde de `make sources` arrête le lot qui dépasse 1 000 lignes ;
+- #6599 — fermé sans suite : instabilité locale, sur poste chargé, jamais vue en CI ni en file.
+
+Constat bloquant tranché le 2026-12-17 (décision de l'auteur) ; un lot ajouté, US-4830c #6625,
+sonnet, prioritaire, avant tout autre lot de l'EPIC :
+
+- #6620 — outil : la CI prend la dernière version de uv (0.13.17), qui ajoute `--tls-ca-store`,
+  absent de la table `_UV` du garde ; le test PLC-07 de `tools/tests/test_guardforms.py` rougit
+  toute pull request qui joue les tests des outils, sur toutes les branches (US-4730/L1 #6590,
+  US-4840 #6364, et US-4630/L2 d'EP-44). L'option entre dans la table, et `setup-uv` est
+  épinglé à `0.13.17` dans les cinq workflows, sans `required-version`, que le poste en 0.13.7
+  ne tiendrait pas — US-4830c #6625. Le commit, seul, se reprend tel quel dans `epic/EP-44` par
+  la pull request d'US-4630/L2 (#6621), et dans EP-45 par la première qui rencontre l'échec.
 
 ## Conception
 
