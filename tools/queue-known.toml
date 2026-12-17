@@ -966,3 +966,15 @@ message = 'paste\.spec\.ts:647\b|radio.*Insérer'
 runs = [48436406880]
 frequency = "1 passage, le 2026-12-10 (48436406880, file d'`epic/EP-43`, pr-6093)"
 cause = "hypothèse : le clic sur « Insérer » part pendant que l'aperçu du collage se refait, et l'état revient à « Remplacer »"
+
+# Le rattachement d'un compte au « Service des achats » écrit, la cellule relue sur « Aucun » (#4140).
+[[known]]
+class = "known flakiness"
+family = "le rattachement écrit d'un compte relu sur « Aucun »"
+issue = "#4140"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+test = 'e2e/admin\.spec\.ts\b.*enters the node an account is attached to in its cell'
+message = 'Service des achats'
+runs = [44825307872]
+frequency = "1 passage de la file sur 1 000 du 2026-11-19 au 2026-12-17 (44825307872, le 2026-11-20, file d'`epic/EP-13`, pr-4348, `service / paths (2/4)`), et une fois en local le 2026-11-19 ; aucun depuis la réécriture de la cellule (US-3600, 2026-12-02) ; 15 passages au calme et 3 sous charge verts le 2026-12-17 (US-3410)"
+cause = "hypothèse : une relecture de la liste des comptes concurrente de l'écriture — les préférences de la grille écrites 0,1 s avant le PATCH du compte, puis la page relue (GET /users, GET /reference/org-nodes) — a rendu la ligne sans le nœud dans l'ancienne cellule, une liste native que le parcours rechoisissait jusqu'à ce que la région dise l'écriture ; le journal ne garde ni le corps de l'écriture ni la ligne relue, et aucun passage ne l'a reproduite"

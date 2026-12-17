@@ -972,7 +972,7 @@ Le fichier compte 999 lignes : la relecture en sort avant tout ajout.
 
 ## US-3410 — L'en-tête du reste à engager est prouvé par ses largeurs, et deux parcours instables ont leur cause
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — parcours du front
 - **opérations** : aucune en propre
 - **issue** : #4600
