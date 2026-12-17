@@ -637,11 +637,9 @@ def test_the_milestones_follow_the_revisions_that_bear_them(today: dict[str, Any
     assert studies["completed_on"] == "2026-04-24"
     assert [point["forecast_date"] for point in studies["points"]] == ["2026-04-24"] * 2
     assert studies["points"][-1]["marked_at"] == "2026-04-24T00:00:00Z"
-    # The factory acceptance, added by the amendment 1: no point by the offer (C13).
-    assert [point["marked_at"] for point in acceptance["points"]] == [
-        "2026-02-01T09:00:00Z",
-        "2026-06-03T14:05:00Z",
-    ]
+    # The factory acceptance, added by the amendment 1: no point by the offer (C13), nor by the
+    # current day (#6349): the point of the reference alone.
+    assert [point["marked_at"] for point in acceptance["points"]] == ["2026-02-01T09:00:00Z"]
     assert {point["forecast_date"] for point in acceptance["points"]} == {"2026-06-30"}
 
 

@@ -123,7 +123,7 @@ export interface Examples {
     200: "index_history" | "index_history_subproject" | "index_history_without_current_revision";
   };
   "GET /projects/{project_id}/indicators/milestone-tracking": {
-    200: "milestone_tracking" | "milestone_tracking_none";
+    200: "milestone_tracking" | "milestone_tracking_none" | "milestone_tracking_overdue";
   };
   "GET /projects/{project_id}/next-state": {
     200: "next_state" | "next_state_completed" | "next_state_created" | "next_state_pricing" | "next_state_pricing_without_code";
@@ -258,7 +258,7 @@ export interface Examples {
     200: "backup_released" | "backup_retained";
   };
   "PATCH /me/preferences": {
-    200: "preferences" | "preferences_chart_series_patterns" | "preferences_dark" | "preferences_details_panel" | "preferences_page_size" | "preferences_project_states" | "preferences_risk_matrix_unfolded" | "preferences_timeline_lanes";
+    200: "preferences" | "preferences_chart_series_patterns" | "preferences_dark" | "preferences_details_panel" | "preferences_page_size" | "preferences_project_states" | "preferences_risk_matrix_unfolded" | "preferences_task_tree_colors" | "preferences_timeline_lanes";
   };
   "PATCH /projects/{project_id}": {
     200: "activities/project_activity_changed" | "project_updated";

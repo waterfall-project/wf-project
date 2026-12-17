@@ -391,11 +391,14 @@
     summary: Time/time diagram
     description: >-
       For each tracked milestone, the date that each revision marked in the In progress state
-      forecast, by its marking date — a revision marked before gives none —; a milestone's
-      curve ends with a point at its completion date, on the horizontal axis as on the
-      vertical, and the last point of an uncompleted milestone is that of the current day,
-      from the current revision or, failing that, the last marked revision (WF-IND-0090,
-      WF-IND-0010). Computed for the project alone, without `scope`: it tracks milestones,
+      forecast, by its marking date — a revision marked before gives none —, each point with its
+      kind (`MilestoneTracking`): `marking`; `overdue`, on the diagonal at the forecast date, for a
+      revision marked after the date it forecasts for a milestone not completed; `completion`,
+      the last point of a completed milestone, at its completion date, on the horizontal axis as
+      on the vertical. Only the marked revisions give points: the current day gives none, and the
+      current revision — or, failing it, the last marked revision — gives only the list of the
+      milestones, their label and their completion (WF-IND-0090, WF-IND-0010; #6349); a
+      milestone no marked revision forecasts yet has no point. Computed for the project alone, without `scope`: it tracks milestones,
       which a subproject does not have (WF-IND-0020). On a project before the In progress
       state, only the estimate indicators exist (WF-IND-0010): refused with 409, like the
       three other reads of project indicators (author's decision of 2026-11-01, #1778).
@@ -409,6 +412,7 @@
             schema: { $ref: ../components/schemas/indicators.yaml#/MilestoneTracking }
             examples:
               witness: { $ref: ../../../fixtures/api/milestone_tracking.json }
+              overdue: { $ref: ../../../fixtures/api/milestone_tracking_overdue.json }
               none: { $ref: ../../../fixtures/api/milestone_tracking_none.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
@@ -458,7 +462,8 @@
       what the amendment changes in the scope's budget, none if it changes nothing there;
       `context.scope` names the scope. A scope without a line in any reference or in the
       current revision, and without actual cost, has nothing to draw: its series without a
-      point, no step, and `cash_out_by_month` empty with the payment delays.
+      point, no step, and `cash_out_by_month` empty with the payment delays. `indices` is null:
+      the indices of each month come with the earned value curves (#6350).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/IndicatorsRevision
@@ -536,7 +541,11 @@
       day: the curves mark it by a step, dated, signed and attributed to the occurrence
       (`steps`, cause `risk_occurrence`), as the cost curve marks an amendment (WF-IND-0140); the
       schedule index read before and after it differs by what the step brings, the planned value
-      being the same.
+      being the same. With the series, the cost index and the schedule index of each of their
+      points (`indices`), computed on their cumulated values — one at the end of each month and
+      the last at the computation date, which carries the indices of `getProjectIndicators` for
+      the same scope —, classified on the thresholds of the day, a kept reading included: the
+      evolution of the indices at a monthly step (WF-IND-0130; #6350).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/IndicatorsRevision
@@ -588,12 +597,12 @@
   get:
     operationId: getIndexHistory
     tags: [indicators]
-    summary: Evolution of the indices
+    summary: Indices of the marked revisions and of the day
     description: >-
       For the project and for each subproject, the "hors sous-projet" set included
-      (WF-IND-0020), the evolution of the cost index and of the schedule index: one point per
-      marked revision, at its marking date, as its marking kept it (WF-DAT-0040), and the
-      last point on the current day (WF-IND-0010) — on the current revision, or, on a project
+      (WF-IND-0020), the marks of the marked revisions on the charts of the cost index and of the
+      schedule index: one point per marked revision, at its marking date, with the indices its
+      marking kept (WF-DAT-0040), and the last point on the current day (WF-IND-0010) — on the current revision, or, on a project
       that has none, on its last marked revision with the day's actual cost —, with the
       watch and alert thresholds of the reference data (WF-IND-0130, WF-REF-0170). A
       revision marked before the In progress state kept no project indicator (WF-DAT-0040):
@@ -603,7 +612,10 @@
       indicators exist (WF-IND-0010): refused with 409, like the three other reads of project
       indicators (#1778). Without `scope`, each scope; with it, only the scope requested, the
       project, a subproject or the "hors sous-projet" set, which `context.scope` names
-      (WF-IND-0020).
+      (WF-IND-0020). The evolution of the indices at a monthly step comes with the earned value
+      curves (`CurveSeries.indices`, `getEarnedValueCurves`), which this reading, without a
+      revision or a date, does not repeat; the shape is unchanged, the point of the day included,
+      which the front no longer plots (WF-IND-0130; #6351).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/Scope

@@ -16,7 +16,8 @@ contrat d'EP-35 ») et celui du collage d'EP-31 (« La version 1.3.0 : la repris
 `main`, et depuis celui d'EP-42 (US-4230/L1, « La version 1.4.0 : le contrat d'EP-42 ») dans
 `epic/EP-42`. `1.5.0` depuis la reprise de main dans EP-42, qui réunit les deux (« La version
 1.5.0 : la reprise d'EP-43 dans EP-42 »). `1.6.0` depuis le contrat d'EP-38 (US-4460, « La version
-1.6.0 : le contrat d'EP-38 »).
+1.6.0 : le contrat d'EP-38 »). `1.7.0` depuis le contrat d'EP-44 (US-4630/L3, « La version 1.7.0 : le
+contrat d'EP-44 »).
 Désormais, **toute modification du contrat par un EPIC de domaine passe par une issue
 « contrat »** (« Interface contract issue », label `contract`) **que l'auteur tranche, et s'inscrit
 dans ce fichier** : une entrée qui cite l'issue et la décision, avec ses exemples, comme les
@@ -15530,6 +15531,99 @@ l'opération ne déclarait pas : la règle `operation-with-body-declares-400-and
 opérations à corps. L'opération déclare ce 400 (`Problem`). Recensement : `getUserAvatar` est la
 seule opération du contrat qui déclare un paramètre d'en-tête (`in: header`), donc la seule
 concernée ; toute opération sans corps qui en borne un déclarera de même son 400.
+
+### La version 1.7.0 : le contrat d'EP-44 (US-4630/L3, #6322)
+
+Les cinq modifications de la conception d'EP-44 (« Modifications du contrat », C1 à C5), posées
+d'un bloc en tête de sa vague 2, chacune dans l'entrée qui suit et chacune tranchée par l'auteur le
+2026-12-12 sur son issue de contrat (#6348 à #6352). **`info.version` passe de `1.6.0` à `1.7.0`** :
+une propriété facultative et un schéma s'ajoutent aux préférences (C1), et deux réponses reçoivent
+une propriété exigée — `kind` de chaque point du diagramme temps/temps (C2), `indices` des courbes
+(C3) —, ce qui change ce qu'un client lit sous le même numéro ; C4 et C5 ne changent que des
+descriptions. Écartées : `1.6.0` inchangée, quand un client lirait des points d'une autre règle sous
+le même numéro ; `2.0.0`, sur le précédent de `1.1.0` et de `1.6.0` — le front et le service se
+livrent ensemble, le contrat n'a aucun client extérieur, et le point du jour retiré du diagramme
+temps/temps l'est par une exigence révisée (spécification 1.0.14, #6345), non par une forme
+retirée. Le service ne tient pas ce lot : US-4630/L4 tient C1, US-4690/L1 C2, US-4700/L1 C3 ; le
+service écrit déjà les en-têtes de C5 (US-4660/L2, #6331), et C4 ne change rien à ce qu'il rend.
+
+### Les couleurs de l'arborescence de tâches dans les préférences (US-4630/L3, #6348)
+
+C1. `DisplayPreferences.task_trees` : un objet par `project_id`, cent projets au plus comme
+`timelines`, chaque valeur un `TaskTreePreferences` ou `null`, qui retire l'arbre du projet.
+`TaskTreePreferences.colors`, exigé : par `lineage_id` de tâche, et la clé réservée `project` pour
+le nœud du projet, une couleur `^#[0-9a-f]{6}$`, deux cents entrées au plus, une clé de 64
+caractères au plus. L'arbre d'un projet se remplace entier, comme une chronologie. Refus 422 comme
+sous `timelines` : `VALIDATION_FAILED` sur `/task_trees/<projet>/colors/<tâche>` pour une valeur
+hors motif, `VALUE_TOO_LONG` au-delà des bornes, sur `/task_trees/<projet>/colors` ou
+`/task_trees` (#1235) ; la description de `updateMyPreferences` les nomme. Écartés par l'auteur :
+une clé par révision, qui perdrait la couleur au marquage ; 64 entrées, qu'une arborescence de trois
+niveaux dépasse ; un champ à part pour le nœud du projet. Exemple : `preferences_task_tree_colors`,
+écrit à la main (le projet témoin, son nœud, les « Études », la « Réception des études » et le
+« Poste de commande » colorés). Les modèles du service, engendrés, acceptent `task_trees` dès ce
+lot ; ses bornes de table, sa fusion par projet et l'image qui porte les couleurs viennent avec
+US-4630/L4.
+
+### Le genre de chaque point du diagramme temps/temps, plus de point du jour (US-4630/L3, #6349)
+
+C2, sur WF-IND-0090 révisée (spécification 1.0.14, #6345). Chaque point de
+`MilestoneTracking.milestones[].points` exige `kind` : `marking`, le point d'une révision marquée,
+à son marquage ; `completion`, le franchissement, à minuit de la date de terminaison ; `overdue`, la
+date prévue dépassée sans franchissement, sur la diagonale, à minuit de cette date — une révision
+marquée après la date qu'elle prévoit pour un jalon non terminé. La règle est celle de la
+conception d'EP-44 (« La règle des points d'un jalon ») : plusieurs révisions de suite qui gardent
+la même date dépassée n'en donnent qu'un ; l'abscisse ne recule jamais devant le point précédent ;
+une révision qui prévoit de nouveau le jalon après son marquage reprend la courbe par un point
+`marking`. Plus de point du jour : la révision en cours ne donne que la liste des jalons, leur
+libellé et leur terminaison ; `points` peut être vide, pour un jalon qu'aucune révision marquée ne
+prévoit encore. Écarté par l'auteur : un booléen `overdue`, qui laisserait le front déduire le
+franchissement de `completed_on` (WF-ARC-0020). Exemples : `milestone_tracking`, engendré de
+nouveau (`wftools.mockindicators.milestone_points`, la règle écrite une fois pour le faux back) —
+la « Réception usine » n'a plus que le point de la référence ; `milestone_tracking_overdue`, écrit
+à la main, variante contrefactuelle déclarée qui montre les trois genres et la reprise, tenue par
+la même règle (`tools/tests/test_contractep44.py`) ; `milestone_tracking_none` ne change pas.
+`milestone_completed` et `milestone_reopened`, que l'issue nommait, sont des réponses de
+`updateTaskProgress`, sans point du diagramme : ils ne changent pas.
+
+### Les indices de chaque mois avec les courbes de valeur acquise (US-4630/L3, #6350)
+
+C3, sur WF-IND-0130 révisée (#6346). `CurveSeries.indices`, exigé, nullable : sur
+`getEarnedValueCurves`, une entrée par point de la série `earned_value`, à sa date et dans son ordre
+(`CurveIndexPoint`) — `date`, `cost_index` et `schedule_index`, des `IndexValue` —, l'indice de coût
+la valeur acquise cumulée sur le coût réel cumulé, l'indice de délai sur la valeur planifiée
+cumulée, non calculables (`no_actual_cost`, `no_planned_value`) quand le dénominateur est nul,
+jamais zéro, classés sur les seuils du jour ; vide quand la série n'a pas de point. Pour une révision
+marquée, les indices se déduisent à la lecture des courbes conservées, le document n'étant pas
+réécrit. `null` sur `getCostCurve`. Le dernier point, à la date de calcul, porte les indices de
+`getProjectIndicators` : la valeur planifiée y est celle que la référence étale à ce jour, aucune
+fin de mois n'y tombant. Écarté par l'auteur : des points mensuels dans `IndexHistory`, que
+`getIndexHistory` ne sait pas lire sans révision ni date. Exemples engendrés de nouveau
+(`wftools.mockcurves.curve_indices`) : `earned_value_curves` — non calculable au 28 février 2026,
+1,0324 et 0,8674 au 3 juin comme la carte —, `earned_value_curves_occurrence`, dont les indices du
+jour suivent la valeur acquise relevée, et les sept `cost_curve*`, `indices` nul.
+
+### `getIndexHistory` : les repères des révisions marquées (US-4630/L3, #6351)
+
+C4. La forme ne change pas, et le point du jour reste rendu : aucun client n'est cassé. Les
+descriptions de `getIndexHistory`, `IndexHistory`, `IndexHistoryScope` et `IndexHistoryPoint` disent
+que leurs points sont les repères des révisions marquées, avec les indices que chacune a conservés,
+puis le jour, que le front ne trace plus, et renvoient à `CurveSeries.indices` pour l'évolution au
+pas du mois ; le résumé de l'opération suit. Écarté par l'auteur : retirer le point du jour, un
+changement cassant sans bénéfice. Aucun exemple ne change.
+
+### Les en-têtes nouveaux de l'export, et les anciens reconnus au collage (US-4630/L3, #6352)
+
+C5, qui ferme le critère de contrat d'US-4660. La description de `PasteColumn` nomme les en-têtes
+que l'export écrit depuis US-4660/L2 (#6331), les libellés de la grille : au devis, « Montant (année
+de réf.) » (`base_amount`) et « Montant réestimé » (`reestimated_amount`) ; au reste à engager,
+« Montant budgété » (`budgeted_amount`), « Réestimé à la revue précédente »
+(`previous_reestimated_amount`) et « Reste à engager » (`reestimated_amount`). Les anciens —
+« Montant », « Montant Waterfall », « Budget », « Reste précédent » — restent reconnus au collage
+d'un bloc copié d'un fichier exporté auparavant, et nomment les mêmes colonnes
+(`core/estimate/pasting.py`, `_EXPORT_LEGACY`, `_REMAINING_LEGACY`). Toutes sont calculées,
+écartées avec `ignored` à `computed`. Un texte, sans forme nouvelle ; l'écart entre le service, qui
+écrit les en-têtes nouveaux depuis US-4660/L2, et la description, qui les nomme ici, a été accepté
+par l'auteur le 2026-12-12.
 
 ## Organisation des fichiers
 

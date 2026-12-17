@@ -3139,10 +3139,16 @@ PasteColumn:
     completion dates —, `column` absent for a header the grid does not know, that of a hidden
     column included. `column` is absent too for a header of the export that the grid does not have
     as a column — « Tâche », « ID ligne », the nature, the rates… —, `ignored` saying why; the
-    amounts of the export name the column of the grid they stand for (« Montant » `base_amount`,
-    « Montant Waterfall » `reestimated_amount`), and « Rôle ou catégorie », which names a role or
-    a category, is reported as `resource_role`. A column set aside refuses no row: it is named, its
-    cells written nowhere.
+    amounts of the export name the column of the grid they stand for, under the labels of the
+    grid (WF-INTF-0180; US-4660): in the export of the estimate, « Montant (année de réf.) »
+    `base_amount` and « Montant réestimé » `reestimated_amount`; in that of the remaining to
+    commit, « Montant budgété » `budgeted_amount`, « Réestimé à la revue précédente »
+    `previous_reestimated_amount` and « Reste à engager » `reestimated_amount`. The headers of the
+    files exported before them — « Montant » and « Montant Waterfall » of the estimate, « Budget »
+    and « Reste précédent » of the remaining to commit — are still recognised, for a block copied
+    from such a file, and name the same columns (#6352). All are computed, set aside with
+    `ignored` at `computed`. « Rôle ou catégorie », which names a role or a category, is reported
+    as `resource_role`. A column set aside refuses no row: it is named, its cells written nowhere.
   properties:
     column: { $ref: '#/NodeColumn' }
     header:

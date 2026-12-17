@@ -355,6 +355,9 @@ DisplayPreferences:
     The layout of each timeline is kept likewise in `timelines`, per timeline
     (WF-PLA-0140, EP-15/US-0530): a modification replaces only the timelines it
     names, each whole, and a timeline set to `null` returns to its automatic layout.
+    The colours of the task tree of each project are kept likewise in `task_trees`, per
+    project (WF-PLA-0110, WF-PLA-0120; US-4630): a modification replaces only the projects it
+    names, each tree whole, and a tree set to `null` loses its colours.
     The state of each chart is kept likewise in `charts`, per chart (EP-15/US-0550): a
     modification replaces only the charts it names, and a chart set to `null` returns to
     the state its screen gives it initially.
@@ -364,7 +367,7 @@ DisplayPreferences:
     hidden, 256 known, 256 widened columns — a grid of a column per month, the detail of the
     workload, has some 185 for a plan of fifteen years (#3589) — and 20 filters at most, a
     filter value of 500 characters at most; per timeline, 64 placed tasks and 64 coloured tasks at
-    most. A
+    most; a hundred task trees at most, and per tree 200 coloured tasks at most. A
     preference that exceeds a bound is refused with 422 `VALUE_TOO_LONG`, at the pointer of the
     faulty object, list or text; a name that is too long, at the pointer of the object that
     carries it.
@@ -413,6 +416,18 @@ DisplayPreferences:
       propertyNames: { maxLength: 64 }
       additionalProperties:
         anyOf: [{ $ref: '#/TimelinePreferences' }, { type: 'null' }]
+    task_trees:
+      type: object
+      description: >-
+        The colours the user has given to the tasks of the task tree of each project, by its
+        `project_id`: a display preference, specific to each user (WF-ADM-0040, WF-PLA-0110,
+        WF-PLA-0120; US-4630). A hundred projects at most, as for `timelines`: beyond, refused
+        with 422 `VALUE_TOO_LONG` on `/task_trees`, the hundred also bounding what the preferences
+        keep once the change is merged with what they were (#1235). Absent, no tree has a colour.
+      maxProperties: 100
+      propertyNames: { maxLength: 64 }
+      additionalProperties:
+        anyOf: [{ $ref: '#/TaskTreePreferences' }, { type: 'null' }]
     charts:
       type: object
       description: >-
@@ -483,6 +498,37 @@ TimelinePreferences:
         `fields[].params.max_length` at `64`. A value that is not such a colour is refused with 422,
         `VALIDATION_FAILED` on `/timelines/<timeline>/colors/<task>`, nothing being kept. Absent, no
         task has a colour of its own (US-4300; #5978).
+      additionalProperties: { type: string, pattern: '^#[0-9a-f]{6}$' }
+
+TaskTreePreferences:
+  type: object
+  required: [colors]
+  description: >-
+    The colours of the task tree of a project (WF-PLA-0110, WF-PLA-0120; US-4630): the tree is
+    replaced whole, and `null` in its place, under `task_trees`, removes it. The image of the tree
+    exported by the user carries them (`requestExport`), those of the user who asks for it alone.
+    Keyed by the lineage of the task (`Node.lineage_id`), which the copy of a revision keeps, as
+    under `TimelinePreferences`: the colours survive the marking of the revision and are found
+    again in the next one. Rejected by the design: a key per revision, which would lose the colour
+    at the marking; a field apart for the node of the project, which the reserved key `project`
+    stands for (#6348).
+  properties:
+    colors:
+      type: object
+      maxProperties: 200
+      propertyNames: { maxLength: 64 }
+      description: >-
+        The colour the user has given to each task of the tree, by its lineage (`lineage_id`), and
+        to the node of the project by the reserved key `project`: a colour `#rrggbb`, six
+        hexadecimal digits in lower case, kept in the preferences of the user alone — it changes
+        neither the same task in a timeline nor the view of another user (WF-ADM-0040). A task
+        without a colour takes the default one; a colour kept for a lineage the tree no longer has
+        is ignored. Two hundred coloured nodes at most — a tree of three levels exceeds the
+        sixty-four of a timeline —: beyond, 422 `VALUE_TOO_LONG` on
+        `/task_trees/<project>/colors`, as under `timelines` (`DisplayPreferences`); a key of more
+        than 64 characters likewise, on the same pointer, `fields[].params.max_length` at `64`. A
+        value that is not such a colour is refused with 422, `VALIDATION_FAILED` on
+        `/task_trees/<project>/colors/<task>`, nothing being kept, as under `timelines` (#6348).
       additionalProperties: { type: string, pattern: '^#[0-9a-f]{6}$' }
 
 GridPreferences:

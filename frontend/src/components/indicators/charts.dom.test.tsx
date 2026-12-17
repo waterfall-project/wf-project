@@ -232,10 +232,8 @@ describe("the tracking of the milestones", () => {
       ["2026-02-01T09:00:00Z", "2026-04-24T00:00:00Z"],
       ["2026-04-24T00:00:00Z", "2026-04-24T00:00:00Z"],
     ]);
-    expect(series[1]?.data).toEqual([
-      ["2026-02-01T09:00:00Z", "2026-06-30T00:00:00Z"],
-      ["2026-06-03T14:05:00Z", "2026-06-30T00:00:00Z"],
-    ]);
+    // The contract 1.7.0 gives no point of the day (#6349): the open milestone has its marking.
+    expect(series[1]?.data).toEqual([["2026-02-01T09:00:00Z", "2026-06-30T00:00:00Z"]]);
     expect(series[2]?.data).toEqual([
       ["2026-02-01T09:00:00Z", "2026-02-01T09:00:00Z"],
       ["2026-06-03T14:05:00Z", "2026-06-03T14:05:00Z"],
@@ -261,7 +259,7 @@ describe("the tracking of the milestones", () => {
         (point) => `Réception usine${at(point)}30 Jun 2026Not completed`,
       ),
     ]);
-    expect(rows).toHaveLength(4);
+    expect(rows).toHaveLength(3);
     const figure = screen.getByRole("figure", { name: "Time/time diagram" });
     expect(figure.querySelector("time")).toHaveAttribute("datetime", TRACKING.context.computed_at);
     await expectAccessible(container);
