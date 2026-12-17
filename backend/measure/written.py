@@ -163,6 +163,8 @@ def apart(session: Session) -> Generator[int]:
     transaction wrote, which the block updates again, is the block's then: its new version carries
     the block's identifier. The savepoint is released on a normal exit; on an error, the
     transaction the measure rolls back takes it with it.
+
+    A savepoint the service does not make: a block is counted in it, never timed (``branches.py``).
     """
     session.execute(_SAVEPOINT)
     session.execute(_MARK_TABLE)

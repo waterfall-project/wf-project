@@ -15,6 +15,12 @@ duration and the rows written — by table and by structure (``written.py``) —
 - **the update** of an own estimate whole, out of date by a duration entered in the main structure;
 - **the opening of the grid** of an own estimate whole, read as ``listNodes`` serves it.
 
+Every duration is read on the path of the service: the operation runs in the transaction of the
+run as the service runs it, no savepoint around it. What each step wrote is counted in a pass of
+its own, untimed, played after the timed runs: there each step runs in a savepoint (``apart``),
+whose identifiers its rows carry — a savepoint the service does not make, and whose locks on the
+rows an earlier step wrote cost more than the service pays.
+
 Each of the two openings is decomposed: the replay of each structure by the redating that ends the
 copy, summed by kind — the main structure, the own estimates, their bases, the amendments
 (``timing_replays``) —, in the timed runs; then, in passes of their own as the owner of the tables
@@ -136,7 +142,8 @@ class Step:
     """One operation of a run: its seconds, and what it wrote, by table and by structure.
 
     ``tables`` the writes by table, a row written twice counted twice; ``rows`` the rows written
-    and left, each once, by table and by structure; ``kinds`` the kind of every structure of the
+    and left, each once, by table and by structure, counted in the pass of the counting alone,
+    empty in a timed one; ``kinds`` the kind of every structure of the
     project once it ran, bases included; ``own`` the own estimates of the revision it marked or
     opened, by state.
     """
@@ -161,6 +168,10 @@ class Steps:
     # session of the owner which took it; and what they gave.
     explain_as: str | None = None
     explained: list[Explained] = field(default_factory=list[Explained])
+    # Whether the steps are those of the pass that counts, each in a savepoint, untimed; and the
+    # step of each operation that pass gave, for the runs timed.
+    counting: bool = False
+    counted: dict[str, Step] = field(default_factory=dict[str, Step])
 
     def add(self, name: str, step: Step) -> None:
         """Keep the step of an operation."""
@@ -171,19 +182,23 @@ def _manager_act(target: Target) -> Act:
     return Act(target.manager_id, utc_now())
 
 
-def _written(session: Session, target: Target, work: Callable[[], object]) -> Step:
-    """Time ``work``, in a savepoint of its own, then count what it wrote, by table and structure.
+def _written(session: Session, target: Target, steps: Steps, work: Callable[[], object]) -> Step:
+    """Run ``work``, timed as the service runs it, or counted when ``steps`` is the counting's.
 
-    The probes are read before and after ``work``, never timed with it.
+    Timed, ``work`` runs in the transaction alone, no savepoint around it, and only the writes by
+    table are read, before and after it; counted, it runs in a savepoint of its own (``apart``),
+    the rows it wrote counted by table and by structure — its seconds are then not a measure. The
+    probes are read outside ``work``, never timed with it.
     """
     project_id = target.place.project_id
-    with apart(session) as since:
+    with ExitStack() as stack:
+        since = stack.enter_context(apart(session)) if steps.counting else None
         tables = tables_written(session)
         started = perf_counter()
         work()
         session.flush()
         seconds = perf_counter() - started
-        rows = rows_written(session, project_id, since)
+        rows = Rows({}, Counter()) if since is None else rows_written(session, project_id, since)
         moved = written_between(tables, tables_written(session))
     return Step(seconds, moved, rows, structure_kinds(session, project_id))
 
@@ -231,7 +246,7 @@ def _opened(session: Session, target: Target, steps: Steps, opening: str) -> UUI
             session.flush()
 
     with timing_replays() as replays:
-        step = _written(session, target, work)
+        step = _written(session, target, steps, work)
     steps.replays.setdefault("open", []).append(replays.by_kind(step.kinds))
     _counted(steps, opening, step, _census(_states(session, target, opened[0])))
     return opened[0]
@@ -255,6 +270,7 @@ def after_marking(session: Session, target: Target, steps: Steps, *, opening: st
     marking = _written(
         session,
         target,
+        steps,
         lambda: mark_revision(
             session, target.place.revision_id, f"{_VERSION} {uuid4().hex}", KEPT, act
         ),
@@ -272,7 +288,7 @@ def after_marking(session: Session, target: Target, steps: Steps, *, opening: st
     writer = Writer(_manager_act(target), None)
     steps.add(
         "recompose",
-        _written(session, target, lambda: recompose_own_estimate(session, place, writer)),
+        _written(session, target, steps, lambda: recompose_own_estimate(session, place, writer)),
     )
 
 
@@ -321,7 +337,7 @@ def update(session: Session, target: Target, steps: Steps) -> None:
     session.flush()
     steps.add(
         "update",
-        _written(session, target, lambda: rebase_differential(session, own, writer, None)),
+        _written(session, target, steps, lambda: rebase_differential(session, own, writer, None)),
     )
 
 
@@ -334,11 +350,19 @@ def _rolled_back(database: Database, work: Callable[[Session], None]) -> None:
 
 
 def _runs(database: Database, work: Callable[[Session, Steps], None], runs: int) -> Steps:
-    """Play ``work`` once to warm it, not counted, then ``runs`` times, each rolled back."""
+    """Play ``work`` once to warm it, then ``runs`` times timed, then once to count what it wrote.
+
+    Each play is rolled back. The warming and the timed runs take the path of the service; the
+    last play, the counting's, runs each step in a savepoint (``_written``), after the timed runs so
+    that nothing it leaves — the locks of its savepoints on the rows it read — precedes them.
+    """
     _rolled_back(database, lambda session: work(session, Steps()))
     steps = Steps()
     for _ in range(runs):
         _rolled_back(database, lambda session: work(session, steps))
+    counting = Steps(counting=True)
+    _rolled_back(database, lambda session: work(session, counting))
+    steps.counted = {name: taken[0] for name, taken in counting.steps.items()}
     return steps
 
 
@@ -405,7 +429,7 @@ def _measures(
             if notes:
                 found.append(Measure(name=f"{name} [{code}]", notes=notes))
             continue
-        first = taken[0]
+        first = steps.counted[key]
         facts = _facts_of(first)
         if key in replays:
             facts |= _replay_facts(replays[key])
@@ -543,6 +567,7 @@ def measure_project(
         played = _runs(database, chain, runs)
         for name, taken in played.steps.items():
             steps.steps.setdefault(name, []).extend(taken)
+        steps.counted |= played.counted
         for name, notes in played.notes.items():
             steps.notes.setdefault(name, []).extend(notes)
         if opening is not None:

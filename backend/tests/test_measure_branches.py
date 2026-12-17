@@ -11,6 +11,7 @@ database of the tests, to leaving nothing written and to counting what each oper
 import importlib
 import inspect
 from annotationlib import Format
+from contextlib import contextmanager
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID, uuid4
@@ -21,12 +22,13 @@ from occurrence_support import occurring
 from projects_support import scene as make_scene
 from psycopg import errors
 from risks_support import Costed, costed
-from sqlalchemy import func, select, text, update
+from sqlalchemy import event, func, select, text, update
 from sqlalchemy.exc import DataError
 from sqlalchemy.orm import Session
 
 from measure.__main__ import PARTS
 from measure.branches import OWN_ESTIMATE, Steps, after_marking, measure_project
+from measure.branches import update as updated
 from measure.explained import Explained, as_service, explaining, parse_notice
 from measure.target import Target
 from measure.written import (
@@ -306,6 +308,80 @@ def test_the_plans_of_an_opening_decomposed_are_its_own_and_the_role_is_the_serv
     probes = ("pg_stat_xact_user_tables", "pg_class", "pg_attribute", "measure_step", "xmin")
     assert not [text for text in plans.selected if any(each in text for each in probes)]
     assert as_owner.execute(select(func.current_user())).scalar_one() == role
+
+
+@contextmanager
+def _heard(engine: Engine) -> Iterator[list[str]]:
+    """Give the statements the engine sends while the block runs."""
+    sent: list[str] = []
+
+    def hear(_connection: object, _cursor: object, statement: str, *_rest: object) -> None:
+        sent.append(statement)
+
+    event.listen(engine, "before_cursor_execute", hear)
+    try:
+        yield sent
+    finally:
+        event.remove(engine, "before_cursor_execute", hear)
+
+
+def _played(engine: Engine, target: Target, steps: Steps) -> list[str]:
+    """Mark, open and recompose, then update, each in a session rolled back; give what was sent."""
+    with _heard(engine) as sent:
+        for chain in (
+            lambda session: after_marking(session, target, steps, opening="open"),
+            lambda session: updated(session, target, steps),
+        ):
+            with Session(engine) as session:
+                try:
+                    chain(session)
+                finally:
+                    session.rollback()
+    return sent
+
+
+def _savepoints(sent: list[str], *, measure: bool = True) -> list[str]:
+    """Give the savepoints the measure made, or those the service made itself (``begin_nested``)."""
+    return [
+        each for each in sent if "SAVEPOINT" in each.upper() and ("measure_step" in each) == measure
+    ]
+
+
+def test_the_passes_timed_and_decomposed_make_no_savepoint_and_the_counting_one_writes_the_same(
+    project: Costed, owner: Engine, as_owner: Session
+) -> None:
+    database = project.stage.database
+    target = _target(project)
+    role = _role(database)
+    timed, counting = Steps(), Steps(counting=True)
+
+    with logging_context(correlation_id=correlation_id_from(None), actor=PLATFORM):
+        timed_sent = _played(database.engine, target, timed)
+        counting_sent = _played(database.engine, target, counting)
+        with _heard(owner) as explained_sent:
+            as_service(as_owner, role)
+            after_marking(as_owner, target, Steps(explain_as=role), opening="open")
+
+    # The timed and the decomposed take the path of the service: no savepoint of the measure about
+    # them, those the service makes itself sent as it sends them.
+    assert not _savepoints(timed_sent)
+    assert not _savepoints(explained_sent)
+    assert _savepoints(counting_sent)
+    assert _savepoints(timed_sent, measure=False) == _savepoints(counting_sent, measure=False)
+    names = ("mark", "open", "recompose", "update")
+    assert set(timed.steps) == set(counting.steps) == set(names)
+    for name in names:
+        once, counted = timed.steps[name][0], counting.steps[name][0]
+        # The counting pass writes what the timed one writes, table by table.
+        assert counted.tables == once.tables, name
+        assert not once.rows.tables, name
+        assert counted.rows.tables, name
+        for table, rows in counted.rows.tables.items():
+            inserted, changed, _ = counted.tables[table]
+            assert 0 < rows <= inserted + changed, (name, table)
+        assert sum(counted.rows.structures.values()) + counted.rows.outside == sum(
+            counted.rows.tables.values()
+        )
 
 
 def test_an_error_in_a_block_explained_is_raised_as_it_is(
