@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any
 from waterfall.core.estimate.interface import differential_rows
 from waterfall.core.planning.interface import Place, describe_row, resolve_row_number
 from waterfall.core.revisions.interface import (
-    differential_base,
+    branch_base,
     pruned_against,
     read_against_base,
     structure_facts,
@@ -83,7 +83,7 @@ def _removed_holder(session: Session, place: Place) -> Place:
     The base of a differential, or of an own estimate whole; the main structure of the marked
     revision an own estimate pruned names (EP-30, US-3070/L4).
     """
-    base_id = differential_base(session, place.project_id, place.structure_id)
+    base_id = branch_base(session, place.project_id, place.structure_id)
     if base_id is not None:
         return Place(place.project_id, place.revision_id, base_id)
     against = pruned_against(session, place.project_id, place.structure_id)

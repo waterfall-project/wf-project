@@ -58,7 +58,7 @@ from waterfall.core.projects.interface import (
     project_facts,
 )
 from waterfall.core.revisions.commands import RebaseState, rebase_conditions
-from waterfall.core.revisions.interface.bases import differential_base
+from waterfall.core.revisions.interface.bases import branch_base
 from waterfall.core.revisions.interface.merging import by_change
 from waterfall.core.revisions.interface.own_estimates import own_estimate_state_of
 from waterfall.core.revisions.interface.shared import RISK, bears_main_counter, refuse
@@ -194,7 +194,7 @@ def rebasing_of(
     missing = rebase_conditions(state)
     if missing:
         raise refuse(missing[0])
-    base_id = differential_base(session, project_id, structure_id)
+    base_id = branch_base(session, project_id, structure_id)
     if base_id is None:
         raise NotFoundError(NOT_FOUND)
     rebasing = StructureRebasing(
@@ -267,7 +267,8 @@ def rebased_structure(rebasing: StructureRebasing) -> None:
     To be called under the lock of the three structures, once the nodes are written: the
     differential bears the counter the main structure bears now (``main_lock_version``), and is
     out of date since no instant any more (``out_of_date_since``, US-4230); its base
-    the start and the instant of the dates of the main structure, whose nodes it copies; an own
+    the start, the instant of the dates and the counter of the main structure, whose nodes it
+    copies (EP-45); an own
     estimate the start of the main structure too, which it is born with and which it does not
     enter (EP-30). The counter of the differential advances with the replay of its dates, not here;
     the main structure is not written. Written by statements: the caller gives up the rows it read.
@@ -307,7 +308,11 @@ def rebased_structure(rebasing: StructureRebasing) -> None:
     session.execute(
         update(CostStructure)
         .where(CostStructure.project_id == project_id, CostStructure.id == rebasing.base_id)
-        .values(planning_start_on=start, scheduled_at=main.scheduled_at)
+        .values(
+            planning_start_on=start,
+            scheduled_at=main.scheduled_at,
+            main_lock_version=main.lock_version,
+        )
         .execution_options(synchronize_session=False)
     )
     session.flush()

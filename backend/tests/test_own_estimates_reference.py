@@ -234,11 +234,11 @@ def dated_at(project: Costed, structure_id: str | UUID) -> tuple[datetime | None
 def base_of(project: Costed, structure_id: str) -> UUID:
     """Give the identifier of the base of a differential, an own estimate or an amendment."""
     with project.stage.owner.connect() as connection:
-        return connection.execute(
-            select(CostStructure.id).where(
-                CostStructure.differential_id == UUID(structure_id), CostStructure.kind == "base"
-            )
+        found = connection.execute(
+            select(CostStructure.base_id).where(CostStructure.id == UUID(structure_id))
         ).scalar_one()
+    assert found is not None
+    return found
 
 
 def set_inflation(api: ContractClient, project: Costed, rate: str) -> None:

@@ -73,10 +73,12 @@ def employ(stage: Scene, revision_id: UUID, category: UUID, *, in_base: bool = F
         role = connection.scalars(select(ResourceRole.id).where(ResourceRole.code == "ING")).one()
         project_id, structure_id = main_structure(connection, revision_id)
         if in_base:
-            differential = structure_row(project_id, revision_id, kind="amendment", label="Avenant")
-            connection.execute(insert(CostStructure).values(**differential))
-            base = base_row(project_id, revision_id, differential["id"])
+            base = base_row(project_id, revision_id)
+            differential = structure_row(
+                project_id, revision_id, kind="amendment", label="Avenant", base_id=base["id"]
+            )
             connection.execute(insert(CostStructure).values(**base))
+            connection.execute(insert(CostStructure).values(**differential))
             structure_id = base["id"]
         assert isinstance(structure_id, UUID)
         task = insert_task(connection, project_id, revision_id, structure_id, rank=next(RANKS))

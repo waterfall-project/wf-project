@@ -37,7 +37,7 @@ from waterfall.core.planning.tables import Node, Task
 from waterfall.core.revisions.interface import (
     Abandonment,
     abandonments_of,
-    differential_base,
+    branch_base,
     own_estimate_state,
 )
 from waterfall.core.revisions.tables import CostStructure
@@ -119,7 +119,7 @@ def _state(project: Costed, structure_id: UUID | str) -> OwnEstimateState:
 def _base(project: Costed, structure_id: UUID | str) -> UUID | None:
     """Read the base of an own estimate, none once pruned."""
     with project.stage.database.transaction() as session:
-        return differential_base(session, project.project_id, UUID(str(structure_id)))
+        return branch_base(session, project.project_id, UUID(str(structure_id)))
 
 
 def _abandoned(project: Costed, structure_id: UUID | str) -> tuple[Abandonment, ...]:

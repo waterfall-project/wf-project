@@ -44,6 +44,7 @@ from risks_support import STUDY, Costed, Risks, costed, declared
 from sqlalchemy import delete, select, update
 
 from waterfall.core.planning.tables import Node
+from waterfall.core.revisions.interface import branch_base
 from waterfall.core.revisions.tables import CostStructure
 
 if TYPE_CHECKING:
@@ -77,7 +78,9 @@ def base_of(project: Costed, structure_id: str) -> CostStructure | None:
     """Read the base of a differential, around the service."""
     with project.stage.database.transaction() as session:
         found = session.scalars(
-            select(CostStructure).where(CostStructure.differential_id == UUID(structure_id))
+            select(CostStructure).where(
+                CostStructure.id == branch_base(session, project.project_id, UUID(structure_id))
+            )
         ).first()
         if found is not None:
             session.expunge(found)
@@ -217,6 +220,10 @@ def test_a_revision_that_bears_a_base_lists_its_commands_and_its_indicators_as_w
     assert base is not None
     with project.stage.owner.begin() as connection:
         connection.execute(delete(Node).where(Node.structure_id == base.id))
+        # The differential names its base (EP-45): it names none, then the base goes.
+        connection.execute(
+            update(CostStructure).where(CostStructure.base_id == base.id).values(base_id=None)
+        )
         connection.execute(delete(CostStructure).where(CostStructure.id == base.id))
     assert said() == with_base
     skeleton = revision_commands(api, project)["generate_skeleton"]
@@ -387,7 +394,8 @@ def test_a_revision_created_takes_up_each_differential_with_its_base_and_its_sta
             assert base is not None
             copy = session.scalars(
                 select(CostStructure).where(
-                    CostStructure.differential_id == UUID(taken[label]["structure_id"])
+                    CostStructure.id
+                    == branch_base(session, project.project_id, UUID(taken[label]["structure_id"]))
                 )
             ).one()
             assert (copy.kind, copy.lineage_id, str(copy.revision_id)) == (

@@ -18,7 +18,8 @@ Here, what the revisions do of it — the rest being the parts of the planning a
   (``recompose_conditions``; 404, then 409), judged before the locks and again under them;
 - ``open_recomposition``: under the lock of the own estimate, its base created empty, of the start
   and of the dates' instant of the main structure of the current revision, as its birth creates it
-  (``create_own_estimate``); the own estimate whole again — the marked revision it named cleared —,
+  (``create_own_estimate``), and of the counter the own estimate retains; the own estimate whole
+  again, naming its base — the marked revision it named cleared —,
   of the start of that main structure, which is its own (WF-RIS-0030); what it abandoned read and
   deleted, the copy leaving it. Its counter of the main structure is left as it is: up to date
   while the main structure of the current revision has not changed since the marked revision, out
@@ -104,8 +105,7 @@ def open_recomposition(
             is_merged=False,
             lineage_id=base_id,
             risk_id=None,
-            differential_id=structure_id,
-            main_lock_version=None,
+            main_lock_version=own.main_lock_version,
             planning_start_on=start,
             scheduled_at=main.scheduled_at,
             lock_version=FIRST_VERSION,
@@ -120,7 +120,9 @@ def open_recomposition(
         update(CostStructure)
         .where(CostStructure.project_id == project_id, CostStructure.id == structure_id)
         .values(
+            pruned=False,
             pruned_revision_id=None,
+            base_id=base_id,
             planning_start_on=start,
             updated_at=act.at,
             updated_by=act.author,

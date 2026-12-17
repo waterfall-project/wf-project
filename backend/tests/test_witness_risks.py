@@ -300,6 +300,7 @@ def test_the_labels_of_the_risks_and_of_the_amendments_are_those_of_the_witness(
 
 @pytest.mark.story("US-2650")
 @pytest.mark.story("US-3150")
+@pytest.mark.story("US-4880")
 def test_the_register_the_risk_and_the_matrix_read_are_the_examples(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:
@@ -328,6 +329,7 @@ def test_the_reviews_and_the_coverage_read_are_the_examples(
 
 @pytest.mark.story("US-2650")
 @pytest.mark.story("US-3150")
+@pytest.mark.story("US-4880")
 @pytest.mark.story("US-4230")
 def test_the_structures_of_the_101_and_of_the_102_read_are_the_examples(
     api: ContractClient, witness: Database, realm: TestRealm
@@ -348,6 +350,30 @@ def test_the_structures_of_the_101_and_of_the_102_read_are_the_examples(
 
 @pytest.mark.story("US-2650")
 @pytest.mark.story("US-3150")
+@pytest.mark.story("US-4880")
+def test_each_branch_of_the_witness_names_a_base_of_its_revision_its_own(witness: Database) -> None:
+    # The link turned round (US-4880/L1): an amendment or a whole own estimate names its base, of
+    # its revision, and each branch still has its own — the bases a branch names are as many as
+    # the branches that name one, and no base is left that none names. A pruned own estimate names
+    # none, and the marked revision it is exact against.
+    with witness.transaction() as session:
+        rows = session.scalars(select(CostStructure).where(CostStructure.project_id == PRJ_001))
+        held = {row.id: row for row in rows}
+    bases = {each for each, row in held.items() if row.kind == "base"}
+    named = [row.base_id for row in held.values() if row.base_id is not None]
+    assert named
+    assert sorted(map(str, named)) == sorted(map(str, bases))
+    for row in held.values():
+        if row.base_id is not None:
+            assert row.kind in {"amendment", "risk"}
+            assert held[row.base_id].revision_id == row.revision_id
+            assert not row.pruned
+        if row.pruned:
+            assert (row.kind, row.base_id) == ("risk", None)
+            assert row.pruned_revision_id is not None
+
+
+@pytest.mark.story("US-4880")
 def test_the_reports_of_the_merge_and_of_the_occurrence_read_are_the_examples(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:
@@ -470,6 +496,7 @@ OWN_ESTIMATES: dict[str, tuple[UUID, UUID, tuple[set[str], dict[str, set[str]]],
 
 @pytest.mark.story("US-2650")
 @pytest.mark.story("US-3150")
+@pytest.mark.story("US-4880")
 @pytest.mark.parametrize("name", list(OWN_ESTIMATES))
 def test_the_own_estimates_read_are_the_examples_but_for_their_budget(
     api: ContractClient, witness: Database, realm: TestRealm, name: str

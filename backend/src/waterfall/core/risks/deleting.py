@@ -32,8 +32,8 @@ from waterfall.core.planning.interface import (
     structure_node_ids,
 )
 from waterfall.core.revisions.interface import (
+    branch_base,
     delete_own_estimate,
-    differential_base,
     marked_revisions_at,
 )
 from waterfall.core.risks.commands import OCCURRED, RISK_NOT_CITED, RISK_NOT_OCCURRED
@@ -69,7 +69,7 @@ def erase(session: Session, project_id: UUID, revision_id: UUID, held: tuple[UUI
         session, revision_id, structure_id, structure_node_ids(session, project_id, structure_id)
     )
     delete_structure_nodes(session, project_id, structure_id)
-    base_id = differential_base(session, project_id, structure_id)
+    base_id = branch_base(session, project_id, structure_id)
     if base_id is not None:
         delete_structure_nodes(session, project_id, base_id)
     delete_own_estimate(session, project_id, structure_id)

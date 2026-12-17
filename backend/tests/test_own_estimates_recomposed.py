@@ -31,7 +31,7 @@ from risks_support import MAKING, STUDY, Costed, Risks, costed, recompose, recom
 from sqlalchemy import func, select
 from test_own_estimates_whole import ADDED, HOURS, WIRING, designated, labelled, outside_provisions
 
-from waterfall.core.revisions.interface import differential_base, own_estimate_state
+from waterfall.core.revisions.interface import branch_base, own_estimate_state
 from waterfall.core.revisions.tables import CostStructure
 from waterfall.platform.audit import AuditEntry
 
@@ -83,7 +83,7 @@ def _state(project: Costed, structure_id: object) -> OwnEstimateState:
 def _base(project: Costed, structure_id: object) -> UUID | None:
     """Read the base of an own estimate, none while pruned."""
     with project.stage.database.transaction() as session:
-        return differential_base(session, project.project_id, UUID(str(structure_id)))
+        return branch_base(session, project.project_id, UUID(str(structure_id)))
 
 
 def _journal(project: Costed) -> int:

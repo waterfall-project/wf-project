@@ -64,7 +64,7 @@ from waterfall.core.revisions.interface import (
     NEVER_BORNE,
     OwnEstimateKept,
     aimed_structure,
-    differential_base,
+    branch_base,
     main_structure_has_task,
     structure_facts,
 )
@@ -312,7 +312,7 @@ def _created_again(session: Session, place: Place, state: ObjectState, writer: W
         session, place, OwnEstimateOpening(state.object_id, label, born), act, copied=False
     )
     # The base first: the nodes of the own estimate written back are then priced against it.
-    base = differential_base(session, project_id, own)
+    base = branch_base(session, project_id, own)
     if base is not None and "base_nodes" in estimate:
         kept_base = decoded_nodes(estimate["base_nodes"])
         held = Place(project_id, revision_id, base)

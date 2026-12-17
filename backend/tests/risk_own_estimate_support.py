@@ -157,7 +157,7 @@ def pruned(project: Costed, risk: Declared) -> None:
     structure_id = UUID(risk.structure_id)
     with project.stage.owner.begin() as connection:
         base = connection.scalar(
-            select(CostStructure.id).where(CostStructure.differential_id == structure_id)
+            select(CostStructure.base_id).where(CostStructure.id == structure_id)
         )
         nodes = select(Node.id).where(Node.structure_id == base)
         connection.execute(delete(EstimateLine).where(EstimateLine.node_id.in_(nodes)))
@@ -166,12 +166,12 @@ def pruned(project: Costed, risk: Declared) -> None:
             delete(Node).where(Node.structure_id == base, Node.parent_id.is_not(None))
         )
         connection.execute(delete(Node).where(Node.structure_id == base))
-        connection.execute(delete(CostStructure).where(CostStructure.id == base))
         connection.execute(
             update(CostStructure)
             .where(CostStructure.id == structure_id)
-            .values(pruned_revision_id=project.revision_id)
+            .values(pruned=True, pruned_revision_id=project.revision_id, base_id=None)
         )
+        connection.execute(delete(CostStructure).where(CostStructure.id == base))
 
 
 def consumed(project: Costed, risk: Declared) -> None:

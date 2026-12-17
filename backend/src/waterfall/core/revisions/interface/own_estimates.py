@@ -256,7 +256,7 @@ def left_to_update() -> ColumnElement[bool]:
         select(own.id)
         .where(
             own.project_id == CostStructure.project_id,
-            own.id == CostStructure.differential_id,
+            own.base_id == CostStructure.id,
             own.kind == RISK,
             own.is_merged.is_(False),
         )
@@ -271,17 +271,20 @@ def left_to_update() -> ColumnElement[bool]:
 def left_to_update_in(session: Session, project_id: UUID, revision_id: UUID) -> dict[UUID, UUID]:
     """Give the own estimates of a revision a change of the reference leaves, and their bases.
 
-    Each by its structure, mapped to its own estimate — itself, or the own estimate whose base it
-    is (``left_to_update``).
+    Each by its structure, mapped to its own estimate — itself, or the own estimate that names it
+    its base (``left_to_update``).
     """
     rows = session.execute(
-        select(CostStructure.id, CostStructure.differential_id).where(
+        select(CostStructure.id, CostStructure.base_id).where(
             CostStructure.project_id == project_id,
             CostStructure.revision_id == revision_id,
-            left_to_update(),
+            CostStructure.kind == RISK,
+            CostStructure.is_merged.is_(False),
         )
     ).all()
-    return {structure_id: owner or structure_id for structure_id, owner in rows}
+    left = {structure_id: structure_id for structure_id, _ in rows}
+    left.update({base_id: own for own, base_id in rows if base_id is not None})
+    return left
 
 
 def put_out_of_date(session: Session, project_id: UUID, own_estimates: Collection[UUID]) -> None:
