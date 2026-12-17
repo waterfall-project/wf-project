@@ -376,7 +376,7 @@ export default async function ActualCostsPage({
           address: a revision chosen keeps the sub-project filtered just before. */}
       <PendingAddress>
         <ContextBanner reading={reading} />
-        <Screen density={FUNCTION_DENSITY.actual_costs} fillWide>
+        <Screen density={FUNCTION_DENSITY.actual_costs}>
           <CostsHeader
             exchanges={exchangesView(
               reading.project,
@@ -389,8 +389,12 @@ export default async function ActualCostsPage({
           {"refused" in costs ? null : (
             <CostSummary totals={costs.costs.totals} lastImport={costs.lastImport} />
           )}
-          <div className="flex flex-col gap-4 lg:min-h-0 lg:flex-1 lg:flex-row">
-            <div className="flex min-w-0 flex-col lg:min-h-0 lg:flex-1">
+          {/* The journal of the imports, over the whole width, above the lines (US-4670). */}
+          <div className="shrink-0">
+            <JournalPart imports={imports} filters={importFilters} preferences={imported} />
+          </div>
+          <div className="flex flex-col gap-4 lg:flex-row">
+            <div className="flex min-w-0 flex-col lg:flex-1">
               <GridCard fill>
                 {"refused" in costs ? (
                   <>
@@ -419,18 +423,18 @@ export default async function ActualCostsPage({
                 )}
               </GridCard>
             </div>
-            <aside className="flex shrink-0 flex-col gap-4 lg:w-[28rem] lg:overflow-y-auto">
-              {exclusion === undefined || line === undefined ? null : (
-                // One per line: an answer for a line no longer shown is told nowhere.
+            {exclusion === undefined || line === undefined ? null : (
+              // Beside the grid, for the selected line alone; one per line: an answer for a line no
+              // longer shown is told nowhere.
+              <aside className="flex shrink-0 flex-col gap-4 lg:w-[28rem] lg:overflow-y-auto">
                 <CostLineScope
                   key={line.cost_line_id}
                   projectId={revision.projectId}
                   line={line}
                   offer={exclusion}
                 />
-              )}
-              <JournalPart imports={imports} filters={importFilters} preferences={imported} />
-            </aside>
+              </aside>
+            )}
           </div>
         </Screen>
       </PendingAddress>

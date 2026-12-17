@@ -644,7 +644,7 @@ unitaire ») : les renommer toucherait la version du format (annexe B). Des en-t
 
 ## US-4670 — Le journal des imports de coûts réels se lit en pleine largeur, au-dessus de la grille
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-CRE-0050-A`
 - **opérations** : `listActualCosts`, `listCostImports`
 - **issue** : #6337

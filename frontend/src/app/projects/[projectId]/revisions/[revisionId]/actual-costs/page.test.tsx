@@ -549,6 +549,21 @@ describe("the screen of the actual costs", () => {
     expect(text(page)).toContain("Exclude from the tracked scope");
   });
 
+  it("stacks the totals, the journal of the imports in the whole width, then the grid; no side panel without a selected line [WF-CRE-0050-A] [US-4670]", async () => {
+    const page = await costsAt();
+    const totals = page.indexOf("Last import");
+    const journal = page.indexOf("Journal of the imports");
+    expect(totals).toBeGreaterThan(-1);
+    expect(journal).toBeGreaterThan(totals);
+    expect(page).not.toContain("<aside");
+  });
+
+  it("puts the scope of the selected line in a panel beside the grid, none when no line is selected [WF-CRE-0050-A] [US-4670]", async () => {
+    const page = await costsAt({ line: "01926f3a-7c00-7000-8000-000000000c01" });
+    expect(page.indexOf("<aside")).toBeGreaterThan(page.indexOf("Journal of the imports"));
+    expect(page.indexOf("Exclude from the tracked scope")).toBeGreaterThan(page.indexOf("<aside"));
+  });
+
   it("shows no line, and links none, where the project does not list the exclusion of its lines", async () => {
     server.answers = {
       ...server.answers,
