@@ -3063,7 +3063,9 @@ langue. Aucune page ne se lit dans une autre langue à la place de la sienne : u
 manquante est un échec, comme une page française manquante. Le panneau tient le focus, se ferme par
 Échap et rend le focus à ce qui l'avait — le bouton, ou la cellule où F1 a été pressée ; une page
 suivie par un lien donne le focus à son titre. Une réponse arrivée après une autre demande est
-ignorée.
+ignorée. Un composant d'un écran ouvre le panneau sur une notion par `openHelpNotion` (`shell/help-panel.tsx`),
+l'aide d'un graphique des indicateurs par exemple ; la fonction rend `false` quand l'écran n'a pas
+d'aide, et l'appelant garde alors son focus.
 
 La page d'un écran suit la structure de #1075, ses titres de second niveau dans cet ordre, dits dans
 sa langue (`SCREEN_HEADINGS`) : « Ce que montre l'écran », « Ses commandes », « Ses colonnes et ses

@@ -1283,7 +1283,7 @@
     "help": {
       "button": "Aide du graphique : {chart}",
       "tooltip": "Ce qu’on lit dans ce graphique et comment c’est calculé.",
-      "notion": "Pour aller plus loin, la page « {notion} » de l’aide, dans le menu d’aide de l’écran, section des notions.",
+      "notion": "Pour aller plus loin, la page « <link>{notion}</link> » de l’aide, dans le menu d’aide de l’écran, section des notions.",
       "costIndex": {
         "reads": "L’indice de coût du projet et de chacune de ses mailles, un point à la fin de chaque mois et le dernier à la date de calcul, avec les seuils de vigilance et d’alerte. En dessous de 1, le travail fait a coûté plus que promis ; un mois dont l’indice n’est pas calculable ne porte pas de point.",
         "computed": "C’est la valeur acquise rapportée au coût réel, sur les valeurs cumulées à la fin de chaque mois. Le coût réel est la somme des lignes de coût du périmètre suivi dont la date de pièce est antérieure ou égale à la date.",
