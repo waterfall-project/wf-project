@@ -22,12 +22,18 @@ export interface Fault {
 }
 
 // What an apostrophe quotes in an ICU message: the characters of its syntax.
-const ICU_SYNTAX = new Set(["{", "}", "<", ">"]);
+const ICU_SYNTAX = new Set(["{", "}", "<", ">", "#"]);
+
+/** Whether the `'` at a position is glued to a letter, before an opening: `l'{nom}`, the trap. */
+function gluedBeforeOpening(message: string, at: number): boolean {
+  return /\p{L}/u.test(message.charAt(at - 1)) && "{<#".includes(message.charAt(at + 1));
+}
 
 /**
  * The straight apostrophes of a message that a user reads, as ICU renders it: `''` is one, a lone
  * `'` before a letter or a space is one, and a `'` before a character of the syntax opens a quoted
- * section, to the next lone `'`, that is no text of the user's but the escape of what it holds.
+ * section, to the next lone `'`, that is no text of the user's but the escape of what it holds —
+ * unless it is glued to a letter before an opening (`l'{nom}`: the trap, no escape).
  */
 export function readApostrophes(message: string): number {
   let read = 0;
@@ -41,7 +47,7 @@ export function readApostrophes(message: string): number {
       at += 1;
     } else if (quoted) {
       quoted = false;
-    } else if (ICU_SYNTAX.has(message.charAt(at + 1))) {
+    } else if (ICU_SYNTAX.has(message.charAt(at + 1)) && !gluedBeforeOpening(message, at)) {
       quoted = true;
     } else {
       read += 1;
@@ -86,6 +92,9 @@ describe("the typography of the catalogues [US-3440]", () => {
     expect(
       frenchFaults({ a: "Écrire '{'nom'}' entre accolades", b: "Le '<'b'>' n’est pas lu" }),
     ).toEqual([]);
+    expect(frenchFaults({ a: "l'{nom}" })).toEqual([
+      { key: "a", fault: "a straight apostrophe: write ’" },
+    ]);
     expect(frenchFaults({ a: "'{'x'}' puis l'avion" })).toEqual([
       { key: "a", fault: "a straight apostrophe: write ’" },
     ]);
