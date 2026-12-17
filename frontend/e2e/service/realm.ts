@@ -185,6 +185,14 @@ export async function reauthenticate(page: Page, person: Person): Promise<void> 
 const CHECKING = 15_000;
 
 /**
+ * How long the return of the realm is awaited for an account with a provider: `giveIdentifiers`
+ * returns on the click for that branch, without waiting for the other realm, so the bound must
+ * cover the chain of redirects. No path calls `frontTokens` with such an account today; the value
+ * takes the ceiling the `waitForRequest` kept before.
+ */
+const CHECKING_BY_PROVIDER = 30_000;
+
+/**
  * Run a sign-in of an account while no other worker signs it in: the realm refuses the identifiers
  * of an account it is checking already, as if it were locked (`user_temporarily_disabled`, no
  * failure counted) — the administrator of the installation, which every worker signs in. A
@@ -500,7 +508,7 @@ export async function frontTokens(browser: Browser, person: Person): Promise<Fro
     await expect
       .poll(() => returned, {
         message: `the realm led ${person.login} back to the callback of the front`,
-        timeout: person.provider === undefined ? CHECKING : 30_000,
+        timeout: person.provider === undefined ? CHECKING : CHECKING_BY_PROVIDER,
       })
       .toBeDefined();
     if (returned === undefined) {
