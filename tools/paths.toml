@@ -65,6 +65,13 @@ paths = [
     "frontend/package.json",
     "frontend/pnpm-lock.yaml",
     "frontend/playwright.config.ts",
+    # The paths against the service, whose durations tools/e2e-service-durations.json holds: those
+    # of e2e/service/ and, elsewhere in e2e/, those that name @shared, which only the files of the
+    # specifications say (test_e2eparts.py, #6518). The pattern wakes the family on any specification
+    # of e2e/, service or not: an over-approximation, assumed, as the test reads the content (@shared)
+    # and a pattern of paths cannot be finer. Moving that check into a family of the front is
+    # dismissed: it runs only in the full tier, where this one runs in the fast tier.
+    "frontend/e2e/**/*.spec.ts",
     # What the check of the production image of the front removes one by one (test_frontimage.py).
     "frontend/src/startup.ts",
     "frontend/src/session/settings.ts",

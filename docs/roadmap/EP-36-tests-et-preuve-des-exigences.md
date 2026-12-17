@@ -408,6 +408,41 @@ Reçu d'EP-38 le 2026-12-14 (décision de l'auteur), rattaché à US-4830/L2 #63
   `tools / check` à chaque lot du front, ou le contrôle passe dans une famille que ces fichiers
   réveillent.
 
+Constats de la revue d'US-4830/L2, tranchés le 2026-12-16 (décision de l'auteur) :
+
+- #6594 — le premier critère d'US-4840 (#5909) est tenu par US-4830/L2 #6378 (#6593), qui
+  fait lire `frontend/e2e/**/*.spec.ts` à `[families.tools]` et le fait tenir par
+  `test_families.py` : US-4840 le note tenu et ne garde que #4984 et #6062 ; le « Pas avec »
+  US-4830/L2 / US-4840 tombe. #5909 est fermé.
+- #6595 — outil : `test_shard.py` ne voit `SHARD` que dans les étapes du job `tests` de
+  `tools.yml` ; il lit aussi l'`env` du workflow et de chaque job, et le refuse partout —
+  US-4840 #6364.
+
+
+Constats et instabilités tranchés le 2026-12-16 au soir (décision de l'auteur) ; un lot ajouté,
+US-4830b #6604, sonnet, sans dépendance :
+
+- #6487 — outil : `service / paths (1/4)` annulé à sa borne de 25 min sans échec, vu trois fois
+  (deux dans la file d'`epic/EP-38`, une dans celle d'`epic/EP-36`), passé d'EP-38 à EP-36 :
+  rééquilibrer les morceaux sur les durées mesurées, mesurer le démarrage de la plateforme, un
+  cinquième morceau ou un démarrage resserré, mesure à l'appui — US-4840 #6364 ;
+- #6584, #6585, #6586, #6588 — tests : la cardinalité des fichiers engendrés, une seule
+  mémoïsation du générateur, une coquille, la garde des écrivains éprouvée par un vrai cycle —
+  US-4830b #6604 ;
+- #6583 — fermé sans suite : la garde de `make sources` arrête le lot qui dépasse 1 000 lignes ;
+- #6599 — fermé sans suite : instabilité locale, sur poste chargé, jamais vue en CI ni en file.
+
+Constat bloquant tranché le 2026-12-17 (décision de l'auteur) ; un lot ajouté, US-4830c #6625,
+sonnet, prioritaire, avant tout autre lot de l'EPIC :
+
+- #6620 — outil : la CI prend la dernière version de uv (0.13.17), qui ajoute `--tls-ca-store`,
+  absent de la table `_UV` du garde ; le test PLC-07 de `tools/tests/test_guardforms.py` rougit
+  toute pull request qui joue les tests des outils, sur toutes les branches (US-4730/L1 #6590,
+  US-4840 #6364, et US-4630/L2 d'EP-44). L'option entre dans la table, et `setup-uv` est
+  épinglé à `0.13.17` dans les cinq workflows, sans `required-version`, que le poste en 0.13.7
+  ne tiendrait pas — US-4830c #6625. Le commit, seul, se reprend tel quel dans `epic/EP-44` par
+  la pull request d'US-4630/L2 (#6621), et dans EP-45 par la première qui rencontre l'échec.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
@@ -881,7 +916,7 @@ deux langues.
 
 ## US-3400 — Le test des relectures du Kanban ne dépend plus de la charge du poste, et éprouve le refus que son titre promet
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — tests du front
 - **opérations** : aucune en propre
 - **issue** : #4599
@@ -908,8 +943,9 @@ chaîne d'un lot qui ne touche pas le Kanban (#4000, trois occurrences du 2026-1
 correction est le modèle. Les deux constats touchent le même fichier : un seul lot. Relu au
 recadrage du 2026-12-12 : la cause est écrite dans #4000 depuis le 2026-11-22 — une `act` synchrone
 fermée avec du travail encore dans sa file —, deux attentes sont déjà dans `main` (e054413ad,
-d2a2acea0), et le correctif de la branche `fix/4000-kanban-yield` n'a pas été poussé : le lot le
-refait. Aucune occurrence relevée depuis le 2026-11-22 ; le critère des cinquante passages reste.
+d2a2acea0), et le correctif (`frontend/src/test/render-without-yield.ts`, de7cd52d7) est entré
+par US-2650/L2 dans `main` et cette branche : le lot ne le refait pas. Aucune occurrence relevée
+depuis le 2026-11-22 ; le critère des cinquante passages reste.
 Le fichier compte 999 lignes : la relecture en sort avant tout ajout.
 
 ---
@@ -1648,7 +1684,7 @@ pull request.
 
 ## US-4830 — La suite des outils engendre le faux back une fois, et se joue en plusieurs jobs
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : aucune — chaîne et outils du dépôt
 - **opérations** : aucune
 - **issue** : #6363
@@ -1693,10 +1729,11 @@ suivant, ni la file rejetée pour un miroir (#4984, #5909, #6062).
 
 **Critères d'acceptation.**
 
-- propre à l'US (#5909) : la famille `tools` de `tools/paths.toml` compte les fichiers de
-  `frontend/e2e/` que `test_e2eparts.py` lit ; `test_families.py` le tient, et un lot de front qui
-  ajoute un parcours de service sans son entrée dans `tools/e2e-service-durations.json` fait
-  échouer `tools / check` sur sa propre pull request.
+- propre à l'US (#5909) : tenu par US-4830/L2 #6378 (décision de l'auteur du 2026-12-16, #6594) —
+  la famille `tools` de `tools/paths.toml` compte les spécifications de `frontend/e2e/` que
+  `test_e2eparts.py` lit, `test_families.py` le tient, et un lot de front qui ajoute un parcours
+  de service sans son entrée dans `tools/e2e-service-durations.json` fait échouer `tools / check`
+  sur sa propre pull request. US-4840 n'y revient pas.
 - propre à l'US (#4984) : la durée de `service/administrator-path.spec.ts` est celle d'un passage
   de `service / paths` qui le joue, rafraîchie par `make e2e-durations`.
 - propre à l'US (#6062, décision de l'auteur du 2026-12-09) : l'`apt-get update` de `make

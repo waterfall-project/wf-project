@@ -278,3 +278,34 @@ def test_the_reading_sees_what_it_must() -> None:
         ".github/workflows/front.yml",
         ".github/workflows/e2e.yml",
     ]
+
+
+@pytest.mark.story("US-4830")
+def test_the_tools_family_wakes_on_the_paths_whose_durations_its_tests_hold() -> None:
+    # test_e2eparts.py reads the specifications of frontend/e2e/ and the configuration of Playwright
+    # that lists them: a path added without its duration must fail the pull request that adds it,
+    # not the next one that touches the tools (#6518). Their helpers, which it does not read, and
+    # the rest of the front, do not pay for the tools.
+    declaration = paths.read()
+    tools = next(family for family in declaration.families if family.name == "tools")
+    woken = [
+        "frontend/e2e/service/added-path.spec.ts",
+        "frontend/e2e/added-shared-path.spec.ts",
+        "frontend/e2e/reference/added.spec.ts",
+        HARNESS,
+    ]
+    assert [path for path in woken if not wakes(declaration, tools, path)] == []
+    spared = [
+        "frontend/e2e/entry-picker.ts",
+        "frontend/e2e/service/shared.ts",
+        "frontend/src/app/page.tsx",
+        "frontend/src/components/grid.test.tsx",
+    ]
+    assert [path for path in spared if wakes(declaration, tools, path)] == []
+    read = sorted((REPOSITORY / "frontend" / "e2e").rglob("*.spec.ts"))
+    assert read
+    assert [
+        path
+        for path in read
+        if not wakes(declaration, tools, path.relative_to(REPOSITORY).as_posix())
+    ] == []
