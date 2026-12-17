@@ -30,7 +30,7 @@ from sqlalchemy import Engine, delete, insert, select, text, update
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from waterfall.core.planning.tables import Node
-from waterfall.core.revisions.tables import Revision
+from waterfall.core.revisions.tables import CostStructure, Revision
 from waterfall.core.risks.tables import Risk, RiskEvaluation, RiskReferenceShare, RiskReview
 from waterfall.platform.database import Base, Database
 
@@ -355,11 +355,18 @@ def test_an_evaluation_or_a_review_of_a_marked_revision_is_never_written(
     ):
         with pytest.raises(DBAPIError, match=ROW_REFUSED), owner.begin() as connection:
             connection.execute(statement)
-    other = risk_row(parents.project)
-    with owner.begin() as connection:
-        connection.execute(insert(Risk).values(**other))
+    # The row added is of the other risk, on its own structure: the guard judges the statement
+    # once written (US-4900), and a row another constraint refuses — a second evaluation of a
+    # structure — would speak first.
+    with owner.connect() as connection:
+        other = connection.scalar(
+            select(CostStructure.risk_id).where(CostStructure.id == parents.other_structure)
+        )
+    added: dict[str, object] = {"risk_id": other}
+    if table is RiskEvaluation:
+        added["structure_id"] = parents.other_structure
     with pytest.raises(DBAPIError, match=ROW_REFUSED), owner.begin() as connection:
-        connection.execute(row(table, parents, risk_id=other["id"]))
+        connection.execute(row(table, parents, **added))
 
 
 def test_a_severity_and_the_figures_of_an_occurrence_are_signed(

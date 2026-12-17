@@ -193,14 +193,17 @@ def test_a_document_of_the_portfolio_is_never_kept_again_once_its_revision_is_ma
     api: ContractClient, stage: Scene, owner: Engine
 ) -> None:
     # Propre à l'US : the documents follow the immutability of the revision. Once marked, a second
-    # document of a kind kept, or one of a kind not kept, is refused by the guard of the table, at
-    # once: what the marking kept stays as it was.
+    # document of a kind kept, or one of a kind not kept, is refused at once: what the marking kept
+    # stays as it was. The guard of the table judges the statement once written (US-4900): a second
+    # document of a kind kept is refused by the key of its kind and scope first, before the guard.
     revision_id = open_revision(api, stage)
     act = Act(None, utc_now())
     marked_keeping(stage, revision_id, act, {"portfolio_milestones": WORKLOAD}, act)
     before = rows_of(owner, revision_id)
+    kept_kinds = {row[0] for row in before}
     for kind in ("portfolio_workload", "portfolio_risks"):
-        refused = pytest.raises(IntegrityError, match=ROW_REFUSED)
+        said = "duplicate key" if kind in kept_kinds else ROW_REFUSED
+        refused = pytest.raises(IntegrityError, match=said)
         with refused, stage.database.transaction() as session:
             keep_document(session, revision_id, kind, {"changed": True}, act)
     assert rows_of(owner, revision_id) == before
