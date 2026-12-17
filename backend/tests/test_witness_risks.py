@@ -501,10 +501,19 @@ def test_the_own_estimates_read_are_the_examples_but_for_their_budget(
     extra = deviations({**designated, **whole}, {**expected, **whole}) - apart
     assert not extra, "\n".join(sorted(extra))
     listed = {path.removeprefix("/items[]") for path in apart}
+    compared: set[str] = set()
     for mine, theirs in zip(designated_items, expected["items"], strict=True):
         lineage = theirs["lineage_id"]
-        extra = deviations(mine, theirs) - listed - declared.get(lineage, set())
+        found = deviations(mine, theirs)
+        extra = found - listed - declared.get(lineage, set())
         assert not extra, f"{lineage}: " + ", ".join(sorted(extra))
+        # The declaration is exact (#5858): a deviation declared that nothing observes any more
+        # fails as one observed and not declared does.
+        stale = declared.get(lineage, set()) - found
+        assert not stale, f"{lineage}: declared, no longer observed: " + ", ".join(sorted(stale))
+        compared.add(lineage)
+    unread = set(declared) - compared
+    assert not unread, "declared of no node read: " + ", ".join(sorted(unread))
 
 
 def _entered(monkeypatch: pytest.MonkeyPatch, held: set[UUID]) -> tuple[Any, Any]:
