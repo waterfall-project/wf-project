@@ -105,7 +105,12 @@ describe("la teinte du libellé", () => {
 
 describe("le fichier de cas commun au front et au service [US-4630]", () => {
   const file = "fixtures/planning/label_ink_cases.json";
-  type InkCase = { name: string; background: string; ink: string; rim: boolean };
+  interface InkCase {
+    name: string;
+    background: string;
+    ink: string;
+    rim: boolean;
+  }
 
   function readCases(): InkCase[] {
     const parsed: unknown = JSON.parse(
@@ -117,7 +122,7 @@ describe("le fichier de cas commun au front et au service [US-4630]", () => {
     }
     return raw.map((item: unknown, index: number): InkCase => {
       const c = (item ?? {}) as Record<string, unknown>;
-      const label = `${file}, cas ${index} (${String(c.name)})`;
+      const label = `${file}, cas ${String(index)} (${String(c.name)})`;
       if (typeof c.name !== "string" || c.name === "") {
         throw new Error(`${label} : « name » manquant`);
       }
