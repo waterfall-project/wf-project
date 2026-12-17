@@ -172,6 +172,13 @@ Voisins, ouverts ailleurs et non repris : #6317 (EP-38), l'image de l'arborescen
 profondeur de l'arbre — même fichier qu'US-4630 ; #6224 (EP-36), les couloirs et les couleurs de
 la frise ne suivent pas une relecture de la page — même module que la factorisation d'US-4630.
 
+Bloquant venu d'ailleurs, tranché le 2026-12-17 (décision de l'auteur) : #6620 (EP-36), la CI prend
+uv 0.13.17, dont l'option `--tls-ca-store` manque à la table du garde, et le test PLC-07 rougit le
+palier rapide de la pull request d'US-4630/L2 (#6621), donc toute la vague 2. Le correctif se livre
+dans EP-36 par US-4830c #6625 ; EP-44 n'ouvre aucun lot : dès sa fusion dans `epic/EP-36`, le
+livreur relancé sur US-4630/L2 reprend son commit (cherry-pick) dans #6621, relance la chaîne, met
+en file et fusionne.
+
 ## Conception
 
 Écrite le 2026-12-12, contre `main` à adfe235f2 — EP-42 et EP-43 livrés, contrat 1.5.0, dernière
