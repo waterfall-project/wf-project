@@ -5501,7 +5501,7 @@ chaque entrée nommant l'EPIC qui la lève ; cet EPIC retire la garde et son ent
   côtés depuis US-4750, le service servant ce qu'ils lisent (relevé de #6368) : contre lui, la grille
   ne rend que les tâches démarrées, son total est celui de sa réponse (`WITNESS_TOTALS`), et le
   montant du reste à engager n'est affirmé qu'au faux back, le service répondant 200 € sous
-  l'exemple (#6645) ; les gestes sur le Kanban du faux
+  l'exemple (#6645), à retourner avec lui ; les gestes sur le Kanban du faux
   back, qui ne garde rien, et le sous-menu « Sous-projet » (`FAKE_BACK_KEEPS_NOTHING`) ne se rejouent
   qu'en faux back, leur équivalent contre le service étant le parcours qui écrit.
 - `header-views.spec.ts` — la barre des commandes de l'en-tête et ses liens vers les vues, sur

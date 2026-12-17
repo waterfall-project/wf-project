@@ -5439,7 +5439,7 @@ the epic that lifts it; that epic removes the guard and its entry:
   from US-4750, the service serving what they read (survey of #6368): against it, the grid renders
   the started tasks alone, its total is that of its answer (`WITNESS_TOTALS`), and the amount of
   the remaining to commit is affirmed against the fake back alone, the service answering 200 € under
-  the example (#6645); the gestures on the Kanban of
+  the example (#6645), to return to with it; the gestures on the Kanban of
   the fake back, which keeps nothing, and the « Sub-project » submenu (`FAKE_BACK_KEEPS_NOTHING`) play
   against the fake back alone, their equivalent against the service being the path that writes.
 - `header-views.spec.ts` — the command bar of the header and its links to the views, on the estimate

@@ -35,7 +35,13 @@ import { isServerAction } from "./server-action";
 // asks —, the indicators of the remaining to commit of the witness, and its Kanban on 3 June 2026.
 // The journey reads the structure by marks the generator writes
 // (`test_the_marks_the_journeys_read`).
-const WITNESS_TOTALS = inService ? /^Total — / : /^Total — 1\s000 tâches, 5\s000 lignes$/;
+// The total of the grid under sub-project 801: the service renders the started tasks alone, and
+// answers none of them there, the two lines of task 9 (survey of #6368); the fake back its whole.
+const WITNESS_TOTALS = inService
+  ? /^Total — aucune tâche, 2 lignes$/
+  : /^Total — 1\s000 tâches, 5\s000 lignes$/;
+// The first row of the grid in service: row 1 is the total, row 9 the first task started (#6368).
+const FIRST_STARTED_ROW = 2;
 const FAKE_BACK_KEEPS_NOTHING =
   "the fake back keeps nothing of what a gesture writes; the path of the run below plays it against the service";
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
@@ -161,10 +167,14 @@ test("reads the remaining to commit of a revision: its indicators, its grid, the
   );
 
   // The indicators in cards, dated, each figure as the server gives it, the coverage of the risks
-  // in a card of its own. The service answers 200 € under the example of 3 June 2026 (#6645).
+  // in a card of its own. The service answers 200 € under the example of 3 June 2026 (#6645), to
+  // return to with #6645. Its amount is computed the day of the run, so that the path asks for a
+  // positive one, never its value: it fails on a remaining at 0,00 €.
   const indicators = page.getByRole("region", { name: "Indicateurs du reste à engager" });
   await expect(indicators).toContainText(
-    inService ? /Reste à engager\s*[\d\s]+,\d\d\s€/ : /Reste à engager\s*69\s226\s836,25\s€/,
+    inService
+      ? /Reste à engager\s*(?:\d\s?)*[1-9](?:\s?\d)*,\d\d\s€/
+      : /Reste à engager\s*69\s226\s836,25\s€/,
   );
   await expect(indicators).toContainText("Calculé le");
   await expect(page.getByRole("region", { name: "Couverture des risques" })).toHaveText(
@@ -195,12 +205,15 @@ test("reads the remaining to commit of a revision: its indicators, its grid, the
   }
   const totals = grid.getByRole("gridcell", { name: WITNESS_TOTALS });
   expect(await withinBox(grid, totals)).toBe(true);
-  // The service reads the tasks started alone (`WITNESS_TOTALS`): no completed task, row 9 in view.
+  // The service reads the tasks started alone (`WITNESS_TOTALS`): no completed task, so that row 2
+  // is not rendered, and row 9 in view.
   const done = grid.getByRole("row", { name: /^2 .*Études de détail/ });
-  await expect(done.getByRole("img", { name: "Terminée" })).toHaveCount(inService ? 0 : 1);
+  await (inService
+    ? expect(done).toHaveCount(0)
+    : expect(done.getByRole("img", { name: "Terminée" })).toHaveCount(1));
   // Row 9 may be past the rows in view under the indicators: scrolled to, so that it is checked in
   // the window whatever the height of the grid, never in the margin the grid renders around it.
-  const review = await scrollToPosition(grid, inService ? 2 : 9);
+  const review = await scrollToPosition(grid, inService ? FIRST_STARTED_ROW : 9);
   await expect(review).toHaveAccessibleName(/^9 .*Câblage des armoires/);
   await expect(review.getByRole("img", { name: "Démarrée" })).toBeVisible();
   // The revision in progress may be re-estimated: undo and redo are placed, not wired yet. The
@@ -248,7 +261,8 @@ test("reads the remaining to commit of a revision: its indicators, its grid, the
     /^311\s*Revue 1\.2\.11\s*Fin le 10\/06\/2026$/,
   ]);
   // A finish is overdue against the date of the calculation: that of the example, 3 June 2026, for
-  // the fake back; that of the schedule of the witness for the service, which flags none (#6645).
+  // the fake back; that of the schedule of the witness for the service, which flags none (#6645):
+  // to return to with #6645.
   await expect(started.getByRole("img", { name: "Fin dépassée" })).toHaveCount(inService ? 0 : 1);
   // The tasks completed, each with the date it was, which the Kanban reopens (#425).
   const completed = page.getByRole("region", { name: "Terminées" });
