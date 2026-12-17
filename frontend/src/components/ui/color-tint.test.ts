@@ -105,7 +105,10 @@ describe("la teinte du libellé", () => {
 
 describe("le fichier de cas commun au front et au service [US-4630]", () => {
   const { cases } = JSON.parse(
-    readFileSync(`${import.meta.dirname}/../../../../fixtures/planning/label_ink_cases.json`, "utf-8"),
+    readFileSync(
+      `${import.meta.dirname}/../../../../fixtures/planning/label_ink_cases.json`,
+      "utf-8",
+    ),
   ) as { cases: { name: string; background: string; ink: string; rim: boolean }[] };
 
   it("garde lisible le libellé d'une tâche colorée, à l'écran et dans l'image [US-4630]", () => {
