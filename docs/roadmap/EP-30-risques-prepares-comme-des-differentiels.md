@@ -1073,6 +1073,15 @@ fragment à part.
   retard, l'écran le met à jour sans rien demander quand rien n'est à signaler (US-3090, US-3140),
   et sa grille présente alors le projet du jour avec ce qu'il désigne ; les dates et les montants
   sont ceux que le moteur de dates et le chiffrage donnent à sa structure ;
+- écart : `WF-RIS-0030-A` — « Dans le devis propre d'un risque, une tâche dont la fin est repoussée
+  de cinq jours est présentée modifiée dans la grille de planning, avec la date de fin de la
+  structure principale, et ne l'est pas dans la grille de devis ; une ligne portée de 100 à 130
+  heures est présentée modifiée dans la grille de devis, avec les 100 heures de la structure
+  principale, et sa tâche ne l'est pas dans la grille de planning. » : ajouté par la spécification
+  1.0.15 (#6465) ; EP-45 le réalise (US-4920) ;
+- écart : `WF-RIS-0030-A` — « Après la saisie d'une autre cellule de la même ligne, elle est
+  toujours présentée modifiée. » : ajouté par la spécification 1.0.15 (#6465) ; EP-45 le réalise
+  (US-4920) ;
 - propre à l'US : une révision marquée ne conserve d'un devis propre que ce qu'il désigne — les
   tâches, les liaisons et les lignes qu'il ajoute, les valeurs qu'il modifie, ce qu'il abandonne.
   Sur un projet de mille tâches et cinq mille lignes, le marquage d'une révision dont un risque
@@ -1252,6 +1261,12 @@ opportunité, **afin que** la provision dise ce que le risque pèserait vraiment
 - `WF-RIS-0010-A` — « Un risque de gravité −100 et de même probabilité porte une provision nulle, et
   non de −30. » : la provision ne descend pas sous zéro ; la ligne de provision d'une opportunité
   reste, à montant nul ;
+- écart : `WF-RIS-0010-A` — « Un risque déclaré avec une ligne de coût de 200 et une probabilité de
+  30 % présente, dès sa déclaration, une gravité de 200 et une provision de 60, et son devis propre
+  présente cette ligne ajoutée sous la tâche désignée. » : ajouté par la spécification 1.0.15
+  (#6466) ; EP-45 le réalise (US-4990) ;
+- écart : `WF-RIS-0010-A` — « Un risque déclaré sans ligne de coût présente une gravité nulle. » :
+  ajouté par la spécification 1.0.15 (#6466) ; EP-45 le réalise (US-4990) ;
 - `WF-RIS-0040-A` — « Un risque de gravité négative est présenté comme une opportunité, avec une
   provision nulle, et figure dans la matrice au plus bas niveau de gravité. » : `matrix_cell` et
   `getProjectRiskMatrix` la classent au premier niveau de gravité, sa part de l'assiette étant sous
