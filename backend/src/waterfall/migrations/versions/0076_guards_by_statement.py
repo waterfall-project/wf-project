@@ -17,9 +17,13 @@ transaction, as the refusal before it did.
 A trigger with transition tables names a single event: each table has three, ``<table>_refuse_
 marked_insert``, ``_update`` and ``_delete``, on the partitioned table, which see the rows of every
 partition the statement wrote; the function keeps its name. A statement trigger of the parent is
-not cloned on a partition: a statement that names a partition itself is not judged. The service
-holds no right on a partition (``create_project_partitions``, the owner's), and the owner of the
-tables may turn any guard off already.
+not cloned on a partition, as the row trigger was: the three are put on each partition too, as the
+trigger that refuses a truncation is, so that a statement that names a partition itself is judged,
+owner included. One of a partition runs for a statement that names it alone, never for one that
+names the parent: no statement is judged twice. The partitions that exist receive them here;
+``create_project_partitions`` (``0026``) and ``reserve_project_partitions`` (``0055``), replaced
+(``CREATE OR REPLACE``, their owner and their grants kept), put them on each partition they make,
+read in the catalogue from the parent's, as the tables are.
 
 A row reaches its revision as its guard read it: by its own ``revision_id``, or, for a task and a
 line, through its node. A task or a line deleted by the cascade of its node finds the node gone,
@@ -31,10 +35,13 @@ is changed: the design stops none on the figures of US-4870 (EP-45, "Décisions"
 The triggers change under the exclusive lock of the tables, awaited ``LOCK_WAIT`` at most at a
 time, in a savepoint that, refused, gives back every lock it took, and tried again after
 ``LOCK_RETRY_SECONDS`` (``docs/dev/sql.md``, rule 6), as ``0075`` does. The descent puts back the
-guards by row, function and trigger, as their migrations wrote them. No data changes.
+guards by row, function and trigger, as their migrations wrote them, takes the guards off the
+partitions, and puts back the two functions that make partitions as ``0026`` and ``0055`` wrote
+them. No data changes.
 """
 
 import logging
+import textwrap
 import time
 from typing import TYPE_CHECKING
 
@@ -117,13 +124,16 @@ BEGIN
     RETURN NULL;
 END
 $$;
-CREATE TRIGGER <table>_refuse_marked_insert AFTER INSERT ON <table>
+"""
+# The three triggers of the guard of ``<table>`` on ``<on>``, the table or one of its partitions.
+TRIGGERS = """
+CREATE TRIGGER <table>_refuse_marked_insert AFTER INSERT ON <on>
 REFERENCING NEW TABLE AS new_rows
 FOR EACH STATEMENT EXECUTE FUNCTION <table>_refuse_marked_change();
-CREATE TRIGGER <table>_refuse_marked_update AFTER UPDATE ON <table>
+CREATE TRIGGER <table>_refuse_marked_update AFTER UPDATE ON <on>
 REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows
 FOR EACH STATEMENT EXECUTE FUNCTION <table>_refuse_marked_change();
-CREATE TRIGGER <table>_refuse_marked_delete AFTER DELETE ON <table>
+CREATE TRIGGER <table>_refuse_marked_delete AFTER DELETE ON <on>
 REFERENCING OLD TABLE AS old_rows
 FOR EACH STATEMENT EXECUTE FUNCTION <table>_refuse_marked_change();
 """
@@ -136,7 +146,275 @@ def by_statement(table: str) -> str:
     for verb, written in WRITTEN.items():
         judged = JUDGED.replace("<revisions>", revisions.replace("<written>", written))
         guard = guard.replace(f"<judged {verb}>", judged)
-    return guard.replace("<table>", table)
+    return (guard + TRIGGERS.replace("<on>", table)).replace("<table>", table)
+
+
+def on_partition(table: str, partition: str) -> str:
+    """Give the three triggers of the guard of a table on one of its partitions."""
+    return TRIGGERS.replace("<on>", partition).replace("<table>", table)
+
+
+# --- On the partitions ---------------------------------------------------------------------------
+
+# The three triggers of each guarded table, put on each of its partitions as on itself: a statement
+# trigger of a partitioned table is not cloned on its partitions, and one of a partition runs only
+# for a statement that names it, never for one that names the parent.
+PARTITIONS_OF = """
+SELECT partition.relname FROM pg_inherits
+JOIN pg_class AS partition ON partition.oid = pg_inherits.inhrelid
+WHERE pg_inherits.inhparent = to_regclass(:parent)
+ORDER BY partition.relname
+"""
+
+# What the two functions that make partitions add after the trigger of the truncation, for the
+# partition ``revised || suffix`` of ``revised``: the guards by statement the parent has, read in
+# the catalogue as the tables are, with the transition tables of each.
+GUARD_DECLARED = """
+    verb text;
+    referencing text;"""
+GUARDS = """
+FOREACH verb IN ARRAY ARRAY['insert', 'update', 'delete'] LOOP
+    SELECT concat_ws(
+        ' ',
+        'REFERENCING',
+        'OLD TABLE AS ' || quote_ident(tgoldtable),
+        'NEW TABLE AS ' || quote_ident(tgnewtable)
+    ) INTO referencing
+    FROM pg_trigger
+    WHERE tgrelid = format('public.%I', revised)::regclass
+        AND tgname = revised || '_refuse_marked_' || verb;
+    IF FOUND THEN
+        EXECUTE format(
+            'CREATE TRIGGER %I AFTER %s ON public.%I %s '
+            'FOR EACH STATEMENT EXECUTE FUNCTION public.%I()',
+            revised || '_refuse_marked_' || verb,
+            upper(verb),
+            revised || suffix,
+            referencing,
+            revised || '_refuse_marked_change'
+        );
+    END IF;
+END LOOP;"""
+
+# ``create_project_partitions`` as ``0026`` wrote it, and ``reserve_project_partitions`` as
+# ``0055`` did, each with the places the guards of a partition take.
+CREATE_PARTITIONS = """
+CREATE OR REPLACE FUNCTION create_project_partitions(project uuid) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    suffix text := '_p_' || replace(project::text, '-', '');
+    deadline timestamptz;
+    parents oid[];
+    related oid[];
+    bound text;
+    updated text;
+    revised text;<declared>
+BEGIN
+    IF project IS NULL THEN
+        RAISE EXCEPTION 'the partitions of a project need its identifier'
+            USING ERRCODE = 'null_value_not_allowed';
+    END IF;
+    PERFORM pg_advisory_xact_lock(4100010);
+    deadline := clock_timestamp() + interval '10 seconds';
+    SELECT array_agg(partitioned.partrelid) INTO parents
+    FROM pg_partitioned_table AS partitioned
+    JOIN pg_class AS parent ON parent.oid = partitioned.partrelid
+    JOIN pg_attribute AS key
+        ON key.attrelid = partitioned.partrelid AND key.attnum = partitioned.partattrs[0]
+    WHERE parent.relnamespace = 'public'::regnamespace AND NOT parent.relispartition
+        AND partitioned.partstrat = 'l' AND partitioned.partnatts = 1
+        AND key.attname = 'project_id';
+    IF EXISTS (
+        SELECT FROM pg_class AS parent JOIN pg_class AS partition
+            ON partition.relname = parent.relname || suffix
+            AND partition.relnamespace = parent.relnamespace
+        WHERE parent.oid = ANY (parents)
+    ) THEN
+        RAISE EXCEPTION 'the project % has its partitions already', project
+            USING ERRCODE = 'duplicate_table';
+    END IF;
+    SELECT array_agg(other) INTO related
+    FROM (
+        SELECT confrelid FROM pg_constraint
+        WHERE contype = 'f' AND conparentid = 0 AND conrelid = ANY (parents)
+        UNION
+        SELECT conrelid FROM pg_constraint
+        WHERE contype = 'f' AND conparentid = 0 AND confrelid = ANY (parents)
+    ) AS keyed (other);
+    SELECT string_agg('ONLY ' || other::regclass::text, ', ' ORDER BY other) INTO bound
+    FROM unnest(related) AS other;
+    SELECT string_agg('ONLY ' || parent::regclass::text, ', ' ORDER BY parent) INTO updated
+    FROM unnest(parents) AS parent
+    WHERE parent <> ALL (coalesce(related, '{}'));
+    LOOP
+        BEGIN
+            IF bound IS NOT NULL THEN
+                EXECUTE 'LOCK TABLE ' || bound || ' IN SHARE ROW EXCLUSIVE MODE NOWAIT';
+            END IF;
+            IF updated IS NOT NULL THEN
+                EXECUTE 'LOCK TABLE ' || updated || ' IN SHARE UPDATE EXCLUSIVE MODE NOWAIT';
+            END IF;
+            EXIT;
+        EXCEPTION WHEN lock_not_available THEN
+            IF clock_timestamp() >= deadline THEN
+                RAISE;
+            END IF;
+        END;
+        PERFORM pg_sleep(0.01 + random() * 0.04);
+    END LOOP;
+    FOR revised IN SELECT relname FROM pg_class WHERE oid = ANY (parents) ORDER BY relname LOOP
+        EXECUTE format(
+            'CREATE TABLE public.%I (LIKE public.%I INCLUDING DEFAULTS INCLUDING CONSTRAINTS '
+            'INCLUDING STORAGE INCLUDING COMPRESSION)',
+            revised || suffix,
+            revised
+        );
+        EXECUTE format(
+            'ALTER TABLE public.%I ATTACH PARTITION public.%I FOR VALUES IN (%L)',
+            revised,
+            revised || suffix,
+            project
+        );
+        EXECUTE format(
+            'CREATE TRIGGER %I BEFORE TRUNCATE ON public.%I '
+            'FOR EACH STATEMENT EXECUTE FUNCTION public.%I()',
+            revised || '_refuse_truncate',
+            revised || suffix,
+            revised || '_refuse_truncate'
+        );<guards>
+    END LOOP;
+END
+$$;
+"""
+# The tables partitioned by list on the identifier of a project, as ``0055`` reads them.
+PARENTS = """
+    SELECT partitioned.partrelid
+    FROM pg_partitioned_table AS partitioned
+    JOIN pg_class AS parent ON parent.oid = partitioned.partrelid
+    JOIN pg_attribute AS key
+        ON key.attrelid = partitioned.partrelid AND key.attnum = partitioned.partattrs[0]
+    WHERE parent.relnamespace = 'public'::regnamespace AND NOT parent.relispartition
+        AND partitioned.partstrat = 'l' AND partitioned.partnatts = 1
+        AND key.attname = 'project_id'
+"""
+RESERVE_PARTITIONS = """
+CREATE OR REPLACE FUNCTION reserve_project_partitions(project uuid, size integer) RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
+DECLARE
+    deadline timestamptz;
+    parents oid[];
+    related oid[];
+    bound text;
+    updated text;
+    incomplete uuid;
+    suffix text;
+    revised text;<declared>
+BEGIN
+    IF size IS NULL OR size < 0 THEN
+        RAISE EXCEPTION 'the size of the reserve is a number of sets, at least nought'
+            USING ERRCODE = 'invalid_parameter_value';
+    END IF;
+    -- PARTITIONS_LOCK (core/revisions/interface/revisions.py): the migration does not import the
+    -- application, a test compares the two. Its holder is a creation or a filling, which gives up
+    -- after its ten seconds of locks held: the wait is bounded by theirs.
+    PERFORM pg_advisory_xact_lock(4100010);
+    -- A set that is not whole is never taken: the partitions it lacks are made, as
+    -- create_project_partitions makes them (0026) — the same locks, all taken at once without
+    -- waiting, again and again for ten seconds, then alone and attached. No partition is detached
+    -- nor dropped: no lock ACCESS EXCLUSIVE is asked of a table a request reads or writes.
+    IF EXISTS (
+        SELECT FROM public.project_partition_reserve
+        WHERE NOT public.project_partition_set_whole(id)
+    ) THEN
+        deadline := clock_timestamp() + interval '10 seconds';
+        SELECT array_agg(listed.partrelid) INTO parents FROM (<parents>) AS listed (partrelid);
+        SELECT array_agg(other) INTO related
+        FROM (
+            SELECT confrelid FROM pg_constraint
+            WHERE contype = 'f' AND conparentid = 0 AND conrelid = ANY (parents)
+            UNION
+            SELECT conrelid FROM pg_constraint
+            WHERE contype = 'f' AND conparentid = 0 AND confrelid = ANY (parents)
+        ) AS keyed (other);
+        SELECT string_agg('ONLY ' || other::regclass::text, ', ' ORDER BY other) INTO bound
+        FROM unnest(related) AS other;
+        SELECT string_agg('ONLY ' || parent::regclass::text, ', ' ORDER BY parent) INTO updated
+        FROM unnest(parents) AS parent
+        WHERE parent <> ALL (coalesce(related, '{}'));
+        LOOP
+            BEGIN
+                IF bound IS NOT NULL THEN
+                    EXECUTE 'LOCK TABLE ' || bound || ' IN SHARE ROW EXCLUSIVE MODE NOWAIT';
+                END IF;
+                IF updated IS NOT NULL THEN
+                    EXECUTE 'LOCK TABLE ' || updated || ' IN SHARE UPDATE EXCLUSIVE MODE NOWAIT';
+                END IF;
+                EXIT;
+            EXCEPTION WHEN lock_not_available THEN
+                IF clock_timestamp() >= deadline THEN
+                    RAISE;
+                END IF;
+            END;
+            PERFORM pg_sleep(0.01 + random() * 0.04);
+        END LOOP;
+        FOR incomplete IN
+            SELECT id FROM public.project_partition_reserve
+            WHERE NOT public.project_partition_set_whole(id) ORDER BY id
+        LOOP
+            suffix := '_p_' || replace(incomplete::text, '-', '');
+            FOR revised IN
+                SELECT named.relname FROM pg_class AS named
+                WHERE named.oid = ANY (parents)
+                    AND NOT EXISTS (
+                        SELECT FROM pg_inherits
+                        JOIN pg_class AS partition ON partition.oid = inhrelid
+                        WHERE inhparent = named.oid
+                            AND partition.relname = named.relname || suffix
+                    )
+                ORDER BY named.relname
+            LOOP
+                EXECUTE format(
+                    'CREATE TABLE public.%I (LIKE public.%I INCLUDING DEFAULTS '
+                    'INCLUDING CONSTRAINTS INCLUDING STORAGE INCLUDING COMPRESSION)',
+                    revised || suffix,
+                    revised
+                );
+                EXECUTE format(
+                    'ALTER TABLE public.%I ATTACH PARTITION public.%I FOR VALUES IN (%L)',
+                    revised,
+                    revised || suffix,
+                    incomplete
+                );
+                EXECUTE format(
+                    'CREATE TRIGGER %I BEFORE TRUNCATE ON public.%I '
+                    'FOR EACH STATEMENT EXECUTE FUNCTION public.%I()',
+                    revised || '_refuse_truncate',
+                    revised || suffix,
+                    revised || '_refuse_truncate'
+                );<guards>
+            END LOOP;
+        END LOOP;
+    END IF;
+    -- Every set of the reserve is now whole.
+    IF (SELECT count(*) FROM public.project_partition_reserve) >= size THEN
+        RETURN false;
+    END IF;
+    PERFORM public.create_project_partitions(project);
+    INSERT INTO public.project_partition_reserve (id) VALUES (project);
+    RETURN true;
+END
+$$;
+""".replace("<parents>", PARENTS)
+
+
+def partition_functions(*, guarded: bool) -> str:
+    """Give the two functions that make partitions, guarding them or as they were before."""
+    texts: list[str] = []
+    for function, indent in ((CREATE_PARTITIONS, 8), (RESERVE_PARTITIONS, 16)):
+        guards = textwrap.indent(GUARDS, " " * indent) if guarded else ""
+        declared = GUARD_DECLARED if guarded else ""
+        texts.append(function.replace("<declared>", declared).replace("<guards>", guards))
+    return "".join(texts)
 
 
 # --- By row, as the migrations of the tables wrote them ------------------------------------------
@@ -206,16 +484,27 @@ def by_row(table: str) -> str:
 # --- The change, under brief locks --------------------------------------------------------------
 
 
+def _partitions(table: str) -> list[str]:
+    """Name the partitions of a table, every project's and every set's of the reserve."""
+    named = op.get_bind().scalars(sa.text(PARTITIONS_OF), {"parent": f"public.{table}"})
+    return list(named)
+
+
 def _to_statement() -> None:
     for table in TABLES:
         op.execute(f"DROP TRIGGER {table}_refuse_marked_change ON {table}")
         op.execute(by_statement(table))
+        for partition in _partitions(table):
+            op.execute(on_partition(table, partition))
+    op.execute(partition_functions(guarded=True))
 
 
 def _to_row() -> None:
+    op.execute(partition_functions(guarded=False))
     for table in TABLES:
-        for verb in VERBS:
-            op.execute(f"DROP TRIGGER {table}_refuse_marked_{verb} ON {table}")
+        for on in (*_partitions(table), table):
+            for verb in VERBS:
+                op.execute(f"DROP TRIGGER {table}_refuse_marked_{verb} ON {on}")
         op.execute(by_row(table))
 
 

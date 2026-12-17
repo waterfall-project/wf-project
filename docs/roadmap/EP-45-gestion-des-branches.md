@@ -817,7 +817,10 @@ les mêmes tables : la migration se chaîne après les siennes.
 
 Réalisée par la migration `0076` : chaque table garde sa fonction `<table>_refuse_marked_change`,
 appelée par trois déclencheurs après l'instruction, `<table>_refuse_marked_insert`, `_update` et
-`_delete` — une table de transition n'admet qu'un événement par déclencheur. Une garde à
+`_delete` — une table de transition n'admet qu'un événement par déclencheur —, posés aussi sur
+chaque partition, celles qui existent et celles que `create_project_partitions` et
+`reserve_project_partitions` créent : un déclencheur à l'instruction ne se clone pas, et une
+écriture qui nomme la partition est refusée comme par la table. Une garde à
 l'instruction juge après l'écriture : une ligne qu'une autre contrainte refuse aussi (clé en double,
 clé étrangère) est refusée par celle-ci d'abord. Aucune clé étrangère n'est touchée : la conception
 n'en a arrêté aucune correction sur le chiffre d'US-4870.
