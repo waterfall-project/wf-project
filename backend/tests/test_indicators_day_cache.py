@@ -334,7 +334,11 @@ def test_the_entry_holds_the_indicators_and_the_curves_of_every_scope_and_no_zon
         }
     )
     assert answered["cost_index"]["zone"] is not None
-    assert read(api, stage, f"indicators/cost-curve?scope={lot}") == kept[lot]["cost_curve"]
+    # The entry holds the curves as drawn; the indices of each month are deduced at the reading
+    # (US-4700), null on the cost curve.
+    assert "indices" not in kept[lot]["earned_value_curves"]
+    cost_curve = read(api, stage, f"indicators/cost-curve?scope={lot}")
+    assert cost_curve == {**kept[lot]["cost_curve"], "indices": None}
 
 
 @pytest.mark.requirement("WF-DAT-0130-A")

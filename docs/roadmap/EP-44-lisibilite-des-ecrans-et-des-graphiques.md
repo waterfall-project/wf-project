@@ -744,7 +744,7 @@ contrat, le service, le front.
 
 ## US-4700 — Les indices de coût et de délai évoluent au pas du mois, et la courbe de valeur acquise se lit au curseur
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-IND-0130-A`, `WF-IND-0110-A`
 - **opérations** : `getIndexHistory`, `getEarnedValueCurves`
 - **issue** : #6341
