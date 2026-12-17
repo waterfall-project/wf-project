@@ -265,6 +265,69 @@ describe("the tracking of the milestones", () => {
     await expectAccessible(container);
   });
 
+  it("draws the point of the forecast date passed as a cross bearing its mention, apart from the dot of the completion, and says it on the row of the table [WF-IND-0090-A][WF-IHM-0070][US-4690]", async () => {
+    const overdue = example("milestone_tracking_overdue") as MilestoneTracking;
+    const { container } = english(<MilestoneChart tracking={overdue} provenance={PROVENANCE} />);
+    const [studies, factory] = lastSeries();
+    const MENTION: unknown = expect.objectContaining({
+      show: true,
+      formatter: "Planned date overdue",
+    });
+    const OVERDUE_CROSS: unknown = expect.stringMatching(/^path:\/\//);
+    // The overdue point is on the diagonal, at the forecast date, and the curve resumes after it.
+    expect(studies?.data).toEqual([
+      ["2026-02-01T09:00:00Z", "2026-04-24T00:00:00Z"],
+      expect.objectContaining({
+        value: ["2026-04-24T00:00:00Z", "2026-04-24T00:00:00Z"],
+        symbol: OVERDUE_CROSS,
+        label: MENTION,
+      }),
+      ["2026-06-01T09:00:00Z", "2026-06-12T00:00:00Z"],
+    ]);
+    // The milestone that holds draws plain points, none of them a mark of overdue.
+    expect(factory?.data).toHaveLength(3);
+    for (const point of factory?.data ?? []) expect(Array.isArray(point)).toBe(true);
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(rows.map((row) => row.lastElementChild?.textContent)).toEqual([
+      "",
+      "Planned date overdue, milestone not crossed",
+      "",
+      "",
+      "",
+      "",
+    ]);
+    await expectAccessible(container);
+  });
+
+  it("draws the completion as a dot of the curve, never as the mark of overdue [US-4690]", () => {
+    english(<MilestoneChart tracking={TRACKING} provenance={PROVENANCE} />);
+    const [studies] = lastSeries();
+    expect(studies?.symbol).toBe("circle");
+    for (const point of studies?.data ?? []) expect(Array.isArray(point)).toBe(true);
+    expect(screen.queryByText(/overdue/i)).toBeNull();
+    // The definition of done of EP-44: at the witness, "Réception usine", planned on 30 June by the
+    // revision marked on 1 February and not completed, has that point alone, and no point of the
+    // day nor of the overdue: it does not cross the diagonal.
+    const [, factory] = TRACKING.milestones;
+    expect(factory?.completed_on).toBeNull();
+    expect(factory?.points).toEqual([
+      { kind: "marking", marked_at: "2026-02-01T09:00:00Z", forecast_date: "2026-06-30" },
+    ]);
+  });
+
+  it("lists a milestone that no marked revision forecasts yet, without a curve, and says no review forecasts it [US-4690]", async () => {
+    const [studies, factory] = TRACKING.milestones;
+    if (studies === undefined || factory === undefined) {
+      throw new Error("the example tracks two milestones");
+    }
+    const tracking = { ...TRACKING, milestones: [studies, { ...factory, points: [] }] };
+    const { container } = english(<MilestoneChart tracking={tracking} provenance={PROVENANCE} />);
+    expect(lastSeries()[1]?.data).toEqual([]);
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(rows.at(-1)?.textContent).toBe("Réception usineNot completedNo review forecasts it yet");
+    await expectAccessible(container);
+  });
+
   it("starts the diagonal at the earliest marking of any milestone, not at the first one listed [WF-IND-0090-A]", () => {
     // The witness tracking, its first milestone at its completion only and the points of the
     // second in reverse: the earliest marking is the last point of the second.
