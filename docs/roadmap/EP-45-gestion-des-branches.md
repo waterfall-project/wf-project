@@ -232,6 +232,14 @@ même état de la structure principale, piste vérifiée dans le code le 2026-12
 Passés à EP-46 le 2026-12-13 (décision de l'auteur) : #6412, la page unique des coûts, et #6411, la
 colonne du délai de paiement masquée par défaut.
 
+Constats de la revue d'US-4900, tranchés le 2026-12-17 (décision de l'auteur) ; un lot ajouté,
+US-4900b #6649, sonnet, sans dépendance, « Pas avec » US-4880/L1 (la dernière migration et ses
+tests) :
+
+- #6642 — la descente de 0076 et les déplacements éprouvés aussi sur les partitions ;
+- #6643 — un test vérifie que chaque partition d'une table gardée porte ses trois déclencheurs à
+  l'instruction, et la règle s'écrit avec celles des migrations.
+
 ## Conception
 
 Écrite le 2026-12-13, contre `main` à 725e0f307 — contrat 1.5.0, dernière migration `0068`,
@@ -385,6 +393,15 @@ ramènent l'ouverture d'une révision après un avenant à celle d'après un mar
 une copie du projet ; la part des clés étrangères ne justifie aucune correction. Si la mesure montre
 que la base partagée ne rapporte rien hors de ce cas, elle se construit quand même : c'est elle qui
 rend l'élagage d'un devis propre à actualiser possible sans rien perdre de sa mise à jour.
+
+**L'arrêt, tenu le 2026-12-17 (décision de l'auteur).** Le modèle est confirmé : la base partagée,
+puis l'élagage contre la base ; le cas qu'il vise, l'ouverture après la fusion d'un avenant, est
+celui qui coûte. La part des clés étrangères contredit la seconde issue attendue, mais ne reçoit
+pas de correction à l'arrêt : son coût suit les lignes écrites, que le modèle réduit, et elle varie
+d'une prise à l'autre (#6622). Elle se tranche sur la mesure « après » (US-4870/L2 #6424), sur au
+moins trois prises, décomposée par clé, `fk_node_project_id_node` nommée ; si elle reste dominante
+et stable, un lot ciblé s'ouvre alors. Avant US-4880/L1, `epic/EP-45` reprend `main`, qui porte la
+spécification 1.0.15.
 
 Le rapport d'avant, `docs/measures/branches/before.json` (`make measure-core ONLY=branches RUNS=3`,
 trois passages, médianes, le pire entre parenthèses), donne ces quatre chiffres, PRJ-001 puis le
@@ -625,7 +642,8 @@ US-4960. Les deux migrations ne croisent qu'EP-38 et partent dès qu'il est dans
 disent (décision de l'auteur du 2026-12-16) :
 
 1. **La mesure** (US-4870) : le projet à vingt risques, les relevés, le rapport « avant ». **Arrêt :
-   l'auteur lit les chiffres et confirme le modèle.**
+   l'auteur lit les chiffres et confirme le modèle.** Confirmé le 2026-12-17 ; puis la reprise de
+   `main`.
 2. Une fois EP-44 dans `main` et repris, ce qui ne dépend ni du modèle ni du contrat : la passe des
    mots et son garde (US-4970) ; l'historique (US-5000) ; l'onglet « Avenants », sa création et sa
    contractualisation (US-4960).
@@ -646,6 +664,7 @@ disent (décision de l'auteur du 2026-12-16) :
 
 | Décision | Option écartée, et pourquoi |
 |---|---|
+| Le modèle confirmé à l'arrêt ; la part des clés étrangères tranchée sur la mesure « après » (auteur, 2026-12-17) | une correction des clés étrangères à l'arrêt : leur part varie de 27 % à 81 % d'une prise à l'autre, et suit les lignes que le modèle cesse d'écrire |
 | EP-45 part dès EP-38 dans `main` ; seuls les lots qui croisent EP-44 l'attendent — retour sur la décision du 2026-12-13 (auteur, 2026-12-16) | attendre EP-38 et EP-44 pour tout lot : EP-44 n'est pas prêt, et les deux migrations ne le croisent pas ; lancer aussi le contrat et les écrans sans lui : le contrat se poserait sur un 1.6.0 qu'EP-44 monte de son côté, et les écrans sur des fichiers que `epic/EP-44` change |
 | Deux EPIC (auteur, 2026-12-13) | un seul, en trois vagues : la page des coûts attend le texte le plus long de la spécification et n'est pas une affaire de branche ; trois : le stockage et la lecture des différences touchent le même code |
 | La branche nomme sa base, une base par état de la structure principale | garder une base par branche : deux copies du projet par risque entier, et rien pour élaguer un devis propre à actualiser |
