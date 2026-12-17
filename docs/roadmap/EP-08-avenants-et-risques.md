@@ -788,6 +788,21 @@ toucher à la principale, en préparer plusieurs à la fois, et abandonner celle
 - `WF-REV-0100-A` — « Un risque déclaré ajoute une structure propre, présente dans chaque révision
   marquée postérieure tant qu'il n'est pas survenu. » : tenu par US-2570, qui crée le devis propre
   avec le risque ;
+- écart : `WF-REV-0100-A` — « Un différentiel qui vient d'être créé présente un montant nul. » :
+  ajouté par la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4940) ;
+- écart : `WF-REV-0100-A` — « Un différentiel qui ajoute deux lignes de 120 et 80 présente un
+  montant de 200. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4940) ;
+- écart : `WF-REV-0100-A` — « Un différentiel qui ajoute une ligne de 300 et retire une tâche dont
+  les lignes totalisent 100 présente un montant de 200. » : ajouté par la spécification 1.0.15
+  (#6400) ; EP-45 le réalise (US-4940) ;
+- écart : `WF-REV-0100-A` — « Un différentiel qui porte de 100 à 130 le montant réestimé d'une ligne
+  existante présente un montant de 30. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le
+  réalise (US-4940) ;
+- écart : `WF-REV-0100-A` — « Le montant d'un différentiel à actualiser est celui de sa dernière
+  mise à jour ou de sa dernière saisie. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le
+  réalise (US-4940) ;
+- écart : `WF-REV-0100-A` — « Le compte rendu de sa fusion présente le même montant. » : ajouté par
+  la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4940) ;
 - `WF-DEV-0050-A` — « La création d'une tâche depuis la grille de devis la fait apparaître dans la
   grille de planning, en mode automatique, d'une durée d'un jour et sans prédécesseur, et le
   déplacement d'un sous-arbre depuis l'une se répercute dans l'autre. » : tenu par EP-07, non touché
@@ -844,6 +859,8 @@ toucher à la principale, en préparer plusieurs à la fois, et abandonner celle
 - écart : `WF-INTF-0100-A` — « Un fichier dont une charge vaut 7,333 heures donne une ligne de 7,33
   heures, dont le montant est celui de 7,33 heures. » : ajouté par la spécification 1.0.13 (#5743) ;
   EP-35 le réalise (US-4040) ;
+- écart : `WF-INTF-0100-A` — « L'import d'un devis exporté filtré est refusé et nomme la
+  condition. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4950) ;
 - propre à l'US : `createCostStructure`, sous la commande `create_structure` de la révision, ouvre
   un différentiel, copie de la structure principale, date de début de planning comprise : à sa
   création chacun de ses nœuds est celui de la principale, par sa lignée, et se lit `unchanged`
@@ -1103,6 +1120,21 @@ projet a reçu entre-temps.
 - `WF-REV-0100-A` — « Un risque déclaré ajoute une structure propre, présente dans chaque révision
   marquée postérieure tant qu'il n'est pas survenu. » : tenu par US-2570, non touché ici ; un devis
   propre n'a ni base ni mise à jour (EP-30) ;
+- écart : `WF-REV-0100-A` — « Un différentiel qui vient d'être créé présente un montant nul. » :
+  ajouté par la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4940) ;
+- écart : `WF-REV-0100-A` — « Un différentiel qui ajoute deux lignes de 120 et 80 présente un
+  montant de 200. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4940) ;
+- écart : `WF-REV-0100-A` — « Un différentiel qui ajoute une ligne de 300 et retire une tâche dont
+  les lignes totalisent 100 présente un montant de 200. » : ajouté par la spécification 1.0.15
+  (#6400) ; EP-45 le réalise (US-4940) ;
+- écart : `WF-REV-0100-A` — « Un différentiel qui porte de 100 à 130 le montant réestimé d'une ligne
+  existante présente un montant de 30. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le
+  réalise (US-4940) ;
+- écart : `WF-REV-0100-A` — « Le montant d'un différentiel à actualiser est celui de sa dernière
+  mise à jour ou de sa dernière saisie. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le
+  réalise (US-4940) ;
+- écart : `WF-REV-0100-A` — « Le compte rendu de sa fusion présente le même montant. » : ajouté par
+  la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4940) ;
 - `WF-REV-0110-A` — « Après l'ajout d'une tâche à la structure principale, la grille d'un
   différentiel ouvert auparavant ne la présente pas retirée, et le dit à actualiser. » : `listNodes`
   d'un différentiel le compare à sa base, et `CostStructure` le dit en retard dès qu'une écriture
@@ -1130,6 +1162,14 @@ projet a reçu entre-temps.
   ouvert, est mis à jour sans confirmation, et sa grille présente ce que la structure principale a
   reçu ; celui dont la mise à jour garde une valeur reste à actualiser jusqu'à la confirmation de
   son compte rendu. » : ajouté par la spécification 1.0.14 (#5981) ; EP-42 le réalise (US-4240) ;
+- écart : `WF-REV-0110-A` — « Dans un différentiel, une tâche dont la fin est repoussée de cinq
+  jours est présentée modifiée dans la grille de planning, avec la date de fin de sa base, et ne
+  l'est pas dans la grille de devis ; une ligne portée de 100 à 130 heures est présentée modifiée
+  dans la grille de devis, avec les 100 heures de sa base, et sa tâche ne l'est pas dans la grille
+  de planning. » : ajouté par la spécification 1.0.15 (#6465) ; EP-45 le réalise (US-4920) ;
+- écart : `WF-REV-0110-A` — « Après la saisie d'une autre cellule de la même ligne, elle est
+  toujours présentée modifiée. » : ajouté par la spécification 1.0.15 (#6465) ; EP-45 le réalise
+  (US-4920) ;
 - propre à l'US : `createCostStructure` crée avec le différentiel sa base, copie de la structure
   principale au même instant ; `listCostStructures` ne la rend pas, et toute opération qui la nomme
   par son identifiant répond 404 ; `deleteCostStructure` la supprime avec son différentiel ; une
@@ -1227,6 +1267,15 @@ survenait, **afin que** sa gravité soit un chiffrage et non une affirmation.
 - écart : `WF-RIS-0030-A` — « Une tâche ajoutée à la structure principale figure, sans y être
   désignée, dans la grille du devis propre d'un risque ouverte ensuite. » : ajouté par la
   spécification 1.0.9 (#4516) ; EP-30 (US-3070) ;
+- écart : `WF-RIS-0030-A` — « Dans le devis propre d'un risque, une tâche dont la fin est repoussée
+  de cinq jours est présentée modifiée dans la grille de planning, avec la date de fin de la
+  structure principale, et ne l'est pas dans la grille de devis ; une ligne portée de 100 à 130
+  heures est présentée modifiée dans la grille de devis, avec les 100 heures de la structure
+  principale, et sa tâche ne l'est pas dans la grille de planning. » : ajouté par la spécification
+  1.0.15 (#6465) ; EP-45 le réalise (US-4920) ;
+- écart : `WF-RIS-0030-A` — « Après la saisie d'une autre cellule de la même ligne, elle est
+  toujours présentée modifiée. » : ajouté par la spécification 1.0.15 (#6465) ; EP-45 le réalise
+  (US-4920) ;
 - `WF-REF-0030-A` — « Une nature de chacun des trois types peut être créée. » : tenu par EP-05, non
   touché ici ;
 - `WF-REF-0030-A` — « La création d'une nature dont le code existe déjà est refusée. » : tenu par
@@ -1361,6 +1410,12 @@ font peser sur le projet se lise là où il se lirait s'ils survenaient.
   60. » : ajouté par la spécification 1.0.9 (#4517) ; EP-30 (US-3080) ;
 - écart : `WF-RIS-0010-A` — « Un risque de gravité −100 et de même probabilité porte une provision
   nulle, et non de −30. » : ajouté par la spécification 1.0.9 (#4517) ; EP-30 (US-3080) ;
+- écart : `WF-RIS-0010-A` — « Un risque déclaré avec une ligne de coût de 200 et une probabilité de
+  30 % présente, dès sa déclaration, une gravité de 200 et une provision de 60, et son devis propre
+  présente cette ligne ajoutée sous la tâche désignée. » : ajouté par la spécification 1.0.15
+  (#6466) ; EP-45 le réalise (US-4990) ;
+- écart : `WF-RIS-0010-A` — « Un risque déclaré sans ligne de coût présente une gravité nulle. » :
+  ajouté par la spécification 1.0.15 (#6466) ; EP-45 le réalise (US-4990) ;
 - `WF-DEV-0010-A` — « Le refus énumère les catégories de coût sans taux horaire pour l'année de
   référence. » : tenu par EP-07, non touché ici ;
 - `WF-DEV-0010-A` — « Le calcul aboutit dès que ces taux sont renseignés. » : tenu par EP-07, non
