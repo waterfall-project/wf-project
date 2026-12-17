@@ -470,10 +470,14 @@ No screen of Waterfall asks for, displays or changes a password: the identity pr
 (`realmAccountPage`, `src/session/settings.ts`), in another tab; an account of the directory or of
 an external provider has no password there, nor does the fake realm back. It sends the language
 only if it has changed: the API passes it on to the identity provider, and a change of the mode
-alone does not wait for Keycloak (#877). The image of the avatar, served by the API alone, is read
-by the Next server while rendering the page and written into the page as a `data:` address
-(`avatar-source.ts`): neither a call from the browser to the API, nor a relay; the avatar screen
-alone shows it, the account menu keeps the initials.
+alone does not wait for Keycloak (#877). The image of the avatar, served by the API alone, goes
+through a route of the front, `/users/[userId]/avatar`, which relays `getUserAvatar` as a stream as
+the result of a task is: a PNG or a JPEG only, in the private cache of the browser, its version as
+its `ETag` and the 304 relayed; without a session, without an avatar or of another type, 404.
+`AccountAvatar` (`frontend/src/components/account/account-avatar.tsx`) shows it wherever an
+account is cited — the account menu, the users table, the contributors of a project, the avatar
+screen —, its address named by the version of the avatar (`?v=`), and the initials without it
+(US-4600).
 
 ### The name of an account
 
@@ -2688,16 +2692,20 @@ adapter of the nodes of a structure for the engine of the gestures (`gesture-eng
 US-3700): an adapter per grid says which gestures a row offers, how they show and are written; the
 engine offers them in the bar, the menu and on the keys, sends their writes, tells their answers and
 drops the rows the handles of `DenseGrid` drag. The tree of the organisation has its own adapter
-(`reference/org-gestures.tsx`, rules in `org-moves.ts`, US-3710): « Move under… » — which asks the
-node of arrival in a dialog — and « Place at the root », in the menu and on Alt+Shift+M and
-Alt+Shift+R, and the nodes dropped under a row by the handles of its grid, numbered by their place
-among the nodes shown — the API gives them in the order of the tree, so none is left without a number,
-whatever the filters; never before or after a sibling, and never under a deactivated node, the node
-itself or one of its descendants. Each node of a selection is written by `updateOrgNode`, one after
-the other, the first refusal stopping the others; the grid is read anew as soon as one has been
-written. A creation goes through
-a dialog that names it, and names the row under which it acts (label; for a line, category and
-quantity, which the contract requires), `createNode` and `deleteNode` are the actions of
+(`reference/org-gestures.tsx`, rules in `org-moves.ts`, US-3710, US-4590): « Move under… » — which asks the node of arrival in a dialog —,
+« Place before… » and « Place after… » — which ask the neighbouring node likewise —, and « Place at
+the root », in the menu and on Alt+Shift+M, Alt+Shift+B, Alt+Shift+A and Alt+Shift+R, and the nodes
+dropped under a row, or above or below it, by the handles of its grid, numbered by their place among
+the nodes shown — the API gives them in the order of their rank, so none is left without a number,
+whatever the filters. Before or after a sibling, the node takes the parent of that sibling and is
+placed among the siblings of the whole tree read (`after_org_node_id`, null at the head), the nodes
+moved leaving their place; a place that leaves the siblings as they are is not offered. Never under
+a deactivated node — the state of the parent counting, as in the service, only for a node that
+changes parent —, under the node itself or one of its descendants: the rule is written once,
+`mayTake`, which `parentsFor` calls. The selectors of nodes keep the order of `listOrgNodes`, without
+sorting it again. Each node of a selection is written by `updateOrgNode`, one after the other, the
+first refusal stopping the others; the grid is read anew as soon as one has been written. A creation goes through a dialog that names it, and names the row under
+which it acts (label; for a line, category and quantity, which the contract requires), `createNode` and `deleteNode` are the actions of
 `src/api/actions/nodes.ts`. A creation designates its place by the node it follows among its
 siblings (`after_node_id`), never by a rank that a filtered grid could not count: the active row
 for « Insert below » and for a line under a line; without it, a sub-task goes after the last
@@ -4052,15 +4060,16 @@ The chain is made of GitHub Actions workflows (`.github/workflows/`):
   `front-cache.yml` writes that cache and the pnpm store after each merge, on the branch whose
   caches the pull requests and the merge queue read: without it, they would find nothing.
   `back.yml` spreads the back likewise: one runner holds the lint, the types and the boundaries of
-  the core (`make check-back-static`), six each play a sixth of the tests, with their services
-  (`make check-back-tests`, `SHARD=1/6` to `SHARD=6/6`), and in the full tier a last one gathers
-  their coverage and holds it to its thresholds (`make coverage-back-merge`). A sixth is one test
-  in six in the order of their collection (`--shard`, `backend/tests/conftest.py`), rather than
-  whole files: the files that load the witness, the longest, are spread over all six. The witness
+  the core (`make check-back-static`), seven each play a seventh of the tests, with their services
+  (`make check-back-tests`, `SHARD=1/7` to `SHARD=7/7`), and in the full tier a last one gathers
+  their coverage and holds it to its thresholds (`make coverage-back-merge`). A seventh is one test
+  in seven in the order of their collection (`--shard`, `backend/tests/conftest.py`), rather than
+  whole files: the files that load the witness, the longest, are spread over all seven. The witness
   is loaded by the command once per part, into a template database that each test asking for it
   copies (`backend/tests/witness_template.py`, #4653, « A test against PostgreSQL »): the eight parts
   of 10 to 17 minutes, several of them frozen, went down to 6 to 10 minutes (runs 44945620214, then
-  44957647502), then the six parts 7 to 14 minutes (run 44958967745), each under 20 minutes.
+  44957647502), then the six parts 7 to 14 minutes (run 44958967745), each under 20 minutes. The
+  back has had seven parts since #6530 (`back.yml` gives the measure).
   `keycloak.yml` builds the image of Keycloak and puts it to the proof on the service platform, its
   realm applied (`make check-keycloak`), at both tiers: the `keycloak` family wakes on
   `deploy/keycloak/`, on the files of the platform that start it, on its tests, on all the code of

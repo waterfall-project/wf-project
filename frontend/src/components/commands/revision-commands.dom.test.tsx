@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { Selection } from "@tiptap/pm/state";
+import type { Editor } from "@tiptap/react";
 import { userEvent } from "@testing-library/user-event";
 import { refresh } from "next/cache";
 import { NextIntlClientProvider } from "next-intl";
@@ -21,6 +23,8 @@ import { expectAccessible } from "@/test/axe";
 import { expectCommandRule } from "@/test/command-rule";
 import { holdReading, Reading, releaseReading } from "@/test/held-reading";
 import { example, type FakeAnswers, type FakeClient, fakeClient, held } from "@/test/fixtures";
+
+import { TaskTracker } from "@/components/tasks/task-tracker";
 
 import { RevisionCommands } from "./object-commands";
 import type { ProjectContext } from "@/navigation/context";
@@ -57,6 +61,7 @@ const REVISIONS = `/projects/${PROJECT}/revisions`;
 const CREATE = "POST /projects/{project_id}/revisions";
 const ABANDON = "DELETE /projects/{project_id}/revisions/{revision_id}";
 const DESIGNATE = "PUT /projects/{project_id}/reference-revision";
+const UPDATE = "PATCH /projects/{project_id}/revisions/{revision_id}";
 
 /** Serve the fake back, and give it back to read its calls. */
 function serve(answers: FakeAnswers): FakeClient {
@@ -221,7 +226,7 @@ describe("the opening of the current revision", () => {
       [CREATE]: [
         {
           problem: {
-            code: "STATE_FORBIDS_OPERATION",
+            code: "STATE_FORBIDS_OPERATION" as const,
             status: 409 as const,
             params: { missing_condition: "no_current_revision" },
           },
@@ -255,7 +260,7 @@ describe("the opening of the current revision", () => {
     serve({
       [CREATE]: {
         problem: {
-          code: "STATE_FORBIDS_OPERATION",
+          code: "STATE_FORBIDS_OPERATION" as const,
           status: 409 as const,
           params: { missing_condition: "no_current_revision" },
         },
@@ -325,6 +330,310 @@ describe("the description of a revision in the history", () => {
     );
     expect(descriptionOfFirst().querySelector("h3, ul, a[target]")).toBeNull();
   });
+});
+
+/** The history, whose first revision is the draft, for a session that holds `permissions`. */
+function drafted(permissions: components["schemas"]["PermissionCode"][], description?: string) {
+  const [first, ...others] = history("revisions");
+  if (first === undefined) {
+    throw new Error("the example has no revision");
+  }
+  const draft = {
+    ...first,
+    status: "draft" as const,
+    lock_version: 2,
+    ...(description === undefined ? {} : { description }),
+  };
+  show(
+    <RevisionHistory
+      revisions={[draft, ...others]}
+      context={CONTEXT}
+      projectLockVersion={LOCK}
+      hasActivities={false}
+      permissions={permissions}
+    />,
+  );
+  return draft;
+}
+
+/** Press the command of the description of the draft, and write a text at the end of the editor. */
+async function writeDescription(text: string) {
+  await userEvent.click(screen.getByRole("button", { name: /^Modifier la description de/ }));
+  const field = await screen.findByRole("textbox", { name: "Description de la révision" });
+  const { editor } = field as unknown as { editor: Editor };
+  act(() => {
+    editor.view.dispatch(editor.state.tr.insertText(text, Selection.atEnd(editor.state.doc).from));
+  });
+}
+
+/** The bodies the fake back received for the update of the description. */
+function updates(client: FakeClient): unknown[] {
+  return client.calls.filter((call) => call.route === UPDATE).map((call) => call.body);
+}
+
+describe("the description of the current revision, written before its marking [US-4610]", () => {
+  it("offers its writing to a draft revision, to whoever holds revisions.write alone [WF-REV-0090-A]", () => {
+    drafted(["revisions.write"]);
+    expect(screen.getAllByRole("button", { name: /^Modifier la description de/ })).toHaveLength(1);
+  });
+
+  it("offers it on a terminal project nowhere, which the API would refuse [WF-REV-0090-A] [WF-CYC-0100]", () => {
+    const [first] = history("revisions");
+    show(
+      <RevisionHistory
+        revisions={first === undefined ? [] : [{ ...first, status: "draft", lock_version: 2 }]}
+        context={CONTEXT}
+        projectLockVersion={LOCK}
+        hasActivities={false}
+        permissions={["revisions.write"]}
+        closed
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /^Modifier la description/ })).toBeNull();
+  });
+
+  /** The history with a draft, its description written: the page not yet read anew. */
+  async function writtenDraft(description: string | null = null) {
+    serve({ [UPDATE]: "revision_updated" });
+    const [first, ...others] = history("revisions");
+    if (first === undefined) {
+      throw new Error("the example has no revision");
+    }
+    const page = (lock: number, text = description) => (
+      <RevisionHistory
+        revisions={[
+          { ...first, status: "draft", lock_version: lock, description: text },
+          ...others,
+        ]}
+        context={CONTEXT}
+        projectLockVersion={LOCK}
+        hasActivities={false}
+        permissions={["revisions.write"]}
+      />
+    );
+    const view = show(page(2));
+    // The same tree as `show` makes, so that a render of it keeps what the page holds.
+    const again = (lock: number, text = description) => {
+      view.rerender(
+        <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+          <main>{page(lock, text)}</main>
+        </NextIntlClientProvider>,
+      );
+    };
+    await writeDescription("!");
+    await userEvent.click(screen.getByRole("button", { name: "Enregistrer la description" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("form", { name: /^Modifier la description de/ })).toBeNull();
+    });
+    return { again };
+  }
+  const describeButton = () => screen.getByRole("button", { name: /^Modifier la description de/ });
+
+  it("gives the focus back to its button once written and the page read anew, the editor remounted [US-4610] [WF-REV-0090-A]", async () => {
+    const { again } = await writtenDraft("## Hypothèses");
+    again(3, "## Hypothèses!");
+    await waitFor(() => {
+      expect(describeButton()).toHaveFocus();
+    });
+  });
+
+  it("keeps the focus wanted through a render of the parent with the same counter, and gives it at the new one [US-4610] [WF-REV-0090-A]", async () => {
+    const { again } = await writtenDraft();
+    again(2);
+    again(3);
+    await waitFor(() => {
+      expect(describeButton()).toHaveFocus();
+    });
+  });
+
+  it("does not take the focus back from where the user moved it, at a render with the same counter nor at the new one [US-4610] [WF-REV-0090-A]", async () => {
+    const { again } = await writtenDraft();
+    const other = screen.getAllByRole("button").find((b) => b !== describeButton());
+    if (other === undefined) {
+      throw new Error("the history has no other button");
+    }
+    other.focus();
+    again(2);
+    expect(other).toHaveFocus();
+    // The counter new, the writer remounted, the focus wanted: only one left on the body is given.
+    const writer = describeButton();
+    again(3);
+    await waitFor(() => {
+      expect(describeButton()).not.toBe(writer);
+    });
+    expect(other).toHaveFocus();
+    expect(describeButton()).not.toHaveFocus();
+  });
+
+  it("proposes in the marking the description its revision holds, as the page read anew would give it [US-4610] [WF-REV-0090-A]", async () => {
+    const [first, ...others] = history("revisions");
+    if (first === undefined) {
+      throw new Error("the example has no revision");
+    }
+    const written = "Reprise des **taux** modifiée";
+    show(
+      <TaskTracker>
+        <RevisionCommands
+          revision={{ ...(example("revision") as Revision), lock_version: 3, description: written }}
+          context={CONTEXT}
+          project={example("project") as Project}
+        />
+        <RevisionHistory
+          revisions={[
+            { ...first, status: "draft", lock_version: 3, description: written },
+            ...others,
+          ]}
+          context={CONTEXT}
+          projectLockVersion={LOCK}
+          hasActivities={false}
+          permissions={["revisions.write"]}
+        />
+      </TaskTracker>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Marquer la révision" }));
+    const field = await screen.findByRole("textbox", { name: "Description (facultative)" });
+    expect(field).toHaveTextContent("Reprise des taux modifiée");
+    expect(field.querySelector("strong")).toHaveTextContent("taux");
+  });
+
+  it("offers it to a session without revisions.write nowhere [WF-REV-0090-A]", () => {
+    drafted(["revisions.read"]);
+    expect(screen.queryByRole("button", { name: /^Modifier la description/ })).toBeNull();
+  });
+
+  it("offers it to no marked revision [WF-REV-0090-A]", () => {
+    const [first] = history("revisions");
+    show(
+      <RevisionHistory
+        revisions={first === undefined ? [] : [{ ...first, status: "marked" }]}
+        context={CONTEXT}
+        projectLockVersion={LOCK}
+        hasActivities={false}
+        permissions={["revisions.write"]}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /^Modifier la description/ })).toBeNull();
+  });
+
+  it("writes the description in the editor of Markdown with the counter read, and reads the page anew [WF-REV-0090-A]", async () => {
+    const client = serve({ [UPDATE]: "revision_updated" });
+    vi.mocked(refresh).mockClear();
+    drafted(["revisions.write"], "## Hypothèses");
+    await writeDescription("!");
+    await userEvent.click(screen.getByRole("button", { name: "Enregistrer la description" }));
+    await waitFor(() => {
+      expect(updates(client)).toEqual([{ description: "## Hypothèses!", lock_version: 2 }]);
+    });
+    expect(refresh).toHaveBeenCalled();
+    expect(client.calls[0]?.path).toContain("/revisions/");
+    // Written, the form closes.
+    await waitFor(() => {
+      expect(screen.queryByRole("form", { name: /^Modifier la description de/ })).toBeNull();
+    });
+  });
+
+  it("sends null for a description erased [WF-REV-0090-A]", async () => {
+    const client = serve({ [UPDATE]: "revision_updated" });
+    drafted(["revisions.write"], "x");
+    await userEvent.click(screen.getByRole("button", { name: /^Modifier la description de/ }));
+    const field = await screen.findByRole("textbox", { name: "Description de la révision" });
+    const { editor } = field as unknown as { editor: Editor };
+    act(() => {
+      editor.commands.clearContent(true);
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Enregistrer la description" }));
+    await waitFor(() => {
+      expect(updates(client)).toEqual([{ description: null, lock_version: 2 }]);
+    });
+  });
+
+  it("shows the description written formatted in the history: title, list and link [WF-REV-0090-A]", () => {
+    const written = (example("revision_updated") as { description: string }).description;
+    drafted(["revisions.write"], written);
+    const row = descriptionOfFirst();
+    expect(within(row).getByRole("heading")).toHaveTextContent("Hypothèses du chiffrage");
+    expect(within(row).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(row).getByRole("link", { name: /compte rendu/ })).toHaveAttribute(
+      "href",
+      "https://example.com/revues/conception",
+    );
+  });
+
+  it.each([
+    [
+      "403 PERMISSION_MISSING",
+      { problem: { ...(example("revision_update_forbidden") as Problem), status: 403 as const } },
+      /permission/,
+    ],
+    [
+      "403 NOT_CONTRIBUTOR",
+      {
+        problem: {
+          code: "NOT_CONTRIBUTOR" as const,
+          status: 403 as const,
+          correlation_id: "01926f3a-7c00-7000-8000-000000001773",
+        },
+      },
+      /contributeurs/,
+    ],
+    [
+      "404",
+      {
+        problem: {
+          code: "NOT_FOUND" as const,
+          status: 404 as const,
+          correlation_id: "01926f3a-7c00-7000-8000-000000001773",
+        },
+      },
+      /Introuvable/,
+    ],
+    ["409 revision_draft", refused("revision_update_marked"), /La révision est marquée/],
+    [
+      "409 project_not_terminal",
+      {
+        problem: {
+          code: "STATE_FORBIDS_OPERATION" as const,
+          status: 409 as const,
+          params: { missing_condition: "project_not_terminal" as const },
+          correlation_id: "01926f3a-7c00-7000-8000-000000001773",
+        },
+      },
+      /Le projet est clos/,
+    ],
+    ["412", stale("revision_update_stale"), /modifié cette donnée/],
+    [
+      "422 VALUE_TOO_LONG",
+      {
+        problem: {
+          code: "VALIDATION_FAILED" as const,
+          status: 422 as const,
+          fields: [
+            {
+              pointer: "/description",
+              code: "VALUE_TOO_LONG" as const,
+              params: { max_length: 10000 },
+            },
+          ],
+          correlation_id: "01926f3a-7c00-7000-8000-000000001773",
+        },
+      },
+      /pas valides|trop longue/,
+    ],
+  ])(
+    "tells the refusal %s under the form, which stays open with what was written [WF-REV-0090-A]",
+    async (_name, answer, text) => {
+      serve({ [UPDATE]: answer });
+      drafted(["revisions.write"], "A");
+      await writeDescription("B");
+      await userEvent.click(screen.getByRole("button", { name: "Enregistrer la description" }));
+      const alert = await screen.findByRole("alert");
+      expect(alert.textContent).toMatch(text);
+      expect(alert.textContent).not.toBe("");
+      expect(screen.getByRole("textbox", { name: "Description de la révision" })).toHaveTextContent(
+        "AB",
+      );
+    },
+  );
 });
 
 describe("the abandon of the current revision", () => {

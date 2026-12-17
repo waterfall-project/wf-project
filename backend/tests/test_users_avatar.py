@@ -69,7 +69,7 @@ def test_a_content_with_the_signature_of_an_image_that_does_not_decode_is_refuse
     assert refusal(put(api, headers, image, "image/jpeg")) == (
         422,
         "VALIDATION_FAILED",
-        [{"pointer": "", "code": "VALIDATION_FAILED"}],
+        [{"pointer": "/body", "code": "VALIDATION_FAILED"}],
     )
     assert avatar_of(database, user_id) == (PNG, "image/png")
 

@@ -71,7 +71,8 @@ def remaining_entry(body: RemainingUpdate, raw: Sent) -> LineRemaining:
         lock_version=body.lock_version.root,
     )
     completed_on = None if body.completed_on is None else body.completed_on.root
-    return LineRemaining(figures, body.reason, completed_on)
+    reason = None if body.reason is None else body.reason.root
+    return LineRemaining(figures, reason, completed_on)
 
 
 @router.put(

@@ -129,7 +129,9 @@
       "projects": "List of projects",
       "backups": "Backups",
       "workloadDetail": "Workload detail by role and by task",
-      "spendingDetail": "Spending projection by cost type and by category"
+      "spendingDetail": "Spending projection by cost type and by category",
+      "costImports": "Log of the imports",
+      "imports": "Imports of the project"
     },
     "columns": {
       "rowNumber": "No.",
@@ -259,7 +261,19 @@
       "resendInvitation": "Resend email",
       "passwordLink": "Setup link",
       "month": "Month",
-      "total": "Total"
+      "total": "Total",
+      "importedAt": "Date",
+      "importedBy": "By",
+      "periodStart": "Period start",
+      "periodEnd": "Period end",
+      "createdCount": "Created",
+      "updatedCount": "Updated",
+      "unchangedCount": "Unchanged",
+      "rejectedCount": "Rejected",
+      "importFile": "File",
+      "importKind": "Kind",
+      "importStatus": "Status",
+      "openedAt": "Opened on"
     },
     "computed": "Computed",
     "compared": {
@@ -765,7 +779,8 @@
     "refused": {
       "period": "The actual costs cannot be read over this period: its end precedes its start.",
       "subproject": "The actual costs cannot be read: the sub-project asked for does not exist.",
-      "invalid": "The actual costs cannot be read: the API refuses the filters asked for."
+      "invalid": "The actual costs cannot be read: the API refuses the filters asked for.",
+      "amount": "The actual costs are not read: the bounds of the amount are refused."
     },
     "generalTotal": "General total of the lines retained",
     "totals": {
@@ -794,7 +809,8 @@
       "unknownSubproject": "Unknown subproject",
       "period": "Period of the documents",
       "from": "Documents from",
-      "to": "Documents up to"
+      "to": "Documents up to",
+      "amountBounds": "Amount bounds"
     },
     "pages": {
       "costs": {
@@ -816,17 +832,17 @@
     "imports": {
       "title": "Journal of the imports",
       "none": "No actual cost has been imported yet.",
-      "importedAt": "Date",
-      "actor": "By",
-      "period": "Period extracted",
-      "created": "Created",
-      "updated": "Updated",
-      "unchanged": "Unchanged",
-      "rejected": "Rejected",
-      "periodRange": "from {from} to {to}",
-      "periodFrom": "from {from}",
-      "periodTo": "until {to}",
-      "periodUnknown": "Not given"
+      "count": "{count, plural, =0 {No import} one {# import} other {# imports}}",
+      "refused": "The log is not read: the API refuses the filters asked.",
+      "filters": {
+        "period": "Date of the import",
+        "from": "Imported from",
+        "to": "Imported before",
+        "actor": "By",
+        "everyActor": "Every account",
+        "unknownActor": "Unknown account",
+        "counts": "Bounds of the counts of lines"
+      }
     },
     "line": {
       "title": "Line {document}",
@@ -1747,6 +1763,8 @@
       "moveDown": "Move the row down by a rank",
       "deleteRows": "Delete the row or the selection",
       "putUnder": "Put the node under another",
+      "putBefore": "Put the node before another, under the same parent",
+      "putAfter": "Put the node after another, under the same parent",
       "putAtRoot": "Put the node back at the root",
       "selectRow": "Select the row",
       "toggleRow": "Add the row to the selection, or take it out",
@@ -2317,6 +2335,52 @@
       "month": {
         "help": "The part of the spending the server spreads over the month, on the basis and under the filter of the projection. Blank for a month without amount. The total of the month, at the foot, is the projection’s."
       }
+    },
+    "costImports": {
+      "importedAt": {
+        "help": "Date and time of the import, in the time of this workstation."
+      },
+      "importedBy": {
+        "help": "Account that made the import, under the name it bore then, or the platform."
+      },
+      "periodStart": {
+        "help": "Start of the period the import extracted; empty when the import declared none."
+      },
+      "periodEnd": {
+        "help": "End of the period the import extracted, included; empty when the import declared none."
+      },
+      "createdCount": {
+        "help": "Lines whose document and item were not yet imported."
+      },
+      "updatedCount": {
+        "help": "Lines already imported of which the file changes a value."
+      },
+      "unchangedCount": {
+        "help": "Lines already imported, which the file carries identically."
+      },
+      "rejectedCount": {
+        "help": "Lines rejected in the report: a WBS element that is neither the code of the project nor that of a subproject, or two lines with the same document and item."
+      }
+    },
+    "imports": {
+      "importFile": {
+        "help": "Name of the file as the user sent it; it leads to the report of the import."
+      },
+      "importKind": {
+        "help": "Kind of file imported: planning, estimate, remaining to commit or actual costs."
+      },
+      "importStatus": {
+        "help": "State where the import stopped, or where it stands."
+      },
+      "openedAt": {
+        "help": "Date and time the import was opened, in the time of this workstation."
+      },
+      "periodStart": {
+        "help": "Start of the extracted period, which only an actual cost import declares."
+      },
+      "periodEnd": {
+        "help": "End of the extracted period, included, which only an actual cost import declares."
+      }
     }
   },
   "help": {
@@ -2491,7 +2555,7 @@
     "counts": "Differences by change",
     "added": "{count, plural, one {# carried as an addition} other {# carried as additions}}",
     "updated": "{count, plural, one {# carried as a modification} other {# carried as modifications}}",
-    "removed": "{count, plural, one {# carried as a removal} other {# carried as removals}}",
+    "removed": "{count, plural, one {# removed by the update} other {# removed by the update}}",
     "kept": "{count, plural, one {# kept by the amendment} other {# kept by the amendment}}",
     "refusals": "{count, plural, one {# reason refuses the update} other {# reasons refuse the update}}",
     "reread": "Read the report anew",
@@ -2839,6 +2903,13 @@
       "reference": "Reference",
       "notMarked": "Not marked",
       "open": "Open",
+      "descriptionEdit": {
+        "label": "Edit the description",
+        "name": "Edit the description of the revision “{name}”",
+        "editor": "Description of the revision",
+        "submit": "Save the description",
+        "cancel": "Cancel"
+      },
       "openRevision": "Open the revision “{name}”",
       "compare": "Compare to the revision read",
       "compareRevision": "Compare to the revision read: “{name}”",
@@ -3068,20 +3139,33 @@
     "orgMoves": {
       "under": "Move under…",
       "root": "Move to the root",
+      "before": "Place before…",
+      "after": "Place after…",
       "help": {
         "under": "Places the node, with its descendants, under an active node of the tree.",
+        "before": "Places the node, with its descendants, before a node of the tree, under the same parent.",
+        "after": "Places the node, with its descendants, after a node of the tree, under the same parent.",
         "root": "Places the node, with its descendants, at the root of the tree."
       },
       "noParent": "No active node can receive it.",
+      "noBeside": "No node lets it take place beside it.",
       "alreadyRoot": "The node is already at the root.",
       "title": "Move under a node",
       "hint": "{others, plural, =0 {“{label}” and its descendants} one {“{label}” and one other node, with their descendants,} other {“{label}” and # other nodes, with their descendants,}} take place under the chosen node.",
+      "beforeTitle": "Place before a node",
+      "afterTitle": "Place after a node",
+      "beforeHint": "{others, plural, =0 {“{label}” and its descendants} one {“{label}” and one other node, with their descendants,} other {“{label}” and # other nodes, with their descendants,}} take place before the chosen node, under its parent.",
+      "afterHint": "{others, plural, =0 {“{label}” and its descendants} one {“{label}” and one other node, with their descendants,} other {“{label}” and # other nodes, with their descendants,}} take place after the chosen node, under its parent.",
       "parent": "Node of arrival",
+      "beside": "Node beside",
       "choose": "Choose a node",
       "confirm": "Move",
+      "place": "Place",
       "moving": "Moving…",
       "moved": "{others, plural, =0 {“{label}” moved under “{parent}”.} one {“{label}” and one other node moved under “{parent}”.} other {“{label}” and # other nodes moved under “{parent}”.}}",
       "movedRoot": "{others, plural, =0 {“{label}” moved to the root.} one {“{label}” and one other node moved to the root.} other {“{label}” and # other nodes moved to the root.}}",
+      "placedBefore": "{others, plural, =0 {“{label}” placed before “{beside}”.} one {“{label}” and one other node placed before “{beside}”.} other {“{label}” and # other nodes placed before “{beside}”.}}",
+      "placedAfter": "{others, plural, =0 {“{label}” placed after “{beside}”.} one {“{label}” and one other node placed after “{beside}”.} other {“{label}” and # other nodes placed after “{beside}”.}}",
       "refusedAt": "Move refused at “{label}”:"
     },
     "orgNodeForm": {
@@ -4759,17 +4843,15 @@
         "lines_outside_project": "Lines outside the project"
       }
     },
-    "Import": {
-      "status": {
-        "analysing": "Analysing",
-        "analysed": "Analysed",
-        "applying": "Applying",
-        "applied": "Applied",
-        "abandoned": "Abandoned",
-        "expired": "Expired",
-        "failed": "Failed",
-        "refused": "Refused"
-      }
+    "ImportStatus": {
+      "analysing": "Analysing",
+      "analysed": "Analysed",
+      "applying": "Applying",
+      "applied": "Applied",
+      "abandoned": "Abandoned",
+      "expired": "Expired",
+      "failed": "Failed",
+      "refused": "Refused"
     },
     "ImportCommand": {
       "apply": "Apply the import",
@@ -4978,10 +5060,12 @@
       "title": "Imports of the project",
       "none": "No import has been opened on this project yet.",
       "noneOfKind": "No import of this kind of file on this project.",
-      "file": "File",
-      "kind": "Kind",
-      "status": "Status",
-      "openedAt": "Opened on"
+      "everyStatus": "Every status",
+      "period": "Date of opening",
+      "from": "Opened from",
+      "to": "Opened before",
+      "count": "{count, plural, =0 {No import} one {# import} other {# imports}}",
+      "refused": "The list is not read: the API refuses the filters asked."
     },
     "export": {
       "title": "Request an export",

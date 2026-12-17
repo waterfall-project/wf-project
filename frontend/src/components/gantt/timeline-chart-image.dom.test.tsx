@@ -78,9 +78,9 @@ function rowOf(number: number): TimelineTask {
 // control station: three lanes and a foot.
 const STUDIES = rows(1, 2, 5, 6, 7, 8);
 
-/** The node of a task of the core, by its number in the plan. */
-function node(number: number): string {
-  return rowOf(number).node_id;
+/** The lineage of a task of the core, by its number in the plan: it keys the colours kept. */
+function lineage(number: number): string {
+  return rowOf(number).lineage_id;
 }
 
 /** Render the frieze of the steering committee over tasks, the colours kept given. */
@@ -104,15 +104,19 @@ function renderFrieze(
   );
 }
 
-/** A task of the core with other dates, an identity and a name of its own. */
-function dated(row: TimelineTask, nodeId: string, label: string, start: string): TimelineTask {
+/**
+ * A task of the core with other dates, an identity and a name of its own: its node and its lineage
+ * both, as the frieze keys a task by its lineage (1.6.0, #6389).
+ */
+function dated(row: TimelineTask, id: string, label: string, start: string): TimelineTask {
   const task = row.task;
   if (task?.start == null || task.finish == null) {
     throw new Error("a row without dates");
   }
   return {
     ...row,
-    node_id: nodeId,
+    node_id: id,
+    lineage_id: id,
     task: {
       ...task,
       label,
@@ -263,7 +267,7 @@ describe("the image of a timeline at the scale of the screen [US-4640]", () => {
 
   it("keeps the colours of the tasks in the image at the new scale [WF-PLA-0140-A]", async () => {
     // La couleur donnée à une tâche figure dans le fichier PNG exporté.
-    renderFrieze(STUDIES, { [node(1)]: NAVY });
+    renderFrieze(STUDIES, { [lineage(1)]: NAVY });
     fireEvent.keyDown(frieze(), { key: "=", ctrlKey: true });
     await userEvent.click(screen.getByRole("button", { name: "Exporter en PNG" }));
     const { series } = canvas.options.at(-1) as { series: { renderItem: RenderItem }[] };

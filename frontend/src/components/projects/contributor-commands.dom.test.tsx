@@ -119,7 +119,12 @@ function names(): string[] {
   return within(screen.getByRole("grid", { name: "Contributeurs" }))
     .getAllByRole("row")
     .slice(1, -1)
-    .map((row) => row.querySelector('[data-column="name"]')?.textContent ?? "");
+    .map((row) => {
+      // The name after the initials its avatar shows, which the readers of the screen skip.
+      const cell = row.querySelector('[data-column="name"]');
+      const avatar = cell?.querySelector('[data-slot="avatar"]')?.textContent ?? "";
+      return (cell?.textContent ?? "").slice(avatar.length);
+    });
 }
 
 /** The account of an identifier of the witness. */

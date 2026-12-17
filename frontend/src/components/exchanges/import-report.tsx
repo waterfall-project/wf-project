@@ -307,7 +307,7 @@ export function ImportReport({ projectId, entry, start, then }: ImportReportProp
           <dt className="text-muted-foreground">{t("exchanges.report.kind")}</dt>
           <dd>{t(`enums.ExchangeKind.${entry.kind}`)}</dd>
           <dt className="text-muted-foreground">{t("exchanges.report.status")}</dt>
-          <dd>{t(`enums.Import.status.${entry.status}`)}</dd>
+          <dd>{t(`enums.ImportStatus.${entry.status}`)}</dd>
           <dt className="text-muted-foreground">{t("exchanges.report.openedAt")}</dt>
           <dd>
             <LocalTime value={entry.created_at} />

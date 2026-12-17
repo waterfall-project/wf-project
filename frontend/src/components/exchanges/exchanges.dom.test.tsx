@@ -699,8 +699,9 @@ describe("the report of an import", () => {
     const { unmount } = open(report(detailOf("applied", APPLIED)));
     expect(screen.queryByRole("button", { name: /Annuler|Rétablir/ })).toBeNull();
     unmount();
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(560);
     open(<ImportList imports={items} total={items.length} current={undefined} start={START} />);
-    expect(screen.getByRole("table")).toBeVisible();
+    expect(screen.getByRole("grid", { name: "Imports du projet" })).toBeVisible();
     expect(screen.queryByRole("button", { name: /Annuler|Rétablir/ })).toBeNull();
     expect(screen.queryByRole("menuitem")).toBeNull();
   });

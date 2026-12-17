@@ -1,5 +1,5 @@
 {
-  "summary": "Le même compte, qui a déposé son avatar : l'écran du compte montre l'image, et offre de la retirer.",
+  "summary": "Le même compte, qui a déposé son avatar : l'écran du compte montre l'image, et offre de la retirer. Son premier dépôt porte la version 1 de l'avatar (avatar_version), l'ETag de l'image ; chaque dépôt ou retrait suivant l'avance d'un, et l'image gardée en cache n'est plus relue (WF-ADM-0080 ; #4322).",
   "value": {
     "user_id": "01926f3a-7c00-7000-8000-000000000301",
     "last_name": "Martin",
@@ -17,6 +17,7 @@
       "Direction de projet"
     ],
     "has_avatar": true,
+    "avatar_version": 1,
     "audit": {
       "created_at": "2025-09-01T09:00:00Z",
       "created_by": {

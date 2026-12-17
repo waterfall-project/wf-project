@@ -169,6 +169,12 @@ export function projectName({ project_label, project_code }: NamedProject, say: 
     : say("codedName", { code: project_code, label: project_label });
 }
 
+/**
+ * A condition a refusal names missing (`missing_condition`), typed by the contract (US-4500); a
+ * value off the wire outside the enumeration is found in no table below, which own their keys.
+ */
+type Condition = components["schemas"]["CommandCondition"];
+
 /** An enumeration of the contract a refused state is a value of (`Problem.params.state_enum`). */
 type StateEnumeration = components["schemas"]["StateEnumeration"];
 
@@ -185,7 +191,7 @@ const STATES: Readonly<Record<StateEnumeration, { list: string; detail: Detail[0
  * The conditions a nature or a category misses while roles keep it in labour (`resource_roles`,
  * WF-REF-0030, WF-REF-0040), and the object the roles are to be attached away from.
  */
-const KEPT_IN_LABOUR: Readonly<Record<string, "cost_type" | "cost_category">> = {
+const KEPT_IN_LABOUR: Readonly<Partial<Record<Condition, "cost_type" | "cost_category">>> = {
   cost_type_without_role: "cost_type",
   cost_category_without_role: "cost_category",
 };
@@ -195,7 +201,7 @@ const KEPT_IN_LABOUR: Readonly<Record<string, "cost_type" | "cost_category">> = 
  * (`resource_roles`, WF-REF-0010, US-4100), and the object the roles are to be moved away from.
  */
 const CARRIED_BY_ACTIVE_ROLES: Readonly<
-  Record<string, "cost_type" | "cost_category" | "calendar">
+  Partial<Record<Condition, "cost_type" | "cost_category" | "calendar">>
 > = {
   cost_type_without_active_role: "cost_type",
   cost_category_without_active_role: "cost_category",
@@ -208,7 +214,9 @@ const CARRIED_BY_ACTIVE_ROLES: Readonly<
  * link or email it refuses (US-4380) —, said as those facts rather than as a condition unmet.
  */
 const SETTLED: Readonly<
-  Record<string, "project_terminal" | "revision_marked" | "unknown_to_identity_provider">
+  Partial<
+    Record<Condition, "project_terminal" | "revision_marked" | "unknown_to_identity_provider">
+  >
 > = {
   project_not_terminal: "project_terminal",
   revision_draft: "revision_marked",
@@ -229,7 +237,7 @@ const DETAILS: readonly Reader[] = [
   // US-4380); any other condition by its label.
   ({ missing_condition }, label) => {
     const settled =
-      typeof missing_condition === "string" && Object.hasOwn(SETTLED, missing_condition)
+      missing_condition !== undefined && Object.hasOwn(SETTLED, missing_condition)
         ? SETTLED[missing_condition]
         : undefined;
     if (settled !== undefined) {
@@ -262,7 +270,7 @@ const DETAILS: readonly Reader[] = [
   // labour — outside the nature, for a nature — (WF-REF-0030, WF-REF-0040, WF-IHM-0090).
   ({ resource_roles = [], missing_condition }, _label, locale, say) => {
     const of =
-      typeof missing_condition === "string" && Object.hasOwn(KEPT_IN_LABOUR, missing_condition)
+      missing_condition !== undefined && Object.hasOwn(KEPT_IN_LABOUR, missing_condition)
         ? KEPT_IN_LABOUR[missing_condition]
         : undefined;
     const named = resource_roles.map(({ code, label }) => say("codedName", { code, label }));
@@ -274,8 +282,7 @@ const DETAILS: readonly Reader[] = [
   // label, to be deactivated or attached elsewhere first (WF-REF-0010, US-4100).
   ({ resource_roles = [], missing_condition }, _label, locale, say) => {
     const of =
-      typeof missing_condition === "string" &&
-      Object.hasOwn(CARRIED_BY_ACTIVE_ROLES, missing_condition)
+      missing_condition !== undefined && Object.hasOwn(CARRIED_BY_ACTIVE_ROLES, missing_condition)
         ? CARRIED_BY_ACTIVE_ROLES[missing_condition]
         : undefined;
     const named = resource_roles.map(({ code, label }) => say("codedName", { code, label }));
@@ -374,7 +381,7 @@ const DETAILS: readonly Reader[] = [
   // by its label and the year (`missing_rates`, `HOURLY_RATE_MISSING`, WF-DEV-0010).
   ({ missing_rates = [] }, _label, locale, say) => {
     const named = missing_rates.map(({ label, year }) =>
-      label === undefined ? say("missingRateYear", { year }) : say("missingRate", { label, year }),
+      label === null ? say("missingRateYear", { year }) : say("missingRate", { label, year }),
     );
     return named.length === 0
       ? undefined

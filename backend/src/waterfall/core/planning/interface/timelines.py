@@ -64,7 +64,7 @@ def _refuse_label(label: str) -> None:
     if not label.strip():
         fault = FieldError("/label", VALUE_REQUIRED)
     elif len(label) > TIMELINE_LABEL_LENGTH:
-        fault = FieldError("/label", VALUE_TOO_LONG, {"maximum": TIMELINE_LABEL_LENGTH})
+        fault = FieldError("/label", VALUE_TOO_LONG, {"max_length": TIMELINE_LABEL_LENGTH})
     else:
         return
     raise UnprocessableError(VALIDATION_FAILED, fields=(fault,))

@@ -17,6 +17,8 @@ type TrackingEntry = components["schemas"]["TrackingEntry"];
 
 /** A task as a timeline reads it: its number, its label, its dates, its inscriptions. */
 export interface TimelineTask extends GanttRow {
+  /** Its lineage, which keys the lanes and the colours kept (`TimelinePreferences`, #6389). */
+  readonly lineage_id: string;
   readonly row_number: number;
   readonly task?:
     | (NonNullable<GanttRow["task"]> & {

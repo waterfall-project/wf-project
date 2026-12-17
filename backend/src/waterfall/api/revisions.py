@@ -38,6 +38,7 @@ from waterfall.api.contract.models import (
     RevisionCreate,
     RevisionMark,
     RevisionStatus,
+    RevisionUpdate,
 )
 from waterfall.api.evaluation import Acting, RequiresProject
 from waterfall.api.queries import Offset, Search, listed
@@ -49,6 +50,7 @@ from waterfall.core.revisions.interface import (
     KEPT,
     MarkingRequest,
     RevisionAsked,
+    RevisionDescribed,
     RevisionFilters,
     RevisionPage,
     RevisionToAbandon,
@@ -60,6 +62,7 @@ from waterfall.core.revisions.interface import (
     list_revisions,
     read_revision,
     submit_marking,
+    update_revision_description,
 )
 from waterfall.core.users.interface import Author, read_authors
 from waterfall.platform.audit import Act
@@ -119,8 +122,8 @@ def structure_body(view: StructureView) -> dict[str, Any]:
             "is_pruned": view.is_pruned,
             "available_commands": _commands(view.commands),
             "lock_version": view.lock_version,
-            # The risk of an own estimate, absent from the other kinds, as the examples have it.
-            **({} if view.risk_id is None else {"risk_id": view.risk_id}),
+            # The risk of an own estimate, null for the other kinds: always returned (#4467).
+            "risk_id": view.risk_id,
         }
     ).model_dump(mode="json", exclude_unset=True)
 
@@ -356,7 +359,8 @@ def post_revision(
     which its marking takes up (#2171).
     """
     act = Act(account.user_id, utc_now())
-    asked = RevisionAsked(body.description, apply_rate_update=bool(body.apply_rate_update))
+    description = None if body.description is None else body.description.root
+    asked = RevisionAsked(description, apply_rate_update=bool(body.apply_rate_update))
     opened = create_revision(session, project_id, act, viewer_of(actor), asked)
     return described(session, [opened])[0]
 
@@ -383,6 +387,32 @@ def get_revision(
     return described(session, [view], kept)[0]
 
 
+@router.patch(
+    REVISION,
+    operation_id="updateRevision",
+    dependencies=[Depends(RequiresProject(CONSULT, MANAGE))],
+    response_model_exclude_unset=True,
+)
+def patch_revision(
+    project_id: UUID,
+    revision_id: UUID,
+    body: RevisionUpdate,
+    actor: Acting,
+    session: Transaction,
+) -> Revision:
+    """Write the description of the current revision, and nothing else (WF-REV-0090, #5182).
+
+    Under ``revisions.write`` and the counter read (412); refused on a marked revision (409
+    ``revision_draft``). The revision is answered as ``getRevision`` reads it, without its snapshot.
+    """
+    act = Act(actor.user_id, utc_now())
+    description = None if body.description is None else body.description.root
+    written = RevisionDescribed(description, body.lock_version.root)
+    update_revision_description(session, project_id, revision_id, written, act)
+    view = read_revision(session, project_id, revision_id, viewer_of(actor))
+    return described(session, [view])[0]
+
+
 @router.delete(
     REVISION,
     operation_id="abandonRevision",
@@ -406,7 +436,8 @@ def delete_revision(
 def marking_request(project_id: UUID, revision_id: UUID, body: RevisionMark) -> MarkingRequest:
     """Read the marking asked for: the revision of the path, the name, the counter read."""
     # A description absent keeps the one given at the creation; a null one clears it (#2171).
-    description = body.description if "description" in body.model_fields_set else KEPT
+    sent = None if body.description is None else body.description.root
+    description = sent if "description" in body.model_fields_set else KEPT
     return MarkingRequest(
         project_id, revision_id, body.version_name, description, body.lock_version.root
     )

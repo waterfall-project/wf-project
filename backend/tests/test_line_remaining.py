@@ -264,6 +264,21 @@ def test_the_reason_sent_is_kept_with_the_line_read_and_overwritten_by_the_next(
     assert line_named(tree, "Fournitures")["estimate_line"]["remaining_reason"] is None
 
 
+@pytest.mark.story("US-4470")
+def test_the_reason_of_a_re_estimate_is_kept_at_a_thousand_characters_and_refused_beyond(
+    review: Review,
+) -> None:
+    # [US-4470] CTB-05: 1 000 characters are kept with the line; 1 001 are refused by 422
+    # ``VALUE_TOO_LONG`` at ``/reason``, ``max_length`` 1 000, and the line is not marked.
+    tree = review.tree
+    line = line_named(tree, "Fournitures")
+    refused = reestimate(tree, line, **{BASIS: {}}, reason="é" * 1001)
+    assert faults(refused) == [("/reason", "VALUE_TOO_LONG", {"max_length": 1000})]
+    assert line_named(tree, "Fournitures")["estimate_line"]["remaining_reason"] is None
+    written = reestimated(tree, line, **{BASIS: {}}, reason="é" * 1000)
+    assert written["nodes"][0]["estimate_line"]["remaining_reason"] == "é" * 1000
+
+
 @pytest.mark.requirement("WF-IHM-0110-A")
 def test_a_re_estimate_at_a_stale_counter_or_of_a_node_that_is_no_line_is_refused(
     review: Review, stage: Scene

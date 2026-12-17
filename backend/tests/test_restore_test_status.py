@@ -110,6 +110,9 @@ def test_a_failed_test_is_said_failed_on_the_screen(
     latest = (utc_now() - timedelta(hours=3)).replace(microsecond=0)
     inscribed(database, latest, "projects_differ")
     said = screen_read(contract, platform, viewer)["last_restore_test"]
+    # Its row keeps no correlation: the failure carries that of the reading (#4465).
+    correlation = said["problem"].pop("correlation_id")
+    assert correlation
     assert said == {
         "at": latest.isoformat().replace("+00:00", "Z"),
         "succeeded": False,

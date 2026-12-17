@@ -367,7 +367,7 @@ def test_an_import_whose_task_failed_unwritten_reads_failed(
             .where(BackgroundTask.id == task_id)
             .values(
                 status="failed",
-                problem={"code": "INTERNAL_ERROR", "status": 500},
+                problem={"code": "INTERNAL_ERROR", "status": 500, "correlation_id": "apply-1"},
                 finished_at=BackgroundTask.submitted_at,
             )
         )
@@ -402,7 +402,7 @@ def test_abandoning_an_import_whose_task_failed_unwritten_deletes_its_file(
             .where(BackgroundTask.id == stored(database, import_id).task_id)
             .values(
                 status="failed",
-                problem={"code": "INTERNAL_ERROR", "status": 500},
+                problem={"code": "INTERNAL_ERROR", "status": 500, "correlation_id": "apply-1"},
                 finished_at=BackgroundTask.submitted_at,
             )
         )

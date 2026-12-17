@@ -35,13 +35,15 @@
  * Neither server nor client: the page reads the keys and the columns sorted; the grids, in the
  * browser, the rest — the functions that read a row never cross to the server.
  */
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { updateAccessRole } from "@/api/actions/access-roles";
 import { updateUser } from "@/api/actions/users";
 import type { components, operations } from "@/api/generated/schema";
 import type { Outcome } from "@/api/problem";
+import { AccountAvatar } from "@/components/account/account-avatar";
 import { KeptName } from "@/components/account/anonymized-name";
+import { initials } from "@/components/account/initials";
 import {
   type CellEntry,
   type GridColumn,
@@ -111,9 +113,20 @@ export type AccessRoleSort = NonNullable<
 export const USER_GRID_KEY = "users";
 export const ACCESS_ROLE_GRID_KEY = "access_roles";
 
-/** The last name of an account, or the neutral label of an anonymised one, which has none. */
+/**
+ * The last name of an account, or the neutral label of an anonymised one, which has none, after
+ * its avatar: its image, or its initials (WF-ADM-0080).
+ */
 function LastName({ user }: { readonly user: User }) {
-  return <KeptName name={user.last_name} />;
+  const locale = useLocale();
+  return (
+    <span className="inline-flex min-w-0 items-center gap-1.5">
+      <AccountAvatar holder={user} initials={initials(user, locale)} className="size-5" />
+      <span className="truncate">
+        <KeptName name={user.last_name} />
+      </span>
+    </span>
+  );
 }
 
 /** An access role an account may hold or be filtered by, by its identifier and its label. */

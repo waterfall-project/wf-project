@@ -36,7 +36,16 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from waterfall.platform.database import CODE_POINTS, Base, UtcDateTime, bounded, counted
+from waterfall.core.projects.interface import ratio_bound
+from waterfall.platform.database import (
+    CODE_POINTS,
+    DESCRIPTION_LENGTH,
+    Base,
+    UtcDateTime,
+    at_most,
+    bounded,
+    counted,
+)
 
 # The statuses of a revision and the kinds of a structure (``RevisionStatus``, ``StructureKind``):
 # the main one, an amendment (a differential), the own estimate of a risk (EP-08), and the base of a
@@ -66,10 +75,9 @@ class Audited(Base):
 
     __abstract__ = True
 
-    # The database default stays 0, as in every other table of the platform: a resource is born at
-    # ``FIRST_VERSION`` (1), which the code of the module writes on insert and never leaves to this
-    # default. Moving it to 1 here alone would split the schema; #2762 settles it for all tables.
-    lock_version: Mapped[int] = mapped_column(Integer, server_default="0")
+    # A resource is born at ``FIRST_VERSION`` (1): the database default of the column is 1 too
+    # (migration 0069), and the code of the module writes it on insert all the same.
+    lock_version: Mapped[int] = mapped_column(Integer, server_default="1")
     created_at: Mapped[datetime] = mapped_column(UtcDateTime)
     created_by: Mapped[UUID | None] = mapped_column(
         ForeignKey("user_account.id", ondelete="RESTRICT")
@@ -111,6 +119,12 @@ class Revision(Audited):
             ondelete="RESTRICT",
         ),
         CheckConstraint("source_revision_id <> id", name="source_not_self"),
+        # Only a marked revision is the reference (WF-REV-0040); the two ratios it keeps of its
+        # project are bounded as the project bounds them (US-4570).
+        CheckConstraint("NOT is_reference OR status = 'marked'", name="reference_when_marked"),
+        ratio_bound("inflation_rate"),
+        ratio_bound("win_probability"),
+        at_most("description", DESCRIPTION_LENGTH),
         Index(
             "uq_revision_draft",
             "project_id",

@@ -29,12 +29,12 @@ worker's: the evaluation of the permissions sits above this module (WF-ADM-0110)
 Declared by US-1380/L1; filled by US-1420/L1. The purge of what expired is US-1420/L2's.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import partial
 from typing import TYPE_CHECKING, Any, Literal, Protocol
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import defer
 
@@ -53,6 +53,7 @@ from waterfall.core.exchanges.judgments import (
     judge_own_estimate_import,
     refused,
 )
+from waterfall.core.exchanges.listing import ImportFilters, ImportSort, retaining, sorted_by
 from waterfall.core.exchanges.records import (
     aimed_by,
     end_unwritten,
@@ -302,11 +303,17 @@ class ImportView:
 
 @dataclass(frozen=True, slots=True)
 class ImportPage:
-    """The page of the imports of a project a list asks for: how many, from which."""
+    """The page of the imports of a project a list asks for: how many, from which, and which.
+
+    ``kind`` and ``filters`` retain the imports, ``sort`` orders them, the latest opened first
+    without one (US-4620/L1).
+    """
 
     limit: int
     offset: int
     kind: ExchangeKind | None = None
+    filters: ImportFilters = field(default_factory=ImportFilters)
+    sort: ImportSort = field(default_factory=ImportSort)
 
 
 @dataclass(frozen=True, slots=True)
@@ -718,14 +725,26 @@ def list_imports(
         for kind in formats()
         if _readable(kind, viewer) and (page.kind is None or kind == page.kind)
     ]
-    kept = (ImportReport.project_id == project_id) & ImportReport.kind.in_(kinds)
-    total = session.scalar(select(func.count()).select_from(ImportReport).where(kept)) or 0
+    kept = and_(
+        ImportReport.project_id == project_id,
+        ImportReport.kind.in_(kinds),
+        *retaining(page.filters, now),
+    )
+    total = (
+        session.scalar(
+            select(func.count())
+            .select_from(ImportReport)
+            .outerjoin(BackgroundTask, BackgroundTask.id == ImportReport.task_id)
+            .where(kept)
+        )
+        or 0
+    )
     rows = session.execute(
         select(ImportReport, BackgroundTask.status)
         .options(defer(ImportReport.report))
         .outerjoin(BackgroundTask, BackgroundTask.id == ImportReport.task_id)
         .where(kept)
-        .order_by(ImportReport.created_at.desc(), ImportReport.id.desc())
+        .order_by(*sorted_by(page.sort, now))
         .limit(limit)
         .offset(offset)
     ).all()

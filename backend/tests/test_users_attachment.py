@@ -82,7 +82,7 @@ def node(database: Database, code: str, label: str, parent: UUID | None = None) 
 def deactivate(database: Database, node_id: UUID) -> None:
     """Deactivate a node, by the module that owns the tree."""
     with database.transaction() as session:
-        set_activation(session, node_id, is_active=False, lock_version=0, act=Act(None, DAY))
+        set_activation(session, node_id, is_active=False, lock_version=1, act=Act(None, DAY))
 
 
 def attach(api: ContractClient, headers: dict[str, str], user_id: UUID, **sent: object) -> Any:
@@ -113,16 +113,16 @@ def test_an_account_is_attached_to_a_node_changed_and_withdrawn_by_the_api(
         str(bureau),
         "Bureau d'études",
     )
-    assert given.json()["lock_version"] == 1
+    assert given.json()["lock_version"] == 2
     changed = attach(api, headers, jeanne, org_node_id=str(atelier))
-    assert (changed.json()["org_node_label"], changed.json()["lock_version"]) == ("Atelier", 2)
+    assert (changed.json()["org_node_label"], changed.json()["lock_version"]) == ("Atelier", 3)
     read = api.get(f"{USERS}/{jeanne}", headers=headers).json()
     assert (read["org_node_id"], read["org_node_label"]) == (str(atelier), "Atelier")
     listed = api.get(f"{USERS}?search=montgolfier", headers=headers).json()["items"][0]
     assert (listed["org_node_id"], listed["org_node_label"]) == (str(atelier), "Atelier")
     withdrawn = attach(api, headers, jeanne, org_node_id=None)
     assert (withdrawn.json()["org_node_id"], withdrawn.json()["org_node_label"]) == (None, None)
-    assert withdrawn.json()["lock_version"] == 3
+    assert withdrawn.json()["lock_version"] == 4
 
 
 @pytest.mark.requirement("WF-ADM-0030-A")
@@ -133,11 +133,11 @@ def test_a_change_that_does_not_send_the_attachment_keeps_it_and_one_that_repeat
     jeanne = account(database, "Montgolfier", "Jeanne", org_node_id=bureau)
     kept = attach(api, headers, jeanne, first_name="Jeanne")
     assert kept.status_code == 200
-    assert (kept.json()["org_node_id"], kept.json()["lock_version"]) == (str(bureau), 0)
+    assert (kept.json()["org_node_id"], kept.json()["lock_version"]) == (str(bureau), 1)
     repeated = attach(api, headers, jeanne, org_node_id=str(bureau))
-    assert (repeated.json()["org_node_id"], repeated.json()["lock_version"]) == (str(bureau), 0)
+    assert (repeated.json()["org_node_id"], repeated.json()["lock_version"]) == (str(bureau), 1)
     nothing = attach(api, headers, account(database, "Roux", "Inès"), org_node_id=None)
-    assert (nothing.json()["org_node_id"], nothing.json()["lock_version"]) == (None, 0)
+    assert (nothing.json()["org_node_id"], nothing.json()["lock_version"]) == (None, 1)
 
 
 @pytest.mark.requirement("WF-ADM-0030-A")
@@ -154,7 +154,7 @@ def test_a_node_unknown_or_deactivated_is_refused_for_an_account_not_yet_attache
         assert refused.status_code == 422
         assert refused.json()["fields"] == [{"pointer": "/org_node_id", "code": code}]
     unchanged = api.get(f"{USERS}/{jeanne}", headers=headers).json()
-    assert (unchanged["org_node_id"], unchanged["lock_version"]) == (None, 0)
+    assert (unchanged["org_node_id"], unchanged["lock_version"]) == (None, 1)
 
 
 @pytest.mark.requirement("WF-ADM-0030-A")
@@ -327,9 +327,9 @@ def test_a_attachment_given_changed_or_withdrawn_is_inscribed_as_a_field_of_the_
 def test_the_node_already_held_sent_again_inscribes_and_writes_nothing(database: Database) -> None:
     first = node(database, "A", "Alpha")
     jeanne = attached(database, first)
-    assert modify(database, jeanne, IdentityChange(org_node_id=first)) == 0
-    assert modify(database, account(database, "Roux", "Inès"), IdentityChange(detaches=True)) == 0
-    assert modify(database, jeanne, IdentityChange()) == 0
+    assert modify(database, jeanne, IdentityChange(org_node_id=first)) == 1
+    assert modify(database, account(database, "Roux", "Inès"), IdentityChange(detaches=True)) == 1
+    assert modify(database, jeanne, IdentityChange()) == 1
     assert inscriptions(database, jeanne) == []
 
 

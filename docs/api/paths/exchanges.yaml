@@ -257,7 +257,11 @@
       then counting the imports of that nature alone, so that the history of a nature reads
       page by page without the pager counting what it does not show (US-4260; #6132); without
       it, every nature the caller consults is listed. A nature outside `ExchangeKind` is refused
-      with 422 `VALIDATION_FAILED`, `fields[]` designating `/query/kind`.
+      with 422 `VALIDATION_FAILED`, `fields[]` designating `/query/kind`. Each column is filtered
+      and sorted (WF-IHM-0130; #4468): the nature (`kind`), the state (`status`), the name of the
+      file (`filename`), the date of the opening by its period (`from`, `to`); the filters apply
+      together, and `meta.total` counts the imports they retain. Sorted on each column
+      (`sort_by`), the most recent first when no sort is asked, as before.
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
       - $ref: ../components/parameters.yaml#/Limit
@@ -269,6 +273,44 @@
           nature the caller consults (US-4260; #6132). A nature the caller does not consult
           gives an empty list, as the others are neither listed nor counted (#2473).
         schema: { $ref: ../components/schemas/exchanges.yaml#/ExchangeKind }
+      - name: status
+        in: query
+        description: >-
+          Retains the imports in this state (`ImportStatus`); when absent, every state the list
+          returns. A state outside the enumeration is refused with 422 `VALIDATION_FAILED` on
+          `/query/status` (WF-IHM-0130, #4468).
+        schema: { $ref: ../components/schemas/exchanges.yaml#/ImportStatus }
+      - name: filename
+        in: query
+        description: >-
+          Retains the imports whose file name contains the given text, compared like the search,
+          ignoring case and accents (README, « Conventions »; WF-IHM-0130, #4468).
+        schema: { type: string, minLength: 1, maxLength: 255 }
+      - name: from
+        in: query
+        description: >-
+          Start, inclusive, of the period on the date of the opening (`created_at`): retains the
+          imports opened at this instant or after it (WF-IHM-0130, #4468).
+        schema: { $ref: ../components/common.yaml#/Timestamp }
+      - name: to
+        in: query
+        description: >-
+          End, exclusive, of the period on the date of the opening. Earlier than `from`, refused
+          with 422 `VALUE_OUT_OF_RANGE` on `/query/to`, `params.minimum` the start given; a
+          malformed instant, `DATE_INVALID` (README, « Conventions »).
+        schema: { $ref: ../components/common.yaml#/Timestamp }
+      - name: sort_by
+        in: query
+        description: >-
+          Sort column; when absent, the most recent opening first (`created_at` descending). The
+          nature and the state are sorted in the order of their enumeration, the name of the file
+          in the order of the Unicode code points; the extracted period by its start
+          (`period_from`) or its end (`period_to`), an import that declared none after the others
+          in ascending order, before them in descending order (WF-IHM-0060, #4468).
+        schema:
+          type: string
+          enum: [created_at, kind, filename, status, period_from, period_to]
+      - $ref: ../components/parameters.yaml#/SortOrder
     responses:
       '200':
         description: >-
@@ -291,7 +333,18 @@
               filtered: { $ref: ../../../fixtures/api/imports_filtered.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
-      '422': { $ref: ../components/responses.yaml#/UnprocessableEntity }
+      '422':
+        description: >-
+          `VALIDATION_FAILED`: a filter that the server cannot apply, designated in `fields` — a
+          nature or a state outside its enumeration (`/query/kind`, `/query/status`), a period
+          whose end precedes its start (`/query/to`, `VALUE_OUT_OF_RANGE`, `params.minimum` the
+          start given), a malformed instant (`/query/from` or `/query/to`, `DATE_INVALID`), a sort
+          outside its columns (`/query/sort_by`). No empty list stands in for a refusal (#4468).
+        content:
+          application/problem+json:
+            schema: { $ref: ../components/common.yaml#/Problem }
+            examples:
+              period_inverted: { $ref: ../../../fixtures/api/imports_period_inverted.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
   post:
@@ -526,6 +579,8 @@
               remaining_unknown_subproject: { $ref: ../../../fixtures/api/import_remaining_unknown_subproject.json }
               remaining_completed_task: { $ref: ../../../fixtures/api/import_remaining_completed_task.json }
               apply_refused_permission: { $ref: ../../../fixtures/api/import_apply_refused_permission.json }
+              planning_calendar_gap_refused:
+                $ref: ../../../fixtures/api/import_planning_calendar_gap_refused.json
               actual_costs_task_purged: { $ref: ../../../fixtures/api/import_actual_costs_task_purged.json }
               remaining_amount_rounded: { $ref: ../../../fixtures/api/import_remaining_amount_rounded.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }

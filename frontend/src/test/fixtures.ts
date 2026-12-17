@@ -17,7 +17,8 @@ import { join } from "node:path";
 
 import { API_PREFIX, type ApiClient, type Bearer, createApiClient } from "@/api/client";
 import type { Examples } from "@/api/generated/examples";
-import type { components, paths } from "@/api/generated/schema";
+import type { paths } from "@/api/generated/schema";
+import type { ServedProblem } from "@/api/problem";
 
 // From the directory of this file: under a document, `import.meta.url` is not a file URL.
 const FIXTURES = join(import.meta.dirname, "../../../fixtures/api/");
@@ -53,8 +54,17 @@ export type Route = {
   }[Method];
 }[keyof paths];
 
-/** The error envelope of the contract (WF-ARC-0110). */
-export type Problem = components["schemas"]["Problem"];
+/**
+ * The error envelope of a test (WF-ARC-0110): the one the API serves (`ServedProblem`), whose
+ * `correlation_id` the test need not give — the fake client adds the one of `FAKE_CORRELATION`, as
+ * the service gives one to each of its answers, unless the test gives its own.
+ */
+export type Problem = Omit<ServedProblem, "correlation_id"> & {
+  readonly correlation_id?: string | undefined;
+};
+
+/** The correlation identifier the fake client gives an envelope that has none (WF-OBS-0020). */
+export const FAKE_CORRELATION = "00000000-0000-4000-8000-000000000000";
 
 /** The responses the contract declares for an operation, by status. */
 type Responses<R extends Route> =
@@ -175,7 +185,8 @@ function respond(answer: AnyAnswer): Response {
   }
   if ("problem" in answer) {
     const headers = { "content-type": "application/problem+json" };
-    return Response.json(answer.problem, { status: answer.problem.status, headers });
+    const problem = { correlation_id: FAKE_CORRELATION, ...answer.problem };
+    return Response.json(problem, { status: problem.status, headers });
   }
   if ("body" in answer) {
     const headers = { ...answer.headers, "content-type": answer.type };

@@ -17,6 +17,7 @@ from importlib import import_module
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
+from org_node_rows import insert_org_node
 from planning_support import DAY, node_row
 from project_rows import AT, STAMP
 from sqlalchemy import insert, select
@@ -32,7 +33,7 @@ from waterfall.core.cost_settings.interface import (
 from waterfall.core.cost_settings.tables import CostCategory, CostType
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.planning.tables import Node
-from waterfall.core.resource_settings.tables import Calendar, OrgNode, ResourceRole
+from waterfall.core.resource_settings.tables import Calendar, ResourceRole
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
 
@@ -69,8 +70,11 @@ class LineReference:
     role: UUID
 
 
-def write_reference(connection: Connection) -> LineReference:
-    """Write, around the service, a category of labour and a role of it; give them."""
+def write_reference(connection: Connection, *, ranked: bool = True) -> LineReference:
+    """Write, around the service, a category of labour and a role of it; give them.
+
+    ``ranked=False`` for a database that is at a revision before the rank of the nodes (0074).
+    """
     reference = LineReference(*(uuid4() for _ in range(5)))
     connection.execute(
         insert(CostType).values(
@@ -93,11 +97,7 @@ def write_reference(connection: Connection) -> LineReference:
             **STAMP,
         )
     )
-    connection.execute(
-        insert(OrgNode).values(
-            id=reference.org_node, code="BE", label="Études", is_active=True, **STAMP
-        )
-    )
+    insert_org_node(connection, id=reference.org_node, code="BE", label="Études", ranked=ranked)
     connection.execute(
         insert(Calendar).values(
             id=reference.calendar,

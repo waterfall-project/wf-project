@@ -175,28 +175,66 @@ def kept_avatar(image: bytes) -> Avatar | None:
 
 
 def put_avatar(session: Session, user_id: UUID, avatar: Avatar) -> None:
-    """Give an account its avatar, or replace the one it had."""
+    """Give an account its avatar, or replace the one it had, and advance its version (US-4600).
+
+    The version moves in the statement that writes the image, by the database: two writers never
+    leave the same version for two images, and the counter of the account (``lock_version``) is
+    untouched, the avatar being its holder's alone (WF-ADM-0080).
+    """
     session.execute(
         update(UserAccount)
         .where(UserAccount.id == user_id)
-        .values(avatar=avatar.image, avatar_media_type=avatar.media_type)
+        .values(
+            avatar=avatar.image,
+            avatar_media_type=avatar.media_type,
+            avatar_version=UserAccount.avatar_version + 1,
+        )
     )
 
 
 def withdraw_avatar(session: Session, user_id: UUID) -> None:
-    """Withdraw the avatar of an account, which shows its image by default again."""
+    """Withdraw the avatar of an account, which shows its image by default again.
+
+    Its version advances too, even when it had none: a validator held for the image withdrawn is
+    never that of a later one (US-4600). The anonymisations withdraw it too, and advance it the same
+    way (``states.AVATAR_WITHDRAWN``).
+    """
     session.execute(
         update(UserAccount)
         .where(UserAccount.id == user_id)
-        .values(avatar=None, avatar_media_type=None)
+        .values(avatar=None, avatar_media_type=None, avatar_version=UserAccount.avatar_version + 1)
     )
 
 
-def read_avatar(session: Session, user_id: UUID) -> Avatar | None:
+@dataclass(frozen=True, slots=True)
+class ServedAvatar:
+    """The avatar of an account as it is served: its image, its type and its version (US-4600)."""
+
+    image: bytes
+    media_type: str
+    version: int
+
+
+def read_avatar(session: Session, user_id: UUID) -> ServedAvatar | None:
     """Read the avatar of an account; ``None`` for an account without one, or no account."""
     row = session.execute(
-        select(UserAccount.avatar, UserAccount.avatar_media_type).where(UserAccount.id == user_id)
+        select(UserAccount.avatar, UserAccount.avatar_media_type, UserAccount.avatar_version).where(
+            UserAccount.id == user_id
+        )
     ).first()
     if row is None or row.avatar is None or row.avatar_media_type is None:
         return None
-    return Avatar(row.avatar, row.avatar_media_type)
+    return ServedAvatar(row.avatar, row.avatar_media_type, row.avatar_version)
+
+
+def read_avatar_version(session: Session, user_id: UUID) -> int | None:
+    """Read the version of the avatar of an account, without its image (US-4600).
+
+    ``None`` for an account without an avatar, or no account: the type says whether there is one.
+    """
+    row = session.execute(
+        select(UserAccount.avatar_media_type, UserAccount.avatar_version).where(
+            UserAccount.id == user_id
+        )
+    ).first()
+    return None if row is None or row.avatar_media_type is None else row.avatar_version

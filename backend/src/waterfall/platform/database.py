@@ -152,6 +152,20 @@ def bounded(column: str, longest: int) -> tuple[CheckConstraint, CheckConstraint
     )
 
 
+# The bounds the contract puts on a free text (``maxLength``, US-4470/L2, CTB-05, BRC-08): a
+# description and the notes of a risk, a reason, the item of a document of an actual cost. Written
+# here once, for the tables that keep them, the migration that bounds their columns, and the
+# services that refuse a text beyond them.
+DESCRIPTION_LENGTH = 10_000
+REASON_LENGTH = 1_000
+DOCUMENT_ITEM_LENGTH = 200
+
+
+def at_most(column: str, longest: int) -> CheckConstraint:
+    """Bound a text that may be null or empty to ``longest`` characters: a description, a reason."""
+    return CheckConstraint(f"char_length({column}) <= {longest}", name=f"{column}_length")
+
+
 def counted() -> CheckConstraint:
     """Refuse a negative counter of the writes: a constraint of each table that has one."""
     return CheckConstraint("lock_version >= 0", name="lock_version_not_negative")
