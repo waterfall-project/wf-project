@@ -190,13 +190,14 @@ def test_the_rule_of_the_points_of_a_milestone() -> None:
         "forecast_date": "2026-07-02",
     }
     assert len(completed) == 2
-    # A revision marked on the very day of the completion keeps its point; one after, none.
+    # [US-4690] A revision marked on the day of the completion or after it adds no point, whether
+    # it forecasts the milestone before that day (no `overdue`) or after (#6644, option 3).
     day = datetime(2026, 7, 2, 15, tzinfo=UTC)
-    marked = [(may, june), (day, date(2026, 7, 30)), (aug, june)]
-    same_day = milestone_points(marked, date(2026, 7, 2))
-    kinds = [cast("Entry", each)["kind"] for each in same_day]
-    assert kinds == ["marking", "marking", "completion"]
-    assert cast("Entry", same_day[1])["marked_at"] == "2026-07-02T15:00:00Z"
+    for forecast in (date(2026, 7, 30), date(2026, 6, 1)):
+        same_day = milestone_points([(may, june), (day, forecast), (aug, june)], date(2026, 7, 2))
+        assert [cast("Entry", each)["kind"] for each in same_day] == ["marking", "completion"]
+    midnight = datetime(2026, 7, 2, tzinfo=UTC)
+    assert len(milestone_points([(may, june), (midnight, june)], date(2026, 7, 2))) == 2
     overdue = milestone_points([(may, june), (aug, june), (sep, june)], None)
     assert overdue == [
         {"kind": "marking", "marked_at": "2026-05-01T09:00:00Z", "forecast_date": "2026-06-30"},

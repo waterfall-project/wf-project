@@ -742,8 +742,9 @@ MilestoneTracking:
             type: array
             description: >-
               In the order of the revisions marked from the In progress state that forecast the
-              milestone, up to its completion (WF-IND-0090) — a revision marked on the very day of
-              the completion still gives its point, one marked after that day gives none —: a
+              milestone, up to its completion (WF-IND-0090) — a revision marked on the day of the
+              completion or after it adds no point, the curve never going back and ending at the
+              completion (#6644) —: a
               revision whose forecast date is not before the day of its marking gives a point
               `marking`, at its marking; a revision that forecasts the milestone before its own day
               of marking, the milestone not being completed at that marking, gives a point

@@ -158,34 +158,36 @@ def test_a_milestone_completed_has_no_point_after_its_completion_and_ends_on_the
 
 
 @pytest.mark.requirement("WF-IND-0090-A")
-def test_a_review_marked_the_day_of_the_completion_keeps_its_point_before_the_completion(
+def test_a_review_marked_the_day_of_the_completion_adds_no_point_marking_nor_overdue(
     project: Project,
 ) -> None:
-    # « aucune révision marquée après cette date n’y ajoute de point » (#6644): read to the letter,
-    # a revision marked on the very day of the completion still gives its point `marking`, after
-    # the eve's; the completion, at midnight of that day, ends the curve.
+    # [US-4690] « aucune révision marquée ce jour-là ou après n'y ajoute de point » (#6644,
+    # option 3): the curve never goes back and ends at the completion. A revision marked on that
+    # very day gives neither a `marking`, nor an `overdue` when it forecasts the milestone before
+    # that day; one marked at midnight sharp of the day is no different.
     eve = START
     done = eve + timedelta(days=1)
     review_at(project, eve, JUNE_30, "v1")
     project.clock(done)
     project.progress(STUDIES, "completed", done)
     review_at(project, done, JUNE_30, "v2")
-    review_at(project, done + timedelta(days=1), JUNE_30, "v3")
+    project.date(STUDIES, eve - timedelta(days=30))
+    review_at(project, done, JUNE_30, "v3")
+    review_at(project, done + timedelta(days=1), JUNE_30, "v4")
     found = milestone(project.diagram(done + timedelta(days=3)), STUDIES)
     assert points(found) == [
         (at_nine(eve), "2027-06-30"),
-        (at_nine(done), "2027-06-30"),
         (f"{done.isoformat()}T00:00:00Z", done.isoformat()),
     ]
-    assert kinds(found) == ["marking", "marking", "completion"]
+    assert kinds(found) == ["marking", "completion"]
 
 
 @pytest.mark.requirement("WF-IND-0090-A")
-def test_a_review_marked_at_midnight_sharp_of_the_completion_keeps_its_point(
+def test_a_review_marked_at_midnight_sharp_of_the_completion_adds_no_point(
     project: Project, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # The boundary is the day of the completion, not its midnight: a marking at 00:00:00 of that
-    # very day is not after it, and gives its point as one marked later that day does.
+    # [US-4690] The boundary is the day of the completion, midnight included: a marking at
+    # 00:00:00 of that very day gives no point, as one marked later that day.
     eve = START
     done = eve + timedelta(days=1)
     review_at(project, eve, JUNE_30, "v1")
@@ -199,7 +201,6 @@ def test_a_review_marked_at_midnight_sharp_of_the_completion_keeps_its_point(
     found = milestone(project.diagram(done + timedelta(days=3)), STUDIES)
     assert points(found) == [
         (at_nine(eve), "2027-06-30"),
-        (f"{done.isoformat()}T00:00:00Z", "2027-06-30"),
         (f"{done.isoformat()}T00:00:00Z", done.isoformat()),
     ]
 
