@@ -746,9 +746,10 @@ MilestoneTracking:
               the completion still gives its point, one marked after that day gives none —: a
               revision whose forecast date is not before the day of its marking gives a point
               `marking`, at its marking; a revision that forecasts the milestone before its own day
-              of marking, the milestone not being completed at that marking, gives a point `overdue`, on the diagonal — several
-              revisions in a row that keep that same date give only one, and its x-coordinate never
-              goes back before the previous point —; a later revision that forecasts it again
+              of marking, the milestone not being completed at that marking, gives a point
+              `overdue`, on the diagonal — several revisions in a row that keep that same date give
+              only one, and its x-coordinate never goes back before the previous point —; a later
+              revision that forecasts it again
               after its own marking resumes the curve by a point `marking`, the `overdue` point
               staying where it is. The completion gives the point `completion`, and nothing after.
               No point of the current day. Empty for a milestone that no marked revision forecasts
@@ -1015,9 +1016,9 @@ IndexHistoryPoint:
   description: >-
     The two indices of a revision, a mark on the charts of the indices: at its marking date, as
     the marking stored them (WF-DAT-0040), their zone classified on the current thresholds
-    (WF-REF-0130); on the current day, the last point, `version_name` null and `revision_id` that of the current revision, or
-    of the last marked revision on a project that has none, computed with the actual cost of the
-    day (WF-IND-0010, WF-IND-0130).
+    (WF-REF-0130); on the current day, the last point, `version_name` null and `revision_id` that
+    of the current revision, or of the last marked revision on a project that has none, computed
+    with the actual cost of the day (WF-IND-0010, WF-IND-0130).
   properties:
     at: { $ref: ../common.yaml#/Timestamp }
     revision_id: { $ref: ../common.yaml#/Uuid }

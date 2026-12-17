@@ -399,9 +399,10 @@
       current revision — or, failing it, the last marked revision — gives only the list of the
       milestones, their label and their completion (WF-IND-0090, WF-IND-0010; #6349); a
       milestone no marked revision forecasts yet has no point. Computed for the project alone,
-      without `scope`: it tracks milestones, which a subproject does not have (WF-IND-0020). On a project before the In progress
-      state, only the estimate indicators exist (WF-IND-0010): refused with 409, like the
-      three other reads of project indicators (author's decision of 2026-11-01, #1778).
+      without `scope`: it tracks milestones, which a subproject does not have (WF-IND-0020). On a
+      project before the In progress state, only the estimate indicators exist (WF-IND-0010):
+      refused with 409, like the three other reads of project indicators (author's decision of
+      2026-11-01, #1778).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
     responses:
