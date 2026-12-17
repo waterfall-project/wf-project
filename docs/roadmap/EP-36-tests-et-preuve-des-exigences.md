@@ -1066,7 +1066,7 @@ tout corriger (2026-11-21).
 
 ## US-3440 — Les catalogues et les parcours tenus par deux gardes, et trois commentaires remis au jour
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — gardes des sources du front
 - **opérations** : aucune
 - **issue** : #4609
