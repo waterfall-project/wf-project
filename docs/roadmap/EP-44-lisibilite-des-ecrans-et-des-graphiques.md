@@ -707,7 +707,7 @@ contrat ne porte pas. Le suivi des jalons (US-4690) et l'évolution des indices 
 
 ## US-4690 — Le suivi des jalons ne porte que les points des révisions marquées, et signale le jalon dépassé
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-IND-0090-A`
 - **opérations** : `getMilestoneTracking`
 - **issue** : #6338
