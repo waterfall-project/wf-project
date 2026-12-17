@@ -17,6 +17,7 @@ import {
 import { queryOfCall } from "@/test/queries";
 
 import AuditLogPage, { generateMetadata } from "./page";
+import { text } from "@/test/markup";
 
 type ManagerFixture =
   "audit_events_manager_added" | "audit_events_manager_changed" | "audit_events_manager_removed";
@@ -69,15 +70,6 @@ const NEWEST = { sort_by: "occurred_at", sort_order: "desc" };
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const CAMILLE = "01926f3a-7c00-7000-8000-000000000301";
 const GRID = "Journal d’audit";
-
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&#x27;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /** Render the page in French. */
 function rendered(page: unknown): string {

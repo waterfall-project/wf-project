@@ -22,6 +22,7 @@ import { queryOfCall } from "@/test/queries";
 import LifecyclePage, { generateMetadata as lifecycleMetadata } from "./lifecycle/page";
 import ProjectPage from "./page";
 import SettingsPage, { generateMetadata as settingsMetadata } from "./settings/page";
+import { text } from "@/test/markup";
 
 const server = vi.hoisted((): { answers: FakeAnswers; clients: FakeClient[] } => ({
   answers: {},
@@ -66,14 +67,6 @@ const BANNER = '<section aria-label="Reading context"';
 
 type StateTransition = components["schemas"]["StateTransition"];
 type WorkBreakdown = components["schemas"]["WorkBreakdownReading"];
-
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /** Render in English, as the shell hands its texts to a screen. */
 function html(page: ReactNode): string {

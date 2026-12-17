@@ -11,6 +11,7 @@ import { type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
 
 import GlobalError from "./global-error";
 import NotFound from "./not-found";
+import { text } from "@/test/markup";
 
 const server = vi.hoisted(() => ({ client: undefined as FakeClient | undefined }));
 
@@ -21,14 +22,6 @@ vi.mock("next/navigation", async (original) => ({
   usePathname: () => "/",
   useSearchParams: () => new URLSearchParams("states=active"),
 }));
-
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /** The screen not found, for a request whose session the API reads as it answers `getMe`. */
 async function notFound(me: NonNullable<FakeAnswers["GET /me"]>): Promise<string> {

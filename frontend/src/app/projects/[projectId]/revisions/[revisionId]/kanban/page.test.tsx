@@ -10,6 +10,7 @@ import { CATALOGUES } from "@/i18n/catalogues";
 import { example, type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
 
 import KanbanPage, { generateMetadata } from "./page";
+import { text } from "@/test/markup";
 
 const server = vi.hoisted((): { answers: FakeAnswers; clients: FakeClient[] } => ({
   answers: {},
@@ -40,14 +41,6 @@ const REVISION_READ = "GET /projects/{project_id}/revisions/{revision_id}";
 const STRUCTURES = "GET /projects/{project_id}/revisions/{revision_id}/structures";
 
 const TASKS = example("startable_tasks") as StartableTasks;
-
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /** The markup of the column of the Kanban a page names so. */
 function column(markup: string, name: string): string {

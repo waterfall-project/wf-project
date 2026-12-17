@@ -18,6 +18,7 @@ import {
 } from "@/test/fixtures";
 
 import IndicatorsPage, { generateMetadata } from "./page";
+import { text } from "@/test/markup";
 
 const server = vi.hoisted((): { answers: FakeAnswers; clients: FakeClient[] } => ({
   answers: {},
@@ -82,14 +83,6 @@ const SCREEN = `/projects/${PROJECT}/revisions/${REVISION}/indicators`;
 type Indicators = components["schemas"]["ProjectIndicators"];
 type History = components["schemas"]["IndexHistory"];
 const NOT_FOUND = { problem: { code: "NOT_FOUND", status: 404 } } as const;
-
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /** Render in English, as the shell hands its texts to a screen. */
 function html(page: ReactNode): string {

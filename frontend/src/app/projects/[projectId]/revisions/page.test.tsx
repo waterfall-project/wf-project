@@ -16,6 +16,7 @@ import {
 } from "@/test/fixtures";
 
 import RevisionsPage, { generateMetadata } from "./page";
+import { text } from "@/test/markup";
 
 const server = vi.hoisted((): { answers: FakeAnswers; clients: FakeClient[] } => ({
   answers: {},
@@ -49,15 +50,6 @@ const BANNER = '<section aria-label="Contexte de lecture"';
 const REVISIONS = `/projects/${PROJECT}/revisions`;
 const IMPORT = "01926f3a-7c00-7000-8000-000000000a11";
 const GET_IMPORT = "GET /projects/{project_id}/imports/{import_id}";
-
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&#x27;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /** Render in French, as the shell hands its texts to a screen. */
 function html(page: ReactNode): string {

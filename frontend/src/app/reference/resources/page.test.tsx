@@ -20,6 +20,7 @@ import {
 import { queryOfCall } from "@/test/queries";
 
 import ResourceSettingsPage from "./page";
+import { text } from "@/test/markup";
 
 type ResourceRole = components["schemas"]["ResourceRole"];
 
@@ -114,15 +115,6 @@ function rendered(page: unknown): string {
 /** Render the settings of the resources at the query given, in French. */
 async function resourcesAt(search: PageSearchParams = {}): Promise<string> {
   return rendered(await ResourceSettingsPage({ searchParams: Promise.resolve(search) }));
-}
-
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&#x27;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 /** The headings of the columns a grid of a page sorts: those whose header holds a button. */

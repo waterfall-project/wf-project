@@ -18,6 +18,7 @@ import {
 import { queryOfCall } from "@/test/queries";
 
 import ActualCostsPage, { generateMetadata } from "./page";
+import { text } from "@/test/markup";
 
 const server = vi.hoisted((): { answers: FakeAnswers; clients: FakeClient[] } => ({
   answers: {},
@@ -82,15 +83,6 @@ const NOT_FOUND = { problem: { code: "NOT_FOUND", status: 404 } } as const;
 const BANNER = '<section aria-label="Reading context"';
 const COSTS = "GET /projects/{project_id}/actual-costs";
 const IMPORTS = "GET /projects/{project_id}/cost-imports";
-
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&#x27;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /** Render the screen of the actual costs in English, at the query given. */
 async function costsAt(search: PageSearchParams = {}) {

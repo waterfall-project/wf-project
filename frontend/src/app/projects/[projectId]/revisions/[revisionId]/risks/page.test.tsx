@@ -16,6 +16,8 @@ import { streamUntil } from "@/test/page-stream";
 import { example, type FakeAnswers, type FakeClient, fakeClient, held } from "@/test/fixtures";
 
 import RisksPage, { generateMetadata } from "./page";
+import { text } from "@/test/markup";
+import { plain } from "@/test/page-stream";
 
 const server = vi.hoisted(
   (): {
@@ -161,36 +163,6 @@ const SUBPROJECTS = "GET /projects/{project_id}/subprojects";
 const STRUCTURES = "GET /projects/{project_id}/revisions/{revision_id}/structures";
 const NODES = `${STRUCTURES}/{structure_id}/nodes` as const;
 
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&#x27;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-/**
- * The comments React writes into the markup it streams, and only those: the separator of two texts
- * (`<!-- -->`), the bounds of a Suspense boundary (`<!--$-->`, `<!--$?-->`, `<!--$!-->`,
- * `<!--/$-->`) and of an Activity (`<!--&-->`, `<!--/&-->`). Named one by one and cut out as plain
- * strings, with no pattern: they remove no other text.
- */
-const REACT_MARKERS = [
-  "<!-- -->",
-  "<!--$-->",
-  "<!--$?-->",
-  "<!--$!-->",
-  "<!--/$-->",
-  "<!--&-->",
-  "<!--/&-->",
-];
-
-/** The markup given, the markers of React cut out of it. */
-function withoutReactMarkers(markup: string): string {
-  return REACT_MARKERS.reduce((text, marker) => text.split(marker).join(""), markup);
-}
-
 /** Render the screen of the risks in English, at the query given. */
 async function risksAt(search: PageSearchParams = {}) {
   const page = await RisksPage({
@@ -206,7 +178,7 @@ async function risksAt(search: PageSearchParams = {}) {
     { progressiveChunkSize: Infinity },
   );
   await stream.allReady;
-  return withoutReactMarkers(await new Response(stream).text()).replace(/&#x27;/g, "'");
+  return plain(await new Response(stream).text());
 }
 
 /** The calls the page made to an operation. */

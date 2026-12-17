@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { components } from "@/api/generated/schema";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { example } from "@/test/fixtures";
+import { textOfMarkup } from "@/test/page-stream";
 
 import { PortfolioValueView } from "./portfolio-value";
 import { CostStructureView, WorkloadView } from "./portfolio-views";
@@ -16,14 +17,14 @@ type Schemas = components["schemas"];
 
 /** What a view says in English, its tags left out, one space apart. */
 function text(view: ReactNode): string {
-  return renderToStaticMarkup(
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
-      {view}
-    </NextIntlClientProvider>,
+  return textOfMarkup(
+    renderToStaticMarkup(
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+        {view}
+      </NextIntlClientProvider>,
+    ),
   )
-    .replace(/<[^>]*>/g, " ")
     .replace(/&lt;/g, "<")
-    .replace(/&#x27;/g, "'")
     .replace(/\s+/g, " ");
 }
 

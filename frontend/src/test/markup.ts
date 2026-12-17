@@ -7,13 +7,28 @@
  */
 import { expect } from "vitest";
 
+import { textOfMarkup } from "./page-stream";
+
 /** What a page says, its tags left out: the texts a reader reads, one space apart. */
 export function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&#x27;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
+  return textOfMarkup(markup).replace(/\s+/g, " ").trim();
+}
+
+/**
+ * The accessible names of the elements of a role, in the order the page writes them: a zone is read
+ * by its role and its name, whatever the order of the attributes of its tag.
+ */
+export function namesOfRole(markup: string, role: string): string[] {
+  const names: string[] = [];
+  for (const tag of markup.matchAll(/<[a-z][^>]*>/g)) {
+    const attributes = new Map(
+      [...tag[0].matchAll(/\s([\w:-]+)="([^"]*)"/g)].map((found) => [found[1], found[2]]),
+    );
+    if (attributes.get("role") === role) {
+      names.push(attributes.get("aria-label") ?? "");
+    }
+  }
+  return names;
 }
 
 /** The texts of the rows of a table of a page, by its name. */

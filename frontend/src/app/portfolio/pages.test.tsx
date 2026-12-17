@@ -29,6 +29,7 @@ import PilotHealthPage, { generateMetadata as pilotHealthTitle } from "./pilot-h
 import ProjectsPage, { generateMetadata as projectsTitle } from "./projects/page";
 import RisksPage, { generateMetadata as risksTitle } from "./risks/page";
 import WorkloadPage, { generateMetadata as workloadTitle } from "./workload/page";
+import { text } from "@/test/markup";
 
 const server = vi.hoisted(
   (): {
@@ -120,15 +121,6 @@ const WITNESS = "/projects/01926f3a-7c00-7000-8000-000000000001";
 
 /** A page of the portfolio, as Next renders it with the query of its address. */
 type PortfolioPage = (props: { searchParams: Promise<PageSearchParams> }) => Promise<unknown>;
-
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&#x27;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /** Render a page of the portfolio in English, at the query given. */
 async function render(page: PortfolioPage, search: PageSearchParams = {}) {

@@ -4,7 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { renderToReadableStream } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { streamUntil } from "@/test/page-stream";
+import { plain, streamUntil, textOfMarkup } from "@/test/page-stream";
 import { estimateGrid } from "@/components/grid/estimate";
 import type { EstimateGridProps } from "@/components/grid/estimate-grid";
 import { TaskTracker } from "@/components/tasks/task-tracker";
@@ -82,27 +82,6 @@ function queryOf(end: string): URLSearchParams | undefined {
     ?.query;
 }
 
-/**
- * The comments React writes into the markup it streams, and only those: the separator of two texts
- * (`<!-- -->`), the bounds of a Suspense boundary (`<!--$-->`, `<!--$?-->`, `<!--$!-->`,
- * `<!--/$-->`) and of an Activity (`<!--&-->`, `<!--/&-->`). Named one by one and cut out as plain
- * strings, with no pattern: they remove no other text.
- */
-const REACT_MARKERS = [
-  "<!-- -->",
-  "<!--$-->",
-  "<!--$?-->",
-  "<!--$!-->",
-  "<!--/$-->",
-  "<!--&-->",
-  "<!--/&-->",
-];
-
-/** The markup given, the markers of React cut out of it. */
-function withoutReactMarkers(markup: string): string {
-  return REACT_MARKERS.reduce((text, marker) => text.split(marker).join(""), markup);
-}
-
 /** The markup of the estimate of the witness revision for the session given. */
 async function estimatePage(
   session: "me" | "me_estimator" | "me_manager",
@@ -122,7 +101,7 @@ async function estimatePage(
     { progressiveChunkSize: Infinity },
   );
   await stream.allReady;
-  return withoutReactMarkers(await new Response(stream).text()).replace(/&#x27;/g, "'");
+  return plain(await new Response(stream).text());
 }
 
 /** Read the estimate of the witness revision for the session given; its grid as handed. */
@@ -363,8 +342,7 @@ describe("the shares of the estimate (#626)", () => {
       ...server.answers,
       "GET /projects/{project_id}/estimate-indicators": "estimate_indicators_breakdown",
     };
-    const page = (await estimatePage("me"))
-      .replace(/<[^>]+>/g, " ")
+    const page = textOfMarkup(await estimatePage("me"))
       .replace(/&lt;/g, "<")
       .replace(/\s+/g, " ");
     expect(page).toContain("By work package Computed on Lot 1 €2,080.15 (<0.01%)");

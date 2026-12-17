@@ -9,6 +9,7 @@ import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { leafOf } from "@/navigation/functions";
 import { type FakeAnswers, fakeClient } from "@/test/fixtures";
+import { text } from "@/test/markup";
 
 import EstimatePage from "./estimate/page";
 import PlanningPage from "./planning/page";
@@ -42,23 +43,11 @@ function html(page: ReactNode): string {
   );
 }
 
-/**
- * The text of some markup: its tags removed until none is left, a tag split by another included.
- */
-function textOf(markup: string): string {
-  let text = markup;
-  for (let before = ""; before !== text;) {
-    before = text;
-    text = text.replace(/<[^>]*>/g, "");
-  }
-  return text.trim();
-}
-
 /** The address each link of a page leads to, by the text of the link. */
 function links(markup: string): Record<string, string> {
   return Object.fromEntries(
     [...markup.matchAll(/<a [^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/g)].map((match) => [
-      textOf(match[2] ?? ""),
+      text(match[2] ?? ""),
       (match[1] ?? "").replaceAll("&amp;", "&"),
     ]),
   );
