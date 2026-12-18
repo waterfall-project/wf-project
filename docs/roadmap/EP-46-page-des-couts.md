@@ -160,8 +160,8 @@ Décidé par l'auteur le 2026-12-18, sur ce que la page réunie laissait sans r�
   menu refuserait un fichier dont l'écran montre déjà les chiffres.
 - **Le délai de paiement** : la colonne existe dans tous les modes, masquée par défaut (#6411), et
   rien de plus — ni règle propre en réestimation, ni colonne au format « Reste à engager ». Il sert
-  peu aujourd'hui et reste là pour plus tard. Le cadrage l'entend saisissable comme le reste de la
-  ligne quand on l'affiche, à confirmer.
+  peu aujourd'hui et reste là pour plus tard. Affichée, elle se saisit dans les deux modes, là où
+  la ligne se modifie. Écarté : la lecture seule en exécution.
 - **Les préférences de grille se gardent par mode**, sous les clés des deux grilles actuelles
   (`preferences.grids`) : chacun retrouve ses colonnes et ses largeurs du devis et du reste à
   engager, sans migration, et une colonne nouvelle d'un mode arrive avec son défaut. Écartés : un
@@ -170,7 +170,15 @@ Décidé par l'auteur le 2026-12-18, sur ce que la page réunie laissait sans r�
   l'onglet « Avenants » ou « Risques » : on y juge un avenant avant de le signer. Ils ne lisent
   aujourd'hui que la structure principale (`getProjectWorkload`, `getProjectSpending`, sans
   paramètre de structure) : c'est une modification du contrat et du service, et de l'export de
-  leur détail. Écarté : des vues de « Projet » seul, absentes des onglets de branche.
+  leur détail. Écarté : des vues de « Projet » seul, absentes des onglets de branche. Sur le devis
+  propre d'un risque à actualiser, qui ne porte plus le projet entier, les deux vues sont
+  présentées indisponibles avec cette condition. Écarté : le recomposer à chaque lecture.
+- **La page s'appelle « Chiffrage »** : le mot vaut avant comme pendant l'exécution, et « Coûts »
+  désigne déjà les coûts réels. Écartés : « Devis », nom d'un mode et d'un format ; « Coûts » ;
+  « Budget », qui est le montant budgété de la référence.
+- **Les indicateurs en tête suivent le mode** : ceux du devis en mode devis, onglets « Avenants »
+  et « Risques » compris ; ceux du reste à engager en mode reste à engager. Écartés : les deux
+  ensemble en exécution ; ceux du devis dans un volet replié.
 - **Les adresses des deux pages actuelles mènent à la page réunie**, dans le même contexte :
   retenu par défaut au cadrage, sans question posée, pour les favoris et les liens déjà envoyés.
 
