@@ -205,8 +205,9 @@ def test_a_revision_that_bears_a_base_lists_its_commands_and_its_indicators_as_w
     api: ContractClient, project: Costed
 ) -> None:
     # « une révision qui porte une base liste generate_skeleton et ses autres commandes comme sans
-    # elle, et ses indicateurs sont les mêmes » : the base deleted around the service, the
-    # differential left, nothing the revision says changes.
+    # elle, et ses indicateurs sont les mêmes » : the nodes of the base deleted around the service,
+    # the differential left, nothing the revision says changes; the row of the base stays, which a
+    # differential always names (EP-45).
     risks = Risks(api, project)
     structure_id = opened_amendment(api, project)
     on(project.tree, structure_id).made("Essais")
@@ -220,11 +221,6 @@ def test_a_revision_that_bears_a_base_lists_its_commands_and_its_indicators_as_w
     assert base is not None
     with project.stage.owner.begin() as connection:
         connection.execute(delete(Node).where(Node.structure_id == base.id))
-        # The differential names its base (EP-45): it names none, then the base goes.
-        connection.execute(
-            update(CostStructure).where(CostStructure.base_id == base.id).values(base_id=None)
-        )
-        connection.execute(delete(CostStructure).where(CostStructure.id == base.id))
     assert said() == with_base
     skeleton = revision_commands(api, project)["generate_skeleton"]
     assert skeleton == (False, ["main_structure_without_tasks"])

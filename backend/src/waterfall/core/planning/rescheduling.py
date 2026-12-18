@@ -201,9 +201,11 @@ def _visible(
     """Name a task of a base by the task of a branch of it of the same lineage (#4213).
 
     ``structure`` is the project and the structure replayed: another than a base names its own
-    task. No operation serves the base (US-3050), whose nodes no one reads: the task of the first
-    branch that names the base, by their identifiers, is named by its node and its label as the
-    branch has it (EP-45), and a task the branch no longer holds by its label alone, its node null.
+    task. No operation serves the base (US-3050), whose nodes no one reads, and several branches may
+    share it (EP-45): the task is looked for in each branch that names the base, in the order of
+    their identifiers, and the first that holds it names it by its node and its label as the branch
+    has it — a task the user can open —; a task no branch holds any more by its label alone, its
+    node null.
     """
     project_id, structure_id = structure
     branches = base_branches(session, project_id, structure_id)
@@ -214,10 +216,12 @@ def _visible(
         .join(Task, (Task.project_id == Node.project_id) & (Task.node_id == Node.id))
         .where(
             Node.project_id == project_id,
-            Node.structure_id == branches[0],
+            Node.structure_id.in_(branches),
             Node.lineage_id == lineage_id,
             Node.kind == TASK,
         )
+        .order_by(Node.structure_id)
+        .limit(1)
     ).first()
     return Named(None, named.label) if found is None else Named(found.id, found.label)
 

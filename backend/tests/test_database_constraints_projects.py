@@ -321,7 +321,7 @@ REFUSALS: list[Refusal] = [
     (CostStructure, {"kind": "risk", "main_lock_version": 1}, "ck_cost_structure_risk_of_its_kind"),
     (
         CostStructure,
-        {"kind": "amendment", "main_lock_version": 1, "risk_id": uuid4()},
+        {"kind": "amendment", "main_lock_version": 1, "risk_id": uuid4(), "is_merged": True},
         "ck_cost_structure_risk_of_its_kind",
     ),
     (
@@ -343,7 +343,17 @@ REFUSALS: list[Refusal] = [
         {"kind": "amendment", "main_lock_version": 1, "base_id": uuid4()},
         "fk_cost_structure_project_id_cost_structure",
     ),
-    (CostStructure, {"kind": "amendment"}, "ck_cost_structure_main_counter_of_its_kind"),
+    (
+        CostStructure,
+        {"kind": "amendment", "is_merged": True},
+        "ck_cost_structure_main_counter_of_its_kind",
+    ),
+    # A differential not merged names its base (EP-45, US-4880/L2).
+    (
+        CostStructure,
+        {"kind": "amendment", "main_lock_version": 1},
+        "ck_cost_structure_amendment_names_its_base",
+    ),
     (CostStructure, {"kind": "base"}, "ck_cost_structure_main_counter_of_its_kind"),
     (CostStructure, {"main_lock_version": 1}, "ck_cost_structure_main_counter_of_its_kind"),
     # The own estimate of a risk keeps it too, and names the marked revision it is pruned against,
@@ -384,7 +394,7 @@ REFUSALS: list[Refusal] = [
     ),
     (
         CostStructure,
-        {"kind": "amendment", "main_lock_version": -1},
+        {"kind": "amendment", "main_lock_version": -1, "is_merged": True},
         "ck_cost_structure_main_counter_not_negative",
     ),
     *bounds(CostStructure, "label", 300),
@@ -394,6 +404,8 @@ REFUSALS: list[Refusal] = [
 # estimate of a risk tried twice in a revision.
 MAIN = "uq_cost_structure_main"
 RISK = "uq_cost_structure_risk"
+# A second base of a state of the main structure, in a revision (EP-45).
+BASE_COUNTER = "uq_cost_structure_base_counter"
 # A second base of a differential (US-3050); the revision an own estimate pruned names, of another
 # project (EP-30).
 PRUNED = "fk_cost_structure_pruned_revision_id_revision"
@@ -495,6 +507,30 @@ def test_the_database_refuses_a_second_own_estimate_of_a_risk_in_a_revision(
 
 
 @pytest.mark.requirement("WF-DAT-0090-A")
+def test_the_database_refuses_a_second_base_of_one_state_in_a_revision(
+    database: Database, parents: Parents
+) -> None:
+    # One base by counter of the main structure and by revision (EP-45, US-4880/L2): a second one
+    # of the same counter is refused by the index of the partition, whose parent is the index of
+    # the table; another counter has its own, and a base of no counter the main structure bears (0)
+    # is never shared, as many as there are.
+    with database.engine.begin() as connection:
+        for counter in (1, 2, 0, 0):
+            connection.execute(row(CostStructure, parents, kind="base", main_lock_version=counter))
+    second = row(CostStructure, parents, kind="base", main_lock_version=1)
+    refused = refusal(database.engine, second)
+    with database.engine.connect() as connection:
+        parent = connection.execute(
+            text(
+                "SELECT inhparent::regclass::text FROM pg_inherits "
+                "WHERE inhrelid = to_regclass(:index)"
+            ),
+            {"index": refused},
+        ).scalar_one()
+    assert parent == BASE_COUNTER
+
+
+@pytest.mark.requirement("WF-DAT-0090-A")
 def test_the_database_refuses_an_own_estimate_pruned_against_a_revision_of_another_project(
     database: Database, parents: Parents
 ) -> None:
@@ -556,7 +592,7 @@ def test_every_named_constraint_of_the_projects_and_revisions_has_its_refusal_tr
         for constraint in table.constraints
         if constraint.name is not None and not str(constraint.name).startswith("pk_")
     } | {str(index.name) for table in tables for index in table.indexes if index.unique}
-    tried = {MAIN, RISK, PRUNED} | {
+    tried = {MAIN, RISK, BASE_COUNTER, PRUNED} | {
         constraint for _, _, constraint in (*REFUSALS, *audit_refusals())
     }
     named_by_a_key = {

@@ -20,6 +20,9 @@ structure by the lineage, the engine replayed once. Its parts of ``register_comp
   held at theirs, a task it adds after what preceded it there —, then the base and the structure
   replayed once, every line priced again on the dates of its task, in the current revision.
 
+The base is that of the counter the own estimate retains if another branch made it, which the parts
+neither copy into nor replay (EP-45).
+
 What the parts keep for those after them is under ``SHARED`` (``_Laid``).
 """
 
@@ -105,9 +108,12 @@ def _laid(composing: OwnEstimateComposing) -> _Laid:
 
 
 def _copy(composing: OwnEstimateComposing) -> None:
-    """Copy the main structure of the marked revision named into the base and the structure."""
+    """Copy the main structure of the marked revision named into the base and the structure.
+
+    Into the base when it is born with the recomposition: another branch's is left as it is (EP-45).
+    """
     named, main_id = composing.source
-    for target in (composing.base_id, composing.structure_id):
+    for target in _born(composing, composing.base_id, composing.structure_id):
         copy = RevisionCopy(
             composing.session,
             composing.project_id,
@@ -118,6 +124,11 @@ def _copy(composing: OwnEstimateComposing) -> None:
             {main_id: target},
         )
         copy_structure_nodes(copy)
+
+
+def _born(composing: OwnEstimateComposing, *structures: UUID) -> list[UUID]:
+    """Give the structures a recomposition writes: all but the base another branch holds (EP-45)."""
+    return [each for each in structures if composing.base_born or each != composing.base_id]
 
 
 def compose_tasks(composing: OwnEstimateComposing) -> None:
@@ -291,7 +302,7 @@ def compose_end(composing: OwnEstimateComposing) -> None:
     laid = _laid(composing)
     rows = _rows(session, project_id, composing.structure_id)
     _ranked(session, project_id, _places(laid, rows))
-    for structure_id in (composing.base_id, composing.structure_id):
+    for structure_id in _born(composing, composing.base_id, composing.structure_id):
         tasks = session.scalars(
             select(Node.id).where(
                 Node.project_id == project_id,

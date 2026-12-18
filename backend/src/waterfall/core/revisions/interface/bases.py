@@ -174,20 +174,21 @@ def keep_differential_states(copy: RevisionCopy) -> None:
     to date in the revision marked bears the counter of the main structure of the copy, and is up
     to date in it; one out of date keeps ``NEVER_BORNE``, which the main structure never bears
     (``FIRST_VERSION`` and after), and stays out of date until its update (WF-REV-0100, US-3050).
-    The own estimate of a risk keeps its state alike (EP-30, "Les états d'un devis propre"), and the
-    base of one up to date, the state of the main structure of the copy, its counter (EP-45).
+    The own estimate of a risk keeps its state alike (EP-30, "Les états d'un devis propre"). The
+    base of the state of the main structure of the source — the one its up-to-date branches name,
+    taken up once — is the state of the main structure of the copy, and bears its counter; another
+    keeps ``NEVER_BORNE``, a state no birth finds (EP-45).
     """
     source_counter = main_counter(copy.session, copy.project_id, copy.source)
-    up_to_date = copy.session.execute(
-        select(CostStructure.id, CostStructure.base_id).where(
+    held = copy.session.scalars(
+        select(CostStructure.id).where(
             CostStructure.project_id == copy.project_id,
             CostStructure.revision_id == copy.source,
-            CostStructure.kind.in_((AMENDMENT, RISK)),
+            CostStructure.kind.in_((AMENDMENT, RISK, BASE)),
             CostStructure.is_merged.is_(False),
             CostStructure.main_lock_version == source_counter,
         )
     ).all()
-    held = [each for row in up_to_date for each in row if each is not None]
     copies = [copy.identifiers[each] for each in held if each in copy.identifiers]
     if not copies:
         return
