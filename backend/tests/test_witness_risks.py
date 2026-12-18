@@ -344,8 +344,10 @@ def test_the_structures_of_the_101_and_of_the_102_read_are_the_examples(
         assert body.keys() == expected.keys()
         # Their counters and the state of the own estimates too (US-3150/L1), and the instant
         # since which a structure is out of date (US-4230).
+        # But for the amount of the amendment 2, which the service renders null until US-4940
+        # computes it (#6459).
         for identifier, item in body.items():
-            assert item == expected[identifier], identifier
+            assert item == without(expected[identifier], {"amount"}) | {"amount": None}, identifier
 
 
 @pytest.mark.story("US-4880")
@@ -381,7 +383,9 @@ def test_the_reports_of_the_merge_and_of_the_occurrence_read_are_the_examples(
     # reads them today: the differences in the order of the service, the counters.
     read = managing(api, witness, realm)
     merge = read(f"{BASE}/revisions/{REVISION_102}/structures/{AMENDMENT_2}/merge")
-    expected = example("structure_merge_report")
+    # The amount of the amendment 2, which the service renders null until US-4940 computes it
+    # (#6459).
+    expected = example("structure_merge_report") | {"amount": None}
     # The amendment 2 holds the nodes the occurrence of 752 merged under the lineages the main
     # structure holds them, which it does not designate (US-3150/L1).
     assert merge == expected
@@ -407,6 +411,9 @@ OWN_ESTIMATE_APART = {
     "/items[]/estimate_line/previous_reestimated_amount",
     "/items[]/estimate_line/previous_unit_disbursement",
     "/totals/budgeted_amount",
+    # The values of its base and `other`, which the read of a branch renders with US-4920 (#6457).
+    "/items[]/base",
+    "/items[]/changes[len]",
 }
 
 
@@ -456,7 +463,8 @@ def _lineage(number: int) -> str:
 # - to decide: the inscriptions of a task to a timeline, by its lineage, which the service reads
 #   on an own estimate as on any differential, and the example does not (#5785: the contract does
 #   not say a task of a differential reads none).
-# The read of a differential no longer says ``other`` (``NodeChange``; #5761), and the fake back
+# The service reads a differential without ``other`` (``NodeChange``; #5761) until US-4920 (#6457,
+# set apart in OWN_ESTIMATE_APART), and the fake back
 # places the task the own estimate adds after those the updates carried there from the main
 # structure, the reception and the delay of 752 merged by its occurrence, as the update does
 # (#5761): their changes, their places and their rows are compared. The commissioning, which the
