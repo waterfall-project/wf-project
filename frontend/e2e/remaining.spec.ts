@@ -134,15 +134,11 @@ test("reads the remaining to commit of a revision: its indicators, its grid, the
   );
 
   // The indicators in cards, dated, each figure as the server gives it, the coverage of the risks
-  // in a card of its own. The service answers 200 € under the example of 3 June 2026 (#6645), to
-  // return to with #6645. Its amount is computed the day of the run, so that the path asks for a
-  // positive one, never its value: it fails on a remaining at 0,00 €.
+  // in a card of its own. The service and the example of 3 June 2026 say the same remaining to
+  // commit (#6645, #6652): the lines of the risk that occurred, whose tasks are completed, count
+  // for nothing on both sides (WF-RAE-0010).
   const indicators = page.getByRole("region", { name: "Indicateurs du reste à engager" });
-  await expect(indicators).toContainText(
-    inService
-      ? /Reste à engager\s*(?:\d\s?)*[1-9](?:\s?\d)*,\d\d\s€/
-      : /Reste à engager\s*69\s226\s836,25\s€/,
-  );
+  await expect(indicators).toContainText(/Reste à engager\s*69\s226\s636,25\s€/);
   await expect(indicators).toContainText("Calculé le");
   await expect(page.getByRole("region", { name: "Couverture des risques" })).toHaveText(
     /Réserve pour risques\s*850\s060,00\s€\s*Provisions restantes\s*500\s000,00\s€\s*Coût des risques survenus\s*200,00\s€\s*réestimé\s*Réestimé des risques survenus \(information\)\s*200,00\s€\s*Écart de couverture\s*349\s860,00\s€/,
@@ -381,7 +377,7 @@ test("reads the cards of the remaining to commit as the service answers, the rem
   await openHydrated(page, `${revision}/remaining${query}`);
   const indicators = page.getByRole("region", { name: "Indicateurs du reste à engager" });
   await expect(indicators).toContainText(
-    inService ? /Reste à engager\s*0,00\s€/ : /Reste à engager\s*69\s226\s836,25\s€/,
+    inService ? /Reste à engager\s*0,00\s€/ : /Reste à engager\s*69\s226\s636,25\s€/,
     { timeout: WORKING },
   );
   await expect(indicators).toContainText("Calculé le");
