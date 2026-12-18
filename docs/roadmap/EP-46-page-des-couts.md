@@ -33,13 +33,21 @@ spécification, par l'auteur, le précède ou l'accompagne.
   de saisie d'une même page ;
 - la colonne du délai de paiement masquée par défaut (#6411) ;
 - ce que deviennent le menu, le plan de charge, la projection de dépenses et le Kanban autour de
-  cette page.
+  cette page ;
+- les imports et les exports Excel de la page, que #6412 laissait à trancher (décisions de l'auteur
+  du 2026-12-18, ci-dessous) : un menu des deux formats pour la structure lue, et la structure
+  visée envoyée à l'import, pour le devis d'un avenant ou d'un risque comme pour le planning
+  MS Project d'un avenant.
 
 ## Ce qui n'en fait pas partie
 
 - la création d'un avenant depuis son onglet, son montant et son devis exporté (parcours 4 de
   #6412) — EP-45 (US-4940, US-4950, US-4960), sur la grille de devis actuelle ;
-- l'affichage des différences d'une branche — EP-45.
+- l'affichage des différences d'une branche — EP-45 ;
+- le devis filtré d'un avenant, son export et sa réimportation sans rien retirer, au service —
+  EP-45 (US-4950, amendée le 2026-12-18, #6766) ; cet EPIC n'en fait que l'écran ;
+- un format unique « Coûts » à l'annexe B, et une version 2 du format « Reste à engager » qui lirait
+  le rôle — écartés par l'auteur le 2026-12-18.
 
 ## Exigences réalisées
 
@@ -80,6 +88,32 @@ reprendre au cadrage, après la fusion d'EP-38 dans `main`, qui apporte le panne
   l'en-tête de sa grille sort de la partie visible de l'`aside` (`actual-costs/page.tsx`) ; le
   contenu reste atteignable en faisant défiler. La page unique des coûts décide de la place du
   journal et de ses filtres (repliés, ou hauteur bornée).
+
+Décidé par l'auteur le 2026-12-18, sur les imports et les exports Excel que #6412 laissait « à
+trancher à la rédaction » ; le cadrage en tire les US, et la conception reprend chaque décision avec
+son option écartée :
+
+- **Les deux formats restent** — « Devis » et « Reste à engager », annexe B inchangée. La page
+  offre un menu des deux, chacun pour la structure lue, l'indisponible présenté avec la condition
+  qui lui manque (WF-IHM-0090) : sur « Projet » En cours, l'import « Devis » se dit refusé, et le
+  chiffreur du parcours 7 de #6412 lit pourquoi il travaille dans « Avenants » et « Risques ».
+  Écartés : un seul format déduit de la phase et de l'onglet (l'utilisateur ne sait pas ce qu'il
+  obtient, et perd l'export « Devis » d'un projet En cours) ; un format « Coûts » unique (deux
+  règles d'absence et deux découpages d'onglets à réconcilier, l'annexe B à réécrire).
+- **L'import désigne la structure lue.** L'écran des échanges n'envoie aujourd'hui que la nature du
+  fichier (`ImportAsked`, `api/actions/exchanges.ts`, sur `main` comme sur `epic/EP-45`), alors que
+  le contrat admet la structure (WF-INTF-0090) : le devis d'un avenant ou d'un risque ne s'importe
+  pas par l'écran, et sur un projet En cours l'import « Devis » vise la structure principale, qui
+  le refuse. Cet EPIC le câble, pour le devis et pour le planning MS Project d'un avenant, bien que
+  le Gantt ne soit pas la page des coûts : le câblage est le même. À établir au cadrage : l'offre
+  d'un import est portée par le projet (`ProjectCommand.import_*`), non par la structure ; dire
+  « disponible sur cet avenant » demande sans doute une modification du contrat.
+- **Le devis d'un avenant se réimporte filtré** — présent : mis à jour ou créé ; absent :
+  inchangé ; un retrait se fait à l'écran. Le service est d'EP-45 (US-4950, #6447), la
+  spécification de #6766 ; cet EPIC offre l'import à l'onglet « Avenants ».
+- **Le rôle ne se change pas par le fichier « Reste à engager »**, qui garde sa version 1 : le rôle
+  modifiable en réestimation est un geste de l'écran. Écarté : une version 2 qui lirait le rôle —
+  le fichier part chez des responsables de lots qui n'ont pas à le changer.
 
 ## Conception
 
