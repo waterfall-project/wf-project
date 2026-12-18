@@ -33,6 +33,7 @@ from structlog.contextvars import get_contextvars
 
 from waterfall.platform.database import Base, UtcDateTime, once_committed, utc_now
 from waterfall.platform.identifiers import new_id
+from waterfall.platform.locks import RESTORE_LOCK
 from waterfall.platform.logs import get_logger
 from waterfall.platform.restoration import keep, keep_more, overwrite, write_back
 
@@ -392,7 +393,11 @@ def uploads_restoring(session: Session) -> frozenset[UUID]:
 
     Such a deposit is kept until the end of its task, even beyond its day (``startRestore``,
     WF-DAT-0120): the purge spares it, and the pass that follows the end of the task deletes it.
+    The restorations are read under ``RESTORE_LOCK`` taken shared, to the end of the transaction:
+    ``startRestore``, which reads the deposit and deposits its task under that lock exclusive, is
+    either before the purge, which then sees the task, or after, and finds the deposit deleted.
     """
+    session.execute(select(func.pg_advisory_xact_lock_shared(RESTORE_LOCK)))
     named = BackgroundTask.payload[UPLOAD].astext
     rows = session.scalars(
         select(named)

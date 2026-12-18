@@ -95,6 +95,9 @@ def post_restore(
     else:
         verification = None
         upload_id = asked.external_backup_upload_id.root
+        # Held before the deposit is read: the purge, which reads the restorations under this lock
+        # shared, deletes an expired deposit before it, or sees the task after (#4471).
+        session.execute(select(func.pg_advisory_xact_lock(RESTORE_LOCK)))
         upload = completed_upload(session, upload_id, utc_now())
         if upload is None:
             raise NotFoundError(NOT_FOUND)

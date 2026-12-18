@@ -119,9 +119,12 @@ class RestoreTask:
                 raise NotFoundError(NOT_FOUND) from None
             try:
                 dumps = extracted(archive, folder, confirmed_taken_at(task.payload))
-            except UnverifiedArchiveError:
+            except UnverifiedArchiveError as error:
+                # The contract says ``backup_verified`` for each of the causes: the operator reads
+                # which one in the journal, and in the cause chained.
+                logger.warning("restore.archive_unverified", reason=str(error))
                 unverified = {"missing_condition": VERIFIED}
-                raise ConflictError(STATE_FORBIDS_OPERATION, unverified) from None
+                raise ConflictError(STATE_FORBIDS_OPERATION, unverified) from error
             owner = create_database_engine(self.databases["waterfall"])
             try:
                 taken_up = self.taken_up(task)

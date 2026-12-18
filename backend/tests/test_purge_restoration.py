@@ -15,10 +15,12 @@ from uuid import UUID, uuid4
 
 import pytest
 from access_rows import account
-from sqlalchemy import insert, select, update
+from sqlalchemy import func, insert, select, text, update
+from sqlalchemy.exc import DBAPIError
 
 from waterfall.core.exchanges.interface import purge, remove_purged, stored_before
 from waterfall.platform.database import utc_now
+from waterfall.platform.locks import RESTORE_LOCK
 from waterfall.platform.tasks import BackgroundTask, uploads_restoring
 from waterfall.platform.uploads import (
     LIFETIME,
@@ -166,3 +168,19 @@ def test_the_tasks_name_the_deposits_of_the_restorations_queued_or_running_alone
     restoration(database, imported, "queued", "import_analysis")
     with database.transaction() as session:
         assert uploads_restoring(session) == frozenset({queued, running})
+
+
+def test_the_purge_reads_the_restorations_after_the_one_that_is_depositing_its_own(
+    database: Database,
+) -> None:
+    # Proper to US-5020 (#4471): ``startRestore`` reads the deposit and deposits its task under
+    # ``RESTORE_LOCK`` exclusive; the purge reads the restorations under it shared, so that it
+    # waits for a request in course, then sees its task — or the request finds the deposit gone.
+    with database.transaction() as requesting:
+        requesting.execute(select(func.pg_advisory_xact_lock(RESTORE_LOCK)))
+        with database.transaction() as purging:
+            purging.execute(text("SET LOCAL lock_timeout = '300ms'"))
+            with pytest.raises(DBAPIError, match="lock timeout"):
+                uploads_restoring(purging)
+    with database.transaction() as purging:
+        assert uploads_restoring(purging) == frozenset()
