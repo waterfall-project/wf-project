@@ -108,6 +108,22 @@ def test_the_colours_of_a_task_tree_are_kept_by_project_and_by_lineage() -> None
     assert all(re.fullmatch(r"#[0-9a-f]{6}", each) for each in kept["colors"].values())
 
 
+def test_the_account_example_carries_the_colours_of_a_task_tree() -> None:
+    # C1 (#6348, #6714): `getMe` cites `me_task_tree_colors`, the account of the example `me`
+    # whose only difference is the task trees, those of the example of the update.
+    assert "me_task_tree_colors" in _cited(_operation("me.yaml", "/me"), "200")
+    account = _example("me_task_tree_colors")
+    ordinary = _example("me")
+    kept = _example("preferences_task_tree_colors")["task_trees"]
+    assert account["display_preferences"]["task_trees"] == kept
+    without = dict(account["display_preferences"])
+    del without["task_trees"]
+    assert without == ordinary["display_preferences"]
+    assert {key: value for key, value in account.items() if key != "display_preferences"} == {
+        key: value for key, value in ordinary.items() if key != "display_preferences"
+    }
+
+
 def test_each_point_of_a_milestone_says_its_kind_and_none_is_of_the_day() -> None:
     # C2 (#6349): `kind` required among three; no point of the current day, on any example.
     point = _component("schemas/indicators.yaml", "MilestoneTracking")["properties"]["milestones"]
