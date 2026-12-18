@@ -183,7 +183,7 @@ describe("the screen of the task tree", () => {
   });
 });
 
-/** The session the fake back answers `GET /me` with: the example of the contract that holds colours. */
+/** The session the fake back answers `GET /me` with: the example of the contract with colours. */
 function keepColours(): void {
   server.answers = { ...server.answers, "GET /me": "me_task_tree_colors" };
 }
