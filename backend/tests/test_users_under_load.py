@@ -12,11 +12,13 @@ administrators who change each the account of the other queue on the same lock, 
 refusal of the rule, never a deadlock answered 500 (#930).
 """
 
+import ast
 import inspect
 import threading
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from types import CodeType, FunctionType, ModuleType
 from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID, uuid4
@@ -34,6 +36,7 @@ from support import ContractClient, Watching, bearer, nowhere, wait_for_a_lock
 from task_handlers import deposit
 from test_users_provider_reading import ADMINISTRATORS_WAITED_FOR, held
 
+import waterfall
 from waterfall.api import authentication
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services, bounded_transaction
@@ -405,7 +408,38 @@ def test_every_route_of_the_api_that_takes_the_lock_of_the_rule_is_bounded_and_t
     }
     every = {"lock_administrators", "bounded_transaction"}
     assert locking == dict.fromkeys(BOUNDED_ROUTES, every)
-    assert ApiSettings.model_fields["database_lock_timeout"].default == ADMINISTRATION_WAIT.seconds
+    assert ApiSettings.model_fields["database_lock_timeout"].default == (
+        ADMINISTRATION_WAIT.total_seconds()
+    )
+
+
+# The modules of Waterfall that call ``lock_administrators`` directly, by a name they import: the
+# inventory above follows a route through those, and no further.
+LOCKING_MODULES = {
+    "waterfall/api/users.py",
+    "waterfall/core/access_roles/administrators.py",
+    "waterfall/restore/anonymization.py",
+    "waterfall/worker/identity_sync.py",
+}
+
+
+@pytest.mark.story("US-5080")
+def test_the_lock_of_the_rule_is_called_only_where_the_inventory_of_the_routes_follows_it() -> None:
+    # The inventory reads the names a function's code holds, not a call made through an object: a
+    # route that took the lock by a method of a service would escape it. So the lock is called
+    # by its name, in the modules known, and by no attribute.
+    source = Path(waterfall.__file__).parent
+    callers: set[str] = set()
+    for path in source.rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.Call):
+                continue
+            called = node.func
+            if isinstance(called, ast.Attribute) and called.attr == "lock_administrators":
+                pytest.fail(f"{path}: lock_administrators called by an attribute")
+            if isinstance(called, ast.Name) and called.id == "lock_administrators":
+                callers.add(path.relative_to(source.parent).as_posix())
+    assert callers == LOCKING_MODULES
 
 
 @pytest.mark.story("US-3020")
