@@ -188,7 +188,7 @@ test("the tabs of what the grid reads hold one stop of the tabulation, go by the
   await openHydrated(page, `${IN_REVISION}/planning`);
   const project = structureTab(page, "Projet");
   await expect(structureTab(page, "Avenants")).toHaveAccessibleName("Avenants 1, 1 avenant");
-  await expect(structureTab(page, "Risques")).toHaveAccessibleName("Risques 3, 3 devis de risque");
+  await expect(structureTab(page, "Risques")).toHaveAccessibleName("Risques 3, 3 chiffrages de risques");
   // The tabulation reaches the tab read, and leaves the row at the next press.
   await revisionButton(page).focus();
   await page.keyboard.press("Tab");
