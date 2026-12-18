@@ -8,7 +8,7 @@ scope left at once by a write; then left for good by a line re-estimated, a line
 revision abandoned; the same answers after the base of the test is emptied (``FLUSHDB``); a Redis
 that answers nowhere, which neither a reading nor an entry notices. The key read at each reading
 changes with every write the indicators of the day depend on, and with the day; a marked revision is
-never read in the cache. The project is the one of ``test_indicators_marked_read``.
+never read in the cache. The project is defined here, with an actual cost of 500.
 """
 
 import inspect

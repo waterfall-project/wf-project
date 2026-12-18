@@ -13,68 +13,51 @@ a line added, a line updated — leaves as it was. The readings of a marked revi
 US-1670/L2's: the documents are read here as the module keeps them (``stored_document``).
 """
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
+import day_indicators_support
+import indicators_support
 import pytest
-from actual_costs_import_support import declare, extraction, line, opening
+from actual_costs_import_support import line
 from costs_support import load_import
 from curves_support import COST_CURVE, EARNED_VALUE_CURVES, curve, curve_answer, series
 from day_indicators_support import (
-    Planned,
-    completed,
     dated,
     indicators,
-    priced,
-    subproject,
 )
-from fastapi.testclient import TestClient
-from imports_trial import apply, import_worker, read, run
-from indicators_support import clock_setter
+from indicators_support import (
+    ELEMENT,
+    ONE_DAY,
+    document,
+    imported,
+    kept,
+    marked_at,
+    marked_now,
+    zulu,
+)
 from jsonschema_path import SchemaPath
 from nodes_support import opened, refusal
 from openapi_core.validation.schemas import oas31_schema_validators_factory
 from planning_support import DAY
-from projects_support import Scene
-from projects_support import scene as make_scene
 from sqlalchemy import select, update
-from sqlalchemy.orm import Session
 from support import CONTRACT, ContractClient, walk
 
-from waterfall.api.app import create_app
-from waterfall.api.authentication import Services
 from waterfall.core.costs.interface import PROJECT, UNASSIGNED
 from waterfall.core.costs.tables import CostLine
-from waterfall.core.indicators.interface import PORTFOLIO_KINDS, stored_document
-from waterfall.core.indicators.tables import RevisionIndicator
 from waterfall.core.projects.interface import current_day
-from waterfall.core.revisions.interface import mark_revision
 from waterfall.core.revisions.tables import Revision
-from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
 from waterfall.platform.installation import TIME_ZONE
-from waterfall.platform.keycloak_admin import KeycloakAdmin
-from waterfall.platform.logs import logging_context
 
 if TYPE_CHECKING:
     from day_indicators_support import Priced
     from indicators_support import Clock
-    from openapi_core import OpenAPI
-    from realm import TestRealm
-    from sqlalchemy import Engine
+    from projects_support import Scene
 
-    from waterfall.platform.database import Database
-    from waterfall.platform.keycloak import Keycloak
-    from waterfall.platform.queue import TaskQueue
-    from waterfall.platform.settings import ServiceSettings
-    from waterfall.platform.storage import Bucket
     from waterfall.worker.runner import Worker
 
-ONE_DAY = timedelta(days=1)
-# The code the project receives when it moves In progress (``remaining_support.in_progress``): an
-# element of an extraction that names it alone imputes its line to no subproject.
-ELEMENT = "PRJ-1580"
 # The schemas of the indicators in the contract.
 INDICATORS = SchemaPath.from_file_path(
     str(CONTRACT.parent / "components" / "schemas" / "indicators.yaml")
@@ -90,115 +73,15 @@ MODELS = {
 CURVES = ("cost_curve", "cost_curve_payment_delays", "earned_value_curves")
 FORBIDDEN: tuple[int, str, dict[str, Any]] = (409, "STATE_FORBIDS_OPERATION", {})
 
-
-@pytest.fixture
-def import_services(
-    database: Database,
-    keycloak: Keycloak,
-    realm_settings: ServiceSettings,
-    queue: TaskQueue,
-    backups_bucket: Bucket,
-) -> Services:
-    """Give the services of the API on the database, the queue and the bucket of the test."""
-    administration = KeycloakAdmin(keycloak, realm_settings)
-    return Services(database, keycloak, administration, queue, backups_bucket)
-
-
-@pytest.fixture
-def api(contract: OpenAPI, import_services: Services) -> ContractClient:
-    """Give a client of the service that deposits in the queue and the bucket of the test."""
-    app = create_app(import_services)
-    return ContractClient(TestClient(app, raise_server_exceptions=False), contract)
-
-
-@pytest.fixture
-def stage(api: ContractClient, owner: Engine, database: Database, realm: TestRealm) -> Scene:
-    """Give a platform, its sessions, the mapping of the extractions declared, and a project."""
-    made = make_scene(api, owner, database, realm)
-    declare(database)
-    return made
-
-
-@pytest.fixture
-def worker(database: Database, queue: TaskQueue, backups_bucket: Bucket) -> Worker:
-    """Give a worker on the queue of the test, which runs the imports."""
-    return import_worker(database, queue, backups_bucket)
-
-
-@pytest.fixture
-def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
-    """Give the means to set the day the indicators are computed on."""
-    return clock_setter(monkeypatch)
-
-
-@pytest.fixture
-def lot(api: ContractClient, stage: Scene) -> str:
-    """Give a subproject of the project, which the line of the wiring bears."""
-    return subproject(api, stage, "10001", "Lot 10001")
-
-
-@pytest.fixture
-def project(api: ContractClient, stage: Scene, lot: str) -> Priced:
-    """Give a project of budget 1 000 In progress, the studies, 400, completed on ``DAY``.
-
-    The wiring, 600, is borne by the subproject; the studies by none.
-    """
-    found = priced(api, stage, [Planned("Études", "400"), Planned("Câblage", "600", lot)])
-    completed(found.tree, "Études", DAY)
-    return found
-
-
-def marked_now(stage: Scene, clock: Clock, revision: dict[str, Any]) -> datetime:
-    """Mark a revision by the transaction of the worker, at the clock set tomorrow; give it.
-
-    The day after the real one: the reference was marked at the instant it was written. The
-    manager is the requester.
-    """
-    at = clock(utc_now().date() + ONE_DAY)
-    marked_at(stage, revision, at, "Revue")
-    return at
-
-
-def marked_at(stage: Scene, revision: dict[str, Any], at: datetime, version_name: str) -> None:
-    """Mark a revision by the transaction of the worker at an instant, the manager the requester."""
-    with (
-        logging_context(correlation_id="marking"),
-        Session(stage.owner) as session,
-        session.begin(),
-    ):
-        act = Act(stage.manager.user_id, at)
-        mark_revision(session, UUID(revision["revision_id"]), version_name, None, act)
-
-
-def kept(database: Database, revision_id: str) -> dict[tuple[str, str], Any]:
-    """Read the rows a revision kept, by kind and scope: the document, the instant, the author."""
-    with database.transaction() as session:
-        rows = session.execute(
-            select(
-                RevisionIndicator.kind,
-                RevisionIndicator.scope,
-                RevisionIndicator.document,
-                RevisionIndicator.computed_at,
-                RevisionIndicator.created_at,
-                RevisionIndicator.created_by,
-            ).where(
-                RevisionIndicator.revision_id == UUID(revision_id),
-                # Those of EP-10: the portfolio's are test_portfolio_contribution's (US-2680/L2).
-                RevisionIndicator.kind.not_in(sorted(PORTFOLIO_KINDS)),
-            )
-        ).all()
-    return {(row.kind, row.scope): tuple(row[2:]) for row in rows}
-
-
-def document(database: Database, revision_id: str, kind: Any, scope: Any) -> Any:
-    """Read a document a revision kept, as the module gives it."""
-    with database.transaction() as session:
-        return stored_document(session, UUID(revision_id), kind, scope)
-
-
-def zulu(at: datetime) -> str:
-    """Give an instant as the contract writes it."""
-    return at.isoformat().replace("+00:00", "Z")
+# The fixtures of the project under way, read by name: ``lot`` and ``project`` are given by
+# ``day_indicators_support``, the others by ``indicators_support``.
+api = indicators_support.api
+clock = indicators_support.clock
+import_services = indicators_support.import_services
+lot = day_indicators_support.lot
+project = day_indicators_support.project
+stage = indicators_support.stage
+worker = indicators_support.worker
 
 
 @pytest.mark.requirement("WF-DAT-0040-A")
@@ -298,19 +181,6 @@ def test_a_line_of_cost_dated_after_the_marking_does_not_enter_its_actual_cost(
     assert held is not None
     assert held["actual_cost"] == "500.00"
     assert held["cost_index"]["value"]["value"] == "0.8"
-
-
-def imported(api: ContractClient, stage: Scene, worker: Worker, rows: list[Any]) -> None:
-    """Open, analyse and apply an extraction of the lines given, as the manager does."""
-    opened = opening(api, stage, extraction(rows))
-    assert opened.status_code == 202, opened.text
-    run(worker)
-    import_id = opened.json()["import_id"]
-    assert read(api, stage, import_id)["status"] == "analysed"
-    applied = apply(api, stage, import_id)
-    assert applied.status_code == 202, applied.text
-    run(worker)
-    assert read(api, stage, import_id)["status"] == "applied"
 
 
 @pytest.mark.requirement("WF-DAT-0040-A")
