@@ -482,6 +482,42 @@ SEEING_THE_EMPTIED = text(
     "AND pid <> pg_backend_pid() AND (age(backend_xmin) >= age(CAST(:emptying AS xid)) "
     "OR age(backend_xid) >= age(CAST(:emptying AS xid)))"
 )
+# The pages of the accounts, those at the end of the table with no line pointer in use among them:
+# the ones a vacuum truncates, counted from the pages themselves (``pageinspect``), not from the
+# rows a snapshot sees. A deleted row no snapshot needs any more is removed by a vacuum, and leaves
+# its page empty; one that a snapshot still needs keeps its page in use.
+PAGES_OF_THE_ACCOUNTS = text(
+    "SELECT pg_relation_size('user_account') / current_setting('block_size')::int"
+)
+LAST_PAGE_IN_USE = text(
+    "SELECT coalesce(max(page), -1) FROM generate_series(0, :pages - 1) AS page WHERE EXISTS ("
+    "SELECT 1 FROM heap_page_items(get_raw_page('user_account', page)) WHERE lp_flags <> 0)"
+)
+# PostgreSQL's REL_TRUNCATE_MINIMUM and REL_TRUNCATE_FRACTION: a vacuum tries to truncate when the
+# empty pages at the end are 1000, or a sixteenth of the table, at least.
+TRUNCATE_MINIMUM = 1000
+TRUNCATE_FRACTION = 16
+
+
+def empty_pages_at_the_end(connection: Connection) -> tuple[int, int]:
+    """Give the empty pages at the end of the accounts, and the pages of the table."""
+    pages = connection.execute(PAGES_OF_THE_ACCOUNTS).scalar_one()
+    last = connection.execute(LAST_PAGE_IN_USE, {"pages": pages}).scalar_one()
+    return pages - last - 1, pages
+
+
+def truncation_is_certain(owner: Engine) -> bool:
+    """Say whether the next vacuum of the accounts tries to truncate them, not hopes it does.
+
+    The rows the test deleted are removed by a vacuum that truncates nothing — it does so for those
+    no snapshot needs, and that is verified on the pages, not assumed from the sessions seen —, and
+    the empty pages it leaves at the end are enough for a vacuum to try (#4813). A snapshot a
+    moment too old, an autoanalyze for instance, leaves them in use: the call is made again.
+    """
+    with owner.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
+        connection.execute(text("VACUUM (TRUNCATE false) user_account"))
+        empty, pages = empty_pages_at_the_end(connection)
+    return empty > 0 and (empty >= TRUNCATE_MINIMUM or empty >= pages // TRUNCATE_FRACTION)
 
 
 def vacuumed_accounts(vacuuming: Connection) -> float:
@@ -506,10 +542,13 @@ def test_a_creation_waits_out_the_truncation_of_a_vacuum_another_session_holds_u
     # #3109: the vacuum watched and timed is the test's, by its process. No autovacuum of the
     # accounts, which would truncate the pages first or be watched instead of it; and no other
     # session still sees the emptied accounts when it starts, or it would find nothing to truncate.
+    # #4813: that it does is not hoped, it is made so before the vacuum: the deleted rows are
+    # removed by a vacuum that truncates nothing, and the empty pages at the end counted on them.
     install(owner)
     complete_reference(database)
     with owner.begin() as connection:
         connection.execute(text("ALTER TABLE user_account SET (autovacuum_enabled = false)"))
+        connection.execute(text("CREATE EXTENSION IF NOT EXISTS pageinspect"))
     try:
         with owner.begin() as connection:
             for statement in EMPTIED_ACCOUNTS:
@@ -519,6 +558,11 @@ def test_a_creation_waits_out_the_truncation_of_a_vacuum_another_session_holds_u
             owner,
             lambda watching: watching.scalar(SEEING_THE_EMPTIED, {"emptying": emptying}) == 0,
             "no other session seeing the emptied accounts",
+        )
+        until(
+            owner,
+            lambda _: truncation_is_certain(owner),
+            "the pages of the emptied accounts empty at the end of the table",
         )
         viewer = Viewer(uuid4(), ("all_projects_read",))
 
@@ -572,6 +616,7 @@ def test_a_creation_waits_out_the_truncation_of_a_vacuum_another_session_holds_u
     finally:
         with owner.begin() as connection:
             connection.execute(text("ALTER TABLE user_account RESET (autovacuum_enabled)"))
+            connection.execute(text("DROP EXTENSION IF EXISTS pageinspect"))
     with database.engine.connect() as connection:
         assert partition_of(project_id) in partitions(connection)
 

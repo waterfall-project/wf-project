@@ -327,17 +327,6 @@ cause = "hypothèse : le chargement du témoin prend ses verrous (`create_projec
 
 [[known]]
 class = "known flakiness"
-family = "troncature du vacuum"
-issue = "#4813"
-runs = [50140921061]
-job = "^back / tests"
-test = 'tests/test_partitions\.py.*test_a_creation_waits_out_the_truncation_of_a_vacuum_another_session_holds_up'
-message = 'the vacuum ended in [0-9.]+ s without trying to truncate the accounts'
-frequency = "1 passage de la file, le 2026-12-17 (50140921061, file d'`epic/EP-45`, pr-6651, `back / tests (3/7)`, `test_partitions.py:540`, vacuum fini en 0,010 s) ; vu avant dans le palier rapide de #4806 le 2026-11-23 (45121139659)"
-cause = "hypothèse : le `VACUUM` du test finit avant d'avoir atteint la troncature quand rien ne retient la table ; le test attend l'état intermédiaire sans le provoquer de façon sûre"
-
-[[known]]
-class = "known flakiness"
 family = "adresse déjà tenue, quelle que soit sa casse"
 issue = "#1026"
 job = "^back / tests"
