@@ -365,7 +365,7 @@ def _labour_rate() -> Decimal:
 def _own_labour_hours() -> Decimal:
     """Return the hours of the connection of the terminal blocks the own estimate designates."""
     [line] = [row for row in rows(own_estimate()) if row.number == N.LABOUR]
-    return cast("Decimal", line.hours)
+    return line.hours
 
 
 def updated_severity() -> Decimal:

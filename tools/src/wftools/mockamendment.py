@@ -310,7 +310,7 @@ def _link(change: str, task: JsonObject, predecessor: JsonObject) -> JsonObject:
 def amount(
     roots: Iterable[Task] | None = None, *, base: Iterable[Task] | None = None
 ) -> JsonObject:
-    """Return the amount of the differential: the net gap of its re-estimated amounts and its base's.
+    """Return the amount of the differential: the net gap of its re-estimated amounts to its base.
 
     `AmendmentAmount` (WF-REV-0100, #6459): each line of the differential counted positively under
     the cost type of its category, each line of its base negatively under its own, provision

@@ -115,7 +115,8 @@ def test_the_base_of_a_branch_names_its_nodes_in_the_branch() -> None:
     for item in moved:
         assert item["base"]["parent_id"] in ids
     for item in nodes:
-        for link in (item["base"] or {}).get("predecessors", []):
+        base = cast("Entry", item["base"] or {})
+        for link in cast("list[Entry]", base.get("predecessors", [])):
             assert link["predecessor_node_id"] in ids
 
 

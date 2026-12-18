@@ -297,8 +297,9 @@ def test_the_reading_of_a_differential_says_another_value_and_gives_its_base() -
     ]
     node = _node(mockdiff.marked(rows, renamed), N.DESIGN_FILE)
     assert (node["difference"], node["changes"]) == ("modified", ["other"])
-    assert node["base"] == {"task": {"label": _node(mockdiff.marked(rows, rows), N.DESIGN_FILE)[
-        "task"]["label"]}}
+    assert node["base"] == {
+        "task": {"label": _node(mockdiff.marked(rows, rows), N.DESIGN_FILE)["task"]["label"]}
+    }
     assert "deltas" not in node
 
 
