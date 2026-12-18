@@ -398,7 +398,7 @@ test("shifts the cumulative costs by the payment delays as the service answers, 
   await expectCurves(page.getByRole("main"), reader, { revision_id: REVISION }, { delayed: true });
 });
 
-test("reads the revision 101, marked, as its marking kept it, and says the evolution of the indices is computed on another revision @shared [WF-ARC-0070-A]", async ({
+test("reads the revision 101, marked, as its marking kept it, and says the marks of the marked revisions are read on another revision @shared [WF-ARC-0070-A]", async ({
   page,
   browser,
   request,
