@@ -125,6 +125,9 @@ def test_the_version_is_1_8_0_and_each_decision_has_its_entry() -> None:
     assert "`1.8.0`" in reprise
     assert "`1.7.0`" in reprise
     assert "`2.0.0`" in reprise
+    # The general rule, kept here because the file of the EPIC will go.
+    assert "une version du contrat se fixe à l'entrée dans `main`" in reprise
+    assert "un EPIC renumérote la sienne à sa reprise de `main` si `main` a avancé" in reprise
     for title, issue in (
         ("La version 1.8.0 : la reprise d'EP-44 dans EP-39", "#6782"),
         ("La version 1.7.0 : le contrat d'EP-39", "#6667"),

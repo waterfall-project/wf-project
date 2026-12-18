@@ -15735,6 +15735,8 @@ vaut `1.8.0`. Les ajouts d'EP-39 (un code du catalogue des problèmes, un param�
 reprise, et aucun exemple ne change par elle : les deux contrats ne touchent pas les mêmes schémas.
 Écartées : garder `1.7.0`, deux contrats sous le même numéro ; `2.0.0`, puisque rien n'est retiré.
 Les entrées historiques d'EP-44 et d'EP-39 gardent les numéros qu'elles disaient.
+La règle générale, que la conception d'EP-39 écrit : une version du contrat se fixe à l'entrée dans
+`main` ; un EPIC renumérote la sienne à sa reprise de `main` si `main` a avancé.
 
 ## Organisation des fichiers
 
