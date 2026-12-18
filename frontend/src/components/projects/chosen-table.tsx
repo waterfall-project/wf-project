@@ -126,7 +126,7 @@ function ResizeHandle({
       }}
       className={cn(
         "absolute top-0 right-0 h-full w-1.5 cursor-col-resize touch-none select-none",
-        "hover:bg-border focus-visible:bg-ring focus-visible:outline-none",
+        "hover:bg-border focus-visible:bg-ring focus-visible:outline-2 focus-visible:outline-ring",
       )}
     />
   );
