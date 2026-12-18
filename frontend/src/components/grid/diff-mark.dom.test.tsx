@@ -155,8 +155,9 @@ describe("the grid of an own estimate a marking pruned [US-3140] [WF-RIS-0030-A]
   });
 });
 
-// The own estimate of a risk (`nodes_risk_estimate`): two tasks modified by values `NodeChange`
-// does not name, "Installation sur site" and "Mise en service", are `modified` with no change.
+// The own estimate of a risk (`nodes_risk_estimate`): a task modified by what it holds alone,
+// "Installation sur site", is `modified` with no change; a value no other change names is `other`
+// since 1.8.0, as "Mise en service" says (#6457).
 const ownEstimate = example("nodes_risk_estimate") as NodeList;
 
 describe("the mark of a node modified by values the changes do not name", () => {
@@ -181,7 +182,7 @@ describe("the mark of a node modified by values the changes do not name", () => 
       .map((node, row) => ({ node, row }))
       .filter(({ node }) => node.difference === "modified" && node.changes?.length === 0);
     expect(bare.map(({ node }) => node.task?.label)).toEqual(
-      expect.arrayContaining(["Installation sur site", "Mise en service"]),
+      expect.arrayContaining(["Installation sur site"]),
     );
     for (const { row } of bare) {
       expect(cell(row, "diff_mark").textContent).toBe("MModifié");
