@@ -73,6 +73,7 @@ from waterfall.core.backups.restore_tests import (
     latest_restore_test,
     record_restore_test,
     restore_test_lacks,
+    restore_test_reasons,
 )
 from waterfall.core.backups.rotation import mark_backup, rotate
 from waterfall.core.backups.schedule import (
@@ -183,6 +184,7 @@ __all__ = [
     "refuse_if_lacking",
     "restoration_lacks",
     "restore_test_lacks",
+    "restore_test_reasons",
     "restored_object",
     "rotate",
     "write_back_after_restoration",

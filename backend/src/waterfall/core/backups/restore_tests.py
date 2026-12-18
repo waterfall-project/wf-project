@@ -30,6 +30,25 @@ RESTORE_TEST_PERIOD = timedelta(days=35)
 # What holds back the test the schedule deposits: no backup to restore.
 NO_BACKUP_TO_TEST = "scheduled_backup_verified"
 
+# The reasons a test gives, as the contract names them (``RestoreTestReason``, US-5090): what it met
+# before counting (``waterfall.restore.trial``), one by count that differs and the indicators of a
+# sampled revision (``waterfall.worker.inventory``). ``waterfall.core`` does not import the
+# restoration, a test of the project keeps the two lists equal.
+NOT_COUNTED = "not_counted"
+OVERDUE = "overdue"
+RESTORE_TEST_REASONS = (
+    "backup_unreadable",
+    "manifest_without_inventory",
+    "not_restored",
+    "not_started",
+    NOT_COUNTED,
+    "projects_differ",
+    "marked_revisions_differ",
+    "cost_lines_differ",
+    "identity_accounts_differ",
+    "indicators_differ",
+)
+
 
 @dataclass(frozen=True, slots=True)
 class BackupToTest:
@@ -120,11 +139,27 @@ class RestoreTestResult:
     """What the status screen says of the tests: when the latest ended, and whether it succeeded.
 
     The latest older than the period, ``at`` is the end of that period, by which the next test was
-    due, and the result a failure: the test that was due did not take place.
+    due, and the result a failure, ``overdue``: the test that was due did not take place. A failure
+    always says its ``reasons``, one at least, in the order the test met them (US-5090, #4663).
     """
 
     at: datetime
     succeeded: bool
+    reasons: tuple[str, ...] = ()
+
+
+def restore_test_reasons(failure: str) -> tuple[str, ...]:
+    """Give the reasons a test inscribed as ``failure`` gives, one at least, without a repeat.
+
+    The test inscribes its reasons joined by a comma, in the order it met them: those are read as
+    they are. A test inscribed before US-5090 may hold a text that is no reason of the contract —
+    a reason cut to the column, one that this version does not know —: it is read ``not_counted``,
+    the test not having said what it counted.
+    """
+    said = tuple(dict.fromkeys(part.strip() for part in failure.split(",")))
+    if said and all(part in RESTORE_TEST_REASONS for part in said):
+        return said
+    return (NOT_COUNTED,)
 
 
 def latest_restore_test(session: Session, now: datetime) -> RestoreTestResult | None:
@@ -137,7 +172,7 @@ def latest_restore_test(session: Session, now: datetime) -> RestoreTestResult | 
     restored: past that, it is said missed as well; before, or without such a backup, nothing is.
     """
     latest = session.execute(
-        select(RestoreTest.finished_at, RestoreTest.succeeded)
+        select(RestoreTest.finished_at, RestoreTest.succeeded, RestoreTest.failure)
         .order_by(RestoreTest.finished_at.desc(), RestoreTest.id.desc())
         .limit(1)
     ).first()
@@ -145,8 +180,9 @@ def latest_restore_test(session: Session, now: datetime) -> RestoreTestResult | 
         return first_test_missed(session, now)
     due = latest.finished_at + RESTORE_TEST_PERIOD
     if now >= due:
-        return RestoreTestResult(due, succeeded=False)
-    return RestoreTestResult(latest.finished_at, succeeded=latest.succeeded)
+        return RestoreTestResult(due, succeeded=False, reasons=(OVERDUE,))
+    reasons = () if latest.failure is None else restore_test_reasons(latest.failure)
+    return RestoreTestResult(latest.finished_at, succeeded=latest.succeeded, reasons=reasons)
 
 
 def first_test_missed(session: Session, now: datetime) -> RestoreTestResult | None:
@@ -162,4 +198,4 @@ def first_test_missed(session: Session, now: datetime) -> RestoreTestResult | No
     )
     if oldest is None or now < oldest + RESTORE_TEST_PERIOD:
         return None
-    return RestoreTestResult(oldest + RESTORE_TEST_PERIOD, succeeded=False)
+    return RestoreTestResult(oldest + RESTORE_TEST_PERIOD, succeeded=False, reasons=(OVERDUE,))
