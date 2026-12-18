@@ -534,6 +534,9 @@ class ApiSettings(ServiceSettings):
     is given (US-2840); none by default, and then the screen says the metrics unavailable. The
     thresholds of the alerts are those the rules of Prometheus are written with, which it presents
     (``OperatingParameters``).
+    ``database_lock_timeout``, ``database_statement_timeout`` and
+    ``database_idle_transaction_timeout`` bound, in seconds, the sessions of its requests: the wait
+    for a lock, a statement, a transaction idle (``SessionBounds``, US-5080); zero sets none.
     """
 
     api_processes: int = Field(default=1, ge=1)
@@ -552,6 +555,9 @@ class ApiSettings(ServiceSettings):
     storage_usage_threshold: Ratio = Decimal("0.85")
     error_rate_threshold: Ratio = Decimal("0.05")
     error_rate_window_seconds: int = Field(default=300, ge=1)
+    database_lock_timeout: int = Field(default=10, ge=0)
+    database_statement_timeout: int = Field(default=30, ge=0)
+    database_idle_transaction_timeout: int = Field(default=60, ge=0)
 
     def transport_faults(self) -> list[str]:
         """Add Prometheus, when given, which must be reached in ``https://`` (TFX-14)."""

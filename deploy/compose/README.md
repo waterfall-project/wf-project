@@ -584,6 +584,15 @@ lui. Au-delà de quatre, rien n'a été
 mesuré : un poste qui a plus de cœurs et de mémoire monte le nombre d'un cran à la fois, et en
 rejoue la mesure.
 
+Une requête ne tient pas sa connexion sans borne (US-5080) : chaque session des requêtes de l'API
+attend un verrou dix secondes au plus (`WATERFALL_DATABASE_LOCK_TIMEOUT`), exécute une instruction
+trente secondes au plus (`WATERFALL_DATABASE_STATEMENT_TIMEOUT`), et reste inactive dans une
+transaction soixante secondes au plus (`WATERFALL_DATABASE_IDLE_TRANSACTION_TIMEOUT`). Au-delà, la
+requête est refusée — 503, la base nommée — et n'écrit rien : une ligne qu'une longue tâche du
+worker tient ne retient pas, le temps de la tâche, les connexions des requêtes qui l'attendent. Ce
+sont des secondes entières, 0 pour aucune borne, réglées dans `.env`. Le worker, la restauration,
+les migrations et l'amorçage n'en reçoivent pas : une tâche longue est leur métier.
+
 ## Arrêter
 
 ```sh
