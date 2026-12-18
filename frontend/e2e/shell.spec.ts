@@ -151,7 +151,7 @@ test("a page of the account clicked in the menu while its prefetch is on its way
   // The prefetch of the page down to its loading boundary — an RSC request marked as a prefetch,
   // for no segment — held on the network until the click has fallen, as the load of four workers
   // holds it. Next 16.4.3 then kept the empty head of the pending prefetch, and the title of the
-  // page was lost for good (vercel/next.js#98684); Next 16.5.1 fixed it (vercel/next.js#99706), and
+  // page was lost for good (vercel/next.js#98684); Next 16.5 fixed it (vercel/next.js#99706), and
   // the menu of the account prefetches its pages again.
   let release: () => void = () => undefined;
   const released = new Promise<void>((resolve) => {
