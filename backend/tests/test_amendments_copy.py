@@ -131,11 +131,11 @@ def test_a_revision_created_from_a_marked_one_takes_up_its_differentials_and_ris
         taken = structures_of(session, new_id)
         by_lineage = {each.lineage_id: each for each in taken}
         merged = next(each for each in marked if each.id == UUID(merged_id))
-        merged_base = next(each for each in marked if each.differential_id == merged.id)
+        merged_base = next(each for each in marked if each.id == merged.base_id)
         left = (merged, merged_base)
         # Every structure of the revision marked but the one merged and its base is in the new
         # one, under an identifier of its own and its lineage, its label, its kind and its risk; a
-        # base names the copy of its differential.
+        # branch names the copy of its base.
         assert len(marked) == 9
         assert len(taken) == 7
         assert merged.lineage_id not in by_lineage
@@ -152,10 +152,10 @@ def test_a_revision_created_from_a_marked_one_takes_up_its_differentials_and_ris
                 source.risk_id,
             )
             assert (copy.planning_start_on, copy.is_merged) == (source.planning_start_on, False)
-            if source.differential_id is not None:
-                assert copy.differential_id is not None
-                named = (lineage_of[copy.differential_id], copy.revision_id)
-                assert named == (lineage_of[source.differential_id], new_id)
+            if source.base_id is not None:
+                assert copy.base_id is not None
+                named = (lineage_of[copy.base_id], copy.revision_id)
+                assert named == (lineage_of[source.base_id], new_id)
         assert {each.kind for each in taken} == {"main", "amendment", "risk", "base"}
         assert {each.risk_id for each in taken if each.kind == "risk"} == {
             identified.risk_id,

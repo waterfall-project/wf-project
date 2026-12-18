@@ -454,14 +454,13 @@ def differential(costed: Costed, label: str = "Avenant 1") -> UUID:
     is ``amendments_support``'s.
     """
     project_id, revision_id = costed.project_id, costed.revision_id
-    row = structure_row(project_id, revision_id, kind="amendment", label=label)
+    base = base_row(project_id, revision_id)
+    row = structure_row(project_id, revision_id, kind="amendment", label=label, base_id=base["id"])
     structure_id = row["id"]
     assert isinstance(structure_id, UUID)
     with costed.stage.owner.begin() as connection:
+        connection.execute(insert(CostStructure).values(**base))
         connection.execute(insert(CostStructure).values(**row))
-        connection.execute(
-            insert(CostStructure).values(**base_row(project_id, revision_id, structure_id))
-        )
     return structure_id
 
 

@@ -19,7 +19,7 @@ from waterfall.core.planning.interface import line_nodes_of, lines_of_structure
 from waterfall.core.projects.interface import project_facts
 from waterfall.core.revisions.interface import (
     aimed_structure,
-    differential_base,
+    branch_base,
     reference_at_marking,
 )
 
@@ -39,7 +39,7 @@ def own_estimate_gap(session: Session, project_id: UUID, structure_id: UUID) -> 
     the project without it, its base; neither holds a provision line. An own estimate without a
     base — pruned, or consumed and taken up empty — has none to give.
     """
-    base_id = differential_base(session, project_id, structure_id)
+    base_id = branch_base(session, project_id, structure_id)
     if base_id is None:
         return None
     session.flush()

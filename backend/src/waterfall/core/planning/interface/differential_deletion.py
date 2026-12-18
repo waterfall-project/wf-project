@@ -30,7 +30,7 @@ from waterfall.core.planning.writing import (
 from waterfall.core.revisions.interface import (
     UNMERGED_AMENDMENT_EXISTS,
     abandon_structure,
-    differential_base,
+    branch_base,
     structure_facts,
 )
 from waterfall.platform.errors import (
@@ -86,7 +86,7 @@ def abandon_differential(session: Session, place: Place, lock_version: int, writ
             Node.project_id == place.project_id, Node.structure_id == place.structure_id
         )
     ).all()
-    base_id = differential_base(session, place.project_id, place.structure_id)
+    base_id = branch_base(session, place.project_id, place.structure_id)
     if base_id is not None:
         structure_facts(session, place.project_id, base_id, lock=True, base=True)
     # The imports aimed at either structure go with it by the key: their deposits stay used.

@@ -26,7 +26,7 @@ from waterfall.core.planning.rescheduling import replayed
 from waterfall.core.planning.tables import Node, Task
 from waterfall.core.resource_settings.interface import CalendarChange, IdleProject
 from waterfall.core.resource_settings.tables import Calendar, ResourceRole
-from waterfall.core.revisions.interface import differential_base
+from waterfall.core.revisions.interface import branch_base
 from waterfall.platform.database import utc_now
 from waterfall.platform.errors import UnprocessableError
 
@@ -64,7 +64,7 @@ def project(api: ContractClient, stage: Scene, costs: Costing) -> Costed:
 def base_of(project: Costed, differential: str) -> UUID:
     """Give the base of a differential."""
     with project.stage.database.transaction() as session:
-        base = differential_base(session, project.project_id, UUID(differential))
+        base = branch_base(session, project.project_id, UUID(differential))
     assert base is not None
     return base
 

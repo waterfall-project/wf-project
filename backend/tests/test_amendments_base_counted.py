@@ -77,7 +77,7 @@ def base_id(project: Costed, structure_id: str) -> UUID:
     """Read the identifier of the base of a differential, around the service."""
     with project.stage.database.transaction() as session:
         found = session.scalar(
-            select(CostStructure.id).where(CostStructure.differential_id == UUID(structure_id))
+            select(CostStructure.base_id).where(CostStructure.id == UUID(structure_id))
         )
     assert found is not None
     return found
@@ -421,6 +421,10 @@ def test_the_key_of_the_cache_of_the_indicators_does_not_count_the_base(
         connection.execute(delete(EstimateLine).where(EstimateLine.node_id.in_(nodes)))
         connection.execute(delete(Task).where(Task.node_id.in_(nodes)))
         connection.execute(delete(Node).where(Node.structure_id == base))
+        # The differential names its base (EP-45): it names none, then the base goes.
+        connection.execute(
+            update(CostStructure).where(CostStructure.base_id == base).values(base_id=None)
+        )
         connection.execute(delete(CostStructure).where(CostStructure.id == base))
     assert stamps() == with_base
 

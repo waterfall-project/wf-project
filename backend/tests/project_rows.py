@@ -68,11 +68,12 @@ MARKED: dict[str, object] = {"status": "marked", "version_name": "v1.0", "marked
 def structure_row(project_id: UUID, revision_id: UUID, **overrides: object) -> dict[str, object]:
     """Give the columns of the main structure of a revision, with the changes asked for.
 
-    A differential keeps the counter of the main structure its base was taken at (US-3050), and
-    the own estimate of a risk likewise (EP-30): the first, unless the changes say another.
+    A differential keeps the counter of the main structure its base was taken at (US-3050), the
+    own estimate of a risk likewise (EP-30), and a base the counter of the state it is (EP-45): the
+    first, unless the changes say another.
     """
     structure_id = uuid4()
-    differential = overrides.get("kind") in {"amendment", "risk"}
+    differential = overrides.get("kind") in {"amendment", "risk", "base"}
     return {
         "project_id": project_id,
         "id": structure_id,
@@ -87,15 +88,13 @@ def structure_row(project_id: UUID, revision_id: UUID, **overrides: object) -> d
     }
 
 
-def base_row(project_id: UUID, revision_id: UUID, differential_id: object) -> dict[str, object]:
+def base_row(project_id: UUID, revision_id: UUID) -> dict[str, object]:
     """Give the columns of the base of a differential, empty, in its revision (US-3050).
 
     What the reading of a differential written around the service compares it to: every node it
-    holds is added.
+    holds is added. Written before its differential, which names it (``base_id``, EP-45).
     """
-    return structure_row(
-        project_id, revision_id, kind="base", label="Base", differential_id=differential_id
-    )
+    return structure_row(project_id, revision_id, kind="base", label="Base")
 
 
 def risk_row(project_id: UUID, **overrides: object) -> dict[str, object]:
@@ -120,14 +119,16 @@ def delete_structure(owner: Engine, structure_id: UUID) -> None:
 
     The one place that knows what hangs from a structure: a test that wrote one by hand calls it in
     its ``finally``, and a table that comes to depend on the nodes is added here, not in each test.
-    The base of a differential goes first, which names it (US-3050); what an own estimate abandons
-    goes with it (EP-30).
+    The base of a differential goes after it, which it names (US-3050, EP-45); what an own estimate
+    abandons goes with it (EP-30).
     """
     with owner.begin() as connection:
         bases = connection.scalars(
-            select(CostStructure.id).where(CostStructure.differential_id == structure_id)
+            select(CostStructure.base_id).where(
+                CostStructure.id == structure_id, CostStructure.base_id.is_not(None)
+            )
         ).all()
-        for each in (*bases, structure_id):
+        for each in (structure_id, *bases):
             nodes = select(Node.id).where(Node.structure_id == each)
             connection.execute(delete(EstimateLine).where(EstimateLine.node_id.in_(nodes)))
             connection.execute(delete(Task).where(Task.node_id.in_(nodes)))

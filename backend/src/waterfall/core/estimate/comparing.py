@@ -66,7 +66,7 @@ from waterfall.core.planning.interface import (
 from waterfall.core.projects.interface import subproject_labels
 from waterfall.core.revisions.interface import (
     aimed_structure,
-    differential_base,
+    branch_base,
     read_revision_for,
 )
 from waterfall.platform.errors import (
@@ -477,7 +477,7 @@ def compare_differential(
     """
     project_id, revision_id = place.project_id, place.revision_id
     read = read_revision_for(session, project_id, revision_id)
-    base_id = differential_base(session, project_id, place.structure_id)
+    base_id = branch_base(session, project_id, place.structure_id)
     if base_id is None:
         raise NotFoundError(NOT_FOUND)
     asked = ComparisonAsked(revision_id, revision_id, filters, differences)

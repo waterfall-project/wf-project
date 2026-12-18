@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import delete, select, update
 
-from waterfall.core.revisions.interface.bases import differential_base
+from waterfall.core.revisions.interface.bases import branch_base
 from waterfall.core.revisions.interface.own_estimates import (
     OwnEstimatePruning,
     locking_order,
@@ -66,7 +66,7 @@ def prune_own_estimates(session: Session, project_id: UUID, revision_id: UUID, a
     for state in own_estimate_states(session, project_id, revision_id):
         if state.pruned or state.consumed or not state.up_to_date or main_id is None:
             continue
-        base_id = differential_base(session, project_id, state.structure_id)
+        base_id = branch_base(session, project_id, state.structure_id)
         if base_id is None:
             continue
         _pruned(session, (project_id, revision_id, state.structure_id), (base_id, main_id), act)
@@ -93,7 +93,7 @@ def prune_consumed_own_estimate(
             CostStructure.kind == MAIN,
         )
     )
-    base_id = differential_base(session, project_id, structure_id)
+    base_id = branch_base(session, project_id, structure_id)
     if main_id is None or base_id is None:
         return
     _pruned(session, (project_id, revision_id, structure_id), (base_id, main_id), act)
@@ -115,6 +115,13 @@ def _pruned(
     pruning = OwnEstimatePruning(session, project_id, revision_id, structure_id, base_id, act)
     abandoned = prune_parts(pruning)
     record_abandonments(session, own, abandoned, act)
+    # It names the revision, then no longer its base, which is deleted (EP-45).
+    session.execute(
+        update(CostStructure)
+        .where(CostStructure.project_id == project_id, CostStructure.id == structure_id)
+        .values(pruned=True, pruned_revision_id=revision_id, base_id=None)
+        .execution_options(synchronize_session=False)
+    )
     session.execute(
         delete(CostStructure)
         .where(
@@ -122,12 +129,6 @@ def _pruned(
             CostStructure.id == base_id,
             CostStructure.kind == BASE,
         )
-        .execution_options(synchronize_session=False)
-    )
-    session.execute(
-        update(CostStructure)
-        .where(CostStructure.project_id == project_id, CostStructure.id == structure_id)
-        .values(pruned_revision_id=revision_id)
         .execution_options(synchronize_session=False)
     )
     _forget(session, (structure_id, base_id))

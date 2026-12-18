@@ -747,7 +747,7 @@ tables (#5714) : la mesure se fait sur une base du poste, où l'outil l'est. Les
 
 ## US-4880 — Les branches nées du même état du projet partagent leur base
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-REV-0110-A`
 - **opérations** : `createCostStructure`, `deleteCostStructure`, `createRisk`,
   `rebaseCostStructure`, `recomposeCostStructure`, `mergeCostStructure`, `createRevision`,

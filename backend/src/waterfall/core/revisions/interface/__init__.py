@@ -55,10 +55,11 @@ from waterfall.core.revisions.interface.activity import (
     seize_current_revision,
 )
 
-# ``bases`` (US-3050/L2): the base of a differential; the bases left out of a count, of a reading.
+# ``bases`` (US-3050/L2, US-4880/L1): the base of a branch, the branches of a base; the bases
+# left out of a count, of a reading.
 from waterfall.core.revisions.interface.bases import (
-    base_differential,
-    differential_base,
+    base_branches,
+    branch_base,
     differential_up_to_date,
     holds_its_lineages,
     in_no_base,
@@ -376,8 +377,9 @@ __all__ = [
     "abandon_structure",
     "abandonments_of",
     "aimed_structure",
-    "base_differential",
+    "base_branches",
     "before_marking",
+    "branch_base",
     "closers",
     "compose_parts",
     "compute_indicators",
@@ -395,7 +397,6 @@ __all__ = [
     "delete_own_estimate",
     "designate_reference",
     "designated_at_marking",
-    "differential_base",
     "differential_courses",
     "differential_up_to_date",
     "hold_current_revision",

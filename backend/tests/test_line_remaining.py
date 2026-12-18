@@ -632,15 +632,16 @@ def test_the_last_line_set_to_nought_of_a_completed_task_of_a_differential_compl
     # for no date, and the task, completed already, is neither stamped nor written.
     tree = review.tree
     project_id, revision_id = UUID(stage.project["project_id"]), UUID(tree.revision["revision_id"])
-    row = structure_row(project_id, revision_id, kind="amendment", label="Avenant")
+    base = base_row(project_id, revision_id)
+    row = structure_row(
+        project_id, revision_id, kind="amendment", label="Avenant", base_id=base["id"]
+    )
     structure_id = row["id"]
     assert isinstance(structure_id, UUID)
     try:
         with owner.begin() as connection:
+            connection.execute(insert(CostStructure).values(**base))
             connection.execute(insert(CostStructure).values(**row))
-            connection.execute(
-                insert(CostStructure).values(**base_row(project_id, revision_id, structure_id))
-            )
             bearer = insert_task(
                 connection,
                 project_id,

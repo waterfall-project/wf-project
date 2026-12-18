@@ -62,7 +62,8 @@ def create_own_estimate(
     they exist (``open_own_estimate``). Both start their planning on
     the day the main structure does, which is the own estimate's (WF-RIS-0030), and hold its dates
     as it computed them; the own estimate keeps the counter of the main structure read, up to date
-    while the main structure bears it. ``kept`` the identifier of an own estimate the witness
+    while the main structure bears it, and its base that counter, the state it is of (EP-45).
+    ``kept`` the identifier of an own estimate the witness
     imposes, or of one deleted with its risk, which the undoing of the deletion, or the redoing of
     the declaration, creates again (US-2590/L2), its start, its counter and its base with it.
     """
@@ -74,7 +75,7 @@ def create_own_estimate(
     if kept is not None:
         start = kept.planning_start_on or start
         counter = counter if kept.main_lock_version is None else kept.main_lock_version
-    for each, kind, differential in ((structure_id, RISK, None), (base_id, BASE, structure_id)):
+    for each, kind, base in ((base_id, BASE, None), (structure_id, RISK, base_id)):
         session.add(
             CostStructure(
                 project_id=project_id,
@@ -85,8 +86,8 @@ def create_own_estimate(
                 is_merged=False,
                 lineage_id=each,
                 risk_id=risk_id if kind == RISK else None,
-                differential_id=differential,
-                main_lock_version=counter if kind == RISK else None,
+                base_id=base,
+                main_lock_version=counter,
                 planning_start_on=start,
                 scheduled_at=main.scheduled_at,
                 lock_version=FIRST_VERSION,
@@ -96,6 +97,6 @@ def create_own_estimate(
                 updated_by=act.author,
             )
         )
-        # The base names its own estimate, which is written first.
+        # The own estimate names its base, which is written first.
         session.flush()
     return OpenedDifferential(structure_id, base_id)

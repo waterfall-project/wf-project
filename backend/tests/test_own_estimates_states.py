@@ -36,7 +36,7 @@ from waterfall.core.planning.tables import Node
 from waterfall.core.revisions.interface import (
     Abandonment,
     abandonments_of,
-    differential_base,
+    branch_base,
     own_estimate_state,
     own_estimate_states,
 )
@@ -121,7 +121,9 @@ def test_the_own_estimate_of_the_fabric_pruned_by_a_marking_keeps_what_it_design
     with project.stage.database.transaction() as session:
         status = session.scalar(select(Revision.status).where(Revision.id == project.revision_id))
         bases = session.scalars(
-            select(CostStructure.id).where(CostStructure.differential_id == risk.structure_id)
+            select(CostStructure.base_id).where(
+                CostStructure.id == risk.structure_id, CostStructure.base_id.is_not(None)
+            )
         ).all()
         abandoned = abandonments_of(session, project.project_id, risk.structure_id)
         lineage = session.scalar(select(Node.lineage_id).where(Node.id == project.tasks[ABANDONED]))
@@ -217,7 +219,7 @@ def test_the_copy_of_a_revision_keeps_an_own_estimate_whole_and_out_of_date(
     opened = Risks(api, project).revision()
     with project.stage.database.transaction() as session:
         [copied] = own_estimate_states(session, project.project_id, opened["revision_id"])
-        base = differential_base(session, project.project_id, copied.structure_id)
+        base = branch_base(session, project.project_id, copied.structure_id)
     assert (copied.risk_id, copied.whole, copied.up_to_date) == (risk.risk_id, True, False)
     assert base is not None
 
@@ -232,7 +234,9 @@ def test_the_copy_of_a_consumed_own_estimate_pruned_is_consumed_and_names_no_mar
         connection.execute(
             update(CostStructure)
             .where(CostStructure.id == risk.structure_id)
-            .values(is_merged=True, pruned_revision_id=project.revision_id)
+            .values(
+                is_merged=True, pruned=True, pruned_revision_id=project.revision_id, base_id=None
+            )
         )
     mark(project.stage, {"revision_id": str(project.revision_id)})
     opened = Risks(api, project).revision()

@@ -18,7 +18,7 @@ from uuid import UUID, uuid4
 import pytest
 from estimate_support import rate_row, write_reference
 from installed_reference import install
-from migrations_support import partition_parts
+from migrations_support import partition_parts, without_branches
 from planning_support import node_row
 from project_rows import AT, insert_project, insert_revision, insert_structure
 from psycopg.errors import InsufficientPrivilege
@@ -178,7 +178,8 @@ def test_the_constraints_are_validated_on_the_rows_that_exist_and_the_descent_dr
         connection.execute(insert_revision(other, id=other_revision))
         connection.execute(insert_structure(other, other_revision, id=other_structure))
         plan(connection, project, (revision, other_structure, node, author))
-    upgrade(empty_engine)
+    # Up to 0076: 0077 takes up no differential, which this one is (EP-45, US-4880/L1).
+    upgrade(empty_engine, "0076")
     assert plans(empty_engine) == {kept, following}
     # The service updates the bound of the avatars alone (DON-14).
     assert updated_by_the_service(empty_engine) == (False, {"avatar_max_bytes"})
@@ -247,6 +248,7 @@ def test_the_migrations_go_through_on_a_database_the_witness_is_loaded_on(
     # every constraint: they are dropped, then posed and validated on its rows again. Loaded in the
     # test, not copied from the template: the role of the service a copy is named after does not
     # exist (``witness_template``), and the migration grants it its right on the installation.
+    without_branches(owner)
     downgrade(owner, "0069")
     assert constraints(owner) == {}
     assert updated_by_the_service(owner)[0] is True

@@ -52,7 +52,7 @@ from waterfall.core.planning.rebasing import rebase_plan
 from waterfall.core.revisions.commands import RebaseState, rebase_conditions
 from waterfall.core.revisions.interface import (
     StructureRebasing,
-    differential_base,
+    branch_base,
     rebase_report,
 )
 from waterfall.core.revisions.tables import CostStructure
@@ -146,7 +146,7 @@ def refusal(answer: Any) -> tuple[int, str, dict[str, Any]]:
 
 def rebasing(project: Costed, structure_id: str, session: Any) -> StructureRebasing:
     """Give the update of a differential of the current revision, as its report asks it."""
-    base = differential_base(session, project.project_id, UUID(structure_id))
+    base = branch_base(session, project.project_id, UUID(structure_id))
     assert base is not None
     return StructureRebasing(
         session,
@@ -881,7 +881,7 @@ def test_a_structure_that_is_no_differential_out_of_date_has_the_409_of_its_upda
             update(CostStructure).where(CostStructure.id == UUID(merged)).values(is_merged=True)
         )
         base = connection.scalar(
-            select(CostStructure.id).where(CostStructure.differential_id == UUID(up_to_date))
+            select(CostStructure.base_id).where(CostStructure.id == UUID(up_to_date))
         )
     lacking = {"missing_condition": "unmerged_amendment_exists"}
     assert refusal(asked(api, project, project.structure_id)) == (409, REFUSED, lacking)
@@ -953,7 +953,7 @@ def test_what_a_structure_designates_is_its_gap_to_its_base_whatever_the_main_re
     # structure received; the main structure, against the same base, what it received.
     project, own, main = late.project, late.amendment, late.project.tree
     with project.stage.database.transaction() as session:
-        base = differential_base(session, project.project_id, UUID(late.structure_id))
+        base = branch_base(session, project.project_id, UUID(late.structure_id))
         assert base is not None
         gap = designated(session, project.project_id, (base, UUID(late.structure_id)))
         received = designated(session, project.project_id, (base, project.structure_id))
