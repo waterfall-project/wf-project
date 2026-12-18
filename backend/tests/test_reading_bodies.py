@@ -157,6 +157,10 @@ COMPARISONS = {
 # 101, opened in 2026 on the offer of 2025, projects the disbursements of the lines it copies — the
 # disbursements, the amounts and the sums of the tasks move, the tests of the witness reading them
 # as the examples, regenerated so, say; the offer, marked, reads as before (``MARKED_DIGEST``).
+# The comparison again at US-4880/L2: the branches born of one state share their base, whose copies
+# draw fewer identifiers. Read before and after, field by field (epic/EP-45 at 318c8ac17 against
+# the lot), the bodies differ only by the identifiers of the two nodes the 101 creates and of the
+# four links to them (…012166 becomes …00b3eb, …01216c becomes …00b3f1); nothing else.
 DIGESTS = {
     "whole": "911020c57d2341ba5ef7e6318116b4c05f75bd763712f60f7af7cd374fab910e",
     "kinds=task": "e5336752aa897336cb012a7bcc2a221d78c7ed5c9ea6d9e2d49967859ca462d8",
@@ -165,7 +169,7 @@ DIGESTS = {
     "filtered by a line, sorted": (
         "dfe2943c1edd24a55609e1d611bdf746e37816760f94e2a7ee9bb1217af0c5a9"
     ),
-    "whole comparison": "fefba0297be25b44d0bc1af8aef37a1edf1ad262949974f6a093cba7f468fa8e",
+    "whole comparison": "4139f60acedac941a252dc90525c3232b08374128007756e37c239d232c2eb36",
     "comparison filtered and sorted": (
         "908485770a32aeba12ade836c31fd12d034ff77e4446d27b7297a3e8f40b0c03"
     ),
@@ -188,10 +192,11 @@ DIGESTS = {
 # ``items[4889]``) carry ``consumption_year`` 2026 instead of 2027, nothing else; against
 # epic/EP-35, four ``predecessors[].predecessor_node_id`` are the identifier of the merged witness
 # (…012166 for …0061d2), nothing else. Taken again at US-4060/L2, the disbursements of the 101
-# projected onto 2026 at its opening (see ``DIGESTS``).
+# projected onto 2026 at its opening (see ``DIGESTS``). Taken again at US-4880/L2, the four links
+# to …012166 naming …00b3eb, nothing else (see ``DIGESTS``).
 COMPARED_DIGESTS = {
     "comparison filtered and sorted": (
-        "f32b5a68e87bd32880a59c92f3a4532fe75239e257aa531ae3866408a4f75a38"
+        "db100c06ab1ab1fe5fad4b758b34ab1894558f231856f87f71776e58847cfe47"
     ),
 }
 

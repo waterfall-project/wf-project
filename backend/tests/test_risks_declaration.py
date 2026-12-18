@@ -555,7 +555,8 @@ def task_outside_the_main_structure(stage: Scene, revision_id: object) -> None:
     """Leave the main structure of a revision without a task, the tasks in an amendment.
 
     The structure that bore them is turned into an amendment and a main one, empty, takes its
-    place: what a differential structure bearing a task beside an empty main one looks like.
+    place: what a differential structure bearing a task beside an empty main one looks like. The
+    amendment names a base, empty, which a differential not merged does (EP-45).
     """
     with Session(stage.owner) as session, session.begin():
         held = session.execute(
@@ -564,10 +565,18 @@ def task_outside_the_main_structure(stage: Scene, revision_id: object) -> None:
             )
         ).scalar_one()
         columns = {each.key: getattr(held, each.key) for each in CostStructure.__table__.columns}
+        base = {"id": new_id(), "lineage_id": new_id(), "kind": "base", "label": "Base"}
+        session.add(CostStructure(**{**columns, **base, "main_lock_version": 0}))
+        session.flush()
         session.execute(
             update(CostStructure)
             .where(CostStructure.project_id == held.project_id, CostStructure.id == held.id)
-            .values(kind="amendment", label="Avenant", main_lock_version=held.lock_version)
+            .values(
+                kind="amendment",
+                label="Avenant",
+                main_lock_version=held.lock_version,
+                base_id=base["id"],
+            )
         )
         session.add(CostStructure(**{**columns, "id": new_id(), "lineage_id": new_id()}))
 

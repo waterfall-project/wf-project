@@ -441,9 +441,11 @@ class OwnEstimateComposing:
     """The recomposition of an own estimate pruned, in its transaction, its structures locked.
 
     ``structure_id`` the own estimate, in ``revision_id``, the current revision; ``base_id`` its
-    base, created empty; ``source`` the marked revision it names and the main structure of that
-    revision, which the parts copy; ``abandoned`` what it abandons, which leaves the copy.
-    ``shared`` what a part computes once for those after it, under a key of its own.
+    base, created empty when ``base_born``, the parts copying into it, else another branch's of the
+    same state, which they leave as it is (EP-45); ``source`` the marked revision it names and the
+    main structure of that revision, which the parts copy; ``abandoned`` what it abandons, which
+    leaves the copy. ``shared`` what a part computes once for those after it, under a key of its
+    own.
     """
 
     session: Session
@@ -454,6 +456,7 @@ class OwnEstimateComposing:
     source: tuple[UUID, UUID]
     abandoned: tuple[Abandonment, ...]
     act: Act
+    base_born: bool = True
     shared: dict[str, object] = field(default_factory=dict[str, object])
 
 
@@ -475,6 +478,8 @@ class OwnEstimatePruning:
     structure_id: UUID
     base_id: UUID
     act: Act
+    # Whether the own estimate is the last branch that names its base, whose nodes go with it.
+    base_left: bool = True
     kept: set[UUID] = field(default_factory=set[UUID])
     abandoned: list[Abandonment] = field(default_factory=list[Abandonment])
     shared: dict[str, object] = field(default_factory=dict[str, object])

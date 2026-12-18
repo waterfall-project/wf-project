@@ -104,8 +104,9 @@ def test_a_revision_created_from_a_marked_one_takes_up_its_differentials_and_ris
     # différentielles et propres des risques comprises, hors les structures différentielles déjà
     # fusionnées »: the main structure, the differentials not merged, with their tasks, lines and
     # lineages, and the own estimates of the risks, one identified, one dismissed. With each
-    # differential not merged, its base, naming its copy; not the base of the merged one, and the
-    # rows of each table but those of the merged one and of its base (US-3050/L2).
+    # differential not merged, its base, naming its copy, and the rows of each table but those of
+    # the merged one (US-3050/L2). The branches, born of one state of the main structure, share
+    # one base, which the merged one names too: it is taken up once, for the others (EP-45).
     stage = project.stage
     first = on(project.tree, opened_amendment(api, project, "Avenant 1"))
     second_id = opened_amendment(api, project, "Avenant 2")
@@ -132,14 +133,21 @@ def test_a_revision_created_from_a_marked_one_takes_up_its_differentials_and_ris
         by_lineage = {each.lineage_id: each for each in taken}
         merged = next(each for each in marked if each.id == UUID(merged_id))
         merged_base = next(each for each in marked if each.id == merged.base_id)
-        left = (merged, merged_base)
-        # Every structure of the revision marked but the one merged and its base is in the new
-        # one, under an identifier of its own and its lineage, its label, its kind and its risk; a
-        # branch names the copy of its base.
-        assert len(marked) == 9
-        assert len(taken) == 7
-        assert merged.lineage_id not in by_lineage
-        assert merged_base.lineage_id not in by_lineage
+        left = (merged,)
+        # Every structure of the revision marked but the one merged is in the new one, under an
+        # identifier of its own and its lineage, its label, its kind and its risk; a branch names
+        # the copy of its base, the one base of the state they were born of.
+        assert len(marked) == 7
+        assert len(taken) == 6
+        assert (merged.lineage_id in by_lineage, merged_base.lineage_id in by_lineage) == (
+            False,
+            True,
+        )
+        assert (
+            [each.kind for each in marked].count("base")
+            == 1
+            == [each.kind for each in taken].count("base")
+        )
         lineage_of = {each.id: each.lineage_id for each in (*marked, *taken)}
         for source in marked:
             if source in left:
@@ -175,7 +183,7 @@ def test_a_revision_created_from_a_marked_one_takes_up_its_differentials_and_ris
             ]
             assert shapes[0] == shapes[1]
         # Every table that bears the revision: as many rows as in the revision marked, but those
-        # of the structure merged and of its base (WF-DAT-0010).
+        # of the structure merged (WF-DAT-0010).
         excluded = [each.id for each in left]
         assert counts(session, new_id, []) == counts(session, project.revision_id, excluded)
     listed_in_new = [

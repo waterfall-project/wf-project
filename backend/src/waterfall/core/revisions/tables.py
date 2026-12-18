@@ -63,6 +63,11 @@ YEARS = (2000, 2100)
 BY_PROJECT = "LIST (project_id)"
 # Who names a base (EP-45): a differential, the own estimate of a risk; no other kind.
 BASE_OF_ITS_KIND = "base_id IS NULL OR kind IN ('amendment', 'risk')"
+# A differential not merged always names its base (EP-45, migration ``0078``).
+AMENDMENT_BASED = "kind <> 'amendment' OR is_merged OR base_id IS NOT NULL"
+# The index of a base by the counter of the state it is (EP-45), and the counter no state bears.
+BASE_BY_COUNTER = "uq_cost_structure_base_counter"
+NEVER_BORNE = 0
 # An own estimate pruned names what its differences are exact against: the marked revision or its
 # base, one of the two and never both; a marked revision is named by an own estimate pruned alone
 # (EP-30, EP-45).
@@ -230,6 +235,7 @@ class CostStructure(Audited):
             ondelete="RESTRICT",
         ),
         CheckConstraint(BASE_OF_ITS_KIND, name="base_of_its_kind"),
+        CheckConstraint(AMENDMENT_BASED, name="amendment_names_its_base"),
         # A differential, the own estimate of a risk and a base keep it alike (US-3050, EP-30,
         # EP-45).
         CheckConstraint(
@@ -263,6 +269,16 @@ class CostStructure(Audited):
             "revision_id",
             unique=True,
             postgresql_where=text("kind = 'main'"),
+        ),
+        # One base by state of the main structure of a revision, which its branches share; a base
+        # of no counter the main structure bears (0) is never shared (EP-45, migration ``0078``).
+        Index(
+            BASE_BY_COUNTER,
+            "project_id",
+            "revision_id",
+            "main_lock_version",
+            unique=True,
+            postgresql_where=text(f"kind = 'base' AND main_lock_version <> {NEVER_BORNE}"),
         ),
         Index(
             "uq_cost_structure_risk",

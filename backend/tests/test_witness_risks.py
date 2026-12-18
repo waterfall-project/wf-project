@@ -349,18 +349,26 @@ def test_the_structures_of_the_101_and_of_the_102_read_are_the_examples(
 
 
 @pytest.mark.story("US-4880")
-def test_each_branch_of_the_witness_names_a_base_of_its_revision_its_own(witness: Database) -> None:
-    # The link turned round (US-4880/L1): an amendment or a whole own estimate names its base, of
-    # its revision, and each branch still has its own — the bases a branch names are as many as
-    # the branches that name one, and no base is left that none names. A pruned own estimate names
-    # none, and the marked revision it is exact against.
+def test_each_branch_of_the_witness_names_a_base_of_its_revision_one_by_state(
+    witness: Database,
+) -> None:
+    # [US-4880] An amendment or a whole own estimate names its base, of its revision; the branches
+    # born of one state share it — a revision holds one base by counter of its main structure —,
+    # and no base is left that none names. A pruned own estimate names none, and the marked
+    # revision it is exact against.
     with witness.transaction() as session:
         rows = session.scalars(select(CostStructure).where(CostStructure.project_id == PRJ_001))
         held = {row.id: row for row in rows}
     bases = {each for each, row in held.items() if row.kind == "base"}
-    named = [row.base_id for row in held.values() if row.base_id is not None]
+    named = {row.base_id for row in held.values() if row.base_id is not None}
     assert named
-    assert sorted(map(str, named)) == sorted(map(str, bases))
+    assert named == bases
+    counters = [
+        (held[each].revision_id, held[each].main_lock_version)
+        for each in bases
+        if held[each].main_lock_version != 0
+    ]
+    assert len(counters) == len(set(counters))
     for row in held.values():
         if row.base_id is not None:
             assert row.kind in {"amendment", "risk"}

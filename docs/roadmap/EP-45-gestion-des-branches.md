@@ -786,6 +786,25 @@ le rechiffrage et le redatage de la révision et par la mise à jour (`finish`,
 `uq_cost_structure_base`, `core/revisions/tables.py`) : le lien s'inverse. La conception peut
 écarter cette US si la mesure d'US-4870 ne montre pas de gain ; elle l'écrit alors.
 
+Réalisée par la migration `0077` (US-4880/L1, le lien inversé à comportement constant) puis par
+`core/revisions/interface/base_sharing.py` et la migration `0078` (US-4880/L2). `shared_base` trouve
+la base du compteur de l'état (lue `FOR KEY SHARE`) ou la crée vide, que l'appelant remplit ; la
+naissance d'un avenant, d'un devis propre, sa mise à jour (`rebased_structure`, `finish` ne copie
+plus que dans une base née) et sa recomposition (au compteur que le devis propre retient) passent
+par elle. `release_base` supprime une base qu'aucune branche ne nomme plus ; le planning efface ses
+nœuds d'abord, quand la branche qui la quitte était la dernière (`base_left`, sous le verrou de la
+base). Une base d'aucun compteur que porte la structure principale (`0`, `NEVER_BORNE` : reprise en
+retard par la copie, née pour un devis propre recréé en retard par une annulation) n'est jamais
+partagée : l'index unique `uq_cost_structure_base_counter` la laisse hors de sa condition. La copie
+d'une révision donne le compteur de sa structure principale à la base de l'état de la source, et
+`NEVER_BORNE` aux autres. `0078` pose aussi `amendment_names_its_base` (un avenant non fusionné
+nomme sa base, #6709), et refuse de s'appliquer sur deux bases d'un même compteur ou un avenant sans
+base. Deux limites, relevées et laissées : une base partagée par un avenant et un devis propre n'est
+pas rechiffrée par un changement de taux ou d'inflation (`left_to_update`, #5083), là où la base
+propre d'un avenant l'était ; l'ordre de verrouillage d'un avenant (par identifiant) et celui d'un
+devis propre (le devis, sa base, la principale) peuvent maintenant se croiser sur une base commune,
+ce que PostgreSQL détecte (40P01).
+
 **Hors périmètre.** Une base partagée entre deux révisions : chaque révision possède ses lignes
 (§4.4.2). L'avenant élagué.
 

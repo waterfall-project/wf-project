@@ -6,14 +6,14 @@ A marked revision keeps of the own estimate of a risk only what it designates (d
 author of 2026-11-19; EP-30, "L'élagage"): each own estimate whole and up to date is reduced, in
 the transaction of the marking, to the nodes it designates against its base, their ancestors and
 the ends of its links, what it abandons entering the table of the abandonments; the rest of its
-structure and its base are deleted, and it names the revision marked, against whose main structure
-its differences are exact (``CostStructure.pruned_revision_id``).
+structure is deleted, and its base with its last branch (EP-45), and it names the revision marked,
+against whose main structure its differences are exact (``CostStructure.pruned_revision_id``).
 
 What each module keeps and deletes is its part of ``register_prune`` (``prune_parts``): the
 planning its tasks and its links, then the estimate its lines, at the stage ``kept``; the planning
-deletes the nodes no part kept, and those of the base, at the stage ``pruned``. Here, the frame:
-which own estimates are pruned, their locks, what they abandon written, the base deleted, the
-revision named.
+deletes the nodes no part kept, and those of the base it was the last branch of, at the stage
+``pruned``. Here, the frame: which own estimates are pruned, their locks, what they abandon written,
+the base released, the revision named.
 
 Not pruned: an own estimate out of date — after the merge of an amendment, which writes the main
 structure and marks in the same operation, every one is — stays whole, with its base, which the
@@ -23,8 +23,9 @@ pruned keeps the revision it names; one consumed, its risk occurred, is the occu
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import select, update
 
+from waterfall.core.revisions.interface.base_sharing import base_left, release_base
 from waterfall.core.revisions.interface.bases import branch_base
 from waterfall.core.revisions.interface.own_estimates import (
     OwnEstimatePruning,
@@ -33,7 +34,7 @@ from waterfall.core.revisions.interface.own_estimates import (
     prune_parts,
     record_abandonments,
 )
-from waterfall.core.revisions.interface.shared import BASE, MAIN
+from waterfall.core.revisions.interface.shared import MAIN
 from waterfall.core.revisions.interface.structures import structure_facts
 from waterfall.core.revisions.tables import CostStructure
 
@@ -106,31 +107,27 @@ def _pruned(
     """Prune one own estimate: ``own`` its project, revision and itself, ``held`` its base and main.
 
     The structures locked in the order of every write of the tree, the modules registered keep and
-    delete their part, what it abandons is written, its base deleted, and it names the revision.
+    delete their part, what it abandons is written, and it names the revision; its base goes if it
+    was its last branch, its nodes deleted by the parts — another branch keeps it (EP-45).
     """
     project_id, revision_id, structure_id = own
     base_id, main_id = held
     for each in locking_order(structure_id, base_id, main_id, own=True):
         structure_facts(session, project_id, each, lock=True, base=True)
-    pruning = OwnEstimatePruning(session, project_id, revision_id, structure_id, base_id, act)
+    left = base_left(session, project_id, base_id, structure_id)
+    pruning = OwnEstimatePruning(
+        session, project_id, revision_id, structure_id, base_id, act, base_left=left
+    )
     abandoned = prune_parts(pruning)
     record_abandonments(session, own, abandoned, act)
-    # It names the revision, then no longer its base, which is deleted (EP-45).
+    # It names the revision, then no longer its base, which goes with its last branch (EP-45).
     session.execute(
         update(CostStructure)
         .where(CostStructure.project_id == project_id, CostStructure.id == structure_id)
         .values(pruned=True, pruned_revision_id=revision_id, base_id=None)
         .execution_options(synchronize_session=False)
     )
-    session.execute(
-        delete(CostStructure)
-        .where(
-            CostStructure.project_id == project_id,
-            CostStructure.id == base_id,
-            CostStructure.kind == BASE,
-        )
-        .execution_options(synchronize_session=False)
-    )
+    release_base(session, project_id, base_id)
     _forget(session, (structure_id, base_id))
 
 

@@ -137,6 +137,8 @@ PROJECT_INTERFACES: dict[str, set[str]] = {
         "composing",
         # The course of the differentials through the history (US-4250/L1).
         "courses",
+        # The base the branches born of one state share (US-4880/L2, EP-45).
+        "base_sharing",
         # The activity a current revision keeps when the project changes it (US-4180/L1, EP-43).
         "activity",
     },

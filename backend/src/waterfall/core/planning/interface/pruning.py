@@ -126,7 +126,8 @@ def prune_tasks(pruning: OwnEstimatePruning) -> None:
 def prune_nodes(pruning: OwnEstimatePruning) -> None:
     """Delete what no part kept of an own estimate, the ancestors of what they kept staying.
 
-    Its part of a pruning at the stage ``pruned``; the nodes of the base go, all of them.
+    Its part of a pruning at the stage ``pruned``; the nodes of the base go, all of them, when the
+    own estimate was its last branch (EP-45).
     """
     tree = _sides(pruning).structure.tree
     held: set[UUID] = set()
@@ -137,7 +138,8 @@ def prune_nodes(pruning: OwnEstimatePruning) -> None:
             current = tree.nodes[current].parent_id
     session, project_id = pruning.session, pruning.project_id
     delete_structure_nodes_but(session, project_id, pruning.structure_id, held)
-    delete_structure_nodes_but(session, project_id, pruning.base_id, ())
+    if pruning.base_left:
+        delete_structure_nodes_but(session, project_id, pruning.base_id, ())
 
 
 def pruning_lines(pruning: OwnEstimatePruning) -> PrunedLines:

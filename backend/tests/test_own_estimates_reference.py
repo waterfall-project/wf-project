@@ -410,10 +410,14 @@ def test_the_base_of_an_own_estimate_is_not_replayed_the_base_of_an_amendment_is
     api: ContractClient, project: Costed, realm: TestRealm
 ) -> None:
     # The units of duration moved replay the main structure, an amendment and its base, and leave
-    # an own estimate and its base as they were: the instant of their dates and their counter.
+    # an own estimate and its base as they were: the instant of their dates and their counter. The
+    # amendment is opened on another state of the main structure than the own estimate, so that
+    # they do not share a base (EP-45): a base an own estimate names is left, whoever else names it.
     risk = declared(api, project, "Grue indisponible")
     risk.risks.costed_in(risk.risk, "200.00")
+    project.tree.made("Levage")
     amendment = opened_amendment(api, project)
+    assert base_of(project, amendment) != base_of(project, risk.structure_id)
     held = {
         "own": risk.structure_id,
         "own base": str(base_of(project, risk.structure_id)),

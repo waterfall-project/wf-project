@@ -23,7 +23,7 @@ from imports_trial import AT_ONCE, read
 from nodes_support import set_progress
 from openpyxl import load_workbook
 from planning_support import DAY, insert_task
-from project_rows import delete_structure, structure_row
+from project_rows import amendment_rows, delete_structure
 from projects_support import PROJECTS, Scene, put_in_state
 from projects_support import scene as make_scene
 from remaining_support import Review, in_progress, line_named, review_marked, task_named
@@ -420,11 +420,12 @@ def test_the_export_of_a_structure_that_is_not_the_main_one_keeps_the_tasks_comp
     # line.
     project_id = UUID(stage.project["project_id"])
     revision_id = UUID(scene.tree.revision["revision_id"])
-    row = structure_row(project_id, revision_id, kind="amendment", label="Avenant")
+    base, row = amendment_rows(project_id, revision_id, "Avenant")
     structure_id = row["id"]
     assert isinstance(structure_id, UUID)
     try:
         with stage.owner.begin() as connection:
+            connection.execute(insert(CostStructure).values(**base))
             connection.execute(insert(CostStructure).values(**row))
             bearer = insert_task(
                 connection,
