@@ -10,6 +10,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ApiClient } from "@/api/client";
+import { RESIZE_STEP } from "@/components/grid/columns";
 import type { GridPreferences } from "@/components/grid/settings";
 import { CATALOGUES } from "@/i18n/catalogues";
 import type { ProjectContext } from "@/navigation/context";
@@ -167,17 +168,48 @@ describe("the columns of the history of the revisions", () => {
         .getByRole("separator", { name: "Largeur de la colonne État" })
         .getAttribute("aria-valuenow"),
     );
-    expect(width).toBe(126);
+    expect(width).toBe(110 + RESIZE_STEP);
     await waitFor(() => {
       expect(client.calls.filter((call) => call.route === PREFERENCES)).toHaveLength(1);
     });
     const kept = recorded(client);
-    expect(kept.column_widths).toEqual({ status: 126 });
+    expect(kept.column_widths).toEqual({ status: width });
     unmount();
     show(kept);
     const again = screen.getByRole("separator", { name: "Largeur de la colonne État" });
-    expect(again.getAttribute("aria-valuenow")).toBe("126");
-    expect(screen.getByRole("columnheader", { name: /État/ })).toHaveStyle({ width: "126px" });
+    expect(again.getAttribute("aria-valuenow")).toBe(String(width));
+    expect(screen.getByRole("columnheader", { name: /État/ })).toHaveStyle({
+      width: `${String(width)}px`,
+    });
+  });
+
+  it("sets the width of a column by dragging its handle [WF-IHM-0060-A]", () => {
+    server.client = fakeClient({ [PREFERENCES]: "preferences" });
+    show();
+    const name = "Largeur de la colonne État";
+    const handle = screen.getByRole("separator", { name });
+    handle.setPointerCapture = () => undefined;
+    fireEvent.pointerDown(handle, { button: 0, clientX: 100, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 150, pointerId: 1 });
+    fireEvent.pointerUp(handle, { pointerId: 1 });
+    expect(screen.getByRole("separator", { name }).getAttribute("aria-valuenow")).toBe("160");
+  });
+
+  it("ignores the width a preference kept for a pinned column [WF-IHM-0060-A]", () => {
+    server.client = fakeClient({ [PREFERENCES]: "preferences" });
+    show({ column_widths: { version: 400 } });
+    expect(screen.getByRole("columnheader", { name: /Version/ }).getAttribute("style")).toBeNull();
+  });
+
+  it("keeps the badge of the reference, the version being pinned [WF-IHM-0060-A]", () => {
+    server.client = fakeClient({ [PREFERENCES]: "preferences" });
+    show({ hidden_columns: ["status", "markedAt", "description"], known_columns: [] });
+    const reference = REVISIONS.find((revision) => revision.is_reference);
+    expect(reference).toBeDefined();
+    const badges = screen
+      .getByRole("table", { name: NAME })
+      .querySelectorAll('[data-slot="badge"]');
+    expect([...badges].map((badge) => badge.textContent)).toContain("Référence");
   });
 
   it("offers no width to the graph, the version and the commands [WF-IHM-0060-A]", () => {

@@ -29,6 +29,28 @@ vi.mock("@/api/server", () => ({
     return client;
   },
 }));
+// The session of the contract, with the preferences of the history a test sets (US-5000).
+const kept = vi.hoisted((): { history: Record<string, unknown> | undefined } => ({
+  history: undefined,
+}));
+vi.mock("@/session/request", async (original) => {
+  const actual = await original<typeof import("@/session/request")>();
+  return {
+    ...actual,
+    requestSession: async () => {
+      const session = await actual.requestSession();
+      return session === undefined || kept.history === undefined
+        ? session
+        : {
+            ...session,
+            display_preferences: {
+              ...session.display_preferences,
+              grids: { ...session.display_preferences?.grids, revision_history: kept.history },
+            },
+          };
+    },
+  };
+});
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   useRouter: () => ({ push: () => undefined, refresh: () => undefined }),
@@ -116,6 +138,7 @@ function links(markup: string): string[] {
 }
 
 beforeEach(() => {
+  kept.history = undefined;
   server.clients = [];
   server.answers = {
     "GET /me": "me",
@@ -242,6 +265,25 @@ describe("the screen of the revisions of a project", () => {
     expect(page).toMatch(
       /<h1[^>]*><svg[^>]*aria-hidden="true"[^>]*>.*?<\/svg>Gestion des révisions<\/h1>/,
     );
+  });
+
+  // [US-5000] (WF-IHM-0060-A) The preference kept under `revision_history` reaches the table.
+  it("hands the table the columns and widths the account kept for the history, or the defaults when it kept none [US-5000] [WF-IHM-0060-A]", async () => {
+    const without = html(await RevisionsPage(at()));
+    expect(table(without, "Historique des révisions")).toContain(
+      "Parcours Version État Marquée le",
+    );
+    expect(without).not.toMatch(/<th[^>]*style="[^"]*width:\s*333px/);
+    kept.history = {
+      hidden_columns: ["status"],
+      known_columns: ["status", "markedAt"],
+      column_widths: { markedAt: 333 },
+    };
+    const page = html(await RevisionsPage(at()));
+    const found = table(page, "Historique des révisions");
+    expect(found).not.toContain("Parcours Version État");
+    expect(found).toContain("Parcours Version Marquée le");
+    expect(page).toMatch(/<th[^>]*style="[^"]*width:\s*333px/);
   });
 
   // Carries the first sentence of the Vérif of WF-REV-0070-A, the list of the revisions marked,

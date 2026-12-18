@@ -21,7 +21,6 @@ import {
   type PointerEvent,
   type ReactNode,
   useContext,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -133,6 +132,23 @@ function ResizeHandle({
   );
 }
 
+/** The preferences without the widths of the pinned columns: they never widen. */
+function withoutPinnedWidths(
+  preferences: GridPreferences | undefined,
+  columns: readonly ChosenColumn[],
+): GridPreferences | undefined {
+  if (preferences?.column_widths === undefined) {
+    return preferences;
+  }
+  const pinned = new Set(columns.filter((c) => c.pinned === true).map((c) => c.key));
+  return {
+    ...preferences,
+    column_widths: Object.fromEntries(
+      Object.entries(preferences.column_widths).filter(([key]) => !pinned.has(key)),
+    ),
+  };
+}
+
 /**
  * A table named by its title, under the menu of its columns, its headers each with the handle of
  * its width; the rows are `children`, whose cells are `ChosenCell`s.
@@ -152,8 +168,10 @@ export function ChosenTable({
   readonly preferences: GridPreferences | undefined;
   readonly children: ReactNode;
 }) {
-  const [settings, setSettings] = useState(() => initialSettings(preferences, columns));
-  const shape = useMemo(() => gridShape(columns), [columns]);
+  const [settings, setSettings] = useState(() =>
+    initialSettings(withoutPinnedWidths(preferences, columns), columns),
+  );
+  const shape = gridShape(columns);
   const writer = useSettingsWriter(gridKey);
   const change = (next: GridSettings) => {
     setSettings(next);
