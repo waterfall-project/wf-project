@@ -58,7 +58,7 @@ it("writes nothing", () => {});
     rmSync(directory, { recursive: true, force: true });
   });
 
-  it("fails a test that writes on the error output, and only that one", () => {
+  it("fails a test that writes on the error output, and only that one [US-3430]", () => {
     const run = spawnSync(
       process.execPath,
       [VITEST, "run", "--config", join(directory, "vitest.config.mjs")],
