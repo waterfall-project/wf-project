@@ -833,7 +833,9 @@ describe("the marking whose task fails for own estimates out of date [US-3140] [
     await tick();
     view.rerender(screenOf(false));
     view.rerender(screenOf(true));
-    expect(screen.queryByRole("alert", { name: "Chiffrages des risques à mettre à jour" })).toBeNull();
+    expect(
+      screen.queryByRole("alert", { name: "Chiffrages des risques à mettre à jour" }),
+    ).toBeNull();
     await tick();
     const alert = await named();
     expect(

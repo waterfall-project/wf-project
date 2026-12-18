@@ -547,7 +547,9 @@ describe("the first entry into an own estimate in arrears", () => {
     const client = serve({ [REPORT]: "structure_rebase_report_risk" });
     const write = entry();
     await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
-    const prompt = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
+    const prompt = await screen.findByRole("region", {
+      name: "Mise à jour du chiffrage du risque",
+    });
     expect(prompt).toHaveTextContent("garde une valeur contre le projet");
     const recomputed = within(prompt).getByRole("list", {
       name: "Gravité et provision recalculées",
@@ -574,9 +576,13 @@ describe("the first entry into an own estimate in arrears", () => {
     });
     entry();
     await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
-    const prompt = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
+    const prompt = await screen.findByRole("region", {
+      name: "Mise à jour du chiffrage du risque",
+    });
     await userEvent.click(
-      within(prompt).getByRole("button", { name: "Confirmer la mise à jour du chiffrage du risque" }),
+      within(prompt).getByRole("button", {
+        name: "Confirmer la mise à jour du chiffrage du risque",
+      }),
     );
     const read = example("structure_rebase_report_risk") as Report;
     await waitFor(() => {
@@ -594,11 +600,15 @@ describe("the first entry into an own estimate in arrears", () => {
     const client = serve({ [REPORT]: "structure_rebase_report_risk_refused" });
     const write = entry();
     await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
-    const prompt = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
+    const prompt = await screen.findByRole("region", {
+      name: "Mise à jour du chiffrage du risque",
+    });
     expect(prompt).toHaveTextContent("est refusée : corrigez le chiffrage du risque");
     expect(within(prompt).getByRole("alert")).toHaveTextContent("motif refuse la mise à jour");
     expect(
-      within(prompt).queryByRole("button", { name: "Confirmer la mise à jour du chiffrage du risque" }),
+      within(prompt).queryByRole("button", {
+        name: "Confirmer la mise à jour du chiffrage du risque",
+      }),
     ).toBeNull();
     expect(write).not.toHaveBeenCalled();
     expect(client.calls.map((call) => call.route)).toEqual([REPORT]);
@@ -675,7 +685,9 @@ describe("the opening of an own estimate a marking pruned", () => {
       [REPORT]: "structure_rebase_report_risk",
     });
     const write = entry({ structureId: PRUNED, late: false, recompose: true });
-    const prompt = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
+    const prompt = await screen.findByRole("region", {
+      name: "Mise à jour du chiffrage du risque",
+    });
     expect(prompt).toHaveTextContent("garde une valeur contre le projet");
     expect(client.calls.map((call) => call.route)).toEqual([RECOMPOSE, REPORT]);
     expect(write).not.toHaveBeenCalled();

@@ -1,37 +1,35 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /*
- * The guard of the lexicon of the screens of an amendment and of a risk (US-4970, #6414): the words
- * of how the branches are made — « différentiel », « structure principale », « base », « recomposer »,
- * « élagué », « réduit », « devis propre », « ce qu'il désigne » — are no longer said to the user,
- * who reads of the amendment, the risk, the project and what the amendment or the risk changes. The
- * sources are read, as the other guards of this directory read them: every text of the catalogs
- * `messages/fr.json` and `en.json`, and every page of help (`help/`), in both languages. The words
- * are matched by precise expressions, because a bare « base » would refuse « base de données »,
- * « database » or « base amount » — words of the project that mean nothing of a branch:
+ * The guard of the lexicon of the screens of an amendment and of a risk (US-4970, #6414): the
+ * words of how the branches are made - "différentiel", "structure principale", "base",
+ * "recomposer", "élagué", "réduit", "devis propre", "ce qu'il désigne" - are no longer said to
+ * the user, who reads of the amendment, the risk, the project and what the amendment or the risk
+ * changes. The sources are read, as the other guards of this directory read them: every text of
+ * the catalogs `messages/fr.json` and `en.json`, and every page of help (`help/`), in both
+ * languages. The words are matched by precise expressions, because a bare "base" would refuse
+ * "base de données", "database" or "base amount", which mean nothing of a branch:
  *
- * - French: « différentiel » (and « structure différentielle »), « structure principale »,
- *   « recompos… » (recomposer, recomposition), « élagu… », « réduit à ce qu… » (a risk estimate
- *   reduced to what it designates; not « se réduit au projet »), « devis propre » (« chiffrage du
- *   risque »), « ce qu'il désigne » and « ce que l'avenant désigne », « sa base » and « nouvelle
- *   base » (the base of a branch; not « base de comparaison », « la base » of a computation, nor
- *   « base de données »).
- * - English: « differential », « main structure », « recompos… », « pruned », « reduced to what »,
- *   « own estimate » (« risk estimate »), « what it designates » and « what the amendment
- *   designates », « its base » and « new base » (not « base of the project », « base amount »,
- *   « database »).
+ * - French: "différentiel" (and "structure différentielle"), "structure principale",
+ *   "recompos…" (recomposer, recomposition), "élagu…", "réduit à ce qu…" (a risk estimate reduced
+ *   to what it designates; not "se réduit au projet"), "devis propre" ("chiffrage du risque"),
+ *   "ce qu'il désigne" and "ce que l'avenant désigne", "sa base" and "nouvelle base" (the base of
+ *   a branch; not "base de comparaison", the base of a computation, nor "base de données").
+ * - English: "differential", "main structure", "recompos…", "pruned", "reduced to what",
+ *   "own estimate" ("risk estimate"), "what it designates" and "what the amendment designates",
+ *   "its base" and "new base" (not "base of the project", "base amount", "database").
  *
  * Three kinds of text stay out of the guard, and each says why:
  *
- * - **The quotations of the glossary** of a notion (the lines `> **Term** — …` of `help/…/notions/`):
- *   `help.test.ts` demands them word for word from the glossary of the specification, which keeps its
- *   terms (« Différentiel », « Structure de coûts »).
- * - **The target of a link** of a page of help, a file name: `notions/avenant-et-differentiel.md` keeps
- *   its name, which the help and its tests cite.
+ * - **The quotations of the glossary** of a notion (the lines `> **Term** - …` of
+ *   `help/…/notions/`): `help.test.ts` demands them word for word from the glossary of the
+ *   specification, which keeps its terms ("Différentiel", "Structure de coûts").
+ * - **The target of a link** of a page of help, a file name: `notions/avenant-et-differentiel.md`
+ *   keeps its name, which the help and its tests cite.
  * - **The texts of the update of a branch** (the namespaces `UPDATE_NAMESPACES`, and the pages of
- *   help, for the three phrases `UPDATE_PHRASES`): « garde une valeur contre le projet », « ce qu'il
- *   désigne » and « nouvelle base » are those of the report of the update, which US-4980 rewrites with
- *   its screen; its lot empties this exemption.
+ *   help, for the phrases `UPDATE_PHRASES`): "garde une valeur contre le projet", "ce qu'il
+ *   désigne" and "nouvelle base" are those of the report of the update, which US-4980 rewrites
+ *   with its screen; its lot empties this exemption.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -131,8 +129,8 @@ function helpTexts(language: Language): Shown[] {
       .forEach((line, index) => {
         if (!line.startsWith("> ")) {
           found.push({
-            where: `${file.slice(FRONT.length + 1)}:${index + 1}`,
-            // The target of a link is a file name, not a text shown: its slug keeps « differentiel ».
+            where: `${file.slice(FRONT.length + 1)}:${String(index + 1)}`,
+            // The target of a link is a file name, not a text shown (see the head).
             text: line.replace(/\]\([^)]*\)/g, "]()"),
             namespace: undefined,
           });
@@ -142,7 +140,7 @@ function helpTexts(language: Language): Shown[] {
   return found;
 }
 
-/** The refused words of a text, the exempt phrases of the update left aside where they are exempt. */
+/** The refused words of a text, the phrases of the update left aside where they are exempt. */
 function refusedIn(shown: Shown, language: Language): string[] {
   const exempt = shown.namespace === undefined || UPDATE_NAMESPACES.has(shown.namespace);
   let text = shown.text;
@@ -190,10 +188,14 @@ describe("the lexicon of the screens of an amendment and of a risk (US-4970)", (
   });
 
   it("lets the phrases of the update through in their texts only", () => {
-    const inUpdate = { where: "", text: "garde une valeur contre le projet", namespace: "rebaseReport" };
+    const inUpdate = {
+      where: "",
+      text: "garde une valeur contre le projet",
+      namespace: "rebaseReport",
+    };
     expect(refusedIn(inUpdate, "fr")).toEqual([]);
-    expect(refusedIn({ ...inUpdate, text: "nouvelle base", namespace: "rebaseReport" }, "fr")).toEqual(
-      [],
-    );
+    expect(
+      refusedIn({ ...inUpdate, text: "nouvelle base", namespace: "rebaseReport" }, "fr"),
+    ).toEqual([]);
   });
 });

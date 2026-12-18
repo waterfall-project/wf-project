@@ -215,7 +215,9 @@ describe("the entry into the grid of an own estimate in arrears", () => {
     server.client = client;
     render(tree(5));
     await enterRole();
-    const prompt = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
+    const prompt = await screen.findByRole("region", {
+      name: "Mise à jour du chiffrage du risque",
+    });
     expect(prompt).toHaveTextContent("confirmez-la, puis saisissez de nouveau");
     expect(screen.queryByText(/est à jour/)).toBeNull();
     expect(screen.queryByText(/a été mis à jour/)).toBeNull();

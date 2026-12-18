@@ -86,9 +86,7 @@ function row(label: string): HTMLElement {
 describe("the panel of what depends on the project", () => {
   it("lists a line per amendment not merged and per own estimate of a risk identified, with a link to its grid [US-4230]", () => {
     panel(STRUCTURES);
-    expect(
-      screen.getByRole("table", { name: "Avenants et chiffrages des risques" }),
-    ).toBeTruthy();
+    expect(screen.getByRole("table", { name: "Avenants et chiffrages des risques" })).toBeTruthy();
     const link = screen.getByRole("link", { name: AMENDMENT.label });
     expect(link.getAttribute("href")).toBe(
       `/projects/${PROJECT}/revisions/${REVISION}/planning?structure=${AMENDMENT.structure_id}`,
@@ -186,7 +184,9 @@ describe("the panel of what depends on the project", () => {
     server.client = client;
     panel([OWN_LATE], new Map([[OWN_LATE.structure_id, KEEPS]]));
     await userEvent.click(
-      within(row(OWN_LATE.label)).getByRole("button", { name: /Mettre à jour le chiffrage du risque/ }),
+      within(row(OWN_LATE.label)).getByRole("button", {
+        name: /Mettre à jour le chiffrage du risque/,
+      }),
     );
     const form = await screen.findByRole("form", { name: "Mettre à jour le chiffrage du risque" });
     expect(

@@ -1161,7 +1161,7 @@ reprendra cet onglet.
 
 ## US-4970 — Les écrans d'une branche parlent de l'avenant, du risque et de ce qu'ils changent
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — les textes des écrans ; le glossaire et les exigences gardent leurs
   termes
 - **opérations** : aucune

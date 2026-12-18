@@ -83,10 +83,9 @@ function detail(risk: Risk, estimate?: string) {
 async function reviewAndUpdate() {
   await userEvent.click(screen.getByRole("button", { name: "Réexaminer" }));
   await userEvent.click(
-    within(await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" })).getByRole(
-      "button",
-      { name: "Mettre à jour le chiffrage du risque" },
-    ),
+    within(
+      await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" }),
+    ).getByRole("button", { name: "Mettre à jour le chiffrage du risque" }),
   );
 }
 
@@ -220,7 +219,9 @@ describe("« Réexaminer » devant un chiffrage du risque en retard [US-3140] [W
       expect(client.calls.map((call) => call.route)).toEqual([REPORT, REBASE, REPORT]);
     });
     expect(
-      await screen.findByRole("button", { name: "Confirmer la mise à jour du chiffrage du risque" }),
+      await screen.findByRole("button", {
+        name: "Confirmer la mise à jour du chiffrage du risque",
+      }),
     ).toBeVisible();
   });
 

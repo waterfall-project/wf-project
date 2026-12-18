@@ -689,9 +689,7 @@ describe("the screen of the risks", () => {
     expect(said).toContain(
       "Mitigation actions Contrôle du câblage en atelier avant expédition ; essais de continuité systématiques.",
     );
-    expect(said).toContain(
-      "Provision line In the project: the provision weighs on the estimate.",
-    );
+    expect(said).toContain("Provision line In the project: the provision weighs on the estimate.");
     // The history, from the latest, shows the probability and the severity move.
     expect(said).toContain(
       "History of the reviews Date Probability Severity State By " +
