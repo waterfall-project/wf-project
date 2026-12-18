@@ -371,9 +371,11 @@ def test_the_rate_update_proposes_the_rates_of_the_grid_for_2026(today: dict[str
     assert {entry["source"] for entry in proposal["categories"]} == {"reference_rate"}
 
 
+@pytest.mark.requirement("WF-RAE-0010-A")
 def test_the_remaining_counts_each_line_by_the_state_of_its_task(today: dict[str, Any]) -> None:
-    # Nothing for a task completed, the re-estimate of a task started or not (WF-RAE-0010, M-08);
-    # the lines budgeted nothing for their re-estimate, the provisions for their amount.
+    # Nothing for a task completed, the re-estimate of a task started or not (WF-RAE-0010, M-08),
+    # a line budgeted nothing too — the two the occurrence of 752 merged are of tasks completed in
+    # May (#6645) —; the provisions for their amount whatever their task.
     witness = mockindicators.today()
     by_state: dict[str, Decimal] = {}
     for line in witness.lines:
@@ -386,7 +388,7 @@ def test_the_remaining_counts_each_line_by_the_state_of_its_task(today: dict[str
         "completed": Decimal(0),
         "started": Decimal("427427.52"),
         "provision": Decimal("500000.00"),
-        "merged": Decimal("200.00"),
+        "merged": Decimal(0),
         "not_started": Decimal("68299208.73"),
     }
     # The core alone counts as it did before the structure was summed (EP-02/L24).
@@ -439,7 +441,7 @@ def test_the_variant_over_budget_signals_the_scope_its_worsened_risk_overruns_th
     # signalé par la couleur, les autres non. » The variant is a counterfactual of its own: the
     # risk of rework re-examined today at 60 % instead of 40 %, its severity of 1,250,000 kept.
     # Its provision, which no subproject bears, goes from 500,000 to 750,000 (WF-RIS-0010): 250,000
-    # more to commit outside the subprojects, whose overrun of 442,911.02 grows to 692,911.02
+    # more to commit outside the subprojects, whose overrun of 442,711.02 grows to 692,711.02
     # (US-4060). The subprojects, whose budgets and costs are untouched, keep their margins.
     witness = {entry["key"]: entry for entry in today["remaining_indicators"]["by_subproject"]}
     over = today["remaining_indicators_over_budget"]
@@ -450,14 +452,14 @@ def test_the_variant_over_budget_signals_the_scope_its_worsened_risk_overruns_th
         assert balances[key] == witness[key]
     outside = balances["unassigned"]
     assert Decimal(outside["remaining"]) - Decimal(witness["unassigned"]["remaining"]) == 250000
-    assert (witness["unassigned"]["variance"], outside["variance"]) == ("-442911.02", "-692911.02")
+    assert (witness["unassigned"]["variance"], outside["variance"]) == ("-442711.02", "-692711.02")
     assert over["coverage"]["remaining_provisions"] == "750000.00"
     assert Decimal(over["total"]) == Decimal(today["remaining_indicators"]["total"]) + 250000
     # Declared a counterfactual, and saying the overrun it signals.
     summary = str(examples["remaining_indicators_over_budget.json"]["summary"])
     assert summary.startswith("Variante contrefactuelle : ")
     assert "60 % au lieu de 40 %" in summary
-    overrun = mocktext.amount(Decimal("692911.02"))
+    overrun = mocktext.amount(Decimal("692711.02"))
     assert f"l'ensemble hors sous-projet, en alerte, dépasse son budget de {overrun}" in summary
 
 
@@ -466,7 +468,7 @@ def test_the_gaps_of_the_remaining_to_the_budget_have_one_sense(
 ) -> None:
     # #466: the gap to the reference budget is the budget less the actual cost and the
     # remaining, as each balance of a subproject is: the balances sum to it, negative once the
-    # budget is overrun. The witness is, by 356,948.27: a line of disbursement is re-estimated at
+    # budget is overrun. The witness is, by 356,748.27: a line of disbursement is re-estimated at
     # its budget but for the rounding of its disbursement projected (US-4060), labour below it
     # (#1628), and the provisions of the risks, which no budget counts, overrun that margin.
     for name in ("remaining_indicators", "remaining_indicators_over_budget"):
@@ -561,7 +563,7 @@ def test_the_marks_the_review_journey_reads(today: dict[str, Any]) -> None:
         project["schedule_variance"],
         project["schedule_index"]["value"]["value"],
         project["cost_index"]["value"]["value"],
-    ) == ("69226836.25", "70316396.56", "1721585.59", "-228231.40", "0.8674", "1.0324")
+    ) == ("69226636.25", "70316396.56", "1721585.59", "-228231.40", "0.8674", "1.0324")
     assert (project["schedule_index"]["zone"], project["cost_index"]["zone"]) == (
         "watch",
         "nominal",

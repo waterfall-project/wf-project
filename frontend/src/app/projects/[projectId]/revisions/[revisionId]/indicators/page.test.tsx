@@ -175,10 +175,10 @@ describe("the screen of the indicators of a project", () => {
   it("shows the amounts as the API gives them, nothing summed nor divided", async () => {
     const page = text(html(await IndicatorsPage(at())));
     expect(page).toContain(
-      "Actual cost €1,446,508.58 Remaining to commit €69,226,836.25 Reference budget €70,316,396.56",
+      "Actual cost €1,446,508.58 Remaining to commit €69,226,636.25 Reference budget €70,316,396.56",
     );
     expect(page).toContain(
-      "At budget €70,269,550.95 -€46,845.61 Project manager’s €70,673,344.83 €356,948.27",
+      "At budget €70,269,550.95 -€46,845.61 Project manager’s €70,673,144.83 €356,748.27",
     );
     expect(page).toContain(
       "Schedule variance -€228,231.40 Earned value €1,493,354.19 Planned value €1,721,585.59",

@@ -41,10 +41,10 @@ describe("the summary of the remaining to commit", () => {
   it("shows the currency of the installation with each amount, in each language [WF-REF-0140-A]", () => {
     const indicators = example("remaining_indicators") as RemainingIndicators;
     expect(text(renderSummary(indicators, "en", "EUR"))).toContain(
-      "Remaining to commit €69,226,836.25 Margin on the reference budget -€356,948.27 Deviation from the previous review -€1,841,222.44",
+      "Remaining to commit €69,226,636.25 Margin on the reference budget -€356,748.27 Deviation from the previous review -€1,841,422.44",
     );
     expect(text(renderSummary(indicators, "fr", "EUR"))).toMatch(
-      /Marge sur le budget de référence -356\s948,27\s€ Écart à la revue précédente -1\s841\s222,44\s€/,
+      /Marge sur le budget de référence -356\s748,27\s€ Écart à la revue précédente -1\s841\s422,44\s€/,
     );
   });
 
@@ -53,7 +53,7 @@ describe("the summary of the remaining to commit", () => {
     const indicators = example("remaining_indicators") as RemainingIndicators;
     const html = text(renderSummary({ ...indicators, delta_to_previous_revision: null }));
     expect(html).toContain(
-      "Remaining to commit 69,226,836.25 Margin on the reference budget -356,948.27 By cost type",
+      "Remaining to commit 69,226,636.25 Margin on the reference budget -356,748.27 By cost type",
     );
     expect(html).not.toContain("previous review");
   });
@@ -70,12 +70,12 @@ describe("the summary of the remaining to commit", () => {
       ),
     ).toEqual(["Nominal", "Nominal", "Alert"]);
     const html = text(renderSummary(indicators, "fr"));
-    expect(html).toMatch(/Marge sur le budget de référence -356\s948,27/);
+    expect(html).toMatch(/Marge sur le budget de référence -356\s748,27/);
     expect(html).toMatch(/Poste de commande\s: 23\s924\s456,27, marge 31\s253,56/);
     expect(html).not.toContain("Écart au budget");
     const over = example("remaining_indicators_over_budget") as RemainingIndicators;
     expect(text(renderSummary(over, "fr"))).toMatch(
-      /Hors sous-projet\s: 24\s191\s205,42, marge -692\s911,02/,
+      /Hors sous-projet\s: 24\s191\s005,42, marge -692\s711,02/,
     );
   });
 
@@ -127,7 +127,7 @@ describe("the summary of the remaining to commit", () => {
     const empty = text(renderSummary({ ...indicators, by_cost_type: [], by_subproject: [] }));
     expect(empty).not.toContain("By cost type");
     expect(empty).not.toContain("by sub-project");
-    expect(empty).toContain("Remaining to commit 69,226,836.25");
+    expect(empty).toContain("Remaining to commit 69,226,636.25");
     expect(empty).toContain("Risk coverage");
     const some = text(renderSummary({ ...indicators, by_cost_type: [] }));
     expect(some).not.toContain("By cost type");
