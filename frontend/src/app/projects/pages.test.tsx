@@ -233,7 +233,7 @@ function callOf(end: string) {
 /** A page in English, as the shell hands it its texts. */
 function inEnglish(page: ReactNode) {
   return (
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
       <TaskTracker>{page}</TaskTracker>
     </NextIntlClientProvider>
   );

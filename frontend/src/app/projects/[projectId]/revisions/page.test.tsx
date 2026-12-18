@@ -54,7 +54,7 @@ const GET_IMPORT = "GET /projects/{project_id}/imports/{import_id}";
 /** Render in French, as the shell hands its texts to a screen. */
 function html(page: ReactNode): string {
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
       {page}
     </NextIntlClientProvider>,
   );

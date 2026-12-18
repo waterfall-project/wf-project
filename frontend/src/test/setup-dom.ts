@@ -28,17 +28,9 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach, beforeEach, vi } from "vitest";
 
-import { takeStderr, watchStderr } from "./stderr";
+import { refuseStderr, watchStderr } from "./stderr";
 
 watchStderr();
-
-/** Fail on what was written on the error output since it was last taken, each line by its test. */
-function refuseStderr(): void {
-  const written = takeStderr();
-  if (written.length > 0) {
-    throw new Error(`A test wrote on the error output:\n${written.join("\n")}`);
-  }
-}
 
 // The hooks after a test run in the reverse of their order here: the document is cleaned first,
 // and what its unmounting writes is counted.

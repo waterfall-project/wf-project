@@ -37,7 +37,7 @@ const NODES = "GET /projects/{project_id}/revisions/{revision_id}/structures/{st
 /** A page in English, as the shell hands it its texts. */
 function html(page: ReactNode): string {
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
       <TaskTracker>{page}</TaskTracker>
     </NextIntlClientProvider>,
   );

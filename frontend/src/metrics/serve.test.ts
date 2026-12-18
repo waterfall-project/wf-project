@@ -5,6 +5,8 @@ import { type AddressInfo, connect } from "node:net";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { withTestRedis } from "@/test/session";
+
 import { FrontMetrics, REQUESTS, REQUEST_DURATION, requestKind } from "./front-metrics";
 import {
   INTERRUPTED,
@@ -15,6 +17,10 @@ import {
   startMetrics,
   type MetricsServer,
 } from "./serve";
+
+// The point of metrics counts the open sessions in the Redis of the tests, as in production it
+// does in its own: without an address, the count fails and says so on the error output.
+withTestRedis();
 
 const closers: (() => Promise<void>)[] = [];
 

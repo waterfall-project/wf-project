@@ -52,7 +52,7 @@ describe("the nature of a row", () => {
   it("shows as an icon named for it, in the language of the page", () => {
     const html = milestone
       ? renderToStaticMarkup(
-          <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+          <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
             <RowNatureIcon node={milestone} />
           </NextIntlClientProvider>,
         )

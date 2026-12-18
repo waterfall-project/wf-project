@@ -71,7 +71,7 @@ type WorkBreakdown = components["schemas"]["WorkBreakdownReading"];
 /** Render in English, as the shell hands its texts to a screen. */
 function html(page: ReactNode): string {
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
       {page}
     </NextIntlClientProvider>,
   );

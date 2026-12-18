@@ -297,6 +297,7 @@ describe("the return of the sign-in", () => {
   });
 
   it("says the sign-in could not be made when the realm cannot be reached, offering it again for the screen aimed at, the cookie of the session held forgotten (#687)", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const { address, cookie } = await start("/account?tab=1");
     const query = realm.signIn(address, "camille");
     state.provider = createIdentityProvider(TEST_SETTINGS, () =>
@@ -311,6 +312,8 @@ describe("the return of the sign-in", () => {
     expect(response.headers.getSetCookie()).toContain(
       `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`,
     );
+    expect(error).toHaveBeenCalledWith("A sign-in could not be made", expect.anything());
+    error.mockRestore();
   });
 
   it("answers nothing on the fake back, which signs nobody in", async () => {
@@ -395,6 +398,7 @@ describe("the return of the sign-out of a session the front lost (#689)", () => 
   });
 
   it("ends at least the session of the browser at the realm when the API does not close them", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     state.api = {
       "DELETE /me/sessions": { problem: { code: "COMPONENT_UNAVAILABLE", status: 503 } },
     };
@@ -404,5 +408,10 @@ describe("the return of the sign-out of a session the front lost (#689)", () => 
     expect(`${location.origin}${location.pathname}`).toBe(
       `${TEST_SETTINGS.realmAddress}/protocol/openid-connect/logout`,
     );
+    expect(error).toHaveBeenCalledWith(
+      "The sign-out of a lost session did not close it",
+      expect.anything(),
+    );
+    error.mockRestore();
   });
 });

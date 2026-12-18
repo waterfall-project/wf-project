@@ -28,7 +28,7 @@ async function notFound(me: NonNullable<FakeAnswers["GET /me"]>): Promise<string
   server.client = fakeClient({ "GET /me": me });
   const screen = await NotFound();
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
       {screen}
     </NextIntlClientProvider>,
   );

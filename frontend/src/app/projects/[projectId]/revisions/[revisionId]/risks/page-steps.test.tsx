@@ -71,7 +71,7 @@ async function risksAt(search: PageSearchParams = {}) {
     searchParams: Promise.resolve(search),
   });
   const stream = await renderToReadableStream(
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
       {page as ReactNode}
     </NextIntlClientProvider>,
     { progressiveChunkSize: Infinity },

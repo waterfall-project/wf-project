@@ -19,7 +19,7 @@ type Schemas = components["schemas"];
 function text(view: ReactNode): string {
   return textOfMarkup(
     renderToStaticMarkup(
-      <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
         {view}
       </NextIntlClientProvider>,
     ),
@@ -97,7 +97,7 @@ describe("the sections of the views of the portfolio in cards (EP-25, US-2150)",
   /** The cards of section of a view, by their name, in English. */
   function cards(view: ReactNode): string[] {
     const markup = renderToStaticMarkup(
-      <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
         {view}
       </NextIntlClientProvider>,
     );

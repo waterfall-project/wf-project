@@ -14,7 +14,7 @@ import SignInUnavailablePage from "./page";
 async function rendered(query: Record<string, string | string[]>): Promise<string> {
   const page: ReactNode = await SignInUnavailablePage({ searchParams: Promise.resolve(query) });
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
       {page}
     </NextIntlClientProvider>,
   );

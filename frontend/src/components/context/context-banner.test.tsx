@@ -32,7 +32,7 @@ describe("the banner of the reading context", () => {
     }
     const project = example("project") as Project;
     renderToStaticMarkup(
-      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
         <ContextBanner
           reading={{
             pathname,

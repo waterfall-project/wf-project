@@ -109,7 +109,7 @@ async function exchangesAt(
     searchParams: Promise.resolve(search),
   });
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]}>
+    <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC">
       {page as ReactNode}
     </NextIntlClientProvider>,
   );

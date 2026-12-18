@@ -391,10 +391,11 @@ il éprouve ce qu'une page compose avec ses composants client : la page se lit c
 sur le serveur, et l'arbre qu'elle rend se monte dans un document, où seul un rendu montre ce que
 la bannière et la grille partagent (`structure-screens.dom.test.tsx`). Un tel test n'éprouve pas
 le Vérif d'une exigence et n'en cite pas : il tient en non-régression le défaut n° 20 de
-`typescript.md` et #819.3, les mêmes écrans ayant leurs parcours sous `e2e/`. Un test du projet
-`dom` qui écrit sur la sortie d'erreur — `console.error`, `console.warn`, `console.trace` —
-échoue une fois son document nettoyé (`frontend/src/test/stderr.ts`, appelé par `setup-dom.ts`) :
-un avertissement de React ou d'ECharts, une réponse que le faux back n'a pas, sont des défauts du
+`typescript.md` et #819.3, les mêmes écrans ayant leurs parcours sous `e2e/`. Un test des projets
+`dom` et `node` qui écrit sur la sortie d'erreur — `console.error`, `console.warn`, `console.trace` —
+échoue (`frontend/src/test/stderr.ts`, appelé par `setup-dom.ts` après le nettoyage du document, et
+par `setup-node.ts`) :
+un avertissement de React ou d'ECharts — une clé manquante, une imbrication invalide —, une réponse que le faux back n'a pas, sont des défauts du
 test ou du code, pas un bruit à lire en passant. Un test qui prouve qu'une erreur se dit sur la
 console la fait taire lui-même par un espion (`vi.spyOn(console, "error")`), et vérifie ce qui fut
 dit. happy-dom ne mesure rien : un test qui monte une courbe donne à son dessin la place qu'une

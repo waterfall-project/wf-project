@@ -27,7 +27,7 @@ describe("the physical progress of a summary", () => {
       task: { ...task, physical_progress: { is_computable: true, value: "0.00003", reason: null } },
     };
     const html = renderToStaticMarkup(
-      <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
         <PhysicalProgressCell node={tiny} />
       </NextIntlClientProvider>,
     );
@@ -47,7 +47,7 @@ describe("the physical progress of a summary", () => {
       task: { ...task, physical_progress: { is_computable: false, value: null, reason: null } },
     };
     const html = renderToStaticMarkup(
-      <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
         <PhysicalProgressCell node={open} />
       </NextIntlClientProvider>,
     );

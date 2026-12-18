@@ -134,15 +134,22 @@ describe("the server action of the session", () => {
     const id = await workstation(randomUUID());
     server.jar = cookieJar({ [SESSION_COOKIE]: id });
     const client = serve({ "DELETE /me/sessions": { status: 204 } });
-    // A Redis nobody serves: the connection is refused once the API has answered.
+    // A Redis nobody serves: the connection is refused once the API has answered, and the store
+    // says so on the console.
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     await closeStore();
     vi.stubEnv("WATERFALL_REDIS_URL", "redis://127.0.0.1:1/0");
     try {
       expect(await signOut()).toEqual({ kind: "unreachable" });
       expect(client.calls.map((call) => call.route)).toEqual(["DELETE /me/sessions"]);
+      expect(error).toHaveBeenCalledWith(
+        "The sessions of the front cannot reach Redis",
+        expect.objectContaining({ code: "ECONNREFUSED" }),
+      );
     } finally {
       await closeStore();
       vi.unstubAllEnvs();
+      error.mockRestore();
     }
   });
 

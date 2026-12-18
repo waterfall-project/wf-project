@@ -62,7 +62,7 @@ async function projectAt(search: PageSearchParams = {}) {
     searchParams: Promise.resolve(search),
   });
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
       {page as ReactNode}
     </NextIntlClientProvider>,
   );

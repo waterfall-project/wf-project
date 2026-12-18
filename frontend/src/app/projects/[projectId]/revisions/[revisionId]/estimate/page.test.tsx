@@ -95,7 +95,7 @@ async function estimatePage(
   // The summary streams apart from the grid: the markup is read once every boundary is settled,
   // each written in its place whatever its size.
   const stream = await renderToReadableStream(
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
       <TaskTracker>{page}</TaskTracker>
     </NextIntlClientProvider>,
     { progressiveChunkSize: Infinity },
@@ -532,7 +532,7 @@ describe("the filter of the estimate on the rows a risk occurred merged", () => 
       searchParams: Promise.resolve({ work_package_id: LOT }),
     });
     const streamed = await streamUntil(
-      <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
         <TaskTracker>{page}</TaskTracker>
       </NextIntlClientProvider>,
       'data-slot="grid-card"',

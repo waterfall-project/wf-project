@@ -172,7 +172,7 @@ async function risksAt(search: PageSearchParams = {}) {
   // The coverage and the matrix stream apart from the grid: the markup is read once every
   // boundary is settled, each written in its place whatever its size.
   const stream = await renderToReadableStream(
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
       {page as ReactNode}
     </NextIntlClientProvider>,
     { progressiveChunkSize: Infinity },
@@ -303,7 +303,7 @@ describe("the screen of the risks", () => {
       searchParams: Promise.resolve({ states: "open" }),
     });
     const streamed = await streamUntil(
-      <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
         {page as ReactNode}
       </NextIntlClientProvider>,
       'role="grid"',
@@ -699,7 +699,7 @@ describe("the screen of the risks", () => {
   it("says the category of a provision that is no longer admitted, as the server says (aucune exigence : propre à l'US (US-0660, #1532))", () => {
     const risk = example("risk_dismissed_category_deactivated") as Risk;
     const detail = renderToStaticMarkup(
-      <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
         <RiskDetail
           risk={risk}
           reviews={[]}

@@ -53,7 +53,7 @@ export function serve(answers: FakeAnswers, hold?: Promise<unknown>): FakeClient
 /** Render the Kanban in French, as the shell hands its texts to a screen. */
 export function board(columns: KanbanColumns = columnsOfExample("startable_tasks")) {
   const tree = (shown: KanbanColumns) => (
-    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
       <Kanban
         columns={shown}
         structure={STRUCTURE}
