@@ -591,8 +591,7 @@ transaction soixante secondes au plus (`WATERFALL_DATABASE_IDLE_TRANSACTION_TIME
 requête est refusée — 503, la base nommée — et n'écrit rien : une ligne qu'une longue tâche du
 worker tient ne retient pas, le temps de la tâche, les connexions des requêtes qui l'attendent. Ce
 sont des secondes entières, 0 pour aucune borne, réglées dans `.env`. Le worker, la restauration,
-les migrations et l'amorçage n'en reçoivent pas : une tâche longue est leur métier. La mesure de
-version rejouée avec ces bornes n'en voit aucune atteinte (US-5080, `docs/measures/`).
+les migrations et l'amorçage n'en reçoivent pas : une tâche longue est leur métier.
 
 ## Arrêter
 
