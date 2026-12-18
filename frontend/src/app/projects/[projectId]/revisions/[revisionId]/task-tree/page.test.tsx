@@ -183,37 +183,22 @@ describe("the screen of the task tree", () => {
   });
 });
 
-/**
- * The session the fake back answers `GET /me` with: the example of the contract whose account kept
- * colours for the tree of the project, or the same example filed under another project.
- */
-function keepUnder(project: string): void {
-  const kept = example("me_task_tree_colors") as {
-    display_preferences: { task_trees: Record<string, unknown> };
-  };
-  if (project === PROJECT) {
-    server.answers = { ...server.answers, "GET /me": "me_task_tree_colors" };
-    return;
-  }
-  const [colours] = Object.values(kept.display_preferences.task_trees);
-  const account = {
-    ...kept,
-    display_preferences: { ...kept.display_preferences, task_trees: { [project]: colours } },
-  };
-  server.answers = {
-    ...server.answers,
-    "GET /me": { body: JSON.stringify(account), type: "application/json", status: 200 },
-  };
+/** The session the fake back answers `GET /me` with: the example of the contract that holds colours. */
+function keepColours(): void {
+  server.answers = { ...server.answers, "GET /me": "me_task_tree_colors" };
 }
 
 describe("the colours of the task tree, read from the session [US-4630]", () => {
   it("reads them under the key of the project of the revision, and not under another project [WF-PLA-0110-A]", async () => {
-    keepUnder(PROJECT);
-    server.clients = [];
+    keepColours();
     expect(await treeAt()).toContain("background-color:#1f3a5f");
-    keepUnder(SUBPROJECT);
+    // The same account, read for a tree of another project: its colours are not that tree's.
     server.clients = [];
-    expect(await treeAt()).not.toContain("background-color");
+    const other = await TaskTreePage({
+      params: Promise.resolve({ projectId: SUBPROJECT, revisionId: REVISION }),
+      searchParams: Promise.resolve({}),
+    });
+    expect(html(other)).not.toContain("background-color");
   });
 });
 
