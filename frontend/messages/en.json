@@ -4140,8 +4140,8 @@
       "marked_revisions_differ": "Number of marked revisions differs",
       "cost_lines_differ": "Number of cost lines differs",
       "identity_accounts_differ": "Number of identity provider accounts differs",
-      "indicators_differ": "Indicators changed",
-      "overdue": "Test overdue"
+      "indicators_differ": "Indicators differ from the backup",
+      "overdue": "Test not run in time"
     },
     "AuditParams": {
       "to_state": {

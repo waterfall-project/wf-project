@@ -4140,8 +4140,8 @@
       "marked_revisions_differ": "Nombre de révisions marquées différent",
       "cost_lines_differ": "Nombre de lignes de coût différent",
       "identity_accounts_differ": "Nombre de comptes du fournisseur d’identité différent",
-      "indicators_differ": "Indicateurs changés",
-      "overdue": "Test en retard"
+      "indicators_differ": "Indicateurs différents de la sauvegarde",
+      "overdue": "Test non fait à temps"
     },
     "AuditParams": {
       "to_state": {

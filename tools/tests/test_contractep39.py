@@ -10,13 +10,17 @@ it. They try the contract, not the Vérif of a requirement: the criterion they b
 (WF-QUA-0010).
 """
 
-from typing import Any, cast
+import json
+from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 import yaml
 
 from wftools import REPOSITORY
 from wftools.mockwitness import fixture
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 API = REPOSITORY / "docs" / "api"
 
@@ -53,6 +57,47 @@ def _operations() -> dict[str, Entry]:
 def _component(file: str, name: str) -> Entry:
     found = cast("Entry", yaml.safe_load((API / "components" / file).read_text("utf-8")))
     return cast("Entry", found[name])
+
+
+_MEMO: dict[tuple[Path, str, bool], Any] = {}
+
+
+def _resolved(node: Any, file: Path, *, skipped: bool) -> Any:
+    """Return ``node``, read in ``file``, its references followed but those of the shared errors.
+
+    With ``skipped``, the example named ``restore_test_failed``, the property
+    ``last_restore_test`` and the ``problem`` of an outcome (``OperationOutcome``, that the
+    status shares between the test and the backups) are left out.
+    """
+    if isinstance(node, list):
+        return [_resolved(each, file, skipped=skipped) for each in cast("list[Any]", node)]
+    if not isinstance(node, dict):
+        return node
+    entry = cast("Entry", node)
+    reference = entry.get("$ref")
+    if isinstance(reference, str):
+        name, _, pointer = reference.partition("#/")
+        if pointer in {"ErrorCode", "ProblemParams", "RestoreTestReason"}:
+            return reference
+        target = (file.parent / name).resolve() if name else file
+        memo = (target, pointer, skipped)
+        if memo in _MEMO:
+            return _MEMO[memo]
+        loaded = (
+            json.loads(target.read_text("utf-8"))
+            if target.suffix == ".json"
+            else yaml.safe_load(target.read_text("utf-8"))
+        )
+        for part in pointer.split("/") if pointer else []:
+            loaded = loaded[part]
+        _MEMO[memo] = _resolved(loaded, target, skipped=skipped)
+        return _MEMO[memo]
+    return {
+        each: _resolved(value, file, skipped=skipped)
+        for each, value in entry.items()
+        if each != "params"
+        and not (skipped and each in {"last_restore_test", "restore_test_failed", "problem"})
+    }
 
 
 def _flat(text: str) -> str:
@@ -124,9 +169,15 @@ def test_a_failed_restore_test_names_its_reasons_in_the_status_alone() -> None:
     said = _flat(cast("str", status["properties"]["last_restore_test"]["description"]))
     assert "`RESTORE_TEST_FAILED`" in said
     assert "`restore_test_failed`" in said
-    for operation in _operations().values():
-        for answer in cast("dict[str, Entry]", operation["responses"]).values():
-            assert "RESTORE_TEST_FAILED" not in _flat(str(answer.get("description", "")))
+    # Neither the descriptions, the schemas nor the examples of the answers of an operation name
+    # it, the references followed; but what every error shares and describes it in (`ErrorCode`,
+    # `ProblemParams`, the `params` of `Problem`) and the path that
+    # carries it: `SystemStatus.last_restore_test`, and the example of `getSystemStatus` that
+    # shows it.
+    for name, operation in _operations().items():
+        for status_code, answer in cast("dict[str, Entry]", operation["responses"]).items():
+            kept = _resolved(answer, API / "paths" / "x.yaml", skipped=name == "getSystemStatus")
+            assert "RESTORE_TEST_FAILED" not in json.dumps(kept), (name, status_code)
 
 
 def test_the_example_is_a_test_failed_on_the_number_of_projects() -> None:
