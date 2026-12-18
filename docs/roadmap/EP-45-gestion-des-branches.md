@@ -266,6 +266,17 @@ Constats de la livraison d'US-4880/L1 et de la reprise de `main`, tranchés le 2
   sonnet, sans dépendance, qui rend la troncature certaine avant le `VACUUM` et retire l'entrée de
   `tools/queue-known.toml` ; fusionné avant US-4870/L2.
 
+Constats et question d'US-4880/L2, tranchés le 2026-12-18 (décision de l'auteur) :
+
+- #6737 — une base partagée par un avenant et un devis propre n'était plus rechiffrée ni redatée :
+  elle se scinde avant le rechiffrage (option 1, « Le modèle des branches ») — US-4880/L2 #6430,
+  estimé ≈ 2 150 ;
+- #6738 — l'ordre des verrous d'un avenant et d'un devis propre peut se croiser : écrit dans la
+  conception, sans code ;
+- US-4880 reste `en cours` après L2 : le gain relevé attend la mesure « après », US-4870/L2 #6424,
+  qui le passe `fini` ;
+- le refus de calendrier nomme la tâche dans une branche qui la porte, non dans chacune.
+
 ## Conception
 
 Écrite le 2026-12-13, contre `main` à 725e0f307 — contrat 1.5.0, dernière migration `0068`,
@@ -366,10 +377,20 @@ compteur, et une révision n'a qu'une base par compteur. Trois règles :
 - *ne jamais écrire une base pour une branche* : la mise à jour ne réécrit plus la base en place
   (`finish`, `core/planning/rebasing_writing.py`) ; elle donne à la branche la base du compteur
   courant. Seuls le rechiffrage et le redatage de l'ouverture d'une révision écrivent une base,
-  pour toutes ses branches à la fois, comme aujourd'hui ;
+  pour toutes ses branches à la fois, comme aujourd'hui. Une base nommée à la fois par un avenant
+  et par un devis propre, que le rechiffrage ne rejoue pas (#5083), se scinde d'abord : le devis
+  propre garde l'ancienne copie, mise hors compteur (`NEVER_BORNE`, comme `put_out_of_date`), et
+  l'avenant suit la base rejouée ; la règle d'une base par compteur tient pour les bases qui
+  portent un compteur (#6737, décision de l'auteur du 2026-12-18) ;
 - *mourir* : une base que plus aucune branche ne nomme est supprimée dans l'opération qui lui ôte
   sa dernière branche — fusion, abandon, élagage contre une révision, suppression d'un risque,
   mise à jour.
+
+**L'ordre des verrous.** Un avenant verrouille ses structures par identifiant ; un devis propre
+dans l'ordre devis, base, structure principale. Deux mises à jour concurrentes sur une base
+partagée peuvent donc se croiser : PostgreSQL détecte l'interblocage (40P01), l'API répond 503
+`WRITE_INTERRUPTED` (US-4120) et la requête rejouée passe. Le code reste en l'état (#6738,
+décision de l'auteur du 2026-12-18).
 
 L'écriture d'une ligne de provision avance le compteur de la structure principale sans mettre en
 retard les devis propres (EP-30) : dans la même transaction, la base qui portait l'ancien compteur
@@ -407,7 +428,8 @@ pour tous au lieu de deux par risque. Les états deviennent :
   structure principale d'une révision marquée.
 - **Le refus de calendrier** qui partait d'une base pour nommer la tâche de son différentiel
   (`base_differential`, `core/planning/rescheduling.py`) rend désormais les branches d'une base :
-  le refus nomme la tâche dans chacune.
+  le refus nomme la tâche dans une branche qui la porte, que l'utilisateur peut ouvrir — le contrat
+  n'a qu'une tâche (décision de l'auteur du 2026-12-18).
 
 **Le point d'arrêt après la mesure.** US-4870 fusionné et son rapport publié, le cadreur ou le
 pilote présente à l'auteur quatre chiffres, sur le témoin et sur le projet à vingt risques : les
@@ -696,6 +718,7 @@ disent (décision de l'auteur du 2026-12-16) :
 
 | Décision | Option écartée, et pourquoi |
 |---|---|
+| Une base partagée par un avenant et un devis propre se scinde avant le rechiffrage de l'ouverture (auteur, 2026-12-18, #6737) | ne partager une base qu'entre branches de même sorte : l'index par compteur distinguerait deux sortes de base, et le gain baisserait pour un projet à risques et avenants mêlés ; rejouer aussi la base d'un devis propre : revient sur #5083, hors d'EP-45 |
 | Vingt tests d'EP-38 adaptés par US-4880/L1 à la migration 0077, sans reprise des données : trois tests d'aller-retour retirent d'abord les branches, dix-sept écrivent l'installation en SQL ; le code de production n'est pas touché (auteur, 2026-12-18, validé après coup) | une reprise des données dans 0077 pour garder ces tests tels quels : elle ne servirait qu'aux tests, la base partagée d'US-4880/L2 changeant de nouveau le lien |
 | Le modèle confirmé à l'arrêt ; la part des clés étrangères tranchée sur la mesure « après » (auteur, 2026-12-17) | une correction des clés étrangères à l'arrêt : leur part varie de 27 % à 81 % d'une prise à l'autre, et suit les lignes que le modèle cesse d'écrire |
 | EP-45 part dès EP-38 dans `main` ; seuls les lots qui croisent EP-44 l'attendent — retour sur la décision du 2026-12-13 (auteur, 2026-12-16) | attendre EP-38 et EP-44 pour tout lot : EP-44 n'est pas prêt, et les deux migrations ne le croisent pas ; lancer aussi le contrat et les écrans sans lui : le contrat se poserait sur un 1.6.0 qu'EP-44 monte de son côté, et les écrans sur des fichiers que `epic/EP-44` change |
