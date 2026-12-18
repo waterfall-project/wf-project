@@ -674,7 +674,7 @@ révision 1.0.15 les écrit elle-même (2026-12-16), sans branche `roadmap/EP-45
 | le menu « Exporter » de l'avenant | US-4660, le bouton sans menu pour un seul format (`export-menu.tsx`) | l'avenant a deux entrées, le menu revient pour lui |
 | le titre de la section des avenants | US-4710 | US-4970 le réécrit |
 | `ListTable`, `grid-table.ts` | US-4620 (filtres des tables plates), US-4720 (`dense-grid.tsx`) | à relire contre `main` au lot d'US-5000 |
-| l'onglet « Avenants » du bandeau | `context-banner.tsx`, que `epic/EP-44` change (relevé le 2026-12-16) | à relire contre `main` au lot d'US-4960 |
+| l'onglet « Avenants » du bandeau | `context-banner.tsx`, que `epic/EP-44` change (relevé le 2026-12-16) | relu au lot d'US-4960 : le bandeau d'EP-44 reçoit la commande sans autre reprise |
 
 Ce qui attend EP-44 dans `main` (décision de l'auteur du 2026-12-16) : les lignes de ce tableau qui
 le nomment — le lot de contrat, sur le 1.7.0, et ce qui en dépend ; US-4950, US-4970, US-5000 et
@@ -1133,7 +1133,7 @@ réimportation d'un fichier filtré.
 
 ## US-4960 — Un avenant se crée, se chiffre et se contractualise depuis son onglet
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — un geste d'écran sur une opération existante (parcours 4 de #6412)
 - **opérations** : `createCostStructure`, `listCostStructures`, `getStructureMergeReport`,
   `mergeCostStructure`
@@ -1154,6 +1154,12 @@ grille où je vais le chiffrer, **afin de** ne pas passer par l'écran des révi
 **Notes de réalisation.** Les onglets « Projet », « Avenants » et « Risques » existent au bandeau
 (`frontend/messages/fr.json`). Le reste de #6412 — la page unique des coûts — est en EP-46, qui
 reprendra cet onglet.
+
+**Réalisé.** `context-banner.tsx` offre « Nouvel avenant » (`PrepareAmendmentCommand`, avec `grid`)
+quand la révision, brouillon, liste `create_structure` : l'avenant s'ouvre dans la grille où l'on
+était, et sans avenant l'onglet reste offert avec sa phrase. La contractualisation depuis la grille
+d'un avenant est celle de l'écran (`StructureCommands`, `merge-amendment-command.tsx`), déjà là. Tests :
+`amendment-tab.dom.test.tsx`, `e2e/amendment.spec.ts`.
 
 **Hors périmètre.** La page unique des coûts. La création d'un risque depuis l'onglet « Risques ».
 

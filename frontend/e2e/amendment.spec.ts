@@ -39,6 +39,20 @@ test("prepares an amendment from the current revision: a label asked, the differ
   });
 });
 
+test("opens an amendment from the tab « Avenants » of the grid, in the same grid, without the screen of the revisions [US-4960]", async ({
+  page,
+}) => {
+  await openHydrated(page, `${IN_REVISION}/estimate`);
+  const banner = page.getByRole("region", { name: "Contexte de lecture" });
+  await banner.getByRole("button", { name: "Nouvel avenant" }).click();
+  const form = banner.getByRole("form", { name: "Nouvel avenant" });
+  await form.getByRole("textbox", { name: "Libellé de l’avenant" }).fill("Avenant 3");
+  await form.getByRole("button", { name: "Créer l’avenant" }).click();
+  await expect(page).toHaveURL(`${IN_REVISION}/estimate?structure=${CREATED}`, {
+    timeout: WORKING,
+  });
+});
+
 test("adds a task in the grid of the amendment, said and read anew", async ({ page }) => {
   test.slow();
   await openAmendment(page);

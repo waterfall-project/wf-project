@@ -25,7 +25,10 @@
  * main structure, give the bases they may be compared to, and the banner offers them
  * (`BaseChoice`) at the right of the row, as the button « Comparer à… », which names the base
  * chosen and carries the cross that lifts the comparison, « Écarts seulement » beside it
- * (US-2330, US-4200). The chips of the active filters stand on a row of their own, present only
+ * (US-2330, US-4200). On a grid that reads structures, the tab « Avenants » is offered beside them
+ * with « Nouvel avenant » to whoever may open an amendment on a revision in progress, and, when
+ * there is no amendment, a sentence that says what one is (US-4960).
+ * The chips of the active filters stand on a row of their own, present only
  * when there are some. An icon before each fact, whose name the list of definitions gives to a
  * screen reader; the states in badges, in words.
  *
@@ -53,6 +56,8 @@ import {
 } from "@/components/grid/difference-filter";
 import { FoldSlot } from "@/components/grid/fold-slot";
 import { PendingAddress } from "@/components/grid/pending-address";
+import { PrepareAmendmentCommand } from "@/components/commands/revision-commands";
+import { type CommandOffer, findOffer } from "@/components/commands/offer";
 import { ShowProject } from "@/components/shell/shown-project";
 import { Badge } from "@/components/ui/badge";
 import { formatPlanningDate } from "@/i18n/format";
@@ -390,12 +395,18 @@ const READS_ID = "context-reads";
  * its kind, a merged amendment or a consumed own estimate said so (`StructureChoice`). The word
  * « structure » is no longer on the screen.
  */
-function StructureFacts({ structure }: { readonly structure: StructureChoices }) {
+function StructureFacts({
+  structure,
+  opening,
+}: {
+  readonly structure: StructureChoices;
+  readonly opening: AmendmentOpening | undefined;
+}) {
   const t = useTranslations("contextBanner");
   const { read, listed } = structure;
   const ofKind = (kind: StructureKind) => listed.filter((one) => one.kind === kind);
   const offered = TABBED.filter((kind) => ofKind(kind).length > 0);
-  if (offered.length === 0) {
+  if (offered.length === 0 && opening === undefined) {
     return null;
   }
   const main = ofKind("main")[0] ?? read;
@@ -414,6 +425,7 @@ function StructureFacts({ structure }: { readonly structure: StructureChoices })
     }),
   ];
   const { kind } = read;
+  const none = ofKind("amendment").length === 0;
   return (
     <div className={FACT}>
       <dt id={READS_ID} className="sr-only">
@@ -436,8 +448,43 @@ function StructureFacts({ structure }: { readonly structure: StructureChoices })
           />
         </dd>
       )}
+      {opening === undefined ? null : (
+        <dd className="flex min-w-0 flex-wrap items-center gap-x-2">
+          {none ? (
+            <span
+              role="group"
+              aria-label={t("tabNames.amendment", { count: 0 })}
+              className="flex items-center gap-1.5"
+            >
+              <span className="font-semibold">{t("tabs.amendment")}</span>
+              <span className="rounded-full border border-border bg-background px-1.5 leading-4 tabular-nums">
+                {0}
+              </span>
+              <span>{t("noAmendment")}</span>
+            </span>
+          ) : null}
+          <PrepareAmendmentCommand
+            key={`prepare:${opening.revision.revisionId}`}
+            offer={opening.offer}
+            revision={opening.revision}
+            names={{ [opening.revision.revisionId]: opening.revision.name }}
+            grid={opening.grid}
+          />
+        </dd>
+      )}
     </div>
   );
+}
+
+/** What « Nouvel avenant » needs on a grid: the offer, the revision and the grid. */
+interface AmendmentOpening {
+  readonly offer: CommandOffer;
+  readonly revision: {
+    readonly projectId: string;
+    readonly revisionId: string;
+    readonly name: string;
+  };
+  readonly grid: string;
 }
 
 /** The revision the figures are computed on, when it is not the one shown. */
@@ -459,6 +506,29 @@ function ComputedOnFacts({ computedOn }: { readonly computedOn: ComputedRevision
   );
 }
 
+/**
+ * « Nouvel avenant » on the grid that reads structures, for whoever the revision lists the opening
+ * of an amendment for, and on no marked revision (US-4960).
+ */
+function amendmentOpening(reading: ProjectReading, current: string): AmendmentOpening | undefined {
+  const { revision } = reading;
+  const offer =
+    revision?.status === "draft"
+      ? findOffer(revision.available_commands, "create_structure")
+      : undefined;
+  return revision === undefined || offer === undefined
+    ? undefined
+    : {
+        offer,
+        revision: {
+          projectId: revision.project_id,
+          revisionId: revision.revision_id,
+          name: revision.version_name ?? current,
+        },
+        grid: reading.pathname,
+      };
+}
+
 /** Render the reading context of a screen of a project. */
 export function ContextBanner({
   reading,
@@ -472,6 +542,7 @@ export function ContextBanner({
   const t = useTranslations();
   const chips = useChips(reading, restricts, breakdown, difference);
   const { project, revision, revisions, readOnly } = reading;
+  const opening = amendmentOpening(reading, t("contextBanner.currentRevision"));
   return (
     <PendingAddress>
       <section
@@ -491,7 +562,9 @@ export function ContextBanner({
           {revision === undefined ? null : (
             <RevisionFacts revision={revision} revisions={revisions} readOnly={readOnly} />
           )}
-          {structure === undefined ? null : <StructureFacts structure={structure} />}
+          {structure === undefined ? null : (
+            <StructureFacts structure={structure} opening={opening} />
+          )}
           {computedOn === undefined || computedOn.revisionId === revision?.revision_id ? null : (
             <ComputedOnFacts computedOn={computedOn} />
           )}

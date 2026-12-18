@@ -177,10 +177,17 @@ export function PrepareAmendmentCommand({
   offer,
   revision,
   names,
+  grid,
 }: {
   readonly offer: CommandOffer;
   readonly revision: RevisionSubject;
   readonly names: ObjectNames;
+  /**
+   * The path of the grid the command is offered from (US-4960): « Nouvel avenant », which opens the
+   * amendment in that same grid; without it, « Préparer un avenant » of the screen of the
+   * revisions, which opens it in the planning.
+   */
+  readonly grid?: string | undefined;
 }) {
   const t = useTranslations("revisionCommands.amendment");
   const helps = useTranslations("commands");
@@ -190,10 +197,10 @@ export function PrepareAmendmentCommand({
   return (
     <ConfirmedCommand
       offer={offer}
-      label={t("label")}
+      label={grid === undefined ? t("label") : t("newLabel")}
       help={helps("revision.create_structure.help")}
       icon={commandIcon(REVISION_COMMAND_ICONS.create_structure)}
-      statement={t("statement")}
+      statement={grid === undefined ? t("statement") : t("statementHere")}
       submit={t("submit")}
       ready={label.trim() !== ""}
       names={names}
@@ -203,7 +210,7 @@ export function PrepareAmendmentCommand({
       onDone={(structure) => {
         setLabel("");
         router.push(
-          `/projects/${revision.projectId}/revisions/${revision.revisionId}/planning?structure=${structure.structure_id}`,
+          `${grid ?? `/projects/${revision.projectId}/revisions/${revision.revisionId}/planning`}?structure=${structure.structure_id}`,
         );
       }}
     >

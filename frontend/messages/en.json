@@ -1108,6 +1108,7 @@
     "differencesOnly": "Differences only",
     "differences": "Differences: {values}",
     "computedOn": "Revision of the calculation",
+    "noAmendment": "An amendment prepares a change to the project apart from it, which you price before making it contractual.",
     "reads": "What the screen reads",
     "tabs": {
       "main": "Project",
@@ -2603,6 +2604,8 @@
     "createSubmit": "Open the revision",
     "createDone": "The current revision is opened.",
     "amendment": {
+      "newLabel": "New amendment",
+      "statementHere": "An amendment is created under the given label, apart from the project, and opens in this grid, where you add and change tasks and lines. Nothing is merged.",
       "label": "Prepare an amendment",
       "statement": "An amendment is created under the label given, apart from the project, and opens in the planning grid, where you add and modify tasks and lines. Nothing is merged.",
       "name": "Label of the amendment",
