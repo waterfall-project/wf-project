@@ -11,6 +11,7 @@ import { type Risk, RiskDetail, type RiskDetailProps } from "@/components/risks/
 import type { RiskSheetProps } from "@/components/risks/risk-sheet";
 import type { RisksGridProps } from "@/components/risks/risks-grid";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { TIME_ZONE } from "@/i18n/format";
 import type { PageSearchParams } from "@/navigation/context";
 import { streamUntil } from "@/test/page-stream";
 import { example, type FakeAnswers, type FakeClient, fakeClient, held } from "@/test/fixtures";
@@ -172,7 +173,7 @@ async function risksAt(search: PageSearchParams = {}) {
   // The coverage and the matrix stream apart from the grid: the markup is read once every
   // boundary is settled, each written in its place whatever its size.
   const stream = await renderToReadableStream(
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone={TIME_ZONE}>
       {page as ReactNode}
     </NextIntlClientProvider>,
     { progressiveChunkSize: Infinity },
@@ -303,7 +304,7 @@ describe("the screen of the risks", () => {
       searchParams: Promise.resolve({ states: "open" }),
     });
     const streamed = await streamUntil(
-      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone={TIME_ZONE}>
         {page as ReactNode}
       </NextIntlClientProvider>,
       'role="grid"',
@@ -699,7 +700,7 @@ describe("the screen of the risks", () => {
   it("says the category of a provision that is no longer admitted, as the server says (aucune exigence : propre à l'US (US-0660, #1532))", () => {
     const risk = example("risk_dismissed_category_deactivated") as Risk;
     const detail = renderToStaticMarkup(
-      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone={TIME_ZONE}>
         <RiskDetail
           risk={risk}
           reviews={[]}

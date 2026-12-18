@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { CATALOGUES } from "@/i18n/catalogues";
+import { TIME_ZONE } from "@/i18n/format";
 import { readContext } from "@/navigation/context";
 import { example } from "@/test/fixtures";
 
@@ -32,7 +33,7 @@ describe("the banner of the reading context", () => {
     }
     const project = example("project") as Project;
     renderToStaticMarkup(
-      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone={TIME_ZONE}>
         <ContextBanner
           reading={{
             pathname,

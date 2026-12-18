@@ -25,6 +25,7 @@ import { PLANNING_FIELDS, PLANNING_KINDS } from "@/components/grid/planning";
 import type { PlanningGridProps } from "@/components/grid/planning-grid";
 import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { TIME_ZONE } from "@/i18n/format";
 import {
   example,
   type FakeAnswer,
@@ -233,7 +234,7 @@ function callOf(end: string) {
 /** A page in English, as the shell hands it its texts. */
 function inEnglish(page: ReactNode) {
   return (
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone={TIME_ZONE}>
       <TaskTracker>{page}</TaskTracker>
     </NextIntlClientProvider>
   );

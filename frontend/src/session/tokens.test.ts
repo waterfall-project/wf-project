@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { updateEstimateLine } from "@/api/actions/nodes";
 import type { ApiClient } from "@/api/client";
@@ -53,6 +53,11 @@ const STRUCTURE = { project_id: "p", revision_id: "r", structure_id: "s" };
 const NODE = "n";
 
 let realm: TestRealm;
+
+// A spy of the console a failing test did not restore would blind the next tests to the guard.
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 beforeEach(async () => {
   realm = await testRealm();

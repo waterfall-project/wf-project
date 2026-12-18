@@ -16,6 +16,7 @@ import {
   WorkBreakdownList,
 } from "@/components/projects/settings-lists";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { TIME_ZONE } from "@/i18n/format";
 import { example, type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
 import { queryOfCall } from "@/test/queries";
 
@@ -71,7 +72,7 @@ type WorkBreakdown = components["schemas"]["WorkBreakdownReading"];
 /** Render in English, as the shell hands its texts to a screen. */
 function html(page: ReactNode): string {
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone={TIME_ZONE}>
       {page}
     </NextIntlClientProvider>,
   );

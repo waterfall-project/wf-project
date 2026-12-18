@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { SCREEN } from "@/components/shell/page-header";
 import { UNREACHABLE_DIGEST } from "@/components/system/failure";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { TIME_ZONE } from "@/i18n/format";
 import { type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
 
 import GlobalError from "./global-error";
@@ -28,7 +29,7 @@ async function notFound(me: NonNullable<FakeAnswers["GET /me"]>): Promise<string
   server.client = fakeClient({ "GET /me": me });
   const screen = await NotFound();
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone={TIME_ZONE}>
       {screen}
     </NextIntlClientProvider>,
   );

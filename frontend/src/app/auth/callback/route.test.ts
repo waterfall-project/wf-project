@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET as login } from "@/app/login/route";
 import { createIdentityProvider, type IdentityProvider } from "@/session/provider";
@@ -49,6 +49,11 @@ vi.mock("next/headers", () => ({ cookies: () => Promise.resolve(state.jar) }));
 withTestRedis();
 
 let realm: TestRealm;
+
+// A spy of the console a failing test did not restore would blind the next tests to the guard.
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 beforeEach(async () => {
   vi.stubEnv("WATERFALL_AUTH", undefined);

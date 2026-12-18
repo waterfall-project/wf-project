@@ -24,7 +24,7 @@ describe("the error output of a logic test", () => {
     expect(takeStderr()).toEqual([]);
   });
 
-  it("is refused by the setup: a test that wrote there fails, each line told under its test", () => {
+  it("is refused when taken: a test that wrote there fails, each line told under its test", () => {
     const own = { error: vi.fn(), warn: vi.fn(), trace: vi.fn() };
     watchStderr(own);
     own.error("written aside");

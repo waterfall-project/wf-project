@@ -11,6 +11,7 @@ import {
   type StartableTasks,
 } from "@/components/remaining/kanban-cards";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { TIME_ZONE } from "@/i18n/format";
 
 import { example, type FakeAnswers, type FakeClient, fakeClient, type Problem } from "./fixtures";
 import { server } from "./kanban-state";
@@ -53,7 +54,7 @@ export function serve(answers: FakeAnswers, hold?: Promise<unknown>): FakeClient
 /** Render the Kanban in French, as the shell hands its texts to a screen. */
 export function board(columns: KanbanColumns = columnsOfExample("startable_tasks")) {
   const tree = (shown: KanbanColumns) => (
-    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone={TIME_ZONE}>
       <Kanban
         columns={shown}
         structure={STRUCTURE}

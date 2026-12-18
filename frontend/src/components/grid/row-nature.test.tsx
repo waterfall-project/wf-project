@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import type { components } from "@/api/generated/schema";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { TIME_ZONE } from "@/i18n/format";
 import { example } from "@/test/fixtures";
 
 import { rowNature, RowNatureIcon } from "./row-nature";
@@ -52,7 +53,7 @@ describe("the nature of a row", () => {
   it("shows as an icon named for it, in the language of the page", () => {
     const html = milestone
       ? renderToStaticMarkup(
-          <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+          <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone={TIME_ZONE}>
             <RowNatureIcon node={milestone} />
           </NextIntlClientProvider>,
         )

@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UnexpectedAnswer } from "@/api/problem";
 import type { RiskSheetProps } from "@/components/risks/risk-sheet";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { TIME_ZONE } from "@/i18n/format";
 import type { PageSearchParams } from "@/navigation/context";
 import {
   example,
@@ -71,7 +72,7 @@ async function risksAt(search: PageSearchParams = {}) {
     searchParams: Promise.resolve(search),
   });
   const stream = await renderToReadableStream(
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone={TIME_ZONE}>
       {page as ReactNode}
     </NextIntlClientProvider>,
     { progressiveChunkSize: Infinity },

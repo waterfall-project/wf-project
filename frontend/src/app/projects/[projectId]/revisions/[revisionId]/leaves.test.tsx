@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { TIME_ZONE } from "@/i18n/format";
 import { leafOf } from "@/navigation/functions";
 import { type FakeAnswers, fakeClient } from "@/test/fixtures";
 import { text } from "@/test/markup";
@@ -37,7 +38,7 @@ const NODES = "GET /projects/{project_id}/revisions/{revision_id}/structures/{st
 /** A page in English, as the shell hands it its texts. */
 function html(page: ReactNode): string {
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone={TIME_ZONE}>
       <TaskTracker>{page}</TaskTracker>
     </NextIntlClientProvider>,
   );
