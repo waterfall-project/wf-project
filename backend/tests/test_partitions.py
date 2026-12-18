@@ -470,18 +470,6 @@ EMPTIED_ACCOUNTS = (
     ),
     text("DELETE FROM user_account WHERE idp_subject LIKE 'vide-%'"),
 )
-# The identifier of the transaction that empties them, by which the snapshots still seeing the rows
-# are found.
-EMPTYING = text("SELECT pg_current_xact_id()::xid::text")
-# The other sessions of the database whose snapshot, or transaction, is as old as the one that
-# emptied the accounts: while one remains, a vacuum keeps the deleted rows, "dead but not yet
-# removable", and finds no empty page to truncate. An autoanalyze of any table of the database
-# holds such a snapshot while it reads.
-SEEING_THE_EMPTIED = text(
-    "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() "
-    "AND pid <> pg_backend_pid() AND (age(backend_xmin) >= age(CAST(:emptying AS xid)) "
-    "OR age(backend_xid) >= age(CAST(:emptying AS xid)))"
-)
 # The pages of the accounts, those at the end of the table with no line pointer in use among them:
 # the ones a vacuum truncates, counted from the pages themselves (``pageinspect``), not from the
 # rows a snapshot sees. A deleted row no snapshot needs any more is removed by a vacuum, and leaves
@@ -509,10 +497,10 @@ def empty_pages_at_the_end(connection: Connection) -> tuple[int, int]:
 def truncation_is_certain(owner: Engine) -> bool:
     """Say whether the next vacuum of the accounts tries to truncate them, not hopes it does.
 
-    The rows the test deleted are removed by a vacuum that truncates nothing — it does so for those
-    no snapshot needs, and that is verified on the pages, not assumed from the sessions seen —, and
-    the empty pages it leaves at the end are enough for a vacuum to try (#4813). A snapshot a
-    moment too old, an autoanalyze for instance, leaves them in use: the call is made again.
+    The test first removes the rows it deleted, with a vacuum that truncates nothing. A snapshot
+    that is still too old, an autoanalyze for instance, keeps those rows, and their pages stay in
+    use. The pages themselves are then counted, not the sessions seen, and the call is made again
+    until the empty pages at the end are enough for a vacuum to try (#4813).
     """
     with owner.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
         connection.execute(text("VACUUM (TRUNCATE false) user_account"))
@@ -553,16 +541,11 @@ def test_a_creation_waits_out_the_truncation_of_a_vacuum_another_session_holds_u
         with owner.begin() as connection:
             for statement in EMPTIED_ACCOUNTS:
                 connection.execute(statement)
-            emptying = connection.scalar(EMPTYING)
-        until(
-            owner,
-            lambda watching: watching.scalar(SEEING_THE_EMPTIED, {"emptying": emptying}) == 0,
-            "no other session seeing the emptied accounts",
-        )
         until(
             owner,
             lambda _: truncation_is_certain(owner),
-            "the pages of the emptied accounts empty at the end of the table",
+            "the pages of the emptied accounts empty at the end of the table, with no other "
+            "session still seeing the rows deleted",
         )
         viewer = Viewer(uuid4(), ("all_projects_read",))
 
