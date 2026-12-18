@@ -125,7 +125,8 @@ function indexLine(name: string, text: string): string {
  * The five values of each month of the earned value curves, as the reading cursor gives them: the
  * planned value, the earned value and the actual cost the series carry at the date of the month,
  * the two indices the service rendered for it — a month an index cannot be computed for says so,
- * never a zero. A series with no point at that date leaves its cell empty (WF-IND-0110).
+ * never a zero. A series with no point at that date says so, never a cell left empty: the planned
+ * value gives none at the date of calculation when it falls between two months (WF-IND-0110).
  */
 function MonthlyValues({
   curves,
@@ -142,7 +143,9 @@ function MonthlyValues({
     const point = curves.series
       .find((series) => series.name === name)
       ?.points.find((each) => each.date === date);
-    return point === undefined ? null : formatMoney(point.amount, locale, currency);
+    return point === undefined
+      ? t("projectIndicators.curves.notProvided")
+      : formatMoney(point.amount, locale, currency);
   };
   const index = (value: IndexValue) => indexText(value);
   return (

@@ -233,7 +233,9 @@ function IndexEvolution({
                       return {
                         xAxis: mark.at,
                         name: text,
-                        label: { formatter: text },
+                        // A function, not the string: ECharts reads a string as a template (`{b}`),
+                        // and a version name is typed by a user.
+                        label: { formatter: () => text },
                         lineStyle: { color: palette.mark, type: "solid" as const, width: 1 },
                       };
                     }),

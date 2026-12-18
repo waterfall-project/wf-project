@@ -43,6 +43,7 @@ import path from "node:path";
 
 import { expect, type Page, type PlaywrightWorkerOptions, test } from "@playwright/test";
 
+import catalogue from "../messages/fr.json" with { type: "json" };
 import { WORKING } from "./bounds";
 import { type AxeAudit, type AxeBreach, axeAudit } from "./axe";
 import { untilHydrated } from "./hydration";
@@ -346,7 +347,10 @@ for (const screen of WALKED_SCREENS) {
         }) => {
           await open(page, screen);
           await expect(page.locator("body")).toHaveCSS("background-color", BACKGROUNDS[mode]);
-          const name = "Aide du graphique : Indicateur de coûts (CPI)";
+          const name = catalogue.projectIndicators.help.button.replace(
+            "{chart}",
+            catalogue.projectIndicators.cost.title,
+          );
           const button = page.getByRole("button", { name });
           await button.focus();
           await page.keyboard.press("Enter");

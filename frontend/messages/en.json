@@ -1177,7 +1177,7 @@
     },
     "elsewhere": {
       "title": "Computed on another revision",
-      "history": "The evolution of the indices is computed on the revision “{revision}”, not on the one of the indicators."
+      "history": "The marks of the marked revisions are read at the current day, on the revision “{revision}”, not on the one of the indicators; the curve of the indices follows the revision and the date of the indicators."
     },
     "financial": {
       "title": "Financial progress"
@@ -1275,7 +1275,8 @@
       "forecast": "To pay out",
       "empty": "Nothing to draw: no line and no actual cost belong to this scope.",
       "seriesEmpty": "{series}: nothing to draw for this scope.",
-      "monthly": "Values by month"
+      "monthly": "Values by month",
+      "notProvided": "Not provided at this date"
     },
     "wholeProject": {
       "milestones": "This tracking covers the whole project: it follows milestones, which a subproject does not have."

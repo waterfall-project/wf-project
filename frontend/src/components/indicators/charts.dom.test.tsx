@@ -177,11 +177,29 @@ describe("the evolution of an index", () => {
   it("marks each marked revision across the chart at its marking, named by its version name and dated, the point of the day left out [WF-IND-0130-A][US-4700]", () => {
     english(<IndexChart kind="cost" curves={CURVES} history={HISTORY} />);
     const marks = lastSeries().at(-1)?.markLine?.data as
-      { xAxis: string; name: string; label: { formatter: string } }[] | undefined;
+      { xAxis: string; name: string; label: { formatter: () => string } }[] | undefined;
     expect(marks?.map(({ xAxis }) => xAxis)).toEqual(["2026-02-01T09:00:00Z"]);
-    expect(marks?.[0]?.label.formatter).toMatch(/^Référence .*2026/);
+    expect(marks?.[0]?.label.formatter()).toMatch(/^Référence .*2026/);
     // Nor the current revision nor the day is a mark: only the revisions that were marked.
     expect(marks).toHaveLength(1);
+  });
+
+  it("gives the label of a mark as a function, so that a version name such as v{b} is written as typed and never read as a template of ECharts [WF-IND-0130-A][US-4700]", () => {
+    const [project, ...others] = HISTORY.scopes;
+    const first = project?.points[0];
+    if (project === undefined || first === undefined) {
+      throw new Error("the example has no point");
+    }
+    const history = {
+      ...HISTORY,
+      scopes: [{ ...project, points: [{ ...first, version_name: "v{b}" }] }, ...others],
+    };
+    english(<IndexChart kind="cost" curves={CURVES} history={history} />);
+    const marks = lastSeries().at(-1)?.markLine?.data as
+      { label: { formatter: unknown } }[] | undefined;
+    const formatter = marks?.[0]?.label.formatter;
+    expect(typeof formatter).toBe("function");
+    expect((formatter as () => string)()).toMatch(/^v\{b\} .*2026/);
   });
 
   it("leaves out a marking that falls off the axis drawn, in the chart and in the table [WF-IND-0130-A][US-4700]", () => {
@@ -797,16 +815,16 @@ describe("the cumulative curves", () => {
     curves("earned_value_curves");
     expect(
       cursor([
-        { seriesName: "Planned value", value: ["2026-05-31T00:00:00Z", "100.00"] },
-        { seriesName: "Earned value", value: ["2026-05-31T00:00:00Z", "400.00"] },
-        { seriesName: "Actual cost", value: ["2026-05-31T00:00:00Z", "500.00"] },
+        { seriesName: "Planned value", value: ["2026-05-31T00:00:00Z", "1518112.49"] },
+        { seriesName: "Earned value", value: ["2026-05-31T00:00:00Z", "1356481.44"] },
+        { seriesName: "Actual cost", value: ["2026-05-31T00:00:00Z", "1316334.96"] },
       ]),
     ).toBe(
       [
         "<b>May 2026</b>",
-        "Planned value <b>100.00</b>",
-        "Earned value <b>400.00</b>",
-        "Actual cost <b>500.00</b>",
+        "Planned value <b>1,518,112.49</b>",
+        "Earned value <b>1,356,481.44</b>",
+        "Actual cost <b>1,316,334.96</b>",
         "Cost index <b>1.0305</b>",
         "Schedule index <b>0.8935</b>",
       ].join("<br/>"),
@@ -837,6 +855,23 @@ describe("the cumulative curves", () => {
       series: data.series.map((series) => ({ ...series, points: series.points.slice(0, 2) })),
     }));
     expect(lastOption()?.tooltip).toBeUndefined();
+  });
+
+  it("says the planned value not provided at the date of calculation, which no point of that series stands on, never an empty cell [WF-IND-0110-A][US-4700]", () => {
+    curves("earned_value_curves");
+    const table = screen.getByRole("table", { name: "Values by month" });
+    const last = within(table).getAllByRole("row").at(-1);
+    if (last === undefined) {
+      throw new Error("The table lists no month");
+    }
+    const cells = within(last).getAllByRole("cell");
+    expect(cells.map((cell) => cell.textContent)).toEqual([
+      "Not provided at this date",
+      "1,493,354.19",
+      "1,446,508.58",
+      "1.0324",
+      "0.8674",
+    ]);
   });
 
   it("lists the five values of each month under the curve, an index not computable said so and never zero [WF-IND-0110-A][WF-IND-0130-A][US-4700]", async () => {

@@ -1177,7 +1177,7 @@
     },
     "elsewhere": {
       "title": "Calculé sur une autre révision",
-      "history": "L’évolution des indices est calculée sur la révision « {revision} », et non sur celle des indicateurs."
+      "history": "Les repères des révisions marquées sont lus au jour courant, sur la révision « {revision} », et non sur celle des indicateurs ; la courbe des indices suit, elle, la révision et la date des indicateurs."
     },
     "financial": {
       "title": "Avancement financier"
@@ -1275,7 +1275,8 @@
       "forecast": "À décaisser",
       "empty": "Rien à tracer : aucune ligne ni aucun coût réel ne relève de cette maille.",
       "seriesEmpty": "{series} : rien à tracer pour cette maille.",
-      "monthly": "Valeurs par mois"
+      "monthly": "Valeurs par mois",
+      "notProvided": "Non fournie à cette date"
     },
     "wholeProject": {
       "milestones": "Ce suivi porte sur le projet entier : il suit des jalons, qu’un sous-projet n’a pas."
