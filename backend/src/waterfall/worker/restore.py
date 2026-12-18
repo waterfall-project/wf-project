@@ -87,6 +87,19 @@ class RestoreError(RuntimeError):
     """A database reached that pg_restore could not restore: an internal error, not an outage."""
 
 
+class UnverifiedArchiveError(UnprocessableError):
+    """An archive that does not pass the verification a restoration makes before anything changes.
+
+    Unreadable (422, ``FILE_FORMAT_UNREADABLE``) to the restoration of a fresh platform and to the
+    test of a restoration; the task of a restoration fails instead by the condition it lacks, as
+    the contract says (``startRestore``: ``STATE_FORBIDS_OPERATION``, ``backup_verified``, #4470).
+    """
+
+    def __init__(self) -> None:
+        """Refuse the archive as unreadable."""
+        super().__init__(FILE_FORMAT_UNREADABLE)
+
+
 def release(version: str) -> tuple[int, ...]:
     """Give the numbers of the release of a version, ``1.10.2`` before ``1.9`` never."""
     numbers = re.findall(r"\d+", version.split("+", maxsplit=1)[0])
@@ -98,34 +111,34 @@ def extracted(path: Path, folder: Path, taken_at: datetime | None = None) -> dic
 
     A newer version is refused (422, ``BACKUP_FROM_NEWER_VERSION``); an archive that does not read
     back whole — a database of the platform lacking, a dump missing, unlike its digest, or that
-    ``pg_restore`` does not list — as unreadable (422), before any database is touched; so is one
-    whose manifest does not say ``taken_at``, the date confirmed, when it is given, and one
-    compressed: the worker writes none. Nothing of the archive is extracted but under a name chosen
-    here.
+    ``pg_restore`` does not list — does not pass the verification (``UnverifiedArchiveError``),
+    before any database is touched; nor does one whose manifest does not say ``taken_at``, the date
+    confirmed, when it is given, nor one compressed: the worker writes none. Nothing of the archive
+    is extracted but under a name chosen here.
     """
     try:
         with tarfile.open(path, mode="r:") as tar:
             manifest = json.loads(_member(tar, MANIFEST).read())
             said = None if taken_at is None else datetime.fromisoformat(str(manifest["taken_at"]))
             if said != taken_at:
-                raise UnprocessableError(FILE_FORMAT_UNREADABLE)
+                raise UnverifiedArchiveError
             version = str(manifest["application_version"])
             if release(version) > release(__version__):
                 params = {"backup_version": version, "installed_version": __version__}
                 raise UnprocessableError(BACKUP_FROM_NEWER_VERSION, params)
             databases = manifest["databases"]
             if sorted(str(database["name"]) for database in databases) != sorted(DATABASES):
-                raise UnprocessableError(FILE_FORMAT_UNREADABLE)
+                raise UnverifiedArchiveError
             dumps: dict[str, Path] = {}
             for database in databases:
                 copy = folder / f"restored-{len(dumps)}.dump"
                 with copy.open("wb") as written:
                     shutil.copyfileobj(_member(tar, database["file"]), written, CHUNK)
                 if digest(copy) != database["sha256"] or not listed(copy):
-                    raise UnprocessableError(FILE_FORMAT_UNREADABLE)
+                    raise UnverifiedArchiveError
                 dumps[str(database["name"])] = copy
     except (tarfile.TarError, OSError, KeyError, TypeError, ValueError, RecursionError) as error:
-        raise UnprocessableError(FILE_FORMAT_UNREADABLE) from error
+        raise UnverifiedArchiveError from error
     return dumps
 
 

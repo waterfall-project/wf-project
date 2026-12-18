@@ -498,6 +498,7 @@ def test_a_backup_copied_deposited_and_restored_on_another_installation_makes_it
 
 
 @pytest.mark.requirement("WF-ADM-0160-A")
+@pytest.mark.story("US-5020")
 def test_a_restoration_whose_whole_manifest_says_another_date_fails_before_the_maintenance(
     installation: Installation,
     target: Target,
@@ -507,7 +508,8 @@ def test_a_restoration_whose_whole_manifest_says_another_date_fails_before_the_m
 ) -> None:
     # « La confirmation nomme la date de la sauvegarde. » of WF-ADM-0160-A: the task reads the
     # manifest whole, and refuses an archive whose date is not the one confirmed — replaced on the
-    # storage since its completion — before the maintenance, nothing replaced.
+    # storage since its completion — before the maintenance, nothing replaced. [US-5020] (#4470):
+    # the task fails as the contract says, by the condition the archive lacks, ``backup_verified``.
     settled(installation)
     source = f"subject-{uuid4()}"
     account(installation.database, "Source", "Alix", idp_subject=source)
@@ -539,7 +541,13 @@ def test_a_restoration_whose_whole_manifest_says_another_date_fails_before_the_m
     with target.installation.database.transaction() as session:
         task = session.scalars(select(BackgroundTask).where(BackgroundTask.kind == "restore")).one()
         accounts = set(session.scalars(select(UserAccount.idp_subject)))
-    assert (task.status, (task.problem or {}).get("code")) == ("failed", "FILE_FORMAT_UNREADABLE")
+    problem = task.problem or {}
+    assert (task.status, problem.get("status"), problem.get("code")) == (
+        "failed",
+        409,
+        "STATE_FORBIDS_OPERATION",
+    )
+    assert problem.get("params") == {"missing_condition": "backup_verified"}
     assert source not in accounts
     assert Maintenance.of(target.installation.database, target.queue).current() is None
 

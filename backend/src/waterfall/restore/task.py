@@ -3,8 +3,11 @@
 """The task ``restore``: both databases replaced whole by a backup, nothing partial (WF-ADM-0160).
 
 The archive is read from the bucket of the backups, its manifest read and each dump checked against
-its digest; one of a newer version than the installation, or one that does not read back whole, is
-refused before anything changes (``waterfall.worker.restore``). Then, in this order (#981):
+its digest; one of a newer version than the installation is refused, and one that does not pass
+the verification — the date confirmed, a database lacking, a digest or a listing that fails, an
+archive that does not read — fails the task by the condition it lacks, ``backup_verified``, as the
+contract says (#4470), each before anything changes (``waterfall.worker.restore``). Then, in this
+order (#981):
 
 1. the platform is held in maintenance, and every session closed, of the identity provider and of
    the front; the runs of the tasks the worker started before are waited for;
@@ -42,6 +45,7 @@ from sqlalchemy import Engine, inspect, select
 from sqlalchemy.orm import Session
 
 from waterfall.core.backups.interface import (
+    VERIFIED,
     confirmed_taken_at,
     inscribe_restoration,
     keep_for_restoration,
@@ -51,7 +55,12 @@ from waterfall.core.backups.interface import (
 from waterfall.core.users.interface import inscribed_actor
 from waterfall.platform.audit import AuditActor
 from waterfall.platform.database import create_database_engine, utc_now
-from waterfall.platform.errors import NOT_FOUND, NotFoundError
+from waterfall.platform.errors import (
+    NOT_FOUND,
+    STATE_FORBIDS_OPERATION,
+    ConflictError,
+    NotFoundError,
+)
 from waterfall.platform.logs import get_logger
 from waterfall.platform.maintenance import Maintenance, Restoring, bound_waits, drained
 from waterfall.platform.restoration import kept_for
@@ -59,7 +68,7 @@ from waterfall.platform.storage import Bucket, MissingObjectError
 from waterfall.platform.tasks import PENDING, BackgroundTask, Task
 from waterfall.restore.provider import IdentityProvider, RealmNotAppliedError
 from waterfall.worker.backup import DATABASES
-from waterfall.worker.restore import extracted, replace
+from waterfall.worker.restore import UnverifiedArchiveError, extracted, replace
 from waterfall.worker.runner import await_run
 
 if TYPE_CHECKING:
@@ -108,7 +117,11 @@ class RestoreTask:
                 self.bucket.download(task.payload["object_key"], archive)
             except MissingObjectError:
                 raise NotFoundError(NOT_FOUND) from None
-            dumps = extracted(archive, folder, confirmed_taken_at(task.payload))
+            try:
+                dumps = extracted(archive, folder, confirmed_taken_at(task.payload))
+            except UnverifiedArchiveError:
+                unverified = {"missing_condition": VERIFIED}
+                raise ConflictError(STATE_FORBIDS_OPERATION, unverified) from None
             owner = create_database_engine(self.databases["waterfall"])
             try:
                 taken_up = self.taken_up(task)

@@ -112,12 +112,15 @@ def test_the_schedule_set_before_a_restoration_is_read_after_it_and_not_the_back
     assert reading_at == time(1, 30)
 
 
+@pytest.mark.requirement("WF-ADM-0160-A")
 @pytest.mark.story("US-2910")
 def test_the_rotation_after_a_restoration_deletes_nothing_more_than_without_it(
     installation: Installation, take: Take, tmp_path: Path
 ) -> None:
-    # #1743: the backup holds a retention of two, the installation fourteen when it is restored;
-    # the list kept holds five backups besides the one restored. The schedule written back is the
+    # « […] hors le journal d'audit, la liste des sauvegardes et leur planification, qui gardent
+    # leurs inscriptions, leurs sauvegardes et leurs réglages […] » (#4447). #1743: the backup
+    # holds a retention of two, the installation fourteen when it is restored; the list kept holds
+    # five backups besides the one restored. The schedule written back is the
     # one of before the restoration, so that the rotation the next backup runs deletes nothing,
     # as it would not have without it; the retention of the backup, two, would delete four.
     set_schedule(installation.database, 2, None, None)
