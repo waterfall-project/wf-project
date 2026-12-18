@@ -20,6 +20,7 @@ import {
 import { queryOfCall } from "@/test/queries";
 
 import HomePage, { generateMetadata } from "./page";
+import { text } from "@/test/markup";
 
 const server = vi.hoisted(
   (): { answers: FakeAnswers; clients: FakeClient[]; unreachable: boolean } => ({
@@ -120,14 +121,6 @@ const EVERY_STATE = "created,pricing,in_progress,completed,lost,abandoned";
 /** The states the home asks when its address names none and the account kept none. */
 const DEFAULT_STATES = "created,pricing,in_progress";
 const UNAUTHORIZED = { problem: { code: "SESSION_REQUIRED", status: 401 } } as const;
-
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /** The addresses the links of a page lead to. */
 function links(markup: string): string[] {

@@ -1049,7 +1049,7 @@ tests d'un composant qu'EP-32 (US-3350) touche pour le tracé d'un lien : des te
 
 ## US-3430 — Les tests de pages lisent le texte rendu par les aides du harnais, et le projet `node` refuse la sortie d'erreur
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — harnais des tests du front
 - **opérations** : aucune
 - **issue** : #4602

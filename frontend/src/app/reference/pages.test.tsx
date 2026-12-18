@@ -24,6 +24,7 @@ import { queryOfCall } from "@/test/queries";
 import CostSettingsPage, { generateMetadata as costsMetadata } from "./costs/page";
 import IndicatorSettingsPage from "./indicators/page";
 import RiskSettingsPage from "./risks/page";
+import { text } from "@/test/markup";
 
 type CostType = components["schemas"]["CostType"];
 type CostCategory = components["schemas"]["CostCategory"];
@@ -91,15 +92,6 @@ vi.mock("next/headers", () => ({
 
 const RATES = "GET /reference/hourly-rates";
 const NOT_FOUND = { problem: { code: "NOT_FOUND", status: 404 } } as const;
-
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&#x27;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /** Render a page of the reference data in French. */
 function rendered(page: unknown): string {

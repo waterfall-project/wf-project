@@ -11,6 +11,7 @@ import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { filtersOf, menuText } from "@/test/filter-menu";
 import { example, type FakeAnswers, type FakeClient, fakeClient, held } from "@/test/fixtures";
+import { textOfMarkup } from "@/test/page-stream";
 
 import PlanningPage from "./page";
 
@@ -400,7 +401,7 @@ describe("the structure the planning reads", () => {
     expect(choices.offered).toEqual([]);
     const banner =
       /<section aria-label="Reading context"(?:(?!<\/section>).)*<\/section>/.exec(page)?.[0] ?? "";
-    expect(banner.replace(/<[^>]*>/g, " ")).not.toMatch(/structure/i);
+    expect(textOfMarkup(banner)).not.toMatch(/structure/i);
   });
 
   it("reads the differential the address names, which the active tab, the choice beside it and the head of the grid name [WF-IHM-0020-A]", async () => {

@@ -7,17 +7,14 @@ import { describe, expect, it } from "vitest";
 import { CurrencyProvider } from "@/currency/context";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { example } from "@/test/fixtures";
+import { namesOfRole } from "@/test/markup";
+import { textOfMarkup } from "@/test/page-stream";
 
 import { type RemainingIndicators, RemainingSummary } from "./remaining-summary";
 
 /** What the summary says, its tags left out, one space apart. */
 function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&#x27;/g, "'")
-    .replace(/&lt;/g, "<")
-    .replace(/\s+/g, " ")
-    .trim();
+  return textOfMarkup(markup).replace(/&lt;/g, "<").replace(/\s+/g, " ").trim();
 }
 
 /** The summary of the remaining to commit on an answer of the API, in English by default. */
@@ -68,8 +65,8 @@ describe("the summary of the remaining to commit", () => {
     // creuse encore la marge hors sous-projet.
     const indicators = example("remaining_indicators") as RemainingIndicators;
     expect(
-      [...renderSummary(indicators).matchAll(/role="img" aria-label="(Alert|Nominal|Watch)"/g)].map(
-        (m) => m[1],
+      namesOfRole(renderSummary(indicators), "img").filter((name) =>
+        ["Alert", "Nominal", "Watch"].includes(name),
       ),
     ).toEqual(["Nominal", "Nominal", "Alert"]);
     const html = text(renderSummary(indicators, "fr"));

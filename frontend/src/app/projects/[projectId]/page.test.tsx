@@ -11,6 +11,7 @@ import type { PageSearchParams } from "@/navigation/context";
 import { type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
 
 import ProjectPage from "./page";
+import { text } from "@/test/markup";
 
 const server = vi.hoisted((): { answers: FakeAnswers; clients: FakeClient[] } => ({
   answers: {},
@@ -53,15 +54,6 @@ const PRICING = "01926f3a-7c00-7000-8000-000000000002";
 const IMPORT = "01926f3a-7c00-7000-8000-000000000a11";
 const MAPPING_READ = "GET /reference/actual-cost-mapping";
 const IMPORT_READ = "GET /projects/{project_id}/imports/{import_id}";
-
-/** What a page says, its tags left out: the texts a reader reads, one space apart. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&#x27;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /** Render the screen of the project in English, at the query given. */
 async function projectAt(search: PageSearchParams = {}) {

@@ -13,6 +13,7 @@ import { type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
 
 import AvatarPage, { generateMetadata as avatarMetadata } from "./avatar/page";
 import AccountPage, { generateMetadata as accountMetadata } from "./page";
+import { text } from "@/test/markup";
 
 const server = vi.hoisted((): { answers: FakeAnswers; clients: FakeClient[] } => ({
   answers: {},
@@ -46,14 +47,6 @@ function html(page: ReactNode): string {
       {page}
     </NextIntlClientProvider>,
   );
-}
-
-/** What a page says, its tags left out, every space — a no-break one included — a plain one. */
-function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 /** The routes the pages called, in order. */

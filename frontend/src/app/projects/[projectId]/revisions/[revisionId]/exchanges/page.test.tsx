@@ -9,6 +9,7 @@ import { CATALOGUES } from "@/i18n/catalogues";
 import type { Locale } from "@/i18n/locale";
 import type { PageSearchParams } from "@/navigation/context";
 import { type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
+import { textOfMarkup } from "@/test/page-stream";
 
 import ExchangesPage, { generateMetadata } from "./page";
 
@@ -77,10 +78,8 @@ const IMPORTS = "GET /projects/{project_id}/imports";
 
 /** What a page says, its tags left out: the texts a reader reads, one space apart. */
 function text(markup: string): string {
-  return markup
-    .replace(/<[^>]*>/g, " ")
+  return textOfMarkup(markup)
     .replace(/&quot;/g, '"')
-    .replace(/&#x27;/g, "'")
     .replace(/\s+/g, " ")
     .trim();
 }
