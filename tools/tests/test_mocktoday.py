@@ -373,10 +373,9 @@ def test_the_rate_update_proposes_the_rates_of_the_grid_for_2026(today: dict[str
 
 @pytest.mark.requirement("WF-RAE-0010-A")
 def test_the_remaining_counts_each_line_by_the_state_of_its_task(today: dict[str, Any]) -> None:
-    # Nothing for a task completed, the re-estimate of a task started or not (WF-RAE-0010, M-08);
-    # the provisions for their amount whatever their task. A line budgeted nothing counts « que sa
-    # tâche soit démarrée ou non », and nothing once it is completed: the two the occurrence of 752
-    # merged, 120 and 80, are of tasks completed in May (#6645).
+    # Nothing for a task completed, the re-estimate of a task started or not (WF-RAE-0010, M-08),
+    # a line budgeted nothing too — the two the occurrence of 752 merged are of tasks completed in
+    # May (#6645) —; the provisions for their amount whatever their task.
     witness = mockindicators.today()
     by_state: dict[str, Decimal] = {}
     for line in witness.lines:
