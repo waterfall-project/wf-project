@@ -14,7 +14,7 @@
 
 ## In Waterfall
 
-A risk is costed in an estimate of its own, whose total is its severity. As long as it is identified, its provision — its severity weighted by its probability — is a line of the project, on the task chosen at its declaration, under a category of a cost type of risk provision. The server keeps it up to date: it is not entered.
+A risk is costed in an estimate dedicated to it, whose total is its severity. As long as it is identified, its provision — its severity weighted by its probability — is a line of the project, on the task chosen at its declaration, under a category of a cost type of risk provision. The server keeps it up to date: it is not entered.
 
 Declared occurred, the risk loses its provision line and its risk estimate joins the project, with a zero budgeted amount: it weighs on the remaining to commit, and its cost at occurrence stays counted in the coverage. Dismissed, it loses its provision without adding anything.
 

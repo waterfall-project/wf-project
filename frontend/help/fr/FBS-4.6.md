@@ -2,11 +2,11 @@
 
 ## Ce que montre l’écran
 
-Le registre des risques du projet, tels que la révision lue les tient : leur probabilité, leur gravité, leur provision, le coût à la survenance d’un risque survenu, leur état. Un risque est un événement incertain qui affecterait le coût ou les délais ; ses conséquences se chiffrent dans un devis qui lui est propre, et sa provision — sa gravité pondérée par sa probabilité — se range, tant qu’il est identifié, sur une tâche du projet. Survenu, il n’est plus un risque mais un fait : son chiffrage rejoint le projet.
+Le registre des risques du projet, tels que la révision lue les tient : leur probabilité, leur gravité, leur provision, le coût à la survenance d’un risque survenu, leur état. Un risque est un événement incertain qui affecterait le coût ou les délais ; ses conséquences se chiffrent dans un chiffrage qui lui est propre, et sa provision — sa gravité pondérée par sa probabilité — se range, tant qu’il est identifié, sur une tâche du projet. Survenu, il n’est plus un risque mais un fait : son chiffrage rejoint le projet.
 
 De haut en bas : les [provisions des risques retenus](FBS-4.6.2.md) et la couverture des risques ; le filtre par état ; la matrice des risques, toujours dessinée : la page défile pour atteindre le bas du registre ; le [registre des risques](FBS-4.6.1.md) ; et, quand un risque est choisi, son détail à côté du registre — sa description, ses actions de mitigation, sa ligne de provision avec sa catégorie et son sous-projet, l’historique de ses réexamens.
 
-Le chiffrage du risque d’un risque est préparé sur le projet, dans les grilles du planning et du devis : ce que le risque change y est présenté ajouté, modifié ou retiré, comme sur un avenant, et l’écran nomme le chiffrage du risque qu’il lit. Un chiffrage du risque à préparer l’est à l’ouverture, sous la mention « Préparation du risque… » ; un chiffrage du risque à actualiser sur le projet le dit, et sa mise à jour — qui reporte ce que le projet a reçu depuis — se fait avant une saisie, un réexamen ou une survenance, sans rien demander quand le compte rendu ne signale rien, à confirmer quand elle garde une valeur contre le projet, à corriger quand il est refusé. Une gravité négative est une **opportunité** : le registre la présente avec la mention « Opportunité » et une provision nulle, le décompte de la matrice la place au plus bas niveau de gravité, et le nuage de bulles dans sa bande des opportunités, sous la matrice.
+Le chiffrage d’un risque est préparé sur le projet, dans les grilles du planning et du devis : ce que le risque change y est présenté ajouté, modifié ou retiré, comme sur un avenant, et l’écran nomme le chiffrage du risque qu’il lit. Un chiffrage du risque à préparer l’est à l’ouverture, sous la mention « Préparation du risque… » ; un chiffrage du risque à actualiser sur le projet le dit, et sa mise à jour — qui reporte ce que le projet a reçu depuis — se fait avant une saisie, un réexamen ou une survenance, sans rien demander quand le compte rendu ne signale rien, à confirmer quand elle garde une valeur contre le projet, à corriger quand il est refusé. Une gravité négative est une **opportunité** : le registre la présente avec la mention « Opportunité » et une provision nulle, le décompte de la matrice la place au plus bas niveau de gravité, et le nuage de bulles dans sa bande des opportunités, sous la matrice.
 
 ## Ses commandes
 
@@ -47,5 +47,5 @@ La gravité, la provision et le coût à la survenance sont calculés par le ser
 ## Voir aussi
 
 - [Le registre des risques](FBS-4.6.1.md) et [les provisions des risques retenus](FBS-4.6.2.md) ;
-- [le devis](FBS-4.4.md), où se chiffre le chiffrage du risque d’un risque, et [le reste à engager](FBS-4.5.md), avec la couverture des risques ;
+- [le devis](FBS-4.4.md), où se chiffre le chiffrage d’un risque, et [le reste à engager](FBS-4.5.md), avec la couverture des risques ;
 - les notions : [la provision et la réserve](notions/provision-et-reserve.md), [le budget de référence](notions/budget-de-reference.md), [les révisions](notions/revisions.md).

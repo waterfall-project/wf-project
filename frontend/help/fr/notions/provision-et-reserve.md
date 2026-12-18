@@ -14,7 +14,7 @@
 
 ## Dans Waterfall
 
-Un risque se chiffre dans un devis qui lui est propre, dont le total est sa gravité. Tant qu’il est identifié, sa provision — sa gravité pondérée par sa probabilité — est une ligne du projet, sur la tâche choisie à sa déclaration, sous une catégorie d’une nature de provision pour risques. Le serveur la tient à jour : elle ne se saisit pas.
+Un risque se chiffre dans un chiffrage qui lui est propre, dont le total est sa gravité. Tant qu’il est identifié, sa provision — sa gravité pondérée par sa probabilité — est une ligne du projet, sur la tâche choisie à sa déclaration, sous une catégorie d’une nature de provision pour risques. Le serveur la tient à jour : elle ne se saisit pas.
 
 Déclaré survenu, le risque perd sa ligne de provision et son chiffrage rejoint le projet, avec un montant budgété nul : il pèse sur le reste à engager, et son coût à la survenance reste compté dans la couverture. Écarté, il perd sa provision sans rien ajouter.
 

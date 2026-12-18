@@ -11,7 +11,14 @@ import type { Problem } from "@/api/problem";
 import { PendingAddress } from "@/components/grid/pending-address";
 import { forgetMessages } from "@/components/notices/message-history";
 import { CATALOGUES } from "@/i18n/catalogues";
-import { example, type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
+import {
+  example,
+  type FakeAnswers,
+  type FakeClient,
+  type FakeTiming,
+  fakeClient,
+  held,
+} from "@/test/fixtures";
 
 import { type Risk, RiskDetail } from "./risk-detail";
 
@@ -56,8 +63,8 @@ function lacking(missing: readonly Condition[], lockVersion = IDENTIFIED.lock_ve
 
 const LATE = lacking(["own_estimate_up_to_date"]);
 
-function serve(answers: FakeAnswers): FakeClient {
-  const client = fakeClient(answers);
+function serve(answers: FakeAnswers, timing?: FakeTiming): FakeClient {
+  const client = fakeClient(answers, timing);
   server.client = client;
   return client;
 }
@@ -259,6 +266,19 @@ describe("« Réexaminer » devant un chiffrage du risque en retard [US-3140] [W
     await reviewAndUpdate();
     await screen.findByRole("dialog");
     expect(client.calls.map((call) => call.route)).toEqual([RECOMPOSE, REPORT, REBASE, READ_RISK]);
+  });
+
+  it("dit l'attente pendant la recomposition : « Préparation du risque « … »… »  [US-3140] [WF-RIS-0030]", async () => {
+    const answer = held();
+    serve(
+      { ...CLEAN, [RECOMPOSE]: { example: "structure_recomposed_late", status: 200 } },
+      answer.timing,
+    );
+    render(detail(lacking(["own_estimate_whole", "own_estimate_up_to_date"])));
+    await reviewAndUpdate();
+    expect(await screen.findByText(/Préparation du risque « .+ »…/)).toBeVisible();
+    answer.release();
+    await screen.findByRole("dialog");
   });
 
   it("n'enchaîne rien quand la commande manque d'autre chose que du chiffrage du risque", async () => {

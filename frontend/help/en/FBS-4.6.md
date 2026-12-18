@@ -2,11 +2,11 @@
 
 ## What the screen shows
 
-The register of the risks of the project, as the revision read holds them: their probability, their severity, their provision, the cost at occurrence of a risk occurred, their state. A risk is an uncertain event that would affect the cost or the schedule; its consequences are costed in an estimate of its own, and its provision — its severity weighted by its probability — is filed, as long as it is identified, on a task of the project. Occurred, it is no longer a risk but a fact: its risk estimate joins the project.
+The register of the risks of the project, as the revision read holds them: their probability, their severity, their provision, the cost at occurrence of a risk occurred, their state. A risk is an uncertain event that would affect the cost or the schedule; its consequences are costed in an estimate dedicated to it, and its provision — its severity weighted by its probability — is filed, as long as it is identified, on a task of the project. Occurred, it is no longer a risk but a fact: its risk estimate joins the project.
 
 From top to bottom: the [provisions of the risks retained](FBS-4.6.2.md) and the risk coverage; the filter by state; the risk matrix, always drawn: the page scrolls to reach the bottom of the register; the [risk register](FBS-4.6.1.md); and, when a risk is chosen, its detail beside the register — its description, its mitigation actions, its provision line with its category and its subproject, the history of its reviews.
 
-The risk estimate of a risk is prepared on the project, in the grids of the planning and of the estimate: what the risk changes is shown there as added, modified or removed, as on an amendment, and the screen names the risk estimate it reads. A risk estimate to prepare is prepared when it opens, under “Preparing the risk…”; a risk estimate out of date on the project says so, and its update — which carries over what the project has received since — is made before an entry, a review or an occurrence, without asking when the report signals nothing, to confirm when it keeps a value against the project, to correct when it is refused. A negative severity is an **opportunity**: the register presents it with the mention “Opportunity” and a zero provision, the count of the matrix places it at the lowest level of severity, and the bubble chart in its band of the opportunities, under the matrix.
+The estimate of a risk is prepared on the project, in the grids of the planning and of the estimate: what the risk changes is shown there as added, modified or removed, as on an amendment, and the screen names the risk estimate it reads. A risk estimate to prepare is prepared when it opens, under “Preparing the risk…”; a risk estimate out of date on the project says so, and its update — which carries over what the project has received since — is made before an entry, a review or an occurrence, without asking when the report signals nothing, to confirm when it keeps a value against the project, to correct when it is refused. A negative severity is an **opportunity**: the register presents it with the mention “Opportunity” and a zero provision, the count of the matrix places it at the lowest level of severity, and the bubble chart in its band of the opportunities, under the matrix.
 
 ## Its commands
 
@@ -47,5 +47,5 @@ The severity, the provision and the cost at occurrence are calculated by the ser
 ## See also
 
 - [The risk register](FBS-4.6.1.md) and [the provisions of the risks retained](FBS-4.6.2.md);
-- [the estimate](FBS-4.4.md), where the risk estimate of a risk is costed, and [the remaining to commit](FBS-4.5.md), with the risk coverage;
+- [the estimate](FBS-4.4.md), where the estimate of a risk is costed, and [the remaining to commit](FBS-4.5.md), with the risk coverage;
 - the notions: [the provision and the reserve](notions/provision-et-reserve.md), [the reference budget](notions/budget-de-reference.md), [the revisions](notions/revisions.md).
