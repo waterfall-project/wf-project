@@ -1097,12 +1097,24 @@ zéro, et une série sans point parmi d'autres qui en ont le dit sous le graphiq
 référence d'une maille qu'aucune référence ne budgète — ; une courbe vide non décalée n'offre pas de
 la décaler, et, décalée, garde la commande qui retire le décalage.
 
+L'évolution de chaque indice (US-4700) est lue dans les courbes de valeur acquise, une seule fois
+par la page (`CurveSeries.indices` : un point par fin de mois et un dernier à la date de calcul,
+pour la révision, la date et le sous-projet de la lecture), et le front n'en divise rien
+(WF-ARC-0020) : un mois dont l'indice n'est pas calculable est une interruption de la courbe et
+une ligne « non calculable » de la table, jamais un zéro. Les révisions marquées, que
+`getIndexHistory` rend, y sont des repères nommés par leur version et datés, bornés à l'axe tracé,
+et une seconde table les nomme avec les indices que leur marquage a conservés. La courbe de valeur
+acquise se lit au curseur par l'infobulle d'axe des plans de charge (`monthTooltip`, dont le
+paramètre `more` ajoute les deux indices du mois aux trois montants), et la table par mois qui suit
+la table des points porte les mêmes cinq valeurs ; l'infobulle ne se lit qu'au pointeur, le
+clavier lit la table.
+
 Contre le service (US-1730, WF-ARC-0070-A), `e2e/indicators.spec.ts`, étiqueté `@shared`, tient
 l'écran à ce que l'API répond pour PRJ-001 : le parcours lit par l'API, sous le jeton du compte de la
 course (`e2e/indicator-answers.ts`), les opérations que l'écran lit — pour la révision en cours, la
 révision 101 marquée, un sous-projet, « hors sous-projet », une date `as_of`, les délais de paiement —
 et compare chaque chiffre des cartes (montants, parts, indices, zones, projections), les points des
-tableaux de l'évolution des indices, des coûts cumulés et de la valeur acquise à la réponse, dans
+tableaux de l'évolution des indices (mois par mois, avec les courbes de valeur acquise), des coûts cumulés et de la valeur acquise à la réponse, dans
 chacune de ces lectures — la révision en cours (projet entier, sous-projet, hors sous-projet), la
 révision 101, la date `as_of` (l'évolution des indices est celle du projet, quelle que soit la date),
 les délais de paiement, dont les décaissements par mois doivent exister — et ceux du temps/temps, du

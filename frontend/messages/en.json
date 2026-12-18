@@ -1214,18 +1214,18 @@
     "history": {
       "costTitle": "Evolution of the cost index",
       "scheduleTitle": "Evolution of the schedule index",
-      "costDescription": "Curves of the cost index of the project and of each of its scopes, one point per marked revision and the last at the current day, with the watch threshold at {watch} and the alert threshold at {alert}.",
-      "scheduleDescription": "Curves of the schedule index of the project and of each of its scopes, one point per marked revision and the last at the current day, with the watch threshold at {watch} and the alert threshold at {alert}.",
+      "costDescription": "Curve of the cost index of the scope read, one point at the end of each month and the last at the date of calculation, with the marked revisions as marks, the watch threshold at {watch} and the alert threshold at {alert}.",
+      "scheduleDescription": "Curve of the schedule index of the scope read, one point at the end of each month and the last at the date of calculation, with the marked revisions as marks, the watch threshold at {watch} and the alert threshold at {alert}.",
       "watch": "Watch threshold",
       "alert": "Alert threshold",
       "thresholds": "Thresholds",
-      "scope": "Scope",
+      "marks": "Marked revisions",
+      "whole": "Whole project",
+      "empty": "Nothing to draw: the earned value has no point yet.",
       "revision": "Revision",
       "date": "Date",
       "value": "Index",
-      "zone": "Zone",
-      "currentRevision": "Current revision",
-      "currentDay": "At the current day"
+      "zone": "Zone"
     },
     "milestones": {
       "title": "Milestone tracking",
@@ -1274,7 +1274,8 @@
       "past": "Paid out",
       "forecast": "To pay out",
       "empty": "Nothing to draw: no line and no actual cost belong to this scope.",
-      "seriesEmpty": "{series}: nothing to draw for this scope."
+      "seriesEmpty": "{series}: nothing to draw for this scope.",
+      "monthly": "Values by month"
     },
     "wholeProject": {
       "milestones": "This tracking covers the whole project: it follows milestones, which a subproject does not have."
@@ -1288,17 +1289,17 @@
       "tooltip": "What this chart shows and how it is computed.",
       "notion": "To go further, the “<link>{notion}</link>” page of the help, in the help menu of the screen, notions section.",
       "costIndex": {
-        "reads": "The cost index of the project and of each of its scopes, a point at the end of each month and the last at the date of calculation, with the watch and alert thresholds. Below 1, the work done cost more than promised; a month whose index cannot be computed carries no point.",
-        "computed": "It is the earned value divided by the actual cost, on the cumulative values at the end of each month. The actual cost is the sum of the cost lines of the tracked scope whose document date is on or before the date.",
+        "reads": "The cost index of the project or of the sub-project read, a point at the end of each month and the last at the date of calculation, with the watch and alert thresholds; the revisions marked from the In progress state are marks across the chart, named and dated. Below 1, the work done cost more than promised; a month whose index cannot be computed carries no point, and the table says so.",
+        "computed": "At each month end, it is the cumulative earned value divided by the cumulative actual cost up to that date: with an earned value of 400 against an actual cost of 500, 0.8. A month with no actual cost has no index. The figures are those of the earned value curves, computed by the service; a mark gives the indices its marking kept.",
         "notion": "Cost and schedule indices"
       },
       "scheduleIndex": {
-        "reads": "The schedule index of the project and of each of its scopes, a point at the end of each month and the last at the date of calculation, with the watch and alert thresholds. Below 1, less work was done than planned at that date; a month whose index cannot be computed carries no point.",
-        "computed": "It is the earned value divided by the planned value at the same date, on the cumulative values at the end of each month. It cannot be computed while the planned value is zero.",
+        "reads": "The schedule index of the project or of the sub-project read, a point at the end of each month and the last at the date of calculation, with the watch and alert thresholds; the revisions marked from the In progress state are marks across the chart, named and dated. Below 1, less work was done than planned at that date; a month whose index cannot be computed carries no point, and the table says so.",
+        "computed": "At each month end, it is the cumulative earned value divided by the cumulative planned value at the same date. A month with a planned value of zero has no index. The figures are those of the earned value curves, computed by the service; a mark gives the indices its marking kept.",
         "notion": "Cost and schedule indices"
       },
       "earnedValue": {
-        "reads": "Three cumulative curves: the planned value, extended to the end of the baseline, the earned value and the actual cost, up to the date of calculation. An earned value under the planned value says a delay; under the actual cost, an overrun.",
+        "reads": "Three cumulative curves: the planned value, extended to the end of the baseline, the earned value and the actual cost, up to the date of calculation. An earned value under the planned value says a delay; under the actual cost, an overrun. Hover over a month, or read the table of the values by month, to see its planned value, earned value, actual cost, cost index and schedule index.",
         "computed": "The earned value at a date is the sum of the budgeted amounts of the lines carried by the tasks finished at that date, provision lines left out; the planned value follows the dates of the baseline; the actual cost follows the document dates.",
         "notion": "Earned value"
       },

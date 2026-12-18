@@ -305,9 +305,10 @@ describe("the screen of the indicators of a project", () => {
     });
     expect(queryOf("GET /projects/{project_id}/indicators/milestone-tracking")).toEqual({});
     const said = text(page);
-    // The evolution of each index draws the one scope the API gives: the sub-project.
-    expect(said.match(/Poste de commande Current revision/g)).toHaveLength(2);
-    expect(said).not.toContain("Whole project Current revision");
+    // The marks of each index are those of the one scope the API gives: the sub-project, which
+    // names the table of the evolution.
+    expect(said.match(/Poste de commande Date Index Zone/g)).toHaveLength(2);
+    expect(said).not.toContain("Whole project Date Index Zone");
     expect(said.match(/covers the whole project/g)).toHaveLength(1);
     expect(said).toMatch(
       /Milestone tracking This tracking covers the whole project: it follows milestones, which a subproject does not have\./,
@@ -353,7 +354,15 @@ describe("the screen of the indicators of a project", () => {
     const page = text(html(await IndicatorsPage(at())));
     expect(page).toContain("Evolution of the cost index");
     expect(page).toContain("Evolution of the schedule index");
-    expect(page).toContain("Whole project Current revision");
+    // The curve of each index is that of the scope read, with a row a month.
+    expect(page.match(/Whole project Date Index Zone/g)).toHaveLength(2);
+  });
+
+  it("reads the earned value curves once for the evolution of the indices and for the curves, both the same answer [US-4700]", async () => {
+    await IndicatorsPage(at());
+    // One read for the curves of the screen: the indices of each month come with them, the
+    // revision, the date and the sub-project of the reading.
+    expect(pathsOf("GET /projects/{project_id}/indicators/earned-value-curves")).toHaveLength(1);
   });
 
   it("names the revision under way, not unnamed, in the notice of the evolution computed on another revision, when a date reads the indicators on a marked one [US-4130]", async () => {
@@ -372,7 +381,7 @@ describe("the screen of the indicators of a project", () => {
     expect(page).not.toContain("“unnamed”");
   });
 
-  it("names the last point of a project without a revision under way the current day, each row of its table with a key of its own [WF-IND-0130-A]", async () => {
+  it("names the marked revisions of a project without a revision under way in the table of the marks, and draws no point of the day [WF-IND-0130-A]", async () => {
     server.answers = {
       ...server.answers,
       "GET /projects/{project_id}/indicators": "project_indicators_without_current_revision",
@@ -380,9 +389,9 @@ describe("the screen of the indicators of a project", () => {
         "index_history_without_current_revision",
     };
     const page = text(html(await IndicatorsPage(at())));
-    expect(page.match(/Whole project Référence/g)).toHaveLength(2);
-    expect(page.match(/Whole project At the current day/g)).toHaveLength(2);
-    expect(page).not.toContain("Whole project Current revision");
+    expect(page.match(/Marked revisions Revision Date Index Zone Référence/g)).toHaveLength(2);
+    expect(page).not.toContain("At the current day");
+    expect(page).not.toContain("Current revision Date");
   });
 
   it("reads the indicators and the curves of a marked revision, as its marking kept them, and says the evolution of the indices computed on the revision under way [WF-IHM-0020-A]", async () => {

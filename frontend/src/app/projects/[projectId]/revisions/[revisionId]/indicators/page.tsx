@@ -223,6 +223,7 @@ function IndicatorsOrWhy({
     <ProjectIndicatorCards
       indicators={read.indicators}
       history={read.history}
+      curves={read.earnedValue}
       currency={currency}
     />
   );
