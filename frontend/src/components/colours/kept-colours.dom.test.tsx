@@ -7,7 +7,9 @@ import type { components } from "@/api/generated/schema";
 import type { Settled } from "@/api/problem";
 import { useKeptWriter } from "@/components/grid/settings";
 
-import { type Colors, timelinePreferences } from "./colors";
+import { timelinePreferences } from "@/components/gantt/colors";
+
+import type { Colors } from "./colours";
 import { useKeptColours } from "./kept-colours";
 
 /** What the account keeps of a timeline: its lanes and its colours. */
@@ -233,5 +235,49 @@ describe("the colours a frieze holds against those its account keeps [WF-PLA-014
     at.paint(RED);
     await at.end(2, REFUSED);
     expect(at.shown()).toBeUndefined();
+  });
+});
+
+// Le Vérif de WF-PLA-0110-A : la couleur donnée à une tâche de l'arborescence « se retrouve d'une
+// session à l'autre ». Le registre est celui des chronologies : l'arbre le tient avec sa propre
+// préférence, et une couleur refusée quitte l'écran de même.
+describe("the colours a task tree holds against those its account keeps [WF-PLA-0110-A]", () => {
+  it("goes back to the colours read when the write of the tree is refused, and to none once taken away", async () => {
+    const writes: { end: (r: Settled) => void }[] = [];
+    const write = () =>
+      new Promise<Settled>((end) => {
+        writes.push({ end });
+      });
+    const { result } = renderHook(() => {
+      const colours = useKeptColours({ project: SAND });
+      const writer = useKeptWriter("project", write, colours.settled);
+      return { ...colours, writer };
+    });
+    act(() => {
+      result.current.setColours({ project: RED });
+      result.current.writer.writeNow({ colors: { project: RED } });
+    });
+    await act(async () => {
+      writes[0]?.end(REFUSED);
+      await Promise.resolve();
+    });
+    expect(result.current.colours).toEqual({ project: SAND });
+    act(() => {
+      result.current.setColours({});
+      result.current.writer.writeNow(null);
+    });
+    await act(async () => {
+      writes[1]?.end(DONE);
+      await Promise.resolve();
+    });
+    act(() => {
+      result.current.setColours({ project: GREEN });
+      result.current.writer.writeNow({ colors: { project: GREEN } });
+    });
+    await act(async () => {
+      writes[2]?.end(REFUSED);
+      await Promise.resolve();
+    });
+    expect(result.current.colours).toBeUndefined();
   });
 });

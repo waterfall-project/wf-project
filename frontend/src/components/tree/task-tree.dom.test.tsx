@@ -1,12 +1,17 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { NextIntlClientProvider } from "next-intl";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { ApiClient } from "@/api/client";
+import type { Colors } from "@/components/colours/colours";
 import type { NodeList } from "@/components/grid/nodes";
+import { WRITE_DELAY } from "@/components/grid/settings";
+import { CATALOGUES } from "@/i18n/catalogues";
 import { expectAccessible } from "@/test/axe";
-import { example } from "@/test/fixtures";
+import { example, type FakeClient, fakeClient } from "@/test/fixtures";
 
 import { hangTree } from "./summaries";
 import { TaskTree } from "./task-tree";
@@ -17,16 +22,40 @@ const core = (example("nodes_core") as NodeList).items.filter(
   (node) => node.task?.is_summary === true,
 );
 const PROJECT = "Modernisation du poste de commande";
+const PROJECT_ID = "01926f3a-7c00-7000-8000-000000000001";
 
-/** Render the tree of the core at a depth. */
-function renderTree(depth = 2) {
-  return render(
-    <TaskTree
-      name="Arborescence"
-      project={PROJECT}
-      nodes={hangTree(core.filter((node) => node.level <= depth))}
-    />,
+// The server of Next, as far as the tree needs it: the preferences it records.
+const server = vi.hoisted((): { client: (ApiClient & FakeClient) | undefined } => ({
+  client: undefined,
+}));
+vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
+
+beforeEach(() => {
+  server.client = fakeClient({ "PATCH /me/preferences": "preferences_task_tree_colors" });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+/** The tree of the core at a depth, the colours the account kept given. */
+function treeOf(depth = 2, colors?: Colors, nodes = core) {
+  return (
+    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+      <TaskTree
+        name="Arborescence"
+        project={PROJECT}
+        projectId={PROJECT_ID}
+        nodes={hangTree(nodes.filter((node) => node.level <= depth))}
+        colors={colors}
+      />
+    </NextIntlClientProvider>
   );
+}
+
+/** Render the tree of the core at a depth, the colours the account kept given. */
+function renderTree(depth = 2, colors?: Colors) {
+  return render(treeOf(depth, colors));
 }
 
 /** An item of the tree, by the start of its name. */
@@ -76,7 +105,7 @@ describe("the task tree drawn", () => {
       .spyOn(Element.prototype, "scrollIntoView")
       .mockImplementation(() => undefined);
     try {
-      await userEvent.tab();
+      screen.getAllByRole("treeitem")[0]?.focus();
       await userEvent.keyboard("{ArrowRight}");
       expect(scroll.mock.contexts).toContain(item(/^1 Études/).firstElementChild);
     } finally {
@@ -90,7 +119,7 @@ describe("the task tree drawn", () => {
       .spyOn(Element.prototype, "scrollIntoView")
       .mockImplementation(() => undefined);
     try {
-      await userEvent.click(within(item(/^8 Poste/)).getByText("Poste de commande"));
+      await userEvent.click(box(/^8 Poste/));
       expect(scroll.mock.contexts).toContain(item(/^8 Poste/).firstElementChild);
     } finally {
       scroll.mockRestore();
@@ -99,10 +128,14 @@ describe("the task tree drawn", () => {
 
   it("is one stop of the tabulation, whose arrows go through the items as in any tree, and change nothing", async () => {
     renderTree();
+    // The command « Couleur », above the tree, then the tree.
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "Couleur" })).toHaveFocus();
     await userEvent.tab();
     const root = screen.getAllByRole("treeitem")[0];
     expect(root).toHaveFocus();
-    expect(root).toHaveAttribute("aria-selected", "true");
+    // The focus is on the active item; the selection is another matter, and holds nothing yet.
+    expect(root).toHaveAttribute("aria-selected", "false");
     await userEvent.keyboard("{ArrowRight}");
     expect(item(/^1 Études/)).toHaveFocus();
     await userEvent.keyboard("{ArrowDown}");
@@ -124,13 +157,268 @@ describe("the task tree drawn", () => {
   });
 
   it("is the root alone for a plan without a summary", () => {
-    render(<TaskTree name="Arborescence" project={PROJECT} nodes={[]} />);
+    render(treeOf(2, undefined, []));
     expect(screen.getAllByRole("treeitem")).toHaveLength(1);
     expect(screen.queryByRole("group")).toBeNull();
   });
 
   it("is accessible", async () => {
     const { container } = renderTree(1);
+    await expectAccessible(container);
+  });
+});
+
+/** The lineage of a summary of the core, by its number in the plan: the key of its colour. */
+function lineage(row: number): string {
+  return core.find((node) => node.row_number === row)?.lineage_id ?? "";
+}
+
+/** What the tree recorded of the tree of its project, in the order it recorded it. */
+function recorded(): unknown[] {
+  return (server.client?.calls ?? [])
+    .filter((call) => call.route === "PATCH /me/preferences")
+    .map(
+      (call) => (call.body as { task_trees?: Record<string, unknown> }).task_trees?.[PROJECT_ID],
+    );
+}
+
+/** The box of an item, which bears its colour. */
+function box(name: RegExp): HTMLElement {
+  const found = item(name).firstElementChild;
+  if (!(found instanceof HTMLElement)) {
+    throw new Error("an item without its box");
+  }
+  return found;
+}
+
+/** Open the colour picker over the selection, choose a hue of the palette, and close it. */
+async function colour(user: ReturnType<typeof userEvent.setup>, hue: string) {
+  await user.click(screen.getByRole("button", { name: "Couleur" }));
+  await user.click(await screen.findByRole("radio", { name: hue }));
+  await user.keyboard("{Escape}");
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+}
+
+const NAVY = "#1e3a8a";
+const SAND = "#d6b98c";
+const GREEN = "#16a34a";
+
+describe("the selection of the tasks of the tree [US-4630]", () => {
+  it("selects a task by a click, adds or removes one by Ctrl and a click, and says it to a reader of the screen", async () => {
+    const user = userEvent.setup();
+    renderTree();
+    expect(screen.getByRole("tree")).toHaveAttribute("aria-multiselectable", "true");
+    await user.click(box(/^8 Poste/));
+    expect(item(/^8 Poste/)).toHaveAttribute("aria-selected", "true");
+    expect(item(/^1 Études/)).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByRole("status")).toHaveTextContent("1 élément sélectionné.");
+    await user.keyboard("{Control>}");
+    await user.click(box(/^1 Études/));
+    await user.click(box(/^14 Retard/));
+    await user.keyboard("{/Control}");
+    expect(
+      screen.getAllByRole("treeitem", { selected: true }).map((each) => each.dataset.item),
+    ).toEqual([lineage(1), lineage(8), lineage(14)]);
+    // A plain click replaces the selection.
+    await user.click(box(/^1 Études/));
+    expect(screen.getAllByRole("treeitem", { selected: true })).toEqual([item(/^1 Études/)]);
+  });
+
+  it("extends the selection from its anchor by Shift and a click, or Shift and an arrow", async () => {
+    const user = userEvent.setup();
+    renderTree();
+    await user.click(box(/^1 Études/));
+    await user.keyboard("{Shift>}");
+    await user.click(box(/^14 Retard/));
+    await user.keyboard("{/Shift}");
+    expect(screen.getAllByRole("treeitem", { selected: true })).toEqual([
+      item(/^1 Études/),
+      item(/^8 Poste/),
+      item(/^14 Retard/),
+    ]);
+    // From the same anchor, Shift and the up arrow takes the selection back one task.
+    await user.keyboard("{Shift>}{ArrowUp}{/Shift}");
+    expect(item(/^8 Poste/)).toHaveFocus();
+    expect(screen.getAllByRole("treeitem", { selected: true })).toEqual([
+      item(/^1 Études/),
+      item(/^8 Poste/),
+    ]);
+  });
+
+  it("adds the active task by Space and takes it out again, the project as a task", async () => {
+    const user = userEvent.setup();
+    renderTree();
+    screen.getAllByRole("treeitem")[0]?.focus();
+    await user.keyboard(" ");
+    const root = screen.getAllByRole("treeitem")[0];
+    expect(root).toHaveAttribute("aria-selected", "true");
+    await user.keyboard("{ArrowRight} ");
+    expect(item(/^1 Études/)).toHaveAttribute("aria-selected", "true");
+    expect(root).toHaveAttribute("aria-selected", "true");
+    await user.keyboard(" ");
+    expect(item(/^1 Études/)).toHaveAttribute("aria-selected", "false");
+    // Space with Ctrl selects nothing.
+    fireEvent.keyDown(item(/^1 Études/), { key: " ", ctrlKey: true });
+    expect(item(/^1 Études/)).toHaveAttribute("aria-selected", "false");
+  });
+
+  it("shows the selection without the colour alone: a check before the label, on a coloured task too (WF-IHM-0070)", async () => {
+    const user = userEvent.setup();
+    renderTree(2, { [lineage(8)]: NAVY });
+    expect(box(/^8 Poste/).querySelector("svg")).toBeNull();
+    await user.click(box(/^8 Poste/));
+    expect(box(/^8 Poste/).querySelector("svg")).not.toBeNull();
+    expect(box(/^8 Poste/)).toHaveClass("outline-primary");
+    expect(box(/^1 Études/).querySelector("svg")).toBeNull();
+  });
+
+  it("names the keys that select on the tree itself", () => {
+    renderTree();
+    expect(screen.getByRole("tree")).toHaveAttribute(
+      "aria-keyshortcuts",
+      "Space Shift+ArrowUp Shift+ArrowDown",
+    );
+  });
+});
+
+describe("the colours of the tasks of the tree [US-4630]", () => {
+  it("offers no colour without a selection, and says what it lacks (WF-IHM-0090)", () => {
+    renderTree();
+    const command = screen.getByRole("button", { name: "Couleur" });
+    expect(command).toHaveAttribute("aria-disabled", "true");
+    expect(command).toHaveAccessibleDescription(/Aucune tâche n’est sélectionnée/);
+  });
+
+  it("gives the tasks selected and the project a colour in one gesture, kept by lineage under the project after a pause [WF-PLA-0110-A]", async () => {
+    // La couleur donnée à une tâche de l'arborescence se retrouve d'une session à l'autre et dans
+    // la révision suivante.
+    const user = userEvent.setup();
+    renderTree();
+    screen.getAllByRole("treeitem")[0]?.focus();
+    await user.keyboard(" ");
+    await user.keyboard("{Control>}");
+    await user.click(box(/^1 Études/));
+    await user.click(box(/^8 Poste/));
+    await user.keyboard("{/Control}");
+    await colour(user, "Bleu marine");
+    for (const each of [new RegExp(`^${PROJECT}`), /^1 Études/, /^8 Poste/]) {
+      expect(box(each)).toHaveStyle({ backgroundColor: NAVY, color: "#ffffff" });
+    }
+    expect(box(/^14 Retard/).style.backgroundColor).toBe("");
+    expect(screen.getByRole("status")).toHaveTextContent("3 éléments ont pris cette couleur.");
+    await waitFor(
+      () => {
+        expect(recorded()).toEqual([
+          { colors: { project: NAVY, [lineage(1)]: NAVY, [lineage(8)]: NAVY } },
+        ]);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+  });
+
+  it("shows the colours kept, ignores one kept for a task that no longer is, and keeps those of the tasks under the depth shown [WF-PLA-0110-A]", async () => {
+    const user = userEvent.setup();
+    const gone = "01926f3a-7c00-7000-8000-00000000ffff";
+    renderTree(1, { [lineage(1)]: SAND, [lineage(14)]: GREEN, [gone]: NAVY, [lineage(8)]: "x" });
+    expect(box(/^1 Études/)).toHaveStyle({ backgroundColor: SAND, color: "#000000" });
+    // « Poste de commande » kept no colour of the contract: the default one.
+    expect(box(/^8 Poste/).style.backgroundColor).toBe("");
+    await user.click(box(/^19 Installation/));
+    await colour(user, "Bleu marine");
+    await waitFor(
+      () => {
+        expect(recorded()).toEqual([
+          {
+            colors: {
+              [lineage(1)]: SAND,
+              [lineage(14)]: GREEN,
+              [gone]: NAVY,
+              [lineage(19)]: NAVY,
+            },
+          },
+        ]);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+  });
+
+  it("keeps the label legible on a dark colour and on a light one: white ink, then black, the number too", () => {
+    // Le libellé d'une tâche colorée reste lisible, sa teinte se déduisant de la couleur.
+    renderTree(2, { [lineage(1)]: NAVY, [lineage(8)]: SAND });
+    expect(box(/^1 Études/)).toHaveStyle({ color: "#ffffff" });
+    expect(box(/^8 Poste/)).toHaveStyle({ color: "#000000" });
+    // The number takes the ink of the box, not the muted one of the charter.
+    expect(within(box(/^1 Études/)).getByText("1")).not.toHaveClass("text-muted-foreground");
+    expect(within(box(/^14 Retard/)).getByText("14")).toHaveClass("text-muted-foreground");
+  });
+
+  it("takes the colour away by « Couleur par défaut », and gives the tree back its default when none is left", async () => {
+    const user = userEvent.setup();
+    renderTree(2, { [lineage(1)]: NAVY });
+    await user.click(box(/^1 Études/));
+    await user.click(screen.getByRole("button", { name: "Couleur" }));
+    await user.click(await screen.findByRole("button", { name: "Couleur par défaut" }));
+    await user.keyboard("{Escape}");
+    expect(box(/^1 Études/).style.backgroundColor).toBe("");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "1 élément a repris la couleur par défaut.",
+    );
+    await waitFor(
+      () => {
+        expect(recorded()).toEqual([null]);
+      },
+      { timeout: WRITE_DELAY * 4 },
+    );
+  });
+
+  it("refuses a two hundred and first coloured task, says it, and changes nothing", async () => {
+    const user = userEvent.setup();
+    const id = (n: number) => `01926f3a-7c00-7000-8000-${String(n).padStart(12, "0")}`;
+    renderTree(2, Object.fromEntries(Array.from({ length: 200 }, (_, n) => [id(n + 1), NAVY])));
+    await user.click(box(/^1 Études/));
+    await colour(user, "Vert");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Une arborescence garde la couleur de 200 tâches au plus : rien n’a changé.",
+    );
+    expect(box(/^1 Études/).style.backgroundColor).toBe("");
+    await new Promise((resolve) => setTimeout(resolve, WRITE_DELAY * 2));
+    expect(recorded()).toEqual([]);
+  });
+
+  it("says a refusal of the service, and the colour refused leaves the screen", async () => {
+    const user = userEvent.setup();
+    server.client = fakeClient({
+      "PATCH /me/preferences": {
+        problem: {
+          code: "VALIDATION_FAILED",
+          status: 422,
+          fields: [
+            {
+              pointer: `/task_trees/${PROJECT_ID}/colors/${lineage(1)}`,
+              code: "VALIDATION_FAILED",
+            },
+          ],
+        },
+      },
+    });
+    renderTree();
+    await user.click(box(/^1 Études/));
+    await colour(user, "Vert");
+    expect(box(/^1 Études/)).toHaveStyle({ backgroundColor: GREEN });
+    expect(await screen.findByRole("alert", {}, { timeout: WRITE_DELAY * 4 })).toHaveTextContent(
+      "Les données saisies ne sont pas valides.",
+    );
+    await waitFor(() => {
+      expect(box(/^1 Études/).style.backgroundColor).toBe("");
+    });
+  });
+
+  it("is accessible with tasks selected and coloured", async () => {
+    const user = userEvent.setup();
+    const { container } = renderTree(1, { [lineage(1)]: NAVY, project: SAND });
+    await user.click(box(/^1 Études/));
     await expectAccessible(container);
   });
 });

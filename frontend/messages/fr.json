@@ -608,7 +608,9 @@
     "name": "Arborescence des tâches récapitulatives",
     "depths": "Niveau affiché",
     "depth": "Niveau {level}",
-    "noSummary": "Ce planning n’a aucune tâche récapitulative : l’arborescence se réduit au projet."
+    "noSummary": "Ce planning n’a aucune tâche récapitulative : l’arborescence se réduit au projet.",
+    "hint": "Un clic ou Espace sélectionne une tâche ; Ctrl et clic en ajoute ou en retire une ; Maj et clic, ou Maj et une flèche, étend la sélection. « Couleur » colore la sélection.",
+    "colorsFull": "Une arborescence garde la couleur de 200 tâches au plus : rien n’a changé."
   },
   "timelines": {
     "summary": "Les tâches et les jalons inscrits à chaque chronologie du projet, qui s’y inscrivent depuis le planning.",
@@ -646,12 +648,6 @@
       "file": "chronologie",
       "taskSelected": "{task}, du {start} au {finish}, couloir {lane}, sélectionnée",
       "milestoneSelected": "{task}, jalon le {date}, sélectionné",
-      "selection": "{count, plural, =0 {Aucune sélection.} one {# élément sélectionné.} other {# éléments sélectionnés.}}",
-      "color": "Couleur",
-      "colorOne": "Couleur de « {task} »",
-      "colorMany": "Couleur des {count} éléments sélectionnés",
-      "colored": "{count, plural, one {# élément a pris cette couleur.} other {# éléments ont pris cette couleur.}}",
-      "uncolored": "{count, plural, one {# élément a repris la couleur par défaut.} other {# éléments ont repris la couleur par défaut.}}",
       "colorsFull": "Une chronologie garde la couleur de 64 éléments au plus : rien n’a changé."
     }
   },
@@ -1726,6 +1722,10 @@
     "color": {
       "help": "Donne une couleur aux tâches et aux jalons sélectionnés, ou à celui où l’on est.",
       "unavailable": "Aucune tâche ni aucun jalon n’est dessiné dans la chronologie."
+    },
+    "taskTreeColor": {
+      "help": "Donne une couleur aux tâches sélectionnées de l’arborescence, le projet compris, à l’écran et dans l’image.",
+      "unavailable": "Aucune tâche n’est sélectionnée : un clic ou Espace en sélectionne une."
     }
   },
   "shortcuts": {
@@ -1795,7 +1795,9 @@
       "bulletList": "Liste à puces",
       "orderedList": "Liste numérotée",
       "selectItem": "Sélectionner la tâche ou le jalon, dans une chronologie",
-      "selectAllItems": "Sélectionner toutes les tâches et tous les jalons d’une chronologie"
+      "selectAllItems": "Sélectionner toutes les tâches et tous les jalons d’une chronologie",
+      "selectTreeItem": "Ajouter la tâche à la sélection, ou l’en retirer, dans l’arborescence",
+      "extendTreeItems": "Étendre la sélection à la tâche voisine, dans l’arborescence"
     },
     "where": {
       "details": "Seulement dans le volet des détails"
@@ -3068,6 +3070,14 @@
       "charcoal": "Anthracite",
       "black": "Noir"
     }
+  },
+  "colours": {
+    "selection": "{count, plural, =0 {Aucune sélection.} one {# élément sélectionné.} other {# éléments sélectionnés.}}",
+    "color": "Couleur",
+    "colorOne": "Couleur de « {task} »",
+    "colorMany": "Couleur des {count} éléments sélectionnés",
+    "colored": "{count, plural, one {# élément a pris cette couleur.} other {# éléments ont pris cette couleur.}}",
+    "uncolored": "{count, plural, one {# élément a repris la couleur par défaut.} other {# éléments ont repris la couleur par défaut.}}"
   },
   "entryPicker": {
     "nature": "Nature",

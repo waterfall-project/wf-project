@@ -63,6 +63,9 @@ import {
   timeAxis,
   useProvenance,
 } from "@/components/chart/chart";
+import { ColourCommand, useColours } from "@/components/colours/colour-command";
+import type { Colors } from "@/components/colours/colours";
+import { useKeptColours } from "@/components/colours/kept-colours";
 import { CommandTooltip } from "@/components/commands/command-tooltip";
 import { UNAVAILABLE } from "@/components/commands/offer";
 import { OutcomeNotice } from "@/components/commands/outcome-notice";
@@ -82,9 +85,8 @@ import {
 import { formatLocale, formatPlanningDate } from "@/i18n/format";
 import type { Locale } from "@/i18n/locale";
 
-import { type Colors, timelinePreferences } from "./colors";
+import { KEPT_COLORS, timelinePreferences } from "./colors";
 import { GanttAxis, GanttRows, percent, useGanttView, zoomCommands } from "./gantt";
-import { useKeptColours } from "./kept-colours";
 import {
   type LaneMove,
   laneCount,
@@ -96,7 +98,6 @@ import {
   stackLanes,
 } from "./lanes";
 import { finishTime, startTime } from "./layout";
-import { ColourCommand, useColours } from "./timeline-colours";
 import type { TimelineTask } from "./timeline";
 
 /** What the account keeps of a timeline: its lanes and its colours. */
@@ -482,15 +483,20 @@ function Frieze({
   // Restacking offers itself only when a key designates an inscribed task: a preference of unknown
   // keys alone would be written as null for nothing (#6493).
   const canRestack = designatesInscribed(placed, inscribed);
+  // Recorded after a pause with the lanes, which the account replaces whole with the colours.
   const colouring = useColours({
     colors: coloured,
     setColors: setColoured,
-    inscribed,
+    drawn: inscribed,
     reachable,
     active,
+    keeps: "shown",
+    bound: KEPT_COLORS,
+    full: t("colorsFull"),
     say,
-    record: writer.record,
-    lanes: placedKnown,
+    record: (next) => {
+      writer.record(timelinePreferences(placedKnown, next));
+    },
   });
   const { shown, selected, select, toggle } = colouring;
   // Scroll the axis to bring a rectangle into the frame, so that the focus stays seen.
@@ -708,7 +714,11 @@ function Frieze({
               {t("restack")}
             </Button>
           </CommandTooltip>
-          <ColourCommand colouring={colouring} />
+          <ColourCommand
+            colouring={colouring}
+            help={commands("color.help")}
+            unavailable={commands("color.unavailable")}
+          />
           <Button type="button" variant="outline" size="sm" onClick={exportImage}>
             <ImageDown aria-hidden="true" />
             {tc("exportPng")}

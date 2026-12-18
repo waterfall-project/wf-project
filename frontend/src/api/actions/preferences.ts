@@ -16,6 +16,7 @@ import { serverClient } from "@/api/server";
 type DisplayPreferences = components["schemas"]["DisplayPreferences"];
 type GridPreferences = components["schemas"]["GridPreferences"];
 type TimelinePreferences = components["schemas"]["TimelinePreferences"];
+type TaskTreePreferences = components["schemas"]["TaskTreePreferences"];
 
 /**
  * Record a display preference of the account, and render the page again: the next render
@@ -87,6 +88,22 @@ export async function updateTimelinePreferences(
   return settled(
     await decode(() =>
       serverClient().PATCH("/me/preferences", { body: { timelines: { [timeline]: preferences } } }),
+    ),
+  );
+}
+
+/**
+ * Record the colours of the task tree of one project under its identifier, which the API replaces
+ * whole and alone among the trees — `null` takes them all away (WF-PLA-0110, WF-ADM-0040). The page
+ * is not rendered again: the tree already shows the colours it records.
+ */
+export async function updateTaskTreePreferences(
+  project: string,
+  preferences: TaskTreePreferences | null,
+): Promise<Settled> {
+  return settled(
+    await decode(() =>
+      serverClient().PATCH("/me/preferences", { body: { task_trees: { [project]: preferences } } }),
     ),
   );
 }
