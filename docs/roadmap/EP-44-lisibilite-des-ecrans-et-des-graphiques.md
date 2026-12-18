@@ -1,7 +1,7 @@
 ---
 id: EP-44
 titre: Rendre lisibles les écrans et les graphiques d'après les essais manuels de mi-décembre — arborescence de tâches, chronologies exportées, menu, exports, coûts réels, indicateurs du projet, tables de lecture
-statut: en cours
+statut: livré
 depend_de: EP-42, EP-43
 famille: front, back
 issue: 6318
