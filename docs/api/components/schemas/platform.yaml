@@ -60,7 +60,15 @@ SystemStatus:
       anyOf: [{ $ref: '#/OperationOutcome' }, { type: 'null' }]
       description: >-
         Date and result of the latest restore test (WF-EXP-0060, WF-ADM-0130). Null as long as
-        none has taken place.
+        none has taken place. A test that failed, or that did not take place in time, says why
+        in `problem`: the code `RESTORE_TEST_FAILED`, status `500`, which no operation returns
+        as its response, `params.reasons` naming one reason or more (`RestoreTestReason`) — the
+        archive of the backup unreadable, its manifest without an inventory, the backup not
+        restored, the ephemeral platform not started, the databases restored not counted, a
+        count that differs from the one the manifest gives, the indicators of a sampled revision
+        changed, or the test overdue (#4663). The operator reads the reason without the pod of
+        the test, deleted once it ends. Example: `restore_test_failed`, the number of projects
+        restored differing from that of the backup.
     alerts:
       type: array
       items: { $ref: '#/Alert' }
@@ -172,7 +180,38 @@ OperationOutcome:
         whose reason is in its alert (`SystemStatus.last_backup_copy`). The failure of a backup
         is that of its background task, with the task's `correlation_id`
         (`BackgroundTaskRef.problem`, WF-OBS-0020), an archive that fails its verification
-        included: its task fails (`BackgroundTaskRef.kind`, #4230).
+        included: its task fails (`BackgroundTaskRef.kind`, #4230). The failure of a restore
+        test is `RESTORE_TEST_FAILED`, with its reasons (`SystemStatus.last_restore_test`).
+
+RestoreTestReason:
+  type: string
+  enum:
+    - backup_unreadable
+    - manifest_without_inventory
+    - not_restored
+    - not_started
+    - not_counted
+    - projects_differ
+    - marked_revisions_differ
+    - cost_lines_differ
+    - identity_accounts_differ
+    - indicators_differ
+    - overdue
+  description: >-
+    Why a restore test failed, or did not take place in time (`RESTORE_TEST_FAILED`,
+    `ProblemParams.reasons`, WF-EXP-0060; #4663). Before counting: `backup_unreadable`, the
+    archive of the backup tested could not be read — missing from the bucket, or a dump that
+    does not match its digest —; `manifest_without_inventory`, its manifest says nothing of what
+    it holds, as before US-2930, and there is nothing to compare; `not_restored`, the dumps could
+    not replace the databases of the ephemeral platform, or the migration to the revision of the
+    installation failed; `not_started`, the ephemeral API did not become ready, the database and
+    the identity provider available; `not_counted`, the databases restored could not be counted.
+    Counted: one reason by count that differs from the one the manifest gives —
+    `projects_differ`, `marked_revisions_differ`, `cost_lines_differ`,
+    `identity_accounts_differ` —, and `indicators_differ`, a revision the manifest sampled that
+    kept other indicators. And `overdue`, a test that did not take place in time (#4643). A
+    test whose platform did not start is still counted, and may differ: its reasons are then
+    joined, in the order of this list.
 
 Alert:
   type: object

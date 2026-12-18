@@ -75,9 +75,8 @@ def _said(operation: str, status: str | None = None) -> str:
 
 def test_the_version_is_1_6_0_and_each_modification_has_its_entry() -> None:
     # A minor version (decision of the author at the framing of EP-38): neither 1.5.0 kept nor
-    # 2.0.0, the entry says why; the later lots of US-4460 add under the same version.
-    contract = yaml.safe_load((API / "openapi.yaml").read_text(encoding="utf-8"))
-    assert contract["info"]["version"] == "1.6.0"
+    # 2.0.0, the entry says why; the later lots of US-4460 add under the same version. The current
+    # version is held by the test of the contract of EP-39 (1.7.0, US-5070).
     version = _decision("La version 1.6.0 : le contrat d'EP-38")
     assert "`1.5.0` à `1.6.0`" in version
     assert "`1.5.0` inchangée" in version
