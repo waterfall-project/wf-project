@@ -27,7 +27,6 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo } from "react";
 
-import type { components } from "@/api/generated/schema";
 import {
   Chart,
   type ChartOption,
@@ -48,7 +47,6 @@ import type { CurveSeries } from "./curve-series-chart";
 import {
   type IndexHistory,
   type IndexHistoryScope,
-  type IndexMark,
   marksOn,
   scopeOf,
 } from "./index-marks";

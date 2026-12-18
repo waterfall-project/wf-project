@@ -465,7 +465,7 @@ describe("the screen of the indicators of a project", () => {
 
   it("says the marks read on another revision only when a mark is drawn, and keeps silent when none is, the revision under way being read all the same [WF-IHM-0020-A][US-4700]", async () => {
     const history = example("index_history") as components["schemas"]["IndexHistory"];
-    // The same history, the revisions of which were never marked: no point is a mark, none is drawn.
+    // The same history, its revisions never marked: no point is a mark, none is drawn.
     const unmarked = {
       ...history,
       scopes: history.scopes.map((scope) => ({

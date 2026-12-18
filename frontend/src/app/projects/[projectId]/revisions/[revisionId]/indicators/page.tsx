@@ -385,6 +385,18 @@ function chartedRevisions(milestones: MilestoneTracking | undefined, figures: Fi
   ];
 }
 
+/**
+ * Whether the screen says its marks read on another revision: they are, and at least one is drawn
+ * — the notice would else speak of marks absent from the screen (#6717).
+ */
+function marksReadElsewhere(figures: Figures | undefined, shown: string | undefined): boolean {
+  return (
+    figures !== undefined &&
+    figures.history.context.revision_id !== shown &&
+    drawnMarks(figures.earnedValue, figures.history).length > 0
+  );
+}
+
 /** Render the indicators of a project, its curves and its milestones. */
 export default async function IndicatorsPage({
   params,
@@ -429,12 +441,10 @@ export default async function IndicatorsPage({
       <ContextBanner reading={reading} computedOn={indicatorsOn} restricts={RESTRICTS} />
       <Screen density={FUNCTION_DENSITY.project_indicators}>
         <IndicatorsHeader />
-        {history === undefined ||
-        history === (computedOn ?? shown?.revision_id) ||
-        figures === undefined ||
-        drawnMarks(figures.earnedValue, figures.history).length === 0 ? null : (
+        {marksReadElsewhere(figures, computedOn ?? shown?.revision_id) &&
+        history !== undefined ? (
           <ComputedElsewhere history={revisionOf(history)} />
-        )}
+        ) : null}
         <IndicatorsOrWhy read={read} currency={currency} />
         <Sections
           reading={reading}

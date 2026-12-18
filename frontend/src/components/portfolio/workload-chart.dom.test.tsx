@@ -141,11 +141,12 @@ describe("the aggregated workload in a stack of bars", () => {
     const { series } = drawn();
     const capacity = series[4] as LineSeriesOption;
     expect(capacity.data).toEqual([]);
+    const FUNCTION: unknown = expect.any(Function);
     expect(capacity.markLine?.data).toEqual([
       {
         yAxis: WORKLOAD.capacity_monthly_hours,
         name: "Capacity: 1,360,666.67 h per month",
-        label: { formatter: expect.any(Function) },
+        label: { formatter: FUNCTION },
         lineStyle: { color: PALETTE.mark, type: "dashed" },
       },
     ]);

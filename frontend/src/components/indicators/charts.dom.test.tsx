@@ -381,7 +381,8 @@ describe("the tracking of the milestones", () => {
     const overdue = example("milestone_tracking_overdue") as MilestoneTracking;
     const { container } = english(<MilestoneChart tracking={overdue} provenance={PROVENANCE} />);
     const [studies, factory] = lastSeries();
-    const MENTION: unknown = expect.objectContaining({ show: true, formatter: expect.any(Function) });
+    const FUNCTION: unknown = expect.any(Function);
+    const MENTION: unknown = expect.objectContaining({ show: true, formatter: FUNCTION });
     const OVERDUE_CROSS: unknown = expect.stringMatching(/^path:\/\//);
     // The overdue point is on the diagonal, at the forecast date, and the curve resumes after it.
     expect(studies?.data).toEqual([
