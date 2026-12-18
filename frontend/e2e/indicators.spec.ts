@@ -42,14 +42,15 @@ test("draws the evolution of an index in SVG, an image described in a sentence, 
 }) => {
   await openHydrated(page, SCREEN);
   await expect(page.getByRole("heading", { level: 1, name: "Indicateurs projets" })).toBeVisible();
-  const cost = page.getByRole("img", { name: /^Courbes de l’indice de coût du projet/ });
+  const cost = page.getByRole("img", { name: /^Courbe de l’indice de coût de la maille lue/ });
   await expect(cost.locator("svg")).toBeVisible();
   // The thresholds of the reference, drawn by a series of their own.
   await expect(cost.locator("svg text", { hasText: "Seuil de vigilance" })).toBeAttached();
   await expect(cost.locator("svg text", { hasText: "Seuil d’alerte" })).toBeAttached();
   const figure = page.getByRole("figure", { name: "Évolution de l’indice de coût" });
   await figure.getByText("Valeurs du graphique").click();
-  const row = figure.getByRole("row", { name: /^Projet entier Révision en cours/ });
+  // One row a month, from the first month of the earned value: its date, then its index.
+  const row = figure.getByRole("row").filter({ hasText: formatPlanningDate("2026-05-31", LOCALE) });
   await row.scrollIntoViewIfNeeded();
   await expect(row).toBeInViewport();
   // The date of the evolution, under the caption of its figure.
@@ -60,7 +61,7 @@ test("paints its series with the tokens of the charter, drawn again when the acc
   page,
 }) => {
   await openHydrated(page, SCREEN);
-  const cost = page.getByRole("img", { name: /^Courbes de l’indice de coût du projet/ });
+  const cost = page.getByRole("img", { name: /^Courbe de l’indice de coût de la maille lue/ });
   await expect(cost.locator(`path[stroke="${SERIES_LIGHT}"]`).first()).toBeAttached();
   // The attribute the root layout sets for an account that chose `dark`.
   await page.locator("html").evaluate((html) => {
@@ -91,29 +92,35 @@ test("opens the help of the screen on the page of the notion from the help of a 
   await expect(button).toBeFocused();
 });
 
-test("names each curve at its end, two names ending close together drawn apart, their letters never overlapping @browsers @shared [WF-CMP-0010-A]", async ({
+test("reads a month of the earned value at the pointer, its five values in the tooltip, and under the curve in a table reached by the keyboard @shared [WF-IND-0110-A] [WF-IND-0130-A] [US-4700]", async ({
   page,
 }) => {
   await openHydrated(page, SCREEN);
-  const schedule = page.getByRole("img", { name: /^Courbes de l’indice de délai du projet/ });
-  // The whole project and what belongs to no sub-project end close on the current day, at
-  // 0.9879 and 1.
-  const project = schedule.locator("svg text", { hasText: /^Projet entier$/ });
-  const unassigned = schedule.locator("svg text", { hasText: /^Hors sous-projet$/ });
-  await expect(project).toBeAttached();
-  await expect(unassigned).toBeAttached();
-  // The baselines of the two names are at least the size of their font apart: their letters
-  // do not overlap. ECharts writes where it places a name in its transform.
-  const placed = async (name: typeof project) => {
-    const [transform, size] = await name.evaluate((text) => [
-      text.getAttribute("transform") ?? "",
-      getComputedStyle(text).fontSize,
-    ]);
-    const baseline = /translate\([\d.]+ ([\d.]+)\)/.exec(transform)?.[1];
-    return { baseline: Number(baseline), size: Number.parseFloat(size) };
-  };
-  const [a, b] = await Promise.all([placed(project), placed(unassigned)]);
-  expect(Math.abs(a.baseline - b.baseline)).toBeGreaterThanOrEqual(Math.max(a.size, b.size));
+  const figure = page.getByRole("figure", { name: NAMES.earnedValue.chartTitle });
+  const chart = figure.getByRole("img", { name: /^Courbes cumulées de la valeur planifiée/ });
+  await expect(chart.locator("svg")).toBeVisible();
+  await chart.scrollIntoViewIfNeeded();
+  const box = await chart.boundingBox();
+  if (box === null) {
+    throw new Error("The chart is not laid out");
+  }
+  // Over the plot, at a month the earned value has a point at: the tooltip of the month. Moved in
+  // steps: ECharts reads the pointer from its moves.
+  await page.mouse.move(box.x + 2, box.y + 2);
+  await page.mouse.move(box.x + 130, box.y + box.height * 0.5, { steps: 5 });
+  const cursor = chart.locator("div", { hasText: catalogue.indicator.names.costIndex }).last();
+  await expect(cursor).toContainText(catalogue.enums.CurveSeries.series.name.planned_value);
+  await expect(cursor).toContainText(catalogue.enums.CurveSeries.series.name.earned_value);
+  await expect(cursor).toContainText(catalogue.enums.CurveSeries.series.name.actual_cost);
+  await expect(cursor).toContainText(catalogue.indicator.names.scheduleIndex);
+  // The keyboard reads the same values in the table by month.
+  await figure.getByText("Valeurs du graphique").focus();
+  await page.keyboard.press("Enter");
+  const table = figure.getByRole("table", { name: NAMES.curves.monthly });
+  await expect(table).toBeVisible();
+  await expect(
+    table.getByRole("columnheader", { name: catalogue.indicator.names.scheduleIndex }),
+  ).toBeVisible();
 });
 
 test("exports a curve, at the keyboard, as a PNG image drawn on a canvas, named after the project @shared [WF-IHM-0100-A] [WF-IHM-0130-A]", async ({
@@ -334,17 +341,20 @@ for (const { title, address, scope } of SCOPES) {
     const query = { revision_id: REVISION, ...scope };
     const indicators = await ok<Indicators>(reader, INDICATORS, query);
     const history = await ok<IndexHistory>(reader, HISTORY, scope);
+    const earned = await ok<CurveSeries>(reader, VALUE, query);
     expect(indicators.context.is_stored).toBe(false);
     await openHydrated(page, screenOf(REVISION, address));
     const main = page.getByRole("main");
     await expectCards(main, indicators, reader);
     await expectIndexPoints(
       main.getByRole("figure", { name: NAMES.history.costTitle }),
+      earned,
       history,
       "cost_index",
     );
     await expectIndexPoints(
       main.getByRole("figure", { name: NAMES.history.scheduleTitle }),
+      earned,
       history,
       "schedule_index",
     );
@@ -388,7 +398,7 @@ test("shifts the cumulative costs by the payment delays as the service answers, 
   await expectCurves(page.getByRole("main"), reader, { revision_id: REVISION }, { delayed: true });
 });
 
-test("reads the revision 101, marked, as its marking kept it, and says the evolution of the indices is computed on another revision @shared [WF-ARC-0070-A]", async ({
+test("reads the revision 101, marked, as its marking kept it, and says the marks of the marked revisions are read on another revision @shared [WF-ARC-0070-A]", async ({
   page,
   browser,
   request,
@@ -440,17 +450,20 @@ test("reads the indicators at a date as the service answers, the revision of the
   await openHydrated(page, screenOf(REVISION, `as_of=${asOf}`));
   const main = page.getByRole("main");
   await expectCards(main, indicators, reader);
-  // The curves are those of the date, the evolution of the indices that of the project, whatever
-  // the date.
+  // The curves, and the indices of each month they carry, are those of the date; the marks of the
+  // revisions are those of the project, whatever the date.
   await expectCurves(main, reader, { as_of: asOf });
+  const earned = await ok<CurveSeries>(reader, VALUE, { as_of: asOf });
   const history = await ok<IndexHistory>(reader, HISTORY);
   await expectIndexPoints(
     main.getByRole("figure", { name: NAMES.history.costTitle }),
+    earned,
     history,
     "cost_index",
   );
   await expectIndexPoints(
     main.getByRole("figure", { name: NAMES.history.scheduleTitle }),
+    earned,
     history,
     "schedule_index",
   );

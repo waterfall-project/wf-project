@@ -14,6 +14,13 @@
  * its date. The legend names a mark only when the chart draws one. The cash out by month, when the
  * API gives it, is a table.
  *
+ * The curves of earned value carry a reading cursor, the axis tooltip of the workload charts
+ * (`monthTooltip`): over a month, the planned value, the earned value, the actual cost, and the
+ * cost index and schedule index of that month, as the service rendered them (`indices`,
+ * WF-IND-0130) — the front divides nothing (WF-ARC-0020), and an index it could not compute says
+ * so. The table of the values by month, reached by the keyboard under the chart, holds the same
+ * five values.
+ *
  * Each point is a date of planning and an amount, the strings of the API: the date at midnight in
  * UTC on an axis written in UTC (`planningInstant`), the amount as written, which ECharts reads a
  * position from — nothing is summed, shifted nor ordered here: the payment delays are shifted by
@@ -34,6 +41,7 @@ import {
   type ChartProvenance,
   curve,
   END_LABEL_WIDTH,
+  escapeHtml,
   planningInstant,
   timeAxis,
   useProvenance,
@@ -41,8 +49,11 @@ import {
 } from "@/components/chart/chart";
 import { CalculationDate } from "@/components/context/indicator";
 import { isZero, signed } from "@/components/grid/signed";
+import { monthTooltip } from "@/components/workload/stacked-load";
 import { useCurrency } from "@/currency/context";
 import { formatLocale, formatMoney, formatMonth, formatPlanningDate } from "@/i18n/format";
+
+import { type IndexValue, useIndexText } from "./index-figure";
 
 /** Cumulative curves, as the API computes them. */
 export type CurveSeries = components["schemas"]["CurveSeries"];
@@ -105,6 +116,69 @@ function useMarkName(steps: CurveSeries["steps"]): string {
     : t("enums.CurveSeries.steps.cause.amendment");
 }
 
+/** A line of the reading cursor: the name of an index and its text, as HTML. */
+function indexLine(name: string, text: string): string {
+  return `${escapeHtml(name)} <b>${escapeHtml(text)}</b>`;
+}
+
+/**
+ * The five values of each month of the earned value curves, as the reading cursor gives them: the
+ * planned value, the earned value and the actual cost the series carry at the date of the month,
+ * the two indices the service rendered for it — a month an index cannot be computed for says so,
+ * never a zero. A series with no point at that date says so, never a cell left empty: the planned
+ * value gives none at the date of calculation when it falls between two months (WF-IND-0110).
+ */
+function MonthlyValues({
+  curves,
+  indices,
+}: {
+  readonly curves: CurveSeries;
+  readonly indices: NonNullable<CurveSeries["indices"]>;
+}) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const currency = useCurrency();
+  const indexText = useIndexText();
+  const amountAt = (name: CurveSeries["series"][number]["name"], date: string) => {
+    const point = curves.series
+      .find((series) => series.name === name)
+      ?.points.find((each) => each.date === date);
+    return point === undefined
+      ? t("projectIndicators.curves.notProvided")
+      : formatMoney(point.amount, locale, currency);
+  };
+  const index = (value: IndexValue) => indexText(value);
+  return (
+    <table className="w-full text-left">
+      <caption className="text-left font-medium">{t("projectIndicators.curves.monthly")}</caption>
+      <thead className="bg-muted text-muted-foreground">
+        <tr>
+          <th scope="col">{t("projectIndicators.curves.date")}</th>
+          <th scope="col">{t("enums.CurveSeries.series.name.planned_value")}</th>
+          <th scope="col">{t("enums.CurveSeries.series.name.earned_value")}</th>
+          <th scope="col">{t("enums.CurveSeries.series.name.actual_cost")}</th>
+          <th scope="col">{t("indicator.names.costIndex")}</th>
+          <th scope="col">{t("indicator.names.scheduleIndex")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {indices.map((month) => (
+          <tr key={month.date}>
+            <th scope="row" className="font-normal">
+              {formatPlanningDate(month.date, locale)}
+            </th>
+            <td className="tabular-nums">{amountAt("planned_value", month.date)}</td>
+            <td className="tabular-nums">{amountAt("earned_value", month.date)}</td>
+            <td className="tabular-nums">{amountAt("actual_cost", month.date)}</td>
+            <td className="tabular-nums">{index(month.cost_index)}</td>
+            <td className="tabular-nums">{index(month.schedule_index)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 /** The tables of the values of the curves: each point, each step, each month of cash out. */
 function CurveValues({ curves }: { readonly curves: CurveSeries }) {
   const t = useTranslations();
@@ -139,6 +213,9 @@ function CurveValues({ curves }: { readonly curves: CurveSeries }) {
           )}
         </tbody>
       </table>
+      {curves.indices === null || curves.indices.length === 0 ? null : (
+        <MonthlyValues curves={curves} indices={curves.indices} />
+      )}
       {steps.length === 0 ? null : (
         <table className="w-full text-left">
           <caption className={caption}>{stepsTitle}</caption>
@@ -205,6 +282,7 @@ export function CurveSeriesChart({
   const exported = useProvenance(provenance, title, curves.context.computed_at, file);
   const stepCause = useStepCause();
   const markName = useMarkName(curves.steps);
+  const indexText = useIndexText();
 
   const option = useCallback(
     (palette: ChartPalette): ChartOption => {
@@ -260,7 +338,37 @@ export function CurveSeriesChart({
         // slope between them (WF-IND-0110); a cumulation spread over durations is a line.
         ...(STEPPED.has(series.name) ? { step: "end" as const } : {}),
       }));
+      // The reading cursor of the earned value: the month under the pointer, the planned value, the
+      // earned value, the actual cost, and the two indices of that month, as the service rendered
+      // them (`indices`, which the cost curve has none of).
+      const readings = curves.indices;
+      const earned = t("enums.CurveSeries.series.name.earned_value");
+      const tooltip =
+        readings === null
+          ? {}
+          : {
+              tooltip: monthTooltip(
+                palette,
+                locale,
+                (shown) => shown,
+                (value) => formatMoney(value, locale, currency),
+                (read) => {
+                  const at = read.get(earned);
+                  const month = readings.find((each) => at?.startsWith(each.date) === true);
+                  return month === undefined
+                    ? []
+                    : [
+                        indexLine(t("indicator.names.costIndex"), indexText(month.cost_index)),
+                        indexLine(
+                          t("indicator.names.scheduleIndex"),
+                          indexText(month.schedule_index),
+                        ),
+                      ];
+                },
+              ),
+            };
       return {
+        ...tooltip,
         // Its axis of time is in UTC: its ticks too (`timeAxis`).
         useUTC: true,
         textStyle: { fontFamily: palette.font, color: palette.text },
@@ -274,8 +382,7 @@ export function CurveSeriesChart({
           ],
         },
         // The legend wraps on a narrow card: the grid leaves it two lines, and the label of the
-        // mark under them (as the workload of the portfolio leaves a band of its own), so that no
-        // entry covers the head of the plot.
+        // mark under them, so that no entry covers the head of the plot.
         grid: { left: 80, right: END_LABEL_WIDTH + 16, top: 80, bottom: 32 },
         xAxis: timeAxis(
           palette,
@@ -344,7 +451,7 @@ export function CurveSeriesChart({
         ],
       };
     },
-    [curves, currency, locale, t, stepCause, markName],
+    [curves, currency, locale, t, stepCause, markName, indexText],
   );
 
   return (

@@ -15,8 +15,10 @@
  * a PNG image that names the project, the revision of its calculation and its date (WF-IHM-0130).
  *
  * When a date `as_of` computes the indicators on another revision than the one the address names,
- * the banner names the revision of the calculation (#363); the evolution of the indices, always
- * computed on the revision under way, is said at the head of the screen. The sub-project the
+ * the banner names the revision of the calculation (#363). The evolution of the indices — the
+ * curve and its table — is read with the earned value curves, for that same revision and date; only
+ * the marks of the marked revisions (`getIndexHistory`) are read up to the current day, on the
+ * revision under way, which the head of the screen says when it is another one. The sub-project the
  * address filters — the one the banner shows (WF-IHM-0020) — restricts what the API reads for it
  * (`scope`, WF-IND-0020): the indicators, the evolution of the indices, the cumulative costs and
  * the curves of earned value. The tracking of the milestones is computed for the project alone: it
@@ -223,6 +225,7 @@ function IndicatorsOrWhy({
     <ProjectIndicatorCards
       indicators={read.indicators}
       history={read.history}
+      curves={read.earnedValue}
       currency={currency}
     />
   );
@@ -233,7 +236,7 @@ type Revision = components["schemas"]["Revision"];
 
 /**
  * The revisions the figures and the charts are computed on, when it is not the revision of the
- * address: the evolution of the indices, always computed today on the revision under way, and the
+ * address: the marks of the marked revisions, read today on the revision under way, and the
  * figures of the last marked revision before the date `as_of` asks; an exported chart names its
  * revision. Each is read once by its identifier
  * (`getRevision`), only then, for its version name; one the API does not find is said unnamed,
@@ -259,7 +262,7 @@ async function readRevisionsOf(
 }
 
 /**
- * What the screen says, at its head, when the evolution of the indices is computed on another
+ * What the screen says, at its head, when the marks of the marked revisions are read on another
  * revision than the indicators — always today, on the revision under way —: never in silence
  * (WF-IHM-0020). The revision of the indicators is the one the banner names: the revision of the
  * address, or the revision of the calculation a date `as_of` chose (`computedOn`, #363).
@@ -410,12 +413,12 @@ export default async function IndicatorsPage({
     ...(history === undefined ? [] : [history]),
     ...charted,
   ]);
-  // The revision shown is not read again: the evolution computed on it names it too (FCO-07).
+  // The revision shown is not read again: the marks read on it name it too (FCO-07).
   const revisionOf = (id: string) => (id === shown?.revision_id ? shown : named.get(id));
   const nameOf: RevisionName = (id) =>
     id === shown?.revision_id ? shown.version_name : named.get(id)?.version_name;
   // The banner names the revision the indicators are computed on when it is not the one shown;
-  // the evolution of the indices, computed on its own, is said at the head of the screen.
+  // the marks of the marked revisions, read on their own, are said at the head of the screen.
   const indicatorsOn: ComputedRevision | undefined =
     computedOn === undefined
       ? undefined

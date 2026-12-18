@@ -5,7 +5,8 @@
  * (WF-IND-0040 to WF-IND-0080): the financial progress with the consumption of the budget; the
  * three projections at completion, named by their hypothesis, together with their variance from
  * the budget; the physical progress; the index of cost and the index of schedule, each with its
- * zone by `Signal` (WF-IHM-0070), its variance and the evolution of the index (WF-IND-0130).
+ * zone by `Signal` (WF-IHM-0070), its variance and the evolution of the index at a monthly step
+ * (WF-IND-0130).
  *
  * Every indicator carries the date it is computed at (WF-IHM-0020): a value under `Computable`
  * through `ComputedIndicator`, the figures of a card under the date of its card. Nothing is
@@ -24,6 +25,7 @@ import { cn } from "@/components/ui/utils";
 import { formatMoney } from "@/i18n/format";
 
 import { ChartHelp, type HelpedChart } from "./chart-help";
+import type { CurveSeries } from "./curve-series-chart";
 import { type IndexHistory, IndexChart } from "./index-chart";
 
 /** The indicators of a project, as the API computes them. */
@@ -168,12 +170,14 @@ function IndexCard({
   kind,
   indicators,
   history,
+  curves,
   currency,
 }: {
   readonly currency: string | undefined;
   readonly kind: "cost" | "schedule";
   readonly indicators: ProjectIndicators;
   readonly history: IndexHistory;
+  readonly curves: CurveSeries;
 }) {
   const t = useTranslations("projectIndicators");
   const index = kind === "cost" ? indicators.cost_index : indicators.schedule_index;
@@ -207,7 +211,7 @@ function IndexCard({
         {index.zone === null ? null : <Signal zone={index.zone} />}
       </div>
       <Figures figures={figures} currency={currency} />
-      <IndexChart kind={kind} history={history} />
+      <IndexChart kind={kind} curves={curves} history={history} />
     </IndicatorCard>
   );
 }
@@ -215,10 +219,13 @@ function IndexCard({
 /** The indicators of a project and the evolution of its indices. */
 export interface ProjectIndicatorCardsProps {
   readonly indicators: ProjectIndicators;
-  /**
-   * The evolution of the indices, for the sub-project the indicators are read for, or every scope.
-   */
+  /** The marks of the marked revisions, for the sub-project the indicators are read for. */
   readonly history: IndexHistory;
+  /**
+   * The curves of earned value, which carry the index of each month (`indices`) for the revision,
+   * the date and the sub-project of the reading.
+   */
+  readonly curves: CurveSeries;
   /** The currency of the installation, which every amount carries; none when it is unknown. */
   readonly currency: string | undefined;
 }
@@ -227,6 +234,7 @@ export interface ProjectIndicatorCardsProps {
 export function ProjectIndicatorCards({
   indicators,
   history,
+  curves,
   currency,
 }: ProjectIndicatorCardsProps) {
   const t = useTranslations("projectIndicators");
@@ -278,8 +286,20 @@ export function ProjectIndicatorCards({
           />
         </div>
       </IndicatorCard>
-      <IndexCard kind="cost" indicators={indicators} history={history} currency={currency} />
-      <IndexCard kind="schedule" indicators={indicators} history={history} currency={currency} />
+      <IndexCard
+        kind="cost"
+        indicators={indicators}
+        history={history}
+        curves={curves}
+        currency={currency}
+      />
+      <IndexCard
+        kind="schedule"
+        indicators={indicators}
+        history={history}
+        curves={curves}
+        currency={currency}
+      />
     </div>
   );
 }

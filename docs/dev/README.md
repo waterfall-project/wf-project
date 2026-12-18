@@ -977,7 +977,8 @@ displayed mode; a change of mode, from the workstation or forced by the account 
 redraws the curve. It is drawn in one go, without animation, and a legend is inert there: a
 click, with the mouse alone, hides no series. `curve` names each curve at its last plotted point,
 whatever their number — no legend, which one entry per subproject would make overflow onto the
-plot —, the names that would overlap set aside, and distinguishes it also by its colour and its
+plot —, its end names shifted when they overlap (the `moveOverlap` option of ECharts, tested alone
+by `chart.dom.test.tsx`: no end-to-end path replays it), and distinguishes it also by its colour and its
 stroke, and by its symbol when the account asks for the patterns; a workload plan is a stacked histogram (`stackedRoles` of
 `workload/stacked-load.ts`: one bar per month, divided by role), whose tooltip
 for a month lists the roles and their hours (`monthTooltip`, labels escaped); that of the project
@@ -1082,10 +1083,11 @@ The indicators screen of a project reads its indicators and its curves in the re
 route (`revision_id`) — those of a marked revision as its marking preserved them —, or at the date
 the address asks for (`as_of`), never both, which the API refuses together; an offer marked before
 the In progress state, which preserved none, is refused like a project that is not in progress,
-and the screen says so. A notice at the head names, among the indicators and the evolution of the
-indices, the one that is calculated on another revision than that of the banner, and which — the
-evolution, always to the day on the current revision (`ComputedElsewhere`); a curve names its own
-in the image it exports. The subproject of the address, the one the banner shows (WF-IHM-0020),
+and the screen says so. A notice at the head names the revision on which the marks of
+the marked revisions are read, when it is not that of the banner — those marks, always to the day
+on the current revision (`ComputedElsewhere`); the curve of the indices, read with the earned value
+curves, follows the revision and the date of the indicators, and names its calculation date under
+its title; a curve names its own in the image it exports. The subproject of the address, the one the banner shows (WF-IHM-0020),
 restricts what the API reads for it (`scope`, WF-IND-0020) — the indicators, the evolution of the
 indices, the cumulated costs and the earned value curves (EP-02/L42e) —, except the time/time
 diagram, calculated for the project alone: it follows milestones, which a subproject does not have
@@ -1098,15 +1100,29 @@ and a series without a point among others that have some says so under the chart
 budget of a mesh that no reference budgets —; an empty curve not shifted does not offer to shift
 it, and, shifted, keeps the command that removes the shift.
 
+The evolution of each index (US-4700) is read in the earned value curves, once by the page
+(`CurveSeries.indices`: one point per month end and a last one at the calculation date, for the
+revision, the date and the subproject of the reading), and the front divides nothing
+(WF-ARC-0020): a month whose index is not computable is a break in the curve and a "not computable"
+row of the table, never a zero. The marked revisions, which `getIndexHistory` returns, are marks
+there, named by their version and dated, bounded to the axis drawn, and a second table names them
+with the indices their marking preserved. The earned value curve is read at the cursor by the axis
+tooltip of the workload plans (`monthTooltip`, whose `more` parameter adds the two indices of the
+month to the three amounts), and the table by month that follows the table of the points carries the
+same five values; the tooltip is read with the pointer alone, the keyboard reads the table (a gap to
+settle, #6711). A series with no point at the date of the month — the planned value at the
+calculation date — says "not provided at this date" there, never an empty cell.
+
 Against the service (US-1730, WF-ARC-0070-A), `e2e/indicators.spec.ts`, tagged `@shared`, holds
 the screen to what the API answers for PRJ-001: the path reads through the API, under the token of
 the account of the run (`e2e/indicator-answers.ts`), the operations the screen reads — for the
 revision in progress, the marked revision 101, a subproject, "out of any subproject", a date
 `as_of`, the payment delays — and compares each figure of the cards (amounts, shares, indices,
-zones, projections), the points of the tables of the evolution of the indices, of the cumulated
+zones, projections), the points of the tables of the evolution of the indices (month by month, with the earned value curves), of the cumulated
 costs and of the earned value to the answer, in each of those readings — the revision in progress
 (whole project, subproject, out of any subproject), the revision 101, the date `as_of` (the
-evolution of the indices is the project's whatever the date), the payment delays, whose cash-out by
+curve of the indices is that of the date; only the marks of the marked revisions always run to the
+current day), the payment delays, whose cash-out by
 month must exist — and the points of the time/time diagram, of the whole project whatever the
 scope; each comparison first requires the answer to hold a point, so that an empty table against an
 empty answer never passes. The figures are written by `src/i18n/format.ts` without a sum or a

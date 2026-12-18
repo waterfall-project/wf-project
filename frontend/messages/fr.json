@@ -1173,7 +1173,7 @@
     },
     "elsewhere": {
       "title": "Calculé sur une autre révision",
-      "history": "L’évolution des indices est calculée sur la révision « {revision} », et non sur celle des indicateurs."
+      "history": "Les repères des révisions marquées sont lus au jour courant, sur la révision « {revision} », et non sur celle des indicateurs ; la courbe des indices suit, elle, la révision et la date des indicateurs."
     },
     "financial": {
       "title": "Avancement financier"
@@ -1210,18 +1210,18 @@
     "history": {
       "costTitle": "Évolution de l’indice de coût",
       "scheduleTitle": "Évolution de l’indice de délai",
-      "costDescription": "Courbes de l’indice de coût du projet et de chacune de ses mailles, un point par révision marquée et le dernier au jour courant, avec le seuil de vigilance à {watch} et le seuil d’alerte à {alert}.",
-      "scheduleDescription": "Courbes de l’indice de délai du projet et de chacune de ses mailles, un point par révision marquée et le dernier au jour courant, avec le seuil de vigilance à {watch} et le seuil d’alerte à {alert}.",
+      "costDescription": "Courbe de l’indice de coût de la maille lue, un point à la fin de chaque mois et le dernier à la date de calcul, avec les révisions marquées en repères, le seuil de vigilance à {watch} et le seuil d’alerte à {alert}.",
+      "scheduleDescription": "Courbe de l’indice de délai de la maille lue, un point à la fin de chaque mois et le dernier à la date de calcul, avec les révisions marquées en repères, le seuil de vigilance à {watch} et le seuil d’alerte à {alert}.",
       "watch": "Seuil de vigilance",
       "alert": "Seuil d’alerte",
       "thresholds": "Seuils",
-      "scope": "Maille",
+      "marks": "Révisions marquées",
+      "whole": "Projet entier",
+      "empty": "Rien à tracer : la valeur acquise n’a pas encore de point.",
       "revision": "Révision",
       "date": "Date",
       "value": "Indice",
-      "zone": "Zone",
-      "currentRevision": "Révision en cours",
-      "currentDay": "Au jour courant"
+      "zone": "Zone"
     },
     "milestones": {
       "title": "Suivi des jalons",
@@ -1270,7 +1270,9 @@
       "past": "Décaissé",
       "forecast": "À décaisser",
       "empty": "Rien à tracer : aucune ligne ni aucun coût réel ne relève de cette maille.",
-      "seriesEmpty": "{series} : rien à tracer pour cette maille."
+      "seriesEmpty": "{series} : rien à tracer pour cette maille.",
+      "monthly": "Valeurs par mois",
+      "notProvided": "Non fournie à cette date"
     },
     "wholeProject": {
       "milestones": "Ce suivi porte sur le projet entier : il suit des jalons, qu’un sous-projet n’a pas."
@@ -1284,17 +1286,17 @@
       "tooltip": "Ce qu’on lit dans ce graphique et comment c’est calculé.",
       "notion": "Pour aller plus loin, la page « <link>{notion}</link> » de l’aide, dans le menu d’aide de l’écran, section des notions.",
       "costIndex": {
-        "reads": "L’indice de coût du projet et de chacune de ses mailles, un point à la fin de chaque mois et le dernier à la date de calcul, avec les seuils de vigilance et d’alerte. En dessous de 1, le travail fait a coûté plus que promis ; un mois dont l’indice n’est pas calculable ne porte pas de point.",
-        "computed": "C’est la valeur acquise rapportée au coût réel, sur les valeurs cumulées à la fin de chaque mois. Le coût réel est la somme des lignes de coût du périmètre suivi dont la date de pièce est antérieure ou égale à la date.",
+        "reads": "L’indice de coût du projet ou du sous-projet lu, un point à la fin de chaque mois et le dernier à la date de calcul, avec les seuils de vigilance et d’alerte ; les révisions marquées depuis l’état En cours sont des repères en travers du graphique, nommés et datés. En dessous de 1, le travail fait a coûté plus que promis ; un mois dont l’indice n’est pas calculable ne porte pas de point, et la table le dit.",
+        "computed": "À chaque fin de mois, c’est la valeur acquise cumulée rapportée au coût réel cumulé jusqu’à cette date : une valeur acquise de 400 pour un coût réel de 500 donne 0,8. Un mois sans coût réel n’a pas d’indice. Les chiffres sont ceux des courbes de valeur acquise, calculés par le service ; un repère donne les indices que son marquage a conservés.",
         "notion": "Les indices de coût et de délai"
       },
       "scheduleIndex": {
-        "reads": "L’indice de délai du projet et de chacune de ses mailles, un point à la fin de chaque mois et le dernier à la date de calcul, avec les seuils de vigilance et d’alerte. En dessous de 1, moins de travail a été fait que prévu à cette date ; un mois dont l’indice n’est pas calculable ne porte pas de point.",
-        "computed": "C’est la valeur acquise rapportée à la valeur planifiée à la même date, sur les valeurs cumulées à la fin de chaque mois. Il n’est pas calculable tant que la valeur planifiée est nulle.",
+        "reads": "L’indice de délai du projet ou du sous-projet lu, un point à la fin de chaque mois et le dernier à la date de calcul, avec les seuils de vigilance et d’alerte ; les révisions marquées depuis l’état En cours sont des repères en travers du graphique, nommés et datés. En dessous de 1, moins de travail a été fait que prévu à cette date ; un mois dont l’indice n’est pas calculable ne porte pas de point, et la table le dit.",
+        "computed": "À chaque fin de mois, c’est la valeur acquise cumulée rapportée à la valeur planifiée cumulée à la même date. Un mois dont la valeur planifiée est nulle n’a pas d’indice. Les chiffres sont ceux des courbes de valeur acquise, calculés par le service ; un repère donne les indices que son marquage a conservés.",
         "notion": "Les indices de coût et de délai"
       },
       "earnedValue": {
-        "reads": "Trois courbes cumulées : la valeur planifiée, prolongée jusqu’à la fin de la référence, la valeur acquise et le coût réel, jusqu’à la date de calcul. Une valeur acquise sous la valeur planifiée dit un retard ; sous le coût réel, un dépassement.",
+        "reads": "Trois courbes cumulées : la valeur planifiée, prolongée jusqu’à la fin de la référence, la valeur acquise et le coût réel, jusqu’à la date de calcul. Une valeur acquise sous la valeur planifiée dit un retard ; sous le coût réel, un dépassement. Survolez un mois, ou lisez la table des valeurs par mois, pour voir sa valeur planifiée, sa valeur acquise, son coût réel, son indice de coût et son indice de délai.",
         "computed": "La valeur acquise à une date est la somme des montants budgétés des lignes portées par les tâches terminées à cette date, hors lignes de provision ; la valeur planifiée suit les dates de la référence ; le coût réel suit les dates de pièce.",
         "notion": "La valeur acquise"
       },

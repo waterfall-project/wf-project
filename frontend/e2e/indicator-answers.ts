@@ -285,26 +285,45 @@ export async function expectCurvePoints(
   }
 }
 
-/** Expect the table of the values of the evolution of an index to hold the points of the answer. */
+/**
+ * Expect the table of the evolution of an index to hold, month by month, the indices the service
+ * rendered with the earned value curves (`indices`), and the table of the marks to hold only
+ * marks of the revisions of `getIndexHistory`, with the index their marking kept: those that fall
+ * on the axis drawn are listed, the others are not, which the path does not recompute.
+ */
 export async function expectIndexPoints(
   figure: Locator,
+  curves: CurveSeries,
   history: IndexHistory,
   kind: "cost_index" | "schedule_index",
 ) {
   const zones = catalogue.enums.AlertZone;
-  const wanted = history.scopes.flatMap((scope) =>
-    scope.points.map((point) => [
-      point.version_name ?? catalogue.projectIndicators.history.currentRevision,
+  const indices = curves.indices ?? [];
+  expect(indices.length, "the answer holds indices to compare").toBeGreaterThan(0);
+  const cells = await cellsOf(valuesOf(figure));
+  expect(cells, "the indices of each month").toEqual(
+    indices.map((point) => [
+      formatPlanningDate(point.date, LOCALE),
       inCell(point[kind].value, writeIndex),
       point[kind].zone === null ? "" : zones[point[kind].zone],
     ]),
   );
-  expect(wanted.length, "the answer holds points to compare").toBeGreaterThan(0);
-  const cells = await cellsOf(valuesOf(figure));
-  expect(
-    cells.map(([, revision, , value, zone]) => [revision, value, zone]),
-    "the points of the evolution",
-  ).toEqual(wanted);
+  const kept = history.scopes.flatMap((scope) =>
+    scope.points.filter((point) => point.version_name !== null),
+  );
+  const marks = valuesOf(figure, catalogue.projectIndicators.history.marks);
+  if ((await marks.count()) > 0) {
+    for (const [name, , value, zone] of await cellsOf(marks)) {
+      const mark = kept.find((point) => point.version_name === name);
+      expect(mark, `the mark ${String(name)} is a marked revision of the history`).toBeDefined();
+      if (mark !== undefined) {
+        expect([value, zone], `the indices kept by ${String(name)}`).toEqual([
+          inCell(mark[kind].value, writeIndex),
+          mark[kind].zone === null ? "" : zones[mark[kind].zone],
+        ]);
+      }
+    }
+  }
 }
 
 /** Expect the table of the time/time diagram to hold the forecasts of the answer, in order. */

@@ -976,7 +976,9 @@ navigateur peint dans le mode affiché ; un changement de mode, du poste ou forc
 (`data-theme`), redessine la courbe. Elle se dessine d'un coup, sans animation, et une légende y est
 inerte : un clic, à la souris seule, ne cache aucune série. `curve` nomme chaque courbe à son
 dernier point tracé, quel que soit leur nombre — pas de légende, qu'une entrée par sous-projet
-ferait déborder sur le tracé —, les noms qui se chevaucheraient écartés, et la distingue aussi par
+ferait déborder sur le tracé —, ses noms de fin décalés quand ils se chevauchent (l'option
+`moveOverlap` d'ECharts, éprouvée seule par `chart.dom.test.tsx` : aucun parcours de bout en bout
+ne la rejoue), et la distingue aussi par
 sa couleur et son trait, et par son symbole quand le compte demande les motifs ; un plan de charge est un histogramme empilé (`stackedRoles`
 de `workload/stacked-load.ts` : une barre par mois, divisée par rôle), dont
 l'infobulle d'un mois liste les rôles et leurs heures (`monthTooltip`, libellés échappés) ; celui du
@@ -1081,10 +1083,11 @@ L'écran des indicateurs d'un projet lit ses indicateurs et ses courbes dans la 
 (`revision_id`) — ceux d'une révision marquée tels que son marquage les a conservés —, ou à la date
 que l'adresse demande (`as_of`), jamais les deux, que l'API refuse ensemble ; une offre marquée
 avant l'état En cours, qui n'en a conservé aucun, est refusée comme un projet qui n'est pas en
-cours, et l'écran le dit. Un avis en tête nomme, des indicateurs et de l'évolution des indices,
-celui qui est calculé sur une autre révision que celle du bandeau, et laquelle — l'évolution,
-toujours au jour sur la révision en cours (`ComputedElsewhere`) ; une courbe nomme la sienne dans
-l'image qu'elle exporte. Le sous-projet de l'adresse, celui que le bandeau montre (WF-IHM-0020),
+cours, et l'écran le dit. Un avis en tête nomme la révision sur laquelle les repères des révisions
+marquées sont lus, quand ce n'est pas celle du bandeau — ces repères, toujours au jour sur la
+révision en cours (`ComputedElsewhere`) ; la courbe des indices, lue avec les courbes de valeur
+acquise, suit la révision et la date des indicateurs, et nomme sa date de calcul sous son titre ;
+une courbe nomme la sienne dans l'image qu'elle exporte. Le sous-projet de l'adresse, celui que le bandeau montre (WF-IHM-0020),
 restreint ce que l'API lit pour lui (`scope`, WF-IND-0020) — les indicateurs, l'évolution des
 indices, les coûts cumulés et les courbes de valeur acquise (EP-02/L42e) —, sauf le diagramme
 temps/temps, calculé pour le seul projet : il suit des jalons, qu'un sous-projet n'a pas
@@ -1097,14 +1100,28 @@ zéro, et une série sans point parmi d'autres qui en ont le dit sous le graphiq
 référence d'une maille qu'aucune référence ne budgète — ; une courbe vide non décalée n'offre pas de
 la décaler, et, décalée, garde la commande qui retire le décalage.
 
+L'évolution de chaque indice (US-4700) est lue dans les courbes de valeur acquise, une seule fois
+par la page (`CurveSeries.indices` : un point par fin de mois et un dernier à la date de calcul,
+pour la révision, la date et le sous-projet de la lecture), et le front n'en divise rien
+(WF-ARC-0020) : un mois dont l'indice n'est pas calculable est une interruption de la courbe et
+une ligne « non calculable » de la table, jamais un zéro. Les révisions marquées, que
+`getIndexHistory` rend, y sont des repères nommés par leur version et datés, bornés à l'axe tracé,
+et une seconde table les nomme avec les indices que leur marquage a conservés. La courbe de valeur
+acquise se lit au curseur par l'infobulle d'axe des plans de charge (`monthTooltip`, dont le
+paramètre `more` ajoute les deux indices du mois aux trois montants), et la table par mois qui suit
+la table des points porte les mêmes cinq valeurs ; l'infobulle ne se lit qu'au pointeur, le
+clavier lit la table (écart à trancher, #6711). Une série sans point à la date du mois — la valeur
+planifiée à la date de calcul — y dit « non fournie à cette date », jamais une cellule vide.
+
 Contre le service (US-1730, WF-ARC-0070-A), `e2e/indicators.spec.ts`, étiqueté `@shared`, tient
 l'écran à ce que l'API répond pour PRJ-001 : le parcours lit par l'API, sous le jeton du compte de la
 course (`e2e/indicator-answers.ts`), les opérations que l'écran lit — pour la révision en cours, la
 révision 101 marquée, un sous-projet, « hors sous-projet », une date `as_of`, les délais de paiement —
 et compare chaque chiffre des cartes (montants, parts, indices, zones, projections), les points des
-tableaux de l'évolution des indices, des coûts cumulés et de la valeur acquise à la réponse, dans
+tableaux de l'évolution des indices (mois par mois, avec les courbes de valeur acquise), des coûts cumulés et de la valeur acquise à la réponse, dans
 chacune de ces lectures — la révision en cours (projet entier, sous-projet, hors sous-projet), la
-révision 101, la date `as_of` (l'évolution des indices est celle du projet, quelle que soit la date),
+révision 101, la date `as_of` (la courbe des indices est celle de la date ; seuls les repères des révisions
+marquées vont toujours au jour courant),
 les délais de paiement, dont les décaissements par mois doivent exister — et ceux du temps/temps, du
 projet entier quel que soit le périmètre ; chaque comparaison exige d'abord que la réponse porte au
 moins un point, pour qu'un tableau vide face à une réponse vide ne passe jamais. Les chiffres sont

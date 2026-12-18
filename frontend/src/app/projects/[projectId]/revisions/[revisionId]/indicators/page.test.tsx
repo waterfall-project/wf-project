@@ -80,7 +80,7 @@ const OFFER = "01926f3a-7c00-7000-8000-000000000100";
 const SUBPROJECT = "01926f3a-7c00-7000-8000-000000000801";
 const SCREEN = `/projects/${PROJECT}/revisions/${REVISION}/indicators`;
 type Indicators = components["schemas"]["ProjectIndicators"];
-type History = components["schemas"]["IndexHistory"];
+type Curves = components["schemas"]["CurveSeries"];
 const NOT_FOUND = { problem: { code: "NOT_FOUND", status: 404 } } as const;
 
 /** What a page says, its tags left out: the texts a reader reads, one space apart. */
@@ -305,9 +305,10 @@ describe("the screen of the indicators of a project", () => {
     });
     expect(queryOf("GET /projects/{project_id}/indicators/milestone-tracking")).toEqual({});
     const said = text(page);
-    // The evolution of each index draws the one scope the API gives: the sub-project.
-    expect(said.match(/Poste de commande Current revision/g)).toHaveLength(2);
-    expect(said).not.toContain("Whole project Current revision");
+    // The marks of each index are those of the one scope the API gives: the sub-project, which
+    // names the table of the evolution.
+    expect(said.match(/Poste de commande Date Index Zone/g)).toHaveLength(2);
+    expect(said).not.toContain("Whole project Date Index Zone");
     expect(said.match(/covers the whole project/g)).toHaveLength(1);
     expect(said).toMatch(
       /Milestone tracking This tracking covers the whole project: it follows milestones, which a subproject does not have\./,
@@ -323,14 +324,15 @@ describe("the screen of the indicators of a project", () => {
     expect(queryOf("GET /projects/{project_id}/indicators/index-history")).toEqual({});
   });
 
-  it("asks the indicators for the sub-project and the date the address filters, the evolution of the indices dated by its own calculation [WF-IHM-0020-A]", async () => {
+  it("asks the indicators for the sub-project and the date the address filters, the evolution of the indices dated by the calculation of its curves [WF-IHM-0020-A]", async () => {
     const page = html(await IndicatorsPage(at({ subproject_id: SUBPROJECT, as_of: "2026-02-01" })));
     expect(queryOf("GET /projects/{project_id}/indicators")).toEqual({
       scope: SUBPROJECT,
       as_of: "2026-02-01",
     });
-    // The evolution runs to the current day whatever the address asks: it takes no date, but the
-    // sub-project, and says its own date of calculation beside that of the indicators.
+    // The marks run to the current day whatever the address asks: they take no date, but the
+    // sub-project. The curve of the indices is read with the earned value curves, and says their
+    // date of calculation beside that of the indicators.
     expect(queryOf("GET /projects/{project_id}/indicators/index-history")).toEqual({
       scope: SUBPROJECT,
     });
@@ -342,7 +344,7 @@ describe("the screen of the indicators of a project", () => {
       (example("project_indicators") as Indicators).context.computed_at,
     );
     expect(dated("Evolution of the cost index")).toBe(
-      (example("index_history") as History).context.computed_at,
+      (example("earned_value_curves") as Curves).context.computed_at,
     );
     server.clients = [];
     await IndicatorsPage(at());
@@ -353,12 +355,20 @@ describe("the screen of the indicators of a project", () => {
     const page = text(html(await IndicatorsPage(at())));
     expect(page).toContain("Evolution of the cost index");
     expect(page).toContain("Evolution of the schedule index");
-    expect(page).toContain("Whole project Current revision");
+    // The curve of each index is that of the scope read, with a row a month.
+    expect(page.match(/Whole project Date Index Zone/g)).toHaveLength(2);
   });
 
-  it("names the revision under way, not unnamed, in the notice of the evolution computed on another revision, when a date reads the indicators on a marked one [US-4130]", async () => {
+  it("reads the earned value curves once for the evolution of the indices and for the curves, both the same answer [US-4700]", async () => {
+    await IndicatorsPage(at());
+    // One read for the curves of the screen: the indices of each month come with them, the
+    // revision, the date and the sub-project of the reading.
+    expect(pathsOf("GET /projects/{project_id}/indicators/earned-value-curves")).toHaveLength(1);
+  });
+
+  it("names the revision under way, not unnamed, in the notice of the marks read on another revision, when a date reads the indicators on a marked one [US-4130]", async () => {
     // The revision shown is the one under way, the date reads the indicators on the last marked
-    // revision before it: the evolution is computed on the revision shown, which has no version
+    // revision before it: the marks are read on the revision shown, which has no version
     // name and which the screen does not read again (FCO-07).
     server.answers = {
       ...server.answers,
@@ -367,12 +377,12 @@ describe("the screen of the indicators of a project", () => {
     };
     const page = text(html(await IndicatorsPage(at({ as_of: "2026-03-16" }))));
     expect(page).toContain(
-      "The evolution of the indices is computed on the revision “Current revision”, not on the one of the indicators.",
+      "The marks of the marked revisions are read at the current day, on the revision “Current revision”, not on the one of the indicators;",
     );
     expect(page).not.toContain("“unnamed”");
   });
 
-  it("names the last point of a project without a revision under way the current day, each row of its table with a key of its own [WF-IND-0130-A]", async () => {
+  it("names the marked revisions of a project without a revision under way in the table of the marks, and draws no point of the day [WF-IND-0130-A]", async () => {
     server.answers = {
       ...server.answers,
       "GET /projects/{project_id}/indicators": "project_indicators_without_current_revision",
@@ -380,27 +390,36 @@ describe("the screen of the indicators of a project", () => {
         "index_history_without_current_revision",
     };
     const page = text(html(await IndicatorsPage(at())));
-    expect(page.match(/Whole project Référence/g)).toHaveLength(2);
-    expect(page.match(/Whole project At the current day/g)).toHaveLength(2);
-    expect(page).not.toContain("Whole project Current revision");
+    expect(page.match(/Marked revisions Revision Date Index Zone Référence/g)).toHaveLength(2);
+    expect(page).not.toContain("At the current day");
+    expect(page).not.toContain("Current revision Date");
   });
 
-  it("reads the indicators and the curves of a marked revision, as its marking kept them, and says the evolution of the indices computed on the revision under way [WF-IHM-0020-A]", async () => {
-    // The reference, marked, is read: its indicators are its own; the evolution of the indices,
-    // computed today, is on the revision under way, which the screen reads then by its identifier.
+  it("reads the indicators and the curves of a marked revision, as its marking kept them, and says only the marks read on the revision under way [WF-IHM-0020-A]", async () => {
+    // The reference, marked, is read: its indicators and its curves — the evolution of the indices
+    // with them — are its own; the marks of the marked revisions are read today, on the revision
+    // under way, which the screen reads then by its identifier.
     server.answers = {
       ...server.answers,
       [REVISION_ROUTE]: ["revision_marked", "revision"],
       "GET /projects/{project_id}/indicators": "project_indicators_marked",
     };
-    const page = text(html(await IndicatorsPage(at({}, MARKED))));
+    const markup = html(await IndicatorsPage(at({}, MARKED)));
+    const page = text(markup);
     for (const route of ["", "/cost-curve", "/earned-value-curves"]) {
       expect(queryOf(`GET /projects/{project_id}/indicators${route}`)).toEqual({
         revision_id: MARKED,
       });
     }
     expect(page).toContain(
-      "Project indicators Help Computed on another revision The evolution of the indices is computed on the revision “Current revision”, not on the one of the indicators. Financial progress",
+      "Project indicators Help Computed on another revision The marks of the marked revisions are read at the current day, on the revision “Current revision”, not on the one of the indicators; the curve of the indices follows the revision and the date of the indicators. Financial progress",
+    );
+    // The evolution of the indices is not said computed elsewhere: its curve carries its own note
+    // of calculation, that of the curves it is read from (`curves.context`).
+    expect(page).not.toContain("The evolution of the indices is computed on");
+    const from = markup.indexOf("Evolution of the cost index");
+    expect(/Computed on <time dateTime="([^"]+)">/.exec(markup.slice(from))?.[1]).toBe(
+      (example("earned_value_curves") as Curves).context.computed_at,
     );
     // The indicators are those of the revision shown: the banner names no other revision.
     expect(page).not.toContain("Revision of the calculation");
@@ -426,8 +445,8 @@ describe("the screen of the indicators of a project", () => {
     expect(page).toContain(
       "Revision Référence read only reference Revision of the calculation Current revision",
     );
-    // The evolution of the indices is computed on the revision of the indicators, which the banner
-    // names: the head of the screen says nothing that would contradict it.
+    // The marks are read on the revision of the indicators, which the banner names: the head of the
+    // screen says nothing that would contradict it.
     expect(page).not.toContain("Computed on another revision");
     expect(pathsOf(REVISION_ROUTE)).toHaveLength(2);
   });
@@ -440,7 +459,7 @@ describe("the screen of the indicators of a project", () => {
     };
     const page = text(html(await IndicatorsPage(at({}, MARKED))));
     expect(page).toContain(
-      "The evolution of the indices is computed on the revision “unnamed”, not on the one of the indicators. Financial progress",
+      "The marks of the marked revisions are read at the current day, on the revision “unnamed”, not on the one of the indicators; the curve of the indices follows the revision and the date of the indicators. Financial progress",
     );
   });
 
