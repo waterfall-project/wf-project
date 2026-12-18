@@ -212,6 +212,24 @@ au soir (décision de l'auteur) :
 - #6654 — le test des indices servis par le cache affirme la présence de l'entrée — US-4700/L2
   #6343.
 
+Constats des derniers lots (US-4630/L5, US-4690/L2, US-4700/L2), tranchés le 2026-12-18
+(décision de l'auteur) : un dernier lot, US-4700b #6725, sonnet, sans dépendance, avant la reprise
+de `main` :
+
+- #6715 — tout `formatter` d'ECharts qui porte un texte saisi reçoit une fonction, et non une
+  chaîne lue comme gabarit ;
+- #6717 — l'avis des repères des révisions marquées ne s'affiche que si un repère est tracé ;
+- #6701 — le test du diagramme des jalons affirme l'absence de point `overdue` sur le jalon ouvert
+  et lit tous ses attendus dans l'exemple ;
+- #6702 — le rendu de la mention du repère de date dépassée vérifié au bord droit et entre deux
+  repères voisins, un libellé court au besoin ;
+- #6714 — un exemple `me_task_tree_colors` au contrat, servi par le faux back au test de la page
+  de l'arborescence ;
+- #6716 — les guides disent la présence de `moveOverlap` vérifiée, non éprouvée.
+
+Sans lot : #6711 est un écart déclaré (voir « Décisions ») ; #6712, les couleurs gardées de
+tâches disparues dans la borne de deux cents, est reporté à un EPIC à désigner.
+
 ## Conception
 
 Écrite le 2026-12-12, contre `main` à adfe235f2 — EP-42 et EP-43 livrés, contrat 1.5.0, dernière
@@ -501,6 +519,8 @@ ni qu'US-4700/L2 (décision de l'auteur du 2026-12-17).
 | Seules des colonnes calculées changent de nom dans les fichiers Excel (auteur, 2026-12-12) | renommer les colonnes saisies : une version nouvelle du format (annexe B) |
 | Les classeurs des prototypes sont copiés sous `backend/tests/`, et les contrôles de `check_xlsx.py` repris dans le support de test | laisser les tests lire `docs/spec/exemples` : la suppression que l'auteur a décidée casserait la chaîne ; supprimer ces tests : ils tiennent les bornes des classeurs et la lecture d'un fichier construit hors de Waterfall |
 | Le contrat 1.7.0 se livre avec US-4690/L1 et US-4700/L1, une branche et une pull request, un commit et une revue par lot (auteur, 2026-12-17, #6322) | le service minimal dans le lot du contrat : deux US fondues dans un lot de contrat ; un service provisoire : le service et une douzaine de tests faits deux fois, et aucun genre honnête pour le point du jour |
+| Au clavier, la valeur acquise du mois se lit dans la table « Valeurs par mois », pas au curseur : écart déclaré au critère « au survol ou au clavier » d'US-4700 (auteur, 2026-12-18, #6711) | un curseur au clavier dans `Chart`, pour tous les graphiques : un sujet à part, pour un EPIC à venir ; les plans de charge et la projection de dépenses n'en ont pas non plus |
+| L'arbre de tâches est admis par la garde du registre des touches (`shortcuts-guard.test.ts`) comme un cadre qui dit ses touches lui-même (auteur, 2026-12-18, US-4630/L5) | l'inscrire au registre commun : ses touches de sélection n'ont de sens que dans l'arbre |
 | Un marquage fait le jour de la terminaison d'un jalon n'ajoute pas de point (auteur, 2026-12-17, #6644) | le garder, l'abscisse reculant de 15 h à minuit, ou triée et passant la terminaison ; caler la terminaison sur le point précédent : contraire à « en abscisse comme en ordonnée » |
 | Le refus de l'export d'une chronologie dit de réduire le zoom quand c'est la largeur qui dépasse, pas la hauteur (auteur, 2026-12-17, #6569) | un seul message qui dit toujours de réduire le zoom : le zoom ne change pas la hauteur |
 | Le plafond de l'image d'une chronologie reste par côté (auteur, 2026-12-17, #6570) | un plafond de surface : 16 384 par côté borne déjà la surface à 16 384², et la borne de Safari sur iOS ne vise pas un export que WF-CMP-0010 n'exige pas sur mobile |
