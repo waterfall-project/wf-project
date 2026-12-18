@@ -28,6 +28,15 @@ vi.mock("@/api/server", () => ({
     return client;
   },
 }));
+// The session of the request: the one the fake client answers, unless a test files colours in it.
+const session = vi.hoisted((): { account: object | undefined } => ({ account: undefined }));
+vi.mock("@/session/request", async (original) => {
+  const actual = await original<typeof import("@/session/request")>();
+  return {
+    ...actual,
+    requestSession: async () => session.account ?? (await actual.requestSession()),
+  };
+});
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   useRouter: () => ({ push: () => undefined, refresh: () => undefined }),
@@ -75,6 +84,7 @@ function queryOf(route: string): Record<string, string> | undefined {
 }
 
 beforeEach(() => {
+  session.account = undefined;
   server.clients = [];
   server.answers = {
     "GET /me": "me",
@@ -180,6 +190,29 @@ describe("the screen of the task tree", () => {
   it("offers the export of the image at the level shown, the command the revision lists [WF-PLA-0120-A]", async () => {
     const page = await treeAt({ depth: "1" });
     expect(text(page)).toContain("Export as PNG");
+  });
+});
+
+/**
+ * Give the page the session of the contract, the colours the contract shows the account kept for
+ * a tree filed under the project given. Both come from examples of the contract.
+ */
+function keepUnder(project: string): void {
+  const kept = example("preferences_task_tree_colors") as { task_trees: Record<string, unknown> };
+  const account = example("me") as { display_preferences: object };
+  const [colours] = Object.values(kept.task_trees);
+  session.account = {
+    ...account,
+    display_preferences: { ...account.display_preferences, task_trees: { [project]: colours } },
+  };
+}
+
+describe("the colours of the task tree, read from the session [US-4630]", () => {
+  it("reads them under the key of the project of the revision, and not under another project [WF-PLA-0110-A]", async () => {
+    keepUnder(PROJECT);
+    expect(await treeAt()).toContain("background-color:#1f3a5f");
+    keepUnder(SUBPROJECT);
+    expect(await treeAt()).not.toContain("background-color");
   });
 });
 

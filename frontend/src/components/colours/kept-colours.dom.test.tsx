@@ -238,9 +238,9 @@ describe("the colours a frieze holds against those its account keeps [WF-PLA-014
   });
 });
 
-// Le Vérif de WF-PLA-0110-A : la couleur donnée à une tâche de l'arborescence « se retrouve d'une
-// session à l'autre ». Le registre est celui des chronologies : l'arbre le tient avec sa propre
-// préférence, et une couleur refusée quitte l'écran de même.
+// The Vérif of WF-PLA-0110-A: the colour given to a task of the tree « se retrouve d'une session à
+// l'autre ». The register is that of the timelines: the tree holds it with its own preference, and
+// a refused colour leaves the screen likewise.
 describe("the colours a task tree holds against those its account keeps [WF-PLA-0110-A]", () => {
   it("goes back to the colours read when the write of the tree is refused, and to none once taken away", async () => {
     const writes: { end: (r: Settled) => void }[] = [];

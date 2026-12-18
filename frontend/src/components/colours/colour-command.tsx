@@ -83,12 +83,14 @@ export function useColours<T extends Item>(of: ColoursOf<T>): Colouring<T> {
   // What the selection holds still among what is drawn, or else the item the keyboard is on.
   const picked = reachable.filter((each) => selected.has(each.id));
   const targets = picked.length > 0 ? picked : reachable.filter((each) => each.id === active);
-  const select = (next: ReadonlySet<string>) => {
+  // Only what is drawn stays selected: items hidden by a change of level are not counted.
+  const select = (wanted: ReadonlySet<string>) => {
+    const next = new Set([...wanted].filter((id) => drawn.has(id)));
     setSelected(next);
     say(t("selection", { count: next.size }));
   };
   const toggle = (id: string) => {
-    const next = new Set(selected);
+    const next = new Set([...selected].filter((each) => drawn.has(each)));
     if (!next.delete(id)) {
       next.add(id);
     }

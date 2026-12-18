@@ -29,8 +29,8 @@ test("three tasks of the tree coloured in one gesture are found again after sign
   request,
   manager,
 }) => {
-  // La couleur donnée à une tâche de l'arborescence se retrouve d'une session à l'autre ; une tâche
-  // colorée par un utilisateur porte sa couleur dans le fichier PNG qu'il exporte.
+  // The Vérif: « La couleur donnée à une tâche de l'arborescence se retrouve d'une session à
+  // l'autre »; a task coloured by a user carries its colour in the PNG file they export.
   test.skip(!inService, SERVICE_ONLY);
   test.slow();
   if (manager === undefined) {

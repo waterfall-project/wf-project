@@ -226,6 +226,33 @@ describe("the selection of the tasks of the tree [US-4630]", () => {
     expect(screen.getAllByRole("treeitem", { selected: true })).toEqual([item(/^1 Études/)]);
   });
 
+  it("leaves the selection and the focus as they are by a click on the empty frame, outside any box", async () => {
+    const user = userEvent.setup();
+    renderTree();
+    await user.click(box(/^8 Poste/));
+    const root = screen.getAllByRole("treeitem")[0];
+    if (root === undefined) {
+      throw new Error("a tree has its root");
+    }
+    const focused = document.activeElement;
+    fireEvent.click(root);
+    expect(screen.getAllByRole("treeitem", { selected: true })).toEqual([item(/^8 Poste/)]);
+    expect(document.activeElement).toBe(focused);
+  });
+
+  it("drops from the selection the tasks no longer drawn when the level changes, and counts only those drawn", async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderTree(2);
+    await user.click(box(/^14 Retard/));
+    rerender(treeOf(1));
+    await user.keyboard("{Control>}");
+    await user.click(box(/^1 Études/));
+    await user.keyboard("{/Control}");
+    expect(screen.getByRole("status")).toHaveTextContent("1 élément sélectionné.");
+    rerender(treeOf(2));
+    expect(screen.getAllByRole("treeitem", { selected: true })).toEqual([item(/^1 Études/)]);
+  });
+
   it("extends the selection from its anchor by Shift and a click, or Shift and an arrow", async () => {
     const user = userEvent.setup();
     renderTree();
@@ -292,8 +319,8 @@ describe("the colours of the tasks of the tree [US-4630]", () => {
   });
 
   it("gives the tasks selected and the project a colour in one gesture, kept by lineage under the project after a pause [WF-PLA-0110-A]", async () => {
-    // La couleur donnée à une tâche de l'arborescence se retrouve d'une session à l'autre et dans
-    // la révision suivante.
+    // The Vérif: the colour given to a task of the tree « se retrouve d'une session à l'autre et
+    // dans la révision suivante ».
     const user = userEvent.setup();
     renderTree();
     screen.getAllByRole("treeitem")[0]?.focus();
@@ -345,7 +372,7 @@ describe("the colours of the tasks of the tree [US-4630]", () => {
   });
 
   it("keeps the label legible on a dark colour and on a light one: white ink, then black, the number too", () => {
-    // Le libellé d'une tâche colorée reste lisible, sa teinte se déduisant de la couleur.
+    // The Vérif: the label of a coloured task « reste lisible », its ink following from the colour.
     renderTree(2, { [lineage(1)]: NAVY, [lineage(8)]: SAND });
     expect(box(/^1 Études/)).toHaveStyle({ color: "#ffffff" });
     expect(box(/^8 Poste/)).toHaveStyle({ color: "#000000" });
@@ -353,6 +380,24 @@ describe("the colours of the tasks of the tree [US-4630]", () => {
     expect(within(box(/^1 Études/)).getByText("1")).not.toHaveClass("text-muted-foreground");
     expect(within(box(/^14 Retard/)).getByText("14")).toHaveClass("text-muted-foreground");
   });
+
+  it.each([
+    ["light", "#f5e6c8", "#000000"],
+    ["dark", "#101a33", "#ffffff"],
+  ])(
+    "reads a free %s colour typed in the hexadecimal field in the ink that suits it [WF-PLA-0110-A]",
+    async (_, hex, ink) => {
+      const user = userEvent.setup();
+      renderTree();
+      await user.click(box(/^1 Études/));
+      await user.click(screen.getByRole("button", { name: "Couleur" }));
+      const field = await screen.findByRole("textbox");
+      await user.clear(field);
+      await user.type(field, `${hex}{Enter}`);
+      await user.keyboard("{Escape}");
+      expect(box(/^1 Études/)).toHaveStyle({ backgroundColor: hex, color: ink });
+    },
+  );
 
   it("takes the colour away by « Couleur par défaut », and gives the tree back its default when none is left", async () => {
     const user = userEvent.setup();

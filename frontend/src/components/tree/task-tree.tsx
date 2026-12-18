@@ -187,7 +187,7 @@ function Box({
   const colour = look.shown[id];
   const chosen = look.selected.has(id);
   return (
-    <ColorFill colour={colour} className={cn(BOX, chosen && SELECTED, className)}>
+    <ColorFill colour={colour} data-box="" className={cn(BOX, chosen && SELECTED, className)}>
       {chosen ? <Check aria-hidden="true" className="size-3 self-center" /> : null}
       {children(colour !== undefined)}
     </ColorFill>
@@ -327,7 +327,8 @@ export function TaskTree({
   };
   const onClick = (event: MouseEvent) => {
     const target = event.target instanceof Element ? event.target : null;
-    const id = target?.closest<HTMLElement>("[data-item]")?.dataset.item;
+    // Only a click in the box of a task counts: the item around it also spans the empty frame.
+    const id = target?.closest("[data-box]")?.closest<HTMLElement>("[data-item]")?.dataset.item;
     if (id === undefined || !drawn.has(id)) {
       return;
     }
