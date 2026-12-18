@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { updateEstimateLine } from "@/api/actions/nodes";
 import type { ApiClient } from "@/api/client";
@@ -53,6 +53,11 @@ const STRUCTURE = { project_id: "p", revision_id: "r", structure_id: "s" };
 const NODE = "n";
 
 let realm: TestRealm;
+
+// A spy of the console a failing test did not restore would blind the next tests to the guard.
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 beforeEach(async () => {
   realm = await testRealm();
@@ -181,6 +186,7 @@ describe("the token of a request", () => {
 
   it("never presents a refresh token twice when the realm answers after its time: the refresh ends before its lock, and the session is lost", async () => {
     const id = await signedIn(randomUUID(), 0);
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     let release: (value?: unknown) => void = () => undefined;
     const released = new Promise((resolve) => {
       release = resolve;
@@ -195,6 +201,12 @@ describe("the token of a request", () => {
     expect(tokens).toEqual([undefined, undefined]);
     expect(realm.refreshes).toHaveLength(1);
     expect(await readSession(id)).toBeUndefined();
+    // The refresh that ended after its time says so on the console.
+    expect(error).toHaveBeenCalledWith(
+      "A refresh failed once sent: its session is closed",
+      expect.anything(),
+    );
+    error.mockRestore();
   });
 
   it("serves the access token while it lives when the realm cannot be reached, and fails as the service out of reach once it has expired", async () => {
@@ -214,7 +226,8 @@ describe("the token of a request", () => {
       requestBearer,
     );
     state.client = client;
-    // A Redis nobody serves: the connection is refused.
+    // A Redis nobody serves: the connection is refused, and the store says so on the console.
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
     await closeStore();
     vi.stubEnv("WATERFALL_REDIS_URL", "redis://127.0.0.1:1/0");
     try {
@@ -229,9 +242,14 @@ describe("the token of a request", () => {
         problem: { code: "COMPONENT_UNAVAILABLE", params: { component: "cache" } },
       });
       expect(client.calls).toEqual([]);
+      expect(error).toHaveBeenCalledWith(
+        "The sessions of the front cannot reach Redis",
+        expect.objectContaining({ code: "ECONNREFUSED" }),
+      );
     } finally {
       await closeStore();
       vi.unstubAllEnvs();
+      error.mockRestore();
     }
   });
 
@@ -279,12 +297,19 @@ describe("the token of a request", () => {
   ])(
     "closes the session when a refresh fails once sent, %s: the token the realm turned is never presented again (#687)",
     async (_, fail) => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
       state.provider = createIdentityProvider(TEST_SETTINGS, failingAfter(realm.send, fail));
       const id = await signedIn(randomUUID(), 0);
       await expect(requestBearer()).rejects.toMatchObject({ digest: SESSION_LOST_DIGEST });
       await expect(requestBearer()).rejects.toMatchObject({ digest: SESSION_LOST_DIGEST });
       expect(realm.refreshes).toHaveLength(1);
       expect(await readSession(id)).toBeUndefined();
+      // The refresh that failed once sent says so, once: the second read finds the session closed.
+      expect(error).toHaveBeenCalledExactlyOnceWith(
+        "A refresh failed once sent: its session is closed",
+        expect.anything(),
+      );
+      error.mockRestore();
     },
   );
 

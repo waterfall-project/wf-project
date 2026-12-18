@@ -382,9 +382,10 @@ its client components: the page is read as in production, on the server, and the
 is mounted in a document, where only a render shows what the banner and the grid share
 (`structure-screens.dom.test.tsx`). Such a test does not exercise the Vérif of a requirement and
 cites none: it holds in non-regression defect no. 20 of `typescript.md` and #819.3, the same
-screens having their paths under `e2e/`. A test of the `dom` project that writes to the error
-output — `console.error`, `console.warn`, `console.trace` — fails once its document is cleaned up
-(`frontend/src/test/stderr.ts`, called by `setup-dom.ts`): a warning from React or ECharts, a
+screens having their paths under `e2e/`. A test of the `dom` and `node` projects that writes to
+the error output — `console.error`, `console.warn`, `console.trace` — fails
+(`frontend/src/test/stderr.ts`, called by `setup-dom.ts` once the document is cleaned up, and by
+`setup-node.ts`): a warning from React or ECharts — a missing key, an invalid nesting —, a
 response the fake back does not have, are defects of the test or of the code, not noise to read in
 passing. A test that proves an error is said on the console silences it itself with a spy
 (`vi.spyOn(console, "error")`), and checks what was said. happy-dom measures nothing: a test that

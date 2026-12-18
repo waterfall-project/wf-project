@@ -4,7 +4,8 @@
  * What a component test writes on the error output: a warning of ECharts, an error of React, an
  * answer the fake back lacks, thrown aside. The test passes all the same, and its output fills
  * with noise in which the next warning goes unseen. The console of the test is watched here, and
- * each test that wrote on it fails (`src/test/setup-dom.ts`).
+ * each test that wrote on it fails (`src/test/setup-dom.ts` for the project `dom`,
+ * `src/test/setup-node.ts` for the project `node`).
  *
  * A test that proves an error is told on the console silences it itself, by a spy on the console
  * (`vi.spyOn(console, "error").mockImplementation(…)`), and checks what it was told: what a spy
@@ -47,4 +48,12 @@ export function takeStderr(): readonly string[] {
   const taken = written;
   written = [];
   return taken;
+}
+
+/** Fail on what was written on the error output since it was last taken, each line by its test. */
+export function refuseStderr(): void {
+  const written = takeStderr();
+  if (written.length > 0) {
+    throw new Error(`A test wrote on the error output:\n${written.join("\n")}`);
+  }
 }

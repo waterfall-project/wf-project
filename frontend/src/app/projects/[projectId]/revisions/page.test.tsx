@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type Problem, UnexpectedAnswer } from "@/api/problem";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { TIME_ZONE } from "@/i18n/format";
 import {
   example,
   type FakeAnswers,
@@ -54,7 +55,7 @@ const GET_IMPORT = "GET /projects/{project_id}/imports/{import_id}";
 /** Render in French, as the shell hands its texts to a screen. */
 function html(page: ReactNode): string {
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone={TIME_ZONE}>
       {page}
     </NextIntlClientProvider>,
   );

@@ -10,6 +10,7 @@ import SystemStatusPage from "@/app/system/page";
 import { SESSION_LOST_DIGEST, SESSION_REQUIRED_DIGEST } from "@/components/system/failure";
 import { SystemFailure } from "@/components/system/system-failure";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { TIME_ZONE } from "@/i18n/format";
 import { requestConfig } from "@/i18n/request";
 import { cookieJar } from "@/test/session";
 
@@ -83,7 +84,7 @@ describe("the reads of the shell without any cookie (#2914, #687)", () => {
     const { locale, messages } = await requestConfig();
     const page = await SignInUnavailablePage({ searchParams: Promise.resolve({ next: "/" }) });
     const html = renderToStaticMarkup(
-      <NextIntlClientProvider locale={locale} messages={messages}>
+      <NextIntlClientProvider locale={locale} messages={messages} timeZone={TIME_ZONE}>
         {page}
       </NextIntlClientProvider>,
     );
@@ -113,7 +114,7 @@ describe("the home after a sign-in the realm refused (#2914)", () => {
     expect(refused?.digest).toBe(SESSION_REQUIRED_DIGEST);
     expect(refused?.digest).not.toBe(SESSION_LOST_DIGEST);
     const html = renderToStaticMarkup(
-      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone={TIME_ZONE}>
         <SystemFailure error={refused as Error & { digest: string }} retry={vi.fn()} />
       </NextIntlClientProvider>,
     );

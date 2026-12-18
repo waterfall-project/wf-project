@@ -9,6 +9,7 @@ import { estimateGrid } from "@/components/grid/estimate";
 import type { EstimateGridProps } from "@/components/grid/estimate-grid";
 import { TaskTracker } from "@/components/tasks/task-tracker";
 import { CATALOGUES } from "@/i18n/catalogues";
+import { TIME_ZONE } from "@/i18n/format";
 import { filtersOf, menuText } from "@/test/filter-menu";
 import { example, type FakeAnswers, type FakeClient, fakeClient, held } from "@/test/fixtures";
 import { estimateReference } from "@/test/reference";
@@ -95,7 +96,7 @@ async function estimatePage(
   // The summary streams apart from the grid: the markup is read once every boundary is settled,
   // each written in its place whatever its size.
   const stream = await renderToReadableStream(
-    <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+    <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone={TIME_ZONE}>
       <TaskTracker>{page}</TaskTracker>
     </NextIntlClientProvider>,
     { progressiveChunkSize: Infinity },
@@ -532,7 +533,7 @@ describe("the filter of the estimate on the rows a risk occurred merged", () => 
       searchParams: Promise.resolve({ work_package_id: LOT }),
     });
     const streamed = await streamUntil(
-      <NextIntlClientProvider locale="en" messages={CATALOGUES.en}>
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone={TIME_ZONE}>
         <TaskTracker>{page}</TaskTracker>
       </NextIntlClientProvider>,
       'data-slot="grid-card"',
