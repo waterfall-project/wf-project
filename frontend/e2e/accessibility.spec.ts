@@ -332,6 +332,36 @@ for (const screen of WALKED_SCREENS) {
     }
   }
 
+  // The page of the indicators entire, the help of a chart open (US-4700, #6640): the popover of
+  // the help is a modal dialog, whose guards of focus and whose inert page the audit of the dialog
+  // alone (`chart-help.dom.test.tsx`) cannot judge. The page is audited in the state a reader finds
+  // it in once the help is opened, then Escape closes it and gives the focus back to its button.
+  if (screen.route === "/projects/[projectId]/revisions/[revisionId]/indicators") {
+    for (const mode of ["light", "dark"] as const) {
+      test.describe(`a workstation in ${mode} mode, the help of a chart open`, () => {
+        test.use({ colorScheme: mode });
+
+        test(`${screen.code} ${screen.route}, in ${mode} mode, the page entire with the help of the chart of the cost index open: no contrast measured below AA, nor any other breach of axe's rules for WCAG A and AA, Escape closing it [US-4700] [WF-IHM-0140-A] [WF-IHM-0100-A]`, async ({
+          page,
+        }) => {
+          await open(page, screen);
+          await expect(page.locator("body")).toHaveCSS("background-color", BACKGROUNDS[mode]);
+          const name = "Aide du graphique : Indicateur de coûts (CPI)";
+          const button = page.getByRole("button", { name });
+          await button.focus();
+          await page.keyboard.press("Enter");
+          await expect(page.getByRole("dialog", { name })).toBeVisible();
+          const audit = await axeAudit(page);
+          noteUndecided("1366 points", audit);
+          expect.soft(audit.breaches, "axe's rules for WCAG A and AA").toEqual([]);
+          await page.keyboard.press("Escape");
+          await expect(page.getByRole("dialog")).toHaveCount(0);
+          await expect(button).toBeFocused();
+        });
+      });
+    }
+  }
+
   // The marks no one presses — the trend of a risk, Σ of a computed column — tell their text in a
   // tooltip the focus of their cell opens, not the pointer alone (#5561, WCAG 1.4.13 and 2.1.1).
   if (screen.route === "/projects/[projectId]/revisions/[revisionId]/risks") {
