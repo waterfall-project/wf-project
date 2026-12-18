@@ -72,10 +72,10 @@ test("three tasks of the tree coloured in one gesture are found again after sign
     .locator(":scope > div")
     .click({ modifiers: ["Shift"] });
   await expect(treeOf().getByRole("treeitem", { selected: true })).toHaveCount(3);
+  // The action sends the project and its colours; the server of Next puts them under `task_trees`.
   const written = page.waitForResponse(
     (response) =>
-      isServerAction(response.request()) &&
-      (response.request().postData() ?? "").includes("task_trees"),
+      isServerAction(response.request()) && (response.request().postData() ?? "").includes(NAVY),
   );
   written.catch(() => undefined);
   await page.getByRole("button", { name: "Couleur", exact: true }).click();
