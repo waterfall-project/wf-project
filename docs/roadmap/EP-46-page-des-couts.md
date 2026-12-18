@@ -120,8 +120,10 @@ son option écartée :
   lit aussi le rôle — par la règle de la page, sur une tâche non terminée —, la désignation et la
   quantité ; une ligne de main-d'œuvre porte sa quantité à côté de ses jours, une ligne hors
   main-d'œuvre sa quantité et son débours unitaire, son montant devenant calculé ; la version 1
-  s'importe encore. C'est par ce fichier qu'on remanie en masse le reste à faire d'un projet En
-  cours. **Cela revient sur la première réponse de l'auteur, le même jour** (« le rôle ne se change
+  s'importe encore. Les jours restants d'une ligne de main-d'œuvre restent ceux de la ligne
+  entière, que la quantité répartit ; une cellule de quantité ou de désignation vide laisse la
+  valeur de la ligne ; un fichier qui change à la fois le rôle et les jours applique les deux.
+  C'est par ce fichier qu'on remanie en masse le reste à faire d'un projet En cours. **Cela revient sur la première réponse de l'auteur, le même jour** (« le rôle ne se change
   pas par le fichier, qui garde sa version 1 ») **et sur `WF-INTF-0120-A`** (l'import ne met à jour
   que le reste). Écartés : garder la version 1 et passer par un avenant ; ouvrir l'import « Devis »
   sur la structure principale d'un projet En cours, contre `WF-INTF-0100-A`.
