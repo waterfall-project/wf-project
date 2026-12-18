@@ -258,8 +258,11 @@ def test_each_document_kept_is_the_answer_of_the_contract_of_its_kind(
     held = [each for (of, _), (each, *_) in rows.items() if of == kind]
     assert held
     for each in held:
-        validator.validate(each)
-        assert list(walk([schema], each, "")) == []
+        # The curves a marking kept hold no ``indices``, which the reading adds to the document
+        # (US-4700, WF-DAT-0040): the answer of the contract is the document and that property.
+        answered = {**each, "indices": None} if "series" in each else each
+        validator.validate(answered)
+        assert list(walk([schema], answered, "")) == []
 
 
 @pytest.mark.requirement("WF-DAT-0040-A")
@@ -371,7 +374,9 @@ def test_a_marked_revision_gives_the_curves_its_marking_kept_stored_at_its_insta
     for scope in (PROJECT, UNASSIGNED, lot):
         by_name = read_curves(api, stage, f"?revision_id={revision_id}&scope={scope}")
         for name, body in by_name.items():
-            assert body == rows[name, scope][0]
+            # The marking kept the curves without ``indices``, which the reading deduces (US-4700).
+            assert {**body, "indices": None} == {**rows[name, scope][0], "indices": None}
+            assert "indices" not in rows[name, scope][0]
             assert body["context"]["is_stored"] is True
             assert body["context"]["computed_at"] == zulu(at)
         as_of = current_day(at).isoformat()

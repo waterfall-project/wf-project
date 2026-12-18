@@ -45,8 +45,11 @@ export function FiguresCard({
   className,
   inline = false,
   spacious = false,
+  aside,
 }: {
   readonly title: string;
+  /** A control at the right of the title, in the header: the help of a chart. */
+  readonly aside?: ReactNode;
   /** The calculation context of the answer, when it has one. */
   readonly context?: CalculationContext | undefined;
   /** The title beside the figures rather than above them, for a card of one row. */
@@ -67,7 +70,14 @@ export function FiguresCard({
       )}
     >
       <CardHeader className={spacious ? "" : "gap-0 px-4"}>
-        <CardTitle className={spacious ? "" : "text-sm"}>{title}</CardTitle>
+        {aside === undefined ? (
+          <CardTitle className={spacious ? "" : "text-sm"}>{title}</CardTitle>
+        ) : (
+          <div className="flex items-start justify-between gap-2">
+            <CardTitle className={spacious ? "" : "text-sm"}>{title}</CardTitle>
+            {aside}
+          </div>
+        )}
         {context === undefined ? null : (
           <CardDescription>
             <CalculationDate context={context} />

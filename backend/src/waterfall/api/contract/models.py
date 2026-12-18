@@ -1117,6 +1117,16 @@ class TimelinePreferences(ContractModel):
     ] = None
 
 
+class TaskTreePreferences(ContractModel):
+    colors: Annotated[
+        dict[Annotated[str, StringConstraints(max_length=64)], ColorsAdditionalProperty],
+        Field(
+            description="The colour the user has given to each task of the tree, by its lineage (`lineage_id`), and to the node of the project by the reserved key `project`: a colour `#rrggbb`, six hexadecimal digits in lower case, kept in the preferences of the user alone — it changes neither the same task in a timeline nor the view of another user (WF-ADM-0040). A task without a colour takes the default one; a colour kept for a lineage the tree no longer has is ignored. Two hundred coloured nodes at most — a tree of three levels exceeds the sixty-four of a timeline —: beyond, 422 `VALUE_TOO_LONG` on `/task_trees/<project>/colors`, as under `timelines` (`DisplayPreferences`); a key of more than 64 characters likewise, on the same pointer, `fields[].params.max_length` at `64`. A value that is not such a colour is refused with 422, `VALIDATION_FAILED` on `/task_trees/<project>/colors/<task>`, nothing being kept, as under `timelines` (#6348).",
+            max_length=200,
+        ),
+    ]
+
+
 class ChartPreferences(ContractModel):
     folded: Annotated[
         bool,
@@ -1171,6 +1181,13 @@ class DisplayPreferences(ContractModel):
         dict[Annotated[str, StringConstraints(max_length=64)], TimelinePreferences | None] | None,
         Field(
             description="The layout of each timeline the user has arranged, by its `timeline_id`: a display preference, specific to each user (WF-ADM-0040, WF-PLA-0140).",
+            max_length=100,
+        ),
+    ] = None
+    task_trees: Annotated[
+        dict[Annotated[str, StringConstraints(max_length=64)], TaskTreePreferences | None] | None,
+        Field(
+            description="The colours the user has given to the tasks of the task tree of each project, by its `project_id`: a display preference, specific to each user (WF-ADM-0040, WF-PLA-0110, WF-PLA-0120; US-4630). A hundred projects at most, as for `timelines`: beyond, refused with 422 `VALUE_TOO_LONG` on `/task_trees`, the hundred also bounding what the preferences keep once the change is merged with what they were (#1235). Absent, no tree has a colour.",
             max_length=100,
         ),
     ] = None
@@ -6561,17 +6578,29 @@ class ProjectIndicators(ContractModel):
     projections: Projections
 
 
+class Kind5(StrEnum):
+    marking = "marking"
+    completion = "completion"
+    overdue = "overdue"
+
+
 class Point(ContractModel):
+    kind: Annotated[
+        Kind5,
+        Field(
+            description="The kind of the point, which the service says so that the front compares no date (WF-ARC-0020): `marking`, the point of a marked revision, at its marking; `completion`, the crossing of the milestone, at its completion date; `overdue`, the forecast date passed with the milestone not crossed, on the diagonal, a mark distinct from the completion (WF-IND-0090). Rejected: a boolean `overdue`, which would leave the front to deduce the crossing from `completed_on` (#6349)."
+        ),
+    ]
     marked_at: Annotated[
         Timestamp,
         Field(
-            description="The x-coordinate of the point: the marking date of its revision, the completion of the milestone — at midnight, the completion date having no time —, or the instant of the computation for the point of the current day."
+            description="The x-coordinate of the point: the marking of its revision for a point `marking`; midnight of the completion date for `completion`, and of the forecast date for `overdue`, those dates having no time — for `overdue`, the x-coordinate of the previous point when it is later, never going back."
         ),
     ]
     forecast_date: Annotated[
         PlanningDate,
         Field(
-            description="The y-coordinate: the date that the revision forecast for the milestone, or its completion date for the last point of a completed milestone."
+            description="The y-coordinate: the date that the revision forecast for the milestone; its completion date for `completion`; the forecast date passed for `overdue`."
         ),
     ]
 
@@ -6582,13 +6611,13 @@ class Milestone(ContractModel):
     completed_on: Annotated[
         PlanningDate | None,
         Field(
-            description="The completion date of the milestone; null as long as it is not completed."
+            description="The completion date of the milestone in the current revision; null as long as it is not completed."
         ),
     ]
     points: Annotated[
         list[Point],
         Field(
-            description="One point per revision marked in the In progress state, at its marking date, up to the completion of the milestone — the last point of a completed milestone is at its completion date, on the x-axis as on the y-axis, and no revision marked afterwards adds one —; then, for a milestone not completed, the point of the current day, provided by the current revision or, failing that, the last marked revision (WF-IND-0090, WF-IND-0010)."
+            description="In the order of the revisions marked from the In progress state that forecast the milestone, up to its completion (WF-IND-0090) — a revision marked on the day of the completion or after it adds no point, the curve never going back and ending at the completion (#6644) —: a revision whose forecast date is not before the day of its marking gives a point `marking`, at its marking; a revision that forecasts the milestone before its own day of marking, the milestone not being completed at that marking, gives a point `overdue`, on the diagonal — several revisions in a row that keep that same date give only one, and its x-coordinate never goes back before the previous point —; a later revision that forecasts it again after its own marking resumes the curve by a point `marking`, the `overdue` point staying where it is. The completion gives the point `completion`, and nothing after. No point of the current day. Empty for a milestone that no marked revision forecasts yet — inscribed since the last review —, which the screen presents without a curve."
         ),
     ]
 
@@ -6602,6 +6631,25 @@ class CashOutMonth(ContractModel):
     month: Annotated[str, Field(pattern="^\\d{4}-(0[1-9]|1[0-2])$")]
     past: Money
     forecast: Money
+
+
+class CurveIndexPoint(ContractModel):
+    date: Annotated[
+        PlanningDate,
+        Field(description="The date of the point of the series `earned_value` it is read at."),
+    ]
+    cost_index: Annotated[
+        IndexValue,
+        Field(
+            description="The cumulated earned value over the cumulated actual cost at that date — 400 against 500 gives 0.8 —; not computable, `no_actual_cost`, while the cumulated actual cost is nought, never given as zero (WF-IND-0010, WF-IND-0070), its zone then null."
+        ),
+    ]
+    schedule_index: Annotated[
+        IndexValue,
+        Field(
+            description="The cumulated earned value over the cumulated planned value at that date; not computable, `no_planned_value`, while the cumulated planned value is nought (WF-IND-0010, WF-IND-0080), its zone then null."
+        ),
+    ]
 
 
 class Name(StrEnum):
@@ -6681,6 +6729,12 @@ class CurveSeries(ContractModel):
             description="The cash-out by month, returned when `payment_delays` is true: the past by month of document date — the actual cost is not shifted —; the future by spreading the remaining to commit of each line, in proportion to the working hours, over the part of the duration of its task after the computation date, carried whole to the computation date when the end of the task is past, each part shifted by the payment delay of its line, and the provisions of the identified risks at the date of their task (WF-IND-0100, WF-RAE-0040). Null otherwise."
         ),
     ]
+    indices: Annotated[
+        list[CurveIndexPoint] | None,
+        Field(
+            description="The cost index and the schedule index at each point of the earned value series, on the earned value curves (`getEarnedValueCurves`): one entry per point of the series `earned_value`, at its date, in its order — one at the end of each month and the last at the computation date —, computed on the cumulated values of the series themselves, the earned value over the actual cost and over the planned value, for the scope read (WF-IND-0130, WF-IND-0110; #6350). Their evolution at a monthly step, which the front plots without dividing anything (WF-ARC-0020); `getIndexHistory` gives only the marks of the marked revisions. For a marked revision, the indices are deduced at the reading of the curves its marking kept, the kept document not being rewritten, and classified on the thresholds of the day like any stored index (WF-REF-0130). Empty when the series `earned_value` has no point. Null on the cost curve (`getCostCurve`), which carries no earned value."
+        ),
+    ]
 
 
 class IndexHistoryPoint(ContractModel):
@@ -6710,7 +6764,10 @@ class IndexHistoryScope(ContractModel):
         ),
     ]
     points: Annotated[
-        list[IndexHistoryPoint], Field(description="From the oldest marking to the current day.")
+        list[IndexHistoryPoint],
+        Field(
+            description="From the oldest marking to the current day: the marks of the marked revisions, then the point of the day."
+        ),
     ]
 
 

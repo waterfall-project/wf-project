@@ -67,7 +67,7 @@ function grid(
         preferences={allShown(ESTIMATE_GRID.columns)}
         selecting={selecting}
         filtering={filtering}
-        stacked={stacked}
+        height={stacked === true ? "stacked" : undefined}
         commands={tree ? DRAG : undefined}
       />
     </NextIntlClientProvider>

@@ -16,6 +16,7 @@ import {
   type ChartOption,
   type ChartPalette,
   curve,
+  EXPORT_SIDE_LIMIT,
   exportPng,
   GAP,
   monthTicks,
@@ -627,6 +628,72 @@ describe("the option an exported image is drawn from (WF-IHM-0130)", () => {
     expect(title.subtext).toBe(
       `Révision : Révision 102 · Base : budget de référence · Calculé le ${formatTimestamp(computedAt, "fr")}`,
     );
+  });
+});
+
+describe("the size of an exported image [US-4640]", () => {
+  const palette: ChartPalette = {
+    series: ["one", "two", "three", "four"],
+    text: "text",
+    mark: "mark",
+    axis: "axis",
+    grid: "grid",
+    background: "background",
+    card: "card",
+    zones: { nominal: "nominal", watch: "watch", alert: "alert" },
+    font: "font",
+    patterns: false,
+  };
+  const image = { title: "Courbe", subtitle: "Révision", fileName: "courbe.png" };
+
+  /** Export a line chart, the instance out of the screen recorded; its size and its density. */
+  function exported(...size: [] | [Parameters<typeof exportPng>[3]]) {
+    const getDataURL = vi.fn(() => "data:,");
+    const chart = { setOption: vi.fn(), getDataURL, dispose: vi.fn() };
+    vi.mocked(init).mockImplementationOnce(() => chart as unknown as ReturnType<typeof init>);
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    const before = vi.mocked(init).mock.calls.length;
+    const outcome = exportPng(line(palette), palette, image, ...size);
+    if (vi.mocked(init).mock.calls.length === before) {
+      // Refused: no instance was asked for, and the one set aside is spent, not left for a test.
+      init(document.createElement("div"));
+    }
+    const options = vi.mocked(init).mock.calls[before]?.[2];
+    return { outcome, options, getDataURL, drawn: chart.setOption.mock.calls.length };
+  }
+
+  it("keeps the image of bars and curves at 1280 × 720 unless the chart gives its size [US-4640]", () => {
+    vi.mocked(init).mockClear();
+    const { options, outcome, getDataURL } = exported();
+    expect(outcome).toBeUndefined();
+    expect(options).toMatchObject({ width: 1280, height: 720 });
+    expect(getDataURL).toHaveBeenCalledWith(expect.objectContaining({ pixelRatio: 2 }));
+  });
+
+  it("draws an image of the size the chart gives, at the density of the screen when the canvas cannot hold twice as much [US-4640]", () => {
+    const { options, getDataURL } = exported({ width: 9000, height: 400 });
+    expect(options).toMatchObject({ width: 9000, height: 400 });
+    expect(getDataURL).toHaveBeenCalledWith(expect.objectContaining({ pixelRatio: 1 }));
+  });
+
+  it("draws an image of 16 384 pixels and refuses one of 16 385, on either side, without shrinking it [US-4640]", () => {
+    expect(EXPORT_SIDE_LIMIT).toBe(16_384);
+    expect(exported({ width: 16_384, height: 500 })).toMatchObject({
+      outcome: undefined,
+      drawn: 1,
+    });
+    expect(exported({ width: 16_385, height: 500 })).toMatchObject({ outcome: "width", drawn: 0 });
+    expect(exported({ width: 500, height: 16_384 })).toMatchObject({
+      outcome: undefined,
+      drawn: 1,
+    });
+    expect(exported({ width: 500, height: 16_385 })).toMatchObject({ outcome: "height", drawn: 0 });
+  });
+
+  it("gives the height of an image once its head is measured [US-4640]", () => {
+    const { options } = exported((head) => ({ width: 2000, height: head + 100 }));
+    const height = (options as { height: number }).height;
+    expect(height).toBeGreaterThan(100);
   });
 });
 

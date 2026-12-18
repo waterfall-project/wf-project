@@ -10,7 +10,11 @@
  * screen of its function, and read in its context as its function is. A leaf the screen of its
  * function shows itself — the calendars on the settings of the resources, FBS-3.2.3 — is a
  * section of its function: addressed by its route, and found on its screen by its role and its
- * name, or by its text in the named list of its facts.
+ * name, or by its text in the named list of its facts. A leaf of another function that the menu
+ * also offers under this one, on a basis — the workload and the spending projection under the
+ * remaining to commit, on its basis —, is a link of this function, not a leaf of it: its address
+ * is the one of its own function, with the basis (US-4650). Two functions may share a permission,
+ * FBS-3.5 that of FBS-3.1: `functionOf` finds the first.
  *
  * The table is data: functions.test.ts checks it against the catalogues, `make screens` against
  * the FBS of the specification and the pages of the application, and `e2e/screens.spec.ts` reaches
@@ -91,6 +95,16 @@ export interface ScreenSection {
   readonly name: string;
 }
 
+/**
+ * A leaf of another function that the menu offers under a function too, on a basis: the leaf is
+ * found by its code (`leafOf`), the address is its own with the basis the contract names
+ * (`current_remaining`, the remaining of the revision under way).
+ */
+export interface FunctionLink {
+  readonly code: string;
+  readonly basis: components["schemas"]["WorkloadPlan"]["basis"];
+}
+
 /** A function of the second level of the FBS, as the navigation offers it. */
 export interface NavigationFunction {
   readonly code: string;
@@ -106,6 +120,8 @@ export interface NavigationFunction {
   readonly sections?: readonly ScreenSection[];
   /** Its leaves that have a screen of their own, which its screen leads to. */
   readonly leaves?: readonly NavigationFunction[];
+  /** Leaves of another function the menu offers under it too, on a basis (US-4650). */
+  readonly links?: readonly FunctionLink[];
 }
 
 /** A function of the first level of the FBS, and its functions. */
@@ -204,6 +220,47 @@ export function leafOf(code: string): NavigationFunction {
       .flatMap((fn) => fn.leaves ?? [])
       .find((leaf) => leaf.code === code) ?? missing(`leaf ${code}`)
   );
+}
+
+/**
+ * A link of a function, found in the table, with the leaf it leads to, for a session that may
+ * read that leaf — the permission of the leaf, not of the function it is a link of: the
+ * workload and the spending projection under the remaining to commit are offered to who reads the
+ * estimate too (US-4650).
+ */
+export function linksRead(
+  fn: NavigationFunction,
+  permissions: readonly PermissionCode[],
+): { readonly leaf: NavigationFunction; readonly basis: FunctionLink["basis"] }[] {
+  const granted = new Set<string>(permissions);
+  return (fn.links ?? [])
+    .map((link) => ({ leaf: leafOf(link.code), basis: link.basis }))
+    .filter(({ leaf }) => granted.has(`${leaf.permission}.read`));
+}
+
+/**
+ * The basis a leaf is also offered on, under the function it is a link of — `current_remaining` for
+ * the workload and the spending projection, under the remaining to commit —, or `undefined` for a
+ * leaf the menu offers once (US-4650).
+ */
+export function linkedBasisOf(code: string): FunctionLink["basis"] | undefined {
+  return functions()
+    .flatMap((fn) => fn.links ?? [])
+    .find((link) => link.code === code)?.basis;
+}
+
+/** The function a leaf is a link of — the remaining to commit for the workload — (US-4650). */
+export function linkOwnerOf(code: string): NavigationFunction | undefined {
+  return functions().find((fn) => (fn.links ?? []).some((link) => link.code === code));
+}
+
+/**
+ * The function of the table of a code of the FBS — `FBS-3.5` — which the code names, a defect of
+ * the table when there is none (see `missing`): for the screens that lead to a function that
+ * shares its permission with another, where `functionOf` would find the first.
+ */
+export function functionNamed(code: string): NavigationFunction {
+  return functionAt(code) ?? missing(`function ${code}`);
 }
 
 /**

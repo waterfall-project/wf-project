@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 
 from waterfall.core.estimate.excel.figures import looked_up
 from waterfall.core.estimate.excel.model import DISBURSEMENT, LABOUR
-from waterfall.core.estimate.remaining.excel.layout import STATES, TOTALS
+from waterfall.core.estimate.remaining.excel.layout import BUDGETED, PREVIOUS, STATES, TOTALS
 from waterfall.core.estimate.remaining.excel.model import remaining_days
 
 if TYPE_CHECKING:
@@ -158,8 +158,8 @@ def tab_figures(
         )
         lines.append(figures)
         entries.append(entry)
-        totals["Budget"] += float(line.budget)
-        totals["Reste précédent"] += float(line.previous or 0)
+        totals[BUDGETED] += float(line.budget)
+        totals[PREVIOUS] += float(line.previous or 0)
         totals["Jours restants"] += days
         if line.role is None:
             totals["Débours restant"] += float(line.reestimated_amount)

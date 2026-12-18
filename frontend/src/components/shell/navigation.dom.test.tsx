@@ -14,6 +14,7 @@ import { expectAccessible } from "@/test/axe";
 import { example } from "@/test/fixtures";
 
 import { Navigation } from "./navigation";
+import { ShowProject, ShownProjectProvider } from "./shown-project";
 
 // The address the browser shows, as the router of Next gives it to a client component.
 const address = vi.hoisted(() => ({ pathname: "/", search: new URLSearchParams() }));
@@ -30,10 +31,11 @@ const SUBPROJECT = "01926f3a-7c00-7000-8000-000000000801";
 const IN_PROJECT = `/projects/${PROJECT}/revisions/${REVISION}`;
 const CONTEXT = `?subproject_id=${SUBPROJECT}&as_of=2026-05-31`;
 
-/** The functions of the platform scope, and the leaf of the costs, which the navigation lists. */
-const PLATFORM_FUNCTIONS = 17;
-const SETTINGS_FUNCTIONS = 4;
-const COST_LEAVES = 1;
+/** The functions of the platform scope, which the navigation lists: those of the settings, five. */
+const PLATFORM_FUNCTIONS = 18;
+const SETTINGS_FUNCTIONS = 5;
+
+type Project = components["schemas"]["Project"];
 
 /** The permissions of a session of the contract. */
 function permissions(name: string) {
@@ -50,15 +52,21 @@ function visit(pathname: string, search = "") {
 function navigation(
   session: string | components["schemas"]["PermissionCode"][] = "me",
   remembered?: string,
+  project?: Pick<Project, "state" | "reference_revision_id">,
 ) {
   return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
-      <SidebarProvider>
-        <Navigation
-          permissions={typeof session === "string" ? permissions(session) : session}
-          remembered={remembered}
-        />
-      </SidebarProvider>
+      <ShownProjectProvider>
+        {project === undefined ? null : (
+          <ShowProject project={{ project_id: PROJECT, label: "Projet", code: null, ...project }} />
+        )}
+        <SidebarProvider>
+          <Navigation
+            permissions={typeof session === "string" ? permissions(session) : session}
+            remembered={remembered}
+          />
+        </SidebarProvider>
+      </ShownProjectProvider>
     </NextIntlClientProvider>
   );
 }
@@ -85,6 +93,12 @@ function nameOf(fn: NavigationFunction): string {
   }
   const key = fn.label.slice(prefix.length) as keyof Catalogue["functions"];
   return CATALOGUES.fr.functions[key];
+}
+
+/** The link of the navigation named so, within the item of the function it is listed under. */
+function linkUnder(parent: string, name: string): HTMLElement {
+  const item = screen.getByRole("link", { name: parent }).closest("li");
+  return within(item as HTMLElement).getByRole("link", { name });
 }
 
 /** The address a link of the navigation leads to, found by its name. */
@@ -153,9 +167,7 @@ describe("the navigation", () => {
         .map((link) => link.textContent),
     ).toEqual(["Liste des projets"]);
     await openBlocks();
-    expect(within(nav).getAllByRole("link")).toHaveLength(
-      6 + 7 + (SETTINGS_FUNCTIONS + COST_LEAVES) + 1,
-    );
+    expect(within(nav).getAllByRole("link")).toHaveLength(6 + 7 + SETTINGS_FUNCTIONS + 1);
     for (const block of ["Administration", "Portefeuille", "Paramètres applicatifs"]) {
       expect(within(nav).getByRole("button", { name: block })).toHaveAttribute(
         "aria-expanded",
@@ -193,7 +205,7 @@ describe("the navigation", () => {
       .map((h) => h.textContent);
     expect(headings).toEqual(["Plateforme", "Projet", "Révision en cours"]);
     const links = within(nav).getAllByRole("link");
-    expect(links).toHaveLength(PLATFORM_FUNCTIONS + COST_LEAVES + 1 + 3 + 6 + 6);
+    expect(links).toHaveLength(PLATFORM_FUNCTIONS + 1 + 3 + 6 + 6 + 2);
     for (const link of [...links, ...within(nav).getAllByRole("button")]) {
       expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
       expect(link.textContent).not.toBe("");
@@ -247,7 +259,10 @@ describe("the navigation", () => {
     const lists = [
       ["Planification", ["Chronologies", "Imports et exports", "Arborescence de tâches"]],
       ["Chiffrage et devis", ["Plan de charge", "Projection de dépenses"]],
-      ["Estimation du reste à engager", ["Kanban — démarrage des tâches"]],
+      [
+        "Estimation du reste à engager",
+        ["Kanban — démarrage des tâches", "Plan de charge", "Projection de dépenses"],
+      ],
     ] as const;
     for (const [parent, leaves] of lists) {
       const item = within(nav).getByRole("link", { name: parent }).closest("li");
@@ -270,6 +285,8 @@ describe("the navigation", () => {
       "Projection de dépenses",
       "Estimation du reste à engager",
       "Kanban — démarrage des tâches",
+      "Plan de charge",
+      "Projection de dépenses",
     ];
     const names = within(nav)
       .getAllByRole("link")
@@ -277,8 +294,18 @@ describe("the navigation", () => {
     // The revision is the last group of the bar: its first functions and their leaves open it.
     const revision = names.indexOf("Planification");
     expect(names.slice(revision, revision + order.length)).toEqual(order);
-    expect(href("Plan de charge")).toBe(`${IN_PROJECT}/workload${CONTEXT}`);
-    expect(href("Projection de dépenses")).toBe(`${IN_PROJECT}/spending${CONTEXT}`);
+    const asked = (name: string, parent: string) => linkUnder(parent, name).getAttribute("href");
+    expect(asked("Plan de charge", "Chiffrage et devis")).toBe(`${IN_PROJECT}/workload${CONTEXT}`);
+    expect(asked("Projection de dépenses", "Chiffrage et devis")).toBe(
+      `${IN_PROJECT}/spending${CONTEXT}`,
+    );
+    // Under the remaining to commit, on its basis, the address carrying it [US-4650].
+    expect(asked("Plan de charge", "Estimation du reste à engager")).toBe(
+      `${IN_PROJECT}/workload${CONTEXT}&basis=current_remaining`,
+    );
+    expect(asked("Projection de dépenses", "Estimation du reste à engager")).toBe(
+      `${IN_PROJECT}/spending${CONTEXT}&basis=current_remaining`,
+    );
     expect(href("Chronologies")).toBe(`${IN_PROJECT}/timelines${CONTEXT}`);
     expect(href("Imports et exports")).toBe(`${IN_PROJECT}/exchanges${CONTEXT}`);
     expect(href("Arborescence de tâches")).toBe(`${IN_PROJECT}/task-tree${CONTEXT}`);
@@ -299,21 +326,27 @@ describe("the navigation", () => {
       (fn) => fn.leaves ?? [],
     );
     expect(leaves.length).toBeGreaterThan(0);
-    for (const leaf of leaves) {
-      const route = leaf.route.replace("[projectId]", PROJECT).replace("[revisionId]", REVISION);
-      expect(href(nameOf(leaf)), leaf.code).toBe(
-        leaf.scope === "platform" ? route : `${route}${CONTEXT}`,
-      );
+    for (const fn of FUNCTION_GROUPS.flatMap((group) => group.functions)) {
+      for (const leaf of fn.leaves ?? []) {
+        const route = leaf.route.replace("[projectId]", PROJECT).replace("[revisionId]", REVISION);
+        expect(linkUnder(nameOf(fn), nameOf(leaf)).getAttribute("href"), leaf.code).toBe(
+          leaf.scope === "platform" ? route : `${route}${CONTEXT}`,
+        );
+      }
     }
   });
 
   it("marks current the leaf the page shows, and its function as the path that leads to it", async () => {
-    visit(`${IN_PROJECT}/workload`, CONTEXT);
+    visit(`${IN_PROJECT}/workload`, `${CONTEXT.slice(1)}&basis=reference_budget`);
     render(navigation());
     await openBlocks();
-    expect(screen.getByRole("link", { name: "Plan de charge" })).toHaveAttribute(
+    expect(linkUnder("Chiffrage et devis", "Plan de charge")).toHaveAttribute(
       "aria-current",
       "page",
+    );
+    // The same screen on another basis is the other entry's: not this one [US-4650].
+    expect(linkUnder("Estimation du reste à engager", "Plan de charge")).not.toHaveAttribute(
+      "aria-current",
     );
     const estimate = screen.getByRole("link", { name: "Chiffrage et devis" });
     expect(estimate).toHaveAttribute("aria-current", "true");
@@ -332,9 +365,139 @@ describe("the navigation", () => {
       "aria-current",
       "page",
     );
-    expect(screen.getByRole("link", { name: "Plan de charge" })).not.toHaveAttribute(
+    expect(linkUnder("Chiffrage et devis", "Plan de charge")).not.toHaveAttribute("aria-current");
+  });
+
+  it("marks current, under the remaining to commit, the workload and the spending projection opened on its basis, and the remaining as the path [US-4650]", async () => {
+    visit(`${IN_PROJECT}/workload`, `${CONTEXT.slice(1)}&basis=current_remaining`);
+    render(navigation());
+    await openBlocks();
+    expect(linkUnder("Estimation du reste à engager", "Plan de charge")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(linkUnder("Chiffrage et devis", "Plan de charge")).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Estimation du reste à engager" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    expect(screen.getByRole("link", { name: "Chiffrage et devis" })).not.toHaveAttribute(
       "aria-current",
     );
+  });
+
+  it("marks current, under the estimate, the spending projection opened on the reference budget, and the estimate as the path [US-4650]", async () => {
+    visit(`${IN_PROJECT}/spending`, `${CONTEXT.slice(1)}&basis=reference_budget`);
+    render(navigation());
+    await openBlocks();
+    expect(linkUnder("Chiffrage et devis", "Projection de dépenses")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(
+      linkUnder("Estimation du reste à engager", "Projection de dépenses"),
+    ).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Chiffrage et devis" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+  });
+
+  it("opens the workload and the spending projection under the estimate on the basis the estimate gives, the reference budget of a project under way with a reference revision, and marks current the entry whose basis is the screen's [US-4650]", async () => {
+    visit(`${IN_PROJECT}/workload`, `${CONTEXT.slice(1)}&basis=reference_budget`);
+    render(navigation("me", undefined, { state: "in_progress", reference_revision_id: REVISION }));
+    await openBlocks();
+    const under = linkUnder("Chiffrage et devis", "Plan de charge");
+    expect(under).toHaveAttribute(
+      "href",
+      `${IN_PROJECT}/workload${CONTEXT}&basis=reference_budget`,
+    );
+    expect(under).toHaveAttribute("aria-current", "page");
+    expect(linkUnder("Chiffrage et devis", "Projection de dépenses")).toHaveAttribute(
+      "href",
+      `${IN_PROJECT}/spending${CONTEXT}&basis=reference_budget`,
+    );
+    const remaining = linkUnder("Estimation du reste à engager", "Plan de charge");
+    expect(remaining).toHaveAttribute(
+      "href",
+      `${IN_PROJECT}/workload${CONTEXT}&basis=current_remaining`,
+    );
+    expect(remaining).not.toHaveAttribute("aria-current");
+  });
+
+  it("opens the workload under the estimate on the remaining for a project in pricing, where the two entries lead to the same address and the one under the remaining is the one current [US-4650]", async () => {
+    visit(`${IN_PROJECT}/workload`, `${CONTEXT.slice(1)}&basis=current_remaining`);
+    render(navigation("me", undefined, { state: "pricing", reference_revision_id: null }));
+    await openBlocks();
+    const under = linkUnder("Chiffrage et devis", "Plan de charge");
+    expect(under).toHaveAttribute(
+      "href",
+      `${IN_PROJECT}/workload${CONTEXT}&basis=current_remaining`,
+    );
+    expect(under).not.toHaveAttribute("aria-current");
+    expect(linkUnder("Estimation du reste à engager", "Plan de charge")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("keeps the address without a basis under the estimate until the screen has handed its project on [US-4650]", async () => {
+    visit(`${IN_PROJECT}/workload`, `${CONTEXT.slice(1)}&basis=reference_budget`);
+    render(navigation());
+    await openBlocks();
+    expect(linkUnder("Chiffrage et devis", "Plan de charge")).toHaveAttribute(
+      "href",
+      `${IN_PROJECT}/workload${CONTEXT}`,
+    );
+  });
+
+  it("marks current, on a project under way, the entry under the estimate for the workload opened on the marked remaining, which is not the basis of the remaining's entry [US-4650]", async () => {
+    visit(`${IN_PROJECT}/workload`, `${CONTEXT.slice(1)}&basis=marked_remaining`);
+    render(navigation("me", undefined, { state: "in_progress", reference_revision_id: REVISION }));
+    await openBlocks();
+    expect(linkUnder("Chiffrage et devis", "Plan de charge")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(linkUnder("Estimation du reste à engager", "Plan de charge")).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
+
+  it("reads an unknown basis of the address as the screen does, the remaining, and marks the remaining's entry current [US-4650]", async () => {
+    visit(`${IN_PROJECT}/workload`, `${CONTEXT.slice(1)}&basis=xyz`);
+    render(navigation());
+    await openBlocks();
+    expect(linkUnder("Estimation du reste à engager", "Plan de charge")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(linkUnder("Chiffrage et devis", "Plan de charge")).not.toHaveAttribute("aria-current");
+  });
+
+  it("offers the settings of the actual costs among the settings, and the correspondence no more under the cost settings [US-4650]", async () => {
+    visit("/reference/costs/actual-cost-mapping");
+    render(navigation());
+    await openBlocks();
+    const settings = screen.getByRole("link", { name: "Paramètres de coûts réels" });
+    expect(settings).toHaveAttribute("href", "/reference/costs/actual-cost-mapping");
+    expect(settings).toHaveAttribute("aria-current", "page");
+    const costs = screen.getByRole("link", { name: "Paramètres de coûts" });
+    expect(costs).not.toHaveAttribute("aria-current");
+    expect(within(costs.closest("li") as HTMLElement).queryAllByRole("link")).toHaveLength(1);
+  });
+
+  it("offers the two entries under the remaining to commit to who reads both the remaining and the estimate, and only so [US-4650]", async () => {
+    visit(`${IN_PROJECT}/remaining`, CONTEXT);
+    const { unmount } = render(navigation(["remaining.read"]));
+    await openBlocks();
+    expect(screen.queryByRole("link", { name: "Plan de charge" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Projection de dépenses" })).toBeNull();
+    unmount();
+    render(navigation(["remaining.read", "estimate.read"]));
+    await openBlocks();
+    expect(linkUnder("Estimation du reste à engager", "Plan de charge")).toBeInTheDocument();
+    expect(linkUnder("Chiffrage et devis", "Plan de charge")).toBeInTheDocument();
   });
 
   it("guards a leaf as its function: without its permission it is gone with it, and without a revision it waits for one", () => {

@@ -18,7 +18,7 @@ import type { CommandOffer } from "@/components/commands/offer";
 import type { ExportMenuProps } from "@/components/exchanges/export-menu";
 import type { Catalogue } from "@/i18n/catalogues";
 
-import { ACCOUNT_ICONS, LEAF_ICONS } from "./function-display";
+import { ACCOUNT_ICONS, FUNCTION_ICONS_BY_CODE, LEAF_ICONS } from "./function-display";
 
 /** How a header shows one view: its icon, its command of the catalogue, the name of its screen. */
 interface HeaderViewDisplay {
@@ -38,9 +38,9 @@ export const HEADER_VIEWS = {
   workload: { icon: LEAF_ICONS["FBS-4.4.4"], command: "workload", title: { function: "workload" } },
   spending: { icon: LEAF_ICONS["FBS-4.4.5"], command: "spending", title: { function: "spending" } },
   actualCostMapping: {
-    icon: LEAF_ICONS["FBS-3.1.3"],
+    icon: FUNCTION_ICONS_BY_CODE["FBS-3.5"],
     command: "openActualCostMapping",
-    title: { function: "actualCostMapping" },
+    title: { function: "actualCostSettings" },
   },
   avatar: { icon: ACCOUNT_ICONS.avatar, command: "avatar", title: { account: "avatar" } },
   exportMenu: { icon: FileDown, command: "exportMenu", title: { named: "exportMenu" } },

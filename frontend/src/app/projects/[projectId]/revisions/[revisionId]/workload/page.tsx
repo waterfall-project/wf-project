@@ -33,6 +33,7 @@ import { LEAF_DENSITY, LEAF_ICONS } from "@/components/shell/function-display";
 import { DETAIL_GRID_KEY } from "@/components/workload/detail-rows";
 import { planningOf, WorkloadDetailSection } from "@/components/workload/detail-section";
 import { PageHeader, Screen } from "@/components/shell/page-header";
+import { askedBasis } from "@/navigation/basis";
 import {
   BASIS_REFUSED,
   type WorkloadAsked,
@@ -60,13 +61,6 @@ export async function generateMetadata({
 /** A revision of the project, as the API reads it. */
 type Revision = components["schemas"]["Revision"];
 
-/** The bases of a workload, as the contract names them. */
-const BASES: readonly WorkloadBasis[] = [
-  "reference_budget",
-  "marked_remaining",
-  "current_remaining",
-];
-
 /** A parameter of the address, `undefined` when it is absent or empty. */
 function given(address: SearchParameters, name: string): string | undefined {
   const value = address.get(name);
@@ -80,7 +74,7 @@ function given(address: SearchParameters, name: string): string | undefined {
 function workloadAsked(address: SearchParameters): WorkloadAsked {
   const named = address.get("basis");
   return {
-    basis: BASES.find((basis) => basis === named) ?? "current_remaining",
+    basis: askedBasis(named),
     revision: given(address, "workload_revision"),
     orgNode: given(address, "org_node_id"),
   };

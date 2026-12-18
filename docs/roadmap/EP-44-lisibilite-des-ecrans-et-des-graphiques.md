@@ -79,9 +79,9 @@ closent : `WF-PLA-0110-A`, `WF-PLA-0120-A` et `WF-PLA-0140-A` (EP-06), `WF-INTF-
 `WF-CRE-0050-A` (EP-09), `WF-IND-0090-A`, `WF-IND-0100-A`, `WF-IND-0110-A` et `WF-IND-0130-A`
 (EP-10), `WF-IHM-0060-A`, `WF-IHM-0070-A` et `WF-IHM-0140-A` (leurs EPIC d'origine).
 
-Quatre décisions de l'auteur s'écartaient du texte de la spécification 1.0.13 ; la révision de la
-spécification qui entre par `epic/EP-44` les porte, par ses issues `specification`, et les US
-concernées citent ses phrases :
+Quatre décisions de l'auteur s'écartaient du texte de la spécification 1.0.13 ; la révision 1.0.14
+de la spécification les porte (#6393, fusionnée dans `main` le 2026-12-13, et donc dans
+`epic/EP-44`), par ses issues `specification`, et les US concernées citent ses phrases :
 
 - l'arbre des fonctions (§3.4.1) : le plan de charge et la projection de dépenses atteints aussi
   depuis le reste à engager, et la fonction « Paramètres de coûts réels », FBS-3.5, que
@@ -127,7 +127,9 @@ Modifications du contrat, que la conception arrêtera ; le contrat est figé (`d
 - Les quatre issues `specification` tranchées, et la révision de la spécification avant les lots
   qui en dépendent : l'arbre des fonctions pour le menu d'US-4650, `WF-IND-0090-A` pour US-4690,
   `WF-IND-0130-A` pour US-4700, `WF-PLA-0110-A` et `WF-PLA-0120-A` pour la couleur dans l'image
-  d'US-4630. La conception dit par où elle entre.
+  d'US-4630. Fait : la révision 1.0.14 (#6393) est dans `main` depuis le 2026-12-13, après le lot
+  d'outillage US-4650/L1 (#6357), et `epic/EP-44`, tirée ensuite de `main`, la porte ; #6344 à
+  #6347 sont fermées.
 
 ## Définition de fini
 
@@ -170,6 +172,64 @@ Voisins, ouverts ailleurs et non repris : #6317 (EP-38), l'image de l'arborescen
 profondeur de l'arbre — même fichier qu'US-4630 ; #6224 (EP-36), les couloirs et les couleurs de
 la frise ne suivent pas une relecture de la page — même module que la factorisation d'US-4630.
 
+Bloquant venu d'ailleurs, tranché le 2026-12-17 (décision de l'auteur) : #6620 (EP-36), la CI prend
+uv 0.13.17, dont l'option `--tls-ca-store` manque à la table du garde, et le test PLC-07 rougit le
+palier rapide de la pull request d'US-4630/L2 (#6621), donc toute la vague 2. Le correctif se livre
+dans EP-36 par US-4830c #6625 ; EP-44 n'ouvre aucun lot : dès sa fusion dans `epic/EP-36`, le
+livreur relancé sur US-4630/L2 reprend son commit (cherry-pick) dans #6621, relance la chaîne, met
+en file et fusionne.
+
+Constats des revues de la vague 1, tranchés le 2026-12-17 (décision de l'auteur) ; un lot ajouté,
+US-4630b #6628, sonnet, sans dépendance, « Pas avec » US-4630/L5 (`task-tree.tsx`) :
+
+- #6552, #6554, #6555, #6571 — l'aide de l'arborescence (FBS-4.3.5) au libellé et à la disposition
+  d'US-4630/L1, le cadrage au focus prouvé par le parcours, un cast retiré de `task-tree.tsx`, un
+  jalon au seuil d'ancrage dans le test de l'image d'une chronologie — US-4630b #6628 ;
+- #6565 — le commentaire de la marge des courbes dit sa raison seule — US-4700/L2 #6343 ;
+- #6569 — les deux messages du refus de l'export restent ; le critère d'US-4640 est précisé : la
+  hauteur vient du nombre de couloirs, que le zoom ne change pas ;
+- #6570 — sans suite : le plafond par côté borne déjà la surface à 16 384², comme
+  `gantt-image.ts` ; la borne plus basse est celle de Safari sur iOS, où WF-CMP-0010 n'exige que la
+  lecture des indicateurs ;
+- #6556, #6559 — sans suite : une redondance de test et des césures de docstrings, sans effet.
+
+Le même jour (décision de l'auteur) : un second lot, US-4680b #6636, sonnet, sans dépendance,
+« Pas avec » US-4690/L2 et US-4700/L2 (la page des indicateurs et son aide) :
+
+- #6553 — l'aide d'un graphique renvoie à sa page de notion par un lien : la coquille de l'aide
+  offre une entrée qui ouvre le panneau sur une notion depuis un composant extérieur ;
+- #6560 — la modalité de l'aide d'un graphique tenue par un test DOM, et non plus par l'e2e seul.
+
+Constats de la livraison commune d'US-4630/L3, US-4690/L1 et US-4700/L1, tranchés le 2026-12-17
+au soir (décision de l'auteur) :
+
+- #6644 — un marquage fait le jour même de la terminaison d'un jalon n'ajoute pas de point : la
+  courbe ne recule jamais et s'arrête à la terminaison (option 3). Le service et le faux back
+  passent à `>=`, la description de `MilestoneTracking.points` le dit — US-4690/L2 #6340 ; le
+  texte de WF-IND-0090-A (« marquée ce jour-là ou après ») suit, par l'auteur ;
+- #6655 — le test du diagramme des jalons cite l'exigence et lit l'attendu dans l'exemple —
+  US-4690/L2 #6340 ;
+- #6654 — le test des indices servis par le cache affirme la présence de l'entrée — US-4700/L2
+  #6343.
+
+Constats des derniers lots (US-4630/L5, US-4690/L2, US-4700/L2), tranchés le 2026-12-18
+(décision de l'auteur) : un dernier lot, US-4700b #6725, sonnet, sans dépendance, avant la reprise
+de `main` :
+
+- #6715 — tout `formatter` d'ECharts qui porte un texte saisi reçoit une fonction, et non une
+  chaîne lue comme gabarit ;
+- #6717 — l'avis des repères des révisions marquées ne s'affiche que si un repère est tracé ;
+- #6701 — le test du diagramme des jalons affirme l'absence de point `overdue` sur le jalon ouvert
+  et lit tous ses attendus dans l'exemple ;
+- #6702 — le rendu de la mention du repère de date dépassée vérifié au bord droit et entre deux
+  repères voisins, un libellé court au besoin ;
+- #6714 — un exemple `me_task_tree_colors` au contrat, servi par le faux back au test de la page
+  de l'arborescence ;
+- #6716 — les guides disent la présence de `moveOverlap` vérifiée, non éprouvée.
+
+Sans lot : #6711 est un écart déclaré (voir « Décisions ») ; #6712, les couleurs gardées de
+tâches disparues dans la borne de deux cents, est reporté à un EPIC à désigner.
+
 ## Conception
 
 Écrite le 2026-12-12, contre `main` à adfe235f2 — EP-42 et EP-43 livrés, contrat 1.5.0, dernière
@@ -193,7 +253,8 @@ L'EPIC ne construit aucun module et ne pose aucune table. Ce qui lie ses US tien
   construction les met en série sur ses fichiers, et le plan de lots marquera « pas avec » ce qui
   reste ;
 - **la spécification** : quatre issues `specification`, et une révision qui ne peut pas entrer
-  dans `main` avant un lot d'outillage (« La spécification »).
+  dans `main` avant un lot d'outillage (« La spécification ») ; entrée dans `main` le 2026-12-13,
+  après lui.
 
 Le front ne calcule rien de plus qu'aujourd'hui (WF-ARC-0020) : les indices de chaque mois et le
 dépassement d'un jalon sont rendus par le service ; la disposition de l'arbre, la légende, les
@@ -260,6 +321,15 @@ les US qui les citent, celles d'EP-44 et celles des EPIC livrés (`make roadmap`
 échoue sans elles). C'est une exception à « Branches » du README, qui envoie la
 spécification dans `main` : elle s'écrit ici parce que la révision et le code qui la tolère ne
 peuvent pas se fusionner séparément.
+
+**Ce qui s'est fait** (décision de l'auteur du 2026-12-13) : le lot d'outillage US-4650/L1 #6327
+a été fusionné dans `main` (#6357, le 2026-12-12), `epic/EP-44` n'étant pas encore tirée ; la
+révision est donc entrée par `main`, en spécification 1.0.14 (#6393, le 2026-12-13), avec trois
+autres issues `specification` (#5981, #6291, #6020) et les citations préparées sur
+`roadmap/EP-44-citations-spec`. `epic/EP-44`, tirée de `main` ensuite, porte l'outillage et la
+révision : l'exception à « Branches » n'a pas servi. `tools/src/wftools/screens.py` admet, par
+`AHEAD_OF_THE_FRONT`, que la table du front range encore FBS-3.1.3 sous FBS-3.1 ; US-4650/L2
+#6328 déplace l'entrée et retire la déclaration.
 
 **Le dossier `docs/spec/exemples`.** L'auteur le supprimera lui-même, en entier (décision du
 2026-12-12) : les deux prototypes, leurs classeurs, `check_xlsx.py`, le README. EP-44 ne met rien
@@ -405,18 +475,25 @@ prouve le défilement de mille lignes par un parcours.
    (US-4650).
 2. Les indicateurs (US-4680), en série sur leurs fichiers : l'ordre des cartes et l'aide, puis la
    légende et le repère de l'avenant.
-3. La révision de la spécification, par l'auteur, vers `epic/EP-44`, après l'outillage, les
-   Vérif nouveaux cités dans la roadmap ; puis le menu (US-4650).
+3. La révision de la spécification, par l'auteur, après l'outillage, les Vérif nouveaux cités
+   dans la roadmap ; puis le menu (US-4650). Faite par `main` : 1.0.14 (#6393), après US-4650/L1
+   (#6357).
 
 **Vague 2, après EP-38 dans `main` :**
 
 4. La reprise de `main` dans `epic/EP-44`.
-5. Le contrat 1.7.0 (C1 à C5), ses exemples, le faux back, le client et les modèles.
+5. Le contrat 1.7.0 (C1 à C5), ses exemples, le faux back, le client et les modèles, livré avec
+   le service d'US-4690/L1 et d'US-4700/L1 sur la branche `lot/US-4630/L3`, en une seule pull
+   request : un commit et une revue par lot, une fusion (décision de l'auteur du 2026-12-17).
 6. Derrière le contrat, en parallèle par US, le service avant le front dans chacune : le suivi
    des jalons (US-4690) ; les indices puis le curseur (US-4700) ; la sélection, la couleur et la
    factorisation puis l'image (US-4630). US-4690 et US-4700 passent après US-4680 sur les
    fichiers de la page.
 7. Le journal des imports (US-4670), qui n'attend que la reprise de `main`.
+
+Hors des deux vagues : US-4630b #6628 et US-4680b #6636, le ménage des revues de la vague 1, sans
+dépendance ; US-4630b pas en même temps qu'US-4630/L5, US-4680b pas en même temps qu'US-4690/L2
+ni qu'US-4700/L2 (décision de l'auteur du 2026-12-17).
 
 ### Décisions
 
@@ -424,7 +501,7 @@ prouve le défilement de mille lignes par un parcours.
 |---|---|
 | EP-44 ne dépend d'EP-38 que par sa vague 2 (auteur, 2026-12-12) | attendre EP-38 en entier : six US de front n'y touchent pas |
 | La phrase du contrat sur les en-têtes Excel attend le lot de contrat | la porter dans le lot du service : `revisions.yaml` est réécrit par US-4460, et la vague 1 toucherait `docs/api` |
-| La révision de la spécification entre par `epic/EP-44`, après le lot d'outillage | dans `main` d'abord : `projection.py` et le test de WF-ADM-0100 la refusent ; une pull request d'outillage vers `main` avant elle : du code hors d'un lot, et hors de la file de l'EPIC |
+| La révision de la spécification entre après le lot d'outillage — par `main` finalement, en 1.0.14 (#6393), l'outillage y étant fusionné (#6357) avant que la branche de l'EPIC soit tirée (auteur, 2026-12-13) | dans `main` avant l'outillage : `projection.py` et le test de WF-ADM-0100 la refusent ; par `epic/EP-44`, comme écrit au cadrage : la branche n'existait pas encore |
 | Les outils lisent l'arbre des fonctions par les flèches de la figure | garder le préfixe du code : il contredit le §3.4.1, « une fonction déplacée garde le sien » |
 | FBS-3.5 reste sous `cost_settings`, par une exception écrite dans WF-ADM-0100 (auteur, 2026-12-12) | une permission nouvelle : le catalogue, `PermissionCode`, les rôles prédéfinis, et des habilitations qui changent ; laisser l'arbre et ne changer que le menu : le menu ne suivrait plus l'arbre |
 | Le plan de charge et la projection sont des liens sous FBS-4.5, non des feuilles | les déplacer ou les dédoubler dans l'arbre : une fonction n'a qu'un parent, et un code |
@@ -441,13 +518,19 @@ prouve le défilement de mille lignes par un parcours.
 | L'en-tête et les totaux d'une table à hauteur libre se collent par un décalage mesuré | deux tables synchronisées, l'en-tête à part : les largeurs de colonnes tenues deux fois, et une table de plus pour un lecteur d'écran ; retirer le défilement horizontal : trente-six mois ne tiennent pas dans la page |
 | Seules des colonnes calculées changent de nom dans les fichiers Excel (auteur, 2026-12-12) | renommer les colonnes saisies : une version nouvelle du format (annexe B) |
 | Les classeurs des prototypes sont copiés sous `backend/tests/`, et les contrôles de `check_xlsx.py` repris dans le support de test | laisser les tests lire `docs/spec/exemples` : la suppression que l'auteur a décidée casserait la chaîne ; supprimer ces tests : ils tiennent les bornes des classeurs et la lecture d'un fichier construit hors de Waterfall |
+| Le contrat 1.7.0 se livre avec US-4690/L1 et US-4700/L1, une branche et une pull request, un commit et une revue par lot (auteur, 2026-12-17, #6322) | le service minimal dans le lot du contrat : deux US fondues dans un lot de contrat ; un service provisoire : le service et une douzaine de tests faits deux fois, et aucun genre honnête pour le point du jour |
+| Au clavier, la valeur acquise du mois se lit dans la table « Valeurs par mois », pas au curseur : écart déclaré au critère « au survol ou au clavier » d'US-4700 (auteur, 2026-12-18, #6711) | un curseur au clavier dans `Chart`, pour tous les graphiques : un sujet à part, pour un EPIC à venir ; les plans de charge et la projection de dépenses n'en ont pas non plus |
+| L'arbre de tâches est admis par la garde du registre des touches (`shortcuts-guard.test.ts`) comme un cadre qui dit ses touches lui-même (auteur, 2026-12-18, US-4630/L5) | l'inscrire au registre commun : ses touches de sélection n'ont de sens que dans l'arbre |
+| Un marquage fait le jour de la terminaison d'un jalon n'ajoute pas de point (auteur, 2026-12-17, #6644) | le garder, l'abscisse reculant de 15 h à minuit, ou triée et passant la terminaison ; caler la terminaison sur le point précédent : contraire à « en abscisse comme en ordonnée » |
+| Le refus de l'export d'une chronologie dit de réduire le zoom quand c'est la largeur qui dépasse, pas la hauteur (auteur, 2026-12-17, #6569) | un seul message qui dit toujours de réduire le zoom : le zoom ne change pas la hauteur |
+| Le plafond de l'image d'une chronologie reste par côté (auteur, 2026-12-17, #6570) | un plafond de surface : 16 384 par côté borne déjà la surface à 16 384², et la borne de Safari sur iOS ne vise pas un export que WF-CMP-0010 n'exige pas sur mobile |
 | L'aide d'un graphique est un texte du catalogue, dans un popover | une page de l'aide par graphique : cinq pages par langue pour quelques phrases, et l'aide de l'écran les dit déjà en long |
 
 ---
 
 ## US-4630 — L'arborescence de tâches se lit comme un arbre, ses tâches se sélectionnent et se colorent, et son image les suit
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PLA-0110-A`, `WF-PLA-0120-A`
 - **opérations** : `listNodes`, `getMe`, `updateMyPreferences`, `requestExport`, `getBackgroundTask`, `getBackgroundTaskResult`
 - **issue** : #6319
@@ -493,7 +576,7 @@ pliage de l'arbre : c'est le niveau de profondeur qui règle ce qui s'affiche.
 
 ## US-4640 — L'image d'une chronologie est exportée à l'échelle de l'écran
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PLA-0140-A`
 - **opérations** : `listTimelines`
 - **issue** : #6325
@@ -511,7 +594,7 @@ jalons se chevauchent (constat 4).
 - écart : `WF-PLA-0140-A` — « Une tâche d'une couleur sombre et une d'une couleur claire gardent toutes deux un libellé lisible. » : EP-42 le constate (US-4300), non touché.
 - propre à l'US : deux jalons dont les noms ne se chevauchent pas à l'écran ne se chevauchent pas dans l'image.
 - propre à l'US : l'image garde son titre et sa provenance — le projet, la révision, la date de calcul (WF-IHM-0130) —, sur la largeur qu'elle prend.
-- propre à l'US : une image qui dépasserait le plafond de taille n'est pas produite et n'est jamais réduite en silence : l'export échoue en le disant, et dit de réduire le zoom ; le plafond est une constante nommée, éprouvée de part et d'autre.
+- propre à l'US : une image qui dépasserait le plafond de taille n'est pas produite et n'est jamais réduite en silence : l'export échoue en le disant, et dit de réduire le zoom quand c'est la largeur qui dépasse — la hauteur vient du nombre de couloirs, que le zoom ne change pas (décision de l'auteur du 2026-12-17, #6569) ; le plafond est une constante nommée, éprouvée de part et d'autre.
 - propre à l'US : les graphiques à barres et à courbes — plan de charge, projection de dépenses, indicateurs, risques — gardent leur image de 1280 × 720.
 
 **Notes de réalisation.** `exportPng`, commun aux graphiques, dessine toujours 1280 × 720
@@ -525,7 +608,7 @@ seule la chronologie donne.
 
 ## US-4650 — Le menu offre le plan de charge et la projection de dépenses sous le reste à engager, et une entrée « Paramètres de coûts réels »
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — l'arbre des fonctions (§3.4.1), que l'issue `specification` de l'US amende
 - **opérations** : `getProject`, `getProjectWorkload`, `getProjectSpending`
 - **issue** : #6326
@@ -557,7 +640,7 @@ charge hors du chiffrage.
 
 ## US-4660 — Le fichier Excel du devis nomme ses montants comme l'écran, et « Exporter » exporte d'un clic quand il n'y a qu'un format
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-INTF-0180-A`
 - **opérations** : `requestExport`, `getBackgroundTask`, `getBackgroundTaskResult`, `previewPaste`, `applyPaste`
 - **issue** : #6329
@@ -594,7 +677,7 @@ unitaire ») : les renommer toucherait la version du format (annexe B). Des en-t
 
 ## US-4670 — Le journal des imports de coûts réels se lit en pleine largeur, au-dessus de la grille
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-CRE-0050-A`
 - **opérations** : `listActualCosts`, `listCostImports`
 - **issue** : #6337
@@ -623,7 +706,7 @@ la page des échanges.
 
 ## US-4680 — Les indicateurs du projet se lisent dans l'ordre, chaque courbe avec sa légende, le repère d'un avenant sur le budget, et une aide par graphique
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IND-0100-A`, `WF-IHM-0070-A`, `WF-IHM-0140-A`
 - **opérations** : `getProjectIndicators`, `getCostCurve`, `getEarnedValueCurves`, `getIndexHistory`, `getMilestoneTracking`
 - **issue** : #6332
@@ -668,7 +751,7 @@ contrat ne porte pas. Le suivi des jalons (US-4690) et l'évolution des indices 
 
 ## US-4690 — Le suivi des jalons ne porte que les points des révisions marquées, et signale le jalon dépassé
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IND-0090-A`
 - **opérations** : `getMilestoneTracking`
 - **issue** : #6338
@@ -705,7 +788,7 @@ contrat, le service, le front.
 
 ## US-4700 — Les indices de coût et de délai évoluent au pas du mois, et la courbe de valeur acquise se lit au curseur
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IND-0130-A`, `WF-IND-0110-A`
 - **opérations** : `getIndexHistory`, `getEarnedValueCurves`
 - **issue** : #6341
@@ -746,7 +829,7 @@ service, le front.
 
 ## US-4710 — La section des avenants et des devis propres porte un titre qui les nomme
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — un libellé de la page des révisions (US-4230)
 - **opérations** : `listCostStructures`
 - **issue** : #6335
@@ -763,7 +846,7 @@ propres des risques les nomme, **afin de** savoir ce que j'y trouve sans l'ouvri
 
 ## US-4720 — Une table arborescente de lecture prend la hauteur de ses lignes
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0060-A`
 - **opérations** : `getProjectSpending`, `getProjectWorkload`
 - **issue** : #6336

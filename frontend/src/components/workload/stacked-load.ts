@@ -114,13 +114,16 @@ function pointOf(value: unknown): readonly unknown[] {
  * interface. It lists the roles loaded that month only — each named, the dot of its colour beside
  * it: the tooltip tells the roles apart without the patterns.
  * The total of the month comes under them when the chart draws it. The month under the pointer
- * is shaded in the tone of the grid.
+ * is shaded in the tone of the grid. A chart that has more to say of the month — the indices of the
+ * earned value — gives `more`, which is handed the instant each series is read at and returns the
+ * lines, written as HTML, that follow the others.
  */
 export function monthTooltip(
   palette: ChartPalette,
   locale: Locale,
   unit: (value: string) => string,
   amount: (value: string) => string = (value) => formatDecimal(value, locale),
+  more: (read: ReadonlyMap<string, string>) => readonly string[] = () => [],
 ): TooltipComponentOption {
   return {
     trigger: "axis",
@@ -138,7 +141,17 @@ export function monthTooltip(
         const shown = typeof value === "string" ? amount(value) : "";
         return `${marker}${escapeHtml(row.seriesName ?? "")} <b>${escapeHtml(unit(shown))}</b>`;
       });
-      return [`<b>${escapeHtml(month)}</b>`, ...lines].join("<br/>");
+      // The instant each series is read at, by its name: a series may stand on another point than
+      // the first when its points are not those of the others.
+      const read = new Map(
+        rows.flatMap((row) => {
+          const [at] = pointOf(row.value);
+          return typeof at === "string" && row.seriesName !== undefined
+            ? [[row.seriesName, at] as const]
+            : [];
+        }),
+      );
+      return [`<b>${escapeHtml(month)}</b>`, ...lines, ...more(read)].join("<br/>");
     },
   };
 }

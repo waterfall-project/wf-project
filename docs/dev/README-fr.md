@@ -976,7 +976,9 @@ navigateur peint dans le mode affiché ; un changement de mode, du poste ou forc
 (`data-theme`), redessine la courbe. Elle se dessine d'un coup, sans animation, et une légende y est
 inerte : un clic, à la souris seule, ne cache aucune série. `curve` nomme chaque courbe à son
 dernier point tracé, quel que soit leur nombre — pas de légende, qu'une entrée par sous-projet
-ferait déborder sur le tracé —, les noms qui se chevaucheraient écartés, et la distingue aussi par
+ferait déborder sur le tracé —, ses noms de fin décalés quand ils se chevauchent (l'option
+`moveOverlap` d'ECharts, sa présence vérifiée par `chart.dom.test.tsx` : aucun parcours de bout en bout
+ne la rejoue), et la distingue aussi par
 sa couleur et son trait, et par son symbole quand le compte demande les motifs ; un plan de charge est un histogramme empilé (`stackedRoles`
 de `workload/stacked-load.ts` : une barre par mois, divisée par rôle), dont
 l'infobulle d'un mois liste les rôles et leurs heures (`monthTooltip`, libellés échappés) ; celui du
@@ -1081,10 +1083,11 @@ L'écran des indicateurs d'un projet lit ses indicateurs et ses courbes dans la 
 (`revision_id`) — ceux d'une révision marquée tels que son marquage les a conservés —, ou à la date
 que l'adresse demande (`as_of`), jamais les deux, que l'API refuse ensemble ; une offre marquée
 avant l'état En cours, qui n'en a conservé aucun, est refusée comme un projet qui n'est pas en
-cours, et l'écran le dit. Un avis en tête nomme, des indicateurs et de l'évolution des indices,
-celui qui est calculé sur une autre révision que celle du bandeau, et laquelle — l'évolution,
-toujours au jour sur la révision en cours (`ComputedElsewhere`) ; une courbe nomme la sienne dans
-l'image qu'elle exporte. Le sous-projet de l'adresse, celui que le bandeau montre (WF-IHM-0020),
+cours, et l'écran le dit. Un avis en tête nomme la révision sur laquelle les repères des révisions
+marquées sont lus, quand ce n'est pas celle du bandeau — ces repères, toujours au jour sur la
+révision en cours (`ComputedElsewhere`) ; la courbe des indices, lue avec les courbes de valeur
+acquise, suit la révision et la date des indicateurs, et nomme sa date de calcul sous son titre ;
+une courbe nomme la sienne dans l'image qu'elle exporte. Le sous-projet de l'adresse, celui que le bandeau montre (WF-IHM-0020),
 restreint ce que l'API lit pour lui (`scope`, WF-IND-0020) — les indicateurs, l'évolution des
 indices, les coûts cumulés et les courbes de valeur acquise (EP-02/L42e) —, sauf le diagramme
 temps/temps, calculé pour le seul projet : il suit des jalons, qu'un sous-projet n'a pas
@@ -1097,14 +1100,28 @@ zéro, et une série sans point parmi d'autres qui en ont le dit sous le graphiq
 référence d'une maille qu'aucune référence ne budgète — ; une courbe vide non décalée n'offre pas de
 la décaler, et, décalée, garde la commande qui retire le décalage.
 
+L'évolution de chaque indice (US-4700) est lue dans les courbes de valeur acquise, une seule fois
+par la page (`CurveSeries.indices` : un point par fin de mois et un dernier à la date de calcul,
+pour la révision, la date et le sous-projet de la lecture), et le front n'en divise rien
+(WF-ARC-0020) : un mois dont l'indice n'est pas calculable est une interruption de la courbe et
+une ligne « non calculable » de la table, jamais un zéro. Les révisions marquées, que
+`getIndexHistory` rend, y sont des repères nommés par leur version et datés, bornés à l'axe tracé,
+et une seconde table les nomme avec les indices que leur marquage a conservés. La courbe de valeur
+acquise se lit au curseur par l'infobulle d'axe des plans de charge (`monthTooltip`, dont le
+paramètre `more` ajoute les deux indices du mois aux trois montants), et la table par mois qui suit
+la table des points porte les mêmes cinq valeurs ; l'infobulle ne se lit qu'au pointeur, le
+clavier lit la table (écart à trancher, #6711). Une série sans point à la date du mois — la valeur
+planifiée à la date de calcul — y dit « non fournie à cette date », jamais une cellule vide.
+
 Contre le service (US-1730, WF-ARC-0070-A), `e2e/indicators.spec.ts`, étiqueté `@shared`, tient
 l'écran à ce que l'API répond pour PRJ-001 : le parcours lit par l'API, sous le jeton du compte de la
 course (`e2e/indicator-answers.ts`), les opérations que l'écran lit — pour la révision en cours, la
 révision 101 marquée, un sous-projet, « hors sous-projet », une date `as_of`, les délais de paiement —
 et compare chaque chiffre des cartes (montants, parts, indices, zones, projections), les points des
-tableaux de l'évolution des indices, des coûts cumulés et de la valeur acquise à la réponse, dans
+tableaux de l'évolution des indices (mois par mois, avec les courbes de valeur acquise), des coûts cumulés et de la valeur acquise à la réponse, dans
 chacune de ces lectures — la révision en cours (projet entier, sous-projet, hors sous-projet), la
-révision 101, la date `as_of` (l'évolution des indices est celle du projet, quelle que soit la date),
+révision 101, la date `as_of` (la courbe des indices est celle de la date ; seuls les repères des révisions
+marquées vont toujours au jour courant),
 les délais de paiement, dont les décaissements par mois doivent exister — et ceux du temps/temps, du
 projet entier quel que soit le périmètre ; chaque comparaison exige d'abord que la réponse porte au
 moins un point, pour qu'un tableau vide face à une réponse vide ne passe jamais. Les chiffres sont
@@ -1277,7 +1294,17 @@ pas la fenêtre là où il l'a dessous (`fillWide`, `lg:min-h-0`), de même que 
 référentiel des ressources et des coûts, qui empilent leurs grilles, ne la remplissent pas : la
 grille déborderait sur lui (#1033). `frontend/e2e/grid-frame.spec.ts` le mesure sur les huit écrans
 qui remplissent la fenêtre, dans une fenêtre basse, aux deux largeurs du harnais : le cadre ne
-chevauche rien. La largeur d'une table est du CSS, sans mesure en script (`table-width.ts`, US-2080,
+chevauche rien.
+
+Une table de lecture, sur un écran que le document fait défiler — la
+projection de dépenses, le détail du plan de charge —, prend au contraire la hauteur des lignes que
+son pliage laisse (`height="free"` de `DenseGrid`, `GridHeight`, US-4720) : son cadre ne défile que
+de côté, la page fait défiler ses lignes (`useRowWindow`, `page`), et l'en-tête et les totaux, qu'un
+cadre qui défile de côté ne laisse pas se coller à la fenêtre, y sont tenus par un décalage mesuré au
+défilement de la page (`usePageFrame`) ; les grilles de saisie gardent leur cadre
+(`free-height-guard.test.ts`, `free-height.spec.ts`).
+
+La largeur d'une table est du CSS, sans mesure en script (`table-width.ts`, US-2080,
 #3075) : le cadre a la largeur de sa carte, la table la plus grande de la carte et de la somme de ses
 colonnes, et la colonne du libellé (`label`) — à défaut, la dernière avant une colonne figée à la
 fin — prend ce que les autres laissent, la largeur choisie pour elle devenant son minimum : sa
@@ -1753,8 +1780,8 @@ que le fichier lui donne, ses valeurs telles qu'importées (`passthrough.<colonn
 triée par le serveur — les colonnes conservées sont celles de toutes les lignes retenues, dans
 l'ordre où le serveur les nomme (`meta.passthrough_columns`, #414) : les mêmes d'une page à l'autre
 — ; et le journal des imports, paginé à part (`imports_offset`, `imports_limit`), avec son « Lignes
-par page » et sa clé de grille (`cost_imports`, `KeptListSize` de `grid/kept-list-size.tsx`, qui
-enregistre la taille comme une grille dense : le journal n'est pas une grille). Les imports d'un
+par page » et sa clé de grille (`cost_imports` : le journal est une grille dense, `DenseGrid`, qui
+enregistre sa taille comme toute grille, depuis US-4620). Les imports d'un
 projet (`imports`) font de même. Quand le projet liste l'exclusion de ses lignes
 (`exclude_cost_lines`), le numéro de pièce d'une ligne est un lien hors de la tabulation, que la
 grille suit à Entrée, vers la même adresse nommant la ligne (`line`) : sa place dans le périmètre
@@ -2966,7 +2993,7 @@ portent de même. L'infobulle dit :
   fois, avec son groupe, son nom au catalogue (`shortcuts.names`) et les écrans où elle vaut, celles
   qu'aucun bouton ne porte comprises — se déplacer dans une grille, entrer en saisie, sélectionner des
   lignes ; `shortcuts-guard.test.ts` refuse une touche écrite ailleurs, un contrôle qui pose
-  `aria-keyshortcuts` sans son infobulle — hors les cellules d'une grille et le cadre d'une frise — et une entrée du registre
+  `aria-keyshortcuts` sans son infobulle — hors les cellules d'une grille, le cadre d'une frise et l'arborescence de tâches — et une entrée du registre
   que rien ne lit ;
 - **la condition qui manque**, pour une commande indisponible (WF-IHM-0090) : `unavailable`, qui
   marque le contrôle `aria-disabled` — jamais `disabled`, qui l'ôterait du survol et du clavier. La
@@ -3053,7 +3080,9 @@ langue. Aucune page ne se lit dans une autre langue à la place de la sienne : u
 manquante est un échec, comme une page française manquante. Le panneau tient le focus, se ferme par
 Échap et rend le focus à ce qui l'avait — le bouton, ou la cellule où F1 a été pressée ; une page
 suivie par un lien donne le focus à son titre. Une réponse arrivée après une autre demande est
-ignorée.
+ignorée. Un composant d'un écran ouvre le panneau sur une notion par `openHelpNotion` (`shell/help-panel.tsx`),
+l'aide d'un graphique des indicateurs par exemple ; la fonction rend `false` quand l'écran n'a pas
+d'aide, et l'appelant garde alors son focus.
 
 La page d'un écran suit la structure de #1075, ses titres de second niveau dans cet ordre, dits dans
 sa langue (`SCREEN_HEADINGS`) : « Ce que montre l'écran », « Ses commandes », « Ses colonnes et ses

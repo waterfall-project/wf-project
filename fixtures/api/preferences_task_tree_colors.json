@@ -1,0 +1,19 @@
+{
+  "summary": "Les préférences enregistrées après la coloration de l'arborescence de tâches du projet « Modernisation du poste de commande » : le nœud du projet en bleu nuit, par la clé réservée project, les « Études » et leur « Réception des études » en vert, le « Poste de commande » en orange. Chaque tâche colorée l'est par sa lignée, que la copie de la révision garde : les couleurs se retrouvent dans la révision suivante, et l'image de l'arborescence que l'utilisateur exporte les porte ; les autres tâches gardent la couleur par défaut (WF-PLA-0110, WF-PLA-0120, WF-ADM-0040 ; US-4630, #6348).",
+  "value": {
+    "language": "default",
+    "theme": "default",
+    "highlight_tasks_added_after_reference": false,
+    "grids": {},
+    "task_trees": {
+      "01926f3a-7c00-7000-8000-000000000001": {
+        "colors": {
+          "project": "#1f3a5f",
+          "01926f3a-7c00-7000-8000-000000000621": "#2e7d32",
+          "01926f3a-7c00-7000-8000-000000000625": "#2e7d32",
+          "01926f3a-7c00-7000-8000-000000000651": "#ef6c00"
+        }
+      }
+    }
+  }
+}

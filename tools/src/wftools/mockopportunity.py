@@ -205,6 +205,12 @@ def risk_occurrence_report_abandoned_task() -> JsonObject:
     }
 
 
+def _ratio(value: JsonValue) -> str:
+    """Write the value of an index (`IndexValue`) as French does: 1,0366, or not computable."""
+    found = cast("JsonObject", cast("JsonObject", value)["value"])["value"]
+    return "non calculable" if found is None else cast("str", found).replace(".", ",")
+
+
 def earned_value_curves_occurrence() -> JsonObject:
     """Return the earned value curves of the witness once the opportunity occurred today.
 
@@ -235,7 +241,9 @@ def earned_value_curves_occurrence() -> JsonObject:
         "risk_label": OPPORTUNITY.label,
     }
     series = [raised(each) for each in cast("list[JsonObject]", curves["series"])]
-    return {**curves, "series": cast("list[JsonValue]", series), "steps": [step]}
+    occurred: JsonObject = {**curves, "series": cast("list[JsonValue]", series), "steps": [step]}
+    # The indices of the day follow the earned value the occurrence raises (#6350).
+    return {**occurred, "indices": mockcurves.curve_indices(occurred, found.reference)}
 
 
 def risk_coverage_opportunity() -> JsonObject:
@@ -289,6 +297,7 @@ def examples() -> dict[str, JsonObject]:
         for each in cast("list[JsonObject]", curves["series"])
         if each["name"] == "earned_value"
     ]
+    today_indices = cast("list[JsonObject]", curves["indices"])[-1]
     covered = risk_coverage_opportunity()
     witness = mockhistory.readings()["risk_coverage"]
     return {
@@ -343,7 +352,9 @@ def examples() -> dict[str, JsonObject]:
             f"{_amount(Decimal(cast('str', earned[-1]['amount'])))} ; la marche de la survenance, "
             f"datée du jour, signée et attribuée au risque (steps, cause risk_occurrence), le dit, "
             f"la série la portant déjà à son point ; la valeur planifiée et le coût réel sont ceux "
-            f"du témoin (WF-IND-0110, WF-IND-0140).",
+            f"du témoin, et les indices du jour suivent la valeur acquise : indice de coût "
+            f"{_ratio(today_indices['cost_index'])}, indice de délai "
+            f"{_ratio(today_indices['schedule_index'])} (WF-IND-0110, WF-IND-0130, WF-IND-0140).",
             curves,
         ),
         "risk_coverage_opportunity.json": mocktext.example(

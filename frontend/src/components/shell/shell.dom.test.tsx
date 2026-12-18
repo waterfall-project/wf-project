@@ -480,7 +480,7 @@ describe("the shell", () => {
   });
 
   it("shows, in the rail, the function alone, marked current when the page is one of its leaves, and hides the list of its leaves", () => {
-    visit(`/projects/${PROJECT}/revisions/${REVISION}/workload`);
+    visit(`/projects/${PROJECT}/revisions/${REVISION}/workload`, "basis=reference_budget");
     shell({ sidebarOpen: false });
     const nav = screen.getByRole("navigation", { name: "Fonctions" });
     const estimate = within(nav).getByRole("link", { name: "Chiffrage et devis" });
@@ -489,7 +489,9 @@ describe("the shell", () => {
       "data-state",
       "collapsed",
     );
-    const leaves = within(nav).getByRole("link", { name: "Plan de charge" }).closest("ul");
+    // Offered under the estimate and under the remaining to commit (US-4650): the first is the
+    // estimate's.
+    const leaves = within(nav).getAllByRole("link", { name: "Plan de charge" })[0]?.closest("ul");
     expect(leaves).toHaveAttribute("data-rail-hidden");
     expect(leaves?.parentElement).toBe(estimate.closest("li"));
   });
