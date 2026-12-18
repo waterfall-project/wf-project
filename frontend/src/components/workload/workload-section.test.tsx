@@ -8,10 +8,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "@/api/generated/schema";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { example } from "@/test/fixtures";
+import { text } from "@/test/markup";
 
 import type { WorkloadPlan } from "./workload-chart";
 import { type WorkloadRead, WorkloadSection, type WorkloadSectionProps } from "./workload-section";
-import { text } from "@/test/markup";
 
 // The address the lists read, outside the router of the browser.
 vi.mock("next/navigation", async (original) => ({

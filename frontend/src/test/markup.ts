@@ -7,7 +7,7 @@
  */
 import { expect } from "vitest";
 
-import { textOfMarkup } from "./page-stream";
+import { textOfMarkup, unescaped } from "./page-stream";
 
 /** What a page says, its tags left out: the texts a reader reads, one space apart. */
 export function text(markup: string): string {
@@ -16,7 +16,8 @@ export function text(markup: string): string {
 
 /**
  * The accessible names of the elements of a role, in the order the page writes them: a zone is read
- * by its role and its name, whatever the order of the attributes of its tag.
+ * by its role and its name, whatever the order of the attributes of its tag. The name is read
+ * unescaped; an element of the role without an `aria-label` has no name and is not listed.
  */
 export function namesOfRole(markup: string, role: string): string[] {
   const names: string[] = [];
@@ -24,8 +25,9 @@ export function namesOfRole(markup: string, role: string): string[] {
     const attributes = new Map(
       [...tag[0].matchAll(/\s([\w:-]+)="([^"]*)"/g)].map((found) => [found[1], found[2]]),
     );
-    if (attributes.get("role") === role) {
-      names.push(attributes.get("aria-label") ?? "");
+    const name = attributes.get("aria-label");
+    if (attributes.get("role") === role && name !== undefined) {
+      names.push(unescaped(name));
     }
   }
   return names;

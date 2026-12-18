@@ -14,4 +14,10 @@ describe("the reading of a rendering by the helpers of the harness", () => {
       '<svg role="img" aria-label="Nominal"></svg><svg aria-label="Alert" class="x" role="img"></svg><svg role="presentation" aria-label="Other"></svg>';
     expect(namesOfRole(markup, "img")).toEqual(["Nominal", "Alert"]);
   });
+
+  it("reads a name unescaped and lists only the elements that have one", () => {
+    const markup =
+      '<svg role="img" aria-label="l&#x27;an"></svg><svg role="img"></svg><svg role="img" aria-label="A &amp; B &quot;c&quot;"></svg>';
+    expect(namesOfRole(markup, "img")).toEqual(["l'an", 'A & B "c"']);
+  });
 });

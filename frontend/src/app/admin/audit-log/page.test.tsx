@@ -14,10 +14,10 @@ import {
   fakeClient,
   type Problem,
 } from "@/test/fixtures";
+import { text } from "@/test/markup";
 import { queryOfCall } from "@/test/queries";
 
 import AuditLogPage, { generateMetadata } from "./page";
-import { text } from "@/test/markup";
 
 type ManagerFixture =
   "audit_events_manager_added" | "audit_events_manager_changed" | "audit_events_manager_removed";
