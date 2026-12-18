@@ -11,13 +11,15 @@ fonts of the worker's image; the header, in the language of the account, comes f
 catalogue below (WF-ARC-0110).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from importlib.resources import files
 from io import BytesIO
 from typing import TYPE_CHECKING, Final
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageColor, ImageDraw, ImageFont
+
+from waterfall.core.planning.label_ink import label_ink
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -69,10 +71,15 @@ class _Frame:
 
 @dataclass(frozen=True)
 class TreeNode:
-    """A summary task to draw: its label and its summary children, in order."""
+    """A summary task to draw: its label, its summary children in order, and its colour if any.
+
+    The colour is the ``#rrggbb`` the user who exports gave it (US-4630); without one, the box has
+    the fill of every box of the image.
+    """
 
     label: str
     children: tuple[TreeNode, ...] = ()
+    color: str | None = None
 
 
 @dataclass(frozen=True)
@@ -85,6 +92,7 @@ class Box:
     y: int
     width: int
     height: int
+    color: str | None = None
 
 
 @dataclass(frozen=True)
@@ -157,22 +165,22 @@ def _cut(node: TreeNode, depth: int) -> tuple[TreeNode, ...]:
 
     Walked with a stack, not by recursion: the depth of a tree is not bounded (#6317).
     """
-    # A frame: the label of a node, its children still to cut, the children cut so far.
-    stack: list[tuple[str, Iterator[TreeNode], list[TreeNode]]] = [
-        ("", iter(node.children if depth >= 1 else ()), [])
+    # A frame: a node, its children still to cut, the children cut so far.
+    stack: list[tuple[TreeNode, Iterator[TreeNode], list[TreeNode]]] = [
+        (node, iter(node.children if depth >= 1 else ()), [])
     ]
     while True:
-        label, pending, cut = stack[-1]
+        each, pending, cut = stack[-1]
         child = next(pending, None)
         if child is not None:
             # The children of ``child`` sit at level ``len(stack) + 1``.
             kept = child.children if len(stack) + 1 <= depth else ()
-            stack.append((child.label, iter(kept), []))
+            stack.append((child, iter(kept), []))
             continue
         stack.pop()
         if not stack:
             return tuple(cut)
-        stack[-1][2].append(TreeNode(label, tuple(cut)))
+        stack[-1][2].append(replace(each, children=tuple(cut)))
 
 
 def layout_task_tree(
@@ -205,7 +213,7 @@ def layout_task_tree(
 
     root_w, root_h = box_size(project.label)
     columns = _cut(project, depth)
-    boxes: list[Box] = [Box(project.label, 0, 0, top, root_w, root_h)]
+    boxes: list[Box] = [Box(project.label, 0, 0, top, root_w, root_h, project.color)]
     edges: list[tuple[int, int]] = []
 
     def place(root: TreeNode, x: int, y: int) -> int:
@@ -217,7 +225,7 @@ def layout_task_tree(
 
         def open_box(node: TreeNode, level: int, x: int, y: int, parent: int) -> None:
             w, h = box_size(node.label)
-            boxes.append(Box(node.label, level, x, y, w, h))
+            boxes.append(Box(node.label, level, x, y, w, h, node.color))
             index = len(boxes) - 1
             edges.append((parent, index))
             stack.append(_Frame(iter(node.children), level + 1, x + INDENT, index, y + h + ROW_GAP))
@@ -243,7 +251,7 @@ def layout_task_tree(
         x = max(b.x + b.width for b in boxes[first:]) + GAP
     content_right = x - GAP if columns else MARGIN + root_w
     width = max(content_right + MARGIN, header_width + 2 * MARGIN, root_w + 2 * MARGIN)
-    boxes[0] = Box(project.label, 0, (width - root_w) // 2, top, root_w, root_h)
+    boxes[0] = Box(project.label, 0, (width - root_w) // 2, top, root_w, root_h, project.color)
     height = bottom - ROW_GAP + MARGIN
     return TreeLayout(header, header_ys, tuple(boxes), tuple(edges), width, height)
 
@@ -286,12 +294,16 @@ def draw_task_tree(layout: TreeLayout) -> bytes:
             mid = c.y + c.height // 2
             draw.line([(stem, p.y + p.height), (stem, mid), (c.x, mid)], _LINE)
     for box in layout.boxes:
+        if box.color is None:
+            fill, ink = _ROOT_FILL if box.level == 0 else _FILL, _INK
+        else:
+            # The box of a coloured node is filled with its colour, its label in the ink that
+            # reads on it, by the rule of the screens (US-4630).
+            fill, ink = ImageColor.getrgb(box.color), ImageColor.getrgb(label_ink(box.color))
         draw.rectangle(
-            (box.x, box.y, box.x + box.width, box.y + box.height),
-            fill=_ROOT_FILL if box.level == 0 else _FILL,
-            outline=_LINE,
+            (box.x, box.y, box.x + box.width, box.y + box.height), fill=fill, outline=_LINE
         )
-        draw.text((box.x + PADDING, box.y + PADDING), box.label, fill=_INK, font=body_font)
+        draw.text((box.x + PADDING, box.y + PADDING), box.label, fill=ink, font=body_font)
     buffer = BytesIO()
     image.save(buffer, format="PNG")
     return buffer.getvalue()

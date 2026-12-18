@@ -106,7 +106,7 @@ function containing(fields: Record<string, unknown>): unknown {
 }
 
 describe("the number of rows per page of the journal of the imports of actual costs", () => {
-  it("is offered beside its pages, named after the journal, and written in the address under its own name, back to its first page [WF-IHM-0060-A]", async () => {
+  it("is offered beside its pages, named after the journal, and written in the address under its own name, back to its first page [WF-IHM-0060-A] [US-4670]", async () => {
     page.search = "offset=50&imports_offset=50";
     const { container } = render(costJournal(50));
     const choice = screen.getByRole("combobox", {
@@ -120,7 +120,7 @@ describe("the number of rows per page of the journal of the imports of actual co
     });
   });
 
-  it("is recorded under the key of the journal once the address shows it, the rest of what the account kept sent back as it came [WF-IHM-0060-A]", async () => {
+  it("is recorded under the key of the journal once the address shows it, the rest of what the account kept sent back as it came [WF-IHM-0060-A] [US-4670]", async () => {
     page.search = "imports_limit=25";
     const kept: GridPreferences = { hidden_columns: ["actor"], page_size: 50 };
     render(costJournal(25, kept));
@@ -154,7 +154,7 @@ describe("the number of rows per page of the imports of a project", () => {
     expect(router.push).toHaveBeenLastCalledWith("/screen?limit=100", { scroll: false });
   });
 
-  it("is kept apart from the other journal's, in the address and in the settings of the grids, when both are shown [WF-IHM-0060-A]", async () => {
+  it("is kept apart from the other journal's, in the address and in the settings of the grids, when both are shown [WF-IHM-0060-A] [US-4670]", async () => {
     page.search = "imports_limit=25&limit=100";
     render(
       <>

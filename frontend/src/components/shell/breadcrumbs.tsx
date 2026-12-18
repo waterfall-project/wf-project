@@ -49,9 +49,10 @@ export function Breadcrumbs({
 }) {
   const t = useTranslations();
   const pathname = usePathname();
-  const context = readContext(pathname, useSearchParams());
+  const search = useSearchParams();
+  const context = readContext(pathname, search);
   const project = useShownProject(context?.projectId);
-  const crumbs = crumbsOf(pathname, context, permissions);
+  const crumbs = crumbsOf(pathname, context, permissions, search.get("basis"));
   // The project named by its code and its label, as the screen handed them on, or open without a
   // name.
   const projectText = (shown: ShownProject | undefined) => {

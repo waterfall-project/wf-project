@@ -73,11 +73,12 @@ describe("the button « Exporter » of a monthly breakdown table [US-4270]", () 
       throw new Error("no export listed");
     }
     open(view.menu);
-    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
-    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
-      CATALOGUES.fr.enums.ExportKind.spending_detail,
-    ]);
-    await userEvent.click(screen.getByRole("menuitem"));
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: `Exporter : ${CATALOGUES.fr.enums.ExportKind.spending_detail}`,
+      }),
+    );
+    expect(screen.queryByRole("menuitem")).toBeNull();
     await waitFor(() => {
       expect(client.calls.map((call) => call.body)).toEqual([
         {
@@ -100,8 +101,11 @@ describe("the button « Exporter » of a monthly breakdown table [US-4270]", () 
       throw new Error("no export listed");
     }
     open(view.menu);
-    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
-    await userEvent.click(screen.getByRole("menuitem"));
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: `Exporter : ${CATALOGUES.fr.enums.ExportKind.workload_detail}`,
+      }),
+    );
     await waitFor(() => {
       expect(client.calls.map((call) => call.body)).toEqual([
         {
@@ -125,11 +129,11 @@ describe("the button « Exporter » of a monthly breakdown table [US-4270]", () 
       under_load_threshold: "0.3",
     } as const;
     open(portfolioExportView({ ...request, states: [...request.states] }).menu);
-    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
-    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
-      CATALOGUES.fr.enums.ExportKind.portfolio_workload_detail,
-    ]);
-    await userEvent.click(screen.getByRole("menuitem"));
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: `Exporter : ${CATALOGUES.fr.enums.ExportKind.portfolio_workload_detail}`,
+      }),
+    );
     await waitFor(() => {
       expect(client.calls.map((call) => [call.route, call.body])).toEqual([
         [PORTFOLIO_EXPORT, { ...request, kind: "portfolio_workload_detail" }],

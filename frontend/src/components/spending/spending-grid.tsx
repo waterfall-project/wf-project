@@ -6,7 +6,8 @@
  * (`spending-columns.tsx`), the total of each row after its label and the totals of the months at
  * the foot. It has no setting of its own: it reads the projection the chart reads, on the basis,
  * the date and the sub-project the screen chose — the server computes and orders, the grid sums
- * nothing (WF-ARC-0020). The page hands it data only.
+ * nothing (WF-ARC-0020). The page hands it data only. It takes the height of the rows its folds
+ * leave, the page scrolling them, the header and the totals stuck to the window (US-4720).
  */
 "use client";
 
@@ -51,7 +52,7 @@ export function SpendingGrid({ detail, revision, preferences }: SpendingGridProp
       query={UNASKED}
       preferences={preferences}
       foldScope={revision}
-      stacked
+      height="free"
     />
   );
 }

@@ -1,16 +1,18 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The colours a frieze holds against those its account keeps (US-4300, WF-PLA-0140-A): a colour
- * the service refuses leaves the screen, and so the exported image and the next write, which both
- * read the screen; the screen goes back to the colours the account holds.
+ * The colours a screen holds against those its account keeps (US-4300, WF-PLA-0140-A; US-4630):
+ * a colour the service refuses leaves the screen, and so the exported image and the next write,
+ * which both read the screen; the screen goes back to the colours the account holds. A timeline and
+ * the task tree hold theirs alike, each with the preference it writes them in.
  *
- * The writes of a timeline reach the account in the order they are sent, and may end in any
- * order. What the account holds is what the accepted write of highest rank sent, or what the page
- * read before any; it is known from the ends of the writes alone, whatever their order. The screen
- * goes back to it when the last write sent is refused and no change waits: a change that waits
- * leaves with the screen, and is the next write, which the account judges in turn. An earlier
- * write accepted after that refusal moves what the account holds, and the screen with it.
+ * The writes of a key — a timeline, the tree of a project — reach the account in the order they are
+ * sent, and may end in any order. What the account holds is what the accepted write of highest rank
+ * sent, or what the page read before any; it is known from the ends of the writes alone, whatever
+ * their order. The screen goes back to it when the last write sent is refused and no change waits:
+ * a change that waits leaves with the screen, and is the next write, which the account judges in
+ * turn. An earlier write accepted after that refusal moves what the account holds, and the screen
+ * with it.
  *
  * A write may also end without an answer, after it left (`unreachable` with `sent`): the account
  * may hold what it sent. What it holds is then unknown until a write sent after it is accepted;
@@ -20,16 +22,18 @@
 
 import { useCallback, useRef, useState } from "react";
 
-import type { components } from "@/api/generated/schema";
 import type { Settled } from "@/api/problem";
 import type { KeptWrite } from "@/components/grid/settings";
 
-import type { Colors } from "./colors";
+import type { Colors } from "./colours";
 
-/** What the account keeps of a timeline: its lanes and its colours. */
-type TimelinePreferences = components["schemas"]["TimelinePreferences"];
+/**
+ * A preference that carries colours, as a screen writes it: those of a timeline, beside its lanes,
+ * or those of a task tree; `null`, the default given back, carries none.
+ */
+export type Coloured = { readonly colors?: Colors } | null;
 
-/** What the frieze knows of the writes of its colours that ended. */
+/** What the screen knows of the writes of its colours that ended. */
 export interface ColourLedger {
   /** The colours the account holds, as far as the writes ended tell. */
   readonly accepted: Colors | undefined;
@@ -41,7 +45,7 @@ export interface ColourLedger {
   readonly unknownAt: number;
 }
 
-/** The ledger of a frieze before any write: the colours the page read. */
+/** The ledger of a screen before any write: the colours the page read. */
 export function readLedger(kept: Colors | undefined): ColourLedger {
   return { accepted: kept, acceptedAt: 0, refusedAt: 0, unknownAt: 0 };
 }
@@ -71,21 +75,19 @@ export function settleColours(
 }
 
 /**
- * The colours a frieze holds, from those the account kept, how it changes them, and what hears
- * each write of them end (`settled`, stable, for `useKeptWriter`).
+ * The colours a screen holds, from those the account kept, how it changes them, and what hears
+ * each write of them end (`settled`, stable, for `useKeptWriter`), whatever preference carries
+ * them.
  */
 export function useKeptColours(kept: Colors | undefined) {
   const [colours, setColours] = useState(kept);
   const ledger = useRef(readLedger(kept));
-  const settled = useCallback(
-    (sent: TimelinePreferences | null, result: Settled, write: KeptWrite) => {
-      const ended = settleColours(ledger.current, sent?.colors, result, write);
-      ledger.current = ended.ledger;
-      if (ended.shown !== "keep") {
-        setColours(ended.shown);
-      }
-    },
-    [],
-  );
+  const settled = useCallback((sent: Coloured, result: Settled, write: KeptWrite) => {
+    const ended = settleColours(ledger.current, sent?.colors, result, write);
+    ledger.current = ended.ledger;
+    if (ended.shown !== "keep") {
+      setColours(ended.shown);
+    }
+  }, []);
   return { colours, setColours, settled };
 }

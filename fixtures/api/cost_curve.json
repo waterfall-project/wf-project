@@ -12,6 +12,7 @@
     "steps": [
       {"date":"2026-02-28","amount":"0.00","cause":"amendment"}
     ],
-    "cash_out_by_month": null
+    "cash_out_by_month": null,
+    "indices": null
   }
 }

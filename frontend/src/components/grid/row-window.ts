@@ -19,6 +19,9 @@
  * below — is given too: the rows start below the header, and a row brought into view
  * (`scrollToIndex`, the active cell of the keyboard) comes out from under both.
  *
+ * A grid of free height (`page`, US-4720) does not scroll: the page does, and the window of its
+ * rows is the window of the browser, its rows starting where the page lays them (`margin`).
+ *
  * One row may be kept rendered wherever the window is (`kept`): the row of the active cell, which
  * holds the focus, and would drop it to the page if it were taken out as the grid scrolls. The
  * rows rendered are then not all next to one another: each comes with the height of the rows not
@@ -34,10 +37,13 @@ import {
   elementScroll,
   observeElementOffset,
   observeElementRect,
+  observeWindowOffset,
+  observeWindowRect,
   type Range,
   type VirtualItem,
   Virtualizer,
   type VirtualizerOptions,
+  windowScroll,
 } from "@tanstack/virtual-core";
 import { type RefObject, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 
@@ -79,15 +85,58 @@ export interface RowWindowOptions {
   readonly keyOf: (index: number) => RowKey;
   /** The index of a row rendered wherever the window is — the row of the active cell —, if any. */
   readonly kept?: number | undefined;
+  /**
+   * Whether the page scrolls the rows, not the element (a grid of free height, US-4720): read once,
+   * when the window is first made — a grid keeps its mode.
+   */
+  readonly page?: boolean | undefined;
+  /**
+   * Where the first row starts in what scrolls, in pixels: the height of the header for an element,
+   * by default; for the page, where it lays the first row, once measured.
+   */
+  readonly margin?: number | undefined;
 }
 
-type RowVirtualizer = Virtualizer<HTMLElement, HTMLElement>;
+/** What scrolls the rows: an element, or the window of the browser. */
+type Scrolled = HTMLElement | Window;
+
+/** How the virtualizer reads and moves what scrolls the rows. */
+interface Scrolling<S extends Scrolled> {
+  readonly element: () => S | null;
+  readonly offset: () => number;
+  readonly observeElementRect: VirtualizerOptions<S, HTMLElement>["observeElementRect"];
+  readonly observeElementOffset: VirtualizerOptions<S, HTMLElement>["observeElementOffset"];
+  readonly scrollToFn: VirtualizerOptions<S, HTMLElement>["scrollToFn"];
+}
+
+/**
+ * The element of the grid scrolls its rows. Where it already is: a grid scrolled before the page
+ * came alive — rendered by the server, not yet hydrated — stays where the user took it.
+ */
+function elementScrolling(scroller: RefObject<HTMLElement | null>): Scrolling<HTMLElement> {
+  return {
+    element: () => scroller.current,
+    offset: () => scroller.current?.scrollTop ?? 0,
+    observeElementRect,
+    observeElementOffset,
+    scrollToFn: elementScroll,
+  };
+}
+
+/** The page scrolls the rows: the window of the browser, none on the server. */
+const PAGE_SCROLLING: Scrolling<Window> = {
+  element: () => (typeof window === "undefined" ? null : window),
+  offset: () => (typeof window === "undefined" ? 0 : window.scrollY),
+  observeElementRect: observeWindowRect,
+  observeElementOffset: observeWindowOffset,
+  scrollToFn: windowScroll,
+};
 
 /**
  * The window of a virtualizer, whose rows start below the header (`scrollMargin`): the heights
  * before and after the rows in view are counted from the first row.
  */
-function windowOf(virtualizer: RowVirtualizer): RowWindow {
+function windowOf<S extends Scrolled>(virtualizer: Virtualizer<S, HTMLElement>): RowWindow {
   const items = virtualizer.getVirtualItems();
   const margin = virtualizer.options.scrollMargin;
   return {
@@ -99,8 +148,9 @@ function windowOf(virtualizer: RowVirtualizer): RowWindow {
 }
 
 /** A virtualizer, and its window as a store React subscribes to. */
-class RowWindowStore {
-  readonly virtualizer: RowVirtualizer;
+class RowWindowStore<S extends Scrolled> {
+  readonly virtualizer: Virtualizer<S, HTMLElement>;
+  private readonly scrolling: Scrolling<S>;
   private snapshot: RowWindow;
   private readonly listeners = new Set<() => void>();
   private options: RowWindowOptions;
@@ -112,8 +162,9 @@ class RowWindowStore {
   // renders anew when its extractor changes.
   private extractor: (range: Range) => number[];
 
-  constructor(options: RowWindowOptions) {
+  constructor(options: RowWindowOptions, scrolling: Scrolling<S>) {
     this.options = options;
+    this.scrolling = scrolling;
     this.itemKey = this.keyer();
     this.extractor = this.keeper();
     this.virtualizer = new Virtualizer(this.resolve());
@@ -140,7 +191,7 @@ class RowWindowStore {
    * read from the element: attaching would otherwise scroll it back to the top.
    */
   attach(): void {
-    if (this.virtualizer.scrollElement !== this.options.scroller.current) {
+    if (this.virtualizer.scrollElement !== this.scrolling.element()) {
       this.virtualizer.scrollOffset = null;
     }
     this.virtualizer._willUpdate();
@@ -198,15 +249,13 @@ class RowWindowStore {
     }
   };
 
-  private readonly scrollElement = (): HTMLElement | null => this.options.scroller.current;
+  private readonly scrollElement = (): S | null => this.scrolling.element();
 
   private readonly estimateSize = (): number => this.options.rowHeight;
 
-  // Where the element already is: a grid scrolled before the page came alive — rendered by the
-  // server, not yet hydrated — stays where the user took it.
-  private readonly initialOffset = (): number => this.options.scroller.current?.scrollTop ?? 0;
+  private readonly initialOffset = (): number => this.scrolling.offset();
 
-  private resolve(): VirtualizerOptions<HTMLElement, HTMLElement> {
+  private resolve(): VirtualizerOptions<S, HTMLElement> {
     return {
       count: this.options.rows.length,
       getScrollElement: this.scrollElement,
@@ -214,14 +263,14 @@ class RowWindowStore {
       overscan: this.options.overscan,
       initialRect: this.options.initialRect,
       initialOffset: this.initialOffset,
-      scrollMargin: this.options.edges.start,
+      scrollMargin: this.options.margin ?? this.options.edges.start,
       scrollPaddingStart: this.options.edges.start,
       scrollPaddingEnd: this.options.edges.end,
       getItemKey: this.itemKey,
       rangeExtractor: this.extractor,
-      observeElementRect,
-      observeElementOffset,
-      scrollToFn: elementScroll,
+      observeElementRect: this.scrolling.observeElementRect,
+      observeElementOffset: this.scrolling.observeElementOffset,
+      scrollToFn: this.scrolling.scrollToFn,
       onChange: this.notify,
     };
   }
@@ -232,7 +281,11 @@ class RowWindowStore {
  * as little as it takes, clear of the header and of the totals.
  */
 export function useRowWindow(options: RowWindowOptions): RowWindowControl {
-  const [store] = useState(() => new RowWindowStore(options));
+  const [store] = useState<RowWindowStore<HTMLElement> | RowWindowStore<Window>>(() =>
+    options.page === true
+      ? new RowWindowStore(options, PAGE_SCROLLING)
+      : new RowWindowStore(options, elementScrolling(options.scroller)),
+  );
   store.update(options);
   useLayoutEffect(() => store.virtualizer._didMount(), [store]);
   useLayoutEffect(() => {

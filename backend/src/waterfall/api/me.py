@@ -44,6 +44,7 @@ NEVER_NULL = (
     "chart_series_patterns",
     GRIDS,
     "timelines",
+    "task_trees",
     "charts",
 )
 NEVER_NULL_IN_A_GRID = (

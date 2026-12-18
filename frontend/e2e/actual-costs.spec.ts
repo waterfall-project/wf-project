@@ -27,7 +27,7 @@ const COSTS = `/projects/${PROJECT}/revisions/${REVISION}/actual-costs`;
 // The address that names a page of a hundred lines, which holds the twenty-seven at once.
 const WHOLE = `${COSTS}?limit=100`;
 
-test("reads the actual costs of a project: the lines and their three totals, the last import, its journal, the sort and the filter asked of the server @shared [WF-CRE-0040-A]", async ({
+test("reads the actual costs of a project: the lines and their three totals, the last import, its journal, the sort and the filter asked of the server @shared [WF-CRE-0040-A] [WF-CRE-0050-A] [US-4670]", async ({
   page,
 }) => {
   // The opening and the dense grid read anew by each click, each in the bound of a grid
@@ -36,6 +36,8 @@ test("reads the actual costs of a project: the lines and their three totals, the
   await openHydrated(page, WHOLE);
   await expect(page).toHaveTitle("Coûts réels · Modernisation du poste de commande — Waterfall");
   const grid = page.getByRole("grid", { name: "Coûts réels" });
+  // The journal of the imports stands above the grid: the page is scrolled down to the lines.
+  await grid.scrollIntoViewIfNeeded();
   for (const name of [
     "N° de pièce",
     "Poste",
@@ -63,6 +65,14 @@ test("reads the actual costs of a project: the lines and their three totals, the
     /^Totaux des lignes retenues\s*Périmètre suivi\s*1\s446\s508,58\s€\s*Exclu du périmètre suivi\s*650,00\s€\s*Total général\s*1\s447\s158,58\s€\s*Dernier import\s*3 juin 2026/,
   );
   await expect(page.getByRole("region", { name: "Journal des imports" })).toHaveCount(1);
+  // The journal is a card in the whole width, above the grid of the lines, beside no panel
+  // (WF-CRE-0050-A, US-4670).
+  const card = await page.getByRole("region", { name: "Journal des imports" }).boundingBox();
+  const lines = await page.locator("[data-slot=grid-card]").boundingBox();
+  expect(card).not.toBeNull();
+  expect(lines).not.toBeNull();
+  expect((card?.y ?? 0) + (card?.height ?? 0)).toBeLessThanOrEqual((lines?.y ?? 0) + 1);
+  expect(card?.width ?? 0).toBeGreaterThanOrEqual((lines?.width ?? 1) - 2);
   // The header, the five imports and the line of the total of the grid of the journal.
   await expect(
     page.getByRole("grid", { name: "Journal des imports" }).getByRole("row"),
@@ -72,7 +82,7 @@ test("reads the actual costs of a project: the lines and their three totals, the
   await grid.getByRole("columnheader", { name: "Montant" }).getByRole("button").click();
   await expect(page).toHaveURL(`${WHOLE}&sort_by=amount&sort_order=asc`, { timeout: WORKING });
   // The filters are folded into a panel, closed until the bar opens it (#2916).
-  await openFilters(page);
+  await openFilters(page, page.locator("[data-slot=grid-card]"));
   // The arrows only move the focus in a menu of one choice: nothing is chosen, the menu stays open
   // (#2916).
   const scopeList = await openMenu(page, "Périmètre");
@@ -106,7 +116,11 @@ test("chooses the number of rows per page of the actual costs, carried by the ad
 }) => {
   test.slow();
   await openHydrated(page, `${COSTS}?sort_by=amount&sort_order=asc&offset=10`);
-  const size = page.getByRole("combobox", { name: "Lignes par page", exact: true });
+  // Two journals, two sizes: the one of the lines of costs is the one of the card of the grid.
+  const size = page
+    .locator("[data-slot=grid-card]")
+    .getByRole("combobox", { name: "Lignes par page", exact: true });
+  await size.scrollIntoViewIfNeeded();
   await expect(size).toBeInViewport();
   // No size chosen for the table: it asks ten rows per page, not the fifty of `limit`, and the
   // choice shows the size the server read. The service answers ten; the fake back answers its
@@ -135,6 +149,7 @@ test("shows a line from the list to exclude it from the tracked scope with a rea
   test.slow();
   await openHydrated(page, COSTS);
   const grid = page.getByRole("grid", { name: "Coûts réels" });
+  await grid.scrollIntoViewIfNeeded();
   // The twenty-third line is past the rows the grid renders as it opens, above the bar of its
   // pages.
   await scrollToPosition(grid, 23);
@@ -296,7 +311,7 @@ test("keeps the filters and the sort of the three tables in the address, that th
   // what each filter asks of the server; here, that the address keeps them, each table its own.
   await openHydrated(page, WHOLE);
   const costs = page.getByRole("grid", { name: "Coûts réels" });
-  await openFilters(page);
+  await openFilters(page, page.locator("[data-slot=grid-card]"));
   await page.getByRole("searchbox", { name: "N° de pièce" }).fill("FA-2026");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/document_number=FA-2026/);
@@ -319,10 +334,12 @@ test("keeps the filters and the sort of the three tables in the address, that th
   // Opened anew at that address, each table shows its own filters again.
   const address = page.url();
   await openHydrated(page, address);
-  await expect(page.getByRole("list", { name: "Filtres actifs" }).first()).toContainText(
-    "N° de pièce : FA-2026",
-  );
-  await expect(page.getByRole("list", { name: "Filtres actifs" }).last()).toContainText(
-    "Rejetées : 10 au moins",
-  );
+  await expect(
+    page
+      .getByRole("region", { name: "Journal des imports" })
+      .getByRole("list", { name: "Filtres actifs" }),
+  ).toContainText("Rejetées : 10 au moins");
+  await expect(
+    page.locator("[data-slot=grid-card]").getByRole("list", { name: "Filtres actifs" }),
+  ).toContainText("N° de pièce : FA-2026");
 });

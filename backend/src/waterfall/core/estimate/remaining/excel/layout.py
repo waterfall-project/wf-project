@@ -103,14 +103,17 @@ VALIDATED_ROWS = 400
 # The row (from 0) of the header of the table of lines, under the header of the tab.
 TABLE_ROW = 14
 
+# The headers of two computed columns, as the grid of the remaining to commit names them (US-4660).
+BUDGETED = "Montant budgété"
+PREVIOUS = "Réestimé à la revue précédente"
 COLUMNS = (
     ("Tâche", 34),
     ("Description de la tâche", 40),
     ("État", 13),
     ("Rôle ou catégorie", 32),
     ("Désignation", 34),
-    ("Budget", 13),
-    ("Reste précédent", 13),
+    (BUDGETED, 13),
+    (PREVIOUS, 13),
     ("Jours restants", 13),
     ("Débours restant", 13),
     ("Nature", 16),
@@ -127,9 +130,9 @@ COLUMNS = (
 HEADERS = tuple(header for header, _ in COLUMNS)
 INDEX = {header: position for position, header in enumerate(HEADERS)}
 MONEY_FORMULAS = ("Main-d’œuvre", "Débours", "Reste à engager")
-TOTALS = ("Budget", "Reste précédent", "Jours restants", "Débours restant", *MONEY_FORMULAS)
+TOTALS = (BUDGETED, PREVIOUS, "Jours restants", "Débours restant", *MONEY_FORMULAS)
 # What the workbook writes of its own and the user does not type: grey.
-GREY_MONEY = ("Budget", "Reste précédent")
+GREY_MONEY = (BUDGETED, PREVIOUS)
 REFERENCE_HEADERS = (
     "Entrée",
     "Genre",

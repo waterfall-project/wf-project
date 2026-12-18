@@ -4,8 +4,8 @@
 
 Pure: a ``RemainingWorkbook`` in, the bytes of an ``.xlsx`` out, with XlsxWriter, without a
 database, a clock or a language. The design follows the prototype of the specification
-(``docs/spec/exemples/prototype_rae.py``): « Synthèse », a tab of lines per subproject and one
-for the lines outside any, « Tâches » and « Paramètres ». A text typed is written as a text —
+(annex B): « Synthèse », a tab of lines per subproject and one for the lines outside any, « Tâches »
+and « Paramètres ». A text typed is written as a text —
 never as a formula, never as a link — and only the formulas written here are formulas.
 """
 
@@ -96,7 +96,9 @@ class _Cells:
     progress: str
     by_nature: tuple[str, ...]
     days: str
-    values: tuple[float | str, ...]  # what the formulas of the row give, from « Budget » on
+    values: tuple[
+        float | str, ...
+    ]  # what the formulas of the row give, from « Montant budgété » on
 
 
 def _title(tab: RemainingTab) -> str:
@@ -268,8 +270,8 @@ def _line_row(ctx: _Context, task: RemainingTask, line: RemainingLine) -> list[A
         "Tâche": _task_entry(task),
         "Rôle ou catégorie": _line_entry(ctx.labels, line),
         "Désignation": line.label or None,
-        "Budget": line.budget,
-        "Reste précédent": line.previous,
+        layout.BUDGETED: line.budget,
+        layout.PREVIOUS: line.previous,
         "ID ligne": line.lineage,
     }
     if labour:

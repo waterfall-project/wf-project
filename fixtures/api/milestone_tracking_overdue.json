@@ -1,0 +1,34 @@
+{
+  "summary": "Variante contrefactuelle déclarée : le diagramme temps/temps du projet au 3 juin 2026 si la réception des études n'avait pas été terminée le 24 avril, et si deux revues mensuelles avaient été marquées à l'état En cours, le 4 mai et le 1er juin 2026, après la référence du 1er février. La réception des études, prévue au 24 avril par la référence : un point marking ; la revue de mai, marquée le 4 mai, la prévoit toujours au 24 avril, date passée, jalon non franchi : un repère overdue sur la diagonale, au 24 avril, distinct du point de franchissement ; la revue de juin la reporte au 12 juin, après son propre marquage : la courbe reprend par un point marking, le repère restant où il est. La réception usine, prévue au 30 juin par les trois revues : une horizontale de trois points. La révision en cours ne donne que la liste des jalons et leur terminaison, et aucun point n'est posé au jour courant (WF-IND-0090 ; US-4690, #6349).",
+  "value": {
+    "context": {
+      "revision_id": "01926f3a-7c00-7000-8000-000000000102",
+      "revision_status": "draft",
+      "computed_at": "2026-06-03T14:05:00Z",
+      "scope": "project",
+      "is_stored": false
+    },
+    "milestones": [
+      {
+        "lineage_id": "01926f3a-7c00-7000-8000-000000000625",
+        "label": "Réception des études",
+        "completed_on": null,
+        "points": [
+          {"kind": "marking", "marked_at": "2026-02-01T09:00:00Z", "forecast_date": "2026-04-24"},
+          {"kind": "overdue", "marked_at": "2026-04-24T00:00:00Z", "forecast_date": "2026-04-24"},
+          {"kind": "marking", "marked_at": "2026-06-01T09:00:00Z", "forecast_date": "2026-06-12"}
+        ]
+      },
+      {
+        "lineage_id": "01926f3a-7c00-7000-8000-000000000656",
+        "label": "Réception usine",
+        "completed_on": null,
+        "points": [
+          {"kind": "marking", "marked_at": "2026-02-01T09:00:00Z", "forecast_date": "2026-06-30"},
+          {"kind": "marking", "marked_at": "2026-05-04T09:00:00Z", "forecast_date": "2026-06-30"},
+          {"kind": "marking", "marked_at": "2026-06-01T09:00:00Z", "forecast_date": "2026-06-30"}
+        ]
+      }
+    ]
+  }
+}
