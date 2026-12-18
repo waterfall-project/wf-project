@@ -613,11 +613,7 @@ describe("the reading of the help", () => {
     ["/portfolio/cost-curve", "FBS-2.6", "Courbe en S du portefeuille"],
     ["/portfolio/pilot-health", "FBS-2.7", "Santé du pilotage"],
     ["/reference/costs", "FBS-3.1", "Paramètres de coûts"],
-    [
-      "/reference/costs/actual-cost-mapping",
-      "FBS-3.1.3",
-      "Correspondance de l’extraction des coûts réels",
-    ],
+    ["/reference/costs/actual-cost-mapping", "FBS-3.5", "Paramètres de coûts réels"],
     ["/reference/resources", "FBS-3.2", "Paramètres de ressources"],
     ["/reference/risks", "FBS-3.3", "Paramètres de risques"],
     ["/reference/indicators", "FBS-3.4", "Paramètres d’indicateurs"],
@@ -683,6 +679,17 @@ describe("the reading of the help", () => {
       }
     },
   );
+
+  it("says in the help of FBS-4.8.6 the cross of the planned date overdue and the milestone that no review forecasts yet, in each language [WF-IND-0090-A] [US-4690]", () => {
+    for (const [locale, cross, none] of [
+      ["fr", "Date prévue dépassée, jalon non franchi", "Aucune revue ne le prévoit encore"],
+      ["en", "Planned date overdue, milestone not crossed", "No review forecasts it yet"],
+    ] as const) {
+      const text = readFileSync(path.join(process.cwd(), `help/${locale}/FBS-4.8.6.md`), "utf8");
+      expect(text).toContain(cross);
+      expect(text).toContain(none);
+    }
+  });
 
   // The exclusion written under US-0670 in the file of EP-16 (#1439): the screens outside the table
   // of the functions open no help — the account, the avatar, the pages of error and of the session.

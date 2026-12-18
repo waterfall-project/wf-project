@@ -35,6 +35,7 @@
               auditor: { $ref: ../../../fixtures/api/me_auditor.json }
               chart_series_patterns: { $ref: ../../../fixtures/api/me_chart_series_patterns.json }
               timeline_colors: { $ref: ../../../fixtures/api/me_timeline_colors.json }
+              task_tree_colors: { $ref: ../../../fixtures/api/me_task_tree_colors.json }
       '401':
         description: >-
           Token missing, invalid or expired, as the shared response `Unauthorized` says; or an
@@ -85,7 +86,8 @@
       (WF-ADM-0040). The language is one of them and applies without signing in again
       (WF-INTF-0160), as do the number of rows per page of each flat table
       (`GridPreferences.page_size`, WF-IHM-0060), the layout of each timeline as a frieze
-      (`timelines`, WF-PLA-0140), the collapsed or expanded state of each chart
+      (`timelines`, WF-PLA-0140), the colours of the task tree of each project (`task_trees`,
+      WF-PLA-0110, WF-PLA-0120; US-4630), the collapsed or expanded state of each chart
       (`charts`, EP-15/US-0550) and the patterns of the series of every chart
       (`chart_series_patterns`, WF-IHM-0070). The front writes with a grid the columns it offered
       (`GridPreferences.known_columns`), so that a column received since takes what the
@@ -116,6 +118,7 @@
               risk_matrix_unfolded: { $ref: ../../../fixtures/api/preferences_risk_matrix_unfolded.json }
               chart_series_patterns: { $ref: ../../../fixtures/api/preferences_chart_series_patterns.json }
               details_panel: { $ref: ../../../fixtures/api/preferences_details_panel.json }
+              task_tree_colors: { $ref: ../../../fixtures/api/preferences_task_tree_colors.json }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '422':
@@ -126,20 +129,25 @@
           `fields[].params.minimum` at `20`, the only bound crossed, like any bound of a
           write (WF-IHM-0060). A negative timeline lane (`TimelinePreferences`):
           `/timelines/<timeline>/lanes/<task>` by `VALUE_OUT_OF_RANGE`,
-          `fields[].params.minimum` at `0`. A height of the "Details" panel of a grid out of 120
+          `fields[].params.minimum` at `0`. A colour of a timeline or of a task tree that is not
+          `#rrggbb` in lower case (`TimelinePreferences`, `TaskTreePreferences`):
+          `/timelines/<timeline>/colors/<task>` or `/task_trees/<project>/colors/<task>`, nothing
+          being kept (#5978, #6348). A height of the "Details" panel of a grid out of 120
           to 800 pixels (`GridPreferences`, EP-37/US-3740): `/grids/<grid>/details_panel/height`
           by `VALUE_OUT_OF_RANGE`, `fields[].params.minimum` at `120` or
           `fields[].params.maximum` at `800`. A number of rows per page other than 10, 25, 50 or
           100 (`GridPreferences`, C-351): `/grids/<grid>/page_size` by `VALUE_OUT_OF_RANGE`,
           without a parameter. A preference larger than its bounds — more than a hundred grids,
-          a hundred timelines or a hundred charts, a name of a grid, column, filter, timeline,
-          task or chart of more than 64 characters, more than 64 hidden or known columns, widths
-          or placed tasks, more than 20 filters, a filter of more than 500 characters
-          (`DisplayPreferences`, #874) —: `VALUE_TOO_LONG`, a name that is too long at the
-          pointer of the object that carries it. The hundred grids, timelines and charts also
-          bound what the preferences keep, once the change is merged with what they were: a
-          change that would bring `grids`, `timelines` or `charts` beyond a hundred entries is
-          refused on `/grids`, `/timelines` or `/charts` by `VALUE_TOO_LONG` (#1235); a change
+          a hundred timelines, a hundred task trees or a hundred charts, a name of a grid, column,
+          filter, timeline, task or chart of more than 64 characters, more than 64 hidden or known
+          columns, widths, placed or coloured tasks of a timeline, more than 200 coloured tasks of
+          a task tree, more than 20 filters, a filter of more than 500 characters
+          (`DisplayPreferences`, #874, #6348) —: `VALUE_TOO_LONG`, a name that is too long at the
+          pointer of the object that carries it. The hundred grids, timelines, task trees and
+          charts also bound what the preferences keep, once the change is merged with what they
+          were: a change that would bring `grids`, `timelines`, `task_trees` or `charts` beyond a
+          hundred entries is refused on `/grids`, `/timelines`, `/task_trees` or `/charts` by
+          `VALUE_TOO_LONG` (#1235); a change
           that does not increase them never is for their size. Nothing is saved in Waterfall.
           One caveat: this refusal beyond a hundred entries, which is judged on the preferences
           of the locked account, comes after the language sent has been passed on to the

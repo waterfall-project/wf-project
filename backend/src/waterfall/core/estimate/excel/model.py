@@ -22,6 +22,10 @@ NatureKind = Literal["labour", "disbursement", "provision"]
 LABOUR = "Main-d’œuvre"
 DISBURSEMENT = "Hors main-d’œuvre"
 PROVISION = "Provision"
+# The headers of the two amounts of a line, as the grid of the estimate names them (US-4660): the
+# amount at the rates of the reference year, and the amount re-estimated, inflation included.
+BASE_AMOUNT = "Montant (année de réf.)"
+REESTIMATED = "Montant réestimé"
 KIND_NAMES = {"labour": LABOUR, "disbursement": DISBURSEMENT, "provision": PROVISION}
 KIND_ORDER = {LABOUR: 0, DISBURSEMENT: 1, PROVISION: 2}
 

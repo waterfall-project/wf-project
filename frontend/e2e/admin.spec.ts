@@ -35,7 +35,7 @@ const SCREENS = [
 async function open(page: Page, block: string, name: string) {
   const nav = page.getByRole("navigation", { name: "Fonctions" });
   await setExpanded(nav.getByRole("button", { name: block, exact: true }), true);
-  await nav.getByRole("link", { name }).click();
+  await nav.getByRole("link", { name, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
 }
 

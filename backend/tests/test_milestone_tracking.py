@@ -25,6 +25,7 @@ from milestone_tracking_support import (
     TIME_TIME,
     Project,
     at_nine,
+    kinds,
     milestone,
     months,
     points,
@@ -88,21 +89,19 @@ def three_reviews(project: Project, forecasts: tuple[date, date, date]) -> tuple
 
 
 @pytest.mark.requirement("WF-IND-0090-A")
-def test_a_milestone_forecast_on_the_same_day_in_three_reviews_draws_a_horizontal_then_the_day(
+def test_a_milestone_forecast_on_the_same_day_in_three_reviews_draws_a_horizontal_and_no_day(
     project: Project,
 ) -> None:
     # « Un jalon prévu au 30 juin dans trois revues successives trace une horizontale. » The
-    # reference, marked before In progress, gives no point; the point of the day is that of the
-    # current revision, at the instant of the computation, its date the finish of the revision.
+    # reference, marked before In progress, gives no point; the current day gives none, nor does
+    # the current revision, which gives the list of the milestones alone ([US-4690]).
     days = three_reviews(project, (JUNE_30, JUNE_30, JUNE_30))
     project.date(STUDIES, JUNE_30)
     today = days[-1] + timedelta(days=5)
     body = project.diagram(today)
     found = milestone(body, STUDIES)
-    assert points(found) == [
-        *((at_nine(each), "2027-06-30") for each in days),
-        (at_nine(today), "2027-06-30"),
-    ]
+    assert points(found) == [(at_nine(each), "2027-06-30") for each in days]
+    assert kinds(found) == ["marking"] * 3
     assert found["completed_on"] is None
     context = body["context"]
     assert (context["revision_status"], context["scope"], context["is_stored"]) == (
@@ -136,7 +135,7 @@ def test_a_milestone_completed_has_no_point_after_its_completion_and_ends_on_the
 ) -> None:
     # « Un jalon terminé n’a plus de point après sa terminaison, et son dernier point est sur la
     # diagonale. » Completed between the second review and the third: the third adds no point, the
-    # last is the completion at midnight, and the point of the day is not drawn.
+    # last is the `completion` at midnight, and there is no point of the day.
     first, second = months(START, 0), months(START, 1)
     review_at(project, first, JUNE_30, "v1")
     review_at(project, second, JUNE_30, "v2")
@@ -150,42 +149,54 @@ def test_a_milestone_completed_has_no_point_after_its_completion_and_ends_on_the
         (at_nine(second), "2027-06-30"),
         (f"{done.isoformat()}T00:00:00Z", done.isoformat()),
     ]
+    assert kinds(found) == ["marking", "marking", "completion"]
     assert found["completed_on"] == done.isoformat()
-    # The other milestone, not completed, ends on the day.
+    # The other milestone, not completed, has no point of the day either.
     other = milestone(body, DELIVERY)
     assert other["completed_on"] is None
-    assert points(other)[-1][0] == at_nine(months(START, 3))
+    assert at_nine(months(START, 3)) not in [each[0] for each in points(other)]
 
 
 @pytest.mark.requirement("WF-IND-0090-A")
-def test_a_review_marked_the_eve_of_the_completion_gives_a_point_and_the_day_itself_none(
+def test_a_review_marked_the_day_of_the_completion_adds_no_point_marking_nor_overdue(
     project: Project,
 ) -> None:
-    # « Un jalon terminé n’a plus de point après sa terminaison » : the boundary is the completion
-    # at midnight, universal time. A marking of the eve (clock at nine) is before it and is drawn;
-    # one of the very day of the completion (nine, after midnight) is after it and is not, the
-    # last point being the completion on the diagonal.
+    # [US-4690] « aucune révision marquée ce jour-là ou après n'y ajoute de point » (#6644,
+    # option 3): the curve never goes back and ends at the completion. A revision marked on that
+    # very day gives neither a `marking`, nor an `overdue` when it forecasts the milestone before
+    # that day; one marked at midnight sharp of the day is no different.
     eve = START
     done = eve + timedelta(days=1)
     review_at(project, eve, JUNE_30, "v1")
     project.clock(done)
     project.progress(STUDIES, "completed", done)
     review_at(project, done, JUNE_30, "v2")
+    # The revision marked as v3 forecasts the milestone before the day of the completion: the
+    # forecast it holds is read back, so that the absence of an `overdue` is a proof.
+    earlier = eve - timedelta(days=30)
+    project.date(STUDIES, earlier)
+    lineage = UUID(project.node(STUDIES)["lineage_id"])
+    v3 = UUID(project.tree.revision["revision_id"])
+    project.review(done, "v3")
+    with project.stage.database.transaction() as session:
+        held = milestone_forecasts(session, project.project_id, [lineage], [v3])
+    assert dict(held[v3]) == {lineage: earlier}
+    assert earlier < done
+    review_at(project, done + timedelta(days=1), JUNE_30, "v4")
     found = milestone(project.diagram(done + timedelta(days=3)), STUDIES)
     assert points(found) == [
         (at_nine(eve), "2027-06-30"),
         (f"{done.isoformat()}T00:00:00Z", done.isoformat()),
     ]
+    assert kinds(found) == ["marking", "completion"]
 
 
 @pytest.mark.requirement("WF-IND-0090-A")
-def test_a_review_marked_at_midnight_sharp_of_the_completion_gives_no_point(
+def test_a_review_marked_at_midnight_sharp_of_the_completion_adds_no_point(
     project: Project, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # « Un jalon terminé n’a plus de point après sa terminaison » : the boundary is the completion
-    # at midnight, universal time, and it belongs to the completion. A marking at 00:00:00 of the
-    # very day is not before it: it is not drawn, only the completion on the diagonal ends the
-    # line, which tells ``marked_at >= completed_on`` from ``marked_at > completed_on``.
+    # [US-4690] The boundary is the day of the completion, midnight included: a marking at
+    # 00:00:00 of that very day gives no point, as one marked later that day.
     eve = START
     done = eve + timedelta(days=1)
     review_at(project, eve, JUNE_30, "v1")
@@ -203,13 +214,80 @@ def test_a_review_marked_at_midnight_sharp_of_the_completion_gives_no_point(
     ]
 
 
+@pytest.mark.requirement("WF-IND-0090-A")
+def test_a_forecast_on_the_very_day_of_the_marking_is_a_marking_and_not_an_overdue(
+    project: Project,
+) -> None:
+    # [US-4690]: « n'est pas antérieure à son jour de marquage » — the same day is a `marking`.
+    review_at(project, START, START, "v1")
+    found = milestone(project.diagram(START + timedelta(days=1)), STUDIES)
+    assert kinds(found) == ["marking"]
+    assert points(found) == [(at_nine(START), START.isoformat())]
+
+
+@pytest.mark.requirement("WF-IND-0090-A")
+@pytest.mark.story("US-4690")
+def test_a_forecast_date_passed_gives_an_overdue_on_the_diagonal_once_then_the_curve_resumes(
+    project: Project,
+) -> None:
+    # « Un jalon prévu au 30 juin par une révision marquée en mai, non terminé, que la révision
+    # marquée en août prévoit toujours au 30 juin, porte au 30 juin, sur la diagonale, un repère de
+    # date prévue dépassée » — here the forecast of 15 January, passed at the three markings that
+    # follow: one `overdue` at that date, midnight, the two revisions in a row giving only one; the
+    # revision that forecasts it again after its own marking resumes by an ordinary `marking`.
+    passed = START + timedelta(days=4)
+    review_at(project, START, passed, "v1")
+    review_at(project, months(START, 1), START - timedelta(days=6), "v2")
+    review_at(project, months(START, 2), START - timedelta(days=6), "v3")
+    review_at(project, months(START, 3), JUNE_30, "v4")
+    found = milestone(project.diagram(months(START, 4)), STUDIES)
+    assert kinds(found) == ["marking", "overdue", "marking"]
+    assert points(found) == [
+        (at_nine(START), passed.isoformat()),
+        # The abscissa does not go back before the previous point: the marking of 11 January.
+        (at_nine(START), "2027-01-05"),
+        (at_nine(months(START, 3)), "2027-06-30"),
+    ]
+
+
+@pytest.mark.requirement("WF-IND-0090-A")
+def test_an_overdue_stands_at_the_midnight_of_its_date_when_no_point_comes_before(
+    project: Project,
+) -> None:
+    # The first revision that forecasts the milestone before its marking: its point is on the
+    # diagonal, the date at midnight in x as in y, and a milestone completed ends with its
+    # completion, which the overdue does not hide.
+    passed = START - timedelta(days=6)
+    review_at(project, START, passed, "v1")
+    review_at(project, months(START, 1), passed, "v2")
+    done = months(START, 1) + timedelta(days=2)
+    project.progress(STUDIES, "completed", done)
+    found = milestone(project.diagram(months(START, 2)), STUDIES)
+    assert kinds(found) == ["overdue", "completion"]
+    assert points(found)[0] == (f"{passed.isoformat()}T00:00:00Z", passed.isoformat())
+
+
+@pytest.mark.requirement("WF-IND-0090-A")
+def test_a_milestone_no_marked_revision_forecasts_has_no_point(project: Project) -> None:
+    # « Un jalon qu’aucune révision marquée ne prévoit encore est présenté sans courbe »: the
+    # milestone inscribed since the last review has the list of its label, no point, not even the
+    # day's.
+    review_at(project, START, JUNE_30, "v1")
+    project.tree.made("Mise en service", task={"duration": {"value": "0", "unit": "d"}})
+    project.date("Mise en service", JUNE_30)
+    project.track("Mise en service", TIME_TIME)
+    body = project.diagram(START + timedelta(days=3))
+    assert milestone(body, "Mise en service")["points"] == []
+    assert len(milestone(body, STUDIES)["points"]) == 1
+
+
 @pytest.mark.requirement("WF-RAE-0030-A")
-def test_a_milestone_reopened_receives_the_point_of_the_day_again_and_has_no_completion(
+def test_a_milestone_reopened_has_no_completion_and_its_marks_alone(
     project: Project,
 ) -> None:
     # « Un jalon terminé que l’on rouvre est non démarré et ne contribue plus à la valeur acquise. »
     # Completed, it ends on the diagonal; reopened, its suivi temps/temps receives the point of the
-    # day again, ``completed_on`` null, and its marks all count.
+    # day again — it is not drawn since [US-4690] —, ``completed_on`` null, and its marks all count.
     review_at(project, START, JUNE_30, "v1")
     done = START + timedelta(days=3)
     project.progress(STUDIES, "completed", done)
@@ -221,7 +299,7 @@ def test_a_milestone_reopened_receives_the_point_of_the_day_again_and_has_no_com
     today = START + timedelta(days=6)
     found = milestone(project.diagram(today), STUDIES)
     assert found["completed_on"] is None
-    assert points(found) == [(at_nine(START), "2027-06-30"), (at_nine(today), "2027-06-30")]
+    assert points(found) == [(at_nine(START), "2027-06-30")]
 
 
 @pytest.mark.requirement("WF-IND-0090-A")
@@ -237,10 +315,9 @@ def test_only_the_markings_that_kept_the_indicators_of_the_project_give_a_point(
     project.track("Mise en service", TIME_TIME)
     project.review(months(START, 1), "v2")
     body = project.diagram(months(START, 2))
-    assert len(milestone(body, STUDIES)["points"]) == 3
+    assert len(milestone(body, STUDIES)["points"]) == 2
     assert [each[0] for each in points(milestone(body, "Mise en service"))] == [
-        at_nine(months(START, 1)),
-        at_nine(months(START, 2)),
+        at_nine(months(START, 1))
     ]
 
 
@@ -297,12 +374,11 @@ def test_an_inscription_left_on_a_task_that_ceased_to_be_a_milestone_is_not_rend
 
 
 @pytest.mark.requirement("WF-IND-0090-A")
-def test_without_a_current_revision_the_point_of_the_day_is_the_last_marked_revisions(
+def test_without_a_current_revision_the_last_marked_revision_gives_the_list_and_its_point(
     project: Project,
 ) -> None:
-    # « le point du jour courant vient de la révision en cours ou, sans elle, de la dernière
-    # révision marquée » : the current revision marked and none opened, the context names it
-    # marked, and its date is the finish of the milestone there.
+    # The current revision marked and none opened, the last marked gives the list of the
+    # milestones (the context names it marked) — and no point of the day: its own marking is one.
     project.date(STUDIES, JUNE_30)
     revision_id = project.tree.revision["revision_id"]
     project.review(START, "v1", reopen=False)
@@ -312,10 +388,7 @@ def test_without_a_current_revision_the_point_of_the_day_is_the_last_marked_revi
         revision_id,
         "marked",
     )
-    assert points(milestone(body, STUDIES)) == [
-        (at_nine(START), "2027-06-30"),
-        (at_nine(today), "2027-06-30"),
-    ]
+    assert points(milestone(body, STUDIES)) == [(at_nine(START), "2027-06-30")]
 
 
 @pytest.mark.requirement("WF-IND-0090-A")

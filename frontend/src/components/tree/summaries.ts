@@ -18,18 +18,26 @@
  */
 import type { SearchParameters } from "@/navigation/context";
 
-/** What the tree reads of a task: its identity, its parent, its number, its level, its label. */
+/**
+ * What the tree reads of a task: its identity, its lineage, its parent, its number, its level, its
+ * label.
+ */
 export interface TreeTask {
   readonly node_id: string;
+  readonly lineage_id: string;
   readonly parent_id: string | null;
   readonly row_number: number;
   readonly level: number;
   readonly task?: { readonly label: string; readonly is_summary: boolean } | null;
 }
 
-/** A node of the tree: a summary, by its number and its label, and the summaries under it. */
+/**
+ * A node of the tree: a summary, by its number and its label, and the summaries under it; its
+ * lineage, which the revision after a marking keeps, is the key of its colour (US-4630).
+ */
 export interface TreeNode {
   readonly id: string;
+  readonly lineage: string;
   readonly row: number;
   readonly label: string;
   readonly children: readonly TreeNode[];
@@ -82,7 +90,13 @@ export function hangTree(kept: readonly TreeTask[]): readonly TreeNode[] {
 
 /** A node of the tree before its children are hung under it. */
 function placeholder(node: TreeTask): TreeNode {
-  return { id: node.node_id, row: node.row_number, label: node.task?.label ?? "", children: [] };
+  return {
+    id: node.node_id,
+    lineage: node.lineage_id,
+    row: node.row_number,
+    label: node.task?.label ?? "",
+    children: [],
+  };
 }
 
 /** The address of the tree at a depth, the rest of its query kept: the reading context. */

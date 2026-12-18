@@ -31,6 +31,7 @@ from wftools.mockindicators import (
     budgeted,
     context,
     earned,
+    indices_at,
     over,
     remaining_of,
 )
@@ -349,6 +350,8 @@ def cost_curve(
         ],
         "steps": steps,
         "cash_out_by_month": cash_out,
+        # The indices of each month come with the earned value curves (#6350).
+        "indices": None,
     }
 
 
@@ -392,7 +395,7 @@ def earned_value_curves(reading: Reading, base: Reading, costs: list[Cost]) -> J
     found = days_of(flows)
     earned_days = up_to(found[0], day)
     planned = Spread.of(flows)
-    return {
+    curves: JsonObject = {
         "context": context(reading, stored=reading.is_stored),
         "payment_delays": False,
         "series": [
@@ -406,6 +409,35 @@ def earned_value_curves(reading: Reading, base: Reading, costs: list[Cost]) -> J
         "steps": [],
         "cash_out_by_month": None,
     }
+    return {**curves, "indices": curve_indices(curves, base)}
+
+
+def curve_indices(curves: JsonObject, base: Reading) -> list[JsonValue]:
+    """Return the indices at each point of the earned value of some curves (WF-IND-0130; #6350).
+
+    Read on the cumulated values of the series themselves: at each date of the series
+    ``earned_value``, the earned value over the actual cost of that date, and over the planned
+    value the reference ``base`` spreads at that date — the series ``planned_value`` at a month-end,
+    its spread at the day of the calculation, which no month ends at.
+    """
+    planned = Spread.of(budget_flows(base))
+    spent = {
+        cast("str", point["date"]): Decimal(cast("str", point["amount"]))
+        for point in _named(curves, "actual_cost")
+    }
+    found: list[JsonValue] = []
+    for point in _named(curves, "earned_value"):
+        on = date.fromisoformat(cast("str", point["date"]))
+        gained = Decimal(cast("str", point["amount"]))
+        # The actual cost stops at the day like the earned value: both have the same dates.
+        found.append(indices_at(on, gained, spent[cast("str", point["date"])], planned.by(on)))
+    return found
+
+
+def _named(curves: JsonObject, name: str) -> list[JsonObject]:
+    """Return the points of a series of some curves, by its name."""
+    [series] = [each for each in cast("list[JsonObject]", curves["series"]) if each["name"] == name]
+    return cast("list[JsonObject]", series["points"])
 
 
 # --- The parts of a line ------------------------------------------------------------------------

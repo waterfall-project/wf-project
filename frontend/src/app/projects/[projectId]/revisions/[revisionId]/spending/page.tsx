@@ -45,6 +45,7 @@ import {
   type SpendingRead,
   SpendingSection,
 } from "@/components/spending/spending-section";
+import { askedBasis } from "@/navigation/basis";
 import type { PageSearchParams, SearchParameters } from "@/navigation/context";
 import { requestSession } from "@/session/request";
 import { Rows3 } from "lucide-react";
@@ -66,13 +67,6 @@ export async function generateMetadata({
 /** A revision of the project, as the API reads it. */
 type Revision = components["schemas"]["Revision"];
 
-/** The bases of a projection, as the contract names them. */
-const BASES: readonly SpendingBasis[] = [
-  "reference_budget",
-  "marked_remaining",
-  "current_remaining",
-];
-
 /** A parameter of the address, `undefined` when it is absent or empty. */
 function given(address: SearchParameters, name: string): string | undefined {
   const value = address.get(name);
@@ -85,9 +79,8 @@ function given(address: SearchParameters, name: string): string | undefined {
  * sub-project.
  */
 function spendingAsked(address: SearchParameters): SpendingAsked {
-  const named = address.get("basis");
   return {
-    basis: BASES.find((basis) => basis === named) ?? "current_remaining",
+    basis: askedBasis(address.get("basis")),
     revision: given(address, SPENDING_REVISION),
     subproject: given(address, "subproject_id"),
     payment: address.get(PAYMENT_DELAYS) === "true",

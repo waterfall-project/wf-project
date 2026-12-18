@@ -61,3 +61,11 @@ export function monthTicks(instants: readonly string[], utc: boolean): number[] 
   }
   return ticks;
 }
+
+/**
+ * A date of planning (`2026-04-24`) or a month (`2026-04`) as an instant of an axis of time: its
+ * midnight in UTC, so that no time zone moves it a day — its axis is written in UTC (`timeAxis`).
+ */
+export function planningInstant(date: string): string {
+  return date.length === 7 ? `${date}-01T00:00:00Z` : `${date}T00:00:00Z`;
+}

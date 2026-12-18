@@ -718,9 +718,11 @@ MilestoneTracking:
   type: object
   required: [context, milestones]
   description: >-
-    Time/time diagram: for each tracked milestone, the date that each revision marked in
-    the In progress state forecast, as a function of its marking date; the revisions marked before
-    the In progress state give no point (WF-IND-0090).
+    Time/time diagram: for each tracked milestone, the date that each revision marked in the In
+    progress state forecast, as a function of its marking date; the revisions marked before the In
+    progress state give no point, nor do the current day and the current revision, which gives only
+    the list of the milestones, their label and their completion (WF-IND-0090; #6349). Between two
+    markings, the curve of a milestone not completed does not change from one day to the next.
   properties:
     context: { $ref: '#/CalculationContext' }
     milestones:
@@ -733,35 +735,57 @@ MilestoneTracking:
           label: { type: string }
           completed_on:
             anyOf: [{ $ref: ../common.yaml#/PlanningDate }, { type: 'null' }]
-            description: The completion date of the milestone; null as long as it is not completed.
+            description: >-
+              The completion date of the milestone in the current revision; null as long as it is
+              not completed.
           points:
             type: array
             description: >-
-              One point per revision marked in the In progress state, at its marking date, up to
-              the completion of the milestone — the last point of a completed milestone is at
-              its completion date, on the x-axis as on the y-axis, and no revision marked
-              afterwards adds one —; then, for a milestone not completed, the point of the
-              current day, provided by the current revision or, failing that, the last marked
-              revision (WF-IND-0090, WF-IND-0010).
+              In the order of the revisions marked from the In progress state that forecast the
+              milestone, up to its completion (WF-IND-0090) — a revision marked on the day of the
+              completion or after it adds no point, the curve never going back and ending at the
+              completion (#6644) —: a
+              revision whose forecast date is not before the day of its marking gives a point
+              `marking`, at its marking; a revision that forecasts the milestone before its own day
+              of marking, the milestone not being completed at that marking, gives a point
+              `overdue`, on the diagonal — several revisions in a row that keep that same date give
+              only one, and its x-coordinate never goes back before the previous point —; a later
+              revision that forecasts it again
+              after its own marking resumes the curve by a point `marking`, the `overdue` point
+              staying where it is. The completion gives the point `completion`, and nothing after.
+              No point of the current day. Empty for a milestone that no marked revision forecasts
+              yet — inscribed since the last review —, which the screen presents without a curve.
             items:
               type: object
-              required: [marked_at, forecast_date]
+              required: [kind, marked_at, forecast_date]
               properties:
+                kind:
+                  type: string
+                  enum: [marking, completion, overdue]
+                  description: >-
+                    The kind of the point, which the service says so that the front compares no
+                    date (WF-ARC-0020): `marking`, the point of a marked revision, at its marking;
+                    `completion`, the crossing of the milestone, at its completion date;
+                    `overdue`, the forecast date passed with the milestone not crossed, on the
+                    diagonal, a mark distinct from the completion (WF-IND-0090). Rejected: a
+                    boolean `overdue`, which would leave the front to deduce the crossing from
+                    `completed_on` (#6349).
                 marked_at:
                   allOf: [{ $ref: ../common.yaml#/Timestamp }]
                   description: >-
-                    The x-coordinate of the point: the marking date of its revision, the
-                    completion of the milestone — at midnight, the completion date having no
-                    time —, or the instant of the computation for the point of the current day.
+                    The x-coordinate of the point: the marking of its revision for a point
+                    `marking`; midnight of the completion date for `completion`, and of the
+                    forecast date for `overdue`, those dates having no time — for `overdue`, the
+                    x-coordinate of the previous point when it is later, never going back.
                 forecast_date:
                   allOf: [{ $ref: ../common.yaml#/PlanningDate }]
                   description: >-
-                    The y-coordinate: the date that the revision forecast for the milestone, or its
-                    completion date for the last point of a completed milestone.
+                    The y-coordinate: the date that the revision forecast for the milestone; its
+                    completion date for `completion`; the forecast date passed for `overdue`.
 
 CurveSeries:
   type: object
-  required: [context, payment_delays, series, steps, cash_out_by_month]
+  required: [context, payment_delays, series, steps, cash_out_by_month, indices]
   description: >-
     Cumulative series at a monthly step, each point carrying the cumulative total at the end of
     the month (WF-IND-0100, WF-IND-0110): the first, at the end of the month preceding the first
@@ -886,6 +910,47 @@ CurveSeries:
         when the end of the task is past, each part shifted by the payment delay of its line,
         and the provisions of the identified risks at the date of their task (WF-IND-0100,
         WF-RAE-0040). Null otherwise.
+    indices:
+      anyOf:
+        - type: array
+          items: { $ref: '#/CurveIndexPoint' }
+        - type: 'null'
+      description: >-
+        The cost index and the schedule index at each point of the earned value series, on the
+        earned value curves (`getEarnedValueCurves`): one entry per point of the series
+        `earned_value`, at its date, in its order — one at the end of each month and the last at
+        the computation date —, computed on the cumulated values of the series themselves, the
+        earned value over the actual cost and over the planned value, for the scope read
+        (WF-IND-0130, WF-IND-0110; #6350). Their evolution at a monthly step, which the front
+        plots without dividing anything (WF-ARC-0020); `getIndexHistory` gives only the marks of
+        the marked revisions. For a marked revision, the indices are deduced at the reading of
+        the curves its marking kept, the kept document not being rewritten, and classified on
+        the thresholds of the day like any stored index (WF-REF-0130). Empty when the series
+        `earned_value` has no point. Null on the cost curve (`getCostCurve`), which carries no
+        earned value.
+
+CurveIndexPoint:
+  type: object
+  required: [date, cost_index, schedule_index]
+  description: >-
+    The two indices at a point of the earned value curves (WF-IND-0130): at the end of a month,
+    or at the computation date for the last.
+  properties:
+    date:
+      allOf: [{ $ref: ../common.yaml#/PlanningDate }]
+      description: The date of the point of the series `earned_value` it is read at.
+    cost_index:
+      allOf: [{ $ref: '#/IndexValue' }]
+      description: >-
+        The cumulated earned value over the cumulated actual cost at that date — 400 against 500
+        gives 0.8 —; not computable, `no_actual_cost`, while the cumulated actual cost is nought,
+        never given as zero (WF-IND-0010, WF-IND-0070), its zone then null.
+    schedule_index:
+      allOf: [{ $ref: '#/IndexValue' }]
+      description: >-
+        The cumulated earned value over the cumulated planned value at that date; not computable,
+        `no_planned_value`, while the cumulated planned value is nought (WF-IND-0010,
+        WF-IND-0080), its zone then null.
 
 CashOutMonth:
   type: object
@@ -904,12 +969,16 @@ IndexHistory:
   type: object
   required: [context, thresholds, scopes]
   description: >-
-    Evolution of the cost index and the schedule index, for the project and for each subproject:
-    one point per revision marked from the In progress state onwards, at its marking date, and
-    the last on the current day (WF-IND-0010) — on the current revision, or, on a project that
-    has none, on its last marked revision with the actual cost of the day —, with the thresholds
-    of the reference data to plot (WF-IND-0130, WF-REF-0170). On a project with three revisions
-    marked from the In progress state onwards, each curve carries four points.
+    The marks of the marked revisions on the charts of the indices, for the project and for each
+    subproject: one point per revision marked from the In progress state onwards, at its marking
+    date, with the indices that its marking kept (WF-DAT-0040), and the last on the current day
+    (WF-IND-0010) — on the current revision, or, on a project that has none, on its last marked
+    revision with the actual cost of the day —, with the thresholds of the reference data to plot
+    (WF-IND-0130, WF-REF-0170). On a project with three revisions marked from the In progress
+    state onwards, each scope carries four points: three marks and the day. The evolution of the
+    indices at a monthly step is not here: it comes with the earned value curves
+    (`CurveSeries.indices`, `getEarnedValueCurves`), and the front no longer plots the point of
+    the day, which stays returned so that no client is broken (#6351).
   properties:
     context: { $ref: '#/CalculationContext' }
     thresholds:
@@ -937,18 +1006,20 @@ IndexHistoryScope:
       description: The label of the subproject; null for the project and for "out of any subproject".
     points:
       type: array
-      description: From the oldest marking to the current day.
+      description: >-
+        From the oldest marking to the current day: the marks of the marked revisions, then the
+        point of the day.
       items: { $ref: '#/IndexHistoryPoint' }
 
 IndexHistoryPoint:
   type: object
   required: [at, revision_id, version_name, cost_index, schedule_index]
   description: >-
-    The two indices of a revision: at its marking date, as the marking stored them
-    (WF-DAT-0040), their zone classified on the current thresholds (WF-REF-0130); on the current
-    day, the last point, `version_name` null and `revision_id` that of the current revision, or
-    of the last marked revision on a project that has none, computed with the actual cost of the
-    day (WF-IND-0010, WF-IND-0130).
+    The two indices of a revision, a mark on the charts of the indices: at its marking date, as
+    the marking stored them (WF-DAT-0040), their zone classified on the current thresholds
+    (WF-REF-0130); on the current day, the last point, `version_name` null and `revision_id` that
+    of the current revision, or of the last marked revision on a project that has none, computed
+    with the actual cost of the day (WF-IND-0010, WF-IND-0130).
   properties:
     at: { $ref: ../common.yaml#/Timestamp }
     revision_id: { $ref: ../common.yaml#/Uuid }

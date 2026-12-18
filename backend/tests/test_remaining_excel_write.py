@@ -3,20 +3,17 @@
 """The workbook « Reste à engager », written (US-1630/L1).
 
 The pure writer of the workbook of annex B, on a revision in memory: no database, no exchanges. The
-workbook is read back with openpyxl and with its own XML, and ``docs/spec/exemples/check_xlsx.py``
-is run on it as the specification gives it. The export that fills the model is US-1630/L4; the
-round trip is proved there.
+workbook is read back with openpyxl and with its own XML, and the checks of ``workbook_problems``
+(declared totals, formulas reading their own cell) are run on it. The export that fills the model is
+US-1630/L4; the round trip is proved there.
 """
 
 import re
-import subprocess
-import sys
 import zipfile
 from dataclasses import replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from io import BytesIO
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -46,7 +43,6 @@ if TYPE_CHECKING:
     from waterfall.core.estimate.remaining.excel.model import TaskState
 
 D = Decimal
-CHECKER = Path(__file__).resolve().parents[2] / "docs" / "spec" / "exemples" / "check_xlsx.py"
 EXPORTED_AT = datetime(2027, 2, 15, 9, 30, tzinfo=UTC)
 HEADER_ROW = 15  # the row (from 1) of the header of the table of lines
 LITERAL = "=1+1 reste une désignation"
@@ -182,21 +178,29 @@ def _footer(sheet: Worksheet) -> tuple[str, str]:
     return str(footer.left.text), str(footer.right.text)
 
 
+@pytest.mark.story("US-4660")
+@pytest.mark.requirement("WF-INTF-0180-A")
+def test_the_lines_tabs_name_two_columns_as_the_grid_does_and_the_summary_is_unchanged(
+    content: bytes,
+) -> None:
+    book = _open(content)
+    headers = [cell.value for cell in book["SP-PRE"][HEADER_ROW]]
+    assert "Montant budgété" in headers
+    assert "Réestimé à la revue précédente" in headers
+    assert "Reste à engager" in headers
+    assert "Reste précédent" not in headers
+    assert "Budget" not in headers
+    assert [cell.value for cell in book["Synthèse"][15]][1] == "Budget"
+
+
 @pytest.fixture(scope="module")
 def content() -> bytes:
     return write_workbook(_book())
 
 
 @pytest.mark.requirement("WF-INTF-0130-A")
-def test_the_checker_of_the_specification_finds_no_problem_in_the_workbook(
-    content: bytes, tmp_path: Path
-) -> None:
-    path = tmp_path / "reste-a-engager.xlsx"
-    path.write_bytes(content)
-    done = subprocess.run(
-        [sys.executable, "-I", str(CHECKER), str(path)], capture_output=True, text=True, check=True
-    )
-    assert done.stdout.strip() == "problèmes : 0"
+def test_the_checks_of_the_workbooks_find_no_problem_in_the_workbook(content: bytes) -> None:
+    assert workbook_problems(content) == []
 
 
 @pytest.mark.requirement("WF-INTF-0130-A")
@@ -323,8 +327,8 @@ def test_a_tab_of_lines_lists_the_columns_of_the_annex_in_order(content: bytes) 
         "État",
         "Rôle ou catégorie",
         "Désignation",
-        "Budget",
-        "Reste précédent",
+        "Montant budgété",
+        "Réestimé à la revue précédente",
         "Jours restants",
         "Débours restant",
         "Nature",
@@ -350,8 +354,8 @@ def test_a_line_of_labour_carries_the_days_left_quantity_times_effort_over_hours
     assert (first["Jours restants"], first["Débours restant"]) == (3, None)
     # One unit of twenty-four hours: three days as well, whatever the quantity.
     assert second["Jours restants"] == 3
-    assert (first["Budget"], first["Reste précédent"]) == (1000, 6000)
-    assert second["Reste précédent"] is None
+    assert (first["Montant budgété"], first["Réestimé à la revue précédente"]) == (1000, 6000)
+    assert second["Réestimé à la revue précédente"] is None
 
 
 @pytest.mark.requirement("WF-INTF-0130-A")
@@ -370,7 +374,7 @@ def test_a_line_of_disbursement_carries_the_amount_reestimated_not_days(content:
     assert (row["Jours restants"], row["Débours restant"]) == (None, 1200)
     assert row["Rôle ou catégorie"] == PURCHASE
     assert row["Désignation"] == "Lot 1"
-    assert (row["Budget"], row["Reste précédent"]) == (3672, 1600)
+    assert (row["Montant budgété"], row["Réestimé à la revue précédente"]) == (3672, 1600)
     assert row["ID ligne"] == "l-4"
     assert _row(_open(content)["SP-PRE"], 16)["Rôle ou catégorie"] == ARCH
 
@@ -399,8 +403,8 @@ def test_the_table_has_a_declared_total_row_ten_empty_rows_and_a_hidden_lineage(
     }
     assert declared["Jours restants"] == "custom"
     assert set(declared) == {
-        "Budget",
-        "Reste précédent",
+        "Montant budgété",
+        "Réestimé à la revue précédente",
         "Jours restants",
         "Débours restant",
         "Main-d’œuvre",
@@ -651,7 +655,10 @@ def test_the_totals_the_header_and_the_summary_carry_their_values_without_a_reca
 ) -> None:
     sheet = _cached(content, "SP-PRE")
     totals = _row(sheet, 29)
-    assert [totals[header] for header in ("Budget", "Reste précédent", "Jours restants")] == [
+    assert [
+        totals[header]
+        for header in ("Montant budgété", "Réestimé à la revue précédente", "Jours restants")
+    ] == [
         5672,
         7600,
         6,
