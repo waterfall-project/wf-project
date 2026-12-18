@@ -21,7 +21,7 @@ from sqlalchemy.exc import DBAPIError
 from waterfall.core.exchanges.interface import purge, remove_purged, stored_before
 from waterfall.platform.database import utc_now
 from waterfall.platform.locks import RESTORE_LOCK
-from waterfall.platform.tasks import BackgroundTask, uploads_restoring
+from waterfall.platform.tasks import BackgroundTask, uploads_restoring, uploads_restoring_locked
 from waterfall.platform.uploads import (
     LIFETIME,
     SMALLEST_PART,
@@ -181,6 +181,22 @@ def test_the_purge_reads_the_restorations_after_the_one_that_is_depositing_its_o
         with database.transaction() as purging:
             purging.execute(text("SET LOCAL lock_timeout = '300ms'"))
             with pytest.raises(DBAPIError, match="lock timeout"):
-                uploads_restoring(purging)
+                uploads_restoring_locked(purging)
     with database.transaction() as purging:
-        assert uploads_restoring(purging) == frozenset()
+        assert uploads_restoring_locked(purging) == frozenset()
+
+
+def test_the_listing_of_the_storage_reads_the_restorations_without_holding_the_lock(
+    database: Database, backups_bucket: Bucket
+) -> None:
+    # Proper to US-5020 (#4471): the listing the worker makes before the purge, long and paginated,
+    # reads the restorations to filter its candidates and holds nothing: a ``startRestore`` takes
+    # ``RESTORE_LOCK`` exclusive at once, and so does the one that waits behind it.
+    upload_id, _ = deposited(database, backups_bucket)
+    restoration(database, upload_id, "queued")
+    with database.transaction() as listing:
+        stored_before(backups_bucket, utc_now() + LATER, listing)
+        assert uploads_restoring(listing) == frozenset({upload_id})
+        with database.transaction() as requesting:
+            requesting.execute(text("SET LOCAL lock_timeout = '300ms'"))
+            requesting.execute(select(func.pg_advisory_xact_lock(RESTORE_LOCK)))

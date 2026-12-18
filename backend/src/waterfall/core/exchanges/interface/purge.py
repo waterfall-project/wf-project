@@ -45,7 +45,7 @@ from waterfall.core.exchanges.tables import ImportReport
 from waterfall.platform.errors import UnavailableError
 from waterfall.platform.logs import get_logger
 from waterfall.platform.storage import MissingObjectError
-from waterfall.platform.tasks import BackgroundTask, uploads_restoring
+from waterfall.platform.tasks import BackgroundTask, uploads_restoring, uploads_restoring_locked
 from waterfall.platform.uploads import LIFETIME, FileUpload, expire_uploads
 from waterfall.platform.uploads import PREFIX as UPLOADS_PREFIX
 
@@ -206,7 +206,7 @@ def _deposits_expired(session: Session, now: datetime) -> tuple[list[str], list[
     at its end. A deposit a restoration queued or running names is not deleted, row and object: the
     restoration reads it, and the pass that follows its end deletes it (#4471).
     """
-    restoring = uploads_restoring(session)
+    restoring = uploads_restoring_locked(session)
     gone = session.execute(
         delete(FileUpload)
         .where(FileUpload.expires_at <= now, FileUpload.id.not_in(restoring))
@@ -253,7 +253,7 @@ def _strays(
         left = [each for each in stored.parts if each not in kept]
     strays: list[str] = []
     if stored.uploads:
-        named = _named_uploads(session, now, stored.uploads)
+        named = _named_uploads(session, now, stored.uploads, locked=True)
         strays += [key for key in stored.uploads if key not in named]
     if stored.exports:
         named = _named_exports(session, stored.exports)
@@ -273,14 +273,19 @@ def _named_parts(session: Session, parts: Sequence[tuple[str, str]]) -> set[tupl
     }
 
 
-def _named_uploads(session: Session, now: datetime, keys: Sequence[str]) -> set[str]:
+def _named_uploads(
+    session: Session, now: datetime, keys: Sequence[str], *, locked: bool = False
+) -> set[str]:
     """Give, among keys of ``uploads/``, those a deposit or an import keeping its file names.
 
     A deposit expired at ``now`` names nothing — the purge deletes it, and one left open gives no
     object of its own, but an object its storage may have completed all the same —, unless a
-    restoration queued or running names it, which the purge keeps (#4471).
+    restoration queued or running names it, which the purge keeps (#4471). ``locked``, the
+    restorations are read under ``RESTORE_LOCK``, as the purge decides; the listing of the storage
+    reads them without, only to filter its candidates.
     """
-    living = (FileUpload.expires_at > now) | FileUpload.id.in_(uploads_restoring(session))
+    restoring = uploads_restoring_locked(session) if locked else uploads_restoring(session)
+    living = (FileUpload.expires_at > now) | FileUpload.id.in_(restoring)
     named = set(
         session.scalars(
             select(FileUpload.object_key).where(_among(FileUpload.object_key, keys, Text()), living)

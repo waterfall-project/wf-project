@@ -17,6 +17,7 @@ import json
 import tarfile
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from threading import Thread
 from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
@@ -63,6 +64,7 @@ from waterfall.platform.database import Database, create_database_engine, utc_no
 from waterfall.platform.installation import THE_ROW
 from waterfall.platform.installation import Installation as InstallationRow
 from waterfall.platform.keycloak_admin import KeycloakAdmin
+from waterfall.platform.locks import RESTORE_LOCK
 from waterfall.platform.maintenance import Maintenance
 from waterfall.platform.queue import RESTORES as RESTORES_SUFFIX
 from waterfall.platform.queue import TaskQueue
@@ -612,6 +614,39 @@ def test_a_restoration_of_a_deposit_is_refused_while_a_backup_or_a_restoration_r
     with installation.database.transaction() as session:
         queued = session.scalars(select(BackgroundTask.id).where(BackgroundTask.kind == "restore"))
         assert len(queued.all()) == ("restore" in running)
+
+
+@pytest.mark.story("US-5020")
+def test_the_restoration_of_a_deposit_waits_for_the_purge_that_reads_the_restorations(
+    installation: Installation, installation_api: ContractClient, realm: TestRealm
+) -> None:
+    # [US-5020] (#4471) startRestore of a deposit takes ``RESTORE_LOCK`` exclusive before it reads
+    # the deposit: while a purge holds it shared, the request waits, and goes on once it is
+    # released. Without the lock, the request would be answered at once, the deposit read before
+    # the purge that deletes it has said whether a restoration names it.
+    taken_at = utc_now()
+    deposit = recorded(installation, "external_backup", taken_at)
+    written_task(installation.database, "backup", "running")
+    asked = {
+        "confirmed": True,
+        "acknowledged_backup_taken_at": iso(taken_at),
+        "external_backup_upload_id": str(deposit),
+    }
+    headers = restorer_headers(installation, realm)
+    answers: list[int] = []
+    asking = Thread(
+        target=lambda: answers.append(
+            installation_api.post(RESTORES, json=asked, headers=headers).status_code
+        )
+    )
+    with installation.database.transaction() as purging:
+        purging.execute(select(func.pg_advisory_xact_lock_shared(RESTORE_LOCK)))
+        asking.start()
+        asking.join(timeout=1.5)
+        assert asking.is_alive(), "the request goes on while the purge holds the lock shared"
+        assert not answers
+    asking.join(timeout=30)
+    assert answers == [409]
 
 
 def test_the_head_of_a_file_that_is_no_archive_says_no_date() -> None:
