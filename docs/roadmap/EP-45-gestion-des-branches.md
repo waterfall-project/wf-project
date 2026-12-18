@@ -252,6 +252,20 @@ US-4870b #6658, sonnet, sans dépendance, fusionné avant US-4870/L2 :
 - #6623 — le paragraphe « ordre de grandeur » de la conception réécrit : l'hypothèse dite non
   vérifiée, l'essai manuel dit tel, les parts données par opération et par prise, et leur base.
 
+Constats de la livraison d'US-4880/L1 et de la reprise de `main`, tranchés le 2026-12-18
+(décision de l'auteur) :
+
+- #6709 — les trois écarts à la conception laissés par la migration 0077, qui garde une base par
+  branche, se ferment avec la base partagée : l'index unique partiel d'une base par compteur ;
+  `base_id` non nul pour un avenant non fusionné, après le nettoyage des tests qui écrivent des
+  avenants sans base ; `_pruned` et `_delete_base` libèrent la base par `release_base` ; et
+  `shared_base` tient compte de la base que `put_out_of_date` laisse au compteur courant —
+  US-4880/L2 #6430, estimé ≈ 1 450 ;
+- #4813 — l'instabilité de `test_partitions` (le `VACUUM` qui finit sans tenter la troncature),
+  vue deux fois en CI, la seconde dans la file d'`epic/EP-45` : un lot ajouté, US-4870c #6728,
+  sonnet, sans dépendance, qui rend la troncature certaine avant le `VACUUM` et retire l'entrée de
+  `tools/queue-known.toml` ; fusionné avant US-4870/L2.
+
 ## Conception
 
 Écrite le 2026-12-13, contre `main` à 725e0f307 — contrat 1.5.0, dernière migration `0068`,
@@ -682,6 +696,7 @@ disent (décision de l'auteur du 2026-12-16) :
 
 | Décision | Option écartée, et pourquoi |
 |---|---|
+| Vingt tests d'EP-38 adaptés par US-4880/L1 à la migration 0077, sans reprise des données : trois tests d'aller-retour retirent d'abord les branches, dix-sept écrivent l'installation en SQL ; le code de production n'est pas touché (auteur, 2026-12-18, validé après coup) | une reprise des données dans 0077 pour garder ces tests tels quels : elle ne servirait qu'aux tests, la base partagée d'US-4880/L2 changeant de nouveau le lien |
 | Le modèle confirmé à l'arrêt ; la part des clés étrangères tranchée sur la mesure « après » (auteur, 2026-12-17) | une correction des clés étrangères à l'arrêt : leur part varie de 27 % à 81 % d'une prise à l'autre, et suit les lignes que le modèle cesse d'écrire |
 | EP-45 part dès EP-38 dans `main` ; seuls les lots qui croisent EP-44 l'attendent — retour sur la décision du 2026-12-13 (auteur, 2026-12-16) | attendre EP-38 et EP-44 pour tout lot : EP-44 n'est pas prêt, et les deux migrations ne le croisent pas ; lancer aussi le contrat et les écrans sans lui : le contrat se poserait sur un 1.6.0 qu'EP-44 monte de son côté, et les écrans sur des fichiers que `epic/EP-44` change |
 | Deux EPIC (auteur, 2026-12-13) | un seul, en trois vagues : la page des coûts attend le texte le plus long de la spécification et n'est pas une affaire de branche ; trois : le stockage et la lecture des différences touchent le même code |
