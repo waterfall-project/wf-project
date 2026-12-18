@@ -249,7 +249,150 @@ devis, les jours n'existant que dans le fichier.
 
 ## Conception
 
-À écrire au cadrage.
+Écrite au cadrage du 2026-12-18, sur le code de `main` (EP-44 livré) et celui d'`epic/EP-45`, en
+cours.
+
+### Ce que le code porte déjà
+
+La fusion des deux grilles est moins profonde qu'elle n'y paraît, et la conception s'y appuie :
+
+- **une seule lecture** : les deux pages lisent le même arbre par `listNodes`, sous la permission
+  du planning (`api/nodes.py`), et choisissent leurs colonnes par `fields` ; rien n'est à réunir au
+  service pour la grille ;
+- **deux écritures** : `updateEstimateLine` (`EstimateLineUpdate`, sous `estimate.write`) et
+  `setLineRemaining` (`RemainingUpdate`, sous `remaining.write`) ; les tâches et les lignes se
+  créent, se déplacent et se suppriment déjà des trois grilles (`StructureCommand`, #2601) ;
+- **la structure dans l'adresse** : le paramètre `structure` (`navigation/context.ts`) porte déjà
+  la structure lue du planning au devis ; les onglets « Projet », « Avenants », « Risques » et la
+  création d'un avenant depuis le sien sont d'EP-45 (US-4960), sur la grille de devis ;
+- **l'historique des états** : chaque transition d'un projet est gardée avec sa date
+  (`core/projects/tables.py`, `from_state`, `to_state`, `occurred_at`) ;
+- **les préférences par grille** : `preferences.grids` range les colonnes et les largeurs sous une
+  clé par grille, `estimate` et `remaining` ;
+- **l'import sur une structure** : `openImport` admet la structure visée (WF-INTF-0090) ; seul
+  l'écran ne l'envoie pas (`ImportAsked`).
+
+### Tables et migrations
+
+Une seule migration, la première après celles d'EP-45 (`0077` sur `epic/EP-45` à ce jour) :
+
+- `revision.project_state_at_marking`, texte, nul tant que la révision n'est pas marquée ;
+  contrainte : renseigné si et seulement si la révision est marquée, et parmi les six états
+  (`STATES`) ;
+- reprise des révisions déjà marquées : l'état que donne la dernière transition du projet
+  antérieure ou égale à `marked_at` ; à défaut de transition, `pricing`. Rejouable, et elle ne
+  touche à aucune autre colonne.
+
+Le marquage l'inscrit à ses trois entrées — `markRevision`, la fusion d'un avenant, la survenance
+d'un risque —, qui passent toutes par le même service (`core/revisions`). Aucune autre table ne
+change : le mode d'un projet se calcule de ses transitions, les préférences gardent leurs clés.
+
+### Modules du noyau touchés
+
+| Module | Ce qui change | Ce qu'il expose de nouveau |
+|---|---|---|
+| `core/revisions` | l'état du projet inscrit au marquage ; le mode d'une révision — celui de son état au marquage, ou celui du projet pour la révision en cours | `costing_mode` d'une révision |
+| `core/projects` | le mode d'un projet, tiré de ses transitions : `remaining` dès qu'il a été En cours | `costing_mode` d'un projet, lu par `core/revisions` et par le menu |
+| `core/estimate` (`remaining/`) | une réestimation écrit aussi le rôle, la désignation et le délai de paiement d'une ligne, le rôle par la règle de rechiffrage de la fusion (`WF-REV-0050-A`) ; l'historique des écritures (`api/history.py`) les annule comme les autres | la règle de changement de rôle, que l'import « Reste à engager » reprend |
+| `core/estimate` (`remaining/excel/`, `exporting.py`, `analysing.py`) | le format en version 2 : colonnes de quantité et de débours unitaire, rôle et désignation lus sur une ligne connue ; le lecteur garde la version 1 | — |
+| `core/estimate` (`workloading.py`, la projection de dépenses, `interface/breakdowns.py`) | le plan de charge, la projection et leur détail calculés sur la structure demandée ; refus sur un chiffrage de risque élagué ou à actualiser, par les conditions existantes (`own_estimate_whole`, `own_estimate_up_to_date`) | la structure dans `WorkloadAsked` et son pendant |
+| `core/exchanges` | l'offre d'un import jugée pour une structure, par le jugement qui sert déjà l'ouverture et l'application (`judgments.py`) ; les versions admises d'un format | les commandes d'import d'une structure |
+| `api/` (`estimate_indicators.py`, `remaining_indicators.py`, `workload.py`, `spending.py`, `startable_tasks.py`, `exports.py`) | la permission de consulter devient « l'une de `estimate.read`, `remaining.read` », comme `compareRevisions` le fait déjà | — |
+
+Le catalogue des permissions et les rôles prédéfinis (`core/access_roles/predefined.py`) ne
+changent pas.
+
+### Le front
+
+- **Une page, une adresse.** La page « Chiffrage » garde l'adresse du devis
+  (`revisions/[revisionId]/estimate`) ; celle du reste à engager y redirige, contexte gardé. La
+  table des fonctions (`navigation/functions.json`) garde FBS-4.4 et FBS-4.5 et leurs sections ;
+  FBS-4.5 pointe vers la même route, et le menu les présente en un groupe.
+- **Une grille, deux jeux de colonnes.** La grille réunie compose les colonnes des deux grilles
+  actuelles (`components/grid/estimate.tsx`, `remaining.tsx`, `remaining-cells.tsx`) selon le mode
+  que la lecture lui donne ; elle range ses préférences sous `estimate` en mode devis et sous
+  `remaining` en mode reste à engager. Chaque cellule écrit par l'opération de son mode.
+- **Le mode vient du service** (`costing_mode`), jamais de l'état du projet lu par l'écran ; un
+  onglet de branche est toujours en mode devis, ce que le contrat dit de la structure.
+- **L'en-tête** : les indicateurs du mode (`EstimateSummary`, `RemainingSummary`), le Kanban et
+  le filtre « tâches démarrées seules » en mode reste à engager de « Projet », le menu d'import et
+  d'export (`components/exchanges/export-menu.tsx`, `exchanges-link.ts`), dont l'écran des échanges
+  reçoit la structure en plus de la nature du fichier.
+- **Le menu** : un groupe « Chiffrage » ; l'entrée « Kanban » suit `costing_mode` du projet.
+
+### Modifications du contrat
+
+Faites d'un seul tenant, avant le code qui les consomme, sur la version mineure qui suit celle de
+`main` au départ de l'EPIC (EP-45 livre la 1.8.0). Chacune aura son issue de contrat à l'ouverture
+des issues.
+
+| | Modification | US |
+|---|---|---|
+| C1 | `Revision.project_state_at_marking`, nul pour la révision en cours ; `Revision.costing_mode` et `Project.costing_mode` (`estimate`, `remaining`) | US-5190, US-5180, US-5220 |
+| C2 | `RemainingUpdate` reçoit `resource_role_id`, `label` et `payment_delay_days` ; le rôle d'une ligne hors main-d'œuvre ou d'une tâche terminée refusé (422, 409) ; la catégorie n'y entre pas | US-5200, US-5180 |
+| C3 | la permission de consulter de `getEstimateIndicators`, `getRemainingIndicators`, `getProjectWorkload`, `getProjectSpending`, `listStartableTasks`, de `requestExport` pour le devis, le reste à engager et les deux détails, et de `RevisionCommand.export_estimate` et `export_remaining` : l'une de `estimate.read`, `remaining.read` | US-5210 |
+| C4 | `StructureCommand` reçoit `import_planning`, `import_estimate` et `import_remaining`, chacune avec ses conditions, gardée par la permission de la commande du projet de même nom ; `ProjectCommand.import_*` reste, pour un projet sans révision et pour la zone de dépôt | US-5230 |
+| C5 | la version 2 du format « Reste à engager » : les différences d'un compte rendu d'import pour le rôle, la désignation et la quantité d'une ligne connue ; le motif de rejet d'un rôle changé sur une tâche terminée et d'une catégorie changée | US-5240 |
+| C6 | `getProjectWorkload` et `getProjectSpending` reçoivent `structure_id`, la structure principale par défaut ; une base autre que celle de la révision refusée sur une branche (422) ; les conditions d'un chiffrage de risque élagué ou à actualiser (409) ; `ExportRequest.structure_id` admis pour les deux détails | US-5250 |
+| C7 | `NodeListMeta` dit si la structure porte une tâche démarrée, pour le défaut du filtre | US-5180 |
+
+### La spécification
+
+Trois issues `specification`, ouvertes, dont la proposition de texte est publiée : #6412 (la page
+de chiffrage, exigence nouvelle, et dix exigences amendées), #6411 (le délai de paiement masqué),
+#6770 (le format « Reste à engager » en version 2). L'auteur rédige la révision ; les lots qui
+citent un « Vérif proposé » l'attendent, les autres non — la migration, les permissions de lecture
+et le correctif de #6499 ne dépendent d'aucun texte nouveau.
+
+### Ordre de construction
+
+1. **Le contrat** (C1 à C7), ses exemples, le faux back et le client engendré : un lot technique,
+   dont tout dépend.
+2. **Le service, en parallèle** : la migration et le marquage (US-5190) ; les permissions de
+   lecture (US-5210) ; le rôle, la désignation et le délai de paiement en réestimation (US-5200) ;
+   les commandes d'import d'une structure (US-5230) ; les vues d'une branche (US-5250). Puis le
+   format en version 2 (US-5240), qui reprend la règle du rôle d'US-5200.
+3. **La page réunie** (US-5180), après C1, C2 et C7 au service : la grille et ses deux jeux de
+   colonnes, puis l'en-tête, les préférences et la redirection.
+4. **Autour de la page** : le menu (US-5220) ; le menu d'import et d'export et l'écran des
+   échanges (US-5230) ; les vues depuis un onglet de branche (US-5250) ; la cellule du rôle
+   (US-5200). Le correctif de #6499 (US-5260) ne dépend de rien.
+
+Ce qui se partagera entre lots, à dire au plan de lots : `core/estimate/remaining/analysing.py`
+(US-5200, US-5240) ; la page et la grille réunies (US-5180, US-5200, US-5230) ;
+`navigation/functions.json` (US-5180, US-5220) ; `export-menu.tsx`, qu'EP-45 change (US-4950/L2).
+
+### Ce qui croise EP-45
+
+EP-46 part d'EP-45 dans `main`. Il en reprend les onglets du bandeau et la création d'un avenant
+(US-4960), le menu « Exporter » à deux entrées d'un avenant (US-4950), les marques de différence
+d'une branche (US-4920), qui valent en mode devis sur un onglet de branche, et l'import d'un fichier
+filtré sur son avenant, au service (US-4950, #6766), auquel US-5230 donne son écran. Les vues d'une
+branche (US-5250) lisent un chiffrage de risque tel qu'US-4890 le laisse : élagué au marquage,
+entier une fois recomposé.
+
+### Décisions prises
+
+| Décision | Option écartée, et pourquoi |
+|---|---|
+| Les deux formats restent ; un menu des deux pour la structure lue (auteur, 2026-12-18) | un format déduit de la phase et de l'onglet : l'utilisateur ne sait pas ce qu'il obtient ; un format « Coûts » unique : deux règles d'absence à réconcilier, l'annexe B à réécrire |
+| FBS-4.4 et FBS-4.5 gardent leurs codes et leurs quatre permissions ; elles partagent un écran et leur consultation (auteur, 2026-12-18) | amender l'arbre : les permissions par fonction à redire, l'aide et le journal d'audit à suivre ; des colonnes selon la permission : deux grilles sous une page |
+| Le menu réunit les deux fonctions en un groupe, par exception à la règle d'US-4650 (auteur, 2026-12-18) | deux groupes menant au même écran : l'un paraît toujours mort |
+| La page garde l'adresse du devis, celle du reste à engager y redirige | une adresse nouvelle et deux redirections : tous les liens gardés changeraient, pour un nom |
+| Le mode est dit par le service, `costing_mode`, sur le projet et sur la révision | le déduire à l'écran de l'état du projet : un projet Abandonné ne dit pas s'il a été En cours, et une révision marquée ne lit pas l'état d'aujourd'hui |
+| L'état du projet est gardé sur la révision à son marquage, et repris de l'historique des transitions (auteur, 2026-12-18) | le déduire à chaque lecture : la règle vivrait dans chaque lecture ; lire une révision marquée dans le mode actuel du projet : contre #6412 |
+| Deux écritures gardées ; `RemainingUpdate` reçoit le rôle, la désignation et le délai de paiement | une écriture unique pour les deux modes : la permission, le budgété et la terminaison d'une tâche diffèrent, et les deux opérations sont éprouvées ; ouvrir `updateEstimateLine` en réestimation : il écrit les grandeurs de référence |
+| Le rôle se change par la règle de la fusion (`WF-REV-0050-A`), pas la catégorie (auteur, 2026-12-18) | une catégorie de même nature, ou toute catégorie : le budget par nature de la référence bougerait |
+| Les préférences se gardent par mode, sous les clés actuelles (auteur, 2026-12-18) | un seul jeu pour la page : une reprise de données, et une colonne masquée dans un mode le serait dans l'autre |
+| L'offre d'un import est aussi une commande de la structure (`StructureCommand`) | la garder au projet seul : la page ne saurait pas dire l'import « Devis » refusé sur « Projet » et ouvert sur un avenant ; la déduire à l'écran : le front ne déduit rien d'un état (WF-IHM-0090) |
+| Le format « Reste à engager » passe en version 2, la version 1 encore lue (auteur, 2026-12-18, #6770) | garder la version 1 et passer par un avenant ; ouvrir l'import « Devis » sur la structure principale d'un projet En cours, contre `WF-INTF-0100-A` |
+| En version 2, les jours restent ceux de la ligne entière ; une quantité ou une désignation vide laisse la valeur (auteur, 2026-12-18) | des jours par unité : la colonne changerait de sens entre deux versions ; vide = effacé : une tâche terminée par mégarde |
+| Les vues d'une branche sont calculées sur la structure demandée, et refusées sur un chiffrage de risque à actualiser (auteur, 2026-12-18) | des vues de « Projet » seul ; recomposer le risque à chaque lecture : un calcul coûteux par lecture |
+| Sur une branche, une vue ne lit que la révision qui la porte | offrir la base de la référence : une branche n'a pas de budget de référence propre |
+| Du menu, les vues s'ouvrent sur le reste à engager de la révision lue | deux entrées par vue, une par base, comme US-4650 : c'est ce que le groupe unique supprime ; la base se change sur l'écran |
+| Le délai de paiement : une colonne masquée, saisissable dans les deux modes, rien au format version 2 (auteur, 2026-12-18) | la lecture seule en exécution ; une colonne au format |
+| Le Kanban est absent du menu d'un projet qui n'a jamais été En cours (auteur, 2026-12-18) | présent et indisponible : le menu ne changerait pas de forme, mais porterait une entrée sans objet |
+| #6499 est un correctif d'affichage de la page des coûts réels, dans cet EPIC (auteur, 2026-12-18) | le reporter à EP-40 ; attendre que la page réunie décide de la place du journal : elle ne porte pas les coûts réels |
 
 ---
 
