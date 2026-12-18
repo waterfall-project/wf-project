@@ -28,7 +28,7 @@ from dataclasses import replace
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, cast
 
-from wftools import mockamendment, mockcore, mocktext
+from wftools import mockamendment, mockcore, mockdiff, mocktext
 from wftools.mockgestures import added, money_said, network_task, tasks_said
 from wftools.mockids import universe
 from wftools.mockstructure import labels
@@ -87,12 +87,34 @@ def amendment_write(
             if node["node_id"] in ids:
                 node["lock_version"] += 1
         version += 1
-    return written(
-        before,
-        reading(roots),
-        [mockamendment.own_id(number) for number in writes],
-        structure_version=version,
+    return judged(
+        written(
+            before,
+            reading(roots),
+            [mockamendment.own_id(number) for number in writes],
+            structure_version=version,
+        )
     )
+
+
+def judged(answer: JsonObject) -> JsonObject:
+    """Return what a write on a branch answers, each node judged on its own values alone (#6458).
+
+    The nodes written and their ancestors carry their difference and their base as the read of the
+    branch renders them, but for a task modified by its content alone, which no value of its own
+    marks: the answer of a write says it unchanged, the next read judging it (`NodesWritten`).
+    """
+
+    def own(node: Node) -> Node:
+        if node["difference"] == mockdiff.MODIFIED and not node["base"]:
+            return {**node, "difference": mockdiff.UNCHANGED, "changes": [], "base": None}
+        return node
+
+    return {
+        **answer,
+        "nodes": [own(node) for node in cast("list[Node]", answer["nodes"])],
+        "ancestors": [own(node) for node in cast("list[Node]", answer["ancestors"])],
+    }
 
 
 # --- The lines created and moved ---------------------------------------------------------------

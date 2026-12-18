@@ -257,7 +257,8 @@ def _designations() -> set[str]:
     """
     found: set[str] = set()
     for node in marked():
-        changes = set(cast("list[str]", node["changes"]))
+        # What a value no change names makes `other` (#6457) designates nothing more than before.
+        changes = set(cast("list[str]", node["changes"])) - {mockdiff.OTHER}
         task = cast("JsonObject | None", node.get("task"))
         if task is not None and task["is_summary"]:
             changes -= SUMMARISED
@@ -323,7 +324,7 @@ def pruned_nodes() -> list[JsonObject]:
         node["position"] = ranks[node["parent_id"]]
         node["row_number"] = rows_of[cast("str", node["node_id"])]
         if node["node_id"] not in designations:
-            node["difference"], node["changes"] = mockdiff.UNCHANGED, []
+            node["difference"], node["changes"], node["base"] = mockdiff.UNCHANGED, [], None
         if "predecessors" in node:
             node["predecessors"] = mockcore.in_plan_order(
                 cast("list[JsonObject]", node["predecessors"]), rows_of.get
@@ -359,6 +360,12 @@ def _labour_rate() -> Decimal:
         cast("str", cast("JsonObject", row.node["estimate_line"])["reestimated_amount"])
     )
     return amount / row.hours
+
+
+def _own_labour_hours() -> Decimal:
+    """Return the hours of the connection of the terminal blocks the own estimate designates."""
+    [line] = [row for row in rows(own_estimate()) if row.number == N.LABOUR]
+    return cast("Decimal", line.hours)
 
 
 def updated_severity() -> Decimal:
@@ -400,7 +407,10 @@ def report() -> JsonObject:
             ["hours"],
         ),
         difference("removed", "estimate_line", N.BLOCKS, labels[N.BLOCKS], []),
-        difference("kept", "estimate_line", N.LABOUR, labels[N.LABOUR], ["hours"]),
+        {
+            **difference("kept", "estimate_line", N.LABOUR, labels[N.LABOUR], ["hours"]),
+            "values": mockrebase.kept_hours(_own_labour_hours(), LABOUR_HOURS),
+        },
     ]
     return {
         "main_structure_lock_version": main,

@@ -3806,6 +3806,7 @@
     "OWN_ESTIMATES_OUT_OF_DATE": "The own estimate of some risks is out of date on the main structure and its update keeps a value or is refused: nothing was written. Update them from their own estimate, then try again.",
     "PASTE_TOO_WIDE": "The pasted data has more columns than the grid.",
     "FILE_FORMAT_UNREADABLE": "The file format cannot be read.",
+    "FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL": "This estimate, exported filtered to what an amendment changes, imports on an amendment only: elsewhere, it would remove the lines absent from the file.",
     "TASK_WITHOUT_WORKING_HOURS": "A task would have no working hour left in the week.",
     "VALUE_REQUIRED": "A value is required.",
     "VALUE_TOO_LONG": "The value is too long.",

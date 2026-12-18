@@ -128,7 +128,7 @@ def test_each_modification_has_its_entry_under_1_4_0_then_1_5_0() -> None:
     # 1.4.0, one past the 1.3.0 of the reprise of EP-31 in EP-35: the design of EP-42 said 1.2.0,
     # written against a base that was still at 1.1.0 (#5930). The contract of EP-43 took main to
     # 1.4.0 as well (#5801): the reprise of EP-43 in EP-42 gathers both under 1.5.0 (#5982). The
-    # current version is held by the test of the contract of EP-44 (1.7.0, US-4630/L3).
+    # current version is held by the test of the contract of EP-45 (1.8.0, US-4910/L1).
     assert "`1.3.0` à `1.4.0`" in _decision("La version 1.4.0 : le contrat d'EP-42")
     assert "`1.5.0`" in _decision("La version 1.5.0 : la reprise d'EP-43 dans EP-42")
     for title, issue in (
@@ -241,7 +241,7 @@ def test_the_three_monthly_breakdowns_are_kinds_of_export() -> None:
     request = _component("schemas/exchanges.yaml", "ExportRequest")
     assert request["required"] == ["kind", "revision_id"]
     assert "reading" in request["properties"]
-    assert _bodies("requestExport") == ["export_spending_detail", "export_workload_detail"]
+    assert _bodies("requestExport")[:2] == ["export_spending_detail", "export_workload_detail"]
     assert "`/reading`" in _answer("requestExport", "422")
     assert "`/kind`" in _answer("requestExport", "422")
     assert "`estimate.read` for the estimate and the two monthly breakdown tables" in _answer(

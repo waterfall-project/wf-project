@@ -642,6 +642,10 @@ ErrorCode:
     # (`PastePreview.source`, `PasteRejection`, WF-IHM-0180; #5587).
     - PASTE_SOURCE_UNKNOWN
     - FILE_FORMAT_UNREADABLE
+    # An estimate exported filtered to what a differential designates, opened for an import on
+    # another structure than a differential, where its absent lines would be removed: refused at
+    # the opening, before any analysis (422 of `openImport`, WF-INTF-0100; #6460, #6766).
+    - FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL
     # A role or calendar entry that would leave a task without any working hour
     # in the week; also a reason for rejecting a pasted or imported line (WF-PLA-0010).
     - TASK_WITHOUT_WORKING_HOURS

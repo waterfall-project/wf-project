@@ -585,6 +585,7 @@ CostStructure:
     - risk_id
     - is_merged
     - out_of_date_since
+    - amount
     - available_commands
     - lock_version
   properties:
@@ -676,6 +677,16 @@ CostStructure:
         own estimate of an occurred risk, consumed (`is_merged`), is pruned to what it
         designated. Null for every other structure: the main structure and a differential
         (WF-RIS-0030, WF-RIS-0070, WF-REV-0100).
+    amount:
+      anyOf: [{ $ref: '#/AmendmentAmount' }, { type: 'null' }]
+      description: >-
+        For a differential not merged, its amount: what it adds, modifies and removes, in net
+        re-estimated amount, against its base, in total and by cost type (`AmendmentAmount`,
+        WF-REV-0100; #6400, #6459). Computed on read, under the permission that reads the grid;
+        for an out of date differential, against its base, not against the main structure as it
+        is — that of its last update or of its last entry. Null for every other structure: the
+        main structure, a merged differential and the own estimate of a risk, whose severity is
+        that amount (`Risk.severity`).
     available_commands:
       type: array
       description: >-
@@ -696,6 +707,40 @@ CostStructure:
         (WF-IHM-0110). In a risk's own estimate (`risk_id`), each of these writes also advances
         the risk's counter (`Risk.lock_version`), which the confirmation of its occurrence carries
         (`RiskOccurrence`).
+
+AmendmentAmount:
+  type: object
+  required: [total, by_cost_type]
+  description: >-
+    The amount of a differential (`CostStructure.amount`, `StructureMergeReport.amount`): the net
+    gap of the re-estimated amounts, inflation included, of the differential and of its base,
+    provision lines excluded — the lines it adds, the gap of the lines it modifies, the lines it
+    removes counted negatively, and what the shift of the tasks downstream changes to their
+    amounts —, signed, negative for a differential that removes more than it adds. The gap the
+    severity of a risk is (WF-RIS-0080), by the same rule; computed by the service, never summed
+    by the screen (WF-REV-0100, WF-ARC-0020; #6400, #6459).
+  properties:
+    total:
+      allOf: [{ $ref: ../common.yaml#/Money }]
+      description: >-
+        The signed total, the sum of `by_cost_type`; zero for a differential that changes
+        nothing, such as one just created.
+    by_cost_type:
+      type: array
+      description: >-
+        The gap by cost type, each named by its label, resolved on read: a line counts under
+        the cost type of its category on each side, its amount in the differential under the
+        one it has there, minus its amount in the base under the one it had. A cost type whose
+        gap is zero is omitted; in the order of the codes of the cost types.
+      items:
+        type: object
+        required: [cost_type_id, label, amount]
+        properties:
+          cost_type_id: { $ref: ../common.yaml#/Uuid }
+          label: { type: string }
+          amount:
+            allOf: [{ $ref: ../common.yaml#/Money }]
+            description: The signed gap of the cost type.
 
 StructureCommand:
   type: string
@@ -875,6 +920,7 @@ StructureMergeReport:
     - main_structure_lock_version
     - amendment_lock_version
     - creates_current_revision
+    - amount
     - differences
     - completed_tasks
     - refusals
@@ -910,6 +956,14 @@ StructureMergeReport:
         Its differences and its refusal reasons are then judged on the main structure of the
         marked revision, which the copy takes over as is, and its counters are those of its
         structures, which the marking froze. False for a differential of the current revision.
+    amount:
+      anyOf: [{ $ref: '#/AmendmentAmount' }, { type: 'null' }]
+      description: >-
+        The amount of the differential, the one its structure presents
+        (`CostStructure.amount`): "The report of its merge presents the same amount"
+        (WF-REV-0100; #6400, #6459). Null where that one is, and when `refusals` is not empty,
+        as the severity of a refused update (`StructureRebaseReport.severity`): the merge records
+        nothing, and a loop of links leaves the dates uncomputed.
     differences:
       type: array
       description: >-
@@ -1163,7 +1217,11 @@ Node:
         it names when it is pruned (WF-RIS-0030); in a comparison of two revisions
         (`RevisionComparison`), with the base revision (WF-REV-0080, WF-REV-0100, C-361). Always
         returned on these reads, whether `fields` names it or not; null — or omitted — on the
-        main structure, which is read relative to nothing.
+        main structure, which is read relative to nothing. On a branch — a differential, the own
+        estimate of a risk —, a write returns it too, on each node written and each ancestor
+        (`NodesWritten`), judged on the presence of the node in what the branch is read against
+        and on its own values alone: a task that differs by its content alone is `unchanged` in
+        the answer of a write, the next read judging it (WF-REV-0110, WF-RIS-0030; #6406, #6458).
     changes:
       type: array
       description: >-
@@ -1172,6 +1230,20 @@ Node:
         modified by its content alone — a line or a subordinate added, removed, modified or
         moved.
       items: { $ref: '#/NodeChange' }
+    base:
+      anyOf: [{ $ref: '#/ComparedNodeBase' }, { type: 'null' }]
+      description: >-
+        On a branch — a differential, the own estimate of a risk —, the values that what it is
+        read against carried, for a `modified` node, in the shape of `ComparedNodeBase`: its base,
+        or, for a pruned own estimate, the main structure of the marked revision it names. Under
+        the names of the node, only those that the read returns (`fields`, all of them without
+        it) and whose value differs; empty for a task modified by its content alone. Returned
+        with `difference`, on the read (`listNodes`) and on the nodes a write returns
+        (`NodesWritten`), whether `fields` names it or not; null for a node added, removed or
+        unchanged, and null — or omitted — on the main structure. A cell is marked when `base`
+        carries its field, with the value of the base: the grid compares nothing (WF-REV-0110,
+        WF-RIS-0030, WF-ARC-0020; #6407, #6457). The differences of the comparison of two
+        revisions (`ComparedNodeRead.deltas`) are not served on a branch.
 
 NodeDifference:
   type: string
@@ -1197,12 +1269,13 @@ NodeDifference:
     `position` count the returned tree, removed nodes included, and a moved node is returned
     once, at its new place, `parent` among its `changes`. The tasks modified by their own
     values are counted by a non-empty `changes`; a task modified by its content alone has an
-    empty `changes`, and so has a node, task or line, of a differential read (`listNodes`) that
-    differs only by values no `NodeChange` names — the hours of a line, its amounts at the
-    reference scale, the amounts of a task, its predecessors, a label of the node itself: it
-    stays `modified`, for `changes` of a differential read never says `other` (`NodeChange`),
-    which the comparison of two revisions does. The renaming alone of a subproject or of a category does not make a node
-    `modified`.
+    empty `changes`. The read of a branch (`listNodes`) judges a node as the comparison of two
+    revisions does, on every value it carries, entered or computed: a value that no other
+    `NodeChange` names is `other`, and `Node.base` gives the value it had (#6407; revisits the
+    decision of EP-27, #5794, under which `changes` of a differential read never said `other`).
+    A write on a branch judges the nodes it returns on their own values alone, the mark of a
+    task modified by its content alone being left to the read (`Node.difference`, #6458). The
+    renaming alone of a subproject or of a category does not make a node `modified`.
 
 NodeChange:
   type: string
@@ -1235,17 +1308,19 @@ NodeChange:
     disbursement to the cent, and is `modified` by that rounding alone when there is one
     (WF-REV-0080; US-4060). The amount of a task is
     that of its lines, which express it. `other`, last, is of a comparison of two revisions
-    alone (`compareRevisions`): another value of the node differs, entered or computed, of
+    (`compareRevisions`) and of a branch (`listNodes`, `NodesWritten`): another value of the node differs, entered or computed, of
     either facet — a label, a description, a predecessor, an amount at the rates of the
     reference year, the amounts of a task, the remaining to commit previously re-estimated of a
     line… —, which `ComparedNodeRead.base` names; the total float and the membership of the
-    critical path of a task are not compared (`ComparedNodeBase`, #4312); the subproject and the
+    critical path of a task are not compared (`ComparedNodeBase`, #4312) — `Node.base` on a
+    branch —; the subproject and the
     cost category bring their labels with them, which `other` does not say again. A label that
     changes alone, its
     identifier kept — a subproject or a category renamed —, changes nothing of the node, which
     it neither makes `modified` nor says `subproject`, `cost_category` or `other`
-    (`ComparedNodeBase`). On the read of a differential
-    (`listNodes`), `changes` keeps the values above and never says `other` (EP-27).
+    (`ComparedNodeBase`). On the read of a branch (`listNodes`) and on the nodes a write on a
+    branch returns (`NodesWritten`), `changes` says `other` likewise, `Node.base` naming the
+    value (#6457; revisits EP-27, #5794).
 
 KanbanTask:
   description: >-
@@ -1658,7 +1733,15 @@ NodesWritten:
     above all of them, and the totals of the structure,
     so that the grid shows correctly without rereading the structure or summing anything
     (WF-IHM-0040, WF-DEV-0050, WF-PLA-0020, WF-ARC-0020), and the counter of the structure,
-    which has advanced.
+    which has advanced. On a branch — a differential, the own estimate of a risk —, each node
+    of `nodes` and of `ancestors` carries its difference and the values of its base
+    (`difference`, `changes`, `base`), judged as the read of the branch judges them, but on the
+    presence of the node in the base and on its own values alone, entered or computed: a
+    summary carries the mark of its amounts and of its dates, which are values of its own; the
+    mark of a task modified by its content alone is not judged here — it would take its whole
+    subtree, the whole branch for a root —, and is left to the next read, where the filter
+    `difference` retains it. Pastes, undos and redos return the same nodes and follow
+    (WF-REV-0110, WF-RIS-0030; #6406, #6458). On the main structure they carry none.
   properties:
     nodes:
       type: array
@@ -1669,7 +1752,10 @@ NodesWritten:
         ancestor of a node moved is returned in `ancestors` instead. After a
         deletion, only the provision lines it moves under their new task,
         empty when it moves none, and after the write of the structure itself
-        (`updateCostStructure`), which writes no node.
+        (`updateCostStructure`), which writes no node. On a branch, a deletion also returns the
+        nodes of its base that it removes, at the place they had, `removed` and read-only
+        (`editable_fields` empty), as the read of the branch returns them; a node the branch had
+        added, and that its base does not carry, is not returned, gone (#6458).
       items: { $ref: '#/Node' }
     ancestors:
       type: array
@@ -3485,7 +3571,8 @@ ComparedNodeBase:
   type: object
   description: >-
     What the base revision carried of a modified node of a comparison
-    (`ComparedNodeRead.base`), in the shape of the node: its properties and those of its facets,
+    (`ComparedNodeRead.base`), or what the base of a branch carried of a modified node of the
+    branch (`Node.base`, #6457), in the shape of the node: its properties and those of its facets,
     taken over from `Node`, none required — only those that differ and that the read returns
     are there. Not compared, because they change from one revision to the other without
     anything of the node changing: the identifiers, the counter, the row, the rank and the

@@ -464,6 +464,7 @@ def test_no_import_of_the_estimate_of_the_witness_aims_at_the_main_structure_in_
         "import_analysing.json",
         "import_estimate_task_without_hours.json",
         "import_apply_refused_permission.json",
+        "import_filtered_analysed.json",
     }
     assert listed
     assert listed <= set(read.values())

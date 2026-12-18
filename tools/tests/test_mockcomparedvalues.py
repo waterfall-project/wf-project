@@ -286,18 +286,19 @@ def test_a_revision_compared_with_itself_has_equal_totals_and_no_base() -> None:
     }
 
 
-def test_the_reading_of_a_differential_never_says_another_value() -> None:
-    # `other` is of a comparison alone: the read of a differential keeps the values WF-REV-0080
-    # names, and renders neither base nor deltas (`NodeChange`); a node that differs by a value no
-    # change names, a label, stays modified, its changes empty (`NodeDifference`, #5794).
+def test_the_reading_of_a_differential_says_another_value_and_gives_its_base() -> None:
+    # The read of a branch judges a node as a comparison does: a value no change names, a label,
+    # is `other`, and the base gives the value it had — without deltas, that a branch does not
+    # serve (`NodeChange`, `Node.base`; #6457, revisiting #5794).
     rows = mockhistory.reference_rows()
     renamed = [
         _with_task(row, label="Dossier révisé") if row.number == N.DESIGN_FILE else row
         for row in rows
     ]
     node = _node(mockdiff.marked(rows, renamed), N.DESIGN_FILE)
-    assert (node["difference"], node["changes"]) == ("modified", [])
-    assert "base" not in node
+    assert (node["difference"], node["changes"]) == ("modified", ["other"])
+    assert node["base"] == {"task": {"label": _node(mockdiff.marked(rows, rows), N.DESIGN_FILE)[
+        "task"]["label"]}}
     assert "deltas" not in node
 
 

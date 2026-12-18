@@ -3806,6 +3806,7 @@
     "OWN_ESTIMATES_OUT_OF_DATE": "Le devis propre de certains risques est à actualiser sur la structure principale et sa mise à jour garde une valeur ou est refusée : rien n’a été écrit. Mettez-les à jour depuis leur devis propre, puis recommencez.",
     "PASTE_TOO_WIDE": "Les données collées ont plus de colonnes que la grille.",
     "FILE_FORMAT_UNREADABLE": "Le format du fichier est illisible.",
+    "FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL": "Ce devis, exporté filtré à ce qu’un avenant change, ne s’importe que sur un avenant : ailleurs, il supprimerait les lignes absentes du fichier.",
     "TASK_WITHOUT_WORKING_HOURS": "Une tâche n’aurait plus aucune heure travaillée dans la semaine.",
     "VALUE_REQUIRED": "Une valeur est requise.",
     "VALUE_TOO_LONG": "La valeur est trop longue.",
