@@ -1,7 +1,7 @@
 ---
 id: EP-46
 titre: Travailler les coûts d'un projet sur une seule page — le devis et le reste à engager réunis, par phase et par onglet
-statut: à planifier
+statut: prêt
 depend_de: EP-44, EP-45
 famille: front, back
 issue:
@@ -20,8 +20,9 @@ projet, et l'onglet du bandeau : « Projet », « Avenants », « Risques ».
 Il naît du cadrage d'EP-45, le 2026-12-13 : l'auteur a retenu la page unique dans son principe
 (#6412), puis l'a sortie d'EP-45 pour que celui-ci reste livrable (« deux suffisent »). Il vient
 après EP-44, dont il reprend le menu, et après EP-45, dont il reprend l'onglet « Avenants ». Il
-reste à cadrer : ses US, sa conception et ses lots se décident à son cadrage, et la rédaction de la
-spécification, par l'auteur, le précède ou l'accompagne.
+est cadré le 2026-12-18 : ses neuf US et sa conception sont validées par l'auteur, son plan de lots
+reste à établir, et la rédaction de la spécification, par l'auteur, l'accompagne (#6412, #6411,
+#6770).
 
 ## Ce qui en fait partie
 
@@ -108,7 +109,7 @@ les lots qui en dépendent.
 
 ## Définition de fini
 
-Proposée au cadrage, à valider avec les US. Constatée sur `epic/EP-46`, avant sa fusion dans
+Retenue par l'auteur le 2026-12-18. Constatée sur `epic/EP-46`, avant sa fusion dans
 `main`, le témoin chargé :
 
 - un projet en Chiffrage se chiffre à l'onglet « Projet » de la page « Chiffrage » ; passé En
@@ -250,7 +251,8 @@ devis, les jours n'existant que dans le fichier.
 ## Conception
 
 Écrite au cadrage du 2026-12-18, sur le code de `main` (EP-44 livré) et celui d'`epic/EP-45`, en
-cours.
+cours ; validée par l'auteur le même jour, avec les neuf US. Le plan de lots et les issues restent
+à faire : l'EPIC s'arrête à « prêt ».
 
 ### Ce que le code porte déjà
 
