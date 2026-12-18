@@ -470,6 +470,23 @@ Constats des revues d'US-3430/L1 et L2, tranchés le 2026-12-18 (décision de l'
 - #6721 — un test de câblage de la garde du projet `dom`, sur le modèle de
   `setup-node-wiring.test.ts` — US-4770 #6366, estimé ≈ 650.
 
+Constats et question du 2026-12-18 au soir (décision de l'auteur) :
+
+- #6749 — le service ignore en silence une gravité et un montant de provision au lieu de les
+  refuser : WF-IHM-0030-A veut qu'une saisie d'une valeur calculée soit « refusée en nommant ce
+  dont elle dépend ». Un lot ajouté, US-3360b #6760, sonnet, après US-3360 et la reprise de
+  `main` : `createRisk`, `updateRisk` et `updateRiskProvision` refusent ces champs par
+  `FIELD_NOT_ACCEPTED`, le contrat le dit, le test cite l'exigence. US-3360 se livre avec ses deux
+  autres tests. Hors EPIC : US-4990 (EP-45) étend `createRisk` ; le conflit se règle à la reprise
+  de `main` d'`epic/EP-45` ;
+- #6756 — `risks.spec.ts:233`, le panneau d'un risque, au-delà de sa borne de 30 s, vue deux fois
+  en file (EP-42, puis le rejet de #6751) : un lot ajouté, US-4740b #6761, opus, après la reprise
+  de `main`, « Pas avec » US-4760 ; il établit la cause sur la trace. US-4740 en dépend : sa PR
+  ne retourne en file qu'après lui ;
+- #6748 — un cas fabriqué du contrôle des fonctions sans portée : corrigé dans US-4740 même ;
+- #6205 — la révision sans `export_estimate` dérivée de l'exemple servi (`reshaped`, US-4770) :
+  validée après coup.
+
 **Une reprise de `main`, après la livraison d'EP-44** (décision de l'auteur du 2026-12-18) :
 `epic/EP-36` a plus de deux cents commits de retard sur `main`. Elle les reprend en une seule fois,
 dès qu'EP-44 est fusionné dans `main` — et non avant, pour n'en faire qu'une —, par un lot de
@@ -773,7 +790,9 @@ RMP-09 de #4455).
 - `WF-IHM-0030-A` — « La gravité et la provision d'un risque ne sont pas saisissables. » : la part
   que le service en doit : ni la déclaration d'un risque ni sa modification n'acceptent une gravité
   ou un montant de provision — un corps qui en porte un est refusé, et rien n'est écrit — ; un test
-  du back le tient et cite l'exigence.
+  du back le tient et cite l'exigence. Le service ne rendant pas ce refus (#6749), le critère passe
+  au lot US-3360b #6760, qui le pose (production du back et contrat) et écrit le test ; US-3360 se
+  livre avec les deux autres (décision de l'auteur du 2026-12-18).
 - propre à l'US : `make requirements` compte les trois tests sous leur exigence, dans la famille
   du back.
 - écart : `WF-DAT-0100-A` — « La somme des montants budgétés d’une révision est identique quel que soit l’ordre de sommation. » : constaté par EP-07, inchangé.
