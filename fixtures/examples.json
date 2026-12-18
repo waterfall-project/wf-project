@@ -17,6 +17,11 @@
       "sentence": "Un fichier dont une charge vaut 7,333 heures donne une ligne de 7,33 heures, dont le montant est celui de 7,33 heures."
     },
     {
+      "key": "WF-INTF-0110-A#bd469ac28825",
+      "requirement": "WF-INTF-0110-A",
+      "sentence": "Le devis d'un différentiel qui ajoute une ligne sous une tâche existante, porte de 100 à 130 heures une ligne existante et retire une tâche, exporté filtré, ne présente que la ligne ajoutée et la ligne modifiée, celle-ci avec 130 heures, sous leurs tâches ; il ne présente ni la tâche retirée ni aucune ligne inchangée, et sa présentation nomme le différentiel."
+    },
+    {
       "key": "WF-INTF-0180-A#ade0abdb1ba2",
       "requirement": "WF-INTF-0180-A",
       "sentence": "Le même montant s'affiche « 1 234,56 » en français et « 1,234.56 » en anglais, et le total du projet est le même."
@@ -175,6 +180,26 @@
       "key": "WF-REV-0060-A#413d589bd41d",
       "requirement": "WF-REV-0060-A",
       "sentence": "Avec une inflation de 3 %, une ligne de débours 8 000 consommée en 2028 vaut 8 487,20 dans la révision de 2026 comme dans celle créée en 2027, où son débours est de 8 240."
+    },
+    {
+      "key": "WF-REV-0100-A#67dd85188af3",
+      "requirement": "WF-REV-0100-A",
+      "sentence": "Un différentiel qui ajoute deux lignes de 120 et 80 présente un montant de 200."
+    },
+    {
+      "key": "WF-REV-0100-A#36fafebe6e72",
+      "requirement": "WF-REV-0100-A",
+      "sentence": "Un différentiel qui ajoute une ligne de 300 et retire une tâche dont les lignes totalisent 100 présente un montant de 200."
+    },
+    {
+      "key": "WF-REV-0100-A#3d1b134491e4",
+      "requirement": "WF-REV-0100-A",
+      "sentence": "Un différentiel qui porte de 100 à 130 le montant réestimé d'une ligne existante présente un montant de 30."
+    },
+    {
+      "key": "WF-REV-0110-A#5fd32f978e68",
+      "requirement": "WF-REV-0110-A",
+      "sentence": "Dans un différentiel, une tâche dont la fin est repoussée de cinq jours est présentée modifiée dans la grille de planning, avec la date de fin de sa base, et ne l'est pas dans la grille de devis ; une ligne portée de 100 à 130 heures est présentée modifiée dans la grille de devis, avec les 100 heures de sa base, et sa tâche ne l'est pas dans la grille de planning."
     },
     {
       "key": "WF-PRJ-0100-A#2d53b9a4f262",
@@ -367,9 +392,19 @@
       "sentence": "Un risque de gravité −100 et de même probabilité porte une provision nulle, et non de −30."
     },
     {
+      "key": "WF-RIS-0010-A#777af2ed0c32",
+      "requirement": "WF-RIS-0010-A",
+      "sentence": "Un risque déclaré avec une ligne de coût de 200 et une probabilité de 30 % présente, dès sa déclaration, une gravité de 200 et une provision de 60, et son devis propre présente cette ligne ajoutée sous la tâche désignée."
+    },
+    {
       "key": "WF-RIS-0030-A#e3d0deb23d6b",
       "requirement": "WF-RIS-0030-A",
       "sentence": "Dans le devis propre d'un risque, une tâche ajoutée après une tâche du projet, une ligne existante portée de 100 à 130 heures et une tâche existante abandonnée sont présentées ajoutée, modifiée et retirée ; la structure principale est inchangée."
+    },
+    {
+      "key": "WF-RIS-0030-A#16c960903e70",
+      "requirement": "WF-RIS-0030-A",
+      "sentence": "Dans le devis propre d'un risque, une tâche dont la fin est repoussée de cinq jours est présentée modifiée dans la grille de planning, avec la date de fin de la structure principale, et ne l'est pas dans la grille de devis ; une ligne portée de 100 à 130 heures est présentée modifiée dans la grille de devis, avec les 100 heures de la structure principale, et sa tâche ne l'est pas dans la grille de planning."
     },
     {
       "key": "WF-RIS-0070-A#812c8f07b789",

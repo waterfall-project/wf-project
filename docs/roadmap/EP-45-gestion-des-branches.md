@@ -554,9 +554,9 @@ l'emplacement, la citation et le Vérif proposé de son US :
 La révision 1.0.15 entre dans `main`, par une pull request de l'auteur, selon la règle
 (« Branches ») : rien, ici, ne l'en empêche comme l'arbre des fonctions l'empêchait pour EP-44. Les
 phrases nouvelles des Vérif doivent être citées par toutes les US qui citent ces exigences, celles
-d'EP-45 et celles des EPIC livrés, faute de quoi `make roadmap` échoue : le cadreur les prépare sur
-`roadmap/EP-45-citations-spec`, que la pull request de l'auteur reprend. `epic/EP-45` reprend
-`main` ensuite. Un lot dont l'US attend l'une de ces issues ne part pas avant.
+d'EP-45 et celles des EPIC livrés, faute de quoi `make roadmap` échoue : la pull request de la
+révision 1.0.15 les écrit elle-même (2026-12-16), sans branche `roadmap/EP-45-citations-spec`.
+`epic/EP-45` reprend `main` ensuite. Un lot dont l'US attend l'une de ces issues ne part pas avant.
 
 ### Ce qui croise EP-38 et EP-44
 
@@ -697,13 +697,15 @@ projet.
 - `WF-REV-0110-A` — « Une tâche que le différentiel modifie et que la structure principale a perdue depuis y figure, après la mise à jour, comme une tâche ajoutée. » : inchangé, constaté de nouveau sur une base partagée.
 - `WF-REV-0110-A` — « Une mise à jour qui laisserait une boucle de liaisons dans le différentiel est refusée et nomme le motif. » : inchangé, constaté de nouveau sur une base partagée.
 - `WF-REV-0110-A` — « Un différentiel à actualiser dont la mise à jour ne signale rien, ouvert, est mis à jour sans confirmation, et sa grille présente ce que la structure principale a reçu ; celui dont la mise à jour garde une valeur reste à actualiser jusqu'à la confirmation de son compte rendu. » : inchangé, constaté de nouveau sur une base partagée.
+- écart : `WF-REV-0110-A` — « Dans un différentiel, une tâche dont la fin est repoussée de cinq jours est présentée modifiée dans la grille de planning, avec la date de fin de sa base, et ne l'est pas dans la grille de devis ; une ligne portée de 100 à 130 heures est présentée modifiée dans la grille de devis, avec les 100 heures de sa base, et sa tâche ne l'est pas dans la grille de planning. » : ajouté par la spécification 1.0.15 (#6465) ; US-4920 le réalise.
+- écart : `WF-REV-0110-A` — « Après la saisie d'une autre cellule de la même ligne, elle est toujours présentée modifiée. » : ajouté par la spécification 1.0.15 (#6465) ; US-4920 le réalise.
 - propre à l'US : deux branches — deux avenants, deux devis propres entiers, ou l'un et l'autre — nées ou mises à jour sur le même état de la structure principale nomment la même base : la révision n'en porte qu'une copie, ce que le compte de ses structures de nature `base` constate.
 - propre à l'US : une base disparaît quand plus aucune branche ne la nomme — à la fusion, à l'abandon, à l'élagage, à la suppression d'un risque, à la mise à jour —, et pas avant ; l'abandon d'une révision emporte les siennes.
 - propre à l'US : un refus qui nommait la tâche d'un différentiel à partir de sa base (le changement d'un calendrier, `base_differential`) nomme encore une tâche que l'utilisateur peut ouvrir, quand plusieurs branches partagent la base.
 - propre à l'US : sur le témoin, la grille de chaque branche, son compte rendu de mise à jour, son compte rendu de fusion, la gravité et la provision de chaque risque sont ceux d'avant : les réponses attendues de `fixtures/api/` ne changent pas.
 - propre à l'US : la migration ne reprend aucune donnée : elle refuse de s'appliquer, en le disant, sur une base de données qui porte un avenant, un devis propre ou une base ; les bases de développement se recréent et le témoin se recharge (décision de l'auteur du 2026-12-13).
 - propre à l'US : le gain — lignes écrites et durée à la déclaration d'un risque, à l'ouverture d'un avenant et à l'ouverture d'une révision — est relevé par les mesures d'US-4870, avant et après.
-- propre à l'US (Vérif proposé, issue `specification` de l'US) : le corps de `WF-REV-0110-A` dit « La base est conservée avec le différentiel : la révision suivante la reprend avec lui, et elle disparaît avec lui, à sa fusion ou à son abandon » ; proposé : « La base est conservée tant qu'un différentiel s'y rapporte : la révision suivante la reprend avec lui, et elle disparaît avec le dernier qui s'y rapporte. Deux différentiels nés du même état de la structure principale se rapportent à la même base. »
+- propre à l'US : le corps de `WF-REV-0110-A` dit, depuis la spécification 1.0.15 (#6463) : « La base est conservée tant qu'un différentiel s'y rapporte : la révision suivante la reprend avec lui, et elle disparaît avec le dernier qui s'y rapporte. Deux différentiels nés du même état de la structure principale se rapportent à la même base. » : réalisé ici.
 
 **Notes de réalisation.** Piste vérifiée dans le code le 2026-12-13 : une base ne dépend que de
 l'état de la structure principale — même contenu sous les lignées de la principale, sans ligne de
@@ -736,6 +738,12 @@ et que le chiffrage d'un risque ne soit recomposé que lorsque j'y travaille (#6
 - `WF-REV-0100-A` — « La première révision d'un projet comporte, à sa création, une structure principale et aucune autre ; une révision créée à partir d'une révision marquée en reprend toutes les structures, différentielles et propres des risques comprises, hors les structures différentielles déjà fusionnées et les structures propres des risques survenus (WF-REV-0010, WF-REV-0050, WF-RIS-0060). » : chaque devis propre est repris, réduit à ce qu'il désigne ; chaque avenant non fusionné est repris entier, avec sa base.
 - écart : `WF-REV-0100-A` — « Deux structures différentielles coexistent dans une même révision, et la fusion de l'une laisse l'autre intacte. » : constaté par son EPIC d'origine, non touché.
 - `WF-REV-0100-A` — « Un risque déclaré ajoute une structure propre, présente dans chaque révision marquée postérieure tant qu'il n'est pas survenu. » : tenu, que le devis propre ait été à jour ou à actualiser au marquage.
+- écart : `WF-REV-0100-A` — « Un différentiel qui vient d'être créé présente un montant nul. » : ajouté par la spécification 1.0.15 (#6400) ; US-4940 le réalise.
+- écart : `WF-REV-0100-A` — « Un différentiel qui ajoute deux lignes de 120 et 80 présente un montant de 200. » : ajouté par la spécification 1.0.15 (#6400) ; US-4940 le réalise.
+- écart : `WF-REV-0100-A` — « Un différentiel qui ajoute une ligne de 300 et retire une tâche dont les lignes totalisent 100 présente un montant de 200. » : ajouté par la spécification 1.0.15 (#6400) ; US-4940 le réalise.
+- écart : `WF-REV-0100-A` — « Un différentiel qui porte de 100 à 130 le montant réestimé d'une ligne existante présente un montant de 30. » : ajouté par la spécification 1.0.15 (#6400) ; US-4940 le réalise.
+- écart : `WF-REV-0100-A` — « Le montant d'un différentiel à actualiser est celui de sa dernière mise à jour ou de sa dernière saisie. » : ajouté par la spécification 1.0.15 (#6400) ; US-4940 le réalise.
+- écart : `WF-REV-0100-A` — « Le compte rendu de sa fusion présente le même montant. » : ajouté par la spécification 1.0.15 (#6400) ; US-4940 le réalise.
 - propre à l'US : après la fusion d'un avenant sur le témoin, qui laisse ses trois devis propres à actualiser, la révision ouverte ensuite ne porte aucun devis propre entier : chacun n'y a que ce qu'il désigne et ce qu'il abandonne, et aucune base n'y est copiée pour lui.
 - propre à l'US : un devis propre repris ainsi reste à actualiser ; sa gravité et sa provision sont celles de sa dernière mise à jour ou de sa dernière saisie (WF-RIS-0070), inchangées par la copie.
 - propre à l'US : ouvert, il est recomposé, puis mis à jour ; ce qu'il désigne est inchangé, lignée par lignée et valeur par valeur, et le compte rendu de sa mise à jour présente ce qu'il aurait présenté resté entier — les mêmes différences, les mêmes valeurs gardées, les mêmes refus.
@@ -810,7 +818,7 @@ travaille (#6403).
 - propre à l'US : ce qui ouvre déjà une révision dans une tâche de fond — la fusion d'un avenant, la survenance d'un risque, l'application d'un import — ne dépose pas de seconde tâche.
 - propre à l'US : la première révision d'un projet, qui ne copie rien, s'ouvre par la même voie.
 - propre à l'US : aucun objectif de durée n'est posé ; la durée de la tâche sur le témoin est relevée (US-4870).
-- propre à l'US (Vérif proposé, issue `specification` de l'US) : `WF-ARC-0090-A` compte l'ouverture d'une révision parmi les traitements confiés au worker ; proposé : « L'ouverture d'une révision d'un projet de mille tâches portant trois devis propres n'immobilise aucune requête au-delà de la création de la tâche, et l'utilisateur en voit l'aboutissement. »
+- propre à l'US : `WF-ARC-0090-A` compte l'ouverture d'une révision parmi les traitements confiés au worker depuis la spécification 1.0.15 (#6464) — « L'ouverture d'une révision d'un projet de mille tâches portant trois devis propres n'immobilise aucune requête au-delà de la création de la tâche, et l'utilisateur en voit l'aboutissement. » : réalisé ici.
 
 **Notes de réalisation.** Revient sur EP-26, qui gardait `createRevision` synchrone (201) quand
 l'objectif d'US-2240 était de deux secondes. Le changement casse le contrat figé : une issue
@@ -854,7 +862,9 @@ ces marques quand je saisis, **afin de** savoir ce que la branche fait au projet
 - propre à l'US : dans une révision marquée, la grille d'un devis propre présente ce qu'il désignait avec les mêmes marques de cellule, contre la structure principale de cette révision.
 - propre à l'US : une marque ne tient jamais à la seule couleur (WF-IHM-0070), et la valeur de la base s'atteint au clavier (WF-IHM-0100).
 - propre à l'US : l'ouverture de la grille d'une branche de mille tâches tient l'objectif d'ouverture d'une grille (WF-QUA-0060), mesurée avant et après.
-- propre à l'US (Vérif proposé, issue `specification` de l'US) : pour `WF-REV-0110-A` et `WF-RIS-0030-A` : « Dans un différentiel, une tâche dont la fin est repoussée de cinq jours est présentée modifiée dans la grille de planning, avec la date de fin de sa base, et ne l'est pas dans la grille de devis ; une ligne portée de 100 à 130 heures est présentée modifiée dans la grille de devis, avec les 100 heures de sa base, et sa tâche ne l'est pas dans la grille de planning. Après la saisie d'une autre cellule de la même ligne, elle est toujours présentée modifiée. »
+- `WF-RIS-0030-A` — « Dans le devis propre d'un risque, une tâche dont la fin est repoussée de cinq jours est présentée modifiée dans la grille de planning, avec la date de fin de la structure principale, et ne l'est pas dans la grille de devis ; une ligne portée de 100 à 130 heures est présentée modifiée dans la grille de devis, avec les 100 heures de la structure principale, et sa tâche ne l'est pas dans la grille de planning. » : ajouté par la spécification 1.0.15 (#6465) ; réalisé ici.
+- `WF-RIS-0030-A` — « Après la saisie d'une autre cellule de la même ligne, elle est toujours présentée modifiée. » : ajouté par la spécification 1.0.15 (#6465) ; réalisé ici.
+- propre à l'US : `WF-REV-0110-A` porte les mêmes phrases pour un différentiel depuis la spécification 1.0.15 (#6465) — « Dans un différentiel, une tâche dont la fin est repoussée de cinq jours est présentée modifiée dans la grille de planning, avec la date de fin de sa base, et ne l'est pas dans la grille de devis ; une ligne portée de 100 à 130 heures est présentée modifiée dans la grille de devis, avec les 100 heures de sa base, et sa tâche ne l'est pas dans la grille de planning. Après la saisie d'une autre cellule de la même ligne, elle est toujours présentée modifiée. » : réalisé ici de même, sur un avenant.
 
 **Notes de réalisation.** Revient sur la décision d'EP-27, « `changes` of a differential read never
 says `other` » (#5794, description de `NodeDifference`, `docs/api/components/schemas/revisions.yaml`).
@@ -916,7 +926,12 @@ contractualiser, et non après (#6400).
 - écart : `WF-REV-0100-A` — « La première révision d'un projet comporte, à sa création, une structure principale et aucune autre ; une révision créée à partir d'une révision marquée en reprend toutes les structures, différentielles et propres des risques comprises, hors les structures différentielles déjà fusionnées et les structures propres des risques survenus (WF-REV-0010, WF-REV-0050, WF-RIS-0060). » : constaté par US-4890.
 - écart : `WF-REV-0100-A` — « Deux structures différentielles coexistent dans une même révision, et la fusion de l'une laisse l'autre intacte. » : constaté par son EPIC d'origine, non touché.
 - écart : `WF-REV-0100-A` — « Un risque déclaré ajoute une structure propre, présente dans chaque révision marquée postérieure tant qu'il n'est pas survenu. » : constaté par US-4890.
-- propre à l'US (Vérif proposé, #6400) : « Un différentiel qui vient d'être créé présente un montant nul. Un différentiel qui ajoute deux lignes de 120 et 80 présente un montant de 200. Un différentiel qui ajoute une ligne de 300 et retire une tâche dont les lignes totalisent 100 présente un montant de 200. Un différentiel qui porte de 100 à 130 le montant réestimé d'une ligne existante présente un montant de 30. Le montant d'un différentiel à actualiser est celui de sa dernière mise à jour ou de sa dernière saisie. Le compte rendu de sa fusion présente le même montant. »
+- `WF-REV-0100-A` — « Un différentiel qui vient d'être créé présente un montant nul. » : ajouté par la spécification 1.0.15 (#6400) ; réalisé ici.
+- `WF-REV-0100-A` — « Un différentiel qui ajoute deux lignes de 120 et 80 présente un montant de 200. » : ajouté par la spécification 1.0.15 (#6400) ; réalisé ici.
+- `WF-REV-0100-A` — « Un différentiel qui ajoute une ligne de 300 et retire une tâche dont les lignes totalisent 100 présente un montant de 200. » : ajouté par la spécification 1.0.15 (#6400) ; réalisé ici.
+- `WF-REV-0100-A` — « Un différentiel qui porte de 100 à 130 le montant réestimé d'une ligne existante présente un montant de 30. » : ajouté par la spécification 1.0.15 (#6400) ; réalisé ici.
+- `WF-REV-0100-A` — « Le montant d'un différentiel à actualiser est celui de sa dernière mise à jour ou de sa dernière saisie. » : ajouté par la spécification 1.0.15 (#6400) ; réalisé ici.
+- `WF-REV-0100-A` — « Le compte rendu de sa fusion présente le même montant. » : ajouté par la spécification 1.0.15 (#6400) ; réalisé ici.
 - propre à l'US (retenu le 2026-12-13) : le montant d'un avenant est l'écart net des montants réestimés, inflation comprise, du différentiel et de sa base, lignes de provision exclues : les lignes ajoutées, l'écart des lignes modifiées, les lignes retirées en moins, et ce que le glissement des tâches en aval change à leur montant — le calcul de la gravité d'un risque (WF-RIS-0080), par la même fonction.
 - propre à l'US (retenu le 2026-12-13) : il est présenté en total et par nature de coût, en tête de la grille de l'avenant à l'onglet « Avenants », dans la liste des avenants de la page des révisions, et au compte rendu de la fusion.
 - propre à l'US : il suit chaque saisie dans l'avenant, sans relecture de la grille.
@@ -971,7 +986,8 @@ retravailler pour mon offre sans y chercher ces lignes dans le projet entier (#6
 - propre à l'US (retenu le 2026-12-13) : un export filtré ne peut pas être pris pour un export entier : l'onglet « Présentation » porte, sous le format et sa version, une mention de périmètre qui nomme l'avenant, et le nom du fichier la reprend ; l'import d'un fichier qui porte cette mention est refusé avant toute analyse, sur toute structure, en nommant la condition — il supprimerait sinon les lignes absentes du fichier (WF-INTF-0100).
 - propre à l'US : un avenant qui ne change rien donne un fichier sans ligne, qui le dit à sa présentation ; un avenant à actualiser s'exporte contre sa base, et la présentation le dit à actualiser.
 - propre à l'US : il est demandé et servi comme l'export « Devis » (tâche de fond), sous la même permission, avec les en-têtes d'US-4660.
-- propre à l'US (Vérif proposé, #6400) : pour `WF-INTF-0110-A` : « Le devis d'un différentiel qui ajoute une ligne sous une tâche existante, porte de 100 à 130 heures une ligne existante et retire une tâche, exporté filtré, ne présente que la ligne ajoutée et la ligne modifiée, celle-ci avec 130 heures, sous leurs tâches ; il ne présente ni la tâche retirée ni aucune ligne inchangée, et sa présentation nomme le différentiel. » ; pour `WF-INTF-0100-A` : « L'import d'un devis exporté filtré est refusé et nomme la condition. »
+- `WF-INTF-0110-A` — « Le devis d'un différentiel qui ajoute une ligne sous une tâche existante, porte de 100 à 130 heures une ligne existante et retire une tâche, exporté filtré, ne présente que la ligne ajoutée et la ligne modifiée, celle-ci avec 130 heures, sous leurs tâches ; il ne présente ni la tâche retirée ni aucune ligne inchangée, et sa présentation nomme le différentiel. » : ajouté par la spécification 1.0.15 (#6400) ; réalisé ici.
+- `WF-INTF-0100-A` — « L'import d'un devis exporté filtré est refusé et nomme la condition. » : ajouté par la spécification 1.0.15 (#6400) ; réalisé ici.
 
 **Notes de réalisation.** L'export d'une structure différentielle rend aujourd'hui le projet entier
 avec l'avenant appliqué, puisqu'un différentiel est une copie de la structure principale. L'import
@@ -1121,7 +1137,8 @@ aussitôt au registre et à la provision, sans aller poser une ligne dans une gr
 - propre à l'US : une ligne refusée l'est par les règles de la création d'une ligne dans la grille — un rôle sans taux, une catégorie inactive, une grandeur hors bornes —, le motif nommé sur le champ en cause.
 - propre à l'US : la ligne est une ligne ordinaire du chiffrage : sa grille la présente ajoutée, sous sa tâche, et elle s'y modifie, s'y déplace et s'y supprime.
 - propre à l'US : sans ligne de coût, la déclaration est celle d'aujourd'hui : un chiffrage qui ne change rien, une gravité nulle.
-- propre à l'US (Vérif proposé, issue `specification` de l'US) : pour `WF-RIS-0010-A` : « Un risque déclaré avec une ligne de coût de 200 et une probabilité de 30 % présente, dès sa déclaration, une gravité de 200 et une provision de 60, et son devis propre présente cette ligne ajoutée sous la tâche désignée. Un risque déclaré sans ligne de coût présente une gravité nulle. »
+- `WF-RIS-0010-A` — « Un risque déclaré avec une ligne de coût de 200 et une probabilité de 30 % présente, dès sa déclaration, une gravité de 200 et une provision de 60, et son devis propre présente cette ligne ajoutée sous la tâche désignée. » : ajouté par la spécification 1.0.15 (#6466) ; réalisé ici.
+- `WF-RIS-0010-A` — « Un risque déclaré sans ligne de coût présente une gravité nulle. » : ajouté par la spécification 1.0.15 (#6466) ; réalisé ici.
 
 **Notes de réalisation.** Décision de l'auteur du 2026-12-13 : une seule ligne, par `createRisk`
 étendu, pour que la gravité naisse dans la même transaction ; le raccourci tient avec §3.2.5,
