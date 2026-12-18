@@ -468,7 +468,7 @@ def test_the_gaps_of_the_remaining_to_the_budget_have_one_sense(
 ) -> None:
     # #466: the gap to the reference budget is the budget less the actual cost and the
     # remaining, as each balance of a subproject is: the balances sum to it, negative once the
-    # budget is overrun. The witness is, by 356,948.27: a line of disbursement is re-estimated at
+    # budget is overrun. The witness is, by 356,748.27: a line of disbursement is re-estimated at
     # its budget but for the rounding of its disbursement projected (US-4060), labour below it
     # (#1628), and the provisions of the risks, which no budget counts, overrun that margin.
     for name in ("remaining_indicators", "remaining_indicators_over_budget"):

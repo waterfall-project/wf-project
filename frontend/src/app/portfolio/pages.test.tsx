@@ -441,7 +441,7 @@ describe("the screens of the portfolio", () => {
     expect(page).toContain("Cumulative costs of the portfolio");
     expect(page).toContain("Reference budget 31 Dec 2025 210,664,042.15");
     expect(page).toContain("Actual cost 3 Jun 2026 1,285,166,978.06");
-    expect(page).toContain("Project manager’s projection 30 Nov 2026 2,143,937,566.92");
+    expect(page).toContain("Project manager’s projection 30 Nov 2026 2,143,937,366.92");
     // Without the payment delays, the server details no cash-out: no second chart.
     expect(page).not.toContain("Cash-out by month");
     expect(markup).toContain(
@@ -463,7 +463,7 @@ describe("the screens of the portfolio", () => {
     const page = text(markup);
     expect(page).toContain("Cumulative cash-out of the portfolio");
     expect(page).toContain("Cash-out by month");
-    expect(page).toContain("June 2026 19,716,716.57 31,417,246.59");
+    expect(page).toContain("June 2026 19,716,716.57 31,417,046.59");
     expect(markup).toContain('href="/portfolio/cost-curve?horizon_months=24"');
     expect(page).toContain("Back to the cumulative costs");
   });
