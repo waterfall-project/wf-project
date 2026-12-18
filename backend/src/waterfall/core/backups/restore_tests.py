@@ -134,6 +134,10 @@ def restore_test_lacks(session: Session) -> list[str]:
     return [] if backup_to_test(session) is not None else [NO_BACKUP_TO_TEST]
 
 
+class InconsistentRestoreTestResultError(ValueError):
+    """A failed test gives its reasons, one at least; a success gives none."""
+
+
 @dataclass(frozen=True, slots=True)
 class RestoreTestResult:
     """What the status screen says of the tests: when the latest ended, and whether it succeeded.
@@ -146,6 +150,10 @@ class RestoreTestResult:
     at: datetime
     succeeded: bool
     reasons: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if self.succeeded == bool(self.reasons):
+            raise InconsistentRestoreTestResultError
 
 
 def restore_test_reasons(failure: str) -> tuple[str, ...]:

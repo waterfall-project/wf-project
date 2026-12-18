@@ -8,7 +8,11 @@ not run â€” no backup to test, its Job never made, the production out of reach â
 (#4643). Before any test, the first is said missed a month after a backup could have been tested.
 """
 
+import ast
+import inspect
+import re
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
@@ -32,7 +36,10 @@ from waterfall.core.backups.interface import (
     record_restore_test,
     restore_test_reasons,
 )
-from waterfall.core.backups.restore_tests import RESTORE_TEST_REASONS
+from waterfall.core.backups.restore_tests import (
+    RESTORE_TEST_REASONS,
+    InconsistentRestoreTestResultError,
+)
 from waterfall.platform.database import utc_now
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 from waterfall.restore import trial
@@ -187,15 +194,21 @@ def test_each_reason_a_test_gives_is_read_back_as_the_contract_names_it(
     assert tuple(reason.value for reason in RestoreTestReason if reason.value != "overdue") == (
         RESTORE_TEST_REASONS
     )
-    given = [
-        trial.UNREADABLE,
-        trial.WITHOUT_INVENTORY,
-        trial.NOT_RESTORED,
-        trial.NOT_STARTED,
-        trial.NOT_COUNTED,
-        *(f"{name}_differ" for name in COUNTED),
-        INDICATORS_DIFFER,
+    # What the restoration exposes: the reasons of `trial` (its constants that name one), a
+    # difference by count and the indicators; a reason added there and not here fails this test.
+    defined = ast.parse(Path(inspect.getfile(trial)).read_text(encoding="utf-8")).body
+    met = [
+        getattr(trial, node.targets[0].id)
+        for node in defined
+        if isinstance(node, ast.Assign)
+        and isinstance(node.targets[0], ast.Name)
+        and isinstance(node.value, ast.Constant)
+        and isinstance(node.value.value, str)
+        and re.fullmatch(r"[a-z_]+", node.value.value)
     ]
+    given = [*met, *(f"{name}_differ" for name in COUNTED), INDICATORS_DIFFER]
+    assert set(given) == set(RESTORE_TEST_REASONS)
+    assert len(given) == len(set(given))
     for index, reason in enumerate(given):
         # Each the latest in its turn: the rows are only added.
         ended = NOW - timedelta(days=len(given) + 1 - index)
@@ -242,3 +255,13 @@ def test_a_test_inscribed_before_the_reasons_is_read_by_its_text_or_not_counted(
     assert latest_at(database, NOW) == RestoreTestResult(
         NOW - timedelta(days=2), succeeded=False, reasons=("not_counted",)
     )
+
+
+@pytest.mark.story("US-5090")
+def test_a_result_without_a_reason_for_a_failure_or_with_one_for_a_success_is_refused() -> None:
+    # The contract wants a failure's reasons non empty; the type holds it.
+    with pytest.raises(InconsistentRestoreTestResultError):
+        RestoreTestResult(NOW, succeeded=False)
+    with pytest.raises(InconsistentRestoreTestResultError):
+        RestoreTestResult(NOW, succeeded=True, reasons=("not_started",))
+    assert RestoreTestResult(NOW, succeeded=True).reasons == ()
