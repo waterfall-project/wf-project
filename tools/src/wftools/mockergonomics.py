@@ -18,6 +18,8 @@ variant, drawn from the examples written by hand, nothing copied:
 - ``me_timeline_colors.json``, ``getMe``: the account of Camille Martin with the layout of the
   timeline « Comité de pilotage » of ``me_grid_settings``, two of its milestones coloured (C4,
   #5978);
+- ``me_task_tree_colors.json``, ``getMe``: the account of Camille Martin with the colours of the
+  task tree of the project the example ``preferences_task_tree_colors`` files (EP-44, #6714);
 - ``user_outranking.json``, ``getUser``: the account of Lucas Petit read by an account that holds
   the consultation and the modification of the accounts and nothing else: its setup link and the
   resending of its invitation listed unavailable, ``holds_account_permissions`` missing, instead of
@@ -150,6 +152,17 @@ def me_timeline_colors() -> JsonObject:
     }
 
 
+def me_task_tree_colors() -> JsonObject:
+    """Return the account of Camille Martin, the task tree of the project coloured."""
+    account = cast("JsonObject", fixture("me"))
+    preferences = cast("JsonObject", account["display_preferences"])
+    kept = cast("JsonObject", fixture("preferences_task_tree_colors"))
+    return {
+        **account,
+        "display_preferences": {**preferences, "task_trees": kept["task_trees"]},
+    }
+
+
 def user_outranking() -> JsonObject:
     """Return the account of Lucas Petit read by an account of the accounts alone.
 
@@ -204,6 +217,16 @@ def examples() -> dict[str, JsonObject]:
             "et se retrouve dans la révision suivante (WF-PLA-0140, WF-ADM-0040 ; US-4300, #5978, "
             "#4463).",
             me_timeline_colors(),
+        ),
+        "me_task_tree_colors.json": mocktext.example(
+            "Le compte de Camille Martin, dont les préférences portent les couleurs de "
+            "l'arborescence de tâches du projet « Modernisation du poste de commande », celles de "
+            "preferences_task_tree_colors : le nœud du projet en bleu nuit, par la clé réservée "
+            "project, les « Études » et leur « Réception des études » en vert, le « Poste de "
+            "commande » en orange ; les autres tâches gardent la couleur par défaut. Chaque tâche "
+            "colorée l'est par sa lignée, que la copie de la révision garde (WF-PLA-0110, "
+            "WF-PLA-0120, WF-ADM-0040 ; US-4630, #6714).",
+            me_task_tree_colors(),
         ),
         "user_outranking.json": mocktext.example(
             "Variante contrefactuelle : le compte local de Lucas Petit, chiffreur, actif, lu par "

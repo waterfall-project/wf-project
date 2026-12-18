@@ -1234,6 +1234,7 @@
       "notCompleted": "Non terminé",
       "note": "Remarque",
       "overdueNote": "Date prévue dépassée, jalon non franchi",
+      "overdueShort": "Dépassée",
       "noReview": "Aucune revue ne le prévoit encore",
       "diagonal": "Dates égales",
       "none": "Aucun jalon n’est inscrit au suivi.",

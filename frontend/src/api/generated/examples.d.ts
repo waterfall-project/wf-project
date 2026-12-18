@@ -48,7 +48,7 @@ export interface Examples {
     200: "installation" | "installation_english";
   };
   "GET /me": {
-    200: "me" | "me_auditor" | "me_chart_series_patterns" | "me_dark" | "me_directory" | "me_english" | "me_estimator" | "me_grid_settings" | "me_manager" | "me_timeline_colors" | "me_with_avatar" | "me_without_administration" | "me_without_preferences" | "me_without_roles";
+    200: "me" | "me_auditor" | "me_chart_series_patterns" | "me_dark" | "me_directory" | "me_english" | "me_estimator" | "me_grid_settings" | "me_manager" | "me_task_tree_colors" | "me_timeline_colors" | "me_with_avatar" | "me_without_administration" | "me_without_preferences" | "me_without_roles";
   };
   "GET /permissions": {
     200: "permissions";

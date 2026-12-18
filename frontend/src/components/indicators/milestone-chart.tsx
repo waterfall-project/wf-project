@@ -34,6 +34,7 @@ import {
   type ChartPalette,
   type ChartProvenance,
   curve,
+  escapeHtml,
   END_LABEL_WIDTH,
   planningInstant,
   timeAxis,
@@ -81,6 +82,7 @@ export function MilestoneChart({ tracking, provenance }: MilestoneChartProps) {
 
   const option = useCallback(
     (palette: ChartPalette): ChartOption => {
+      const short = t("overdueShort");
       const points = milestones.flatMap((milestone) => milestone.points);
       const markings = points.map((point) => point.marked_at);
       const forecasts = points.map((point) => planningInstant(point.forecast_date));
@@ -116,6 +118,9 @@ export function MilestoneChart({ tracking, provenance }: MilestoneChartProps) {
           [...forecasts, ...markings, context.computed_at],
           true,
         ),
+        // The mention entire of a cross, which its label gives short: the tooltip is the cross's
+        // alone (its datum), the series and the other points show none, never an empty card.
+        tooltip: { trigger: "item" as const, confine: true },
         series: [
           ...milestones.map((milestone, index) => {
             const drawn = curve(
@@ -128,6 +133,7 @@ export function MilestoneChart({ tracking, provenance }: MilestoneChartProps) {
             return {
               name: milestone.label,
               ...drawn,
+              tooltip: { show: false },
               // The point of a date passed is a cross with its mention; the others keep the
               // symbol of the curve. The kind is the service's: no date is compared here.
               data: milestone.points.map((point, at) =>
@@ -136,10 +142,18 @@ export function MilestoneChart({ tracking, provenance }: MilestoneChartProps) {
                       value: drawn.data[at],
                       symbol: OVERDUE_SYMBOL,
                       symbolSize: 14,
+                      tooltip: {
+                        show: true,
+                        formatter: () =>
+                          `${escapeHtml(milestone.label)}<br/>${escapeHtml(t("overdueNote"))}`,
+                      },
                       label: {
                         show: true,
                         position: "top" as const,
-                        formatter: t("overdueNote"),
+                        // Short on the chart, which has no room for the whole mention near its
+                        // right edge or beside a neighbouring cross: the tooltip and the table
+                        // carry the mention entire. A function, never a template of ECharts.
+                        formatter: () => short,
                         color: palette.text,
                       },
                     }

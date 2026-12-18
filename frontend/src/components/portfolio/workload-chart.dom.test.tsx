@@ -141,14 +141,17 @@ describe("the aggregated workload in a stack of bars", () => {
     const { series } = drawn();
     const capacity = series[4] as LineSeriesOption;
     expect(capacity.data).toEqual([]);
+    const FUNCTION: unknown = expect.any(Function);
     expect(capacity.markLine?.data).toEqual([
       {
         yAxis: WORKLOAD.capacity_monthly_hours,
         name: "Capacity: 1,360,666.67 h per month",
-        label: { formatter: "Capacity: 1,360,666.67 h per month" },
+        label: { formatter: FUNCTION },
         lineStyle: { color: PALETTE.mark, type: "dashed" },
       },
     ]);
+    const [line] = capacity.markLine?.data as { label: { formatter: () => string } }[];
+    expect(line?.label.formatter()).toBe("Capacity: 1,360,666.67 h per month");
     expect(screen.getByText("Capacity of the perimeter: 1,360,666.67 h per month.")).toBeVisible();
   });
 
@@ -313,10 +316,10 @@ describe("the aggregated workload far below its capacity [US-4330]", () => {
     expect(1900 / max).toBeGreaterThan(0.05);
     const mark = (series[4] as LineSeriesOption).markLine?.data?.[0] as {
       yAxis: number;
-      label: { formatter: string };
+      label: { formatter: () => string };
       lineStyle: { opacity?: number; type?: string };
     };
-    expect(mark.label.formatter).toBe("Capacity: 1,360,666.67 h per month");
+    expect(mark.label.formatter()).toBe("Capacity: 1,360,666.67 h per month");
     expect(mark.yAxis).toBe(max);
     expect(mark.lineStyle.opacity).toBe(0);
     expect(mark.lineStyle.type).toBeUndefined();
@@ -350,7 +353,8 @@ describe("the aggregated workload far below its capacity [US-4330]", () => {
       const line = (option.series as LineSeriesOption[]).find(
         (each) => each.markLine !== undefined,
       );
-      expect(line?.markLine?.data?.[0]).toMatchObject({ label: { formatter: label } });
+      const mark = line?.markLine?.data?.[0] as { label: { formatter: () => string } };
+      expect(mark.label.formatter()).toBe(label);
       expect((option.yAxis as { max: number }).max).toBeLessThan(50_000);
       expect((option.grid as { top: number }).top).toBeGreaterThanOrEqual(64);
     },

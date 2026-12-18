@@ -1028,6 +1028,7 @@ paths = [
     "fixtures/api/revisions_amendment_merged.json",
     "fixtures/api/revisions_amendment_abandoned.json",
     "fixtures/api/me_timeline_colors.json",
+    "fixtures/api/me_task_tree_colors.json",
     "fixtures/api/user_outranking.json",
     "fixtures/api/structure_update_own_start_read_only.json",
     "fixtures/api/risks_opportunity.json",

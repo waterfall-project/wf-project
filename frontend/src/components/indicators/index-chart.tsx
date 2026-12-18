@@ -27,7 +27,6 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useMemo } from "react";
 
-import type { components } from "@/api/generated/schema";
 import {
   Chart,
   type ChartOption,
@@ -35,7 +34,6 @@ import {
   END_LABEL_WIDTH,
   GAP,
   curve,
-  monthTicks,
   planningInstant,
   timeAxis,
   valueAxis,
@@ -46,16 +44,10 @@ import { Signal } from "@/components/signal/signal";
 import { compareDecimals, formatDecimal, formatLocale, formatPlanningDate } from "@/i18n/format";
 
 import type { CurveSeries } from "./curve-series-chart";
+import { type IndexHistory, type IndexHistoryScope, marksOn, scopeOf } from "./index-marks";
 import { IndexFigure, type IndexValue } from "./index-figure";
 
-/** The marks of the marked revisions, as the API reads them. */
-export type IndexHistory = components["schemas"]["IndexHistory"];
-
-/** The marks of one scope of calculation. */
-type IndexHistoryScope = components["schemas"]["IndexHistoryScope"];
-
-/** A mark of a marked revision: its name, its marking, the indices it kept. */
-type IndexMark = IndexHistoryScope["points"][number];
+export type { IndexHistory };
 
 /** Which index a chart follows. */
 export type IndexKind = "cost" | "schedule";
@@ -80,28 +72,6 @@ function useScopeName() {
     },
     [t],
   );
-}
-
-/**
- * The marks of the scope the curves are read for — the scope of their context, the first the API
- * gives when it is none: the project, which the API gives first, or the only scope asked —, those
- * of a marked revision, on the axis the chart draws: a marking before its first tick or after its
- * last is not on it. The point of the day is no mark.
- */
-function marksOn(
-  scope: IndexHistoryScope | undefined,
-  instants: readonly string[],
-): readonly IndexMark[] {
-  const ticks = monthTicks(instants, true);
-  const low = ticks[0];
-  const high = ticks.at(-1);
-  if (scope === undefined || low === undefined || high === undefined) {
-    return [];
-  }
-  return scope.points.filter((point) => {
-    const at = Date.parse(point.at);
-    return point.version_name !== null && at >= low && at <= high;
-  });
 }
 
 /** The evolution of one index, its marks and its thresholds, for the scope read. */
@@ -135,8 +105,7 @@ function IndexEvolution({
   const locale = useLocale();
   const scopeName = useScopeName();
   const fields = FIELDS[kind];
-  const scope =
-    history.scopes.find((each) => each.scope === curves.context.scope) ?? history.scopes[0];
+  const scope = scopeOf(curves, history);
   // Stable while the props are: they are dependencies of the option, and an option that changes
   // every render has the chart destroyed and drawn again.
   const instants = useMemo(() => indices.map((point) => planningInstant(point.date)), [indices]);
@@ -206,7 +175,7 @@ function IndexEvolution({
               data: thresholds.map((threshold) => ({
                 yAxis: threshold.value,
                 name: threshold.name,
-                label: { formatter: threshold.name },
+                label: { formatter: () => threshold.name },
                 lineStyle: { color: palette.mark, type: threshold.type },
               })),
             },

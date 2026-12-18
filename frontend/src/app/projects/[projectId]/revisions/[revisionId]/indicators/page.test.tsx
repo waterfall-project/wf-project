@@ -39,6 +39,18 @@ vi.mock("@/api/server", () => ({
 }));
 // The charts render as they would, and keep the provenance their exported image names.
 const exported = vi.hoisted((): { charts: [string, ChartProvenance][] } => ({ charts: [] }));
+// The marks the evolution draws: those of the example, or none. The contract has no example of
+// a history without a mark to draw, so `drawnMarks` is emptied here: this case proves only that
+// the notice of marks read elsewhere is gone when `drawnMarks` is empty (it is tried apart).
+const marks = vi.hoisted(() => ({ none: false }));
+vi.mock("@/components/indicators/index-marks", async (original) => {
+  const actual = await original<typeof import("@/components/indicators/index-marks")>();
+  return {
+    ...actual,
+    drawnMarks: (...args: Parameters<typeof actual.drawnMarks>) =>
+      marks.none ? [] : actual.drawnMarks(...args),
+  };
+});
 vi.mock("@/components/indicators/curve-series-chart", async (original) => {
   const actual = await original<typeof import("@/components/indicators/curve-series-chart")>();
   const { createElement } = await import("react");
@@ -123,6 +135,7 @@ function queryOf(route: string): Record<string, string> | undefined {
 }
 
 beforeEach(() => {
+  marks.none = false;
   server.clients = [];
   server.answers = {
     "GET /me": "me",
@@ -461,6 +474,24 @@ describe("the screen of the indicators of a project", () => {
     expect(page).toContain(
       "The marks of the marked revisions are read at the current day, on the revision “unnamed”, not on the one of the indicators; the curve of the indices follows the revision and the date of the indicators. Financial progress",
     );
+  });
+
+  it("says the marks read on another revision only when a mark is drawn, and keeps silent when none is [WF-IHM-0020-A][US-4700]", async () => {
+    server.answers = {
+      ...server.answers,
+      [REVISION_ROUTE]: ["revision_marked", "revision"],
+      "GET /projects/{project_id}/indicators": "project_indicators_marked",
+    };
+    const notice = "The marks of the marked revisions are read at the current day";
+    // With a mark on the axis, that of the example: the notice.
+    expect(text(html(await IndicatorsPage(at({}, MARKED))))).toContain(notice);
+    // Without one drawn (no revision marked, or all off the axis: `drawnMarks`, tried apart in
+    // `index-marks.test.ts`): the notice would speak of marks absent from the screen.
+    marks.none = true;
+    server.clients = [];
+    const page = text(html(await IndicatorsPage(at({}, MARKED))));
+    expect(page).not.toContain(notice);
+    expect(page).not.toContain("Computed on another revision");
   });
 
   it("says nothing of another revision when its figures are computed on its own, nor reads the revisions", async () => {

@@ -105,13 +105,13 @@ export function PortfolioWorkloadChart({ workload }: { readonly workload: Portfo
                       // line itself is not drawn. The screen and the exported image share it.
                       yAxis: axis.max,
                       name: capacityLine,
-                      label: { formatter: capacityLine },
+                      label: { formatter: () => capacityLine },
                       lineStyle: { color: palette.mark, opacity: 0 },
                     }
                   : {
                       yAxis: capacity,
                       name: capacityLine,
-                      label: { formatter: capacityLine },
+                      label: { formatter: () => capacityLine },
                       lineStyle: { color: palette.mark, type: "dashed" as const },
                     },
               ],

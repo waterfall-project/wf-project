@@ -339,16 +339,20 @@ describe("the tracking of the milestones", () => {
       "Equal dates",
     ]);
     // A milestone that holds draws a horizontal line; one completed ends on the diagonal.
-    expect(series[0]?.data).toEqual([
-      ["2026-02-01T09:00:00Z", "2026-04-24T00:00:00Z"],
-      ["2026-04-24T00:00:00Z", "2026-04-24T00:00:00Z"],
-    ]);
+    expect(series[0]?.data).toEqual(drawnBy(TRACKING.milestones[0]?.points ?? []));
     // The contract 1.7.0 gives no point of the day [WF-IND-0090-A]: the open milestone draws the
     // points of the example alone, its marking.
     expect(series[1]?.data).toEqual(drawnBy(TRACKING.milestones[1]?.points ?? []));
+    // And none of what the open milestone draws is a mark of overdue: all plain pairs.
+    for (const point of series[1]?.data ?? []) expect(Array.isArray(point)).toBe(true);
+    // The diagonal runs from the oldest marking of the example to the date of calculation.
+    const first = TRACKING.milestones
+      .flatMap((milestone) => milestone.points.map((point) => point.marked_at))
+      .sort((a, b) => Date.parse(a) - Date.parse(b))[0];
+    const computedAt = TRACKING.context.computed_at;
     expect(series[2]?.data).toEqual([
-      ["2026-02-01T09:00:00Z", "2026-02-01T09:00:00Z"],
-      ["2026-06-03T14:05:00Z", "2026-06-03T14:05:00Z"],
+      [first, first],
+      [computedAt, computedAt],
     ]);
     expect(series.map((each) => each.endLabel?.show)).toEqual([true, true, true]);
   });
@@ -381,10 +385,8 @@ describe("the tracking of the milestones", () => {
     const overdue = example("milestone_tracking_overdue") as MilestoneTracking;
     const { container } = english(<MilestoneChart tracking={overdue} provenance={PROVENANCE} />);
     const [studies, factory] = lastSeries();
-    const MENTION: unknown = expect.objectContaining({
-      show: true,
-      formatter: "Planned date overdue, milestone not crossed",
-    });
+    const FUNCTION: unknown = expect.any(Function);
+    const MENTION: unknown = expect.objectContaining({ show: true, formatter: FUNCTION });
     const OVERDUE_CROSS: unknown = expect.stringMatching(/^path:\/\//);
     // The overdue point is on the diagonal, at the forecast date, and the curve resumes after it.
     expect(studies?.data).toEqual([
@@ -396,6 +398,20 @@ describe("the tracking of the milestones", () => {
       }),
       ["2026-06-01T09:00:00Z", "2026-06-12T00:00:00Z"],
     ]);
+    // The label on the chart is short — the whole mention near the right edge, or beside a
+    // neighbouring cross, would overflow or overlap (#6702) — and the mention entire is the
+    // tooltip's, as the table's; a template of ECharts is never read from it.
+    const cross = studies?.data?.[1] as { label: { formatter: () => string } };
+    expect(cross.label.formatter()).toBe("Overdue");
+    // The tooltip is the cross's alone: the series hides it, the cross's datum shows it.
+    const tipped = (item: unknown) =>
+      (item as { tooltip?: { show?: boolean; formatter?: () => string } }).tooltip;
+    expect(tipped(studies)?.show).toBe(false);
+    expect(tipped(cross)?.show).toBe(true);
+    expect(tipped(cross)?.formatter?.()).toBe(
+      "Réception des études<br/>Planned date overdue, milestone not crossed",
+    );
+    expect(tipped(studies?.data?.[0])).toBeUndefined();
     // The milestone that holds draws plain points, none of them a mark of overdue.
     expect(factory?.data).toHaveLength(3);
     for (const point of factory?.data ?? []) expect(Array.isArray(point)).toBe(true);
@@ -422,9 +438,9 @@ describe("the tracking of the milestones", () => {
     // day nor of the overdue: it does not cross the diagonal.
     const [, factory] = TRACKING.milestones;
     expect(factory?.completed_on).toBeNull();
-    expect(factory?.points).toEqual([
-      { kind: "marking", marked_at: "2026-02-01T09:00:00Z", forecast_date: "2026-06-30" },
-    ]);
+    expect(factory?.points).toHaveLength(1);
+    expect(factory?.points.map((point) => point.kind)).toEqual(["marking"]);
+    expect(factory?.points.some((point) => point.kind === "overdue")).toBe(false);
     // And the series drawn holds the points of the example alone, that one: no mark of overdue,
     // no point of the day.
     expect(lastSeries()[1]?.data).toEqual(drawnBy(factory?.points ?? []));
@@ -618,6 +634,19 @@ describe("the cumulative curves", () => {
     expect(screen.queryByRole("table", { name: "Steps of the reference budget" })).toBeNull();
   });
 
+  it("gives the label of the line of an occurrence as a function, so that a risk named R{b} is written as typed [US-3140][US-4700]", () => {
+    const { data } = curves("earned_value_curves_occurrence", (each) => ({
+      ...each,
+      steps: each.steps.map((step) => ({ ...step, risk_label: "R{b}" })),
+    }));
+    const marks = lastSeries().at(-1)?.markLine?.data as
+      { name: string; label: { formatter: unknown } }[] | undefined;
+    const formatter = marks?.[0]?.label.formatter;
+    expect(data.steps[0]?.risk_label).toBe("R{b}");
+    expect(typeof formatter).toBe("function");
+    expect((formatter as () => string)()).toBe("Occurrence of the risk “R{b}”");
+  });
+
   it("hands the chart the same option on a second render with the same props, which draws it once [US-3140]", () => {
     const { data, rerender } = curves("earned_value_curves_occurrence");
     const first = drawn.options.at(-1);
@@ -666,7 +695,7 @@ describe("the cumulative curves", () => {
     expect(data.steps.length).toBeGreaterThan(1);
     expect(series.some((each) => each.markLine !== undefined)).toBe(false);
     const budgetMarks = series[0]?.markPoint?.data as
-      { name: string; coord: string[]; label: { formatter: string } }[] | undefined;
+      { name: string; coord: string[]; label: { formatter: () => string } }[] | undefined;
     const budget = data.series.find((each) => each.name === "reference_budget");
     const marked = data.steps.filter((step) => step.amount !== "0.00");
     expect(marked).toHaveLength(1);
@@ -677,7 +706,7 @@ describe("the cumulative curves", () => {
       budget?.points.find((point) => point.date === marked[0]?.date)?.amount,
     );
     // Named, not only coloured (WF-IHM-0070-A): the label says what it is and its signed amount.
-    expect(budgetMarks?.[0]?.label.formatter).toBe(`Amendment +${formatMoney("11000.00", "en")}`);
+    expect(budgetMarks?.[0]?.label.formatter()).toBe(`Amendment +${formatMoney("11000.00", "en")}`);
     // The legend names it, as a series of its own without a point (US-4680).
     expect(series.at(-1)).toMatchObject({ name: "Amendment", data: [] });
     expect(lastOption()?.legend).toMatchObject({
