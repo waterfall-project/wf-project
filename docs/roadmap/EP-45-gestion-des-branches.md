@@ -1281,7 +1281,7 @@ modification du risque (`updateRisk`), qui ne saisit pas de ligne.
 
 ## US-5000 — La table de l'historique des révisions offre le choix de ses colonnes et de leur largeur
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0060-A`
 - **opérations** : `listRevisions`, `getMe`, `updateMyPreferences`
 - **issue** : #6426

@@ -255,15 +255,14 @@ describe("the screen of the revisions of a project", () => {
       { limit: "500", offset: "0" },
     );
     expect(table(page, "Historique des révisions")).toBe(
-      "Parcours Version État Marquée le Année de référence Copie de Taux d’inflation " +
-        "Probabilité de gain Description Avenants Consultation Commandes " +
-        "Révision en cours En cours d’élaboration Non marquée 2026 Référence 3 % 100 % " +
+      "Parcours Version État Marquée le Description Avenants Consultation Commandes " +
+        "Révision en cours En cours d’élaboration Non marquée " +
         "Modifier la description Avenant 2 — reprise des essais : repris, créé dans « Référence » Ouvrir " +
-        "Référence Référence Marquée 2026 Offre v1.0 3 % 100 % " +
+        "Référence Référence Marquée " +
         "Avenant 1 — extension du poste : créé et fusionné " +
         "Avenant 2 — reprise des essais : créé Ouvrir " +
         "Désigner comme référence Condition non remplie : référence encore corrigeable. " +
-        "Offre v1.0 Marquée 2025 Aucune 3 % 100 % Offre remise au client avant la commande. Ouvrir " +
+        "Offre v1.0 Marquée Offre remise au client avant la commande. Ouvrir " +
         "Désigner comme référence Condition non remplie : référence encore corrigeable.",
     );
     // Each instant of marking, in the local time of the workstation, which the browser writes.
@@ -524,7 +523,7 @@ describe("the activity a marked revision keeps, in the history [US-4180]", () =>
       [REVISIONS_ROUTE]: "activities/revisions_activity_changed",
     };
     const { found } = await history();
-    expect(found).toContain("Probabilité de gain Activité Description");
+    expect(found).toContain("Marquée le Activité Description");
     // The marked revision keeps NUC; the revision in progress follows the project's, not said here.
     expect(found).toContain("NUC — Nucléaire");
     expect(found).not.toContain("FER");
@@ -538,7 +537,7 @@ describe("the activity a marked revision keeps, in the history [US-4180]", () =>
       [REVISIONS_ROUTE]: "activities/revisions_marked_without_activity",
     };
     const { found, rows } = await history();
-    expect(found).toContain("Probabilité de gain Activité Description");
+    expect(found).toContain("Marquée le Activité Description");
     expect(found.match(/NUC — Nucléaire/g)).toHaveLength(1);
     expect(rows.find((row) => row.startsWith("Avant-projet"))).not.toContain("NUC");
     expect(rows.find((row) => row.startsWith("Offre"))).toContain("NUC — Nucléaire");
@@ -548,7 +547,7 @@ describe("the activity a marked revision keeps, in the history [US-4180]", () =>
     // Le témoin ne garde aucune activité sur ses révisions ; le référentiel en porte.
     server.answers = { ...server.answers, [ACTIVITIES_ROUTE]: "activities/activities_declared" };
     const { found } = await history();
-    expect(found).toContain("Probabilité de gain Activité Description");
+    expect(found).toContain("Marquée le Activité Description");
     expect(found).not.toContain("NUC — Nucléaire");
   });
 
