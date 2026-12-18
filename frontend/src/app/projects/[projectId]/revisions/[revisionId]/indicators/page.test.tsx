@@ -39,7 +39,9 @@ vi.mock("@/api/server", () => ({
 }));
 // The charts render as they would, and keep the provenance their exported image names.
 const exported = vi.hoisted((): { charts: [string, ChartProvenance][] } => ({ charts: [] }));
-// The marks the evolution draws: those of the example, or none (`drawnMarks` is tried apart).
+// The marks the evolution draws: those of the example, or none. The contract has no example of
+// a history without a mark to draw, so `drawnMarks` is emptied here: this case proves only that
+// the notice of marks read elsewhere is gone when `drawnMarks` is empty (it is tried apart).
 const marks = vi.hoisted(() => ({ none: false }));
 vi.mock("@/components/indicators/index-marks", async (original) => {
   const actual = await original<typeof import("@/components/indicators/index-marks")>();

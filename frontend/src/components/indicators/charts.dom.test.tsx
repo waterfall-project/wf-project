@@ -343,12 +343,16 @@ describe("the tracking of the milestones", () => {
     // The contract 1.7.0 gives no point of the day [WF-IND-0090-A]: the open milestone draws the
     // points of the example alone, its marking.
     expect(series[1]?.data).toEqual(drawnBy(TRACKING.milestones[1]?.points ?? []));
-    // And no point of the open milestone is a mark of overdue, whatever the example gives it.
-    expect(TRACKING.milestones[1]?.points.some((point) => point.kind === "overdue")).toBe(false);
+    // And none of what the open milestone draws is a mark of overdue: all plain pairs.
     for (const point of series[1]?.data ?? []) expect(Array.isArray(point)).toBe(true);
+    // The diagonal runs from the oldest marking of the example to the date of calculation.
+    const first = TRACKING.milestones
+      .flatMap((milestone) => milestone.points.map((point) => point.marked_at))
+      .sort((a, b) => Date.parse(a) - Date.parse(b))[0];
+    const computedAt = TRACKING.context.computed_at;
     expect(series[2]?.data).toEqual([
-      ["2026-02-01T09:00:00Z", "2026-02-01T09:00:00Z"],
-      ["2026-06-03T14:05:00Z", "2026-06-03T14:05:00Z"],
+      [first, first],
+      [computedAt, computedAt],
     ]);
     expect(series.map((each) => each.endLabel?.show)).toEqual([true, true, true]);
   });
@@ -399,11 +403,15 @@ describe("the tracking of the milestones", () => {
     // tooltip's, as the table's; a template of ECharts is never read from it.
     const cross = studies?.data?.[1] as { label: { formatter: () => string } };
     expect(cross.label.formatter()).toBe("Overdue");
-    const tooltip = lastOption()?.tooltip as { formatter: (params: unknown) => string };
-    expect(tooltip.formatter({ seriesIndex: 0, dataIndex: 1 })).toBe(
+    // The tooltip is the cross's alone: the series hides it, the cross's datum shows it.
+    const tipped = (item: unknown) =>
+      (item as { tooltip?: { show?: boolean; formatter?: () => string } }).tooltip;
+    expect(tipped(studies)?.show).toBe(false);
+    expect(tipped(cross)?.show).toBe(true);
+    expect(tipped(cross)?.formatter?.()).toBe(
       "Réception des études<br/>Planned date overdue, milestone not crossed",
     );
-    expect(tooltip.formatter({ seriesIndex: 0, dataIndex: 0 })).toBe("");
+    expect(tipped(studies?.data?.[0])).toBeUndefined();
     // The milestone that holds draws plain points, none of them a mark of overdue.
     expect(factory?.data).toHaveLength(3);
     for (const point of factory?.data ?? []) expect(Array.isArray(point)).toBe(true);
