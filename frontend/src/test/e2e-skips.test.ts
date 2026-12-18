@@ -133,7 +133,10 @@ function skipFault(
 }
 
 /** The faults of the skips of one source, against a named list. */
-export function skipFaults(source: E2eSource, list: readonly NamedSkip[] = NAMED_SKIPS): SkipFault[] {
+export function skipFaults(
+  source: E2eSource,
+  list: readonly NamedSkip[] = NAMED_SKIPS,
+): SkipFault[] {
   const faults: SkipFault[] = [];
   visit(source.tree, (node) => {
     if (!ts.isPropertyAccessExpression(node)) {
@@ -158,8 +161,8 @@ export function skipFaults(source: E2eSource, list: readonly NamedSkip[] = NAMED
 }
 
 /**
- * Whether a condition is a constant of the named list, declared for this source and for the place of
- * the condition: a name declared in the reason is no condition (#6635).
+ * Whether a condition is a constant of the named list, declared for this source and for the place
+ * of the condition: a name declared in the reason is no condition (#6635).
  */
 function allowed(path: string, condition: ts.Expression, list: readonly NamedSkip[]): boolean {
   return list.some(
@@ -204,7 +207,7 @@ describe("the skips of the paths [US-3440]", () => {
   });
 
   it("reads the place of a name: one declared in the reason is refused as a condition, and one declared in the condition is not counted from the reason [US-3440]", () => {
-    // A list that declares a name of each place, for one file: the live list holds a condition alone.
+    // A list that declares a name of each place, for one file: the live list has no reason.
     const list: readonly NamedSkip[] = [
       ...NAMED_SKIPS.map((n) => ({ ...n, files: ["e2e/remaining.spec.ts"] })),
       {

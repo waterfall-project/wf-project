@@ -11,8 +11,8 @@
  *   `test.skip(inService, …)` of its body, of a group around it or of its file holds it to the fake
  *   back.
  * - A path cites a function by its code between parentheses in its title, several separated by a
- *   comma, `(FLX-01, FLX-02)`, beside `[WF-INTF-0010-A]`: a code written otherwise in the title, or a
- *   title that cites a function without the requirement, cites nothing.
+ *   comma, `(FLX-01, FLX-02)`, beside `[WF-INTF-0010-A]`: a code written otherwise in the title,
+ *   or a title that cites a function without the requirement, cites nothing.
  */
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
@@ -126,7 +126,8 @@ export function pathsOf(source: E2eSource): E2ePath[] {
     const kind = kindOf(node);
     if (kind !== undefined && ts.isCallExpression(node)) {
       const [title, details] = node.arguments;
-      const tagged = shared || [textOf(title), ...tagsOf(details)].some((t) => t.includes("@shared"));
+      const tagged =
+        shared || [textOf(title), ...tagsOf(details)].some((t) => t.includes("@shared"));
       const held = skipped || skipsInService(node);
       if (kind === "path") {
         paths.push({
@@ -205,11 +206,15 @@ describe("the functions of WF-INTF-0010-A played against the service [US-4740]",
     const cites = "(FBS-4.3) [WF-INTF-0010-A]";
     expect(counted([`test("plans ${cites}", () => {});`], "e2e/service/trial.spec.ts")).toBe(true);
     expect(counted([`test("plans @shared ${cites}", () => {});`])).toBe(true);
-    expect(counted([`test.describe("@shared", () => { test("plans ${cites}", () => {}); });`])).toBe(true);
+    expect(
+      counted([`test.describe("@shared", () => { test("plans ${cites}", () => {}); });`]),
+    ).toBe(true);
     expect(counted([`test("plans ${cites}", { tag: ["@shared"] }, () => {});`])).toBe(true);
     // The fake back alone: no tag, a file of `e2e/` beside the service, or a skip in service.
     expect(counted([`test("plans ${cites}", () => {});`])).toBe(false);
-    expect(counted([`test("plans @shared ${cites}", () => {});`], "e2e/service/trial.ts")).toBe(false);
+    expect(counted([`test("plans @shared ${cites}", () => {});`], "e2e/service/trial.ts")).toBe(
+      false,
+    );
     expect(
       counted([`test("plans @shared ${cites}", () => { test.skip(inService, "fake back"); });`]),
     ).toBe(false);
@@ -218,9 +223,9 @@ describe("the functions of WF-INTF-0010-A played against the service [US-4740]",
         `test.describe("@shared", () => { test.skip(inService || x, "a"); test("plans ${cites}", () => {}); });`,
       ]),
     ).toBe(false);
-    expect(counted([`test.skip(inService, "a");`, `test("plans @shared ${cites}", () => {});`])).toBe(
-      false,
-    );
+    expect(
+      counted([`test.skip(inService, "a");`, `test("plans @shared ${cites}", () => {});`]),
+    ).toBe(false);
     // Held to the service only, or skipped in another path: played against the service.
     expect(
       counted([
@@ -232,9 +237,15 @@ describe("the functions of WF-INTF-0010-A played against the service [US-4740]",
 
   it("reads a citation between parentheses beside the requirement, and nothing else [US-4740]", () => {
     const service = "e2e/service/trial.spec.ts";
-    expect(uncited([trial(['test("FBS-4.4 and FLX-03 [WF-INTF-0010-A]", () => {});'], service)])).toEqual(FUNCTIONS);
-    expect(uncited([trial(['test("prices (FBS-4.4) [WF-QUA-0050-A]", () => {});'], service)])).toContain("FBS-4.4");
-    expect(uncited([trial(['test("prices (FBS-4.40) [WF-INTF-0010-A]", () => {});'], service)])).toContain("FBS-4.4");
+    expect(
+      uncited([trial(['test("FBS-4.4 and FLX-03 [WF-INTF-0010-A]", () => {});'], service)]),
+    ).toEqual(FUNCTIONS);
+    expect(
+      uncited([trial(['test("prices (FBS-4.4) [WF-QUA-0050-A]", () => {});'], service)]),
+    ).toContain("FBS-4.4");
+    expect(
+      uncited([trial(['test("prices (FBS-4.40) [WF-INTF-0010-A]", () => {});'], service)]),
+    ).toContain("FBS-4.4");
     const unrequired = trial(['test("a", () => {});', 'test("prices (FBS-4.4)", () => {});']);
     expect(withoutRequirement([unrequired])).toEqual(["e2e/trial.spec.ts:2"]);
   });
