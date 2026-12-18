@@ -446,9 +446,9 @@ def _remaining_summaries(found: dict[str, JsonValue]) -> dict[str, str]:
             f"démarrées à leur montant réestimé, calculé faute de réestimation depuis les "
             f"grandeurs de la référence, aux taux de 2026 que la révision conserve et sur leur "
             f"année de consommation courante, les tâches démarrées, le câblage des "
-            f"armoires parmi elles, à leur montant réestimé, les tâches terminées pour rien, les "
-            f"lignes fusionnées par la survenance, budgétées à zéro, à leur montant réestimé et la "
-            f"provision du risque identifié (WF-RAE-0010). Par sous-projet, le coût réel et le "
+            f"armoires parmi elles, à leur montant réestimé, les tâches terminées pour rien — "
+            f"celles des lignes fusionnées par la survenance, budgétées à zéro, parmi elles — et "
+            f"la provision du risque identifié (WF-RAE-0010). Par sous-projet, le coût réel et le "
             f"reste à engager face au budget : {_scopes_said(left)} ; {_margins(left)} ; la "
             f"couverture des risques (WF-RAE-0020, WF-RIS-0050)."
         ),

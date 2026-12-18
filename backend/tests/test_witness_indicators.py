@@ -16,10 +16,10 @@ named with its cause where the test stands:
 
 - since EP-08 (US-2650/L1) the reference is the 101 the merge of the amendment 1 marks and the
   risks bear their provisions: the indicators, the index histories and the earned value curves are
-  the examples', without reserve; what stays apart is #4278's — the two lines the occurrence of 752
-  grafted, of tasks completed, which the examples count to the remaining and the service does not
-  —, to the cent; the reference budget of the cost curves and the step of the amendment 1 are the
-  examples' since US-4080/L2 (#4814);
+  the examples', without reserve; the two lines the occurrence of 752 merged, of tasks completed,
+  count to the remaining of neither since US-4750b (#6645, #4278: « de zéro si la tâche est
+  terminée », WF-RAE-0010); the reference budget of the cost curves and the step of the amendment 1
+  are the examples' since US-4080/L2 (#4814);
 - the contexts, ``is_stored``, the actual cost, the earned value, the dates of the milestones and
   the shapes and steps of the series are the examples'.
 
@@ -75,19 +75,10 @@ KEPT = f"revision_id={REVISION_101}"
 MARKED_AT = "2026-02-01T09:00:00Z"
 THE_DAY = "2026-06-03"
 
-# What the witness reads otherwise than the examples, by #4278: the lines the occurrence of 752
-# grafted, of tasks completed, which the examples count to the remaining.
-OCCURRED = "the lines of the occurrence of 752, of tasks completed (#4278)"
 # What the 101 kept differs in from the example of the day, which holds the work since: each such
 # path is pinned to the 101's own estimate and indicators by an equality, in the test that names it.
 SINCE = "the day against the marking, pinned to the 101's own estimate and indicators"
 
-# The fields of the indicators of the day that differ from the example, each with its cause.
-DAY_APART = {
-    "/remaining": OCCURRED,
-    "/projections/project_manager": OCCURRED,
-    "/projections/variance_project_manager": OCCURRED,
-}
 # What the estimate the 101 kept differs in from the example of the day.
 ESTIMATE_APART = {
     "/by_cost_type[]/amount/value": SINCE,
@@ -123,18 +114,6 @@ CENT = D("0.01")
 RATIO_STEP = D("0.0001")
 
 
-def occurred() -> Decimal:
-    """Give the re-estimate of the lines the occurrence of 752 grafted, which the examples count."""
-    items = example("volume/nodes_thousand")["items"]
-    found = [
-        D(each["estimate_line"]["reestimated_amount"])
-        for each in items
-        if each["kind"] == "estimate_line" and each["origin_risk_id"] is not None
-    ]
-    assert len(found) == 2
-    return sum(found, D(0))
-
-
 def cents(amount: Decimal) -> Decimal:
     """Round an amount to the cent, half away from zero, as the service does (WF-DAT-0100)."""
     return amount.quantize(CENT, rounding=ROUND_HALF_UP)
@@ -155,12 +134,6 @@ def zone_of(value: Decimal, watch: Decimal, alert: Decimal) -> str:
 def provisions_marked() -> Decimal:
     """Give the reserve for risks of the reference 101, the provisions it bore at its marking."""
     return D(example("remaining_indicators")["coverage"]["reserve"])
-
-
-def gaps_of_the_projection(ours: dict[str, Decimal], theirs: dict[str, Decimal]) -> dict[str, Any]:
-    """Give what the example's projection holds beyond the reading's, by day."""
-    assert ours.keys() == theirs.keys()
-    return {day: theirs[day] - ours[day] for day in ours}
 
 
 def zulu(instant: datetime) -> str:
@@ -198,11 +171,6 @@ def refused(api: ContractClient, witness: Database, realm: TestRealm, url: str) 
     answer = api.get(url, headers=person(witness, realm, *READING).headers)
     assert answer.status_code == 409, answer.text
     return answer.json()
-
-
-def ours_to_theirs(ours: dict[str, Any], theirs: dict[str, Any], *fields: str) -> list[Decimal]:
-    """Give what an amount of the example holds beyond the reading's, for each field."""
-    return [D(theirs[field]) - D(ours[field]) for field in fields]
 
 
 def series_of(body: dict[str, Any], name: str) -> dict[str, Decimal]:
@@ -280,21 +248,17 @@ def test_the_101_keeps_its_documents_for_the_project_each_subproject_and_out_of_
 
 
 @QUA
-def test_the_indicators_of_the_day_are_the_example_but_for_the_lines_of_the_occurrence(
+def test_the_indicators_of_the_day_are_the_example(
     api: ContractClient, witness: Database, realm: TestRealm, the_day: None
 ) -> None:
     del the_day
     body = read(api, witness, realm, INDICATORS)
     expected = example("project_indicators")
-    assert deviations(body, expected) == set(DAY_APART)
+    # The lines the occurrence of 752 merged, of tasks completed in May, count to the remaining
+    # of neither: « de zéro si la tâche est terminée » (WF-RAE-0010; #6645).
+    assert deviations(body, expected) == set()
     assert body["context"] == expected["context"]
     assert body["context"]["is_stored"] is False
-    # The remaining and the projection of the project manager fall short by the lines of the
-    # occurrence the example counts (#4278), the variance as much.
-    assert ours_to_theirs(body, expected, "remaining") == [occurred()]
-    assert ours_to_theirs(
-        body["projections"], expected["projections"], "project_manager", "variance_project_manager"
-    ) == [occurred(), occurred()]
     manager, budget = D(body["projections"]["project_manager"]), D(body["reference_budget"])
     assert D(body["projections"]["variance_project_manager"]) == manager - budget
     assert manager == D(body["actual_cost"]) + D(body["remaining"])
@@ -407,12 +371,13 @@ def test_the_time_time_diagram_is_the_example_its_points_those_of_the_revisions_
         ("cost_curve_payment_delays", "/indicators/cost-curve?payment_delays=true"),
     ],
 )
-def test_the_cost_curve_is_the_example_but_for_the_lines_of_the_occurrence(
+def test_the_cost_curve_is_the_example(
     api: ContractClient, witness: Database, realm: TestRealm, name: str, path: str
 ) -> None:
     # « La courbe de coûts … le coût réel s'arrête à la date de calcul, et la projection part de ce
     # point » : the context, the names, the reference budget, its step and the actual cost are the
-    # example's; the projection less the lines of the occurrence, from the day on (#4278).
+    # example's, and the projection too, the lines of the occurrence of 752 counted by neither
+    # (WF-RAE-0010; #6645).
     body = read(api, witness, realm, f"{BASE}{path}")
     expected = example(name)
     assert body["context"] == expected["context"]
@@ -421,37 +386,23 @@ def test_the_cost_curve_is_the_example_but_for_the_lines_of_the_occurrence(
     assert body["steps"] == expected["steps"]
     for series in ("reference_budget", "actual_cost"):
         assert series_of(body, series) == series_of(expected, series)
-    gaps = gaps_of_the_projection(
-        series_of(body, "project_manager_projection"),
-        series_of(expected, "project_manager_projection"),
+    assert series_of(body, "project_manager_projection") == series_of(
+        expected, "project_manager_projection"
     )
-    assert set(gaps.values()) == {D(0), occurred()}
-    assert gaps[min(gaps)] == 0
-    assert gaps[max(gaps)] == occurred()
     assert (body["cash_out_by_month"] is None) == (expected["cash_out_by_month"] is None)
 
 
 @QUA
-def test_the_cash_out_is_the_example_but_for_the_lines_of_the_occurrence_and_sums_to_the_remaining(
+def test_the_cash_out_is_the_example_and_sums_to_the_remaining(
     api: ContractClient, witness: Database, realm: TestRealm, the_day: None
 ) -> None:
     # « ceux à venir, dont la somme égale le reste à engager » : the months and the past
-    # disbursements are the example's, the forecast of June less the lines of the occurrence the
-    # example counts (#4278), the provisions included.
+    # disbursements are the example's, and the forecast, the provisions included; the lines of the
+    # occurrence of 752 counted by neither (WF-RAE-0010; #6645).
     del the_day
     body = read(api, witness, realm, f"{INDICATORS}/cost-curve?payment_delays=true")
     expected = example("cost_curve_payment_delays")
-    assert [each["month"] for each in body["cash_out_by_month"]] == [
-        each["month"] for each in expected["cash_out_by_month"]
-    ]
-    gaps = {
-        each["month"]: D(theirs["forecast"]) - D(each["forecast"])
-        for each, theirs in zip(
-            body["cash_out_by_month"], expected["cash_out_by_month"], strict=True
-        )
-        if each != theirs
-    }
-    assert gaps == {"2026-06": occurred()}
+    assert body["cash_out_by_month"] == expected["cash_out_by_month"]
     indicators = read(api, witness, realm, INDICATORS)
     assert sum(D(each["forecast"]) for each in body["cash_out_by_month"]) == D(
         indicators["remaining"]

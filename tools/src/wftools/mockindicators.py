@@ -402,14 +402,16 @@ def earned(reading: Reading, day: date, scope: str = PROJECT) -> Decimal:
 def remaining_of(reading: Reading, line: mockcore.Row) -> Decimal:
     """Return what a line counts in the remaining to commit (WF-RAE-0010).
 
-    A line of provision of a risk identified, its amount, which is not projected (WF-DEV-0030); a
-    line budgeted nothing, added after the reference, its amount re-estimated whatever its task;
-    otherwise nothing on a task completed, and its amount re-estimated on a task started or not,
-    re-estimated or not: re-estimated by nobody, it is computed from its current quantities, those
-    of the reference, at the rates the revision keeps and on its current year of consumption
-    (WF-RAE-0010, M-08). Every amount inflation included (WF-DEV-0020).
+    A line of provision of a risk identified, its amount, which is not projected (WF-DEV-0030),
+    whatever its task; any other line nothing on a task completed — one budgeted nothing, added
+    after the reference, as well: it counts "que sa tâche soit démarrée ou non", never once its
+    task is completed, as the lines the occurrence of 752 merged on tasks completed in May (#6645,
+    #4278) —, and its amount re-estimated on a task started or not, re-estimated or not:
+    re-estimated by nobody, it is computed from its current quantities, those of the reference, at
+    the rates the revision keeps and on its current year of consumption (WF-RAE-0010, M-08). Every
+    amount inflation included (WF-DEV-0020).
     """
-    if mockhistory.is_provision(line) or line.amounts.budgeted == 0:
+    if mockhistory.is_provision(line):
         return line.amounts.reestimated
     if reading.progress(line) == "completed":
         return Decimal(0)
