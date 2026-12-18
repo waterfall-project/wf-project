@@ -805,6 +805,11 @@ class StructureFacts:
         """Tell whether the structure is the own estimate of a risk (WF-RIS-0030)."""
         return self.kind == RISK
 
+    @property
+    def is_base(self) -> bool:
+        """Tell whether the structure is a base, the state of the main one its branches name."""
+        return self.kind == BASE
+
 
 def structure_facts(
     session: Session, project_id: UUID, structure_id: UUID, *, lock: bool, base: bool = False

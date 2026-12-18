@@ -34,7 +34,9 @@ may hold the lock of its project when it waits for the reference, is never await
 
 The own estimates of the risks and their bases are not replayed: the main structure, replayed,
 puts them out of date, and their update redates and prices them (#5083, US-3090/L4). Nor are they
-judged by the guard: their update refuses a task left without an hour, naming it.
+judged by the guard: their update refuses a task left without an hour, naming it. A base an
+amendment shares with an own estimate is split when the recalculation reaches it, under its lock:
+the own estimates keep it, and the amendments name a copy, which is replayed in its place (#6737).
 
 Filled by US-1390/L2; US-3320 prices again every task of the structures it replays (BCH-07).
 """
@@ -49,13 +51,13 @@ from waterfall.core.planning.interface.facets import (
     named_calendars,
     refused_at,
 )
-from waterfall.core.planning.interface.structures import reschedule
+from waterfall.core.planning.interface.structures import reschedule, split_shared_bases
 from waterfall.core.planning.rescheduling import Holding
 from waterfall.core.planning.tables import Node
 from waterfall.core.planning.tree import TASK, read_tree
 from waterfall.core.projects.interface import projects_named
 from waterfall.core.resource_settings.interface import IdleProject
-from waterfall.core.revisions.interface import current_structures, structure_facts
+from waterfall.core.revisions.interface import base_namers, current_structures, structure_facts
 from waterfall.platform.errors import UnprocessableError
 
 if TYPE_CHECKING:
@@ -161,9 +163,19 @@ def _repriced_whole(session: Session, project_id: UUID, structure_id: UUID, at: 
     The structure locked, then its tree read under the lock and handed to the replay
     (``Holding``): the share of a line among the years follows the calendar of its role, which
     the change may have changed without moving its task — a task set by hand, or a role that does
-    not bound its task's calendar (WF-PLA-0010, US-3320).
+    not bound its task's calendar (WF-PLA-0010, US-3320). A base is judged again under its lock,
+    listed before it: left to the update of its own estimates alone, split when an amendment names
+    it too, its copy replayed for the amendments (#6737).
     """
     facts = structure_facts(session, project_id, structure_id, lock=True, base=True)
+    if facts.is_base:
+        namers = base_namers(session, project_id, structure_id)
+        if namers.left:
+            return
+        if namers.to_split:
+            revision = (project_id, facts.revision_id)
+            (structure_id,) = split_shared_bases(session, revision, at, (structure_id,))
+            facts = structure_facts(session, project_id, structure_id, lock=True, base=True)
     tree = read_tree(session, project_id, structure_id)
     held = Holding(facts=facts, repriced=tuple(tree.tasks), tree=tree)
     reschedule(session, project_id, structure_id, at, held)

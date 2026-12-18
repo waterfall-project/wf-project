@@ -53,6 +53,7 @@ from sqlalchemy import and_, insert, or_, select, update
 from sqlalchemy.orm import aliased
 
 from waterfall.core.revisions.commands import OwnEstimateUpdate, own_estimate_entry_conditions
+from waterfall.core.revisions.interface.base_sharing import named_by_amendment
 from waterfall.core.revisions.interface.shared import (
     BASE,
     MAIN,
@@ -249,7 +250,10 @@ def left_to_update() -> ColumnElement[bool]:
     or prices the current revision again — the units of duration, a calendar, a rate, the rate of
     inflation — does not replay; it puts the own estimate out of date, as a re-estimate of the main
     structure does, and its update prices it again (WF-PRJ-0040, WF-RIS-0070, #5083). A consumed
-    one has no update left: it is priced again with the main structure.
+    one has no update left: it is priced again with the main structure. A base an amendment names
+    too is not left: the change splits it before it replays it, the own estimates keeping it and the
+    amendments naming a copy the change replays (``split_base``, #6737); what judges the structures
+    the change replays judges it, which holds the state the copy will.
     """
     own = aliased(CostStructure)
     owned_base = (
@@ -264,15 +268,18 @@ def left_to_update() -> ColumnElement[bool]:
     )
     return or_(
         and_(CostStructure.kind == RISK, CostStructure.is_merged.is_(False)),
-        and_(CostStructure.kind == BASE, owned_base),
+        and_(CostStructure.kind == BASE, owned_base, ~named_by_amendment(CostStructure)),
     )
 
 
-def left_to_update_in(session: Session, project_id: UUID, revision_id: UUID) -> dict[UUID, UUID]:
+def left_to_update_in(
+    session: Session, project_id: UUID, revision_id: UUID
+) -> dict[UUID, frozenset[UUID]]:
     """Give the own estimates of a revision a change of the reference leaves, and their bases.
 
-    Each by its structure, mapped to its own estimate — itself, or the own estimate that names it
-    its base (``left_to_update``).
+    Each by its structure, mapped to its own estimates — itself, or those that name it their base,
+    which several share (EP-45) — (``left_to_update``). To be called once the bases an amendment
+    shares with them are split (``split_base``): such a base would be left too.
     """
     rows = session.execute(
         select(CostStructure.id, CostStructure.base_id).where(
@@ -282,9 +289,12 @@ def left_to_update_in(session: Session, project_id: UUID, revision_id: UUID) -> 
             CostStructure.is_merged.is_(False),
         )
     ).all()
-    left = {structure_id: structure_id for structure_id, _ in rows}
-    left.update({base_id: own for own, base_id in rows if base_id is not None})
-    return left
+    left: dict[UUID, set[UUID]] = {}
+    for own, base_id in rows:
+        left.setdefault(own, set()).add(own)
+        if base_id is not None:
+            left.setdefault(base_id, set()).add(own)
+    return {structure_id: frozenset(owns) for structure_id, owns in left.items()}
 
 
 def put_out_of_date(session: Session, project_id: UUID, own_estimates: Collection[UUID]) -> None:

@@ -407,7 +407,7 @@ pour tous au lieu de deux par risque. Les états deviennent :
   structure principale d'une révision marquée.
 - **Le refus de calendrier** qui partait d'une base pour nommer la tâche de son différentiel
   (`base_differential`, `core/planning/rescheduling.py`) rend désormais les branches d'une base :
-  le refus nomme la tâche dans chacune.
+  le refus nomme la tâche dans une branche qui la porte, que l'utilisateur peut ouvrir.
 
 **Le point d'arrêt après la mesure.** US-4870 fusionné et son rapport publié, le cadreur ou le
 pilote présente à l'auteur quatre chiffres, sur le témoin et sur le projet à vingt risques : les
@@ -814,11 +814,18 @@ partagée : l'index unique `uq_cost_structure_base_counter` la laisse hors de sa
 d'une révision donne le compteur de sa structure principale à la base de l'état de la source, et
 `NEVER_BORNE` aux autres. `0078` pose aussi `amendment_names_its_base` (un avenant non fusionné
 nomme sa base, #6709), et refuse de s'appliquer sur deux bases d'un même compteur ou un avenant sans
-base. Deux limites, relevées et laissées : une base partagée par un avenant et un devis propre n'est
-pas rechiffrée par un changement de taux ou d'inflation (`left_to_update`, #5083), là où la base
-propre d'un avenant l'était ; l'ordre de verrouillage d'un avenant (par identifiant) et celui d'un
-devis propre (le devis, sa base, la principale) peuvent maintenant se croiser sur une base commune,
-ce que PostgreSQL détecte (40P01).
+base. Une base partagée par un avenant et un devis propre se scinde avant qu'un changement du
+référentiel ne la rejoue — taux, inflation, unités de durée, calendrier (#6737) : ce changement
+rejoue les avenants et leur base, et laisse les devis propres et la leur à leur mise à jour
+(`left_to_update`, #5083). Le devis propre garde l'ancienne copie, mise au compteur `NEVER_BORNE`
+comme par `put_out_of_date`, qu'aucune branche née ensuite ne prend ; les avenants nomment une
+copie née au compteur qu'elle portait, rechiffrée et redatée avec eux (`split_base`,
+`split_shared_bases`). Le rechiffrage la fait sous les verrous de toutes les structures de la
+révision (`reprice_revision`), le redatage quand il atteint la base, sous son verrou
+(`reschedule_current_structures`). Un choix assumé (#6738) : l'ordre de verrouillage d'un avenant
+(par identifiant) et celui d'un devis propre (le devis, sa base, la principale) peuvent se croiser
+sur une base commune ; PostgreSQL détecte l'interblocage (40P01), l'API répond 503
+`WRITE_INTERRUPTED` (US-4120), et la requête rejouée passe.
 
 **Hors périmètre.** Une base partagée entre deux révisions : chaque révision possède ses lignes
 (§4.4.2). L'avenant élagué.

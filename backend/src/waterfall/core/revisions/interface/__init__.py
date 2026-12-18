@@ -57,11 +57,16 @@ from waterfall.core.revisions.interface.activity import (
 
 # ``base_sharing`` (US-4880/L2): the base of a state, shared by its branches, and its release.
 from waterfall.core.revisions.interface.base_sharing import (
+    BaseNamers,
     BaseState,
     SharedBase,
+    SplitBase,
     base_left,
+    base_namers,
+    bases_to_split,
     release_base,
     shared_base,
+    split_base,
 )
 
 # ``bases`` (US-3050/L2, US-4880/L1): the base of a branch, the branches of a base; the bases
@@ -335,6 +340,7 @@ __all__ = [
     "PRUNE_STAGES",
     "UNMERGED_AMENDMENT_EXISTS",
     "Abandonment",
+    "BaseNamers",
     "BaseState",
     "BeforeMarking",
     "ClosingKind",
@@ -380,6 +386,7 @@ __all__ = [
     "RevisionToAbandon",
     "RevisionView",
     "SharedBase",
+    "SplitBase",
     "StructureFacts",
     "StructureMerging",
     "StructureRebasing",
@@ -390,6 +397,8 @@ __all__ = [
     "aimed_structure",
     "base_branches",
     "base_left",
+    "base_namers",
+    "bases_to_split",
     "before_marking",
     "branch_base",
     "closers",
@@ -503,6 +512,7 @@ __all__ = [
     "sampled_marked_revisions",
     "seize_current_revision",
     "shared_base",
+    "split_base",
     "structure_commands",
     "structure_counted",
     "structure_counters",

@@ -60,12 +60,14 @@ from waterfall.core.planning.interface import (
     reschedule,
     revision_line_nodes,
     revision_lines,
+    split_shared_bases,
     structure_line_nodes,
     structures_of,
 )
 from waterfall.core.projects.interface import project_facts
 from waterfall.core.revisions.interface import (
     RatesToUpdate,
+    bases_to_split,
     keep_activity,
     kept_activity,
     left_to_update_in,
@@ -223,7 +225,10 @@ def reprice_revision(
     not priced: each that bears a line priced is put out of date, as a re-estimate of the main
     structure does, its severity and its provision unchanged, and its update prices it
     (WF-PRJ-0040, WF-RIS-0070, #5083). The main structure priced puts them all out of date by its
-    counter; one that is not, the line of a category the own estimate alone employs, would not.
+    counter; one that is not, the line of a category the own estimate alone employs, would not. A
+    base an amendment shares with an own estimate is split first, under the locks: the own
+    estimates keep it, the amendments name a copy, which is priced with them (#6737); the copy,
+    born in this transaction, is locked at the next pass; a base not held yet waits for it.
     """
     project_id, revision_id = revision
     held_structures: set[UUID] = set()
@@ -236,6 +241,9 @@ def reprice_revision(
         for structure_id in missing:
             structure_facts(session, project_id, structure_id, lock=True, base=True)
             held_structures.add(structure_id)
+        if not own_estimates:
+            held_bases = bases_to_split(session, revision) & held_structures
+            split_shared_bases(session, revision, at, held_bases)
         # Read under the locks, as the lines: an own estimate a risk declared meanwhile is left too.
         left = {} if own_estimates else left_to_update_in(session, project_id, revision_id)
         nodes = list(revision_lines(session, project_id, revision_id, bases=True, leaving=left))
@@ -266,14 +274,14 @@ def reprice_revision(
 def _bearing(
     session: Session,
     project_id: UUID,
-    left: Mapping[UUID, UUID],
+    left: Mapping[UUID, frozenset[UUID]],
     categories: Collection[UUID] | None,
 ) -> frozenset[UUID]:
     """Give the own estimates whose structure or base bears a line of the categories, or any.
 
-    ``left`` maps each structure a change of the reference leaves to its own estimate
-    (``left_to_update_in``). One statement: the lines of an own estimate whole, as many as the
-    project's, never leave the database (#4912).
+    ``left`` maps each structure a change of the reference leaves to its own estimates, those that
+    share a base all named (``left_to_update_in``). One statement: the lines of an own estimate
+    whole, as many as the project's, never leave the database (#4912).
     """
     if not left:
         return frozenset()
@@ -284,7 +292,7 @@ def _bearing(
             EstimateLine.project_id == project_id,
             EstimateLine.cost_category_id.in_(list(categories)),
         )
-    return frozenset(left[each] for each in session.scalars(query))
+    return frozenset(own for each in session.scalars(query) for own in left[each])
 
 
 def keep_rates(copy: RevisionCopy) -> None:

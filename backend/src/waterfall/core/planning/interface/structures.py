@@ -28,6 +28,8 @@ holds, read once under the lock (#2492), at the counter of its redating, not rea
 ``load_differential`` the same for the loader of the witness, under the identifiers it imposes on
 the differential and on the copies of its nodes, its base drawn (US-2650/L1). ``open_own_estimate``
 opens the own estimate of a risk declared the same way, whole with its base (EP-30, US-3070/L3).
+``split_shared_bases`` splits the bases an amendment and an own estimate share before a change of
+the reference replays them, the amendments naming a copy (#6737).
 
 ``hold_structure`` takes the lock of a structure as a write of its tree takes it, and
 ``unwritten_since_opening`` tells whether a structure of a revision opened is as its opening left
@@ -62,9 +64,11 @@ from waterfall.core.revisions.interface import (
     OwnEstimateKept,
     RevisionCopy,
     aimed_structure,
+    bases_to_split,
     create_differential,
     create_own_estimate,
     last_marked_revision,
+    split_base,
     structure_facts,
     write_structure,
 )
@@ -79,7 +83,7 @@ from waterfall.platform.errors import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Collection, Mapping
     from datetime import date, datetime
     from uuid import UUID
 
@@ -343,6 +347,44 @@ def open_own_estimate(
             (opening.nodes or {}, act),
         )
     return opened
+
+
+def split_shared_bases(
+    session: Session,
+    revision: tuple[UUID, UUID],
+    at: datetime,
+    among: Collection[UUID] | None = None,
+) -> tuple[UUID, ...]:
+    """Split the bases of a revision an amendment and an own estimate share; give the copies.
+
+    ``revision`` the project and the revision; ``among`` the bases to split, those of the revision
+    that are to (``bases_to_split``) read without. What a change of the reference does
+    before it replays the structures of a revision (#6737): it replays the amendments and their
+    base, and leaves the own estimates and theirs to their update (#5083). The own estimates keep
+    the base, the amendments name a copy of it, its nodes copied as they are — the lineage, the
+    figures of the lines, the dates as computed —, which the change replays with them; the copy is
+    the change's, of no author, at its instant ``at``. To be called under the lock of each base
+    split, which the caller replays no more: the copies, created here, are its own.
+    """
+    project_id = revision[0]
+    split = sorted(bases_to_split(session, revision) if among is None else among)
+    copies: list[UUID] = []
+    for base_id in split:
+        made = split_base(session, project_id, base_id, at)
+        _, revision_id = made.revision
+        copy = RevisionCopy(
+            session,
+            project_id,
+            revision_id,
+            revision_id,
+            at,
+            None,
+            {made.kept: made.copy},
+            within_revision=True,
+        )
+        copy_structure_nodes(copy)
+        copies.append(made.copy)
+    return tuple(copies)
 
 
 def hold_structure(session: Session, project_id: UUID, structure_id: UUID) -> None:
