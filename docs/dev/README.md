@@ -4047,7 +4047,14 @@ The chain is made of GitHub Actions workflows (`.github/workflows/`):
   (`make check-back-tests`, `SHARD=1/6` to `SHARD=6/6`), and in the full tier a last one gathers
   their coverage and holds it to its thresholds (`make coverage-back-merge`). A sixth is one test
   in six in the order of their collection (`--shard`, `backend/tests/conftest.py`), rather than
-  whole files: the files that load the witness, the longest, are spread over all six. The witness
+  whole files: the files that load the witness, the longest, are spread over all six. The tests
+  marked `heavy` (a platform of their own, two to five minutes) are counted apart, off the witness
+  and on it, so that each sixth has as many to within one, and are placed at the head of a slice:
+  under pytest-xdist each process gets a contiguous slice of the sixth, and the k-th `heavy` off
+  the witness takes its head, while one that waits for the template of the witness takes the middle
+  of a slice of the second half, the template loaded (`backend/tests/sharding.py`, #5172, #5232). A
+  test of over a minute without the `heavy` mark is told at the end of the session by a GitHub
+  `::warning` annotation, which does not fail the job (#5166). The witness
   is loaded by the command once per part, into a template database that each test asking for it
   copies (`backend/tests/witness_template.py`, #4653, « A test against PostgreSQL »): the eight parts
   of 10 to 17 minutes, several of them frozen, went down to 6 to 10 minutes (runs 44945620214, then

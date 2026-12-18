@@ -23,7 +23,16 @@ from openapi_core import Config, OpenAPI
 from project_rows import drop_every_partition, empty_database, unguarded
 from pydantic import SecretStr
 from realm import KEY, TestRealm
-from sharding import ON_THE_WITNESS, heavy, in_order, kind, on_the_witness, part_of, processes
+from sharding import (
+    ON_THE_WITNESS,
+    heavy,
+    in_order,
+    kind,
+    on_the_witness,
+    part_of,
+    processes,
+    slow_warnings,
+)
 from sqlalchemy import Engine, insert, text
 from sqlalchemy.orm import Session
 from support import (
@@ -121,6 +130,9 @@ def pytest_terminal_summary(
 ) -> None:
     """Say, at the end of the run, how long the loading of the template took, if it said it.
 
+    And warn, with an annotation of GitHub that fails nothing, of each test over a minute that is
+    not marked ``heavy`` (#5166).
+
     The log of the loading goes with its directory: the duration is read here, in the output of the
     part of the chain, against the deadline of the loading (``LOADING_TIMEOUT``).
     """
@@ -128,6 +140,15 @@ def pytest_terminal_summary(
         said = took(config.stash[TEMPLATE])
         if said is not None:
             terminalreporter.write_line(f"the template of the witness: {said}")
+        reports = [
+            report
+            for each in terminalreporter.stats.values()
+            for report in each
+            if hasattr(report, "when") and hasattr(report, "duration")
+        ]
+        # A GitHub annotation, never a failure: a part takes 7 to 20 minutes, by the runner (#5166).
+        for line in slow_warnings(cast("list[pytest.TestReport]", reports)):
+            terminalreporter.write_line(line)
 
 
 def pytest_unconfigure(config: pytest.Config) -> None:

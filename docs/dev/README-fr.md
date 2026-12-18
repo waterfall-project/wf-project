@@ -4086,7 +4086,13 @@ La chaîne est faite de workflows GitHub Actions (`.github/workflows/`) :
   leur couverture et la tient à ses seuils (`make coverage-back-merge`). Un sixième est un test sur
   six dans l'ordre de leur collecte (`--shard`, `backend/tests/conftest.py`), plutôt que des
   fichiers entiers : les fichiers qui chargent le témoin, les plus longs, sont répartis sur les
-  six.
+  six. Les tests marqués `heavy` (une plateforme à eux, deux à cinq minutes) se comptent à part,
+  hors du témoin et sur lui, pour que chaque sixième en ait autant à une unité près, et se placent
+  en tête de tranche : sous pytest-xdist, chaque processus reçoit une tranche contiguë du sixième,
+  et le k-ième `heavy` hors du témoin en prend la tête, quand celui qui attend le gabarit du témoin
+  prend le milieu d'une tranche de la seconde moitié, gabarit chargé (`backend/tests/sharding.py`,
+  #5172, #5232). Un test de plus d'une minute sans la marque `heavy` est signalé en fin de séance par
+  une annotation `::warning` de GitHub, qui n'échoue pas le travail (#5166).
   Le témoin n'est chargé par la commande qu'une fois par part, dans une base modèle que copie
   chaque test qui le demande (`backend/tests/witness_template.py`, #4653, « Un test contre
   PostgreSQL ») : les huit parts de 10 à 17 minutes, dont plusieurs figées, sont passées à 6 à
