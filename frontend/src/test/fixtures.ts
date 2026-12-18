@@ -299,14 +299,14 @@ type JsonBody<R extends Route> = {
 /** The changes a test makes to the JSON an example gives, by client and route. */
 const reshaping = new WeakMap<ApiClient, Map<string, (body: never) => unknown>>();
 
-/** Serve the response with its body changed, its status and headers (media type included) kept. */
+/** Serve the `application/json` response with its body changed, its status and headers kept. */
 async function reshape(
   response: Response,
   change: (body: never) => unknown,
   route: string,
 ): Promise<Response> {
   const type = response.headers.get("content-type") ?? "";
-  if (response.body === null || !type.includes("json")) {
+  if (response.body === null || type !== "application/json") {
     throw new Error(`fakeClient: ${route} has no JSON body to reshape (${type || "no body"})`);
   }
   const body = JSON.stringify(change((await response.json()) as never));
@@ -320,8 +320,8 @@ async function reshape(
  * answer of the contract that no example holds — a revision whose offers lack a command, say —,
  * which the test derives from the example it would serve. The change gets the body as the route
  * declares it and returns one of the same type, so that the answer stays one of the contract; the
- * status and the headers of the example are kept, and a route whose answer has no JSON body is
- * refused.
+ * status and the headers of the example are kept, and an answer that is not `application/json` —
+ * an error envelope, a route without a body — is refused.
  */
 export function reshaped<R extends Route>(
   client: FakeClient,

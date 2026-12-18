@@ -167,20 +167,20 @@ describe("fakeClient", () => {
     expectTypeOf<() => { x: number }>().not.toExtend<
       Change<"GET /projects/{project_id}/revisions/{revision_id}">
     >();
-    const kept = fakeClient({ "GET /projects/{project_id}": NOT_FOUND });
+    const kept = fakeClient({ "GET /projects/{project_id}": "project" });
     reshaped(kept, "GET /projects/{project_id}", (body) => body);
     const { response } = await kept.GET("/projects/{project_id}", {
       params: { path: { project_id: PROJECT } },
     });
-    expect(response.status).toBe(404);
-    expect(response.headers.get("content-type")).toBe("application/problem+json");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("application/json");
   });
 
-  it("refuses to reshape a route that answers no JSON body [US-4770]", async () => {
-    const empty = fakeClient({ "GET /projects/{project_id}": { status: 404 } as never });
-    reshaped(empty, "GET /projects/{project_id}", (body) => body);
+  it("refuses to reshape an answer that is not application/json, the error envelope included [US-4770]", async () => {
+    const refused = fakeClient({ "GET /projects/{project_id}": NOT_FOUND });
+    reshaped(refused, "GET /projects/{project_id}", (body) => body);
     await expect(
-      empty.GET("/projects/{project_id}", { params: { path: { project_id: PROJECT } } }),
+      refused.GET("/projects/{project_id}", { params: { path: { project_id: PROJECT } } }),
     ).rejects.toThrow(/no JSON body to reshape/);
   });
 
