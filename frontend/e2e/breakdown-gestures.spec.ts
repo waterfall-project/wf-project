@@ -72,7 +72,7 @@ test("the work breakdown of the settings moves an order item by the menu of a ce
   await expect(said("Poste « Poste 1.2 » déplacé.")).toBeVisible({ timeout: WORKING });
 });
 
-test("the order items of a project created are moved by the keys and under another work package from a handle, once confirmed, and the service keeps them, identifiers carried (FBS-4.2) @shared [WF-INTF-0010-A] [WF-PLA-0170-A]", async ({
+test("the order items of a project created are moved by the keys and under another work package from a handle, once confirmed, and the service keeps them, identifiers carried @shared [WF-PLA-0170-A]", async ({
   page,
 }) => {
   test.skip(!inService, SERVICE_ONLY);

@@ -11,8 +11,9 @@
  *   `test.skip(inService, …)` of its body, of a group around it or of its file holds it to the fake
  *   back.
  * - A path cites a function by its code between parentheses in its title, several separated by a
- *   comma, `(FLX-01, FLX-02)`, beside `[WF-INTF-0010-A]`: a code written otherwise in the title,
- *   or a title that cites a function without the requirement, cites nothing.
+ *   comma, with or without a space, `(FLX-01, FLX-02)`, beside `[WF-INTF-0010-A]`: a code written
+ *   otherwise in the title, or a title that cites a function without the requirement, cites
+ *   nothing.
  */
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
@@ -28,7 +29,7 @@ export const FUNCTIONS: readonly string[] = [
 const REQUIREMENT = "[WF-INTF-0010-A]";
 const CODE = String.raw`(?:FBS-4\.[1-9]|FLX-0[1-7])`;
 /** A group of codes between parentheses: `(FBS-4.6)`, `(FLX-01, FLX-02)`. */
-const CITATION = new RegExp(String.raw`\((${CODE}(?:, ${CODE})*)\)`, "g");
+const CITATION = new RegExp(String.raw`\((${CODE}(?:,\s*${CODE})*)\)`, "g");
 /** The files the project `service` of Playwright plays whole (`playwright.config.ts`). */
 const SERVICE_FILE = /^e2e\/service\/.+\.spec\.ts$/;
 
@@ -153,7 +154,7 @@ export function pathsOf(source: E2eSource): E2ePath[] {
 
 /** The functions a title cites between parentheses, whether or not it cites the requirement. */
 export function codesOf(title: string): string[] {
-  return [...title.matchAll(CITATION)].flatMap((group) => (group[1] ?? "").split(", "));
+  return [...title.matchAll(CITATION)].flatMap((group) => (group[1] ?? "").split(/,\s*/));
 }
 
 /** The functions of WF-INTF-0010-A that no path played against the service cites. */
@@ -210,8 +211,10 @@ describe("the functions of WF-INTF-0010-A played against the service [US-4740]",
       counted([`test.describe("@shared", () => { test("plans ${cites}", () => {}); });`]),
     ).toBe(true);
     expect(counted([`test("plans ${cites}", { tag: ["@shared"] }, () => {});`])).toBe(true);
-    // The fake back alone: no tag, a file of `e2e/` beside the service, or a skip in service.
+    // The fake back alone: no tag, outside `e2e/service/`, or a skip in service.
     expect(counted([`test("plans ${cites}", () => {});`])).toBe(false);
+    expect(counted([`test("plans ${cites}", () => {});`], "e2e/other/trial.spec.ts")).toBe(false);
+    // A file that is not a `.spec.ts` is not read, even in `e2e/service/` and tagged.
     expect(counted([`test("plans @shared ${cites}", () => {});`], "e2e/service/trial.ts")).toBe(
       false,
     );
@@ -246,6 +249,15 @@ describe("the functions of WF-INTF-0010-A played against the service [US-4740]",
     expect(
       uncited([trial(['test("prices (FBS-4.40) [WF-INTF-0010-A]", () => {});'], service)]),
     ).toContain("FBS-4.4");
+    expect(
+      uncited([trial(['test("plans (FBS-4.1,FBS-4.2) [WF-INTF-0010-A]", () => {});'], service)]),
+    ).not.toEqual(expect.arrayContaining(["FBS-4.1", "FBS-4.2"]));
+    expect(codesOf("(FBS-4.1,FBS-4.2) and (FLX-01,  FLX-02)")).toEqual([
+      "FBS-4.1",
+      "FBS-4.2",
+      "FLX-01",
+      "FLX-02",
+    ]);
     const unrequired = trial(['test("a", () => {});', 'test("prices (FBS-4.4)", () => {});']);
     expect(withoutRequirement([unrequired])).toEqual(["e2e/trial.spec.ts:2"]);
   });
