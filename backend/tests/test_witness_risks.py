@@ -348,8 +348,6 @@ def test_the_structures_of_the_101_and_of_the_102_read_are_the_examples(
             assert item == expected[identifier], identifier
 
 
-@pytest.mark.story("US-2650")
-@pytest.mark.story("US-3150")
 @pytest.mark.story("US-4880")
 def test_each_branch_of_the_witness_names_a_base_of_its_revision_its_own(witness: Database) -> None:
     # The link turned round (US-4880/L1): an amendment or a whole own estimate names its base, of
@@ -373,6 +371,8 @@ def test_each_branch_of_the_witness_names_a_base_of_its_revision_its_own(witness
             assert row.pruned_revision_id is not None
 
 
+@pytest.mark.story("US-2650")
+@pytest.mark.story("US-3150")
 @pytest.mark.story("US-4880")
 def test_the_reports_of_the_merge_and_of_the_occurrence_read_are_the_examples(
     api: ContractClient, witness: Database, realm: TestRealm
