@@ -240,7 +240,9 @@ class RestoreTask:
         except (UnavailableError, IdentityProviderError) as error:
             if held.caches_cleared or kept_any(owner):
                 raise
-            logger.warning("restore.identity_provider_failed", fault=type(error).__name__)
+            logger.warning(
+                "restore.identity_provider_failed", fault=type(error).__name__, message=str(error)
+            )
             self.maintenance.lift()
             logger.info("restore.maintenance_lifted")
             raise unavailable() from error

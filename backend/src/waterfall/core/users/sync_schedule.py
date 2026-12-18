@@ -25,7 +25,7 @@ from waterfall.platform.errors import (
     PreconditionFailedError,
     UnprocessableError,
 )
-from waterfall.platform.restoration import keep, replace_by_kept
+from waterfall.platform.restoration import AUTHORS, keep, replace_by_kept
 from waterfall.platform.tasks import last_submitted
 from waterfall.platform.timing import parsed_time, weekday_faults
 
@@ -131,10 +131,6 @@ def write_sync_schedule(
         )
     )
     return SyncScheduleView(schedule, lock_version + 1)
-
-
-# The authors of the schedule, accounts the restored database may not hold.
-AUTHORS = frozenset({"created_by", "updated_by"})
 
 
 def keep_sync_schedule(connection: Connection) -> None:

@@ -5,19 +5,20 @@
 The list of the backups, the latest first, and one backup read; a backup taken by the worker,
 recorded with the outcome of its verification and inscribed in the journal of audit at its date,
 the instant of the state it copies (WF-SEC-0030). Around the replacement of the databases, a
-restoration keeps the journal, the list of the backups and their tasks, and the deposits, and writes
-back what the restored database lacks: the archives of the backups taken since stay in the bucket,
-and stay listed (#893), under the schedule set before the restoration (#1743), as the accounts are
-read under theirs (#6747); the deposits are those of the installation, not the source's; the
-accounts the journal says anonymised since are anonymised again (#988). The date a backup deposited
-from elsewhere says is read from the head of its archive (#350). The outcome of the latest backup
-the platform scheduled is a gauge of the metrics, which its alert reads (WF-OBS-0030). The schedule
-of the backups, read and written whole (``waterfall.core.backups.schedule``, US-2910), is offered
-here, with when a backup is due, the list filtered and sorted (``listing``), the mark of a backup
-and the rotation (``rotation``). The test of a restoration reads here the backup it restores, and
-inscribes its outcome; the status screen and the schedule read the latest test and what holds one
-back (``restore_tests``, US-2930). The business metrics read the latest backup verified and the
-number of restorations (US-4420).
+restoration keeps the journal, the list of the backups and their tasks, and the deposits, and
+writes back what the restored database lacks: the archives of the backups taken since stay in the
+bucket, and stay listed (#893), under the schedule set before the restoration (#1743), as the
+accounts are read under theirs (#6747); the deposits are those of the installation, not the
+source's; the accounts the journal says anonymised since are anonymised again (#988). The date a
+backup deposited from elsewhere says is read from the head of its archive (#350). The outcome of
+the latest backup the platform scheduled is a gauge of the metrics, which its alert reads
+(WF-OBS-0030). The schedule of the backups, read and written
+whole (``waterfall.core.backups.schedule``, US-2910), is offered here, with when a backup is due,
+the list filtered and sorted (``listing``), the mark of a backup and the rotation (``rotation``).
+The test of a restoration reads here the backup it restores, and inscribes its outcome; the
+status screen and the schedule read the latest test and what holds one back (``restore_tests``,
+US-2930). The business metrics read the latest backup verified and the number of restorations
+(US-4420).
 """
 
 import io
@@ -105,6 +106,7 @@ from waterfall.platform.audit import (
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
 from waterfall.platform.identifiers import new_id
 from waterfall.platform.restoration import (
+    AUTHORS,
     begin_keeping,
     end_keeping,
     keep,
@@ -201,8 +203,6 @@ __all__ = [
 MANIFEST = "manifest.json"
 # How many bytes of the head of an archive hold its manifest: its header, then the manifest.
 MANIFEST_HEAD = 64 * 1024
-# The authors of the schedule, accounts the restored database may not hold.
-AUTHORS = frozenset({"created_by", "updated_by"})
 # The kind of the task of a backup.
 BACKUP = "backup"
 # The action of the journal of audit that inscribes a restoration.
@@ -407,21 +407,21 @@ def write_back_after_restoration(
     """Write back, in the restored database, what ``keep_for_restoration`` kept, then forget it.
 
     The backups of the restored database go first, with their tasks that ended and that no backup
-    kept names: listed succeeded, they would name a backup the list does not hold (#2879); a task of
-    a backup the restored database holds pending is kept, which fails with the others. Then the
-    tasks kept, which the backups name, in their state kept (#987); the backups, which the restored
-    database holds only as kept, so that none names an archive of another installation (#2230); the
-    schedule kept in place of the backup's, so that a retention the backup held smaller deletes
-    nothing more of the list kept (#1743), without its authors where the restored database lacks
-    their accounts, and so the schedule of the readings of the accounts (#6747); the inscriptions
-    the restored database lacks, by their identifier — an inscription made while the database was
-    dumped is in the dump already, and is not written twice —; the deposits kept in place of those
-    of the source, without their account where the restored database lacks it, so that none names an
-    object of another installation; the tasks restored pending fail (#892); the accounts the journal
-    says anonymised since the backup are anonymised again (#988), and the role of the service gets
-    its rights back, and the routines theirs (#4475). ``at`` ends the tasks that fail. Gives the
-    subjects of the local accounts anonymised again, which the caller removes from the identity
-    provider restored.
+    kept names: listed succeeded, they would name a backup the list does not hold (#2879); a task
+    of a backup the restored database holds pending is kept, which fails with the others. Then the
+    tasks kept, which the backups name, in their state kept (#987); the backups, which the
+    restored database holds only as kept, so that none names an archive of another installation
+    (#2230); the schedule kept in place of the backup's, so that a retention the backup held
+    smaller deletes nothing more of the list kept (#1743), without its authors where the restored
+    database lacks their accounts, and so the schedule of the readings of the accounts (#6747);
+    the inscriptions the restored database lacks, by their identifier — an inscription made while
+    the database was dumped is in the dump already, and is not written twice —; the
+    deposits kept in place of those of the source, without their account where the restored
+    database lacks it, so that none names an object of another installation; the tasks restored
+    pending fail (#892); the accounts the journal says anonymised since the backup are anonymised
+    again (#988), and the role of the service gets its rights back, and the routines theirs
+    (#4475). ``at`` ends the tasks that fail. Gives the subjects of the local accounts anonymised
+    again, which the caller removes from the identity provider restored.
 
     ``fresh`` says a platform made from the archive before it starts (``waterfall.restore.fresh``,
     US-2950), not restored by an account: the tasks of a backup it holds pending — the backup that

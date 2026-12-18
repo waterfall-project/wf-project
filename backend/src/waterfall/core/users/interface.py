@@ -23,9 +23,9 @@ the administrators are counted (WF-ADM-0120, US-3550); the active accounts found
 displayed name (US-3590); what its holder sets alone, its preferences and its avatar
 (``personal``, WF-ADM-0040, WF-ADM-0080); the schedule of the readings of the accounts, read and
 written whole, when a reading is due, and kept through a restoration (``sync_schedule``,
-WF-ADM-0070, US-3040, WF-ADM-0160); and the
-administrator the bootstrap created (WF-EXP-0020). An anonymised account has no name nor address:
-what names it is ``None``, which the front shows as the neutral label of its catalogue.
+WF-ADM-0070, US-3040, WF-ADM-0160); and the administrator the bootstrap created (WF-EXP-0020). An
+anonymised account has no name nor address: what names it is ``None``, which the front shows as
+the neutral label of its catalogue.
 """
 
 from dataclasses import dataclass

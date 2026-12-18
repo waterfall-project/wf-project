@@ -650,7 +650,8 @@ def test_the_restoration_of_a_deposit_waits_for_the_purge_that_reads_the_restora
             assert asking.is_alive(), "the request goes on while the purge holds the lock shared"
             assert not answers
     finally:
-        asking.join(timeout=30)
+        if asking.ident is not None:
+            asking.join(timeout=30)
     assert not asking.is_alive()
     assert answers == [409]
 

@@ -9,8 +9,8 @@ the failure lifts the maintenance and fails the task by ``COMPONENT_UNAVAILABLE`
 interrupts the attempt, which is taken up (US-2940).
 """
 
-from typing import TYPE_CHECKING
-from uuid import UUID
+from typing import TYPE_CHECKING, Any
+from uuid import UUID, uuid4
 
 import pytest
 from test_restore_service import (
@@ -27,6 +27,7 @@ from waterfall.core.backups.interface import keep_for_restoration
 from waterfall.platform.database import create_database_engine
 from waterfall.platform.keycloak import IdentityProviderError
 from waterfall.platform.restoration import kept_for
+from waterfall.restore import task as restoration
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -140,3 +141,62 @@ def test_an_identity_provider_failing_once_the_databases_may_be_replaced_interru
     assert service.restorer.step()
     assert service.maintenance.current() is None
     assert read_task(installation, answer.json()["task_id"]).status == "succeeded"
+
+
+@pytest.mark.story("US-5020")
+def test_a_restoration_taken_up_before_any_guard_fails_by_the_provider_and_lifts_the_maintenance(
+    installation: Installation,
+    take: Take,
+    service: Service,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # [US-5020] (#4475) The first attempt is interrupted once the maintenance is held and before
+    # anything is kept; taken up, the identity provider is out of reach: still nothing kept nor
+    # replaced, so the task fails by ``COMPONENT_UNAVAILABLE`` and the maintenance is lifted.
+    take()
+    backup = taken(installation)
+    answer = service.api.post(RESTORES, json=asked(backup), headers=service.headers)
+    original = restoration.await_runs
+    interrupted = [True]
+
+    def interrupt_once(*arguments: Any) -> None:
+        if interrupted:
+            interrupted.clear()
+            message = "the wait for the runs is interrupted"
+            raise RuntimeError(message)
+        original(*arguments)
+
+    monkeypatch.setattr(restoration, "await_runs", interrupt_once)
+    assert service.restorer.step()
+    assert service.maintenance.current() is not None
+    assert read_task(installation, answer.json()["task_id"]).status == "running"
+    service.provider.unreachable = 1
+    assert service.restorer.step()
+    task = read_task(installation, answer.json()["task_id"])
+    assert task.status == "failed"
+    assert task.problem is not None
+    assert (task.problem["code"], task.problem["params"]) == (
+        "COMPONENT_UNAVAILABLE",
+        {"component": "identity_provider"},
+    )
+    assert service.maintenance.current() is None
+
+
+@pytest.mark.story("US-5020")
+def test_a_keeping_of_another_restoration_makes_the_failure_of_the_provider_interrupt_the_attempt(
+    installation: Installation, take: Take, service: Service
+) -> None:
+    # [US-5020] (#4475, #985) A keeping another restoration left is one that this restoration
+    # takes over: the failure of the identity provider is no early one. The maintenance stays,
+    # and the task goes on.
+    take()
+    backup = taken(installation)
+    answer = service.api.post(RESTORES, json=asked(backup), headers=service.headers)
+    owner = create_database_engine(installation.owner["waterfall"])
+    with owner.begin() as connection:
+        keep_for_restoration(connection, uuid4())
+    owner.dispose()
+    service.provider.unreachable = 1
+    assert service.restorer.step()
+    assert service.maintenance.current() is not None
+    assert read_task(installation, answer.json()["task_id"]).status == "running"
