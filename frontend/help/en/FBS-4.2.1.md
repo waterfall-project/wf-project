@@ -21,7 +21,7 @@ The work breakdown is saved whole, at each gesture, from its last reading whole:
 
 Above the grid, for all: **Filter by kind** keeps the work packages, the order items or the deliverables, **Every kind** lifts the filter; the search field keeps the elements whose label contains the text entered; **Columns**; **Tree** folds and unfolds.
 
-Under the grid, **Generate the planning**, offered as long as the main structure of the current revision has no task (“main structure without any task”) and to whoever may modify the planning. A project without a revision first opens its current revision, then generates. Generated, the screen leads to the [planning grid](FBS-4.3.2.md).
+Under the grid, **Generate the planning**, offered as long as the project of the current revision has no task (“project without any task”) and to whoever may modify the planning. A project without a revision first opens its current revision, then generates. Generated, the screen leads to the [planning grid](FBS-4.3.2.md).
 
 ## Its columns and computed values
 

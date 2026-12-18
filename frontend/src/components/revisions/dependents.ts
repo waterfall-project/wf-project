@@ -45,8 +45,6 @@ export interface DependentRow {
   readonly prevents: Prevents | undefined;
   /** The update, as the structure lists it; only on a structure out of date. */
   readonly rebase: CommandOffer | undefined;
-  /** The recomposition, as the structure lists it; only on a structure pruned. */
-  readonly recompose: CommandOffer | undefined;
 }
 
 /**
@@ -124,8 +122,6 @@ export function dependentRows(
         prevents,
         rebase:
           state === "outOfDate" ? findOffer(structure.available_commands, "rebase") : undefined,
-        recompose:
-          state === "pruned" ? findOffer(structure.available_commands, "recompose") : undefined,
       };
     });
 }

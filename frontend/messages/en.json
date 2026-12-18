@@ -348,7 +348,7 @@
     },
     "differenceFold": {
       "run": "{count, plural, one {# row without difference folded} other {# rows without difference folded}}",
-      "help": "Fold the rows that do not differ from the base; each folded run unfolds in its place. Nothing is taken out of the totals."
+      "help": "Fold the rows that the amendment does not change; each folded run unfolds in its place. Nothing is taken out of the totals."
     },
     "breakdownFilter": {
       "label": "Work package or order item",
@@ -752,9 +752,9 @@
       "costToday": "What it costs today",
       "provisionLine": {
         "title": "Provision line",
-        "present": "In the main structure: the provision weighs on the estimate.",
-        "withdrawn": "Withdrawn from the main structure at the occurrence: the lines merged from its own estimate bear its cost.",
-        "absent": "Not in the main structure: the risk does not weigh on the estimate.",
+        "present": "In the project: the provision weighs on the estimate.",
+        "withdrawn": "Withdrawn from the project at the occurrence: the lines merged from its risk estimate bear its cost.",
+        "absent": "Not in the project: the risk does not weigh on the estimate.",
         "category": "Category",
         "subproject": "Subproject",
         "outOfSubproject": "Out of any subproject",
@@ -1605,10 +1605,10 @@
         "help": "Asks for the image of the task tree at the level shown, drawn in the background: the file is downloaded from the follow-up of the tasks."
       },
       "create_structure": {
-        "help": "Prepares an amendment: a differential structure on the revision."
+        "help": "Prepares an amendment: what you want to change in the project, without touching it before the contract."
       },
       "merge_structure": {
-        "help": "Makes the amendment contractual: its differences join the main structure."
+        "help": "Makes the amendment contractual: its differences join the project."
       },
       "mark": {
         "help": "Marks the revision: it becomes a frozen, named version."
@@ -1622,20 +1622,17 @@
     },
     "structure": {
       "delete": {
-        "help": "Abandons the amendment, a differential not merged of the revision in progress: it is deleted, after confirmation, and the screen returns to the main structure."
+        "help": "Abandons the amendment, not yet contracted, of the revision in progress: it is deleted, after confirmation, and the screen returns to the project."
       },
       "rebase": {
-        "help": "Updates the amendment: carries into the differential what the main structure has received since it was opened, after the report and a confirmation. It can then be merged."
-      },
-      "recompose": {
-        "help": "Recomposes the own estimate that a marking reduced to what it designates: it becomes whole again, what it designates unchanged."
+        "help": "Updates the amendment: carries into the amendment what the project has received since it was opened, after the report and a confirmation. It can then be merged."
       },
       "rebaseOwn": {
-        "help": "Updates the own estimate: carries into it what the main structure has received since its last update, after the report and a confirmation."
+        "help": "Updates the risk estimate: carries into it what the project has received since its last update, after the report and a confirmation."
       }
     },
     "deleteRisk": {
-      "help": "Deletes the risk with its own estimate and its provision line, after confirmation."
+      "help": "Deletes the risk with its risk estimate and its provision line, after confirmation."
     },
     "modifyRisk": {
       "help": "Opens the form that modifies the risk."
@@ -1951,13 +1948,13 @@
         "help": "Probability that the risk occurs, as a percentage."
       },
       "severity": {
-        "help": "Severity: what the risk would cost if it occurred, the total of its own estimate, computed by the server."
+        "help": "Severity: what the risk would cost if it occurred, the total of its risk estimate, computed by the server."
       },
       "provisionAmount": {
         "help": "Provision: for an identified risk, the severity weighted by the probability; for a risk that occurred or was dismissed, the provision it bore in the reference revision. Computed by the server."
       },
       "occurrenceCost": {
-        "help": "Cost at occurrence of a risk that occurred: the total of its own estimate when it was declared occurred, which neither reestimates nor the completion of its tasks change. Computed by the server."
+        "help": "Cost at occurrence of a risk that occurred: the total of its risk estimate when it was declared occurred, which neither reestimates nor the completion of its tasks change. Computed by the server."
       },
       "occurredReestimatedAmount": {
         "help": "Reestimated amount of a risk that occurred: the sum of the current reestimated amounts of the lines that came of it, beside the cost at occurrence to show the drift. An information, computed by the server, outside the coverage variance."
@@ -2493,12 +2490,12 @@
   },
   "abandonAmendment": {
     "label": "Abandon the amendment",
-    "statement": "The amendment and what it holds are deleted; the main structure is not touched, and the screen returns to it. The abandon is irreversible: it is not entered in the history that “Undo” reverses.",
+    "statement": "The amendment and what it holds are deleted; the project is not touched, and the screen returns to it. The abandon is irreversible: it is not entered in the history that “Undo” reverses.",
     "submit": "Confirm the abandon of the amendment",
     "done": "The amendment “{label}” is abandoned."
   },
   "amendmentLate": {
-    "note": "The amendment “{label}” is out of date: the main structure has received writes since its last update. Contractualising it updates it first, asking nothing when the update signals nothing."
+    "note": "The amendment “{label}” is out of date: the project has received writes since its last update. Contractualising it updates it first, asking nothing when the update signals nothing."
   },
   "amendmentUpdate": {
     "updating": "Updating the amendment “{label}”…",
@@ -2513,50 +2510,50 @@
     "confirmed": "The amendment “{label}” is up to date."
   },
   "ownEstimateLate": {
-    "note": "The own estimate “{label}” is out of date: the main structure has changed since its last update. At the first entry it is updated; the screen asks nothing when the update signals nothing."
+    "note": "The risk estimate “{label}” is out of date: the project has changed since its last update. At the first entry it is updated; the screen asks nothing when the update signals nothing."
   },
   "ownEstimateEntry": {
-    "recomposing": "Recomposing the own estimate “{label}”…",
-    "updating": "Updating the own estimate “{label}”…",
-    "title": "Update of the own estimate",
-    "keeps": "The update of the own estimate “{label}” keeps a value against the project: confirm it, then enter again.",
-    "refused": "The update of the own estimate “{label}” is refused: correct the own estimate, then enter again.",
-    "confirm": "Confirm the update of the own estimate",
+    "recomposing": "Preparing the risk “{label}”…",
+    "updating": "Updating the risk estimate “{label}”…",
+    "title": "Update of the risk estimate",
+    "keeps": "The update of the risk estimate “{label}” keeps a value against the project: confirm it, then enter again.",
+    "refused": "The update of the risk estimate “{label}” is refused: correct the risk estimate, then enter again.",
+    "confirm": "Confirm the update of the risk estimate",
     "close": "Close",
-    "done": "The own estimate “{label}” is up to date. Enter again.",
-    "updated": "The own estimate “{label}” was updated."
+    "done": "The risk estimate “{label}” is up to date. Enter again.",
+    "updated": "The risk estimate “{label}” was updated."
   },
   "ownEstimatesOutOfDate": {
-    "title": "Own estimates to update",
-    "statement": "{count, plural, one {The own estimate of a risk keeps a value against the project or is refused its update: nothing was written.} other {The own estimates of # risks keep a value against the project or are refused their update: nothing was written.}} Read the report of each, confirm or correct it, then start again.",
+    "title": "Risk estimates to update",
+    "statement": "{count, plural, one {The risk estimate keeps a value against the project or is refused its update: nothing was written.} other {The risk estimates of # risks keep a value against the project or are refused their update: nothing was written.}} Read the report of each, confirm or correct it, then start again.",
     "read": "Read the report",
     "readOf": "Read the report of “{label}”"
   },
   "ownEstimateFirst": {
-    "recomposing": "Recomposing the own estimate “{label}”…",
-    "updating": "Updating the own estimate “{label}”…",
-    "title": "Update of the own estimate",
-    "keeps": "The update of the own estimate “{label}” keeps a value against the project: confirm it to go on.",
-    "refused": "The update of the own estimate “{label}” is refused: correct the own estimate in the grid, then start again.",
-    "confirm": "Confirm the update of the own estimate",
+    "recomposing": "Preparing the risk “{label}”…",
+    "updating": "Updating the risk estimate “{label}”…",
+    "title": "Update of the risk estimate",
+    "keeps": "The update of the risk estimate “{label}” keeps a value against the project: confirm it to go on.",
+    "refused": "The update of the risk estimate “{label}” is refused: correct the risk estimate in the grid, then start again.",
+    "confirm": "Confirm the update of the risk estimate",
     "skip": "Dismiss the risk without updating",
-    "ask": "The own estimate “{label}” is out of date on the project: update it to review the risk, or dismiss the risk without updating.",
-    "update": "Update the own estimate",
-    "openGrid": "Correct the own estimate in its grid",
+    "ask": "The risk estimate “{label}” is out of date on the project: update it to review the risk, or dismiss the risk without updating.",
+    "update": "Update the risk estimate",
+    "openGrid": "Correct the risk estimate in its grid",
     "reread": "Read the report of the update anew",
     "close": "Close"
   },
   "rebaseReport": {
-    "labelOwn": "Update the own estimate",
-    "statementOwn": "The update carries into the own estimate what the main structure has received since its last update, changing nothing of what it designates, then recomputes the severity and the provision of the risk. Abandoning here changes nothing.",
-    "keptOwn": "{count, plural, one {# kept by the own estimate} other {# kept by the own estimate}}",
+    "labelOwn": "Update the risk estimate",
+    "statementOwn": "The update carries into the risk estimate what the project has received since its last update, changing nothing of what it designates, then recomputes the severity and the provision of the risk. Abandoning here changes nothing.",
+    "keptOwn": "{count, plural, one {# kept by the risk estimate} other {# kept by the risk estimate}}",
     "recomputed": "Severity and provision recomputed",
     "severity": "Severity recomputed: {amount}",
     "provision": "Provision recomputed: {amount}",
-    "correctOwn": "Correct the own estimate in the grid, then read the report anew.",
-    "doneOwn": "The own estimate “{label}” is up to date.",
+    "correctOwn": "Correct the risk estimate in the grid, then read the report anew.",
+    "doneOwn": "The risk estimate “{label}” is up to date.",
     "label": "Update the amendment",
-    "statement": "The update carries into the amendment what the main structure has received since it was opened, changing nothing of what the amendment designates, then makes the main structure its new base. Abandoning here changes nothing.",
+    "statement": "The update carries into the amendment what the project has received since it was opened, changing nothing of what the amendment designates, then makes the project its new base. Abandoning here changes nothing.",
     "submit": "Confirm the update",
     "title": "Report of the update",
     "reading": "Reading the report…",
@@ -2571,13 +2568,13 @@
   },
   "mergeReport": {
     "label": "Contractualise the amendment",
-    "statement": "The merge applies the report below to the main structure and marks the current revision under the version name you give; the revision produced becomes the reference, and the reference budget moves. Abandoning here changes nothing.",
+    "statement": "The merge applies the report below to the project and marks the current revision under the version name you give; the revision produced becomes the reference, and the reference budget moves. Abandoning here changes nothing.",
     "submit": "Confirm the merge",
     "title": "Report of the merge",
     "reading": "Reading the report…",
     "description": "Description of the revision produced (optional)",
     "counts": "Differences by object",
-    "createsRevision": "The project has no revision in progress: the merge first creates it by copying the last marked revision, merges the differential into it and marks it, in the same background task. If it fails, no revision is created.",
+    "createsRevision": "The project has no revision in progress: the merge first creates it by copying the last marked revision, merges the amendment into it and marks it, in the same background task. If it fails, no revision is created.",
     "targets": {
       "task": "Tasks",
       "estimate_line": "Estimate lines",
@@ -2587,7 +2584,7 @@
     "updated": "{count} modified",
     "removed": "{count} removed",
     "completed": "{count, plural, one {# started task will be completed} other {# started tasks will be completed}}",
-    "completedTask": "“{label}”: the differential removes it; it is kept, its remaining to commit brought to zero.",
+    "completedTask": "“{label}”: the amendment removes it; it is kept, its remaining to commit brought to zero.",
     "refusals": "{count, plural, one {# reason refuses the merge} other {# reasons refuse the merge}}",
     "versionName": "Version name",
     "versionNameHint": "Required: the revision produced bears it.",
@@ -2607,7 +2604,7 @@
     "createDone": "The current revision is opened.",
     "amendment": {
       "label": "Prepare an amendment",
-      "statement": "A differential of the main structure is created under the label given, and opens in the planning grid, where you add and modify tasks and lines. Nothing is merged.",
+      "statement": "An amendment is created under the label given, apart from the project, and opens in the planning grid, where you add and modify tasks and lines. Nothing is merged.",
       "name": "Label of the amendment",
       "submit": "Create the amendment",
       "done": "The amendment “{label}” is created."
@@ -2652,7 +2649,7 @@
   },
   "projectStart": {
     "title": "Start the project",
-    "lead": "The main structure of the current revision has no task. Start the planning one of these ways.",
+    "lead": "The project of the current revision has no task. Start the planning one of these ways.",
     "skeleton": "Automatic planning from the work breakdown",
     "skeletonHint": "Enter the work breakdown, then generate the planning.",
     "import": "Import an MS Project file",
@@ -2683,11 +2680,11 @@
   },
   "riskForm": {
     "identify": "Identify a risk",
-    "identifyHint": "The risk opens its own estimate, where its tasks and lines are costed; its provision, computed, is carried by a task of the main structure.",
+    "identifyHint": "The risk opens its risk estimate, where its tasks and lines are costed; its provision, computed, is carried by a task of the project.",
     "identified": "Risk “{name}” identified.",
     "modify": "Modify",
     "modifyTitle": "Modify “{name}”",
-    "modifyHint": "The severity and the provision are computed from the own estimate and the probability: they are not entered. The probability changes by a review alone.",
+    "modifyHint": "The severity and the provision are computed from the risk estimate and the probability: they are not entered. The probability changes by a review alone.",
     "probability": "Probability (%)",
     "task": "Task of the provision",
     "taskNote": "It now only names where the provision weighs: its work package and its dates; the occurrence places nothing on it.",
@@ -2696,31 +2693,31 @@
     "review": "Review",
     "reviewTitle": "Review “{name}”",
     "reviewHint": "The review is dated today: confirming it with no change still produces one, added to the history. The severity and the provision are computed again.",
-    "reviewRecomputed": "The own estimate is up to date: the recomputed severity is {amount}.",
+    "reviewRecomputed": "The risk estimate is up to date: the recomputed severity is {amount}.",
     "retainedState": "State retained",
     "categoryOnReturn": "Asked on the return to the identified state: the category the risk designated is no longer active.",
     "reviewed": "Risk “{name}” reviewed."
   },
   "riskDelete": {
     "label": "Delete the risk",
-    "statement": "The risk is deleted with its own estimate and its line of provision. A risk cited by a marked revision cannot be deleted: it is dismissed by a review.",
+    "statement": "The risk is deleted with its risk estimate and its line of provision. A risk cited by a marked revision cannot be deleted: it is dismissed by a review.",
     "submit": "Delete the risk",
     "done": "Risk “{name}” deleted."
   },
   "riskOccurrence": {
     "label": "Declare occurred",
-    "statement": "The own estimate of the risk is merged into the main structure of the current revision, with a nil budgeted amount, and its line of provision is withdrawn from the remaining to commit. The declaration is final: a risk occurred is no longer modified.",
+    "statement": "The risk estimate is merged into the project of the current revision, with a nil budgeted amount, and its line of provision is withdrawn from the remaining to commit. The declaration is final: a risk occurred is no longer modified.",
     "submit": "Declare the risk occurred",
     "queued": "The occurrence of “{name}” is handed to the background processing; it is followed in “Background tasks”.",
-    "succeeded": "The occurrence of “{name}” is done: its own estimate is merged into the main structure."
+    "succeeded": "The occurrence of “{name}” is done: its risk estimate is merged into the project."
   },
   "riskOccurrenceReport": {
     "title": "Report of the occurrence",
     "reading": "Reading the report…",
-    "createsRevision": "The project has no revision in progress: the occurrence first creates it by copying the last marked revision, and merges the own estimate of the risk into it, in the same background task. If it fails, no revision is created.",
+    "createsRevision": "The project has no revision in progress: the occurrence first creates it by copying the last marked revision, and merges the risk estimate into it, in the same background task. If it fails, no revision is created.",
     "completedTitle": "Tasks completed by the occurrence",
     "completed": "{count, plural, =0 {No task completed by the occurrence} one {# task completed by the occurrence} other {# tasks completed by the occurrence}}",
-    "completedTask": "“{label}”: the own estimate abandons it; it is kept and completed on the day of the occurrence, its remaining to commit brought to zero.",
+    "completedTask": "“{label}”: the risk estimate abandons it; it is kept and completed on the day of the occurrence, its remaining to commit brought to zero.",
     "earnedAdded": "Earned value brought: {amount}",
     "reopenedTitle": "Tasks reopened by the occurrence",
     "reopened": "{count, plural, =0 {No completed task reopened} one {# completed task reopened by the occurrence} other {# completed tasks reopened by the occurrence}}",
@@ -2728,7 +2725,7 @@
     "earnedRemoved": "Earned value withdrawn: {amount}",
     "provision": "The line of provision of the risk is withdrawn from the remaining to commit: {amount} of provision less.",
     "refusals": "{count, plural, one {# reason refuses the occurrence} other {# reasons refuse the occurrence}}",
-    "unavailable": "If the project has no revision in progress, the report is read on a copy that the server does not complete in time: open a revision, recompose the own estimate of the risk in it, then ask for the report again.",
+    "unavailable": "If the project has no revision in progress, the report is read on a copy that the server does not complete in time: open a revision, prepare the risk estimate in it, then ask for the report again.",
     "reread": "Read the report again"
   },
   "projectForm": {
@@ -2773,7 +2770,7 @@
       "deleteHint": "The subproject “{code}”, {label}, will be deleted. One charged with actual costs, or cited by a marked revision, cannot be.",
       "deleted": "“{code}” deleted.",
       "unavailable": "{command}: unavailable. {unmet}",
-      "estimateLines": "See in the estimate the lines of the main structure that bear “{code}”"
+      "estimateLines": "See in the estimate the lines of the project that bear “{code}”"
     },
     "contributors": {
       "title": "Contributors",
@@ -2868,12 +2865,9 @@
       "reason": "Reason"
     }
   },
-  "recomposeCommand": {
-    "label": "Recompose the own estimate"
-  },
   "revisionScreen": {
     "dependents": {
-      "title": "Amendments and own estimates of risks",
+      "title": "Amendments and risk estimates of risks",
       "label": "Label",
       "kind": "Kind",
       "state": "State",
@@ -2881,12 +2875,12 @@
       "commands": "Commands",
       "kinds": {
         "amendment": "Amendment",
-        "risk": "Own estimate of a risk"
+        "risk": "Risk estimate"
       },
       "upToDate": "Up to date",
       "outOfDate": "Out of date",
       "outOfDateSince": "Out of date since",
-      "pruned": "Reduced to what it designates",
+      "pruned": "To prepare",
       "prevents": {
         "contract": "Making it contractual starts with its update.",
         "marking": "Prevents marking the revision and making an amendment contractual.",
@@ -3803,7 +3797,7 @@
     "RESOURCE_ROLE_REQUIRED": "A resource role is required.",
     "LABOUR_CATEGORY_REQUIRED": "A labour cost category is required.",
     "HOURLY_RATE_MISSING": "No hourly rate is set for this role and year.",
-    "OWN_ESTIMATES_OUT_OF_DATE": "The own estimate of some risks is out of date on the main structure and its update keeps a value or is refused: nothing was written. Update them from their own estimate, then try again.",
+    "OWN_ESTIMATES_OUT_OF_DATE": "The risk estimate of some risks is out of date on the project and its update keeps a value or is refused: nothing was written. Update them from their risk estimate, then try again.",
     "PASTE_TOO_WIDE": "The pasted data has more columns than the grid.",
     "FILE_FORMAT_UNREADABLE": "The file format cannot be read.",
     "TASK_WITHOUT_WORKING_HOURS": "A task would have no working hour left in the week.",
@@ -3846,7 +3840,7 @@
     "WORK_BREAKDOWN_ITEM_ALREADY_ATTACHED": "This work package or order item is already borne by another task.",
     "ORDER_ITEM_OUTSIDE_WORK_PACKAGE": "The task of an order item must stay within the subtree of the task of its work package.",
     "PROVISION_WITHOUT_TASK": "The file would leave no task under the line of provision of a risk: a line of provision stands under a task.",
-    "WORK_BREAKDOWN_MAIN_STRUCTURE_ONLY": "Only a task of the main structure bears a work package or an order item.",
+    "WORK_BREAKDOWN_MAIN_STRUCTURE_ONLY": "Only a task of the project bears a work package or an order item.",
     "DUPLICATE_WORK_BREAKDOWN_ITEM": "This item already appears earlier in the work breakdown entered: each is written once.",
     "PROJECT_HORIZON_EXCEEDED": "The duration of the project would exceed fifteen years.",
     "FIELD_NOT_ACCEPTED": "This field is not entered on this line.",
@@ -4207,7 +4201,7 @@
       "revision_mark": "Revision marked",
       "revision_abandon": "Revision in progress abandoned",
       "reference_designate": "Reference designated",
-      "structure_merge": "Differential merged",
+      "structure_merge": "Amendment contracted",
       "structure_abandon": "Amendment abandoned",
       "risk_occurrence": "Risk occurred",
       "project_exit": "Exit from the lifecycle",
@@ -4352,13 +4346,13 @@
       "subproject_not_cited": "subproject cited by no marked revision",
       "subproject_without_actual_costs": "no actual cost booked against the subproject",
       "subproject_without_estimate_lines": "no estimate line of the current revision bearing the subproject",
-      "main_structure": "operation allowed on the main structure only",
-      "structure_up_to_date": "amendment up to date with the main structure",
-      "structure_out_of_date": "amendment out of date on the main structure",
-      "own_estimate_whole": "own estimate whole",
-      "own_estimate_up_to_date": "own estimate up to date with the main structure",
-      "own_estimate_pruned": "own estimate pruned",
-      "main_structure_without_tasks": "main structure without any task",
+      "main_structure": "operation allowed on the project only",
+      "structure_up_to_date": "amendment up to date with the project",
+      "structure_out_of_date": "amendment out of date on the project",
+      "own_estimate_whole": "risk estimate whole",
+      "own_estimate_up_to_date": "risk estimate up to date with the project",
+      "own_estimate_pruned": "risk estimate to prepare",
+      "main_structure_without_tasks": "project without any task",
       "import_awaiting_decision": "import awaiting a decision",
       "import_file_accepted": "file accepted by the report",
       "import_not_applied": "import not applied",
@@ -4468,7 +4462,7 @@
       }
     },
     "StructureKind": {
-      "main": "Main structure",
+      "main": "The project",
       "amendment": "Amendment",
       "risk": "Risk estimate"
     },
@@ -4484,7 +4478,7 @@
       "edit_remaining": "Re-estimate the remaining to commit",
       "delete": "Abandon the amendment",
       "rebase": "Update the amendment",
-      "recompose": "Recompose the own estimate"
+      "recompose": "Prepare the risk estimate"
     },
     "StructureCreate": {
       "kind": {
@@ -4685,10 +4679,10 @@
       "reference_revision": "The budgeted amount is the one the reference revision set.",
       "remaining_reviews": "The re-estimated amount follows the reviews of the remaining to commit.",
       "inflation": "The re-estimated amount, inflation included, is the line’s amount projected on its year of consumption at the inflation rate of the revision.",
-      "own_estimate": "The severity of a risk is the difference between its own estimate and its base.",
+      "own_estimate": "The severity of a risk is the difference between its risk estimate and the project.",
       "severity_and_probability": "The provision of a risk is its severity weighted by its probability.",
       "reference_provision": "The provision of a risk that occurred or was dismissed is the one it bore in the reference revision.",
-      "occurrence_estimate": "The cost at occurrence of a risk is the total of its own estimate when it was declared occurred."
+      "occurrence_estimate": "The cost at occurrence of a risk is the total of its risk estimate when it was declared occurred."
     },
     "WorkloadPlan": {
       "basis": {

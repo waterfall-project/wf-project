@@ -4,7 +4,7 @@
 
 La grille de l’écran du [devis](FBS-4.4.md) : les tâches de la structure lue, dans l’ordre du plan, et sous chacune les lignes de devis qu’elle porte, avant ses sous-tâches. Une ligne de main-d’œuvre porte un rôle de ressource, qui fixe sa catégorie, et une charge en heures ; une autre ligne porte une quantité et un débours unitaire. Une ligne de provision, que le serveur tient d’un risque, ne se saisit pas. Les totaux de la réponse sont en pied.
 
-Sur le différentiel d’un avenant, la colonne « Écart » marque chaque ligne : **+** ajoutée, **-** retirée, **M** modifiée ; la couleur double la marque, et une ligne retirée se lit sans se toucher.
+Sur l’avenant, la colonne « Écart » marque chaque ligne : **+** ajoutée, **-** retirée, **M** modifiée ; la couleur double la marque, et une ligne retirée se lit sans se toucher.
 
 ## Ses commandes
 
@@ -31,4 +31,4 @@ La catégorie d’une ligne de main-d’œuvre est celle de son rôle : elle ne
 
 - [Le devis](FBS-4.4.md), l’écran entier, et [ses indicateurs](FBS-4.4.1.md) ;
 - [la grille de planning](FBS-4.3.2.md), le même arbre sans les lignes ;
-- les notions : [l’avenant et le différentiel](notions/avenant-et-differentiel.md), [la provision et la réserve](notions/provision-et-reserve.md).
+- les notions : [l’avenant](notions/avenant-et-differentiel.md), [la provision et la réserve](notions/provision-et-reserve.md).

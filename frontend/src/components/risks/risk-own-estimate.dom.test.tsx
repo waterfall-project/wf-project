@@ -11,7 +11,14 @@ import type { Problem } from "@/api/problem";
 import { PendingAddress } from "@/components/grid/pending-address";
 import { forgetMessages } from "@/components/notices/message-history";
 import { CATALOGUES } from "@/i18n/catalogues";
-import { example, type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
+import {
+  example,
+  type FakeAnswers,
+  type FakeClient,
+  type FakeTiming,
+  fakeClient,
+  held,
+} from "@/test/fixtures";
 
 import { type Risk, RiskDetail } from "./risk-detail";
 
@@ -56,8 +63,8 @@ function lacking(missing: readonly Condition[], lockVersion = IDENTIFIED.lock_ve
 
 const LATE = lacking(["own_estimate_up_to_date"]);
 
-function serve(answers: FakeAnswers): FakeClient {
-  const client = fakeClient(answers);
+function serve(answers: FakeAnswers, timing?: FakeTiming): FakeClient {
+  const client = fakeClient(answers, timing);
   server.client = client;
   return client;
 }
@@ -83,10 +90,9 @@ function detail(risk: Risk, estimate?: string) {
 async function reviewAndUpdate() {
   await userEvent.click(screen.getByRole("button", { name: "Réexaminer" }));
   await userEvent.click(
-    within(await screen.findByRole("region", { name: "Mise à jour du devis propre" })).getByRole(
-      "button",
-      { name: "Mettre à jour le devis propre" },
-    ),
+    within(
+      await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" }),
+    ).getByRole("button", { name: "Mettre à jour le chiffrage du risque" }),
   );
 }
 
@@ -106,7 +112,7 @@ afterEach(() => {
   router.refresh.mockReset();
 });
 
-describe("« Réexaminer » devant un devis propre en retard [US-3140] [WF-RIS-0070-A]", () => {
+describe("« Réexaminer » devant un chiffrage du risque en retard [US-3140] [WF-RIS-0070-A]", () => {
   it("met à jour sans rien demander quand le compte rendu ne signale rien, puis présente la gravité recalculée et réexamine depuis le risque relu", async () => {
     const client = serve({ ...CLEAN, [REVIEW]: { example: "risk_reviewed", status: 201 } });
     render(detail(LATE));
@@ -128,12 +134,12 @@ describe("« Réexaminer » devant un devis propre en retard [US-3140] [WF-RIS-0
     });
     render(detail(LATE));
     await reviewAndUpdate();
-    const step = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
+    const step = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
     expect(step).toHaveTextContent(/garde une valeur contre le projet/);
     expect(step).toHaveTextContent(/Gravité recalculée : 1\s249\s880,00/);
     expect(client.calls.map((call) => call.route)).toEqual([REPORT]);
     await userEvent.click(
-      within(step).getByRole("button", { name: "Confirmer la mise à jour du devis propre" }),
+      within(step).getByRole("button", { name: "Confirmer la mise à jour du chiffrage du risque" }),
     );
     await screen.findByRole("dialog");
     expect(client.calls.map((call) => call.route)).toEqual([REPORT, REBASE, READ_RISK]);
@@ -146,8 +152,8 @@ describe("« Réexaminer » devant un devis propre en retard [US-3140] [WF-RIS-0
     });
     render(detail(LATE));
     await reviewAndUpdate();
-    const step = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
-    expect(step).toHaveTextContent(/est refusée : corrigez le devis propre/);
+    const step = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
+    expect(step).toHaveTextContent(/est refusée : corrigez le chiffrage du risque/);
     expect(within(step).getByRole("alert")).toBeVisible();
     expect(within(step).queryByRole("button", { name: /Confirmer/ })).toBeNull();
     expect(client.calls.map((call) => call.route)).toEqual([REPORT]);
@@ -157,10 +163,10 @@ describe("« Réexaminer » devant un devis propre en retard [US-3140] [WF-RIS-0
     const client = serve({ ...CLEAN, [REVIEW]: { example: "risk_reviewed", status: 201 } });
     render(detail(LATE));
     await userEvent.click(screen.getByRole("button", { name: "Réexaminer" }));
-    const step = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
+    const step = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
     expect(client.calls).toHaveLength(0);
     await userEvent.click(
-      within(step).getByRole("button", { name: "Mettre à jour le devis propre" }),
+      within(step).getByRole("button", { name: "Mettre à jour le chiffrage du risque" }),
     );
     await screen.findByRole("dialog");
     expect(client.calls.map((call) => call.route)).toEqual([REPORT, REBASE, READ_RISK]);
@@ -170,7 +176,7 @@ describe("« Réexaminer » devant un devis propre en retard [US-3140] [WF-RIS-0
     const client = serve({ ...CLEAN, [REVIEW]: { example: "risk_reviewed", status: 201 } });
     render(detail(LATE));
     await userEvent.click(screen.getByRole("button", { name: "Réexaminer" }));
-    const step = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
+    const step = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
     await userEvent.click(
       within(step).getByRole("button", { name: "Écarter le risque sans mise à jour" }),
     );
@@ -187,13 +193,13 @@ describe("« Réexaminer » devant un devis propre en retard [US-3140] [WF-RIS-0
     });
   });
 
-  it("mène, d'une mise à jour refusée, à la grille du devis propre du risque [US-3140] [WF-RIS-0070-A]", async () => {
+  it("mène, d'une mise à jour refusée, à la grille du chiffrage du risque [US-3140] [WF-RIS-0070-A]", async () => {
     serve({ ...CLEAN, [REPORT]: { example: "structure_rebase_report_risk_refused", status: 200 } });
     render(detail(LATE, `/projects/${PROJECT}/revisions/${REVISION}/estimate`));
     await reviewAndUpdate();
-    const step = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
+    const step = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
     const link = within(step).getByRole("link", {
-      name: "Corriger le devis propre dans sa grille",
+      name: "Corriger le chiffrage du risque dans sa grille",
     });
     expect(link.getAttribute("href")).toContain(
       `/projects/${PROJECT}/revisions/${REVISION}/estimate`,
@@ -209,9 +215,9 @@ describe("« Réexaminer » devant un devis propre en retard [US-3140] [WF-RIS-0
     });
     render(detail(LATE));
     await reviewAndUpdate();
-    const step = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
+    const step = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
     await userEvent.click(
-      within(step).getByRole("button", { name: "Confirmer la mise à jour du devis propre" }),
+      within(step).getByRole("button", { name: "Confirmer la mise à jour du chiffrage du risque" }),
     );
     await userEvent.click(
       await within(step).findByRole("button", { name: "Relire le compte rendu de la mise à jour" }),
@@ -220,7 +226,9 @@ describe("« Réexaminer » devant un devis propre en retard [US-3140] [WF-RIS-0
       expect(client.calls.map((call) => call.route)).toEqual([REPORT, REBASE, REPORT]);
     });
     expect(
-      await screen.findByRole("button", { name: "Confirmer la mise à jour du devis propre" }),
+      await screen.findByRole("button", {
+        name: "Confirmer la mise à jour du chiffrage du risque",
+      }),
     ).toBeVisible();
   });
 
@@ -236,9 +244,9 @@ describe("« Réexaminer » devant un devis propre en retard [US-3140] [WF-RIS-0
     });
     render(detail(lacking(["own_estimate_whole", "own_estimate_up_to_date"])));
     await userEvent.click(screen.getByRole("button", { name: "Réexaminer" }));
-    const step = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
+    const step = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
     await userEvent.click(
-      within(step).getByRole("button", { name: "Mettre à jour le devis propre" }),
+      within(step).getByRole("button", { name: "Mettre à jour le chiffrage du risque" }),
     );
     await screen.findByRole("alert");
     await userEvent.click(
@@ -249,7 +257,7 @@ describe("« Réexaminer » devant un devis propre en retard [US-3140] [WF-RIS-0
     expect(client.calls.map((call) => call.route)).toEqual([RECOMPOSE]);
   });
 
-  it("recompose d'abord un devis propre élagué, puis le met à jour", async () => {
+  it("recompose d'abord un chiffrage du risque élagué, puis le met à jour", async () => {
     const client = serve({
       ...CLEAN,
       [RECOMPOSE]: { example: "structure_recomposed_late", status: 200 },
@@ -260,7 +268,20 @@ describe("« Réexaminer » devant un devis propre en retard [US-3140] [WF-RIS-0
     expect(client.calls.map((call) => call.route)).toEqual([RECOMPOSE, REPORT, REBASE, READ_RISK]);
   });
 
-  it("n'enchaîne rien quand la commande manque d'autre chose que du devis propre", async () => {
+  it("dit l'attente pendant la recomposition : « Préparation du risque « … »… »  [US-3140] [WF-RIS-0030]", async () => {
+    const answer = held();
+    serve(
+      { ...CLEAN, [RECOMPOSE]: { example: "structure_recomposed_late", status: 200 } },
+      answer.timing,
+    );
+    render(detail(lacking(["own_estimate_whole", "own_estimate_up_to_date"])));
+    await reviewAndUpdate();
+    expect(await screen.findByText(/Préparation du risque « .+ »…/)).toBeVisible();
+    answer.release();
+    await screen.findByRole("dialog");
+  });
+
+  it("n'enchaîne rien quand la commande manque d'autre chose que du chiffrage du risque", async () => {
     const client = serve(CLEAN);
     render(detail(lacking(["risk_not_occurred", "own_estimate_up_to_date"])));
     const command = screen.getByRole("button", { name: "Réexaminer" });
@@ -270,8 +291,8 @@ describe("« Réexaminer » devant un devis propre en retard [US-3140] [WF-RIS-0
   });
 });
 
-describe("« Déclarer survenu » devant un devis propre en retard [US-3140] [WF-RIS-0070-A]", () => {
-  it("met à jour le devis propre sans rien demander, puis présente le compte rendu de la survenance", async () => {
+describe("« Déclarer survenu » devant un chiffrage du risque en retard [US-3140] [WF-RIS-0070-A]", () => {
+  it("met à jour le chiffrage du risque sans rien demander, puis présente le compte rendu de la survenance", async () => {
     const client = serve({
       ...CLEAN,
       [OCCURRENCE_REPORT]: { example: "risk_occurrence_report_abandoned_task", status: 200 },
@@ -295,14 +316,14 @@ describe("« Déclarer survenu » devant un devis propre en retard [US-3140] [WF
     });
     render(detail(LATE));
     await userEvent.click(screen.getByRole("button", { name: "Déclarer survenu" }));
-    const step = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
+    const step = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
     expect(step).toHaveTextContent(/garde une valeur/);
     expect(client.calls.map((call) => call.route)).toEqual([REPORT]);
     expect(screen.queryByRole("form", { name: "Déclarer survenu" })).toBeNull();
   });
 });
 
-describe("les commandes devant un devis propre en retard : focus, aide et retard retrouvé [US-3140] [WF-RIS-0070-A]", () => {
+describe("les commandes devant un chiffrage du risque en retard : focus, aide et retard retrouvé [US-3140] [WF-RIS-0070-A]", () => {
   it("offre « Déclarer survenu » comme une commande qui ouvre l'étape, avec son aide, sa région et son état", async () => {
     serve({ ...CLEAN, [REPORT]: { example: "structure_rebase_report_risk_refused", status: 200 } });
     render(detail(LATE));
@@ -311,7 +332,7 @@ describe("les commandes devant un devis propre en retard : focus, aide et retard
     await userEvent.hover(command);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(/survenu/i);
     await userEvent.click(command);
-    const step = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
+    const step = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
     expect(command).toHaveAttribute("aria-expanded", "true");
     expect(command.getAttribute("aria-controls")).toBe(step.id);
   });
@@ -323,13 +344,13 @@ describe("les commandes devant un devis propre en retard : focus, aide et retard
     expect(command).not.toHaveAttribute("aria-expanded");
     expect(command).not.toHaveAttribute("aria-controls");
     await userEvent.click(command);
-    const step = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
+    const step = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
     expect(command).not.toHaveAttribute("aria-expanded");
     expect(command.getAttribute("aria-controls")).toBe(step.id);
     expect(step.id).not.toBe("");
   });
 
-  it("n'annonce aucune étape sur « Réexaminer » quand le devis propre est à jour [US-3140]", () => {
+  it("n'annonce aucune étape sur « Réexaminer » quand le chiffrage du risque est à jour [US-3140]", () => {
     render(detail(IDENTIFIED));
     const command = screen.getByRole("button", { name: "Réexaminer" });
     expect(command).not.toHaveAttribute("aria-expanded");
@@ -341,7 +362,7 @@ describe("les commandes devant un devis propre en retard : focus, aide et retard
     render(detail(LATE));
     await reviewAndUpdate();
     const form = await screen.findByRole("dialog");
-    expect(screen.queryByRole("region", { name: "Mise à jour du devis propre" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Mise à jour du chiffrage du risque" })).toBeNull();
     expect(form.contains(document.activeElement)).toBe(true);
   });
 
@@ -364,9 +385,9 @@ describe("les commandes devant un devis propre en retard : focus, aide et retard
     });
     render(detail(LATE));
     await userEvent.click(screen.getByRole("button", { name: "Déclarer survenu" }));
-    const step = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
+    const step = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
     await userEvent.click(
-      within(step).getByRole("button", { name: "Confirmer la mise à jour du devis propre" }),
+      within(step).getByRole("button", { name: "Confirmer la mise à jour du chiffrage du risque" }),
     );
     const form = await screen.findByRole("form", { name: "Déclarer survenu" });
     expect(form).toHaveFocus();
@@ -376,9 +397,9 @@ describe("les commandes devant un devis propre en retard : focus, aide et retard
     serve({ ...CLEAN, [REPORT]: { example: "structure_rebase_report_risk_refused", status: 200 } });
     render(detail(LATE));
     await userEvent.click(screen.getByRole("button", { name: "Déclarer survenu" }));
-    const step = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
+    const step = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
     await userEvent.click(within(step).getByRole("button", { name: "Fermer" }));
-    expect(screen.queryByRole("region", { name: "Mise à jour du devis propre" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Mise à jour du chiffrage du risque" })).toBeNull();
     expect(screen.getByRole("button", { name: "Déclarer survenu" })).toHaveFocus();
   });
 
@@ -386,14 +407,14 @@ describe("les commandes devant un devis propre en retard : focus, aide et retard
     const client = serve(CLEAN);
     render(detail(LATE));
     await userEvent.click(screen.getByRole("button", { name: "Réexaminer" }));
-    const step = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
+    const step = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
     await userEvent.click(within(step).getByRole("button", { name: "Fermer" }));
-    expect(screen.queryByRole("region", { name: "Mise à jour du devis propre" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Mise à jour du chiffrage du risque" })).toBeNull();
     expect(screen.getByRole("button", { name: "Réexaminer" })).toHaveFocus();
     expect(client.calls).toHaveLength(0);
   });
 
-  it("remet à jour un devis propre redevenu en retard sans que le compteur du risque change : « Déclarer survenu »", async () => {
+  it("remet à jour un chiffrage du risque redevenu en retard sans que le compteur du risque change : « Déclarer survenu »", async () => {
     const client = serve({
       ...CLEAN,
       [OCCURRENCE_REPORT]: { example: "risk_occurrence_report_abandoned_task", status: 200 },
@@ -413,7 +434,7 @@ describe("les commandes devant un devis propre en retard : focus, aide et retard
     });
   });
 
-  it("remet à jour un devis propre redevenu en retard sans que le compteur du risque change : « Réexaminer »", async () => {
+  it("remet à jour un chiffrage du risque redevenu en retard sans que le compteur du risque change : « Réexaminer »", async () => {
     const client = serve({ ...CLEAN, [REVIEW]: { example: "risk_reviewed", status: 201 } });
     const view = render(detail(LATE));
     await reviewAndUpdate();
@@ -423,7 +444,7 @@ describe("les commandes devant un devis propre en retard : focus, aide et retard
     view.rerender(detail(lacking(["own_estimate_up_to_date"], IDENTIFIED.lock_version)));
     await userEvent.click(screen.getByRole("button", { name: "Réexaminer" }));
     expect(
-      await screen.findByRole("region", { name: "Mise à jour du devis propre" }),
+      await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" }),
     ).toBeVisible();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(client.calls.filter((call) => call.route === REPORT)).toHaveLength(1);

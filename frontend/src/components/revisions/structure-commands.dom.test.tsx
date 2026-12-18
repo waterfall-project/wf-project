@@ -143,7 +143,7 @@ describe("the abandon of an amendment", () => {
     commands(structure, ["edit_planning", "delete"]);
     const command = screen.getByRole("button", { name: "Abandonner l’avenant" });
     await userEvent.hover(command);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("un différentiel non fusionné");
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("non encore contractualisé");
   });
 
   it("is not offered where the structure does not list `delete` available [US-2640]", () => {
@@ -444,9 +444,11 @@ describe("the own estimate of a risk in arrears", () => {
     expect(late.is_up_to_date).toBe(false);
     commands(late, listedAvailable(late));
     expect(screen.getByRole("note")).toHaveTextContent(
-      "Le devis propre « Indisponibilité de l'automaticien » est à actualiser",
+      "Le chiffrage du risque « Indisponibilité de l'automaticien » est à actualiser",
     );
-    expect(screen.getByRole("button", { name: "Mettre à jour le devis propre" })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Mettre à jour le chiffrage du risque" }),
+    ).toBeVisible();
     expect(screen.queryByRole("button", { name: "Contractualiser l’avenant" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Abandonner l’avenant" })).toBeNull();
   });
@@ -455,7 +457,9 @@ describe("the own estimate of a risk in arrears", () => {
     const current = ownEstimate("structures", "204");
     commands(current, listedAvailable(current));
     expect(screen.queryByRole("note")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Mettre à jour le devis propre" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Mettre à jour le chiffrage du risque" }),
+    ).toBeNull();
   });
 
   it("presents the report with the severity and the provision it recomputes, and confirms with the counters read [US-3140] [WF-RIS-0070-A]", async () => {
@@ -464,8 +468,10 @@ describe("the own estimate of a risk in arrears", () => {
       [REBASE]: "structure_rebased_risk",
     });
     commands(ownEstimate("structures", "206"), ["rebase"]);
-    await userEvent.click(screen.getByRole("button", { name: "Mettre à jour le devis propre" }));
-    const form = screen.getByRole("form", { name: "Mettre à jour le devis propre" });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Mettre à jour le chiffrage du risque" }),
+    );
+    const form = screen.getByRole("form", { name: "Mettre à jour le chiffrage du risque" });
     const recomputed = await within(form).findByRole("list", {
       name: "Gravité et provision recalculées",
     });
@@ -483,6 +489,8 @@ describe("the own estimate of a risk in arrears", () => {
   it("is not offered in a marked revision, where the example lists `rebase` unavailable [US-3140] [WF-REV-0100]", () => {
     const marked = ownEstimate("structures_amendments", "214");
     commands(marked, listedAvailable(marked));
-    expect(screen.queryByRole("button", { name: "Mettre à jour le devis propre" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Mettre à jour le chiffrage du risque" }),
+    ).toBeNull();
   });
 });

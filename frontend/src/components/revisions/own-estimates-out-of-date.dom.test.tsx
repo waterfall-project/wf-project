@@ -82,7 +82,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("le marquage dont la tâche échoue pour des devis propres [US-3140] [WF-RIS-0070-A]", () => {
+describe("le marquage dont la tâche échoue pour des chiffrages des risques [US-3140] [WF-RIS-0070-A]", () => {
   it("nomme les risques et mène au détail de chacun, où se lit le compte rendu de sa mise à jour", async () => {
     server.client = fakeClient({ "GET /tasks/{task_id}": ["task_mark_own_estimates_failed"] });
     render(marking());

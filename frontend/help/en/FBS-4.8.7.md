@@ -31,4 +31,4 @@ All the values are calculated by the server, the shift included: nothing is summ
 
 - [The project indicators](FBS-4.8.md), [the earned value curves](FBS-4.8.8.md), [the projection at completion](FBS-4.8.2.md);
 - [the portfolio S-curve](FBS-2.6.md), [the estimate](FBS-4.4.md), where the payment delay of a line is entered;
-- the notions: [the reference budget](notions/budget-de-reference.md), [the amendment and the differential](notions/avenant-et-differentiel.md), [the provision and the reserve](notions/provision-et-reserve.md).
+- the notions: [the reference budget](notions/budget-de-reference.md), [the amendment](notions/avenant-et-differentiel.md), [the provision and the reserve](notions/provision-et-reserve.md).
