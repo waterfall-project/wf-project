@@ -17,7 +17,7 @@ Le contrat cite **204 des 227 exigences** de la spécification.
 |---|---|---|---|
 | GET | `/health` | Liveness probe, and the maintenance of a restore | WF-ADM-0160 |
 | GET | `/installation` | What the front must know about the installation before any session | WF-ADM-0200, WF-EXP-0020, WF-INTF-0160, WF-PLA-0130 |
-| GET | `/health/ready` | Readiness probe | WF-EXP-0040 |
+| GET | `/health/ready` | Readiness probe | WF-EXP-0040, WF-SEC-0010 |
 | GET | `/metrics` | Metrics in Prometheus format | WF-ADM-0130, WF-OBS-0010, WF-SEC-0010 |
 | GET | `/system/status` | System status screen | WF-ADM-0100, WF-ADM-0130, WF-ADM-0170, WF-EXP-0030, WF-OBS-0030 |
 | GET | `/tasks` | The caller's background tasks | WF-ARC-0090, WF-IHM-0080 |

@@ -3810,6 +3810,7 @@
     "COMPONENT_UNAVAILABLE": "A component of the service is unavailable.",
     "WRITE_INTERRUPTED": "The write was interrupted by a concurrent access; nothing was saved. Try again.",
     "INTERNAL_ERROR": "Unexpected service error.",
+    "RESTORE_TEST_FAILED": "The restore test failed or did not take place in time.",
     "ACCOUNT_DEACTIVATED": "This account is deactivated; contact an administrator.",
     "ACCOUNT_NOT_ADMITTED": "This account is not admitted in Waterfall; contact an administrator.",
     "EMAIL_MISSING": "The identity provider holds no address for this person.",
@@ -4128,6 +4129,19 @@
       "delete_failed": "Deletion refused",
       "storage_full": "No space left",
       "timed_out": "Timed out"
+    },
+    "RestoreTestReason": {
+      "backup_unreadable": "Backup unreadable",
+      "manifest_without_inventory": "Manifest without inventory",
+      "not_restored": "Backup not restored",
+      "not_started": "Test platform not started",
+      "not_counted": "Restored data not counted",
+      "projects_differ": "Number of projects differs",
+      "marked_revisions_differ": "Number of marked revisions differs",
+      "cost_lines_differ": "Number of cost lines differs",
+      "identity_accounts_differ": "Number of identity provider accounts differs",
+      "indicators_differ": "Indicators differ from the backup",
+      "overdue": "Test not run in time"
     },
     "AuditParams": {
       "to_state": {

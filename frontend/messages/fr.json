@@ -3810,6 +3810,7 @@
     "COMPONENT_UNAVAILABLE": "Un composant du service est indisponible.",
     "WRITE_INTERRUPTED": "L’écriture a été interrompue par un accès concurrent ; rien n’a été enregistré. Réessayez.",
     "INTERNAL_ERROR": "Erreur inattendue du service.",
+    "RESTORE_TEST_FAILED": "Le test de restauration a échoué ou n’a pas eu lieu à temps.",
     "ACCOUNT_DEACTIVATED": "Ce compte est désactivé ; contactez un administrateur.",
     "ACCOUNT_NOT_ADMITTED": "Ce compte n’est pas admis dans Waterfall ; contactez un administrateur.",
     "EMAIL_MISSING": "Le fournisseur d’identité ne tient aucune adresse pour cette personne.",
@@ -4128,6 +4129,19 @@
       "delete_failed": "Effacement refusé",
       "storage_full": "Espace épuisé",
       "timed_out": "Délai dépassé"
+    },
+    "RestoreTestReason": {
+      "backup_unreadable": "Sauvegarde illisible",
+      "manifest_without_inventory": "Manifeste sans inventaire",
+      "not_restored": "Sauvegarde non restaurée",
+      "not_started": "Plateforme de test non démarrée",
+      "not_counted": "Données restaurées non comptées",
+      "projects_differ": "Nombre de projets différent",
+      "marked_revisions_differ": "Nombre de révisions marquées différent",
+      "cost_lines_differ": "Nombre de lignes de coût différent",
+      "identity_accounts_differ": "Nombre de comptes du fournisseur d’identité différent",
+      "indicators_differ": "Indicateurs différents de la sauvegarde",
+      "overdue": "Test non fait à temps"
     },
     "AuditParams": {
       "to_state": {
