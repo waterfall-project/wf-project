@@ -28,7 +28,11 @@ describe("the guard of the error output, in the project `node`", () => {
       `import { dirname, isAbsolute, join } from "node:path";
 import config from ${JSON.stringify(CONFIG)};
 
-const node = config.test.projects.find((project) => project.test.name === "node").test;
+const found = config.test.projects.find((project) => project.test?.name === "node");
+if (!found) {
+  throw new Error("The project named node is not in the projects of vitest.config.ts");
+}
+const node = found.test;
 const absolute = (file) => (isAbsolute(file) ? file : join(${JSON.stringify(FRONT)}, file));
 
 export default {
@@ -59,10 +63,17 @@ it("writes nothing", () => {});
   });
 
   it("fails a test that writes on the error output, and only that one [US-3430]", () => {
+    // The child process must not colour its report, whatever the environment forces (CI).
+    const inherited = { ...process.env };
+    delete inherited.FORCE_COLOR;
     const run = spawnSync(
       process.execPath,
       [VITEST, "run", "--config", join(directory, "vitest.config.mjs")],
-      { cwd: directory, encoding: "utf8", env: { ...process.env, WATERFALL_PROCESSORS: "2" } },
+      {
+        cwd: directory,
+        encoding: "utf8",
+        env: { ...inherited, NO_COLOR: "1", WATERFALL_PROCESSORS: "2" },
+      },
     );
     const told = `${run.stdout}\n${run.stderr}`;
     expect(told).toContain("A test wrote on the error output");
