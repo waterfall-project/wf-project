@@ -286,6 +286,9 @@ beforeEach(() => {
   server.client = undefined;
 });
 
+const UPDATE_TITLE = "Mise à jour du chiffrage du risque";
+const CONFIRM_UPDATE = "Confirmer la mise à jour du chiffrage du risque";
+
 describe("the first entry into an own estimate in arrears", () => {
   it("lets the entry go, and reads nothing, on an own estimate up to date [US-3140] [WF-RIS-0070-A]", async () => {
     const client = serve({});
@@ -327,7 +330,7 @@ describe("the first entry into an own estimate in arrears", () => {
     // Said updated, not withheld: no refusal reached the grid, and no entering again is asked.
     expect(screen.getByText(/a été mis à jour\./)).toBeVisible();
     expect(screen.queryByText(/Saisissez de nouveau/)).toBeNull();
-    expect(screen.queryByRole("region", { name: "Mise à jour du chiffrage du risque" })).toBeNull();
+    expect(screen.queryByRole("region", { name: UPDATE_TITLE })).toBeNull();
     // Updated once: the next entry goes as it is, and reads nothing more.
     await userEvent.click(screen.getByRole("button", { name: "Saisir la quantité" }));
     await waitFor(() => {
@@ -547,9 +550,7 @@ describe("the first entry into an own estimate in arrears", () => {
     const client = serve({ [REPORT]: "structure_rebase_report_risk" });
     const write = entry();
     await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
-    const prompt = await screen.findByRole("region", {
-      name: "Mise à jour du chiffrage du risque",
-    });
+    const prompt = await screen.findByRole("region", { name: UPDATE_TITLE });
     expect(prompt).toHaveTextContent("garde une valeur contre le projet");
     const recomputed = within(prompt).getByRole("list", {
       name: "Gravité et provision recalculées",
@@ -576,14 +577,8 @@ describe("the first entry into an own estimate in arrears", () => {
     });
     entry();
     await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
-    const prompt = await screen.findByRole("region", {
-      name: "Mise à jour du chiffrage du risque",
-    });
-    await userEvent.click(
-      within(prompt).getByRole("button", {
-        name: "Confirmer la mise à jour du chiffrage du risque",
-      }),
-    );
+    const prompt = await screen.findByRole("region", { name: UPDATE_TITLE });
+    await userEvent.click(within(prompt).getByRole("button", { name: CONFIRM_UPDATE }));
     const read = example("structure_rebase_report_risk") as Report;
     await waitFor(() => {
       expect(client.calls.find((call) => call.route === REBASE)?.body).toEqual({
@@ -593,23 +588,17 @@ describe("the first entry into an own estimate in arrears", () => {
       });
     });
     expect(await screen.findByText(/est à jour\. Saisissez de nouveau/)).toBeVisible();
-    expect(screen.queryByRole("region", { name: "Mise à jour du chiffrage du risque" })).toBeNull();
+    expect(screen.queryByRole("region", { name: UPDATE_TITLE })).toBeNull();
   });
 
   it("says what is to correct in the own estimate when the report refuses, offers no confirmation and withholds the entry [US-3140] [WF-RIS-0070-A]", async () => {
     const client = serve({ [REPORT]: "structure_rebase_report_risk_refused" });
     const write = entry();
     await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
-    const prompt = await screen.findByRole("region", {
-      name: "Mise à jour du chiffrage du risque",
-    });
+    const prompt = await screen.findByRole("region", { name: UPDATE_TITLE });
     expect(prompt).toHaveTextContent("est refusée : corrigez le chiffrage du risque");
     expect(within(prompt).getByRole("alert")).toHaveTextContent("motif refuse la mise à jour");
-    expect(
-      within(prompt).queryByRole("button", {
-        name: "Confirmer la mise à jour du chiffrage du risque",
-      }),
-    ).toBeNull();
+    expect(within(prompt).queryByRole("button", { name: CONFIRM_UPDATE })).toBeNull();
     expect(write).not.toHaveBeenCalled();
     expect(client.calls.map((call) => call.route)).toEqual([REPORT]);
     await expectAccessible(prompt);
@@ -632,7 +621,7 @@ describe("the opening of an own estimate a marking pruned", () => {
     expect(client.calls[0]?.path).toBe(
       `/projects/${PROJECT}/revisions/${REVISION}/structures/${PRUNED}/recompose`,
     );
-    expect(screen.queryByRole("region", { name: "Mise à jour du chiffrage du risque" })).toBeNull();
+    expect(screen.queryByRole("region", { name: UPDATE_TITLE })).toBeNull();
     // Once, though the effect may run twice.
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(client.calls).toHaveLength(1);
@@ -658,7 +647,7 @@ describe("the opening of an own estimate a marking pruned", () => {
     await waitFor(() => {
       expect(screen.queryByText(/Mise à jour du chiffrage du risque « /)).toBeNull();
     });
-    expect(screen.queryByRole("region", { name: "Mise à jour du chiffrage du risque" })).toBeNull();
+    expect(screen.queryByRole("region", { name: UPDATE_TITLE })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
     expect(write).toHaveBeenCalledTimes(1);
     expect(client.calls).toHaveLength(3);
@@ -685,9 +674,7 @@ describe("the opening of an own estimate a marking pruned", () => {
       [REPORT]: "structure_rebase_report_risk",
     });
     const write = entry({ structureId: PRUNED, late: false, recompose: true });
-    const prompt = await screen.findByRole("region", {
-      name: "Mise à jour du chiffrage du risque",
-    });
+    const prompt = await screen.findByRole("region", { name: UPDATE_TITLE });
     expect(prompt).toHaveTextContent("garde une valeur contre le projet");
     expect(client.calls.map((call) => call.route)).toEqual([RECOMPOSE, REPORT]);
     expect(write).not.toHaveBeenCalled();
