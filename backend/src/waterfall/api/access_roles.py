@@ -40,6 +40,7 @@ from waterfall.core.access_roles.interface import (
     SortColumn,
     create_role,
     delete_role,
+    known_to,
     list_permissions,
     list_roles,
     read_role,
@@ -69,7 +70,8 @@ WRITE = [Depends(Requires(CONSULTATION, CHANGE))]
 
 
 def access_role(view: RoleView) -> AccessRole:
-    """Describe a role as the contract does."""
+    """Describe a role as the contract does, without the codes it does not know (#6735)."""
+    view = known_to(view, KNOWN_PERMISSIONS)
     return AccessRole.model_validate(
         {
             "access_role_id": view.access_role_id,
@@ -177,7 +179,7 @@ def get_access_role(access_role_id: UUID, session: Transaction) -> AccessRole:
 
 
 def _write(body: AccessRoleWrite) -> RoleWrite:
-    return RoleWrite(body.label, [code.value for code in body.permissions])
+    return RoleWrite(body.label, [code.value for code in body.permissions], known=KNOWN_PERMISSIONS)
 
 
 @router.post(

@@ -19,7 +19,7 @@ from sqlalchemy import delete, func, insert, select
 from support import ContractClient, Logs, bearer, raw_account
 
 from waterfall.api.contract.models import PermissionCode
-from waterfall.core.access_roles.tables import Permission
+from waterfall.core.access_roles.tables import AccessRolePermission, Permission
 from waterfall.core.users.tables import UserAccount
 
 if TYPE_CHECKING:
@@ -77,6 +77,10 @@ def later_codes(owner: Engine) -> Iterator[tuple[str, ...]]:
         )
     yield LATER
     with owner.begin() as connection:
+        later = select(Permission.id).where(Permission.code.in_(LATER))
+        connection.execute(
+            delete(AccessRolePermission).where(AccessRolePermission.permission_id.in_(later))
+        )
         connection.execute(delete(Permission).where(Permission.code.in_(LATER)))
 
 
@@ -121,3 +125,85 @@ def test_a_catalogue_of_known_codes_is_read_without_a_warning(
 ) -> None:
     assert api.get(PERMISSIONS, headers=headers).status_code == 200
     assert logs.named(UNKNOWN_PERMISSIONS) == []
+
+
+ROLES = "/api/v1/access-roles"
+MANAGER = UUID("0192a1b2-0000-7000-8000-000000005011")
+MANAGER_SUBJECT = "7c41d2e8-3b5a-4f09-9e62-1d8a4b7c5011"
+
+
+@pytest.fixture
+def managed(
+    database: Database, realm: TestRealm, later_codes: tuple[str, ...]
+) -> tuple[dict[str, str], UUID]:
+    """Write a caller who changes the roles, and a role that grants a later code; give both."""
+    with database.transaction() as session:
+        session.execute(
+            insert(UserAccount).values(
+                **raw_account(
+                    id=MANAGER,
+                    idp_subject=MANAGER_SUBJECT,
+                    first_name="Camille",
+                    email="c@example.org",
+                )
+            )
+        )
+    role(
+        database,
+        "Gestion",
+        permissions=("access_roles.read", "access_roles.write"),
+        holders=(MANAGER,),
+    )
+    granting = role(database, "Prévision", permissions=("planning.read", *later_codes))
+    return bearer(realm.token(MANAGER_SUBJECT, KEY)), granting
+
+
+def granted(database: Database, role_id: UUID) -> set[str]:
+    """Read the codes a role grants in the database, the unknown ones too."""
+    with database.transaction() as session:
+        return set(
+            session.scalars(
+                select(Permission.code)
+                .join(AccessRolePermission, AccessRolePermission.permission_id == Permission.id)
+                .where(AccessRolePermission.access_role_id == role_id)
+            )
+        )
+
+
+@pytest.mark.story("US-5010")
+def test_a_role_that_grants_a_code_the_contract_does_not_know_is_read_without_it(
+    api: ContractClient,
+    managed: tuple[dict[str, str], UUID],
+    later_codes: tuple[str, ...],
+    logs: Logs,
+) -> None:
+    # Decision of 2026-12-18 (#6735): the unknown code is left out of the reading and named in
+    # the journal; no 500, from the list or the detail.
+    headers, role_id = managed
+    listed = api.get(ROLES, headers=headers)
+    assert listed.status_code == 200
+    (found,) = [each for each in listed.json() if each["access_role_id"] == str(role_id)]
+    assert found["permissions"] == ["planning.read"]
+    one = api.get(f"{ROLES}/{role_id}", headers=headers)
+    assert one.status_code == 200
+    assert one.json()["permissions"] == ["planning.read"]
+    assert {tuple(each["codes"]) for each in logs.named(UNKNOWN_PERMISSIONS)} == {later_codes}
+
+
+@pytest.mark.story("US-5010")
+def test_a_role_changed_by_the_instance_keeps_the_codes_it_does_not_know(
+    api: ContractClient,
+    database: Database,
+    managed: tuple[dict[str, str], UUID],
+    later_codes: tuple[str, ...],
+) -> None:
+    headers, role_id = managed
+    version = api.get(f"{ROLES}/{role_id}", headers=headers).json()["lock_version"]
+    response = api.patch(
+        f"{ROLES}/{role_id}",
+        headers=headers,
+        json={"label": "Prévision 2", "permissions": ["risks.read"], "lock_version": version},
+    )
+    assert response.status_code == 200
+    assert response.json()["permissions"] == ["risks.read"]
+    assert granted(database, role_id) == {"risks.read", *later_codes}
