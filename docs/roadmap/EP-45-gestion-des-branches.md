@@ -87,7 +87,7 @@ et les critères reprennent alors son texte mot pour mot. Cinq issues `specifica
 
 - #6400 — `WF-REV-0100-A` et `WF-INTF-0110-A` : le montant d'un avenant, et son devis exporté au
   format « Devis », filtré à ce qu'il change (US-4940, US-4950) ; `WF-INTF-0100-A` : un fichier
-  filtré refusé à l'import ;
+  filtré refusé à l'import — ce refus est levé le 2026-12-18, #6766 ;
 - #6463 — `WF-REV-0110-A`, corps : « La base est conservée avec le différentiel : la révision suivante la
   reprend avec lui, et elle disparaît avec lui, à sa fusion ou à son abandon » — une base partagée
   est reprise avec les branches qui la nomment et disparaît avec la dernière (US-4880) ;
@@ -120,8 +120,8 @@ se posent sur le contrat 1.7.0 d'EP-44 :
   une comparaison (`ComparedNodeBase`), et `changes` y dit tout ce qui change ; les réponses des
   écritures d'une branche portent la différence des nœuds qu'elles rendent (US-4920) ;
 - le montant d'un avenant, sur `CostStructure` et sur `StructureMergeReport` (US-4940) ;
-- l'export « Devis » d'un avenant filtré à ce qu'il change, une option de `requestExport`, et le
-  refus d'un fichier filtré à l'import (US-4950) ;
+- l'export « Devis » d'un avenant filtré à ce qu'il change, une option de `requestExport`, et
+  l'import de ce fichier sur un avenant, sans rien retirer (US-4950) ;
 - `createRisk` étendu d'une ligne de coût (US-4990) ;
 - les deux valeurs d'un conflit au compte rendu d'une mise à jour (US-4980).
 
@@ -170,7 +170,8 @@ témoin chargé :
   une tâche dont seul le coût change, et le Gantt montre ce que la branche ajoute, déplace et
   abandonne ;
 - un avenant créé depuis l'onglet « Avenants » y présente son montant, par nature de coût, et son
-  devis s'exporte au format « Devis », filtré à ce qu'il change ; ce fichier est refusé à l'import ;
+  devis s'exporte au format « Devis », filtré à ce qu'il change ; ce fichier se réimporte sur
+  l'avenant par le service, sans rien retirer, et il est refusé ailleurs ;
 - aucun écran d'une branche ne montre « différentiel », « base », « recomposer » ni « devis
   propre », dans les deux langues ;
 - une mise à jour qui signale présente ses trois paquets, chaque conflit par ses deux valeurs, et
@@ -276,6 +277,12 @@ l'attendent (« Ce que l'auteur a décidé le 2026-12-16 »).
   cadrage, qui proposait un format « Devis d'avenant » : « Je ne l'enverrai pas directement à un
   client. Il ne porte pas de marge. Il faut garder le même format que le devis initial. Il faut
   juste filtrer tâches et coûts. »
+- **Le fichier filtré se réimporte sur un avenant** (auteur, 2026-12-18, en regardant ce qu'EP-46
+  fait des imports et des exports) : une ligne présente est mise à jour ou créée, une tâche ou une
+  ligne absente est inchangée, rien n'est retiré. **Cela revient sur la décision du 2026-12-13**
+  (« un fichier filtré est refusé à l'import ») **et sur la révision 1.0.15** (`WF-INTF-0100-A`,
+  `WF-INTF-0110-A`) ; #6766 le soumet à l'auteur. L'écran qui désigne l'avenant à l'import est
+  d'EP-46.
 - **La table de l'historique** offre le choix de ses colonnes et leur largeur ; le graphe, la
   version et les commandes ne se masquent pas.
 - **La définition de fini**, les quatorze US, et le sort de #5747 et de #4859, qui restent en EP-40.
@@ -429,9 +436,9 @@ d'un avenant »).
 |---|---|---|
 | `core/revisions` | le lien inversé de la base, sa naissance partagée, sa durée de vie ; l'état élagué contre une base ; l'élagage de tout devis propre entier au marquage ; la copie d'une base une fois ; l'ouverture d'une révision par une tâche demandée à part entière | `branch_base` à la place de `differential_base`, `base_branches` à la place de `base_differential` ; `shared_base`, qui trouve ou crée la base du compteur courant ; `release_base` ; l'ouverture demandée (`request_revision`) et son exécution par la tâche |
 | `core/planning` | sa part de la naissance, de la mise à jour (`finish` ne réécrit plus la base), de la recomposition depuis une base ; la comparaison d'une branche à sa base avec les valeurs de la base, pour une lecture entière comme pour les seuls nœuds qu'une écriture rend ; ce que la branche désigne, pour l'export filtré ; le refus de calendrier par `base_branches` | la comparaison restreinte à des lignées ; `designated`, déjà exposée |
-| `core/estimate` | les mêmes parts pour les lignes ; l'écart des totaux d'une branche et de sa base par nature de coût, pour toute branche entière (`own_estimate_gap` généralisé) ; l'export « Devis » filtré et sa mention ; le refus d'un fichier filtré à l'import | l'écart par nature de coût ; l'option de filtre de l'export |
+| `core/estimate` | les mêmes parts pour les lignes ; l'écart des totaux d'une branche et de sa base par nature de coût, pour toute branche entière (`own_estimate_gap` généralisé) ; l'export « Devis » filtré et sa mention ; l'import d'un fichier filtré sur son avenant, qui ne retire rien, et son refus ailleurs | l'écart par nature de coût ; l'option de filtre de l'export |
 | `core/risks` | la ligne de coût de la déclaration, écrite par l'interface de `core/estimate` dans l'opération de `createRisk`, la gravité et la provision enregistrées à sa suite | son interface, inchangée pour `core/portfolio` |
-| `core/exchanges` | l'option de l'export, le motif de refus de l'import | — |
+| `core/exchanges` | l'option de l'export, le fichier filtré dit au compte rendu, le motif de refus de l'import hors d'un avenant | — |
 
 Les modules ne se lisent que par leur interface. `core/risks` dépend toujours de `core/revisions`,
 `core/planning` et `core/estimate`, et aucun d'eux de lui.
@@ -492,7 +499,10 @@ lecture d'une structure.
 **L'export filtré (US-4950).** `ExportRequest` reçoit une option, admise pour le seul export
 « Devis » d'un avenant ; le rédacteur du classeur ne reçoit que ce que l'avenant désigne et ses
 tâches parentes, et écrit la mention de périmètre sous le format et sa version, à « Présentation ».
-Le lecteur de l'import la reconnaît avant toute analyse et refuse le fichier par un motif nouveau.
+Le lecteur de l'import la reconnaît avant toute analyse : sur l'avenant qu'elle désigne, il
+analyse le fichier sans compter pour retirée aucune tâche ni aucune ligne absente, et le compte
+rendu dit le fichier filtré ; sur toute autre structure, il le refuse par un motif nouveau (décision
+du 2026-12-18, #6766).
 Le format garde son nom et sa version : la mention est une ligne de plus, que les fichiers entiers
 ne portent pas.
 
@@ -529,7 +539,7 @@ contrat, tranchée par l'auteur (« La règle d'après le gel »), et son entré
 | C2 #6457 | `Node.base`, de la forme de `ComparedNodeBase`, nul hors d'une branche ; `changes` d'une lecture de branche dit `other` ; `NodeDifference` et `NodeChange` réécrits — retour sur #5794 | US-4920 |
 | C3 #6458 | `NodesWritten` sur une branche : `difference` et `base` de chaque nœud rendu, jugés sur ses valeurs ; un nœud du projet supprimé rendu `removed` à sa place | US-4920 |
 | C4 #6459 | `CostStructure.amount` et `StructureMergeReport.amount` : le total signé et son détail par nature de coût ; nul hors d'un avenant non fusionné | US-4940 |
-| C5 #6460 | `ExportRequest` : l'option de filtre de l'export « Devis » d'un avenant, refusée ailleurs (422) ; un motif de refus de l'import pour un fichier filtré | US-4950 |
+| C5 #6460 | `ExportRequest` : l'option de filtre de l'export « Devis » d'un avenant, refusée ailleurs (422) ; `ImportReport` dit le fichier filtré, dont les absentes sont gardées ; un motif de refus de l'import pour un fichier filtré hors de son avenant | US-4950 |
 | C6 #6461 | `RiskWrite.first_line`, à la création seule | US-4990 |
 | C7 #6462 | `ImportDifference` : les deux valeurs de chaque champ gardé d'une différence `kept` | US-4980 |
 
@@ -545,7 +555,7 @@ l'emplacement, la citation et le Vérif proposé de son US :
 
 | # | Objet | Texte touché | Attendu par |
 |---|---|---|---|
-| S1 #6400 | Le montant d'un avenant ; son devis exporté filtré, refusé à l'import | `WF-REV-0100-A`, `WF-INTF-0110-A`, `WF-INTF-0100-A`, l'annexe B (la mention de « Présentation ») | US-4940, US-4950 |
+| S1 #6400, puis #6766 | Le montant d'un avenant ; son devis exporté filtré, refusé à l'import — puis réimporté sur un avenant sans rien retirer (#6766, 2026-12-18) | `WF-REV-0100-A`, `WF-INTF-0110-A`, `WF-INTF-0100-A`, l'annexe B (la mention de « Présentation ») | US-4940, US-4950 |
 | S2 #6463 | La base partagée | `WF-REV-0110-A`, corps | US-4880 |
 | S3 #6464 | L'ouverture d'une révision confiée au worker | `WF-ARC-0090-A`, corps et Vérif | US-4910 |
 | S4 #6465 | La valeur de la base, et la marque par grille | `WF-REV-0110-A`, `WF-RIS-0030-A` | US-4920 |
@@ -632,7 +642,7 @@ disent (décision de l'auteur du 2026-12-16) :
 | Le montant d'un avenant se calcule à la lecture | l'enregistrer à chaque écriture, comme la gravité : rien n'en dépend, un avenant a toujours sa base, et une colonne de plus demande sa reprise |
 | Le devis d'un avenant au format « Devis », filtré (auteur, 2026-12-13, contre la recommandation du cadrage) | un format « Devis d'avenant » : le fichier ne va pas tel quel à un client, il ne porte pas de marge |
 | Le filtre est une option de l'export « Devis » | un genre d'export de plus : deux rédacteurs pour un format |
-| Un fichier filtré porte une mention que l'import refuse | le laisser importable : il supprimerait de la structure tout ce que l'avenant ne change pas (WF-INTF-0100) ; changer la version du format : les fichiers entiers ne changent pas |
+| Un fichier filtré porte une mention que l'import reconnaît : sur l'avenant qu'elle désigne, il s'importe sans rien retirer ; ailleurs, il est refusé (auteur, 2026-12-18, #6766) | l'accepter sur tout avenant de la révision : une erreur d'onglet mêlerait deux offres ; le refuser partout (décision du 2026-12-13, révision 1.0.15) : le seul fichier importable est alors le projet entier, où l'on cherche ses lignes et où une ligne effacée devient un retrait ; l'importer par la règle du devis : il supprimerait tout ce que l'avenant ne change pas (WF-INTF-0100) ; changer la version du format : les fichiers entiers ne changent pas |
 | Une ligne retirée ne figure pas dans le fichier filtré | la porter en négatif : une quantité négative que le format ne connaît pas |
 | Une ligne de coût à la déclaration, par `createRisk` étendu (auteur, 2026-12-13) | deux appels enchaînés par l'écran : un risque né à gravité nulle si le second échoue ; plusieurs lignes, le retard seul : la grille est là pour eux |
 | « Chiffrage du risque » à l'écran seul (auteur, 2026-12-13) | aligner le glossaire et les exigences : une révision de la spécification pour un mot d'écran |
@@ -955,16 +965,17 @@ risque, dont la gravité est déjà ce montant. L'écart de montant budgété, q
 - **statut** : à faire
 - **exigences** : `WF-INTF-0100-A`, `WF-INTF-0110-A`
 - **opérations** : `requestExport`, `getBackgroundTask`, `getBackgroundTaskResult`, `openImport`,
-  `getImport`
+  `getImport`, `applyImport`
 - **issue** : #6447
 
 **En tant que** chef de projet, **je veux** sortir le devis de mon avenant dans le fichier Excel du
 devis, tel qu'il est, réduit aux tâches et aux lignes que l'avenant change, **afin de** le
-retravailler pour mon offre sans y chercher ces lignes dans le projet entier (#6400).
+retravailler pour mon offre sans y chercher ces lignes dans le projet entier (#6400), et de le
+réimporter dans l'avenant une fois chiffré (#6766).
 
 **Critères d'acceptation.**
 
-- écart : `WF-INTF-0110-A` — « On exporte un devis, puis on le réimporte sans modification dans la révision en cours. » : constaté par son EPIC d'origine pour l'export entier, qui ne change pas ; l'export filtré, lui, n'est pas réimportable (ci-dessous).
+- écart : `WF-INTF-0110-A` — « On exporte un devis, puis on le réimporte sans modification dans la révision en cours. » : constaté par son EPIC d'origine pour l'export entier, qui ne change pas ; l'export filtré, lui, se réimporte sur un avenant par sa propre règle (ci-dessous).
 - écart : `WF-INTF-0110-A` — « Le compte rendu (WF-INTF-0080) ne signale aucun écart, et les lignes obtenues sont identiques. » : constaté par son EPIC d'origine, non touché.
 - `WF-INTF-0110-A` — « Le devis exporté d'un projet de l'activité A porte, à sa présentation, le code et le libellé de l'activité A ; celui d'une révision marquée porte l'activité qu'elle conserve ; celui d'un projet sans activité ne porte aucune ligne d'activité. » : l'export filtré d'un avenant porte l'activité de même.
 - écart : `WF-INTF-0100-A` — « On importe un fichier qui comporte des lignes de main-d'œuvre et des lignes hors main-d'œuvre. » : constaté par son EPIC d'origine, non touché.
@@ -976,30 +987,38 @@ retravailler pour mon offre sans y chercher ces lignes dans le projet entier (#6
 - écart : `WF-INTF-0100-A` — « Une ligne d'une tâche démarrée dont le sous-projet a reçu des coûts réels, que le fichier place sous un autre sous-projet ou laisse sans sous-projet, est rejetée, et le compte rendu nomme ce sous-projet. » : constaté par son EPIC d'origine, non touché.
 - écart : `WF-INTF-0100-A` — « Un devis exporté d'une révision marquée puis réimporté dans la révision en cours met à jour les lignes de même lignée sans en créer aucune. » : constaté par son EPIC d'origine, pour un fichier entier.
 - écart : `WF-INTF-0100-A` — « Un fichier d'où une ligne de provision a été retirée laisse cette ligne en place ; une ligne de catégorie de provision sans identifiant est rejetée au compte rendu. » : constaté par son EPIC d'origine, non touché.
-- `WF-INTF-0100-A` — « Sur un projet En cours, l'import d'un devis sur la structure principale est refusé et nomme la condition ; sur une structure différentielle, il aboutit. » : pour un fichier entier ; un fichier filtré est refusé sur toute structure, en nommant la condition.
+- `WF-INTF-0100-A` — « Sur un projet En cours, l'import d'un devis sur la structure principale est refusé et nomme la condition ; sur une structure différentielle, il aboutit. » : pour un fichier entier ; un fichier filtré aboutit sur une structure différentielle, sans rien retirer, et il est refusé sur toute autre, en nommant la condition (ci-dessous).
 - écart : `WF-INTF-0100-A` — « Un fichier qui recopie une ligne avec sa lignée voit les deux lignes rejetées, et la ligne existante inchangée. » : constaté par son EPIC d'origine, non touché.
 - propre à l'US (décision de l'auteur du 2026-12-13) : le devis d'un avenant s'exporte au format « Devis » de l'annexe B, tel qu'il est — mêmes onglets, mêmes colonnes, même version —, filtré à ce que l'avenant désigne : les tâches et les lignes qu'il ajoute, modifie ou retire, sous leurs tâches parentes. Aucun format nouveau.
 - propre à l'US : une tâche parente que l'avenant ne change pas figure pour situer ce qu'elle porte, sans ses propres lignes inchangées ; une ligne inchangée d'une tâche modifiée ne figure pas.
 - propre à l'US (retenu le 2026-12-13) : une ligne modifiée porte ses valeurs dans l'avenant — ses grandeurs et ses montants tels que la grille de l'avenant les montre —, non son écart : le format n'a pas de colonne d'écart, et l'écart se lit à l'écran (US-4920, US-4940).
 - propre à l'US (retenu le 2026-12-13) : une tâche ou une ligne retirée ne figure pas dans le fichier : le format ne sait pas dire « retiré », et une quantité négative en fausserait les colonnes. La présentation du fichier dit combien de tâches et de lignes l'avenant retire, et son montant net (US-4940), pour que le total des lignes présentes ne soit pas pris pour lui.
 - propre à l'US (retenu le 2026-12-13) : le filtre est une option de l'export « Devis » d'un avenant, non une commande ni un format à part : le menu « Exporter » de sa grille offre « Devis — tout le projet avec l'avenant » et « Devis — ce que l'avenant change » ; sur la structure principale et sur le chiffrage d'un risque, l'export « Devis » reste seul.
-- propre à l'US (retenu le 2026-12-13) : un export filtré ne peut pas être pris pour un export entier : l'onglet « Présentation » porte, sous le format et sa version, une mention de périmètre qui nomme l'avenant, et le nom du fichier la reprend ; l'import d'un fichier qui porte cette mention est refusé avant toute analyse, sur toute structure, en nommant la condition — il supprimerait sinon les lignes absentes du fichier (WF-INTF-0100).
+- propre à l'US (retenu le 2026-12-13) : un export filtré ne peut pas être pris pour un export entier : l'onglet « Présentation » porte, sous le format et sa version, une mention de périmètre qui nomme l'avenant, et le nom du fichier la reprend ; c'est à cette mention que l'import reconnaît un fichier filtré, avant toute analyse.
+- propre à l'US (décision de l'auteur du 2026-12-18, #6766, qui revient sur celle du 2026-12-13) : un fichier filtré s'importe sur une structure différentielle : une ligne dont la lignée est celle d'une ligne de l'avenant la met à jour, une ligne sans identifiant en crée une, une tâche ou une ligne absente du fichier est inchangée ; rien n'est retiré par ce fichier, un retrait se fait à l'écran. Les autres règles de l'import du devis s'appliquent telles quelles (WF-INTF-0100).
+- propre à l'US (2026-12-18) : le compte rendu de l'import dit que le fichier est filtré et que les lignes absentes sont gardées ; il ne présente aucune ligne absente comme un écart.
+- propre à l'US (2026-12-18) : sur la structure principale, sur le chiffrage d'un risque et sur un autre avenant que le sien, un fichier filtré est refusé avant toute analyse, en nommant la condition — la règle du devis y supprimerait les lignes absentes (WF-INTF-0100).
+- propre à l'US (décision de l'auteur du 2026-12-18, #6766) : un fichier filtré ne s'importe que sur l'avenant que sa présentation désigne — le même avenant repris d'une révision à la suivante reste le sien ; sur un autre avenant, il est refusé avant toute analyse, en nommant la condition.
 - propre à l'US : un avenant qui ne change rien donne un fichier sans ligne, qui le dit à sa présentation ; un avenant à actualiser s'exporte contre sa base, et la présentation le dit à actualiser.
 - propre à l'US : il est demandé et servi comme l'export « Devis » (tâche de fond), sous la même permission, avec les en-têtes d'US-4660.
 - `WF-INTF-0110-A` — « Le devis d'un différentiel qui ajoute une ligne sous une tâche existante, porte de 100 à 130 heures une ligne existante et retire une tâche, exporté filtré, ne présente que la ligne ajoutée et la ligne modifiée, celle-ci avec 130 heures, sous leurs tâches ; il ne présente ni la tâche retirée ni aucune ligne inchangée, et sa présentation nomme le différentiel. » : ajouté par la spécification 1.0.15 (#6400) ; réalisé ici.
-- `WF-INTF-0100-A` — « L'import d'un devis exporté filtré est refusé et nomme la condition. » : ajouté par la spécification 1.0.15 (#6400) ; réalisé ici.
+- écart : `WF-INTF-0100-A` — « L'import d'un devis exporté filtré est refusé et nomme la condition. » : ajouté par la spécification 1.0.15 (#6400), sur lequel l'auteur revient le 2026-12-18 (#6766) ; tenu ici pour la structure principale et le chiffrage d'un risque seuls, et le critère reprendra le texte de la révision suivante.
+- propre à l'US (Vérif proposé, #6766) : pour `WF-INTF-0100-A` : « Un devis exporté filtré, dont une charge est portée de 130 à 150 heures et auquel une ligne sans identifiant est ajoutée, réimporté sur son différentiel, met à jour la première et crée la seconde ; les tâches et les lignes absentes du fichier sont inchangées. Le même fichier importé sur la structure principale est refusé et nomme la condition. »
 
 **Notes de réalisation.** L'export d'une structure différentielle rend aujourd'hui le projet entier
 avec l'avenant appliqué, puisqu'un différentiel est une copie de la structure principale. L'import
 du devis supprime de la structure les tâches et les lignes absentes du fichier (WF-INTF-0100) : un
-fichier filtré pris pour un fichier entier viderait l'avenant. Le format porte son nom et sa version
+fichier filtré pris pour un fichier entier viderait l'avenant, et c'est pourquoi il s'importe par la
+règle d'absence du reste à engager (WF-INTF-0120), reconnu à sa mention. L'écran des échanges
+n'envoie pas la structure visée par un import (`ImportAsked`, `api/actions/exchanges.ts`) : l'import
+sur un avenant se constate ici au service, et l'écran qui le désigne est d'EP-46. Le format porte son nom et sa version
 en tête de « Présentation » (`core/estimate/excel/writer.py`, `_write_presentation`). Ce que
 l'avenant désigne est déjà calculé pour l'élagage d'un devis propre (`designated`). EP-44 (US-4660)
 rend « Exporter » sans menu quand il n'y a qu'un format : l'avenant en a deux entrées.
 
 **Hors périmètre.** Un format « Devis d'avenant » à l'annexe B, écarté par l'auteur : le fichier ne
-va pas tel quel à un client, il ne porte pas de marge. Le chiffrage d'un risque exporté filtré. La
-réimportation d'un fichier filtré.
+va pas tel quel à un client, il ne porte pas de marge. Le chiffrage d'un risque exporté filtré. Un
+retrait porté par le fichier filtré. La désignation de l'avenant à l'import depuis l'écran — EP-46.
 
 ---
 

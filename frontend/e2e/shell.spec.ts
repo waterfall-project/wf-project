@@ -43,11 +43,15 @@ test("the side bar folds into a rail of icons, whose entries keep their names in
 test("folded into a rail on the page of a leaf, the bar shows its function alone as the path, and no Tab stops on a leaf", async ({
   page,
 }) => {
-  await page.goto(`/projects/${PROJECT}/revisions/${REVISION}/workload`);
+  await page.goto(`/projects/${PROJECT}/revisions/${REVISION}/workload?basis=reference_budget`);
   const bar = page.getByRole("banner");
   const nav = page.getByRole("navigation", { name: "Fonctions" });
-  const leaf = nav.getByRole("link", { name: "Plan de charge", exact: true });
   const parent = nav.getByRole("link", { name: "Chiffrage et devis", exact: true });
+  // Offered under the estimate and under the remaining to commit (US-4650): the one looked for is
+  // found within the item of the estimate, whose address the page is.
+  const leaf = parent
+    .locator("xpath=ancestor::li[1]")
+    .getByRole("link", { name: "Plan de charge", exact: true });
   await expect(leaf).toBeVisible();
   await setExpanded(bar.getByRole("button", { name: /la barre latérale$/ }), false);
   await expect.poll(async () => (await nav.boundingBox())?.width).toBeLessThanOrEqual(48);

@@ -121,7 +121,7 @@ import { type HourlyRateGrid, RateGrid } from "@/components/reference/rate-grid"
 import { BoundsRefused, ReferenceCard } from "@/components/reference/section";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";
-import { leafOf } from "@/navigation/functions";
+import { functionNamed } from "@/navigation/functions";
 import { type PageSearchParams, pageSearch, type SearchParameters } from "@/navigation/context";
 import { offsetOf } from "@/navigation/pages";
 import { type Permission, requestSession } from "@/session/request";
@@ -138,10 +138,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return screenMetadata("functions.costSettings");
 }
 
-/**
- * The leaf of the correspondence of the actual costs, which the screen leads to (`make screens`).
- */
-const MAPPING = leafOf("FBS-3.1.3");
+/** The settings of the actual costs, which the screen leads to: their correspondence (FBS-3.5). */
+const MAPPING = functionNamed("FBS-3.5");
 
 /** The refusal of the bounds of the rate: an upper bound below the lower one (#545). */
 const BOUNDS_REFUSED = [{ status: 422, code: "VALIDATION_FAILED" }] as const;

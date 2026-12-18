@@ -7,7 +7,8 @@
  * basis and under the node of organisation the screen chose — the server computes, filters and
  * orders, the grid sums nothing (WF-ARC-0070). A task leads to its row in the planning grid of the
  * revision the basis reads, which shows and aims at it (`planning-target.ts`). The page hands it
- * data only.
+ * data only. It takes the height of the rows its folds leave, the page scrolling them, the header
+ * and the totals stuck to the window (US-4720).
  */
 "use client";
 
@@ -52,7 +53,7 @@ export function WorkloadDetailGrid({ detail, revision, preferences }: WorkloadDe
       query={UNASKED}
       preferences={preferences}
       foldScope={revision}
-      stacked
+      height="free"
     />
   );
 }

@@ -68,6 +68,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
+          version: "0.13.17"
           enable-cache: true
           save-cache: false
           cache-local-path: /tmp/setup-uv-cache
@@ -136,6 +137,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
+          version: "0.13.17"
           enable-cache: true
           save-cache: false
           cache-local-path: /tmp/setup-uv-cache
@@ -176,6 +178,7 @@ jobs:
       # make build-cache plays its builds through wftools.retried, which uv runs.
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
+          version: "0.13.17"
           enable-cache: true
           save-cache: false
           cache-local-path: /tmp/setup-uv-cache
@@ -234,6 +237,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
+          version: "0.13.17"
           enable-cache: true
           save-cache: false
           cache-local-path: /tmp/setup-uv-cache
@@ -314,6 +318,7 @@ jobs:
       - uses: ./.github/actions/pnpm-store
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
+          version: "0.13.17"
           enable-cache: true
           save-cache: false
           cache-local-path: /tmp/setup-uv-cache
@@ -373,6 +378,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
+          version: "0.13.17"
           enable-cache: true
           save-cache: false
           cache-local-path: /tmp/setup-uv-cache
@@ -405,6 +411,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
+          version: "0.13.17"
           enable-cache: true
           save-cache: false
           cache-local-path: /tmp/setup-uv-cache
@@ -437,6 +444,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
+          version: "0.13.17"
           enable-cache: true
           save-cache: false
           cache-local-path: /tmp/setup-uv-cache
@@ -470,6 +478,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
+          version: "0.13.17"
           enable-cache: true
           save-cache: false
           cache-local-path: /tmp/setup-uv-cache

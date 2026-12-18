@@ -330,16 +330,17 @@ def test_no_revision_marked_before_the_state_in_progress_gives_a_point(
     today: dict[str, Any],
 ) -> None:
     # « Les révisions marquées avant l'état En cours ne donnent aucun point » ; « Un jalon terminé
-    # n'a plus de point après sa terminaison, et son dernier point est sur la diagonale » ; the
-    # last point of the other is that of the current day.
+    # n'a plus de point après sa terminaison, et son dernier point est sur la diagonale » ; « le
+    # jour courant n'en donne aucun » (contract 1.7.0, #6349).
     studies, acceptance = today["milestone_tracking"]["milestones"]
     for milestone in (studies, acceptance):
         assert all(point["marked_at"] != "2025-12-15T16:00:00Z" for point in milestone["points"])
+        assert all(point["marked_at"] != "2026-06-03T14:05:00Z" for point in milestone["points"])
     assert studies["points"][-1] == {
+        "kind": "completion",
         "marked_at": f"{studies['completed_on']}T00:00:00Z",
         "forecast_date": studies["completed_on"],
     }
-    assert acceptance["points"][-1]["marked_at"] == "2026-06-03T14:05:00Z"
 
 
 WEEK = (date(2026, 3, 2), date(2026, 3, 6))

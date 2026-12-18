@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -76,6 +76,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   window.sessionStorage.clear();
 });
 
@@ -179,6 +180,32 @@ describe("the detail of the workload by role and by task", () => {
     render(grid(plan));
     expect(screen.getByRole("treegrid")).toHaveAttribute("aria-rowcount", "5");
     expect(cell(2, "label")).toHaveTextContent("Monteur câbleur");
+  });
+
+  it("takes the height of its rows, the page scrolling them: the rows rendered are those in the window [US-4720]", () => {
+    // Propre à l'US : la table du détail prend la hauteur de ses lignes ; seule la page défile. The
+    // witness whole, three roles and their tasks unfolded: more than a thousand rows, of which the
+    // grid renders those the window shows, wherever the page is scrolled.
+    vi.stubGlobal("innerHeight", 800);
+    render(grid(WITNESS));
+    const treegrid = screen.getByRole("treegrid");
+    const frame = treegrid.parentElement;
+    expect(frame).not.toHaveClass("max-h-svh");
+    expect(frame?.style.maxHeight).toBe("");
+    const rows = Number(treegrid.getAttribute("aria-rowcount"));
+    expect(rows).toBeGreaterThan(1000);
+    const rendered = (index: number) =>
+      treegrid.querySelector(`tr[aria-rowindex="${(index + 2).toString()}"]`) !== null;
+    expect(rendered(10)).toBe(true);
+    expect(rendered(1000)).toBe(false);
+    // The page scrolled down a thousand rows of 1.75 rem: the thousandth is rendered, the tenth no
+    // longer.
+    vi.stubGlobal("scrollY", 1000 * 28);
+    act(() => {
+      window.dispatchEvent(new Event("scroll"));
+    });
+    expect(rendered(1000)).toBe(true);
+    expect(rendered(10)).toBe(false);
   });
 
   it("is accessible", async () => {

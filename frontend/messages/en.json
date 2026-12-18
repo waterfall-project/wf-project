@@ -608,7 +608,9 @@
     "name": "Tree of the summary tasks",
     "depths": "Level shown",
     "depth": "Level {level}",
-    "noSummary": "This plan has no summary task: the tree comes down to the project."
+    "noSummary": "This plan has no summary task: the tree comes down to the project.",
+    "hint": "A click or Space selects a task; Ctrl and click adds or removes one; Shift and click, or Shift and an arrow, extends the selection. “Colour” colours the selection.",
+    "colorsFull": "A task tree keeps the colour of 200 tasks at most: nothing changed."
   },
   "timelines": {
     "summary": "The tasks and milestones inscribed to each timeline of the project, inscribed from the planning.",
@@ -635,6 +637,8 @@
       "bottom": "“{task}” is alone in the last lane.",
       "restack": "Automatic layout",
       "restacked": "The tasks of the timeline are laid out automatically.",
+      "exportTooWide": "The image would be too wide for the browser: zoom out.",
+      "exportTooHigh": "The image would be too tall for the browser: it has too many lanes.",
       "milestoneFixed": "A milestone does not change lane.",
       "zoom": "Timeline zoom",
       "table": "Read as a table",
@@ -644,12 +648,6 @@
       "file": "timeline",
       "taskSelected": "{task}, from {start} to {finish}, lane {lane}, selected",
       "milestoneSelected": "{task}, milestone on {date}, selected",
-      "selection": "{count, plural, =0 {Nothing selected.} one {# item selected.} other {# items selected.}}",
-      "color": "Colour",
-      "colorOne": "Colour of “{task}”",
-      "colorMany": "Colour of the {count} items selected",
-      "colored": "{count, plural, one {# item took this colour.} other {# items took this colour.}}",
-      "uncolored": "{count, plural, one {# item went back to the default colour.} other {# items went back to the default colour.}}",
       "colorsFull": "A timeline keeps the colour of 64 items at most: nothing changed."
     }
   },
@@ -1175,7 +1173,7 @@
     },
     "elsewhere": {
       "title": "Computed on another revision",
-      "history": "The evolution of the indices is computed on the revision “{revision}”, not on the one of the indicators."
+      "history": "The marks of the marked revisions are read at the current day, on the revision “{revision}”, not on the one of the indicators; the curve of the indices follows the revision and the date of the indicators."
     },
     "financial": {
       "title": "Financial progress"
@@ -1212,28 +1210,32 @@
     "history": {
       "costTitle": "Evolution of the cost index",
       "scheduleTitle": "Evolution of the schedule index",
-      "costDescription": "Curves of the cost index of the project and of each of its scopes, one point per marked revision and the last at the current day, with the watch threshold at {watch} and the alert threshold at {alert}.",
-      "scheduleDescription": "Curves of the schedule index of the project and of each of its scopes, one point per marked revision and the last at the current day, with the watch threshold at {watch} and the alert threshold at {alert}.",
+      "costDescription": "Curve of the cost index of the scope read, one point at the end of each month and the last at the date of calculation, with the marked revisions as marks, the watch threshold at {watch} and the alert threshold at {alert}.",
+      "scheduleDescription": "Curve of the schedule index of the scope read, one point at the end of each month and the last at the date of calculation, with the marked revisions as marks, the watch threshold at {watch} and the alert threshold at {alert}.",
       "watch": "Watch threshold",
       "alert": "Alert threshold",
       "thresholds": "Thresholds",
-      "scope": "Scope",
+      "marks": "Marked revisions",
+      "whole": "Whole project",
+      "empty": "Nothing to draw: the earned value has no point yet.",
       "revision": "Revision",
       "date": "Date",
       "value": "Index",
-      "zone": "Zone",
-      "currentRevision": "Current revision",
-      "currentDay": "At the current day"
+      "zone": "Zone"
     },
     "milestones": {
       "title": "Milestone tracking",
       "chartTitle": "Time/time diagram",
-      "description": "For each tracked milestone, the date each marked revision forecast, by the date of its marking, and the last point at the current day, with the diagonal of equal dates.",
+      "description": "For each tracked milestone, the date each marked revision forecast, by the date of its marking, with the diagonal of equal dates: no point is placed at the current day, and a cross marks a planned date that has passed.",
       "milestone": "Milestone",
       "markedAt": "Revision of",
       "forecast": "Forecast date",
       "completedOn": "Completed on",
       "notCompleted": "Not completed",
+      "note": "Note",
+      "overdueNote": "Planned date overdue, milestone not crossed",
+      "overdueShort": "Overdue",
+      "noReview": "No review forecasts it yet",
       "diagonal": "Equal dates",
       "none": "No milestone is tracked.",
       "file": "milestone-tracking"
@@ -1269,7 +1271,9 @@
       "past": "Paid out",
       "forecast": "To pay out",
       "empty": "Nothing to draw: no line and no actual cost belong to this scope.",
-      "seriesEmpty": "{series}: nothing to draw for this scope."
+      "seriesEmpty": "{series}: nothing to draw for this scope.",
+      "monthly": "Values by month",
+      "notProvided": "Not provided at this date"
     },
     "wholeProject": {
       "milestones": "This tracking covers the whole project: it follows milestones, which a subproject does not have."
@@ -1277,6 +1281,35 @@
     "provenance": {
       "subproject": "Subproject: {subproject}",
       "wholeProject": "Whole project, not restricted to the filtered subproject"
+    },
+    "help": {
+      "button": "Help for the chart: {chart}",
+      "tooltip": "What this chart shows and how it is computed.",
+      "notion": "To go further, the “<link>{notion}</link>” page of the help, in the help menu of the screen, notions section.",
+      "costIndex": {
+        "reads": "The cost index of the project or of the sub-project read, a point at the end of each month and the last at the date of calculation, with the watch and alert thresholds; the revisions marked from the In progress state are marks across the chart, named and dated. Below 1, the work done cost more than promised; a month whose index cannot be computed carries no point, and the table says so.",
+        "computed": "At each month end, it is the cumulative earned value divided by the cumulative actual cost up to that date: with an earned value of 400 against an actual cost of 500, 0.8. A month with no actual cost has no index. The figures are those of the earned value curves, computed by the service; a mark gives the indices its marking kept.",
+        "notion": "Cost and schedule indices"
+      },
+      "scheduleIndex": {
+        "reads": "The schedule index of the project or of the sub-project read, a point at the end of each month and the last at the date of calculation, with the watch and alert thresholds; the revisions marked from the In progress state are marks across the chart, named and dated. Below 1, less work was done than planned at that date; a month whose index cannot be computed carries no point, and the table says so.",
+        "computed": "At each month end, it is the cumulative earned value divided by the cumulative planned value at the same date. A month with a planned value of zero has no index. The figures are those of the earned value curves, computed by the service; a mark gives the indices its marking kept.",
+        "notion": "Cost and schedule indices"
+      },
+      "earnedValue": {
+        "reads": "Three cumulative curves: the planned value, extended to the end of the baseline, the earned value and the actual cost, up to the date of calculation. An earned value under the planned value says a delay; under the actual cost, an overrun. Hover over a month, or read the table of the values by month, to see its planned value, earned value, actual cost, cost index and schedule index.",
+        "computed": "The earned value at a date is the sum of the budgeted amounts of the lines carried by the tasks finished at that date, provision lines left out; the planned value follows the dates of the baseline; the actual cost follows the document dates.",
+        "notion": "Earned value"
+      },
+      "costCurve": {
+        "reads": "The S-curve: the cumulative reference budget by the dates of the baseline, the cumulative actual cost up to the date of calculation, then the project manager’s projection, which starts from that point. A step of the budget is a contracted amendment.",
+        "computed": "The reference budget accumulates the budgeted amounts of the lines at the date of the baseline; the actual cost, the cost lines at their document date; the project manager’s projection adds the remaining to commit to the actual cost. Shifted, the curve counts each amount at its payment date.",
+        "notion": "Reference budget"
+      },
+      "milestones": {
+        "reads": "For each milestone tracked, the date that each marked revision forecast, against the marking date of that revision. Above the diagonal of equal dates, the milestone is forecast later; the curve stops at the date the milestone was completed, by a point on the diagonal, the symbol of the curve. When a marked revision forecasts a milestone that is still open at a date already past, the curve stops on the diagonal, at that date, by a cross, “planned date overdue, milestone not crossed”, distinct from the completion point; a revision marked afterwards that forecasts it again later resumes the curve.",
+        "computed": "Each point is the forecast date of the milestone in a marked revision, as it kept it: the current day gives none, and the curve does not change from one day to the next without a marking. The service says the kind of each point — marking, completion, planned date overdue —; the screen compares no date. A milestone that no marked revision forecasts yet is shown without a curve, in the table, with the mention that no review forecasts it yet."
+      }
     }
   },
   "workload": {
@@ -1443,6 +1476,8 @@
       "help": "Asks for the file of the chosen kind; it downloads by itself once it is ready."
     },
     "exportMenu": {
+      "helpOne": "Requests the “{format}” file; it downloads by itself once ready.",
+      "nameOne": "Export: {format}",
       "help": "Offers the export formats of this grid; the file downloads by itself once it is ready.",
       "name": "Export the grid",
       "short": "Export"
@@ -1690,6 +1725,10 @@
     "color": {
       "help": "Gives a colour to the tasks and milestones selected, or to the one the keyboard is on.",
       "unavailable": "The timeline draws no task and no milestone."
+    },
+    "taskTreeColor": {
+      "help": "Gives a colour to the tasks selected in the tree, the project included, on the screen and in the image.",
+      "unavailable": "No task is selected: a click or Space selects one."
     }
   },
   "shortcuts": {
@@ -1759,7 +1798,9 @@
       "bulletList": "Bulleted list",
       "orderedList": "Numbered list",
       "selectItem": "Select the task or the milestone, in a timeline",
-      "selectAllItems": "Select all the tasks and milestones of a timeline"
+      "selectAllItems": "Select all the tasks and milestones of a timeline",
+      "selectTreeItem": "Add the task to the selection, or take it out, in the task tree",
+      "extendTreeItems": "Extend the selection to the next task, in the task tree"
     },
     "where": {
       "details": "Only in the details pane"
@@ -2832,7 +2873,7 @@
   },
   "revisionScreen": {
     "dependents": {
-      "title": "What depends on the project",
+      "title": "Amendments and own estimates of risks",
       "label": "Label",
       "kind": "Kind",
       "state": "State",
@@ -3032,6 +3073,14 @@
       "charcoal": "Charcoal",
       "black": "Black"
     }
+  },
+  "colours": {
+    "selection": "{count, plural, =0 {Nothing selected.} one {# item selected.} other {# items selected.}}",
+    "color": "Colour",
+    "colorOne": "Colour of “{task}”",
+    "colorMany": "Colour of the {count} items selected",
+    "colored": "{count, plural, one {# item took this colour.} other {# items took this colour.}}",
+    "uncolored": "{count, plural, one {# item went back to the default colour.} other {# items went back to the default colour.}}"
   },
   "entryPicker": {
     "nature": "Cost type",
@@ -3704,11 +3753,11 @@
     "portfolioRisks": "Portfolio risks",
     "portfolioCostCurve": "Portfolio S-curve",
     "portfolioPilotHealth": "Project control health",
-    "actualCostMapping": "Actual cost mapping",
     "costSettings": "Cost settings",
     "resourceSettings": "Resource settings",
     "riskSettings": "Risk settings",
     "indicatorSettings": "Indicator settings",
+    "actualCostSettings": "Actual cost settings",
     "revisions": "Revision management",
     "projectSettings": "Project settings",
     "planning": "Planning",
@@ -4035,6 +4084,17 @@
         "backup": "Backup",
         "restore": "Restore",
         "identity_sync": "Reading of the identity provider accounts"
+      }
+    },
+    "MilestoneTracking": {
+      "milestones": {
+        "points": {
+          "kind": {
+            "marking": "Marking",
+            "completion": "Completion",
+            "overdue": "Planned date overdue"
+          }
+        }
       }
     },
     "BackgroundTaskStatus": {

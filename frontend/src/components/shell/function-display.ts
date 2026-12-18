@@ -91,12 +91,20 @@ export const FUNCTION_ICONS: Readonly<Record<FunctionPermission, LucideIcon>> = 
 };
 
 /**
+ * The icon of a function that shares its permission with another, by its code: the settings of the
+ * actual costs, FBS-3.5, which reads with the permission of the cost settings, FBS-3.1, and shows
+ * its own icon (US-4650). Any other function has the icon of its permission.
+ */
+export const FUNCTION_ICONS_BY_CODE = {
+  "FBS-3.5": TableProperties,
+} as const satisfies Readonly<Record<string, LucideIcon>>;
+
+/**
  * The icon of each leaf with a screen of its own, by its code: the timelines, the imports and
- * exports and the task tree of the planning, the workload of the project, the Kanban of the start
- * of the tasks, the correspondence of the extraction of the actual costs of the cost settings.
+ * exports and the task tree of the planning, the workload and the spending projection of the
+ * project, the Kanban of the start of the tasks.
  */
 export const LEAF_ICONS = {
-  "FBS-3.1.3": TableProperties,
   "FBS-4.3.1": CalendarClock,
   "FBS-4.3.4": ArrowLeftRight,
   "FBS-4.3.5": Network,
@@ -150,12 +158,11 @@ export const FUNCTION_DENSITY: Readonly<Record<FunctionPermission, Density>> = {
 
 /**
  * The family of the screen of each leaf with a screen of its own, by its code, as for the
- * functions: the timelines, the task tree and the Kanban are screens of work; the correspondence of
- * the actual costs, the imports and exports and the workload of the project, of settings or of
- * consultation.
+ * functions: the timelines, the task tree and the Kanban are screens of work; the imports and
+ * exports and the workload of the project, of settings or of consultation. The settings of the
+ * actual costs, FBS-3.5, have the family of the cost settings.
  */
 export const LEAF_DENSITY = {
-  "FBS-3.1.3": "airy",
   "FBS-4.3.1": "dense",
   "FBS-4.3.4": "airy",
   "FBS-4.3.5": "dense",

@@ -67,7 +67,7 @@ export function CostsGrid({
       query={query}
       preferences={preferences}
       filtering={panel === undefined ? undefined : { panel, chips }}
-      stacked
+      height="stacked"
     />
   );
 }

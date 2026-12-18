@@ -608,7 +608,9 @@
     "name": "Arborescence des tâches récapitulatives",
     "depths": "Niveau affiché",
     "depth": "Niveau {level}",
-    "noSummary": "Ce planning n’a aucune tâche récapitulative : l’arborescence se réduit au projet."
+    "noSummary": "Ce planning n’a aucune tâche récapitulative : l’arborescence se réduit au projet.",
+    "hint": "Un clic ou Espace sélectionne une tâche ; Ctrl et clic en ajoute ou en retire une ; Maj et clic, ou Maj et une flèche, étend la sélection. « Couleur » colore la sélection.",
+    "colorsFull": "Une arborescence garde la couleur de 200 tâches au plus : rien n’a changé."
   },
   "timelines": {
     "summary": "Les tâches et les jalons inscrits à chaque chronologie du projet, qui s’y inscrivent depuis le planning.",
@@ -635,6 +637,8 @@
       "bottom": "« {task} » est seule dans le dernier couloir.",
       "restack": "Disposition automatique",
       "restacked": "Les tâches de la chronologie sont rangées automatiquement.",
+      "exportTooWide": "L’image serait trop large pour le navigateur : réduisez le zoom.",
+      "exportTooHigh": "L’image serait trop haute pour le navigateur : elle compte trop de couloirs.",
       "milestoneFixed": "Un jalon ne change pas de couloir.",
       "zoom": "Zoom de la chronologie",
       "table": "Lecture en table",
@@ -644,12 +648,6 @@
       "file": "chronologie",
       "taskSelected": "{task}, du {start} au {finish}, couloir {lane}, sélectionnée",
       "milestoneSelected": "{task}, jalon le {date}, sélectionné",
-      "selection": "{count, plural, =0 {Aucune sélection.} one {# élément sélectionné.} other {# éléments sélectionnés.}}",
-      "color": "Couleur",
-      "colorOne": "Couleur de « {task} »",
-      "colorMany": "Couleur des {count} éléments sélectionnés",
-      "colored": "{count, plural, one {# élément a pris cette couleur.} other {# éléments ont pris cette couleur.}}",
-      "uncolored": "{count, plural, one {# élément a repris la couleur par défaut.} other {# éléments ont repris la couleur par défaut.}}",
       "colorsFull": "Une chronologie garde la couleur de 64 éléments au plus : rien n’a changé."
     }
   },
@@ -1175,7 +1173,7 @@
     },
     "elsewhere": {
       "title": "Calculé sur une autre révision",
-      "history": "L’évolution des indices est calculée sur la révision « {revision} », et non sur celle des indicateurs."
+      "history": "Les repères des révisions marquées sont lus au jour courant, sur la révision « {revision} », et non sur celle des indicateurs ; la courbe des indices suit, elle, la révision et la date des indicateurs."
     },
     "financial": {
       "title": "Avancement financier"
@@ -1212,28 +1210,32 @@
     "history": {
       "costTitle": "Évolution de l’indice de coût",
       "scheduleTitle": "Évolution de l’indice de délai",
-      "costDescription": "Courbes de l’indice de coût du projet et de chacune de ses mailles, un point par révision marquée et le dernier au jour courant, avec le seuil de vigilance à {watch} et le seuil d’alerte à {alert}.",
-      "scheduleDescription": "Courbes de l’indice de délai du projet et de chacune de ses mailles, un point par révision marquée et le dernier au jour courant, avec le seuil de vigilance à {watch} et le seuil d’alerte à {alert}.",
+      "costDescription": "Courbe de l’indice de coût de la maille lue, un point à la fin de chaque mois et le dernier à la date de calcul, avec les révisions marquées en repères, le seuil de vigilance à {watch} et le seuil d’alerte à {alert}.",
+      "scheduleDescription": "Courbe de l’indice de délai de la maille lue, un point à la fin de chaque mois et le dernier à la date de calcul, avec les révisions marquées en repères, le seuil de vigilance à {watch} et le seuil d’alerte à {alert}.",
       "watch": "Seuil de vigilance",
       "alert": "Seuil d’alerte",
       "thresholds": "Seuils",
-      "scope": "Maille",
+      "marks": "Révisions marquées",
+      "whole": "Projet entier",
+      "empty": "Rien à tracer : la valeur acquise n’a pas encore de point.",
       "revision": "Révision",
       "date": "Date",
       "value": "Indice",
-      "zone": "Zone",
-      "currentRevision": "Révision en cours",
-      "currentDay": "Au jour courant"
+      "zone": "Zone"
     },
     "milestones": {
       "title": "Suivi des jalons",
       "chartTitle": "Diagramme temps/temps",
-      "description": "Pour chaque jalon inscrit au suivi, la date que prévoyait chaque révision marquée, en fonction de sa date de marquage, et le dernier point au jour courant, avec la diagonale des dates égales.",
+      "description": "Pour chaque jalon inscrit au suivi, la date que prévoyait chaque révision marquée, en fonction de sa date de marquage, avec la diagonale des dates égales : aucun point n’est posé au jour courant, et un repère en croix signale la date prévue dépassée.",
       "milestone": "Jalon",
       "markedAt": "Révision du",
       "forecast": "Date prévue",
       "completedOn": "Terminé le",
       "notCompleted": "Non terminé",
+      "note": "Remarque",
+      "overdueNote": "Date prévue dépassée, jalon non franchi",
+      "overdueShort": "Dépassée",
+      "noReview": "Aucune revue ne le prévoit encore",
       "diagonal": "Dates égales",
       "none": "Aucun jalon n’est inscrit au suivi.",
       "file": "suivi-des-jalons"
@@ -1269,7 +1271,9 @@
       "past": "Décaissé",
       "forecast": "À décaisser",
       "empty": "Rien à tracer : aucune ligne ni aucun coût réel ne relève de cette maille.",
-      "seriesEmpty": "{series} : rien à tracer pour cette maille."
+      "seriesEmpty": "{series} : rien à tracer pour cette maille.",
+      "monthly": "Valeurs par mois",
+      "notProvided": "Non fournie à cette date"
     },
     "wholeProject": {
       "milestones": "Ce suivi porte sur le projet entier : il suit des jalons, qu’un sous-projet n’a pas."
@@ -1277,6 +1281,35 @@
     "provenance": {
       "subproject": "Sous-projet : {subproject}",
       "wholeProject": "Projet entier, non restreint au sous-projet filtré"
+    },
+    "help": {
+      "button": "Aide du graphique : {chart}",
+      "tooltip": "Ce qu’on lit dans ce graphique et comment c’est calculé.",
+      "notion": "Pour aller plus loin, la page « <link>{notion}</link> » de l’aide, dans le menu d’aide de l’écran, section des notions.",
+      "costIndex": {
+        "reads": "L’indice de coût du projet ou du sous-projet lu, un point à la fin de chaque mois et le dernier à la date de calcul, avec les seuils de vigilance et d’alerte ; les révisions marquées depuis l’état En cours sont des repères en travers du graphique, nommés et datés. En dessous de 1, le travail fait a coûté plus que promis ; un mois dont l’indice n’est pas calculable ne porte pas de point, et la table le dit.",
+        "computed": "À chaque fin de mois, c’est la valeur acquise cumulée rapportée au coût réel cumulé jusqu’à cette date : une valeur acquise de 400 pour un coût réel de 500 donne 0,8. Un mois sans coût réel n’a pas d’indice. Les chiffres sont ceux des courbes de valeur acquise, calculés par le service ; un repère donne les indices que son marquage a conservés.",
+        "notion": "Les indices de coût et de délai"
+      },
+      "scheduleIndex": {
+        "reads": "L’indice de délai du projet ou du sous-projet lu, un point à la fin de chaque mois et le dernier à la date de calcul, avec les seuils de vigilance et d’alerte ; les révisions marquées depuis l’état En cours sont des repères en travers du graphique, nommés et datés. En dessous de 1, moins de travail a été fait que prévu à cette date ; un mois dont l’indice n’est pas calculable ne porte pas de point, et la table le dit.",
+        "computed": "À chaque fin de mois, c’est la valeur acquise cumulée rapportée à la valeur planifiée cumulée à la même date. Un mois dont la valeur planifiée est nulle n’a pas d’indice. Les chiffres sont ceux des courbes de valeur acquise, calculés par le service ; un repère donne les indices que son marquage a conservés.",
+        "notion": "Les indices de coût et de délai"
+      },
+      "earnedValue": {
+        "reads": "Trois courbes cumulées : la valeur planifiée, prolongée jusqu’à la fin de la référence, la valeur acquise et le coût réel, jusqu’à la date de calcul. Une valeur acquise sous la valeur planifiée dit un retard ; sous le coût réel, un dépassement. Survolez un mois, ou lisez la table des valeurs par mois, pour voir sa valeur planifiée, sa valeur acquise, son coût réel, son indice de coût et son indice de délai.",
+        "computed": "La valeur acquise à une date est la somme des montants budgétés des lignes portées par les tâches terminées à cette date, hors lignes de provision ; la valeur planifiée suit les dates de la référence ; le coût réel suit les dates de pièce.",
+        "notion": "La valeur acquise"
+      },
+      "costCurve": {
+        "reads": "La courbe en S : le budget de référence cumulé selon les dates de la référence, le coût réel cumulé jusqu’à la date de calcul, puis la projection du chef de projet, qui part de ce point. Une marche du budget est un avenant contractualisé.",
+        "computed": "Le budget de référence cumule les montants budgétés des lignes à la date de la référence ; le coût réel, les lignes de coût à leur date de pièce ; la projection du chef de projet ajoute au coût réel le reste à engager. Décalée, la courbe compte chaque montant à sa date de paiement.",
+        "notion": "Le budget de référence"
+      },
+      "milestones": {
+        "reads": "Pour chaque jalon inscrit au suivi, la date que prévoyait chaque révision marquée, en fonction de la date de marquage de cette révision. Au-dessus de la diagonale des dates égales, le jalon est prévu plus tard ; la courbe s’arrête à la date de terminaison du jalon, par un point sur la diagonale, le symbole de la courbe. Quand une révision marquée prévoit un jalon encore ouvert à une date déjà passée, la courbe s’arrête sur la diagonale, à cette date, par une croix « date prévue dépassée, jalon non franchi », distincte du point de terminaison ; une révision marquée ensuite qui le prévoit de nouveau plus tard reprend la courbe.",
+        "computed": "Chaque point est la date prévue du jalon dans une révision marquée, telle qu’elle l’a conservée : le jour courant n’en donne aucun, et la courbe ne change pas d’un jour à l’autre sans marquage. Le service dit le genre de chaque point — marquage, terminaison, date prévue dépassée — ; l’écran ne compare aucune date. Un jalon qu’aucune révision marquée ne prévoit encore est présenté sans courbe, dans la table, avec la mention qu’aucune revue ne le prévoit encore."
+      }
     }
   },
   "workload": {
@@ -1443,6 +1476,8 @@
       "help": "Demande le fichier du type choisi ; il se télécharge de lui-même une fois prêt."
     },
     "exportMenu": {
+      "helpOne": "Demande le fichier « {format} » ; il se télécharge de lui-même une fois prêt.",
+      "nameOne": "Exporter : {format}",
       "help": "Propose les formats d’export de cette grille ; le fichier se télécharge de lui-même une fois prêt.",
       "name": "Exporter la grille",
       "short": "Exporter"
@@ -1690,6 +1725,10 @@
     "color": {
       "help": "Donne une couleur aux tâches et aux jalons sélectionnés, ou à celui où l’on est.",
       "unavailable": "Aucune tâche ni aucun jalon n’est dessiné dans la chronologie."
+    },
+    "taskTreeColor": {
+      "help": "Donne une couleur aux tâches sélectionnées de l’arborescence, le projet compris, à l’écran et dans l’image.",
+      "unavailable": "Aucune tâche n’est sélectionnée : un clic ou Espace en sélectionne une."
     }
   },
   "shortcuts": {
@@ -1759,7 +1798,9 @@
       "bulletList": "Liste à puces",
       "orderedList": "Liste numérotée",
       "selectItem": "Sélectionner la tâche ou le jalon, dans une chronologie",
-      "selectAllItems": "Sélectionner toutes les tâches et tous les jalons d’une chronologie"
+      "selectAllItems": "Sélectionner toutes les tâches et tous les jalons d’une chronologie",
+      "selectTreeItem": "Ajouter la tâche à la sélection, ou l’en retirer, dans l’arborescence",
+      "extendTreeItems": "Étendre la sélection à la tâche voisine, dans l’arborescence"
     },
     "where": {
       "details": "Seulement dans le volet des détails"
@@ -2832,7 +2873,7 @@
   },
   "revisionScreen": {
     "dependents": {
-      "title": "Ce qui dépend du projet",
+      "title": "Avenants et devis propres des risques",
       "label": "Libellé",
       "kind": "Nature",
       "state": "État",
@@ -3032,6 +3073,14 @@
       "charcoal": "Anthracite",
       "black": "Noir"
     }
+  },
+  "colours": {
+    "selection": "{count, plural, =0 {Aucune sélection.} one {# élément sélectionné.} other {# éléments sélectionnés.}}",
+    "color": "Couleur",
+    "colorOne": "Couleur de « {task} »",
+    "colorMany": "Couleur des {count} éléments sélectionnés",
+    "colored": "{count, plural, one {# élément a pris cette couleur.} other {# éléments ont pris cette couleur.}}",
+    "uncolored": "{count, plural, one {# élément a repris la couleur par défaut.} other {# éléments ont repris la couleur par défaut.}}"
   },
   "entryPicker": {
     "nature": "Nature",
@@ -3704,11 +3753,11 @@
     "portfolioRisks": "Risques du portefeuille",
     "portfolioCostCurve": "Courbe en S du portefeuille",
     "portfolioPilotHealth": "Santé du pilotage",
-    "actualCostMapping": "Correspondance des coûts réels",
     "costSettings": "Paramètres de coûts",
     "resourceSettings": "Paramètres de ressources",
     "riskSettings": "Paramètres de risques",
     "indicatorSettings": "Paramètres d’indicateurs",
+    "actualCostSettings": "Paramètres de coûts réels",
     "revisions": "Gestion des révisions",
     "projectSettings": "Paramètres de projets",
     "planning": "Planification",
@@ -4035,6 +4084,17 @@
         "backup": "Sauvegarde",
         "restore": "Restauration",
         "identity_sync": "Lecture des comptes du fournisseur d’identité"
+      }
+    },
+    "MilestoneTracking": {
+      "milestones": {
+        "points": {
+          "kind": {
+            "marking": "Marquage",
+            "completion": "Terminaison",
+            "overdue": "Date prévue dépassée"
+          }
+        }
       }
     },
     "BackgroundTaskStatus": {

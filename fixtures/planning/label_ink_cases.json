@@ -1,0 +1,305 @@
+{
+  "description": "Cases of the ink of a label on a colour and of the rim of a line of a colour (US-4630): `background` is `#rrggbb`; `ink` is what labelInk (front) and label_ink (back) give, `#ffffff` or `#000000`; `rim` is what needsRim and needs_rim give. Read by both suites.",
+  "cases": [
+    {
+      "name": "palette red",
+      "background": "#dc2626",
+      "ink": "#ffffff",
+      "rim": false
+    },
+    {
+      "name": "palette darkRed",
+      "background": "#991b1b",
+      "ink": "#ffffff",
+      "rim": true
+    },
+    {
+      "name": "palette coral",
+      "background": "#fb7185",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "palette pink",
+      "background": "#ec4899",
+      "ink": "#000000",
+      "rim": false
+    },
+    {
+      "name": "palette lightPink",
+      "background": "#f9a8d4",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "palette fuchsia",
+      "background": "#c026d3",
+      "ink": "#ffffff",
+      "rim": false
+    },
+    {
+      "name": "palette purple",
+      "background": "#7e22ce",
+      "ink": "#ffffff",
+      "rim": true
+    },
+    {
+      "name": "palette violet",
+      "background": "#8b5cf6",
+      "ink": "#000000",
+      "rim": false
+    },
+    {
+      "name": "palette indigo",
+      "background": "#4f46e5",
+      "ink": "#ffffff",
+      "rim": false
+    },
+    {
+      "name": "palette navy",
+      "background": "#1e3a8a",
+      "ink": "#ffffff",
+      "rim": true
+    },
+    {
+      "name": "palette blue",
+      "background": "#2563eb",
+      "ink": "#ffffff",
+      "rim": false
+    },
+    {
+      "name": "palette lightBlue",
+      "background": "#60a5fa",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "palette sky",
+      "background": "#0ea5e9",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "palette cyan",
+      "background": "#06b6d4",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "palette teal",
+      "background": "#14b8a6",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "palette mint",
+      "background": "#99f6e4",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "palette darkGreen",
+      "background": "#166534",
+      "ink": "#ffffff",
+      "rim": true
+    },
+    {
+      "name": "palette green",
+      "background": "#16a34a",
+      "ink": "#000000",
+      "rim": false
+    },
+    {
+      "name": "palette lightGreen",
+      "background": "#86efac",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "palette lime",
+      "background": "#84cc16",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "palette yellow",
+      "background": "#facc15",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "palette amber",
+      "background": "#f59e0b",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "palette orange",
+      "background": "#f97316",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "palette burntOrange",
+      "background": "#c2410c",
+      "ink": "#ffffff",
+      "rim": false
+    },
+    {
+      "name": "palette brown",
+      "background": "#78350f",
+      "ink": "#ffffff",
+      "rim": true
+    },
+    {
+      "name": "palette sand",
+      "background": "#d6b98c",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "palette beige",
+      "background": "#f5e6c8",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "palette lightGrey",
+      "background": "#d1d5db",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "palette grey",
+      "background": "#6b7280",
+      "ink": "#ffffff",
+      "rim": false
+    },
+    {
+      "name": "palette charcoal",
+      "background": "#374151",
+      "ink": "#ffffff",
+      "rim": true
+    },
+    {
+      "name": "palette black",
+      "background": "#000000",
+      "ink": "#ffffff",
+      "rim": true
+    },
+    {
+      "name": "white",
+      "background": "#ffffff",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "mid grey, last light",
+      "background": "#757575",
+      "ink": "#ffffff",
+      "rim": false
+    },
+    {
+      "name": "mid grey, first dark",
+      "background": "#767676",
+      "ink": "#000000",
+      "rim": false
+    },
+    {
+      "name": "pure red",
+      "background": "#ff0000",
+      "ink": "#000000",
+      "rim": false
+    },
+    {
+      "name": "pure green",
+      "background": "#00ff00",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "pure blue",
+      "background": "#0000ff",
+      "ink": "#ffffff",
+      "rim": true
+    },
+    {
+      "name": "yellow",
+      "background": "#ffff00",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "cyan",
+      "background": "#00ffff",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "magenta",
+      "background": "#ff00ff",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "free dark teal",
+      "background": "#0a1b2c",
+      "ink": "#ffffff",
+      "rim": true
+    },
+    {
+      "name": "free pale lilac",
+      "background": "#e6e0ff",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "free olive",
+      "background": "#808000",
+      "ink": "#000000",
+      "rim": false
+    },
+    {
+      "name": "free salmon",
+      "background": "#fa8072",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "background of the light frieze",
+      "background": "#f3f5f8",
+      "ink": "#000000",
+      "rim": true
+    },
+    {
+      "name": "background of the dark frieze",
+      "background": "#0b111b",
+      "ink": "#ffffff",
+      "rim": true
+    },
+    {
+      "name": "rim edge: 3:1 not reached on the dark frieze",
+      "background": "#5f5f5f",
+      "ink": "#ffffff",
+      "rim": true
+    },
+    {
+      "name": "rim edge: 3:1 reached on the dark frieze",
+      "background": "#606060",
+      "ink": "#ffffff",
+      "rim": false
+    },
+    {
+      "name": "rim edge: 3:1 reached on the light frieze",
+      "background": "#8d8d8d",
+      "ink": "#000000",
+      "rim": false
+    },
+    {
+      "name": "rim edge: 3:1 not reached on the light frieze",
+      "background": "#8e8e8e",
+      "ink": "#000000",
+      "rim": true
+    }
+  ]
+}

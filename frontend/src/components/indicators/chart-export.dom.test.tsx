@@ -15,6 +15,7 @@ import { formatTimestamp } from "@/i18n/format";
 import { roomForCharts } from "@/test/chart-room";
 import { example } from "@/test/fixtures";
 
+import { type CurveSeries, CurveSeriesChart } from "./curve-series-chart";
 import { MilestoneChart, type MilestoneTracking } from "./milestone-chart";
 
 /** What the instance out of the screen was handed, and what became of it. */
@@ -168,5 +169,34 @@ describe("the export of a chart", () => {
       `Revision: Current revision · Computed on ${formatTimestamp(TRACKING.context.computed_at, "en")}`,
     );
     expect(option.grid).toMatchObject({ top: 24 + 12 + lines.length * 24 + 6 + 16 + 14 });
+  });
+
+  it("bears in the image of a cost curve the legend of the screen, naming the amendment mark, under the head [US-4680] [WF-IHM-0130-A]", async () => {
+    const user = userEvent.setup();
+    const curves = example("cost_curve_amendment") as CurveSeries;
+    render(
+      <NextIntlClientProvider locale="en" messages={CATALOGUES.en} timeZone="UTC">
+        <CurveSeriesChart
+          curves={{
+            ...curves,
+            series: curves.series.map((series) => ({
+              ...series,
+              points: series.points.filter((point) => point.date <= "2026-03-31").slice(0, 4),
+            })),
+          }}
+          title="Cumulative costs"
+          description="Drawn."
+          file="cost-curve"
+          provenance={{ project: PROJECT, code: "PRJ-001", revision: "Current revision" }}
+        />
+      </NextIntlClientProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: "Export as PNG" }));
+    const option = canvas.options[0] as ChartOption;
+    expect(option.legend).toMatchObject({
+      top: 72,
+      selectedMode: false,
+      data: ["Reference budget", "Actual cost", "Project manager’s projection", "Amendment"],
+    });
   });
 });

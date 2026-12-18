@@ -9,11 +9,9 @@
  * the API; the front chooses a starting point, it computes nothing.
  */
 import type { components } from "@/api/generated/schema";
+import type { Basis } from "@/navigation/basis";
 
 type Project = components["schemas"]["Project"];
-
-/** The basis of a workload, as the contract names it. */
-type Basis = components["schemas"]["WorkloadPlan"]["basis"];
 
 /**
  * The address of the workload, opened on a basis: the parameter added to the context it carries.

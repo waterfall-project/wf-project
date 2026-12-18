@@ -60,6 +60,11 @@ def _index(index: Index) -> dict[str, Any]:
     return {"value": _computable(index.value), "zone": index.zone}
 
 
+def unzoned_index(figure: Computable) -> dict[str, Any]:
+    """Write an index as the contract writes it (``IndexValue``), its zone left to be classified."""
+    return {"value": _computable(figure), "zone": None}
+
+
 def context_document(context: Context) -> Document:
     """Write a context as the contract writes it (``CalculationContext``)."""
     return {
