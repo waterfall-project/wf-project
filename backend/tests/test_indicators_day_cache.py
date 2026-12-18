@@ -354,6 +354,8 @@ def test_the_earned_value_curves_served_by_an_entry_carry_the_indices_of_the_car
     for scope in ("", f"?scope={lot}"):
         path = f"indicators/earned-value-curves{scope}"
         computed = read(api, stage, path)
+        # The entry the first reading wrote is there: the second reading is served by it.
+        assert "earned_value_curves" in kept_scopes(queue, stage)[lot if scope else PROJECT]
         served = read(api, stage, path)
         assert served["indices"] is not None
         assert len(served["indices"]) > 1
