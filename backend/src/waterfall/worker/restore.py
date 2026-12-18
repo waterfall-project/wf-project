@@ -67,7 +67,8 @@ UNTOUCHED = (MAINTENANCE, KEEPING)
 # An entry of the table of contents of a dump, as ``pg_restore --list`` writes it: its number, its
 # class and its object, then its kind, its schema — ``-`` for a schema itself —, its name and its
 # owner. A schema, or what is said of one (``COMMENT - SCHEMA platform``), names it after the
-# kind; a schema the dump makes is read from its own entry.
+# kind; a schema the dump makes is read from its own entry. The name of a schema is read up to the
+# first space: the schemas of Waterfall are named without one.
 ENTRY = r"^\d+; \d+ \d+ "
 MADE_SCHEMA = re.compile(ENTRY + r"SCHEMA - (?P<name>\S+)(?: |$)")
 UNTOUCHED_SCHEMA = re.compile(
@@ -211,7 +212,7 @@ def table_of_contents(name: str, dump: Path, folder: Path) -> set[str]:
     """
     with dump.open("rb") as read:
         done = subprocess.run(
-            # The objects of the schemas ``UNTOUCHED`` names, left out.
+            # The objects of the schemas ``UNTOUCHED`` names, left out (a test keeps them equal).
             [
                 "/usr/bin/pg_restore",
                 "--list",

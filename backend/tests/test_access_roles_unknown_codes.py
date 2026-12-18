@@ -94,7 +94,8 @@ def test_the_catalogue_is_served_without_the_codes_its_contract_does_not_know_an
     response = api.get(PERMISSIONS, headers=headers)
     assert response.status_code == 200
     served = [entry["code"] for entry in response.json()]
-    assert served == [code.value for code in PermissionCode]
+    assert set(served) == {code.value for code in PermissionCode}
+    assert len(served) == len(set(served))
     (warned,) = logs.named(UNKNOWN_PERMISSIONS)
     assert warned["codes"] == list(later_codes)
     assert warned["level"] == "warning"

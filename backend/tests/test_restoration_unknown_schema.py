@@ -12,6 +12,8 @@ schema of more — and ``platform`` too, as a dump of the whole database does. N
 ``platform`` stays as it was (#4168).
 """
 
+import inspect as source_tools
+import re
 import subprocess
 from typing import TYPE_CHECKING
 
@@ -25,7 +27,14 @@ from waterfall.migrations.runner import upgrade
 from waterfall.platform.database import create_database_engine, utc_now
 from waterfall.platform.maintenance import THE_ROW, HeldMaintenance, RestorationState
 from waterfall.worker.backup import DATABASES, connection
-from waterfall.worker.restore import extracted, replace
+from waterfall.worker.restore import (
+    MADE_SCHEMA,
+    UNTOUCHED,
+    UNTOUCHED_SCHEMA,
+    extracted,
+    replace,
+    table_of_contents,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -166,3 +175,32 @@ def test_a_restoration_ends_on_a_database_and_an_archive_with_a_schema_its_code_
     # otherwise.
     assert scenarios(waterfall) == ([BEFORE] if carried else [AFTER, BEFORE])
     assert tables_of_later(waterfall) == (["scenario"] if carried else ["scenario", "variant"])
+
+
+# Real lines of ``pg_restore --list``: the entries of the schemas never replaced are left out of
+# the list, the others kept, and only a schema itself is a schema the dump makes.
+@pytest.mark.parametrize(
+    ("line", "untouched", "made"),
+    [
+        ("6; 2615 16385 SCHEMA - platform postgres", True, "platform"),
+        ("3601; 0 0 ACL - SCHEMA platform postgres", True, None),
+        ("3602; 0 0 COMMENT - SCHEMA platform postgres", True, None),
+        ("7; 2615 16386 SCHEMA - restoring postgres", True, "restoring"),
+        ("3603; 0 0 COMMENT - SCHEMA restoring postgres", True, None),
+        ("8; 2615 16387 SCHEMA - platform_x postgres", False, "platform_x"),
+        ("9; 2615 16388 SCHEMA - forecasting postgres", False, "forecasting"),
+        ("3604; 0 0 ACL - SCHEMA forecasting postgres", False, None),
+    ],
+)
+def test_the_entries_of_the_schemas_never_replaced_are_told_from_the_others(
+    line: str, untouched: bool, made: str | None
+) -> None:
+    assert bool(UNTOUCHED_SCHEMA.match(line)) is untouched
+    found = MADE_SCHEMA.match(line)
+    assert (found["name"] if found else None) == made
+
+
+def test_the_schemas_left_out_of_the_list_are_those_never_replaced() -> None:
+    # The arguments of ``pg_restore --list`` are literals, which ``UNTOUCHED`` must equal.
+    source = source_tools.getsource(table_of_contents)
+    assert re.findall(r'"--exclude-schema=(\w+)"', source) == list(UNTOUCHED)
