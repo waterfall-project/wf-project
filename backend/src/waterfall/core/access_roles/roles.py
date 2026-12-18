@@ -58,6 +58,7 @@ from waterfall.platform.errors import (
     UnprocessableError,
 )
 from waterfall.platform.identifiers import new_id
+from waterfall.platform.logs import get_logger
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Sequence
@@ -67,6 +68,10 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
 ACCESS_ROLE_IN_USE = "ACCESS_ROLE_IN_USE"
+# The event a reading of the catalogue writes when it leaves out codes its caller does not know.
+UNKNOWN_PERMISSIONS = "access.permissions_unknown"
+
+logger = get_logger(__name__)
 
 type SortColumn = Literal[
     "label",
@@ -140,12 +145,23 @@ class RoleWrite:
     is_predefined: bool = False
 
 
-def list_permissions(session: Session) -> list[CataloguePermission]:
-    """Read the catalogue, in its order."""
+def list_permissions(session: Session, known: Collection[str]) -> list[CataloguePermission]:
+    """Read the catalogue, in its order, without the codes ``known`` does not hold (#5142).
+
+    ``known`` is the codes of the contract the caller serves. During an update, the instances of
+    the version in place serve on the schema the next one has migrated, whose catalogue may hold a
+    code they do not know: it is left out, and named in one warning of the journal per reading,
+    rather than refused by the contract (500). A code withdrawn from the catalogue is another
+    matter: the catalogue no longer holds it (``RetiredPermissionCode``).
+    """
     rows = session.execute(
         select(Permission.code, Permission.kind, Permission.fbs_code).order_by(Permission.position)
     )
-    return [CataloguePermission(code, kind, fbs_code) for code, kind, fbs_code in rows]
+    read = [CataloguePermission(code, kind, fbs_code) for code, kind, fbs_code in rows]
+    unknown = [entry.code for entry in read if entry.code not in known]
+    if unknown:
+        logger.warning(UNKNOWN_PERMISSIONS, codes=unknown)
+    return [entry for entry in read if entry.code in known]
 
 
 def _holder_counts() -> Select[UUID, int]:

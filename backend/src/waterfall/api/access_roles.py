@@ -26,6 +26,7 @@ from waterfall.api.contract.models import (
     AccessRoleUpdate,
     AccessRoleWrite,
     Permission,
+    PermissionCode,
     SortOrder,
 )
 from waterfall.api.evaluation import Requires
@@ -55,6 +56,8 @@ VALUE_OUT_OF_RANGE = "VALUE_OUT_OF_RANGE"
 # The greatest integer PostgreSQL represents (``bigint``).
 GREATEST_COUNT = 2**63 - 1
 
+# The codes of the catalogue this contract knows; the catalogue may hold others (#5142).
+KNOWN_PERMISSIONS = frozenset(PermissionCode)
 # The catalogue needs the caller known and active, but nothing of it.
 AUTHENTICATED = [Depends(caller)]
 CONSULTATION = "access_roles.read"
@@ -87,12 +90,16 @@ def access_role(view: RoleView) -> AccessRole:
 
 @router.get("/permissions", operation_id="listPermissions", dependencies=AUTHENTICATED)
 def get_permissions(session: Transaction) -> list[Permission]:
-    """Give the catalogue, in its order: it is delivered, and nothing creates a permission."""
+    """Give the catalogue, in its order: it is delivered, and nothing creates a permission.
+
+    A code of the catalogue this contract does not know — one a migration of a later version
+    added — is left out, and named in the journal (#5142).
+    """
     return [
         Permission.model_validate(
             {"code": entry.code, "kind": entry.kind, "fbs_code": entry.fbs_code}
         )
-        for entry in list_permissions(session)
+        for entry in list_permissions(session, KNOWN_PERMISSIONS)
     ]
 
 
