@@ -1788,6 +1788,8 @@ connaissent et de revenir sans écart.
 - écart : `WF-INTF-0100-A` — « Un fichier dont une charge vaut 7,333 heures donne une ligne de 7,33
   heures, dont le montant est celui de 7,33 heures. » : ajouté par la spécification 1.0.13 (#5743) ;
   EP-35 le réalise (US-4040) ;
+- écart : `WF-INTF-0100-A` — « L'import d'un devis exporté filtré est refusé et nomme la
+  condition. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4950) ;
 - `WF-INTF-0110-A` — « On exporte un devis, puis on le réimporte sans modification dans la révision
   en cours. »
 - `WF-INTF-0110-A` — « Le compte rendu (WF-INTF-0080) ne signale aucun écart, et les lignes
@@ -1797,6 +1799,11 @@ connaissent et de revenir sans écart.
   présentation, le code et le libellé de l'activité A ; celui d'une révision marquée porte
   l'activité qu'elle conserve ; celui d'un projet sans activité ne porte aucune ligne
   d'activité. » : ajouté par la spécification 1.0.13 (#5795) ; EP-43 le réalise (US-4190) ;
+- écart : `WF-INTF-0110-A` — « Le devis d'un différentiel qui ajoute une ligne sous une tâche
+  existante, porte de 100 à 130 heures une ligne existante et retire une tâche, exporté filtré, ne
+  présente que la ligne ajoutée et la ligne modifiée, celle-ci avec 130 heures, sous leurs tâches ;
+  il ne présente ni la tâche retirée ni aucune ligne inchangée, et sa présentation nomme le
+  différentiel. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4950) ;
 - `WF-INTF-0180-A` — « Un devis exporté par un utilisateur en français et réimporté par un
   utilisateur en anglais donne un devis identique, sans avertissement de format. »
 - `WF-INTF-0180-A` — « Le même montant s'affiche « 1 234,56 » en français et « 1,234.56 » en

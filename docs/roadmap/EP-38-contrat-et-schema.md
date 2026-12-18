@@ -1,7 +1,7 @@
 ---
 id: EP-38
 titre: Resserrer le contrat et le schéma — bornes des entrées, refus déclarés, enveloppe d'erreur, descriptions, contraintes et clés — et les quatre fonctions qui attendaient le contrat
-statut: en cours
+statut: livré
 depend_de: EP-13, EP-11, EP-42, EP-43
 famille: front, back
 issue: 6228
