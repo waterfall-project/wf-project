@@ -191,7 +191,7 @@ describe("« Supprimer le risque »", () => {
   });
 });
 
-describe("le risque relu après une écriture dans son devis propre", () => {
+describe("le risque relu après une écriture dans son chiffrage", () => {
   it("relit le risque au montage du détail, puis à chaque retour de l'écran, et ne relit rien tant qu'il est caché [US-2640]", () => {
     const client = serve({});
     // What the client had sent when the page was asked to be read anew: nothing yet.
@@ -341,7 +341,7 @@ describe("« Déclarer survenu »", () => {
     await userEvent.click(screen.getByRole("button", { name: "Déclarer survenu" }));
     const form = screen.getByRole("form", { name: "Déclarer survenu" });
     expect(await within(form).findByRole("note")).toHaveTextContent(
-      /ouvrez une révision, recomposez-y le devis propre du risque, puis redemandez le compte rendu/,
+      /ouvrez une révision, préparez-y le chiffrage du risque, puis redemandez le compte rendu/,
     );
     expect(
       within(form).getByRole("button", { name: "Déclarer le risque survenu" }),

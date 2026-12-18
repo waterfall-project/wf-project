@@ -133,7 +133,7 @@ test("the panel of what depends on the project stands above the history, each li
 }) => {
   await openHydrated(page, `/projects/${PROJECT}/revisions?revision_id=${REVISION}`);
   const main = page.getByRole("main");
-  const panel = main.getByRole("table", { name: "Avenants et devis propres des risques" });
+  const panel = main.getByRole("table", { name: "Avenants et chiffrages des risques" });
   await expect(panel).toBeVisible();
   const amendment = panel.getByRole("row").filter({ hasText: "Avenant 2 — reprise des essais" });
   await expect(amendment.getByRole("link")).toBeVisible();

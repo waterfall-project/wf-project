@@ -327,7 +327,7 @@ describe("the first entry into an own estimate in arrears", () => {
     // Said updated, not withheld: no refusal reached the grid, and no entering again is asked.
     expect(screen.getByText(/a été mis à jour\./)).toBeVisible();
     expect(screen.queryByText(/Saisissez de nouveau/)).toBeNull();
-    expect(screen.queryByRole("region", { name: "Mise à jour du devis propre" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Mise à jour du chiffrage du risque" })).toBeNull();
     // Updated once: the next entry goes as it is, and reads nothing more.
     await userEvent.click(screen.getByRole("button", { name: "Saisir la quantité" }));
     await waitFor(() => {
@@ -547,7 +547,7 @@ describe("the first entry into an own estimate in arrears", () => {
     const client = serve({ [REPORT]: "structure_rebase_report_risk" });
     const write = entry();
     await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
-    const prompt = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
+    const prompt = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
     expect(prompt).toHaveTextContent("garde une valeur contre le projet");
     const recomputed = within(prompt).getByRole("list", {
       name: "Gravité et provision recalculées",
@@ -555,7 +555,7 @@ describe("the first entry into an own estimate in arrears", () => {
     expect(recomputed).toHaveTextContent("1 249 880,00");
     expect(recomputed).toHaveTextContent("499 952,00");
     expect(within(prompt).getByRole("list", { name: "Écarts par changement" })).toHaveTextContent(
-      "gardée par le devis propre",
+      "gardée par le chiffrage du risque",
     );
     expect(write).not.toHaveBeenCalled();
     expect(client.calls.map((call) => call.route)).toEqual([REPORT]);
@@ -574,9 +574,9 @@ describe("the first entry into an own estimate in arrears", () => {
     });
     entry();
     await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
-    const prompt = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
+    const prompt = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
     await userEvent.click(
-      within(prompt).getByRole("button", { name: "Confirmer la mise à jour du devis propre" }),
+      within(prompt).getByRole("button", { name: "Confirmer la mise à jour du chiffrage du risque" }),
     );
     const read = example("structure_rebase_report_risk") as Report;
     await waitFor(() => {
@@ -587,18 +587,18 @@ describe("the first entry into an own estimate in arrears", () => {
       });
     });
     expect(await screen.findByText(/est à jour\. Saisissez de nouveau/)).toBeVisible();
-    expect(screen.queryByRole("region", { name: "Mise à jour du devis propre" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Mise à jour du chiffrage du risque" })).toBeNull();
   });
 
   it("says what is to correct in the own estimate when the report refuses, offers no confirmation and withholds the entry [US-3140] [WF-RIS-0070-A]", async () => {
     const client = serve({ [REPORT]: "structure_rebase_report_risk_refused" });
     const write = entry();
     await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
-    const prompt = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
-    expect(prompt).toHaveTextContent("est refusée : corrigez le devis propre");
+    const prompt = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
+    expect(prompt).toHaveTextContent("est refusée : corrigez le chiffrage du risque");
     expect(within(prompt).getByRole("alert")).toHaveTextContent("motif refuse la mise à jour");
     expect(
-      within(prompt).queryByRole("button", { name: "Confirmer la mise à jour du devis propre" }),
+      within(prompt).queryByRole("button", { name: "Confirmer la mise à jour du chiffrage du risque" }),
     ).toBeNull();
     expect(write).not.toHaveBeenCalled();
     expect(client.calls.map((call) => call.route)).toEqual([REPORT]);
@@ -622,7 +622,7 @@ describe("the opening of an own estimate a marking pruned", () => {
     expect(client.calls[0]?.path).toBe(
       `/projects/${PROJECT}/revisions/${REVISION}/structures/${PRUNED}/recompose`,
     );
-    expect(screen.queryByRole("region", { name: "Mise à jour du devis propre" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Mise à jour du chiffrage du risque" })).toBeNull();
     // Once, though the effect may run twice.
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(client.calls).toHaveLength(1);
@@ -646,9 +646,9 @@ describe("the opening of an own estimate a marking pruned", () => {
       expect(client.calls.map((call) => call.route)).toEqual([RECOMPOSE, REPORT, REBASE]);
     });
     await waitFor(() => {
-      expect(screen.queryByText(/Mise à jour du devis propre « /)).toBeNull();
+      expect(screen.queryByText(/Mise à jour du chiffrage du risque « /)).toBeNull();
     });
-    expect(screen.queryByRole("region", { name: "Mise à jour du devis propre" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Mise à jour du chiffrage du risque" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
     expect(write).toHaveBeenCalledTimes(1);
     expect(client.calls).toHaveLength(3);
@@ -666,7 +666,7 @@ describe("the opening of an own estimate a marking pruned", () => {
     entry({ structureId: PRUNED, late: false, recompose: true });
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(client.calls.map((call) => call.route)).toEqual([RECOMPOSE]);
-    expect(screen.queryByText(/Recomposition du devis propre/)).toBeNull();
+    expect(screen.queryByText(/Préparation du risque/)).toBeNull();
   });
 
   it("presents at the opening what the update keeps after a recomposition that leaves the own estimate in arrears [US-3140] [WF-RIS-0030] [WF-RIS-0070-A]", async () => {
@@ -675,7 +675,7 @@ describe("the opening of an own estimate a marking pruned", () => {
       [REPORT]: "structure_rebase_report_risk",
     });
     const write = entry({ structureId: PRUNED, late: false, recompose: true });
-    const prompt = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
+    const prompt = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
     expect(prompt).toHaveTextContent("garde une valeur contre le projet");
     expect(client.calls.map((call) => call.route)).toEqual([RECOMPOSE, REPORT]);
     expect(write).not.toHaveBeenCalled();

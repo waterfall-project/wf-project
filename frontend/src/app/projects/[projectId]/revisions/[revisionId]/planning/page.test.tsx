@@ -404,8 +404,8 @@ describe("the structure the planning reads", () => {
   });
 
   it("reads the differential the address names, which the active tab, the choice beside it and the head of the grid name [WF-IHM-0020-A]", async () => {
-    // Sur un avenant ou sur le devis propre d'un risque, l'onglet actif dit sa nature et le
-    // sélecteur voisin nomme le différentiel ou le devis propre lu.
+    // Sur un avenant ou sur le chiffrage du risque d'un risque, l'onglet actif dit sa nature et le
+    // sélecteur voisin nomme le différentiel ou le chiffrage du risque lu.
     const page = await planning({ structure: AMENDMENT });
     const [read] = callsOf(NODES);
     expect(read?.path).toContain(`/structures/${AMENDMENT}/nodes`);
@@ -772,9 +772,9 @@ describe("the own estimate of a risk on the grid of the planning [US-3140]", () 
   it("names the own estimate it reads, says it is late, offers its update and opens the grid to entry, the first one updating it [US-3140] [WF-IHM-0020-A] [WF-RIS-0070-A]", async () => {
     const page = await planning({ structure: LATE });
     expect(page).toContain(
-      "The own estimate “Indisponibilité de l&#x27;automaticien” is out of date",
+      "The risk estimate “Indisponibilité de l&#x27;automaticien” is out of date",
     );
-    expect(page).toContain("Update the own estimate");
+    expect(page).toContain("Update the risk estimate");
     expect(grid.given.at(-1)?.editable).toBe(true);
     expect(grid.given.at(-1)?.differential).toBe(true);
   });
@@ -782,7 +782,7 @@ describe("the own estimate of a risk on the grid of the planning [US-3140]", () 
   it("opens an own estimate up to date to entry without a word of delay [US-3140]", async () => {
     const page = await planning({ structure: UP_TO_DATE });
     expect(page).not.toContain("is out of date");
-    expect(page).not.toContain("Update the own estimate");
+    expect(page).not.toContain("Update the risk estimate");
     expect(grid.given.at(-1)?.editable).toBe(true);
   });
 
@@ -792,7 +792,7 @@ describe("the own estimate of a risk on the grid of the planning [US-3140]", () 
       "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures_amendments",
     };
     const page = await planning({ structure: "01926f3a-7c00-7000-8000-000000000214" });
-    expect(page).not.toContain("Update the own estimate");
+    expect(page).not.toContain("Update the risk estimate");
     expect(grid.given.at(-1)?.editable).toBe(false);
   });
 });

@@ -87,14 +87,14 @@ describe("the panel of what depends on the project", () => {
   it("lists a line per amendment not merged and per own estimate of a risk identified, with a link to its grid [US-4230]", () => {
     panel(STRUCTURES);
     expect(
-      screen.getByRole("table", { name: "Avenants et devis propres des risques" }),
+      screen.getByRole("table", { name: "Avenants et chiffrages des risques" }),
     ).toBeTruthy();
     const link = screen.getByRole("link", { name: AMENDMENT.label });
     expect(link.getAttribute("href")).toBe(
       `/projects/${PROJECT}/revisions/${REVISION}/planning?structure=${AMENDMENT.structure_id}`,
     );
     expect(within(row(AMENDMENT.label)).getByText("Avenant")).toBeTruthy();
-    expect(within(row(OWN_LATE.label)).getByText("Devis propre d’un risque")).toBeTruthy();
+    expect(within(row(OWN_LATE.label)).getByText("Chiffrage du risque")).toBeTruthy();
     // The main structure, and the own estimate a risk occurred consumed, are no line.
     expect(screen.queryByRole("link", { name: "Structure principale" })).toBeNull();
     expect(screen.queryByRole("link", { name: named("Retard de livraison").label })).toBeNull();
@@ -132,7 +132,7 @@ describe("the panel of what depends on the project", () => {
   it("offers « Mettre à jour » available on a line out of date, and nothing on one up to date [US-4230]", () => {
     panel(STRUCTURES);
     const late = within(row(OWN_LATE.label)).getByRole("button", {
-      name: /Mettre à jour le devis propre/,
+      name: /Mettre à jour le chiffrage du risque/,
     });
     expect(late.getAttribute("aria-disabled")).not.toBe("true");
     expect(within(row(OWN_UP_TO_DATE.label)).queryByRole("button")).toBeNull();
@@ -186,9 +186,9 @@ describe("the panel of what depends on the project", () => {
     server.client = client;
     panel([OWN_LATE], new Map([[OWN_LATE.structure_id, KEEPS]]));
     await userEvent.click(
-      within(row(OWN_LATE.label)).getByRole("button", { name: /Mettre à jour le devis propre/ }),
+      within(row(OWN_LATE.label)).getByRole("button", { name: /Mettre à jour le chiffrage du risque/ }),
     );
-    const form = await screen.findByRole("form", { name: "Mettre à jour le devis propre" });
+    const form = await screen.findByRole("form", { name: "Mettre à jour le chiffrage du risque" });
     expect(
       await within(form).findByRole("list", { name: "Gravité et provision recalculées" }),
     ).toBeTruthy();
@@ -231,11 +231,11 @@ describe("the panel of what depends on the project", () => {
     expect(screen.getByText("Ce qu’il empêche n’a pas pu être déterminé.")).toBeTruthy();
   });
 
-  it("says a pruned own estimate so, with its recomposition command, and no update [US-4230]", () => {
+  it("says a risk estimate to prepare so, with no command, neither to recompose nor to update [US-4970] [US-4230]", () => {
     panel([OWN_PRUNED]);
     const line = row(OWN_PRUNED.label);
-    expect(within(line).getByText("Réduit à ce qu’il désigne")).toBeTruthy();
-    expect(within(line).getByRole("button", { name: /Recomposer le devis propre/ })).toBeTruthy();
+    expect(within(line).getByText("À préparer")).toBeTruthy();
+    expect(within(line).queryByRole("button")).toBeNull();
     expect(within(line).queryByRole("button", { name: /Mettre à jour/ })).toBeNull();
   });
 

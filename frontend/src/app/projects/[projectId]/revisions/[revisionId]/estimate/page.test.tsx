@@ -159,7 +159,7 @@ describe("the grid of the estimate, entered as the structure lists it", () => {
   const STRUCTURES = "GET /projects/{project_id}/revisions/{revision_id}/structures";
 
   it("hands the grid read only on the main structure of a project in progress, and entered on a project in pricing [WF-DEV-0050-A]", async () => {
-    // Sur un projet En cours, la grille de devis de la structure principale ne propose aucune
+    // Sur un projet En cours, la grille de devis du projet ne propose aucune
     // saisie ni aucune commande d'écriture : the structure lists `edit_estimate` unavailable
     // (`project_before_in_progress`), and the planning available besides, which opens nothing of
     // the estimate. The front reads the structure, it deduces no phase from the project.

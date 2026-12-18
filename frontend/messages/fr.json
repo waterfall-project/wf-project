@@ -2706,7 +2706,7 @@
   },
   "riskOccurrence": {
     "label": "Déclarer survenu",
-    "statement": "Le chiffrage du risque du risque est fusionné dans le projet de la révision en cours, avec un montant budgété nul, et sa ligne de provision est retirée du reste à engager. La déclaration est définitive : un risque survenu ne se modifie plus.",
+    "statement": "Le chiffrage du risque est fusionné dans le projet de la révision en cours, avec un montant budgété nul, et sa ligne de provision est retirée du reste à engager. La déclaration est définitive : un risque survenu ne se modifie plus.",
     "submit": "Déclarer le risque survenu",
     "queued": "La survenance de « {name} » est confiée au traitement de fond ; elle est suivie dans « Tâches de fond ».",
     "succeeded": "La survenance de « {name} » est terminée : son chiffrage est fusionné dans le projet."
@@ -2714,7 +2714,7 @@
   "riskOccurrenceReport": {
     "title": "Compte rendu de la survenance",
     "reading": "Lecture du compte rendu…",
-    "createsRevision": "Le projet n’a pas de révision en cours : la survenance la crée d’abord par copie de la dernière révision marquée, y fusionne le chiffrage du risque du risque, dans la même tâche de fond. Si elle échoue, aucune révision n’est créée.",
+    "createsRevision": "Le projet n’a pas de révision en cours : la survenance la crée d’abord par copie de la dernière révision marquée, y fusionne le chiffrage du risque, dans la même tâche de fond. Si elle échoue, aucune révision n’est créée.",
     "completedTitle": "Tâches terminées par la survenance",
     "completed": "{count, plural, =0 {Aucune tâche terminée par la survenance} one {# tâche terminée par la survenance} other {# tâches terminées par la survenance}}",
     "completedTask": "« {label} » : le chiffrage du risque l’abandonne ; elle est conservée et terminée le jour de la survenance, son reste à engager porté à zéro.",

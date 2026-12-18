@@ -690,7 +690,7 @@ describe("the screen of the risks", () => {
       "Mitigation actions Contrôle du câblage en atelier avant expédition ; essais de continuité systématiques.",
     );
     expect(said).toContain(
-      "Provision line In the main structure: the provision weighs on the estimate.",
+      "Provision line In the project: the provision weighs on the estimate.",
     );
     // The history, from the latest, shows the probability and the severity move.
     expect(said).toContain(
@@ -719,7 +719,7 @@ describe("the screen of the risks", () => {
   it("names the category and the sub-project the risk designates for its provision, by the labels the server resolves (EP-14/L42p)", async () => {
     const page = await risksAt({ risk: CABLING });
     expect(text(page)).toContain(
-      "Provision line In the main structure: the provision weighs on the estimate. " +
+      "Provision line In the project: the provision weighs on the estimate. " +
         "Category Provisions pour risques Subproject Out of any subproject",
     );
   });
@@ -746,7 +746,7 @@ describe("the screen of the risks", () => {
     };
     const page = await risksAt({ risk: DELIVERY });
     expect(text(page)).toContain(
-      "Provision line Withdrawn from the main structure at the occurrence: the lines merged from its own estimate bear its cost.",
+      "Provision line Withdrawn from the project at the occurrence: the lines merged from its risk estimate bear its cost.",
     );
   });
 
