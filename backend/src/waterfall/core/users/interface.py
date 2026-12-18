@@ -22,7 +22,8 @@ are active (US-4420); the moment it first signed in, and the active accounts tha
 the administrators are counted (WF-ADM-0120, US-3550); the active accounts found by their
 displayed name (US-3590); what its holder sets alone, its preferences and its avatar
 (``personal``, WF-ADM-0040, WF-ADM-0080); the schedule of the readings of the accounts, read and
-written whole, and when a reading is due (``sync_schedule``, WF-ADM-0070, US-3040); and the
+written whole, when a reading is due, and kept through a restoration (``sync_schedule``,
+WF-ADM-0070, US-3040, WF-ADM-0160); and the
 administrator the bootstrap created (WF-EXP-0020). An anonymised account has no name nor address:
 what names it is ``None``, which the front shows as the neutral label of its catalogue.
 """
@@ -137,8 +138,10 @@ from waterfall.core.users.sync_schedule import (
     SyncScheduleView,
     SyncScheduleWriting,
     judged_sync_schedule,
+    keep_sync_schedule,
     read_sync_schedule,
     sync_is_due,
+    write_back_sync_schedule,
     write_sync_schedule,
 )
 from waterfall.core.users.tables import UserAccount
@@ -224,6 +227,7 @@ __all__ = [
     "inscribed_names",
     "is_address",
     "judged_sync_schedule",
+    "keep_sync_schedule",
     "kept_avatar",
     "known_subjects",
     "latest_report",
@@ -257,6 +261,7 @@ __all__ = [
     "sync_is_due",
     "unheld_accounts",
     "withdraw_avatar",
+    "write_back_sync_schedule",
     "write_sync_schedule",
 ]
 

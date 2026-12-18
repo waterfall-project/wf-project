@@ -13,7 +13,8 @@ restored by an account (WF-ADM-0160 is not asked of it).
 
 Unlike the ephemeral platform, this one lives on: what a restoration writes back is written back
 (``keep_for_restoration``, ``write_back_after_restoration``). Its database, freshly migrated, gives
-the rights of its role of the service, its schedule of the backups as shipped, and no backup, no
+the rights of its role of the service, its schedules of the backups and of the readings of the
+accounts as shipped, and no backup, no
 deposit, no inscription; the backups and deposits of the source, whose objects are not in this
 platform's bucket, are not listed. The tasks of a backup the archive caught queued or running — the
 backup that took it among them — are forgotten, as those that ended: the platform has scheduled no

@@ -10,7 +10,9 @@ contract says (#4470), each before anything changes (``waterfall.worker.restore`
 order (#981):
 
 1. the platform is held in maintenance, and every session closed, of the identity provider and of
-   the front; the runs of the tasks the worker started before are waited for;
+   the front; the runs of the tasks the worker started before are waited for. While nothing is
+   kept nor replaced, an identity provider that fails to close its sessions lifts the maintenance
+   and fails the task by ``COMPONENT_UNAVAILABLE``, the databases as they were (#4475);
 2. the writes admitted before the maintenance are drained (``drained``, #2229), then what the
    restoration keeps — the journal of audit, the backups, a few tasks, the rights of the role of
    the service — is copied aside, once, read at one instant (``keep_for_restoration``);
@@ -60,7 +62,9 @@ from waterfall.platform.errors import (
     STATE_FORBIDS_OPERATION,
     ConflictError,
     NotFoundError,
+    UnavailableError,
 )
+from waterfall.platform.keycloak import IdentityProviderError, unavailable
 from waterfall.platform.logs import get_logger
 from waterfall.platform.maintenance import Maintenance, Restoring, bound_waits, drained
 from waterfall.platform.restoration import kept_for
@@ -132,7 +136,7 @@ class RestoreTask:
                 held = self.hold(task, actor, taken_up)
                 if taken_up is not None and taken_up.caches_cleared:
                     self.give_the_realm_back(task)
-                self.close_sessions()
+                self.close_sessions_first(owner, held)
                 await_runs(owner, task.task_id, held.left(utc_now()))
                 held = self.keep(owner, held)
                 # Marked before anything is replaced: Keycloak may serve the realm of the backup as
@@ -222,11 +226,41 @@ class RestoreTask:
         else:
             logger.info("restore.realm_given_back")
 
+    def close_sessions_first(self, owner: Engine, held: Restoring) -> None:
+        """Close every session before anything is kept; give up at once if the provider fails.
+
+        While nothing is kept nor replaced — no keeping in the database, the caches not marked
+        cleared —, a failure of the identity provider lifts the maintenance and fails the task by
+        ``COMPONENT_UNAVAILABLE``, the databases as they were (#4475): taken up three times, it
+        would leave the platform in maintenance for an operator. Once something is kept or may
+        have been replaced, the failure interrupts the attempt, which is taken up.
+        """
+        try:
+            self.provider.close_sessions()
+        except (UnavailableError, IdentityProviderError) as error:
+            if held.caches_cleared or kept_any(owner):
+                raise
+            logger.warning("restore.identity_provider_failed", fault=type(error).__name__)
+            self.maintenance.lift()
+            logger.info("restore.maintenance_lifted")
+            raise unavailable() from error
+        self.close_front_sessions()
+
     def close_sessions(self) -> None:
         """Close every session: the identity provider's, then the front's, which Redis keeps."""
         self.provider.close_sessions()
+        self.close_front_sessions()
+
+    def close_front_sessions(self) -> None:
+        """Close every session of the front, which Redis keeps."""
         closed = self.maintenance.close_front_sessions()
         logger.info("restore.sessions_closed", front_keys=closed)
+
+
+def kept_any(owner: Engine) -> bool:
+    """Tell whether the database holds a keeping, of this restoration or of another (#985)."""
+    with owner.connect() as connection:
+        return kept_for(connection) is not None
 
 
 def await_runs(owner: Engine, restoration: UUID, patience: timedelta) -> None:

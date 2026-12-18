@@ -201,6 +201,10 @@ def test_the_entries_of_the_schemas_never_replaced_are_told_from_the_others(
 
 
 def test_the_schemas_left_out_of_the_list_are_those_never_replaced() -> None:
-    # The arguments of ``pg_restore --list`` are literals, which ``UNTOUCHED`` must equal.
+    # The arguments of ``pg_restore --list`` are literals, which ``UNTOUCHED`` must equal, in any
+    # order, none given twice (#6736).
     source = source_tools.getsource(table_of_contents)
-    assert re.findall(r'"--exclude-schema=(\w+)"', source) == list(UNTOUCHED)
+    excluded = re.findall(r'"--exclude-schema=(\w+)"', source)
+    assert len(excluded) == len(set(excluded))
+    assert len(UNTOUCHED) == len(set(UNTOUCHED))
+    assert set(excluded) == set(UNTOUCHED)

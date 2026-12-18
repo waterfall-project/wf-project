@@ -634,18 +634,24 @@ def test_the_restoration_of_a_deposit_waits_for_the_purge_that_reads_the_restora
     }
     headers = restorer_headers(installation, realm)
     answers: list[int] = []
+    # A daemon, joined within a delay whatever happens: a request that hangs does not hold up the
+    # end of the tests (#6752).
     asking = Thread(
         target=lambda: answers.append(
             installation_api.post(RESTORES, json=asked, headers=headers).status_code
-        )
+        ),
+        daemon=True,
     )
-    with installation.database.transaction() as purging:
-        purging.execute(select(func.pg_advisory_xact_lock_shared(RESTORE_LOCK)))
-        asking.start()
-        asking.join(timeout=1.5)
-        assert asking.is_alive(), "the request goes on while the purge holds the lock shared"
-        assert not answers
-    asking.join(timeout=30)
+    try:
+        with installation.database.transaction() as purging:
+            purging.execute(select(func.pg_advisory_xact_lock_shared(RESTORE_LOCK)))
+            asking.start()
+            asking.join(timeout=1.5)
+            assert asking.is_alive(), "the request goes on while the purge holds the lock shared"
+            assert not answers
+    finally:
+        asking.join(timeout=30)
+    assert not asking.is_alive()
     assert answers == [409]
 
 

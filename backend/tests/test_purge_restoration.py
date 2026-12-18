@@ -192,10 +192,13 @@ def test_the_listing_of_the_storage_reads_the_restorations_without_holding_the_l
     # Proper to US-5020 (#4471): the listing the worker makes before the purge, long and paginated,
     # reads the restorations to filter its candidates and holds nothing: a ``startRestore`` takes
     # ``RESTORE_LOCK`` exclusive at once, and so does the one that waits behind it.
-    upload_id, _ = deposited(database, backups_bucket)
+    upload_id, key = deposited(database, backups_bucket)
     restoration(database, upload_id, "queued")
+    # Old enough to be listed, the deposit is among the keys the listing filters (#6752): left out
+    # because a restoration names it, not because it is too young.
+    assert key in stored_before(backups_bucket, utc_now() + LATER).uploads
     with database.transaction() as listing:
-        stored_before(backups_bucket, utc_now() + LATER, listing)
+        assert key not in stored_before(backups_bucket, utc_now() + LATER, listing).uploads
         assert uploads_restoring(listing) == frozenset({upload_id})
         with database.transaction() as requesting:
             requesting.execute(text("SET LOCAL lock_timeout = '300ms'"))

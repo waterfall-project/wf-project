@@ -6,9 +6,10 @@ The rows kept — the journal of audit (#894), the backups (#893), a few tasks �
 into a schema of their own in the same database, which the replacement of the schema ``public``
 does not touch: a restoration taken up after an interruption finds them there, and does not read
 again a database already half replaced. So are the rights of the role of the service, which the
-dump of another installation names otherwise, and, last, the task of the restoration that kept them:
-a restoration that finds what another kept and never wrote back takes it over (#985). Each module
-keeps and writes back its own table through these functions, by its table: no text here names one.
+dump of another installation names otherwise, and those of the routines, which the dump is restored
+without (#4475), and, last, the task of the restoration that kept them: a restoration that finds
+what another kept and never wrote back takes it over (#985). Each module keeps and writes back its
+own table through these functions, by its table: no text here names one.
 """
 
 from typing import TYPE_CHECKING, Any
@@ -42,7 +43,9 @@ if TYPE_CHECKING:
 
 SCHEMA = "restoring"
 # The rights of the role of the service of the database on the tables of ``public``, as statements:
-# its own name, ``<database>_service``, is the one the installation gives it (migration 0002).
+# its own name, ``<database>_service``, is the one the installation gives it (migration 0002). And
+# the rights on the routines of ``public``, whoever holds them (#4475): the dump is restored without
+# its rights, and a routine then gives ``EXECUTE`` to ``PUBLIC``, as PostgreSQL does by default.
 GRANTS = Table("service_grant", MetaData(schema=SCHEMA), Column("statement", Text))
 # The task of the restoration whose keeping this is: the mark, written last, that all is kept.
 MARK = Table("restoration", MetaData(schema=SCHEMA), Column("task_id", Uuid(as_uuid=True)))
@@ -61,6 +64,23 @@ SELECT format(
 FROM pg_attribute AS attribute JOIN pg_class AS class ON class.oid = attribute.attrelid
 CROSS JOIN LATERAL aclexplode(attribute.attacl) AS granted, service
 WHERE class.relnamespace = 'public'::regnamespace AND granted.grantee = service.name::regrole
+UNION ALL
+SELECT format(
+    'REVOKE ALL ON ROUTINE public.%I(%s) FROM PUBLIC',
+    routine.proname, pg_get_function_identity_arguments(routine.oid)
+)
+FROM pg_proc AS routine
+WHERE routine.pronamespace = 'public'::regnamespace AND routine.proacl IS NOT NULL
+AND NOT EXISTS (SELECT FROM aclexplode(routine.proacl) AS granted WHERE granted.grantee = 0)
+UNION ALL
+SELECT format(
+    'GRANT %s ON ROUTINE public.%I(%s) TO %s',
+    granted.privilege_type, routine.proname, pg_get_function_identity_arguments(routine.oid),
+    granted.grantee::regrole
+)
+FROM pg_proc AS routine CROSS JOIN LATERAL aclexplode(routine.proacl) AS granted
+WHERE routine.pronamespace = 'public'::regnamespace
+AND granted.grantee NOT IN (0, routine.proowner)
 """
 
 
@@ -98,7 +118,7 @@ def begin_keeping(connection: Connection) -> None:
 
 
 def keep_grants(connection: Connection, restoration: UUID) -> None:
-    """Keep the rights of the role of the service, then mark all kept, by ``restoration``."""
+    """Keep the rights of the service and the routines', then mark all kept, by ``restoration``."""
     connection.execute(text(f"CREATE TABLE {SCHEMA}.{GRANTS.name} AS {SERVICE_GRANTS}"))
     MARK.create(connection)
     connection.execute(insert(MARK).values(task_id=restoration))
@@ -200,7 +220,12 @@ def referred(table: Table, name: str) -> Column[Any]:
 
 
 def end_keeping(connection: Connection) -> None:
-    """Give the role of the service its rights back, then drop what was kept."""
+    """Give the role of the service its rights back, and the routines theirs, then drop the kept.
+
+    A routine whose rights were set — ``EXECUTE`` taken from ``PUBLIC``, given to the role of the
+    service — has them again, which the migrations do not set again: those that made it ran before
+    the backup (#4475). One whose rights were never set keeps the default of PostgreSQL.
+    """
     for statement in connection.scalars(select(GRANTS.c.statement)).all():
         connection.execute(text(statement))
     connection.execute(DropSchema(SCHEMA, cascade=True))

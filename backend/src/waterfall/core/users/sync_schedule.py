@@ -6,8 +6,9 @@ One row, which the migrations write at its shipped values — every day at 01:30
 an hour after the shipped backup (WF-ADM-0070) — and an administrator then writes whole, as the
 schedule of the backups is written (``waterfall.core.backups.schedule``). A writing is judged all
 at once, each field in default named with its reason (422), before anything is read; then written
-under the counter of the row, read under its lock (412). A restoration does not keep it: the
-specification names it not among what a restoration keeps (WF-ADM-0160, #4126).
+under the counter of the row, read under its lock (412). A restoration keeps it, as it keeps the
+schedule of the backups: the periodicity read after it is the one set before it, not the backup's
+(WF-ADM-0160, specification 1.0.8, #4126, #6747).
 """
 
 from dataclasses import dataclass
@@ -24,12 +25,14 @@ from waterfall.platform.errors import (
     PreconditionFailedError,
     UnprocessableError,
 )
+from waterfall.platform.restoration import keep, replace_by_kept
 from waterfall.platform.tasks import last_submitted
 from waterfall.platform.timing import parsed_time, weekday_faults
 
 if TYPE_CHECKING:
     from datetime import datetime, time
 
+    from sqlalchemy import Connection
     from sqlalchemy.orm import Session
 
     from waterfall.platform.audit import Act
@@ -128,6 +131,24 @@ def write_sync_schedule(
         )
     )
     return SyncScheduleView(schedule, lock_version + 1)
+
+
+# The authors of the schedule, accounts the restored database may not hold.
+AUTHORS = frozenset({"created_by", "updated_by"})
+
+
+def keep_sync_schedule(connection: Connection) -> None:
+    """Keep the schedule for a restoration, which writes it back (``write_back_sync_schedule``)."""
+    keep(connection, IdentitySyncSchedule)
+
+
+def write_back_sync_schedule(connection: Connection) -> None:
+    """Make the restored database hold the schedule kept, in place of the backup's (WF-ADM-0160).
+
+    Without its authors where the restored database lacks their accounts. Its counter and the last
+    change of its timing are the kept ones: a reading owed before the restoration is owed after it.
+    """
+    replace_by_kept(connection, IdentitySyncSchedule, unsure=AUTHORS)
 
 
 def sync_is_due(session: Session, now: datetime) -> bool:
