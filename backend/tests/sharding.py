@@ -16,8 +16,10 @@ witness waits for the template before it loads its own platform, and its timeout
 (two to five minutes): it takes the middle of a slice of the second half of the part only, the
 last ceil(W/2) slices, the k-th the one of slice W - 1 - k modulo ceil(W/2) counted from the last;
 so it never starts before half a part in, whatever its rank (#5232), and, early enough in its slice,
-leaves the other processes the tail to steal. With no more heavy tests than processes, each process
-holds one at most, and none of them ends a part.
+leaves the other processes the tail to steal. The middle is never before the middle of the part
+(``len(items) // 2``), whatever W. Off the witness, with no more heavy tests than processes, each
+process holds one at most; on it, up to ceil(W/2) heavy tests, each in a slice of its own. None of
+them ends a part.
 
 Placed at the heads, the heavy tests on the witness waited there for the template, loading beside
 the others: four of them passed their eight minutes in a run of the chain (run 46180950686). Left
@@ -33,7 +35,7 @@ A test of more than a minute that is not marked ``heavy`` is told at the end of 
 from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Hashable, Sequence
+    from collections.abc import Callable, Hashable, Mapping, Sequence
 
     import pytest
 
@@ -113,10 +115,10 @@ def in_order[T](
     """Put the heavy tests in the slices of ``workers`` processes, the others around them.
 
     Off the witness, the k-th takes the head of the slice k modulo W; on it, the middle of the slice
-    W - 1 - k modulo ceil(W/2), among the last ceil(W/2) slices; the next ones in a slice the places
-    that follow (module docstring). The others keep the order
-    of the collection, those off the witness before those on it. The result depends on the items
-    and ``workers`` alone: every process of pytest-xdist computes the same one.
+    W - 1 - k modulo ceil(W/2), among the last ceil(W/2) slices, but never before the middle of the
+    part; the next ones in a slice the places that follow (module docstring). The others keep the
+    order of the collection, those off the witness before those on it. The result depends on the
+    items and ``workers`` alone: every process of pytest-xdist computes the same one.
     """
     workers = max(1, workers)
     cut = slices(len(items), workers)
@@ -125,8 +127,10 @@ def in_order[T](
     late = (workers + 1) // 2
     heads = [cut[rank % workers].start + rank // workers for rank in range(len(off))]
     middles = [
-        cut[workers - 1 - rank % late].start
-        + len(cut[workers - 1 - rank % late]) // 2
+        max(
+            cut[workers - 1 - rank % late].start + len(cut[workers - 1 - rank % late]) // 2,
+            len(items) // 2,
+        )
         + rank // late
         for rank in range(len(on))
     ]
@@ -164,10 +168,25 @@ def slow_unmarked(
     return sorted(slow, key=lambda each: (-each[1], each[0]))
 
 
+def reports_of(stats: Mapping[str, Sequence[object]]) -> list[pytest.TestReport]:
+    """Pick the reports of tests, with a duration, out of the ``stats`` of the terminal reporter."""
+    return [
+        cast("pytest.TestReport", report)
+        for each in stats.values()
+        for report in each
+        if hasattr(report, "when") and hasattr(report, "duration")
+    ]
+
+
+def escaped(name: str) -> str:
+    """Escape a text for the message of a workflow command of GitHub (``%``, CR, LF)."""
+    return name.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
 def slow_warnings(reports: Sequence[pytest.TestReport], limit: float = SLOW_SECONDS) -> list[str]:
     """Write a ``::warning`` annotation of GitHub for each slow test not marked ``heavy``."""
     return [
-        f"::warning title=Slow test not marked heavy::{name} took {seconds:.0f} s "
+        f"::warning title=Slow test not marked heavy::{escaped(name)} took {seconds:.0f} s "
         f"(over {limit:g} s): mark it @pytest.mark.heavy"
         for name, seconds in slow_unmarked(reports, limit)
     ]

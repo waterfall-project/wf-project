@@ -14,7 +14,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, NamedTuple, cast
 
 import pytest
-from sharding import in_order, part_of, processes, slices
+from sharding import in_order, part_of, processes, reports_of, slices, slow_warnings
 from witness_template import TEST_DATABASE_VARIABLE
 from xdist.scheduler.worksteal import WorkStealingScheduling
 
@@ -264,7 +264,19 @@ def test_the_heavy_tests_off_the_witness_start_the_slices_cut_as_pytest_xdist_cu
 
 def test_the_heavy_tests_on_the_witness_start_after_half_a_part_whatever_their_rank() -> None:
     """Bound the place of each, for the first as for the fourth, over parts of every length."""
-    for count, workers in ((18, 4), (23, 4), (100, 4), (40, 2), (17, 1), (30, 8)):
+    for count, workers in (
+        (18, 4),
+        (23, 4),
+        (100, 4),
+        (40, 2),
+        (17, 1),
+        (30, 8),
+        (10, 3),
+        (200, 3),
+        (23, 5),
+        (18, 5),
+        (30, 6),
+    ):
         for heavies in range(1, min(workers, 4) + 1):
             items = [
                 Item(f"t{number}", heavy=number < heavies, witnessed=True)
@@ -282,6 +294,11 @@ def test_the_heavy_tests_on_the_witness_start_after_half_a_part_whatever_their_r
                     next(rank for rank, each in enumerate(cut) if place in each) for place in places
                 ]
                 assert len(set(held)) == heavies
+            else:
+                # More than the last half has slices: it holds them all, one at least each.
+                cut = slices(count, workers)[workers - late :]
+                held = {rank for place in places for rank, each in enumerate(cut) if place in each}
+                assert len(held) == late
 
 
 def test_the_heavy_tests_of_the_real_list_start_after_the_template_whatever_the_part() -> None:
@@ -290,12 +307,13 @@ def test_the_heavy_tests_of_the_real_list_start_after_the_template_whatever_the_
     for part in range(1, PARTS + 1):
         kept = part_of(heavies, part, PARTS, kind)[0]
         items = [*kept, *(Item(f"t{number}") for number in range(200))]
-        ordered = in_order(items, on_the_witness, heavy, WORKERS)
-        assert all(
-            place >= len(ordered) // 2
-            for place, item in enumerate(ordered)
-            if item.heavy and item.witnessed
-        )
+        for workers in (WORKERS, 3, 5, 6):
+            ordered = in_order(items, on_the_witness, heavy, workers)
+            assert all(
+                place >= len(ordered) // 2
+                for place, item in enumerate(ordered)
+                if item.heavy and item.witnessed
+            )
 
 
 FAKE_TESTS = """\
@@ -305,20 +323,29 @@ import pytest
 
 
 def test_slow_unmarked():
-    time.sleep(0.2)
+    time.sleep(0.3)
 
 
 @pytest.mark.heavy
 def test_slow_marked():
-    time.sleep(0.2)
+    time.sleep(0.3)
 
 
 def test_quick():
     pass
+
+
+@pytest.fixture
+def loaded():
+    time.sleep(0.12)
+
+
+def test_slow_between_setup_and_call(loaded):
+    time.sleep(0.12)
 """
 
 FAKE_CONFTEST = """\
-from sharding import slow_warnings
+from sharding import reports_of, slow_warnings
 
 
 def pytest_configure(config):
@@ -326,10 +353,25 @@ def pytest_configure(config):
 
 
 def pytest_terminal_summary(terminalreporter):
-    reports = [r for each in terminalreporter.stats.values() for r in each if hasattr(r, "when")]
-    for line in slow_warnings(reports, 0.1):
+    for line in slow_warnings(reports_of(terminalreporter.stats), 0.2):
         terminalreporter.write_line(line)
 """
+
+
+def test_the_name_of_a_slow_test_is_escaped_for_a_workflow_command() -> None:
+    """``%``, CR and LF would end or cut the annotation of GitHub: they are escaped."""
+    report = SimpleNamespace(nodeid="t.py::t[a%b\r\nc]", duration=5.0, keywords={})
+    (line,) = slow_warnings(cast("list[pytest.TestReport]", [report]), 1)
+    assert "t.py::t[a%25b%0D%0Ac]" in line
+    assert "\n" not in line
+    assert "\r" not in line
+
+
+def test_the_reports_are_those_of_tests_with_a_duration() -> None:
+    """The real hook picks them with ``reports_of``: a report without ``when`` is left out."""
+    test = SimpleNamespace(when="call", duration=1.0)
+    stats = {"passed": [test, SimpleNamespace(duration=1.0)], "": [SimpleNamespace(when="x")]}
+    assert reports_of(stats) == [test]
 
 
 def test_a_slow_test_not_marked_heavy_is_annotated_and_the_run_still_passes(tmp_path: Path) -> None:
@@ -355,8 +397,9 @@ def test_a_slow_test_not_marked_heavy_is_annotated_and_the_run_still_passes(tmp_
     )
     assert run.returncode == 0, run.stdout[-2000:]
     warnings = [line for line in run.stdout.splitlines() if line.startswith("::warning")]
-    assert len(warnings) == 1
+    assert len(warnings) == 2
     assert "test_fake.py::test_slow_unmarked" in warnings[0]
+    assert "test_fake.py::test_slow_between_setup_and_call" in warnings[1]
     assert "test_slow_marked" not in run.stdout.replace("test_fake.py::test_slow_marked", "")
 
 

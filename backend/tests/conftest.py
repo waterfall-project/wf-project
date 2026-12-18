@@ -31,6 +31,7 @@ from sharding import (
     on_the_witness,
     part_of,
     processes,
+    reports_of,
     slow_warnings,
 )
 from sqlalchemy import Engine, insert, text
@@ -140,14 +141,9 @@ def pytest_terminal_summary(
         said = took(config.stash[TEMPLATE])
         if said is not None:
             terminalreporter.write_line(f"the template of the witness: {said}")
-        reports = [
-            report
-            for each in terminalreporter.stats.values()
-            for report in each
-            if hasattr(report, "when") and hasattr(report, "duration")
-        ]
+        reports = reports_of(terminalreporter.stats)
         # A GitHub annotation, never a failure: a part takes 7 to 20 minutes, by the runner (#5166).
-        for line in slow_warnings(cast("list[pytest.TestReport]", reports)):
+        for line in slow_warnings(reports):
             terminalreporter.write_line(line)
 
 
