@@ -34,6 +34,7 @@ import {
   type ChartPalette,
   type ChartProvenance,
   curve,
+  escapeHtml,
   END_LABEL_WIDTH,
   planningInstant,
   timeAxis,
@@ -69,6 +70,18 @@ function earliestMarking(tracking: MilestoneTracking): string | undefined {
 /** A cross, which the symbols of the series — dot, triangle, square, diamond — never are. */
 const OVERDUE_SYMBOL = "path://M-1,-3L1,-3L1,-1L3,-1L3,1L1,1L1,3L-1,3L-1,1L-3,1L-3,-1L-1,-1Z";
 
+/**
+ * The milestone whose point of overdue a tooltip is on, from the parameters ECharts hands it: the
+ * series and the data it names.
+ */
+function overdueAt(params: unknown, milestones: MilestoneTracking["milestones"]) {
+  if (typeof params !== "object" || params === null) return undefined;
+  const { seriesIndex, dataIndex } = params as { seriesIndex?: unknown; dataIndex?: unknown };
+  if (typeof seriesIndex !== "number" || typeof dataIndex !== "number") return undefined;
+  const milestone = milestones[seriesIndex];
+  return milestone?.points[dataIndex]?.kind === "overdue" ? milestone : undefined;
+}
+
 /** Render the time/time diagram of the milestones, and the table of its values. */
 export function MilestoneChart({ tracking, provenance }: MilestoneChartProps) {
   const t = useTranslations("projectIndicators.milestones");
@@ -81,6 +94,7 @@ export function MilestoneChart({ tracking, provenance }: MilestoneChartProps) {
 
   const option = useCallback(
     (palette: ChartPalette): ChartOption => {
+      const short = t("overdueShort");
       const points = milestones.flatMap((milestone) => milestone.points);
       const markings = points.map((point) => point.marked_at);
       const forecasts = points.map((point) => planningInstant(point.forecast_date));
@@ -116,6 +130,18 @@ export function MilestoneChart({ tracking, provenance }: MilestoneChartProps) {
           [...forecasts, ...markings, context.computed_at],
           true,
         ),
+        // The mention entire of a cross, which its label gives short: one tooltip on the cross,
+        // none on the other points.
+        tooltip: {
+          trigger: "item" as const,
+          confine: true,
+          formatter: (params: unknown) => {
+            const at = overdueAt(params, milestones);
+            return at === undefined
+              ? ""
+              : `${escapeHtml(at.label)}<br/>${escapeHtml(t("overdueNote"))}`;
+          },
+        },
         series: [
           ...milestones.map((milestone, index) => {
             const drawn = curve(
@@ -139,7 +165,10 @@ export function MilestoneChart({ tracking, provenance }: MilestoneChartProps) {
                       label: {
                         show: true,
                         position: "top" as const,
-                        formatter: t("overdueNote"),
+                        // Short on the chart, which has no room for the whole mention near its
+                        // right edge or beside a neighbouring cross: the tooltip and the table
+                        // carry the mention entire. A function, never a template of ECharts.
+                        formatter: () => short,
                         color: palette.text,
                       },
                     }

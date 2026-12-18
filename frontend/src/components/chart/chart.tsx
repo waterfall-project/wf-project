@@ -77,7 +77,7 @@ import { formatTimestamp } from "@/i18n/format";
 import { useChartPatterns } from "./patterns";
 import { monthTicks } from "./ticks";
 
-export { monthTicks } from "./ticks";
+export { monthTicks, planningInstant } from "./ticks";
 
 register([
   LabelLayout,
@@ -267,14 +267,6 @@ export function valueAxis(palette: ChartPalette, format: (value: number) => stri
     axisLabel: { color: palette.text, formatter: format },
     splitLine: { lineStyle: { color: palette.grid, type: "dashed" as const } },
   };
-}
-
-/**
- * A date of planning (`2026-04-24`) or a month (`2026-04`) as an instant of an axis of time: its
- * midnight in UTC, so that no time zone moves it a day — its axis is written in UTC (`timeAxis`).
- */
-export function planningInstant(date: string): string {
-  return date.length === 7 ? `${date}-01T00:00:00Z` : `${date}T00:00:00Z`;
 }
 
 /**

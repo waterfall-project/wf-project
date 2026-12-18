@@ -66,6 +66,7 @@ import {
   PAYMENT_DELAYS,
   type ScreenAddress,
 } from "@/components/indicators/indicator-sections";
+import { drawnMarks } from "@/components/indicators/index-marks";
 import type { MilestoneTracking } from "@/components/indicators/milestone-chart";
 import { ProjectIndicatorCards } from "@/components/indicators/project-indicators";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
@@ -428,7 +429,10 @@ export default async function IndicatorsPage({
       <ContextBanner reading={reading} computedOn={indicatorsOn} restricts={RESTRICTS} />
       <Screen density={FUNCTION_DENSITY.project_indicators}>
         <IndicatorsHeader />
-        {history === undefined || history === (computedOn ?? shown?.revision_id) ? null : (
+        {history === undefined ||
+        history === (computedOn ?? shown?.revision_id) ||
+        figures === undefined ||
+        drawnMarks(figures.earnedValue, figures.history).length === 0 ? null : (
           <ComputedElsewhere history={revisionOf(history)} />
         )}
         <IndicatorsOrWhy read={read} currency={currency} />

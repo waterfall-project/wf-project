@@ -307,10 +307,11 @@ export function CurveSeriesChart({
                       show: true,
                       position: "top" as const,
                       color: palette.mark,
-                      formatter: `${stepCause(step)} ${signed(
-                        step.amount,
-                        formatMoney(step.amount, locale, currency),
-                      )}`,
+                      formatter: () =>
+                        `${stepCause(step)} ${signed(
+                          step.amount,
+                          formatMoney(step.amount, locale, currency),
+                        )}`,
                     },
                   },
                 ];
@@ -427,7 +428,7 @@ export function CurveSeriesChart({
                       return {
                         xAxis: planningInstant(step.date),
                         name: cause,
-                        label: { formatter: cause },
+                        label: { formatter: () => cause },
                         lineStyle: { color: palette.mark, type: "dashed" as const },
                       };
                     }),

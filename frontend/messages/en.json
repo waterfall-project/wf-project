@@ -1234,6 +1234,7 @@
       "notCompleted": "Not completed",
       "note": "Note",
       "overdueNote": "Planned date overdue, milestone not crossed",
+      "overdueShort": "Overdue",
       "noReview": "No review forecasts it yet",
       "diagonal": "Equal dates",
       "none": "No milestone is tracked.",
