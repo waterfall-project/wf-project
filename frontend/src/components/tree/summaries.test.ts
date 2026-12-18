@@ -35,6 +35,16 @@ describe("the task tree", () => {
     expect(hangTree(summaries).map((node) => node.row)).toEqual([1, 8]);
   });
 
+  it("carries the lineage of each summary, the key its colour is kept by in the next revision [US-4630]", () => {
+    const tree = hangTree(summaries);
+    const [studies, installation] = tree;
+    expect(studies?.lineage).toBe(summaries[0]?.lineage_id);
+    expect(installation?.children[0]?.lineage).toBe(
+      summaries.find((node) => node.row_number === installation?.children[0]?.row)?.lineage_id,
+    );
+    expect(tree.every((node) => node.lineage !== "")).toBe(true);
+  });
+
   it("hangs under the root a summary whose parent the answer does not hold", () => {
     const [, , lot] = summaries;
     expect(lot === undefined ? [] : labels(hangTree([lot]))).toEqual(["Poste de commande"]);

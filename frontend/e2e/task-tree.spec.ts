@@ -159,7 +159,7 @@ for (const mode of ["light", "dark"] as const) {
       expect(frame.scroll).toBeGreaterThan(frame.client);
       // The root is centred over the row (within a pixel).
       const root = tree.getByRole("treeitem", { level: 1 });
-      const rootLabel = root.locator("> span").first();
+      const rootLabel = root.locator("> div").first();
       const row = root.getByRole("group").first();
       const [box, rowBox] = [await rootLabel.boundingBox(), await row.boundingBox()];
       if (box === null || rowBox === null) {
@@ -199,7 +199,7 @@ for (const mode of ["light", "dark"] as const) {
       expect(trunk.color).not.toBe("rgba(0, 0, 0, 0)");
       // The children go straight under their parent: the group begins at the foot of its box, and
       // its trunk lies within the width of that box.
-      const parent = await lot.locator("> span").first().boundingBox();
+      const parent = await lot.locator("> div").first().boundingBox();
       const group = await lot.getByRole("group").first().boundingBox();
       if (parent === null || group === null) {
         throw new Error("the parent and its group are laid out");
@@ -227,10 +227,7 @@ for (const mode of ["light", "dark"] as const) {
       const last = tree.getByRole("treeitem").last();
       await expect(last).toBeFocused();
       await expect.poll(() => tree.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
-      const [boxed, framed] = [
-        await last.locator("> span").boundingBox(),
-        await tree.boundingBox(),
-      ];
+      const [boxed, framed] = [await last.locator("> div").boundingBox(), await tree.boundingBox()];
       if (boxed === null || framed === null) {
         throw new Error("the box of the task and the frame are laid out");
       }

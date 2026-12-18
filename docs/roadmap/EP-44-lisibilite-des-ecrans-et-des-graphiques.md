@@ -510,7 +510,7 @@ ni qu'US-4700/L2 (décision de l'auteur du 2026-12-17).
 
 ## US-4630 — L'arborescence de tâches se lit comme un arbre, ses tâches se sélectionnent et se colorent, et son image les suit
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-PLA-0110-A`, `WF-PLA-0120-A`
 - **opérations** : `listNodes`, `getMe`, `updateMyPreferences`, `requestExport`, `getBackgroundTask`, `getBackgroundTaskResult`
 - **issue** : #6319
