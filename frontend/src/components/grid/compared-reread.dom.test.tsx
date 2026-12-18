@@ -404,6 +404,8 @@ describe("the answers laid over the comparison read anew", () => {
       });
       // The write answered, no demand of its own: only the first was made — unless the write queued
       // behind it changes nothing and so ends as that one is answered, which asks the reading.
+      // For that case `waiting` is not used: the write under way ended at once, so the second
+      // reading is asked here, before the `rerender`, and the final assertion only confirms it.
       expect(reread).toHaveBeenCalledTimes(ending.kind === "unchanged" ? 2 : 1);
       expect(result.current.totals).toEqual(written);
       // The reading anew holds the line at the version the first write gave it, as the second

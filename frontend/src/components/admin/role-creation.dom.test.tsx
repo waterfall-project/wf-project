@@ -71,7 +71,7 @@ afterEach(() => {
 });
 
 describe("the creation of a role, the list read anew", () => {
-  it("waits, pressed again, until the list has been read anew after a creation whose connection was lost once sent [US-3420] (US-2240, WF-IHM-0080-A)", async () => {
+  it("waits, pressed again, until the list has been read anew after a creation whose connection was lost once sent [US-3420]", async () => {
     const lost = new TypeError("fetch failed", {
       cause: Object.assign(new Error("other side closed"), { code: "UND_ERR_SOCKET" }),
     });
@@ -104,5 +104,23 @@ describe("the creation of a role, the list read anew", () => {
     expect(dialog).toHaveAttribute("aria-busy", "false");
     expect(create.querySelector("[data-waiting]")).toBeNull();
     expect(send).toHaveBeenCalledOnce();
+  });
+
+  it("shows the form busy while the creation is sent, before any reading [US-3420]", async () => {
+    // A request that never answers: the creation stays sent, and nothing is read anew.
+    const send = vi.fn(() => new Promise<Response>(() => undefined));
+    server.client = createApiClient({ address: "http://localhost:4010", fetch: send });
+    render(table());
+    await userEvent.click(screen.getByRole("button", { name: "Nouveau rôle" }));
+    const dialog = await screen.findByRole("dialog", { name: "Création d’un rôle" });
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Libellé" }), "CG");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Créer" }));
+
+    expect(send).toHaveBeenCalledOnce();
+    expect(router.refresh).not.toHaveBeenCalled();
+    expect(dialog).toHaveAttribute("aria-busy", "true");
+    const sending = within(dialog).getByRole("button", { name: /Envoi/ });
+    expect(sending).toHaveAttribute("aria-busy", "true");
+    expect(sending.querySelector("[data-waiting]")).not.toBeNull();
   });
 });
