@@ -14,7 +14,8 @@ import { edgesBetween, rowAt, scroller, withinBox } from "./scroll";
 // (EP-02/L2), which the journeys read by marks the generator writes
 // (`test_the_marks_the_journeys_read`, tools/tests/test_mockstructure.py): row 1, the studies of
 // the core, « Études »; row 12, the provision of its risk 751, whose quantity and unit disbursement
-// the server computes; six thousand rows in all.
+// the server computes; six thousand rows in all. The witness the service holds (US-1570) carries
+// the same marks, so the journeys read them there as well as at the fake back.
 //
 // Every gesture is a key: the grid is reached by Tab, as a user who never takes the mouse.
 //
