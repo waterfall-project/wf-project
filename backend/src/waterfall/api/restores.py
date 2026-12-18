@@ -42,7 +42,7 @@ from waterfall.platform.errors import (
     UnprocessableError,
 )
 from waterfall.platform.locks import RESTORE_LOCK
-from waterfall.platform.tasks import BackgroundTask, submit
+from waterfall.platform.tasks import UPLOAD, BackgroundTask, submit
 from waterfall.platform.uploads import EXTERNAL_BACKUP, completed_upload
 
 router = APIRouter(tags=["platform"])
@@ -95,6 +95,9 @@ def post_restore(
     else:
         verification = None
         upload_id = asked.external_backup_upload_id.root
+        # Held before the deposit is read: the purge, which reads the restorations under this lock
+        # shared, deletes an expired deposit before it, or sees the task after (#4471).
+        session.execute(select(func.pg_advisory_xact_lock(RESTORE_LOCK)))
         upload = completed_upload(session, upload_id, utc_now())
         if upload is None:
             raise NotFoundError(NOT_FOUND)
@@ -103,7 +106,7 @@ def post_restore(
             raise UnprocessableError(VALIDATION_FAILED, fields=(mismatch,))
         taken_at = upload.backup_taken_at
         payload = {
-            "upload_id": str(upload.id),
+            UPLOAD: str(upload.id),
             "filename": upload.filename,
             "object_key": upload.object_key,
             "backup_taken_at": asked.acknowledged_backup_taken_at.root.isoformat(),
