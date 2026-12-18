@@ -3,7 +3,7 @@
 """The parts of the tests of the back and the order each runs them in (#5155, back.yml).
 
 No requirement of the specification speaks of how the chain cuts its tests or how long they take:
-these tests cite none.
+these tests cite the story of the lot that tuned them, US-3460 (US-3460b).
 """
 
 import os
@@ -13,13 +13,15 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, NamedTuple, cast
 
-from sharding import in_order, part_of, processes, slices
+import pytest
+from sharding import in_order, part_of, processes, reports_of, slices, slow_warnings
 from witness_template import TEST_DATABASE_VARIABLE
 from xdist.scheduler.worksteal import WorkStealingScheduling
 
 if TYPE_CHECKING:
-    import pytest
     from xdist.workermanage import WorkerController
+
+pytestmark = pytest.mark.story("US-3460")
 
 BACK = Path(__file__).parent.parent
 PARTS = 6
@@ -149,13 +151,22 @@ def test_more_heavy_tests_than_places_still_lose_none() -> None:
     assert sorted(names(in_order(items, on_the_witness, heavy, 4))) == sorted(names(items))
 
 
+def run_environment(order: Path) -> dict[str, str]:
+    """Give the environment of a run of the real tests: ``PYTHONPATH`` extended, not replaced."""
+    environment = dict(os.environ)
+    environment.pop(TEST_DATABASE_VARIABLE, None)
+    given = environment.get("PYTHONPATH")
+    return environment | {
+        "PYTHONPATH": os.pathsep.join([str(BACK / "tests"), *([given] if given else [])]),
+        "WATERFALL_ORDER_FILE": str(order),
+    }
+
+
 def pytest_run(*arguments: str, order: Path) -> subprocess.CompletedProcess[str]:
     """Run pytest on the tests of the back with ``order_report``, which writes to ``order``.
 
     Without the database of the tests: the run loads no template of the witness, and runs nothing.
     """
-    environment = dict(os.environ)
-    environment.pop(TEST_DATABASE_VARIABLE, None)
     return subprocess.run(
         [
             sys.executable,
@@ -173,7 +184,7 @@ def pytest_run(*arguments: str, order: Path) -> subprocess.CompletedProcess[str]
         text=True,
         timeout=COLLECTION_TIMEOUT,
         check=False,
-        env=environment | {"PYTHONPATH": str(BACK / "tests"), "WATERFALL_ORDER_FILE": str(order)},
+        env=run_environment(order),
     )
 
 
@@ -213,9 +224,11 @@ def test_the_parts_of_the_real_list_hold_every_test_once_and_place_the_heavy_one
         on = [place for place, item in enumerate(order) if kind(item) == (True, True)]
         assert len(off) + len(on) <= WORKERS
         assert off == [cut[rank].start for rank in range(len(off))]
-        assert on == sorted(
-            cut[WORKERS - 1 - rank].start + len(cut[WORKERS - 1 - rank]) // 2
-            for rank in range(len(on))
+        # After half a part (template loaded): at the middle of a slice of the second half.
+        assert all(place >= len(order) // 2 for place in on)
+        assert all(
+            any(place == each.start + len(each) // 2 for each in cut[WORKERS // 2 :])
+            for place in on
         )
     run = pytest_run("-n", "2", "--shard", f"1/{PARTS}", order=ordered)
     # Exit code 5: no test was run, as ``order_report`` leaves none.
@@ -238,3 +251,164 @@ def test_the_processes_are_counted_as_the_controller_handed_them_to_the_one_that
     assert processes(cast("pytest.Config", Configured())) == 1
     assert processes(cast("pytest.Config", Configured(workerinput={}))) == 1
     assert processes(cast("pytest.Config", Configured(workerinput={"workercount": 0}))) == 1
+
+
+def test_the_heavy_tests_off_the_witness_start_the_slices_cut_as_pytest_xdist_cuts_them() -> None:
+    """With L not a multiple of W the slices differ in size: the k-th heavy test starts slice k."""
+    for count, workers in ((18, 4), (23, 4), (10, 3), (1239, 4), (30, 8)):
+        items = [Item(f"t{number}", heavy=number < workers) for number in range(count)]
+        ordered = in_order(items, on_the_witness, heavy, workers)
+        starts = [each.start for each in slices(count, workers)]
+        assert [place for place, item in enumerate(ordered) if item.heavy] == starts
+
+
+def test_the_heavy_tests_on_the_witness_start_after_half_a_part_whatever_their_rank() -> None:
+    """Bound the place of each, for the first as for the fourth, over parts of every length."""
+    for count, workers in (
+        (18, 4),
+        (23, 4),
+        (100, 4),
+        (40, 2),
+        (17, 1),
+        (30, 8),
+        (10, 3),
+        (200, 3),
+        (23, 5),
+        (18, 5),
+        (30, 6),
+    ):
+        for heavies in range(1, min(workers, 4) + 1):
+            items = [
+                Item(f"t{number}", heavy=number < heavies, witnessed=True)
+                for number in range(count)
+            ]
+            ordered = in_order(items, on_the_witness, heavy, workers)
+            places = [place for place, item in enumerate(ordered) if item.heavy]
+            assert len(places) == heavies
+            assert min(places) >= count // 2
+            # One per slice of the second half while it has the slices for them.
+            late = (workers + 1) // 2
+            if heavies <= late:
+                cut = slices(count, workers)[workers - late :]
+                held = [
+                    next(rank for rank, each in enumerate(cut) if place in each) for place in places
+                ]
+                assert len(set(held)) == heavies
+            else:
+                # More than the last half has slices: it holds them all, one at least each.
+                cut = slices(count, workers)[workers - late :]
+                held = {rank for place in places for rank, each in enumerate(cut) if place in each}
+                assert len(held) == late
+
+
+def test_the_heavy_tests_of_the_real_list_start_after_the_template_whatever_the_part() -> None:
+    """Over the real heavy tests, spread as the parts spread them: none starts in the first half."""
+    heavies = [Item(f"h{number}", heavy=True, witnessed=number % 2 == 0) for number in range(17)]
+    for part in range(1, PARTS + 1):
+        kept = part_of(heavies, part, PARTS, kind)[0]
+        items = [*kept, *(Item(f"t{number}") for number in range(200))]
+        for workers in (WORKERS, 3, 5, 6):
+            ordered = in_order(items, on_the_witness, heavy, workers)
+            assert all(
+                place >= len(ordered) // 2
+                for place, item in enumerate(ordered)
+                if item.heavy and item.witnessed
+            )
+
+
+FAKE_TESTS = """\
+import time
+
+import pytest
+
+
+def test_slow_unmarked():
+    time.sleep(0.3)
+
+
+@pytest.mark.heavy
+def test_slow_marked():
+    time.sleep(0.3)
+
+
+def test_quick():
+    pass
+
+
+@pytest.fixture
+def loaded():
+    time.sleep(0.12)
+
+
+def test_slow_between_setup_and_call(loaded):
+    time.sleep(0.12)
+"""
+
+FAKE_CONFTEST = """\
+from sharding import reports_of, slow_warnings
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "heavy: slow")
+
+
+def pytest_terminal_summary(terminalreporter):
+    for line in slow_warnings(reports_of(terminalreporter.stats), 0.2):
+        terminalreporter.write_line(line)
+"""
+
+
+def test_the_name_of_a_slow_test_is_escaped_for_a_workflow_command() -> None:
+    """``%``, CR and LF would end or cut the annotation of GitHub: they are escaped."""
+    report = SimpleNamespace(nodeid="t.py::t[a%b\r\nc]", duration=5.0, keywords={})
+    (line,) = slow_warnings(cast("list[pytest.TestReport]", [report]), 1)
+    assert "t.py::t[a%25b%0D%0Ac]" in line
+    assert "\n" not in line
+    assert "\r" not in line
+
+
+def test_the_reports_are_those_of_tests_with_a_duration() -> None:
+    """The real hook picks them with ``reports_of``: a report without ``when`` is left out."""
+    test = SimpleNamespace(when="call", duration=1.0)
+    stats = {"passed": [test, SimpleNamespace(duration=1.0)], "": [SimpleNamespace(when="x")]}
+    assert reports_of(stats) == [test]
+
+
+def test_a_slow_test_not_marked_heavy_is_annotated_and_the_run_still_passes(tmp_path: Path) -> None:
+    (tmp_path / "test_fake.py").write_text(FAKE_TESTS, encoding="utf-8")
+    (tmp_path / "conftest.py").write_text(FAKE_CONFTEST, encoding="utf-8")
+    run = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            "--rootdir",
+            str(tmp_path),
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=COLLECTION_TIMEOUT,
+        check=False,
+        env=dict(os.environ) | {"PYTHONPATH": str(BACK / "tests")},
+    )
+    assert run.returncode == 0, run.stdout[-2000:]
+    warnings = [line for line in run.stdout.splitlines() if line.startswith("::warning")]
+    assert len(warnings) == 2
+    assert "test_fake.py::test_slow_unmarked" in warnings[0]
+    assert "test_fake.py::test_slow_between_setup_and_call" in warnings[1]
+    assert "test_slow_marked" not in run.stdout.replace("test_fake.py::test_slow_marked", "")
+
+
+def test_a_pythonpath_already_set_is_extended_not_replaced(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The run of the real tests keeps the ``PYTHONPATH`` the environment gave it (#5218)."""
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path))
+    paths = run_environment(tmp_path / "order")["PYTHONPATH"].split(os.pathsep)
+    assert paths == [str(BACK / "tests"), str(tmp_path)]
+    monkeypatch.delenv("PYTHONPATH")
+    assert run_environment(tmp_path / "order")["PYTHONPATH"] == str(BACK / "tests")

@@ -6,13 +6,19 @@ A part is the i-th of N of the tests, one in N in the order of their collection,
 apart (``--shard i/N``, back.yml): the tests on the witness, and the heavy ones off it and on it,
 are spread over all the parts to within one. A test marked ``heavy`` loads a platform of its own,
 two to five minutes on a runner of the chain. pytest-xdist (``--dist worksteal``) hands each of its
-W processes a contiguous slice of the part, cut as it cuts them (``slices``), and steals from the
-tail of the longest, never its head. A heavy test off the witness takes the head of a slice, from
-the first: it starts at once, while the template of the witness loads. A heavy test on the witness
-takes the middle of a slice, from the last: it waits for the template before it loads its own
-platform, and its timeout counts the wait; at the middle, half a part in, the template has loaded
-(two to five minutes) and the test, early enough, leaves the other processes the tail of its slice
-to steal. So, with no more heavy tests than processes, each process holds one at most, and none of
+W processes a contiguous slice of the part, cut as it cuts them (``slices``: each in turn takes the
+tests left divided by the processes left, so the slices do not shrink and L, not a multiple of W,
+leaves the longest at the end), and steals from the tail of the longest, never its head.
+
+The rule: a heavy test off the witness takes the head of a slice, the k-th that of slice k modulo
+W, from the first: it starts at once, while the template of the witness loads. A heavy test on the
+witness waits for the template before it loads its own platform, and its timeout counts the wait
+(two to five minutes): it takes the middle of a slice of the second half of the part only, the
+last ceil(W/2) slices, the k-th the one of slice W - 1 - k modulo ceil(W/2) counted from the last;
+so it never starts before half a part in, whatever its rank (#5232), and, early enough in its slice,
+leaves the other processes the tail to steal. The middle is never before the middle of the part
+(``len(items) // 2``), whatever W. Off the witness, with no more heavy tests than processes, each
+process holds one at most; on it, up to ceil(W/2) heavy tests, each in a slice of its own. None of
 them ends a part.
 
 Placed at the heads, the heavy tests on the witness waited there for the template, loading beside
@@ -21,12 +27,15 @@ where their files put them, the heavy tests ended a part, two minutes alone with
 processes idle (#5155). W is the count each process of pytest-xdist is handed (``processes``), once
 ``--maxprocesses`` is applied. The other tests keep the order of the collection, those on the
 witness last, while it loads.
+
+A test of more than a minute that is not marked ``heavy`` is told at the end of the run
+(``slow_unmarked``, #5166): the mark is read by a person, not set from a fixture.
 """
 
 from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Hashable, Sequence
+    from collections.abc import Callable, Hashable, Mapping, Sequence
 
     import pytest
 
@@ -106,19 +115,23 @@ def in_order[T](
     """Put the heavy tests in the slices of ``workers`` processes, the others around them.
 
     Off the witness, the k-th takes the head of the slice k modulo W; on it, the middle of the slice
-    W - 1 - k modulo W; the next ones in a slice the places that follow. The others keep the order
-    of the collection, those off the witness before those on it. The result depends on the items
-    and ``workers`` alone: every process of pytest-xdist computes the same one.
+    W - 1 - k modulo ceil(W/2), among the last ceil(W/2) slices, but never before the middle of the
+    part; the next ones in a slice the places that follow (module docstring). The others keep the
+    order of the collection, those off the witness before those on it. The result depends on the
+    items and ``workers`` alone: every process of pytest-xdist computes the same one.
     """
     workers = max(1, workers)
     cut = slices(len(items), workers)
     off = [item for item in items if heavy(item) and not on_the_witness(item)]
     on = [item for item in items if heavy(item) and on_the_witness(item)]
+    late = (workers + 1) // 2
     heads = [cut[rank % workers].start + rank // workers for rank in range(len(off))]
     middles = [
-        cut[workers - 1 - rank % workers].start
-        + len(cut[workers - 1 - rank % workers]) // 2
-        + rank // workers
+        max(
+            cut[workers - 1 - rank % late].start + len(cut[workers - 1 - rank % late]) // 2,
+            len(items) // 2,
+        )
+        + rank // late
         for rank in range(len(on))
     ]
     light = [item for item in items if not heavy(item)]
@@ -133,3 +146,47 @@ def in_order[T](
         placed[place] = item
     rest = iter(ordered)
     return [placed[index] if index in placed else next(rest) for index in range(len(items))]
+
+
+SLOW_SECONDS = 60
+
+
+def slow_unmarked(
+    reports: Sequence[pytest.TestReport], limit: float = SLOW_SECONDS
+) -> list[tuple[str, float]]:
+    """Give the tests not marked ``heavy`` that took more than ``limit`` seconds, longest first.
+
+    A test takes its setup, its call and its teardown together: loading a platform is mostly setup.
+    """
+    seconds: dict[str, float] = {}
+    marked: set[str] = set()
+    for report in reports:
+        seconds[report.nodeid] = seconds.get(report.nodeid, 0.0) + report.duration
+        if "heavy" in report.keywords:
+            marked.add(report.nodeid)
+    slow = [(name, took) for name, took in seconds.items() if took > limit and name not in marked]
+    return sorted(slow, key=lambda each: (-each[1], each[0]))
+
+
+def reports_of(stats: Mapping[str, Sequence[object]]) -> list[pytest.TestReport]:
+    """Pick the reports of tests, with a duration, out of the ``stats`` of the terminal reporter."""
+    return [
+        cast("pytest.TestReport", report)
+        for each in stats.values()
+        for report in each
+        if hasattr(report, "when") and hasattr(report, "duration")
+    ]
+
+
+def escaped(name: str) -> str:
+    """Escape a text for the message of a workflow command of GitHub (``%``, CR, LF)."""
+    return name.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def slow_warnings(reports: Sequence[pytest.TestReport], limit: float = SLOW_SECONDS) -> list[str]:
+    """Write a ``::warning`` annotation of GitHub for each slow test not marked ``heavy``."""
+    return [
+        f"::warning title=Slow test not marked heavy::{escaped(name)} took {seconds:.0f} s "
+        f"(over {limit:g} s): mark it @pytest.mark.heavy"
+        for name, seconds in slow_unmarked(reports, limit)
+    ]

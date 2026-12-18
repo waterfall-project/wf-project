@@ -65,8 +65,8 @@ jobs:
     # They are marked heavy, counted apart when the parts are cut (one off the witness and two on
     # it by part, at most) and placed in the slices pytest-xdist hands its processes (`--dist
     # worksteal`, backend/tests/sharding.py), one per process: those off the witness at the heads,
-    # they start at once; those on it at the middles, after the loading of the template they wait
-    # for, which their timeout counts. At the heads, the tests on the witness waited there for the
+    # they start at once; those on it at the middles of the last half of the slices, never before
+    # half a part, after the loading of the template they wait for, which their timeout counts. At the heads, the tests on the witness waited there for the
     # template, loading beside the others, and four parts failed on a test past its eight minutes
     # (run 46180950686). The count of processes is the one each of them is handed, `workercount`,
     # after `--maxprocesses`; `-n` is reset in them. The order fixes the starts, not the ends. The
