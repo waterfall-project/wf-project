@@ -2,7 +2,7 @@
 
 ## Ce que montre l’écran
 
-La grille de l’écran du [reste à engager](FBS-4.5.md), sur la structure principale de la révision : les tâches dans l’ordre du plan et leurs lignes de devis, par défaut celles des seules tâches démarrées. Pour chaque ligne, le montant budgété, ses grandeurs et son réestimé à la revue précédente, puis ses grandeurs et son réestimé courants : la revue lit ce qui a été estimé la dernière fois, et saisit ce qu’elle estime aujourd’hui.
+La grille de l’écran du [reste à engager](FBS-4.5.md), sur le projet de la révision : les tâches dans l’ordre du plan et leurs lignes de devis, par défaut celles des seules tâches démarrées. Pour chaque ligne, le montant budgété, ses grandeurs et son réestimé à la revue précédente, puis ses grandeurs et son réestimé courants : la revue lit ce qui a été estimé la dernière fois, et saisit ce qu’elle estime aujourd’hui.
 
 ## Ses commandes
 
