@@ -502,11 +502,14 @@ const DETAILS: readonly Reader[] = [
   },
   // Why a restore test failed or did not take place in time (`RESTORE_TEST_FAILED`, US-5090,
   // WF-EXP-0060), each reason by its label, in the order the test met them.
-  ({ reasons = [] }, label) => {
-    const named = reasons.flatMap((reason) => label("enums.RestoreTestReason", reason) ?? []);
+  ({ reasons }, label, locale) => {
+    const named = itemsOf(
+      reasons,
+      (reason): reason is string => typeof reason === "string",
+    ).flatMap((reason) => label("enums.RestoreTestReason", reason) ?? []);
     return named.length === 0
       ? undefined
-      : ["restore_test_reasons", { count: named.length, reasons: named.join(", ") }];
+      : ["restore_test_reasons", { count: named.length, reasons: conjunction(named, locale) }];
   },
   ({ expected_format }, label) => {
     const format = label("enums.ExchangeKind", expected_format);
