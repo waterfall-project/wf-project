@@ -24,7 +24,10 @@
 #             `…::test_y[cas]`, tous les cas `…::test_y`, ou tout un fichier `tests/test_x.py`) ;
 #   message   un motif (expression régulière de Python, cherchée et non ancrée) du texte de
 #             l'échec : la trace, et ce que le test a écrit et journalisé ;
-#   cause     ouverte par « établie : » ou « hypothèse : ».
+#   cause     ouverte par « établie : » ou « hypothèse : » ;
+#   intermittent  `true` pour le contrecoup d'un autre échec, qui tombe sur le test qui tourne
+#             alors : jamais jugée périmée, elle nomme les tests, ou les fichiers, où il a été vu
+#             (#5149), sans quoi elle absorberait tout échec qui porte son motif.
 # Une entrée reconnaît un échec quand ses tests le nomment et que son message s'y trouve ; sans
 # tests, elle reconnaît tout échec dont le message porte son motif : une même erreur de mise en
 # place, commune à beaucoup de tests, s'écrit ainsi plutôt qu'en mille identifiants. Un échec est
@@ -144,11 +147,17 @@ cause = "établie : 0048 crée le schéma platform, que la sauvegarde de v0.3.0 
 # Le contrecoup des restaurations échouées : une connexion de psycopg laissée ouverte, ramassée plus
 # tard dans un autre test du même processus (PytestUnraisableExceptionWarning). Il tombe sur le test qui
 # tourne alors : 4 le 2026-11-27 dans une suite (test_restore_service, test_uploads, test_users), 1 dans
-# l'autre. Intermittent : jamais tenu pour réglé.
+# l'autre. Intermittent : jamais tenu pour réglé. Bornée aux fichiers où il a été vu (#5149, US-5010) :
+# ailleurs, le même message est un échec nouveau, et l'entrée s'étend au fichier qui le montre.
 [[known]]
 version = "v0.3.0"
 part = "tests"
 issue = "#5141"
+tests = [
+  "tests/test_restore_service.py",
+  "tests/test_uploads.py",
+  "tests/test_users.py",
+]
 message = 'Exception ignored while calling deallocator <function BaseConnection\.__del__|<psycopg\.Connection object at 0x[0-9a-f]+> was deleted while still open'
 intermittent = true
 cause = "hypothèse : une connexion qu'une restauration échouée de v0.3.0 laisse ouverte, ramassée dans un test suivant"

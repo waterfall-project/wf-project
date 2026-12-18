@@ -21,9 +21,13 @@ import tarfile
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
+from psycopg import sql
+
 from waterfall import __version__
 from waterfall.platform.errors import UnprocessableError
 from waterfall.platform.logs import get_logger
+from waterfall.platform.maintenance import SCHEMA as MAINTENANCE
+from waterfall.platform.restoration import SCHEMA as KEEPING
 from waterfall.worker.backup import (
     CHUNK,
     DATABASES,
@@ -56,6 +60,21 @@ SEPARATOR = ": "
 # opens its value with », a Danish one with the single angle quotation mark.
 QUOTED = re.compile("[\"'\u00ab\u00bb\u2039\u203a\u201c\u201d\u201e\u2018\u2019\u201a].*")
 MASK = "..."
+
+# The schemas a restoration never replaces, whatever the dump carries: the maintenance it is held
+# under, and what it keeps of the database it replaces (#4168, #5141).
+UNTOUCHED = (MAINTENANCE, KEEPING)
+# An entry of the table of contents of a dump, as ``pg_restore --list`` writes it: its number, its
+# class and its object, then its kind, its schema — ``-`` for a schema itself —, its name and its
+# owner. A schema, or what is said of one (``COMMENT - SCHEMA platform``), names it after the
+# kind; a schema the dump makes is read from its own entry.
+ENTRY = r"^\d+; \d+ \d+ "
+MADE_SCHEMA = re.compile(ENTRY + r"SCHEMA - (?P<name>\S+)(?: |$)")
+UNTOUCHED_SCHEMA = re.compile(
+    ENTRY + r"(?:SCHEMA - |[A-Z ]+ - SCHEMA )(?:" + "|".join(UNTOUCHED) + r")(?: |$)"
+)
+# The file of the entries of a dump that ``pg_restore`` restores, in the folder it runs in.
+CONTENTS = "restored.list"
 
 # The event a database the restoration cannot reach writes to the journal of the service.
 UNREACHED = "restore.database_unreached"
@@ -117,27 +136,34 @@ def _member(tar: tarfile.TarFile, name: str) -> Any:
 
 
 def replace(name: str, dump: Path, address: str, folder: Path) -> None:
-    """Make a database again from its dump, as its owner: its schema dropped, the dump restored.
+    """Make a database again from its dump, as its owner: its schemas dropped, the dump restored.
 
-    The schema ``public`` alone is dropped and made again, and the large objects of the database,
-    which belong to no schema, are removed, in a transaction of its own: the schema ``platform``,
-    where the maintenance is held, stays as it is. The large objects are removed whatever the dump
-    holds, and only the dump gives them back: those of Keycloak come back because every archive a
-    restoration reads holds them — taken with ``--large-objects`` since EP-13, of the whole
-    database before —; an archive of ``public`` alone taken without them, which no version
+    The schema ``public`` is dropped and made again, with each other schema the dump makes, and
+    the large objects of the database, which belong to no schema, are removed, in a transaction of
+    its own. A schema the dump does not make stays as it is — one a migration of a later version
+    added, which the code that restores does not know —, and so do ``platform``, where the
+    maintenance is held, and what the restoration keeps, whatever the dump carries: a dump of the
+    whole database taken on a schema that holds them — a backup of v0.3.0 taken during an update
+    to a later version — restores the rest (#4168, #5141). The large objects are removed whatever
+    the dump holds, and only the dump gives them back: those of Keycloak come back because every
+    archive a restoration reads holds them — taken with ``--large-objects`` since EP-13, of the
+    whole database before —; an archive of ``public`` alone taken without them, which no version
     wrote, would leave the database without its large objects (#4188). The dump is then restored
     in one transaction of ``pg_restore``, without the owners and the rights of the source: the
     role of the service of another installation has another name. A dump of ``public`` alone makes
-    the schema itself,
-    which a dump of the whole database — those of the backups taken before EP-13 — leaves to the
-    database: what the dump makes is dropped first, if it is there (``--clean --if-exists``). Such
-    a dump holds no schema but ``public``: ``platform`` came after it. Interrupted between the
-    two, the database is left with an empty schema, and the restoration taken up starts again from
-    the beginning (WF-ARC-0090). A database that stops answering is unavailable (503), one that
-    answers and refuses the dump an internal error (#907).
+    the schema itself, which a dump of the whole database — those of the backups taken before
+    EP-13 — leaves to the database: what the dump makes is dropped first, if it is there
+    (``--clean --if-exists``). Interrupted between the two, the database is left with an empty
+    schema, and the restoration taken up starts again from the beginning (WF-ARC-0090). A database
+    that stops answering is unavailable (503), one that answers and refuses the dump an internal
+    error (#907).
     """
     with connect(address, UNREACHED) as session:
-        session.execute("DROP SCHEMA public CASCADE")
+        made = table_of_contents(name, dump, folder)
+        for schema in sorted({"public", *made}):
+            session.execute(
+                sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(sql.Identifier(schema))
+            )
         session.execute("CREATE SCHEMA public")
         session.execute("SELECT pg_catalog.lo_unlink(oid) FROM pg_catalog.pg_largeobject_metadata")
     environment = connection(address, folder / f"{name}.service")
@@ -154,10 +180,13 @@ def replace(name: str, dump: Path, address: str, folder: Path) -> None:
                 "--no-password",
                 "--clean",
                 "--if-exists",
+                # The entries of the dump but those of the schemas never replaced (``CONTENTS``).
+                "--use-list=restored.list",
             ],
             stdin=read,
             capture_output=True,
             env=environment,
+            cwd=folder,
             check=False,
         )
     if done.returncode != 0:
@@ -169,6 +198,43 @@ def replace(name: str, dump: Path, address: str, folder: Path) -> None:
             said=errors_of(done.stderr),
         )
         raise RestoreError(name)
+
+
+def table_of_contents(name: str, dump: Path, folder: Path) -> set[str]:
+    """Give the schemas a dump makes, and write its entries but those never replaced to the folder.
+
+    The schemas never replaced, ``UNTOUCHED``, are neither among the schemas made nor restored:
+    their objects are left out by ``pg_restore`` itself, and the entries of the schemas, which it
+    keeps, here. The entries are written to a file of the folder, which ``pg_restore`` reads back
+    (``--use-list``). A dump whose table of contents does not read — ``extracted`` has read it
+    already — is an internal error, journaled as a dump refused, before anything is dropped.
+    """
+    with dump.open("rb") as read:
+        done = subprocess.run(
+            # The objects of the schemas ``UNTOUCHED`` names, left out.
+            [
+                "/usr/bin/pg_restore",
+                "--list",
+                "--exclude-schema=platform",
+                "--exclude-schema=restoring",
+            ],
+            stdin=read,
+            capture_output=True,
+            check=False,
+        )
+    if done.returncode != 0:
+        logger.error(
+            "restore.replace_failed",
+            database=name,
+            returncode=done.returncode,
+            said=errors_of(done.stderr),
+        )
+        raise RestoreError(name)
+    lines = done.stdout.decode(errors="replace").splitlines()
+    kept = [line for line in lines if not UNTOUCHED_SCHEMA.match(line)]
+    made = {found["name"] for line in kept if (found := MADE_SCHEMA.match(line))}
+    (folder / CONTENTS).write_text("\n".join(kept) + "\n", encoding="utf-8")
+    return made
 
 
 def errors_of(said: bytes) -> list[str]:

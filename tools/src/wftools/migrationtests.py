@@ -36,7 +36,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from wftools import REPOSITORY
-from wftools.migrationknown import judged
+from wftools.migrationknown import Ran, judged
 from wftools.migrationreport import REPORT
 
 TOOL = "wftools.migrationtests"
@@ -178,8 +178,8 @@ def main(arguments: list[str] | None = None, environment: Mapping[str, str] | No
             print(f"{TOOL}: the back of {version.name} does not install", file=sys.stderr)
             return 1
         ran = subprocess.run(pytest_command(given, taken), cwd=back, env=child, check=False)
-        whole = not given.get("SHARD")
-        return 0 if judged(version.name, "tests", report, ran.returncode, whole=whole) else 1
+        tried = Ran("tests", report, ran.returncode, whole=not given.get("SHARD"))
+        return 0 if judged(version.name, tried) else 1
 
 
 def _archive(name: str) -> bytes:
