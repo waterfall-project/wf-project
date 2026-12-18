@@ -210,12 +210,14 @@ d'une mise à jour. Donc :
 8. **Une partition d'une table gardée se crée par `create_project_partitions` ou
    `reserve_project_partitions`**, jamais par un `CREATE TABLE … PARTITION OF` ou un
    `ATTACH PARTITION` écrit à la main : un déclencheur à l'instruction ne se clone pas sur une
-   partition, et ces deux fonctions posent seules les trois gardes `<table>_refuse_marked_change`
-   (insertion, modification, suppression) de chaque partition. Une partition qui y échappe
+   partition, et ces deux fonctions posent seules les trois gardes `<table>_refuse_marked_insert`,
+   `_update` et `_delete` (fonction `<table>_refuse_marked_change`) de chaque partition. Une partition qui y échappe
    laisserait une écriture qui la nomme directement changer une révision marquée (US-4900, #6643).
 
 *Pourquoi* : une mise à jour sans interruption (WF-DAT-0140) ne tient que si deux versions
-voisines du code partagent un schéma. *Contrôle* : `tests/test_migrations.py` pour la chaîne,
+voisines du code partagent un schéma ; la règle 8 y tient parce qu'une écriture qui nomme une
+partition non gardée changerait une révision marquée, que la version voisine croit protégée.
+*Contrôle* : `tests/test_migrations.py` pour la chaîne,
 la descente et l'accord avec les tables du code ; `tests/test_guards_by_statement.py` pour la
 règle 8, qui lit les partitions dans `pg_inherits` ; la compatibilité avec le code voisin, la
 revue.

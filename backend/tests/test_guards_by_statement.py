@@ -671,7 +671,9 @@ def test_every_partition_of_a_guarded_table_holds_its_three_guards_by_statement(
     # take from its table: the test finds the partitions in the catalogue, at the head of the
     # migrations, those of a project, of the reserve, of a set completed — so that a migration that
     # creates or attaches a partition without ``create_project_partitions`` or
-    # ``reserve_project_partitions`` makes it fail.
+    # ``reserve_project_partitions`` makes it fail. Its limit: it sees only the partitions of the
+    # test database; a migration that loops over projects already in a database leaves none in an
+    # empty one, which the migrations' own tests and the review keep.
     del database
     reserved = uuid4()
     with (
@@ -683,15 +685,19 @@ def test_every_partition_of_a_guarded_table_holds_its_three_guards_by_statement(
         made = select(func.reserve_project_partitions(reserved, (held or 0) + 1))
         assert connection.scalar(made) is True
         found = connection.execute(PARTITIONS, {"guarded": GUARDED_TABLES}).all()
-        guards = {(table, name) for table, name, _ in connection.execute(TRIGGERS)}
+        guards = {(table, name): form for table, name, form in connection.execute(TRIGGERS)}
         transaction.rollback()
     partitions = {child for _, child in found}
     assert {f"node_p_{project.hex}", f"node_p_{reserved.hex}"} <= partitions
     assert {parent for parent, _ in found} == set(GUARDED_TABLES)
-    missing = [
-        (child, f"{parent}_refuse_marked_{verb}")
+    # The definition, not the name alone: a trigger by row, or without ``REFERENCING``, fails.
+    wrong = {
+        (child, f"{parent}_refuse_marked_{verb}"): guards.get(
+            (child, f"{parent}_refuse_marked_{verb}")
+        )
         for parent, child in found
         for verb in TRANSITIONS
-        if (child, f"{parent}_refuse_marked_{verb}") not in guards
-    ]
-    assert missing == []
+        if guards.get((child, f"{parent}_refuse_marked_{verb}"))
+        != _expected(child.removeprefix(parent))[(child, f"{parent}_refuse_marked_{verb}")]
+    }
+    assert wrong == {}
