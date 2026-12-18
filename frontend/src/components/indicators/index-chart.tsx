@@ -44,12 +44,7 @@ import { Signal } from "@/components/signal/signal";
 import { compareDecimals, formatDecimal, formatLocale, formatPlanningDate } from "@/i18n/format";
 
 import type { CurveSeries } from "./curve-series-chart";
-import {
-  type IndexHistory,
-  type IndexHistoryScope,
-  marksOn,
-  scopeOf,
-} from "./index-marks";
+import { type IndexHistory, type IndexHistoryScope, marksOn, scopeOf } from "./index-marks";
 import { IndexFigure, type IndexValue } from "./index-figure";
 
 export type { IndexHistory };

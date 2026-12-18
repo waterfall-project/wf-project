@@ -441,8 +441,7 @@ export default async function IndicatorsPage({
       <ContextBanner reading={reading} computedOn={indicatorsOn} restricts={RESTRICTS} />
       <Screen density={FUNCTION_DENSITY.project_indicators}>
         <IndicatorsHeader />
-        {marksReadElsewhere(figures, computedOn ?? shown?.revision_id) &&
-        history !== undefined ? (
+        {marksReadElsewhere(figures, computedOn ?? shown?.revision_id) && history !== undefined ? (
           <ComputedElsewhere history={revisionOf(history)} />
         ) : null}
         <IndicatorsOrWhy read={read} currency={currency} />
