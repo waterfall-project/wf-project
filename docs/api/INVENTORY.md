@@ -227,7 +227,7 @@ Le contrat cite **204 des 227 exigences** de la spécification.
 | Méthode | Chemin | Opération | Exigences citées |
 |---|---|---|---|
 | GET | `/projects/{project_id}/risks` | Risk register | WF-IHM-0060, WF-IHM-0130, WF-RIS-0020, WF-RIS-0030, WF-RIS-0040, WF-RIS-0050, WF-RIS-0080 |
-| POST | `/projects/{project_id}/risks` | Declare a risk | WF-IHM-0110, WF-RIS-0010, WF-RIS-0020, WF-RIS-0030, WF-RIS-0050 |
+| POST | `/projects/{project_id}/risks` | Declare a risk | WF-IHM-0110, WF-RIS-0010, WF-RIS-0020, WF-RIS-0030, WF-RIS-0050, WF-RIS-0080 |
 | GET | `/projects/{project_id}/risks/{risk_id}` | One risk | WF-RIS-0010, WF-RIS-0020, WF-RIS-0030 |
 | PATCH | `/projects/{project_id}/risks/{risk_id}` | Edit the identity of a risk | WF-IHM-0110, WF-RIS-0010, WF-RIS-0020, WF-RIS-0040 |
 | DELETE | `/projects/{project_id}/risks/{risk_id}` | Delete a risk | WF-IHM-0110, WF-RIS-0020 |
