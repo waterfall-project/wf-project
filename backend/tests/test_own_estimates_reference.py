@@ -36,7 +36,13 @@ from risks_support import Costed, costed, recomposed_all
 from sqlalchemy import event, select
 from sqlalchemy.orm import Session
 
-from waterfall.core.cost_settings.interface import RateKey, set_hourly_rate
+from waterfall.core.cost_settings.interface import (
+    CostCategoryDraft,
+    RateKey,
+    create_cost_category,
+    set_hourly_rate,
+)
+from waterfall.core.cost_settings.tables import CostCategory
 from waterfall.core.estimate.keeping import reprice_revision
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.planning.tables import Node
@@ -509,6 +515,63 @@ def test_a_base_an_amendment_and_an_own_estimate_share_is_split_by_a_rate_and_th
     assert dated_at(project, shared) == kept
     assert dated_at(project, copy)[0] == dated_at(project, amendment)[0]
     assert {each["difference"] for each in on(project.tree, amendment).items()} == {"unchanged"}
+
+
+def other_labour(project: Costed, costs: Costing) -> tuple[UUID, UUID]:
+    """Give a role of a second category of labour, of the nature of the first, rated 70.00; it."""
+    act = Act(None, utc_now())
+    with project.stage.database.transaction() as session:
+        nature = session.scalars(
+            select(CostCategory.cost_type_id).where(CostCategory.id == costs.labour)
+        ).one()
+        draft = CostCategoryDraft("TEC-001", "Techniciens", "641002", nature)
+        category = create_cost_category(session, draft, act).cost_category_id
+        set_hourly_rate(session, RateKey(category, YEAR), Decimal("70.00"), None, act)
+    return add_role(project.stage.database, "TEC", (8, 8, 8, 8, 8, 0, 0), category), category
+
+
+def amendment_amounts(project: Costed, amendment: str) -> dict[str, str]:
+    """Read the re-estimated amounts of the lines of an amendment, by their label."""
+    return {
+        each["estimate_line"]["label"]: each["estimate_line"]["reestimated_amount"]
+        for each in on(project.tree, amendment).items()
+        if each["kind"] == "estimate_line"
+    }
+
+
+@pytest.mark.requirement("WF-PRJ-0040-A")
+@pytest.mark.story("US-4880")
+def test_a_rate_no_line_of_a_shared_base_employs_leaves_the_base_shared(
+    api: ContractClient, project: Costed, costs: Costing, realm: TestRealm
+) -> None:
+    # [US-4880] The base an amendment and an own estimate share bears ten hours of the first
+    # category of labour; the amendment adds ten hours of a second, at 70.00. Its rate raised to
+    # 80.00 prices the line of the amendment, and leaves the base as it is: nothing of it is
+    # priced, so it is not split, the amendment and the own estimate naming it still, and the own
+    # estimate stays up to date (#6737).
+    task = project.tree.made("Montage")
+    labour = {"label": "Monteurs", "quantity": "1", "resource_role_id": str(costs.role)}
+    Lines(project.tree).made(task, **labour, hours="10")
+    risk = declared(api, project, "Renfort")
+    amendment = opened_amendment(api, project)
+    shared = base_of(project, risk.structure_id)
+    assert base_of(project, amendment) == shared
+    role, category = other_labour(project, costs)
+    branch = on(project.tree, amendment)
+    wiring = {"label": "Techniciens", "quantity": "1", "resource_role_id": str(role)}
+    Lines(branch).made(branch.made("Câblage"), **wiring, hours="10")
+    assert amendment_amounts(project, amendment)["Techniciens"] == "700.00"
+    counter, amounts = counter_of(project, shared), base_amounts(project, shared)
+    changing = holding(project.stage.database, realm, "cost_settings.read", "cost_settings.write")
+    url = f"{RATES}/{category}/hourly-rates/{YEAR}"
+    raised = api.put(url, headers=changing, json={"amount": "80.00", "lock_version": 1})
+    assert raised.status_code == 200, raised.text
+    assert amendment_amounts(project, amendment)["Techniciens"] == "800.00"
+    assert base_of(project, amendment) == shared
+    assert base_of(project, risk.structure_id) == shared
+    assert counter_of(project, shared) == counter
+    assert base_amounts(project, shared) == amounts
+    assert own_state(api, project, risk)[1] is True
 
 
 # --- The guard of the tasks left without an hour -------------------------------------------------

@@ -357,14 +357,14 @@ def split_shared_bases(
 ) -> tuple[UUID, ...]:
     """Split the bases of a revision an amendment and an own estimate share; give the copies.
 
-    ``revision`` the project and the revision; ``among`` the bases to split, those of the revision
-    that are to (``bases_to_split``) read without. What a change of the reference does
-    before it replays the structures of a revision (#6737): it replays the amendments and their
-    base, and leaves the own estimates and theirs to their update (#5083). The own estimates keep
-    the base, the amendments name a copy of it, its nodes copied as they are — the lineage, the
-    figures of the lines, the dates as computed —, which the change replays with them; the copy is
-    the change's, of no author, at its instant ``at``. To be called under the lock of each base
-    split, which the caller replays no more: the copies, created here, are its own.
+    ``revision`` the project and the revision; ``among`` the bases to split, by default all those
+    of the revision an amendment and an own estimate share (``bases_to_split``). What a change of
+    the reference does before it replays the structures of a revision (#6737): it replays the
+    amendments and their base, and leaves the own estimates and theirs to their update (#5083). The
+    own estimates keep the base, the amendments name a copy of it, its nodes copied as they are —
+    the lineage, the figures of the lines, the dates as computed —, which the change replays with
+    them; the copy is the change's, of no author, at its instant ``at``. To be called under the lock
+    of each base split, which the caller replays no more: the copies, created here, are its own.
     """
     project_id = revision[0]
     split = sorted(bases_to_split(session, revision) if among is None else among)
