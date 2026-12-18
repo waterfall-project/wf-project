@@ -7,7 +7,7 @@ open: the document kept of a revision marked without any actual cost carries the
 computable, as the computation gave it; the project that has no current revision reads, after an
 import of actual costs, the indicators of the day changed and the documents kept of its last marked
 revision whole; a revision marked that holds no document is refused its project indicators by name
-as an offer's is (the decision of #3612). The project is the one of ``indicators_support``.
+as an offer's is (the decision of #3612). The project is the one of ``day_indicators_support``.
 """
 
 from typing import TYPE_CHECKING, Any
@@ -42,7 +42,8 @@ if TYPE_CHECKING:
 
 OFFER: tuple[int, str, dict[str, Any]] = (409, "STATE_FORBIDS_OPERATION", {})
 
-# The fixtures of the project under way: given by ``indicators_support``, read by name.
+# The fixtures of the project under way, read by name: ``lot`` and ``project`` are given by
+# ``day_indicators_support``, the others by ``indicators_support``.
 api = indicators_support.api
 clock = indicators_support.clock
 import_services = indicators_support.import_services

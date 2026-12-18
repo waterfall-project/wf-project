@@ -73,7 +73,8 @@ MODELS = {
 CURVES = ("cost_curve", "cost_curve_payment_delays", "earned_value_curves")
 FORBIDDEN: tuple[int, str, dict[str, Any]] = (409, "STATE_FORBIDS_OPERATION", {})
 
-# The fixtures of the project under way: given by ``indicators_support``, read by name.
+# The fixtures of the project under way, read by name: ``lot`` and ``project`` are given by
+# ``day_indicators_support``, the others by ``indicators_support``.
 api = indicators_support.api
 clock = indicators_support.clock
 import_services = indicators_support.import_services

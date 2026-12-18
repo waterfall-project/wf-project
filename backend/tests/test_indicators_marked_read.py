@@ -8,7 +8,8 @@ US-1670/L2 writes its tests here (EP-10, "Les tests du back"). ``getProjectIndic
 the thresholds of the day; with ``as_of``, that of the last revision marked on or before the day
 among those that kept one, the same 409 as an offer's when there is none; the estimate and the
 remaining to commit of a marked revision are read as kept; the exit that marks is read on the
-revision it marked. The project is the one of ``indicators_support``, whose helpers are read.
+revision it marked. The project is the one of ``day_indicators_support``; the other helpers are
+those of ``indicators_support``.
 """
 
 from datetime import UTC, date, datetime
@@ -60,7 +61,8 @@ if TYPE_CHECKING:
 D = Decimal
 OFFER: tuple[int, str, dict[str, Any]] = (409, "STATE_FORBIDS_OPERATION", {})
 
-# The fixtures of the project under way: given by ``indicators_support``, read by name.
+# The fixtures of the project under way, read by name: ``lot`` and ``project`` are given by
+# ``day_indicators_support``, the others by ``indicators_support``.
 api = indicators_support.api
 clock = indicators_support.clock
 import_services = indicators_support.import_services
