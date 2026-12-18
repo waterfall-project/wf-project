@@ -180,6 +180,51 @@ describe("the state of the platform and its backups", () => {
     },
   );
 
+  it.each([
+    ["fr", "Nombre de projets différent", "Motif"],
+    ["en", "Number of projects differs", "Reason"],
+  ] as const)(
+    "says the reason of a restore test failed, not an unexpected error of the service (%s) [US-5090]",
+    (locale, reason, title) => {
+      const status = example("system_status_restore_test_failed") as Schemas["SystemStatus"];
+      expect(status.last_restore_test?.problem).toMatchObject({
+        code: "RESTORE_TEST_FAILED",
+        params: { reasons: ["projects_differ"] },
+      });
+      rendered(<OperationList status={status} />, locale);
+      expect(screen.getByText(new RegExp(`${title}\\s*:\\s*${reason}`))).toBeInTheDocument();
+      expect(screen.queryByText(/Erreur inattendue|unexpected error/i)).toBeNull();
+    },
+  );
+
+  it.each(["fr", "en"] as const)(
+    "says every reason of a restore test, in the order of the test (%s) [US-5090]",
+    (locale) => {
+      const base = example("system_status_restore_test_failed") as Schemas["SystemStatus"];
+      const status: Schemas["SystemStatus"] = {
+        ...base,
+        last_restore_test: {
+          at: "2026-06-01T03:00:00Z",
+          succeeded: false,
+          problem: {
+            code: "RESTORE_TEST_FAILED",
+            status: 500,
+            params: { reasons: ["not_started", "indicators_differ", "overdue"] },
+            correlation_id: "01926f3a-7c00-7000-8000-000000001996",
+          },
+        },
+      };
+      rendered(<OperationList status={status} />, locale);
+      const labels = CATALOGUES[locale].enums.RestoreTestReason;
+      const row = screen.getByText(new RegExp(labels.not_started)).textContent;
+      const places = [labels.not_started, labels.indicators_differ, labels.overdue].map((label) =>
+        row.indexOf(label),
+      );
+      expect(places.every((place) => place >= 0)).toBe(true);
+      expect(places).toEqual([...places].sort((a, b) => a - b));
+    },
+  );
+
   it("says a list of alerts that is empty in a card of section [WF-IHM-0100-A]", () => {
     rendered(<AlertList alerts={[]} />, "en");
     const sentence = screen.getByText("No current alert.");
