@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import pytest
+import risk_own_estimate_support as own_estimates
 from amendments_support import (
     BEFORE,
     MAIN_ADDED,
@@ -32,9 +33,11 @@ from amendments_support import (
     opened_amendment,
     structures_path,
 )
-from estimate_support import Costing, Lines, costing
+from estimate_support import YEAR, Costing, Lines, costing
 from history_support import link
-from nodes_support import Tree, mark
+from installed_reference import holding
+from merges_support import client, merged, merging_worker
+from nodes_support import Tree, mark, opened, signed_in
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 from rebases_support import confirmation, outline, read_report, rebased
@@ -43,16 +46,41 @@ from sqlalchemy import select
 
 from waterfall.core.planning.tables import Node
 from waterfall.core.revisions.interface import branch_base
+from waterfall.core.revisions.interface.shared import NEVER_BORNE
 from waterfall.core.revisions.tables import CostStructure
 
 if TYPE_CHECKING:
+    from openapi_core import OpenAPI
+    from projects_support import Person
     from realm import TestRealm
     from sqlalchemy import Engine
     from support import ContractClient
 
     from waterfall.platform.database import Database
+    from waterfall.platform.keycloak import Keycloak
+    from waterfall.platform.queue import TaskQueue
+    from waterfall.platform.settings import ServiceSettings
+    from waterfall.worker.runner import Worker
 
 TWIN = "Avenant jumeau"
+
+
+@pytest.fixture
+def api(
+    contract: OpenAPI,
+    database: Database,
+    keycloak: Keycloak,
+    realm_settings: ServiceSettings,
+    queue: TaskQueue,
+) -> ContractClient:
+    """Give a client of the application that deposits its tasks in the queue of the test."""
+    return client(contract, database, keycloak, realm_settings, queue)
+
+
+@pytest.fixture
+def worker(database: Database, queue: TaskQueue) -> Worker:
+    """Give a worker on the queue of the test that runs the merges."""
+    return merging_worker(database, queue)
 
 
 @pytest.fixture
@@ -447,3 +475,164 @@ def test_an_update_that_signals_nothing_goes_through_and_one_that_keeps_a_value_
     applied(api, loud)
     assert state_of(api, project, twin)["is_up_to_date"] is True
     assert base_of(project, twin) == base_of(project, structure_id)
+
+
+# --- The own estimate put out of date by the reference, updated -----------------------------------
+
+
+def counter_of_base(project: Costed, base: UUID) -> int | None:
+    """Read the counter of the main structure a base bears, around the service."""
+    with project.stage.database.transaction() as session:
+        return session.scalar(
+            select(CostStructure.main_lock_version).where(
+                CostStructure.project_id == project.project_id, CostStructure.id == base
+            )
+        )
+
+
+@pytest.mark.story("US-4880")
+@pytest.mark.requirement("WF-PRJ-0040-A")
+def test_an_own_estimate_put_out_of_date_by_the_reference_takes_on_its_update_the_base_of_today(
+    api: ContractClient, project: Costed, costs: Costing, realm: TestRealm
+) -> None:
+    # [US-4880] « la mise à jour donne à la branche la base de l'état courant » — of an own estimate
+    # a rate the main structure does not employ puts out of date (``put_out_of_date``, counter
+    # ``NEVER_BORNE``, #5083), as the main structure then gets written: a differential opened of
+    # that state has born its base, and the update finds it, none more; a branch born after shares
+    # it. A base of a counter the main structure never bears is shared by no branch.
+    risk = own_estimates.declared(api, project, "Renfort")
+    task = risk.own.made("Renfort")
+    labour = {"label": "Monteurs", "quantity": "1", "resource_role_id": str(costs.role)}
+    Lines(risk.own).made(task, **labour, hours="10")
+    old = base_of(project, risk.structure_id)
+    assert old is not None
+    changing = holding(project.stage.database, realm, "cost_settings.read", "cost_settings.write")
+    raised = api.put(
+        f"/api/v1/reference/cost-categories/{costs.labour}/hourly-rates/{YEAR}",
+        headers=changing,
+        json={"amount": "75.00", "lock_version": 1},
+    )
+    assert raised.status_code == 200, raised.text
+    with project.stage.database.transaction() as session:
+        held = session.scalar(
+            select(CostStructure.main_lock_version).where(
+                CostStructure.id == UUID(str(risk.structure_id))
+            )
+        )
+    assert held == NEVER_BORNE
+    assert base_of(project, risk.structure_id) == old
+    project.tree.made(MAIN_ADDED)
+    fresh = opened_amendment(api, project, "Avenant à jour")
+    today = base_of(project, fresh)
+    assert today not in {old, None}
+    assert today is not None
+    assert counter_of_base(project, today) != NEVER_BORNE
+    assert bases(project) == sorted([old, today])
+    answer = own_estimates.rebased(api, project, risk.structure_id)
+    assert answer.status_code == 200, answer.text
+    assert base_of(project, risk.structure_id) == today
+    assert bases(project) == [today]
+    assert shape(project, old) == []
+    after = opened_amendment(api, project, "Avenant né après")
+    assert base_of(project, after) == today
+    assert bases(project) == [today]
+    assert NEVER_BORNE not in {counter_of_base(project, each) for each in bases(project)}
+
+
+# --- The merge leaves the base in the revision it marks ------------------------------------------
+
+
+@pytest.mark.story("US-4880")
+def test_a_base_the_merged_differential_alone_names_stays_in_the_revision_marked_not_taken_up(
+    api: ContractClient, project: Costed, worker: Worker
+) -> None:
+    # [US-4880] « une base disparaît quand plus aucune branche ne la nomme — à la fusion, … » as
+    # the code holds it: the merge marks the revision and leaves the base of the differential in
+    # it, with its nodes, against which the differential is read there (WF-REV-0100); the revision
+    # that follows takes up no base, no branch of it naming one (``copy_structures``).
+    structure_id = opened_amendment(api, project)
+    base = base_of(project, structure_id)
+    assert base is not None
+    held = shape(project, base)
+    assert held
+    task = merged(api, project, worker, structure_id)
+    assert task["status"] == "succeeded", task
+    assert bases(project) == [base]
+    assert shape(project, base) == held
+    assert base_of(project, structure_id) == base
+    following = opened(api, project.stage)
+    assert bases(project, following["revision_id"]) == []
+
+
+@pytest.mark.story("US-4880")
+def test_a_base_a_branch_not_merged_names_too_is_taken_up_by_the_revision_that_follows(
+    api: ContractClient, project: Costed, worker: Worker
+) -> None:
+    # [US-4880] The merge leaves the base in the revision it marks as it is, its twin not merged
+    # naming it: the revision that follows takes it up, once, and the twin names its copy.
+    structure_id = opened_amendment(api, project)
+    twin = opened_amendment(api, project, TWIN)
+    base = base_of(project, structure_id)
+    assert base is not None
+    assert base_of(project, twin) == base
+    held = shape(project, base)
+    task = merged(api, project, worker, structure_id)
+    assert task["status"] == "succeeded", task
+    assert bases(project) == [base]
+    assert shape(project, base) == held
+    following = opened(api, project.stage)
+    [copied] = bases(project, following["revision_id"])
+    assert copied != base
+    with project.stage.database.transaction() as session:
+        named = session.scalar(
+            select(CostStructure.base_id).where(
+                CostStructure.project_id == project.project_id,
+                CostStructure.revision_id == UUID(following["revision_id"]),
+                CostStructure.kind == "amendment",
+            )
+        )
+    assert named == copied
+
+
+# --- The deletion of a risk undone ----------------------------------------------------------------
+
+
+def turned(api: ContractClient, project: Costed, who: Person) -> None:
+    """Undo the last change of a contributor in the current revision, which must be undone."""
+    path = f"{PROJECTS}/{project.project_id}/revisions/{project.revision_id}/undo"
+    answer = api.post(path, headers=who.headers)
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["undone"]["kind"] == "risk_delete"
+
+
+@pytest.mark.story("US-4880")
+@pytest.mark.requirement("WF-RIS-0020-A")
+def test_a_deletion_undone_names_again_the_base_a_differential_held_and_makes_one_if_none_was(
+    api: ContractClient, project: Costed, realm: TestRealm
+) -> None:
+    # [US-4880] The own estimate created again names the base it had if the revision still holds
+    # it, as it is — a differential names it, which the deletion of the risk left —, and else
+    # creates it again under its identifier: the base born with its last branch is born again with
+    # it (``_held_base``).
+    who = signed_in(project.stage, realm)
+    risks = Risks(api, project)
+    amendment = opened_amendment(api, project)
+    answer = api.post(
+        f"{risks.base}/risks", headers=who.headers, json={"label": "Pluie", "probability": "0.3"}
+    )
+    assert answer.status_code == 201, answer.text
+    risk = answer.json()
+    [base] = bases(project)
+    assert base_of(project, risk["structure_id"]) == base_of(project, amendment) == base
+    assert risks.remove(risks.risk(risk), who).status_code == 204
+    assert bases(project) == [base]
+    turned(api, project, who)
+    assert base_of(project, risks.risk(risk)["structure_id"]) == base
+    assert bases(project) == [base]
+    abandoned(api, project, amendment)
+    assert bases(project) == [base]
+    assert risks.remove(risks.risk(risk), who).status_code == 204
+    assert bases(project) == []
+    turned(api, project, who)
+    assert bases(project) == [base]
+    assert base_of(project, risks.risk(risk)["structure_id"]) == base

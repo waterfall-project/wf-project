@@ -178,3 +178,36 @@ def test_one_base_by_state_is_refused_over_two_bases_of_one_counter(empty_engine
     with empty_engine.begin() as connection:
         counted_base(connection, held, 4)
         assert connection.scalar(VERSION) == "0077"
+
+
+@pytest.mark.story("US-4880")
+def test_the_ascent_to_one_base_by_state_is_refused_over_a_differential_without_a_base(
+    empty_engine: Engine,
+) -> None:
+    # The second refusal of 0078: a differential not merged names no base, which ``0077`` left
+    # open while the tests wrote differentials without one; the ascent refuses, saying it. Merged,
+    # it needs none, and the check of the base it names holds from then on.
+    upgrade(empty_engine, "0077")
+    amendment = uuid4()
+    with empty_engine.begin() as connection:
+        project_id, revision_id = project_of(connection)
+        connection.execute(
+            insert_structure(
+                project_id,
+                revision_id,
+                id=amendment,
+                kind="amendment",
+                label="Avenant",
+                lineage_id=amendment,
+            )
+        )
+    with pytest.raises(DBAPIError, match="a differential names no base"):
+        upgrade(empty_engine, "0078")
+    with empty_engine.begin() as connection:
+        assert connection.scalar(VERSION) == "0077"
+        connection.execute(
+            text("UPDATE cost_structure SET is_merged = true WHERE id = :id"), {"id": amendment}
+        )
+    upgrade(empty_engine, "0078")
+    with empty_engine.connect() as connection:
+        assert connection.scalar(VERSION) == "0078"

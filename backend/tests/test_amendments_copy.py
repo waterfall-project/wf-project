@@ -294,3 +294,36 @@ def test_the_copy_of_the_links_remaps_their_ends_and_structures_and_leaves_out_a
         }
         assert len({each.id for each in copied}) == 2
         assert {each.id for each in copied}.isdisjoint(kept_ids)
+
+
+@pytest.mark.requirement("WF-REV-0100-A")
+def test_a_base_only_the_merged_differential_names_is_not_taken_up_with_it(
+    api: ContractClient, project: Costed
+) -> None:
+    # « les structures différentielles déjà fusionnées » are not taken up, nor the base that only
+    # they name (``copy_structures``, EP-45): the revision marked holds it, the next none, while
+    # the differential not merged of another state is copied with its own.
+    stage = project.stage
+    merged_id = opened_amendment(api, project, "Avenant fusionné")
+    project.tree.made("Tâche de l'état suivant")
+    kept_id = opened_amendment(api, project, "Avenant 2")
+    with stage.owner.begin() as connection:
+        connection.execute(
+            update(CostStructure).where(CostStructure.id == UUID(merged_id)).values(is_merged=True)
+        )
+    mark(stage, project.tree.revision)
+    created = opened(api, stage)
+    with stage.database.transaction() as session:
+        marked = structures_of(session, project.revision_id)
+        taken = structures_of(session, UUID(created["revision_id"]))
+        merged_base = next(each.base_id for each in marked if each.id == UUID(merged_id))
+        kept_base = next(each.base_id for each in marked if each.id == UUID(kept_id))
+        assert merged_base != kept_base
+        assert [each.kind for each in marked].count("base") == 2
+        assert merged_base in {each.id for each in marked}
+        assert [each.kind for each in taken].count("base") == 1
+        lineages = {each.lineage_id for each in taken}
+        base_lineages = {each.lineage_id: each.id for each in marked if each.kind == "base"}
+        kept_lineage = next(each for each, held in base_lineages.items() if held == kept_base)
+        merged_lineage = next(each for each, held in base_lineages.items() if held == merged_base)
+        assert (kept_lineage in lineages, merged_lineage in lineages) == (True, False)
