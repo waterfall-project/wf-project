@@ -12,11 +12,13 @@ administrators who change each the account of the other queue on the same lock, 
 refusal of the rule, never a deadlock answered 500 (#930).
 """
 
+import inspect
 import threading
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Any
+from types import CodeType, FunctionType, ModuleType
+from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID, uuid4
 
 import pytest
@@ -24,7 +26,7 @@ import test_users_provider_reading
 from access_rows import ADMINISTRATION, role
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
-from psycopg.errors import QueryCanceled
+from psycopg.errors import DiskFull
 from realm import KEY, TestRealm
 from sqlalchemy import func, select
 from sqlalchemy.exc import OperationalError
@@ -32,11 +34,9 @@ from support import ContractClient, Watching, bearer, nowhere, wait_for_a_lock
 from task_handlers import deposit
 from test_users_provider_reading import ADMINISTRATORS_WAITED_FOR, held
 
-from waterfall.api import access_roles as access_roles_api
 from waterfall.api import authentication
-from waterfall.api import users as users_api
 from waterfall.api.app import create_app
-from waterfall.api.authentication import Services
+from waterfall.api.authentication import Services, bounded_transaction
 from waterfall.core.access_roles import administrators
 from waterfall.core.access_roles.administrators import ADMINISTRATION_WAIT
 from waterfall.core.access_roles.interface import Act, lock_administrators
@@ -50,16 +50,18 @@ from waterfall.platform.keycloak_admin import (
     ProviderAccount,
     RealmAccount,
 )
+from waterfall.platform.settings import ApiSettings
 from waterfall.worker import identity_sync
 from waterfall.worker.identity_sync import IdentitySync
 from waterfall.worker.runner import Worker
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Collection, Iterator
 
     from httpx2 import Response
     from openapi_core import OpenAPI
     from sqlalchemy.orm import Session
+    from starlette.routing import BaseRoute
 
     from waterfall.platform.database import Database
     from waterfall.platform.keycloak import Keycloak
@@ -236,10 +238,11 @@ def test_a_change_of_an_account_waits_for_a_reading_of_five_hundred_persons_with
 ) -> None:
     # #924, measured: the reading of five hundred persons of the directory holds the lock of the
     # rule while it creates their accounts, then while it deactivates them all, the directory
-    # emptied. An administrator who attaches an account meanwhile waits for each, and passes
-    # within the bound, the reading of the effective of table 13 refusing no write. The waits, and
-    # the holds of the lock they answer, are measured at each run: they are properties of the test
-    # in the report of JUnit.
+    # emptied. An administrator who attaches an account meanwhile waits for each — asked once the
+    # reading holds the lock, and seen waiting for it —, and passes within the bound, the reading of
+    # the effective of table 13 refusing no write. The waits, and the holds of the lock they answer,
+    # are measured at each run: they are properties of the test in the report of JUnit. #4697: the
+    # wait itself is affirmed within the bound, not only the hold it answers.
     database, provider = stage.database, stage.provider
     with database.transaction() as session:
         camille = held(session, last_name="Martin", first_name="Camille", origin="local")
@@ -280,7 +283,7 @@ def test_a_change_of_an_account_waits_for_a_reading_of_five_hundred_persons_with
     record_property("wait_of_the_change_while_creating_seconds", round(waited, 2))
     record_property("lock_held_while_creating_seconds", round(held_for, 2))
     assert status == 200
-    assert held_for < bound
+    assert max(waited, held_for) < bound
     with database.transaction() as session:
         report = latest_report(session)
         assert report is not None
@@ -292,7 +295,7 @@ def test_a_change_of_an_account_waits_for_a_reading_of_five_hundred_persons_with
     record_property("wait_of_the_change_while_deactivating_seconds", round(waited, 2))
     record_property("lock_held_while_deactivating_seconds", round(held_for, 2))
     assert status == 200
-    assert held_for < bound
+    assert max(waited, held_for) < bound
     with database.transaction() as session:
         report = latest_report(session)
         assert report is not None
@@ -333,24 +336,76 @@ BOUNDED_ROUTES: dict[str, tuple[str, str, dict[str, Any] | None]] = {
 }
 
 
-# The write operations of the administration that take no lock of the rule: no bound to set.
-UNLOCKED = {"createAccessRole"}
-WRITES = {"POST", "PUT", "PATCH", "DELETE"}
+def names_in(code: CodeType) -> Iterator[str]:
+    """Give the globals and attributes the code of a function reads, inner functions included."""
+    yield from code.co_names
+    for constant in code.co_consts:
+        if isinstance(constant, CodeType):
+            yield from names_in(constant)
+
+
+def called_by(function: FunctionType) -> Iterator[object]:
+    """Give what a function may call by a name: a global, or a member of a module it reads."""
+    read = set(names_in(function.__code__))
+    for name in read:
+        found = function.__globals__.get(name)
+        if isinstance(found, ModuleType):
+            yield from (getattr(found, member, None) for member in read)
+        else:
+            yield found
+
+
+def reached(endpoint: object, sought: Collection[object]) -> set[str]:
+    """Name those of ``sought`` a route reaches, through the functions of Waterfall it calls.
+
+    By what each function's code names, not by running it: a function called through an object it
+    is given — a method of a service — is not followed, nor needs to be, the lock of the rule being
+    taken by a function of the core's interface.
+    """
+    found: set[str] = set()
+    seen: set[int] = set()
+    waiting = [endpoint]
+    while waiting:
+        function = waiting.pop()
+        if not callable(function):
+            continue
+        function = inspect.unwrap(function)
+        if id(function) in seen:
+            continue
+        seen.add(id(function))
+        if function in sought:
+            found.add(function.__name__)
+        elif isinstance(function, FunctionType) and function.__module__.startswith("waterfall."):
+            waiting.extend(called_by(function))
+    return found
 
 
 @pytest.mark.story("US-3020")
-def test_every_write_operation_of_the_administration_is_bounded_or_named_unlocked() -> None:
+@pytest.mark.story("US-5080")
+def test_every_route_of_the_api_that_takes_the_lock_of_the_rule_is_bounded_and_tried(
+    services: Services,
+) -> None:
     # #924: a route that takes the lock of the rule opens its transaction under the bound, by
-    # ``bounded_transaction``. Each write operation of the users and of the roles is either tried
-    # below, refused once the wait passes the bound, or named as taking no lock: a route added to
-    # the administration fails here until it is one or the other.
-    operations = {
-        route.operation_id
-        for module in (users_api, access_roles_api)
-        for route in module.router.routes
-        if isinstance(route, APIRoute) and WRITES & set(route.methods or ())
+    # ``bounded_transaction``. #4697: every router of the API is read, not those of the users and
+    # the roles alone — a route of another module that called a guard of the rule
+    # (``guard_last_administrator``, ``guard_deactivation``) or ``lock_administrators`` is found
+    # here, and fails until it opens the bounded transaction and is tried below. Beyond, the
+    # sessions of every request bound their waits for a lock (US-5080), at the same ten seconds.
+    sought = {inspect.unwrap(lock_administrators), inspect.unwrap(bounded_transaction)}
+    served: list[BaseRoute] = []
+    for included in create_app(services).routes:
+        router = getattr(included, "original_router", None)
+        served.extend(cast("list[BaseRoute]", router.routes) if router else [included])
+    routes = [route for route in served if isinstance(route, APIRoute)]
+    assert {route.operation_id for route in routes} >= set(BOUNDED_ROUTES)
+    locking = {
+        route.operation_id: reached(route.endpoint, sought)
+        for route in routes
+        if reached(route.endpoint, sought)
     }
-    assert operations == set(BOUNDED_ROUTES) | UNLOCKED
+    every = {"lock_administrators", "bounded_transaction"}
+    assert locking == dict.fromkeys(BOUNDED_ROUTES, every)
+    assert ApiSettings.model_fields["database_lock_timeout"].default == ADMINISTRATION_WAIT.seconds
 
 
 @pytest.mark.story("US-3020")
@@ -405,20 +460,22 @@ def test_a_write_of_the_administration_that_waits_beyond_the_bound_is_refused_an
 
 
 @pytest.mark.story("US-3020")
-def test_an_error_of_the_database_but_a_lock_not_obtained_stays_the_error_nobody_expected(
+@pytest.mark.story("US-5080")
+def test_an_error_of_the_database_but_a_lock_or_a_statement_refused_stays_the_unexpected_one(
     stage: Stage, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # #924: the lock not obtained within the bound alone is answered 503; the database that fails
-    # otherwise is the internal error it was (500), which says nothing of it. A statement cancelled
-    # (57014) is one the server judged: neither a lock refused (55P03), nor a deadlock (40P01,
-    # ``WRITE_INTERRUPTED``, US-4120), nor a database out of reach (a connection closed or lost,
-    # without SQLSTATE, is that: 503, WF-EXP-0040-A).
+    # #924: the lock not obtained within the bound alone is answered 503, and a statement cancelled
+    # for its duration (57014, US-5080); the database that fails otherwise is the internal error it
+    # was (500), which says nothing of it. A disk full (53100) is one the server judged: neither a
+    # lock refused (55P03), nor a statement cancelled, nor a deadlock (40P01, ``WRITE_INTERRUPTED``,
+    # US-4120), nor a database out of reach (a connection closed or lost, without SQLSTATE, is that:
+    # 503, WF-EXP-0040-A).
     statement = "SELECT set_config('lock_timeout', '10000ms', true)"
-    cancelled = QueryCanceled("closed")
+    full = DiskFull("could not extend file")
 
     def failing(session: Session) -> None:
         del session
-        raise OperationalError(statement, {}, cancelled)
+        raise OperationalError(statement, {}, full)
 
     monkeypatch.setattr(authentication, "bound_administration_waits", failing)
     with stage.database.transaction() as session:
@@ -428,7 +485,7 @@ def test_an_error_of_the_database_but_a_lock_not_obtained_stays_the_error_nobody
     path = f"/api/v1/users/{camille['id']}"
     answer = stage.api.patch(path, headers=stage.headers(camille), json=sent)
     assert (answer.status_code, answer.json()["code"]) == (500, "INTERNAL_ERROR")
-    assert "closed" not in answer.text
+    assert "extend" not in answer.text
 
 
 def queued(

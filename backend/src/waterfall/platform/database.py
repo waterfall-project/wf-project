@@ -364,17 +364,57 @@ def connect_timeout_of(url: URL) -> int:
     return seconds if seconds > 0 else CONNECT_TIMEOUT
 
 
-def create_database_engine(address: str) -> Engine:
+@dataclass(frozen=True, slots=True)
+class SessionBounds:
+    """How long a session of the API's requests lets a statement wait, run, or sit idle (US-5080).
+
+    ``lock`` bounds each wait for a lock (``lock_timeout``), ``statement`` each statement
+    (``statement_timeout``), ``idle_in_transaction`` the time a transaction begun may wait for its
+    next statement (``idle_in_transaction_session_timeout``): beyond, PostgreSQL refuses the
+    statement, or closes the session, and the transaction writes nothing. A row held by a long task
+    of the worker then makes a request give its connection back, rather than hold it — and the
+    reserve of the process with it — for as long as the task. A bound of zero sets none: the
+    server's own setting stands. A transaction may still set its own for itself
+    (``bound_lock_waits``), which holds until it ends.
+    """
+
+    lock: timedelta
+    statement: timedelta
+    idle_in_transaction: timedelta
+
+    def options(self) -> str:
+        """Give the settings of the bounds as libpq's ``options`` say them, in milliseconds."""
+        settings = {
+            "lock_timeout": self.lock,
+            "statement_timeout": self.statement,
+            "idle_in_transaction_session_timeout": self.idle_in_transaction,
+        }
+        return " ".join(
+            f"-c {name}={round(bound.total_seconds() * 1000)}"
+            for name, bound in settings.items()
+            if bound > timedelta(0)
+        )
+
+
+def create_database_engine(address: str, bounds: SessionBounds | None = None) -> Engine:
     """Open the engine on the database, whose sessions keep time in universal time.
 
     Its reserve holds ``POOL_SIZE`` connections, and opens ``POOL_OVERFLOW`` more while they are
     all taken; with the two of the observation, ``CONNECTIONS_PER_ENGINE`` at most, which
     ``max_connections`` of the server carries for each process of the platform (US-2230).
+
+    ``bounds`` are given to the engine of the requests of the API alone (US-5080): those of the
+    worker, of the restoration, of the migrations and of the commands wait as long as their work
+    asks, and what observes the platform opens an engine of its own
+    (``create_observation_engine``), which does not inherit them.
     """
     url = engine_url(address)
+    options = "-c timezone=UTC"
+    if bounds is not None and bounds.options():
+        options = f"{options} {bounds.options()}"
     return create_engine(
         url,
-        connect_args={"options": "-c timezone=UTC", "connect_timeout": connect_timeout_of(url)},
+        connect_args={"options": options, "connect_timeout": connect_timeout_of(url)},
         pool_pre_ping=True,
         pool_size=POOL_SIZE,
         max_overflow=POOL_OVERFLOW,

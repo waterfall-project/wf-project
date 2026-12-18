@@ -23,6 +23,7 @@ requests is the same in every process, or lives in PostgreSQL or Redis (WF-ARC-0
 
 import sys
 from contextlib import ExitStack, asynccontextmanager, nullcontext
+from datetime import timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
@@ -35,7 +36,7 @@ from waterfall.api.drain import IDLE_SECONDS, DrainMiddleware
 from waterfall.api.status import StatusSources
 from waterfall.platform.cache import IndicatorsCache
 from waterfall.platform.components import database_accepted
-from waterfall.platform.database import Database, create_database_engine
+from waterfall.platform.database import Database, SessionBounds, create_database_engine
 from waterfall.platform.installation import TIME_ZONE, stored_in
 from waterfall.platform.keycloak import Keycloak
 from waterfall.platform.keycloak_admin import KeycloakAdmin
@@ -53,7 +54,7 @@ if TYPE_CHECKING:
     from fastapi import FastAPI
 
     from waterfall.api.system import Observed
-    from waterfall.platform.settings import ServiceSettings
+    from waterfall.platform.settings import ApiSettings
 
 NAME = "waterfall-api"
 # Where uvicorn finds the factory, in each of its processes.
@@ -170,16 +171,27 @@ def serve_metrics(app: FastAPI, host: str, port: int) -> Callable[[], None]:
     return observed.registry.serve_shared(host, port, f"{PREFIX}/metrics")
 
 
-def open_services(settings: ServiceSettings) -> tuple[Services, ExitStack]:
+def session_bounds(settings: ApiSettings) -> SessionBounds:
+    """Give the bounds of the sessions of the requests, as the settings say them (US-5080)."""
+    return SessionBounds(
+        lock=timedelta(seconds=settings.database_lock_timeout),
+        statement=timedelta(seconds=settings.database_statement_timeout),
+        idle_in_transaction=timedelta(seconds=settings.database_idle_transaction_timeout),
+    )
+
+
+def open_services(settings: ApiSettings) -> tuple[Services, ExitStack]:
     """Open the services of a process, and give what closes them, the last opened first.
 
     Nothing is reached yet: the database, Keycloak, Redis and the storage are asked when a request
-    needs them.
+    needs them. The sessions of the requests are bounded (``session_bounds``); those that observe
+    the platform open an engine of their own, without them (``create_observation_engine``).
     A service that cannot be opened closes those opened before it. The time zone of the
     installation is read, the first time a request needs it, from this database (US-2200).
     """
     with ExitStack() as opened:
-        database = Database(create_database_engine(settings.database_url.get_secret_value()))
+        address = settings.database_url.get_secret_value()
+        database = Database(create_database_engine(address, session_bounds(settings)))
         opened.callback(database.dispose)
         # Each write takes the lock of the drain, which a restoration waits for (#2229).
         guard_writes(database.engine)
