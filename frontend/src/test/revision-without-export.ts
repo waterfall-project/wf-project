@@ -7,21 +7,14 @@
  * revision. It stays an answer of the contract: a revision whose `available_commands` do not list
  * the command, as for a caller who cannot read the table.
  */
-import type { components } from "@/api/generated/schema";
-
 import { type FakeClient, reshaped } from "./fixtures";
-
-type Revision = components["schemas"]["Revision"];
 
 /** Serve the revision the fake back already serves, without the command `export_estimate`. */
 export function withoutExportEstimate(client: FakeClient): void {
-  reshaped(client, "GET /projects/{project_id}/revisions/{revision_id}", (body) => {
-    const revision = body as Revision;
-    return {
-      ...revision,
-      available_commands: revision.available_commands.filter(
-        (offer) => offer.command !== "export_estimate",
-      ),
-    };
-  });
+  reshaped(client, "GET /projects/{project_id}/revisions/{revision_id}", (revision) => ({
+    ...revision,
+    available_commands: revision.available_commands.filter(
+      (offer) => offer.command !== "export_estimate",
+    ),
+  }));
 }

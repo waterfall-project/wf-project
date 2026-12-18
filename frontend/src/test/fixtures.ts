@@ -280,30 +280,55 @@ export function fakeClient<const A extends FakeAnswers>(
       await timing.hold?.(route, index);
       const response = respond(behind.get(client)?.get(route) ?? answer);
       const change = reshaping.get(client)?.get(route);
-      return change === undefined
-        ? response
-        : Response.json(change(await response.json()), { status: response.status });
+      return change === undefined ? response : reshape(response, change, route);
     },
   });
 
   return Object.assign(client, { calls });
 }
 
+/** The JSON bodies the contract declares for an operation, whatever the status. */
+type JsonBody<R extends Route> = {
+  [S in keyof Responses<R>]: Responses<R>[S] extends {
+    content: { "application/json": infer B };
+  }
+    ? B
+    : never;
+}[keyof Responses<R>];
+
 /** The changes a test makes to the JSON an example gives, by client and route. */
-const reshaping = new WeakMap<ApiClient, Map<string, (body: unknown) => unknown>>();
+const reshaping = new WeakMap<ApiClient, Map<string, (body: never) => unknown>>();
+
+/** Serve the response with its body changed, its status and headers (media type included) kept. */
+async function reshape(
+  response: Response,
+  change: (body: never) => unknown,
+  route: string,
+): Promise<Response> {
+  const type = response.headers.get("content-type") ?? "";
+  if (response.body === null || !type.includes("json")) {
+    throw new Error(`fakeClient: ${route} has no JSON body to reshape (${type || "no body"})`);
+  }
+  const body = JSON.stringify(change((await response.json()) as never));
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  return new Response(body, { status: response.status, headers });
+}
 
 /**
  * Change the JSON body a fake client answers one route, whatever the example that gives it: for the
  * answer of the contract that no example holds — a revision whose offers lack a command, say —,
- * which the test derives from the example it would serve. The change gets the body as parsed and
- * returns the one served; it is the test's to keep it an answer of the contract.
+ * which the test derives from the example it would serve. The change gets the body as the route
+ * declares it and returns one of the same type, so that the answer stays one of the contract; the
+ * status and the headers of the example are kept, and a route whose answer has no JSON body is
+ * refused.
  */
-export function reshaped(
+export function reshaped<R extends Route>(
   client: FakeClient,
-  route: Route,
-  change: (body: unknown) => unknown,
+  route: R,
+  change: (body: JsonBody<R>) => JsonBody<R>,
 ): void {
-  const changes = reshaping.get(client) ?? new Map<string, (body: unknown) => unknown>();
+  const changes = reshaping.get(client) ?? new Map<string, (body: never) => unknown>();
   changes.set(route, change);
   reshaping.set(client, changes);
 }

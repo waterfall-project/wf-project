@@ -44,16 +44,20 @@ describe("the wait of the pages of the realm, in the measure [US-4770]", () => {
 
   it("reaches the three functions that set the password of the administrator", async () => {
     await administratorReady(BROWSER);
-    expect(realm.openLink).toHaveBeenCalledWith(PAGE, "https://realm.example.org/link", 30_000);
-    expect(realm.setPassword).toHaveBeenCalledWith(PAGE, expect.any(String), 30_000);
-    expect(realm.expectPasswordSet).toHaveBeenCalledWith(PAGE, 30_000);
+    expect(realm.openLink).toHaveBeenCalledWith(
+      PAGE,
+      "https://realm.example.org/link",
+      MEASURE_REALM_PAGE,
+    );
+    expect(realm.setPassword).toHaveBeenCalledWith(PAGE, expect.any(String), MEASURE_REALM_PAGE);
+    expect(realm.expectPasswordSet).toHaveBeenCalledWith(PAGE, MEASURE_REALM_PAGE);
   });
 
   it("reaches the function that makes each account of the measure, and its probe", async () => {
     await measureUsers(BROWSER, {} as APIRequestContext, 2);
     expect(realm.localAccount).toHaveBeenCalledTimes(3);
     for (const call of realm.localAccount.mock.calls) {
-      expect(call[2]).toBe(30_000);
+      expect(call[2]).toBe(MEASURE_REALM_PAGE);
     }
   });
 });
