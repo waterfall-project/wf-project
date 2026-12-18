@@ -463,6 +463,18 @@ deux lots ajoutés :
 - #6635 — la garde des sauts lit la place d'un nom — US-4740 #6369 ;
 - #6633 — instabilité vue une fois en CI : surveillée, un lot à la seconde.
 
+Constats des revues d'US-3430/L1 et L2, tranchés le 2026-12-18 (décision de l'auteur) :
+
+- #6707 — les lectures du nom d'un `role="img"` de `remaining/page.test.tsx` et de
+  `risks/page.test.tsx` passent par `namesOfRole` — US-4770 #6366 ;
+- #6721 — un test de câblage de la garde du projet `dom`, sur le modèle de
+  `setup-node-wiring.test.ts` — US-4770 #6366, estimé ≈ 650.
+
+**Une reprise de `main`, après la livraison d'EP-44** (décision de l'auteur du 2026-12-18) :
+`epic/EP-36` a plus de deux cents commits de retard sur `main`. Elle les reprend en une seule fois,
+dès qu'EP-44 est fusionné dans `main` — et non avant, pour n'en faire qu'une —, par un lot de
+synchronisation lancé seul ; US-4820 #6376, qui attend EP-44, part ensuite.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
