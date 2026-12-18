@@ -84,7 +84,7 @@ test("writes the risk after a cell of its own estimate was entered and the detai
   }
 });
 
-test("declares a risk occurred against the service: the report, the task succeeded with its message, and the risk read occurred @shared [US-2640] [WF-RIS-0060-A] [WF-IHM-0020-A]", async ({
+test("declares a risk occurred against the service: the report, the task succeeded with its message, and the risk read occurred (FBS-4.6) @shared [WF-INTF-0010-A] [US-2640] [WF-RIS-0060-A] [WF-IHM-0020-A]", async ({
   page,
   browser,
   playwright,

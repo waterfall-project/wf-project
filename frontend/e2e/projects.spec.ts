@@ -642,7 +642,7 @@ test("a project created shows its settings and its lifecycle as the service keep
   );
 });
 
-test("the sub-projects of a project created are written, modified and deleted, each kept by the service and read anew @shared [WF-PRJ-0050-A]", async ({
+test("the sub-projects of a project created are written, modified and deleted, each kept by the service and read anew (FBS-4.2) @shared [WF-INTF-0010-A] [WF-PRJ-0050-A]", async ({
   page,
 }) => {
   test.skip(!inService, SERVICE_ONLY);
@@ -684,7 +684,7 @@ test("the sub-projects of a project created are written, modified and deleted, e
   await expect(subprojects.getByRole("row", { name: new RegExp(`^${code}`) })).toHaveCount(0);
 });
 
-test("the work breakdown of a project created is written, element by element, kept by the service and read anew @shared [WF-PRJ-0020-A]", async ({
+test("the work breakdown of a project created is written, element by element, kept by the service and read anew (FBS-4.2) @shared [WF-INTF-0010-A] [WF-PRJ-0020-A]", async ({
   page,
 }) => {
   test.skip(!inService, SERVICE_ONLY);
@@ -722,7 +722,7 @@ test("the work breakdown of a project created is written, element by element, ke
   await expect(tree.getByRole("row").last()).toHaveText("2 lots et 2 postes");
 });
 
-test("an exit of the lifecycle of a project in pricing is confirmed, naming the state it leads to and asking what becomes of the current revision, and is kept by the service @shared [WF-CYC-0090] [WF-CYC-0090-A]", async ({
+test("an exit of the lifecycle of a project in pricing is confirmed, naming the state it leads to and asking what becomes of the current revision, and is kept by the service (FBS-4.9) @shared [WF-INTF-0010-A] [WF-CYC-0090] [WF-CYC-0090-A]", async ({
   page,
 }) => {
   test.skip(!inService, SERVICE_ONLY);
@@ -763,7 +763,7 @@ test("an exit of the lifecycle of a project in pricing is confirmed, naming the 
   await expect(commands.getByRole("button")).toHaveCount(0);
 });
 
-test("the contributors of a project created are written on the screen, the quality of another account changed, kept by the service and read anew @shared [WF-PRJ-0060-A]", async ({
+test("the contributors of a project created are written on the screen, the quality of another account changed, kept by the service and read anew (FBS-4.2) @shared [WF-INTF-0010-A] [WF-PRJ-0060-A]", async ({
   browser,
   page,
   playwright,
@@ -812,7 +812,7 @@ test("the contributors of a project created are written on the screen, the quali
   }
 });
 
-test("a labour line of a role of a service proposes the accounts of the service on the settings, the list unchanged until the proposal is confirmed and saved @shared [WF-PRJ-0070-A] [WF-PRJ-0060-A]", async ({
+test("a labour line of a role of a service proposes the accounts of the service on the settings, the list unchanged until the proposal is confirmed and saved (FBS-4.2) @shared [WF-INTF-0010-A] [WF-PRJ-0070-A] [WF-PRJ-0060-A]", async ({
   browser,
   page,
   playwright,

@@ -170,7 +170,7 @@ test("draws the links and the hierarchy of the planning, the critical path the s
   expect(await bar(3, SEEDED[3]).getAttribute("aria-label")).not.toBe(barBefore);
 });
 
-test("enters a label, a duration and the predecessors of a task against the service, which redates the successor, and resolves a row number the search left out @shared [WF-PLA-0020-A] [WF-PLA-0030-A] [WF-PLA-0080-A]", async ({
+test("enters a label, a duration and the predecessors of a task against the service, which redates the successor, and resolves a row number the search left out (FBS-4.3) @shared [WF-INTF-0010-A] [WF-PLA-0020-A] [WF-PLA-0030-A] [WF-PLA-0080-A]", async ({
   page,
   browser,
   request,
@@ -249,7 +249,7 @@ test("enters a label, a duration and the predecessors of a task against the serv
   );
 });
 
-test("attaches tasks to the order items of the work breakdown from their cell, and the filter on an order item keeps the task that bears it, its subtree and its parents @shared [WF-PLA-0080-A] [WF-PLA-0170-A]", async ({
+test("attaches tasks to the order items of the work breakdown from their cell, and the filter on an order item keeps the task that bears it, its subtree and its parents (FBS-4.3) @shared [WF-INTF-0010-A] [WF-PLA-0080-A] [WF-PLA-0170-A]", async ({
   page,
   browser,
   request,
@@ -311,7 +311,7 @@ test("attaches tasks to the order items of the work breakdown from their cell, a
   await expect(grid.getByRole("row", { name: new RegExp(SEEDED[5]) })).toHaveCount(0);
 });
 
-test("searches the labels on the server, keeping the tasks that match and their parents, and changes the planning start date against the service @shared [WF-PLA-0080-A] [WF-PLA-0020-A]", async ({
+test("searches the labels on the server, keeping the tasks that match and their parents, and changes the planning start date against the service (FBS-4.3) @shared [WF-INTF-0010-A] [WF-PLA-0080-A] [WF-PLA-0020-A]", async ({
   page,
   browser,
   request,

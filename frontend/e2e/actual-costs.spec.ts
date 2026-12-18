@@ -198,7 +198,7 @@ test("reads the actual costs of a project the run creates, none imported yet: no
   await expect(page.getByRole("note")).toHaveCount(0);
 });
 
-test("imports the actual costs of a project the run creates, then excludes a line from the tracked scope: the totals move from the tracked scope to the excluded, the sort and the filter asked of the service @shared [WF-CRE-0040-A] [WF-CRE-0030-A] [WF-CRE-0020-A] [WF-CRE-0050-A]", async ({
+test("imports the actual costs of a project the run creates, then excludes a line from the tracked scope: the totals move from the tracked scope to the excluded, the sort and the filter asked of the service (FBS-4.7) @shared [WF-INTF-0010-A] [WF-CRE-0040-A] [WF-CRE-0030-A] [WF-CRE-0020-A] [WF-CRE-0050-A]", async ({
   page,
   browser,
   playwright,

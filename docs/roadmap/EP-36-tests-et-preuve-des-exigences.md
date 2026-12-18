@@ -1396,7 +1396,7 @@ attente » n'en est pas une.
 
 ## US-4740 — Chaque fonction de WF-INTF-0010-A a un parcours contre le service qui la cite
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-INTF-0010-A`
 - **opérations** : aucune en propre
 - **issue** : #6369

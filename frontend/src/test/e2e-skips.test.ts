@@ -17,7 +17,7 @@
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-import { chain, type E2eSource, e2eSources, lineOf, parseSource, visit } from "./e2e-sources";
+import { bare, chain, type E2eSource, e2eSources, lineOf, parseSource, visit } from "./e2e-sources";
 
 /** A constant a skip may be conditioned on, where it is declared, and why it stands. */
 interface NamedSkip {
@@ -56,11 +56,6 @@ export interface SkipFault {
 
 const MODE = new Set(["inService", "!inService"]);
 
-/** The text of a condition without its parentheses. */
-function bare(node: ts.Expression): ts.Expression {
-  return ts.isParenthesizedExpression(node) ? bare(node.expression) : node;
-}
-
 /** Whether a condition is the mode, or has it among the operands of its `||` and `&&`. */
 function tellsMode(node: ts.Expression): boolean {
   const condition = bare(node);
@@ -79,13 +74,13 @@ function tellsMode(node: ts.Expression): boolean {
   return false;
 }
 
-/** The identifiers of NAMED_SKIPS that a source names in its skips, each at its own place. */
-export function namedBy(source: E2eSource): string[] {
+/** The identifiers of a named list that a source names in its skips, each at its own place. */
+export function namedBy(source: E2eSource, list: readonly NamedSkip[] = NAMED_SKIPS): string[] {
   const names: string[] = [];
   visit(source.tree, (node) => {
     if (isCall(node, "skip")) {
       const [condition, reason] = node.arguments;
-      for (const named of NAMED_SKIPS) {
+      for (const named of list) {
         const argument = named.in === "condition" ? condition : reason;
         if (argument !== undefined && namesIn(argument, named.name)) {
           names.push(named.name);
@@ -117,7 +112,11 @@ function isCall(node: ts.Node, last: string): node is ts.CallExpression {
 }
 
 /** What is wrong with a `.skip` access, or nothing: the part of the judgement a call settles. */
-function skipFault(path: string, access: ts.PropertyAccessExpression): string | undefined {
+function skipFault(
+  path: string,
+  access: ts.PropertyAccessExpression,
+  list: readonly NamedSkip[],
+): string | undefined {
   const names = chain(access) ?? [];
   const call = access.parent;
   const [condition] = ts.isCallExpression(call) && call.expression === access ? call.arguments : [];
@@ -127,14 +126,14 @@ function skipFault(path: string, access: ts.PropertyAccessExpression): string | 
   if (condition === undefined) {
     return "`test.skip` with no condition is refused: say `inService` or `!inService`";
   }
-  if (!tellsMode(condition) && !allowed(path, condition)) {
+  if (!tellsMode(condition) && !allowed(path, condition, list)) {
     return `\`test.skip(${condition.getText()})\` is neither \`inService\` nor \`!inService\` nor a constant of NAMED_SKIPS`;
   }
   return undefined;
 }
 
-/** The faults of the skips of one source. */
-export function skipFaults(source: E2eSource): SkipFault[] {
+/** The faults of the skips of one source, against a named list. */
+export function skipFaults(source: E2eSource, list: readonly NamedSkip[] = NAMED_SKIPS): SkipFault[] {
   const faults: SkipFault[] = [];
   visit(source.tree, (node) => {
     if (!ts.isPropertyAccessExpression(node)) {
@@ -149,7 +148,7 @@ export function skipFaults(source: E2eSource): SkipFault[] {
       last === "only" || last === "fixme"
         ? `\`${names.join(".")}\` is refused`
         : last === "skip"
-          ? skipFault(source.path, node)
+          ? skipFault(source.path, node, list)
           : undefined;
     if (fault !== undefined) {
       faults.push({ path: source.path, line: lineOf(source, node), fault });
@@ -158,9 +157,14 @@ export function skipFaults(source: E2eSource): SkipFault[] {
   return faults;
 }
 
-/** Whether a condition is a constant of the named list, declared for this source. */
-function allowed(path: string, condition: ts.Expression): boolean {
-  return NAMED_SKIPS.some((n) => n.name === condition.getText() && n.files.includes(path));
+/**
+ * Whether a condition is a constant of the named list, declared for this source and for the place of
+ * the condition: a name declared in the reason is no condition (#6635).
+ */
+function allowed(path: string, condition: ts.Expression, list: readonly NamedSkip[]): boolean {
+  return list.some(
+    (n) => n.in === "condition" && n.name === condition.getText() && n.files.includes(path),
+  );
 }
 
 /** A source written for the trials. */
@@ -199,6 +203,30 @@ describe("the skips of the paths [US-3440]", () => {
     expect(faults[1]?.fault).toContain("`test.skip(true)`");
   });
 
+  it("reads the place of a name: one declared in the reason is refused as a condition, and one declared in the condition is not counted from the reason [US-3440]", () => {
+    // A list that declares a name of each place, for one file: the live list holds a condition alone.
+    const list: readonly NamedSkip[] = [
+      ...NAMED_SKIPS.map((n) => ({ ...n, files: ["e2e/remaining.spec.ts"] })),
+      {
+        name: "NO_VOLUME_IN_SERVICE",
+        files: ["e2e/remaining.spec.ts"],
+        in: "reason",
+        lift: { issue: 6368 },
+        reason: "the witness the service loads lacked the volume of the fake back",
+      },
+    ];
+    const source = parseSource(
+      "e2e/remaining.spec.ts",
+      [
+        'test.skip(NO_VOLUME_IN_SERVICE, "x");',
+        "test.skip(inService, NOT_BUILT);",
+        "test.skip(inService, NO_VOLUME_IN_SERVICE);",
+      ].join("\n"),
+    );
+    expect(skipFaults(source, list).map((f) => f.line)).toEqual([1]);
+    expect(namedBy(source, list)).toEqual(["NO_VOLUME_IN_SERVICE"]);
+  });
+
   it("refuses a `test.skip` used as a value, a skipped group, a `fixme` and an `.only` [US-3440]", () => {
     const faults = skipFaults(
       trial(
@@ -224,13 +252,15 @@ describe("the skips of the paths [US-3440]", () => {
   it("holds every skip of the paths today [US-3440]", () => {
     const sources = e2eSources();
     expect(sources.length).toBeGreaterThan(50);
-    expect(sources.flatMap(skipFaults)).toEqual([]);
+    expect(sources.flatMap((source) => skipFaults(source))).toEqual([]);
   });
 
   it("gives each constant of the named list its lifting issue or its permanence, its reason, and a skip that names it [US-3440]", () => {
     const sources = e2eSources();
     for (const named of NAMED_SKIPS) {
-      expect("issue" in named.lift ? named.lift.issue : 1, named.name).toBeGreaterThan(0);
+      if ("issue" in named.lift) {
+        expect(named.lift.issue, named.name).toBeGreaterThan(0);
+      }
       expect(named.reason, named.name).not.toBe("");
       for (const file of named.files) {
         const source = sources.find((s) => s.path === file);

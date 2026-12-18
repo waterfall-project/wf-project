@@ -17,7 +17,7 @@ import { API } from "./service/realm";
 const SERVICE_ONLY =
   "the service keeps what is written and runs the task, which the fake back does not";
 
-test("prepares a risk as a differential — a task added, a line modified, a task abandoned —, updates its own estimate after an entry of the project, reviews it and declares it occurred: the main structure keeps what it received and applies what the own estimate designates @shared [US-3150] [WF-RIS-0030-A] [WF-RIS-0060-A] [WF-RIS-0070-A]", async ({
+test("prepares a risk as a differential — a task added, a line modified, a task abandoned —, updates its own estimate after an entry of the project, reviews it and declares it occurred: the main structure keeps what it received and applies what the own estimate designates (FBS-4.6) @shared [WF-INTF-0010-A] [US-3150] [WF-RIS-0030-A] [WF-RIS-0060-A] [WF-RIS-0070-A]", async ({
   page,
   browser,
   playwright,

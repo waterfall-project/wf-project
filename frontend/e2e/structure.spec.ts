@@ -379,7 +379,7 @@ test("filters the remaining to commit by the post « Poste 1.1 » chosen among t
 // service keeps what the gestures write, so the grid read anew is the structure they made.
 const SERVICE_ONLY = "the service keeps what is written, which the fake back does not";
 
-test("inserts, indents a group, outdents and moves tasks against the service, each said and kept in the grid read anew @shared [WF-PLA-0080-A]", async ({
+test("inserts, indents a group, outdents and moves tasks against the service, each said and kept in the grid read anew (FBS-4.3) @shared [WF-INTF-0010-A] [WF-PLA-0080-A]", async ({
   page,
   browser,
   request,
@@ -432,7 +432,7 @@ test("inserts, indents a group, outdents and moves tasks against the service, ea
   await expect(named(3, SEEDED[3])).toHaveAttribute("aria-level", "2");
 });
 
-test("deletes a task at once and a summary after its confirmation against the service, which keeps the rows gone @shared [WF-PLA-0080-A]", async ({
+test("deletes a task at once and a summary after its confirmation against the service, which keeps the rows gone (FBS-4.3) @shared [WF-INTF-0010-A] [WF-PLA-0080-A]", async ({
   page,
   browser,
   request,
@@ -612,7 +612,7 @@ test("reads in the estimate grid a task created in the planning grid and the gro
 // WF-DEV-0020-A: a line of labour is created from a role, its category computed by the server, and
 // a line of expense from a category of expense — the labour and provision categories are not
 // offered.
-test("creates from the estimate grid a line of labour by a role and a line of expense by a category, and reads them in the grid @shared [WF-DEV-0020-A]", async ({
+test("creates from the estimate grid a line of labour by a role and a line of expense by a category, and reads them in the grid (FBS-4.4) @shared [WF-INTF-0010-A] [WF-DEV-0020-A]", async ({
   page,
 }) => {
   test.skip(!inService, SERVICE_ONLY);
