@@ -1367,8 +1367,8 @@ nothing sorts or searches, the order is that of the plan. The 5,999 nodes of the
 (`volume/comparison_volume.json`, 2,770 of them modified) mount only one window of rows, and the
 screen keeps the bound of a grid screen (`WORKING`, 15 s, `revisions.spec.ts`); the path plays the
 example of the window against the fake back, which serves the first example of the operation, and
-the whole structure against the service, where that of PRJ-001 counts 5,966 nodes, the volume of
-5,999 nodes staying with the fake back until EP-13 (#2696). The amount gaps remain a table under the
+the whole structure against the service, which the loaded witness holds at the same volume as the
+fake back (#6646). The amount gaps remain a table under the
 grid, and the screen is one of those of the accessibility harness (`DIFFERENTIAL_SCREENS`).
 
 A flat table may let its rows be picked one by one (`DenseGrid.selecting`, off by default,
@@ -5343,8 +5343,8 @@ the revision 101 of PRJ-001 — the project, its two sub-projects and « outside
 at its instant, 1 February 2026 at 9 a.m., the offer 100 keeping no project indicator, and the
 service computes those of the day on the 102 (US-1740); the provisions and
 the risks of EP-08 change the reference; **EP-11** adds the portfolio, **EP-13** the marked revisions that
-follow and the whole volumes. Against the service, the structure of PRJ-001 counts 5,966 nodes, not the 5,999 of the
-volume that the fake back serves. What reads PRJ-001 In progress,
+follow and the whole volumes. Against the service, the structure of PRJ-001 is that of the volume the
+fake back serves: six thousand rows, « Total — 1 000 tâches, 5 000 lignes » (survey of #6368, #6646). What reads PRJ-001 In progress,
 its reference and its lines thus plays against the service, to the expectations of the examples near
 that the list below names. The assertions of a write affirm what was written, read anew, by
 `inService`.
@@ -5405,11 +5405,10 @@ the epic that lifts it; that epic removes the guard and its entry:
   `@shared`; those that read the witness of PRJ-001 In progress play there from US-1570/L3 (the main
   structure read only, `structure.spec.ts`; the computed amounts and the dates of the summaries,
   `computed.spec.ts`; the grid, its indicators by lot, its filter, its sort, its columns and its
-  keyboard; the four paths of the workload plan). Do not play, for lack of a tag:
-  the volume of 5,999 nodes and its marks, which these paths read against the fake back alone,
-  though the witness loaded in the service holds them (#6646): the opening and the scroll of the grid, its low and narrow windows, its
-  folding by level, and the scroll of the keyboard to the six thousandth row (`grid.spec.ts`,
-  `keyboard.spec.ts`). The untagged paths of the remaining to commit of
+  keyboard; the four paths of the workload plan; since US-4750b (#6646), the volume of six thousand
+  rows and its marks, which the loaded witness holds: the opening and the scroll of the grid, its low
+  and narrow windows, its folding by level, the computed cells the keyboard goes through and its
+  scroll to the six thousandth row, `grid.spec.ts` and `keyboard.spec.ts`). The untagged paths of the remaining to commit of
   PRJ-001 do not replay, the account of the run being no contributor of PRJ-001 (#2193), and their
   twin is not always the one believed: the sort after a write in `grid.spec.ts` has no twin against the service;
   the addition of a task or of a line in `structure.spec.ts` has its own in `remaining.spec.ts`
@@ -6567,12 +6566,9 @@ refuses, hence this section.
 the guard and the entry above:
 
 - **EP-11** — the opening, from `/`, of the portfolio of `navigation.spec.ts`.
-- **To read again against the service (#6646)** — the volume of 5,999 nodes and its marks of
-  `grid.spec.ts` and of `keyboard.spec.ts` (the opening and the scroll of the grid, its windows and
-  its folding, the keyboard to the six thousandth row): EP-13 was delivered without tagging them,
-  and the witness loaded in the service holds the structure of six thousand rows (survey of #6368).
-  The three hundred projects and the eighteen thousand cost lines of §4.6.2 are read in the paths of
-  `make e2e-reference`.
+- **EP-13**, delivered — nothing is left: the volume of six thousand rows of `grid.spec.ts` and of
+  `keyboard.spec.ts` plays on both sides since US-4750b (#6646); the three hundred projects and the
+  eighteen thousand cost lines of §4.6.2 are read in the paths of `make e2e-reference`.
 - **No epic reverses them** — the paths that write PRJ-001, whose account of the run is no
   contributor (#2193): their twins play the service on a project of the run (`FAKE_BACK_ONLY`,
   `FAKE_BACK_KEEPS_NOTHING`, `NOT_REPLAYED_IN_SERVICE`, `WITNESS_KEPT`), those that enter or paste in

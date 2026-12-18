@@ -1372,8 +1372,8 @@ pas ; rien ne se trie ni ne se cherche, l'ordre est celui du plan. Les 5 999 nœ
 volume (`volume/comparison_volume.json`, dont 2 770 modifiés) ne montent qu'une fenêtre de lignes,
 et l'écran garde la borne d'un écran de grille (`WORKING`, 15 s, `revisions.spec.ts`) ; le parcours
 joue l'exemple de la fenêtre contre le faux back, qui sert le premier exemple de l'opération, et
-toute la structure contre le service, où celle de PRJ-001 compte 5 966 nœuds, la volumétrie de 5 999
-nœuds restant au faux back jusqu'à EP-13 (#2696). Les écarts de montants restent une table sous la
+toute la structure contre le service, que le témoin chargé porte au même volume que le faux back
+(#6646). Les écarts de montants restent une table sous la
 grille, et l'écran est l'un de ceux du harnais d'accessibilité (`DIFFERENTIAL_SCREENS`).
 
 Une table plate peut laisser choisir ses lignes une à une (`DenseGrid.selecting`, désactivé par
@@ -5405,7 +5405,8 @@ sous-projets et « hors sous-projet » — à son instant, le 1er février 2026 
 gardant aucun indicateur projet, et le service calcule ceux du jour sur la 102 (US-1740) ; les provisions et
 les risques d'EP-08 changent la référence ; **EP-11** y ajoute le portefeuille,
 **EP-13** les révisions marquées suivantes et les volumes entiers. En service, la structure de
-PRJ-001 compte 5 966 nœuds, non les 5 999 du volume que le faux back sert. Ce que lisent PRJ-001 En
+PRJ-001 est celle du volume que le faux back sert : six mille lignes, « Total — 1 000 tâches, 5 000
+lignes » (relevé de #6368, #6646). Ce que lisent PRJ-001 En
 cours, sa référence et ses lignes se joue donc contre le service, aux attendus des exemples près que
 la liste ci-dessous nomme. Les assertions d'écriture affirment ce qui a été écrit, relu, par
 `inService`.
@@ -5466,11 +5467,11 @@ chaque entrée nommant l'EPIC qui la lève ; cet EPIC retire la garde et son ent
   portent `@shared` ; ceux qui lisent le témoin de PRJ-001 En cours s'y jouent depuis US-1570/L3 (la
   lecture seule de la structure principale, `structure.spec.ts` ; les montants calculés et les dates
   des récapitulatives, `computed.spec.ts` ; la grille, ses indicateurs par lot, son filtre, son tri,
-  ses colonnes et son clavier ; les quatre parcours du plan de charge). Ne se jouent pas, faute
-  d'étiquette : le volume de 5 999 nœuds et ses marques, que ces parcours ne lisent qu'au faux back,
-  bien que le témoin chargé au service les porte (#6646) : l'ouverture et le défilement de la grille,
-  ses fenêtres basse et étroite, son pli par niveau, et le défilement du clavier jusqu'à la six millième ligne
-  (`grid.spec.ts`, `keyboard.spec.ts`). Les parcours sans étiquette du reste à
+  ses colonnes et son clavier ; les quatre parcours du plan de charge ; depuis US-4750b (#6646), le
+  volume de six mille lignes et ses marques, que le témoin chargé porte : l'ouverture et le défilement
+  de la grille, ses fenêtres basse et étroite, son pli par niveau, les cellules calculées que le
+  clavier traverse et son défilement jusqu'à la six millième ligne, `grid.spec.ts` et
+  `keyboard.spec.ts`). Les parcours sans étiquette du reste à
   engager de PRJ-001 ne se rejouent pas, le compte de la course n'étant pas contributeur de PRJ-001
   (#2193), et leur jumeau n'est pas toujours celui qu'on croit : le tri après une écriture de
   `grid.spec.ts` n'a pas de jumeau contre le service ; l'ajout d'une tâche ou d'une ligne de
@@ -5581,10 +5582,8 @@ projet, ses contributeurs et ses révisions ; le premier le crée et ouvre une r
 la garde et l'entrée ci-dessus :
 
 - **EP-11** — l'ouverture, depuis `/`, du portefeuille de `navigation.spec.ts`.
-- **À relire contre le service (#6646)** — le volume de 5 999 nœuds et ses marques de `grid.spec.ts`
-  et de `keyboard.spec.ts` (l'ouverture et le défilement de la grille, ses fenêtres et son pli, le
-  clavier jusqu'à la six millième ligne) : EP-13 est livré sans les étiqueter, et le témoin chargé au
-  service porte la structure de six mille lignes (relevé de #6368). Les trois cents projets et les
+- **EP-13**, livré — rien ne reste : le volume de six mille lignes de `grid.spec.ts` et de
+  `keyboard.spec.ts` se joue des deux côtés depuis US-4750b (#6646) ; les trois cents projets et les
   dix-huit mille lignes de coût du §4.6.2 se lisent dans les parcours de `make e2e-reference`.
 - **Aucun EPIC ne les renverse** — les parcours qui écrivent PRJ-001, dont le compte de la course n'est
   pas contributeur (#2193) : leurs jumeaux jouent le service sur un projet de la course
