@@ -13,6 +13,7 @@ import { CATALOGUES } from "@/i18n/catalogues";
 import { streamUntil, textOfMarkup } from "@/test/page-stream";
 import { filtersOf, menuText } from "@/test/filter-menu";
 import { type FakeAnswers, type FakeClient, fakeClient, held } from "@/test/fixtures";
+import { namesOfRole } from "@/test/markup";
 
 import RemainingPage, { generateMetadata } from "./page";
 
@@ -293,9 +294,12 @@ describe("the screen of the remaining to commit", () => {
     expect(summary).toContain("No subproject: €24,191,205.42, margin -€692,911.02");
     // Each by the zone the server gives it, named: the whole outside the sub-projects alone is
     // over its budget, signalled; the two sub-projects within theirs are not.
-    expect(
-      [...markup.matchAll(/role="img" aria-label="(Alert|Nominal|Watch)"/g)].map((m) => m[1]),
-    ).toEqual(["Nominal", "Nominal", "Alert"]);
+    const zones = ["Alert", "Nominal", "Watch"];
+    expect(namesOfRole(markup, "img").filter((name) => zones.includes(name))).toEqual([
+      "Nominal",
+      "Nominal",
+      "Alert",
+    ]);
     // The margin on the reference budget, in the sense of the balances: 250,000 less of it, the
     // provision the review adds.
     expect(summary).toContain("Margin on the reference budget -606,948.27");

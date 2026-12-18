@@ -40,7 +40,7 @@ function history(name: string): HistoryRevision[] {
   return (example(name) as { items: HistoryRevision[] }).items;
 }
 
-/** Render the history given, in French. */
+/** Render the history given, in the language given, French by default. */
 function show(revisions: readonly HistoryRevision[], locale: "fr" | "en" = "fr") {
   return render(
     <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC">
@@ -228,8 +228,8 @@ describe("the column « Avenants » of the history of the revisions", () => {
     cleanup();
     show(history("revisions_amendment_merged").slice(1), "en");
     const english = within(screen.getByRole("table")).getAllByRole("listitem");
-    expect(english.map((item) => item.textContent)).toContainEqual(
-      expect.stringMatching(/created, ended in a revision that is not shown$/),
+    expect(english[1]?.textContent).toBe(
+      "Avenant 2 — reprise des essais: created, ended in a revision that is not shown",
     );
   });
 });

@@ -225,10 +225,10 @@ export function unreached(error: unknown, depth = 0): boolean {
  * Redis could not be reached — a connection refused, lost, or not made in time, or a command
  * without a reply within its delay —: nothing was read, and nothing written but, perhaps, a write
  * in flight when the connection was lost, or one applied while the connection stayed alive and the
- * reply did not come in time (the `GETDEL` of `takeSignIn`, the `EVAL`, the `MULTI` of
- * `openSession`). A refusal of Redis itself, an answer — a password or a database refused at the
- * connection included —, is not this but a defect, except the replies of a Redis that cannot serve
- * for now (`UNAVAILABLE_REPLY`); nor is an address missing or badly written.
+ * reply did not come in time (any command that is not idempotent). A refusal of Redis itself, an
+ * answer — a password or a database refused at the connection included —, is not this but a defect,
+ * except the replies of a Redis that cannot serve for now (`UNAVAILABLE_REPLY`); nor is an address
+ * missing or badly written.
  */
 export class StoreUnreachable extends Error {
   /** The failure of the client, kept as the cause. */

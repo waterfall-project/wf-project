@@ -278,11 +278,34 @@ export function fakeClient<const A extends FakeAnswers>(
       calls.push(call);
       call.body = await bodyOf(request);
       await timing.hold?.(route, index);
-      return respond(behind.get(client)?.get(route) ?? answer);
+      const response = respond(behind.get(client)?.get(route) ?? answer);
+      const change = reshaping.get(client)?.get(route);
+      return change === undefined
+        ? response
+        : Response.json(change(await response.json()), { status: response.status });
     },
   });
 
   return Object.assign(client, { calls });
+}
+
+/** The changes a test makes to the JSON an example gives, by client and route. */
+const reshaping = new WeakMap<ApiClient, Map<string, (body: unknown) => unknown>>();
+
+/**
+ * Change the JSON body a fake client answers one route, whatever the example that gives it: for the
+ * answer of the contract that no example holds — a revision whose offers lack a command, say —,
+ * which the test derives from the example it would serve. The change gets the body as parsed and
+ * returns the one served; it is the test's to keep it an answer of the contract.
+ */
+export function reshaped(
+  client: FakeClient,
+  route: Route,
+  change: (body: unknown) => unknown,
+): void {
+  const changes = reshaping.get(client) ?? new Map<string, (body: unknown) => unknown>();
+  changes.set(route, change);
+  reshaping.set(client, changes);
 }
 
 /**

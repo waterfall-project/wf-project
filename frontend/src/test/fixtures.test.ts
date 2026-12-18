@@ -4,7 +4,14 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 
 import type { Problem } from "@/api/problem";
 
-import { behindTheContract, example, type FakeAnswers, fakeClient, held } from "./fixtures";
+import {
+  behindTheContract,
+  example,
+  type FakeAnswers,
+  fakeClient,
+  held,
+  reshaped,
+} from "./fixtures";
 
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
@@ -127,6 +134,25 @@ describe("fakeClient", () => {
         authorization: null,
       },
     ]);
+  });
+
+  it("serves the example of a route changed by the test, the other routes as they are [US-4770]", async () => {
+    const client = fakeClient({
+      "GET /projects/{project_id}": "project",
+      "GET /projects/{project_id}/revisions/{revision_id}": "revision",
+    });
+    reshaped(client, "GET /projects/{project_id}", (body) => ({
+      ...(body as object),
+      code: "CHANGED",
+    }));
+    const project = await client.GET("/projects/{project_id}", {
+      params: { path: { project_id: PROJECT } },
+    });
+    expect(project.data).toEqual({ ...(example("project") as object), code: "CHANGED" });
+    const revision = await client.GET("/projects/{project_id}/revisions/{revision_id}", {
+      params: { path: { project_id: PROJECT, revision_id: REVISION } },
+    });
+    expect(revision.data).toEqual(example("revision"));
   });
 
   it("records the query the client serialized", async () => {
