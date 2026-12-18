@@ -130,9 +130,8 @@ def test_a_failed_restore_test_names_its_reasons_in_the_status_alone() -> None:
 
 
 def test_the_example_is_a_test_failed_on_the_number_of_projects() -> None:
-    examples = _operations()["getSystemStatus"]["responses"]["200"]["content"][
-        "application/json"
-    ]["examples"]
+    answer = _operations()["getSystemStatus"]["responses"]["200"]
+    examples = answer["content"]["application/json"]["examples"]
     assert examples["restore_test_failed"] == {
         "$ref": "../../../fixtures/api/system_status_restore_test_failed.json"
     }
