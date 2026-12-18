@@ -16,7 +16,7 @@
  */
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useState } from "react";
 
@@ -26,6 +26,7 @@ import {
   designateReferenceRevision,
   prepareAmendment,
 } from "@/api/actions/revisions";
+import { structureHref } from "@/components/context/structure";
 import type { PrincipalVariant } from "@/components/shell/section-card";
 import { Input } from "@/components/ui/input";
 
@@ -193,14 +194,16 @@ export function PrepareAmendmentCommand({
   const helps = useTranslations("commands");
   const router = useRouter();
   const field = useId();
+  const address = useSearchParams();
   const [label, setLabel] = useState("");
+  const here = grid !== undefined;
   return (
     <ConfirmedCommand
       offer={offer}
-      label={grid === undefined ? t("label") : t("newLabel")}
+      label={here ? t("newLabel") : t("label")}
       help={helps("revision.create_structure.help")}
       icon={commandIcon(REVISION_COMMAND_ICONS.create_structure)}
-      statement={grid === undefined ? t("statement") : t("statementHere")}
+      statement={here ? t("statementHere") : t("statement")}
       submit={t("submit")}
       ready={label.trim() !== ""}
       names={names}
@@ -209,8 +212,14 @@ export function PrepareAmendmentCommand({
       done={(structure) => t("done", { label: structure.label })}
       onDone={(structure) => {
         setLabel("");
+        // On a grid, its filters and its sub-project stay: the amendment opens in the same reading.
         router.push(
-          `${grid ?? `/projects/${revision.projectId}/revisions/${revision.revisionId}/planning`}?structure=${structure.structure_id}`,
+          here
+            ? structureHref(grid, new URLSearchParams(address), {
+                structure_id: structure.structure_id,
+                kind: "amendment",
+              })
+            : `/projects/${revision.projectId}/revisions/${revision.revisionId}/planning?structure=${structure.structure_id}`,
         );
       }}
     >

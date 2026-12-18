@@ -71,7 +71,7 @@ import { type BaseChoices, type ListedRevision, listedRevision } from "./revisio
 import { BaseChoice, ReadRevisionChoice, type RevisionOption } from "./revision-choice";
 import type { StructureChoices, StructureKind } from "./structure";
 import { StructureChoice } from "./structure-choice";
-import { type StructureTab, StructureTabs } from "./structure-tabs";
+import { type StructureTab, StructureTabs, TabCount } from "./structure-tabs";
 
 /**
  * A revision a calculation was made on (`CalculationContext.revision_id`), as the screen read it:
@@ -457,9 +457,7 @@ function StructureFacts({
               className="flex items-center gap-1.5"
             >
               <span className="font-semibold">{t("tabs.amendment")}</span>
-              <span className="rounded-full border border-border bg-background px-1.5 leading-4 tabular-nums">
-                {0}
-              </span>
+              <TabCount count={0} />
               <span>{t("noAmendment")}</span>
             </span>
           ) : null}

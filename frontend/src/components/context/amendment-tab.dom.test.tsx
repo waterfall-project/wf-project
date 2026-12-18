@@ -30,12 +30,13 @@ const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: un
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
+const address = vi.hoisted(() => ({ search: "" }));
 
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
   useRouter: () => router,
   usePathname: () => ESTIMATE,
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(address.search),
 }));
 
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
@@ -100,6 +101,7 @@ let client: FakeClient;
 
 beforeEach(() => {
   router.push.mockClear();
+  address.search = "";
   client = fakeClient({ [CREATE]: { example: "amendment_created", status: 201 } });
   server.client = client;
 });
@@ -122,6 +124,29 @@ describe("« Nouvel avenant » of the tab « Avenants »", () => {
     ]);
     // The same grid, on the amendment created.
     expect(router.push).toHaveBeenCalledWith(`${ESTIMATE}?structure=${CREATED}`);
+  });
+
+  it("keeps the sub-project and the other parameters of the address when it opens the amendment, and drops the comparison [US-4960]", async () => {
+    address.search = `subproject_id=${MAIN}&sort=label&base_revision_id=${REVISION}`;
+    banner(
+      example("revision") as Revision,
+      choices(() => true),
+    );
+    await userEvent.click(within(region()).getByRole("button", { name: "Nouvel avenant" }));
+    const form = screen.getByRole("form", { name: "Nouvel avenant" });
+    await userEvent.type(
+      within(form).getByRole("textbox", { name: "Libellé de l’avenant" }),
+      "Avenant 3",
+    );
+    await userEvent.click(within(form).getByRole("button", { name: "Créer l’avenant" }));
+    const [target] = router.push.mock.lastCall as [string];
+    const [path, query] = target.split("?");
+    expect(path).toBe(ESTIMATE);
+    const kept = new URLSearchParams(query);
+    expect(kept.get("structure")).toBe(CREATED);
+    expect(kept.get("subproject_id")).toBe(MAIN);
+    expect(kept.get("sort")).toBe("label");
+    expect(kept.has("base_revision_id")).toBe(false);
   });
 
   it("asks a label before it creates anything [US-4960]", async () => {

@@ -1158,8 +1158,12 @@ reprendra cet onglet.
 **Réalisé.** `context-banner.tsx` offre « Nouvel avenant » (`PrepareAmendmentCommand`, avec `grid`)
 quand la révision, brouillon, liste `create_structure` : l'avenant s'ouvre dans la grille où l'on
 était, et sans avenant l'onglet reste offert avec sa phrase. La contractualisation depuis la grille
-d'un avenant est celle de l'écran (`StructureCommands`, `merge-amendment-command.tsx`), déjà là. Tests :
-`amendment-tab.dom.test.tsx`, `e2e/amendment.spec.ts`.
+d'un avenant est celle de l'écran (`StructureCommands`, `merge-amendment-command.tsx`) : montée au
+planning, elle l'est aussi à la page du devis (`estimate/page.tsx`, en tête de `OwnEstimateScope`, à
+la place de la seule note de retard, que `StructureCommands` porte). « Nouvel avenant » garde les
+autres paramètres de l'adresse (filtres, sous-projet), sauf la comparaison. Tests :
+`amendment-tab.dom.test.tsx`, `estimate/page.test.tsx`, `e2e/amendment.spec.ts` (la
+contractualisation y est éprouvée au planning ; au devis, par le test de page).
 
 **Hors périmètre.** La page unique des coûts. La création d'un risque depuis l'onglet « Risques ».
 
