@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The measure of the journey of the grids against the service (US-2210, `make measure`): the
- * journey of `steps.ts` — the grids, then the same grids compared to the reference (EP-27,
- * US-2390: `STEPS` carries the steps compared too, reported at each level) — played by one, four
- * and eight users at once, each with an account of its
- * own, five passes each, on the front built for production, which reaches the API directly — no
- * proxy of the contract between them, whose checking of each answer is the harness's cost, not the
- * users' —, on a platform whose witness was loaded afresh.
+ * journey of `steps.ts` — the grids, then the same grids compared to the reference (EP-27, US-2390:
+ * `STEPS` carries the steps compared too, reported at each level) — played by one, four and eight
+ * users at once, each with an account of its own, five passes each, on the front built for
+ * production, which reaches the API directly — no proxy of the contract between them, whose
+ * checking of each answer is the harness's cost, not the users' —, on a platform whose witness was
+ * loaded afresh.
  *
  * The preparation makes the accounts through the operations of the contract (`accounts.ts`), and
  * signs each user in, in a browser context of its own: none of it is measured. Each level of users

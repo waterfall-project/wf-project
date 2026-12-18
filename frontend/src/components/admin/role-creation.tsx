@@ -20,6 +20,7 @@ import { createAccessRole } from "@/api/actions/access-roles";
 import type { components } from "@/api/generated/schema";
 import { useHeldCommand } from "@/components/commands/held";
 import { useNoteRefusal } from "@/components/commands/outcome-notice";
+import { WaitingIcon, waitingAttributes } from "@/components/commands/waiting";
 import { parsedEntry } from "@/components/grid/cell-values";
 import { useListReading } from "@/components/reference/list-reading";
 import { useListReport } from "@/components/reference/reactivation";
@@ -146,7 +147,7 @@ export function RoleCreation({
       }}
     >
       <DialogContent
-        aria-busy={busy}
+        aria-busy={busy || reading}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           onClosed();
@@ -183,12 +184,8 @@ export function RoleCreation({
               <X aria-hidden="true" />
               {form("cancel")}
             </Button>
-            <Button
-              type="submit"
-              aria-busy={busy || reading}
-              aria-disabled={reading ? true : undefined}
-            >
-              <Plus aria-hidden="true" />
+            <Button type="submit" {...waitingAttributes(busy || reading)}>
+              <WaitingIcon waiting={busy || reading} icon={<Plus aria-hidden="true" />} />
               {form(busy ? "sending" : "create")}
             </Button>
           </DialogFooter>

@@ -1008,7 +1008,7 @@ décision de l'auteur du 2026-11-21 — aucun écran ne la demande aujourd'hui.
 
 ## US-3420 — Cinq tests de composants éprouvent ce que leur titre promet
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0170-A`
 - **opérations** : `createAccessRole`
 - **issue** : #4603

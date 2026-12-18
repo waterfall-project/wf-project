@@ -50,6 +50,7 @@ const CONTEXT: ProjectContext = {
   parameters: new URLSearchParams(),
 };
 const TASK = "GET /tasks/{task_id}";
+const TASK_RESULT = "GET /tasks/{task_id}/result";
 
 /** Serve the fake back, and give it back to read its calls. */
 function serve(answers: FakeAnswers): FakeClient {
@@ -332,13 +333,19 @@ describe("what a task found again does not do by itself", () => {
     await waitFor(() => {
       expectWaiting(button("Demander l’export")());
     });
+    // The poll now finds the task ended: this second `serve()` replaces the fake back the first one
+    // gave the screen (`server.client`), whose calls it starts afresh.
     const client = serve({ [TASK]: "task_export_succeeded" });
     await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL));
     await waitFor(() => {
       expect(button("Demander l’export")()).toHaveAttribute("aria-busy", "false");
     });
+    // The poll has found the task ended; a download would read the task anew (`checkResult`) and
+    // then the result by its frame: nothing is read after that, whatever the cadence of the poll.
+    const reads = client.calls.length;
     await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL));
     expect(document.querySelector("iframe")).toBeNull();
-    expect(client.calls.filter((call) => call.route === TASK).length).toBeLessThanOrEqual(2);
+    expect(client.calls.filter((call) => call.route === TASK_RESULT)).toEqual([]);
+    expect(client.calls).toHaveLength(reads);
   });
 });
