@@ -21,7 +21,8 @@ begun (``caches_cleared``), the maintenance is kept, the restoration marked ``ab
 to an operator, who restores again or lifts it once the databases are checked (decision of the
 author of 2026-11-22, #1016): lifted, the platform would serve databases half replaced
 (WF-ARC-0090). A restoration refused before the maintenance — an archive of a newer version, one
-that does not read back — fails, and nothing has changed.
+that does not read back — fails, and nothing has changed; so does one whose identity provider fails
+before anything is kept, which lifts the maintenance itself (#4475).
 """
 
 import dataclasses
@@ -224,8 +225,10 @@ class Restorer(Worker):
         """Run the restoration, end its task, tell whether it succeeded; once held, an error stops.
 
         Before the maintenance, a refusal ends the task with its code, anything else with an
-        ``INTERNAL_ERROR``, and nothing has changed. Once it is held, an error leaves the task as it
-        is and the maintenance held, for the restoration to start again from the beginning.
+        ``INTERNAL_ERROR``, and nothing has changed; a refusal after the maintenance is lifted by
+        the task — the identity provider out of reach before anything is kept (#4475) — too. Once
+        it is held, an error leaves the task as it is and the maintenance held, for the restoration
+        to start again from the beginning.
         """
         try:
             result = self.handlers[KIND](session, task)
