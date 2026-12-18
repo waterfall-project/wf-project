@@ -14,9 +14,11 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
+import pytest
 from costs_support import cost
 from estimate_support import Costing, Lines, costing
 from indicators_support import progressed, zeroed
+from planning_support import DAY
 from projects_support import PROJECTS
 from remaining_support import Review, in_progress, line_named, task_named
 
@@ -141,3 +143,20 @@ def indicators(api: ContractClient, stage: Scene, query: str = "") -> dict[str, 
     answer = indicators_answer(api, stage, query)
     assert answer.status_code == 200, answer.text
     return answer.json()
+
+
+@pytest.fixture
+def lot(api: ContractClient, stage: Scene) -> str:
+    """Give a subproject of the project, which the line of the wiring bears."""
+    return subproject(api, stage, "10001", "Lot 10001")
+
+
+@pytest.fixture
+def project(api: ContractClient, stage: Scene, lot: str) -> Priced:
+    """Give a project of budget 1 000 In progress, the studies, 400, completed on ``DAY``.
+
+    The wiring, 600, is borne by the subproject; the studies by none.
+    """
+    found = priced(api, stage, [Planned("Études", "400"), Planned("Câblage", "600", lot)])
+    completed(found.tree, "Études", DAY)
+    return found

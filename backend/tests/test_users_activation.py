@@ -480,11 +480,13 @@ def test_an_installation_with_no_administrator_signed_in_is_refused_nothing(
     assert row(database, alone) == ("deactivated", 1, CALLER)
 
 
+@pytest.mark.story("US-0360")
 def test_who_may_change_the_accounts_but_not_the_roles_does_not_give_himself_the_administration(
     client: ContractClient, database: Database, headers: dict[str, str], jeanne: tuple[UUID, UUID]
 ) -> None:
     # The identifier of the role of the administration is read in the table of the accounts; giving
-    # it is managing the roles (FBS-1.2, WF-ADM-0090), refused without that permission (#834).
+    # it is managing the roles (FBS-1.2, WF-ADM-0090), refused without that permission (#834). A
+    # criterion of the story's own (the roles given, US-0360): no sentence of a Vérif is this one.
     jeanne_id, direction = jeanne
     read = client.get(f"{USERS}/{jeanne_id}", headers=headers).json()
     assert read["access_role_ids"] == [str(direction)]

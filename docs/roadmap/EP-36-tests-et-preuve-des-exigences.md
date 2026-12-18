@@ -1202,7 +1202,7 @@ dont il parle ».
 
 ## US-3460 — Les tests du back : des marqueurs justes, des aides partagées, un fichier vide retiré
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — tests du back
 - **opérations** : aucune en propre
 - **issue** : #4611
