@@ -17,6 +17,7 @@ import json
 import tarfile
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from threading import Thread
 from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
@@ -63,6 +64,7 @@ from waterfall.platform.database import Database, create_database_engine, utc_no
 from waterfall.platform.installation import THE_ROW
 from waterfall.platform.installation import Installation as InstallationRow
 from waterfall.platform.keycloak_admin import KeycloakAdmin
+from waterfall.platform.locks import RESTORE_LOCK
 from waterfall.platform.maintenance import Maintenance
 from waterfall.platform.queue import RESTORES as RESTORES_SUFFIX
 from waterfall.platform.queue import TaskQueue
@@ -498,6 +500,7 @@ def test_a_backup_copied_deposited_and_restored_on_another_installation_makes_it
 
 
 @pytest.mark.requirement("WF-ADM-0160-A")
+@pytest.mark.story("US-5020")
 def test_a_restoration_whose_whole_manifest_says_another_date_fails_before_the_maintenance(
     installation: Installation,
     target: Target,
@@ -507,7 +510,8 @@ def test_a_restoration_whose_whole_manifest_says_another_date_fails_before_the_m
 ) -> None:
     # « La confirmation nomme la date de la sauvegarde. » of WF-ADM-0160-A: the task reads the
     # manifest whole, and refuses an archive whose date is not the one confirmed — replaced on the
-    # storage since its completion — before the maintenance, nothing replaced.
+    # storage since its completion — before the maintenance, nothing replaced. [US-5020] (#4470):
+    # the task fails as the contract says, by the condition the archive lacks, ``backup_verified``.
     settled(installation)
     source = f"subject-{uuid4()}"
     account(installation.database, "Source", "Alix", idp_subject=source)
@@ -539,7 +543,13 @@ def test_a_restoration_whose_whole_manifest_says_another_date_fails_before_the_m
     with target.installation.database.transaction() as session:
         task = session.scalars(select(BackgroundTask).where(BackgroundTask.kind == "restore")).one()
         accounts = set(session.scalars(select(UserAccount.idp_subject)))
-    assert (task.status, (task.problem or {}).get("code")) == ("failed", "FILE_FORMAT_UNREADABLE")
+    problem = task.problem or {}
+    assert (task.status, problem.get("status"), problem.get("code")) == (
+        "failed",
+        409,
+        "STATE_FORBIDS_OPERATION",
+    )
+    assert problem.get("params") == {"missing_condition": "backup_verified"}
     assert source not in accounts
     assert Maintenance.of(target.installation.database, target.queue).current() is None
 
@@ -604,6 +614,39 @@ def test_a_restoration_of_a_deposit_is_refused_while_a_backup_or_a_restoration_r
     with installation.database.transaction() as session:
         queued = session.scalars(select(BackgroundTask.id).where(BackgroundTask.kind == "restore"))
         assert len(queued.all()) == ("restore" in running)
+
+
+@pytest.mark.story("US-5020")
+def test_the_restoration_of_a_deposit_waits_for_the_purge_that_reads_the_restorations(
+    installation: Installation, installation_api: ContractClient, realm: TestRealm
+) -> None:
+    # [US-5020] (#4471) startRestore of a deposit takes ``RESTORE_LOCK`` exclusive before it reads
+    # the deposit: while a purge holds it shared, the request waits, and goes on once it is
+    # released. Without the lock, the request would be answered at once, the deposit read before
+    # the purge that deletes it has said whether a restoration names it.
+    taken_at = utc_now()
+    deposit = recorded(installation, "external_backup", taken_at)
+    written_task(installation.database, "backup", "running")
+    asked = {
+        "confirmed": True,
+        "acknowledged_backup_taken_at": iso(taken_at),
+        "external_backup_upload_id": str(deposit),
+    }
+    headers = restorer_headers(installation, realm)
+    answers: list[int] = []
+    asking = Thread(
+        target=lambda: answers.append(
+            installation_api.post(RESTORES, json=asked, headers=headers).status_code
+        )
+    )
+    with installation.database.transaction() as purging:
+        purging.execute(select(func.pg_advisory_xact_lock_shared(RESTORE_LOCK)))
+        asking.start()
+        asking.join(timeout=1.5)
+        assert asking.is_alive(), "the request goes on while the purge holds the lock shared"
+        assert not answers
+    asking.join(timeout=30)
+    assert answers == [409]
 
 
 def test_the_head_of_a_file_that_is_no_archive_says_no_date() -> None:

@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session
 from waterfall.core.backups.conditions import (
     NO_BACKUP_RUNNING,
     NO_RESTORE_RUNNING,
+    VERIFIED,
     Platform,
     backup_start_lacks,
     deposit_restoration_lacks,
@@ -112,6 +113,7 @@ from waterfall.platform.restoration import (
 )
 from waterfall.platform.tasks import (
     PENDING,
+    UPLOAD,
     BackgroundTask,
     Outcome,
     keep_more_tasks,
@@ -130,6 +132,7 @@ __all__ = [
     "NO_BACKUP_RUNNING",
     "NO_RESTORE_RUNNING",
     "RESTORE_TEST_PERIOD",
+    "VERIFIED",
     "BackupColumn",
     "BackupFilters",
     "BackupScheduleView",
@@ -332,7 +335,7 @@ def restored_object(payload: Mapping[str, Any]) -> AuditObject:
     """
     if "backup_id" in payload:
         return AuditObject("backup", UUID(str(payload["backup_id"])), None)
-    upload_id = UUID(str(payload["upload_id"]))
+    upload_id = UUID(str(payload[UPLOAD]))
     return AuditObject("external_backup_upload", upload_id, str(payload["filename"]))
 
 
