@@ -17,7 +17,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from estimate_support import Bearer, insert_line, role_image_row, write_reference
-from installed_reference import install
+from migrations_support import install_before_0077, without_branches
 from planning_support import node_row
 from project_rows import insert_project, insert_revision, insert_structure
 from sqlalchemy import func, insert, select, text, update
@@ -123,7 +123,7 @@ def test_the_checks_are_validated_on_the_rows_that_exist_and_the_headcounts_keep
     # each partition of the project; the headcount of the role and of its image, a half and two,
     # are kept as they are by the change of type; the descent gives the type back and drops them.
     upgrade(empty_engine, "0071")
-    install(empty_engine)
+    install_before_0077(empty_engine)
     role, line = line_under_a_task(empty_engine, delay=3650)
     assert headcount_type(empty_engine, "resource_role") == UNBOUNDED
     with empty_engine.begin() as connection:
@@ -168,7 +168,7 @@ def test_a_headcount_the_column_would_change_stops_the_migration_which_goes_on_o
     # [US-4470] 0.125 would be kept as 0.13, and ten billion does not fit: the migration does not
     # choose the figure kept, it names the table and the version stays at 0071; mended, it goes on.
     upgrade(empty_engine, "0071")
-    install(empty_engine)
+    install_before_0077(empty_engine)
     role, _ = line_under_a_task(empty_engine)
     with empty_engine.begin() as connection:
         connection.execute(
@@ -216,7 +216,7 @@ def test_a_row_that_breaks_a_check_stops_the_migration_which_runs_again_once_it_
     # [US-4470] the validation names the check broken, the version stays at 0071, the check posed
     # not valid by the run stopped is posed again by the next, which goes through.
     upgrade(empty_engine, "0071")
-    install(empty_engine)
+    install_before_0077(empty_engine)
     line_under_a_task(empty_engine)
     with empty_engine.begin() as connection:
         connection.execute(text(write))
@@ -245,6 +245,7 @@ def test_the_migration_goes_through_on_a_database_the_witness_is_loaded_on(
     # [US-4470] the witness — twelve projects, their roles, their lines, the matrix of risks —,
     # loaded by its command, holds every check and its headcounts fit the type: the checks are
     # dropped, the type given back, then posed and validated, changed, on its rows again.
+    without_branches(owner)
     downgrade(owner, "0071")
     assert constraints(owner) == {}
     assert headcount_type(owner, "revision_role") == UNBOUNDED
