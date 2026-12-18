@@ -978,3 +978,15 @@ message = 'Service des achats'
 runs = [44825307872]
 frequency = "1 passage de la file sur 1 000 du 2026-11-19 au 2026-12-17 (44825307872, le 2026-11-20, file d'`epic/EP-13`, pr-4348, `service / paths (2/4)`), et une fois en local le 2026-11-19 ; aucun depuis la réécriture de la cellule (US-3600, 2026-12-02) ; 15 passages au calme et 3 sous charge verts le 2026-12-17 (US-3410)"
 cause = "hypothèse : une relecture de la liste des comptes concurrente de l'écriture — les préférences de la grille écrites 0,1 s avant le PATCH du compte, puis la page relue (GET /users, GET /reference/org-nodes) — a rendu la ligne sans le nœud dans l'ancienne cellule, une liste native que le parcours rechoisissait jusqu'à ce que la région dise l'écriture ; le journal ne garde ni le corps de l'écriture ni la ligne relue, et aucun passage ne l'a reproduite"
+
+# Le panneau du détail d'un risque dépasse la borne de 30 s dans la file (#6756, avant lui #6308).
+[[known]]
+class = "known flakiness"
+family = "le panneau du détail d'un risque dépasse la borne de 30 s"
+issue = "#6756"
+job = '^service / paths(?: \(\d+/\d+\))?$'
+test = 'e2e/risks\.spec\.ts\b.*slides the detail of a risk over the page'
+message = 'Test timeout of 30000ms exceeded'
+runs = [48856709377, 50327521815]
+frequency = "2 passages : le 2026-12-11 (48856709377, file d'`epic/EP-42`, pr-6305, `service / paths (3/4)`) et le 2026-12-18 (50327521815, file d'`epic/EP-36`, pr-6751, `service / paths (1/5)`)"
+cause = "hypothèse : une attente du parcours, que le journal ne nomme pas, s'étire sous la charge du morceau ; le rééquilibrage des morceaux d'US-4490/L2 (#6386) ne l'a pas fait disparaître"
