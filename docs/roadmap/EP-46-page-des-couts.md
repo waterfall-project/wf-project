@@ -153,6 +153,27 @@ Décidé par l'auteur le 2026-12-18, sur ce que la page réunie laissait sans r�
   hors main-d'œuvre ne se change pas, ni à l'écran ni par le fichier : elle peut changer la nature
   de coût, donc le budget par nature. Écartés : une catégorie de même nature ; toute catégorie.
 
+- **Cette lecture vaut pour les trois onglets et pour les exports** : « Avenants » et « Risques »
+  se lisent sous l'une ou l'autre permission, la saisie y restant celle du devis ; qui lit la page
+  exporte les deux formats, et chaque import reste sous sa permission de saisie. Écartés : les
+  onglets de branche sous la seule permission du devis ; chaque export sous sa permission, où le
+  menu refuserait un fichier dont l'écran montre déjà les chiffres.
+- **Le délai de paiement** : la colonne existe dans tous les modes, masquée par défaut (#6411), et
+  rien de plus — ni règle propre en réestimation, ni colonne au format « Reste à engager ». Il sert
+  peu aujourd'hui et reste là pour plus tard. Le cadrage l'entend saisissable comme le reste de la
+  ligne quand on l'affiche, à confirmer.
+- **Les préférences de grille se gardent par mode**, sous les clés des deux grilles actuelles
+  (`preferences.grids`) : chacun retrouve ses colonnes et ses largeurs du devis et du reste à
+  engager, sans migration, et une colonne nouvelle d'un mode arrive avec son défaut. Écartés : un
+  seul jeu pour la page, repris du devis ou remis à zéro.
+- **Le plan de charge et la projection de dépenses lisent le projet avec la branche**, depuis
+  l'onglet « Avenants » ou « Risques » : on y juge un avenant avant de le signer. Ils ne lisent
+  aujourd'hui que la structure principale (`getProjectWorkload`, `getProjectSpending`, sans
+  paramètre de structure) : c'est une modification du contrat et du service, et de l'export de
+  leur détail. Écarté : des vues de « Projet » seul, absentes des onglets de branche.
+- **Les adresses des deux pages actuelles mènent à la page réunie**, dans le même contexte :
+  retenu par défaut au cadrage, sans question posée, pour les favoris et les liens déjà envoyés.
+
 Relevés le même jour et sans objet : créer une tâche en réestimation est déjà permis par
 `WF-RAE-0040-A`, sous la permission du reste à engager ; la grille réestime sur les grandeurs du
 devis, les jours n'existant que dans le fichier.
