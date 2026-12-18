@@ -1509,7 +1509,7 @@ en observation : ce lot n'y touche pas l'export PNG.
 
 ## US-4770 — Les tests du front relevés par les revues éprouvent ce qu'ils annoncent
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — tests du front
 - **opérations** : aucune en propre
 - **issue** : #6366

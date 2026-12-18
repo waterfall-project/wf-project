@@ -34,13 +34,14 @@ const CONTEXT: ProjectContext = {
   parameters: new URLSearchParams(),
 };
 const NAME = "Historique des révisions";
+const NAME_EN = "Revision history";
 
 /** The history of an example of the contract, the most recent revision first. */
 function history(name: string): HistoryRevision[] {
   return (example(name) as { items: HistoryRevision[] }).items;
 }
 
-/** Render the history given, in French. */
+/** Render the history given, in the language given, French by default. */
 function show(revisions: readonly HistoryRevision[], locale: "fr" | "en" = "fr") {
   return render(
     <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]} timeZone="UTC">
@@ -56,15 +57,13 @@ function show(revisions: readonly HistoryRevision[], locale: "fr" | "en" = "fr")
 }
 
 /** The rows of the body of the history, the most recent first. */
-function rows(): HTMLElement[] {
-  return within(screen.getByRole("table", { name: NAME }))
-    .getAllByRole("row")
-    .slice(1);
+function rows(name = NAME): HTMLElement[] {
+  return within(screen.getByRole("table", { name })).getAllByRole("row").slice(1);
 }
 
 /** The cell of a row in the column named so. */
-function cellOf(row: HTMLElement, column: string): HTMLElement {
-  const headers = within(screen.getByRole("table", { name: NAME }))
+function cellOf(row: HTMLElement, column: string, name = NAME): HTMLElement {
+  const headers = within(screen.getByRole("table", { name }))
     .getAllByRole("columnheader")
     .map((header) => header.textContent);
   const cell = within(row).getAllByRole("cell")[headers.indexOf(column)];
@@ -84,9 +83,10 @@ function graphOf(row: HTMLElement): SVGSVGElement {
 }
 
 /** What the column « Avenants » says of each revision, the most recent first. */
-function words(): string[][] {
-  return rows().map((row) =>
-    within(cellOf(row, "Avenants"))
+function words(english = false): string[][] {
+  const name = english ? NAME_EN : NAME;
+  return rows(name).map((row) =>
+    within(cellOf(row, english ? "Amendments" : "Avenants", name))
       .queryAllByRole("listitem")
       .map((item) => item.textContent),
   );
@@ -227,9 +227,8 @@ describe("the column « Avenants » of the history of the revisions", () => {
     );
     cleanup();
     show(history("revisions_amendment_merged").slice(1), "en");
-    const english = within(screen.getByRole("table")).getAllByRole("listitem");
-    expect(english.map((item) => item.textContent)).toContainEqual(
-      expect.stringMatching(/created, ended in a revision that is not shown$/),
+    expect(words(true)[0]?.[1]).toBe(
+      "Avenant 2 — reprise des essais: created, ended in a revision that is not shown",
     );
   });
 });

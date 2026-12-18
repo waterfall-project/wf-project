@@ -640,9 +640,23 @@ describe("a period of the portfolio the server refuses", () => {
 describe("a filter of the list of the projects the server refuses [WF-IHM-0130-A]", () => {
   const REFUSED = "The projects are not read: the server refuses the filters asked.";
 
-  /** The tag of the input of a field, by its label. */
-  function input(markup: string, label: string): string {
-    return new RegExp(`<input[^>]*aria-label="${label}"[^>]*>`).exec(markup)?.[0] ?? "";
+  /**
+   * The tag of the input of a field, by its label: its `aria-label`, or the text of the `<label>`
+   * that points to it, within the form `within` when given (a period has a start and an end).
+   */
+  function input(markup: string, label: string, within?: string): string {
+    const scope =
+      within === undefined
+        ? markup
+        : (new RegExp(`<form[^>]*aria-label="${within}"[^>]*>.*?</form>`).exec(markup)?.[0] ?? "");
+    const named = new RegExp(`<input[^>]*aria-label="${label}"[^>]*>`).exec(scope)?.[0];
+    if (named !== undefined) {
+      return named;
+    }
+    const id = new RegExp(`<label[^>]*for="([^"]*)"[^>]*>${label}</label>`).exec(scope)?.[1];
+    return id === undefined
+      ? ""
+      : (new RegExp(`<input[^>]*id="${id}"[^>]*>`).exec(scope)?.[0] ?? "");
   }
 
   /** Answer the list of the projects with a refusal of the contract. */
@@ -677,7 +691,13 @@ describe("a filter of the list of the projects the server refuses [WF-IHM-0130-A
     });
     expect(text(markup)).toContain(REFUSED);
     expect(markup).not.toContain('role="grid"');
-    expect(markup).toContain('aria-invalid="true"');
+    // The refusal is on the end of the period, the field its pointer names, and on it alone.
+    expect(input(markup, "To", "Period of the last marked revision")).toContain(
+      'aria-invalid="true"',
+    );
+    expect(input(markup, "From", "Period of the last marked revision")).not.toContain(
+      "aria-invalid",
+    );
     expect(markup).toContain("Period of the last marked revision");
   });
 

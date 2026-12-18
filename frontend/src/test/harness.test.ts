@@ -254,9 +254,17 @@ describe("the end-to-end harness", () => {
   it("keeps the output of the build in the log of the front too, against the service", async () => {
     againstTheService();
     const config = await harness();
-    expect(serversOf(config)[0]?.command).toBe(
-      "mkdir -p .e2e && WATERFALL_API_ADDRESS=http://127.0.0.1:9 pnpm build >> .e2e/front.log 2>&1 && mkdir -p .e2e && pnpm start --hostname 0.0.0.0 --port 3100 >> .e2e/front.log 2>&1",
-    );
+    const command = serversOf(config)[0]?.command ?? "";
+    // The part before `pnpm start` is the build: it is redirected to the log, whatever its other
+    // options (the address of the API, the port) say.
+    const build = command.split("pnpm start")[0] ?? "";
+    expect(build).toContain("pnpm build >> .e2e/front.log 2>&1");
+  });
+
+  it("keeps the output of the build nowhere when the front is not played against the service", async () => {
+    const { command } = await frontOf();
+    expect(command).toContain("pnpm build");
+    expect(command).not.toContain(".e2e/front.log");
   });
 
   it("plays the paths against the service in projects, those that change the whole after the others (US-1910)", async () => {
