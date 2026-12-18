@@ -431,29 +431,38 @@ def _refused(owner: Engine, statement: Executable, verb: str) -> None:
 
 
 # A row moved from a revision to the other: a review by its own revision, a line by its node.
-MOVES: dict[str, Callable[[Branch, Branch], Executable]] = {
-    "risk_review": lambda moved, there: (
-        update(RiskReview).where(RiskReview.id == moved.review).values(revision_id=there.revision)
+# The statement names the table, or the partition of the project that the test passes.
+MOVES: dict[str, Callable[[Table, Branch, Branch], Executable]] = {
+    "risk_review": lambda named, moved, there: (
+        update(named).where(named.c.id == moved.review).values(revision_id=there.revision)
     ),
-    "estimate_line": lambda moved, there: (
-        update(EstimateLine).where(EstimateLine.node_id == moved.line).values(node_id=there.bare)
+    "estimate_line": lambda named, moved, there: (
+        update(named).where(named.c.node_id == moved.line).values(node_id=there.bare)
     ),
 }
+MODELS = {"risk_review": RiskReview, "estimate_line": EstimateLine}
 
 
+def _named(table: str, through: str, project: UUID) -> Table:
+    """Give the table, or its partition of the project, that a statement of a test names."""
+    model = MODELS[table]
+    return _table(model) if through == "table" else _partition(model, project)
+
+
+@pytest.mark.parametrize("through", ["table", "partition"])
 @pytest.mark.parametrize("way", ["out of the marked", "into the marked"])
 @pytest.mark.parametrize("table", MOVES)
 def test_a_change_that_moves_a_row_out_of_or_into_a_marked_revision_is_refused(
-    owner: Engine, two: Two, table: str, way: str
+    owner: Engine, two: Two, table: str, way: str, through: str
 ) -> None:
     # [US-4900] « toute écriture d'une révision marquée, table par table, est encore refusée par la
     # base elle-même » : a change judged on the rows before it and after it — a review given
     # another revision, a line another node, whose revision is the marked one before the change,
-    # or after it.
+    # or after it; the statement names the table or the partition of the project.
     source, target = (
         (two.marked, two.current) if way == "out of the marked" else (two.current, two.marked)
     )
-    statement = MOVES[table](two.of[source], two.of[target])
+    statement = MOVES[table](_named(table, through, two.project), two.of[source], two.of[target])
     _refused(owner, statement, "UPDATE")
     with owner.connect() as connection:
         assert (
@@ -473,32 +482,31 @@ def test_a_change_that_moves_a_row_out_of_or_into_a_marked_revision_is_refused(
 
 
 # A statement over a row of each revision, or of the current one alone.
-OVER: dict[str, Callable[[str, list[Branch]], Executable]] = {
-    "risk_review": lambda verb, branches: (
-        delete(RiskReview)
-        if verb == "DELETE"
-        else update(RiskReview).values(state=RiskReview.state)
-    ).where(RiskReview.id.in_([branch.review for branch in branches])),
-    "estimate_line": lambda verb, branches: (
-        delete(EstimateLine)
-        if verb == "DELETE"
-        else update(EstimateLine).values(label=EstimateLine.label)
-    ).where(EstimateLine.node_id.in_([branch.line for branch in branches])),
+OVER: dict[str, Callable[[Table, str, list[Branch]], Executable]] = {
+    "risk_review": lambda named, verb, branches: (
+        delete(named) if verb == "DELETE" else update(named).values(state=named.c.state)
+    ).where(named.c.id.in_([branch.review for branch in branches])),
+    "estimate_line": lambda named, verb, branches: (
+        delete(named) if verb == "DELETE" else update(named).values(label=named.c.label)
+    ).where(named.c.node_id.in_([branch.line for branch in branches])),
 }
 
 
+@pytest.mark.parametrize("through", ["table", "partition"])
 @pytest.mark.parametrize("verb", ["UPDATE", "DELETE"])
 @pytest.mark.parametrize("table", OVER)
 def test_a_statement_over_a_current_and_a_marked_revision_is_refused_whole(
-    owner: Engine, two: Two, table: str, verb: str
+    owner: Engine, two: Two, table: str, verb: str, through: str
 ) -> None:
     # [US-4900] « toute écriture d'une révision marquée … est encore refusée » : one statement that
     # writes a row of the current revision and one of the marked is refused, and writes neither;
-    # the same statement on the row of the current revision alone writes it.
+    # the same statement on the row of the current revision alone writes it; the statement names
+    # the table or the partition of the project.
+    named = _named(table, through, two.project)
     both = [two.of[two.current], two.of[two.marked]]
-    _refused(owner, OVER[table](verb, both), verb)
+    _refused(owner, OVER[table](named, verb, both), verb)
     with owner.connect() as connection, connection.begin() as transaction:
-        written = connection.execute(OVER[table](verb, [two.of[two.current]]))
+        written = connection.execute(OVER[table](named, verb, [two.of[two.current]]))
         assert written.rowcount == 1
         transaction.rollback()
     with owner.connect() as connection:
@@ -619,14 +627,24 @@ def test_the_descent_puts_back_the_guards_by_row_as_their_migrations_wrote_them(
     empty_engine: Engine,
 ) -> None:
     # [US-4900] « la règle ne change pas » : at 0075, the triggers by row — of the tables and of a
-    # partition — and their functions; the descent from 0076 gives them back as they were.
+    # partition of a project, of the reserve, and of a set the reserve completed — and their
+    # functions; the descent from 0076 gives them back as they were.
     upgrade(empty_engine, "0075")
-    project = uuid4()
+    project, reserved, incomplete = uuid4(), uuid4(), uuid4()
     with empty_engine.begin() as connection:
         connection.execute(insert_project(id=project))
         connection.execute(select(func.create_project_partitions(project)))
+        connection.execute(
+            text("INSERT INTO project_partition_reserve (id) VALUES (:id)"), {"id": incomplete}
+        )
+        held = connection.scalar(text("SELECT count(*) FROM project_partition_reserve"))
+        made = select(func.reserve_project_partitions(reserved, (held or 0) + 1))
+        assert connection.scalar(made) is True
     with empty_engine.connect() as connection:
         before = (connection.execute(TRIGGERS).all(), connection.execute(FUNCTIONS).all())
+    # The comparison holds the triggers of the partitions of the reserve and of the completed set.
+    tables = {table for table, _, _ in before[0]}
+    assert {f"node_p_{each.hex}" for each in (reserved, incomplete)} <= tables
     upgrade(empty_engine, "0076")
     with empty_engine.connect() as connection:
         after = (connection.execute(TRIGGERS).all(), connection.execute(FUNCTIONS).all())
@@ -635,3 +653,51 @@ def test_the_descent_puts_back_the_guards_by_row_as_their_migrations_wrote_them(
     downgrade(empty_engine, "0075")
     with empty_engine.connect() as connection:
         assert (connection.execute(TRIGGERS).all(), connection.execute(FUNCTIONS).all()) == before
+
+
+PARTITIONS = text(
+    "SELECT parent.relname, child.relname FROM pg_inherits "
+    "JOIN pg_class parent ON parent.oid = pg_inherits.inhparent "
+    "JOIN pg_class child ON child.oid = pg_inherits.inhrelid "
+    "WHERE parent.relnamespace = 'public'::regnamespace AND parent.relname = ANY(:guarded) "
+    "ORDER BY 1, 2"
+)
+
+
+def test_every_partition_of_a_guarded_table_holds_its_three_guards_by_statement(
+    database: Database, owner: Engine
+) -> None:
+    # [US-4900] a partition holds its three triggers after a statement, which a partition does not
+    # take from its table: the test finds the partitions in the catalogue, at the head of the
+    # migrations, those of a project, of the reserve, of a set completed — so that a migration that
+    # creates or attaches a partition without ``create_project_partitions`` or
+    # ``reserve_project_partitions`` makes it fail. Its limit: it sees only the partitions of the
+    # test database; a migration that loops over projects already in a database leaves none in an
+    # empty one, which the migrations' own tests and the review keep.
+    del database
+    reserved = uuid4()
+    with (
+        projects_with_partitions(owner) as (project,),
+        owner.connect() as connection,
+        connection.begin() as transaction,
+    ):
+        held = connection.scalar(text("SELECT count(*) FROM project_partition_reserve"))
+        made = select(func.reserve_project_partitions(reserved, (held or 0) + 1))
+        assert connection.scalar(made) is True
+        found = connection.execute(PARTITIONS, {"guarded": GUARDED_TABLES}).all()
+        guards = {(table, name): form for table, name, form in connection.execute(TRIGGERS)}
+        transaction.rollback()
+    partitions = {child for _, child in found}
+    assert {f"node_p_{project.hex}", f"node_p_{reserved.hex}"} <= partitions
+    assert {parent for parent, _ in found} == set(GUARDED_TABLES)
+    # The definition, not the name alone: a trigger by row, or without ``REFERENCING``, fails.
+    wrong = {
+        (child, f"{parent}_refuse_marked_{verb}"): guards.get(
+            (child, f"{parent}_refuse_marked_{verb}")
+        )
+        for parent, child in found
+        for verb in TRANSITIONS
+        if guards.get((child, f"{parent}_refuse_marked_{verb}"))
+        != _expected(child.removeprefix(parent))[(child, f"{parent}_refuse_marked_{verb}")]
+    }
+    assert wrong == {}
