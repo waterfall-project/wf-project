@@ -80,7 +80,6 @@ const OFFER = "01926f3a-7c00-7000-8000-000000000100";
 const SUBPROJECT = "01926f3a-7c00-7000-8000-000000000801";
 const SCREEN = `/projects/${PROJECT}/revisions/${REVISION}/indicators`;
 type Indicators = components["schemas"]["ProjectIndicators"];
-type History = components["schemas"]["IndexHistory"];
 type Curves = components["schemas"]["CurveSeries"];
 const NOT_FOUND = { problem: { code: "NOT_FOUND", status: 404 } } as const;
 
