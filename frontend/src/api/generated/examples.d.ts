@@ -165,7 +165,7 @@ export interface Examples {
     200: "row_number_estimate_line" | "row_number_task";
   };
   "GET /projects/{project_id}/risks": {
-    200: "risks" | "risks_empty" | "risks_filtered" | "risks_opportunity" | "risks_page" | "risks_trend_down" | "risks_trend_stable";
+    200: "risks" | "risks_empty" | "risks_filtered" | "risks_opportunity" | "risks_own_estimate_late" | "risks_page" | "risks_trend_down" | "risks_trend_stable";
   };
   "GET /projects/{project_id}/risks/coverage": {
     200: "risk_coverage" | "risk_coverage_opportunity" | "risk_coverage_reestimated";

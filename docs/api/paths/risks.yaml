@@ -110,6 +110,7 @@
               opportunity: { $ref: ../../../fixtures/api/risks_opportunity.json }
               trend_down: { $ref: ../../../fixtures/api/risks_trend_down.json }
               trend_stable: { $ref: ../../../fixtures/api/risks_trend_stable.json }
+              own_estimate_late: { $ref: ../../../fixtures/api/risks_own_estimate_late.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403':
         description: >-

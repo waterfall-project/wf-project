@@ -41,37 +41,12 @@ function named(label: string, from: readonly CostStructure[] = STRUCTURES): Cost
   return found;
 }
 /**
- * The own estimate late of the example, made entire: the marking prunes every own estimate against
- * the base it keeps, so no example of the contract lists one entire and late any more (US-4890).
- * A counterfactual variant of the line of structure 206 of `structures` (US-4890, EP-14/L45a),
- * passed to the panel as a prop and never served: `is_pruned` is false, and its commands are the
- * ones the service listed before it was pruned — entry waiting for the update
- * (`own_estimate_up_to_date`), the update offered (`rebase`), no recomposition.
+ * The structures of the current revision before its marking: the own estimate of the risk is entire
+ * and late there, as the contract's example lists it (the marking prunes every own estimate
+ * against its base, so `structures` lists it pruned; US-4890).
  */
-function entire(pruned: CostStructure): CostStructure {
-  return {
-    ...pruned,
-    is_pruned: false,
-    available_commands: pruned.available_commands
-      .filter(({ command }) => command !== "recompose")
-      .map((offer) => {
-        if (offer.command === "rebase") {
-          return { ...offer, is_available: true, missing_conditions: [] };
-        }
-        return {
-          ...offer,
-          missing_conditions: offer.missing_conditions.filter(
-            (condition) => condition !== "own_estimate_whole",
-          ),
-        };
-      }),
-  };
-}
-const OWN_LATE = entire(named("Indisponibilité"));
-/** The structures of the example, the own estimate late of the risk made entire. */
-const LISTED = STRUCTURES.map((structure) =>
-  structure.structure_id === OWN_LATE.structure_id ? OWN_LATE : structure,
-);
+const LISTED = example("structures_own_estimate_late") as CostStructure[];
+const OWN_LATE = named("Indisponibilité", LISTED);
 const OWN_UP_TO_DATE = named("Risque de reprise");
 const AMENDMENT = named("Avenant 2");
 /** A value the example is known to carry. */

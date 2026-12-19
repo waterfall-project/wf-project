@@ -1026,6 +1026,7 @@ paths = [
     "fixtures/api/structure_recompose_revision_marked.json",
     "fixtures/api/structures_next_revision.json",
     "fixtures/api/structures_own_estimate_late.json",
+    "fixtures/api/risks_own_estimate_late.json",
     "fixtures/api/revisions_amendment_merged.json",
     "fixtures/api/revisions_amendment_abandoned.json",
     "fixtures/api/me_timeline_colors.json",

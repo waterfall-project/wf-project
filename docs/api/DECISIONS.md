@@ -13135,7 +13135,9 @@ jour offerte. Dans `structures`, 204 est entier et à jour, 206, celui d'un risq
 élagués de même. `structures_own_estimate_late` (clé `own_estimate_late`), engendré, montre la
 révision courante avant son marquage, après une réestimation de la principale : 206 y est entier
 et en retard, sa saisie et son planning manquent de `own_estimate_up_to_date`, sa mise à jour
-(`rebase`) est offerte. `structures_next_revision` montre la
+(`rebase`) est offerte ; `risks_own_estimate_late` (clé `own_estimate_late`), engendré à côté,
+en est le registre, 753 encore identifié (non écarté), sans changement de schéma.
+`structures_next_revision` montre la
 recomposition offerte (`recompose`) sur le devis propre élagué non consommé de la révision 104,
 209, dont la saisie et la mise à jour manquent de `own_estimate_whole`, et
 `structure_update_own_start_read_only` le refus `FIELD_READ_ONLY` de sa date de début, renvoyée

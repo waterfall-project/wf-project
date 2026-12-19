@@ -912,7 +912,8 @@ commandes de 753 dans la 102, et de 751 à 753 dans la 101, changent dans `struc
 Aucun exemple ne montrant plus un devis propre entier et en retard, que la révision en cours porte
 pourtant avant son marquage, un exemple s'ajoute au contrat sans changer de schéma
 (`structures_own_estimate_late`, engendré par `wftools.mockownestimate`, décision de l'auteur du
-2026-12-19, option 1) : les trois tests de page qui le lisent sont `revisions/page.test.tsx`,
+2026-12-19, option 1), avec son registre des risques, `risks_own_estimate_late`, où 753 est encore
+identifié : les trois tests de page qui les lisent sont `revisions/page.test.tsx`,
 `[revisionId]/estimate/page.test.tsx` et `[revisionId]/planning/page.test.tsx`.
 
 **Hors périmètre.** L'avenant élagué. Le 503 du compte rendu de survenance (#5666, EP-40).
