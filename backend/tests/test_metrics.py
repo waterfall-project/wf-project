@@ -44,7 +44,6 @@ from waterfall.platform.keycloak import IdentityProviderError
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 from waterfall.platform.maintenance import Maintenance, Restoring
 from waterfall.platform.metrics import (
-    unread,
     COMPONENT_UP,
     COMPONENT_VERSION,
     LAST_RUN_SUCCESS,
@@ -61,6 +60,7 @@ from waterfall.platform.metrics import (
     PlatformState,
     Probe,
     probe,
+    unread,
 )
 from waterfall.platform.queue import DEPOSIT_TIMEOUT, TaskQueue
 from waterfall.platform.storage import Bucket

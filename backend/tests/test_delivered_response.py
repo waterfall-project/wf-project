@@ -178,9 +178,7 @@ def test_a_download_cancelled_before_its_end_was_pulled_is_whole_by_its_length()
     # comes before the thread that awaits its end ran: ``exhausted`` is never set, and only the
     # length (4 bytes sent of 4) says the body is whole. The pull of the end waits for the
     # disconnect, an event rather than a race (#4995).
-    _, calls = run_download(
-        at_once, leaves_on=lambda m: m.get("body") == b"cd", hold_the_end=True
-    )
+    _, calls = run_download(at_once, leaves_on=lambda m: m.get("body") == b"cd", hold_the_end=True)
     assert calls == [1]
 
 
