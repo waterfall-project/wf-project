@@ -24,7 +24,7 @@ Au-dessus de la grille :
 - **Annuler** (`Ctrl+Z`) et **Rétablir** (`Ctrl+Maj+Z`), là où la structure se saisit. Chaque saisie, chaque geste de structure et chaque collage est une entrée de l’historique que le serveur conserve : un collage s’annule d’un coup. Annuler une saisie qu’un autre contributeur a reprise depuis est refusé, en nommant l’objet en conflit.
 - **Renseigner les taux horaires**, dans l’avis des taux manquants, mène au référentiel des coûts pour qui peut le modifier ; **Voir les taux horaires** pour qui le lit.
 
-Dans le menu d’une cellule (clic droit, `Maj+F10` ou la touche Menu) : les gestes de structure — dont **Insérer une ligne** (`Ctrl+Inser`) —, le pliage, **Annuler** et **Rétablir**, et le sous-menu **Sous-projet**, qui porte la ligne, ou la sélection, à un sous-projet. Leur détail est dans l’aide de la [grille de devis](FBS-4.4.2.md).
+Dans le menu d’une cellule (clic droit, `Maj+F10` ou la touche Menu) : les gestes de structure — dont **Insérer une ligne** (`Inser`), et ceux des tâches rangés dans le sous-menu **Structure des tâches** —, le pliage, **Annuler** et **Rétablir**, et le sous-menu **Sous-projet**, qui porte la ligne, ou la sélection, à un sous-projet. Leur détail est dans l’aide de la [grille de devis](FBS-4.4.2.md).
 
 La grille ne se saisit, et ne prend un collage, que là où la structure lue liste « Modifier le devis » disponible pour vous. Créer, déplacer ou supprimer une tâche écrit aussi le planning : ces gestes demandent en outre « Modifier le planning ».
 

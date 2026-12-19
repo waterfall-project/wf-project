@@ -12,13 +12,13 @@ La liste, dans sa carte **Liste des projets**, s’ouvre sur les projets dont vo
 
 À droite du titre de la carte :
 
-- **Créer un projet**, offerte à qui en a la permission, ouvre le formulaire : le **Libellé**, obligatoire, le **Code projet**, qui peut attendre la commande, le **Client** et la **Description**, facultatifs. Le projet naît à l’état Créé, et vous en êtes chef de projet. Indisponible tant que le référentiel est incomplet. Un code que porte déjà un autre projet est refusé à son champ.
+- **Créer un projet**, offerte à qui en a la permission, ouvre le formulaire : le **Libellé**, obligatoire, le **Code projet**, qui peut attendre la commande, le **Client** et la **Description**, facultatifs, et l’**Activité**, facultative elle aussi, choisie parmi les activités actives du référentiel — le champ n’apparaît que si le référentiel en déclare. Le projet naît à l’état Créé, et vous en êtes chef de projet. Indisponible tant que le référentiel est incomplet. Un code que porte déjà un autre projet est refusé à son champ.
 
 Dans la barre de la liste, **Filtres** ouvre ses filtres ; sous elle, chaque filtre actif a sa pastille, que sa croix retire :
 
 - **Projets** : la pastille « Mes projets (par défaut) », à qui peut consulter tous les projets ; la retirer montre aussi les projets que vous pouvez ouvrir sans en être contributeur, et le champ **Projets** des filtres la remet. Le filtre revient à chaque connexion. Aux autres, la carte dit « Projets dont vous êtes contributeur », sans pastille : le filtre ne restreint pas ce qu’ils peuvent lire, il dit ce que la liste montre.
 - **Filtre par état** : un bouton par état, pressé quand il est retenu, et **Tous les états** pour les lever. Un choix d’états autre que celui par défaut se garde dans vos préférences.
-- **Période de modification**, **Du** et **Au**, puis **Filtrer** : une fin qui précède le début est refusée à son champ, la liste non lue.
+- **Période de modification**, **Du** et **Au** : un choix des autres filtres s’applique aussitôt, la période à `Entrée` ou en quittant le champ, sans bouton à presser ; une fin qui précède le début est refusée à son champ, la liste non lue.
 - Le champ de recherche retient les projets dont le libellé ou le code contient le texte saisi.
 - **Colonnes** choisit les colonnes montrées ; **Lignes par page** et les liens de pages parcourent la liste.
 

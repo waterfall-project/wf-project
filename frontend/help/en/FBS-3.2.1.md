@@ -16,6 +16,7 @@ These commands are offered only to whoever may modify the resource settings:
 
 - **New node**, a filled button at the right of the title of the tree card, opens the form: code, unique, label, and **Parent** — **None — root** for a root. A node takes its place only under an active node.
 - **Modify**, on a row, opens the same form on the node. Moved under another parent, it takes its descendants and its roles with it; never under itself nor under one of its descendants. Its deactivated parent is kept.
+- A node is also moved without a form: dragged then dropped on a row, it goes under that node, dropped above or below it, before or after it; the right-click menu of its row offers **Move under…**, **Place before…** and **Place after…**, which ask the node of arrival in a dialog, and **Move to the root**. Placed before or after a node, it takes its parent.
 - **Deactivate** and **Reactivate**, in the column **State**, without confirmation. The reactivation of a node whose parent is deactivated is unavailable (“parent node active”): the command stays shown and says the condition it lacks.
 
 Above the tree, for all:
@@ -33,6 +34,7 @@ Nothing is computed. The footer says how many nodes the tree shows, ancestors of
 
 - The tree is a single tab stop: the arrows move the active cell, `Home` and `End` along the row, `Ctrl+Home` and `Ctrl+End` to the first and the last row.
 - `Alt` and `-` folds the row, `Alt` and `+` unfolds it, `Alt` and `*` unfolds everything.
+- `Alt+Shift+M` moves the node under another, `Alt+Shift+B` places it before a node, `Alt+Shift+A` after, `Alt+Shift+R` at the root.
 - `Enter` on **Modify**, **Deactivate** or **Reactivate** presses the command.
 - On a Mac, `⌘` stands for `Ctrl`, `⌥` for `Alt` and `⇧` for `Shift`. The folding keys go less far there: `⌥` and `-`, `⌥` and `+` answer only in a browser that gives the layout of the keyboard, and `⌥` and `*` never; **Tree** then folds and unfolds.
 

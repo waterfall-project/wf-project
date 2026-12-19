@@ -24,7 +24,7 @@ Above the grid:
 - **Undo** (`Ctrl+Z`) and **Redo** (`Ctrl+Shift+Z`), where the structure is entered. Each entry, each gesture of structure and each paste is one entry of the history the server keeps: a paste is undone at once. Undoing an entry that another contributor has since taken over is refused, naming the object in conflict.
 - **Enter the hourly rates**, in the notice of the missing rates, leads to the reference data of the costs for whoever may modify it; **See the hourly rates** for whoever reads it.
 
-In the menu of a cell (right click, `Shift+F10` or the Menu key): the gestures of structure — among them **Insert a line** (`Ctrl+Insert`) —, the folding, **Undo** and **Redo**, and the submenu **Subproject**, which carries the line, or the selection, to a subproject. Their detail is in the help of the [estimate grid](FBS-4.4.2.md).
+In the menu of a cell (right click, `Shift+F10` or the Menu key): the gestures of structure — among them **Insert a line** (`Insert`), and those of the tasks kept in the submenu **Task structure** —, the folding, **Undo** and **Redo**, and the submenu **Subproject**, which carries the line, or the selection, to a subproject. Their detail is in the help of the [estimate grid](FBS-4.4.2.md).
 
 The grid is entered, and takes a paste, only where the structure read lists “Edit the estimate” available to you. Creating, moving or deleting a task writes the planning too: these gestures ask for “Edit the planning” besides.
 
