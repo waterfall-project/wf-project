@@ -295,6 +295,23 @@ Le 2026-12-19, encore (décision de l'auteur) :
   (US-4230), du devis et du planning ; les deux `structures*.json` corrigés à la main, faute de
   générateur, sont acceptés.
 
+Le 2026-12-19 à midi (décision de l'auteur) :
+
+- #6814 — le fichier « Devis » filtré d'un avenant s'importe aussi sur un autre avenant de la même
+  structure, les lignées décidant (absente = inchangée), le compte rendu nommant l'avenant d'où il
+  vient ; le contrat 1.8.0 le permet déjà, US-4950/L1 #6448 le réalise et le teste, et clôt
+  l'entrée C5 de `docs/api/DECISIONS.md` ; la rédaction de #6766 le dira ;
+- #6822 et #6823 (C3) — la ligne de 129 colonnes de `paths/exchanges.yaml` et un test de contrat
+  de la suppression sur un avenant (`removed`, en lecture seule) vont à US-4910/L2 #6437 ; la part
+  C6 de #6823 est sans suite ;
+- #6824 — le test de la marque « Modifié » d'un nœud dont `changes` vaut `other`, sa citation et
+  son commentaire, repris par US-4920/L3 #6442 ;
+- #6827 — le critère d'US-4890 disait qu'aucune base n'est copiée pour un devis propre : la base
+  qu'un devis propre élagué garde est copiée, une fois, partagée ; le critère est corrigé, et
+  US-4890/L1 #6432 ajoute le test d'un seul devis propre élagué sans avenant ouvert ;
+- #6828 — le chargeur du témoin du portefeuille, qui recompose sans identifiants imposés : sans
+  suite, aucun cas du témoin ne l'exige.
+
 Questions des livreurs, tranchées le 2026-12-19 (décision de l'auteur) :
 
 - US-4910/L1 #6436 — C1 (#6456, `createRevision` en 202) passe à US-4910/L2 #6437, contrat et
@@ -772,6 +789,7 @@ disent (décision de l'auteur du 2026-12-16) :
 
 | Décision | Option écartée, et pourquoi |
 |---|---|
+| Le fichier filtré d'un avenant s'importe sur un autre avenant de la même structure, les lignées décidant (auteur, 2026-12-19, #6814) | le refuser, comme le disait #6460 : le contrat 1.8.0 l'admet déjà, et l'import par lignée, absente = inchangée, ne retire rien de l'autre avenant |
 | C1 (`createRevision` en 202) posée par US-4910/L2 avec le service ; le client se régénère deux fois (auteur, 2026-12-19, #6456) | C1 dans L1, les tests qui attendent 201 mis à part : le service contredirait son contrat sur `epic/EP-45` jusqu'à L2 ; le minimum du service dans L1 : l'essentiel de L2 dans un lot de contrat |
 | « Nouvel avenant » en icône seule au bandeau, la phrase de l'état vide dans l'infobulle de l'onglet (auteur, 2026-12-19) | un bandeau sur deux lignes : US-4200 ; pas de commande quand une base est comparée : gardé en repli seulement |
 | US-4890/L1 change `is_pruned` et les commandes du témoin, refaits par les générateurs (auteur, 2026-12-19) | réunir L1 et L2 en une pull request : un lot trop gros à relire ; garder entier un devis à actualiser : contredit US-4890 |
@@ -930,7 +948,7 @@ et que le chiffrage d'un risque ne soit recomposé que lorsque j'y travaille (#6
 - écart : `WF-REV-0100-A` — « Un différentiel qui porte de 100 à 130 le montant réestimé d'une ligne existante présente un montant de 30. » : ajouté par la spécification 1.0.15 (#6400) ; US-4940 le réalise.
 - écart : `WF-REV-0100-A` — « Le montant d'un différentiel à actualiser est celui de sa dernière mise à jour ou de sa dernière saisie. » : ajouté par la spécification 1.0.15 (#6400) ; US-4940 le réalise.
 - écart : `WF-REV-0100-A` — « Le compte rendu de sa fusion présente le même montant. » : ajouté par la spécification 1.0.15 (#6400) ; US-4940 le réalise.
-- propre à l'US : après la fusion d'un avenant sur le témoin, qui laisse ses trois devis propres à actualiser, la révision ouverte ensuite ne porte aucun devis propre entier : chacun n'y a que ce qu'il désigne et ce qu'il abandonne, et aucune base n'y est copiée pour lui.
+- propre à l'US : après la fusion d'un avenant sur le témoin, qui laisse ses trois devis propres à actualiser, la révision ouverte ensuite ne porte aucun devis propre entier : chacun n'y a que ce qu'il désigne et ce qu'il abandonne, et la base qu'il garde y est copiée une fois, partagée.
 - propre à l'US : un devis propre repris ainsi reste à actualiser ; sa gravité et sa provision sont celles de sa dernière mise à jour ou de sa dernière saisie (WF-RIS-0070), inchangées par la copie.
 - propre à l'US : ouvert, il est recomposé, puis mis à jour ; ce qu'il désigne est inchangé, lignée par lignée et valeur par valeur, et le compte rendu de sa mise à jour présente ce qu'il aurait présenté resté entier — les mêmes différences, les mêmes valeurs gardées, les mêmes refus.
 - propre à l'US : une ligne que le devis propre porte à 130 heures et que le projet a réestimée à 110 avant la fusion de l'avenant garde 130 après la copie, la recomposition et la mise à jour, et le compte rendu la nomme.
