@@ -68,16 +68,15 @@ def branch_bases(
     """
     if not structure_ids:
         return {}
-    return dict(
-        session.execute(
-            select(CostStructure.id, CostStructure.base_id).where(
-                CostStructure.project_id == project_id,
-                CostStructure.id.in_(structure_ids),
-                CostStructure.kind.in_((AMENDMENT, RISK)),
-                CostStructure.base_id.is_not(None),
-            )
-        ).all()
+    rows = session.execute(
+        select(CostStructure.id, CostStructure.base_id).where(
+            CostStructure.project_id == project_id,
+            CostStructure.id.in_(structure_ids),
+            CostStructure.kind.in_((AMENDMENT, RISK)),
+            CostStructure.base_id.is_not(None),
+        )
     )
+    return {structure_id: base_id for structure_id, base_id in rows if base_id is not None}
 
 
 def base_branches(session: Session, project_id: UUID, structure_id: UUID) -> tuple[UUID, ...]:

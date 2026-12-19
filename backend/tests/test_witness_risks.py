@@ -351,7 +351,7 @@ def test_the_structures_of_the_101_and_of_the_102_read_are_the_examples(
         # amount alone, the rest of the structure being the example's (#6445, US-4940/L1).
         for identifier, item in body.items():
             if identifier == str(AMENDMENT_2_IN_101) and revision == REVISION_101:
-                nought = {"total": "0.00", "by_cost_type": []}
+                nought: dict[str, Any] = {"total": "0.00", "by_cost_type": []}
                 assert item == expected[identifier] | {"amount": nought}
             else:
                 assert item == expected[identifier], identifier
