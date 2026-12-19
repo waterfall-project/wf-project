@@ -131,7 +131,6 @@ NUMBERED = frozenset(
         "export_permission_missing",
         "export_revision_not_found",
         "external_backup_location_test_path_invalid",
-        "grid_write_marked_refused",
         "hourly_rate_already_entered",
         "hourly_rate_amount_refused",
         "hourly_rate_grid_bounds_inverted",

@@ -383,6 +383,24 @@ def test_a_rate_is_set_without_a_version_once_then_corrected_at_the_version_read
     assert rate_of(api, sessions.reading, MECHANICAL, 2015)["amount"] == "85.48"
 
 
+@pytest.mark.story("US-4510")
+def test_a_correction_of_a_year_that_bears_no_rate_is_a_404_naming_nothing_and_writes_nothing(
+    api: ContractClient, sessions: PartSessions
+) -> None:
+    # [US-4510] CTA-09: setHourlyRate with a lock_version for a year without a rate: 404 NOT_FOUND
+    # without params, as the contract declares; the first rate of the year is entered without one.
+    headers = sessions.changing
+    assert rate_of(api, headers, MECHANICAL, 2014) is None
+    for version in (1, 2):
+        answer = api.put(
+            rate_url(MECHANICAL, 2014), headers=headers, json=amount("1.00", lock_version=version)
+        )
+        assert refusal(answer) == (404, "NOT_FOUND", {})
+    assert rate_of(api, headers, MECHANICAL, 2014) is None
+    entered = api.put(rate_url(MECHANICAL, 2014), headers=headers, json=amount("1.00"))
+    assert entered.status_code == 200, entered.text
+
+
 @pytest.mark.requirement("WF-REF-0050-A")
 def test_a_rate_is_refused_without_the_permission_to_change_the_cost_settings(
     api: ContractClient, sessions: PartSessions

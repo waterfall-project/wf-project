@@ -176,7 +176,7 @@ def test_an_account_changed_by_an_administrator_carries_the_administrator_and_th
     )
     assert (changed.updated_by, changed.updated_at) == (administrator.id, later)
     assert (changed.created_by, changed.created_at) == (None, NOON)
-    assert changed.lock_version == 1
+    assert changed.lock_version == 2
 
 
 @pytest.mark.requirement("WF-DAT-0070-A")
@@ -206,12 +206,12 @@ def test_a_change_made_on_a_version_that_is_not_the_current_one_is_refused(
     session: Session,
 ) -> None:
     account = born(session)
-    change_columns(session, account.id, {"email": "one@example.org"}, 0, Stamp(None, NOON))
+    change_columns(session, account.id, {"email": "one@example.org"}, 1, Stamp(None, NOON))
     with pytest.raises(PreconditionFailedError) as refused:
-        change_columns(session, account.id, {"email": "two@example.org"}, 0, Stamp(None, NOON))
+        change_columns(session, account.id, {"email": "two@example.org"}, 1, Stamp(None, NOON))
     assert (refused.value.code, refused.value.params) == (
         "STALE_LOCK_VERSION",
-        {"expected_lock_version": 1},
+        {"expected_lock_version": 2},
     )
     assert session.get_one(UserAccount, account.id).email == "one@example.org"
 
@@ -224,7 +224,13 @@ def test_a_change_to_an_account_that_does_not_exist_is_a_missing_object(session:
 def test_the_label_of_an_account_says_whether_it_may_sign_in(session: Session) -> None:
     account = born(session)
     assert read_account_label(session, account.id) == interface.AccountLabel(
-        account.id, "Martin", "Claire", "claire.martin@example.org", is_active=True
+        account.id,
+        "Martin",
+        "Claire",
+        "claire.martin@example.org",
+        is_active=True,
+        has_avatar=False,
+        avatar_version=0,
     )
     session.execute(text("UPDATE user_account SET state = 'deactivated'"))
     session.expire_all()

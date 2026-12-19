@@ -165,7 +165,7 @@ def test_the_last_administrator_the_directory_disables_stays_active_and_is_repor
         [SkippedAccount(user_id, "LAST_ADMINISTRATOR")],
     )
     kept = stored(database, row)
-    assert (kept.state, kept.lock_version) == ("active", 0)
+    assert (kept.state, kept.lock_version) == ("active", 1)
 
 
 @pytest.mark.story("US-3570")
@@ -236,7 +236,7 @@ def test_an_anonymized_account_the_directory_disables_is_neither_changed_nor_cre
     report = read(database, queue, provider, None)
     assert (report.created, report.updated, report.deactivated) == (0, 0, 0)
     kept = stored(database, row)
-    assert (kept.state, kept.last_name, kept.lock_version) == ("deactivated", None, 0)
+    assert (kept.state, kept.last_name, kept.lock_version) == ("deactivated", None, 1)
     with database.transaction() as session:
         assert session.scalar(select(func.count()).select_from(UserAccount)) == 1
 
@@ -260,7 +260,7 @@ def test_an_account_the_provider_holds_disabled_is_not_followed(session: Session
     disabled = of_provider(row, is_enabled=False, last_name="Dumas")
     assert follow(session, disabled, NOON) == NotFollowed(NotAdmitted.DISABLED, row["id"])
     kept = session.get_one(UserAccount, row["id"])
-    assert (kept.last_name, kept.lock_version) == ("Martin", 0)
+    assert (kept.last_name, kept.lock_version) == ("Martin", 1)
     assert journal(session) == []
 
 
@@ -274,5 +274,5 @@ def test_a_person_the_provider_holds_disabled_is_not_attached_to_the_account_bea
     person = of_provider(row, subject=f"kc-{uuid4()}", is_enabled=False)
     assert admit(session, person, NOON) == NotAdmitted.DISABLED
     kept = session.get_one(UserAccount, row["id"])
-    assert (kept.idp_subject, kept.state, kept.lock_version) == (row["idp_subject"], "active", 0)
+    assert (kept.idp_subject, kept.state, kept.lock_version) == (row["idp_subject"], "active", 1)
     assert journal(session) == []

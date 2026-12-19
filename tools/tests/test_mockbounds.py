@@ -17,7 +17,6 @@ from typing import TYPE_CHECKING, Any, cast
 import pytest
 
 from wftools import REPOSITORY, mockwitness
-from wftools.mockids import universe
 from wftools.mockwitness import fixture
 
 if TYPE_CHECKING:
@@ -355,11 +354,12 @@ def test_a_number_of_lines_per_page_is_one_of_four_and_any_other_is_refused() ->
 
 def test_the_examples_keep_the_lines_per_page_and_the_lanes_of_the_timelines_admitted() -> None:
     # Every example that bears a number of lines per page bears one of the four; every lane of a
-    # timeline is a rank from 0, of a task inscribed to that timeline of the witness.
+    # timeline is a rank from 0, of a task inscribed to that timeline of the witness, by its lineage
+    # since the contract 1.6.0 (#4463).
     lane = published()["updateMyPreferences", f"/timelines/{ANY}/lanes/{ANY}"]
     inscribed = {
         timeline: {
-            universe(number)
+            mockwitness.lineage_id(number)
             for number, timelines in mockwitness.INSCRIBED.items()
             if timeline in timelines
         }

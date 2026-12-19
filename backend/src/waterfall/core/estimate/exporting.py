@@ -17,7 +17,7 @@ writing nothing.
   the reference when it keeps none (marked before US-1500). A category is designated by its
   accounting code, not its technical code (WF-REF-0040, #2688). The rate of a category of labour is
   the one the revision is priced at (``held_rates``): its own, else the reference's for its year.
-- **The lines.** Each as the facet keeps it, in the order of the plan; « Montant Waterfall » is its
+- **The lines.** Each as the facet keeps it, in the order of the plan; « Montant réestimé » is its
   re-estimated amount, inflation included (WF-DEV-0050). The designation is the label stored, so
   that the import finds the line as it was; the role of a line of labour, the category of any
   other.
@@ -337,7 +337,12 @@ def _line(
 
 
 def _parts(number: str) -> tuple[int, ...]:
-    """Order the numbers « 1.2 » by their parts, as integers."""
+    """Order the numbers « 1.2 » by their parts, as integers.
+
+    ``isdigit`` also accepts digits ``int`` may refuse (superscripts, say). That cannot happen
+    as long as ``_numbering`` and ``outline`` stay the only source of these numbers: they write
+    ASCII ranks and counters themselves. A typed number would break that, and this function.
+    """
     return tuple(int(part) if part.isdigit() else 0 for part in number.split(".") if part)
 
 

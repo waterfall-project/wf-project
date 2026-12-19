@@ -1,20 +1,27 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
-"""The time/time diagram of a project (``getMilestoneTracking``; US-1710).
+"""The time/time diagram of a project (``getMilestoneTracking``; US-1710, US-4690).
 
-For each milestone inscribed in the tracking, the finish each revision that kept the indicators of
-the project forecast, by its marking, up to its completion, then the point of the current day or of
-its completion (WF-IND-0090). A project before In progress is refused (409).
+For each milestone inscribed in the tracking, the points of the revisions marked In progress that
+forecast it, up to its completion (WF-IND-0090). A project before In progress is refused (409).
+The point of a revision is of a kind the service says, so that the front compares no date
+(WF-ARC-0020): ``marking``, at its marking, when the forecast date is not before the day of the
+marking; ``overdue``, on the diagonal — at the forecast date —, when the revision forecasts the
+milestone before its own day of marking, the milestone not being completed then; several in a row
+that keep the same date give one, and its x-coordinate never goes back before the previous point's;
+a later revision that forecasts it again after its own marking resumes by a point ``marking``.
+``completion``, at midnight of the completion date, ends a completed milestone. A revision marked on
+the day of the completion or after it adds no point (#6644): the curve never goes back, and ends at
+the completion. No point of the current day, none of the current
+revision: a milestone no marked revision forecasts has no point.
 
 Nothing is kept for the diagram: the dates of a milestone in a marked revision are lines of ``task``
 that do not change (WF-DAT-0030), read by lineage (``milestone_forecasts``). The revision of the
 day — the current one, else the last marked — gives the milestones, their ``label`` and their
 ``completed_on``: a lineage inscribed that is no milestone there (a duration given since, subtasks)
 is not rendered, its inscription left as it is (#2498); a milestone completed then reopened is not
-completed, and receives the point of the day again (WF-RAE-0030). A revision marked is read when it
-kept the indicators of the project, which only a project In progress does (US-1670/L1), and up to
-the completion of the milestone: the point of a marking on the day of the completion or after it
-would stand to the right of the last point, which is that day at midnight, in universal time.
+completed (WF-RAE-0030). A revision marked is read when it kept the indicators of the project, which
+only a project In progress does (US-1670/L1).
 
 Declared by US-1660/L1, the socle of EP-10; ``at`` is the instant of the computation, read by the
 caller.
@@ -42,45 +49,63 @@ if TYPE_CHECKING:
     from waterfall.core.planning.interface import IndicatorTask
 
 COMPLETED = "completed"
+MARKING, OVERDUE, COMPLETION = "marking", "overdue", "completion"
 
 
-def _point(marked_at: datetime, forecast: date) -> dict[str, str]:
-    return {"marked_at": instant(marked_at), "forecast_date": forecast.isoformat()}
+def _point(kind: str, marked_at: datetime, forecast: date) -> dict[str, str]:
+    return {"kind": kind, "marked_at": instant(marked_at), "forecast_date": forecast.isoformat()}
 
 
 def _midnight(day: date) -> datetime:
     return datetime.combine(day, time.min, tzinfo=UTC)
 
 
+def _points(
+    task: IndicatorTask,
+    kept: list[tuple[UUID, datetime]],
+    forecasts: Mapping[UUID, Mapping[UUID, date]],
+    done: date | None,
+) -> list[dict[str, str]]:
+    """Give the points of a milestone: by marking that holds it, up to its completion."""
+    points: list[dict[str, str]] = []
+    held: date | None = None
+    latest: datetime | None = None
+    for revision_id, marked_at in kept:
+        marked_on = marked_at.astimezone(UTC).date()
+        if done is not None and marked_on >= done:
+            break
+        found = forecasts.get(revision_id, {}).get(task.lineage_id)
+        if found is None:
+            continue
+        if found >= marked_on:
+            points.append(_point(MARKING, marked_at, found))
+            latest, held = marked_at, None
+        elif found != held:
+            where = _midnight(found) if latest is None else max(_midnight(found), latest)
+            points.append(_point(OVERDUE, where, found))
+            latest, held = where, found
+    if done is not None:
+        points.append(_point(COMPLETION, _midnight(done), done))
+    return points
+
+
 def milestone_points(
     task: IndicatorTask,
     kept: list[tuple[UUID, datetime]],
     forecasts: Mapping[UUID, Mapping[UUID, date]],
-    at: datetime,
 ) -> dict[str, Any]:
-    """Draw a milestone: a point by marking that holds it, then its completion or the day.
+    """Draw a milestone: its points by marking, then its completion if it has one.
 
     Pure: ``kept`` the revisions that kept the indicators, by their marking, earliest first;
-    ``forecasts`` the finish of each milestone in each, by lineage; ``at`` the instant of the
-    computation. The numeric examples of WF-IND-0090 replay it without the database (US-4730).
+    ``forecasts`` the finish of each milestone in each, by lineage. The numeric examples of
+    WF-IND-0090 replay it without the database (US-4730).
     """
     done = task.completed_on if task.progress == COMPLETED else None
-    points: list[dict[str, str]] = []
-    for revision_id, marked_at in kept:
-        if done is not None and marked_at >= _midnight(done):
-            break
-        found = forecasts.get(revision_id, {}).get(task.lineage_id)
-        if found is not None:
-            points.append(_point(marked_at, found))
-    if done is not None:
-        points.append(_point(_midnight(done), done))
-    else:
-        points.append(_point(at, task.finish.day))
     return {
         "lineage_id": str(task.lineage_id),
         "label": task.label,
         "completed_on": None if done is None else done.isoformat(),
-        "points": points,
+        "points": _points(task, kept, forecasts, done),
     }
 
 
@@ -99,5 +124,5 @@ def milestone_tracking(session: Session, project_id: UUID, at: datetime) -> Docu
     )
     return {
         "context": context_document(reading.context),
-        "milestones": [milestone_points(each, kept, forecasts, at) for each in tasks],
+        "milestones": [milestone_points(each, kept, forecasts) for each in tasks],
     }

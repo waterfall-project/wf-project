@@ -1,5 +1,5 @@
 {
-  "summary": "Variante contrefactuelle : le témoin porte en plus « Mise en service par l'automaticien du client », identifiée le 2 mars 2026 à 50 %, après le marquage de la référence 101, dont le devis propre abandonne la « Mise en service », non démarrée, sans rien ajouter. Les courbes de valeur acquise du projet une fois sa survenance confirmée aujourd'hui, le 3 juin 2026 : la « Mise en service » terminée acquiert son montant budgété, 6 074,57, et la valeur acquise à la date de calcul passe à 1 499 428,76 ; la marche de la survenance, datée du jour, signée et attribuée au risque (steps, cause risk_occurrence), le dit, la série la portant déjà à son point ; la valeur planifiée et le coût réel sont ceux du témoin (WF-IND-0110, WF-IND-0140).",
+  "summary": "Variante contrefactuelle : le témoin porte en plus « Mise en service par l'automaticien du client », identifiée le 2 mars 2026 à 50 %, après le marquage de la référence 101, dont le devis propre abandonne la « Mise en service », non démarrée, sans rien ajouter. Les courbes de valeur acquise du projet une fois sa survenance confirmée aujourd'hui, le 3 juin 2026 : la « Mise en service » terminée acquiert son montant budgété, 6 074,57, et la valeur acquise à la date de calcul passe à 1 499 428,76 ; la marche de la survenance, datée du jour, signée et attribuée au risque (steps, cause risk_occurrence), le dit, la série la portant déjà à son point ; la valeur planifiée et le coût réel sont ceux du témoin, et les indices du jour suivent la valeur acquise : indice de coût 1,0366, indice de délai 0,871 (WF-IND-0110, WF-IND-0130, WF-IND-0140).",
   "description": "Exemple engendré par `make mock-data` (`wftools.mockdata`) : il ne se retouche pas.",
   "value": {
     "context": {"revision_id":"01926f3a-7c00-7000-8000-000000000102","revision_status":"draft","computed_at":"2026-06-03T14:05:00Z","scope":"project","is_stored":false},
@@ -12,6 +12,13 @@
     "steps": [
       {"date":"2026-06-03","amount":"6074.57","cause":"risk_occurrence","risk_id":"01926f3a-7c00-7000-8000-000000000755","risk_label":"Mise en service par l'automaticien du client"}
     ],
-    "cash_out_by_month": null
+    "cash_out_by_month": null,
+    "indices": [
+      {"date":"2026-02-28","cost_index":{"value":{"is_computable":false,"value":null,"reason":"no_actual_cost"},"zone":null},"schedule_index":{"value":{"is_computable":false,"value":null,"reason":"no_planned_value"},"zone":null}},
+      {"date":"2026-03-31","cost_index":{"value":{"is_computable":true,"value":"0","reason":null},"zone":"alert"},"schedule_index":{"value":{"is_computable":true,"value":"0","reason":null},"zone":"alert"}},
+      {"date":"2026-04-30","cost_index":{"value":{"is_computable":true,"value":"1","reason":null},"zone":"nominal"},"schedule_index":{"value":{"is_computable":true,"value":"0.4042","reason":null},"zone":"alert"}},
+      {"date":"2026-05-31","cost_index":{"value":{"is_computable":true,"value":"1.0305","reason":null},"zone":"nominal"},"schedule_index":{"value":{"is_computable":true,"value":"0.8935","reason":null},"zone":"watch"}},
+      {"date":"2026-06-03","cost_index":{"value":{"is_computable":true,"value":"1.0366","reason":null},"zone":"nominal"},"schedule_index":{"value":{"is_computable":true,"value":"0.871","reason":null},"zone":"watch"}}
+    ]
   }
 }

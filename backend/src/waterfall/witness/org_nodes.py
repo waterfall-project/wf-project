@@ -6,8 +6,9 @@
 deactivated, in cascade.
 
 The file lists the nodes in the order of the tree, a parent before its children: each is created
-active under the node that is its parent, with the identifier the witness imposes; those the
-witness says deactivated are deactivated after all are written, each in turn (WF-REF-0080).
+active under the node that is its parent, after the siblings written before it — the file's order
+is that of their ranks (US-4590) —, with the identifier the witness imposes; those the witness says
+deactivated are deactivated after all are written, each in turn (WF-REF-0080).
 """
 
 from typing import TYPE_CHECKING

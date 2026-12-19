@@ -441,9 +441,15 @@ function transport(send: Send, connections: Connections) {
 
 /**
  * How a query is written: every list the contract takes in a query is one parameter, its values
- * apart by commas (`explode: false`) — `kinds=task,estimate_line`, never the parameter repeated.
+ * apart by commas (`explode: false`) — `kinds=task,estimate_line`, never the parameter repeated —,
+ * and every object, a `deepObject`, as the contract declares the one it takes:
+ * `passthrough[Atelier]=x`
+ * (`listActualCosts`, a text filter on each column kept from the file).
  */
-const QUERY = { array: { style: "form", explode: false } } as const;
+const QUERY = {
+  array: { style: "form", explode: false },
+  object: { style: "deepObject", explode: true },
+} as const;
 
 /** Make a client of the API served at an address. */
 export function createApiClient(options: ApiClientOptions): ApiClient {

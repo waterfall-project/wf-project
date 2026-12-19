@@ -71,8 +71,7 @@ from waterfall.platform.errors import UnprocessableError
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-ROOT = Path(__file__).resolve().parents[2]
-PROTOTYPES = ROOT / "docs" / "spec" / "exemples"
+PROTOTYPES = Path(__file__).parent / "workbooks"
 UNREADABLE = "FILE_FORMAT_UNREADABLE"
 
 

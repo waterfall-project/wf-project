@@ -8,7 +8,7 @@ scope left at once by a write; then left for good by a line re-estimated, a line
 revision abandoned; the same answers after the base of the test is emptied (``FLUSHDB``); a Redis
 that answers nowhere, which neither a reading nor an entry notices. The key read at each reading
 changes with every write the indicators of the day depend on, and with the day; a marked revision is
-never read in the cache. The project is the one of ``test_indicators_marked_read``.
+never read in the cache. The project is defined here, with an actual cost of 500.
 """
 
 import inspect
@@ -112,7 +112,7 @@ def keyed(queue: TaskQueue) -> Keyed:
     return cast("Keyed", queue.client)
 
 
-type Serve = Callable[[TaskQueue, IndicatorsCache], ContractClient]
+type Serve = Callable[[TaskQueue, IndicatorsCache | None], ContractClient]
 
 
 @pytest.fixture(autouse=True)
@@ -138,7 +138,7 @@ def serve(
 ) -> Serve:
     """Give the means to serve the API on the database of the test, a queue and a cache."""
 
-    def served(queue: TaskQueue, cache: IndicatorsCache) -> ContractClient:
+    def served(queue: TaskQueue, cache: IndicatorsCache | None) -> ContractClient:
         administration = KeycloakAdmin(keycloak, realm_settings)
         services = Services(database, keycloak, administration, queue, nowhere()[1], None, cache)
         app = create_app(services)
@@ -334,7 +334,41 @@ def test_the_entry_holds_the_indicators_and_the_curves_of_every_scope_and_no_zon
         }
     )
     assert answered["cost_index"]["zone"] is not None
-    assert read(api, stage, f"indicators/cost-curve?scope={lot}") == kept[lot]["cost_curve"]
+    # The entry holds the curves as drawn; the indices of each month are deduced at the reading
+    # (US-4700), null on the cost curve.
+    assert "indices" not in kept[lot]["earned_value_curves"]
+    cost_curve = read(api, stage, f"indicators/cost-curve?scope={lot}")
+    assert cost_curve == {**kept[lot]["cost_curve"], "indices": None}
+
+
+@pytest.mark.requirement("WF-DAT-0130-A")
+@pytest.mark.story("US-4700")
+@pytest.mark.usefixtures("clock", "project")
+def test_the_earned_value_curves_served_by_an_entry_carry_the_indices_of_the_card(
+    serve: Serve, api: ContractClient, stage: Scene, queue: TaskQueue, lot: str
+) -> None:
+    # Propre à l'US : « cache compris » — the indices of each month, deduced at the reading, are on
+    # the curves an entry serves as on the ones computed; the entry itself holds no ``indices``.
+    # The second reading is served by the entry the first wrote; the last point is the card.
+    uncached = serve(queue, None)
+    for scope in ("", f"?scope={lot}"):
+        path = f"indicators/earned-value-curves{scope}"
+        computed = read(api, stage, path)
+        # An entry of this scope is there (the project-wide reading writes the lot entries too): the
+        # second reading is served by it.
+        assert "earned_value_curves" in kept_scopes(queue, stage)[lot if scope else PROJECT]
+        served = read(api, stage, path)
+        assert served["indices"] is not None
+        assert len(served["indices"]) > 1
+        card = indicators(api, stage, scope)
+        assert served["indices"][-1]["cost_index"] == card["cost_index"]
+        assert served["indices"][-1]["schedule_index"] == card["schedule_index"]
+        if not scope:
+            assert served["indices"][-1]["cost_index"]["zone"] is not None
+        assert without_instants(served) == without_instants(computed)
+        assert without_instants(served) == without_instants(read(uncached, stage, path))
+    held = kept_scopes(queue, stage).values()
+    assert all("indices" not in each["earned_value_curves"] for each in held)
 
 
 @pytest.mark.requirement("WF-DAT-0130-A")
@@ -819,10 +853,10 @@ def test_two_exclusions_of_one_project_each_change_the_key_whatever_their_instan
 
 @pytest.mark.requirement("WF-DAT-0130-A")
 @pytest.mark.usefixtures("project")
-def test_the_write_of_a_held_line_advances_its_counter_a_new_line_starts_at_zero(
+def test_the_write_of_a_held_line_advances_its_counter_a_new_line_starts_at_one(
     api: ContractClient, stage: Scene
 ) -> None:
-    # Propre à l'US (#3629) : une ligne neuve commence à 0 ; chaque écriture d'une ligne que
+    # Propre à l'US (#3629) : une ligne neuve commence à 1 ; chaque écriture d'une ligne que
     # l'import détient déjà avance son compteur ; la création d'un sous-projet n'impute plus rien
     # (#3966) et ne l'avance pas.
     project_id = UUID(stage.project["project_id"])
@@ -833,13 +867,13 @@ def test_the_write_of_a_held_line_advances_its_counter_a_new_line_starts_at_zero
 
     before = versions()
     load_import(stage, project_id, [dated("LC-1", None, "10.00", DAY)], at=MORNING)
-    assert versions() == before
+    assert versions() == before + 1
     load_import(stage, project_id, [dated("LC-1", None, "11.00", DAY)], at=MORNING)
-    assert versions() == before + 1
+    assert versions() == before + 2
     load_import(stage, project_id, [dated("LC-3", None, "5.00", DAY)], at=MORNING)
-    assert versions() == before + 1
+    assert versions() == before + 3
     subproject(api, stage, "10077", "Lot 10077")
-    assert versions() == before + 1
+    assert versions() == before + 3
 
 
 @pytest.mark.requirement("WF-DAT-0130-A")

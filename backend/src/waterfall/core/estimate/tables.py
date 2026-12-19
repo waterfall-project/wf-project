@@ -37,7 +37,15 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from waterfall.platform.database import CODE_POINTS, Base, UtcDateTime, bounded, counted
+from waterfall.platform.database import (
+    CODE_POINTS,
+    REASON_LENGTH,
+    Base,
+    UtcDateTime,
+    at_most,
+    bounded,
+    counted,
+)
 
 # The bound the contract puts on the label of a line; the years of a consumption (``Year``); the
 # origins of a rate kept; the kinds of a nature of cost (``CostTypeKind``), which an image keeps.
@@ -47,6 +55,10 @@ QUANTITY_PRECISION, QUANTITY_SCALE = 14, 4
 DISBURSEMENT_PRECISION, DISBURSEMENT_SCALE = 14, 2
 HOURS_PRECISION, HOURS_SCALE = 12, 2
 AMOUNT_PRECISION, AMOUNT_SCALE = 14, 2
+# The headcount of a role an image keeps, as the role does (``resource_role``).
+HEADCOUNT_PRECISION, HEADCOUNT_SCALE = 12, 2
+# The most days a payment is delayed: ten years (CTB-04, US-4470).
+MOST_PAYMENT_DELAY = 3650
 YEARS = (2000, 2100)
 # A rate kept is as of the reference, projected from the year of the source, or kept from an
 # activity the project left (``previous_activity``, EP-43, US-4180).
@@ -97,6 +109,10 @@ class EstimateLine(Base):
         _not_negative("hours"),
         _not_negative("unit_disbursement"),
         _not_negative("payment_delay_days"),
+        at_most("remaining_reason", REASON_LENGTH),
+        CheckConstraint(
+            f"payment_delay_days <= {MOST_PAYMENT_DELAY}", name="payment_delay_days_at_most"
+        ),
         # A labour line has its role and its hours, and no disbursement; any other the reverse.
         CheckConstraint("(resource_role_id IS NULL) = (hours IS NULL)", name="hours_of_a_role"),
         CheckConstraint(
@@ -160,7 +176,7 @@ class EstimateLine(Base):
     # with the line (``EstimateLineFacet.remaining_reason``, #2420).
     reestimated_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     remaining_reason: Mapped[str | None] = mapped_column(Text)
-    lock_version: Mapped[int] = mapped_column(Integer, server_default="0")
+    lock_version: Mapped[int] = mapped_column(Integer, server_default="1")
     created_at: Mapped[datetime] = mapped_column(UtcDateTime)
     created_by: Mapped[UUID | None] = mapped_column(
         ForeignKey("user_account.id", ondelete="RESTRICT")
@@ -177,12 +193,15 @@ class RevisionRate(Base):
     Kept as of the reference, projected from the year of its source, or kept from an activity its
     project left (WF-PRJ-0100), until an update of the rates is accepted.
 
-    One per category of a revision; written while the revision is current, never after.
+    One per category of a revision; written while the revision is current, never after. Its
+    category is a key that refuses: a category is deactivated, never deleted (WF-REF-0010,
+    US-4570).
     """
 
     __tablename__ = "revision_rate"
     __table_args__ = (
         _of_revision(),
+        ForeignKeyConstraint(["cost_category_id"], ["cost_category.id"], ondelete="RESTRICT"),
         CheckConstraint(_in("origin", RATE_ORIGINS), name="origin_known"),
         CheckConstraint("amount >= 0.01", name="amount_positive"),
         UniqueConstraint("revision_id", "cost_category_id", "project_id"),
@@ -201,7 +220,10 @@ class Image(Base):
     """What an image of an object of the reference keeps: its audit and its counter at the marking.
 
     Abstract: each image declares them as its own. Its texts are those of the object, bounded where
-    it lives; its authors are copied, not keys: an image outlives what it names.
+    it lives; its authors are copied, not keys: an image outlives what it names. So are the
+    identifiers it copies — of its object, of the node, the category, the calendar or the nature
+    that object named —: an image keeps what it copied, and does not depend on its source
+    (WF-REF-0130, US-4570).
     """
 
     __abstract__ = True
@@ -238,7 +260,7 @@ class RevisionRole(Image):
     calendar_id: Mapped[UUID]
     calendar_label: Mapped[str] = mapped_column(Text(collation=CODE_POINTS))
     monthly_hours: Mapped[Decimal] = mapped_column(Numeric)
-    headcount: Mapped[Decimal] = mapped_column(Numeric)
+    headcount: Mapped[Decimal] = mapped_column(Numeric(HEADCOUNT_PRECISION, HEADCOUNT_SCALE))
 
 
 class RevisionCalendar(Image):

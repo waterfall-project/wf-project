@@ -43,6 +43,7 @@ export interface TaskTreeExportProps {
 /** Ask for the image of the tree at the level shown, and hand its task over to the tracker. */
 export function TaskTreeExport({ projectId, revisionId, depth, offer }: TaskTreeExportProps) {
   const t = useTranslations();
+  const chart = useTranslations("chart");
   const track = useTrackTask();
   // The task started, which the button waits for (WF-IHM-0080, #3103) — else, mounted anew, the
   // image of the revision that is still drawn (#3404).
@@ -70,7 +71,7 @@ export function TaskTreeExport({ projectId, revisionId, depth, offer }: TaskTree
   return (
     <Command
       offer={offer}
-      label={t("enums.RevisionCommand.export_task_tree_image")}
+      label={chart("exportPng")}
       help={t("commands.revision.export_task_tree_image.help")}
       icon={commandIcon(REVISION_COMMAND_ICONS.export_task_tree_image)}
       action={action}

@@ -130,7 +130,10 @@ LockVersion:
     it — the dates of the successors of a link or of a duration, what the critical
     path moves, the amounts and dates of a summary task, the amounts, inflation
     included, of the lines and tasks that a write moves from one year to another — does not
-    advance the counter of any node.
+    advance the counter of any node. What the server recalculates advances that of the
+    structure, though: a structure repriced without a write of the user — after a change of the
+    reference data, the calendar or the category of a role — carries a new counter, and whoever
+    read it reads it again before writing (#5839, decision of the author of 2026-12-07).
 
 Audit:
   type: object
@@ -170,7 +173,7 @@ ActorRef:
 
 Problem:
   type: object
-  required: [code, status]
+  required: [code, status, correlation_id]
   description: >-
     Single envelope of refusals and errors. It carries no sentence
     meant to be read: `code` and `params` are enough for the front to render the
@@ -188,8 +191,10 @@ Problem:
         Parameters of the code, as the case may be. Those that several refusals share are
         declared and typed by `ProblemParams` — `state` and `state_enum`,
         `subordinate_node_ids`, `missing_rates`, `resource_roles`, `projects`, `tasks`,
-        `estimate_lines`, `risks`, `subproject`, `columns` and `missing_columns` —, the others
-        remain open; all are described here: `missing_permission` (a `PermissionCode`),
+        `estimate_lines`, `risks`, `subproject`, `columns`, `missing_columns`,
+        `missing_condition`, `missing_permission`, `expected_lock_version`, `component` and
+        `max_length` —,
+        the others remain open; all are described here: `missing_permission` (a `PermissionCode`),
         `missing_condition` (a `CommandCondition`), `conflicting_object_id` and
         `conflicting_object_label` (the object, and its label, that a later modification has
         taken up and that an undo or a redo would undo, `UNDO_CONFLICT`, WF-IHM-0110),
@@ -228,9 +233,10 @@ Problem:
         of a work instant sent (`/start/hours`, `/finish/hours` of `updateTaskFacet`), at most
         the hours the task's calendar grants that day, never `0` — a day without a working hour
         is refused by its date, `NON_WORKING_DAY` (#1244, #1271) —, the day of a weekly
-        backup, at most `7`, or the write counter of an object, at most `2147483647`, in the
-        body as `/lock_version` or as a parameter as `/query/lock_version`, #2232; and, in
-        `params`, the twenty uploads for an import an account keeps pending, `20`, when
+        backup, at most `7`, the payment delay of a line, at most `3650` days, or the write
+        counter of an object, at most `2147483647`, in the body as `/lock_version` or as a
+        parameter as `/query/lock_version`, #2232; and, in `params`, the twenty uploads for
+        an import an account keeps pending, `20`, when
         `missing_condition` names `pending_uploads_below_limit`, `uploadFile`, WF-DAT-0120;
         #4423), `component` (a `PlatformComponent`, WF-EXP-0040),
         `expected_format` (an `ExchangeKind`) and `expected_version` (a string) for an import
@@ -324,7 +330,8 @@ Problem:
         that would extend the project's duration beyond fifteen years
         (`PROJECT_HORIZON_EXCEEDED`, WF-PLA-0150): the task involved, by its node and its label
         (`node_id`, `label`), the node null for a task that the file or the differential
-        creates; for a merge (`mergeCostStructure`,
+        creates, or for a task of a base that its differential no longer holds, named by the
+        label of the base (#4669); for a merge (`mergeCostStructure`,
         `StructureMergeReport.refusals`; #788), the task of the merged structure that finishes
         last, excluding summary tasks, which draw their dates from their subordinates
         (WF-PLA-0040), the first in plan order in case of a tie — and, for an entry that moves a
@@ -447,10 +454,14 @@ Problem:
         `DATE_INVALID`, `ImportRejection.params`, WF-CRE-0020; #2722), where `minimum` and
         `maximum` are the bounds of the amount, `-999999999999.99` and `999999999999.99`, as
         strings (`VALUE_OUT_OF_RANGE`, `column` at `amount`), and `max_length` the largest number
-        of characters of the document number, `200` (`VALUE_TOO_LONG`, `column` at
-        `document_number`) — a WBS element has no bound of its own: one longer than any code is no
-        code, and is rejected for it (`WBS_ELEMENT_OUTSIDE_PROJECT`; #3966); `label`, the label of a task that several tasks carry, with `tasks` those that carry it
-        (`AMBIGUOUS_TASK_LABEL`, `ImportRejection.params`, annex B); `start` and `finish`, the
+        of characters of the document number, or of its item, `200` (`VALUE_TOO_LONG`, `column`
+        at `document_number` or `document_item`; an MS Project import rejects likewise a task
+        whose notes exceed 10 000 characters, `column` at `description`, and a task whose label
+        exceeds 300 characters, `column` at `label`) — a WBS element has no
+        bound of its own: one longer than any code is no code, and is rejected for it
+        (`WBS_ELEMENT_OUTSIDE_PROJECT`; #3966); `label`, the label of a
+        task that several tasks carry, with `tasks` those that carry it (`AMBIGUOUS_TASK_LABEL`,
+        `ImportRejection.params`, annex B); `start` and `finish`, the
         dates that an MS Project planning gives to a summary task in manual mode, imported in
         automatic mode (`SUMMARY_TASK_DERIVED`, `ImportSignal.params`, WF-INTF-0040);
         `typed_amount` and `written_amount`, the amount a line of an imported remaining to commit
@@ -694,7 +705,8 @@ ErrorCode:
     - NODE_CYCLE
     # The node after which a creation or a move is placed, which is not a sibling under the
     # target parent: a node of another parent, one of the moved nodes, or a node that the
-    # structure does not have (`/after_node_id`, `createNode`, `moveNodes`; #1183).
+    # structure does not have (`/after_node_id`, `createNode`, `moveNodes`; #1183); likewise
+    # for an organisation node (`/after_org_node_id`, `createOrgNode`, `updateOrgNode`; #6259).
     - NODE_NOT_SIBLING
     # A task created or moved under a milestone, which carries no subtasks (`/parent_id`,
     # `createNode`, `moveNodes`, WF-PLA-0050; F-04, #1771): `fields[].params` names the milestone,
@@ -897,7 +909,9 @@ FieldProblem:
         name, `/query/revision_id`; a path parameter that is not an identifier,
         under `/path` followed by its name, `/path/year` (a malformed identifier is a 404,
         like a nonexistent object); a body that is not a JSON object, the raw bytes of an
-        uploaded chunk, is designated whole by `/body` (`uploadChunk`, WF-ADM-0160). No body
+        uploaded chunk or of an avatar, is designated whole by `/body` (`uploadChunk`,
+        WF-ADM-0160; `putMyAvatar`, WF-ADM-0080), and no refusal designates it by the empty
+        pointer. No body
         field is named `query` or `body`, and the only `path` of a body is a text, with no
         field under it: a pointer thus designates only one field, whatever the operation.
     code: { $ref: '#/ErrorCode' }
@@ -922,6 +936,32 @@ ProblemParams:
     (`ErrorCode`). `state` and `state_enum` always travel together.
   properties:
     state_enum: { $ref: '#/StateEnumeration' }
+    missing_condition:
+      allOf: [{ $ref: schemas/projects.yaml#/CommandCondition }]
+      description: >-
+        The condition that is missing, the one the object says in advance of its command
+        (`available_commands`, WF-IHM-0090): `STATE_FORBIDS_OPERATION` and the refusals
+        `Problem.params` names with it.
+    missing_permission:
+      allOf: [{ $ref: schemas/access.yaml#/PermissionCode }]
+      description: >-
+        The permission the caller lacks (`PERMISSION_MISSING`, WF-ADM-0110, WF-IHM-0090).
+    expected_lock_version:
+      allOf: [{ $ref: '#/LockVersion' }]
+      description: >-
+        The current version of the object, the only parameter of a 412 `STALE_LOCK_VERSION`
+        (WF-IHM-0110).
+    component:
+      allOf: [{ $ref: schemas/platform.yaml#/PlatformComponent }]
+      description: >-
+        The unavailable component (`COMPONENT_UNAVAILABLE`, WF-EXP-0040).
+    max_length:
+      type: integer
+      minimum: 1
+      description: >-
+        The bound a text, a list or an object exceeds, in characters or in elements: the one
+        parameter of every `VALUE_TOO_LONG`, a field, a pasted or imported cell, a line of an
+        import (`fields[].params`, `PasteRejection.params`, `ImportRejection.params`).
     subordinate_node_ids:
       type: array
       minItems: 1
@@ -975,14 +1015,13 @@ ProblemParams:
         The tasks that an entry in a revision, a merge, a pasted or imported line, or the
         opening of a revision, would leave without a working hour (`TASK_WITHOUT_WORKING_HOURS`,
         WF-PLA-0010): by their project, their node and their label for an entry, a paste, a
-        merge or an opening — the node of the copy, for an opening (`createRevision`, #4413); by their
-        lineage and their label in the report of an import, which names its objects this way
-        (`ImportDifference`) and may concern a project without a current revision, of which no
-        node exists yet (WF-INTF-0090; #768, point 2) — the lineage null for a task that an
-        MS Project schedule creates, which has none yet (`ReportRefusal`; #4799); by its lineage
-        and its label also, for a merge or the update of a differential, a task that the
-        structure written does not hold yet, which the differential or the main structure adds
-        (`ReportRefusal`; #4245).
+        merge or an opening — the node of the copy, for an opening (`createRevision`, #4413); by
+        their lineage and their label in the report of an import, which names its objects this way
+        (`ImportDifference`) and may concern a project without a current revision, of which no node
+        exists yet (WF-INTF-0090; #768, point 2) — the lineage null for a task that an MS Project
+        schedule creates, which has none yet (`ReportRefusal`; #4799); by its lineage and its label
+        also, for a merge or the update of a differential, a task that the structure written does
+        not hold yet, which the differential or the main structure adds (`ReportRefusal`; #4245).
         Likewise, by their lineage and their label,
         the tasks that carry the ambiguous label an imported line cites
         (`AMBIGUOUS_TASK_LABEL`, annex B). Each task follows one form only: both are closed,
@@ -1056,7 +1095,8 @@ ProblemParams:
 ProblemResourceRole:
   type: object
   required: [resource_role_id, code, label]
-  description: A resource role named by a refusal, active or deactivated (`ProblemParams.resource_roles`).
+  description: >-
+    A resource role named by a refusal, active or deactivated (`ProblemParams.resource_roles`).
   properties:
     resource_role_id: { $ref: '#/Uuid' }
     code: { type: string }
@@ -1065,7 +1105,8 @@ ProblemResourceRole:
 ProblemCostCategory:
   type: object
   required: [cost_category_id, code, label]
-  description: A cost category named by a refusal, active or deactivated (`ProblemParams.cost_categories`).
+  description: >-
+    A cost category named by a refusal, active or deactivated (`ProblemParams.cost_categories`).
   properties:
     cost_category_id: { $ref: '#/Uuid' }
     code: { type: string }
@@ -1086,9 +1127,9 @@ ProblemTask:
   additionalProperties: false
   required: [project_id, node_id, label]
   description: >-
-    A task named by the refusal of an entry, a paste, a merge or the opening of a revision,
-    the author consulting its project (`ProblemParams.tasks`). Closed: no lineage beside its node, which would make
-    it an imported task as well (`ProblemImportedTask`, #2635).
+    A task named by the refusal of an entry, a paste, a merge or the opening of a revision, the
+    author consulting its project (`ProblemParams.tasks`). Closed: no lineage beside its node, which
+    would make it an imported task as well (`ProblemImportedTask`, #2635).
   properties:
     project_id: { $ref: '#/Uuid' }
     node_id: { $ref: '#/Uuid' }
@@ -1154,12 +1195,12 @@ ProblemMissingColumn:
     - required: [column, labels]
     - required: [header, sheet]
   description: >-
-    A column a file lacks (`ProblemParams.missing_columns`): a required column that an actual
-    cost extraction does not carry, by its identifier and the labels that the mapping declares
-    for it (`column`, `labels`), without a sheet, an extraction being read as one table; or a column read
+    A column a file lacks (`ProblemParams.missing_columns`): a required column that an actual cost
+    extraction does not carry, by its identifier and the labels that the mapping declares for it
+    (`column`, `labels`), without a sheet, an extraction being read as one table; or a column read
     that a sheet of lines of an estimate or of a remaining to commit lacks, by its header as the
-    format writes it (annex B) and its sheet (`header`, `sheet`) — the one or the other, never
-    both (WF-INTF-0070, WF-REF-0190; #4421).
+    format writes it (annex B) and its sheet (`header`, `sheet`) — the one or the other, never both
+    (WF-INTF-0070, WF-REF-0190; #4421).
   properties:
     column:
       allOf: [{ $ref: schemas/reference.yaml#/ActualCostSourceColumn }]

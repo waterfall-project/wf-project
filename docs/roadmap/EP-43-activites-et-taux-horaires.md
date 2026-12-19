@@ -533,6 +533,7 @@ il a été chiffré (décision de l'auteur du 2026-12-06, #5795).
 - propre à l'US : l'import ne lit pas cette ligne, écrite pour la lecture comme le reste de ces onglets (annexe B) : un fichier exporté avec une activité se réimporte sans écart, et le format reste en version 1.
 - écart : `WF-INTF-0110-A` — « On exporte un devis, puis on le réimporte sans modification dans la révision en cours. » : constaté par EP-07 (US-1550), inchangé.
 - écart : `WF-INTF-0110-A` — « Le compte rendu (WF-INTF-0080) ne signale aucun écart, et les lignes obtenues sont identiques. » : constaté par EP-07 (US-1550), inchangé.
+- écart : `WF-INTF-0110-A` — « Le devis d'un différentiel qui ajoute une ligne sous une tâche existante, porte de 100 à 130 heures une ligne existante et retire une tâche, exporté filtré, ne présente que la ligne ajoutée et la ligne modifiée, celle-ci avec 130 heures, sous leurs tâches ; il ne présente ni la tâche retirée ni aucune ligne inchangée, et sa présentation nomme le différentiel. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4950).
 - écart : `WF-INTF-0130-A` — « Même critère d'aller-retour que WF-INTF-0110. » : constaté par EP-09 (US-1630), inchangé.
 
 **Notes de réalisation.** Les fichiers s'écrivent dans `core/estimate/excel` et `core/estimate/remaining/excel`, qu'EP-31

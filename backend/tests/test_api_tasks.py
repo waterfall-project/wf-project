@@ -67,7 +67,9 @@ def refused(_session: Session, _task: Task) -> None:
 
 def finish(database: Database, task_id: UUID, status: str, at: datetime) -> None:
     """End a task by hand, at a moment the test chooses."""
-    problem = None if status == "succeeded" else {"code": "INTERNAL_ERROR", "status": 500}
+    problem = None
+    if status != "succeeded":
+        problem = {"code": "INTERNAL_ERROR", "status": 500, "correlation_id": REQUEST}
     with database.transaction() as session:
         session.execute(
             update(BackgroundTask)
@@ -144,6 +146,7 @@ def test_a_task_refused_by_field_is_read_with_its_fields(
     }
 
 
+@pytest.mark.story("US-4510")
 def test_a_task_another_account_or_the_platform_asked_for_is_not_found(
     api: ContractClient, database: Database, queue: TaskQueue, person: Person
 ) -> None:
@@ -156,6 +159,28 @@ def test_a_task_another_account_or_the_platform_asked_for_is_not_found(
     for unknown in (str(uuid4()), "not-a-task"):
         assert api.get(f"{TASKS}/{unknown}", headers=headers).status_code == 404
     assert api.get(TASKS, headers=headers).json()["meta"]["total"] == 0
+
+
+@pytest.mark.story("US-4510")
+def test_the_result_of_a_task_another_account_asked_for_is_not_found_whatever_its_state(
+    api: ContractClient, database: Database, queue: TaskQueue, person: Person
+) -> None:
+    # [US-4510] CTA-08: the refusal of getBackgroundTaskResult is the 404 of an unknown task, its
+    # state notwithstanding, and it names nothing; the contract's schema is checked by the client.
+    owner, _ = person()
+    _, headers = person()
+    unknown = api.get(f"{TASKS}/{uuid4()}/result", headers=headers)
+    assert unknown.status_code == 404
+    at = datetime(2026, 1, 1, tzinfo=UTC)
+    for status in ("queued", "succeeded", "failed"):
+        task_id = deposit(database, queue, requested_by=owner)
+        if status != "queued":
+            finish(database, task_id, status, at)
+        for path in (f"{TASKS}/{task_id}/result", f"{TASKS}/{task_id}"):
+            response = api.get(path, headers=headers)
+            assert (response.status_code, response.json()["code"]) == (404, "NOT_FOUND"), status
+            assert "params" not in response.json()
+            assert response.json().keys() == unknown.json().keys()
 
 
 def test_the_list_gives_the_tasks_of_the_caller_the_latest_first_as_its_filters_keep_them(

@@ -247,6 +247,8 @@ def stamped(table: type[Base]) -> list[Refusal]:
 # A value a row already written holds (``held``, below), the facet of the second task, and a node
 # of a line, which never bears the facet of a task.
 TAKEN = "TAKEN"
+# The identifier of a node that names itself its parent.
+SELF = uuid4()
 OTHER = "OTHER"
 LINE = "LINE"
 LINE_NODE = uuid4()
@@ -257,6 +259,8 @@ REFUSALS: list[Refusal] = [
     (Node, {"lock_version": -1}, "ck_node_lock_version_not_negative"),
     (Node, {"revision_id": uuid4()}, "fk_node_project_id_cost_structure"),
     (Node, {"parent_id": uuid4()}, "fk_node_project_id_node"),
+    # [US-4570] no node is its own parent.
+    (Node, {"id": SELF, "parent_id": SELF}, "ck_node_parent_not_self"),
     # The risk whose occurrence merged the node, known in its project (EP-08).
     (Node, {"origin_risk_id": uuid4()}, "fk_node_project_id_risk"),
     (Node, {"rank": 1}, "uq_node_structure_id"),
@@ -279,6 +283,7 @@ REFUSALS: list[Refusal] = [
     ),
     (Task, {"completed_on": date(2026, 11, 2)}, "ck_task_completed_on_when_completed"),
     (Task, {"external_id": "x" * 201}, "ck_task_external_id_length"),
+    (Task, {"description": "é" * 10_001}, "ck_task_description_length"),
     (Task, {"order_item_id": TAKEN, "work_package_id": TAKEN}, "ck_task_one_work_breakdown_item"),
     (Task, {"order_item_id": uuid4()}, "fk_task_order_item_id_order_item"),
     (Task, {"work_package_id": uuid4()}, "fk_task_work_package_id_work_package"),
@@ -325,6 +330,12 @@ REFUSALS: list[Refusal] = [
         "ck_import_report_structure_lock_version_not_negative",
     ),
     (ImportReport, {"upload_id": TAKEN}, "uq_import_report_upload_id"),
+    # [US-4570] the period of an import is ordered, as that of its log (``cost_import``).
+    (
+        ImportReport,
+        {"period_from": date(2026, 4, 30), "period_to": date(2026, 4, 1)},
+        "ck_import_report_period_ordered",
+    ),
     (ImportReport, {"project_id": uuid4()}, "fk_import_report_project_id_project"),
     (ImportReport, {"requested_by": uuid4()}, "fk_import_report_requested_by_user_account"),
     # The structure aimed at and the revision written in, of its project (US-3060, #4139).
@@ -341,6 +352,8 @@ REFUSALS: list[Refusal] = [
         "ck_paste_plan_structure_lock_version_not_negative",
     ),
     (PastePlan, {"revision_id": uuid4()}, "fk_paste_plan_project_id_revision"),
+    # [US-4570] the structure a plan aims at, with its project.
+    (PastePlan, {"structure_id": uuid4()}, "fk_paste_plan_project_id_cost_structure"),
     (PastePlan, {"user_account_id": uuid4()}, "fk_paste_plan_user_account_id_user_account"),
 ]
 # The constraints a key holds already, never broken without it: what a facet and a task name, and
@@ -452,6 +465,8 @@ CASCADES = {
     # An import with the structure it aims at or the revision it writes in (US-3060, #4139).
     "fk_import_report_project_id_cost_structure",
     "fk_import_report_project_id_revision",
+    # A plan of a paste with the structure it aims at, as an import (EP-38, US-4570).
+    "fk_paste_plan_project_id_cost_structure",
 }
 
 

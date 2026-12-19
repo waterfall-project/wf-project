@@ -6,10 +6,13 @@ Laid by US-1380/L1, the socle of EP-06, so that no two stories create the same f
 writes its tests here ("Les tests du back").
 """
 
+import hashlib
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from io import BytesIO
 from itertools import pairwise
+from typing import cast
 
 import pytest
 from PIL import Image
@@ -360,3 +363,114 @@ def test_a_layout_beyond_the_ceiling_of_a_hundred_million_pixels_is_known_from_i
     small = _layout(_tree())
     assert small.width * small.height < MAX_PIXELS
     assert draw_task_tree(small).startswith(b"\x89PNG")
+
+
+@pytest.mark.story("US-4490")
+def test_a_chain_of_two_thousand_levels_is_laid_out_without_recursion() -> None:
+    # The depth of the tree is not bounded (#6317): the cut and the placement walk it with a
+    # stack, so the whole depth passes where the interpreter's limit would not.
+    levels = 2000
+    node = TreeNode(f"T{levels}")
+    for level in range(levels - 1, 0, -1):
+        node = TreeNode(f"T{level}", (node,))
+    layout = layout_task_tree(
+        project=TreeNode("P", (node,)),
+        depth=levels,
+        language="en",
+        revision="current revision",
+        computed_on=DAY,
+    )
+    assert len(layout.boxes) == levels + 1
+    assert [box.level for box in layout.boxes] == list(range(levels + 1))
+    assert layout.boxes[-1].label == f"T{levels}"
+    assert layout.edges == tuple((index, index + 1) for index in range(levels))
+
+
+# What the image of a tree without any colour was before the colours (US-4630), as the digest of
+# its decoded pixels (the size, then the RGB bytes), not of the PNG, whose bytes follow the
+# compression of Pillow and zlib: the image of an account that coloured nothing is this one.
+# Recompute it only if the font or the drawing of Pillow changed, never for a change of this
+# service: draw `_uncoloured()` (depth 3, "fr", "v1.0", DAY) with the code of before US-4630/L4
+# (`git show origin/epic/EP-44:backend/src/waterfall/core/planning/task_tree_image.py`, with the
+# embedded font), then hash `repr(image.size).encode() + image.convert("RGB").tobytes()`.
+UNCOLOURED_DIGEST = "eb5604362a97ed58485052c28c46206254c4509407fa5f3ba7882315de2e764d"
+
+
+def _uncoloured() -> TreeNode:
+    return TreeNode(
+        "Projet Alpha",
+        (
+            TreeNode("Lot 1", (TreeNode("Lot 1.1", (TreeNode("Lot 1.1.1"),)), TreeNode("Lot 1.2"))),
+            TreeNode("Lot é 2", (TreeNode("Lot 2.1"),)),
+        ),
+    )
+
+
+@pytest.mark.requirement("WF-PLA-0120-A")
+@pytest.mark.story("US-4630")
+def test_the_image_of_a_tree_without_colour_is_the_one_drawn_before_the_colours() -> None:
+    # « Le contenu ne dépend que du niveau demandé et des couleurs que l'utilisateur qui exporte
+    # a données »: without any, the pixels are those of the image of before.
+    png = render_task_tree_image(
+        project=_uncoloured(), depth=3, language="fr", revision="v1.0", computed_on=DAY
+    )
+    image = Image.open(BytesIO(png)).convert("RGB")
+    pixels = repr(image.size).encode() + image.tobytes()
+    assert hashlib.sha256(pixels).hexdigest() == UNCOLOURED_DIGEST
+
+
+def _coloured_png(colors: dict[str, str]) -> tuple[Image.Image, TreeLayout]:
+    project = TreeNode(
+        "Projet",
+        (TreeNode("Clair", (TreeNode("Sombre", color=colors.get("child")),), colors.get("light")),),
+        colors.get("project"),
+    )
+    layout = _layout(project, depth=2)
+    return Image.open(BytesIO(draw_task_tree(layout))).convert("RGB"), layout
+
+
+def _box_pixels(image: Image.Image, box: Box) -> Counter[tuple[int, int, int]]:
+    return Counter(
+        cast("tuple[int, int, int]", image.getpixel((x, y)))
+        for x in range(box.x + 1, box.x + box.width)
+        for y in range(box.y + 1, box.y + box.height)
+    )
+
+
+def _fill_and_ink(image: Image.Image, box: Box) -> tuple[tuple[int, int, int], bool, bool]:
+    """Give the fill (the pixel of most), and whether pure white and pure black are in the box.
+
+    The glyphs are anti-aliased: their full ink is where the strokes are solid.
+    """
+    pixels = _box_pixels(image, box)
+    return pixels.most_common(1)[0][0], (255, 255, 255) in pixels, (0, 0, 0) in pixels
+
+
+@pytest.mark.requirement("WF-PLA-0120-A")
+@pytest.mark.story("US-4630")
+def test_the_box_of_a_coloured_node_is_filled_with_its_colour_and_its_label_reads_on_it() -> None:
+    # « Une tâche colorée […] porte sa couleur dans le fichier PNG »: filled with the colour, the
+    # label of the ink the rule gives (white on a dark colour, black on a light one), the node of
+    # the project coloured like a task; a box without colour keeps its fill.
+    image, layout = _coloured_png({"project": "#1e3a8a", "light": "#f5e6c8", "child": "#0a1b2c"})
+    root, light, child = layout.boxes
+    assert _fill_and_ink(image, root) == ((30, 58, 138), True, False)
+    assert _fill_and_ink(image, light) == ((245, 230, 200), False, True)
+    assert _fill_and_ink(image, child) == ((10, 27, 44), True, False)
+    plain, layout = _coloured_png({"light": "#f5e6c8"})
+    assert _fill_and_ink(plain, layout.boxes[2])[0] == FILL
+    assert _fill_and_ink(plain, layout.boxes[0])[0] == ROOT_FILL
+
+
+@pytest.mark.requirement("WF-PLA-0120-A")
+@pytest.mark.story("US-4630")
+def test_colours_change_neither_the_layout_nor_the_size_of_the_image() -> None:
+    plain, coloured = (
+        _layout(_tree()),
+        _layout(TreeNode("Projet Alpha", _tree().children, "#ff0000")),
+    )
+    assert (plain.width, plain.height) == (coloured.width, coloured.height)
+    assert [(b.x, b.y, b.width, b.height) for b in plain.boxes] == [
+        (b.x, b.y, b.width, b.height) for b in coloured.boxes
+    ]
+    assert coloured.boxes[0].color == "#ff0000"

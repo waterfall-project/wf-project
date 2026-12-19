@@ -42,7 +42,7 @@ vi.mock("echarts/core", async (actual) => {
 const ITEMS = (example("nodes_core") as { items: TimelineTask[] }).items;
 // The studies, and the reception of the studies, a milestone (rows 1 and 6 of the plan).
 const TASKS = ITEMS.filter((item) => item.row_number === 1 || item.row_number === 6);
-const MILESTONE = TASKS.find((item) => item.row_number === 6)?.node_id ?? "";
+const MILESTONE = TASKS.find((item) => item.row_number === 6)?.lineage_id ?? "";
 
 /** The frieze of a timeline, the reception of the studies given a colour. */
 function friezeWith(colour: string | undefined) {

@@ -229,6 +229,9 @@ function applied(): Import {
 
 /** The journal of the imports, in a language. */
 function openList(entries: Listed[], locale: "fr" | "en" = "fr") {
+  // The grid renders the rows its frame has the room for.
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(560);
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1000);
   return render(
     <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]}>
       <ImportList imports={entries} total={entries.length} current={undefined} start={START} />

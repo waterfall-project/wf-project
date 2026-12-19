@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import type { components } from "@/api/generated/schema";
 import { example } from "@/test/fixtures";
-import { fromExample, say } from "@/test/refusals";
+import { fromExample, offTheWire, say } from "@/test/refusals";
 
 import { CATALOGUES } from "./catalogues";
 import { problemMessage, type ProblemText } from "./problem";
@@ -963,8 +963,11 @@ describe("the sentence of a refusal", () => {
     );
   });
 
-  it("says nothing of what a reader cannot use, nor of a value it has no label for", () => {
-    const problem: ProblemText = {
+  it("says nothing of what a reader cannot use, nor of a value it has no label for", async () => {
+    // What a service newer than the front may send, outside the enumerations of the contract: it
+    // reaches the reader off the wire, as the decoder gives it, not as the types would let a test
+    // write it.
+    const problem = await offTheWire({
       code: "STATE_FORBIDS_OPERATION",
       params: {
         conflicting_object_id: "01926f3a-7c00-7000-8000-000000000501",
@@ -975,7 +978,7 @@ describe("the sentence of a refusal", () => {
         component: "toString",
         work_package_task: { node_id: "01926f3a-7c00-7000-8000-000000000501" },
       },
-    };
+    });
     expect(say(problem, "en")).toBe("The current state does not allow this operation.");
     // A lock version, the one parameter of a refusal of a stale version, names nothing either.
     const stale = fromExample("paste_stale", {

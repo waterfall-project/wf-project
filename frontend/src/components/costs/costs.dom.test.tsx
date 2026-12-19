@@ -17,12 +17,12 @@ import { expectAccessible } from "@/test/axe";
 import { menuSummary, openMenu, pick } from "@/test/check-menu";
 import { example, fakeClient } from "@/test/fixtures";
 
-import { COSTS_LIST, IMPORTS_LIST, readCostFilters } from "./address";
+import { COSTS_LIST, readCostFilters } from "./address";
+import { IMPORTS_LIST } from "./import-address";
 import { CostFilterPanel, type SubprojectChoice } from "./cost-filters";
 import { costRow, type CostRows, type CostSortColumn, type ListPage } from "./cost-grid";
 import { CostSummary } from "./cost-totals";
 import { CostsGrid } from "./costs-grid";
-import { type CostImport, ImportJournal } from "./import-journal";
 
 // The server of Next, as far as the screen needs it: the preferences it writes, the address it
 // reads.
@@ -563,11 +563,11 @@ describe("the filters of the actual costs", () => {
   it("does not ask a date or a scope the contract would refuse", () => {
     expect(
       readCostFilters(new URLSearchParams("in_tracked_scope=yes&from=avril&to=2026-4-1")),
-    ).toEqual({ scope: undefined, from: undefined, to: undefined });
+    ).toMatchObject({ scope: undefined, from: undefined, to: undefined });
   });
 
   it("does not ask a date the calendar does not hold", () => {
-    expect(readCostFilters(new URLSearchParams("from=2026-02-30&to=2026-13-01"))).toEqual({
+    expect(readCostFilters(new URLSearchParams("from=2026-02-30&to=2026-13-01"))).toMatchObject({
       scope: undefined,
       from: undefined,
       to: undefined,
@@ -801,60 +801,6 @@ describe("the pages of a list the server pages", () => {
     expect(router.push).toHaveBeenLastCalledWith(
       `${PATHNAME}?offset=${String(1 + list.items.length)}&${shown}`,
       { scroll: false },
-    );
-  });
-});
-
-describe("the journal of the imports", () => {
-  /** The journal of an example. */
-  function journalOf(name: "cost_imports" | "cost_imports_empty") {
-    return example(name) as { readonly items: CostImport[]; readonly meta: ListPage };
-  }
-
-  it("presents each import with its date, its author, the period extracted and its counts of lines created, updated, unchanged and rejected [WF-CRE-0050-A]", async () => {
-    const journal = journalOf("cost_imports");
-    const { container } = render(
-      inLanguage(<ImportJournal imports={journal.items} page={journal.meta} />),
-    );
-    const table = screen.getByRole("table", { name: "Journal des imports" });
-    const rows = within(table).getAllByRole("row");
-    expect(rows.map((row) => row.textContent)).toEqual([
-      "DateParPériode extraiteCrééesMises à jourInchangéesRejetées",
-      expect.stringMatching(/^3 juin 2026.*Camille Martinà partir du 01\/05\/202622000$/),
-      expect.stringMatching(/^11 mai 2026.*Camille Martinjusqu’au 30\/04\/202606012\s345$/),
-      expect.stringMatching(/^6 mai 2026.*Camille MartinNon renseignée00637$/),
-      expect.stringMatching(/^4 mai 2026.*Camille Martindu 01\/04\/2026 au 30\/04\/20263001$/),
-      expect.stringMatching(/^3 avr\. 2026.*Camille Martindu 01\/03\/2026 au 31\/03\/20263000$/),
-    ]);
-    await expectAccessible(container);
-  });
-
-  it("says a period the API does not give, or gives a bound of, and its counts in the format of the language [WF-CRE-0050-A]", () => {
-    const journal = journalOf("cost_imports");
-    render(inLanguage(<ImportJournal imports={journal.items} page={journal.meta} />));
-    const rows = within(screen.getByRole("table", { name: "Journal des imports" }))
-      .getAllByRole("row")
-      .slice(1);
-    expect(within(rows[0] ?? document.body).getByText("à partir du 01/05/2026")).toBeVisible();
-    expect(within(rows[1] ?? document.body).getByText("jusqu’au 30/04/2026")).toBeVisible();
-    expect(rows[1]?.querySelectorAll("td")[6]).toHaveTextContent(/^12\s345$/);
-    // The lines the file carries as they were imported, counted apart from the rejected.
-    expect(rows[2]?.querySelectorAll("td")[5]).toHaveTextContent(/^6$/);
-    expect(within(rows[2] ?? document.body).getByText("Non renseignée")).toBeVisible();
-  });
-
-  it("writes its counts in English the English way", () => {
-    const journal = journalOf("cost_imports");
-    render(inLanguage(<ImportJournal imports={journal.items} page={journal.meta} />, "en"));
-    expect(screen.getByText("12,345")).toBeVisible();
-    expect(screen.getByText("until 30/04/2026")).toBeVisible();
-  });
-
-  it("says no import was ever made", () => {
-    const journal = journalOf("cost_imports_empty");
-    render(inLanguage(<ImportJournal imports={journal.items} page={journal.meta} />));
-    expect(screen.getByRole("region", { name: "Journal des imports" })).toHaveTextContent(
-      "Aucun coût réel n’a encore été importé.",
     );
   });
 });

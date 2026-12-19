@@ -161,17 +161,17 @@ def test_the_creator_of_a_project_is_its_project_manager_and_writes_the_list(
         (CONTRIBUTOR, True),
     ]
     assert first["items"][0]["user_id"] == str(stage.manager.user_id)
-    assert first["lock_version"] == 0
+    assert first["lock_version"] == 1
     colleague = account(stage.database, "Lucas", "Petit")
     lines = [(stage.manager.user_id, MANAGER), (colleague, CONTRIBUTOR)]
-    answer = write(api, stage, stage.manager, lines, 0)
+    answer = write(api, stage, stage.manager, lines, 1)
     # The participant was not sent back: the list is written whole, and it is withdrawn.
     assert answer.status_code == 200, answer.text
-    assert answer.json()["lock_version"] == 1
+    assert answer.json()["lock_version"] == 2
     assert names(answer.json()) == ["Camille Martin", "Lucas Petit"]
     assert kinds_of(stage) == {stage.manager.user_id: MANAGER, colleague: CONTRIBUTOR}
     # The listing of the project says the same counter (ContributorList.lock_version).
-    assert read(api, stage, stage.manager)["lock_version"] == 1
+    assert read(api, stage, stage.manager)["lock_version"] == 2
 
 
 @pytest.mark.requirement("WF-PRJ-0060-A")
@@ -183,14 +183,14 @@ def test_an_account_that_is_no_contributor_neither_opens_the_project_nor_finds_t
     assert refusal(opened) == hidden
     assert refusal(api.get(path(stage), headers=stage.outsider.headers)) == hidden
     lines = [(stage.manager.user_id, MANAGER)]
-    assert refusal(write(api, stage, stage.outsider, lines, 0)) == hidden
+    assert refusal(write(api, stage, stage.outsider, lines, 1)) == hidden
     suggested = api.get(f"{path(stage)}/suggestions", headers=stage.outsider.headers)
     assert refusal(suggested) == hidden
     unknown = api.get(f"{PROJECTS}/{uuid4()}/contributors", headers=stage.manager.headers)
     assert refusal(unknown) == hidden
     # Holding every project open is no quality on this one: the list is read, not written.
-    assert read(api, stage, stage.reader)["lock_version"] == 0
-    refused = write(api, stage, stage.reader, lines, 0)
+    assert read(api, stage, stage.reader)["lock_version"] == 1
+    refused = write(api, stage, stage.reader, lines, 1)
     assert refusal(refused) == (403, "PERMISSION_MISSING", {"missing_permission": RESCUE[1]})
     assert kinds_of(stage)[stage.manager.user_id] == MANAGER
 
@@ -201,36 +201,36 @@ def test_a_participant_opens_the_project_and_reads_the_list_but_cannot_write_it(
 ) -> None:
     opened = api.get(f"{PROJECTS}/{stage.project['project_id']}", headers=stage.participant.headers)
     assert opened.status_code == 200
-    assert read(api, stage, stage.participant)["lock_version"] == 0
+    assert read(api, stage, stage.participant)["lock_version"] == 1
     lines = [(stage.participant.user_id, MANAGER), (stage.manager.user_id, MANAGER)]
-    refused = write(api, stage, stage.participant, lines, 0)
+    refused = write(api, stage, stage.participant, lines, 1)
     assert refusal(refused) == (
         403,
         "NOT_PROJECT_MANAGER",
         {"missing_condition": "is_project_manager"},
     )
     # Inscribed as a project manager, the participant writes at the next request.
-    promoted = write(api, stage, stage.manager, lines, 0)
+    promoted = write(api, stage, stage.manager, lines, 1)
     assert promoted.status_code == 200
-    assert write(api, stage, stage.participant, lines, 1).status_code == 200
+    assert write(api, stage, stage.participant, lines, 2).status_code == 200
 
 
 @pytest.mark.requirement("WF-PRJ-0060-A")
 def test_the_only_project_manager_is_neither_withdrawn_nor_made_a_participant(
     api: ContractClient, stage: Scene
 ) -> None:
-    withdrawn = write(api, stage, stage.manager, [(stage.participant.user_id, CONTRIBUTOR)], 0)
+    withdrawn = write(api, stage, stage.manager, [(stage.participant.user_id, CONTRIBUTOR)], 1)
     assert refusal(withdrawn) == (409, "LAST_PROJECT_MANAGER", {})
     both = [(stage.manager.user_id, CONTRIBUTOR), (stage.participant.user_id, CONTRIBUTOR)]
-    assert refusal(write(api, stage, stage.manager, both, 0)) == (409, "LAST_PROJECT_MANAGER", {})
+    assert refusal(write(api, stage, stage.manager, both, 1)) == (409, "LAST_PROJECT_MANAGER", {})
     # Nothing was written, not even the counter.
     assert kinds_of(stage)[stage.manager.user_id] == MANAGER
-    assert read(api, stage, stage.manager)["lock_version"] == 0
+    assert read(api, stage, stage.manager)["lock_version"] == 1
     # Accepted as soon as a second project manager is inscribed, in the same list or before.
     second = [(stage.manager.user_id, CONTRIBUTOR), (stage.participant.user_id, MANAGER)]
-    assert write(api, stage, stage.manager, second, 0).status_code == 200
+    assert write(api, stage, stage.manager, second, 1).status_code == 200
     alone = [(stage.participant.user_id, MANAGER)]
-    assert write(api, stage, stage.participant, alone, 1).status_code == 200
+    assert write(api, stage, stage.participant, alone, 2).status_code == 200
 
 
 @pytest.mark.requirement("WF-PRJ-0060-A")
@@ -247,13 +247,13 @@ def test_two_project_managers_each_withdrawing_the_other_leave_one_project_manag
 
     def send(retirement: tuple[Person, list[tuple[UUID, str]]]) -> Any:
         who, lines = retirement
-        return write(api, stage, who, lines, 0)
+        return write(api, stage, who, lines, 1)
 
     with ThreadPoolExecutor(2) as pool:
         answers = list(pool.map(send, retirements))
     assert sorted(answer.status_code for answer in answers) == [200, 412]
     stale = next(answer for answer in answers if answer.status_code == 412)
-    assert refusal(stale) == (412, "STALE_LOCK_VERSION", {"expected_lock_version": 1})
+    assert refusal(stale) == (412, "STALE_LOCK_VERSION", {"expected_lock_version": 2})
     stored = kinds_of(stage)
     assert list(stored.values()).count(MANAGER) == 1
 
@@ -308,7 +308,7 @@ def test_a_contributor_deactivated_since_its_inscription_is_listed_and_signalled
     # Listed as it was read, it stays through a write that does not change it.
     kept = [(item["user_id"], item["kind"]) for item in body["items"]]
     lines = [(UUID(user_id), kind) for user_id, kind in kept]
-    assert write(api, stage, stage.manager, lines, 0).status_code == 200
+    assert write(api, stage, stage.manager, lines, 1).status_code == 200
     assert leaver in kinds_of(stage)
 
 
@@ -341,7 +341,7 @@ def test_an_account_that_is_unknown_or_deactivated_is_refused_at_its_line(
         (uuid4(), CONTRIBUTOR),
         (stage.manager.user_id, CONTRIBUTOR),
     ]
-    refused = write(api, stage, stage.manager, lines, 0)
+    refused = write(api, stage, stage.manager, lines, 1)
     assert refused.status_code == 422
     assert faults(refused) == [
         ("/contributors/1/user_id", "USER_INACTIVE"),
@@ -350,7 +350,7 @@ def test_an_account_that_is_unknown_or_deactivated_is_refused_at_its_line(
         ("/contributors/4/user_id", "VALIDATION_FAILED"),
     ]
     assert kinds_of(stage)[leaver] == CONTRIBUTOR
-    assert read(api, stage, stage.manager)["lock_version"] == 0
+    assert read(api, stage, stage.manager)["lock_version"] == 1
 
 
 def test_an_account_written_twice_is_refused_at_its_repeated_line(
@@ -364,12 +364,12 @@ def test_an_account_written_twice_is_refused_at_its_repeated_line(
         (colleague, CONTRIBUTOR),
         (colleague, MANAGER),
     ]
-    refused = write(api, stage, stage.manager, lines, 0)
+    refused = write(api, stage, stage.manager, lines, 1)
     assert refused.status_code == 422
     assert refused.json()["code"] == "VALIDATION_FAILED"
     assert faults(refused) == [("/contributors/2/user_id", "VALIDATION_FAILED")]
     assert colleague not in kinds_of(stage)
-    assert read(api, stage, stage.manager)["lock_version"] == 0
+    assert read(api, stage, stage.manager)["lock_version"] == 1
 
 
 def test_a_list_of_more_than_five_hundred_lines_is_refused_whole(
@@ -379,20 +379,20 @@ def test_a_list_of_more_than_five_hundred_lines_is_refused_whole(
     # any line is judged under the lock; five hundred lines are judged, and refused here only for
     # the accounts the installation has not.
     over = [(stage.manager.user_id, MANAGER)] + [(uuid4(), CONTRIBUTOR) for _ in range(500)]
-    refused = write(api, stage, stage.manager, over, 0)
+    refused = write(api, stage, stage.manager, over, 1)
     assert refused.status_code == 422
     body = refused.json()
     assert body["code"] == "VALIDATION_FAILED"
     assert body["fields"] == [
         {"pointer": "/contributors", "code": "VALUE_TOO_LONG", "params": {"max_length": 500}}
     ]
-    judged = write(api, stage, stage.manager, over[:500], 0)
+    judged = write(api, stage, stage.manager, over[:500], 1)
     assert judged.status_code == 422
     assert len(faults(judged)) == 499
     assert set(faults(judged)) == {
         (f"/contributors/{row}/user_id", "UNKNOWN_USER") for row in range(1, 500)
     }
-    assert read(api, stage, stage.manager)["lock_version"] == 0
+    assert read(api, stage, stage.manager)["lock_version"] == 1
 
 
 def test_the_accounts_of_a_list_are_read_in_bulk_whatever_its_size(
@@ -469,9 +469,9 @@ def test_a_list_is_refused_stale_or_without_the_counter_it_was_read_with(
     api: ContractClient, stage: Scene
 ) -> None:
     lines = [(stage.manager.user_id, MANAGER)]
-    assert write(api, stage, stage.manager, lines, 0).status_code == 200
-    stale = write(api, stage, stage.manager, lines, 0)
-    assert refusal(stale) == (412, "STALE_LOCK_VERSION", {"expected_lock_version": 1})
+    assert write(api, stage, stage.manager, lines, 1).status_code == 200
+    stale = write(api, stage, stage.manager, lines, 1)
+    assert refusal(stale) == (412, "STALE_LOCK_VERSION", {"expected_lock_version": 2})
     for sent in (None, "absent"):
         body: dict[str, Any] = {"contributors": [{"user_id": str(lines[0][0]), "kind": MANAGER}]}
         if sent is None:
@@ -480,7 +480,7 @@ def test_a_list_is_refused_stale_or_without_the_counter_it_was_read_with(
         assert refused.status_code == 422
         assert faults(refused) == [("/lock_version", "VALUE_REQUIRED")]
     empty = api.put(
-        path(stage), headers=stage.manager.headers, json={"contributors": [], "lock_version": 1}
+        path(stage), headers=stage.manager.headers, json={"contributors": [], "lock_version": 2}
     )
     assert empty.status_code == 422
     assert faults(empty) == [("/contributors", "VALUE_REQUIRED")]
@@ -492,7 +492,7 @@ def test_a_filtered_reading_gives_no_counter_so_that_it_is_not_written_back(
 ) -> None:
     for query in ("search=martin", "kinds=project_manager", "is_active=true"):
         assert read(api, stage, stage.manager, query)["lock_version"] is None, query
-    assert read(api, stage, stage.manager, "sort_by=kind&sort_order=desc")["lock_version"] == 0
+    assert read(api, stage, stage.manager, "sort_by=kind&sort_order=desc")["lock_version"] == 1
 
 
 @pytest.mark.requirement("WF-PRJ-0060-A")
@@ -501,13 +501,13 @@ def test_a_terminal_project_refuses_the_write_of_its_list(
 ) -> None:
     put_in_state(stage.owner, stage.project["project_id"], "completed")
     # The participant withdrawn: anything but participants added is refused (#3990).
-    refused = write(api, stage, stage.manager, [(stage.manager.user_id, MANAGER)], 0)
+    refused = write(api, stage, stage.manager, [(stage.manager.user_id, MANAGER)], 1)
     assert refusal(refused) == (
         409,
         "STATE_FORBIDS_OPERATION",
         {"missing_condition": "project_not_terminal"},
     )
-    assert read(api, stage, stage.manager)["lock_version"] == 0
+    assert read(api, stage, stage.manager)["lock_version"] == 1
 
 
 @pytest.mark.requirement("WF-PRJ-0060-A")
@@ -588,20 +588,20 @@ def test_a_project_whose_project_managers_are_all_deactivated_is_rescued_by_a_ho
     deactivate(owner, stage.manager.user_id)
     successor = stage.participant.user_id
     # The list is read, and its counter given, by the holder of every project.
-    assert read(api, stage, rescuer)["lock_version"] == 0
+    assert read(api, stage, rescuer)["lock_version"] == 1
     # A list without an active project manager is refused, the deactivated one kept or not.
     kept = [(stage.manager.user_id, MANAGER), (successor, CONTRIBUTOR)]
-    assert refusal(write(api, stage, rescuer, kept, 0)) == (409, "LAST_PROJECT_MANAGER", {})
+    assert refusal(write(api, stage, rescuer, kept, 1)) == (409, "LAST_PROJECT_MANAGER", {})
     rescued = [(stage.manager.user_id, MANAGER), (successor, MANAGER)]
-    answer = write(api, stage, rescuer, rescued, 0)
+    answer = write(api, stage, rescuer, rescued, 1)
     assert answer.status_code == 200, answer.text
     assert [(item["kind"], item["is_active"]) for item in answer.json()["items"]] == [
         (MANAGER, False),
         (MANAGER, True),
     ]
-    assert answer.json()["lock_version"] == 1
+    assert answer.json()["lock_version"] == 2
     # Once an active project manager is inscribed, the rescue is over: no other entry is opened.
-    assert refusal(write(api, stage, rescuer, rescued, 1)) == (
+    assert refusal(write(api, stage, rescuer, rescued, 2)) == (
         403,
         "NOT_CONTRIBUTOR",
         {"missing_condition": "is_contributor"},
@@ -619,14 +619,14 @@ def test_the_rescue_inscribes_a_new_project_manager_absent_from_the_list(
     # The participant kept: the rescue removes none (#3988).
     participant = stage.participant.user_id
     lines = [(stage.manager.user_id, MANAGER), (participant, CONTRIBUTOR), (newcomer, MANAGER)]
-    answer = write(api, stage, rescuer, lines, 0)
+    answer = write(api, stage, rescuer, lines, 1)
     assert answer.status_code == 200, answer.text
     assert kinds_of(stage) == {
         stage.manager.user_id: MANAGER,
         participant: CONTRIBUTOR,
         newcomer: MANAGER,
     }
-    assert answer.json()["lock_version"] == 1
+    assert answer.json()["lock_version"] == 2
 
 
 @pytest.mark.requirement("WF-PRJ-0060-A")
@@ -637,12 +637,12 @@ def test_the_rescue_is_refused_on_a_terminal_project(
     deactivate(owner, stage.manager.user_id)
     put_in_state(owner, stage.project["project_id"], "completed")
     lines = [(stage.manager.user_id, MANAGER), (stage.participant.user_id, MANAGER)]
-    assert refusal(write(api, stage, rescuer, lines, 0)) == (
+    assert refusal(write(api, stage, rescuer, lines, 1)) == (
         409,
         "STATE_FORBIDS_OPERATION",
         {"missing_condition": "project_not_terminal"},
     )
-    assert read(api, stage, rescuer)["lock_version"] == 0
+    assert read(api, stage, rescuer)["lock_version"] == 1
 
 
 @pytest.mark.requirement("WF-PRJ-0060-A")
@@ -652,7 +652,7 @@ def test_the_rescue_is_closed_to_the_holder_of_the_settings_without_every_projec
     deactivate(owner, stage.manager.user_id)
     lines = [(stage.participant.user_id, MANAGER)]
     # An outsider who holds the settings but not every project: the project does not exist for it.
-    assert refusal(write(api, stage, stage.outsider, lines, 0)) == (404, "NOT_FOUND", {})
+    assert refusal(write(api, stage, stage.outsider, lines, 1)) == (404, "NOT_FOUND", {})
 
 
 @pytest.mark.requirement("WF-PRJ-0060-A")
@@ -665,7 +665,7 @@ def test_the_rescue_is_closed_to_the_holder_of_every_project_without_a_consultat
     reader = person(database, realm, RESCUE[1], RESCUE[2], name="Dominique")
     deactivate(owner, stage.manager.user_id)
     lines = [(stage.manager.user_id, MANAGER), (stage.participant.user_id, MANAGER)]
-    assert refusal(write(api, stage, reader, lines, 0)) == (404, "NOT_FOUND", {})
+    assert refusal(write(api, stage, reader, lines, 1)) == (404, "NOT_FOUND", {})
     assert kinds_of(stage) == {
         stage.manager.user_id: MANAGER,
         stage.participant.user_id: CONTRIBUTOR,
@@ -686,7 +686,7 @@ def test_the_witness_loads_the_contributors_of_its_project_under_the_counter_of_
         f"{PROJECTS}/01926f3a-7c00-7000-8000-000000000002/contributors", headers=reader.headers
     )
     assert other.status_code == 200
-    assert other.json() == {"items": [], "lock_version": 0}
+    assert other.json() == {"items": [], "lock_version": 1}
 
 
 EVENTS = "/api/v1/audit-events"
@@ -737,10 +737,10 @@ def test_the_registration_the_change_and_the_removal_of_a_project_manager_are_in
     manager, participant = stage.manager.user_id, stage.participant.user_id
     first = [(manager, MANAGER), (participant, MANAGER), (newcomer, MANAGER)]
     first.append((helper, CONTRIBUTOR))
-    assert write(api, stage, stage.manager, first, 0).status_code == 200
+    assert write(api, stage, stage.manager, first, 1).status_code == 200
     names = shown(api, stage)
     second = [(manager, MANAGER), (participant, CONTRIBUTOR)]
-    assert write(api, stage, stage.manager, second, 1).status_code == 200
+    assert write(api, stage, stage.manager, second, 2).status_code == 200
     by = str(manager)
     assert managers_inscribed(api, database, realm, stage) == [
         ("project_manager_change", by, str(participant), names[str(participant)]),
@@ -895,7 +895,7 @@ def test_after_a_rescue_the_journal_presents_the_project_manager_it_inscribed(
         (stage.participant.user_id, CONTRIBUTOR),
         (newcomer, MANAGER),
     ]
-    answer = write(api, stage, rescuer, lines, 0)
+    answer = write(api, stage, rescuer, lines, 1)
     assert answer.status_code == 200, answer.text
     assert managers_inscribed(api, database, realm, stage) == [
         ("project_manager_add", str(rescuer.user_id), str(newcomer), "Nora Blanc")
@@ -917,11 +917,11 @@ def test_the_rescuer_neither_removes_a_participant_nor_changes_another_line(
     newcomer = account(database, "Nora", "Blanc")
     other = account(database, "Sacha", "Lefèvre")
     manager, participant = stage.manager.user_id, stage.participant.user_id
-    counter = 0
+    counter = 1
     if beyond == "stale_counter":
         changed = [(manager, MANAGER), (participant, CONTRIBUTOR), (other, CONTRIBUTOR)]
-        assert write(api, stage, stage.manager, changed, 0).status_code == 200
-        counter = 1
+        assert write(api, stage, stage.manager, changed, 1).status_code == 200
+        counter = 2
     deactivate(stage.owner, manager)
     lines = {
         "participant_removed": [(manager, MANAGER), (newcomer, MANAGER)],
@@ -939,8 +939,8 @@ def test_the_rescuer_neither_removes_a_participant_nor_changes_another_line(
         "stale_counter": [(manager, MANAGER), (newcomer, MANAGER)],
     }[beyond]
     before = kinds_of(stage)
-    assert refusal(write(api, stage, rescuer, lines, 0)) == (
-        (412, "STALE_LOCK_VERSION", {"expected_lock_version": 1})
+    assert refusal(write(api, stage, rescuer, lines, 1)) == (
+        (412, "STALE_LOCK_VERSION", {"expected_lock_version": 2})
         if beyond == "stale_counter"
         else (403, "NOT_CONTRIBUTOR", {"missing_condition": "is_contributor"})
     )
@@ -981,7 +981,7 @@ def test_each_line_of_the_list_bears_the_moment_and_the_author_of_its_write(
     before = stamps(database)
     assert before[manager][1] == before[manager][3] == manager
     lines = [(manager, MANAGER), (participant, MANAGER), (newcomer, CONTRIBUTOR)]
-    assert write(api, stage, stage.manager, lines, 0).status_code == 200
+    assert write(api, stage, stage.manager, lines, 1).status_code == 200
     after = stamps(database)
     assert after[manager] == before[manager]
     created, created_by, updated, updated_by = after[newcomer]

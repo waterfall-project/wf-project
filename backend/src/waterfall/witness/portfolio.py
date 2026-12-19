@@ -235,7 +235,8 @@ class _Writing:
             if state == IN_PROGRESS:
                 found.append(_Event(instant, DESIGNATED, self._designation))
             elif state in TERMINAL:
-                exit_ = self._exit(EXIT_STATE.validate_python(state), transition.reason)
+                reason = None if transition.reason is None else transition.reason.root
+                exit_ = self._exit(EXIT_STATE.validate_python(state), reason)
                 found.append(_Event(instant, EXITED, exit_))
         return found
 
@@ -247,7 +248,8 @@ class _Writing:
         """Create the project with its code, its contributor, its inflation rate and probability."""
         project, draft = self.project, self.project.project
         client = None if draft.client is None else draft.client.root
-        created = ProjectDraft(draft.label, draft.description, client, project.code)
+        description = None if draft.description is None else draft.description.root
+        created = ProjectDraft(draft.label, description, client, project.code)
         load_project(self.session, ProjectLoad(project.project_id, created), act)
         entries = (ContributorEntry(self.manager.user_id, MANAGER),)
         load_contributors(self.session, ContributorsLoad(project.project_id, entries, 1), act)
@@ -346,9 +348,8 @@ class _Writing:
                 raise ValueError(message)
             self._lay_progress(act.at.date(), act)
             mark = revision.mark
-            load_marking(
-                self.session, revision.revision_id, mark.version_name, mark.description, act
-            )
+            description = None if mark.description is None else mark.description.root
+            load_marking(self.session, revision.revision_id, mark.version_name, description, act)
             self.current = None
 
         return write
@@ -402,8 +403,10 @@ class _Writing:
             entry = RiskEntry(
                 label=written.label,
                 probability=money(written.probability),
-                description=written.description,
-                mitigation_notes=written.mitigation_notes,
+                description=None if written.description is None else written.description.root,
+                mitigation_notes=None
+                if written.mitigation_notes is None
+                else written.mitigation_notes.root,
                 provision_cost_category_id=_root(written.provision_cost_category_id),
                 provision_subproject_id=_root(written.provision_subproject_id),
                 provision_task_id=task.node_id,
@@ -457,7 +460,7 @@ class _Writing:
                 CostLineLoad(
                     cost_line_id=each.cost_line_id.root,
                     document_number=each.document_number,
-                    document_item=each.document_item,
+                    document_item=None if each.document_item is None else each.document_item.root,
                     document_date=each.document_date.root,
                     amount=money(each.amount),
                     subproject_code=None
@@ -592,7 +595,7 @@ def _task_row(node: Node, where: tuple[int, int, UUID], when: tuple[date, Week])
         parent_lineage_id=None,
         position=position,
         label=facet.label,
-        description=facet.description,
+        description=None if facet.description is None else facet.description.root,
         is_summary=False,
         is_milestone=False,
         scheduling_mode="manual" if manual else "automatic",

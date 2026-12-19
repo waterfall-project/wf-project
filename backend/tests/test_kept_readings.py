@@ -56,7 +56,13 @@ if TYPE_CHECKING:
 FORMAT_SHAPES = {
     1: "b6ea495a278e259e6c01f87644f2905e907b2592bbea8c8c46c9903444023da7",
     2: "b6ea495a278e259e6c01f87644f2905e907b2592bbea8c8c46c9903444023da7",
-    3: "830a4c76c3b031aa300035acb46f0124bb89fb58821796102f5861b3ccb97ff7",
+    # The schemas of 1.6.0 (US-4460/L2) wrap the bounded texts of a node, ``description`` and
+    # ``remaining_reason``, in two definitions of their own, of no property: no object gains or
+    # loses one: the body a format writes is unchanged, as ``FORMAT_BODIES[3]`` below still holds
+    # (``test_the_format_names_the_body_it_writes``), and the format stays 3. US-4460/L3 adds a
+    # definition of a bounded description before them (``RevisionUpdate``): the generator numbers
+    # the one of a node one further, ``Description9`` for ``Description8``, of no property still.
+    3: "f41dcb0a1e47c1f2d95512051c40588fbbf75b9f15b378a5514b501c6e8cdc1c",
 }
 # The body of the marked revision 100 as a format writes it, as the rows give it: a value written
 # otherwise, the shape the same, changes it, and fails the test until ``FORMAT`` changes with it.

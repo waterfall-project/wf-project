@@ -18,12 +18,14 @@ from fastapi import APIRouter, Body, Depends, Path, Request
 from waterfall.api.authentication import Caller, ServicesOf
 from waterfall.api.contract.models import ChunkedUpload, ChunkedUploadOpen, FileUpload
 from waterfall.api.evaluation import Requires
+from waterfall.api.lengths import announced_length
 from waterfall.core.backups.interface import MANIFEST_HEAD, archive_taken_at
 from waterfall.platform.database import utc_now
 from waterfall.platform.errors import (
     NOT_FOUND,
     STATE_FORBIDS_OPERATION,
     VALIDATION_FAILED,
+    WHOLE_BODY,
     ConflictError,
     FieldError,
     NotFoundError,
@@ -103,8 +105,8 @@ async def received_part(request: Request) -> bytes:
     One that says it is larger, or whose bytes pass it, is refused as one of the wrong size (422),
     without being read further.
     """
-    length = request.headers.get("content-length", "")
-    if length.isdigit() and int(length) > LARGEST_PART:
+    length = announced_length(request.headers)
+    if length is not None and length > LARGEST_PART:
         raise wrong_size(None)
     part = bytearray()
     async for chunk in request.stream():
@@ -118,7 +120,7 @@ def wrong_size(expected: int | None) -> UnprocessableError:
     """Refuse a part of the wrong size, naming the size expected when it is known (422)."""
     params = {} if expected is None else {"minimum": expected, "maximum": expected}
     return UnprocessableError(
-        VALIDATION_FAILED, fields=(FieldError("/body", VALUE_OUT_OF_RANGE, params),)
+        VALIDATION_FAILED, fields=(FieldError(WHOLE_BODY, VALUE_OUT_OF_RANGE, params),)
     )
 
 

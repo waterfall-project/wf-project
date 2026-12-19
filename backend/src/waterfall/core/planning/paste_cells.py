@@ -26,6 +26,7 @@ from waterfall.core.planning.paste_columns import TASK_COLUMNS
 from waterfall.core.planning.paste_matching import NOT_CARRIED
 from waterfall.core.planning.scheduling import Duration
 from waterfall.core.projects.interface import work_breakdown_items
+from waterfall.platform.database import DESCRIPTION_LENGTH
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -80,6 +81,8 @@ def _plain(column: NodeColumn, text: str, language: str) -> dict[str, Any] | Cel
             return CellFault(VALUE_TOO_LONG, {"max_length": LABEL_LENGTH})
         return {"label": text}
     if column == "description":
+        if len(text) > DESCRIPTION_LENGTH:
+            return CellFault(VALUE_TOO_LONG, {"max_length": DESCRIPTION_LENGTH})
         return {"description": text}
     if column == "scheduling_mode":
         mode = read_mode(text, language)

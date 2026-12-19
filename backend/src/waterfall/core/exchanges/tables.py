@@ -65,7 +65,11 @@ def _in(column: str, values: tuple[str, ...]) -> str:
 
 
 class ImportReport(Base):
-    """An import of a project: its opening, its state, its report, its last task."""
+    """An import of a project: its opening, its state, its report, its last task.
+
+    ``task_id`` and ``upload_id`` are no keys: the purge deletes the background task and the
+    deposit past their life, and the report of the import stays (EP-13, WF-DAT-0120).
+    """
 
     __tablename__ = "import_report"
     __table_args__ = (
@@ -85,6 +89,8 @@ class ImportReport(Base):
             name="duration_rule_of_a_planning",
         ),
         CheckConstraint("structure_lock_version >= 0", name="structure_lock_version_not_negative"),
+        # The period of an import of actual costs is ordered, as that of its log (US-4570).
+        CheckConstraint("period_from <= period_to", name="period_ordered"),
         # A deposit serves one import.
         UniqueConstraint("upload_id"),
         # The structure aimed at and the revision written in, with their project: the import goes

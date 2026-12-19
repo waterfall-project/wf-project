@@ -200,7 +200,7 @@ def post_exit(
     revision_id = project_facts(session, project_id).current_revision_id
     request = ExitRequest(
         to_state=body.to_state.value,
-        reason=body.reason or None,
+        reason=(None if body.reason is None else body.reason.root) or None,
         lock_version=read,
         fate=action,
         no_task_running=no_background_task_running(session, project_id),
@@ -213,7 +213,9 @@ def post_exit(
             revision = read_revision(session, project_id, revision_id, viewer)
             # A description absent keeps the one given at the creation; a null one clears it
             # (#2171, #2278), as ``markRevision`` does.
-            description = fate.description if "description" in fate.model_fields_set else KEPT
+            sent = fate.description
+            text = None if sent is None else sent.root
+            description = text if "description" in fate.model_fields_set else KEPT
             marking = MarkingRequest(
                 project_id,
                 revision_id,

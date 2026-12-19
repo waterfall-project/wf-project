@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The server actions of the revisions of a project — marked (`markRevision`), opened
- * (`createRevision`), abandoned (`abandonRevision`), designated as the reference
- * (`designateReferenceRevision`), their rates proposed (`readRateUpdateProposal`) and updated
- * (`applyRateUpdate`), an amendment prepared
+ * (`createRevision`), its description written (`updateRevisionDescription`), abandoned
+ * (`abandonRevision`), designated as the reference (`designateReferenceRevision`), their rates
+ * proposed (`readRateUpdateProposal`) and updated (`applyRateUpdate`), an amendment prepared
  * (`prepareAmendment`), its merge read (`readMergeReport`) and confirmed (`mergeAmendment`), its
  * update from the main structure read (`readRebaseReport`) and confirmed (`rebaseStructure`) —
  * the own estimate of a risk is updated and recomposed (`recomposeStructure`) likewise —, and
@@ -358,6 +358,28 @@ export async function recomposeStructure(
           },
         },
       ),
+    ),
+  );
+}
+
+/**
+ * Write the description of the current revision, the one attribute changed (WF-REV-0090, #5182):
+ * the API answers the revision read anew, with the counter advanced and without its snapshot, or
+ * refuses — without the permission of the revisions (403), a revision marked or a project closed
+ * (409), a counter gone stale (412), a description too long (422). The page is read anew once it is
+ * written, so that the marking proposes the description so written.
+ */
+export async function updateRevisionDescription(
+  projectId: string,
+  revisionId: string,
+  update: Schemas["RevisionUpdate"],
+): Promise<Outcome<Schemas["Revision"]>> {
+  return readAnew(
+    await decode(() =>
+      serverClient().PATCH("/projects/{project_id}/revisions/{revision_id}", {
+        params: { path: { project_id: projectId, revision_id: revisionId } },
+        body: update,
+      }),
     ),
   );
 }

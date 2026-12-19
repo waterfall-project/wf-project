@@ -484,6 +484,7 @@ export function ContextBanner({
             label: project.label,
             code: project.code ?? null,
             state: project.state,
+            reference_revision_id: project.reference_revision_id,
           }}
         />
         <dl className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">

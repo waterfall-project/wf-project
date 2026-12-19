@@ -62,8 +62,16 @@ const TELLING = new Set(["TableCell", "TableHead", "TooltipTrigger"]);
 /**
  * The frame of a frieze, the one stop of the keyboard over its items, which has no command of its
  * own to carry a tooltip: it tells the keys it takes itself (Space, Ctrl+A; `timeline-chart.tsx`).
+ * The task tree likewise, the one stop over its tasks, which selects them (Space, Shift and an
+ * arrow; `task-tree.tsx`, US-4630). Each by its file, its element and the attribute that marks it.
  */
 const TELLING_FRAME = join("components", "gantt", "timeline-chart.tsx");
+const TELLING_TREE = join("components", "tree", "task-tree.tsx");
+const TELLING_FRAMES: ReadonlyMap<string, { readonly tag: string; readonly mark: string }> =
+  new Map([
+    [TELLING_FRAME, { tag: "div", mark: "data-timeline" }],
+    [TELLING_TREE, { tag: "ul", mark: "data-tree" }],
+  ]);
 
 /** What tells the keys of a command or of a cell. */
 const KEY_NAMES = new Set(["keys", "aria-keyshortcuts"]);
@@ -160,10 +168,17 @@ function nameOf(name: ts.Node | undefined): string | undefined {
     : undefined;
 }
 
-/** Whether an attribute is on the frame of a frieze: the element bearing `data-timeline` too. */
-function isFrame(attribute: ts.JsxAttribute): boolean {
+/**
+ * Whether an attribute is on a frame that tells its keys: the element of its file bearing its mark
+ * too — `data-timeline` on the frame of a frieze, `data-tree` on the task tree.
+ */
+function isFrame(attribute: ts.JsxAttribute, path: string): boolean {
+  const frame = TELLING_FRAMES.get(path);
+  if (tagOf(attribute) !== frame?.tag) {
+    return false;
+  }
   return attribute.parent.parent.attributes.properties.some(
-    (sibling) => ts.isJsxAttribute(sibling) && nameOf(sibling.name) === "data-timeline",
+    (sibling) => ts.isJsxAttribute(sibling) && nameOf(sibling.name) === frame.mark,
   );
 }
 
@@ -195,7 +210,7 @@ function toldFaults(
   }
   if (ts.isJsxAttribute(node)) {
     const tag = tagOf(node);
-    return TELLING.has(tag) || (path === TELLING_FRAME && tag === "div" && isFrame(node))
+    return TELLING.has(tag) || isFrame(node, path)
       ? given
       : [...given, `${at} tells its keys on <${tag}> without its tooltip`];
   }
@@ -566,6 +581,7 @@ const ADDRESS_OF: Readonly<Record<ShortcutScreen, string>> = {
   estimate: "/projects/p/revisions/r/estimate",
   remaining: "/projects/p/revisions/r/remaining",
   timelines: "/projects/p/revisions/r/timelines",
+  taskTree: "/projects/p/revisions/r/task-tree",
   breakdown: "/projects/p/settings",
   organisation: "/reference/resources",
   descriptions: "/projects/p/revisions/r/planning",
@@ -608,6 +624,16 @@ describe("the reading of the sources by the guard of the keys [US-4340]", () => 
     const other = '<div aria-keyshortcuts={shortcutKeys("undo")} />';
     expect(faults(TELLING_FRAME, frame)).toEqual([]);
     expect(faults(TELLING_FRAME, other)).toEqual([expect.stringContaining("without its tooltip")]);
+  });
+
+  it("lets the task tree tell its keys, and no other element of its file [US-4630]", () => {
+    const tree = '<ul data-tree="" aria-keyshortcuts={shortcutKeys("undo")} />';
+    const other = '<ul aria-keyshortcuts={shortcutKeys("undo")} />';
+    const div = '<div data-tree="" aria-keyshortcuts={shortcutKeys("undo")} />';
+    expect(faults(TELLING_TREE, tree)).toEqual([]);
+    expect(faults(TELLING_TREE, other)).toEqual([expect.stringContaining("without its tooltip")]);
+    expect(faults(TELLING_TREE, div)).toEqual([expect.stringContaining("without its tooltip")]);
+    expect(faults(TELLING_FRAME, tree)).toEqual([expect.stringContaining("without its tooltip")]);
   });
 
   it.each([

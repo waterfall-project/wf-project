@@ -183,6 +183,16 @@ describe("the screens of the portfolio", () => {
     expect(text(markup)).toContain("Organisation node and its descendants");
   });
 
+  it("offers the nodes in the rank the reference gives them, not sorted again by label [WF-REF-0070-A] [US-4590]", async () => {
+    server.answers = { ...server.answers, "GET /reference/org-nodes": "org_nodes_ranked" };
+    const markup = await render(ProjectsPage, {});
+    const at = (code: string) => markup.indexOf(`${code} · `);
+    // The purchasing is placed before the electrical design office, which its label sorts after.
+    expect(at("DT")).toBeLessThan(at("ACHATS"));
+    expect(at("ACHATS")).toBeLessThan(at("BE-ELEC"));
+    expect(at("BE-ELEC")).toBeLessThan(at("AT-CABL"));
+  });
+
   it("asks the list and the value on the perimeter, the sort, the search and the page of the address", async () => {
     await render(ProjectsPage, {
       states: "in_progress,pricing,lost",
@@ -377,6 +387,15 @@ describe("the screens of the portfolio", () => {
     expect(page).toContain(
       "Role Monthly capacity June 2026 July 2026 August 2026 September 2026 October 2026 November 2026 Ingénieur",
     );
+  });
+
+  it("offers the nodes of the workload in the rank the reference gives them, not sorted again by label [WF-REF-0070-A] [US-4590]", async () => {
+    server.answers = { ...server.answers, "GET /reference/org-nodes": "org_nodes_ranked" };
+    const markup = await render(WorkloadPage, {});
+    const at = (code: string) => markup.indexOf(`${code} · `);
+    expect(at("DT")).toBeLessThan(at("ACHATS"));
+    expect(at("ACHATS")).toBeLessThan(at("BE-ELEC"));
+    expect(at("BE-ELEC")).toBeLessThan(at("AT-CABL"));
   });
 
   it("shows the threshold of under-load the server retained when the address names none", async () => {
@@ -701,14 +720,16 @@ describe("a filter of the list of the projects the server refuses [WF-IHM-0130-A
     expect(markup).toContain("Period of the last marked revision");
   });
 
-  it("leaves the filters to the period of the perimeter when the server refuses both", async () => {
-    refuse("portfolio_projects_bounds_inverted", [
-      { pointer: "/query/to", code: "VALUE_OUT_OF_RANGE", params: { minimum: "2026-03-31" } },
-    ]);
+  it("leaves the filters to the period of the perimeter when the server refuses the period, the example of the contract [WF-IHM-0130-A] [US-4530]", async () => {
+    // The service judges the filters of the columns before the period: a refusal of the period is
+    // the one of an address whose bounds are right, as the example reads (#4164).
+    refuse("portfolio_projects_period_inverted");
     const markup = await render(ProjectsPage, {
       from: "2026-03-31",
       to: "2026-01-01",
       as_of: "2026-06-03",
+      reference_budget_min: "1000",
+      reference_budget_max: "10000",
     });
     expect(text(markup)).toContain("The view is not read: the server refuses the period asked.");
     expect(text(markup)).not.toContain(REFUSED);

@@ -4,9 +4,9 @@
 
 Pure: an ``Estimate`` in, the bytes of an ``.xlsx`` out, with XlsxWriter, without a database, a
 clock or a language — the headers are the French ones of the annex, fixed (WF-INTF-0180). The
-design follows the prototype of the specification (``docs/spec/exemples/prototype_devis.py``):
-« Présentation », « Devis », a tab of lines per package, per lot outside its packages and for the
-tasks outside any lot, « Tâches » and « Paramètres ». A text typed is written as a text — never
+design follows the prototype of the specification (annex B): « Présentation »,
+« Devis », a tab of lines per package, per lot outside its packages and for the tasks outside any
+lot, « Tâches » and « Paramètres ». A text typed is written as a text — never
 as a formula, never as a link — and only the formulas written here are formulas.
 """
 
@@ -27,11 +27,13 @@ from waterfall.core.estimate.excel.figures import (
 )
 from waterfall.core.estimate.excel.hours_tab import HoursSources, hours_formats, hours_tab
 from waterfall.core.estimate.excel.model import (
+    BASE_AMOUNT,
     DISBURSEMENT,
     KIND_NAMES,
     KIND_ORDER,
     LABOUR,
     PROVISION,
+    REESTIMATED,
     Tab,
 )
 from waterfall.core.estimate.excel.names import list_entry, sheet_name
@@ -86,13 +88,13 @@ LINE_COLUMNS = (
     ("Heures totales", 10),
     ("Main-d’œuvre", 13),
     ("Débours", 13),
-    ("Montant", 13),
-    ("Montant Waterfall", 14),
+    (BASE_AMOUNT, 13),
+    (REESTIMATED, 14),
     ("ID ligne", 10),
     ("Type", 14),
 )
 LINE_HEADERS = tuple(header for header, _ in LINE_COLUMNS)
-AMOUNT_HEADERS = ("Main-d’œuvre", "Débours", "Montant", "Montant Waterfall")
+AMOUNT_HEADERS = ("Main-d’œuvre", "Débours", BASE_AMOUNT, REESTIMATED)
 TOTAL_HEADERS = ("Heures totales", *AMOUNT_HEADERS)
 TEXT_HEADERS = ("Tâche", "Rôle ou catégorie", "Désignation", "Sous-projet")
 HIDDEN_HEADERS = ("ID ligne", "Type")
@@ -434,7 +436,7 @@ def _line_formulas(table: str) -> dict[str, str]:
         "Débours": (
             f'=IF({empty},"",IF({non_labour},{cell("Quantité")}*{cell("Débours unitaire")},0))'
         ),
-        "Montant": f'=IF({empty},"",{cell("Main-d’œuvre")}+{cell("Débours")})',
+        BASE_AMOUNT: f'=IF({empty},"",{cell("Main-d’œuvre")}+{cell("Débours")})',
         "Type": lookup("Type de nature"),
     }
 
@@ -495,7 +497,7 @@ def _line_row(labels: _Labels, task: Task, line: Line) -> list[Any]:
         "Débours unitaire": line.disbursement,
         "Délai de paiement (j)": line.payment_delay,
         "Sous-projet": line.subproject or "",
-        "Montant Waterfall": line.amount,
+        REESTIMATED: line.amount,
         "ID ligne": line.lineage,
     }
     return [values.get(header) for header in LINE_HEADERS]
@@ -524,7 +526,7 @@ def _write_lines_tab(sheet: Worksheet, ctx: _Context, position: int, lists: _Lis
                 else fmt["grey"]
             )
             formats[header] = spec["format"]
-        elif header == "Montant Waterfall":
+        elif header == REESTIMATED:
             spec["format"] = fmt["grey_money"]
         elif header in TEXT_HEADERS:
             spec["format"] = fmt["text"]
@@ -585,7 +587,7 @@ def _write_lines_tab(sheet: Worksheet, ctx: _Context, position: int, lists: _Lis
     sheet.freeze_panes(1, 1)
     sheet.write_comment(
         0,
-        index["Montant Waterfall"],
+        index[REESTIMATED],
         "Écrit par l’export : le montant de la ligne inflation comprise, que Waterfall calcule "
         "à l’année de consommation de la tâche. Vide pour une ligne ajoutée dans Excel.",
     )
@@ -602,7 +604,7 @@ def _summary_columns(estimate: Estimate) -> list[tuple[str, str, str]]:
     columns += [
         ("total", "", "Total"),
         ("hours", "", "Heures de main-d’œuvre"),
-        ("waterfall", "", "Montant Waterfall"),
+        ("waterfall", "", REESTIMATED),
     ]
     return [(header, kind, key) for kind, key, header in columns]
 
@@ -612,10 +614,10 @@ def _tab_formula(kind: str, key: str, table: str) -> str:
     if kind == "hours":
         return f"SUM({table}[[Heures totales]])"
     if kind == "total":
-        return f"SUM({table}[[Montant]])"
+        return f"SUM({table}[[{BASE_AMOUNT}]])"
     if kind == "waterfall":
-        return f"SUM({table}[[Montant Waterfall]])"
-    return f"SUMIFS({table}[[Montant]],{table}[[Nature]],{_quote(key)})"
+        return f"SUM({table}[[{REESTIMATED}]])"
+    return f"SUMIFS({table}[[{BASE_AMOUNT}]],{table}[[Nature]],{_quote(key)})"
 
 
 def _tab_values(columns: list[tuple[str, str, str]], figures: TabFigures) -> tuple[float, ...]:
@@ -625,9 +627,9 @@ def _tab_values(columns: list[tuple[str, str, str]], figures: TabFigures) -> tup
         if kind == "hours":
             values.append(figures.total("Heures totales"))
         elif kind == "total":
-            values.append(figures.total("Montant"))
+            values.append(figures.total(BASE_AMOUNT))
         elif kind == "waterfall":
-            values.append(figures.total("Montant Waterfall"))
+            values.append(figures.total(REESTIMATED))
         else:
             values.append(figures.amount_of(key))
     return tuple(values)
@@ -838,7 +840,7 @@ def _write_presentation(sheet: Worksheet, ctx: _Context, summary: _Summary, ment
         position for position, column in enumerate(columns, start=4) if column[1] == "waterfall"
     )
     end = total_line + 3
-    sheet.write(end, 0, "Montant Waterfall, inflation comprise", fmt["bold"])
+    sheet.write(end, 0, f"{REESTIMATED}, inflation comprise", fmt["bold"])
     sheet.write_formula(
         end,
         1,

@@ -43,6 +43,7 @@ import path from "node:path";
 
 import { expect, type Page, type PlaywrightWorkerOptions, test } from "@playwright/test";
 
+import catalogue from "../messages/fr.json" with { type: "json" };
 import { WORKING } from "./bounds";
 import { type AxeAudit, type AxeBreach, axeAudit } from "./axe";
 import { untilHydrated } from "./hydration";
@@ -327,6 +328,39 @@ for (const screen of WALKED_SCREENS) {
               .soft(breaches, `${String(size.width)} points: axe's rules for WCAG A and AA`)
               .toEqual([]);
           }
+        });
+      });
+    }
+  }
+
+  // The page of the indicators entire, the help of a chart open (US-4700, #6640): the popover of
+  // the help is a modal dialog, whose guards of focus and whose inert page the audit of the dialog
+  // alone (`chart-help.dom.test.tsx`) cannot judge. The page is audited in the state a reader finds
+  // it in once the help is opened, then Escape closes it and gives the focus back to its button.
+  if (screen.route === "/projects/[projectId]/revisions/[revisionId]/indicators") {
+    for (const mode of ["light", "dark"] as const) {
+      test.describe(`a workstation in ${mode} mode, the help of a chart open`, () => {
+        test.use({ colorScheme: mode });
+
+        test(`${screen.code} ${screen.route}, in ${mode} mode, the page entire with the help of the chart of the cost index open: no contrast measured below AA, nor any other breach of axe's rules for WCAG A and AA, Escape closing it [US-4700] [WF-IHM-0140-A] [WF-IHM-0100-A]`, async ({
+          page,
+        }) => {
+          await open(page, screen);
+          await expect(page.locator("body")).toHaveCSS("background-color", BACKGROUNDS[mode]);
+          const name = catalogue.projectIndicators.help.button.replace(
+            "{chart}",
+            catalogue.projectIndicators.cost.title,
+          );
+          const button = page.getByRole("button", { name });
+          await button.focus();
+          await page.keyboard.press("Enter");
+          await expect(page.getByRole("dialog", { name })).toBeVisible();
+          const audit = await axeAudit(page);
+          noteUndecided("1366 points", audit);
+          expect.soft(audit.breaches, "axe's rules for WCAG A and AA").toEqual([]);
+          await page.keyboard.press("Escape");
+          await expect(page.getByRole("dialog")).toHaveCount(0);
+          await expect(button).toBeFocused();
         });
       });
     }

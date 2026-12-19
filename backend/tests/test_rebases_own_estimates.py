@@ -490,7 +490,10 @@ def test_a_link_the_own_estimate_adds_to_a_task_that_leaves_is_removed_with_it(
     deleted(project.tree, "Documentation", manager)
     read = found(api, project, risk.structure_id)
     # The report names the link the update does not carry, as it does for a differential.
-    assert ("kept", "link") in {(each["change"], each["target"]) for each in read["differences"]}
+    # [US-4550]: said removed, never kept.
+    seen = {(each["change"], each["target"]) for each in read["differences"]}
+    assert ("removed", "link") in seen
+    assert ("kept", "link") not in seen
     assert rebased(api, project, risk.structure_id).status_code == 200
     assert links_of(project, risk.structure_id) == {}
     assert node_labelled(risk.own, "Essais")["difference"] == "added"

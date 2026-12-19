@@ -72,7 +72,7 @@ def test_the_account_of_the_subject_of_the_token_is_the_caller(
     assert response.status_code == 200
     me = response.json()
     assert (me["user_id"], me["email"], me["origin"]) == (str(row["id"]), row["email"], "local")
-    assert (me["is_active"], me["lock_version"], me["has_avatar"]) == (True, 0, False)
+    assert (me["is_active"], me["lock_version"], me["has_avatar"]) == (True, 1, False)
     # A preference never chosen is absent, not null.
     assert me["display_preferences"] == {"theme": "dark"}
     assert me["audit"]["created_by"] == {"kind": "platform"}

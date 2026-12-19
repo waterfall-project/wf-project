@@ -310,3 +310,18 @@ def test_the_text_filters_and_the_other_filters_retain_together() -> None:
     asked = listing(reference_budget=Bounds(Decimal(10), None))
     found = filter_rows(rows, asked, lambda each: each.project_id == identifier(2))
     assert [each.project_id for each in found] == [identifier(2)]
+
+
+@pytest.mark.story("US-4530")
+@pytest.mark.parametrize("state", ["in_progress", "completed"])
+def test_a_project_that_is_not_an_offer_has_no_probability_whatever_its_project_keeps(
+    state: ProjectState,
+) -> None:
+    # Propre à l'US (#4137, #6356, décision du 2026-11-19) : the probability of winning is the
+    # offer's alone; a project In progress or Completed whose project keeps one — here 0.4, or 1 —
+    # shows none, whatever the document it gives.
+    for weight in ("0.4", "1"):
+        row = formed(state, {"project": project_document()}, weight=weight)
+        assert row.win_probability is None
+        assert row.reference_budget == Decimal("1000.00")
+    assert formed("pricing", {"estimate": OFFER_DOCUMENT}).win_probability == Decimal("0.4")

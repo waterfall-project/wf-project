@@ -101,7 +101,8 @@ def load(session: Session, witness: Witness) -> bool:
     for project in projects:
         client = None if project.client is None else project.client.root
         code = None if project.code is None or project.code.root in entered else project.code.root
-        draft = ProjectDraft(project.label, project.description, client, code)
+        description = None if project.description is None else project.description.root
+        draft = ProjectDraft(project.label, description, client, code)
         load_project(
             session, ProjectLoad(project.project_id.root, draft), timeline.created(witness, project)
         )

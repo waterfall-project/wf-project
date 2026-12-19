@@ -4,11 +4,12 @@
 
 A read that writes nothing: what the update would carry from the main structure into the
 differential — tasks, lines and links added, updated with their fields, removed —, what the
-differential keeps against it by the four rules (``kept``), the reasons that refuse it, judged once
-on the differential the update leaves, and the counters of the two structures read; a structure that
-is not a differential out of date of the current revision has the 409 of its update. The three
-structures — the main one, the differential, its base — are matched by lineage. Every answer is
-checked against the contract (``ContractClient``), and the parts of the modules against its models.
+differential keeps against it by the four rules (three keep, ``kept``; the fourth removes a link,
+``removed``), the reasons that refuse it, judged once on the differential the update leaves, and the
+counters of the two structures read; a structure that is not a differential out of date of the
+current revision has the 409 of its update. The three structures — the main one, the differential,
+its base — are matched by lineage. Every answer is checked against the contract
+(``ContractClient``), and the parts of the modules against its models.
 """
 
 from dataclasses import replace
@@ -231,7 +232,7 @@ def test_the_report_gives_what_the_main_structure_received_and_writes_nothing(
 def test_the_parts_of_the_modules_are_those_of_the_contract(late: OutOfDate) -> None:
     # « chaque réponse est validée contre le contrat dans les tests du service »: what the planning
     # and the estimate give of an update, before the API reads it, is of the models of the
-    # contract, each key one they declare — a kept link among them.
+    # contract, each key one they declare — a removed link among them.
     project = late.project
     essais = node_labelled(late.amendment, OWN_ADDED)
     documentation = node_labelled(late.amendment, MAIN_REMOVED)
@@ -425,14 +426,17 @@ def test_a_link_the_differential_adds_to_a_task_that_leaves_is_removed_signalled
 ) -> None:
     # « une liaison qu'il ajoute vers une tâche que la structure principale n'a plus est retirée,
     # signalée »: the link from the task the main structure removes to the task the differential
-    # adds is kept — removed from the differential, signalled —, named by its successor.
+    # adds is removed from the differential and said so — ``removed``, not ``kept`` (US-4550) —,
+    # named by its successor.
     own = late.amendment
     essais = node_labelled(own, OWN_ADDED)
     documentation = node_labelled(own, MAIN_REMOVED)
     assert link(own, essais, late.project.stage.manager, documentation).status_code == 200
     found = report(api, late)["differences"]
-    assert linked("kept", (lineage(own, OWN_ADDED), OWN_ADDED), MAIN_REMOVED) in found
-    assert found[-1] == linked("kept", (lineage(own, OWN_ADDED), OWN_ADDED), MAIN_REMOVED)
+    # [US-4550]: the fourth rule removes; no difference of the link is ``kept``.
+    assert linked("removed", (lineage(own, OWN_ADDED), OWN_ADDED), MAIN_REMOVED) in found
+    assert found[-1] == linked("removed", (lineage(own, OWN_ADDED), OWN_ADDED), MAIN_REMOVED)
+    assert not [each for each in found if each["target"] == "link" and each["change"] == "kept"]
 
 
 @pytest.mark.requirement("WF-REV-0100-A")
