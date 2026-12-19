@@ -227,6 +227,7 @@ class Pending:
 
 
 _L2 = "US-4730/L2"
+_EP45_REVISIONS = "attend EP-45 (US-4890 / US-4940)"
 _IN_SQL = "in SQL alone"
 _SQL = f"computed {_IN_SQL}"
 _MERGE = f"the merge of a differential writes its lines, {_SQL} (core/revisions)"
@@ -251,6 +252,7 @@ PENDING: tuple[Pending, ...] = (
         "the mark of a forecast date overdue is not drawn yet: EP-44 draws it (US-4690)",
         _L2,
     ),
+    Pending("WF-INTF-0110-A#bd469ac28825", "attend EP-45 (US-4950)", _L2),
     Pending("WF-PLA-0170-A#f074a9bf18fa", _MERGE, _L2),
     Pending(
         "WF-PRJ-0090-A#16d1304bee60",
@@ -279,6 +281,10 @@ PENDING: tuple[Pending, ...] = (
     ),
     Pending("WF-REV-0050-A#1779578395bf", _MERGE, _L2),
     Pending("WF-REV-0050-A#96932a83414d", _MERGE, _L2),
+    Pending("WF-REV-0100-A#36fafebe6e72", _EP45_REVISIONS, _L2),
+    Pending("WF-REV-0100-A#3d1b134491e4", _EP45_REVISIONS, _L2),
+    Pending("WF-REV-0100-A#67dd85188af3", _EP45_REVISIONS, _L2),
+    Pending("WF-REV-0110-A#5fd32f978e68", "attend EP-45 (US-4880)", _L2),
     Pending(
         "WF-RIS-0010-A#43948c17123a",
         f"the subproject of a provision line is written {_IN_SQL} (core/risks)",
@@ -289,11 +295,13 @@ PENDING: tuple[Pending, ...] = (
         f"the copy of a revision keeps the severity of an occurred risk {_IN_SQL} (core/risks)",
         _L2,
     ),
+    Pending("WF-RIS-0010-A#777af2ed0c32", "attend EP-45 (US-4990)", _L2),
     Pending(
         "WF-RIS-0010-A#bd03f92aacb4",
         f"the deletion of a task moves its provision line {_IN_SQL} (core/risks)",
         _L2,
     ),
+    Pending("WF-RIS-0030-A#16c960903e70", "attend EP-45 (US-4920)", _L2),
     Pending(
         "WF-RIS-0030-A#e3d0deb23d6b",
         f"the own estimate is compared with its base {_IN_SQL} (core/risks)",
@@ -331,12 +339,15 @@ PENDING: tuple[Pending, ...] = (
 
 Not a list out of the harness: these are calculations of the core, and the list only shrinks. It
 may hold no key that ``FROZEN_PENDING`` does not, and US-4730/L2 empties it, then removes it.
+The entries "attend EP-45" are the examples of EP-45 the code of which is not there yet: EP-45
+removes them as it gives each its test.
 """
 
 FROZEN_PENDING: frozenset[str] = frozenset(
     {
         "WF-CRE-0020-A#8ccc97711b47",
         "WF-IND-0090-A#b198d7334a38",
+        "WF-INTF-0110-A#bd469ac28825",
         "WF-PLA-0170-A#f074a9bf18fa",
         "WF-PRJ-0090-A#16d1304bee60",
         "WF-PRJ-0100-A#2d53b9a4f262",
@@ -348,9 +359,15 @@ FROZEN_PENDING: frozenset[str] = frozenset(
         "WF-REV-0040-A#33816107e968",
         "WF-REV-0050-A#1779578395bf",
         "WF-REV-0050-A#96932a83414d",
+        "WF-REV-0100-A#36fafebe6e72",
+        "WF-REV-0100-A#3d1b134491e4",
+        "WF-REV-0100-A#67dd85188af3",
+        "WF-REV-0110-A#5fd32f978e68",
         "WF-RIS-0010-A#43948c17123a",
         "WF-RIS-0010-A#69846466edd4",
+        "WF-RIS-0010-A#777af2ed0c32",
         "WF-RIS-0010-A#bd03f92aacb4",
+        "WF-RIS-0030-A#16c960903e70",
         "WF-RIS-0030-A#e3d0deb23d6b",
         "WF-RIS-0050-A#805fb12808c2",
         "WF-RIS-0050-A#8bab623f59d2",
