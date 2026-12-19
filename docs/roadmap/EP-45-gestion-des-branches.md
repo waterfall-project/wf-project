@@ -1145,6 +1145,15 @@ Aujourd'hui seule la lecture `listNodes` d'une branche calcule `Node.difference`
 teinte (`diff-mark.tsx`, `base-mark.tsx`). Le service doit juger la marque des récapitulatives
 au-dessus de ce qui est écrit : la conception dit comment, sans comparer la branche entière.
 
+**Mesure de L1.** La partie branches de `make measure-core` ouvrait la grille d'un devis propre
+entier par la lecture d'une structure, sans comparaison (383 ms) ; elle la lit désormais comme
+`listNodes` lit une branche, contre sa base. Relevée avant (`us-4920-before.json`, `c2058bbf2`) puis
+après (`us-4920-after.json`, `a9ddcf8f9`), `ONLY=branches RUNS=3`, médianes, 6 001 nœuds : 1 146 ms
+puis 997 ms sur PRJ-001, 1 013 ms puis 1 054 ms sur le projet à vingt risques — la base et `other`
+ne coûtent rien de mesurable ; la comparaison elle-même, déjà là, fait le temps. Dans le processus,
+sans HTTP ni Next : sous l'objectif de 2 s d'une grille comparée, à la limite de celui de 1 s d'une
+grille simple (§4.6.2).
+
 **Hors périmètre.** Le devis propre qui s'ouvrirait sans marques, non reproduit. La comparaison de
 deux révisions, qui ne change pas. Les colonnes d'écart de montants de la grille comparée, que la
 branche n'offre pas : son montant est celui d'US-4940.
