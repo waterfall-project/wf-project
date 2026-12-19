@@ -176,7 +176,8 @@ def test_after_the_merge_of_an_amendment_no_own_estimate_is_taken_up_whole(
     # ce qu'il désigne ; chaque avenant non fusionné est repris entier, avec sa base. The merge
     # leaves the two own estimates out of date: the marking prunes them against the base of the
     # project before the amendment, which the amendment left open shares; the revision opened
-    # takes that base up once, for the three, and no base for an own estimate alone.
+    # takes that base up once, for the three (``copy_structures`` copies every base a branch names,
+    # that of an own estimate pruned against its base alone too).
     risks = Risks(api, project)
     first, second = risks.declared("0.5", "Premier"), risks.declared("0.2", "Second")
     designated(project, on(project.tree, first["structure_id"]))

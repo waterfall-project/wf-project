@@ -78,6 +78,8 @@ PROJECTED = (Decimal("206.00"), Decimal("61.80"))
 # Those of its entry, which the copy keeps: its line of 200, weighted at 30 %; of labour, ten hours
 # at 65.00.
 KEPT = (Decimal("200.00"), Decimal("60.00"))
+# The line of 200 of that own estimate, projected a year at 3 %.
+LINE = Decimal("206.00")
 LABOUR = (Decimal("650.00"), Decimal("195.00"))
 # What a test reads of a line and of an evaluation, to say that a pricing moved nothing.
 FIGURES = ("quantity", "hours", "unit_disbursement", "base_amount", "reestimated_amount")
@@ -219,14 +221,46 @@ def recorded(session: Session, risk: dict[str, Any], revision_id: UUID) -> tuple
     return row.severity, row.reestimated_amount
 
 
+def own_estimate_lines(stage: Scene, revision_id: UUID) -> list[Decimal]:
+    """Read the disbursement of the lines of material of the own estimates of a revision."""
+    with stage.database.transaction() as session:
+        return [
+            amount
+            for amount in session.scalars(
+                select(EstimateLine.unit_disbursement)
+                .join(
+                    Node,
+                    (Node.project_id == EstimateLine.project_id)
+                    & (Node.id == EstimateLine.node_id),
+                )
+                .where(
+                    Node.revision_id == revision_id,
+                    Node.structure_id.in_(
+                        select(CostStructure.id).where(
+                            CostStructure.revision_id == revision_id, CostStructure.kind == "risk"
+                        )
+                    ),
+                    EstimateLine.label == "Location",
+                )
+            )
+            if amount is not None
+        ]
+
+
 def opened_as_priced(
-    stage: Scene, risk: dict[str, Any], revision_id: UUID, expected: tuple[Decimal, Decimal]
+    stage: Scene,
+    risk: dict[str, Any],
+    revision_id: UUID,
+    expected: tuple[Decimal, Decimal],
+    line: Decimal | None = None,
 ) -> None:
     """Say the revision opened carries the severity and the provision expected, priced again.
 
     The risk read in the revision opened carries them; priced again, every structure, the own
     estimates and their bases included (``reprice_revision``, as the update of an own estimate
-    prices it), the revision moves nothing: no line, no severity. Rolled back.
+    prices it), the revision moves nothing: no line, no severity. Rolled back. With ``line``, the
+    line of material of the own estimate pruned against its base, in the revision opened, bears that
+    disbursement: projected by the copy (WF-REV-0060), though its severity is kept.
     """
     project_id = UUID(stage.project["project_id"])
     with Session(stage.owner) as session:
@@ -240,6 +274,8 @@ def opened_as_priced(
         session.rollback()
     assert {key: (before[key], value) for key, value in after.items() if before[key] != value} == {}
     assert tuple(evaluation) == expected
+    if line is not None:
+        assert own_estimate_lines(stage, revision_id) == [line]
 
 
 # --- Each way that opens the revision -------------------------------------------------------------
@@ -257,7 +293,7 @@ def test_a_revision_asked_the_next_year_records_the_provision_its_pricing_keeps(
         f"{PROJECTS}/{project.project_id}/revisions", headers=stage.manager.headers, json={}
     )
     assert answer.status_code == 201, answer.text
-    opened_as_priced(stage, risk, opened_from(stage, project.revision_id), KEPT)
+    opened_as_priced(stage, risk, opened_from(stage, project.revision_id), KEPT, LINE)
 
 
 @pytest.mark.requirement(REQUIREMENT)
@@ -326,7 +362,7 @@ def test_an_estimate_imported_the_next_year_opens_the_revision_with_the_provisio
     answer = apply(api, stage, import_id)
     assert answer.status_code == 202, answer.text
     run(worker)
-    opened_as_priced(stage, risk, opened_from(stage, project.revision_id), KEPT)
+    opened_as_priced(stage, risk, opened_from(stage, project.revision_id), KEPT, LINE)
 
 
 @pytest.mark.requirement(REQUIREMENT)
@@ -339,7 +375,7 @@ def test_a_risk_declared_the_next_year_opens_the_revision_with_the_provision_kep
     # The writer of a risk is dated by the clock of the writes of the tree (``writer_of``).
     monkeypatch.setattr("waterfall.api.nodes.utc_now", lambda: LATER)
     risks.declared(label="Grève")
-    opened_as_priced(stage, risk, opened_from(stage, project.revision_id), KEPT)
+    opened_as_priced(stage, risk, opened_from(stage, project.revision_id), KEPT, LINE)
 
 
 @pytest.mark.requirement(REQUIREMENT)
@@ -368,7 +404,7 @@ def test_an_occurrence_the_next_year_opens_the_revision_with_the_provision_kept(
     answer = api.post(f"{ready.path}/occurrence", headers=ready.risks.headers, json=sent)
     assert answer.status_code == 202, answer.text
     assert worker.step()
-    opened_as_priced(stage, risk, opened_from(stage, ready.revision["revision_id"]), KEPT)
+    opened_as_priced(stage, risk, opened_from(stage, ready.revision["revision_id"]), KEPT, LINE)
 
 
 @pytest.mark.requirement(REQUIREMENT)

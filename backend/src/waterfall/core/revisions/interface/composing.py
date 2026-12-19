@@ -162,6 +162,9 @@ def structure_counter_kept(
     The recomposition of an own estimate pruned against its base by the marking of a merge, which
     the screen makes as it opens its grid, advances it; the examples, which tell the update that
     follows and not the recomposition, do not count it (US-4890/L1).
+
+    Only the loader of the witness uses it: the counter is not given back if the block raises,
+    the loader failing then.
     """
     where = (CostStructure.project_id == project_id, CostStructure.id == structure_id)
     counter = session.scalar(select(CostStructure.lock_version).where(*where))

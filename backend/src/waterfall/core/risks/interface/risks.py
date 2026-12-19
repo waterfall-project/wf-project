@@ -78,6 +78,9 @@ def risk_counter_kept(session: Session, project_id: UUID, risk_id: UUID) -> Gene
     The recomposition of an own estimate pruned against its base by the marking of a merge, which
     the screen makes as it opens its grid, advances it; the examples, which tell the update that
     follows and not the recomposition, do not count it (US-4890/L1).
+
+    Only the loader of the witness uses it: the counter is not given back if the block raises,
+    the loader failing then.
     """
     where = (Risk.project_id == project_id, Risk.id == risk_id)
     counter = session.scalar(select(Risk.lock_version).where(*where))

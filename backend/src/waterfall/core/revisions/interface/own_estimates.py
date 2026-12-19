@@ -50,7 +50,7 @@ at the marking, by US-4890/L1.
 """
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, cast
 from uuid import UUID
 
 from sqlalchemy import and_, insert, or_, select, update
@@ -216,7 +216,8 @@ def pruned_against(
         return None
     revision_id, named, base_id = row
     if named is None:
-        return None if base_id is None else (revision_id, base_id)
+        # The constraint (pruned_revision_id IS NULL) <> (base_id IS NULL) allows no other case.
+        return revision_id, cast("UUID", base_id)
     main = session.scalar(
         select(CostStructure.id).where(
             CostStructure.project_id == project_id,
