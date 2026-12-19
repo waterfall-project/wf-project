@@ -61,7 +61,7 @@ def who(stage: Scene, realm: TestRealm) -> Person:
 def deleted(risks: Risks, subproject_id: str) -> Any:
     """Delete a subproject at its first counter, as the manager does; give the answer."""
     path = f"{risks.base}/subprojects/{subproject_id}"
-    return risks.api.delete(path, headers=risks.headers, params={"lock_version": 0})
+    return risks.api.delete(path, headers=risks.headers, params={"lock_version": 1})
 
 
 def deletion_lacks(risks: Risks, subproject_id: str) -> list[str]:

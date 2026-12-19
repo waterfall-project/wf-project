@@ -155,13 +155,18 @@ function lastOf(items: readonly HTMLElement[]): HTMLElement {
   return last;
 }
 
+/** The node of a row of the example, which fails at once when the example has no such row. */
+function nodeAt(list: NodeList, row: number): NodeList["items"][number] {
+  const node = list.items[row];
+  if (node === undefined) {
+    throw new Error(`the example has no row ${String(row)}`);
+  }
+  return node;
+}
+
 /** The counter of a row as the update left it, which the nodes read again carry. */
 function counterOf(row: number): number {
-  const node = read.items[row];
-  if (node === undefined) {
-    throw new Error("no such row");
-  }
-  return node.lock_version;
+  return nodeAt(read, row).lock_version;
 }
 
 /** Enter another role into the labour line: the cell is edited, and left. */
@@ -182,7 +187,7 @@ describe("the gestures on an own estimate in arrears whose update signals nothin
     });
     expect(counterOf(LABOUR)).not.toBe(BEFORE);
     expect(client.calls[3]?.query.get("lock_version")).toBe(counterOf(LABOUR).toString());
-    expect(client.calls[3]?.path).toContain(read.items[LABOUR]?.node_id);
+    expect(client.calls[3]?.path).toContain(nodeAt(read, LABOUR).node_id);
     expect(screen.queryByText(/Saisissez de nouveau/)).toBeNull();
   });
 
@@ -234,13 +239,13 @@ describe("the gestures on an own estimate in arrears whose update signals nothin
     const created = ["estimate_line_created", "estimate_line_created_labelled"] as const;
     const written = created.map((name) => (example(name) as NodesWritten).nodes[0]);
     const parent = written[0]?.parent_id ?? "";
-    const task = estimate.items[PREVIOUS_TASK];
+    const task = nodeAt(estimate, PREVIOUS_TASK);
     const carried: NodeList = {
       ...estimate,
       items: estimate.items.map((node) =>
-        node.node_id === task?.node_id
+        node.node_id === task.node_id
           ? { ...node, node_id: parent }
-          : node.parent_id === task?.node_id
+          : node.parent_id === task.node_id
             ? { ...node, parent_id: parent }
             : node,
       ),
@@ -311,7 +316,7 @@ describe("the gestures on an own estimate in arrears whose update signals nothin
       expect(client.calls.map((call) => call.route)).toEqual([REPORT, REBASE, NODES, LINE]);
     });
     expect(client.calls[3]?.body).toMatchObject({ lock_version: counterOf(RECABLING) });
-    expect(client.calls[3]?.path).toContain(read.items[RECABLING]?.node_id);
+    expect(client.calls[3]?.path).toContain(nodeAt(read, RECABLING).node_id);
     expect(screen.queryByText(/Saisissez de nouveau/)).toBeNull();
   });
 
@@ -441,7 +446,7 @@ describe("the gestures on an own estimate in arrears whose update signals nothin
     server.client = client;
     // The grid read the rows before the update: the one the gesture moves is still there after
     // it, and the anchor it rests on — a variant, passed to the grid and never served — is not.
-    const gone = read.items[PREVIOUS_ROOT]?.node_id;
+    const gone = nodeAt(read, PREVIOUS_ROOT).node_id;
     const readBefore: NodeList = {
       ...estimate,
       items: estimate.items.map((node, row) =>

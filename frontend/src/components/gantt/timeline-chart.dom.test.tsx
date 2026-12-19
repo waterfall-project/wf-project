@@ -28,8 +28,7 @@ type RenderItem = (params: { dataIndex: number }, api: object) => unknown;
 /** What the instance out of the screen was handed for the exported image. */
 const canvas = vi.hoisted(() => ({ options: [] as unknown[] }));
 
-// The image is drawn on a canvas, which the simulated document does not paint: an instance in its
-// place records what it is asked to draw.
+// The simulated document paints no canvas: an instance in its place records what it is asked.
 vi.mock("echarts/core", async (actual) => {
   const echarts = await actual<typeof import("echarts/core")>();
   return {
@@ -126,6 +125,7 @@ function dated(
   return {
     ...row,
     node_id: nodeId,
+    lineage_id: nodeId,
     task: {
       ...task,
       label,
@@ -154,9 +154,9 @@ function recorded(): unknown[] {
     .map((call) => (call.body as { timelines?: Record<string, unknown> }).timelines?.[STEERING]);
 }
 
-/** The node of a task of the core, by its number in the plan. */
+/** The lineage of a task of the core, by its number in the plan: the key of its lane and colour. */
 function node(number: number): string {
-  return rows(number)[0]?.node_id ?? "";
+  return rows(number)[0]?.lineage_id ?? "";
 }
 
 beforeEach(() => {
@@ -446,7 +446,7 @@ describe("the frieze of a timeline", () => {
     const many = Array.from({ length: 70 }, (_, n) =>
       dated(template, node(n + 1), `Tâche ${String(n + 1)}`, day(n)),
     );
-    const placed = Object.fromEntries(many.slice(0, 64).map((each) => [each.node_id, 1]));
+    const placed = Object.fromEntries(many.slice(0, 64).map((each) => [each.lineage_id, 1]));
     renderFrieze(many, placed);
     const lane = (n: number) =>
       screen.getByRole("img", { name: new RegExp(`^Tâche ${String(n)}, du `) });
@@ -560,7 +560,7 @@ describe("the export of the frieze", () => {
     // The first milestone of the plan: the reception of the studies.
     const [, text] = shown(milestones?.renderItem, 0).children;
     expect(text).toMatchObject({
-      style: { text: "Réception des études\n24/04/2026", align: "center" },
+      style: { text: "Réception des études\n24/04/2026", align: "left" },
     });
   });
 });
@@ -793,7 +793,7 @@ describe("the colours of the frieze [US-4300]", () => {
     renderFrieze(
       many,
       undefined,
-      Object.fromEntries(many.slice(0, 64).map((each) => [each.node_id, NAVY])),
+      Object.fromEntries(many.slice(0, 64).map((each) => [each.lineage_id, NAVY])),
     );
     frieze().focus();
     fireEvent.keyDown(frieze(), { key: "End" });
@@ -975,7 +975,7 @@ describe("the colours of the frieze [US-4300]", () => {
   });
 
   it("draws the colours shown in the image exported: the fill and the ink of a rectangle, the stroke of a milestone [WF-PLA-0140-A]", async () => {
-    const milestoneId = rows(6)[0]?.node_id ?? "";
+    const milestoneId = rows(6)[0]?.lineage_id ?? "";
     renderFrieze(STUDIES, undefined, { [node(1)]: NAVY, [node(2)]: SAND, [milestoneId]: RED });
     await userEvent.click(screen.getByRole("button", { name: "Exporter en PNG" }));
     const { series } = canvas.options[0] as { series: { renderItem: RenderItem }[] };

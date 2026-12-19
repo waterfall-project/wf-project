@@ -471,10 +471,14 @@ No screen of Waterfall asks for, displays or changes a password: the identity pr
 (`realmAccountPage`, `src/session/settings.ts`), in another tab; an account of the directory or of
 an external provider has no password there, nor does the fake realm back. It sends the language
 only if it has changed: the API passes it on to the identity provider, and a change of the mode
-alone does not wait for Keycloak (#877). The image of the avatar, served by the API alone, is read
-by the Next server while rendering the page and written into the page as a `data:` address
-(`avatar-source.ts`): neither a call from the browser to the API, nor a relay; the avatar screen
-alone shows it, the account menu keeps the initials.
+alone does not wait for Keycloak (#877). The image of the avatar, served by the API alone, goes
+through a route of the front, `/users/[userId]/avatar`, which relays `getUserAvatar` as a stream as
+the result of a task is: a PNG or a JPEG only, in the private cache of the browser, its version as
+its `ETag` and the 304 relayed; without a session, without an avatar or of another type, 404.
+`AccountAvatar` (`frontend/src/components/account/account-avatar.tsx`) shows it wherever an
+account is cited — the account menu, the users table, the contributors of a project, the avatar
+screen —, its address named by the version of the avatar (`?v=`), and the initials without it
+(US-4600).
 
 ### The name of an account
 
@@ -974,7 +978,8 @@ displayed mode; a change of mode, from the workstation or forced by the account 
 redraws the curve. It is drawn in one go, without animation, and a legend is inert there: a
 click, with the mouse alone, hides no series. `curve` names each curve at its last plotted point,
 whatever their number — no legend, which one entry per subproject would make overflow onto the
-plot —, the names that would overlap set aside, and distinguishes it also by its colour and its
+plot —, its end names shifted when they overlap (the `moveOverlap` option of ECharts, its presence
+checked by `chart.dom.test.tsx`: no end-to-end path replays it), and distinguishes it also by its colour and its
 stroke, and by its symbol when the account asks for the patterns; a workload plan is a stacked histogram (`stackedRoles` of
 `workload/stacked-load.ts`: one bar per month, divided by role), whose tooltip
 for a month lists the roles and their hours (`monthTooltip`, labels escaped); that of the project
@@ -1079,10 +1084,11 @@ The indicators screen of a project reads its indicators and its curves in the re
 route (`revision_id`) — those of a marked revision as its marking preserved them —, or at the date
 the address asks for (`as_of`), never both, which the API refuses together; an offer marked before
 the In progress state, which preserved none, is refused like a project that is not in progress,
-and the screen says so. A notice at the head names, among the indicators and the evolution of the
-indices, the one that is calculated on another revision than that of the banner, and which — the
-evolution, always to the day on the current revision (`ComputedElsewhere`); a curve names its own
-in the image it exports. The subproject of the address, the one the banner shows (WF-IHM-0020),
+and the screen says so. A notice at the head names the revision on which the marks of
+the marked revisions are read, when it is not that of the banner — those marks, always to the day
+on the current revision (`ComputedElsewhere`); the curve of the indices, read with the earned value
+curves, follows the revision and the date of the indicators, and names its calculation date under
+its title; a curve names its own in the image it exports. The subproject of the address, the one the banner shows (WF-IHM-0020),
 restricts what the API reads for it (`scope`, WF-IND-0020) — the indicators, the evolution of the
 indices, the cumulated costs and the earned value curves (EP-02/L42e) —, except the time/time
 diagram, calculated for the project alone: it follows milestones, which a subproject does not have
@@ -1095,15 +1101,29 @@ and a series without a point among others that have some says so under the chart
 budget of a mesh that no reference budgets —; an empty curve not shifted does not offer to shift
 it, and, shifted, keeps the command that removes the shift.
 
+The evolution of each index (US-4700) is read in the earned value curves, once by the page
+(`CurveSeries.indices`: one point per month end and a last one at the calculation date, for the
+revision, the date and the subproject of the reading), and the front divides nothing
+(WF-ARC-0020): a month whose index is not computable is a break in the curve and a "not computable"
+row of the table, never a zero. The marked revisions, which `getIndexHistory` returns, are marks
+there, named by their version and dated, bounded to the axis drawn, and a second table names them
+with the indices their marking preserved. The earned value curve is read at the cursor by the axis
+tooltip of the workload plans (`monthTooltip`, whose `more` parameter adds the two indices of the
+month to the three amounts), and the table by month that follows the table of the points carries the
+same five values; the tooltip is read with the pointer alone, the keyboard reads the table (a gap to
+settle, #6711). A series with no point at the date of the month — the planned value at the
+calculation date — says "not provided at this date" there, never an empty cell.
+
 Against the service (US-1730, WF-ARC-0070-A), `e2e/indicators.spec.ts`, tagged `@shared`, holds
 the screen to what the API answers for PRJ-001: the path reads through the API, under the token of
 the account of the run (`e2e/indicator-answers.ts`), the operations the screen reads — for the
 revision in progress, the marked revision 101, a subproject, "out of any subproject", a date
 `as_of`, the payment delays — and compares each figure of the cards (amounts, shares, indices,
-zones, projections), the points of the tables of the evolution of the indices, of the cumulated
+zones, projections), the points of the tables of the evolution of the indices (month by month, with the earned value curves), of the cumulated
 costs and of the earned value to the answer, in each of those readings — the revision in progress
 (whole project, subproject, out of any subproject), the revision 101, the date `as_of` (the
-evolution of the indices is the project's whatever the date), the payment delays, whose cash-out by
+curve of the indices is that of the date; only the marks of the marked revisions always run to the
+current day), the payment delays, whose cash-out by
 month must exist — and the points of the time/time diagram, of the whole project whatever the
 scope; each comparison first requires the answer to hold a point, so that an empty table against an
 empty answer never passes. The figures are written by `src/i18n/format.ts` without a sum or a
@@ -1270,7 +1290,17 @@ content lines up below (the actual costs, the risks) —, does not fill the wind
 below (`fillWide`, `lg:min-h-0`), just as `/admin/backups` and the reference data of resources and
 costs, which stack their grids, do not fill it: the grid would overflow onto it (#1033).
 `frontend/e2e/grid-frame.spec.ts` measures it on the eight screens that fill the window, in a low
-window, at the two widths of the harness: the frame overlaps nothing. The width of a table is CSS,
+window, at the two widths of the harness: the frame overlaps nothing.
+
+A table that is read, on a screen the
+document scrolls — the spending projection, the detail of the workload —, takes instead the height
+of the rows its folds leave (`height="free"` of `DenseGrid`, `GridHeight`, US-4720): its frame
+scrolls sideways alone, the page scrolls its rows (`useRowWindow`, `page`), and the header and the
+totals, which a frame that scrolls sideways keeps from sticking to the window, are held there by an
+offset measured as the page scrolls (`usePageFrame`); the grids of entry keep their frame
+(`free-height-guard.test.ts`, `free-height.spec.ts`).
+
+The width of a table is CSS,
 measured by no script (`table-width.ts`, US-2080, #3075): the frame has the width of its card, the
 table the larger of the card and of the sum of its columns, and the label column (`label`) — failing
 one, the last column before any pinned at the end — takes what the others leave, the width chosen
@@ -1737,8 +1767,8 @@ file gives it, its values as imported (`passthrough.<colonne>`), each column sor
 — the kept columns are those of all the retained lines, in the order the server names them
 (`meta.passthrough_columns`, #414): the same from one page to the next —; and the import log,
 paginated apart (`imports_offset`, `imports_limit`), with its « Rows per page » and its grid key
-(`cost_imports`, `KeptListSize` of `grid/kept-list-size.tsx`, which records the size like a dense
-grid: the log is not a grid). The imports of a project (`imports`) do the same. When the project
+(`cost_imports`: the log is a dense grid, `DenseGrid`, which records its size like any grid, since
+US-4620). The imports of a project (`imports`) do the same. When the project
 lists the exclusion of its lines (`exclude_cost_lines`), the document number of a line is a link
 out of the tabbing, which the grid follows on Enter, to the same address naming the line
 (`line`): its place in the tracked scope shows there (`CostLineScope`), with the command that
@@ -2679,16 +2709,20 @@ adapter of the nodes of a structure for the engine of the gestures (`gesture-eng
 US-3700): an adapter per grid says which gestures a row offers, how they show and are written; the
 engine offers them in the bar, the menu and on the keys, sends their writes, tells their answers and
 drops the rows the handles of `DenseGrid` drag. The tree of the organisation has its own adapter
-(`reference/org-gestures.tsx`, rules in `org-moves.ts`, US-3710): « Move under… » — which asks the
-node of arrival in a dialog — and « Place at the root », in the menu and on Alt+Shift+M and
-Alt+Shift+R, and the nodes dropped under a row by the handles of its grid, numbered by their place
-among the nodes shown — the API gives them in the order of the tree, so none is left without a number,
-whatever the filters; never before or after a sibling, and never under a deactivated node, the node
-itself or one of its descendants. Each node of a selection is written by `updateOrgNode`, one after
-the other, the first refusal stopping the others; the grid is read anew as soon as one has been
-written. A creation goes through
-a dialog that names it, and names the row under which it acts (label; for a line, category and
-quantity, which the contract requires), `createNode` and `deleteNode` are the actions of
+(`reference/org-gestures.tsx`, rules in `org-moves.ts`, US-3710, US-4590): « Move under… » — which asks the node of arrival in a dialog —,
+« Place before… » and « Place after… » — which ask the neighbouring node likewise —, and « Place at
+the root », in the menu and on Alt+Shift+M, Alt+Shift+B, Alt+Shift+A and Alt+Shift+R, and the nodes
+dropped under a row, or above or below it, by the handles of its grid, numbered by their place among
+the nodes shown — the API gives them in the order of their rank, so none is left without a number,
+whatever the filters. Before or after a sibling, the node takes the parent of that sibling and is
+placed among the siblings of the whole tree read (`after_org_node_id`, null at the head), the nodes
+moved leaving their place; a place that leaves the siblings as they are is not offered. Never under
+a deactivated node — the state of the parent counting, as in the service, only for a node that
+changes parent —, under the node itself or one of its descendants: the rule is written once,
+`mayTake`, which `parentsFor` calls. The selectors of nodes keep the order of `listOrgNodes`, without
+sorting it again. Each node of a selection is written by `updateOrgNode`, one after the other, the
+first refusal stopping the others; the grid is read anew as soon as one has been written. A creation goes through a dialog that names it, and names the row under
+which it acts (label; for a line, category and quantity, which the contract requires), `createNode` and `deleteNode` are the actions of
 `src/api/actions/nodes.ts`. A creation designates its place by the node it follows among its
 siblings (`after_node_id`), never by a rank that a filtered grid could not count: the active row
 for « Insert below » and for a line under a line; without it, a sub-task goes after the last
@@ -2935,7 +2969,7 @@ tooltip says:
   key once, with its group, its name in the catalogue (`shortcuts.names`) and the screens where it
   holds, those no button bears included — moving in a grid, entering a cell, selecting rows;
   `shortcuts-guard.test.ts` refuses a key written elsewhere, a control that sets
-  `aria-keyshortcuts` without its tooltip — the cells of a grid and the frame of a frieze aside — and an entry of the register
+  `aria-keyshortcuts` without its tooltip — the cells of a grid, the frame of a frieze and the task tree aside — and an entry of the register
   nothing reads;
 - **the missing condition**, for an unavailable command (WF-IHM-0090): `unavailable`, which marks
   the control `aria-disabled` — never `disabled`, which would take it out of hover and keyboard. The
@@ -3020,7 +3054,9 @@ index per language. No page is read in another language in the place of its own:
 page is a failure, as a missing French page is. The panel holds the focus, closes by
 Escape and gives the focus back to what had it — the button, or the cell where F1 was pressed; a
 page followed through a link gives the focus to its title. An answer arrived after another request
-is ignored.
+is ignored. A component of a screen opens the panel on a notion through `openHelpNotion`
+(`shell/help-panel.tsx`), the help of a chart of the indicators for example; the function returns
+`false` when the screen has no help, and the caller then keeps its focus.
 
 The page of a screen follows the structure of #1075, its second-level headings in this order, said
 in its language (`SCREEN_HEADINGS`): « Ce que montre l'écran », « Ses commandes », « Ses colonnes et
@@ -4043,15 +4079,24 @@ The chain is made of GitHub Actions workflows (`.github/workflows/`):
   `front-cache.yml` writes that cache and the pnpm store after each merge, on the branch whose
   caches the pull requests and the merge queue read: without it, they would find nothing.
   `back.yml` spreads the back likewise: one runner holds the lint, the types and the boundaries of
-  the core (`make check-back-static`), six each play a sixth of the tests, with their services
-  (`make check-back-tests`, `SHARD=1/6` to `SHARD=6/6`), and in the full tier a last one gathers
-  their coverage and holds it to its thresholds (`make coverage-back-merge`). A sixth is one test
-  in six in the order of their collection (`--shard`, `backend/tests/conftest.py`), rather than
-  whole files: the files that load the witness, the longest, are spread over all six. The witness
+  the core (`make check-back-static`), seven each play a seventh of the tests, with their services
+  (`make check-back-tests`, `SHARD=1/7` to `SHARD=7/7`), and in the full tier a last one gathers
+  their coverage and holds it to its thresholds (`make coverage-back-merge`). A seventh is one test
+  in seven in the order of their collection (`--shard`, `backend/tests/conftest.py`), rather than
+  whole files: the files that load the witness, the longest, are spread over all seven. The heavy
+  tests (a platform of their own, two to five minutes) — marked `heavy`, or loading the witness
+  themselves (`witness_loaded`), marked or not (#6530) — are counted apart, off the witness and on
+  it, so that each seventh has as many to within one, and are placed at the head of a slice: under
+  pytest-xdist each process gets a contiguous slice of the seventh, and the k-th heavy test off the
+  witness takes its head, while one that waits for the template of the witness takes the middle of
+  a slice of the second half, the template loaded (`backend/tests/sharding.py`, #5172, #5232). A
+  test of over a minute without the `heavy` mark is told at the end of the session by a GitHub
+  `::warning` annotation, which does not fail the job (#5166). The witness
   is loaded by the command once per part, into a template database that each test asking for it
   copies (`backend/tests/witness_template.py`, #4653, « A test against PostgreSQL »): the eight parts
   of 10 to 17 minutes, several of them frozen, went down to 6 to 10 minutes (runs 44945620214, then
-  44957647502), then the six parts 7 to 14 minutes (run 44958967745), each under 20 minutes.
+  44957647502), then the six parts 7 to 14 minutes (run 44958967745), each under 20 minutes. The
+  back has had seven parts since #6530 (`back.yml` gives the measure).
   `keycloak.yml` builds the image of Keycloak and puts it to the proof on the service platform, its
   realm applied (`make check-keycloak`), at both tiers: the `keycloak` family wakes on
   `deploy/keycloak/`, on the files of the platform that start it, on its tests, on all the code of

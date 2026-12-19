@@ -206,7 +206,7 @@ describe("the grid of the accounts", () => {
     const moreau = within(grid).getByRole("row", { name: /^\d+ — poignée de la ligne Moreau/ });
     // Its audit columns after its state, each instant in the local time of the workstation.
     expect(moreau.textContent).toMatch(
-      /^\d+MoreauAlixalix\.moreau@example\.comCréé dans WaterfallBureau d'études électricitéChef de projetDésactivé.+Camille Martin.+Camille Martin$/,
+      /^\d+AMMoreauAlixalix\.moreau@example\.comCréé dans WaterfallBureau d'études électricitéChef de projetDésactivé.+Camille Martin.+Camille Martin$/,
     );
     expect([...moreau.querySelectorAll("time")].map((time) => time.dateTime)).toEqual([
       "2026-01-12T10:00:00Z",

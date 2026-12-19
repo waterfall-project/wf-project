@@ -880,6 +880,11 @@ les heures d'une catégorie à celles d'une autre sans chercher parmi une colonn
   présentation, le code et le libellé de l'activité A ; celui d'une révision marquée porte
   l'activité qu'elle conserve ; celui d'un projet sans activité ne porte aucune ligne
   d'activité. » : ajouté par la spécification 1.0.13 (#5795) ; EP-43 le réalise (US-4190).
+- écart : `WF-INTF-0110-A` — « Le devis d'un différentiel qui ajoute une ligne sous une tâche
+  existante, porte de 100 à 130 heures une ligne existante et retire une tâche, exporté filtré, ne
+  présente que la ligne ajoutée et la ligne modifiée, celle-ci avec 130 heures, sous leurs tâches ;
+  il ne présente ni la tâche retirée ni aucune ligne inchangée, et sa présentation nomme le
+  différentiel. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4950).
 
 **Notes de réalisation.** La disposition décidée par l'auteur le 2026-11-20 est dans #4318.
 `core/estimate/excel/writer.py` (`_summary_columns`, `_write_summary`, `_write_presentation`) ;

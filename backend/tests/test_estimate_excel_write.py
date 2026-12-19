@@ -5,7 +5,8 @@
 Laid by US-1490/L1, the socle of EP-07, so that no two stories create the same file;
 US-1550/L1 writes its tests here ("Les tests du back"): the pure writer of the workbook « Devis »
 of annex B, on an estimate in memory, and the name of a tab (#2190). No database: the workbook is
-read back with openpyxl and with its own XML, as ``docs/spec/exemples/check_xlsx.py`` does.
+read back with openpyxl and with its own XML, with the checks of ``workbook_problems`` (declared
+totals, formulas reading their own cell).
 """
 
 import zipfile
@@ -143,8 +144,8 @@ EXPECTED_LINE_HEADERS = [
     "Heures totales",
     "Main-d’œuvre",
     "Débours",
-    "Montant",
-    "Montant Waterfall",
+    "Montant (année de réf.)",
+    "Montant réestimé",
     "ID ligne",
     "Type",
 ]
@@ -185,6 +186,19 @@ def test_the_headers_of_every_tab_are_the_fixed_french_ones() -> None:
     assert tasks == EXPECTED_TASK_HEADERS
 
 
+@pytest.mark.story("US-4660")
+@pytest.mark.requirement("WF-INTF-0180-A")
+def test_the_amounts_are_named_as_the_grid_names_them_and_the_former_name_is_nowhere() -> None:
+    content = write_workbook(make_estimate())
+    with zipfile.ZipFile(BytesIO(content)) as archive:
+        texts = {
+            name: archive.read(name).decode("utf-8", errors="ignore") for name in archive.namelist()
+        }
+    assert [name for name, text in texts.items() if "Montant Waterfall" in text] == []
+    assert any("Montant réestimé, inflation comprise" in text for text in texts.values())
+    assert any("[[Montant (année de réf.)]]" in text for text in texts.values())
+
+
 def test_the_same_estimate_gives_the_same_workbook_whoever_exports_it() -> None:
     """The writer takes no language and reads no clock: two exports are the same bytes."""
     assert write_workbook(make_estimate()) == write_workbook(make_estimate())
@@ -206,14 +220,20 @@ def test_a_tab_of_lines_is_a_table_with_a_declared_total_row_and_a_hidden_lineag
 def test_the_calculated_columns_are_formulas_that_name_their_table() -> None:
     sheet = open_workbook(write_workbook(make_estimate()))["1.1 Centrale et logiciel"]
     headers = [cell.value for cell in sheet[1]]
-    montant = str(sheet.cell(2, headers.index("Montant") + 1).value)
+    montant = str(sheet.cell(2, headers.index("Montant (année de réf.)") + 1).value)
     assert montant.startswith("=IF(")
     assert "Lignes_1_1[[#This Row],[Main-d’œuvre]]" in montant
     taux = str(sheet.cell(2, headers.index("Taux horaire") + 1).value)
     assert "Referentiel[[Taux horaire]]" in taux
     assert "Referentiel[[Entrée]]" in taux
     total = {c.name: c.totalsRowFunction for c in sheet.tables["Lignes_1_1"].tableColumns}
-    totalled = {"Heures totales", "Main-d’œuvre", "Débours", "Montant", "Montant Waterfall"}
+    totalled = {
+        "Heures totales",
+        "Main-d’œuvre",
+        "Débours",
+        "Montant (année de réf.)",
+        "Montant réestimé",
+    }
     for header, function in total.items():
         assert function == ("custom" if header in totalled else None), header
 
@@ -301,9 +321,11 @@ def test_the_summary_has_a_row_per_lot_and_per_tab_summed_from_their_tables() ->
     lot = [sheet.cell(6, column).value for column in range(5, 7)]
     assert lot[0] == "=SUM(E7:E8)"
     package = str(sheet["E7"].value)
-    assert package.startswith('=IF($C$7="Oui",SUMIFS(Lignes_1_1[[Montant]],Lignes_1_1[[Nature]],')
+    assert package.startswith(
+        '=IF($C$7="Oui",SUMIFS(Lignes_1_1[[Montant (année de réf.)]],Lignes_1_1[[Nature]],'
+    )
     hours = [str(cell.value) for cell in sheet[5] if cell.value is not None]
-    assert hours[-3:] == ["Total", "Heures de main-d’œuvre", "Montant Waterfall"]
+    assert hours[-3:] == ["Total", "Heures de main-d’œuvre", "Montant réestimé"]
     assert not any(header.startswith("Heures I") for header in hours)
     assert sheet["C7"].value == "Oui"
     assert sheet.data_validations.dataValidation[0].formula1 == '"Oui,Non"'
@@ -483,7 +505,7 @@ CALCULATED = (
     "Heures totales",
     "Main-d’œuvre",
     "Débours",
-    "Montant",
+    "Montant (année de réf.)",
 )
 
 
@@ -511,7 +533,7 @@ def test_each_calculated_cell_of_a_line_carries_its_value_without_a_recalculatio
         "Heures totales": pytest.approx(37),
         "Main-d’œuvre": pytest.approx(3700),
         "Débours": 0,
-        "Montant": pytest.approx(3700),
+        "Montant (année de réf.)": pytest.approx(3700),
     }
     assert {header: disbursement[header] for header in CALCULATED} == {
         "Description de la tâche": "Description de Carte d’interface",
@@ -523,9 +545,9 @@ def test_each_calculated_cell_of_a_line_carries_its_value_without_a_recalculatio
         "Heures totales": 0,
         "Main-d’œuvre": 0,
         "Débours": 100,
-        "Montant": 100,
+        "Montant (année de réf.)": 100,
     }
-    assert (provision["Type"], provision["Débours"], provision["Montant"]) == (
+    assert (provision["Type"], provision["Débours"], provision["Montant (année de réf.)"]) == (
         "Provision",
         1500,
         1500,
@@ -538,8 +560,8 @@ def test_each_amount_of_a_line_equals_the_amount_waterfall_without_a_recalculati
     checked = 0
     for name in ("1.1 Centrale et logiciel", "1 Contrôle d’accès", "Hors lot"):
         for line in _cached_lines(content, name)[:-1]:
-            if line["Montant Waterfall"] is not None:
-                assert line["Montant"] == pytest.approx(line["Montant Waterfall"])
+            if line["Montant réestimé"] is not None:
+                assert line["Montant (année de réf.)"] == pytest.approx(line["Montant réestimé"])
                 checked += 1
     assert checked == 4
 
@@ -563,10 +585,16 @@ def test_the_row_of_totals_of_a_tab_carries_its_totals_without_a_recalculation()
         5300,
     ]
     outside = _cached_lines(content, "Hors lot")[-1]
-    assert (outside["Heures totales"], outside["Montant Waterfall"]) == (pytest.approx(148), 0)
+    assert (outside["Heures totales"], outside["Montant réestimé"]) == (pytest.approx(148), 0)
 
 
-TOTALS = ("Heures totales", "Main-d’œuvre", "Débours", "Montant", "Montant Waterfall")
+TOTALS = (
+    "Heures totales",
+    "Main-d’œuvre",
+    "Débours",
+    "Montant (année de réf.)",
+    "Montant réestimé",
+)
 
 
 @pytest.mark.story("US-3640")
@@ -599,12 +627,12 @@ def test_the_summary_and_the_presentation_carry_their_values_without_a_recalcula
             values_only=True
         )
         if row[0] in {"Main-d’œuvre", "Fournitures", "Provisions pour risques", "Total"}
-        or str(row[0]).startswith("Montant Waterfall")
+        or str(row[0]).startswith("Montant réestimé")
     }
     assert presentation["Main-d’œuvre"] == (pytest.approx(20276), pytest.approx(20276 / 21876))
     assert presentation["Provisions pour risques"] == (1500, pytest.approx(1500 / 21876))
     assert presentation["Total"][0] == pytest.approx(21876)
-    assert presentation["Montant Waterfall, inflation comprise"][0] == pytest.approx(7076)
+    assert presentation["Montant réestimé, inflation comprise"][0] == pytest.approx(7076)
 
 
 @pytest.mark.story("US-3640")
@@ -614,8 +642,8 @@ def test_the_formulas_stay_beside_the_values_they_cache() -> None:
     headers = [cell.value for cell in sheet[1]]
     first = {header: sheet.cell(2, column + 1).value for column, header in enumerate(headers)}
     assert all(str(first[header]).startswith("=") for header in CALCULATED)
-    assert sheet.cell(sheet.max_row, headers.index("Montant") + 1).value == (
-        "=SUBTOTAL(109,Lignes_1_1[[Montant]])"
+    assert sheet.cell(sheet.max_row, headers.index("Montant (année de réf.)") + 1).value == (
+        "=SUBTOTAL(109,Lignes_1_1[[Montant (année de réf.)]])"
     )
     assert str(book["Devis"]["E7"].value).startswith('=IF($C$7="Oui",SUMIFS(')
     assert str(book["Présentation"]["B16"].value).startswith("=Devis!")
@@ -652,7 +680,11 @@ def test_an_entry_the_reference_does_not_hold_looks_up_as_a_question_mark() -> N
 def test_a_line_of_an_unknown_type_has_no_wages_and_no_disbursement() -> None:
     line = Line("L", "X", None, "Ligne", D(2), D(3), D(10))
     figures = tab_figures({}, {}, [("T", "X", line)]).lines[0]
-    assert (figures["Main-d’œuvre"], figures["Débours"], figures["Montant"]) == (0, 0, 0)
+    assert (figures["Main-d’œuvre"], figures["Débours"], figures["Montant (année de réf.)"]) == (
+        0,
+        0,
+        0,
+    )
 
 
 @pytest.mark.story("US-4020")

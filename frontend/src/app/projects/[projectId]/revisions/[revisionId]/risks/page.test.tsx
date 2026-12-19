@@ -17,7 +17,7 @@ import { streamUntil } from "@/test/page-stream";
 import { example, type FakeAnswers, type FakeClient, fakeClient, held } from "@/test/fixtures";
 
 import RisksPage, { generateMetadata } from "./page";
-import { text } from "@/test/markup";
+import { namesOfRole, text } from "@/test/markup";
 import { plain } from "@/test/page-stream";
 
 const server = vi.hoisted(
@@ -639,10 +639,8 @@ describe("the screen of the risks", () => {
       "10% to under 30% 0 0 0 0",
       "0% to under 10% 0 0 0 0",
     ]);
-    const zones = (row: string) =>
-      [...row.matchAll(/role="img" aria-label="(\w+)"/g)].map((m) => m[1]);
-    expect(zones(rows[0] ?? "")).toEqual(["Watch", "Watch", "Alert", "Alert"]);
-    expect(zones(rows[3] ?? "")).toEqual(["Nominal", "Nominal", "Nominal", "Watch"]);
+    expect(namesOfRole(rows[0] ?? "", "img")).toEqual(["Watch", "Watch", "Alert", "Alert"]);
+    expect(namesOfRole(rows[3] ?? "", "img")).toEqual(["Nominal", "Nominal", "Nominal", "Watch"]);
   });
 
   it("shows the detail of the risk the address names, read in the revision: its notes, its provision line, the history of its reviews [WF-RIS-0040-A]", async () => {

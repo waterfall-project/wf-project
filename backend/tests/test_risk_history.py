@@ -453,7 +453,7 @@ def test_an_undoing_that_would_give_back_a_subproject_deleted_since_is_refused(
     first, second = risks.subproject("LOT-A"), risks.subproject("LOT-B")
     risk = risks.declared_costed(provision_subproject_id=first)
     entered(risks.provision(risks.risk(risk), who, provision_subproject_id=second))
-    path = f"{risks.base}/subprojects/{first}?lock_version=0"
+    path = f"{risks.base}/subprojects/{first}?lock_version=1"
     assert risks.api.delete(path, headers=risks.headers).status_code == 204
     assert refusal(turned(risks, who, "undo")) == (
         409,

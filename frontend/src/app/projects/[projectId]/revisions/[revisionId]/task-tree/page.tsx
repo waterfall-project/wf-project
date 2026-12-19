@@ -10,7 +10,9 @@
  * down to the depth asked (`summaries_only`, `max_level`, #463) and the screen applying no
  * criterion to its answer (#496); of each the fields the tree reads. The levels to choose are those
  * the structure has, as the server says them (`meta.summary_depth`, #494). The image of the tree
- * is asked from the head, at the level shown (`TaskTreeExport`, WF-PLA-0120).
+ * is asked from the head, at the level shown (`TaskTreeExport`, WF-PLA-0120). The colours the
+ * account keeps for the tree of the project are read with the session (`task_trees`, US-4630), by
+ * the lineage of each task, which the tree reads too.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -31,6 +33,7 @@ import { TaskTree } from "@/components/tree/task-tree";
 import { TaskTreeExport, type TaskTreeExportProps } from "@/components/tree/task-tree-export";
 import { buttonVariants } from "@/components/ui/button";
 import { type PageSearchParams, searchQuery } from "@/navigation/context";
+import { requestSession } from "@/session/request";
 
 import { screenMetadata } from "../../../../../title";
 import { gridAddress, readGridScreen } from "../grid-screen";
@@ -47,8 +50,11 @@ export async function generateMetadata({
   return screenMetadata("functions.taskTree", projectId);
 }
 
-/** What the tree reads of a node, beyond what every reading of the structure reads: its parent. */
-const TREE_FIELDS = { node: ["parent_id"], task: [], line: [] } as const;
+/**
+ * What the tree reads of a node, beyond what every reading of the structure reads: its parent, and
+ * its lineage, which keys its colour.
+ */
+const TREE_FIELDS = { node: ["parent_id", "lineage_id"], task: [], line: [] } as const;
 
 /** The depths the tree may show, each a link to it, the one shown marked as the current one. */
 function Depths({
@@ -86,6 +92,7 @@ function Depths({
 /** The head of the screen, and the tree under the depths it may show. */
 function TaskTreeScreen({
   project,
+  colors,
   nodes,
   levels,
   depth,
@@ -93,6 +100,8 @@ function TaskTreeScreen({
   exporting,
 }: {
   readonly project: string;
+  /** The colours the account keeps for the tree of the project. */
+  readonly colors: Readonly<Record<string, string>> | undefined;
   readonly nodes: readonly TreeNode[];
   readonly levels: number;
   readonly depth: number;
@@ -112,7 +121,13 @@ function TaskTreeScreen({
         {/* The depth shown chooses what the tree shows: above it, never among the commands of
             the header, which links to other views alone (US-4320). */}
         <Depths levels={levels} depth={depth} href={href} />
-        <TaskTree name={t("taskTree.name")} project={project} nodes={nodes} />
+        <TaskTree
+          name={t("taskTree.name")}
+          project={project}
+          projectId={exporting.projectId}
+          nodes={nodes}
+          colors={colors}
+        />
       </GridCard>
       {levels === 0 ? (
         <p className="text-sm text-muted-foreground">{t("taskTree.noSummary")}</p>
@@ -132,13 +147,16 @@ export default async function TaskTreePage({
   const [revision, search] = await Promise.all([params, searchParams]);
   const at = gridAddress(revision, search, "task-tree");
   const asked = readDepth(at.address);
-  const screen = await readGridScreen(at, {
-    key: "task_tree",
-    sortable: [],
-    kinds: ["task"],
-    narrowed: { summaries_only: true, max_level: asked },
-    fields: TREE_FIELDS,
-  });
+  const [screen, session] = await Promise.all([
+    readGridScreen(at, {
+      key: "task_tree",
+      sortable: [],
+      kinds: ["task"],
+      narrowed: { summaries_only: true, max_level: asked },
+      fields: TREE_FIELDS,
+    }),
+    requestSession(),
+  ]);
   const levels = screen.summaryDepth;
   const depth = depthShown(levels, asked);
   const query = searchQuery(search);
@@ -147,6 +165,7 @@ export default async function TaskTreePage({
       <ContextBanner reading={screen.reading} />
       <TaskTreeScreen
         project={screen.reading.project.label}
+        colors={session?.display_preferences?.task_trees?.[revision.projectId]?.colors}
         nodes={hangTree(screen.nodes.items)}
         levels={levels}
         depth={depth}

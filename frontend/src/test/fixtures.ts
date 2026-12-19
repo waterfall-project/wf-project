@@ -17,7 +17,8 @@ import { join } from "node:path";
 
 import { API_PREFIX, type ApiClient, type Bearer, createApiClient } from "@/api/client";
 import type { Examples } from "@/api/generated/examples";
-import type { components, paths } from "@/api/generated/schema";
+import type { paths } from "@/api/generated/schema";
+import type { ServedProblem } from "@/api/problem";
 
 // From the directory of this file: under a document, `import.meta.url` is not a file URL.
 const FIXTURES = join(import.meta.dirname, "../../../fixtures/api/");
@@ -53,8 +54,17 @@ export type Route = {
   }[Method];
 }[keyof paths];
 
-/** The error envelope of the contract (WF-ARC-0110). */
-export type Problem = components["schemas"]["Problem"];
+/**
+ * The error envelope of a test (WF-ARC-0110): the one the API serves (`ServedProblem`), whose
+ * `correlation_id` the test need not give — the fake client adds the one of `FAKE_CORRELATION`, as
+ * the service gives one to each of its answers, unless the test gives its own.
+ */
+export type Problem = Omit<ServedProblem, "correlation_id"> & {
+  readonly correlation_id?: string | undefined;
+};
+
+/** The correlation identifier the fake client gives an envelope that has none (WF-OBS-0020). */
+export const FAKE_CORRELATION = "00000000-0000-4000-8000-000000000000";
 
 /** The responses the contract declares for an operation, by status. */
 type Responses<R extends Route> =
@@ -175,7 +185,8 @@ function respond(answer: AnyAnswer): Response {
   }
   if ("problem" in answer) {
     const headers = { "content-type": "application/problem+json" };
-    return Response.json(answer.problem, { status: answer.problem.status, headers });
+    const problem = { correlation_id: FAKE_CORRELATION, ...answer.problem };
+    return Response.json(problem, { status: problem.status, headers });
   }
   if ("body" in answer) {
     const headers = { ...answer.headers, "content-type": answer.type };
@@ -278,11 +289,59 @@ export function fakeClient<const A extends FakeAnswers>(
       calls.push(call);
       call.body = await bodyOf(request);
       await timing.hold?.(route, index);
-      return respond(behind.get(client)?.get(route) ?? answer);
+      const response = respond(behind.get(client)?.get(route) ?? answer);
+      const change = reshaping.get(client)?.get(route);
+      return change === undefined ? response : reshape(response, change, route);
     },
   });
 
   return Object.assign(client, { calls });
+}
+
+/** The JSON bodies the contract declares for an operation, whatever the status. */
+type JsonBody<R extends Route> = {
+  [S in keyof Responses<R>]: Responses<R>[S] extends {
+    content: { "application/json": infer B };
+  }
+    ? B
+    : never;
+}[keyof Responses<R>];
+
+/** The changes a test makes to the JSON an example gives, by client and route. */
+const reshaping = new WeakMap<ApiClient, Map<string, (body: never) => unknown>>();
+
+/** Serve the `application/json` response with its body changed, its status and headers kept. */
+async function reshape(
+  response: Response,
+  change: (body: never) => unknown,
+  route: string,
+): Promise<Response> {
+  const type = response.headers.get("content-type") ?? "";
+  if (response.body === null || type !== "application/json") {
+    throw new Error(`fakeClient: ${route} has no JSON body to reshape (${type || "no body"})`);
+  }
+  const body = JSON.stringify(change((await response.json()) as never));
+  const headers = new Headers(response.headers);
+  headers.delete("content-length");
+  return new Response(body, { status: response.status, headers });
+}
+
+/**
+ * Change the JSON body a fake client answers one route, whatever the example that gives it: for the
+ * answer of the contract that no example holds — a revision whose offers lack a command, say —,
+ * which the test derives from the example it would serve. The change gets the body as the route
+ * declares it and returns one of the same type, so that the answer stays one of the contract; the
+ * status and the headers of the example are kept, and an answer that is not `application/json` —
+ * an error envelope, a route without a body — is refused.
+ */
+export function reshaped<R extends Route>(
+  client: FakeClient,
+  route: R,
+  change: (body: JsonBody<R>) => JsonBody<R>,
+): void {
+  const changes = reshaping.get(client) ?? new Map<string, (body: never) => unknown>();
+  changes.set(route, change);
+  reshaping.set(client, changes);
 }
 
 /**

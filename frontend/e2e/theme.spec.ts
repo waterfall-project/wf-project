@@ -238,7 +238,7 @@ test.describe("the two families of screens, in a window of 2560 points", () => {
     });
     let skeleton: { x: number; width: number } | null;
     try {
-      await nav.getByRole("link", { name: "Paramètres de coûts" }).click();
+      await nav.getByRole("link", { name: "Paramètres de coûts", exact: true }).click();
       const loading = page.getByRole("main", { name: "Chargement de l’écran" });
       await expect(loading).toBeVisible({ timeout: WORKING });
       skeleton = await loading.boundingBox();

@@ -16,6 +16,7 @@ import {
   type Problem,
 } from "@/test/fixtures";
 import { roomForCharts } from "@/test/chart-room";
+import { withoutExportEstimate } from "@/test/revision-without-export";
 
 import SpendingPage from "./page";
 
@@ -96,8 +97,11 @@ describe("the button « Exporter » of the spending projection", () => {
       payment_delays: "true",
       subproject_id: SUBPROJECT,
     });
-    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
-    await userEvent.click(screen.getByRole("menuitem"));
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: `Exporter : ${CATALOGUES.fr.enums.ExportKind.spending_detail}`,
+      }),
+    );
     await waitFor(() => {
       expect(exported()).toEqual([
         {
@@ -112,8 +116,11 @@ describe("the button « Exporter » of the spending projection", () => {
   it("asks the remaining of the revision under way, with no date of payment nor sub-project, by default", async () => {
     serve();
     await show();
-    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
-    await userEvent.click(screen.getByRole("menuitem"));
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: `Exporter : ${CATALOGUES.fr.enums.ExportKind.spending_detail}`,
+      }),
+    );
     await waitFor(() => {
       expect(exported()).toEqual([
         { kind: "spending_detail", revision_id: REVISION, reading: { basis: "current_remaining" } },
@@ -121,11 +128,20 @@ describe("the button « Exporter » of the spending projection", () => {
     });
   });
 
+  it("has no button when the revision does not list export_estimate, the caller being unable to read the table [US-4770]", async () => {
+    serve();
+    withoutExportEstimate(client);
+    await show();
+    // The table is shown, and the button is not: the page offers what the revision served lists.
+    expect(screen.getByRole("table")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Exporter" })).toBeNull();
+  });
+
   it("has no button when the projection is refused to the caller", async () => {
     serve({
       [SPENDING_ROUTE]: { problem: example("spending_no_reference") as Problem & { status: 409 } },
     });
     await show({ basis: "reference_budget" });
-    expect(screen.queryByRole("button", { name: "Exporter" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Exporter/ })).toBeNull();
   });
 });

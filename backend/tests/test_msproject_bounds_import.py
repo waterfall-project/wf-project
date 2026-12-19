@@ -96,6 +96,7 @@ def on_levels(count: int, levels: int) -> list[str]:
 HOSTILE = {
     "tasks": file_of(*on_levels(10_001, 1)),
     "levels": file_of(*on_levels(51, 51)),
+    "deep": file_of(*on_levels(2_000, 2_000)),
     "integer": file_of(task(1, "A"), besides=f"<MinutesPerDay>{'4' * 19}</MinutesPerDay>"),
     "negative-unit": file_of(task(1, "A"), besides="<MinutesPerDay>-480</MinutesPerDay>"),
     "uid": file_of(task(int("9" * 201), "A")),
@@ -103,7 +104,13 @@ HOSTILE = {
 }
 
 
-@pytest.mark.parametrize("hostile", HOSTILE)
+@pytest.mark.parametrize(
+    "hostile",
+    [
+        pytest.param(name, marks=pytest.mark.story("US-4490")) if name == "deep" else name
+        for name in HOSTILE
+    ],
+)
 def test_a_file_beyond_the_bounds_of_the_reader_fails_its_analysis_as_an_unreadable_format(
     api: ContractClient, stage: Scene, worker: Worker, hostile: str
 ) -> None:

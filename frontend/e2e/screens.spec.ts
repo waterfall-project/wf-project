@@ -32,6 +32,15 @@ import { FUNCTION_GROUPS, path, text } from "./routes";
  */
 const LED_BY_THE_MENU: ReadonlySet<string> = new Set(["FBS-4.3.1", "FBS-4.3.5"]);
 
+/**
+ * The item of the navigation of a function, which holds its leaves and its links: a leaf offered
+ * under two functions — the workload under the estimate and under the remaining to commit,
+ * US-4650 — is found within the item of the one it is looked for under.
+ */
+function itemOf(nav: Locator, name: string): Locator {
+  return nav.getByRole("link", { name, exact: true }).locator("xpath=ancestor::li[1]");
+}
+
 /** An address whose path is the one given, whatever its query: the context a link carries. */
 function at(route: string): RegExp {
   return new RegExp(`^${path(route).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\?.*)?$`);
@@ -86,6 +95,8 @@ function shown(page: Page, section: ScreenSection): Locator {
     : main.getByRole(section.role, { name, exact: true });
 }
 
+const FUNCTIONS = FUNCTION_GROUPS.flatMap((group) => group.functions);
+
 for (const group of FUNCTION_GROUPS) {
   if (group.route !== undefined) {
     const route = group.route;
@@ -114,6 +125,43 @@ for (const group of FUNCTION_GROUPS) {
       }
     });
 
+    for (const link of fn.links ?? []) {
+      const leaf = FUNCTIONS.flatMap((other) => other.leaves ?? []).find(
+        (each) => each.code === link.code,
+      );
+      if (leaf === undefined) {
+        throw new Error(`${link.code} is no leaf of the table`);
+      }
+      test(`${link.code} ${leaf.route}: reached from the navigation, under ${fn.code}, on the basis ${link.basis}, the entry of that basis current [US-4650]`, async ({
+        page,
+      }) => {
+        await compile(page.request, path(leaf.route));
+        await start(page, path(fn.route));
+        const nav = page.getByRole("navigation", { name: text("navigation.label") });
+        const name = text(leaf.label);
+        const under = itemOf(nav, text(fn.label)).getByRole("link", { name, exact: true });
+        await expect(under).toHaveAttribute(
+          "href",
+          new RegExp(`^${path(leaf.route)}\\?.*basis=${link.basis}`),
+        );
+        await under.click();
+        await expect(page).toHaveURL((url) => url.pathname === path(leaf.route), {
+          timeout: WORKING,
+        });
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(name, {
+          timeout: WORKING,
+        });
+        await expect(under).toHaveAttribute("aria-current", "page");
+        // The entry of the same screen under its own function is the other basis's: not current.
+        const parent = FUNCTIONS.find((other) =>
+          (other.leaves ?? []).some((each) => each.code === link.code),
+        );
+        await expect(
+          itemOf(nav, text(parent?.label ?? fn.label)).getByRole("link", { name, exact: true }),
+        ).not.toHaveAttribute("aria-current", "page");
+      });
+    }
+
     for (const leaf of fn.leaves ?? []) {
       test(`${leaf.code} ${leaf.route}: reached from the navigation, under ${fn.code}, which is the path to it`, async ({
         page,
@@ -122,11 +170,11 @@ for (const group of FUNCTION_GROUPS) {
         await start(page, path(fn.route));
         const nav = page.getByRole("navigation", { name: text("navigation.label") });
         const name = text(leaf.label);
-        await follow(page, nav.getByRole("link", { name, exact: true }), leaf.route, name);
-        await expect(nav.getByRole("link", { name, exact: true })).toHaveAttribute(
-          "aria-current",
-          "page",
-        );
+        const under = itemOf(nav, text(fn.label)).getByRole("link", { name, exact: true });
+        await follow(page, under, leaf.route, name);
+        await expect(
+          itemOf(nav, text(fn.label)).getByRole("link", { name, exact: true }),
+        ).toHaveAttribute("aria-current", "page");
         await expect(nav.getByRole("link", { name: text(fn.label), exact: true })).toHaveAttribute(
           "aria-current",
           "true",

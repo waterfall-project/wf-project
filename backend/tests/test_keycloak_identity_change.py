@@ -82,7 +82,7 @@ def test_a_local_account_renamed_signs_in_by_its_new_address_and_is_mailed_there
     paul = made("Paul", "Durand")
     row = known(database, paul, last_name="Durand", first_name="Paul")
     address = f"Paul.{uuid4().hex[:8]}@Mairie.test"
-    sent = {"last_name": "Dumas", "email": address, "lock_version": 0}
+    sent = {"last_name": "Dumas", "email": address, "lock_version": 1}
     changed = api.patch(f"{USERS}/{row['id']}", headers=administrator.headers, json=sent)
     assert changed.status_code == 200, changed.text
     assert (changed.json()["last_name"], changed.json()["email"]) == ("Dumas", address)
@@ -132,7 +132,7 @@ def test_a_change_of_identity_keeps_the_language_its_holder_chose_meanwhile(
     choosing = Choosing(keycloak, database)
     app = create_app(Services(database, keycloak, choosing, *nowhere()))
     client = ContractClient(TestClient(app, raise_server_exceptions=False), contract)
-    body = {"last_name": "Dumas", "lock_version": 0}
+    body = {"last_name": "Dumas", "lock_version": 1}
     changed = client.patch(f"{USERS}/{row['id']}", headers=administrator.headers, json=body)
     assert changed.status_code == 200, changed.text
     assert len(choosing.chosen) == 1
@@ -217,7 +217,7 @@ def test_a_change_of_a_local_account_refused_leaves_the_realm_as_it_was(
     user_id = UUID(str(row["id"]))
     if sent.get("email") == "taken":
         sent = {"email": made("Jeanne", "Orpheline").email.upper()}
-    body = {**sent, "lock_version": 0}
+    body = {**sent, "lock_version": 1}
     refused = overtaking(user_id).patch(
         f"{USERS}/{user_id}", headers=administrator.headers, json=body
     )
@@ -241,7 +241,7 @@ def test_a_change_refused_after_another_gives_the_realm_the_identity_waterfall_h
     paul = made("Paul", "Durand")
     user_id = UUID(str(known(database, paul, last_name="Durand", first_name="Paul")["id"]))
     client = overtaking(user_id, last_name="Durand-Martin")
-    body = {"last_name": "Dumas", "lock_version": 0}
+    body = {"last_name": "Dumas", "lock_version": 1}
     refused = client.patch(f"{USERS}/{user_id}", headers=administrator.headers, json=body)
     assert (refused.status_code, refused.json()["code"]) == (412, "STALE_LOCK_VERSION")
     with service_admin(served_settings()) as admin:
@@ -276,7 +276,7 @@ def test_an_identity_the_realm_cannot_take_back_is_logged(
 
     address = f"paul.{uuid4().hex[:8]}@mairie.test"
     client = overtaking(user_id, take_the_former_address)
-    body = {"email": address, "lock_version": 0}
+    body = {"email": address, "lock_version": 1}
     try:
         refused = client.patch(f"{USERS}/{user_id}", headers=administrator.headers, json=body)
         assert (refused.status_code, refused.json()["code"]) == (412, "STALE_LOCK_VERSION")
@@ -344,7 +344,7 @@ def test_a_change_refused_whose_account_cannot_be_read_again_gives_the_realm_its
     # realm is given back the identity read before the change, and the log says why (#810).
     paul = made("Paul", "Durand")
     user_id = UUID(str(known(database, paul, last_name="Durand", first_name="Paul")["id"]))
-    body = {"last_name": "Dumas", "lock_version": 0}
+    body = {"last_name": "Dumas", "lock_version": 1}
     refused = refusing(user_id).patch(
         f"{USERS}/{user_id}", headers=administrator.headers, json=body
     )
@@ -370,7 +370,7 @@ def test_a_change_refused_of_an_account_attached_meanwhile_gives_the_realm_its_f
     user_id = UUID(str(known(database, paul, last_name="Durand", first_name="Paul")["id"]))
     attached = {"idp_subject": f"directory-{uuid4()}", "origin": "directory"}
     client = overtaking(user_id, last_name="Durand-Martin", **attached)
-    body = {"last_name": "Dumas", "lock_version": 0}
+    body = {"last_name": "Dumas", "lock_version": 1}
     refused = client.patch(f"{USERS}/{user_id}", headers=administrator.headers, json=body)
     assert (refused.status_code, refused.json()["code"]) == (412, "STALE_LOCK_VERSION")
     with service_admin(served_settings()) as admin:

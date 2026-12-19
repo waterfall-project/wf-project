@@ -36,6 +36,7 @@ by its own delay, the actual cost not; ``cash_out_by_month`` details it. A scope
 Ref or in R and without cost has nothing to draw: its series have no point.
 """
 
+from bisect import bisect_right
 from dataclasses import dataclass, field
 from datetime import timedelta
 from decimal import Decimal
@@ -51,6 +52,7 @@ from waterfall.core.estimate.interface import (
     remaining_of_lines,
 )
 from waterfall.core.indicators.computing import Basis, completions, in_scope, read_lines
+from waterfall.core.indicators.formulas import cost_index, schedule_index
 from waterfall.core.indicators.series import (
     CashOutMonth,
     Point,
@@ -63,18 +65,19 @@ from waterfall.core.indicators.series import (
     events_by_month,
     spread_lines,
 )
-from waterfall.core.indicators.shaping import context_document, money
+from waterfall.core.indicators.shaping import classified, context_document, money, unzoned_index
 from waterfall.core.projects.interface import current_day
 from waterfall.core.revisions.interface import reference_history
 from waterfall.core.risks.interface import OccurrenceStep, occurrence_steps
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
     from datetime import date
     from uuid import UUID
 
     from sqlalchemy.orm import Session
 
+    from waterfall.core.cost_settings.interface import IndexThresholds
     from waterfall.core.costs.interface import CostScope
     from waterfall.core.estimate.interface import IndicatorLine, Month
     from waterfall.core.indicators.interface.documents import Document
@@ -508,3 +511,54 @@ def earned_value_curves_document(reading: CurveReading, context: Context) -> Doc
         "steps": _occurrences_document(reading.occurrences),
         "cash_out_by_month": None,
     }
+
+
+def _cumulated(points: Sequence[Mapping[str, str]]) -> Callable[[str], Decimal]:
+    """Give a cumulative series as its reading at a day: the last point not after it, else nought.
+
+    The days are listed once, however many days are read.
+    """
+    days = [point["date"] for point in points]
+
+    def at(day: str) -> Decimal:
+        found = bisect_right(days, day)
+        return Decimal(points[found - 1]["amount"]) if found else Decimal(0)
+
+    return at
+
+
+def _named(curves: Document, name: str) -> Sequence[Mapping[str, str]]:
+    """Give the points of a series of the earned value curves, by its name."""
+    [series] = [each for each in curves["series"] if each["name"] == name]
+    return series["points"]
+
+
+def curve_indices(
+    curves: Document, planned_at_day: Decimal, thresholds: IndexThresholds
+) -> list[Document]:
+    """Give the cost and schedule indices at each point of the earned value of some curves.
+
+    Read on the cumulated values of the series themselves (WF-IND-0130, WF-IND-0110; US-4700): at
+    each point of ``earned_value``, the earned value over the actual cost of that date, and over the
+    planned value of that date, each not computable while its denominator is nought, never zero
+    (WF-IND-0010). The planned value of the last point, at the date of the calculation, is
+    ``planned_at_day`` — the series ends at month-ends, which the day is not —, the one the
+    indicators of the scope carry, so that the last point is the pair they show. The zone of each
+    index is classified on the ``thresholds`` of the day (WF-REF-0130, WF-REF-0170), so that the
+    curves a marking kept, whose document is not rewritten, are read as the curves of the day.
+    """
+    earned = _named(curves, "earned_value")
+    spent, planned = (
+        _cumulated(_named(curves, "actual_cost")),
+        _cumulated(_named(curves, "planned_value")),
+    )
+    found: list[Document] = []
+    for position, point in enumerate(earned):
+        on, gained = point["date"], Decimal(point["amount"])
+        value = planned_at_day if position == len(earned) - 1 else planned(on)
+        both = {
+            "cost_index": unzoned_index(cost_index(gained, spent(on))),
+            "schedule_index": unzoned_index(schedule_index(gained, value)),
+        }
+        found.append({"date": on, **classified(both, thresholds)})
+    return found

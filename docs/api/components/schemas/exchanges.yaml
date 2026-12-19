@@ -123,6 +123,13 @@ ExchangeKind:
     FLX-01 and FLX-02 for the MS Project schedule, FLX-03 and FLX-04 for the estimate,
     FLX-05 and FLX-06 for the remaining to commit, FLX-07 for the actual costs.
 
+ImportStatus:
+  type: string
+  enum: [analysing, analysed, applying, applied, abandoned, expired, failed, refused]
+  description: >-
+    The state of an import (`Import.status`), which the list of the imports filters on
+    (`listImports`, #4468).
+
 ImportRequest:
   type: object
   required: [kind, upload_id]
@@ -212,8 +219,7 @@ Import:
         The end of the extracted period that the opening received (`ImportRequest.period_to`,
         WF-CRE-0050); null when it had none, and outside actual costs.
     status:
-      type: string
-      enum: [analysing, analysed, applying, applied, abandoned, expired, failed, refused]
+      allOf: [{ $ref: '#/ImportStatus' }]
       description: >-
         Where the import stands (WF-ARC-0100): `analysing`, its analysis is running, without a
         report — that of its opening, or the one that a change of its duration rule runs again
@@ -892,7 +898,9 @@ ImportRejection:
     rounded to the cent, half away from zero — `-0.005` gives `-0.01` — before it is judged
     against its bounds (#2721). A cell of a line of an actual cost extraction that is refused
     (`VALUE_REQUIRED`, `VALUE_TOO_LONG`, `VALUE_OUT_OF_RANGE`, `NUMBER_INVALID`, `DATE_INVALID`)
-    names its column in `params.column`, by the identifier of the mapping (#2722). For an
+    names its column in `params.column`, by the identifier of the mapping (#2722).
+    An MS Project import rejects a task whose notes exceed 10 000 characters:
+    `VALUE_TOO_LONG`, `params.column` set to `description`, `params.max_length` to `10000`. For an
     estimate or a remaining to commit, a
     line that cites a task, a role or a subproject that the revision does not have
     (`UNKNOWN_TASK`, `UNKNOWN_RESOURCE_ROLE`, `UNKNOWN_SUBPROJECT`), `params.value` the value of
@@ -1006,10 +1014,13 @@ ImportDifference:
         merge, a started or completed task that the differential removes, and that the merge keeps
         — the started one completed, its remaining to commit brought to zero (WF-REV-0050,
         `StructureMergeReport`; EP-14/L42s); for an update of a differential, what the
-        differential keeps against the main structure, by the four rules of
+        differential keeps against the main structure, by the first three of the four rules of
         `StructureRebaseReport.differences` (#4034). A `kept` has no `fields`, except that of an
         update which keeps values that the differential designates and that the main structure
-        has changed too: `fields` then names them.
+        has changed too: `fields` then names them. The fourth rule of an update removes: a link
+        that the differential adds and one of whose tasks the main structure no longer has leaves
+        the differential, a `removed` difference of target `link`, never `kept` (WF-REV-0110;
+        #5526).
     target:
       type: string
       enum: [task, estimate_line, link, actual_cost_line, cost_structure]

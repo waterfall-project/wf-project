@@ -45,8 +45,12 @@ test("exports from a grid without leaving it: the menu offers the formats the se
   await expect(page).toHaveURL(new RegExp(`${GRID}/planning`));
   // The estimate has an export of its own.
   await openHydrated(page, `${GRID}/estimate`);
-  await exporting.click();
-  await expect(page.getByRole("menuitem")).toHaveText([catalogue.enums.ExportKind.estimate]);
+  // One format: the button asks it at once [US-4660], with no menu.
+  await expect(exporting).toHaveCount(0);
+  await expect(
+    main.getByRole("button", { name: `Exporter : ${catalogue.enums.ExportKind.estimate}` }),
+  ).toBeVisible();
+  await expect(page.getByRole("menuitem")).toHaveCount(0);
   // The actual costs list none: the imports and exports button stays, the export one is absent.
   await openHydrated(page, `${GRID}/actual-costs`);
   await expect(exchanges).toBeVisible();

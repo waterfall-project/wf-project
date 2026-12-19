@@ -49,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ["1/6", "2/6", "3/6", "4/6", "5/6", "6/6"]
+        part: ["1/7", "2/7", "3/7", "4/7", "5/7", "6/7", "7/7"]
     # Each half took 10 to 16 minutes before the witness was loaded once by each process (#2157),
     # then 10 to 18 on 2026-11-12 and 13; four parts (US-1910) then played in 11 to 12. The witness
     # of EP-08 (US-2650/L1) doubled the cost of a load, and the slice of the portfolio (US-2770/L2)
@@ -65,8 +65,8 @@ jobs:
     # They are marked heavy, counted apart when the parts are cut (one off the witness and two on
     # it by part, at most) and placed in the slices pytest-xdist hands its processes (`--dist
     # worksteal`, backend/tests/sharding.py), one per process: those off the witness at the heads,
-    # they start at once; those on it at the middles, after the loading of the template they wait
-    # for, which their timeout counts. At the heads, the tests on the witness waited there for the
+    # they start at once; those on it at the middles of the last half of the slices, never before
+    # half a part, after the loading of the template they wait for, which their timeout counts. At the heads, the tests on the witness waited there for the
     # template, loading beside the others, and four parts failed on a test past its eight minutes
     # (run 46180950686). The count of processes is the one each of them is handed, `workercount`,
     # after `--maxprocesses`; `-n` is reset in them. The order fixes the starts, not the ends. The
@@ -75,7 +75,15 @@ jobs:
     # US-3070/L3), the template takes 280 to 570 seconds on a runner, and the six parts 8 to 21
     # minutes (runs 45209389445, 45215979199): the delay is 25 minutes, some 4 minutes of margin
     # with a loading of 570 s, and under 1 if a loading took its whole deadline (780 s, 210
-    # more), for the slowest part.
+    # more), for the slowest part. Seven parts since #6530: the tests that load the witness
+    # themselves weigh more in the cut. In the 17 passes of the queue of epic/EP-38 from
+    # 2026-12-14 04:04 to 2026-12-15 01:40 UTC, the six parts took (minimum / median / maximum, in
+    # minutes) 13.2 / 17.4 / 24.3, 12.6 / 17.6 / 23.9, 12.4 / 17.9 / 22.3, 14.7 / 17.8 / 24.4,
+    # 12.6 / 18.8 / 23.1 and 11.9 / 15.7 / 20.3: the slowest of every part but the last lay at 22
+    # to 24 minutes under the delay of 25 (run 49272032797, where the part 4/6 took 24.4; run
+    # 49440284830). Those tests now count as heavy, which puts them at the head of their slice. A
+    # seventh part lightens each of them by a seventh; the delay stays 25 minutes, the measure
+    # not asking for more.
     timeout-minutes: 25
     services:
       postgres:

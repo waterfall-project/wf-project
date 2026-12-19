@@ -17,11 +17,18 @@ from psycopg.errors import LockNotAvailable
 from sqlalchemy.exc import OperationalError
 from starlette.exceptions import HTTPException
 
-from waterfall.api.contract.base import PLACED_FAULTS
-from waterfall.api.contract.models import ErrorCode, FieldProblem, Problem, ProblemParams
+from waterfall.api.contract.base import DECIMAL_PATTERN, PLACED_FAULTS
+from waterfall.api.contract.models import (
+    ErrorCode,
+    FieldProblem,
+    Problem,
+    ProblemParams,
+    RiskProbabilityBound,
+    RiskSeverityBound,
+)
 from waterfall.platform.correlation import HEADER, SCOPE_KEY
 from waterfall.platform.database import is_deadlock
-from waterfall.platform.errors import FieldError, ServiceError, json_pointer
+from waterfall.platform.errors import WHOLE_BODY, FieldError, ServiceError, json_pointer
 from waterfall.platform.logs import get_logger
 
 if TYPE_CHECKING:
@@ -49,6 +56,12 @@ _UNREADABLE_BODY = {"missing", "model_attributes_type", "dict_type"}
 _UUID_FAULTS = {"uuid_parsing", "uuid_type"}
 # The values an enumeration of integers admits, as Pydantic says them: "10, 25, 50 or 100".
 _INTEGERS = re.compile(r"-?[0-9]+(?:(?:, | or )-?[0-9]+)*")
+# Pydantic puts the tag of the variant of a union with a discriminator in the path of a field —
+# ``current_revision``, ``mark``, ``version_name`` —, which the contract does not say: its pointer
+# is ``/current_revision/version_name`` (#6481). The table gives, by the property of the body that
+# holds a union, the tags of its variants. Only a union held by a property at the top of the body
+# is covered; a test guards the table against the discriminators of the contract.
+VARIANT_TAGS = {"current_revision": frozenset({"mark", "abandon"})}
 
 
 def problem_response(
@@ -167,6 +180,37 @@ def _is_blank(fault: Mapping[str, Any]) -> bool:
     )
 
 
+def _pattern_of(model: type[RiskProbabilityBound | RiskSeverityBound]) -> str:
+    """Read the pattern a type of the contract writes over that of ``Decimal`` (``allOf``)."""
+    for each in model.model_fields["root"].metadata:
+        pattern: str | None = getattr(each, "pattern", None)
+        if pattern is not None:
+            return pattern
+    msg = f"{model.__name__} has no pattern"
+    raise RuntimeError(msg)
+
+
+# The patterns that bound a decimal to an interval, and that the contract says a decimal of the form
+# but outside the interval is refused by, ``VALUE_OUT_OF_RANGE``, without a parameter: the interval
+# is open, with no value to name (the bounds of the matrix of risks, US-4470, BRC-05).
+_OPEN_INTERVALS = frozenset(
+    _pattern_of(model) for model in (RiskProbabilityBound, RiskSeverityBound)
+)
+# The digits of the contract's patterns are 0 to 9 (``\d`` of a schema), not those of every script.
+_DECIMAL_FORM = re.compile(DECIMAL_PATTERN, re.ASCII)
+
+
+def _is_outside_open_interval(fault: Mapping[str, Any]) -> bool:
+    """Tell a decimal that has the form, and lies outside the open interval its pattern bounds."""
+    value = fault.get("input")
+    return (
+        fault["type"] == "string_pattern_mismatch"
+        and fault.get("ctx", {}).get("pattern") in _OPEN_INTERVALS
+        and isinstance(value, str)
+        and _DECIMAL_FORM.fullmatch(value) is not None
+    )
+
+
 def _is_integer_not_admitted(fault: Mapping[str, Any]) -> bool:
     """Tell an integer that is none of the values an enumeration of integers admits.
 
@@ -182,10 +226,18 @@ def _is_integer_not_admitted(fault: Mapping[str, Any]) -> bool:
     return _INTEGERS.fullmatch(str(fault.get("ctx", {}).get("expected", ""))) is not None
 
 
+def _without_variant_tag(place: str, path: list[Any]) -> list[Any]:
+    """Take the tag of the variant out of the path of a field of the body: it is no part of it."""
+    if place == "body" and len(path) > 1 and path[1] in VARIANT_TAGS.get(path[0], ()):
+        return [path[0], *path[2:]]
+    return path
+
+
 def _field_of(fault: Mapping[str, Any]) -> FieldError:
     """Say a fault of Pydantic as the refusal of one field."""
     kind: str = fault["type"]
     place, *path = fault["loc"]
+    path = _without_variant_tag(place, path)
     if kind in PLACED_FAULTS:
         # A NUL, or a digit not of 0 to 9, is pointed at the item of the field that holds it, as
         # any fault of an item is.
@@ -194,7 +246,12 @@ def _field_of(fault: Mapping[str, Any]) -> FieldError:
         # A key refused is pointed at the object that holds it, as a NUL in a key is: the key is
         # no field of its own (#874).
         path = path[:-2]
-    pointer = f"/{place}/{path[0]}" if place in {"query", "path"} else json_pointer(*path)
+    if place in {"query", "path"}:
+        pointer = f"/{place}/{path[0]}"
+    else:
+        # A fault of the body as a whole — a rule on all its fields, a key refused at its root — is
+        # pointed at the whole body, never at the empty pointer (CTA-06).
+        pointer = json_pointer(*path) if path else WHOLE_BODY
     params: dict[str, Any] = {}
     if kind == "missing":
         code = ErrorCode.VALUE_REQUIRED
@@ -217,7 +274,7 @@ def _field_of(fault: Mapping[str, Any]) -> FieldError:
         # code of a subproject): its context is the parameters of the refusal.
         code = ErrorCode(kind)
         params.update(fault.get("ctx", {}))
-    elif _is_integer_not_admitted(fault):
+    elif _is_integer_not_admitted(fault) or _is_outside_open_interval(fault):
         code = ErrorCode.VALUE_OUT_OF_RANGE
     elif kind in _NUMBER_FAULTS:
         code = ErrorCode.NUMBER_INVALID

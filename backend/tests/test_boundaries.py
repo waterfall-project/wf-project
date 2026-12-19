@@ -103,6 +103,8 @@ PROJECT_INTERFACES: dict[str, set[str]] = {
         "portfolio",
         "risk_designations",
         "partition_reserve",
+        # The bound of a ratio of a project, which the revisions write once with it (US-4470/L2).
+        "bounds",
     },
     # ``rates``: the update of the rates a revision frames (US-1500/L1).
     "revisions": {

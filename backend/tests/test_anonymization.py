@@ -145,6 +145,11 @@ def test_every_account_is_anonymised_and_the_journal_forgets_them_the_rest_kept(
                 )
             ).all()
         )
+        with_avatar = set(
+            connection.execute(select(UserAccount.id).where(UserAccount.avatar.is_not(None)))
+            .scalars()
+            .all()
+        )
     with Session(owner) as session:
         held = administrators(session)
     assert len(copy) > len(PERSONS)
@@ -179,6 +184,13 @@ def test_every_account_is_anonymised_and_the_journal_forgets_them_the_rest_kept(
             for rank, each in enumerate(administering, start=1)
         ]
         assert all(each.anonymized_at is None for each in administering)
+        # [US-4600] « avancé à chaque écriture et retrait de l'avatar »: every avatar withdrawn
+        # by the command, a kept administrator's included, advances the version; no other does.
+        assert with_avatar
+        assert {(each.id in with_avatar, each.avatar_version) for each in accounts} == {
+            (True, 1),
+            (False, 0),
+        }
         # An account anonymised before keeps its date; the others are closed as of the run.
         assert anonymised_before <= {(each.id, each.anonymized_at) for each in accounts}
         before = {user_id for user_id, _ in anonymised_before}

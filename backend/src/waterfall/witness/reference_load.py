@@ -21,6 +21,7 @@ before kept.
 """
 
 import argparse
+import bisect
 import sys
 import time
 from datetime import UTC, datetime, timedelta
@@ -35,10 +36,12 @@ from waterfall.api.contract.models import CostTypeKind, HourlyRateGrid, ProjectS
 from waterfall.api.resource_role_admission import category_admission
 from waterfall.core.projects.interface import Viewer, projects_present
 from waterfall.core.resource_settings.interface import (
+    NodeFilters,
     NodeWrite,
     RoleDraft,
     create_node,
     create_role,
+    list_nodes,
     node_labels,
     roles_present,
 )
@@ -64,7 +67,7 @@ from waterfall.witness import (
 )
 from waterfall.witness.description import Witness, is_loaded
 from waterfall.witness.portfolio import default_week, write_project
-from waterfall.witness.reference_draw import PROJECTS, Base, Reference, draw_reference
+from waterfall.witness.reference_draw import PROJECTS, Base, DrawnNode, Reference, draw_reference
 from waterfall.witness.reference_history import (
     CODE,
     COST_LINES,
@@ -84,6 +87,7 @@ from waterfall.witness.reference_projects import (
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
+    from uuid import UUID
 
     from sqlalchemy.orm import Session
 
@@ -306,6 +310,31 @@ def _in_transaction(database: Database, rank: int, write: Callable[[Session], bo
             return write(session)
 
 
+def placed_by_label(session: Session, nodes: Sequence[DrawnNode]) -> list[NodeWrite]:
+    """Give the writes of the nodes drawn, each after the sibling its label follows (US-4590).
+
+    The tree reads as it read before the rank: the siblings by label in the order of the code
+    points, then identifier, those of the witness and those drawn among them; a node that no
+    sibling precedes goes at their head.
+    """
+    held: dict[UUID | None, list[tuple[str, UUID]]] = {}
+    every = NodeFilters(states=frozenset({True, False}))
+    for view in list_nodes(session, every, may_change=False):
+        held.setdefault(view.parent_id, []).append((view.label, view.node_id))
+    for siblings in held.values():
+        # list_nodes reads by rank, which bisect does not follow: order by (label, id) first.
+        siblings.sort()
+    writes: list[NodeWrite] = []
+    for node in nodes:
+        siblings = held.setdefault(node.parent_id, [])
+        key = (node.label, node.node_id)
+        at = bisect.bisect_left(siblings, key)
+        after = siblings[at - 1][1] if at else None
+        siblings.insert(at, key)
+        writes.append(NodeWrite(node.code, node.label, node.parent_id, after, after_given=True))
+    return writes
+
+
 def write_reference(session: Session, witness: Witness, reference: Reference) -> bool:
     """Write the nodes, the roles and the accounts the set draws, unless the platform holds them."""
     act = witness.act
@@ -319,8 +348,8 @@ def write_reference(session: Session, witness: Witness, reference: Reference) ->
     )
     if is_loaded(nodes | roles | accounts, present):
         return False
-    for node in reference.nodes:
-        create_node(session, NodeWrite(node.code, node.label, node.parent_id), act, node.node_id)
+    for node, write in zip(reference.nodes, placed_by_label(session, reference.nodes), strict=True):
+        create_node(session, write, act, node.node_id)
     for role in reference.roles:
         draft = RoleDraft(
             role.code,

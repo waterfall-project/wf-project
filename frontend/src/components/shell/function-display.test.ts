@@ -29,8 +29,9 @@ const WORK = [
 describe("the families of the screens", () => {
   it("set every function of the navigation and every leaf with its own screen in one", () => {
     const functions = FUNCTION_GROUPS.flatMap((group) => group.functions);
+    // FBS-3.5 reads with the permission of FBS-3.1, and has its family.
     expect(Object.keys(FUNCTION_DENSITY).sort()).toEqual(
-      functions.map((fn) => fn.permission).sort(),
+      [...new Set(functions.map((fn) => fn.permission))].sort(),
     );
     expect(Object.keys(LEAF_DENSITY).sort()).toEqual(
       functions.flatMap((fn) => (fn.leaves ?? []).map((leaf) => leaf.code)).sort(),

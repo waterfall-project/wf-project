@@ -13,6 +13,7 @@
  */
 import { type APIRequestContext, type Browser, expect, type Page, test } from "@playwright/test";
 
+import { WORKING } from "../bounds";
 import { compileAnswered } from "../compile";
 import { openMenu, setExpanded, untilHydrated } from "../hydration";
 import { heldToTheContract } from "./contract";
@@ -85,7 +86,7 @@ async function choose(page: Page, name: string): Promise<void> {
   await expect(async () => {
     await radio.click();
     await expect(radio).toBeChecked({ timeout: 500 });
-  }).toPass();
+  }).toPass({ timeout: WORKING });
 }
 
 test("a browser asking for English gets the interface in English at the first sign-in, one asking for French gets it in French, one asking for a language not offered the language of the installation [WF-INTF-0160-A]", async ({
@@ -163,9 +164,10 @@ test("an account without an avatar shows its initials without one [WF-ADM-0080-A
   const page = await workstation(browser, "fr-FR");
   await signInAt(page, second, AVATAR);
   const main = page.getByRole("main");
-  // No avatar: the initials, the default image. The image of an avatar is put in the page only
-  // once loaded, so its absence alone proves nothing: what the server renders only for an account
-  // without one — the line that says so, and no withdrawal offered — does.
+  // No avatar: the initials, the default image. The image of an avatar is loaded by the browser
+  // from the route of the front, after the page is rendered, so its absence alone proves nothing:
+  // what the server renders only for an account without one — the line that says so, and no
+  // withdrawal offered — does.
   await expect(main.getByText("JM", { exact: true })).toBeVisible();
   await expect(main.getByText("Aucune image : vos initiales en tiennent lieu.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Retirer l’avatar" })).toHaveCount(0);
@@ -175,16 +177,27 @@ test("an account without an avatar shows its initials without one [WF-ADM-0080-A
 
 // The image goes to the API and comes back byte for byte: the proxy of the contract carries the
 // bytes of a body that is not JSON past Prism, which would spoil them
-// (`bench/contract-proxy.ts`, #973).
-test("a user puts, replaces and withdraws the avatar of the account herself [WF-ADM-0080-A]", async ({
+// (`bench/contract-proxy.ts`, #973). The browser reads it from the route of the front that relays
+// it (`app/users/[userId]/avatar`), at an address named by the version of the avatar: each image
+// put shows at a new address, in the menu of the account as on the screen, never from the cache of
+// the one before (US-4600).
+test("a user puts, replaces and withdraws the avatar of the account herself, and sees it everywhere at once [WF-ADM-0080-A] [US-4600]", async ({
   browser,
 }) => {
   const page = await workstation(browser, "fr-FR");
   await signInAt(page, second, AVATAR);
   const main = page.getByRole("main");
   const image = main.getByRole("img", { name: "Jeanne Montgolfier" });
+  // The image of the menu stands beside the name of the account: hidden to the readers of the
+  // screen, found by its place.
+  const inMenu = page
+    .getByRole("banner")
+    .getByRole("button", { name: /^Compte de Jeanne Montgolfier/ })
+    .locator("img");
+  const address = new RegExp(`^/users/${second.id}/avatar\\?v=[0-9]+$`);
 
   const upload = page.getByRole("button", { name: "Déposer l’image" });
+  const seen: string[] = [];
   for (const [colour, bytes] of [
     ["bleu", BLUE],
     ["orange", ORANGE],
@@ -197,19 +210,53 @@ test("a user puts, replaces and withdraws the avatar of the account herself [WF-
         buffer: Buffer.from(bytes, "base64"),
       });
       await expect(upload).not.toHaveAttribute("aria-disabled", "true", { timeout: 500 });
-    }).toPass();
+    }).toPass({ timeout: WORKING });
     await upload.click();
     await expect(page.getByRole("main").getByRole("status")).toHaveText(
       "Votre avatar est enregistré.",
     );
-    await expect(image).toHaveAttribute("src", `data:image/png;base64,${bytes}`);
+    // Shown once loaded: the route served it, at an address the image before never had. The notice
+    // can stand before the page rendered again has reached the browser, the image of the version
+    // before still in place at an address of the same form: the address is read again until it is
+    // a new one (US-4600, criterion 8).
+    await expect(async () => {
+      const shown = (await image.getAttribute("src")) ?? "";
+      expect(shown).toMatch(address);
+      expect(seen).not.toContain(shown);
+    }).toPass({ timeout: WORKING });
+    const source = (await image.getAttribute("src")) ?? "";
+    seen.push(source);
+    await expect(inMenu).toHaveAttribute("src", source);
+    // The route serves the image just put, byte for byte, as a PNG kept by the browser alone: for
+    // a year at the address that names the version the API gives (#6576), and revalidated at an
+    // address that names none.
+    const served = await page.request.get(source);
+    expect(served.status()).toBe(200);
+    expect(served.headers()["content-type"]).toBe("image/png");
+    expect(served.headers()["cache-control"]).toBe("private, max-age=31536000, immutable");
+    expect((await served.body()).toString("base64")).toBe(bytes);
+    const unversioned = await page.request.get(`/users/${second.id}/avatar`);
+    expect(unversioned.status()).toBe(200);
+    expect(unversioned.headers()["cache-control"]).toBe("private");
   }
 
   await page.getByRole("button", { name: "Retirer l’avatar" }).click();
   await expect(page.getByRole("main").getByRole("status")).toHaveText("Votre avatar est retiré.");
   await expect(image).toHaveCount(0);
+  await expect(inMenu).toHaveCount(0);
   await expect(main.getByText("JM", { exact: true })).toBeVisible();
+  // The address of the image withdrawn serves nothing more: the initials stand in its place.
+  expect((await page.request.get(seen.at(-1) ?? "")).status()).toBe(404);
   await page.context().close();
+});
+
+test("the route of the avatar serves no image without a session [US-4600]", async ({ browser }) => {
+  const context = await browser.newContext();
+  const response = await context.request.get(`/users/${second.id}/avatar?v=1`, {
+    maxRedirects: 0,
+  });
+  expect(response.status()).toBe(404);
+  await context.close();
 });
 
 /** The table of the accounts, as its screen names it. */

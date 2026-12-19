@@ -280,7 +280,7 @@ def test_the_estimate_of_a_current_revision_is_exported_in_a_workbook_under_the_
 def test_the_amount_waterfall_of_a_line_is_the_amount_the_service_computed_inflation_included(
     api: ContractClient, stage: Scene, worker: Worker, held: dict[str, Any], owner: Engine
 ) -> None:
-    # « Montant Waterfall, inflation comprise » : the re-estimated amount of the line, as the
+    # « Montant réestimé, inflation comprise » : the re-estimated amount of the line, as the
     # service serves it (WF-DEV-0050); the project inflates by 3 % a year.
     with owner.begin() as connection:
         connection.execute(
@@ -294,9 +294,7 @@ def test_the_amount_waterfall_of_a_line_is_the_amount_the_service_computed_infla
         if item["kind"] == "estimate_line"
     }
     content = exported(api, stage, worker, held["tree"].revision["revision_id"])
-    written = {
-        each["ID ligne"]: each["Montant Waterfall"] for each in lines_of(content, "Hors lot")
-    }
+    written = {each["ID ligne"]: each["Montant réestimé"] for each in lines_of(content, "Hors lot")}
     assert {key: Decimal(str(value)) for key, value in written.items()} == {
         key: Decimal(value) for key, value in served.items()
     }

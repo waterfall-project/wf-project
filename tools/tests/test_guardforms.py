@@ -285,6 +285,7 @@ def test_a_sequence_of_numbers_passes(command: str) -> None:
         "--no-editable-package",
         "--prerelease-package",
         "--no-sources-package",
+        "--tls-ca-store",
     ],
 )
 def test_the_options_of_uv_run_that_take_a_value_do_not_hide_the_command(option: str) -> None:

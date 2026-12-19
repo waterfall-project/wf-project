@@ -369,7 +369,7 @@ def test_the_purge_ends_an_import_whose_task_failed_without_a_trace_and_deletes_
             .where(BackgroundTask.id == stored(database, failing).task_id)
             .values(
                 status="failed",
-                problem={"code": "TASK_ABANDONED", "status": 500},
+                problem={"code": "TASK_ABANDONED", "status": 500, "correlation_id": "purge-1"},
                 finished_at=utc_now(),
             )
         )

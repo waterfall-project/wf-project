@@ -607,6 +607,8 @@ d'une ligne ne change jamais sans saisie (#3338, bloquant B4 de la revue du 2026
 - `WF-INTF-0100-A` — « Un fichier dont une charge vaut 7,333 heures donne une ligne de 7,33 heures,
   dont le montant est celui de 7,33 heures. » : ajouté par la spécification 1.0.13 (#5743) ; réalisé
   ici, par l'arrondi de la grandeur à l'échelle conservée avant le calcul.
+- écart : `WF-INTF-0100-A` — « L'import d'un devis exporté filtré est refusé et nomme la
+  condition. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4950).
 - propre à l'US : avec une quantité de 1 000 et un taux de 100, une charge de 7,455 h est refusée à
   la saisie ; importée, elle vaut 7,46 h et la ligne 746 000,00, à l'import comme après le premier
   rechiffrage — le scénario de #3338, où 745 500,00 devenait 746 000,00 sans saisie.

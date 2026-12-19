@@ -63,7 +63,7 @@ for (const size of WINDOWS) {
   }) => {
     await open(page, INDICATORS, size);
     let above = 0;
-    for (const name of ["Suivi des jalons", "Coûts cumulés", "Courbes de valeur acquise"]) {
+    for (const name of ["Courbes de valeur acquise", "Coûts cumulés", "Suivi des jalons"]) {
       const card = page.getByRole("region", { name, exact: true });
       await expect(card, `the card « ${name} »`).toHaveCount(1);
       const frame = await box(card);

@@ -101,6 +101,6 @@ def test_the_marking_of_an_exit_gives_a_point_and_the_reference_marked_before_no
     queue.prepare()
     assert Worker(database, queue, {"revision_mark": mark}, "worker", AT_ONCE).step()
     body = project.diagram()
-    # The reference, marked before, would make a third point; the exit makes one, then the day.
+    # The reference, marked before, would make a second point; the exit makes one, none of the day.
     found = milestone(body, STUDIES)
-    assert [each[1] for each in points(found)] == ["2027-06-30", "2027-06-30"]
+    assert [each[1] for each in points(found)] == ["2027-06-30"]

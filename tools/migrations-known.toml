@@ -181,6 +181,133 @@ tests = [
 message = "VALIDATION_FAILED"
 cause = "établie : 0061 retire lifecycle.write et project_indicators.write du catalogue, que les rôles prédéfinis de v0.3.0 accordent encore : create_role répond VALIDATION_FAILED"
 
+# #6401 : US-4560 fait naître toute ressource à lock_version 1 (le contrat 1.6.0), là où v0.3.0 la
+# fait naître à 0. Ses tests y échouent de deux façons, une entrée chacune ; réglé quand N passe à la
+# version suivante, dont les tests partent de 1.
+# La première : le test envoie `lock_version: 0` en dur sur une ressource qui vient de naître ; l'API
+# refuse (412 STALE_LOCK_VERSION) et ce que le test affirme ensuite (un 200, la liste des
+# permissions, ce qu'un thread écrit) n'a pas lieu. 53 tests le 2026-12-13.
+[[known]]
+version = "v0.3.0"
+part = "tests"
+issue = "#6401"
+tests = [
+  "tests/test_access_evaluation.py::test_a_permission_withdrawn_from_a_role_deprives_each_of_its_holders_at_once",
+  "tests/test_access_evaluation.py::test_a_permission_withdrawn_from_a_role_is_no_longer_effective_at_the_next_request",
+  "tests/test_access_evaluation.py::test_a_role_composed_of_two_actors_gives_its_holder_the_permissions_of_both",
+  "tests/test_access_evaluation.py::test_an_account_given_two_roles_holds_the_permissions_of_both",
+  "tests/test_access_evaluation.py::test_the_effective_permissions_change_at_the_next_request_once_a_role_is_changed",
+  "tests/test_access_roles.py::test_a_change_is_inscribed_with_what_it_grants_withdraws_and_renames",
+  "tests/test_access_roles.py::test_a_change_on_a_version_no_longer_current_is_refused_and_writes_nothing",
+  "tests/test_access_roles.py::test_a_change_that_takes_the_administration_from_the_last_administrator_is_refused[access_roles.write-caller_permissions0]",
+  "tests/test_access_roles.py::test_a_change_that_takes_the_administration_from_the_last_administrator_is_refused[users.write-caller_permissions0]",
+  "tests/test_access_roles.py::test_a_deleted_role_is_no_longer_read_its_row_kept_and_its_deletion_inscribed",
+  "tests/test_access_roles.py::test_a_predefined_role_is_renamed_changed_and_deleted_when_no_account_holds_it[caller_permissions0]",
+  "tests/test_access_roles.py::test_a_role_an_account_holds_is_not_deleted[False]",
+  "tests/test_access_roles.py::test_a_role_an_account_holds_is_not_deleted[True]",
+  "tests/test_access_roles.py::test_a_role_deleted_at_a_stale_version_is_refused_naming_the_current_one_and_kept",
+  "tests/test_access_roles.py::test_a_role_held_is_judged_stale_before_it_is_judged_held_and_held_when_read",
+  "tests/test_access_roles.py::test_the_administration_is_withdrawn_once_a_second_active_account_holds_it[False-caller_permissions0]",
+  "tests/test_access_roles.py::test_the_administration_is_withdrawn_once_a_second_active_account_holds_it[True-caller_permissions0]",
+  "tests/test_access_roles.py::test_the_administrator_role_its_holder_holds_is_not_deleted",
+  "tests/test_access_roles_guard.py::test_an_installation_without_administrator_is_not_refused_for_having_none",
+  "tests/test_access_roles_guard.py::test_two_writes_that_each_take_one_of_the_last_two_administrators_do_not_both_pass",
+  "tests/test_lock_version_bound.py::test_a_counter_at_the_bound_reaches_the_database_and_is_stale[delete]",
+  "tests/test_lock_version_bound.py::test_a_counter_at_the_bound_reaches_the_database_and_is_stale[patch]",
+  "tests/test_resource_settings_nodes.py::test_a_change_at_another_version_is_refused_and_an_unknown_node_is_not_found",
+  "tests/test_users_activation.py::test_a_deactivated_account_is_refused_and_reactivated_signs_in_with_its_roles_of_before",
+  "tests/test_users_activation.py::test_a_token_refreshed_after_a_deactivation_then_a_reactivation_is_refused",
+  "tests/test_users_activation.py::test_a_write_that_waits_for_the_guard_holds_no_lock_on_the_account[activation]",
+  "tests/test_users_activation.py::test_an_account_deactivated_again_keeps_its_version_and_has_its_sessions_closed_again",
+  "tests/test_users_activation.py::test_the_deactivation_of_an_account_signed_in_twice_interrupts_both_at_their_next_request",
+  "tests/test_users_activation.py::test_the_deactivation_of_the_last_administrator_is_refused_until_a_second_one_is_active",
+  "tests/test_users_anonymization.py::test_a_local_account_the_provider_does_not_remove_is_not_anonymized_and_nothing_is_written",
+  "tests/test_users_anonymization.py::test_a_reactivation_slipped_before_the_write_leaves_the_account_active_until_anonymized_again",
+  "tests/test_users_anonymization.py::test_a_write_in_flight_while_its_author_is_anonymized_waits_and_inscribes_no_name",
+  "tests/test_users_anonymization.py::test_after_an_anonymization_no_inscription_names_the_account_and_none_else_changes",
+  "tests/test_users_anonymization.py::test_an_account_anonymized_already_is_refused_as_its_command_says_and_nothing_is_written",
+  "tests/test_users_anonymization.py::test_an_account_anonymizing_itself_is_inscribed_by_no_name",
+  "tests/test_users_anonymization.py::test_an_account_of_an_external_provider_anonymized_stays_in_the_provider",
+  "tests/test_users_anonymization.py::test_an_active_account_is_not_anonymized_and_nothing_is_written",
+  "tests/test_users_anonymization.py::test_an_anonymization_at_another_version_or_of_no_account_is_refused",
+  "tests/test_users_anonymization.py::test_an_anonymization_by_an_account_being_anonymized_waits_and_neither_deadlocks",
+  "tests/test_users_anonymization.py::test_an_anonymization_waits_for_a_write_in_flight_of_its_account_and_forgets_its_name",
+  "tests/test_users_anonymization.py::test_an_anonymized_account_is_named_on_no_screen_of_the_accounts_and_is_not_reactivated",
+  "tests/test_users_anonymization.py::test_the_deactivation_of_a_local_account_anonymized_asked_again_closes_no_session",
+  "tests/test_users_anonymization.py::test_the_deactivation_of_an_account_of_the_directory_anonymized_asked_again_closes_its_sessions",
+  "tests/test_users_anonymization.py::test_the_roles_of_an_anonymized_account_are_inscribed_without_its_name",
+  "tests/test_users_attachment.py::test_a_node_unknown_or_deactivated_is_refused_for_an_account_not_yet_attached_to_it",
+  "tests/test_users_attachment.py::test_an_account_attached_to_a_node_since_deactivated_keeps_it_and_shows_its_label",
+  "tests/test_users_attachment.py::test_an_account_is_created_attached_to_an_active_node_and_refused_for_any_other",
+  "tests/test_users_data_access.py::test_a_change_made_on_a_version_that_is_not_the_current_one_is_refused",
+  "tests/test_users_personal.py::test_a_user_changes_his_preferences_and_cannot_change_those_of_another",
+  "tests/test_users_provider_reading.py::test_a_route_that_changes_an_account_waits_for_the_lock_of_the_rule_before_any_row[anonymizeUser]",
+  "tests/test_users_provider_reading.py::test_a_route_that_changes_an_account_waits_for_the_lock_of_the_rule_before_any_row[updateUser]",
+  "tests/test_users_provider_reading.py::test_the_reading_and_a_change_of_an_account_by_an_administrator_it_renames_queue",
+  "tests/test_users_provider_reading.py::test_the_reading_and_a_change_of_roles_queue_without_a_deadlock",
+]
+message = 'STALE_LOCK_VERSION'
+cause = "établie : v0.3.0 fait naître une ressource à lock_version 0 et ses tests l'envoient en dur ; la branche la fait naître à 1 (US-4560), l'API répond 412 STALE_LOCK_VERSION"
+
+# La seconde : le test lit le lock_version d'une ressource qui vient de naître, ou qu'une seule
+# écriture a changée, et l'attend d'un de moins (0 au lieu de 1, 1 au lieu de 2). 33 tests le
+# 2026-12-13.
+[[known]]
+version = "v0.3.0"
+part = "tests"
+issue = "#6401"
+tests = [
+  "tests/test_access_roles.py::test_a_deleted_role_is_neither_changed_nor_deleted_again[DELETE]",
+  "tests/test_access_roles.py::test_a_deleted_role_is_neither_changed_nor_deleted_again[PATCH]",
+  "tests/test_access_roles.py::test_a_role_is_composed_of_any_permissions_and_its_creation_inscribed",
+  "tests/test_access_roles.py::test_a_role_is_given_with_its_permissions_in_the_order_of_the_catalogue",
+  "tests/test_api_authentication.py::test_the_account_of_the_subject_of_the_token_is_the_caller",
+  "tests/test_cost_settings_types.py::test_the_witness_deactivates_the_objects_it_says_deactivated_and_is_loaded_once",
+  "tests/test_database_constraints.py::test_an_account_is_active_unless_written_otherwise",
+  "tests/test_lock_version_bound.py::test_a_counter_beyond_the_bound_in_a_body_is_refused_by_the_validation",
+  "tests/test_lock_version_bound.py::test_a_counter_beyond_the_bound_in_a_query_is_refused_by_the_validation",
+  "tests/test_users_activation.py::test_a_role_deleted_while_the_attribution_waits_for_the_guard_is_refused",
+  "tests/test_users_activation.py::test_a_role_the_installation_lacks_or_deleted_is_refused_at_its_rank",
+  "tests/test_users_activation.py::test_roles_that_take_the_administration_from_the_last_administrator_are_refused",
+  "tests/test_users_activation.py::test_the_roles_of_an_account_are_replaced_and_the_attribution_inscribed",
+  "tests/test_users_activation.py::test_who_may_change_the_accounts_but_not_the_roles_does_not_give_himself_the_administration",
+  "tests/test_users_attachment.py::test_a_change_that_does_not_send_the_attachment_keeps_it_and_one_that_repeats_it_writes_nothing",
+  "tests/test_users_attachment.py::test_an_account_is_attached_to_a_node_changed_and_withdrawn_by_the_api",
+  "tests/test_users_attachment.py::test_the_node_already_held_sent_again_inscribes_and_writes_nothing",
+  "tests/test_users_data_access.py::test_an_account_changed_by_an_administrator_carries_the_administrator_and_the_moment",
+  "tests/test_users_of_provider.py::test_a_person_of_the_directory_at_an_address_an_account_holds_is_attached_to_it",
+  "tests/test_users_of_provider.py::test_a_person_relayed_at_an_address_another_account_holds_is_not_admitted",
+  "tests/test_users_provider_reading.py::test_a_local_account_the_provider_holds_otherwise_is_left_for_it_to_take_back[address]",
+  "tests/test_users_provider_reading.py::test_a_local_account_the_provider_holds_otherwise_is_left_for_it_to_take_back[first name]",
+  "tests/test_users_provider_reading.py::test_a_local_account_the_provider_holds_otherwise_is_left_for_it_to_take_back[name]",
+  "tests/test_users_provider_reading.py::test_an_account_the_provider_holds_as_it_was_is_left_unwritten",
+  "tests/test_users_provider_reading.py::test_an_account_the_reading_updates_carries_the_platform_as_its_author",
+  "tests/test_users_provider_reading.py::test_an_anonymized_account_is_neither_renamed_nor_created_again",
+  "tests/test_users_provider_reading.py::test_an_identity_the_account_cannot_take_leaves_it_as_it_was[address taken]",
+  "tests/test_users_provider_reading.py::test_an_identity_the_account_cannot_take_leaves_it_as_it_was[no address]",
+  "tests/test_users_provider_reading.py::test_an_identity_the_account_cannot_take_leaves_it_as_it_was[no first name]",
+  "tests/test_users_writes.py::test_a_change_of_a_local_account_the_provider_does_not_take_writes_nothing",
+  "tests/test_users_writes.py::test_a_local_account_is_written_without_a_role_and_its_creation_inscribed",
+  "tests/test_users_writes.py::test_the_names_and_the_address_of_an_account_of_the_provider_are_not_changed[directory]",
+  "tests/test_users_writes.py::test_the_names_and_the_address_of_an_account_of_the_provider_are_not_changed[identity_provider]",
+]
+message = '\b1 != 0\b|\b2 != 1\b|assert [12] == [01]\b|\{.OPEN.: \(True, 1\)\} != \{.OPEN.: \(True, 0\)\}|\(.active., 1, None\) != \(.active., 0, None\)'
+cause = "établie : v0.3.0 attend lock_version 0 à la naissance d'une ressource, et 1 après une première écriture ; la branche fait naître à 1 (US-4560), la valeur lue est d'un de plus"
+
+# US-4570 : 0071 donne à paste_plan sa clé vers la structure qu'il vise. Ces tests de v0.3.0 gardent,
+# par l'interface de l'historique, le plan d'une structure inventée, que la clé refuse ; le code de
+# v0.3.0 garde le plan d'une structure qu'il vient de lire.
+[[known]]
+version = "v0.3.0"
+part = "tests"
+category = "frozen schema"
+tests = [
+  "tests/test_history.py::test_the_purge_removes_the_entries_of_the_sessions_over_and_the_plans_expired",
+  "tests/test_history.py::test_a_plan_is_read_by_its_account_on_its_structure_for_an_hour_then_dropped",
+]
+message = 'fk_paste_plan_project_id_cost_structure'
+cause = "établie : les tests gardent le plan d'une structure qui n'existe pas, que la clé de 0071 (US-4570) refuse"
+
 # --- backup : une sauvegarde de v0.3.0 restaurée puis migrée par la branche --------------------
 
 # #5092 : 0047 supprime les 5 lignes de coûts réels du témoin de v0.3.0 importées sous un

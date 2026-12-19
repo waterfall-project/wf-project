@@ -1015,6 +1015,12 @@ travaille, sans table à plat.
 - écart : `WF-REV-0100-A` — « Un risque déclaré ajoute une structure propre, présente dans chaque
   révision marquée postérieure tant qu'il n'est pas survenu. » : le devis propre s'ouvre depuis le risque (US-0520) ; la
   persistance dans chaque révision est du service — EP-08.
+- écart : `WF-REV-0100-A` — « Un différentiel qui vient d'être créé présente un montant nul. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4940).
+- écart : `WF-REV-0100-A` — « Un différentiel qui ajoute deux lignes de 120 et 80 présente un montant de 200. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4940).
+- écart : `WF-REV-0100-A` — « Un différentiel qui ajoute une ligne de 300 et retire une tâche dont les lignes totalisent 100 présente un montant de 200. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4940).
+- écart : `WF-REV-0100-A` — « Un différentiel qui porte de 100 à 130 le montant réestimé d'une ligne existante présente un montant de 30. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4940).
+- écart : `WF-REV-0100-A` — « Le montant d'un différentiel à actualiser est celui de sa dernière mise à jour ou de sa dernière saisie. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4940).
+- écart : `WF-REV-0100-A` — « Le compte rendu de sa fusion présente le même montant. » : ajouté par la spécification 1.0.15 (#6400) ; EP-45 le réalise (US-4940).
 - propre à l'US : l'adresse des grilles de planning et de devis nomme la structure lue
   (`structure`), la principale par défaut ; les gestes d'US-0460 s'y appliquent comme à la
   principale ; le reste à engager ne lit que la principale (WF-RAE-0040) ;
@@ -1165,6 +1171,12 @@ d'un risque, et qu'EP-08 le serve tel qu'il est validé.
   60. » : ajouté par la spécification 1.0.9 (#4517) ; EP-30 (US-3080).
 - écart : `WF-RIS-0010-A` — « Un risque de gravité −100 et de même probabilité porte une provision
   nulle, et non de −30. » : ajouté par la spécification 1.0.9 (#4517) ; EP-30 (US-3080).
+- écart : `WF-RIS-0010-A` — « Un risque déclaré avec une ligne de coût de 200 et une probabilité de
+  30 % présente, dès sa déclaration, une gravité de 200 et une provision de 60, et son devis propre
+  présente cette ligne ajoutée sous la tâche désignée. » : ajouté par la spécification 1.0.15
+  (#6466) ; EP-45 le réalise (US-4990).
+- écart : `WF-RIS-0010-A` — « Un risque déclaré sans ligne de coût présente une gravité nulle. » :
+  ajouté par la spécification 1.0.15 (#6466) ; EP-45 le réalise (US-4990).
 - `WF-RIS-0020-A` — « Les transitions entre identifié et écarté sont possibles dans les deux
   sens. » : par « Réexaminer », l'état retenu parmi ceux que le risque liste.
 - `WF-RIS-0020-A` — « Toute transition depuis l’état survenu est refusée. » : un risque survenu n'a
@@ -1195,6 +1207,15 @@ d'un risque, et qu'EP-08 le serve tel qu'il est validé.
 - écart : `WF-RIS-0030-A` — « Une tâche ajoutée à la structure principale figure, sans y être
   désignée, dans la grille du devis propre d'un risque ouverte ensuite. » : ajouté par la
   spécification 1.0.9 (#4516) ; EP-30 (US-3070).
+- écart : `WF-RIS-0030-A` — « Dans le devis propre d'un risque, une tâche dont la fin est repoussée
+  de cinq jours est présentée modifiée dans la grille de planning, avec la date de fin de la
+  structure principale, et ne l'est pas dans la grille de devis ; une ligne portée de 100 à 130
+  heures est présentée modifiée dans la grille de devis, avec les 100 heures de la structure
+  principale, et sa tâche ne l'est pas dans la grille de planning. » : ajouté par la spécification
+  1.0.15 (#6465) ; EP-45 le réalise (US-4920).
+- écart : `WF-RIS-0030-A` — « Après la saisie d'une autre cellule de la même ligne, elle est
+  toujours présentée modifiée. » : ajouté par la spécification 1.0.15 (#6465) ; EP-45 le réalise
+  (US-4920).
 - propre à l'US : « Identifier un risque » est un formulaire — libellé, description, actions de
   mitigation, probabilité, catégorie et sous-projet de la provision — qui crée le risque
   (`createRisk`) puis ouvre son devis propre dans la grille de devis ; « Modifier » et

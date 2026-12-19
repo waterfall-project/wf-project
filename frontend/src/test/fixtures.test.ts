@@ -2,9 +2,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, expectTypeOf, it } from "vitest";
 
+import type { components } from "@/api/generated/schema";
 import type { Problem } from "@/api/problem";
 
-import { behindTheContract, example, type FakeAnswers, fakeClient, held } from "./fixtures";
+import {
+  behindTheContract,
+  example,
+  FAKE_CORRELATION,
+  type FakeAnswers,
+  fakeClient,
+  held,
+  reshaped,
+} from "./fixtures";
+
+type Project = components["schemas"]["Project"];
+type Revision = components["schemas"]["Revision"];
 
 const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
 const REVISION = "01926f3a-7c00-7000-8000-000000000102";
@@ -129,6 +141,50 @@ describe("fakeClient", () => {
     ]);
   });
 
+  it("serves the example of a route changed by the test, the other routes as they are [US-4770]", async () => {
+    const client = fakeClient({
+      "GET /projects/{project_id}": "project",
+      "GET /projects/{project_id}/revisions/{revision_id}": "revision",
+    });
+    reshaped(client, "GET /projects/{project_id}", (body) => ({ ...body, code: "CHANGED" }));
+    const project = await client.GET("/projects/{project_id}", {
+      params: { path: { project_id: PROJECT } },
+    });
+    expect(project.data).toEqual({ ...(example("project") as object), code: "CHANGED" });
+    const revision = await client.GET("/projects/{project_id}/revisions/{revision_id}", {
+      params: { path: { project_id: PROJECT, revision_id: REVISION } },
+    });
+    expect(revision.data).toEqual(example("revision"));
+  });
+
+  it("types the change by the body its route declares, and keeps the media type of the answer [US-4770]", async () => {
+    // A change returns the body its route declares: a body of another route, or an object of no
+    // schema, is not an answer of it.
+    type Change<R extends Parameters<typeof reshaped>[1]> = Parameters<typeof reshaped<R>>[2];
+    expectTypeOf<Change<"GET /projects/{project_id}">>().toEqualTypeOf<
+      (body: Project) => Project
+    >();
+    expectTypeOf<() => Revision>().not.toExtend<Change<"GET /projects/{project_id}">>();
+    expectTypeOf<() => { x: number }>().not.toExtend<
+      Change<"GET /projects/{project_id}/revisions/{revision_id}">
+    >();
+    const kept = fakeClient({ "GET /projects/{project_id}": "project" });
+    reshaped(kept, "GET /projects/{project_id}", (body) => body);
+    const { response } = await kept.GET("/projects/{project_id}", {
+      params: { path: { project_id: PROJECT } },
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("application/json");
+  });
+
+  it("refuses to reshape an answer that is not application/json, the error envelope included [US-4770]", async () => {
+    const refused = fakeClient({ "GET /projects/{project_id}": NOT_FOUND });
+    reshaped(refused, "GET /projects/{project_id}", (body) => body);
+    await expect(
+      refused.GET("/projects/{project_id}", { params: { path: { project_id: PROJECT } } }),
+    ).rejects.toThrow(/no JSON body to reshape/);
+  });
+
   it("records the query the client serialized", async () => {
     const client = fakeClient({ "GET /projects/{project_id}/revisions": "revisions" });
     const params = { path: { project_id: PROJECT }, query: { limit: 20 } };
@@ -171,6 +227,23 @@ describe("fakeClient", () => {
     expect(response.status).toBe(409);
     expect(response.headers.get("content-type")).toBe("application/problem+json");
     expect(client.calls[0]).toMatchObject({ route: "PUT /users/{user_id}/activation", body });
+  });
+
+  it("keeps the correlation identifier a refusal gives, and gives the fixed one only to a refusal without", async () => {
+    const own = "01926f3a-7c00-7000-8000-000000001308";
+    const client = fakeClient({
+      "PUT /users/{user_id}/activation": [
+        { problem: { code: "NOT_FOUND", status: 404, correlation_id: own } },
+        { problem: { code: "NOT_FOUND", status: 404 } },
+      ],
+    });
+    const call = () =>
+      client.PUT("/users/{user_id}/activation", {
+        params: { path: { user_id: USER } },
+        body: { is_active: false, lock_version: 1 },
+      });
+    expect((await call()).error).toMatchObject({ correlation_id: own });
+    expect((await call()).error).toMatchObject({ correlation_id: FAKE_CORRELATION });
   });
 
   it("answers a deletion without a body", async () => {
@@ -305,7 +378,7 @@ describe("behindTheContract", () => {
     );
     const nodes = await client.GET("/reference/org-nodes");
     expect(nodes.data).toBeUndefined();
-    expect(nodes.error).toEqual(NOT_FOUND.problem);
+    expect(nodes.error).toEqual({ ...NOT_FOUND.problem, correlation_id: FAKE_CORRELATION });
     expect(nodes.response.status).toBe(404);
     expect((await client.GET("/me")).data).toEqual(example("me"));
     expect(client.calls.map(({ route }) => route)).toEqual(["GET /reference/org-nodes", "GET /me"]);

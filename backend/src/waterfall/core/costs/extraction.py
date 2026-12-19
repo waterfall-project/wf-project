@@ -49,6 +49,7 @@ from waterfall.core.cost_settings.interface import (
 from waterfall.core.costs.tables import DOCUMENT_NUMBER_LENGTH
 from waterfall.core.exchanges.interface import DAMAGES, opened_workbook
 from waterfall.core.projects.interface import compared_code
+from waterfall.platform.database import DOCUMENT_ITEM_LENGTH
 from waterfall.platform.errors import UnprocessableError
 
 if TYPE_CHECKING:
@@ -338,6 +339,16 @@ def _document_number(value: object) -> str:
     return number
 
 
+def _document_item(value: object) -> str | None:
+    """Read the item of the document, as long as the column keeps it (BRC-08, US-4470/L2)."""
+    item = text_of(value)
+    if item is not None and len(item) > DOCUMENT_ITEM_LENGTH:
+        raise _LineRejectedError(
+            VALUE_TOO_LONG, {"column": DOCUMENT_ITEM, "max_length": DOCUMENT_ITEM_LENGTH}
+        )
+    return item
+
+
 def _document_date(value: object) -> date:
     if text_of(value) is None:
         raise _LineRejectedError(VALUE_REQUIRED, {"column": DOCUMENT_DATE})
@@ -378,7 +389,7 @@ def _line(row: Sequence[object], number: int, reading: Reading, known: Known) ->
     columns = reading.columns
     subproject_code = _subproject_code(_cell(row, columns.get(WBS_ELEMENT)), known)
     document_number = _document_number(_cell(row, columns.get(DOCUMENT_NUMBER)))
-    document_item = text_of(_cell(row, columns.get(DOCUMENT_ITEM)))
+    document_item = _document_item(_cell(row, columns.get(DOCUMENT_ITEM)))
     document_date = _document_date(_cell(row, columns.get(DOCUMENT_DATE)))
     amount = _amount(_cell(row, columns.get(AMOUNT)))
     passthrough = {

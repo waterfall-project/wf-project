@@ -18,6 +18,8 @@ variant, drawn from the examples written by hand, nothing copied:
 - ``me_timeline_colors.json``, ``getMe``: the account of Camille Martin with the layout of the
   timeline « Comité de pilotage » of ``me_grid_settings``, two of its milestones coloured (C4,
   #5978);
+- ``me_task_tree_colors.json``, ``getMe``: the account of Camille Martin with the colours of the
+  task tree of the project the example ``preferences_task_tree_colors`` files (EP-44, #6714);
 - ``user_outranking.json``, ``getUser``: the account of Lucas Petit read by an account that holds
   the consultation and the modification of the accounts and nothing else: its setup link and the
   resending of its invitation listed unavailable, ``holds_account_permissions`` missing, instead of
@@ -30,7 +32,7 @@ from typing import TYPE_CHECKING, cast
 
 from wftools import mocktext
 from wftools.mockids import universe
-from wftools.mockwitness import fixture
+from wftools.mockwitness import N, fixture, lineage_id
 
 if TYPE_CHECKING:
     from wftools.mockstructure import JsonObject, JsonValue
@@ -48,9 +50,10 @@ MERGED_NAME = "Avenant 2"
 TIMELINE = universe(1000)
 """The timeline « Comité de pilotage », which ``me_grid_settings`` lays out."""
 
-COLORS = {universe(525): "#2e7d32", universe(556): "#c62828"}
+COLORS = {lineage_id(N.STUDIES_RECEIVED): "#2e7d32", lineage_id(N.FACTORY_ACCEPTANCE): "#c62828"}
 """The colours of the « Réception des études » and of the « Réception usine »: a green and a red,
-six hexadecimal digits in lower case (``TimelinePreferences.colors``)."""
+six hexadecimal digits in lower case, each by the lineage of its milestone, which the copy of a
+revision keeps (``TimelinePreferences.colors``, #4463)."""
 
 LINK_COMMANDS = ("create_password_link", "resend_invitation")
 OUTRANKING = "holds_account_permissions"
@@ -149,6 +152,17 @@ def me_timeline_colors() -> JsonObject:
     }
 
 
+def me_task_tree_colors() -> JsonObject:
+    """Return the account of Camille Martin, the task tree of the project coloured."""
+    account = cast("JsonObject", fixture("me"))
+    preferences = cast("JsonObject", account["display_preferences"])
+    kept = cast("JsonObject", fixture("preferences_task_tree_colors"))
+    return {
+        **account,
+        "display_preferences": {**preferences, "task_trees": kept["task_trees"]},
+    }
+
+
 def user_outranking() -> JsonObject:
     """Return the account of Lucas Petit read by an account of the accounts alone.
 
@@ -198,9 +212,21 @@ def examples() -> dict[str, JsonObject]:
             "comme dans me_grid_settings, porte deux couleurs à elle : la « Réception des études » "
             "en vert, #2e7d32, et la « Réception usine » en rouge, #c62828 ; les autres jalons "
             "gardent la couleur par défaut. La couleur reste dans ses préférences, par chronologie "
-            "et par tâche : elle ne change ni la même tâche dans une autre chronologie, ni la vue "
-            "d'un autre utilisateur (WF-PLA-0140, WF-ADM-0040 ; US-4300, #5978).",
+            "et par tâche, désignée par sa lignée, que la copie d'une révision garde : elle ne "
+            "change ni la même tâche dans une autre chronologie, ni la vue d'un autre utilisateur, "
+            "et se retrouve dans la révision suivante (WF-PLA-0140, WF-ADM-0040 ; US-4300, #5978, "
+            "#4463).",
             me_timeline_colors(),
+        ),
+        "me_task_tree_colors.json": mocktext.example(
+            "Le compte de Camille Martin, dont les préférences portent les couleurs de "
+            "l'arborescence de tâches du projet « Modernisation du poste de commande », celles de "
+            "preferences_task_tree_colors : le nœud du projet en bleu nuit, par la clé réservée "
+            "project, les « Études » et leur « Réception des études » en vert, le « Poste de "
+            "commande » en orange ; les autres tâches gardent la couleur par défaut. Chaque tâche "
+            "colorée l'est par sa lignée, que la copie de la révision garde (WF-PLA-0110, "
+            "WF-PLA-0120, WF-ADM-0040 ; US-4630, #6714).",
+            me_task_tree_colors(),
         ),
         "user_outranking.json": mocktext.example(
             "Variante contrefactuelle : le compte local de Lucas Petit, chiffreur, actif, lu par "

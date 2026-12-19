@@ -65,6 +65,7 @@ from waterfall.core.revisions.interface.shared import (
     found_revision,
     inscribe_revision,
     lock_draft,
+    lock_draft_judged,
     refuse,
 )
 from waterfall.core.revisions.interface.structures import (
@@ -78,7 +79,9 @@ from waterfall.core.revisions.tables import DRAFT, Revision
 from waterfall.platform.database import contains, unique_violated
 from waterfall.platform.errors import (
     NOT_FOUND,
+    STALE_LOCK_VERSION,
     NotFoundError,
+    PreconditionFailedError,
 )
 from waterfall.platform.identifiers import new_id
 
@@ -180,6 +183,14 @@ class RevisionAsked:
 
     description: str | None = None
     apply_rate_update: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class RevisionDescribed:
+    """What a modification of a revision writes: its description, at the counter its caller read."""
+
+    description: str | None
+    lock_version: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -738,6 +749,41 @@ def abandon_revision(
     delete_structures(session, project_id, revision_id)
     inscribe_revision(session, revision, "revision_abandon", None, act)
     session.delete(revision)
+    session.flush()
+
+
+def update_revision_description(
+    session: Session,
+    project_id: UUID,
+    revision_id: UUID,
+    written: RevisionDescribed,
+    act: Act,
+) -> None:
+    """Write the description of the current revision, and nothing else (``updateRevision``).
+
+    Unknown (404), a terminal project (409 ``project_not_terminal``), another counter (412), a
+    marked revision (409 ``revision_draft``, WF-REV-0020), in that order. A marked revision is
+    refused as it was read, without a lock, and only a draft is locked, then its project, and
+    judged again under both (``lock_draft_judged``, US-4120). The counter advances; the marking
+    that receives a description replaces it (WF-REV-0090). The write is in neither the journal nor
+    the undoable history.
+    """
+
+    def judge(revision: Revision) -> None:
+        if project_facts(session, project_id).state in TERMINAL:
+            raise refuse(PROJECT_NOT_TERMINAL)
+        if revision.lock_version != written.lock_version:
+            raise PreconditionFailedError(
+                STALE_LOCK_VERSION, {"expected_lock_version": revision.lock_version}
+            )
+        if revision.status != DRAFT:
+            raise refuse(REVISION_DRAFT)
+
+    revision = lock_draft_judged(session, project_id, revision_id, judge)
+    revision.description = written.description
+    revision.updated_at = act.at
+    revision.updated_by = act.author
+    revision.lock_version += 1
     session.flush()
 
 

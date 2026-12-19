@@ -81,7 +81,7 @@ import { problemMessage } from "@/i18n/problem";
 
 import { offersModification } from "./contributor-offer";
 import { ContributorSearch } from "./contributor-search";
-import { type Contributor, KINDS } from "./settings-grids";
+import { type Contributor, ContributorName, KINDS } from "./settings-grids";
 
 type Schemas = components["schemas"];
 
@@ -537,7 +537,7 @@ function ContributorEditor({
               return (
                 <tr key={row.user_id} className="align-top">
                   <th scope="row" className="py-1 pr-2 text-left font-normal">
-                    <KeptName name={row.display_name} />{" "}
+                    <ContributorName contributor={row} />{" "}
                     {row.is_active ? null : <ActiveState active={false} />}
                     {problem === undefined ? null : (
                       <p id={said} className="text-destructive">
@@ -631,6 +631,9 @@ function ContributorEditor({
                             display_name: one.display_name,
                             kind: "contributor",
                             is_active: one.is_active,
+                            // The proposal carries no avatar: the list shows the initials (#4322).
+                            has_avatar: false,
+                            avatar_version: 0,
                           },
                         ]);
                       }}
@@ -661,6 +664,8 @@ function ContributorEditor({
                       display_name: account.display_name,
                       kind,
                       is_active: true,
+                      has_avatar: false,
+                      avatar_version: 0,
                     },
                   ],
             );

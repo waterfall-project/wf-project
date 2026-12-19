@@ -15,6 +15,8 @@ import { accessRoleGrid, userGrid } from "@/components/admin/admin-grids";
 import { backupGrid } from "@/components/admin/backup-columns";
 import { auditGrid } from "@/components/audit/audit-columns";
 import { costGrid, KEPT_HEADING } from "@/components/costs/cost-grid";
+import { COST_IMPORT_GRID } from "@/components/costs/import-columns";
+import { importGrid } from "@/components/exchanges/import-columns";
 import { PROJECT_GRID } from "@/components/portfolio/portfolio-grid";
 import { PROJECT_LIST_GRID } from "@/components/projects/project-list-grid";
 import {
@@ -93,6 +95,8 @@ describe("the definitions of the columns", () => {
     ["sub-projects, editable", subprojectGrid(true).columns],
     ["contributors", CONTRIBUTOR_GRID.columns],
     ["actual costs, with columns kept", ACTUAL_COSTS],
+    ["journal of the imports of actual costs", COST_IMPORT_GRID.columns],
+    ["imports of a project", importGrid("", undefined).columns],
     ["detail of the workload", detailGrid(["2026-06", "2026-07"], (month) => month).columns],
     ["spending projection", spendingGrid(["2026-06", "2026-07"], (month) => month).columns],
   ] as const)(

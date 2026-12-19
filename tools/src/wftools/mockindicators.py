@@ -492,6 +492,20 @@ def index(numerator: Decimal, denominator: Decimal, reason: str, axis: str) -> J
     return {"value": value, "zone": zone}
 
 
+def indices_at(day: date, gained: Decimal, spent: Decimal, value: Decimal) -> JsonObject:
+    """Return the two indices at a point of the earned value curves (`CurveIndexPoint`).
+
+    The earned value over the actual cost, and over the planned value, cumulated at the day, each
+    not computable without its denominator and classified on the thresholds of the installation
+    (WF-IND-0070, WF-IND-0080, WF-IND-0130).
+    """
+    return {
+        "date": day.isoformat(),
+        "cost_index": index(gained, spent, _NO_ACTUAL, "cost"),
+        "schedule_index": index(gained, value, _NO_PLANNED, "schedule"),
+    }
+
+
 # --- The indicators of the estimate -------------------------------------------------------------
 
 
@@ -713,9 +727,8 @@ def balance(
     fixed, spent = budget(base, scope), actual(costs, reading.day, scope)
     left = remaining(reading, scope)
     variance = fixed - spent - left
-    found: JsonObject = {"key": scope}
-    if label is not None:
-        found["label"] = label
+    # The label is null for ``unassigned``, never absent (#4467, CTB-09).
+    found: JsonObject = {"key": scope, "label": label}
     found.update(
         {
             "budget": money(fixed),
@@ -898,40 +911,72 @@ def index_history(
     }
 
 
+MARKING, COMPLETION, OVERDUE = "marking", "completion", "overdue"
+
+
+def _midnight(day: date) -> str:
+    return f"{day.isoformat()}T00:00:00Z"
+
+
+def milestone_points(
+    forecasts: Sequence[tuple[datetime, date]], completed: date | None
+) -> list[JsonValue]:
+    """Return the points of a milestone on the time/time chart (WF-IND-0090; EP-44, C2).
+
+    ``forecasts``, the marking and the forecast finish of each revision marked In progress that
+    bears the milestone, in the order of their markings. Up to its completion — a marking on the day
+    of the completion or after it gives none (#6644) —: a revision whose
+    forecast is not before its day of marking gives a point ``marking``, at its marking; one that
+    forecasts the milestone before its own day of marking gives a point ``overdue`` on the diagonal,
+    at that date, several in a row keeping the same date giving only one, the x-coordinate never
+    going back before the previous point's; the completion gives the point ``completion``, and
+    nothing after. No point of the day: an empty list for a milestone no marked revision forecasts.
+    """
+    points: list[JsonValue] = []
+    held: date | None = None
+    for marked_at, forecast in forecasts:
+        if completed is not None and marked_at.date() >= completed:
+            break
+        if forecast >= marked_at.date():
+            points.append(_milestone_point(MARKING, mockhistory.stamp(marked_at), forecast))
+            held = None
+        elif forecast != held:
+            previous = cast("str", cast("JsonObject", points[-1])["marked_at"]) if points else ""
+            points.append(_milestone_point(OVERDUE, max(_midnight(forecast), previous), forecast))
+            held = forecast
+    if completed is not None:
+        points.append(_milestone_point(COMPLETION, _midnight(completed), completed))
+    return points
+
+
+def _milestone_point(kind: str, marked_at: str, forecast: date) -> JsonObject:
+    return {"kind": kind, "marked_at": marked_at, "forecast_date": forecast.isoformat()}
+
+
 def milestone_tracking(marked: Sequence[Point], current: Point) -> JsonObject:
     """Return the time/time chart of the tracked milestones (`MilestoneTracking`, WF-IND-0090).
 
-    For each milestone, the date each revision marked In progress that bears it forecast, at
-    its marking — one marked before gives none, the state read in the transitions of the project
-    at its marking —; the last point today, by the current revision — or, for a milestone
-    completed, at its completion, on the diagonal, nothing after.
+    For each milestone, the points the revisions marked In progress that bear it give
+    (``milestone_points``) — one marked before gives none, the state read in the transitions of the
+    project at its marking —; the current revision gives the list of the milestones, their label
+    and their completion, and no point.
     """
     now = current.reading
     kept = [point for point in marked if state_at(point.reading.at) == IN_PROGRESS]
     entries: list[JsonValue] = []
     for number in TRACKED:
         completed = now.completed_on(number)
-        points: list[JsonValue] = [
-            {
-                "marked_at": mockhistory.stamp(point.reading.at),
-                "forecast_date": point.reading.dated[number].finish.day.isoformat(),
-            }
+        forecasts = [
+            (point.reading.at, point.reading.dated[number].finish.day)
             for point in kept
             if number in point.reading.dated
-            and (completed is None or point.reading.day <= completed)
         ]
-        last = (
-            (mockhistory.stamp(now.at), now.dated[number].finish.day)
-            if completed is None
-            else (f"{completed.isoformat()}T00:00:00Z", completed)
-        )
-        points.append({"marked_at": last[0], "forecast_date": last[1].isoformat()})
         entries.append(
             {
                 "lineage_id": mockcore.lineage(number),
                 "label": now.task(number)["label"],
                 "completed_on": None if completed is None else completed.isoformat(),
-                "points": points,
+                "points": milestone_points(forecasts, completed),
             }
         )
     return {"context": context(now), "milestones": entries}

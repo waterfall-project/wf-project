@@ -68,7 +68,7 @@ def deactivate(database: Database, activity_id: UUID) -> None:
     """Deactivate an activity, at its first version, through the interface of the cost settings."""
     with database.transaction() as session:
         act = Act(None, utc_now())
-        set_activity_activation(session, activity_id, is_active=False, lock_version=0, act=act)
+        set_activity_activation(session, activity_id, is_active=False, lock_version=1, act=act)
 
 
 def project_of(api: ContractClient, apart: SetApart, activity_id: UUID | None) -> Scene:

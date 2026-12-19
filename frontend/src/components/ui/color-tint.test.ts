@@ -1,5 +1,7 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { DARK_INK, FRIEZE_BACKGROUNDS, LIGHT_INK, NO_COLOUR, PALETTE } from "./color-palette";
@@ -83,10 +85,10 @@ describe("la teinte du libellé", () => {
     for (const colour of ["#2563eb", "#dc2626", "#8b5cf6", "#c026d3"]) {
       expect(needsRim(colour), colour).toBe(false);
     }
-    // Un bleu marine tient 3:1 sur le fond clair, non sur le fond sombre `#0b111b` : le retrait de
-    // celui-ci de `FRIEZE_BACKGROUNDS` ferait échouer ce test.
+    // Un bleu marine tient 3:1 sur le fond clair, non sur le fond sombre, `FRIEZE_BACKGROUNDS[1]` :
+    // le retrait de celui-ci de `FRIEZE_BACKGROUNDS` ferait échouer ce test.
     expect(contrastRatio("#1e3a8a", FRIEZE_BACKGROUNDS[0] ?? "")).toBeGreaterThanOrEqual(3);
-    expect(contrastRatio("#1e3a8a", "#0b111b")).toBeLessThan(3);
+    expect(contrastRatio("#1e3a8a", FRIEZE_BACKGROUNDS[1] ?? "")).toBeLessThan(3);
     expect(needsRim("#1e3a8a")).toBe(true);
   });
 
@@ -97,6 +99,57 @@ describe("la teinte du libellé", () => {
     expect(new Set(PALETTE.map((hue) => hue.value)).size).toBe(PALETTE.length);
     for (const hue of PALETTE) {
       expect(isHexColor(hue.value), hue.key).toBe(true);
+    }
+  });
+});
+
+describe("le fichier de cas commun au front et au service [US-4630]", () => {
+  const file = "fixtures/planning/label_ink_cases.json";
+  interface InkCase {
+    name: string;
+    background: string;
+    ink: string;
+    rim: boolean;
+  }
+
+  function readCases(): InkCase[] {
+    const parsed: unknown = JSON.parse(
+      readFileSync(`${import.meta.dirname}/../../../../${file}`, "utf-8"),
+    );
+    const raw = (parsed as { cases?: unknown } | null)?.cases;
+    if (!Array.isArray(raw)) {
+      throw new Error(`${file} : la clé « cases » doit être une liste`);
+    }
+    return raw.map((item: unknown, index: number): InkCase => {
+      const c = (item ?? {}) as Record<string, unknown>;
+      const label = `${file}, cas ${String(index)} (${String(c.name)})`;
+      if (typeof c.name !== "string" || c.name === "") {
+        throw new Error(`${label} : « name » manquant`);
+      }
+      if (typeof c.background !== "string" || !/^#[0-9a-f]{6}$/i.test(c.background)) {
+        throw new Error(`${label} : « background » doit être #rrggbb`);
+      }
+      if (typeof c.ink !== "string") {
+        throw new Error(`${label} : « ink » doit être une chaîne`);
+      }
+      if (typeof c.rim !== "boolean") {
+        throw new Error(`${label} : « rim » doit être un booléen`);
+      }
+      return { name: c.name, background: c.background, ink: c.ink, rim: c.rim };
+    });
+  }
+
+  const cases = readCases();
+
+  it("garde lisible le libellé d'une tâche colorée, à l'écran et dans l'image [US-4630]", () => {
+    // Chaque teinte de la palette a son cas : une teinte ajoutée sans cas fait échouer le test.
+    const backgrounds = new Set(cases.map((item) => item.background.toLowerCase()));
+    for (const hue of PALETTE) {
+      expect(backgrounds.has(hue.value.toLowerCase()), `${hue.key} : cas manquant`).toBe(true);
+    }
+    for (const item of cases) {
+      expect(labelInk(item.background), `${item.name} : encre`).toBe(item.ink);
+      expect(needsRim(item.background), `${item.name} : liseré`).toBe(item.rim);
     }
   });
 });

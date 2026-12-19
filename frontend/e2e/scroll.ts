@@ -88,6 +88,36 @@ export async function scrollToPosition(grid: Locator, position: number): Promise
 }
 
 /**
+ * Scroll the page until the row at a position among the rows of a grid of free height is rendered
+ * and in the window (US-4720), as `scrollToPosition` scrolls a grid: by steps from the row in the
+ * middle of those rendered, towards the position, the page scrolling the rows of such a grid.
+ */
+export async function scrollPageToPosition(grid: Locator, position: number): Promise<Locator> {
+  const row = rowAt(grid, position);
+  await expect
+    .poll(async () => {
+      await grid.evaluate((element, target) => {
+        const rendered = [...element.querySelectorAll("tbody tr[aria-rowindex]")];
+        const middle = rendered[Math.floor(rendered.length / 2)];
+        if (middle === undefined) {
+          return;
+        }
+        const box = middle.getBoundingClientRect();
+        const at = Number(middle.getAttribute("aria-rowindex")) - 1;
+        // An absolute position in the page, from where the middle row really lies.
+        const middleTop = box.top + window.scrollY;
+        window.scrollTo({
+          top: middleTop + (target - at) * box.height - window.innerHeight / 2,
+          behavior: "instant",
+        });
+      }, position);
+      return (await row.count()) === 1 && (await withinBox(grid, row));
+    })
+    .toBe(true);
+  return row;
+}
+
+/**
  * Whether an element lies wholly within the box of the element the grid scrolls in, and within
  * the window: the cells of the header and of the totals are what sticks to that box, their rows
  * keeping their place in the table — and a box whose edge is below the window hides them all
