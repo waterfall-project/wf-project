@@ -130,6 +130,9 @@ def test_a_line_of_200_at_30_percent_gives_a_severity_of_200_and_a_provision_of_
     risks = Risks(project.tree.api, project)
     read = risks.risk(risk)
     assert (read["severity"], read["provision_amount"]) == ("200.00", "60.00")
+    # The counter answered is the counter read, and it serves a change of the identity.
+    assert risk["lock_version"] == read["lock_version"]
+    assert risks.update(read, label="Renommé").status_code == 200
     with project.stage.database.transaction() as session:
         severities = session.scalars(
             select(RiskReview.severity).where(RiskReview.risk_id == UUID(risk["risk_id"]))
@@ -158,6 +161,37 @@ def test_a_line_declared_without_a_task_goes_under_the_task_of_the_provision_the
     first = declared(project, line_of(project, "100.00"), label="Un autre")
     assert own_marks(project, first)["Location de grue"] == ("added", STUDY)
     assert first["severity"] == "100.00"
+
+
+@pytest.mark.requirement("WF-RIS-0010-A")
+@pytest.mark.story("US-4990")
+def test_a_line_goes_under_the_task_named_not_the_one_that_bears_the_provision(
+    project: Costed,
+) -> None:
+    risk = declared(
+        project,
+        line_of(project, "200.00", task_node_id=str(project.tasks[MAKING])),
+        provision_task_id=str(project.tasks[STUDY]),
+    )
+    assert own_marks(project, risk)["Location de grue"] == ("added", MAKING)
+    assert risk["provision_task"]["label"] == STUDY
+
+
+@pytest.mark.requirement("WF-RIS-0010-A")
+@pytest.mark.story("US-4990")
+def test_a_declaration_with_a_line_on_a_structure_without_task_is_refused_and_nothing_is_created(
+    project: Costed,
+) -> None:
+    risks = Risks(project.tree.api, project)
+    for label in (MAKING, STUDY):
+        gone = risks.delete(project.tree.node(str(project.tasks[label])))
+        assert gone.status_code == 200, gone.text
+    before = counted(project)
+    answer = declare(project, line_of(project, "200.00"))
+    assert answer.status_code == 409, answer.text
+    assert answer.json()["code"] == "STATE_FORBIDS_OPERATION"
+    assert answer.json()["params"]["missing_condition"] == "at_least_one_task"
+    assert counted(project) == before
 
 
 @pytest.mark.requirement("WF-RIS-0010-A")
@@ -281,6 +315,9 @@ def test_a_line_of_hours_of_a_role_without_a_rate_is_refused_and_nothing_is_crea
     answer = declare(project, {"estimate_line": labour})
     assert answer.status_code == 422, answer.text
     assert answer.json()["code"] == "HOURLY_RATE_MISSING"
+    # As the creation of a line in the grid answers: the roles named, no field.
+    assert answer.json()["params"]["missing_rates"]
+    assert "fields" not in answer.json()
     assert counted(project) == before
 
 
@@ -309,6 +346,9 @@ def test_a_risk_is_not_changed_with_a_first_line(project: Costed) -> None:
     assert fields_of(answer) == [("/first_line", "FIELD_NOT_ACCEPTED")]
     assert counted(project) == before
     assert risks.risk(risk)["severity"] == "0.00"
+    # Even sent null: the field is not the update's, whatever its value.
+    nothing = risks.update(risk, first_line=None)
+    assert fields_of(nothing) == [("/first_line", "FIELD_NOT_ACCEPTED")]
     assert risks.update(risk, label="Renommé").status_code == 200
 
 
