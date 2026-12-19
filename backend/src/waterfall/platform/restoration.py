@@ -240,11 +240,20 @@ def end_keeping(connection: Connection) -> None:
     the backup (#4475). One whose rights were never set keeps the default of PostgreSQL. A routine
     the restored database lacks is skipped, and said so.
     """
-    for statement, routine in connection.execute(select(GRANTS.c.statement, GRANTS.c.routine)):
+    # A keeping the code before the rights of the routines wrote has no column ``routine`` (#6776):
+    # its statements are all replayed, none being said to name a routine.
+    columns = inspect(connection).get_columns(GRANTS.name, schema=SCHEMA)
+    if any(column["name"] == "routine" for column in columns):
+        kept_grants = connection.execute(select(GRANTS.c.statement, GRANTS.c.routine)).all()
+    else:
+        kept_grants = [(row[0], None) for row in connection.execute(select(GRANTS.c.statement))]
+    for statement, routine in kept_grants:
         if routine is not None and connection.scalar(select(func.to_regprocedure(routine))) is None:
             logger.warning("restoration.routine_absent", routine=routine)
             continue
-        connection.execute(text(statement))
+        # As the driver reads it, not as ``text`` does: a name that holds ``:x`` is no parameter
+        # (#6777).
+        connection.exec_driver_sql(statement)
     connection.execute(DropSchema(SCHEMA, cascade=True))
 
 

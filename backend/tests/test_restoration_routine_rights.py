@@ -15,9 +15,11 @@ from typing import TYPE_CHECKING
 import pytest
 from installations import Installation, Take, restore
 from sqlalchemy import text
+from structlog.testing import capture_logs
 from support import service_role
 
 from waterfall.platform.database import create_database_engine, engine_url
+from waterfall.platform.restoration import begin_keeping, end_keeping
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -136,8 +138,67 @@ def test_a_routine_kept_and_absent_from_the_restored_database_is_skipped(
         )
         connection.execute(text(f"REVOKE ALL ON FUNCTION {AFTER} FROM PUBLIC"))
         connection.execute(text(f'GRANT EXECUTE ON FUNCTION {AFTER} TO "{service}"'))
-    restore(installation, backup, tmp_path)
+    with capture_logs() as records:
+        restore(installation, backup, tmp_path)
     with owner.connect() as connection:
         absent = connection.scalar(text("SELECT to_regprocedure(:routine)"), {"routine": AFTER})
     owner.dispose()
     assert absent is None
+    said = {r["routine"] for r in records if r["event"] == "restoration.routine_absent"}
+    assert said == {AFTER}
+
+
+# The table of the rights kept, as the code before and after the rights of the routines made it.
+OLD_GRANTS = "CREATE TABLE restoring.service_grant (statement text)"
+NEW_GRANTS = "CREATE TABLE restoring.service_grant (statement text, routine text)"
+KEEP = "INSERT INTO restoring.service_grant VALUES (:statement, :routine)"
+KEEP_OLD = "INSERT INTO restoring.service_grant VALUES (:statement)"
+COLON = 'public."wf:x"'
+
+
+def test_a_keeping_made_before_the_rights_of_the_routines_is_replayed_without_condition(
+    installation: Installation,
+) -> None:
+    # [US-5020] (#6776) The rights kept by the code before the routines' — a table with the column
+    # ``statement`` alone — and taken up by a worker of today: every statement is replayed.
+    owner = create_database_engine(installation.owner["waterfall"])
+    with owner.connect() as connection:
+        begin_keeping(connection)
+        connection.execute(text(OLD_GRANTS))
+        connection.execute(
+            text(KEEP_OLD),
+            {"statement": "CREATE TABLE public.wf_replayed (x int)"},
+        )
+        end_keeping(connection)
+        replayed = connection.scalar(text("SELECT to_regclass('public.wf_replayed')"))
+        connection.rollback()
+    owner.dispose()
+    assert replayed is not None
+
+
+def test_a_statement_that_names_a_colon_word_is_replayed_as_written(
+    installation: Installation,
+) -> None:
+    # [US-5020] (#6777) The statements kept are replayed as the driver reads them: a routine named
+    # ``wf:x`` is no bound parameter.
+    owner = create_database_engine(installation.owner["waterfall"])
+    with owner.connect() as connection:
+        connection.execute(
+            text(f"CREATE FUNCTION {COLON}(x integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'")
+        )
+        begin_keeping(connection)
+        connection.execute(text(NEW_GRANTS))
+        connection.execute(
+            text(KEEP),
+            {
+                "statement": f"REVOKE ALL ON ROUTINE {COLON}(integer) FROM PUBLIC",
+                "routine": f"{COLON}(integer)",
+            },
+        )
+        end_keeping(connection)
+        revoked = connection.scalar(
+            text("SELECT proacl IS NOT NULL FROM pg_proc WHERE proname = 'wf:x'")
+        )
+        connection.rollback()
+    owner.dispose()
+    assert revoked is True
