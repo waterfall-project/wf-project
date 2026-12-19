@@ -192,6 +192,7 @@ describe("« Nouvel avenant » of the tab « Avenants »", () => {
     expect(sentence.id).not.toBe("context-no-amendment");
     expect(toggle).toHaveAccessibleDescription(SENTENCE);
     expect(toggle).toHaveAttribute("aria-controls", sentence.id);
+    await expectAccessible(document.body);
     await user.pointer({ keys: "[TouchA]", target: toggle });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(screen.queryByText(SENTENCE)).toBeNull();
@@ -232,7 +233,7 @@ describe("« Nouvel avenant » of the tab « Avenants »", () => {
   });
 
   it("says no sentence once there are amendments, the command staying [US-4960]", () => {
-    // (the sentence is no text of the banner at all: it stands in the tooltip of the empty tab)
+    // (the sentence is no text of the banner at all: it stands in the toggletip of the empty tab)
     banner(
       example("revision") as Revision,
       choices(() => true),

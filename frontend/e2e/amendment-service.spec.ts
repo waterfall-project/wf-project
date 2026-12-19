@@ -44,11 +44,13 @@ test("opens the amendment « Préparer un avenant » creates, names it in the ba
     await form.getByRole("button", { name: /Confirmer l’abandon/ }).click();
     await expect(page).not.toHaveURL(/structure=/, { timeout: WORKING });
     // The grid reads the main structure, the only one left: its tab is the one selected, and the
-    // group « Avenants » (US-4960) counts none, the revision having no amendment left. No count of
-    // tasks is asserted: it is what `seedPlanning` wrote, not what this proves.
+    // toggle « Avenants » (US-4960b) counts none, the revision having no amendment left. No count
+    // of tasks is asserted: it is what `seedPlanning` wrote, not what this proves.
     await expect(page.getByText(/Structure principale/).first()).toBeVisible({ timeout: WORKING });
     await expect(structureTab(page, "Projet")).toHaveAttribute("aria-selected", "true");
-    await expect(banner(page).getByRole("group", { name: "Avenants 0, 0 avenant" })).toBeVisible();
+    await expect(
+      banner(page).getByRole("button", { name: "Avenants 0, 0 avenant" }),
+    ).toHaveAttribute("aria-expanded", "false");
     await expect(named(page, "Avenant service")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Abandonner l’avenant" })).toHaveCount(0);
   } finally {

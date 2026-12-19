@@ -175,21 +175,24 @@ describe("a command of a screen", () => {
     expect(new Set(icons).size).toBe(buttons.length - 1);
   });
 
-  it("draws the icon alone, named by its label and with no text, when it is `iconOnly`, and the written name otherwise [US-4960b]", () => {
-    const props = {
-      offer: { is_available: true, missing_conditions: [] },
-      label: "Terminer le projet",
-      help: "Ce que la commande fait.",
-      icon: commandIcon(PROJECT_COMMAND_ICONS.complete),
-    };
-    const { unmount } = french(<Command {...props} iconOnly />);
+  const iconProps = () => ({
+    offer: { is_available: true, missing_conditions: [] },
+    label: "Terminer le projet",
+    help: "Ce que la commande fait.",
+    icon: commandIcon(PROJECT_COMMAND_ICONS.complete),
+  });
+
+  it("draws the icon alone, named by its label and with no text, when it is `iconOnly` [US-4960b]", () => {
+    french(<Command {...iconProps()} iconOnly />);
     const alone = screen.getByRole("button", { name: "Terminer le projet" });
     expect(alone).toHaveAttribute("aria-label", "Terminer le projet");
     expect(alone).toHaveTextContent("");
     expect(alone.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
     expect(alone).toHaveClass("size-6");
-    unmount();
-    french(<Command {...props} />);
+  });
+
+  it("draws the written name, with no label of its own, when it is not `iconOnly` [US-4960b]", () => {
+    french(<Command {...iconProps()} />);
     const written = screen.getByRole("button", { name: "Terminer le projet" });
     expect(written).not.toHaveAttribute("aria-label");
     expect(written).toHaveTextContent("Terminer le projet");

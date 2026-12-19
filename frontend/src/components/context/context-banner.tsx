@@ -27,8 +27,8 @@
  * chosen and carries the cross that lifts the comparison, « Écarts seulement » beside it
  * (US-2330, US-4200). On a grid that reads structures, the tab « Avenants » is offered beside them
  * with « Nouvel avenant », a button of its icon alone, to whoever may open an amendment on a
- * revision in progress, and, when there is no amendment, the sentence that says what one is in the
- * tooltip of the tab (US-4960).
+ * revision in progress, and, when there is no amendment, the sentence that says what one is in a
+ * toggletip on the tab (US-4960b).
  * The chips of the active filters stand on a row of their own, present only
  * when there are some. An icon before each fact, whose name the list of definitions gives to a
  * screen reader; the states in badges, in words.
