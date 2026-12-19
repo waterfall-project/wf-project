@@ -651,10 +651,10 @@ cause = "hypothèse : le morceau 1/4 (dont `e2e/undo.spec.ts`, 5 min) finit d'or
 class = "known flakiness"
 family = "délai de service / paths, le morceau 2/4 à sa borne"
 issue = "#6792"
-job = '^service / paths \(2/4\)$'
+job = '^service / paths \([12]/4\)$'
 step = '^Run make check-service$'
-runs = [50426226064]
-frequency = "1 passage, le 2026-12-19 (50426226064, file d'`epic/EP-39`, pr-6791, `service / paths (2/4)`, job 155589100877, annulé à 25 min 17 s, mise en place de 16 min, 93 passés sur 96 sans échec)"
+runs = [50426226064, 50455866321]
+frequency = "2 passages, le 2026-12-19 : 50426226064 (file d'`epic/EP-39`, pr-6791, `service / paths (2/4)`, job 155589100877, annulé à 25 min 17 s, mise en place de 16 min, 93 passés sur 96 sans échec) ; 50455866321 (file d'`epic/EP-39`, pr-6798, `service / paths (1/4)`, job 155684685839, annulé à 25 min 18 s, mise en place de 11 min, 114 passés sur 115 sans échec, les parcours d'`e2e/undo.spec.ts` en dernier)"
 cause = "hypothèse : la mise en place (plateforme et témoin) prend 16 à 18 min dans la file chargée, et la borne de 25 min qu'`epic/EP-39` garde ne laisse pas finir les parcours (#6487 : borne portée à 35 min par la reprise de `main` d'EP-45)"
 
 # Famille A, à défaut des entrées ci-dessus : tout autre parcours de ces 17 passages qui crée son
