@@ -192,20 +192,51 @@ describe("« Supprimer le risque »", () => {
 });
 
 describe("le risque relu après une écriture dans son devis propre", () => {
-  it("relit le risque au montage du détail, puis à chaque retour de l'écran, et ne relit rien tant qu'il est caché [US-2640]", () => {
+  it("ne relit rien au montage du détail ouvert par un lien, qui vient de lire la page (#6756) [US-4360]", () => {
+    vi.useFakeTimers();
+    serve({});
+    // A note of traversal an earlier test left in the module of the reading on return is spent by
+    // a detail mounted and gone first: this one then depends on no other test.
+    render(detail(IDENTIFIED)).unmount();
+    vi.runOnlyPendingTimers();
+    router.refresh.mockClear();
+    render(detail(IDENTIFIED));
+    // The page the detail comes with was read by the link followed: the router of Next keeps no
+    // dynamic page across a link, and a reading anew would read the whole project again.
+    vi.runOnlyPendingTimers();
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
+
+  it("relit le risque quand le détail revient par l'historique, puis à chaque retour de l'écran, et ne relit rien tant qu'il est caché [US-2640]", () => {
+    vi.useFakeTimers();
     const client = serve({});
     // What the client had sent when the page was asked to be read anew: nothing yet.
     const sentBefore: number[] = [];
     router.refresh.mockImplementation(() => sentBefore.push(client.calls.length));
+    // The gesture is a navigation in the same tab (the own estimate, a cell entered, the way back
+    // by the history): no `visibilitychange` goes out, the detail is mounted again from the router
+    // cache, and the reading is the one of the way back (#1626). The browser moves the address,
+    // then tells the traversal.
+    window.history.replaceState(null, "", window.location.href);
+    window.dispatchEvent(new PopStateEvent("popstate"));
     render(detail(IDENTIFIED));
-    // The gesture is a navigation in the same tab (the own estimate, a cell entered, the way back):
-    // neither `visibilitychange` nor `pageshow` goes out, the detail is mounted again from the
-    // router cache, and the reading is the one of the mount (#1626).
+    vi.runOnlyPendingTimers();
     expect(router.refresh).toHaveBeenCalledOnce();
     expect(sentBefore).toEqual([0]);
+    // The reading is once: nothing more is sent when the timers run again.
+    vi.runOnlyPendingTimers();
+    expect(router.refresh).toHaveBeenCalledOnce();
     document.dispatchEvent(new Event("visibilitychange"));
     expect(router.refresh).toHaveBeenCalledTimes(2);
-    window.dispatchEvent(new Event("pageshow"));
+    // A page shown again without the memory of the browser having kept it reads nothing.
+    const notKept = new Event("pageshow");
+    Object.defineProperty(notKept, "persisted", { value: false });
+    window.dispatchEvent(notKept);
+    expect(router.refresh).toHaveBeenCalledTimes(2);
+    // The page shown again whole from the memory of the browser (back-forward cache).
+    const shown = new Event("pageshow");
+    Object.defineProperty(shown, "persisted", { value: true });
+    window.dispatchEvent(shown);
     expect(router.refresh).toHaveBeenCalledTimes(3);
     const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
     try {
@@ -232,9 +263,9 @@ describe("le risque relu après une écriture dans son devis propre", () => {
     const form = screen.getByRole("form", { name: "Supprimer le risque" });
     await userEvent.click(within(form).getByRole("button", { name: "Supprimer le risque" }));
     await userEvent.click(await within(form).findByRole("button", { name: "Recharger" }));
-    // The page is read anew (once at the mount, once by the offer), the risk it brings is the
-    // newer.
-    expect(router.refresh).toHaveBeenCalledTimes(2);
+    // The page is read anew by the offer (the detail opened by a link read nothing at its mount),
+    // the risk it brings is the newer.
+    expect(router.refresh).toHaveBeenCalledOnce();
     rerender(detail(NEWER));
     await userEvent.click(within(form).getByRole("button", { name: "Supprimer le risque" }));
     await vi.waitFor(() => {
