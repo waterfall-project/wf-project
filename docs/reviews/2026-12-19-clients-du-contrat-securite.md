@@ -1,8 +1,8 @@
 # Clients du contrat : par où ils passent, et ce que cela expose
 
-Note d'analyse du 2026-12-19, écrite au cadrage d'EP-47. Elle ne tranche rien : elle réunit les
-solutions et les risques que le cadrage n'avait pas regardés, pour que l'auteur choisisse. EP-47
-repasse `à planifier` tant qu'elle n'est pas relue.
+Note d'analyse du 2026-12-19, écrite au cadrage d'EP-47. Elle réunit les solutions et les risques
+que le cadrage n'avait pas regardés ; l'auteur a tranché le même jour, et ses décisions sont à la
+fin.
 
 ## Ce que le cadrage avait manqué
 
@@ -115,3 +115,26 @@ client envoie.
 2. Pour chacun, laquelle des solutions A à F.
 3. Lesquelles des cinq mesures communes entrent dans EP-47, et lesquelles dans un autre EPIC.
 4. Ce que la spécification doit dire : un flux technique de plus, et ce que `WF-SEC-0010-A` permet.
+
+## Ce que l'auteur a tranché, le 2026-12-19
+
+En repartant des cas d'usage : un programme de l'exploitant qui agit au nom d'une personne, sur une
+installation déployée chez l'entreprise, et les liaisons avec un ERP ou un outil d'exécution, sous
+un compte technique.
+
+- **Solution A.** Un client du contrat est déployé dans l'installation ; le service d'API reste hors
+  de l'entrée publique. B, C, E et F sont écartées ; D est l'affaire du client, non de Waterfall.
+- **L'installation hébergée pour un client sans infrastructure reste ouverte.** La piste est
+  l'entrée restreinte aux adresses de ce client, que le chart permet déjà.
+- **Des cinq mesures communes** : le cloisonnement réseau entre dans EP-47 (US-5330) ; l'annulation
+  pour un compte sans session et le renouvellement du secret d'un compte technique sont admis tels
+  qu'ils sont, et écrits (US-5290) ; la limite de débit revient au client ; le client n'est pas
+  inscrit sur chaque écriture — la comparaison de deux révisions montre ce qu'un client a écrit, et
+  marquer la révision avant de lui confier un travail donne le point de reprise que l'abandon
+  retrouve.
+- **Les risques 4 et 5** — l'injection par les données, la sortie des données — sont de la
+  responsabilité de l'exploitant, qui choisit ses clients et le modèle qui les pilote ; les droits
+  du compte et la confirmation des actes irréversibles bornent ce qu'un client trompé peut faire.
+- **#6815** entre dans EP-47 sous sa forme corrigée (US-5320).
+- **Ni mode en lecture seule, ni lecture nouvelle de retour d'expérience** : un client hérite des
+  droits du compte.
