@@ -3784,7 +3784,7 @@ refused;
 `REPLACE_DEPENDENCY='<old>=<new>'` replaces the mention of the old lot in « Dépend de » of every
 row that holds it, except the row of the new lot itself, removes with it the ` #n` that follows it
 (the issue of the old lot never stays on the new one), says how many rows changed and refuses when
-none holds the old one. `LOT` recognises `US-0820b`, `US-1270/L2b` and a cell `lot unique (#1840)`
+none holds the old one. `LOT` recognises `US-0820b`, `US-1270/L2b` (the letter runs from `b` to `z`: `US-5010c`, `US-1120/L2c`) and a cell `lot unique (#1840)`
 or `lot unique — en dernier`. The columns are found by their header; the target refuses, non-zero
 code and body unchanged, a line it does not find, an empty value or one with a line break, and a
 row of the table shorter than its header; a `|` in a value is escaped. It takes a variable only

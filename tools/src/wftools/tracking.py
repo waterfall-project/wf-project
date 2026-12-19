@@ -21,9 +21,10 @@ The table « Ordre de réalisation » is read by the names of its columns (« Pa
 the epics from EP-19 on only). A story of one lot has the cell « Lot » ``lot unique`` and is named
 by its identifier (``US-1080``); the lots of a story of several are named ``US-1120/L2`` and are
 the rows from the story's own down to the next story's, the cells ``#``, ``US`` and « Statut »
-empty. A part cut off a lot is ``US-0820b`` (a row under ``US-0820``) or ``US-1270/L2b``; the cell
-« Lot » of a story of one lot may go on after ``lot unique`` (``lot unique (#1840)``). A lot cut
-is added under the lot it is cut from, and a dependency moved from one lot to another.
+empty. A part cut off a lot is ``US-0820b`` (a row under ``US-0820``) or ``US-1270/L2b``, the
+letter running from ``b`` to ``z``; the cell « Lot » of a story of one lot may go on after
+``lot unique`` (``lot unique (#1840)``). A lot cut is added under the lot it is cut from, and a
+dependency moved from one lot to another.
 A story that is new is added under the last row of the story it follows (``--add-us``): its row
 takes the rank of that story plus one, the ranks of the stories below go up by one, and its first
 lot is on the same row, ``lot unique`` or the label given by ``--first-lot``; the next lots
@@ -52,12 +53,12 @@ if TYPE_CHECKING:
 ORDER_TITLE = "## Ordre de réalisation"
 FINDINGS_TITLE = "## Constats ouverts"
 SINGLE_LOT = re.compile(r"lot unique(?=$|[ (])")
-LOT_ID = re.compile(r"(US-\d+)(?:(b)|/(L\d+b?))?")
+LOT_ID = re.compile(r"(US-\d+)(?:([b-z])|/(L\d+[b-z]?))?")
 DASH = "—"
 TO_DECIDE = "à trancher"
 PIPE = re.compile(r"(?<!\\)\|")
 HEADING = re.compile(r"#{1,6} ")
-LOT_LABEL = re.compile(r"L\d+b?(?!\w)")
+LOT_LABEL = re.compile(r"L\d+[b-z]?(?!\w)")
 STORY_ID = re.compile(r"US-\d+")
 FIRST_LOT_LABEL = re.compile(r"L\d+b?")
 RANK = re.compile(r"\d+")
@@ -241,10 +242,13 @@ def story_rows(lines: list[str], span: tuple[int, int], story: str) -> list[int]
 
 
 def parse_lot(lot: str) -> tuple[str, str, str]:
-    """Return the story of a lot, its label (``L2``, ``L2b``) and the part cut off (``b``)."""
+    """Return the story of a lot, its label (``L2``, ``L2b``) and the letter after the story."""
     found = LOT_ID.fullmatch(lot)
     if found is None:
-        refuse(f"« {lot} » is not a lot: US-1080, US-0820b, US-1120/L2 or US-1270/L2b")
+        refuse(
+            f"« {lot} » is not a lot: US-1080, US-0820b, US-1120/L2 or US-1270/L2b"
+            " (a letter from b to z may follow the story or the lot)"
+        )
     return found.group(1), found.group(3) or "", found.group(2) or ""
 
 
