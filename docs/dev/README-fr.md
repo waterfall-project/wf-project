@@ -3819,7 +3819,7 @@ qu'avec `FIRST_LOT` : un `lot unique` n'a pas d'issue propre), et une US déjà 
 `REPLACE_DEPENDENCY='<ancien>=<nouveau>'` remplace la mention de l'ancien lot dans « Dépend de » de
 toutes les lignes où elle paraît, sauf celle du lot nouveau lui-même, retire avec elle le ` #n` qui
 la suit (l'issue de l'ancien lot ne reste jamais sur le nouveau), dit combien de lignes ont changé
-et refuse quand aucune ne porte l'ancien. `LOT` reconnaît `US-0820b`, `US-1270/L2b` et une cellule
+et refuse quand aucune ne porte l'ancien. `LOT` reconnaît `US-0820b`, `US-1270/L2b` (la lettre va de `b` à `z` : `US-5010c`, `US-1120/L2c`) et une cellule
 `lot unique (#1840)` ou `lot unique — en dernier`. Les colonnes se repèrent par leur en-tête ; la
 cible refuse, code non nul et corps inchangé, une ligne qu'elle ne trouve pas, une valeur vide ou à
 saut de ligne et une ligne du tableau plus courte que son en-tête ; un `|` d'une valeur est
