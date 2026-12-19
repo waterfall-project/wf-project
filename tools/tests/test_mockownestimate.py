@@ -223,6 +223,29 @@ def test_the_structures_say_the_state_of_each_own_estimate() -> None:
     assert {each["planning_start_on"] for each in own} == {main[0]["planning_start_on"]}
 
 
+@pytest.mark.story("US-4890")
+def test_the_late_register_holds_the_risk_753_identified_with_its_provision() -> None:
+    # #6865: the register before the marking of the 102, which ``structures_own_estimate_late``
+    # stands beside — 753 not yet dismissed, its own estimate the structure 206 out of date there,
+    # its provision its severity weighted by its probability: 0.05 x 12 000 000 = 600 000.
+    register = fixture("risks_own_estimate_late")
+    assert register == mockownestimate.late_risks()
+    risks = {each["risk_id"]: each for each in cast("list[Entry]", register["items"])}
+    automation = risks[universe(753)]
+    assert automation["state"] == "identified"
+    assert automation["structure_id"] == universe(206)
+    assert (automation["probability"], automation["severity"]) == ("0.05", "12000000.00")
+    assert automation["provision_amount"] == "600000.00"
+    assert Decimal(automation["probability"]) * Decimal(automation["severity"]) == Decimal(
+        automation["provision_amount"]
+    )
+    late = {each["structure_id"]: each for each in fixture("structures_own_estimate_late")}
+    assert (late[universe(206)]["is_pruned"], late[universe(206)]["is_up_to_date"]) == (
+        False,
+        False,
+    )
+
+
 def test_the_recomposition_makes_the_own_estimate_whole() -> None:
     recomposed = fixture("structure_recomposed")
     assert (recomposed["is_pruned"], recomposed["kind"]) == (False, "risk")
