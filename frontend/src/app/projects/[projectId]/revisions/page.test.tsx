@@ -211,7 +211,8 @@ describe("the screen of the revisions of a project", () => {
   it("says that what an own estimate out of date prevents could not be determined, when its report cannot be read [US-4230]", async () => {
     server.answers = {
       ...server.answers,
-      "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures_own_estimate_late",
+      "GET /projects/{project_id}/revisions/{revision_id}/structures":
+        "structures_own_estimate_late",
       // The risk 753, whose own estimate is late, is still identified before the marking.
       "GET /projects/{project_id}/risks": "risks_own_estimate_late",
       "GET /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rebase": {
