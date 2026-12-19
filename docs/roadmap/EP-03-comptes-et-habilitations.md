@@ -1502,6 +1502,9 @@ qu'elle se soit connectée.
 - écart : `WF-ARC-0090-A` — « Le vidage de Redis pendant une restauration ne lève pas la maintenance
   : l’API refuse toute requête jusqu’à la fin de la restauration. » : ajouté par la spécification
   1.0.7 (#3380) ; EP-13 l'éprouve (#956).
+- écart : `WF-ARC-0090-A` — « L'ouverture d'une révision d'un projet de mille tâches portant trois
+  devis propres n'immobilise aucune requête au-delà de la création de la tâche, et l'utilisateur en
+  voit l'aboutissement. » : ajouté par la spécification 1.0.15 (#6464) ; EP-45 le réalise (US-4910).
 - propre à l'US : la lecture se dépose en file à l'intervalle que fixe la configuration de
   l'installation, et le worker la prend comme celle qu'un administrateur demande (PBS-5.3).
 

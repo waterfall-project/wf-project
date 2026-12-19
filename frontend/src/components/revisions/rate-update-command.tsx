@@ -110,7 +110,7 @@ function ProposalTable({
   return (
     <div className="space-y-2">
       <div className="space-y-1 text-sm text-muted-foreground">
-        {proposal.target_year === undefined ? null : (
+        {proposal.target_year === null ? null : (
           <p>{t("year", { year: proposal.target_year.toString() })}</p>
         )}
         {proposal.activity_change === undefined ? null : (

@@ -3,9 +3,12 @@
 /**
  * The filters of the actual costs (WF-CRE-0040): by scope — every line, those tracked, those
  * excluded —, by sub-project — every one, those charged to the project alone, or one sub-project —,
- * and by the period of the documents. A filter chosen only changes the address, under the names of
- * the contract (`in_tracked_scope`, `subproject_id`, `from`, `to`), back to the first page; the
- * page reads anew the lines the server retains, with the totals of those (WF-IHM-0130). The front
+ * by the period of the documents, and on each other column (WF-IHM-0130, US-4620): the text the
+ * number of the document, its item and the reason of an exclusion contain, the bounds of the
+ * amount, and a text for each column kept from the file. A filter chosen only changes the address,
+ * under the names of the contract (`in_tracked_scope`, `subproject_id`, `from`, `to`,
+ * `document_number`, `amount_min`, `passthrough[<column>]`…), back to the first page; the page
+ * reads anew the lines the server retains, with the totals of those (WF-IHM-0130). The front
  * filters nothing. A change goes on from the address last asked (`usePendingAddress`): a filter
  * chosen right after a sort keeps it.
  */
@@ -19,13 +22,24 @@ import { CheckMenu } from "@/components/grid/check-menu";
 import { ChoiceFilter } from "@/components/grid/choice-filter";
 import { FilterFields } from "@/components/grid/filter-fields";
 import { usePendingAddress } from "@/components/grid/pending-address";
+import { type RefusedBounds, refusedSides } from "@/components/grid/filters";
 import type { PeriodRefusals } from "@/components/grid/period";
 import { PeriodFilter } from "@/components/grid/period-filter";
+import { RangeFilter } from "@/components/grid/range-filter";
+import { TextFilter } from "@/components/grid/text-filter";
 import { UNASSIGNED } from "@/navigation/context";
 
 import {
+  AMOUNT,
   COSTS_PAGE,
   type CostFilters,
+  DOCUMENT_ITEM,
+  DOCUMENT_LENGTH,
+  DOCUMENT_NUMBER,
+  EXCLUDED_REASON,
+  KEPT_LENGTH,
+  keptParameter,
+  REASON_LENGTH,
   filtersHref,
   readCostFilters,
   type Scope,
@@ -47,6 +61,13 @@ export interface CostFiltersProps {
   readonly subprojects: readonly SubprojectChoice[];
   /** The sides of the period the API refused (422); none when it read the lines. */
   readonly refused?: PeriodRefusals | undefined;
+  /** The bounds of the amount the API refused (422); none when it read the lines. */
+  readonly refusedAmount?: RefusedBounds | undefined;
+  /**
+   * The columns kept from the file, each with the field of its text: those of the lines retained
+   * and those the address names, even when no line retained carries them (`keptColumns`).
+   */
+  readonly kept?: readonly string[] | undefined;
 }
 
 /** The filters of the list and its sub-project, as an address asks them. */
@@ -132,8 +153,16 @@ function SubprojectFilter({
  * (`PeriodFilter`, `date`), an end the API refuses for preceding the start said at its field, the
  * start named.
  */
-export function CostFilterPanel({ filters, subproject, subprojects, refused }: CostFiltersProps) {
+export function CostFilterPanel({
+  filters,
+  subproject,
+  subprojects,
+  refused,
+  refusedAmount,
+  kept = [],
+}: CostFiltersProps) {
   const t = useTranslations("actualCosts.filters");
+  const columns = useTranslations("grid.columns");
   return (
     <FilterFields>
       <ScopeFilter scope={filters.scope} />
@@ -146,6 +175,50 @@ export function CostFilterPanel({ filters, subproject, subprojects, refused }: C
         texts={{ from: t("from"), to: t("to") }}
         page={COSTS_PAGE}
       />
+      <TextFilter
+        name={DOCUMENT_NUMBER}
+        label={columns("documentNumber")}
+        value={filters.documentNumber}
+        length={DOCUMENT_LENGTH}
+        page={COSTS_PAGE}
+      />
+      <TextFilter
+        name={DOCUMENT_ITEM}
+        label={columns("documentItem")}
+        value={filters.documentItem}
+        length={DOCUMENT_LENGTH}
+        page={COSTS_PAGE}
+      />
+      <TextFilter
+        name={EXCLUDED_REASON}
+        label={columns("excludedReason")}
+        value={filters.excludedReason}
+        length={REASON_LENGTH}
+        page={COSTS_PAGE}
+      />
+      <RangeFilter
+        label={t("amountBounds")}
+        kind="money"
+        columns={[
+          {
+            column: AMOUNT,
+            label: columns("amount"),
+            bounds: filters.amount,
+            refused: refusedSides(refusedAmount, AMOUNT),
+          },
+        ]}
+        page={COSTS_PAGE}
+      />
+      {kept.map((column) => (
+        <TextFilter
+          key={column}
+          name={keptParameter(column)}
+          label={column}
+          value={filters.passthrough.get(column)}
+          length={KEPT_LENGTH}
+          page={COSTS_PAGE}
+        />
+      ))}
     </FilterFields>
   );
 }

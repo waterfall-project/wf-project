@@ -30,7 +30,15 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from waterfall.platform.database import CODE_POINTS, Base, UtcDateTime, bounded
+from waterfall.platform.database import (
+    CODE_POINTS,
+    DOCUMENT_ITEM_LENGTH,
+    REASON_LENGTH,
+    Base,
+    UtcDateTime,
+    at_most,
+    bounded,
+)
 
 # The bounds of a document number and of the code of the subproject a line is imputed to
 # (``ActualCostLine.subproject_code``), the bound of the code of a subproject (#3966).
@@ -107,6 +115,8 @@ class CostLine(Base):
             ondelete="RESTRICT",
         ),
         *bounded("document_number", DOCUMENT_NUMBER_LENGTH),
+        at_most("document_item", DOCUMENT_ITEM_LENGTH),
+        at_most("excluded_reason", REASON_LENGTH),
         CheckConstraint(
             f"char_length(subproject_code) <= {SUBPROJECT_CODE_LENGTH}",
             name="subproject_code_length",
@@ -156,4 +166,4 @@ class CostLine(Base):
     # Advanced by every write of a value the indicators read, under the lock of its project: the key
     # of the cache of the indicators reads the sum of it (#3629). A line an import finds unchanged
     # only names that import: its counter stays, the key moves by the number of the imports.
-    lock_version: Mapped[int] = mapped_column(Integer, server_default="0")
+    lock_version: Mapped[int] = mapped_column(Integer, server_default="1")

@@ -103,6 +103,8 @@ class ContributorView:
     display_name: str | None
     kind: ContributorKind
     is_active: bool
+    has_avatar: bool
+    avatar_version: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -273,7 +275,9 @@ def _rows(
             if label.first_name is None or label.last_name is None
             else f"{label.first_name} {label.last_name}"
         )
-        view = ContributorView(user_id, shown, kind, label.is_active)
+        view = ContributorView(
+            user_id, shown, kind, label.is_active, label.has_avatar, label.avatar_version
+        )
         rows.append(_Row(view, label.last_name, label.first_name))
     return rows
 

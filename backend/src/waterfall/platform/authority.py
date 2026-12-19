@@ -112,6 +112,9 @@ class Served:
         """Read ``<name>:<uid>:<gid>``, as the command line of the service ``authority`` says it."""
         name, _, rest = given.partition(":")
         uid, _, gid = rest.partition(":")
+        # The argument is the operator's, read from the command line (no input of a user of the
+        # service): a non-ASCII digit that ``isdigit`` accepts and ``int`` refuses raises a
+        # ``ValueError``, which ``argparse`` reports as a bad value, as it does this message.
         if not name or not uid.isdigit() or not gid.isdigit():
             message = f"{given!r} is not <name>:<uid>:<gid>"
             raise argparse.ArgumentTypeError(message)

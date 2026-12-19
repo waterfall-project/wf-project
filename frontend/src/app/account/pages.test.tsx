@@ -37,10 +37,6 @@ vi.mock("next/headers", () => ({
   headers: () => Promise.resolve(new Headers({ "accept-language": "fr-FR" })),
 }));
 
-const AVATAR = "GET /users/{user_id}/avatar";
-// The eight bytes that open every PNG file, standing for an image.
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-
 /** Render a page in French, as the shell hands it its texts. */
 function html(page: ReactNode): string {
   return renderToStaticMarkup(
@@ -79,7 +75,12 @@ describe("the screen of the account", () => {
   it("says what the account is, and offers its preferences as the account holds them", async () => {
     const page = html(await AccountPage());
     expect(text(page)).toContain(
-      "Informations du compte Nom Camille Martin Adresse électronique camille.martin@example.com Origine du compte Créé dans Waterfall",
+      "Informations du compte Nom CM Camille Martin Adresse électronique camille.martin@example.com Origine du compte Créé dans Waterfall",
+    );
+    // The name after its avatar, the initials of an account without one, hidden to the readers of
+    // the screen, who read the name beside them [WF-ADM-0080-A].
+    expect(page).toMatch(
+      /<span[^>]*aria-hidden="true"[^>]*><span[^>]*>CM<\/span><\/span>Camille Martin/,
     );
     expect(text(page)).toContain("Préférences d’affichage");
     expect(choices(page)).toEqual(["default", "default"]);
@@ -146,28 +147,17 @@ describe("the screens of the account, in the charter (US-2130)", () => {
 });
 
 describe("the avatar of the account", () => {
-  it("shows the image the account has, written into the page by the server", async () => {
-    server.answers = {
-      ...server.answers,
-      "GET /me": "me_with_avatar",
-      [AVATAR]: {
-        body: new Blob([PNG], { type: "image/png" }),
-        type: "image/png",
-        status: 200,
-        headers: { "Cache-Control": "private" },
-      },
-    };
+  it("names the image of the account by its version, for the browser to read from the route of the front, and reads no image itself [US-4600]", async () => {
+    server.answers = { ...server.answers, "GET /me": "me_with_avatar" };
     const screen = await AvatarPage();
     const page = html(screen);
-    // The image, loaded by the browser from the page itself (AvatarImage); the initials until then.
-    const source = `data:image/png;base64,${Buffer.from(PNG).toString("base64")}`;
-    expect(screen.props).toMatchObject({ source });
+    // The image is the browser's to load (AvatarImage), from the route that relays it: the server
+    // writes neither the image nor its address into the markup until then, only the initials.
+    expect(page).not.toContain("data:image");
     expect(text(page)).toContain("CM");
-    expect(routes()).toEqual([
-      "/me",
-      "/installation",
-      "/users/01926f3a-7c00-7000-8000-000000000301/avatar",
-    ]);
+    expect(screen.props).toMatchObject({ account: { has_avatar: true, avatar_version: 1 } });
+    expect(routes()).toEqual(["/me", "/installation"]);
+    expect(text(page)).not.toContain("Aucune image");
     expect(text(page)).toContain("Retirer l’avatar");
     expect(await avatarMetadata()).toEqual({ title: "Changer l’avatar — Waterfall" });
   });
@@ -192,16 +182,5 @@ describe("the avatar of the account", () => {
       "GET /installation": { problem: { code: "COMPONENT_UNAVAILABLE", status: 503 } },
     };
     await expect(AvatarPage()).rejects.toMatchObject({ operation: "getInstallation" });
-  });
-
-  it("shows the initials when the image cannot be read", async () => {
-    server.answers = {
-      ...server.answers,
-      "GET /me": "me_with_avatar",
-      [AVATAR]: { problem: { code: "NOT_FOUND", status: 404 } },
-    };
-    const page = html(await AvatarPage());
-    expect(page).not.toMatch(/<img/);
-    expect(text(page)).toContain("CM Aucune image");
   });
 });

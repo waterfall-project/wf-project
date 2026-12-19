@@ -181,16 +181,16 @@ closes. Four rules, which each slice follows:
 | [EP-36](EP-36-tests-et-preuve-des-exigences.md) | Tests and proof of the requirements | en cours | EP-08, EP-11 |
 | [EP-35](EP-35-projets-chiffrage-couts-et-indicateurs.md) | Projects, estimate, costs and indicators: rules and computations | livré | EP-30 |
 | [EP-37](EP-37-ecrans-et-ergonomie.md) | Screens and ergonomics | livré | EP-08, EP-11, EP-13 |
-| [EP-39](EP-39-exploitation-et-deploiement-suites.md) | Operations and deployment: follow-ups of EP-13 | à planifier | EP-13 |
-| [EP-38](EP-38-contrat-et-schema.md) | Contract and schema | en cours | EP-13, EP-11, EP-42, EP-43 |
+| [EP-39](EP-39-exploitation-et-deploiement-suites.md) | Operations and deployment: follow-ups of EP-13 | en cours | EP-13 |
+| [EP-38](EP-38-contrat-et-schema.md) | Contract and schema | livré | EP-13, EP-11, EP-42, EP-43 |
 | [EP-40](EP-40-lectures-et-performance.md) | Reads and performance | à planifier | EP-13 |
 | [EP-31](EP-31-copier-et-coller-dans-les-grilles.md) | Copy and paste, and the exports of annex B | livré | EP-08 |
 | [EP-41](EP-41-recette-d-exploitation.md) | Operations acceptance: recovery exercise, restore test, isolated network, browsers | à planifier | EP-13 |
 | [EP-42](EP-42-ergonomie-et-supervision.md) | Ergonomics and supervision improvements, from the manual trials of December | livré | EP-13, EP-37, EP-31, EP-35 |
 | [EP-43](EP-43-activites-et-taux-horaires.md) | Activities and hourly rates by activity | livré | EP-35 |
-| [EP-44](EP-44-lisibilite-des-ecrans-et-des-graphiques.md) | Readability of the screens and charts, from the manual trials of mid-December | en cours | EP-42, EP-43 |
+| [EP-44](EP-44-lisibilite-des-ecrans-et-des-graphiques.md) | Readability of the screens and charts, from the manual trials of mid-December | livré | EP-42, EP-43 |
 | [EP-45](EP-45-gestion-des-branches.md) | Management of the branches: amendments and own estimates of the risks | en cours | EP-30, EP-42, EP-38, EP-44 |
-| [EP-46](EP-46-page-des-couts.md) | A single costs page: the estimate and the remaining to commit brought together | à planifier | EP-44, EP-45 |
+| [EP-46](EP-46-page-des-couts.md) | A single costs page: the estimate and the remaining to commit brought together | prêt | EP-44, EP-45 |
 
 The distribution of 2026-11-14, at the delivery of EP-24, spread what remains by theme — that of
 the code touched — and no longer by date of deferral: EP-25 keeps only the ergonomic redesign and

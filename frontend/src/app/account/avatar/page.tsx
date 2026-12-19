@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * The avatar of the account (US-0320, WF-ADM-0080): the image it has — read by the server and
- * written into the page (`avatarSource`) — or its initials, and the form that puts, replaces or
- * withdraws it, bounded by the size the installation admits (`getInstallation`, §4.4.1).
+ * The avatar of the account (US-0320, WF-ADM-0080): the image it has — read by the browser from the
+ * route that relays it, by the version the account carries (`AccountAvatar`, US-4600) — or its
+ * initials, and the form that puts, replaces or withdraws it, bounded by the size the installation
+ * admits (`getInstallation`, §4.4.1).
  */
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
@@ -12,7 +13,6 @@ import { readOrFail } from "@/api/problem";
 import { serverClient } from "@/api/server";
 import { AvatarForm } from "@/components/account/avatar-form";
 import { AvatarPicture } from "@/components/account/avatar-picture";
-import { avatarSource } from "@/components/account/avatar-source";
 import { type Me, readMe } from "@/components/account/me";
 import { ACCOUNT_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";
@@ -26,15 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** The avatar of the account, and the form that changes it. */
-function AvatarScreen({
-  account,
-  source,
-  maxBytes,
-}: {
-  readonly account: Me;
-  readonly source: string | undefined;
-  readonly maxBytes: number;
-}) {
+function AvatarScreen({ account, maxBytes }: { readonly account: Me; readonly maxBytes: number }) {
   const t = useTranslations();
   return (
     <Screen density="airy">
@@ -44,7 +36,7 @@ function AvatarScreen({
           <CardTitle>{t("account.avatar.current")}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-5">
-          <AvatarPicture account={account} source={source} />
+          <AvatarPicture account={account} />
           <AvatarForm hasAvatar={account.has_avatar} maxBytes={maxBytes} />
         </CardContent>
       </Card>
@@ -58,8 +50,5 @@ export default async function AvatarPage() {
     readMe(),
     readOrFail("getInstallation", () => serverClient().GET("/installation")),
   ]);
-  const source = account.has_avatar ? await avatarSource(account.user_id) : undefined;
-  return (
-    <AvatarScreen account={account} source={source} maxBytes={installation.avatar_max_bytes} />
-  );
+  return <AvatarScreen account={account} maxBytes={installation.avatar_max_bytes} />;
 }

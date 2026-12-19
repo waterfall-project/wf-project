@@ -3,26 +3,26 @@
 """The tree of the organisation as a pure calculation (WF-REF-0070): levels, order, ancestors.
 
 The depth of a node is never stored: it is resolved here from the parents, at each reading. The
-functions take values and give values, with no database: the module reads the rows, these arrange
-them. A text compares in the order of the code points, as Python compares a ``str`` and as the
-contract orders the labels (``listOrgNodes``).
+order of the siblings is their rank, stored, which a node takes after the sibling it is placed
+after (US-4590). The functions take values and give values, with no database: the module reads the
+rows, these arrange them.
 """
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable, Mapping
+    from collections.abc import Collection, Iterable, Mapping, Sequence
     from uuid import UUID
 
 
 @dataclass(frozen=True, slots=True)
 class Branch:
-    """What the tree knows of a node: where it hangs, and the label its siblings are ordered by."""
+    """What the tree knows of a node: where it hangs, and the rank its siblings are ordered by."""
 
     node_id: UUID
     parent_id: UUID | None
-    label: str
+    rank: int
 
 
 def levels_of(branches: Iterable[Branch]) -> dict[UUID, int]:
@@ -48,8 +48,8 @@ def levels_of(branches: Iterable[Branch]) -> dict[UUID, int]:
 def in_tree_order(branches: Iterable[Branch]) -> list[Branch]:
     """Order the nodes depth first: each followed by its descendants (WF-REF-0070).
 
-    The children of a parent, and the roots among themselves, by label in the order of the code
-    points, then by identifier so that two nodes of one label keep a fixed order.
+    The children of a parent, and the roots among themselves, by rank (US-4590), then by
+    identifier so that two nodes of one rank — none under one parent — keep a fixed order.
     """
     every = list(branches)
     known = {branch.node_id for branch in every}
@@ -58,7 +58,7 @@ def in_tree_order(branches: Iterable[Branch]) -> list[Branch]:
         key = branch.parent_id if branch.parent_id in known else None
         children.setdefault(key, []).append(branch)
     for siblings in children.values():
-        siblings.sort(key=lambda each: (each.label, each.node_id))
+        siblings.sort(key=lambda each: (each.rank, each.node_id))
     ordered: list[Branch] = []
     pending = list(reversed(children.get(None, [])))
     while pending:
@@ -66,6 +66,24 @@ def in_tree_order(branches: Iterable[Branch]) -> list[Branch]:
         ordered.append(branch)
         pending.extend(reversed(children.get(branch.node_id, [])))
     return ordered
+
+
+def ranks_placed(siblings: Sequence[Branch], placed: UUID, at: int) -> dict[UUID, int]:
+    """Give the rank of a node placed among its siblings, and those of the siblings it shifts.
+
+    ``siblings`` are the others under the parent, in their order, and ``at`` the index the node
+    takes among them: 0 at their head, their count after the last. A sibling keeps its rank unless
+    the node, or a sibling it shifted, takes it, then it follows: the ranks stay positive, unique
+    and in order, and as few rows as can be are written. The node placed is always given.
+    """
+    before = siblings[:at]
+    rank = before[-1].rank + 1 if before else 1
+    changes = {placed: rank}
+    for sibling in siblings[at:]:
+        rank = max(sibling.rank, rank + 1)
+        if rank != sibling.rank:
+            changes[sibling.node_id] = rank
+    return changes
 
 
 def with_ancestors(branches: Iterable[Branch], kept: Collection[UUID]) -> set[UUID]:

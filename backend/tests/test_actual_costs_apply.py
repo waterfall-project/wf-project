@@ -219,6 +219,18 @@ APRIL = extraction(
 )
 
 
+@pytest.mark.story("US-4560")
+@pytest.mark.usefixtures("lot")
+def test_a_line_is_born_at_lock_version_1_by_the_import_that_applies_it(
+    api: ContractClient, stage: Scene, worker: Worker
+) -> None:
+    # [US-4560] the application of an import answers 200 or 202, not 201, and creates the lines it
+    # does not find: each is born at 1, as every creation of the contract (the discovery by 201 of
+    # test_lock_version_birth.py does not see it).
+    imported(api, stage, worker, APRIL)
+    assert [row.lock_version for row in lines(stage)] == [1, 1]
+
+
 @pytest.mark.requirement("WF-INTF-0140-A")
 @pytest.mark.requirement("WF-DAT-0110-A")
 @pytest.mark.usefixtures("lot")

@@ -123,7 +123,10 @@ def test_each_risk_the_matrix_of_the_portfolio_counts_is_a_point_with_its_projec
         (cell["probability_level"], cell["severity_level"]): cell["zone"]
         for cell in matrix["cells"]
     }
-    for point, risk in zip(points, risks, strict=True):
+    # By the label of their project, then its identifier, the risks of a project in the order of
+    # their declaration (#4507).
+    ranked = sorted(risks, key=lambda risk: mockportfolio.by_label(risk.row))
+    for point, risk in zip(points, ranked, strict=True):
         assert point == {
             "risk_id": risk.risk_id,
             "label": risk.label,

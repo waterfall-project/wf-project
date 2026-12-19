@@ -455,7 +455,7 @@ def test_an_account_anonymised_after_the_backup_is_anonymised_again_once_it_is_r
     backup_task = take()
     at = utc_now()
     with logging_context(correlation_id=REQUEST), installation.database.transaction() as session:
-        anonymize_account(session, named, 0, Act(None, at))
+        anonymize_account(session, named, 1, Act(None, at))
     subjects: list[str] = []
     restore(installation, backup_task, tmp_path, subjects)
     assert subjects == [subject]

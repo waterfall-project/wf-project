@@ -104,6 +104,8 @@ def listed_contributors(read: ContributorsRead) -> ContributorList:
                     "display_name": view.display_name,
                     "kind": view.kind,
                     "is_active": view.is_active,
+                    "has_avatar": view.has_avatar,
+                    "avatar_version": view.avatar_version,
                 }
             )
             for view in read.items

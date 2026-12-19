@@ -14,6 +14,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, NamedTuple, cast
 
 import pytest
+from sharding import heavy as is_heavy
 from sharding import in_order, part_of, processes, reports_of, slices, slow_warnings
 from witness_template import TEST_DATABASE_VARIABLE
 from xdist.scheduler.worksteal import WorkStealingScheduling
@@ -24,7 +25,7 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.story("US-3460")
 
 BACK = Path(__file__).parent.parent
-PARTS = 6
+PARTS = 7
 WORKERS = 4
 # The seconds a collection of the real tests may take: some ten seconds on a workstation.
 COLLECTION_TIMEOUT = 180
@@ -188,10 +189,26 @@ def pytest_run(*arguments: str, order: Path) -> subprocess.CompletedProcess[str]
     )
 
 
+def test_a_test_that_loads_the_witness_itself_is_heavy_marked_or_not() -> None:
+    # #6530: a migration test on the loaded witness took 160 seconds of setup in a part unmarked.
+    def test(fixtures: list[str], marked: bool) -> pytest.Item:
+        def marker(_name: str) -> object | None:
+            return object() if marked else None
+
+        return cast(
+            "pytest.Item",
+            SimpleNamespace(fixturenames=fixtures, get_closest_marker=marker),
+        )
+
+    assert is_heavy(test(["database", "witness_loaded"], marked=False))
+    assert is_heavy(test(["database"], marked=True))
+    assert not is_heavy(test(["database", "witness"], marked=False))
+
+
 def test_the_parts_of_the_real_list_hold_every_test_once_and_place_the_heavy_ones(
     tmp_path: Path,
 ) -> None:
-    """Collect the real tests once, then cut the six parts and order each for four processes.
+    """Collect the real tests once, then cut the seven parts and order each for four processes.
 
     One part is run under pytest-xdist besides, by two processes: the order its first process
     computed, with the count the controller handed it, is the one computed here (#5155).

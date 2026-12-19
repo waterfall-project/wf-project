@@ -390,3 +390,17 @@ def test_the_witness_excludes_a_line_at_its_instant_whatever_the_state_of_the_pr
     assert (loaded.updated_at, loaded.updated_by) == (at, stage.manager.user_id)
     [entry] = journal(stage)
     assert (entry.action, entry.occurred_at) == ("cost_line_exclude", at)
+
+
+@pytest.mark.story("US-4470")
+def test_the_reason_of_an_exclusion_is_kept_at_a_thousand_characters_and_refused_beyond(
+    api: ContractClient, stage: Scene
+) -> None:
+    # [US-4470] CTB-05: 1 000 characters are kept; 1 001 are refused by 422 ``VALUE_TOO_LONG`` at
+    # ``/reason``, ``max_length`` 1 000, and the line stays tracked.
+    refused = put(api, stage, "FA-1", is_in_tracked_scope=False, reason="é" * 1001)
+    assert faults(refused) == [("/reason", "VALUE_TOO_LONG", {"max_length": 1000})]
+    assert stored(stage, "FA-1").is_in_tracked_scope
+    kept = put(api, stage, "FA-1", is_in_tracked_scope=False, reason="é" * 1000)
+    assert kept.status_code == 200, kept.text
+    assert stored(stage, "FA-1").excluded_reason == "é" * 1000

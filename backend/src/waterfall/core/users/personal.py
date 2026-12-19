@@ -30,8 +30,9 @@ if TYPE_CHECKING:
 
 # The settings of each grid, by the name of the grid (WF-IHM-0060), the layout of each timeline,
 # by its identifier (WF-PLA-0140), and the state of each chart, folded or not, by the name of the
-# chart (EP-15/US-0550): tables whose entries a change replaces one by one.
-TABLES = ("grids", "timelines", "charts")
+# chart (EP-15/US-0550), and the colours of the task tree of each project, by its identifier
+# (US-4630): tables whose entries a change replaces one by one.
+TABLES = ("grids", "timelines", "charts", "task_trees")
 # The entries a table holds at most, once a change applies as when it is sent (#874, #1235).
 MOST_ENTRIES = 100
 VALUE_TOO_LONG = "VALUE_TOO_LONG"
@@ -64,8 +65,9 @@ def merged(current: Mapping[str, Any], sent: Mapping[str, Any]) -> dict[str, Any
     """Give the preferences once a change applies: only what it carries changes.
 
     In ``grids``, only the grids it names, each replaced whole; a grid sent ``None`` is forgotten,
-    and finds its settings by default again. So in ``timelines``, by timeline (EP-15/US-0530), and
-    in ``charts``, by chart (EP-15/US-0550).
+    and finds its settings by default again. So in ``timelines``, by timeline (EP-15/US-0530),
+    in ``charts``, by chart (EP-15/US-0550), and in ``task_trees``, by project: the tree of a
+    project is replaced whole, and sent ``None`` it is forgotten (US-4630).
 
     The preferences are read with the account at each request: a table grows by successive
     changes no further than one change may carry, a hundred entries, and a change that would take
@@ -175,28 +177,66 @@ def kept_avatar(image: bytes) -> Avatar | None:
 
 
 def put_avatar(session: Session, user_id: UUID, avatar: Avatar) -> None:
-    """Give an account its avatar, or replace the one it had."""
+    """Give an account its avatar, or replace the one it had, and advance its version (US-4600).
+
+    The version moves in the statement that writes the image, by the database: two writers never
+    leave the same version for two images, and the counter of the account (``lock_version``) is
+    untouched, the avatar being its holder's alone (WF-ADM-0080).
+    """
     session.execute(
         update(UserAccount)
         .where(UserAccount.id == user_id)
-        .values(avatar=avatar.image, avatar_media_type=avatar.media_type)
+        .values(
+            avatar=avatar.image,
+            avatar_media_type=avatar.media_type,
+            avatar_version=UserAccount.avatar_version + 1,
+        )
     )
 
 
 def withdraw_avatar(session: Session, user_id: UUID) -> None:
-    """Withdraw the avatar of an account, which shows its image by default again."""
+    """Withdraw the avatar of an account, which shows its image by default again.
+
+    Its version advances too, even when it had none: a validator held for the image withdrawn is
+    never that of a later one (US-4600). The anonymisations withdraw it too, and advance it the same
+    way (``states.AVATAR_WITHDRAWN``).
+    """
     session.execute(
         update(UserAccount)
         .where(UserAccount.id == user_id)
-        .values(avatar=None, avatar_media_type=None)
+        .values(avatar=None, avatar_media_type=None, avatar_version=UserAccount.avatar_version + 1)
     )
 
 
-def read_avatar(session: Session, user_id: UUID) -> Avatar | None:
+@dataclass(frozen=True, slots=True)
+class ServedAvatar:
+    """The avatar of an account as it is served: its image, its type and its version (US-4600)."""
+
+    image: bytes
+    media_type: str
+    version: int
+
+
+def read_avatar(session: Session, user_id: UUID) -> ServedAvatar | None:
     """Read the avatar of an account; ``None`` for an account without one, or no account."""
     row = session.execute(
-        select(UserAccount.avatar, UserAccount.avatar_media_type).where(UserAccount.id == user_id)
+        select(UserAccount.avatar, UserAccount.avatar_media_type, UserAccount.avatar_version).where(
+            UserAccount.id == user_id
+        )
     ).first()
     if row is None or row.avatar is None or row.avatar_media_type is None:
         return None
-    return Avatar(row.avatar, row.avatar_media_type)
+    return ServedAvatar(row.avatar, row.avatar_media_type, row.avatar_version)
+
+
+def read_avatar_version(session: Session, user_id: UUID) -> int | None:
+    """Read the version of the avatar of an account, without its image (US-4600).
+
+    ``None`` for an account without an avatar, or no account: the type says whether there is one.
+    """
+    row = session.execute(
+        select(UserAccount.avatar_media_type, UserAccount.avatar_version).where(
+            UserAccount.id == user_id
+        )
+    ).first()
+    return None if row is None or row.avatar_media_type is None else row.avatar_version

@@ -20,7 +20,8 @@ type Account = components["schemas"]["UserSelf"];
 function steps(address: string, session = "me") {
   const [pathname = "", query = ""] = address.split("?");
   const { permissions } = example(session) as Account;
-  return crumbsOf(pathname, readContext(pathname, new URLSearchParams(query)), permissions);
+  const search = new URLSearchParams(query);
+  return crumbsOf(pathname, readContext(pathname, search), permissions, search.get("basis"));
 }
 
 describe("the breadcrumb", () => {
@@ -57,7 +58,11 @@ describe("the breadcrumb", () => {
   });
 
   it("sits a leaf after its function, a link to its screen in the same context", () => {
-    expect(steps(`/projects/${PROJECT}/revisions/${REVISION}/workload?as_of=2026-05-31`)).toEqual([
+    expect(
+      steps(
+        `/projects/${PROJECT}/revisions/${REVISION}/workload?as_of=2026-05-31&basis=reference_budget`,
+      ),
+    ).toEqual([
       { kind: "label", label: "functionGroups.projectList", href: "/" },
       {
         kind: "project",
@@ -71,6 +76,29 @@ describe("the breadcrumb", () => {
       },
       { kind: "label", label: "functions.workload" },
     ]);
+  });
+
+  it("sits the workload and the spending projection under the remaining to commit on its basis, under the estimate on any other or none, an unknown basis being the remaining [US-4650]", () => {
+    const at = (leaf: string, query: string) =>
+      steps(`/projects/${PROJECT}/revisions/${REVISION}/${leaf}${query}`).slice(2);
+    expect(at("workload", "?basis=current_remaining")).toEqual([
+      {
+        kind: "label",
+        label: "functions.remaining",
+        href: `/projects/${PROJECT}/revisions/${REVISION}/remaining`,
+      },
+      { kind: "label", label: "functions.workload" },
+    ]);
+    expect(at("spending", "?basis=xyz")[0]).toMatchObject({ label: "functions.remaining" });
+    for (const query of ["?basis=reference_budget", "?basis=marked_remaining"]) {
+      expect(at("workload", query)[0]).toMatchObject({ label: "functions.estimate" });
+    }
+    // An address with no basis is read as the screen reads it: on the remaining.
+    expect(at("workload", "")[0]).toMatchObject({ label: "functions.remaining" });
+    // A leaf of the remaining that is no link keeps its function whatever the basis.
+    expect(at("kanban", "?basis=reference_budget")[0]).toMatchObject({
+      label: "functions.remaining",
+    });
   });
 
   it("sits the page of a project and of a revision, which are no function, in the list of projects", () => {
@@ -90,11 +118,10 @@ describe("the breadcrumb", () => {
     ]);
   });
 
-  it("sits a leaf of platform scope after its function, in its block, a link for a session that may read it [WF-REF-0190-A]", () => {
+  it("sits the settings of the actual costs, a function of the settings block, directly in the block, the correspondence being their section [WF-REF-0190-A, WF-INTF-0020-A]", () => {
     expect(steps("/reference/costs/actual-cost-mapping")).toEqual([
       { kind: "label", label: "functionGroups.applicationSettings" },
-      { kind: "label", label: "functions.costSettings", href: "/reference/costs" },
-      { kind: "label", label: "functions.actualCostMapping" },
+      { kind: "label", label: "functions.actualCostSettings" },
     ]);
   });
 
@@ -122,13 +149,16 @@ describe("the breadcrumb", () => {
       label: "functions.planning",
     });
     // The workload, a leaf of the estimate the estimator reads: its function is a link.
-    expect(steps(`/projects/${PROJECT}/revisions/${REVISION}/workload`, "me_estimator")[2]).toEqual(
-      {
-        kind: "label",
-        label: "functions.estimate",
-        href: `/projects/${PROJECT}/revisions/${REVISION}/estimate`,
-      },
-    );
+    expect(
+      steps(
+        `/projects/${PROJECT}/revisions/${REVISION}/workload?basis=reference_budget`,
+        "me_estimator",
+      )[2],
+    ).toEqual({
+      kind: "label",
+      label: "functions.estimate",
+      href: `/projects/${PROJECT}/revisions/${REVISION}/estimate`,
+    });
   });
 
   it("sits a function of a project whose address names none in its block alone", () => {

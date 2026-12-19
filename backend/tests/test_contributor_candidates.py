@@ -191,7 +191,7 @@ def test_the_search_answers_the_callers_the_write_refuses_as_the_write_does(
     held = [(stage.manager.user_id, MANAGER), (stage.participant.user_id, CONTRIBUTOR)]
     for who in (stage.participant, stage.outsider, stage.reader, reader_only, no_consult):
         refused = refusal(search(api, stage, who, "Quasimodo"))
-        assert refused == refusal(write(api, stage, who, held, 0)), who
+        assert refused == refusal(write(api, stage, who, held, 1)), who
     assert refusal(search(api, stage, stage.participant, "Quasimodo")) == (
         403,
         "NOT_PROJECT_MANAGER",
@@ -218,7 +218,7 @@ def test_a_project_that_does_not_exist_is_refused_with_the_write(
     other = api.put(
         f"{path}/contributors",
         headers=stage.manager.headers,
-        json={"contributors": [], "lock_version": 0},
+        json={"contributors": [], "lock_version": 1},
     )
     assert refusal(answer) == refusal(other)
     assert answer.status_code == 404
@@ -258,7 +258,7 @@ def test_a_project_manager_searches_the_participants_to_register_on_a_terminal_p
     target = account(database, "Nora", "Quasimodo")
     assert [item["user_id"] for item in found(api, stage, "Quasimodo")["items"]] == [str(target)]
     held = [(stage.manager.user_id, MANAGER), (stage.participant.user_id, CONTRIBUTOR)]
-    assert write(api, stage, stage.manager, [*held, (target, CONTRIBUTOR)], 0).status_code == 200
+    assert write(api, stage, stage.manager, [*held, (target, CONTRIBUTOR)], 1).status_code == 200
     assert found(api, stage, "Quasimodo") == {"items": [], "has_more": False}
 
 
@@ -277,7 +277,7 @@ def test_the_rescue_does_not_search_on_a_terminal_project_as_the_write_does_not_
     refused = refusal(search(api, stage, rescuer, "Quasimodo"))
     assert refused == (403, "NOT_CONTRIBUTOR", {"missing_condition": "is_contributor"})
     held = [(stage.manager.user_id, MANAGER), (stage.participant.user_id, CONTRIBUTOR)]
-    assert refused == refusal(write(api, stage, rescuer, [*held, (target, CONTRIBUTOR)], 0))
+    assert refused == refusal(write(api, stage, rescuer, [*held, (target, CONTRIBUTOR)], 1))
 
 
 @pytest.mark.story("US-3590")

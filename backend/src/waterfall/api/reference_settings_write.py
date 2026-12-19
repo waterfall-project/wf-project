@@ -83,8 +83,8 @@ def change_of(body: SettingsWrite) -> SettingsChange:
     matrix = None
     if (sent := body.risk_matrix) is not None:
         matrix = RiskMatrix(
-            tuple(Decimal(bound.root.root) for bound in sent.probability_bounds),
-            tuple(Decimal(bound.root.root) for bound in sent.severity_bounds),
+            tuple(Decimal(bound.root) for bound in sent.probability_bounds),
+            tuple(Decimal(bound.root) for bound in sent.severity_bounds),
             tuple(zone.value for zone in sent.zones),
         )
         faults.extend(matrix_faults(matrix))

@@ -135,7 +135,7 @@ def test_an_anonymized_account_is_named_on_no_screen_of_the_accounts_and_is_not_
     # présente plus son nom ni son adresse ; […] sa réactivation est refusée. » For the screens of
     # the accounts: the table, the author of their columns of audit, the refusal.
     lea = account(database, "Petit", "Léa", created_by=paul, updated_by=paul)
-    response = anonymize(client, headers, paul, 0)
+    response = anonymize(client, headers, paul, 1)
     assert response.status_code == 200, response.text
     body = response.json()
     assert (body["last_name"], body["first_name"], body["email"], body["has_avatar"]) == (
@@ -147,7 +147,7 @@ def test_an_anonymized_account_is_named_on_no_screen_of_the_accounts_and_is_not_
     assert (body["anonymized_at"] is not None, body["is_active"], body["lock_version"]) == (
         True,
         False,
-        1,
+        2,
     )
     # Its acts stay attributed to it, by its identifier; its roles stay.
     assert body["access_role_labels"] == ["Pilote"]
@@ -170,15 +170,27 @@ def test_an_anonymized_account_is_named_on_no_screen_of_the_accounts_and_is_not_
     # « sa réactivation est refusée », as its command says in advance; and nothing gives it back
     # a name.
     refusal = (409, "STATE_FORBIDS_OPERATION", {"missing_condition": "is_not_anonymized"})
-    reactivation = {"is_active": True, "lock_version": 1}
+    reactivation = {"is_active": True, "lock_version": 2}
     path = f"{USERS}/{paul}"
     reactivated = client.request("PUT", f"{path}/activation", headers=headers, json=reactivation)
     assert problem(reactivated) == refusal
-    renamed = {"last_name": "Durand", "lock_version": 1}
+    renamed = {"last_name": "Durand", "lock_version": 2}
     assert problem(client.request("PATCH", path, headers=headers, json=renamed)) == refusal
     stored = row(database, paul)
-    assert (stored["state"], stored["lock_version"], stored["avatar"]) == ("deactivated", 1, None)
+    assert (stored["state"], stored["lock_version"], stored["avatar"]) == ("deactivated", 2, None)
     assert not names_paul(stored)
+
+
+@pytest.mark.story("US-4600")
+def test_anonymizing_an_account_that_holds_an_avatar_advances_the_version_of_its_avatar(
+    client: ContractClient, database: Database, headers: dict[str, str], paul: UUID
+) -> None:
+    # [US-4600] « avancé à chaque écriture et retrait de l'avatar »: the anonymisation withdraws
+    # the avatar, so a validator held for it is never that of a later one.
+    assert row(database, paul)["avatar_version"] == 0
+    assert anonymize(client, headers, paul, 1).status_code == 200
+    stored = row(database, paul)
+    assert (stored["avatar"], stored["avatar_version"]) == (None, 1)
 
 
 def links_inscribed(database: Database) -> list[tuple[str, str | None]]:
@@ -206,7 +218,7 @@ def test_a_write_in_flight_while_its_author_is_anonymized_waits_and_inscribes_no
             inscribe_password_link(session, jeanne, Act(paul, utc_now()), no_judge)
 
     with logging_context(correlation_id="req-camille"), Session(database.engine) as anonymizing:
-        anonymize_account(anonymizing, paul, 0, Act(CALLER, utc_now()))
+        anonymize_account(anonymizing, paul, 1, Act(CALLER, utc_now()))
         writing = threading.Thread(target=inscribe_link)
         writing.start()
         wait_for_a_lock(database)
@@ -226,7 +238,7 @@ def test_an_anonymization_waits_for_a_write_in_flight_of_its_account_and_forgets
 
     def anonymize_paul() -> None:
         with logging_context(correlation_id="req-camille"), database.transaction() as session:
-            anonymize_account(session, paul, 0, Act(CALLER, utc_now()))
+            anonymize_account(session, paul, 1, Act(CALLER, utc_now()))
 
     with logging_context(correlation_id="req-paul"), Session(database.engine) as writing:
         inscribe_password_link(writing, jeanne, Act(paul, utc_now()), no_judge)
@@ -255,16 +267,16 @@ def test_an_anonymization_by_an_account_being_anonymized_waits_and_neither_deadl
         with logging_context(correlation_id="req-paul"):
             try:
                 with database.transaction() as session:
-                    anonymize_account(session, jeanne, 0, Act(paul, utc_now()))
+                    anonymize_account(session, jeanne, 1, Act(paul, utc_now()))
             except DBAPIError as error:
                 failures.append(error)
 
     with logging_context(correlation_id="req-camille"), Session(database.engine) as anonymizing:
-        lock_account_for_change(anonymizing, paul, 0)
+        lock_account_for_change(anonymizing, paul, 1)
         writing = threading.Thread(target=anonymize_jeanne)
         writing.start()
         wait_for_a_lock(database)
-        anonymize_account(anonymizing, paul, 0, Act(CALLER, utc_now()))
+        anonymize_account(anonymizing, paul, 1, Act(CALLER, utc_now()))
         anonymizing.commit()
     writing.join(timeout=10)
     assert not writing.is_alive()
@@ -284,7 +296,7 @@ def test_an_account_anonymizing_itself_is_inscribed_by_no_name(
     # anonymisation itself, when its author is the account anonymised: his name is read once
     # the transaction has emptied it, and the inscription names him by none.
     with logging_context(correlation_id="req-paul"), database.transaction() as session:
-        anonymize_account(session, paul, 0, Act(paul, utc_now()))
+        anonymize_account(session, paul, 1, Act(paul, utc_now()))
     entries = journal(database)
     assert [
         (entry["action"], entry["actor_user_id"], entry["actor_display_name"])
@@ -302,14 +314,14 @@ def test_after_an_anonymization_no_inscription_names_the_account_and_none_else_c
     # leurs dates et leurs actions sont inchangés. » Paul acted, then was deactivated again; the
     # anonymisation is inscribed itself, last.
     inscribe_as(database, AuditActor(paul, "Paul Durand"))
-    deactivation = {"is_active": False, "lock_version": 0}
+    deactivation = {"is_active": False, "lock_version": 1}
     path = f"{USERS}/{paul}/activation"
     # Reactivated, then deactivated: two inscriptions name him as their object.
-    client.request("PUT", path, headers=headers, json={"is_active": True, "lock_version": 0})
-    client.request("PUT", path, headers=headers, json={**deactivation, "lock_version": 1})
+    client.request("PUT", path, headers=headers, json={"is_active": True, "lock_version": 1})
+    client.request("PUT", path, headers=headers, json={**deactivation, "lock_version": 2})
     before = journal(database)
     assert sum(names_paul(entry) for entry in before) == 3
-    assert anonymize(client, headers, paul, 2).status_code == 200
+    assert anonymize(client, headers, paul, 3).status_code == 200
     after = journal(database)
     assert not [entry for entry in after if names_paul(entry)]
     kept = ("id", "occurred_at", "action", "actor_user_id", "object_id", "params")
@@ -332,7 +344,7 @@ def test_an_active_account_is_not_anonymized_and_nothing_is_written(
     # Only a deactivated account is anonymised (WF-ADM-0060): the condition an active one lacks
     # is named (#856), and the provider is not asked.
     active = account(database, "Roux", "Inès", idp_subject="kc-ines")
-    assert problem(anonymize(client, headers, active, 0)) == (
+    assert problem(anonymize(client, headers, active, 1)) == (
         409,
         "STATE_FORBIDS_OPERATION",
         {"missing_condition": "is_deactivated_account"},
@@ -341,7 +353,7 @@ def test_an_active_account_is_not_anonymized_and_nothing_is_written(
     assert (stored["last_name"], stored["anonymized_at"], stored["lock_version"]) == (
         "Roux",
         None,
-        0,
+        1,
     )
     assert (journal(database), watching.held) == ([], [])
 
@@ -354,14 +366,14 @@ def test_an_account_anonymized_already_is_refused_as_its_command_says_and_nothin
     watching: Watching,
 ) -> None:
     # The anonymisation is irreversible, and its command says it unavailable once done (#856).
-    assert anonymize(client, headers, paul, 0).status_code == 200
-    assert problem(anonymize(client, headers, paul, 1)) == (
+    assert anonymize(client, headers, paul, 1).status_code == 200
+    assert problem(anonymize(client, headers, paul, 2)) == (
         409,
         "STATE_FORBIDS_OPERATION",
         {"missing_condition": "is_not_anonymized"},
     )
     assert [entry["action"] for entry in journal(database)] == ["user_anonymize"]
-    assert (row(database, paul)["lock_version"], watching.held) == (1, [])
+    assert (row(database, paul)["lock_version"], watching.held) == (2, [])
 
 
 def test_a_local_account_the_provider_does_not_remove_is_not_anonymized_and_nothing_is_written(
@@ -371,7 +383,7 @@ def test_a_local_account_the_provider_does_not_remove_is_not_anonymized_and_noth
     # is removed before the write, with no connection held (#669); the realm of test does not
     # answer: 503, nothing is written, and the anonymisation is asked again (#856).
     local = account(database, "Roux", "Inès", state="deactivated", idp_subject="kc-ines")
-    assert problem(anonymize(client, headers, local, 0)) == (
+    assert problem(anonymize(client, headers, local, 1)) == (
         503,
         "COMPONENT_UNAVAILABLE",
         {"component": "identity_provider"},
@@ -383,7 +395,7 @@ def test_a_local_account_the_provider_does_not_remove_is_not_anonymized_and_noth
         "inès.roux@example.org",
         None,
     )
-    assert (stored["lock_version"], journal(database)) == (0, [])
+    assert (stored["lock_version"], journal(database)) == (1, [])
 
 
 def test_an_account_of_an_external_provider_anonymized_stays_in_the_provider(
@@ -394,7 +406,7 @@ def test_an_account_of_an_external_provider_anonymized_stays_in_the_provider(
     # subject the anonymisation keeps (WF-ADM-0070).
     relayed = "identity_provider"
     read = account(database, "Bernard", "Dominique", origin=relayed, state="deactivated")
-    assert anonymize(client, headers, read, 0).status_code == 200
+    assert anonymize(client, headers, read, 1).status_code == 200
     assert row(database, read)["idp_subject"].startswith("subject-")
     assert watching.held == []
 
@@ -402,12 +414,12 @@ def test_an_account_of_an_external_provider_anonymized_stays_in_the_provider(
 def test_an_anonymization_at_another_version_or_of_no_account_is_refused(
     client: ContractClient, database: Database, headers: dict[str, str], paul: UUID
 ) -> None:
-    assert problem(anonymize(client, headers, paul, 3)) == (
+    assert problem(anonymize(client, headers, paul, 4)) == (
         412,
         "STALE_LOCK_VERSION",
-        {"expected_lock_version": 0},
+        {"expected_lock_version": 1},
     )
-    assert problem(anonymize(client, headers, uuid4(), 0)) == (404, "NOT_FOUND", {})
+    assert problem(anonymize(client, headers, uuid4(), 1)) == (404, "NOT_FOUND", {})
     assert (row(database, paul)["anonymized_at"], journal(database)) == (None, [])
 
 
@@ -418,8 +430,8 @@ def test_the_roles_of_an_anonymized_account_are_inscribed_without_its_name(
     administration = role(database, "Direction", permissions=(*ADMINISTRATION, "users.read"))
     account(database, "Martin", "Camille", roles=(administration,), id=CALLER, idp_subject=CAMILLE)
     managing = bearer(realm.token(CAMILLE, KEY))
-    assert anonymize(client, managing, paul, 0).status_code == 200
-    body: dict[str, object] = {"access_role_ids": [], "lock_version": 1}
+    assert anonymize(client, managing, paul, 1).status_code == 200
+    body: dict[str, object] = {"access_role_ids": [], "lock_version": 2}
     withdrawn = client.request("PUT", f"{USERS}/{paul}/access-roles", headers=managing, json=body)
     assert (withdrawn.status_code, withdrawn.json()["access_role_ids"]) == (200, [])
     last = journal(database)[-1]
@@ -473,10 +485,10 @@ def test_a_reactivation_slipped_before_the_write_leaves_the_account_active_until
     slipping = Slipping(keycloak, realm_settings, database, local)
     app = create_app(Services(database, keycloak, slipping, *nowhere()))
     client = ContractClient(TestClient(app, raise_server_exceptions=False), contract)
-    assert problem(anonymize(client, headers, local, 0)) == (
+    assert problem(anonymize(client, headers, local, 1)) == (
         412,
         "STALE_LOCK_VERSION",
-        {"expected_lock_version": 1},
+        {"expected_lock_version": 2},
     )
     stored = row(database, local)
     assert (stored["state"], stored["last_name"], stored["anonymized_at"]) == (
@@ -484,10 +496,10 @@ def test_a_reactivation_slipped_before_the_write_leaves_the_account_active_until
         "Roux",
         None,
     )
-    deactivation = {"is_active": False, "lock_version": 1}
+    deactivation = {"is_active": False, "lock_version": 2}
     path = f"{USERS}/{local}/activation"
     assert client.request("PUT", path, headers=headers, json=deactivation).status_code == 200
-    assert anonymize(client, headers, local, 2).status_code == 200
+    assert anonymize(client, headers, local, 3).status_code == 200
     assert slipping.removed == ["kc-ines", "kc-ines"]
     assert slipping.held.count(("remove_account", 0)) == 2
     assert row(database, local)["anonymized_at"] is not None
@@ -533,9 +545,9 @@ def test_the_deactivation_of_a_local_account_anonymized_asked_again_closes_no_se
     # none.
     client, administration = removing
     local = account(database, "Roux", "Inès", state="deactivated", idp_subject="kc-ines")
-    assert anonymize(client, headers, local, 0).status_code == 200
+    assert anonymize(client, headers, local, 1).status_code == 200
     before = row(database, local)
-    deactivation = {"is_active": False, "lock_version": 1}
+    deactivation = {"is_active": False, "lock_version": 2}
     path = f"{USERS}/{local}/activation"
     assert client.request("PUT", path, headers=headers, json=deactivation).status_code == 200
     assert row(database, local) == before
@@ -553,11 +565,11 @@ def test_the_deactivation_of_an_account_of_the_directory_anonymized_asked_again_
     # again closes the sessions a failure of the provider left open, as for any other. The realm
     # of test closes none: the failure is said in the log. The Vérif of WF-SEC-0020 asks the next
     # request refused, which the state of the account does: it cites none.
-    assert anonymize(client, headers, paul, 0).status_code == 200
-    deactivation = {"is_active": False, "lock_version": 1}
+    assert anonymize(client, headers, paul, 1).status_code == 200
+    deactivation = {"is_active": False, "lock_version": 2}
     path = f"{USERS}/{paul}/activation"
     response = client.request("PUT", path, headers=headers, json=deactivation)
-    assert (response.status_code, response.json()["lock_version"]) == (200, 1)
+    assert (response.status_code, response.json()["lock_version"]) == (200, 2)
     assert watching.held == [("close_sessions", 0)]
     (record,) = logs.named("account.sessions_not_closed")
     assert record["user_id"] == str(paul)

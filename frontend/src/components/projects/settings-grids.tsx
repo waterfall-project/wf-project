@@ -36,11 +36,13 @@
  * definitions) must stay readable there, since the "use client" components the commands of the
  * sub-projects render become client references in the server bundle.
  */
-import { User, UserCog } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { UserCog } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 
 import type { components, operations } from "@/api/generated/schema";
+import { AccountAvatar } from "@/components/account/account-avatar";
 import { KeptName } from "@/components/account/anonymized-name";
+import { nameInitials } from "@/components/account/initials";
 import { type GridConfig, sortColumns } from "@/components/grid/columns";
 import { prefixedAddress } from "@/components/grid/query";
 import { ActiveState } from "@/components/reference/section";
@@ -297,12 +299,22 @@ export function subprojectGrid(editable = false): GridConfig<Subproject, Subproj
   };
 }
 
-/** The name of the account of a contributor, after the icon of a person. */
-function ContributorName({ contributor }: { readonly contributor: Contributor }) {
+/**
+ * The name of the account of a contributor, after its avatar: its image, or the initials of its
+ * name (WF-ADM-0080).
+ */
+export function ContributorName({ contributor }: { readonly contributor: Contributor }) {
+  const locale = useLocale();
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <User aria-hidden="true" className={ICON} />
-      <KeptName name={contributor.display_name} />
+    <span className="inline-flex min-w-0 items-center gap-1.5">
+      <AccountAvatar
+        holder={contributor}
+        initials={nameInitials(contributor.display_name, locale)}
+        className="size-5"
+      />
+      <span className="truncate">
+        <KeptName name={contributor.display_name} />
+      </span>
     </span>
   );
 }

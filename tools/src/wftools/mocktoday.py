@@ -582,14 +582,15 @@ def _project_summaries(found: dict[str, JsonValue], read_once: Witness) -> dict[
             f"la révision en cours : {_indices(control)} (WF-IND-0020, WF-IND-0130)."
         ),
         "milestone_tracking": (
-            f"Le diagramme temps/temps du projet au {_TODAY} : un point par révision marquée à "
-            f"l'état En cours — la référence ; l'offre, marquée pendant le chiffrage, n'en donne "
-            f"aucun. La réception des études, prévue au {_on(studies['completed_on'])} par la "
-            f"référence, terminée ce jour-là, son dernier point sur la diagonale et aucun après ; "
-            f"la réception usine, ajoutée par l'avenant 1, prévue au "
-            f"{_on(_objs(acceptance['points'])[0]['forecast_date'])} par la référence et toujours "
-            f"par la révision en cours, au jour courant : une horizontale. Aucune révision ne "
-            f"déplace un jalon (WF-IND-0090)."
+            f"Le diagramme temps/temps du projet au {_TODAY} : un point marking par révision "
+            f"marquée à l'état En cours — la référence ; l'offre, marquée pendant le chiffrage, "
+            f"n'en donne aucun, ni le jour courant, ni la révision en cours, qui ne donne que la "
+            f"liste des jalons et leur terminaison. La réception des études, prévue au "
+            f"{_on(studies['completed_on'])} par la référence, terminée ce jour-là : son point "
+            f"completion sur la diagonale, et aucun après ; la réception usine, ajoutée par "
+            f"l'avenant 1, prévue au {_on(_objs(acceptance['points'])[0]['forecast_date'])} par "
+            f"la référence et non terminée : ce seul point, et elle ne traverse pas la diagonale "
+            f"(WF-IND-0090 ; US-4690, #6349)."
         ),
     }
 
@@ -626,6 +627,13 @@ def _curve_summaries(found: dict[str, JsonValue], read_once: Witness) -> dict[st
     rising = date.fromisoformat(cast("str", control_budget[rest - 1]["date"])) + timedelta(days=1)
     labels = {entry["subproject_id"]: entry["label"] for entry in fixture("subprojects")}
     unbudgeted = _get(found, "cost_curve_subproject_unbudgeted")
+    indices = _objs(_get(found, "earned_value_curves")["indices"])
+    costed = next(
+        point
+        for point in reversed(indices)
+        if not _obj(_obj(point["cost_index"])["value"])["is_computable"]
+    )
+    last: JsonObject = {"scope": PROJECT, "label": None, "points": [indices[-1]]}
     return {
         "cost_curve": (
             f"La courbe de coûts cumulés du projet au {_TODAY}, au pas du mois, chaque point "
@@ -715,7 +723,11 @@ def _curve_summaries(found: dict[str, JsonValue], read_once: Witness) -> dict[st
             f"{_on(studied['date'])}, puis les {completed} tâches tirées terminées —, "
             f"{_money(project['earned_value'])} à la date de calcul, un point de plus ; le coût "
             f"réel par date de pièce, mois par mois jusqu'à la date de calcul, "
-            f"{_money(project['actual_cost'])} (WF-IND-0110)."
+            f"{_money(project['actual_cost'])} (WF-IND-0110). À chaque point de la valeur "
+            f"acquise, l'indice de coût et l'indice de délai lus sur ces cumulés (indices), non "
+            f"calculables tant que le coût réel ou la valeur planifiée cumulés sont nuls, jamais "
+            f"zéro — l'indice de coût jusqu'au {_on(costed['date'])} —, le dernier, à la date de "
+            f"calcul, celui de la carte : {_indices(last)} (WF-IND-0130 ; #6350)."
         ),
     }
 

@@ -22,6 +22,7 @@ from sqlalchemy import (
     Numeric,
     SmallInteger,
     Text,
+    UniqueConstraint,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -33,6 +34,8 @@ SINGLE_ROW = 1
 # The bounds the contract puts on a code and on a label.
 CODE_LENGTH = 20
 LABEL_LENGTH = 200
+# A headcount: ten digits before the point, two decimals (BRC-06, US-4470).
+HEADCOUNT_PRECISION, HEADCOUNT_SCALE = 12, 2
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 # The unique index that keeps one calendar the default.
 DEFAULT_INDEX = "uq_calendar_default"
@@ -47,7 +50,7 @@ class Audited(Base):
 
     __abstract__ = True
 
-    lock_version: Mapped[int] = mapped_column(Integer, server_default="0")
+    lock_version: Mapped[int] = mapped_column(Integer, server_default="1")
     created_at: Mapped[datetime] = mapped_column(UtcDateTime)
     created_by: Mapped[UUID | None] = mapped_column(
         ForeignKey("user_account.id", ondelete="RESTRICT")
@@ -59,13 +62,31 @@ class Audited(Base):
 
 
 class OrgNode(Audited):
-    """A node of the tree of the organisation (WF-REF-0070); a root has no parent."""
+    """A node of the tree of the organisation (WF-REF-0070); a root has no parent.
+
+    Its place among its siblings — the roots among themselves — is its ``rank``, positive and
+    unique under its parent, the roots included (``NULLS NOT DISTINCT``), checked at the end of the
+    statement so that one statement shifts the siblings a node is placed before (US-4590).
+
+    A trigger of the table (``org_node_rank_of_a_writer_without_it``, migration 0074) gives a node
+    written without a rank the one after its last sibling: it serves the version in place during an
+    update (WF-DAT-0140), which writes none, and a migration of a later version drops it. The
+    service always writes the rank and never relies on it.
+    """
 
     __tablename__ = "org_node"
     __table_args__ = (
         *bounded("code", CODE_LENGTH),
         *bounded("label", LABEL_LENGTH),
         CheckConstraint("parent_id <> id", name="not_its_own_parent"),
+        CheckConstraint("rank >= 1", name="rank_positive"),
+        UniqueConstraint(
+            "parent_id",
+            "rank",
+            postgresql_nulls_not_distinct=True,
+            deferrable=True,
+            initially="IMMEDIATE",
+        ),
         counted(),
     )
 
@@ -75,6 +96,7 @@ class OrgNode(Audited):
     parent_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("org_node.id", ondelete="RESTRICT"), index=True
     )
+    rank: Mapped[int] = mapped_column(Integer)
     is_active: Mapped[bool]
 
 
@@ -136,7 +158,7 @@ class ResourceRole(Audited):
     calendar_id: Mapped[UUID] = mapped_column(
         ForeignKey(Calendar.id, ondelete="RESTRICT"), index=True
     )
-    headcount: Mapped[Decimal] = mapped_column(Numeric)
+    headcount: Mapped[Decimal] = mapped_column(Numeric(HEADCOUNT_PRECISION, HEADCOUNT_SCALE))
     is_active: Mapped[bool]
 
 

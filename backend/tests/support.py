@@ -238,13 +238,39 @@ class AmbiguousCompositionError(AssertionError):
 SHAPES = {"an object": ("properties", "additionalProperties"), "a list": ("items",)}
 
 
-def apart(objects: list[list[SchemaPath]]) -> list[frozenset[str]] | None:
+type Own = tuple[frozenset[str], dict[str, object]]
+
+
+def constants(schema: SchemaPath) -> dict[str, object]:
+    """Give the constant each required property of an object schema is fixed to, by its name."""
+    required = cast("list[str]", (schema / "required").read_value()) if "required" in schema else []
+    fixed: dict[str, object] = {}
+    if "properties" in schema:
+        for name, each in (schema / "properties").str_items():
+            if name in required and "const" in each:
+                fixed[name] = (each / "const").read_value()
+    return fixed
+
+
+def differs(first: object, second: object) -> bool:
+    """Say whether two JSON constants differ, ``1`` from ``true`` and ``0`` from ``false`` too."""
+    return type(first) is not type(second) or first != second
+
+
+def contradicts(fixed: dict[str, object], given: dict[str, object]) -> bool:
+    """Say whether an object holds, for a property a branch fixes, another constant."""
+    return any(name in given and differs(given[name], const) for name, const in fixed.items())
+
+
+def apart(objects: list[list[SchemaPath]]) -> list[Own] | None:
     """Give what each object branch alone requires, when the branches are closed and apart.
 
     A branch is closed when its single object schema says ``additionalProperties: false``; apart,
-    when it requires a property that no other branch declares. An object then follows the one
-    branch whose own properties it carries, and no other: none would declare what it holds
-    (``ProblemParams.tasks``, #2635). Otherwise there is nothing to give.
+    when it requires a property that no other branch declares, or, against each other branch, a
+    property both require with a constant of its own (the ``action`` of a discriminated union).
+    An object then follows the one branch whose own properties it carries and whose constants it
+    holds, and no other: none would declare what it holds (``ProblemParams.tasks``, #2635).
+    Otherwise there is nothing to give.
     """
     schemas: list[SchemaPath] = []
     for branch in objects:
@@ -253,15 +279,26 @@ def apart(objects: list[list[SchemaPath]]) -> list[frozenset[str]] | None:
             return None
         schemas.extend(shaped)
     named = [properties(schema) for schema in schemas]
-    own: list[frozenset[str]] = []
+    fixed = [constants(schema) for schema in schemas]
+    own: list[Own] = []
     for index, schema in enumerate(schemas):
         others = set[str]().union(*named[:index], *named[index + 1 :])
         required = (
             cast("list[str]", (schema / "required").read_value()) if "required" in schema else []
         )
-        if not set(required) - others:
+        mine = frozenset(required) - others
+        # Apart from each other branch by a constant that differs, when no property is its own.
+        separated = all(
+            any(
+                name in fixed[other] and differs(fixed[other][name], const)
+                for name, const in fixed[index].items()
+            )
+            for other in range(len(schemas))
+            if other != index
+        )
+        if not mine and not (fixed[index] and separated):
             return None
-        own.append(frozenset(required) - others)
+        own.append((mine, fixed[index]))
     return own
 
 
@@ -274,9 +311,14 @@ def properties(schema: SchemaPath) -> set[str]:
     )
 
 
+def entries(value: object) -> dict[str, object]:
+    """Give the properties an object holds; none for any other value."""
+    return cast("dict[str, object]", value) if isinstance(value, dict) else {}
+
+
 def names(value: object) -> set[str]:
     """Give the names of the properties an object holds; none for any other value."""
-    return set(cast("dict[str, object]", value)) if isinstance(value, dict) else set()
+    return set(entries(value))
 
 
 def closed(schema: SchemaPath) -> bool:
@@ -294,6 +336,7 @@ def branches(schemas: list[SchemaPath], value: object = None) -> list[SchemaPath
     are closed and apart, and the value follows the one whose own properties it carries.
     """
     held = names(value)
+    given = entries(value)
     found: list[SchemaPath] = []
     for schema in schemas:
         found.append(schema)
@@ -315,7 +358,11 @@ def branches(schemas: list[SchemaPath], value: object = None) -> list[SchemaPath
                 own = apart([composed[index] for index in shaped]) if shape == "an object" else None
                 if own is None:
                     raise AmbiguousCompositionError(schema, part, shape)
-                followed -= {index for index, mine in zip(shaped, own, strict=True) if mine - held}
+                followed -= {
+                    index
+                    for index, (mine, fixed) in zip(shaped, own, strict=True)
+                    if mine - held or contradicts(fixed, given)
+                }
             for index in sorted(followed):
                 found.extend(composed[index])
     return found

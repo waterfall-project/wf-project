@@ -75,7 +75,7 @@ afterEach(() => {
 
 /** The command. */
 function command() {
-  return screen.getByRole("button", { name: "Exporter l’image de l’arborescence de tâches" });
+  return screen.getByRole("button", { name: "Exporter en PNG" });
 }
 
 /** Press the command, and wait for the request to be answered: its task then runs. */

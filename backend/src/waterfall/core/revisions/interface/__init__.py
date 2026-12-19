@@ -236,6 +236,7 @@ from waterfall.core.revisions.interface.revisions import (
     CopyImposed,
     RevisionAsked,
     RevisionCopy,
+    RevisionDescribed,
     RevisionFilters,
     RevisionList,
     RevisionPage,
@@ -266,6 +267,7 @@ from waterfall.core.revisions.interface.revisions import (
     revision_project,
     revision_version_names,
     revisions_present,
+    update_revision_description,
 )
 
 # ``shared`` (US-1500/L2): the current revision held before its project is locked; a provision line
@@ -356,6 +358,7 @@ __all__ = [
     "RevisionAsked",
     "RevisionClosing",
     "RevisionCopy",
+    "RevisionDescribed",
     "RevisionFilters",
     "RevisionList",
     "RevisionMarking",
@@ -497,5 +500,6 @@ __all__ = [
     "submit_marking",
     "submit_merge",
     "update_rates",
+    "update_revision_description",
     "write_structure",
 ]

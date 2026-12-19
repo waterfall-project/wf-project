@@ -17,6 +17,8 @@ En tête de l’écran :
 - **Dépenses** mène à la projection de dépenses de la révision en cours, par mois et par nature de coût, sur son reste à engager.
 - **Importer / Exporter**, quand le projet offre l’import d’un reste à engager.
 
+Le menu offre aussi le plan de charge et la projection de dépenses sous « Estimation du reste à engager », après le Kanban, sur la base du reste à engager ; ils restent offerts sous « Chiffrage et devis », où le menu marque comme courante l’entrée dont la base est celle de l’écran.
+
 Quand la place manque, ces boutons passent tous ensemble en icône seule ; leur infobulle dit le nom complet de l’écran où ils mènent.
 
 Au-dessus de la grille : **Tâches non démarrées**, qui ajoute à la grille les tâches qui n’ont pas démarré, enfoncé tant qu’elles y sont, **Lot ou poste**, **Rechercher un libellé**, **Colonnes**, **Arbre**, et **Annuler** (`Ctrl+Z`) et **Rétablir** (`Ctrl+Maj+Z`), indisponibles tant que le serveur ne conserve pas l’historique des saisies.

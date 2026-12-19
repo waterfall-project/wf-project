@@ -17,6 +17,8 @@ At the top of the screen:
 - **Spending** leads to the spending projection of the revision under way, by month and by cost type, on its remaining to commit.
 - **Import / Export**, when the project offers the import of a remaining to commit.
 
+The menu also offers the workload and the spending projection under “Remaining to commit”, after the Kanban, on the basis of the remaining to commit; they stay offered under “Costing and estimate”, where the menu marks as current the entry whose basis is the screen’s.
+
 When room is short, these buttons all become icons alone together; their tooltip says the full name of the screen they lead to.
 
 Above the grid: **Tasks not started**, which adds to the grid the tasks that have not started, pressed while they are there, **Work package or order item**, **Search a label**, **Columns**, **Tree**, and **Undo** (`Ctrl+Z`) and **Redo** (`Ctrl+Shift+Z`), unavailable as long as the server does not keep the history of the entries.

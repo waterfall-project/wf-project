@@ -160,6 +160,7 @@ UserAccount:
     - access_role_ids
     - access_role_labels
     - has_avatar
+    - avatar_version
     - audit
     - lock_version
   properties:
@@ -219,6 +220,7 @@ UserAccount:
     has_avatar:
       type: boolean
       description: True when the account carries an avatar (WF-ADM-0080); false, the default image.
+    avatar_version: { $ref: '#/AvatarVersion' }
     audit: { $ref: ../common.yaml#/Audit }
     lock_version:
       allOf: [{ $ref: ../common.yaml#/LockVersion }]
@@ -353,6 +355,9 @@ DisplayPreferences:
     The layout of each timeline is kept likewise in `timelines`, per timeline
     (WF-PLA-0140, EP-15/US-0530): a modification replaces only the timelines it
     names, each whole, and a timeline set to `null` returns to its automatic layout.
+    The colours of the task tree of each project are kept likewise in `task_trees`, per
+    project (WF-PLA-0110, WF-PLA-0120; US-4630): a modification replaces only the projects it
+    names, each tree whole, and a tree set to `null` loses its colours.
     The state of each chart is kept likewise in `charts`, per chart (EP-15/US-0550): a
     modification replaces only the charts it names, and a chart set to `null` returns to
     the state its screen gives it initially.
@@ -362,7 +367,7 @@ DisplayPreferences:
     hidden, 256 known, 256 widened columns — a grid of a column per month, the detail of the
     workload, has some 185 for a plan of fifteen years (#3589) — and 20 filters at most, a
     filter value of 500 characters at most; per timeline, 64 placed tasks and 64 coloured tasks at
-    most. A
+    most; a hundred task trees at most, and per tree 200 coloured tasks at most. A
     preference that exceeds a bound is refused with 422 `VALUE_TOO_LONG`, at the pointer of the
     faulty object, list or text; a name that is too long, at the pointer of the object that
     carries it.
@@ -411,6 +416,18 @@ DisplayPreferences:
       propertyNames: { maxLength: 64 }
       additionalProperties:
         anyOf: [{ $ref: '#/TimelinePreferences' }, { type: 'null' }]
+    task_trees:
+      type: object
+      description: >-
+        The colours the user has given to the tasks of the task tree of each project, by its
+        `project_id`: a display preference, specific to each user (WF-ADM-0040, WF-PLA-0110,
+        WF-PLA-0120; US-4630). A hundred projects at most, as for `timelines`: beyond, refused
+        with 422 `VALUE_TOO_LONG` on `/task_trees`, the hundred also bounding what the preferences
+        keep once the change is merged with what they were (#1235). Absent, no tree has a colour.
+      maxProperties: 100
+      propertyNames: { maxLength: 64 }
+      additionalProperties:
+        anyOf: [{ $ref: '#/TaskTreePreferences' }, { type: 'null' }]
     charts:
       type: object
       description: >-
@@ -449,14 +466,19 @@ TimelinePreferences:
     takes the lane the automatic layout gives it; a task that is no longer registered
     is ignored. Beside the lanes, the colour the user has given to tasks and milestones of the
     timeline (`colors`, WF-PLA-0140): the timeline is replaced whole, its lanes and its colours
-    together.
+    together. Both are keyed by the lineage of the task (`Node.lineage_id`), which the copy of a
+    revision keeps, and not by its node, which the copy draws anew: the layout and the colours
+    survive the marking of the revision and are found again in the next one (WF-PLA-0140; #4463).
+    A key that designates no lineage of the timeline — a node identifier kept before 1.6.0 —
+    designates nothing: the timeline falls back once to the automatic layout and the default
+    colours for that task, and the unknown key disappears at the next write of the timeline.
   properties:
     lanes:
       type: object
       maxProperties: 64
       propertyNames: { maxLength: 64 }
       description: >-
-        The lane of each placed task, by its `node_id`: a rank from 0, the top
+        The lane of each placed task, by its lineage (`lineage_id`): a rank from 0, the top
         lane. A negative rank is refused with 422, `VALUE_OUT_OF_RANGE` on
         `/timelines/<timeline>/lanes/<task>`, `fields[].params.minimum` at `0`.
       additionalProperties: { type: integer, minimum: 0 }
@@ -465,17 +487,48 @@ TimelinePreferences:
       maxProperties: 64
       propertyNames: { maxLength: 64 }
       description: >-
-        The colour the user has given to each task or milestone of the timeline, by its
-        `node_id`: a colour `#rrggbb`, six hexadecimal digits in lower case, kept in the
-        preferences of the user alone — it changes neither the same task in another timeline nor
-        the view of another user (WF-PLA-0140, WF-ADM-0040). A task without a colour takes the
+        The colour the user has given to each task or milestone of the timeline, by its lineage
+        (`lineage_id`), as `lanes`: a colour `#rrggbb`, six hexadecimal digits in lower case, kept
+        in the preferences of the user alone — it changes neither the same task in another timeline
+        nor the view of another user (WF-PLA-0140, WF-ADM-0040). A task without a colour takes the
         default one; a colour kept for a task that is no longer registered is ignored. Sixty-four
-        coloured tasks at most, as for `lanes` (`VALUE_TOO_LONG` beyond, `DisplayPreferences`).
-        A key of more than 64 characters is refused likewise, as under `lanes`: 422,
-        `VALUE_TOO_LONG` on `/timelines/<timeline>/colors`, the object that holds the key,
-        `fields[].params.max_length` at `64`. A value that is not such a colour is refused with
-        422, `VALIDATION_FAILED` on `/timelines/<timeline>/colors/<task>`, nothing being kept.
-        Absent, no task has a colour of its own (US-4300; #5978).
+        coloured tasks at most, as for `lanes` (`VALUE_TOO_LONG` beyond, `DisplayPreferences`). A
+        key of more than 64 characters is refused likewise, as under `lanes`: 422, `VALUE_TOO_LONG`
+        on `/timelines/<timeline>/colors`, the object that holds the key,
+        `fields[].params.max_length` at `64`. A value that is not such a colour is refused with 422,
+        `VALIDATION_FAILED` on `/timelines/<timeline>/colors/<task>`, nothing being kept. Absent, no
+        task has a colour of its own (US-4300; #5978).
+      additionalProperties: { type: string, pattern: '^#[0-9a-f]{6}$' }
+
+TaskTreePreferences:
+  type: object
+  required: [colors]
+  description: >-
+    The colours of the task tree of a project (WF-PLA-0110, WF-PLA-0120; US-4630): the tree is
+    replaced whole, and `null` in its place, under `task_trees`, removes it. The image of the tree
+    exported by the user carries them (`requestExport`), those of the user who asks for it alone.
+    Keyed by the lineage of the task (`Node.lineage_id`), which the copy of a revision keeps, as
+    under `TimelinePreferences`: the colours survive the marking of the revision and are found
+    again in the next one. Rejected by the design: a key per revision, which would lose the colour
+    at the marking; a field apart for the node of the project, which the reserved key `project`
+    stands for (#6348).
+  properties:
+    colors:
+      type: object
+      maxProperties: 200
+      propertyNames: { maxLength: 64 }
+      description: >-
+        The colour the user has given to each task of the tree, by its lineage (`lineage_id`), and
+        to the node of the project by the reserved key `project`: a colour `#rrggbb`, six
+        hexadecimal digits in lower case, kept in the preferences of the user alone — it changes
+        neither the same task in a timeline nor the view of another user (WF-ADM-0040). A task
+        without a colour takes the default one; a colour kept for a lineage the tree no longer has
+        is ignored. Two hundred coloured nodes at most — a tree of three levels exceeds the
+        sixty-four of a timeline —: beyond, 422 `VALUE_TOO_LONG` on
+        `/task_trees/<project>/colors`, as under `timelines` (`DisplayPreferences`); a key of more
+        than 64 characters likewise, on the same pointer, `fields[].params.max_length` at `64`. A
+        value that is not such a colour is refused with 422, `VALIDATION_FAILED` on
+        `/task_trees/<project>/colors/<task>`, nothing being kept, as under `timelines` (#6348).
       additionalProperties: { type: string, pattern: '^#[0-9a-f]{6}$' }
 
 GridPreferences:
@@ -757,6 +810,26 @@ AccessRoleUpdate:
       required: [lock_version]
       properties:
         lock_version: { $ref: ../common.yaml#/LockVersion }
+
+AvatarVersion:
+  type: integer
+  minimum: 0
+  description: >-
+    The version of the avatar of an account: 0 for an account that has never carried one, and
+    advanced by one at each `putMyAvatar` and each `deleteMyAvatar` of its holder, so that an image
+    replaced or withdrawn is never read again from a cache (WF-ADM-0080; #4322). Returned beside
+    `has_avatar` wherever an account is cited with it — `getMe`, `getUser`, `listUsers` and the
+    contributors of a project (`Contributor`) —, and given by `getUserAvatar` as its `ETag`. Opaque
+    to the client, which only compares it: an account without an avatar may carry a version above
+    0, once its avatar has been withdrawn. Not a counter of the account (`lock_version`), which the
+    avatar does not advance.
+
+AvatarEntityTag:
+  type: string
+  pattern: '^"[0-9]+"$'
+  description: >-
+    The `ETag` of `getUserAvatar`: the version of the avatar (`AvatarVersion`) between double
+    quotes, a strong validator (RFC 9110, §8.8.3; #4322).
 
 AvatarCacheControl:
   type: string

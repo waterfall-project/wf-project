@@ -35,7 +35,7 @@ import { readContext } from "@/navigation/context";
 /** What the shell shows of a project: its identifier, its label, its code and its state. */
 export type ShownProject = Pick<
   components["schemas"]["Project"],
-  "project_id" | "label" | "code" | "state"
+  "project_id" | "label" | "code" | "state" | "reference_revision_id"
 >;
 
 /** The project handed on last, and who reads it. */
@@ -51,7 +51,8 @@ function same(a: ShownProject | undefined, b: ShownProject): boolean {
     a?.project_id === b.project_id &&
     a.label === b.label &&
     a.code === b.code &&
-    a.state === b.state
+    a.state === b.state &&
+    a.reference_revision_id === b.reference_revision_id
   );
 }
 
@@ -129,8 +130,9 @@ export function ShowProject({ project }: { readonly project: ShownProject }) {
   const { show } = useContext(ShownContext);
   const { project_id, label, state } = project;
   const code = project.code ?? null;
+  const reference = project.reference_revision_id;
   useEffect(() => {
-    show({ project_id, label, code, state });
-  }, [show, project_id, label, code, state]);
+    show({ project_id, label, code, state, reference_revision_id: reference });
+  }, [show, project_id, label, code, state, reference]);
   return null;
 }

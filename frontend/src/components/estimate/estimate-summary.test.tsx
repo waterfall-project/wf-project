@@ -209,8 +209,8 @@ describe("the summary of the estimate", () => {
   it("never names a category or a nature by its identifier when the API gives no label", () => {
     // Counterfactual variants: a missing rate without a label, and natures of cost whose label is
     // null, which the contract gives to `unassigned` alone (G-03).
-    const unlabelled = <T extends { label?: string }>(items: readonly T[]) =>
-      items.map((item) => ({ ...item, label: undefined }));
+    const unlabelled = <T extends { label: string | null }>(items: readonly T[]) =>
+      items.map((item) => ({ ...item, label: null }));
     const breakdown = example("estimate_indicators_breakdown") as EstimateIndicators;
     const html = text(
       renderSummary(

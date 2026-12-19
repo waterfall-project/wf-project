@@ -130,11 +130,11 @@ def _milestone(data: Example, name: str) -> list[tuple[str, str]]:
         revision: {lineage: _day(each["forecast_date"])}
         for (revision, _), each in zip(kept, reviews, strict=True)
     }
-    at = datetime.fromisoformat(cast("str", data["computed_at"]))
-    points = cast("list[Figures]", milestone_points(task, kept, forecasts, at)["points"])
-    # The reviews' points: that of the day, after them, is not what these examples draw.
-    drawn = [(each["marked_at"], each["forecast_date"]) for each in points[: len(reviews)]]
+    points = cast("list[Figures]", milestone_points(task, kept, forecasts)["points"])
+    # Only the marked reviews give points, each at its marking: none of the current day.
+    drawn = [(each["marked_at"], each["forecast_date"]) for each in points]
     assert drawn == [(each["marked_at"], each["forecast_date"]) for each in reviews]
+    assert {each["kind"] for each in points} == {"marking"}
     return drawn
 
 

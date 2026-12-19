@@ -13,12 +13,15 @@
 import type { components } from "@/api/generated/schema";
 
 import { findAccountPage } from "./account";
+import { askedBasis } from "./basis";
 import { contextQuery, type ProjectContext } from "./context";
 import {
   findScreen,
   FUNCTION_GROUPS,
   type FunctionGroup,
   functionHref,
+  linkedBasisOf,
+  linkOwnerOf,
   type NavigationFunction,
 } from "./functions";
 import { HOME } from "./home";
@@ -108,12 +111,16 @@ function projectSteps(context: ProjectContext): Crumb[] {
 
 /**
  * The steps of the breadcrumb of an address, for a session of the permissions given; none for an
- * address that leads nowhere.
+ * address that leads nowhere. A leaf the menu also offers under another function, on a basis — the
+ * workload under the remaining to commit —, sits under that function when the address shows that
+ * basis, as the entry current in the menu does (US-4650); the basis is the `basis` of the address,
+ * read as the screen reads it.
  */
 export function crumbsOf(
   pathname: string,
   context: ProjectContext | undefined,
   permissions: readonly PermissionCode[],
+  basis: string | null = null,
 ): Crumb[] {
   if (pathname === HOME) {
     return [label("functionGroups.projectList")];
@@ -126,7 +133,12 @@ export function crumbsOf(
   }
   const screen = findScreen(pathname.split("/").slice(1));
   if (screen !== undefined) {
-    return functionSteps(screen.fn, screen.parent, context, permissions);
+    const linked = linkedBasisOf(screen.fn.code);
+    const owner =
+      linked !== undefined && askedBasis(basis) === linked
+        ? linkOwnerOf(screen.fn.code)
+        : undefined;
+    return functionSteps(screen.fn, owner ?? screen.parent, context, permissions);
   }
   return context === undefined ? [] : projectSteps(context);
 }

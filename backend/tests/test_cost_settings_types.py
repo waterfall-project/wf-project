@@ -212,7 +212,7 @@ def test_a_nature_of_each_of_the_three_kinds_is_created_with_its_commands_and_it
             kind,
             True,
         )
-        assert (created["lock_version"], commands(created)) == (0, AVAILABLE)
+        assert (created["lock_version"], commands(created)) == (1, AVAILABLE)
         assert created["audit"]["created_by"]["user_id"] == author
         assert created["audit"]["updated_by"]["user_id"] == author
     assert codes(api, sessions.reading, "search=NK-") == [
@@ -297,11 +297,11 @@ def test_every_write_of_a_nature_asks_for_the_permission_to_change_the_cost_sett
     api: ContractClient, sessions: PartSessions
 ) -> None:
     sent = {"code": "X", "label": "X", "kind": "labor"}
-    activation = {"is_active": False, "lock_version": 1}
+    activation = {"is_active": False, "lock_version": 2}
     for headers in (sessions.without, sessions.reading):
         for response in (
             api.post(TYPES, headers=headers, json=sent),
-            api.patch(f"{TYPES}/{LABOUR}", headers=headers, json={**sent, "lock_version": 1}),
+            api.patch(f"{TYPES}/{LABOUR}", headers=headers, json={**sent, "lock_version": 2}),
             api.put(f"{TYPES}/{LABOUR}/activation", headers=headers, json=activation),
         ):
             assert refusal(response) == (403, "PERMISSION_MISSING", {"missing_permission": CHANGE})
@@ -313,7 +313,7 @@ def test_a_nature_changes_its_code_its_label_and_its_kind_while_nothing_binds_a_
     api: ContractClient, sessions: PartSessions
 ) -> None:
     created = new_type(api, sessions.changing, "TMP")
-    sent = {"code": "TMP2", "label": "Autre libellé", "kind": "provision", "lock_version": 0}
+    sent = {"code": "TMP2", "label": "Autre libellé", "kind": "provision", "lock_version": 1}
     response = api.patch(f"{TYPES}/{created['cost_type_id']}", headers=sessions.changing, json=sent)
     assert response.status_code == 200
     changed = response.json()
@@ -321,24 +321,24 @@ def test_a_nature_changes_its_code_its_label_and_its_kind_while_nothing_binds_a_
         "TMP2",
         "Autre libellé",
         "provision",
-        1,
+        2,
     )
     # The version read is stale once written (412), and an unknown nature is not found (404).
     stale = api.patch(f"{TYPES}/{created['cost_type_id']}", headers=sessions.changing, json=sent)
-    assert refusal(stale) == (412, "STALE_LOCK_VERSION", {"expected_lock_version": 1})
+    assert refusal(stale) == (412, "STALE_LOCK_VERSION", {"expected_lock_version": 2})
     missing = api.patch(f"{TYPES}/{UNKNOWN}", headers=sessions.changing, json=sent)
     assert missing.status_code == 404
     # Its own code is not taken, another's is.
     own = api.patch(
         f"{TYPES}/{created['cost_type_id']}",
         headers=sessions.changing,
-        json={**sent, "lock_version": 1},
+        json={**sent, "lock_version": 2},
     )
     assert own.status_code == 200
     taken = api.patch(
         f"{TYPES}/{created['cost_type_id']}",
         headers=sessions.changing,
-        json={**sent, "code": "MO", "lock_version": 2},
+        json={**sent, "code": "MO", "lock_version": 3},
     )
     assert taken.status_code == 409
     assert pointers(taken) == [("/code", "ALREADY_EXISTS", {"conflicting_object_id": str(LABOUR)})]
@@ -353,7 +353,7 @@ def test_the_kind_of_a_nature_is_refused_while_a_category_of_it_is_rated_and_the
     new_category(api, headers, "A", nature["cost_type_id"])
     second = new_category(api, headers, "B", nature["cost_type_id"])
     bind(monkeypatch, rated={UUID(second["cost_category_id"])})
-    sent = {"code": "BND", "label": "BND", "kind": "non_labor", "lock_version": 0}
+    sent = {"code": "BND", "label": "BND", "kind": "non_labor", "lock_version": 1}
     response = api.patch(f"{TYPES}/{nature['cost_type_id']}", headers=headers, json=sent)
     assert refusal(response) == (
         409,
@@ -388,7 +388,7 @@ def test_the_kind_of_a_nature_is_refused_for_the_first_condition_its_command_lac
     second = UUID(new_category(api, headers, "B", nature["cost_type_id"])["cost_category_id"])
     role = RoleOfCategory(UUID(UNKNOWN), "AUTOM", "Automaticien")
     bind(monkeypatch, employed={second}, rated={first}, roles={first: role})
-    sent = {"code": "ORD", "label": "ORD", "kind": "provision", "lock_version": 0}
+    sent = {"code": "ORD", "label": "ORD", "kind": "provision", "lock_version": 1}
     url = f"{TYPES}/{nature['cost_type_id']}"
     employed = api.patch(url, headers=headers, json=sent)
     status, code, params = refusal(employed)
@@ -441,7 +441,7 @@ def test_a_nature_deactivated_deactivates_its_active_categories_with_their_count
     )
     response = deactivate(api, headers, nature)
     assert response.status_code == 200
-    assert (response.json()["is_active"], response.json()["lock_version"]) == (False, 1)
+    assert (response.json()["is_active"], response.json()["lock_version"]) == (False, 2)
     with database.transaction() as session:
         rows = {
             row.code: (row.is_active, row.lock_version, row.updated_by)
@@ -470,7 +470,7 @@ def test_a_nature_reactivated_makes_active_the_nature_alone(
         headers=headers,
         json={"is_active": True, "lock_version": off["lock_version"]},
     )
-    assert (on.status_code, on.json()["is_active"], on.json()["lock_version"]) == (200, True, 2)
+    assert (on.status_code, on.json()["is_active"], on.json()["lock_version"]) == (200, True, 3)
     with database.transaction() as session:
         category = session.scalars(select(CostCategory).where(CostCategory.code == "R1")).one()
         assert category.is_active is False
@@ -478,9 +478,9 @@ def test_a_nature_reactivated_makes_active_the_nature_alone(
     again = api.put(
         f"{TYPES}/{nature['cost_type_id']}/activation",
         headers=headers,
-        json={"is_active": True, "lock_version": 2},
+        json={"is_active": True, "lock_version": 3},
     )
-    assert (again.status_code, again.json()["lock_version"]) == (200, 2)
+    assert (again.status_code, again.json()["lock_version"]) == (200, 3)
 
 
 @pytest.mark.requirement("WF-REF-0030-A")
@@ -490,13 +490,13 @@ def test_the_activation_of_a_nature_is_refused_stale_or_unknown(
     stale = api.put(
         f"{TYPES}/{LABOUR}/activation",
         headers=sessions.changing,
-        json={"is_active": False, "lock_version": 7},
+        json={"is_active": False, "lock_version": 8},
     )
-    assert refusal(stale) == (412, "STALE_LOCK_VERSION", {"expected_lock_version": 0})
+    assert refusal(stale) == (412, "STALE_LOCK_VERSION", {"expected_lock_version": 1})
     unknown = api.put(
         f"{TYPES}/{UNKNOWN}/activation",
         headers=sessions.changing,
-        json={"is_active": False, "lock_version": 0},
+        json={"is_active": False, "lock_version": 1},
     )
     assert unknown.status_code == 404
     assert codes(api, sessions.reading) == ["DEB", "MO", "PROV", "PRV"]
@@ -602,5 +602,5 @@ def test_the_witness_deactivates_the_objects_it_says_deactivated_and_is_loaded_o
             row.code: (row.is_active, row.lock_version)
             for row in session.scalars(select(CostCategory))
         }
-    assert natures == {"OPEN": (True, 0), "SHUT": (False, 1)}
-    assert shut == {"OFF": (False, 1)}
+    assert natures == {"OPEN": (True, 1), "SHUT": (False, 2)}
+    assert shut == {"OFF": (False, 2)}

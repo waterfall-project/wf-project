@@ -251,11 +251,6 @@ PENDING: tuple[Pending, ...] = (
         "the mark of a forecast date overdue is not drawn yet: EP-44 draws it (US-4690)",
         _L2,
     ),
-    Pending(
-        "WF-IND-0130-A#d635bdef585d",
-        "the indices by month-end are not served yet: EP-44 draws them (US-4700)",
-        _L2,
-    ),
     Pending("WF-PLA-0170-A#f074a9bf18fa", _MERGE, _L2),
     Pending(
         "WF-PRJ-0090-A#16d1304bee60",
@@ -342,7 +337,6 @@ FROZEN_PENDING: frozenset[str] = frozenset(
     {
         "WF-CRE-0020-A#8ccc97711b47",
         "WF-IND-0090-A#b198d7334a38",
-        "WF-IND-0130-A#d635bdef585d",
         "WF-PLA-0170-A#f074a9bf18fa",
         "WF-PRJ-0090-A#16d1304bee60",
         "WF-PRJ-0100-A#2d53b9a4f262",

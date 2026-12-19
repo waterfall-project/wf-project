@@ -12,7 +12,13 @@ the entry, an empty row giving the empty text, never 0. Pure: no workbook, no da
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from waterfall.core.estimate.excel.model import DISBURSEMENT, LABOUR, PROVISION
+from waterfall.core.estimate.excel.model import (
+    BASE_AMOUNT,
+    DISBURSEMENT,
+    LABOUR,
+    PROVISION,
+    REESTIMATED,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -31,7 +37,7 @@ CALCULATED = (
     "Heures totales",
     "Main-d’œuvre",
     "Débours",
-    "Montant",
+    BASE_AMOUNT,
 )
 # A prepared row: nothing typed, so every formula gives the empty text.
 EMPTY: dict[str, Any] = dict.fromkeys(CALCULATED, "")
@@ -85,7 +91,7 @@ def _line_figures(found: dict[str, Any], description: str, line: Line) -> dict[s
         "Heures totales": quantity * hours if labour else 0.0,
         "Main-d’œuvre": wages,
         "Débours": disbursement,
-        "Montant": wages + disbursement,
+        BASE_AMOUNT: wages + disbursement,
     }
 
 
@@ -99,7 +105,7 @@ class TabFigures:
 
     def total(self, header: str) -> float:
         """Give the total of a column, as the row of totals of the table sums it."""
-        if header == "Montant Waterfall":
+        if header == REESTIMATED:
             return self.waterfall
         return sum(float(line[header]) for line in self.lines)
 
@@ -116,7 +122,7 @@ class TabFigures:
 
     def amount_of(self, nature: str) -> float:
         """Give the amount of the lines of a nature (``SUMIFS``)."""
-        return sum(float(line["Montant"]) for line in self.lines if line["Nature"] == nature)
+        return sum(float(line[BASE_AMOUNT]) for line in self.lines if line["Nature"] == nature)
 
 
 def tab_figures(

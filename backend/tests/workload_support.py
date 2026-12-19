@@ -14,13 +14,14 @@ from uuid import UUID, uuid4
 
 from estimate_support import Costing, Lines, add_role, costing
 from nodes_support import Tree, mark, opened
+from org_node_rows import insert_org_node
 from project_rows import STAMP
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 from sqlalchemy import insert, select, update
 
 from waterfall.core.estimate.interface import planned_value
-from waterfall.core.resource_settings.tables import OrgNode, ResourceRole
+from waterfall.core.resource_settings.tables import ResourceRole
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -151,11 +152,7 @@ def make_below(site: Site) -> Below:
                 ResourceRole.org_node_id, ResourceRole.cost_category_id, ResourceRole.calendar_id
             ).where(ResourceRole.code == "ING")
         ).one()
-        connection.execute(
-            insert(OrgNode).values(
-                id=child, code="SUB", label="Atelier", parent_id=held[0], is_active=True, **STAMP
-            )
-        )
+        insert_org_node(connection, id=child, code="SUB", label="Atelier", parent_id=held[0])
         connection.execute(
             insert(ResourceRole).values(
                 id=fitter,
