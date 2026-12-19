@@ -115,9 +115,9 @@ test("reads the workload of the revision under way from its address, the context
     }).toPass({ timeout: WORKING });
     await expect(table.getByRole("row", { name: /Ingénieur électricien/ })).toHaveCount(0);
     await expect(table.getByRole("row", { name: /Technicien de mise en service/ })).toHaveCount(0);
-    // The capacity in its own cell, the column « Capacité (h par mois) » (third cell, the role being
-    // the header of the row), not anywhere in the row
-    // where a load of the same value would satisfy it.
+    // The capacity in its own cell, the column « Capacité (h par mois) » (the third cell, the role
+    // being the header of the row), not anywhere in the row, where a load of the same value would
+    // satisfy it.
     await expect(fitter.first().getByRole("cell").nth(2)).toContainText(/693,33/);
   }
 });
