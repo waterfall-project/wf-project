@@ -13,6 +13,7 @@
 
 import { CircleCheck, LoaderCircle, LogIn, TriangleAlert, Wrench } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { unstable_rethrow } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { type Liveness, readLiveness } from "@/api/actions/backups";
@@ -76,6 +77,20 @@ function maintenancePhase(live: Liveness): RestorationPhase | undefined {
 }
 
 /**
+ * The read of the task; a request lost — the action rejected, the front redeployed — is the API
+ * out of reach, which counts as a read that gave nothing. An error of Next goes on: it handles it
+ * itself.
+ */
+async function readTask(taskId: string): ReturnType<typeof readBackgroundTask> {
+  try {
+    return await readBackgroundTask(taskId);
+  } catch (error) {
+    unstable_rethrow(error);
+    return { kind: "unreachable" };
+  }
+}
+
+/**
  * Where a restoration stands by its task, the platform serving and no maintenance seen: done once
  * it succeeded, failed with its motive, or still to come. Read for want of a session, it says
  * nothing of the restoration — the session may have expired while the task waited —: `signed_out`,
@@ -85,7 +100,7 @@ function maintenancePhase(live: Liveness): RestorationPhase | undefined {
  * the screen says the refusal of the last, or the unexpected error for the API out of reach.
  */
 async function taskPhase(taskId: string, misses: Misses): Promise<RestorationPhase> {
-  const read = await readBackgroundTask(taskId);
+  const read = await readTask(taskId);
   if (read.kind === "signed_out") {
     return maintenancePhase(await readLiveness()) ?? SIGNED_OUT;
   }
@@ -115,7 +130,6 @@ async function phaseOf(
 ): Promise<RestorationPhase | undefined> {
   const maintenance = maintenancePhase(live);
   if (maintenance !== undefined) {
-    misses.count = 0;
     return maintenance;
   }
   if (seen) {

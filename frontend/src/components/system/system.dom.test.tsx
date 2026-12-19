@@ -322,7 +322,7 @@ describe("the follow-up of a restoration [US-5030]", () => {
     }
   });
 
-  it("plans the next turn after a rejected read of the task too [US-5030]", async () => {
+  it("plans the next turn after a single rejected read of the task too [US-5030]", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       readBackgroundTask.mockRejectedValueOnce(new Error("front redeployed"));
@@ -332,13 +332,53 @@ describe("the follow-up of a restoration [US-5030]", () => {
         .mockResolvedValueOnce("ok");
       const { result } = renderHook(() => useRestorationPhase("task-1"));
       await act(() => vi.advanceTimersByTimeAsync(0));
-      expect(result.current.kind).toBe("asking");
+      expect(result.current.kind).toBe("queued");
       await act(() => vi.advanceTimersByTimeAsync(RESTORATION_POLL));
       expect(result.current.kind).toBe("maintenance");
       await act(() => vi.advanceTimersByTimeAsync(RESTORATION_POLL));
       expect(result.current.kind).toBe("done");
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it("fails on a read of the task rejected for ever, as the API out of reach [US-5030]", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      readBackgroundTask.mockRejectedValue(new Error("front redeployed"));
+      const { result } = renderHook(() => useRestorationPhase("task-1"));
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(result.current.kind).toBe("queued");
+      await act(() => vi.advanceTimersByTimeAsync(RESTORATION_POLL * (UNREAD_LIMIT - 1)));
+      expect(readBackgroundTask).toHaveBeenCalledTimes(UNREAD_LIMIT);
+      expect(result.current).toEqual({
+        kind: "failed",
+        problem: { code: "INTERNAL_ERROR", status: 500 },
+      });
+    } finally {
+      vi.useRealTimers();
+      readBackgroundTask.mockReset();
+    }
+  });
+
+  it("counts the reads that gave nothing in a row: a read of the task resets them [US-5030]", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      for (let i = 0; i < UNREAD_LIMIT - 1; i += 1) {
+        readBackgroundTask.mockResolvedValueOnce(NOT_FOUND);
+      }
+      readBackgroundTask.mockResolvedValueOnce({ kind: "done", data: example("task_running") });
+      for (let i = 0; i < UNREAD_LIMIT - 1; i += 1) {
+        readBackgroundTask.mockResolvedValueOnce(NOT_FOUND);
+      }
+      readBackgroundTask.mockResolvedValue({ kind: "done", data: example("task_running") });
+      const { result } = renderHook(() => useRestorationPhase("task-1"));
+      await act(() => vi.advanceTimersByTimeAsync(RESTORATION_POLL * (2 * UNREAD_LIMIT - 1)));
+      expect(readBackgroundTask.mock.calls.length).toBeGreaterThan(2 * UNREAD_LIMIT - 1);
+      expect(result.current.kind).toBe("queued");
+    } finally {
+      vi.useRealTimers();
+      readBackgroundTask.mockReset();
     }
   });
 
