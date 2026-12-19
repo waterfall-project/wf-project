@@ -950,7 +950,14 @@ class OpenedWorkbook:
         before the next is read, so that what is held stays within the bounds (EP-33, "Les bornes
         des classeurs"). A ``TypeError`` of openpyxl while it reads them is a damaged workbook.
         """
-        kept: list[tuple[Any, ...]] = []
+        return list(self.bounded(rows))
+
+    def bounded(self, rows: Iterable[tuple[Any, ...]]) -> Iterator[tuple[Any, ...]]:
+        """Give the rows of a tab as they come, each refused as ``bounded_rows`` refuses it.
+
+        For the process apart that reads a workbook (US-5100), which sends them on by chunks and
+        holds no tab whole.
+        """
         try:
             for row in rows:
                 if len(row) > MOST_COLUMNS:
@@ -964,11 +971,10 @@ class OpenedWorkbook:
                 if self.cells > MOST_CELLS:
                     msg = f"the tabs read hold more than {MOST_CELLS} cells in cumul"
                     raise WorkbookOutOfBoundsError(msg)
-                kept.append(row)
+                yield row
         except TypeError as error:
             msg = f"openpyxl rejects a row: {error}"
             raise WorkbookDamagedError(msg) from error
-        return kept
 
 
 @contextmanager

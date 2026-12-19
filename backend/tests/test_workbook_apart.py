@@ -8,12 +8,16 @@ lecture d'un classeur sous limite"). A workbook within the bounds of US-3190 who
 that limit is refused as the format of its import, by each of the three readers, and the process
 that serves reads the next; the workbooks the measure reads at the bounds, and those of the
 witness, are read under the limit by default. The end of the process apart, its silence, or what
-it sends that is no value of a cell are tried by a process apart that stands in for it.
+it sends that is no value of a cell are tried by a process apart that stands in for it: whatever
+ends a reading, its process apart is ended with it, and none reads the variables of the service.
 """
 
 import ast
+import subprocess
 import sys
+import time
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -47,16 +51,18 @@ MEMORY = "WATERFALL_WORKBOOK_MEMORY"
 # The workbooks of the measure refused by their bounds, not by the limit: the 28 000 ``<b/>`` of 52
 # attributes, past the count of the elements, and every vector at once, past the cells in cumul.
 REFUSED_BY_THE_BOUNDS = frozenset({"b-of-52-attributes-in-a-font-28000", "combined"})
-# A process apart that stands in for the reader: it says it is ready, takes the workbook, then
-# does what its last argument says.
+# A process apart that stands in for the reader, on its socket as its standard input: it says it is
+# ready, takes the workbook, then does what its argument says.
 STAND_IN = """
-import pickle, sys
+import os, pickle, sys, time
 from multiprocessing.connection import Connection
 behaviour = sys.argv[1]
-connection = Connection(int(sys.argv[2]))
+connection = Connection(0)
 match behaviour:
     case "dies-before-ready":
         sys.exit(3)
+    case "sleeps-before-ready":
+        time.sleep(60)
     case "says-its-tabs-first":
         connection.send(("titles", []))
         sys.exit(0)
@@ -65,6 +71,14 @@ connection.recv_bytes()
 match behaviour:
     case "dies":
         sys.exit(3)
+    case "sleeps":
+        time.sleep(60)
+    case "cuts-its-pickle":
+        connection.send_bytes(b"")
+    case "tells-its-environment":
+        connection.send(("titles", sorted(os.environ)))
+        connection.recv()
+        connection.send(("closed", 1, 1))
     case "sends-an-object":
         connection.send_bytes(pickle.dumps(("titles", [sys.exit])))
     case "fails":
@@ -85,11 +99,34 @@ def default_limit(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv(MEMORY, raising=False)
 
 
-def _stand_in(monkeypatch: pytest.MonkeyPatch, behaviour: str) -> None:
-    """Have the opener start the stand-in, behaving as ``behaviour`` says, for the reader."""
-    monkeypatch.setattr(
-        workbook_reading, "CHILD_COMMAND", (sys.executable, "-c", STAND_IN, behaviour)
+def _starting(
+    monkeypatch: pytest.MonkeyPatch, command: list[str] | None = None
+) -> list[subprocess.Popen[bytes]]:
+    """Have the opener start its processes apart as ``command`` says, or as it does; give them."""
+    processes: list[subprocess.Popen[bytes]] = []
+
+    def popen(
+        args: list[str], *, stdin: int, stdout: int, env: dict[str, str]
+    ) -> subprocess.Popen[bytes]:
+        processes.append(subprocess.Popen(command or args, stdin=stdin, stdout=stdout, env=env))
+        return processes[-1]
+
+    starting = SimpleNamespace(
+        Popen=popen, DEVNULL=subprocess.DEVNULL, TimeoutExpired=subprocess.TimeoutExpired
     )
+    monkeypatch.setattr(workbook_reading, "subprocess", starting)
+    return processes
+
+
+@pytest.fixture
+def started(monkeypatch: pytest.MonkeyPatch) -> list[subprocess.Popen[bytes]]:
+    """Give the processes apart the opener starts, as it starts them."""
+    return _starting(monkeypatch)
+
+
+def _stand_in(monkeypatch: pytest.MonkeyPatch, behaviour: str) -> list[subprocess.Popen[bytes]]:
+    """Have the opener start the stand-in, behaving as ``behaviour`` says; give what it starts."""
+    return _starting(monkeypatch, [sys.executable, "-c", STAND_IN, behaviour])
 
 
 def _refusal(call: Callable[[bytes], Any], content: bytes) -> UnprocessableError:
@@ -101,7 +138,7 @@ def _refusal(call: Callable[[bytes], Any], content: bytes) -> UnprocessableError
 @pytest.mark.story("US-5100")
 @pytest.mark.parametrize("name", list(READINGS))
 def test_a_workbook_within_the_bounds_past_the_limit_is_refused_and_the_next_is_read(
-    name: str, monkeypatch: pytest.MonkeyPatch
+    name: str, monkeypatch: pytest.MonkeyPatch, started: list[subprocess.Popen[bytes]]
 ) -> None:
     # « un classeur qui passe les bornes d'US-3190 et dépasse la limite est refusé ainsi », « son
     # dépassement rend le refus du format de l'import, et le processus qui sert continue » : a
@@ -121,6 +158,9 @@ def test_a_workbook_within_the_bounds_past_the_limit_is_refused_and_the_next_is_
     reading.whole(reading.base())
     monkeypatch.delenv(MEMORY)
     reading.whole(swollen)
+    # None of the processes apart, refused or read, outlives its reading.
+    assert len(started) >= 3
+    assert all(process.poll() is not None for process in started)
 
 
 @pytest.mark.story("US-5100")
@@ -153,8 +193,12 @@ def test_the_workbooks_the_measure_checks_at_the_bounds_are_read_under_the_defau
 def test_each_vector_the_measure_swells_at_its_bound_is_read_under_the_default_limit(
     vector: str,
 ) -> None:
+    # The rows and cells among them: empty, and peopled with numbers, ten million at their bound in
+    # cumul, which the process apart sends on by chunks and never holds whole.
     found = read_apart_measured("estimate", VECTORS[vector](AT_THE_BOUNDS[vector]))
     assert found["outcome"] == "read"
+    assert isinstance(found["address_space_mib"], float)
+    assert found["address_space_mib"] * 1024 * 1024 < WORKBOOK_MEMORY
 
 
 @pytest.mark.story("US-5100")
@@ -169,16 +213,39 @@ def test_a_workbook_past_a_bound_is_refused_apart_with_the_refusal_of_the_bound(
 
 @pytest.mark.story("US-5100")
 def test_a_process_apart_silent_past_the_delay_is_a_refusal_of_the_format(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, started: list[subprocess.Popen[bytes]]
 ) -> None:
     # « … sa mort ou son silence au-delà d'un délai sont un `WorkbookOutOfBoundsError` » : the
-    # extraction of 18 000 lines takes the process apart some 800 ms, past a delay of 50.
+    # extraction of 18 000 lines takes the process apart some 800 ms to judge, past a delay of 50.
     monkeypatch.setattr(workbook_reading, "SILENCE", 0.05)
     with capture_logs() as logs:
         refused = _refusal(READINGS["actual_costs"].whole, BOOKS[EXTRACTION]())
     assert (refused.code, dict(refused.params)) == (UNREADABLE, READINGS["actual_costs"].params)
     assert "stayed silent" in str(refused.__cause__)
     assert [entry["why"] for entry in logs if entry["log_level"] == "warning"] == ["stayed silent"]
+    assert [process.poll() is not None for process in started] == [True]
+
+
+@pytest.mark.story("US-5100")
+@pytest.mark.parametrize(
+    ("behaviour", "delay", "raised"),
+    [
+        ("sleeps", "SILENCE", WorkbookOutOfBoundsError),
+        ("sleeps-before-ready", "STARTUP", WorkbookReadingError),
+    ],
+)
+def test_a_process_apart_silent_is_killed_at_once_and_not_waited_for(
+    behaviour: str, delay: str, raised: type[Exception], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A process apart that loops on its workbook, which its limit does not bound, holds the process
+    # that serves no longer than its delay: killed then, not waited for.
+    processes = _stand_in(monkeypatch, behaviour)
+    monkeypatch.setattr(workbook_reading, delay, 0.5)
+    began = time.monotonic()
+    with pytest.raises(raised, match="silent"), opened_workbook(b"PK"):
+        pass
+    assert time.monotonic() - began < 10
+    assert [process.poll() is not None for process in processes] == [True]
 
 
 @pytest.mark.story("US-5100")
@@ -186,11 +253,12 @@ def test_a_process_apart_silent_past_the_delay_is_a_refusal_of_the_format(
 def test_a_process_apart_that_ends_once_ready_is_a_refusal_of_the_format(
     name: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _stand_in(monkeypatch, "dies")
+    processes = _stand_in(monkeypatch, "dies")
     reading = READINGS[name]
     refused = _refusal(reading.whole, reading.base())
     assert (refused.code, dict(refused.params)) == (UNREADABLE, reading.params)
     assert "the reading ended" in str(refused.__cause__)
+    assert [process.poll() is not None for process in processes] == [True]
 
 
 @pytest.mark.story("US-5100")
@@ -199,6 +267,7 @@ def test_a_process_apart_that_ends_once_ready_is_a_refusal_of_the_format(
     [
         ("dies-before-ready", "the process apart ended before it was ready"),
         ("sends-an-object", "sent an object that is no value of a cell"),
+        ("cuts-its-pickle", "sent an object that is no value of a cell"),
         ("fails", "a bug of the reader"),
         ("says-its-tabs-first", "the process apart did not say it was ready"),
         ("sends-rows-first", "the process apart sent 'rows'"),
@@ -210,11 +279,42 @@ def test_a_process_apart_that_cannot_read_is_a_failure_and_no_refusal(
     # A process apart that never got ready, sends back an object that is no value of a cell, or
     # meets an error of the code that reads: no damage of the file, which the readers would refuse
     # as one, but a failure, as it was in the process that serves.
-    _stand_in(monkeypatch, behaviour)
+    processes = _stand_in(monkeypatch, behaviour)
     with pytest.raises(WorkbookReadingError) as raised:
         READINGS["estimate"].whole(READINGS["estimate"].base())
     assert said in str(raised.value)
     assert not isinstance(raised.value, DAMAGES)
+    # Whatever it sent, a pickle cut short included, it is killed and waited for.
+    assert [process.poll() is not None for process in processes] == [True]
+
+
+@pytest.mark.story("US-5100")
+def test_the_process_apart_reads_none_of_the_variables_of_the_service(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # It parses a file deposited: its environment is its limit, and none of the secrets of the
+    # service, whose settings are in ``WATERFALL_…`` variables.
+    monkeypatch.setenv("WATERFALL_DATABASE_PASSWORD", "a secret of the service")
+    monkeypatch.setenv("PYTHONPATH", "/a/folder/of/the/service")
+    _stand_in(monkeypatch, "tells-its-environment")
+    with opened_workbook(b"PK") as opened:
+        names = {tab.title for tab in opened.worksheets}
+    assert {name for name in names if name.startswith(("WATERFALL_", "PYTHON"))} == {MEMORY}
+
+
+@pytest.mark.story("US-5100")
+def test_the_process_apart_imports_the_opener_alone_and_says_it_is_ready(
+    started: list[subprocess.Popen[bytes]],
+) -> None:
+    # The process apart registers the package of the interface bare, and loads the files it reads
+    # by from their folder (``workbook_child``): a file among them that imported the package whole
+    # would fail it before it is ready, or bring the database and the formats, some 100 MiB more
+    # than the 83 it holds ready.
+    with opened_workbook(READINGS["actual_costs"].base()) as opened:
+        assert isinstance(opened, ApartWorkbook)
+    assert [process.poll() for process in started] == [0]
+    assert opened.peak is not None
+    assert opened.peak.address_space < LEAST_WORKBOOK_MEMORY
 
 
 @pytest.mark.story("US-5100")
@@ -246,7 +346,7 @@ def test_the_limit_is_a_setting_of_the_services_not_below_the_least(
 
 @pytest.mark.story("US-5100")
 def test_a_process_apart_that_cannot_start_is_a_failure(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(workbook_reading, "CHILD_COMMAND", ("/nonexistent/waterfall-python",))
+    _starting(monkeypatch, ["/nonexistent/waterfall-python"])
     with pytest.raises(WorkbookReadingError, match="cannot start"):
         READINGS["actual_costs"].whole(READINGS["actual_costs"].base())
 

@@ -94,11 +94,6 @@ convention = "pep257"
 "backend/src/waterfall/worker/backup.py" = [
     "S603", # it runs pg_dump, its own command; the one value it passes is the snapshot PostgreSQL exported
 ]
-# The reading of a workbook starts its own process apart (US-5100): this interpreter, on a module of
-# the package, given the number of a socket and its limit, both integers it computes.
-"backend/src/waterfall/core/exchanges/interface/workbook_reading.py" = [
-    "S603", # it runs this interpreter on its own module; its two arguments are integers, never user input
-]
 # FastAPI reads at run time the annotations of a route handler (the parameters, the body,
 # the response) and of a dependency (`authentication`, `evaluation`): their imports stay
 # real imports. Ruff cannot tell the handlers of a local `router = APIRouter()`, so each

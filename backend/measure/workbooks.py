@@ -82,6 +82,8 @@ from workbook_bombs import (
     STYLES,
     THEME,
     WORKBOOK,
+    Rows,
+    appended,
     edited,
     grown,
     high_water,
@@ -244,6 +246,9 @@ _ATTRIBUTE = b'<b a="' + b"a" * 190 + b'"/>'
 _TEXT = b"<b>" + b"a" * 190 + b"</b>"
 _LONG_TEXT = b"<b>" + b"a" * (8 * 1024 - 7) + b"</b>"
 _FOREIGN = b"<x/>"
+# A cell that holds a number (US-5100): each a float of its own to openpyxl, 32 bytes held in a row,
+# where an empty cell holds 8.
+_NUMBER = b"<c><v>0.5</v></c>"
 # The first tab of the base, which the reader of an estimate reads: its header.
 _READ_TAB = "xl/worksheets/sheet1.xml"
 
@@ -286,6 +291,11 @@ VECTORS: dict[str, Callable[[int], bytes]] = {
     "rows": lambda count: tabulated(_base(), tab(_base(), _SHEET), count, 1),
     "cells-500-columns": lambda count: tabulated(
         _base(), tab(_base(), _SHEET), max(1, count // 500), 500
+    ),
+    "numbers-500-columns": lambda count: appended(
+        _base(),
+        tab(_base(), _SHEET),
+        Rows(count=max(1, count // 500), cells=500, cell=_NUMBER, dimension=False),
     ),
     "combined": _combined,
     "font-empty-b": lambda count: stuffed(_base(), STYLES, b"</font>", b"<b/>", count),
@@ -629,6 +639,8 @@ AT_THE_BOUNDS: dict[str, int] = {
     **{f"styles-{listing}": most for listing, most in STYLE_LISTS.items()},
     "rows": MOST_ROWS - 100,
     "cells-500-columns": MOST_CELLS - 100 * MOST_COLUMNS,
+    # The cells peopled with numbers, which the reading holds, unlike empty ones (US-5100).
+    "numbers-500-columns": MOST_CELLS - 100 * MOST_COLUMNS,
     "combined": 0,
 }
 # The limit the readings apart are measured under: none that a workbook would reach.

@@ -446,14 +446,14 @@ def read_external_locations(path: Path) -> ExternalLocations:
 
 MEBIBYTE = 1024 * 1024
 # The limit of the address space of the reading of a workbook deposited, by default (US-5100;
-# EP-39, "La lecture d'un classeur sous limite"): the peak of the reading of the workbooks at the
-# bounds, plus the address space of the interpreter that reads them, rounded up to a step of 64 MiB.
-# Measured by ``make measure-workbooks`` (``apart``) on 2026-12-19 as ``RLIMIT_AS`` counts, the peak
-# address space of the process apart (``VmPeak``), not its resident size: ``q1``, the lists of
-# ``styles.xml`` together at their bounds, the heaviest, 291.5 MiB, of which some 208 are its
-# reading and 83.3 the process ready, its imports done, which reads the smallest workbook in 83 to
-# 85; the ``dxfs`` alone at their bound 247, the text 219. 320 MiB, the step above: some 10 % over
-# ``q1``. Under 128 MiB, the process apart could read no workbook at all.
+# EP-39, "La lecture d'un classeur sous limite"): the highest peak of the process apart on the
+# workbooks at the bounds, its imports included, rounded up to a step of 64 MiB. Measured by
+# ``make measure-workbooks`` (``apart``) on 2026-12-19 as ``RLIMIT_AS`` counts, the peak address
+# space of the process apart (``VmPeak``), not its resident size: ``q1``, the lists of
+# ``styles.xml`` together at their bounds, the heaviest, 290.8 MiB, of which 83 to 85 the process
+# ready, its imports done, as it reads the smallest workbook; the ``dxfs`` alone at their bound 248,
+# the text 219; ten million cells of numbers 90, the rows going by chunks (520 held whole). 320 MiB,
+# the step above: some 10 % over ``q1``. Under 128 MiB, the process apart could read no workbook.
 WORKBOOK_MEMORY = 320 * MEBIBYTE
 LEAST_WORKBOOK_MEMORY = 128 * MEBIBYTE
 

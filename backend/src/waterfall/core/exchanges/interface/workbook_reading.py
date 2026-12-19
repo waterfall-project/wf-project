@@ -7,12 +7,16 @@ are known, each held by a count ahead; a vector still unknown would be stopped o
 the container, which kills the service whole (#4946). So ``opened_workbook``, the only way a reader
 opens a workbook, has it read by a process of its own (EP-39, "La lecture d'un classeur sous
 limite"): a fresh interpreter, spawned — not a fork of the service, of its threads and of its
-connections —, ``python -m waterfall.core.exchanges.workbook_child``, which sets ``RLIMIT_AS`` on
+connections —, ``python -I -m waterfall.core.exchanges.workbook_child``, which sets ``RLIMIT_AS`` on
 itself, to ``WATERFALL_WORKBOOK_MEMORY`` (``WorkbookSettings``), says it is ready, and only then
 receives the file, judges and opens it (``opened_here``), and gives back the rows of each tab it is
-asked, within the bounds of ``bounded_rows``, as values of cells. Not the start method ``spawn`` of
-the standard library's ``Process``: it runs again in the process it starts the main module of the
-service, the API whole for ``waterfall-api``, and the limit would hold that besides the reading.
+asked, within the bounds of ``bounded_rows``, as values of cells, by chunks as they come. Its
+command is constant: the socket it talks by is its standard input, its limit in its environment,
+which holds nothing of the service's (``_environment``): no secret reaches a process that parses a
+file deposited. Not the start method ``spawn`` of the standard library's ``Process``: it runs
+again, in each process it starts, the main module of the service, the API whole for
+``waterfall-api`` — 1.6 s and 253 MiB of address space, the worker 1.0 s and 207, measured on
+2026-12-19, against 0.2 s and 83 MiB —, and the limit would hold that besides the reading.
 
 A ``MemoryError`` of the process apart, its end before it has answered, or its silence past
 ``SILENCE`` seconds once ready, are a ``WorkbookOutOfBoundsError``, which each reader turns into
@@ -21,7 +25,8 @@ in its log the limit that refused it. A refusal of the bounds keeps its message;
 the process apart met is a ``WorkbookDamagedError``, naming what was raised. An error of the code
 that reads, which no damage of a file raises, is a ``WorkbookReadingError``, which ``DAMAGES`` does
 not list, as it failed in the process that serves before; so is a process apart that cannot be
-started, or that ends or stays silent before it is ready: the reading never began.
+started, or that ends or stays silent before it is ready: the reading never began. Whatever ends the
+reading, the process apart is killed if it still runs, and waited for: none outlives its reading.
 
 What the process apart sends back is read by an unpickler that builds no object but the values of a
 cell openpyxl gives — numbers, texts, dates, times and durations —: a reading taken over by the
@@ -32,12 +37,13 @@ bounds change them in their own process, which a process apart would not see.
 """
 
 import io
+import os
 import pickle
 import resource
 import socket
 import subprocess
 import sys
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from multiprocessing.connection import Connection
 from pathlib import Path
@@ -65,11 +71,13 @@ READ_APART = True
 # an extraction of 18 000 lines under one.
 STARTUP = 60.0
 SILENCE = 120.0
-# The rows sent back at once: a tab is never pickled whole.
-CHUNK = 10_000
-# The command of the process apart, to which the end of its socket and its limit are added: this
-# interpreter, on the module of the process apart, the folder it runs in left out of its path.
-CHILD_COMMAND = (sys.executable, "-P", "-m", "waterfall.core.exchanges.workbook_child")
+# The cells sent back at once, an empty row counted as one: the process apart holds no tab whole,
+# and the pickle of a chunk of numbers weighs some 600 kB.
+CHUNK = 65_536
+# The variable the process apart reads its limit in, and the prefix of those of the measure of the
+# coverage, which runs it too: the only ones of its environment.
+MEMORY = "WATERFALL_WORKBOOK_MEMORY"
+_COVERAGE = "COVERAGE_"
 # The classes the values of a cell are built of, beyond the builtins pickle builds itself.
 _CELL_VALUES = frozenset({"date", "datetime", "time", "timedelta", "timezone"})
 _STATUS = Path("/proc/self/status")
@@ -130,6 +138,15 @@ class Tab:
         return TabRows(self.rank, min_row, max_row, min_col, max_col)
 
 
+def _environment(limit: int) -> dict[str, str]:
+    """Give the environment of the process apart: its limit, and the measure of the coverage alone.
+
+    Not the service's, whose secrets a reading taken over by its file would read.
+    """
+    kept = {name: value for name, value in os.environ.items() if name.startswith(_COVERAGE)}
+    return {**kept, MEMORY: str(limit)}
+
+
 class _CellValues(pickle.Unpickler):
     """An unpickler that builds the values of a cell, and no other object."""
 
@@ -153,12 +170,15 @@ class _Apart:
         self.ready = self.serving = self.over = self.logged = False
         ours, theirs = socket.socketpair()
         try:
+            # This interpreter, isolated — neither the folder it runs in nor the variables
+            # ``PYTHON…`` reach its path —, on the module of the process apart, its socket as its
+            # standard input: a command of constants alone.
             with theirs:
                 self.process = subprocess.Popen(
-                    [*CHILD_COMMAND, str(theirs.fileno()), str(limit)],
-                    pass_fds=(theirs.fileno(),),
-                    stdin=subprocess.DEVNULL,
+                    [sys.executable, "-I", "-m", "waterfall.core.exchanges.workbook_child"],
+                    stdin=theirs.fileno(),
                     stdout=subprocess.DEVNULL,
+                    env=_environment(limit),
                 )
         except OSError as error:
             ours.close()
@@ -179,20 +199,28 @@ class _Apart:
             logger.warning("exchanges.workbook_memory_exceeded", limit=self.limit, why=why)
         return WorkbookOutOfBoundsError(f"the reading {why}, under a limit of {self.limit} bytes")
 
+    def _ended(self, why: str) -> Exception:
+        """Kill the process apart, which ended or stayed silent, and give its failure.
+
+        A process silent may be looping on its workbook, which its limit does not bound.
+        """
+        self.over = True
+        self.process.kill()
+        return self._failed(why)
+
     def receive(self) -> tuple[Any, ...]:
         """Receive the next message, raising what the process apart refused or met."""
         if not self.connection.poll(SILENCE if self.ready else STARTUP):
-            self.over = True
-            raise self._failed(_SILENT)
+            raise self._ended(_SILENT)
         try:
             data = self.connection.recv_bytes()
         except EOFError, OSError:
-            self.over = True
-            raise self._failed(_ENDED) from None
+            raise self._ended(_ENDED) from None
         try:
             message: tuple[Any, ...] = _CellValues(io.BytesIO(data)).load()
-        except WorkbookReadingError, pickle.UnpicklingError:
-            raise self._unexpected() from None
+        except Exception as error:
+            # A pickle cut or forged raises what its opcodes meet: no value of a cell in any case.
+            raise self._unexpected() from error
         match message:
             case ("memory",):
                 raise self._failed(_MEMORY)
@@ -231,7 +259,7 @@ class _Apart:
         try:
             self.connection.send_bytes(content)
         except OSError:
-            raise self._failed(_ENDED) from None
+            raise self._ended(_ENDED) from None
         match self.receive():
             case ("titles", titles):
                 return ApartWorkbook(self, [str(title) for title in titles])
@@ -248,7 +276,7 @@ class _Apart:
                 (asked.tab, asked.min_row, asked.max_row, asked.min_col, asked.max_col)
             )
         except OSError:
-            raise self._failed(_ENDED) from None
+            raise self._ended(_ENDED) from None
         rows: list[tuple[Any, ...]] = []
         while True:
             match self.receive():
@@ -260,23 +288,27 @@ class _Apart:
                     raise self._unexpected(unexpected)
 
     def close(self) -> None:
-        """End the process apart: let it close the workbook and give its peaks, or kill it."""
+        """End the process apart: let it close the workbook and give its peaks, or kill it.
+
+        Whatever ends this, even an interruption, the process apart is killed if it still runs, and
+        waited for.
+        """
         try:
-            if self.serving:
-                self.connection.send(None)
-            while self.ready and not self.over:
-                self.receive()
-            self.process.wait(STARTUP)
-        except (
-            WorkbookOutOfBoundsError,
-            WorkbookDamagedError,
-            WorkbookReadingError,
-            OSError,
-            subprocess.TimeoutExpired,
-        ):
+            with suppress(
+                WorkbookOutOfBoundsError,
+                WorkbookDamagedError,
+                WorkbookReadingError,
+                OSError,
+                subprocess.TimeoutExpired,
+            ):
+                if self.serving:
+                    self.connection.send(None)
+                while self.ready and not self.over:
+                    self.receive()
+                self.process.wait(STARTUP)
+        finally:
             self.process.kill()
             self.process.wait()
-        finally:
             self.connection.close()
         if self.peak is not None:
             logger.debug(
@@ -352,24 +384,28 @@ def _peaks() -> tuple[int, int]:
 
 
 def _read(connection: Connection, content: bytes) -> None:
-    """Open the workbook, give its tabs, then the rows of each tab asked, until asked none."""
+    """Open the workbook, give its tabs, then the rows of each tab asked, until asked none.
+
+    The rows go by chunks of ``CHUNK`` cells as openpyxl gives them, each refused as it comes: the
+    process apart holds a chunk, never a tab.
+    """
     with opened_here(content) as opened:
         tabs = opened.worksheets
         connection.send(("titles", [str(tab.title) for tab in tabs]))
         while (asked := connection.recv()) is not None:
             rank, min_row, max_row, min_col, max_col = asked
-            rows = opened.bounded_rows(
-                tabs[rank].iter_rows(
-                    min_row=min_row,
-                    max_row=max_row,
-                    min_col=min_col,
-                    max_col=max_col,
-                    values_only=True,
-                )
+            rows = tabs[rank].iter_rows(
+                min_row=min_row, max_row=max_row, min_col=min_col, max_col=max_col, values_only=True
             )
-            for start in range(0, len(rows), CHUNK):
-                connection.send(("rows", rows[start : start + CHUNK]))
-            del rows
+            chunk: list[tuple[Any, ...]] = []
+            cells = 0
+            for row in opened.bounded(rows):
+                chunk.append(row)
+                cells += max(1, len(row))
+                if cells >= CHUNK:
+                    connection.send(("rows", chunk))
+                    chunk, cells = [], 0
+            connection.send(("rows", chunk))
             connection.send(("end",))
 
 
