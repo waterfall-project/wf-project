@@ -502,6 +502,9 @@ d'EP-36 n'écrit leur test, qui n'aurait rien à éprouver. US-4730/L2 #6591 et 
 ces sept entrées, la liste et sa tolérance ; EP-45 les retire à sa reprise de `main` après la
 livraison d'EP-36 (précédent : #6608). #6774, les mineurs de la seconde revue d'US-3460b, est
 fermé sans suite.
+#6732 (`aria-disabled` du test de l'envoi d'un rôle) est fermé sans suite ; #6723
+(`org-gestures.dom.test.tsx`, vu une fois en CI) est surveillé, un lot à la seconde (décision de
+l'auteur du 2026-12-19).
 
 ## Conception
 
