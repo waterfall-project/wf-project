@@ -29,6 +29,7 @@ import { type ReactElement, type Ref, useId, useState } from "react";
 import type { Outcome } from "@/api/problem";
 import type { PrincipalVariant } from "@/components/shell/section-card";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/components/ui/utils";
 import { formatConjunction } from "@/i18n/format";
 
 import { CommandTooltip } from "./command-tooltip";
@@ -80,6 +81,11 @@ export interface CommandProps {
    * gives it the variant of what it does (`SectionCard`, `principalVariant`).
    */
   readonly variant?: PrincipalVariant | undefined;
+  /**
+   * Whether the button is its icon alone, named by `aria-label` and its tooltip (US-4960): for the
+   * command a row of 32 points has no room to write.
+   */
+  readonly iconOnly?: boolean | undefined;
 }
 
 /**
@@ -89,6 +95,13 @@ export interface CommandProps {
  */
 function outlinedUnless(variant: PrincipalVariant | undefined): PrincipalVariant {
   return variant ?? "outline";
+}
+
+/** The face of the button: its name written, or, the icon alone, given as its accessible name. */
+function faceOf(label: string, iconOnly: boolean | undefined) {
+  return iconOnly === true
+    ? { name: label, className: cn(UNAVAILABLE, "size-6 gap-0 px-0"), text: null }
+    : { name: undefined, className: UNAVAILABLE, text: label };
 }
 
 /** A command that opens what it asks before it runs. */
@@ -236,6 +249,7 @@ export function Command({
   writing = false,
   running = false,
   variant,
+  iconOnly,
 }: CommandProps) {
   const id = useId();
   const unmetText = useUnmet();
@@ -255,6 +269,7 @@ export function Command({
   const why = `${id}-writing`;
   const waiting = busy || writing || running || reading;
   const describedBy = descriptionOf(writing, why, unmet);
+  const face = faceOf(label, iconOnly);
   const run = () => {
     if (!offer.is_available) {
       setPresses((count) => count + 1);
@@ -294,11 +309,12 @@ export function Command({
           aria-expanded={disclosure?.expanded}
           aria-controls={disclosure?.expanded === true ? disclosure.controls : undefined}
           ref={disclosure?.ref}
-          className={UNAVAILABLE}
+          aria-label={face.name}
+          className={face.className}
           onClick={run}
         >
           <WaitingIcon waiting={waiting} icon={icon} />
-          {label}
+          {face.text}
         </Button>
       </CommandTooltip>
       <HiddenUnmet id={unmet} offer={offer} />

@@ -6,8 +6,8 @@
  * it stands (`is_up_to_date` false), as the structure lists it — the front deduces none of it. The
  * note names the structure and says what the update waits for: the merge for an amendment, the
  * first entry for an own estimate, which is updated then, without a question when the update
- * signals nothing. It carries no command: the gestures of the structure stay at the planning
- * (`structure-commands.tsx`), where the note is shown with them; the estimate shows the note alone.
+ * signals nothing. It carries no command: the gestures of the structure are those of
+ * `structure-commands.tsx`, which shows the note with them on the planning and on the estimate.
  * The remaining to commit does not mount it: it reads the main structure alone (WF-RAE-0040), never
  * a differential.
  *

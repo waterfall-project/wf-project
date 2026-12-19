@@ -1108,6 +1108,7 @@
     "differencesOnly": "Écarts seulement",
     "differences": "Écarts : {values}",
     "computedOn": "Révision du calcul",
+    "noAmendment": "Un avenant prépare à part un changement du projet, que vous chiffrez avant de le contractualiser.",
     "reads": "Ce que l’écran lit",
     "tabs": {
       "main": "Projet",
@@ -2603,6 +2604,8 @@
     "createSubmit": "Ouvrir la révision",
     "createDone": "La révision en cours est ouverte.",
     "amendment": {
+      "newLabel": "Nouvel avenant",
+      "statementHere": "Un avenant est créé sous le libellé donné, à part du projet, et s’ouvre dans cette grille, où vous ajoutez et modifiez tâches et lignes. Rien n’est fusionné.",
       "label": "Préparer un avenant",
       "statement": "Un avenant est créé sous le libellé donné, à part du projet, et s’ouvre dans la grille de planning, où vous ajoutez et modifiez tâches et lignes. Rien n’est fusionné.",
       "name": "Libellé de l’avenant",

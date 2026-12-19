@@ -25,7 +25,11 @@
  * main structure, give the bases they may be compared to, and the banner offers them
  * (`BaseChoice`) at the right of the row, as the button « Comparer à… », which names the base
  * chosen and carries the cross that lifts the comparison, « Écarts seulement » beside it
- * (US-2330, US-4200). The chips of the active filters stand on a row of their own, present only
+ * (US-2330, US-4200). On a grid that reads structures, the tab « Avenants » is offered beside them
+ * with « Nouvel avenant », a button of its icon alone, to whoever may open an amendment on a
+ * revision in progress, and, when there is no amendment, the sentence that says what one is in the
+ * tooltip of the tab (US-4960).
+ * The chips of the active filters stand on a row of their own, present only
  * when there are some. An icon before each fact, whose name the list of definitions gives to a
  * screen reader; the states in badges, in words.
  *
@@ -53,8 +57,11 @@ import {
 } from "@/components/grid/difference-filter";
 import { FoldSlot } from "@/components/grid/fold-slot";
 import { PendingAddress } from "@/components/grid/pending-address";
+import { PrepareAmendmentCommand } from "@/components/commands/revision-commands";
+import { type CommandOffer, findOffer } from "@/components/commands/offer";
 import { ShowProject } from "@/components/shell/shown-project";
 import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatPlanningDate } from "@/i18n/format";
 import type { Locale } from "@/i18n/locale";
 import { BASE_PARAMETER, UNASSIGNED } from "@/navigation/context";
@@ -66,7 +73,7 @@ import { type BaseChoices, type ListedRevision, listedRevision } from "./revisio
 import { BaseChoice, ReadRevisionChoice, type RevisionOption } from "./revision-choice";
 import type { StructureChoices, StructureKind } from "./structure";
 import { StructureChoice } from "./structure-choice";
-import { type StructureTab, StructureTabs } from "./structure-tabs";
+import { type StructureTab, StructureTabs, TabCount } from "./structure-tabs";
 
 /**
  * A revision a calculation was made on (`CalculationContext.revision_id`), as the screen read it:
@@ -379,6 +386,9 @@ function RevisionFacts({
 /** The kinds of structure that have a tab of their own besides the project, in their order. */
 const TABBED: readonly Exclude<StructureKind, "main">[] = ["amendment", "risk"];
 
+/** The id of what describes the tab without amendment: the banner is one to a page. */
+const SAID_ID = "context-no-amendment";
+
 /** The id of the term that names the row of tabs: the banner is one to a page. */
 const READS_ID = "context-reads";
 
@@ -390,12 +400,18 @@ const READS_ID = "context-reads";
  * its kind, a merged amendment or a consumed own estimate said so (`StructureChoice`). The word
  * « structure » is no longer on the screen.
  */
-function StructureFacts({ structure }: { readonly structure: StructureChoices }) {
+function StructureFacts({
+  structure,
+  opening,
+}: {
+  readonly structure: StructureChoices;
+  readonly opening: AmendmentOpening | undefined;
+}) {
   const t = useTranslations("contextBanner");
   const { read, listed } = structure;
   const ofKind = (kind: StructureKind) => listed.filter((one) => one.kind === kind);
   const offered = TABBED.filter((kind) => ofKind(kind).length > 0);
-  if (offered.length === 0) {
+  if (offered.length === 0 && opening === undefined) {
     return null;
   }
   const main = ofKind("main")[0] ?? read;
@@ -414,6 +430,7 @@ function StructureFacts({ structure }: { readonly structure: StructureChoices })
     }),
   ];
   const { kind } = read;
+  const none = ofKind("amendment").length === 0;
   return (
     <div className={FACT}>
       <dt id={READS_ID} className="sr-only">
@@ -436,8 +453,62 @@ function StructureFacts({ structure }: { readonly structure: StructureChoices })
           />
         </dd>
       )}
+      {opening === undefined ? null : (
+        <dd className="-ml-1 flex min-w-0 flex-wrap items-center gap-x-2">
+          {none ? <NoAmendmentTab /> : null}
+          <PrepareAmendmentCommand
+            key={`prepare:${opening.revision.revisionId}`}
+            offer={opening.offer}
+            revision={opening.revision}
+            names={{ [opening.revision.revisionId]: opening.revision.name }}
+            grid={opening.grid}
+          />
+        </dd>
+      )}
     </div>
   );
+}
+
+/**
+ * The tab « Avenants » of a revision with no amendment, its count at 0: the sentence that says what
+ * an amendment is stands in its tooltip, on the pointer and on the focus, and describes it for a
+ * screen reader (US-4960) — it no longer takes room in the banner.
+ */
+function NoAmendmentTab() {
+  const t = useTranslations("contextBanner");
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span
+          role="group"
+          tabIndex={0}
+          aria-label={t("tabNames.amendment", { count: 0 })}
+          aria-describedby={SAID_ID}
+          className="flex items-center gap-1.5 rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+        >
+          <span className="font-semibold">{t("tabs.amendment")}</span>
+          <TabCount count={0} />
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="bottom" className="max-w-72 text-left text-pretty">
+        {t("noAmendment")}
+      </TooltipContent>
+      <span id={SAID_ID} hidden>
+        {t("noAmendment")}
+      </span>
+    </Tooltip>
+  );
+}
+
+/** What « Nouvel avenant » needs on a grid: the offer, the revision and the grid. */
+interface AmendmentOpening {
+  readonly offer: CommandOffer;
+  readonly revision: {
+    readonly projectId: string;
+    readonly revisionId: string;
+    readonly name: string;
+  };
+  readonly grid: string;
 }
 
 /** The revision the figures are computed on, when it is not the one shown. */
@@ -459,6 +530,29 @@ function ComputedOnFacts({ computedOn }: { readonly computedOn: ComputedRevision
   );
 }
 
+/**
+ * « Nouvel avenant » on the grid that reads structures, for whoever the revision lists the opening
+ * of an amendment for, and on no marked revision (US-4960).
+ */
+function amendmentOpening(reading: ProjectReading, current: string): AmendmentOpening | undefined {
+  const { revision } = reading;
+  const offer =
+    revision?.status === "draft"
+      ? findOffer(revision.available_commands, "create_structure")
+      : undefined;
+  return revision === undefined || offer === undefined
+    ? undefined
+    : {
+        offer,
+        revision: {
+          projectId: revision.project_id,
+          revisionId: revision.revision_id,
+          name: revision.version_name ?? current,
+        },
+        grid: reading.pathname,
+      };
+}
+
 /** Render the reading context of a screen of a project. */
 export function ContextBanner({
   reading,
@@ -472,6 +566,7 @@ export function ContextBanner({
   const t = useTranslations();
   const chips = useChips(reading, restricts, breakdown, difference);
   const { project, revision, revisions, readOnly } = reading;
+  const opening = amendmentOpening(reading, t("contextBanner.currentRevision"));
   return (
     <PendingAddress>
       <section
@@ -487,11 +582,13 @@ export function ContextBanner({
             reference_revision_id: project.reference_revision_id,
           }}
         />
-        <dl className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
+        <dl className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 sm:gap-x-4">
           {revision === undefined ? null : (
             <RevisionFacts revision={revision} revisions={revisions} readOnly={readOnly} />
           )}
-          {structure === undefined ? null : <StructureFacts structure={structure} />}
+          {structure === undefined ? null : (
+            <StructureFacts structure={structure} opening={opening} />
+          )}
           {computedOn === undefined || computedOn.revisionId === revision?.revision_id ? null : (
             <ComputedOnFacts computedOn={computedOn} />
           )}
