@@ -328,6 +328,7 @@ def test_every_example_of_the_module_is_cited_by_its_operation() -> None:
         *_cited("recomposeCostStructure", "200", "application/json"),
         *_cited("recomposeCostStructure", "409"),
         *_cited("listCostStructures", "200", "application/json"),
+        *_cited("listRisks", "200", "application/json"),
         *_cited("updateCostStructure", "422"),
     }
     assert {name.removesuffix(".json") for name in mockownestimate.examples()} <= cited
