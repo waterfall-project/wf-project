@@ -327,6 +327,14 @@ Le 2026-12-19 après-midi (décision de l'auteur), les restes d'US-5000 et d'US-
 - #6847 — cinq échecs d'hydratation e2e vus en local seulement, sous charge : sans suite, rouvert
   si l'un d'eux échoue en file.
 
+Le 2026-12-19 au soir (décision de l'auteur), les constats d'US-4940/L2 (#6887) :
+
+- #6898, #6899, #6900 — l'annulation et le rétablissement ne relisent pas le montant d'un avenant,
+  un test du démontage peut-être vacueux, le filtre d'`entry.spec.ts` qui reconnaît la relecture
+  par la forme de son corps : un lot ajouté, US-4940b #6902, sonnet, sans dépendance ;
+- #6901 — les exemples du contrat ne portent qu'un montant positif sur un seul type de coût : sans
+  suite, les autres cas sont prouvés au composant.
+
 Questions des livreurs, tranchées le 2026-12-19 (décision de l'auteur) :
 
 - US-4910/L1 #6436 — C1 (#6456, `createRevision` en 202) passe à US-4910/L2 #6437, contrat et
