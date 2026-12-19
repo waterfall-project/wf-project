@@ -18,6 +18,9 @@ from wftools import heavyturns, mockdata, mockvolumes, productionport
 if TYPE_CHECKING:
     from pathlib import Path
 
+# The modules of the tests that start the platform of the trial (``wftools.production``).
+TRIAL_MODULES = ("test_production", "test_trialregistry")
+
 # A test that skips without declaring it by the mark ``unexecuted`` fails (US-2440); Pytester runs
 # the plugin on tests written for its own tests.
 pytest_plugins = ("pytester", "wftools.unexecuted")
@@ -36,16 +39,20 @@ def no_process_table(
 
 
 @pytest.fixture(autouse=True)
-def door_ports_free(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Say 80 and 443 free whatever the host holds: a trial's address does not depend on the host.
+def door_ports_free(
+    request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """In the tests of the trial of the production, the host listens on no port.
 
-    ``productionport.is_held``, which asks the host, is tried by its own tests.
+    The trial replaces a port of its door that the host holds (``productionport.choose``): its
+    address would depend on the host. The tables of listening sockets it reads are pointed at an
+    empty one; a test that needs a held port writes its own table. The other tools are not touched.
     """
-
-    def free(port: int) -> bool:
-        return port > 0
-
-    monkeypatch.setattr(productionport, "is_free", free)
+    if not request.path.name.startswith(TRIAL_MODULES):
+        return
+    empty = tmp_path / "tcp"
+    empty.write_text("  sl  local_address rem_address   st\n", encoding="ascii")
+    monkeypatch.setattr(productionport, "TABLES", (empty,))
 
 
 @pytest.fixture(autouse=True)
