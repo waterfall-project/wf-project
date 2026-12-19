@@ -29,8 +29,9 @@
  * (`rebase-structure-command.tsx`). Done once by opening of the form, and again on a report
  * read anew only while the page still says the amendment in arrears.
  *
- * The front computes nothing of the report: the lists are in the order received, the counts are the
- * lengths of what the server rendered.
+ * The report presents the amount of the amendment, in total and by cost type, signed, as the
+ * service computed it (`amount`, US-4940). The front computes nothing of the report: the lists are
+ * in the order received, the counts are the lengths of what the server rendered.
  */
 "use client";
 
@@ -53,6 +54,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { problemMessage } from "@/i18n/problem";
 
+import { AmendmentAmount } from "./amendment-amount";
 import { useStructureUpdate } from "./entry-guard";
 import { type Settled, settleStructure, upToDateAlready } from "./own-estimate-settle";
 import { OwnEstimatesOutOfDate } from "./own-estimates-out-of-date";
@@ -183,6 +185,7 @@ export function MergeReportBody({ report }: { readonly report: Report }) {
   return (
     <div className="space-y-3">
       {report.creates_current_revision ? <p role="note">{t("createsRevision")}</p> : null}
+      <AmendmentAmount amount={report.amount} />
       <Counts report={report} />
       {report.completed_tasks.length === 0 ? null : (
         <div className="space-y-1">

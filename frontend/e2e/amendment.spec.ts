@@ -70,6 +70,44 @@ test("adds a task in the grid of the amendment, said and read anew", async ({ pa
   await expect(page.getByText(/créée\./).first()).toBeVisible({ timeout: WORKING });
 });
 
+test("reads the amount of the amendment at the head of its grid, and in the report of its merge, the grid still in view under it [WF-REV-0100-A]", async ({
+  page,
+}) => {
+  test.slow();
+  await openAmendment(page);
+  const amount = page.getByRole("region", { name: "Montant de l’avenant" });
+  await expect(amount).toBeInViewport({ ratio: 1 });
+  await expect(amount).toContainText("+3 180,00");
+  await expect(amount.getByRole("list", { name: "Par nature de coût" })).toContainText(
+    "Main-d'œuvre +3 180,00",
+  );
+  // The amount to update is read against the project of the last update, not today's: the example
+  // lists the amendment up to date, so the mention is not there (`amendment-amount.dom.test.tsx`).
+  await expect(amount).not.toContainText("À actualiser");
+  const grid = page.getByRole("treegrid", { name: "Grille de planning" });
+  await expect(
+    grid
+      .getByRole("row", { name: /Montage des armoires sur site/ })
+      .getByRole("gridcell")
+      .first(),
+  ).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "Contractualiser l’avenant" }).click();
+  const form = page.getByRole("form", { name: "Contractualiser l’avenant" });
+  await expect(form.getByRole("region", { name: "Montant de l’avenant" })).toContainText(
+    "+3 180,00",
+    { timeout: WORKING },
+  );
+});
+
+test("lists the amount of the amendment on the screen of the revisions [WF-REV-0100-A]", async ({
+  page,
+}) => {
+  await openHydrated(page, `/projects/${PROJECT}/revisions?revision_id=${REVISION}`);
+  const panel = page.getByRole("table", { name: "Avenants et chiffrages des risques" });
+  const row = panel.getByRole("row", { name: /Avenant 2/ });
+  await expect(row).toContainText("+3 180,00");
+});
+
 test("contractualises the amendment: the report read with its marks, the version name asked, the merge followed in the shell [WF-REV-0050-A]", async ({
   page,
 }) => {

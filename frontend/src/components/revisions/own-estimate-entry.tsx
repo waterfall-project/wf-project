@@ -98,6 +98,7 @@ import {
   upToDateAlready,
 } from "./own-estimate-settle";
 import { type RebaseNature, type Report, ReportBody } from "./rebase-report";
+import { StructureWritesProvider } from "./structure-writes";
 
 /** The own estimate of a risk, or the amendment, and where it is. */
 export interface OwnEstimate {
@@ -466,10 +467,25 @@ export function OwnEstimateEntry({
     [settleOnce, write, holdBack, t, label],
   );
 
+  // The writes of the structure the service accepted: what shows the amount of the amendment
+  // (US-4940) reads it anew when the count moves.
+  const [written, setWritten] = useState(0);
   const guard = useCallback(
     (
       entry: (() => Promise<Outcome<NodesWritten>>) | Entry<NodesWritten>,
-    ): Promise<Outcome<NodesWritten>> => behindUpdate(entry) ?? guardOwn(entry),
+    ): Promise<Outcome<NodesWritten>> => {
+      const outcome = behindUpdate(entry) ?? guardOwn(entry);
+      // A write that fails is the caller's to tell: only the count ignores it.
+      void outcome.then(
+        (answer) => {
+          if (answer.kind === "done" && alive.current) {
+            setWritten((count) => count + 1);
+          }
+        },
+        () => undefined,
+      );
+      return outcome;
+    },
     [behindUpdate, guardOwn],
   ) as EntryGuard;
 
@@ -557,66 +573,68 @@ export function OwnEstimateEntry({
   return (
     <EntryGuardProvider value={guard}>
       <StructureUpdateProvider value={nature === "amendment" ? updateFirst : undefined}>
-        {head}
-        {working === undefined ? null : (
-          <p role="status">
-            {working === "recomposing" ? own("recomposing", { label }) : t("updating", { label })}
-          </p>
-        )}
-        {failed === undefined ? null : (
-          <OutcomeNotice
-            outcome={failed}
-            names={names}
-            subject={label}
-            onClear={() => {
-              setFailed(undefined);
-            }}
-          />
-        )}
-        {prompt === undefined ? null : (
-          <section
-            aria-label={t("title")}
-            className="max-w-xl space-y-2 rounded-md border p-3 text-sm"
-          >
-            <h2 className="text-sm font-semibold">{t("title")}</h2>
-            <p>{t(prompt.report.refusals.length === 0 ? "keeps" : "refused", { label })}</p>
-            <ReportBody report={prompt.report} nature={nature} />
-            {prompt.outcome === undefined ? null : (
-              <OutcomeNotice
-                outcome={prompt.outcome}
-                names={names}
-                subject={label}
-                onClear={() => {
-                  setPrompt({ report: prompt.report, outcome: undefined });
-                }}
-              />
-            )}
-            <div className="flex gap-2">
-              {prompt.report.refusals.length === 0 ? (
+        <StructureWritesProvider value={written}>
+          {head}
+          {working === undefined ? null : (
+            <p role="status">
+              {working === "recomposing" ? own("recomposing", { label }) : t("updating", { label })}
+            </p>
+          )}
+          {failed === undefined ? null : (
+            <OutcomeNotice
+              outcome={failed}
+              names={names}
+              subject={label}
+              onClear={() => {
+                setFailed(undefined);
+              }}
+            />
+          )}
+          {prompt === undefined ? null : (
+            <section
+              aria-label={t("title")}
+              className="max-w-xl space-y-2 rounded-md border p-3 text-sm"
+            >
+              <h2 className="text-sm font-semibold">{t("title")}</h2>
+              <p>{t(prompt.report.refusals.length === 0 ? "keeps" : "refused", { label })}</p>
+              <ReportBody report={prompt.report} nature={nature} />
+              {prompt.outcome === undefined ? null : (
+                <OutcomeNotice
+                  outcome={prompt.outcome}
+                  names={names}
+                  subject={label}
+                  onClear={() => {
+                    setPrompt({ report: prompt.report, outcome: undefined });
+                  }}
+                />
+              )}
+              <div className="flex gap-2">
+                {prompt.report.refusals.length === 0 ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    aria-disabled={busy ? true : undefined}
+                    onClick={confirm}
+                  >
+                    {t("confirm")}
+                  </Button>
+                ) : null}
                 <Button
                   type="button"
+                  variant="outline"
                   size="sm"
-                  aria-disabled={busy ? true : undefined}
-                  onClick={confirm}
+                  onClick={() => {
+                    setPrompt(undefined);
+                  }}
                 >
-                  {t("confirm")}
+                  {t("close")}
                 </Button>
-              ) : null}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setPrompt(undefined);
-                }}
-              >
-                {t("close")}
-              </Button>
-            </div>
-          </section>
-        )}
-        <DoneNotice title={done?.title} of={done} subject={label} />
-        {children}
+              </div>
+            </section>
+          )}
+          <DoneNotice title={done?.title} of={done} subject={label} />
+          {children}
+        </StructureWritesProvider>
       </StructureUpdateProvider>
     </EntryGuardProvider>
   );

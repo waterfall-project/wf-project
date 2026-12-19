@@ -2498,6 +2498,14 @@
   "amendmentLate": {
     "note": "L’avenant « {label} » est à actualiser : le projet a reçu des écritures depuis sa dernière mise à jour. Sa contractualisation le met à jour d’abord, sans rien demander si la mise à jour ne signale rien."
   },
+  "amendmentAmount": {
+    "title": "Montant de l’avenant",
+    "lead": "Montant de l’avenant :",
+    "byCostType": "Par nature de coût",
+    "outOfDate": "À actualiser : ce montant se lit contre le projet tel qu’il était à la dernière mise à jour ou à la dernière saisie de l’avenant, non contre le projet d’aujourd’hui.",
+    "outOfDateShort": "(à actualiser)",
+    "behind": "Le montant n’a pas pu être relu après la dernière saisie : il peut être en retard."
+  },
   "amendmentUpdate": {
     "updating": "Mise à jour de l’avenant « {label} »…",
     "title": "Mise à jour de l’avenant",
@@ -2873,6 +2881,7 @@
       "title": "Avenants et chiffrages des risques",
       "label": "Libellé",
       "kind": "Nature",
+      "amount": "Montant",
       "state": "État",
       "blocks": "Ce que cela empêche",
       "commands": "Commandes",

@@ -138,11 +138,16 @@ test("enters a whole line of the estimate without the mouse — label, role, qua
   page,
 }) => {
   const { grid, at } = await tabIntoGrid(page, AMENDMENT_SCREEN);
-  // Each cell validated leaves by a server action of its own; the one that renders the cards anew
-  // after the writes (`readIndicatorCards`, US-3920) is not a write.
+  // Each cell validated leaves by a server action of its own; the two that read after the writes —
+  // the cards rendered anew (`readIndicatorCards`, US-3920, whose body is `{"kind":"estimate",…}`)
+  // and the amount of the amendment (`readAmendmentAmount`, US-4940, whose body is the three
+  // identifiers alone, `["…","…","…"]`) — are not writes.
   const writes: string[] = [];
   page.on("request", (request) => {
-    if (isServerAction(request) && request.postData()?.includes('"kind":"estimate"') !== true) {
+    const body = request.postData() ?? "";
+    const readsCards = body.includes('"kind":"estimate"');
+    const readsAmount = /^\[("[^"]*",?)+\]$/.test(body);
+    if (isServerAction(request) && !readsCards && !readsAmount) {
       writes.push(request.url());
     }
   });

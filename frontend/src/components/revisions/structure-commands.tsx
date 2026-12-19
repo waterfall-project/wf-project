@@ -11,7 +11,8 @@
  * is listed available too, and the contractualisation then updates it first, without a question
  * when the update signals nothing (US-4240) — as « Réexaminer » updates the own estimate of a risk
  * first —; for whoever may not update it, or in a marked revision, the merge is not offered. The
- * front deduces none of it but the word of the structure.
+ * front deduces none of it but the word of the structure. The amount of the amendment not merged
+ * stands above its commands (US-4940, `amendment-amount-live.tsx`).
  *
  * A server component: it reads nothing, hands the client commands their data.
  */
@@ -19,6 +20,7 @@ import type { components } from "@/api/generated/schema";
 import type { CommandOffer } from "@/components/commands/offer";
 import type { ListedStructure } from "@/components/context/structure";
 
+import { AmendmentAmountLive } from "./amendment-amount-live";
 import { AbandonAmendmentCommand } from "./abandon-amendment-command";
 import { isStructureLate, StructureLateNote } from "./structure-late-note";
 import { MergeAmendmentCommand } from "./merge-amendment-command";
@@ -54,6 +56,27 @@ function mergeOf(
 export interface AmendmentAddress {
   readonly projectId: string;
   readonly revisionId: string;
+}
+
+/** The amount of the amendment the grid reads; nothing for another structure or a merged one. */
+function AmountOf({
+  structure,
+  revision,
+}: {
+  readonly structure: ListedStructure | undefined;
+  readonly revision: AmendmentAddress;
+}) {
+  if (structure === undefined || structure.is_merged) {
+    return null;
+  }
+  return (
+    <AmendmentAmountLive
+      key={`amount:${structure.structure_id}`}
+      amendment={{ ...revision, structureId: structure.structure_id }}
+      amount={structure.amount}
+      outOfDate={isStructureLate(structure)}
+    />
+  );
 }
 
 /** The commands of the amendment or own estimate the grid reads; nothing on any other structure. */
@@ -92,6 +115,7 @@ export function StructureCommands({
   return (
     <div className="flex flex-wrap items-start gap-x-2 gap-y-2">
       <StructureLateNote structure={read} />
+      <AmountOf structure={amendment} revision={revision} />
       {amendment === undefined ? null : (
         <MergeAmendmentCommand
           key={`merge:${amendment.structure_id}`}

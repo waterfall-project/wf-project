@@ -23,6 +23,9 @@ export const STRUCTURE_PARAMETER = "structure";
  */
 export type StructureKind = components["schemas"]["StructureKind"];
 
+/** The amount of an amendment: signed, in total and by cost type. */
+export type AmendmentAmount = components["schemas"]["AmendmentAmount"];
+
 /** A structure of the revision, as the banner names it and offers it. */
 export interface ListedStructure {
   readonly structure_id: string;
@@ -40,6 +43,11 @@ export interface ListedStructure {
    * (`CostStructure.is_pruned`, US-3070); null for any other structure, which is never pruned.
    */
   readonly is_pruned: boolean | null;
+  /**
+   * For an amendment not merged, what it adds, modifies and removes, in total and by cost type
+   * (`CostStructure.amount`, US-4940), as the service computed it; null for any other structure.
+   */
+  readonly amount: AmendmentAmount | null;
 }
 
 /** The structure a grid reads, and every structure of its revision, as the server lists them. */
@@ -56,9 +64,11 @@ export function listedStructure({
   is_merged,
   is_up_to_date,
   is_pruned,
-}: Omit<ListedStructure, "is_up_to_date" | "is_pruned"> & {
+  amount,
+}: Omit<ListedStructure, "is_up_to_date" | "is_pruned" | "amount"> & {
   readonly is_up_to_date?: boolean | null | undefined;
   readonly is_pruned?: boolean | null | undefined;
+  readonly amount?: AmendmentAmount | null | undefined;
 }): ListedStructure {
   return {
     structure_id,
@@ -67,6 +77,7 @@ export function listedStructure({
     is_merged,
     is_up_to_date: is_up_to_date ?? null,
     is_pruned: is_pruned ?? null,
+    amount: amount ?? null,
   };
 }
 

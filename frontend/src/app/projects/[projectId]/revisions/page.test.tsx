@@ -164,7 +164,9 @@ describe("the screen of the revisions of a project", () => {
       page.indexOf("Historique des révisions"),
     );
     const panel = table(page, "Avenants et chiffrages des risques");
-    expect(panel).toContain("Avenant 2 — reprise des essais Avenant À jour");
+    expect(panel).toContain(
+      "Avenant 2 — reprise des essais Avenant +3 180,00 Main-d'œuvre +3 180,00 À jour",
+    );
     // The own estimate of the risk dismissed is not a line.
     expect(panel).not.toContain("Indisponibilité de l’automaticien");
   });
@@ -176,7 +178,9 @@ describe("the screen of the revisions of a project", () => {
     };
     const page = html(await RevisionsPage(at()));
     const panel = table(page, "Avenants et chiffrages des risques");
-    expect(panel).toContain("Avenant 2 — reprise des essais Avenant À actualiser depuis le");
+    expect(panel).toContain(
+      "Avenant 2 — reprise des essais Avenant +3 180,00 (à actualiser) Main-d'œuvre +3 180,00 À actualiser depuis le",
+    );
     expect(panel).toContain("Sa contractualisation commence par sa mise à jour.");
     expect(offered(page, "Mettre à jour l’avenant")).toBe("unavailable");
   });

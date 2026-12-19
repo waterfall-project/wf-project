@@ -4,7 +4,9 @@
  * « Avenants et chiffrages des risques » (US-4230, WF-REV-0110, WF-REV-0050, WF-RIS-0070), above
  * the history on the screen of the revisions: for the current revision, a line per amendment not
  * merged and per own estimate of a risk identified, each with its label, its nature, a link to its
- * grid, its state — up to date, or out of date, and since when when the service keeps the date,
+ * grid, for an amendment its amount, in total and by cost type, signed, as the structure lists it
+ * and said to be read against the project of its last update when it is out of date (US-4940), its
+ * state — up to date, or out of date, and since when when the service keeps the date,
  * without a date when it does not (#6097) —, what that state prevents, and its commands: « Mettre
  * à jour » as the structure lists it, available or naming what it lacks, absent when not listed;
  * no command for a risk estimate to prepare, which its grid prepares. No panel without a current
@@ -26,6 +28,7 @@ import { CELL, ListCard, ListTable } from "@/components/projects/project-tables"
 import { TableCell, TableRow } from "@/components/ui/table";
 import { structureHref } from "@/components/context/structure";
 
+import { AmendmentAmount } from "./amendment-amount";
 import type { DependentRow } from "./dependents";
 import { RebaseStructureCommand } from "./rebase-structure-command";
 
@@ -77,7 +80,7 @@ export function DependentsPanel({
     <ListCard title={t("title")} icon={Network} empty={undefined}>
       <ListTable
         label={t("title")}
-        columns={[t("label"), t("kind"), t("state"), t("blocks"), t("commands")]}
+        columns={[t("label"), t("kind"), t("amount"), t("state"), t("blocks"), t("commands")]}
       >
         {rows.map((row) => (
           <TableRow key={row.structureId}>
@@ -87,6 +90,13 @@ export function DependentsPanel({
               </Link>
             </TableCell>
             <TableCell className={CELL}>{t(`kinds.${row.nature}`)}</TableCell>
+            <TableCell className={CELL}>
+              <AmendmentAmount
+                amount={row.amount}
+                outOfDate={row.state === "outOfDate"}
+                layout="line"
+              />
+            </TableCell>
             <TableCell className={CELL}>
               <State row={row} />
             </TableCell>

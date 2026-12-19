@@ -1150,7 +1150,7 @@ de la base viennent de la lecture d'US-4920 : le Gantt ne calcule rien (WF-ARC-0
 
 ## US-4940 — Un avenant présente son montant avant sa fusion
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-REV-0100-A`
 - **opérations** : `listCostStructures`, `listNodes`, `getStructureMergeReport`
 - **issue** : #6444
@@ -1181,6 +1181,16 @@ contractualiser, et non après (#6400).
 (`own_estimate_gap`, `backend/src/waterfall/core/estimate/severities.py`), que `core/risks` seul
 appelle. Le contrat ne le sert ni sur `CostStructure` ni sur `StructureMergeReport`. Calculé à la
 lecture ou enregistré à chaque écriture, comme la gravité : à la conception.
+
+**Réalisé.** Le service calcule et sert le montant (`CostStructure.amount`, `StructureMergeReport.amount`,
+US-4940/L1) ; l'écran le présente tel quel (`amendment-amount.tsx`) : en tête de la grille de l'avenant,
+planning et devis (`structure-commands.tsx`), dans la liste des avenants de la page des révisions
+(`dependents-panel.tsx`, colonne « Montant ») et au compte rendu de la fusion
+(`merge-amendment-command.tsx`), total et par nature de coût, signé. Après une saisie, un geste ou un
+collage que le service accepte, `amendment-amount-live.tsx` relit la structure
+(`readAmendmentAmount`) sans relire la grille ; sur un avenant à actualiser, la mention dit qu'il se
+lit contre le projet de sa dernière mise à jour. Tests : `amendment-amount.dom.test.tsx`,
+`e2e/amendment.spec.ts`.
 
 **Hors périmètre.** Le montant aux taux de l'année de référence, avant inflation. Le chiffrage d'un
 risque, dont la gravité est déjà ce montant. L'écart de montant budgété, qui se lit après la fusion
@@ -1273,7 +1283,9 @@ planning, elle l'est aussi à la page du devis (`estimate/page.tsx`, en tête de
 la place de la seule note de retard, que `StructureCommands` porte). « Nouvel avenant » garde les
 autres paramètres de l'adresse (filtres, sous-projet), sauf la comparaison. Tests :
 `amendment-tab.dom.test.tsx`, `estimate/page.test.tsx`, `e2e/amendment.spec.ts` (la
-contractualisation y est éprouvée au planning ; au devis, par le test de page).
+contractualisation y est éprouvée au planning ; au devis, par le test de page). Le montant de
+l'avenant se lit en tête de sa grille (US-4940, `amendment-amount-live.tsx`, monté par
+`StructureCommands`).
 
 **Hors périmètre.** La page unique des coûts. La création d'un risque depuis l'onglet « Risques ».
 
