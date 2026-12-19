@@ -144,6 +144,8 @@ def test_a_routine_kept_and_absent_from_the_restored_database_is_skipped(
         absent = connection.scalar(text("SELECT to_regprocedure(:routine)"), {"routine": AFTER})
     owner.dispose()
     assert absent is None
+    # Twice: ``SERVICE_GRANTS`` writes two statements a routine (REVOKE and GRANT), each skipped
+    # with its warning; the set holds the one routine.
     said = {r["routine"] for r in records if r["event"] == "restoration.routine_absent"}
     assert said == {AFTER}
 
@@ -153,7 +155,6 @@ OLD_GRANTS = "CREATE TABLE restoring.service_grant (statement text)"
 NEW_GRANTS = "CREATE TABLE restoring.service_grant (statement text, routine text)"
 KEEP = "INSERT INTO restoring.service_grant VALUES (:statement, :routine)"
 KEEP_OLD = "INSERT INTO restoring.service_grant VALUES (:statement)"
-COLON = 'public."wf:x"'
 
 
 def test_a_keeping_made_before_the_rights_of_the_routines_is_replayed_without_condition(
@@ -176,29 +177,32 @@ def test_a_keeping_made_before_the_rights_of_the_routines_is_replayed_without_co
     assert replayed is not None
 
 
-def test_a_statement_that_names_a_colon_word_is_replayed_as_written(
-    installation: Installation,
+@pytest.mark.parametrize("name", [":wf", "wf%x"])
+def test_a_statement_that_names_a_colon_word_or_a_percent_is_replayed_as_written(
+    installation: Installation, name: str
 ) -> None:
-    # [US-5020] (#6777) The statements kept are replayed as the driver reads them: a routine named
-    # ``wf:x`` is no bound parameter.
+    # [US-5020] (#6777) The statements kept are replayed with no parameter read: a routine named
+    # ``:wf`` is no bound parameter for ``text``, nor ``wf%x`` a placeholder for the driver.
+    routine = f'public."{name}"'
     owner = create_database_engine(installation.owner["waterfall"])
     with owner.connect() as connection:
-        connection.execute(
-            text(f"CREATE FUNCTION {COLON}(x integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'")
+        raw = connection.execution_options(no_parameters=True)
+        raw.exec_driver_sql(
+            f"CREATE FUNCTION {routine}(x integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'"
         )
         begin_keeping(connection)
         connection.execute(text(NEW_GRANTS))
         connection.execute(
             text(KEEP),
             {
-                "statement": f"REVOKE ALL ON ROUTINE {COLON}(integer) FROM PUBLIC",
-                "routine": f"{COLON}(integer)",
+                "statement": f"REVOKE ALL ON ROUTINE {routine}(integer) FROM PUBLIC",
+                "routine": f"{routine}(integer)",
             },
         )
         end_keeping(connection)
-        revoked = connection.scalar(
-            text("SELECT proacl IS NOT NULL FROM pg_proc WHERE proname = 'wf:x'")
-        )
+        revoked = connection.execute(
+            text("SELECT proacl IS NOT NULL FROM pg_proc WHERE proname = :name"), {"name": name}
+        ).scalar()
         connection.rollback()
     owner.dispose()
     assert revoked is True

@@ -238,10 +238,11 @@ def end_keeping(connection: Connection) -> None:
     A routine whose rights were set — ``EXECUTE`` taken from ``PUBLIC``, given to the role of the
     service — has them again, which the migrations do not set again: those that made it ran before
     the backup (#4475). One whose rights were never set keeps the default of PostgreSQL. A routine
-    the restored database lacks is skipped, and said so.
+    the restored database lacks is skipped, and said so: one warning per statement skipped, and
+    a routine has two (its ``REVOKE`` and its ``GRANT``).
     """
-    # A keeping the code before the rights of the routines wrote has no column ``routine`` (#6776):
-    # its statements are all replayed, none being said to name a routine.
+    # A keeping written by the code from before the rights of the routines has no column
+    # ``routine`` (#6776): its statements are all replayed, none being said to name a routine.
     columns = inspect(connection).get_columns(GRANTS.name, schema=SCHEMA)
     if any(column["name"] == "routine" for column in columns):
         kept_grants = connection.execute(select(GRANTS.c.statement, GRANTS.c.routine)).all()
@@ -251,9 +252,10 @@ def end_keeping(connection: Connection) -> None:
         if routine is not None and connection.scalar(select(func.to_regprocedure(routine))) is None:
             logger.warning("restoration.routine_absent", routine=routine)
             continue
-        # As the driver reads it, not as ``text`` does: a name that holds ``:x`` is no parameter
-        # (#6777).
-        connection.exec_driver_sql(statement)
+        # Sent with no parameters at all (#6777): ``text`` would read a ``:word`` of a quoted name
+        # as a bound parameter, and the driver, given an empty tuple, would read a ``%`` as a
+        # placeholder; ``no_parameters`` makes SQLAlchemy call ``cursor.execute(statement)``.
+        connection.execution_options(no_parameters=True).exec_driver_sql(statement)
     connection.execute(DropSchema(SCHEMA, cascade=True))
 
 
