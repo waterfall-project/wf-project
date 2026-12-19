@@ -12,6 +12,7 @@ import threading
 import time
 from concurrent.futures import wait
 from datetime import timedelta
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
@@ -22,6 +23,7 @@ from metrics_reading import Samples, samples, value
 from sqlalchemy import delete, insert
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import QueuePool
+from structlog.testing import capture_logs
 from support import PLATFORM_SECRETS, ContractClient, raw_account
 from witness_support import example
 
@@ -63,7 +65,7 @@ from waterfall.platform.tasks import BackgroundTask
 from waterfall.worker.backup import BackupTask
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, MutableMapping
     from datetime import datetime
 
     from backup_support import Run
@@ -534,6 +536,78 @@ def test_a_version_of_keycloak_slower_than_its_budget_leaves_it_available(
     read = platform().collect()
     assert value(read, COMPONENT_UP, component="identity_provider") == 1
     assert "identity_provider" not in versions_in(read)
+
+
+def unread_warnings(records: list[MutableMapping[str, Any]]) -> list[MutableMapping[str, Any]]:
+    """Give the warnings that say the version of Keycloak was not read, in the records captured."""
+    return [each for each in records if each["event"] == "probe.version_unread"]
+
+
+@pytest.mark.story("US-5130")
+def test_a_version_refused_by_keycloak_says_the_refusal_in_the_warning(
+    platform: MakePlatform, realm: TestRealm
+) -> None:
+    # [US-5130] #4997: a 403 of the extension — the role of the service account is missing, the
+    # diagnostic of #4641 — is read in the warning, not only the type of the fault; Keycloak stays
+    # available.
+    realm.version = "26.8.2"
+    realm.version_status = HTTPStatus.FORBIDDEN
+    with capture_logs() as records:
+        read = platform().collect()
+    assert value(read, COMPONENT_UP, component="identity_provider") == 1
+    [warning] = unread_warnings(records)
+    assert warning["log_level"] == "warning"
+    assert "403" in warning["fault"]
+    assert warning["reason"] == "refused"
+
+
+@pytest.mark.story("US-5130")
+def test_a_version_slower_than_its_budget_says_it_timed_out_in_the_warning(
+    platform: MakePlatform, realm: TestRealm
+) -> None:
+    # [US-5130] #4997: the budget of the version is that of ``VERSION_SHARE``; a version that
+    # outlasts it is said as timed out, not as a fault of the provider.
+    realm.version = "26.8.2"
+    realm.version_delay = PROBE_SECONDS * 2
+    with capture_logs() as records:
+        platform().collect()
+    [warning] = unread_warnings(records)
+    assert warning["reason"] == "timed_out"
+    assert "fault" not in warning
+
+
+@pytest.mark.story("US-5130")
+def test_the_version_unread_is_said_when_it_changes_and_not_at_each_collection(
+    platform: MakePlatform, realm: TestRealm
+) -> None:
+    # [US-5130] #4997: two collections without a version say it once; the version read, then lost
+    # again, says it a second time.
+    served = platform()
+    with capture_logs() as records:
+        served.collect()
+        served.collect()
+        assert len(unread_warnings(records)) == 1
+        realm.version = "26.8.2"
+        assert versions_in(served.collect())["identity_provider"] == "26.8.2"
+        assert len(unread_warnings(records)) == 1
+        realm.version = None
+        served.collect()
+    assert len(unread_warnings(records)) == 2
+
+
+@pytest.mark.story("US-5130")
+def test_the_version_of_keycloak_is_not_asked_when_its_keys_are_not_served(
+    platform: MakePlatform, realm: TestRealm
+) -> None:
+    # [US-5130] #4997: a Keycloak that is down costs no request of the version, which would hold
+    # a thread and the token lock of the administration until the HTTP delay.
+    realm.version = "26.8.2"
+    realm.status = HTTPStatus.INTERNAL_SERVER_ERROR
+    with capture_logs() as records:
+        read = platform().collect()
+    assert value(read, COMPONENT_UP, component="identity_provider") == 0
+    assert realm.version_reads == 0
+    assert unread_warnings(records) == []
 
 
 def versions_in(read: Samples) -> dict[str, str]:
