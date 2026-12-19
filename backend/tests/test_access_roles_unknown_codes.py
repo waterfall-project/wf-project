@@ -19,8 +19,9 @@ from sqlalchemy import delete, func, insert, select
 from support import ContractClient, Logs, bearer, raw_account
 
 from waterfall.api.contract.models import PermissionCode
+from waterfall.core.access_roles.interface import effective_permissions
 from waterfall.core.access_roles.roles import RoleWrite, update_role
-from waterfall.core.access_roles.tables import AccessRolePermission, Permission
+from waterfall.core.access_roles.tables import AccessRolePermission, Permission, UserAccessRole
 from waterfall.core.users.tables import UserAccount
 from waterfall.platform.audit import Act, AuditEntry
 from waterfall.platform.database import utc_now
@@ -250,3 +251,32 @@ def test_a_change_that_does_not_name_the_codes_its_writer_knows_is_refused(
     with pytest.raises(ValueError, match="known"), database.transaction() as session:
         update_role(session, role_id, change, 1, Act(None, utc_now()))
     assert "forecasts.read" in granted(database, role_id)
+
+
+@pytest.mark.story("US-5010")
+def test_the_holder_of_a_role_that_grants_an_unknown_code_reads_its_account_without_it(
+    api: ContractClient,
+    database: Database,
+    managed: tuple[dict[str, str], UUID],
+    later_codes: tuple[str, ...],
+    logs: Logs,
+) -> None:
+    # [US-5010c] (#6786) `getMe` answers 200 to the holder of a role that grants a code the
+    # contract does not know: the code is left out, and named in the journal with the account.
+    headers, role_id = managed
+    with database.transaction() as session:
+        session.execute(
+            insert(UserAccessRole).values(user_account_id=MANAGER, access_role_id=role_id)
+        )
+    logs.clear()
+    response = api.get("/api/v1/me", headers=headers)
+    assert response.status_code == 200
+    served = response.json()["permissions"]
+    assert not set(later_codes) & set(served)
+    assert {"planning.read", "access_roles.read"} <= set(served)
+    (warned,) = logs.named(UNKNOWN_PERMISSIONS)
+    assert warned["codes"] == list(later_codes)
+    assert warned["user_id"] == str(MANAGER)
+    # The evaluation grants nothing for the code and does not raise: it compares codes.
+    with database.transaction() as session:
+        assert set(later_codes) <= set(effective_permissions(session, MANAGER))
