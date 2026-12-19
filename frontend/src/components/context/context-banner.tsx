@@ -61,19 +61,19 @@ import { PrepareAmendmentCommand } from "@/components/commands/revision-commands
 import { type CommandOffer, findOffer } from "@/components/commands/offer";
 import { ShowProject } from "@/components/shell/shown-project";
 import { Badge } from "@/components/ui/badge";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatPlanningDate } from "@/i18n/format";
 import type { Locale } from "@/i18n/locale";
 import { BASE_PARAMETER, UNASSIGNED } from "@/navigation/context";
 
 import { ChipLift } from "./chip-lift";
+import { NoAmendmentTab } from "./no-amendment-tab";
 import type { Revision } from "./read-only";
 import type { ContextFilter, ProjectReading, Subproject } from "./reading";
 import { type BaseChoices, type ListedRevision, listedRevision } from "./revision";
 import { BaseChoice, ReadRevisionChoice, type RevisionOption } from "./revision-choice";
 import type { StructureChoices, StructureKind } from "./structure";
 import { StructureChoice } from "./structure-choice";
-import { type StructureTab, StructureTabs, TabCount } from "./structure-tabs";
+import { type StructureTab, StructureTabs } from "./structure-tabs";
 
 /**
  * A revision a calculation was made on (`CalculationContext.revision_id`), as the screen read it:
@@ -386,9 +386,6 @@ function RevisionFacts({
 /** The kinds of structure that have a tab of their own besides the project, in their order. */
 const TABBED: readonly Exclude<StructureKind, "main">[] = ["amendment", "risk"];
 
-/** The id of what describes the tab without amendment: the banner is one to a page. */
-const SAID_ID = "context-no-amendment";
-
 /** The id of the term that names the row of tabs: the banner is one to a page. */
 const READS_ID = "context-reads";
 
@@ -466,37 +463,6 @@ function StructureFacts({
         </dd>
       )}
     </div>
-  );
-}
-
-/**
- * The tab « Avenants » of a revision with no amendment, its count at 0: the sentence that says what
- * an amendment is stands in its tooltip, on the pointer and on the focus, and describes it for a
- * screen reader (US-4960) — it no longer takes room in the banner.
- */
-function NoAmendmentTab() {
-  const t = useTranslations("contextBanner");
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span
-          role="group"
-          tabIndex={0}
-          aria-label={t("tabNames.amendment", { count: 0 })}
-          aria-describedby={SAID_ID}
-          className="flex items-center gap-1.5 rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
-        >
-          <span className="font-semibold">{t("tabs.amendment")}</span>
-          <TabCount count={0} />
-        </span>
-      </TooltipTrigger>
-      <TooltipContent side="bottom" className="max-w-72 text-left text-pretty">
-        {t("noAmendment")}
-      </TooltipContent>
-      <span id={SAID_ID} hidden>
-        {t("noAmendment")}
-      </span>
-    </Tooltip>
   );
 }
 
