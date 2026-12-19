@@ -444,6 +444,12 @@ describe("« Écarts seulement » on the grid of the estimate [WF-REV-0100-A]", 
     expect(page).toContain("Differences only");
   });
 
+  it("offers the contractualisation of the amendment on its grid, as the revision lists it, and on no other structure [US-4960] [WF-REV-0050-A]", async () => {
+    const amendment = await estimatePage("me", { structure: AMENDMENT });
+    expect(amendment).toContain("Contractualise the amendment");
+    expect(await estimatePage("me")).not.toContain("Contractualise the amendment");
+  });
+
   it("says the own estimate in arrears late, and opens its grid to entry, the first entry updating it [US-3140] [WF-RIS-0070-A]", async () => {
     const page = await estimatePage("me", { structure: "01926f3a-7c00-7000-8000-000000000206" });
     expect(page).toContain("is out of date");

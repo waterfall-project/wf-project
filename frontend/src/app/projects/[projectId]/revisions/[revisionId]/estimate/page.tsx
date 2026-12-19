@@ -22,7 +22,9 @@
  * when the project lists the import of an estimate, to the imports and exports, where it is
  * exercised (#521). A refused read of the rates or of the reference data is thrown for the pages of
  * the shell to say, as the grid's; indicators refused as expected are said unavailable, the rest of
- * the screen shown: the screen never shows a figure it did not read.
+ * the screen shown: the screen never shows a figure it did not read. On an amendment or the own
+ * estimate of a risk, the commands of the structure — its note when in arrears, « Contractualiser
+ * l'avenant », its update and its abandon — are those of the planning (US-4960).
  */
 import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
@@ -31,6 +33,7 @@ import { Suspense } from "react";
 import { readEveryPageUnlessRefused } from "@/api/every-page";
 import { OPTIONAL_READ_REFUSALS, readUnlessRefused } from "@/api/problem";
 import { serverClient } from "@/api/server";
+import { findOffer } from "@/components/commands/offer";
 import { ContextBanner, type Restrictions } from "@/components/context/context-banner";
 import type { ProjectReading } from "@/components/context/reading";
 import { type CardsSource, indicatorCards } from "@/components/indicator-cards";
@@ -54,7 +57,7 @@ import { PendingAddress } from "@/components/grid/pending-address";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
 import type { HeaderViews } from "@/components/shell/header-views";
 import { OwnEstimateScope } from "@/components/revisions/own-estimate-scope";
-import { StructureLateNote } from "@/components/revisions/structure-late-note";
+import { StructureCommands } from "@/components/revisions/structure-commands";
 import { PageHeader, Screen } from "@/components/shell/page-header";
 import type { PageSearchParams } from "@/navigation/context";
 import { estimateBasis, onBasis } from "@/components/workload/workload-basis";
@@ -307,7 +310,6 @@ export default async function EstimatePage({
               ),
             }}
           />
-          <StructureLateNote structure={screen.read} />
           {/* The indicators take the sub-project the address filters: another one is a new
               boundary, which says them loading rather than keeping the figures of the other. */}
           <Suspense
@@ -322,6 +324,18 @@ export default async function EstimatePage({
             gated={screen.gated}
             revision={revision}
             version={screen.structureVersion}
+            head={
+              <StructureCommands
+                structure={screen.structures?.read}
+                version={screen.structureVersion}
+                commands={screen.commands}
+                mergeOffer={findOffer(
+                  screen.reading.revision?.available_commands ?? [],
+                  "merge_structure",
+                )}
+                revision={revision}
+              />
+            }
           >
             <GridCard fill>
               <EstimateGrid

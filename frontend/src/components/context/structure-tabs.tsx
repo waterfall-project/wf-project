@@ -48,6 +48,15 @@ export interface StructureTabsProps {
   readonly active: StructureKind;
 }
 
+/** The count of a tab, in its pill: the tab of the structures of a kind, and the empty state's. */
+export function TabCount({ count }: { readonly count: number }) {
+  return (
+    <span className="rounded-full border border-border bg-background px-1.5 leading-4 tabular-nums">
+      {count}
+    </span>
+  );
+}
+
 /** A tab, its address asked from the address last asked, in the transition `choose` gives. */
 function StructureTabLink({
   tab,
@@ -69,15 +78,11 @@ function StructureTabLink({
       onClick={onClick}
       selected={selected}
       aria-label={tab.label}
-      className="h-6 gap-1.5 px-2 text-xs"
+      className="h-6 gap-1.5 px-1.5 text-xs sm:px-2"
     >
       {tab.text}
       {tab.count === undefined ? null : " "}
-      {tab.count === undefined ? null : (
-        <span className="rounded-full border border-border bg-background px-1.5 leading-4 tabular-nums">
-          {tab.count}
-        </span>
-      )}
+      {tab.count === undefined ? null : <TabCount count={tab.count} />}
     </TabLink>
   );
 }

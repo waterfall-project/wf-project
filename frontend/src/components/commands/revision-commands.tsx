@@ -16,7 +16,7 @@
  */
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useState } from "react";
 
@@ -26,6 +26,7 @@ import {
   designateReferenceRevision,
   prepareAmendment,
 } from "@/api/actions/revisions";
+import { structureHref } from "@/components/context/structure";
 import type { PrincipalVariant } from "@/components/shell/section-card";
 import { Input } from "@/components/ui/input";
 
@@ -177,23 +178,34 @@ export function PrepareAmendmentCommand({
   offer,
   revision,
   names,
+  grid,
 }: {
   readonly offer: CommandOffer;
   readonly revision: RevisionSubject;
   readonly names: ObjectNames;
+  /**
+   * The path of the grid the command is offered from (US-4960): « Nouvel avenant », which opens the
+   * amendment in that same grid; without it, « Préparer un avenant » of the screen of the
+   * revisions, which opens it in the planning.
+   */
+  readonly grid?: string | undefined;
 }) {
   const t = useTranslations("revisionCommands.amendment");
   const helps = useTranslations("commands");
   const router = useRouter();
   const field = useId();
+  const address = useSearchParams();
   const [label, setLabel] = useState("");
+  const here = grid !== undefined;
   return (
     <ConfirmedCommand
       offer={offer}
-      label={t("label")}
+      label={here ? t("newLabel") : t("label")}
       help={helps("revision.create_structure.help")}
       icon={commandIcon(REVISION_COMMAND_ICONS.create_structure)}
-      statement={t("statement")}
+      // On a grid the banner has no room for a name: the icon alone, named and described (US-4960).
+      iconOnly={here}
+      statement={here ? t("statementHere") : t("statement")}
       submit={t("submit")}
       ready={label.trim() !== ""}
       names={names}
@@ -202,8 +214,14 @@ export function PrepareAmendmentCommand({
       done={(structure) => t("done", { label: structure.label })}
       onDone={(structure) => {
         setLabel("");
+        // On a grid, its filters and its sub-project stay: the amendment opens in the same reading.
         router.push(
-          `/projects/${revision.projectId}/revisions/${revision.revisionId}/planning?structure=${structure.structure_id}`,
+          here
+            ? structureHref(grid, new URLSearchParams(address), {
+                structure_id: structure.structure_id,
+                kind: "amendment",
+              })
+            : `/projects/${revision.projectId}/revisions/${revision.revisionId}/planning?structure=${structure.structure_id}`,
         );
       }}
     >
