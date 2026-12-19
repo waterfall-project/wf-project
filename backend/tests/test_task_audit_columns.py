@@ -7,7 +7,6 @@ one that created it bears the account of the change and the instant of the chang
 Every answer is checked against the contract (``ContractClient``).
 """
 
-from datetime import timedelta
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -51,7 +50,6 @@ def test_a_task_changed_by_another_account_bears_that_account_and_the_instant_of
     asked = utc_now()
     answer = tree.change(made, stage.participant, label="Câblage du pupitre")
     assert answer.status_code == 200, answer.text
-    # The database stamps with its own clock, which may trail the service's by a hair.
     with stage.database.transaction() as session:
         node = session.scalar(select(Node).where(Node.id == node_id))
         task = session.scalar(select(Task).where(Task.node_id == node_id))
@@ -60,5 +58,5 @@ def test_a_task_changed_by_another_account_bears_that_account_and_the_instant_of
         assert task.label == "Câblage du pupitre"
         assert node.created_by == stage.manager.user_id
         assert node.updated_by == stage.participant.user_id
-        assert node.updated_at >= asked - timedelta(seconds=1)
+        assert node.updated_at >= asked
         assert node.updated_at > node.created_at
