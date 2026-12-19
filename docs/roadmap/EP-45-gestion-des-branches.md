@@ -1312,7 +1312,7 @@ qu'US-4980 réécrit avec son écran.
 
 ## US-4980 — La mise à jour d'une branche dit ce que le projet a reçu, ce qu'elle garde et ce qui l'empêche
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — la présentation de la mise à jour, dont les règles (WF-REV-0110,
   WF-RIS-0070) ne changent pas
 - **opérations** : `getStructureRebaseReport`, `rebaseCostStructure`, `recomposeCostStructure`,

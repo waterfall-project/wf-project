@@ -145,6 +145,7 @@ def test_the_update_of_one_own_estimate_puts_none_other_out_of_date(
 
 
 @pytest.mark.requirement("WF-RIS-0070-A")
+@pytest.mark.story("US-4980")
 def test_the_report_announces_the_severity_and_the_provision_and_writes_nothing(
     api: ContractClient, project: Costed
 ) -> None:
@@ -166,6 +167,25 @@ def test_the_report_announces_the_severity_and_the_provision_and_writes_nothing(
             "predecessor_label": None,
             # The coupled columns, kept together.
             "fields": ["resource_role", "hours", "unit_disbursement"],
+            # The two values, the entry's 700 and the project's re-estimated 650 (US-4980).
+            "values": {
+                "branch": {
+                    "estimate_line": {
+                        "resource_role_id": None,
+                        "resource_role_label": None,
+                        "hours": None,
+                        "unit_disbursement": "700.00",
+                    }
+                },
+                "project": {
+                    "estimate_line": {
+                        "resource_role_id": None,
+                        "resource_role_label": None,
+                        "hours": None,
+                        "unit_disbursement": "650.00",
+                    }
+                },
+            },
         }
     ]
     assert read["refusals"] == []

@@ -401,6 +401,36 @@ def _editable(*, labour: bool, subproject: bool) -> tuple[str, ...]:
     return tuple(f"estimate_line.{name}" for name in EDITABLE if name not in refused)
 
 
+class LineLabels(NamedTuple):
+    """The labels of a line as the grid reads them: its category, its role, its subproject."""
+
+    cost_category: str
+    resource_role: str | None
+    subproject: str | None
+
+
+def line_labels(
+    session: Session, project_id: UUID, rows: Sequence[LineColumns]
+) -> dict[UUID, LineLabels]:
+    """Give the labels of each line, read together: the category, the role and the subproject.
+
+    As the grid reads them (``LineView``): a category or a role on the images of its marked
+    revision, a subproject of the project; none for a line that bears no role nor subproject.
+    """
+    named = _named(session, project_id, rows)
+    subprojects = {row.subproject_id for row in rows if row.subproject_id is not None}
+    labels = subproject_labels(session, project_id, subprojects)
+    found: dict[UUID, LineLabels] = {}
+    for row in rows:
+        category, role = named[row.node_id].category, named[row.node_id].role
+        found[row.node_id] = LineLabels(
+            "" if category is None else category.label,
+            None if role is None else role[0],
+            None if row.subproject_id is None else labels.get(row.subproject_id),
+        )
+    return found
+
+
 def read_lines(
     session: Session, project_id: UUID, lines: Mapping[UUID, BearingTask]
 ) -> dict[UUID, FacetRead]:
