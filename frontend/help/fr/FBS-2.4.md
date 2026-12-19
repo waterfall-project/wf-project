@@ -15,7 +15,7 @@ Le coût réel ne se ventile pas par nature : l’ERP ne le fournit pas, et l’
 **Périmètre du portefeuille**, au-dessus de la vue :
 
 - **États retenus** : les projets en cours, ceux en chiffrage, ceux terminés ; le dernier état retenu ne se relâche pas.
-- **Calculé au**, la date de calcul, puis **Appliquer**. Cette vue ne prend pas de période.
+- **Du** et **Au**, la période, et **Calculé au**, la date de calcul, puis **Appliquer**.
 - **Nœud d’organisation et ses descendants** ne restreint que les lignes de main-d’œuvre dont le rôle relève du nœud.
 
 Les tables se lisent : elles ne se trient ni ne se filtrent.

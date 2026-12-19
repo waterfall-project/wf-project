@@ -16,6 +16,7 @@ Ces commandes ne sont offertes qu’à qui peut modifier les paramètres de ress
 
 - **Nouveau nœud**, bouton plein à droite du titre de la carte de l’arbre, ouvre le formulaire : code, unique, libellé, et **Parent** — **Aucun — racine** pour une racine. Un nœud ne prend place que sous un nœud actif.
 - **Modifier**, sur une ligne, ouvre le même formulaire sur le nœud. Déplacé sous un autre parent, il emmène ses descendants et ses rôles ; jamais sous lui-même ni sous l’un de ses descendants. Son parent désactivé se garde.
+- Un nœud se déplace aussi sans formulaire : glissé puis déposé sur une ligne, il passe sous ce nœud, déposé au-dessus ou au-dessous d’elle, avant ou après lui ; le menu du clic droit sur sa ligne offre **Déplacer sous…**, **Placer avant…** et **Placer après…**, qui demandent le nœud d’arrivée dans un dialogue, et **Placer à la racine**. Placé avant ou après un nœud, il en prend le parent.
 - **Désactiver** et **Réactiver**, dans la colonne **État**, sans confirmation. La réactivation d’un nœud dont le parent est désactivé est indisponible (« nœud parent actif ») : la commande reste présentée et dit la condition qui lui manque.
 
 Au-dessus de l’arbre, pour tous :
@@ -33,6 +34,7 @@ Rien ne se calcule. Le pied dit combien de nœuds l’arbre montre, ancêtres de
 
 - L’arbre est un seul arrêt de tabulation : les flèches déplacent la cellule active, `Origine` et `Fin` le long de la ligne, `Ctrl+Origine` et `Ctrl+Fin` à la première et à la dernière ligne.
 - `Alt` et `-` plie la ligne, `Alt` et `+` la déplie, `Alt` et `*` déplie tout.
+- `Alt+Maj+M` déplace le nœud sous un autre, `Alt+Maj+B` le place avant un nœud, `Alt+Maj+A` après, `Alt+Maj+R` à la racine.
 - `Entrée` sur **Modifier**, **Désactiver** ou **Réactiver** presse la commande.
 - Sur un Mac, `⌘` tient lieu de `Ctrl`, `⌥` de `Alt` et `⇧` de `Maj`. Les touches de pliage y vont moins loin : `⌥` et `-`, `⌥` et `+` ne répondent que dans un navigateur qui donne la disposition du clavier, et `⌥` et `*` jamais ; **Arbre** plie et déplie alors.
 

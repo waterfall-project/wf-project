@@ -4,15 +4,15 @@
 
 The audit log of the platform, outside any project: an entry per action that commits — the marking of a revision, the designation of the reference, the contractualisation of an amendment, the occurrence of a risk, the exit from the lifecycle, the exclusion or the reinstatement of a cost line, the application of an import, the life of the accounts and of the access roles, the backups and the restorations. Each one says its date, its author, its action and, under it, what it did — the fields modified, the state a project exited in and its reason, the backup restored and the instant it was taken, the kind of an import, the roles or permissions given and taken away, the former label —, the kind and the name of its object, its project and the correlation of the request that produced it.
 
-A project without a code yet is named by its label alone, in the table as in the export. Each name is that of the moment of the action: an account deactivated since keeps its own, an anonymised account appears under a neutral label. The log is read only: nothing modifies nor deletes an entry. That of a project closed long ago is read as that of a project in progress, through the filter of the project.
+A project without a code yet is named by its label alone. Each name is that of the moment of the action: an account deactivated since keeps its own, an anonymised account appears under a neutral label. The log is read only: nothing modifies nor deletes an entry. That of a project closed long ago is read as that of a project in progress, through the filter of the project.
 
 The server sorts the log — by default, the most recent first —, searches it, filters it and pages it; under the title, the number of entries it keeps.
 
 ## Its commands
 
-The log has no command that writes. To read it:
+The log has no command that writes, nor an export. To read it, its filters in the **Filters** panel:
 
-- **Period**, **From** and **Before**, to the minute and in the time of this workstation, then **Apply**: the start is included, the end excluded. An end that precedes the start is refused at its field.
+- **Period**, **From** and **Before**, to the minute and in the time of this workstation, applied on `Enter` or on leaving the field: the start is included, the end excluded. An end that precedes the start is refused at its field.
 - **Filter by kind of author** — an account or the platform — and **Author**, a given account.
 - The actions, to check in their menu, one or several.
 - **Project** and **Kind of object**.
@@ -23,7 +23,7 @@ The log has no command that writes. To read it:
 The authors and the projects offered are those the whole log cites, even for whoever cannot read the accounts; an author chosen whom the log no longer cites stays chosen, under their name. In the table:
 
 - The object and the project are links when the server says you may consult the project: the project; a revision; a risk, in the risks of its revision, its detail open; an import, in the imports and exports of its revision, its report shown; the differential of an amendment, in the cost structures of its revision. An account, a role, a backup or a cost line have no screen of their own: their name is read alone.
-- **History of the object** filters the log on this object alone; **Lift** takes this filter off.
+- **History of the object** filters the log on this object alone; the cross of its chip, under the bar of the table, takes this filter off, like that of any active filter.
 - The correlation leads to the entries of its request alone.
 
 ## Its columns and computed values

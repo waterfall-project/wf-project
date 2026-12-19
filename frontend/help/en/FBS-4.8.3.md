@@ -4,7 +4,7 @@
 
 The third card of the [project indicators](FBS-4.8.md), with its date of calculation: what share of the work promised is done, regardless of what it cost.
 
-- **Physical progress**: the [earned value](notions/valeur-acquise.md) over the [reference budget](notions/budget-de-reference.md), in percent.
+- **Physical progress**: the [earned value](notions/valeur-acquise.md) over the [reference budget](notions/budget-de-reference.md), in percent. Not computable without a reference budget.
 - The quantities it is deduced from: **Earned value** and **Reference budget**.
 
 The earned value is obtained task by task, at completion, never by a percentage entered: the physical progress moves by steps, and its fineness is that of the division of the planning. A task started at 90 % of its time does not count yet. It is an assumed consequence of the method, not a flaw of calculation.

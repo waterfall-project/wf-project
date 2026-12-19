@@ -4,15 +4,15 @@
 
 Le journal d’audit de la plateforme, hors de tout projet : une inscription par action qui engage — le marquage d’une révision, la désignation de la référence, la contractualisation d’un avenant, la survenance d’un risque, la sortie du cycle de vie, l’exclusion ou la réintégration d’une ligne de coût, l’application d’un import, la vie des comptes et des rôles d’habilitation, les sauvegardes et les restaurations. Chacune dit sa date, son auteur, son action et, sous elle, ce qu’elle a fait — les champs modifiés, l’état où un projet est sorti et son motif, la sauvegarde restaurée et l’instant où elle fut prise, la nature d’un import, les rôles ou permissions donnés et retirés, l’ancien libellé —, la nature et le nom de son objet, son projet et la corrélation de la requête qui l’a produite.
 
-Un projet sans code encore se nomme par son libellé seul, dans la table comme à l’export. Chaque nom est celui du moment de l’action : un compte désactivé depuis garde le sien, un compte anonymisé paraît sous un libellé neutre. Le journal se lit seulement : rien ne modifie ni ne supprime une inscription. Celui d’un projet clos depuis longtemps se lit comme celui d’un projet en cours, par le filtre du projet.
+Un projet sans code encore se nomme par son libellé seul. Chaque nom est celui du moment de l’action : un compte désactivé depuis garde le sien, un compte anonymisé paraît sous un libellé neutre. Le journal se lit seulement : rien ne modifie ni ne supprime une inscription. Celui d’un projet clos depuis longtemps se lit comme celui d’un projet en cours, par le filtre du projet.
 
 Le serveur trie le journal — par défaut, le plus récent d’abord —, le cherche, le filtre et le pagine ; sous le titre, le nombre d’inscriptions qu’il retient.
 
 ## Ses commandes
 
-Le journal n’a pas de commande d’écriture. Pour le lire :
+Le journal n’a pas de commande d’écriture, ni d’export. Pour le lire, ses filtres dans le panneau **Filtres** :
 
-- **Période**, **Depuis le** et **Avant le**, à la minute et à l’heure de ce poste, puis **Appliquer** : le début est compris, la fin exclue. Une fin qui précède le début est refusée à son champ.
+- **Période**, **Depuis le** et **Avant le**, à la minute et à l’heure de ce poste, appliquée à `Entrée` ou en quittant le champ : le début est compris, la fin exclue. Une fin qui précède le début est refusée à son champ.
 - **Filtrer par nature d’auteur** — un compte ou la plateforme — et **Auteur**, un compte précis.
 - Les actions, à cocher dans leur menu, une ou plusieurs.
 - **Projet** et **Nature de l’objet**.
@@ -23,7 +23,7 @@ Le journal n’a pas de commande d’écriture. Pour le lire :
 Les auteurs et les projets proposés sont ceux que le journal entier cite, même pour qui ne peut pas lire les comptes ; un auteur choisi que le journal ne cite plus reste choisi, sous son nom. Dans la table :
 
 - L’objet et le projet sont des liens quand le serveur dit que vous pouvez consulter le projet : le projet ; une révision ; un risque, dans les risques de sa révision, son détail ouvert ; un import, dans les imports et exports de sa révision, son compte rendu montré ; le différentiel d’un avenant, dans les structures de coûts de sa révision. Un compte, un rôle, une sauvegarde ou une ligne de coût n’ont pas d’écran à eux : leur nom se lit seul.
-- **Histoire de l’objet** filtre le journal sur ce seul objet ; **Lever** ôte ce filtre.
+- **Histoire de l’objet** filtre le journal sur ce seul objet ; la croix de sa pastille, sous la barre de la table, ôte ce filtre, comme celle de tout filtre actif.
 - La corrélation mène aux seules inscriptions de sa requête.
 
 ## Ses colonnes et ses valeurs calculées

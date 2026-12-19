@@ -11,12 +11,12 @@ Read as cash-out, the curve becomes **Cumulative cash-out of the portfolio**: ea
 ## Its commands
 
 - **Read as cash-out**, at the right of the title of the **S-curve** card, turns the curve into cash-out; **Back to the cumulative costs** brings it back.
-- **Export as PNG** saves a chart as an image, with the perimeter, the horizon and the date of calculation; **Values of the chart** unfolds its values, as a table.
+- **Export as PNG** saves a chart as an image, with the perimeter and the date of calculation; **Values of the chart** unfolds its values, as a table.
 
 **Portfolio perimeter**, above the view:
 
 - **States retained**: the projects in progress, those in pricing, those completed; the last state retained is not released.
-- **Calculated on**, the date of calculation, then **Apply**. This view takes neither a period nor an organisation node.
+- **From** and **To**, the period, and **Calculated on**, the date of calculation, then **Apply**. This view takes no organisation node.
 - **Horizon**: 6, 12 or 24 months, or **Default**, that of the server.
 
 ## Its columns and computed values

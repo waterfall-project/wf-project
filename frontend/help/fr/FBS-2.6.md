@@ -11,12 +11,12 @@ Lue en décaissements, la courbe devient **Décaissements cumulés du portefeuil
 ## Ses commandes
 
 - **Lire en décaissements**, à droite du titre de la carte **Courbe en S**, passe la courbe en décaissements ; **Revenir aux coûts cumulés** la ramène.
-- **Exporter en PNG** enregistre un graphique en image, avec le périmètre, l’horizon et la date de calcul ; **Valeurs du graphique** déplie ses valeurs, en table.
+- **Exporter en PNG** enregistre un graphique en image, avec le périmètre et la date de calcul ; **Valeurs du graphique** déplie ses valeurs, en table.
 
 **Périmètre du portefeuille**, au-dessus de la vue :
 
 - **États retenus** : les projets en cours, ceux en chiffrage, ceux terminés ; le dernier état retenu ne se relâche pas.
-- **Calculé au**, la date de calcul, puis **Appliquer**. Cette vue ne prend ni période ni nœud d’organisation.
+- **Du** et **Au**, la période, et **Calculé au**, la date de calcul, puis **Appliquer**. Cette vue ne prend pas de nœud d’organisation.
 - **Horizon** : 6, 12 ou 24 mois, ou **Par défaut**, celui du serveur.
 
 ## Ses colonnes et ses valeurs calculées

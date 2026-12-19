@@ -14,7 +14,7 @@ The performance of the projects in progress of the perimeter, in earned value. U
 **Portfolio perimeter**, above the view:
 
 - **States retained**: the projects in progress, those in pricing, those completed; the last state retained is not released. The performance bears only on the projects in progress.
-- **From** and **To**, the period, and **Calculated on**, the date of calculation, then **Apply**. A period that ends before it starts is refused at its field, the view not read.
+- **From** and **To**, the period, and **Calculated on**, the date of calculation, then **Apply**. A period that ends before it starts, or that exceeds five years, is refused at its field, the view not read.
 - **Organisation node and its descendants**.
 
 The chart:

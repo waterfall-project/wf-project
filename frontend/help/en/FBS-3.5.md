@@ -2,7 +2,7 @@
 
 ## What the screen shows
 
-The screen of the actual cost settings holds the mapping of the extraction of the actual costs, its one section. It says how Waterfall reads the extraction of the actual costs of the ERP, for the whole installation. The ERP names its columns its own way: for each of the five columns the import reads — **Subproject** (the WBS element), **Document no.**, **Item**, **Document date**, **Amount** —, the list of the labels that designate it in the extraction; then the **Kept columns**, those of the extraction that Waterfall keeps for information and gives back on consulting the lines imported.
+The screen of the actual cost settings holds the mapping of the extraction of the actual costs, its one section. It says how Waterfall reads the extraction of the actual costs of the ERP, for the whole installation. The ERP names its columns its own way: for each of the five columns the import reads — **WBS element**, **Document no.**, **Document item**, **Document date**, **Amount** —, the list of the labels that designate it in the extraction; then the **Kept columns**, those of the extraction that Waterfall keeps for information and gives back on consulting the lines imported.
 
 The item is optional, the four other columns are required. Above the lists, a bar says the required columns that have no label, or that the mapping is complete. It is empty at installation, and is set before the import of the actual costs, which reads this mapping.
 
