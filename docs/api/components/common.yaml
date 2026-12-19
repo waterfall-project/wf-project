@@ -464,7 +464,13 @@ Problem:
         `ImportRejection.params`, annex B); `start` and `finish`, the
         dates that an MS Project planning gives to a summary task in manual mode, imported in
         automatic mode (`SUMMARY_TASK_DERIVED`, `ImportSignal.params`, WF-INTF-0040);
-        `typed_amount` and `written_amount`, the amount a line of an imported remaining to commit
+        `depends_on`, in `fields[].params`, what the value of a computed field of a risk depends
+        on, as an array of the names that `Risk.computed_fields[].dependencies` gives for the
+        field in the state of the risk (`own_estimate`, `occurrence_estimate`,
+        `severity_and_probability`, `reference_provision`), which accompanies the
+        `FIELD_NOT_ACCEPTED` of the `severity` and of the `provision_amount` that `createRisk`,
+        `updateRisk` and `updateRiskProvision` refuse (WF-IHM-0030); `typed_amount` and
+        `written_amount`, the amount a line of an imported remaining to commit
         carries in the file and the amount its application writes, as strings (`Money`), when they
         differ (`AMOUNT_ROUNDED`, `ImportSignal.params`, WF-INTF-0120; #4428).
     fields:
@@ -828,7 +834,10 @@ ErrorCode:
     # (WF-DEV-0020), a field of another kind of line (`EstimateLineWrite`,
     # `EstimateLineUpdate`), the duration of a milestone (`TaskFacetUpdate`), and the reason for
     # a cell pasted on such a column (`PastePreview`; EP-14/L42s), except the subproject of a
-    # line that cannot leave it, refused with `SUBPROJECT_HAS_ACTUAL_COSTS`.
+    # line that cannot leave it, refused with `SUBPROJECT_HAS_ACTUAL_COSTS`; and the severity
+    # and the provision of a risk (`createRisk`, `updateRisk`, `updateRiskProvision`), which the
+    # server computes and no body carries: `fields[].params.depends_on` names what the value
+    # depends on, by the rules of `Risk.computed_fields` (WF-IHM-0030).
     - FIELD_NOT_ACCEPTED
     # A date of a manual task on a day with no working hour at all on the applicable calendar
     # of the task (WF-PLA-0020, WF-PLA-0010; #1271, #1289): refused at entry

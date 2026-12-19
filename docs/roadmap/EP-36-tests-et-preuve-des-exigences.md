@@ -779,7 +779,7 @@ l'auteur du 2026-12-12) :
 
 ## US-3360 — Trois phrases de Vérif closes sans preuve reçoivent le test du back qui les cite
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-DAT-0100-A`, `WF-DAT-0070-A`, `WF-IHM-0030-A`
 - **opérations** : `createNode`, `setPredecessors`, `updateTaskFacet`, `listNodes`, `createRisk`,
   `updateRisk`, `updateRiskProvision`
