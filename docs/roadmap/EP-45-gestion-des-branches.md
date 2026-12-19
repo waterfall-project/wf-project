@@ -696,6 +696,15 @@ Ce qui attend EP-44 dans `main` (décision de l'auteur du 2026-12-16) : les lign
 le nomment — le lot de contrat, sur le 1.7.0, et ce qui en dépend ; US-4950, US-4970, US-5000 et
 US-4960. Les deux migrations ne croisent qu'EP-38 et partent dès qu'il est dans `main`.
 
+**Ce qui croise EP-36** (décision de l'auteur du 2026-12-19) : EP-36 apporte à `main` le contrôle
+`check-fixtures`, qui veut un test citant la clé de chaque exemple numérique de la spécification.
+Sept exemples de la révision 1.0.15 sont ceux d'EP-45 — `WF-REV-0110-A#5fd3` (US-4880),
+`WF-REV-0100-A` ×3 (US-4890, US-4940), `WF-RIS-0030-A#16c9` (US-4920), `WF-INTF-0110-A#bd46`
+(US-4950), `WF-RIS-0010-A#777a` (US-4990) — et EP-36 les livre dans la liste « en attente » de
+`wftools.examples`, avec la raison « attend EP-45 ». Les lots de ces US écrivent un test qui cite
+la clé de leur exemple ; la reprise de `main` qui suit la livraison d'EP-36 retire ces entrées,
+puis la liste « en attente » et sa tolérance, une fois vide.
+
 ### Les tests et le témoin
 
 - Les réponses attendues des lectures et des écritures d'une branche du témoin (`fixtures/api/`)
