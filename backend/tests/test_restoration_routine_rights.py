@@ -186,9 +186,9 @@ def test_a_statement_that_names_a_colon_word_or_a_percent_is_replayed_as_written
     routine = f'public."{name}"'
     owner = create_database_engine(installation.owner["waterfall"])
     with owner.connect() as connection:
-        # ``exec_driver_sql`` reads a ``%`` as a placeholder: the setup doubles it.
-        connection.exec_driver_sql(
-            f"CREATE FUNCTION {routine.replace('%', '%%')}(x integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'"
+        raw = connection.execution_options(no_parameters=True)
+        raw.exec_driver_sql(
+            f"CREATE FUNCTION {routine}(x integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'"
         )
         begin_keeping(connection)
         connection.execute(text(NEW_GRANTS))

@@ -252,8 +252,10 @@ def end_keeping(connection: Connection) -> None:
         if routine is not None and connection.scalar(select(func.to_regprocedure(routine))) is None:
             logger.warning("restoration.routine_absent", routine=routine)
             continue
-        # ``exec_driver_sql`` reads no ``:word`` of a quoted name as a parameter (#6777, #6867).
-        connection.exec_driver_sql(statement.replace("%", "%%"))
+        # Sent with no parameters at all (#6777): ``text`` would read a ``:word`` of a quoted name
+        # as a bound parameter, and the driver, given an empty tuple, would read a ``%`` as a
+        # placeholder; ``no_parameters`` makes SQLAlchemy call ``cursor.execute(statement)``.
+        connection.execution_options(no_parameters=True).exec_driver_sql(statement)
     connection.execute(DropSchema(SCHEMA, cascade=True))
 
 
