@@ -75,7 +75,11 @@ function ReportPanel({
       <h2 className={HEADING}>{t("title")}</h2>
       {report === undefined ? <p role="status">{t("reading")}</p> : null}
       {report?.kind === "done" ? (
-        <ReportBody report={report.data} nature={structure.nature} />
+        <ReportBody
+          report={report.data}
+          nature={structure.nature}
+          where={{ projectId, revisionId, structureId }}
+        />
       ) : null}
       {report !== undefined && report.kind !== "done" ? (
         <OutcomeNotice

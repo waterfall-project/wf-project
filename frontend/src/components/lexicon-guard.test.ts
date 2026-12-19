@@ -23,17 +23,16 @@
  *   `comparedTo`, `grid.compared.*`) is tolerated as it stands: it is the base of a computation,
  *   not of a branch.
  *
- * Three kinds of text stay out of the guard, and each says why:
+ * Two kinds of text stay out of the guard, and each says why:
  *
  * - **The quotations of the glossary** of a notion (the lines `> **Term** - …` of the pages under
  *   `help/…/notions/`, and only those): `help.test.ts` demands them word for word from the
  *   glossary of the specification, which keeps its terms ("Différentiel", "Structure de coûts").
  * - **The target of a link** of a page of help, a file name: `notions/avenant-et-differentiel.md`
  *   keeps its name, which the help and its tests cite.
- * - **The texts of the update of a branch** (the namespaces `UPDATE_NAMESPACES`, and the pages of
- *   help `UPDATE_HELP_FILES`, for the phrases `UPDATE_PHRASES`): "garde une valeur contre le
- *   projet", "ce qu'il désigne" and "nouvelle base" are those of the report of the update, which
- *   US-4980 rewrites with its screen; its lot empties this exemption.
+ *
+ * The texts of the update of a branch are guarded like the others: US-4980 wrote them again in the
+ * words of the lexicon, and the exemption (#6843) that held them is gone.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join, sep } from "node:path";
@@ -77,49 +76,10 @@ const REFUSED: Readonly<Record<Language, readonly RegExp[]>> = {
   ],
 };
 
-/**
- * The phrases of the report of the update of a branch, which US-4980 rewrites: they are refused
- * (`REFUSED` holds them) but where `UPDATE_NAMESPACES` and `UPDATE_HELP_FILES` exempt them.
- */
-const UPDATE_PHRASES: Readonly<Record<Language, readonly RegExp[]>> = {
-  fr: [
-    /garde une valeur contre le projet/i,
-    /gardent une valeur contre le projet/i,
-    /ce qu[’']il d[ée]signe/i,
-    /ce que l[’']avenant d[ée]signe/i,
-    /nouvelle base/i,
-  ],
-  en: [
-    /keeps? a value against the project/i,
-    /what it designates/i,
-    /what the amendment designates/i,
-    /new base/i,
-  ],
-};
-
-/** The texts of the catalog that carry the phrases of the update, by their first key. */
-const UPDATE_NAMESPACES: ReadonlySet<string> = new Set([
-  "amendmentLate",
-  "amendmentUpdate",
-  "ownEstimateLate",
-  "ownEstimateEntry",
-  "ownEstimateFirst",
-  "ownEstimatesOutOfDate",
-  "rebaseReport",
-  "mergeReport",
-]);
-
-/** The pages of help that tell the update of a branch, by file name, which keep those phrases. */
-const UPDATE_HELP_FILES: ReadonlySet<string> = new Set(["FBS-4.6.md"]);
-
 /** A text shown, and where it is. */
 interface Shown {
   readonly where: string;
   readonly text: string;
-  /** The first key of its catalog, or none for a page of help. */
-  readonly namespace: string | undefined;
-  /** The name of its page of help, or none for a text of a catalog. */
-  readonly file?: string;
 }
 
 /** Every text of a catalog, by the path of its key. */
@@ -127,7 +87,7 @@ function catalogTexts(language: Language): Shown[] {
   const found: Shown[] = [];
   const walk = (node: unknown, path: readonly string[]): void => {
     if (typeof node === "string") {
-      found.push({ where: `${language}.json:${path.join(".")}`, text: node, namespace: path[0] });
+      found.push({ where: `${language}.json:${path.join(".")}`, text: node });
     } else if (node !== null && typeof node === "object") {
       for (const [key, child] of Object.entries(node)) {
         walk(child, [...path, key]);
@@ -157,8 +117,6 @@ function helpTexts(language: Language): Shown[] {
             where: `${file.slice(FRONT.length + 1)}:${String(index + 1)}`,
             // The target of a link is a file name, not a text shown (see the head).
             text: line.replace(/\]\([^)]*\)/g, "]()"),
-            namespace: undefined,
-            file: entry.name,
           });
         }
       });
@@ -166,19 +124,9 @@ function helpTexts(language: Language): Shown[] {
   return found;
 }
 
-/** The refused words of a text, the phrases of the update left aside where they are exempt. */
+/** The refused words of a text. */
 function refusedIn(shown: Shown, language: Language): string[] {
-  const exempt =
-    shown.namespace === undefined
-      ? shown.file !== undefined && UPDATE_HELP_FILES.has(shown.file)
-      : UPDATE_NAMESPACES.has(shown.namespace);
-  let text = shown.text;
-  if (exempt) {
-    for (const phrase of UPDATE_PHRASES[language]) {
-      text = text.replace(new RegExp(phrase, "gi"), "");
-    }
-  }
-  return REFUSED[language].filter((word) => word.test(text)).map((word) => String(word));
+  return REFUSED[language].filter((word) => word.test(shown.text)).map((word) => String(word));
 }
 
 describe("the lexicon of the screens of an amendment and of a risk (US-4970)", () => {
@@ -195,7 +143,7 @@ describe("the lexicon of the screens of an amendment and of a risk (US-4970)", (
 
   it("refuses the words it is made to refuse, and lets through the words that only look like them", () => {
     const refuses = (language: Language, text: string): boolean =>
-      refusedIn({ where: "", text, namespace: "other" }, language).length > 0;
+      refusedIn({ where: "", text }, language).length > 0;
     expect(refuses("fr", "Un différentiel du projet")).toBe(true);
     expect(refuses("fr", "La structure principale a reçu")).toBe(true);
     expect(refuses("fr", "Recomposition du risque")).toBe(true);
@@ -223,28 +171,26 @@ describe("the lexicon of the screens of an amendment and of a risk (US-4970)", (
     expect(refuses("en", "Amount at the base amount")).toBe(false);
   });
 
-  it("lets the phrases of the update through in their texts only, and refuses them elsewhere", () => {
-    const phrases = [
-      "garde une valeur contre le projet",
-      "ce qu’il désigne",
-      "ce que l’avenant désigne",
-      "nouvelle base",
-    ];
-    for (const text of phrases) {
-      expect(refusedIn({ where: "", text, namespace: "rebaseReport" }, "fr")).toEqual([]);
-      expect(refusedIn({ where: "", text, namespace: "riskForm" }, "fr")).not.toEqual([]);
-      expect(
-        refusedIn({ where: "", text, namespace: undefined, file: "FBS-4.6.md" }, "fr"),
-      ).toEqual([]);
-      expect(
-        refusedIn({ where: "", text, namespace: undefined, file: "FBS-4.4.md" }, "fr"),
-      ).not.toEqual([]);
+  it("refuses the phrases of the update of a branch like any other word (#6843)", () => {
+    const phrases: Readonly<Record<Language, readonly string[]>> = {
+      fr: [
+        "garde une valeur contre le projet",
+        "gardent une valeur contre le projet",
+        "ce qu’il désigne",
+        "ce que l’avenant désigne",
+        "fait du projet sa nouvelle base",
+      ],
+      en: [
+        "keeps a value against the project",
+        "what it designates",
+        "what the amendment designates",
+        "makes the project its new base",
+      ],
+    };
+    for (const language of ["fr", "en"] as const) {
+      for (const text of phrases[language]) {
+        expect(refusedIn({ where: "", text }, language)).not.toEqual([]);
+      }
     }
-    const english = "keeps a value against the project, and what it designates";
-    expect(refusedIn({ where: "", text: english, namespace: "riskForm" }, "en")).not.toEqual([]);
-    expect(refusedIn({ where: "", text: english, namespace: "rebaseReport" }, "en")).toEqual([]);
-    expect(
-      refusedIn({ where: "", text: english, namespace: undefined, file: "FBS-4.6.md" }, "en"),
-    ).toEqual([]);
   });
 });

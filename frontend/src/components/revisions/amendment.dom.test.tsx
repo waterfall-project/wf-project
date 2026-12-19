@@ -546,7 +546,7 @@ describe("the merge whose task fails for own estimates out of date [US-3140] [WF
     expect(named).toHaveTextContent(/rien n’a été écrit/);
     expect(
       within(named).getByRole("link", {
-        name: "Lire le compte rendu de « Risque de reprise du câblage »",
+        name: "Ouvrir le risque « Risque de reprise du câblage »",
       }),
     ).toHaveAttribute(
       "href",

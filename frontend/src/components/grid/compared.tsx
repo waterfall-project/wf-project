@@ -216,16 +216,16 @@ function filled<Value>(
 }
 
 /**
- * What the base of a node held of the field of a column; none when it does not hold the field: the
- * cell does not differ.
+ * What a base held of the field of a column, for a task or for a line; none when it does not hold
+ * the field: the cell does not differ.
  */
-function heldOf(spec: BaseField, row: GridNode): BaseHeld | undefined {
-  const { base } = row;
-  if (base === null || base === undefined) {
-    return undefined;
-  }
-  const task = row.kind === "task" ? base.task : undefined;
-  const line = row.kind === "task" ? undefined : base.estimate_line;
+function heldIn(
+  spec: BaseField,
+  kind: "task" | "line",
+  base: components["schemas"]["ComparedNodeBase"],
+): BaseHeld | undefined {
+  const task = kind === "task" ? base.task : undefined;
+  const line = kind === "line" ? base.estimate_line : undefined;
   switch (spec.shown) {
     case "predecessors":
       return filled(carried(base, "predecessors"), (value) => ({ shown: spec.shown, value }));
@@ -245,6 +245,18 @@ function heldOf(spec: BaseField, row: GridNode): BaseHeld | undefined {
     case "progress":
       return filled(carried(task, spec.task), (value) => ({ shown: spec.shown, value }));
   }
+}
+
+/**
+ * What the base of a node held of the field of a column; none when it does not hold the field: the
+ * cell does not differ.
+ */
+function heldOf(spec: BaseField, row: GridNode): BaseHeld | undefined {
+  const { base } = row;
+  if (base === null || base === undefined) {
+    return undefined;
+  }
+  return heldIn(spec, row.kind === "task" ? "task" : "line", base);
 }
 
 /**
@@ -370,6 +382,54 @@ function baseOf(spec: BaseField, format: CellFormat): (row: GridNode) => ReactNo
     const held = heldOf(spec, row);
     return held === undefined ? undefined : <BaseValue held={held} format={format} />;
   };
+}
+
+/** The format a column of a line shows its figures in, for the fields a report keeps. */
+const KEPT_FORMATS: Readonly<Record<string, CellFormat>> = {
+  quantity: "decimal",
+  hours: "decimal",
+  payment_delay_days: "decimal",
+  previous_quantity: "decimal",
+  previous_hours: "decimal",
+  unit_disbursement: "money",
+  base_amount: "money",
+  budgeted_amount: "money",
+  reestimated_amount: "money",
+  previous_unit_disbursement: "money",
+  previous_reestimated_amount: "money",
+  started_on: "date",
+  completed_on: "date",
+};
+
+/**
+ * One value of a field a report of an update keeps (`ImportKeptValues`), as the column of that
+ * field shows it in the grid: the value of the branch or the value of the project. Nothing for a
+ * field no column shows (`parent`), which the report then names alone.
+ */
+export function KeptValue({
+  field,
+  target,
+  values,
+  empty = null,
+}: {
+  /** The field the difference names, by the key of its column. */
+  readonly field: string;
+  /** What the difference is about: a task or a link, which the task carries, or a line. */
+  readonly target: "task" | "estimate_line" | "link";
+  readonly values: components["schemas"]["ComparedNodeBase"];
+  /** What stands for a value the base does not hold, or that no column shows; nothing if none. */
+  readonly empty?: ReactNode;
+}) {
+  const spec = Object.hasOwn(BASE_FIELDS, field) ? BASE_FIELDS[field] : undefined;
+  const held =
+    spec === undefined
+      ? undefined
+      : heldIn(spec, target === "estimate_line" ? "line" : "task", values);
+  return held === undefined ? (
+    <>{empty}</>
+  ) : (
+    <BaseValue held={held} format={KEPT_FORMATS[field] ?? "text"} />
+  );
 }
 
 /**

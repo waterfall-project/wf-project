@@ -815,7 +815,7 @@ describe("the marking whose task fails for own estimates out of date [US-3140] [
     expect(within(alert).getByText(/Risque de reprise du câblage/)).toBeVisible();
     expect(
       within(alert).getByRole("link", {
-        name: "Lire le compte rendu de « Risque de reprise du câblage »",
+        name: "Ouvrir le risque « Risque de reprise du câblage »",
       }),
     ).toHaveAttribute(
       "href",
@@ -840,7 +840,7 @@ describe("the marking whose task fails for own estimates out of date [US-3140] [
     const alert = await named();
     expect(
       within(alert).getByRole("link", {
-        name: "Lire le compte rendu de « Risque de reprise du câblage »",
+        name: "Ouvrir le risque « Risque de reprise du câblage »",
       }),
     ).toBeVisible();
   });

@@ -11,12 +11,17 @@
  * The remaining to commit does not mount it: it reads the main structure alone (WF-RAE-0040), never
  * a differential.
  *
+ * The note says since when it is so (`out_of_date_since`, US-4230, US-4980) — the count of what the
+ * project changed since is the report's, said once the report is read —, in the words of the
+ * lexicon (US-4970): the project has changed since the amendment, or the risk, was prepared.
+ *
  * A pruned own estimate is never said late: it has no base, and its grid recomposes it before
  * anything (`own-estimate-entry.tsx`). A server component: it reads nothing.
  */
 import { useTranslations } from "next-intl";
 
 import type { ListedStructure } from "@/components/context/structure";
+import { LocalTime } from "@/components/local-time";
 
 /**
  * Whether the structure is an amendment or a whole own estimate, not merged, in arrears of the main
@@ -44,9 +49,11 @@ export function StructureLateNote({
     return null;
   }
   const t = structure.kind === "risk" ? own : amendment;
+  const since = structure.out_of_date_since;
   return (
     <p role="note" className="basis-full">
       {t("note", { label: structure.label })}
+      {since === null ? null : <> {t.rich("since", { time: () => <LocalTime value={since} /> })}</>}
     </p>
   );
 }
