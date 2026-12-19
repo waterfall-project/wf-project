@@ -8,6 +8,7 @@ setting that lacks — each stops it, nothing changed —; an administrator kept
 said.
 """
 
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
 import pytest
@@ -158,6 +159,7 @@ def test_an_administrator_kept_the_realm_does_not_hold_is_counted_and_said(
     )
 
 
+@pytest.mark.requirement("WF-EXP-0010-A")
 @pytest.mark.story("US-2960")
 @pytest.mark.usefixtures("copy")
 def test_a_realm_besides_the_installation_and_master_stops_it_before_anything_changes(
@@ -230,9 +232,57 @@ def test_an_installation_administrator_the_copy_would_not_keep_stops_it_before_a
     before = (held_by_table(owner), held_by_table(provider))
     capsys.readouterr()
     assert anonymize_copy(monkeypatch, database_url, provider) == 1
-    error = capsys.readouterr().err
+    captured = capsys.readouterr()
+    error = captured.err
     assert "installation administrator" in error
     assert "restore a backup where it holds them" in error
+    # [US-5120] #5094: the refusal lists no administrator kept: nothing was done.
+    assert captured.out == ""
+    assert (held_by_table(owner), held_by_table(provider)) == before
+
+
+@pytest.fixture(params=["no_installation_row", "no_account_at_installed_at"])
+def installer_lacking(request: pytest.FixtureRequest, owner: Engine) -> None:
+    """Take from the copy its installation row, or the account created at its instant.
+
+    The copy is built first: a test that uses this fixture lists ``copy`` before it.
+    """
+    with owner.begin() as connection:
+        if request.param == "no_installation_row":
+            connection.execute(delete(Installation).where(Installation.id == THE_ROW))
+        else:
+            installed_at = connection.execute(
+                select(Installation.installed_at).where(Installation.id == THE_ROW)
+            ).scalar_one()
+            connection.execute(
+                update(Installation)
+                .where(Installation.id == THE_ROW)
+                .values(installed_at=installed_at + timedelta(days=1))
+            )
+
+
+@pytest.mark.requirement("WF-EXP-0010-A")
+@pytest.mark.story("US-5120")
+@pytest.mark.usefixtures("copy", "installer_lacking")
+def test_a_copy_without_an_installation_administrator_is_refused_before_anything_changes(
+    owner: Engine,
+    database_url: str,
+    provider: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # [US-5120] #5093: a copy with no installation row, or whose account of the bootstrap cannot be
+    # found at ``installed_at``, has no installation administrator to give a link to: the bootstrap
+    # could not enter it once the accounts are anonymised. Refused like the one not kept: status 1,
+    # the reason and what to do on the error output, nothing on the output, nothing written.
+    before = (held_by_table(owner), held_by_table(provider))
+    capsys.readouterr()
+    assert anonymize_copy(monkeypatch, database_url, provider) == 1
+    captured = capsys.readouterr()
+    assert "installation administrator" in captured.err
+    assert "holds no installation administrator" in captured.err
+    assert "restore a backup of an installation that was bootstrapped" in captured.err
+    assert captured.out == ""
     assert (held_by_table(owner), held_by_table(provider)) == before
 
 
