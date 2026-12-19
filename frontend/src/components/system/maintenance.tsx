@@ -48,6 +48,17 @@ const ABANDONED: RestorationPhase = { kind: "abandoned" };
 const DONE: RestorationPhase = { kind: "done" };
 const SIGNED_OUT: RestorationPhase = { kind: "signed_out" };
 
+/**
+ * How many reads of the task in a row may fail — refused, or the API out of reach — before the
+ * screen says so instead of waiting on: a lasting refusal (404, 403) is not a queue.
+ */
+export const UNREAD_LIMIT = 10;
+
+/** The reads of the task that gave nothing, in a row, of one follow-up. */
+interface Misses {
+  count: number;
+}
+
 /** The phases after which nothing more is asked. */
 const ENDED: ReadonlySet<RestorationPhase["kind"]> = new Set([
   "serving",
@@ -70,15 +81,22 @@ function maintenancePhase(live: Liveness): RestorationPhase | undefined {
  * nothing of the restoration — the session may have expired while the task waited —: `signed_out`,
  * not `done`. Unless the probe, asked again, now says the maintenance: the restoration closes every
  * session once it holds it, which may fall between the probe and the read of the task.
+ * A read refused or out of reach is waited out, but not for ever: after `UNREAD_LIMIT` in a row,
+ * the screen says the refusal of the last, or the unexpected error for the API out of reach.
  */
-async function taskPhase(taskId: string): Promise<RestorationPhase> {
+async function taskPhase(taskId: string, misses: Misses): Promise<RestorationPhase> {
   const read = await readBackgroundTask(taskId);
   if (read.kind === "signed_out") {
     return maintenancePhase(await readLiveness()) ?? SIGNED_OUT;
   }
   if (read.kind !== "done") {
-    return QUEUED;
+    misses.count += 1;
+    if (misses.count < UNREAD_LIMIT) {
+      return QUEUED;
+    }
+    return { kind: "failed", problem: "problem" in read ? read.problem : UNEXPECTED };
   }
+  misses.count = 0;
   if (read.data.status === "failed") {
     return { kind: "failed", problem: read.data.problem ?? UNEXPECTED };
   }
@@ -93,9 +111,11 @@ async function phaseOf(
   live: Liveness,
   seen: boolean,
   taskId: string | undefined,
+  misses: Misses,
 ): Promise<RestorationPhase | undefined> {
   const maintenance = maintenancePhase(live);
   if (maintenance !== undefined) {
+    misses.count = 0;
     return maintenance;
   }
   if (seen) {
@@ -104,14 +124,16 @@ async function phaseOf(
   if (taskId === undefined) {
     return { kind: "serving" };
   }
-  return live === "ok" ? taskPhase(taskId) : undefined;
+  return live === "ok" ? taskPhase(taskId, misses) : undefined;
 }
 
 /**
  * Follow the platform until a restoration is done: the task given, while the platform serves, then
  * the probe; with no task, the probe alone, which says `serving` at once unless a maintenance is
  * under way. A maintenance seen, the platform serving again is the restoration done. An answer
- * that comes once the screen is gone, or follows another task, is dropped.
+ * that comes once the screen is gone, or follows another task, is dropped. A request lost — the
+ * action rejected, the network cut, the front redeployed — is the platform out of reach: nothing
+ * is said of it, and the next turn is planned all the same.
  */
 export function useRestorationPhase(taskId: string | undefined): RestorationPhase {
   const [phase, setPhase] = useState<RestorationPhase>({ kind: "asking" });
@@ -119,9 +141,17 @@ export function useRestorationPhase(taskId: string | undefined): RestorationPhas
     let stopped = false;
     let seen = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const misses: Misses = { count: 0 };
+    const ask = async (): Promise<RestorationPhase | undefined> => {
+      try {
+        const live = await readLiveness();
+        return stopped ? undefined : await phaseOf(live, seen, taskId, misses);
+      } catch {
+        return undefined;
+      }
+    };
     const step = async () => {
-      const live = await readLiveness();
-      const next = stopped ? undefined : await phaseOf(live, seen, taskId);
+      const next = await ask();
       if (stopped) {
         return;
       }
