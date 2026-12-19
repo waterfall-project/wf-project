@@ -1,9 +1,10 @@
 {
-  "summary": "Une variante déclarée, celle de task_merge_link_forbidden : un différentiel de la révision courante qui donne à l'« Installation sur site » le « Montage des armoires sur site » pour prédécesseur, alors que celui-ci est l'une de ses subordonnées. Le compte rendu préalable de sa fusion présente la liaison ajoutée, nommée par son successeur, et le motif qui la refuse : elle relierait une récapitulative à sa subordonnée, et le compte rendu en nomme les deux tâches par leur nœud et leur libellé, la récapitulative d'abord, comme l'échec de la fusion le ferait ; les dates de la structure ne se calculant pas, l'horizon n'est pas jugé ; la confirmation n'est pas offerte. Les compteurs lus sont ceux de la structure principale de la révision courante, 1, comme `structures` le dit, et du différentiel, 1 (WF-REV-0050, WF-PLA-0030, #1582).",
+  "summary": "Une variante déclarée, celle de task_merge_link_forbidden : un différentiel de la révision courante qui donne à l'« Installation sur site » le « Montage des armoires sur site » pour prédécesseur, alors que celui-ci est l'une de ses subordonnées. Le compte rendu préalable de sa fusion présente la liaison ajoutée, nommée par son successeur, et le motif qui la refuse : elle relierait une récapitulative à sa subordonnée, et le compte rendu en nomme les deux tâches par leur nœud et leur libellé, la récapitulative d'abord, comme l'échec de la fusion le ferait ; les dates de la structure ne se calculant pas, l'horizon n'est pas jugé ; la confirmation n'est pas offerte. Les compteurs lus sont ceux de la structure principale de la révision courante, 1, comme `structures` le dit, et du différentiel, 1 (WF-REV-0050, WF-PLA-0030, #1582). Son montant n'est pas rendu (amount nul) : la fusion est refusée, et ne l'enregistrerait pas, comme la gravité d'une mise à jour refusée (#6459).",
   "value": {
     "main_structure_lock_version": 10,
     "amendment_lock_version": 1,
     "creates_current_revision": false,
+    "amount": null,
     "differences": [
       {
         "change": "added",

@@ -120,6 +120,8 @@ def structure_body(view: StructureView) -> dict[str, Any]:
             # for one out of date since before the service kept it (US-4230, #5975).
             "out_of_date_since": view.out_of_date_since,
             "is_pruned": view.is_pruned,
+            # The amount of a differential not merged, null until US-4940 computes it (#6459).
+            "amount": None,
             "available_commands": _commands(view.commands),
             "lock_version": view.lock_version,
             # The risk of an own estimate, null for the other kinds: always returned (#4467).

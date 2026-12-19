@@ -48,7 +48,9 @@ def test_the_reading_of_the_differential_marks_each_node_against_the_main_struct
     whole: list[Node],
 ) -> None:
     # C-361: added, removed at its place and read only, moved and modified by its parent, a
-    # summary modified by its content alone; every other node unchanged.
+    # summary modified by what its content sums; every other node unchanged. A value no change
+    # names — the amounts of a task, the hours of a line — is `other`, as a comparison says it,
+    # and the base gives the value it had (#6457).
     marks = {node["node_id"]: (node["difference"], node["changes"]) for node in whole}
     assert {key for key, (mark, _) in marks.items() if mark == mockdiff.ADDED} == {
         own_id(number) for number in (N.SITE_TESTS, N.TESTS_RESUMED, N.TESTS_RESUMED_LINE)
@@ -56,14 +58,22 @@ def test_the_reading_of_the_differential_marks_each_node_against_the_main_struct
     removed = _by_id(whole)[own_id(N.TESTS_LINE)]
     assert (removed["difference"], removed["parent_id"]) == ("removed", own_id(N.MOUNTING))
     assert removed["editable_fields"] == []
-    assert marks[own_id(N.MOUNTING)] == ("modified", [])
-    assert marks[own_id(N.COMMISSIONING)] == ("modified", ["dates", "duration", "parent"])
+    assert marks[own_id(N.MOUNTING)] == ("modified", ["other"])
+    assert marks[own_id(N.COMMISSIONING)] == (
+        "modified",
+        ["dates", "duration", "parent", "other"],
+    )
     assert marks[own_id(N.COMMISSIONING_LINE)] == (
         "modified",
-        ["budgeted_amount", "reestimated_amount"],
+        ["budgeted_amount", "reestimated_amount", "other"],
     )
     commissioning = _by_id(whole)[own_id(N.COMMISSIONING)]
     assert commissioning["parent_id"] == own_id(N.SITE_TESTS)
+    # The base names the parent the node had by its node in the differential.
+    assert commissioning["base"]["parent_id"] == own_id(N.INSTALLATION)
+    assert _by_id(whole)[own_id(N.MOUNTING)]["base"]["task"]["base_amount"] == "12600.00"
+    for node in whole:
+        assert (node["base"] is None) == (node["difference"] != mockdiff.MODIFIED)
     assert [node["row_number"] for node in whole] == list(range(1, len(whole) + 1))
     main = mockcore.current()
     # The main structure, its line removed still rendered, and the three nodes added.

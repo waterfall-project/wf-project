@@ -48,6 +48,7 @@ class ErrorCode(StrEnum):
     PASTE_KIND_NOT_SHOWN = "PASTE_KIND_NOT_SHOWN"
     PASTE_SOURCE_UNKNOWN = "PASTE_SOURCE_UNKNOWN"
     FILE_FORMAT_UNREADABLE = "FILE_FORMAT_UNREADABLE"
+    FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL = "FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL"
     TASK_WITHOUT_WORKING_HOURS = "TASK_WITHOUT_WORKING_HOURS"
     VALUE_REQUIRED = "VALUE_REQUIRED"
     VALUE_TOO_LONG = "VALUE_TOO_LONG"
@@ -4695,6 +4696,27 @@ class StructureKind(StrEnum):
     risk = "risk"
 
 
+class ByCostTypeItem(ContractModel):
+    cost_type_id: Uuid
+    label: str
+    amount: Annotated[Money, Field(description="The signed gap of the cost type.")]
+
+
+class AmendmentAmount(ContractModel):
+    total: Annotated[
+        Money,
+        Field(
+            description="The signed total, the sum of `by_cost_type`; zero for a differential that changes nothing, such as one just created."
+        ),
+    ]
+    by_cost_type: Annotated[
+        list[ByCostTypeItem],
+        Field(
+            description="The gap by cost type, each named by its label, resolved on read: a line counts under the cost type of its category on each side, its amount in the differential under the one it has there, minus its amount in the base under the one it had. A cost type whose gap is zero is omitted; in the order of the codes of the cost types."
+        ),
+    ]
+
+
 class StructureCommand(StrEnum):
     edit_planning = "edit_planning"
     edit_estimate = "edit_estimate"
@@ -4753,6 +4775,12 @@ class CostStructure(ContractModel):
             description="For the own estimate of a risk, whether it is pruned. False when it is whole: its structure bears every node of the project, copied under their lineages, with what it designates, and it has its base, like a differential (`NodeDifference`) — born so with its risk (`createRisk`), and so again after its recomposition (`recomposeCostStructure`). True when it is pruned: its structure bears only what it designates — the nodes it adds or modifies, their ancestors and the ends of the links it adds —, and what it abandons; it has no base, and its differences are exact against the main structure of the marked revision whose marking pruned it. A marking prunes an own estimate whole and up to date; out of date, it stays whole. A pruned own estimate is read, but neither entered nor updated before its recomposition (`own_estimate_whole`); the next revision takes it over pruned (`createRevision`). The own estimate of an occurred risk, consumed (`is_merged`), is pruned to what it designated. Null for every other structure: the main structure and a differential (WF-RIS-0030, WF-RIS-0070, WF-REV-0100)."
         ),
     ] = None
+    amount: Annotated[
+        AmendmentAmount | None,
+        Field(
+            description="For a differential not merged, its amount: what it adds, modifies and removes, in net re-estimated amount, against its base, in total and by cost type (`AmendmentAmount`, WF-REV-0100; #6400, #6459). Computed on read, under the permission that reads the grid; for an out of date differential, against its base, not against the main structure as it is — that of its last update or of its last entry. Null for every other structure: the main structure, a merged differential and the own estimate of a risk, whose severity is that amount (`Risk.severity`)."
+        ),
+    ]
     available_commands: Annotated[
         list[StructureCommandAvailability],
         Field(
@@ -5103,13 +5131,19 @@ class Node(ContractModel):
     difference: Annotated[
         NodeDifference | None,
         Field(
-            description="The node's difference, which the server returns and the front does not compute: on the read of a differential, with its base (`NodeDifference`); on the read of the own estimate of a risk, with its base when it is whole, with the main structure of the marked revision it names when it is pruned (WF-RIS-0030); in a comparison of two revisions (`RevisionComparison`), with the base revision (WF-REV-0080, WF-REV-0100, C-361). Always returned on these reads, whether `fields` names it or not; null — or omitted — on the main structure, which is read relative to nothing."
+            description="The node's difference, which the server returns and the front does not compute: on the read of a differential, with its base (`NodeDifference`); on the read of the own estimate of a risk, with its base when it is whole, with the main structure of the marked revision it names when it is pruned (WF-RIS-0030); in a comparison of two revisions (`RevisionComparison`), with the base revision (WF-REV-0080, WF-REV-0100, C-361). Always returned on these reads, whether `fields` names it or not; null — or omitted — on the main structure, which is read relative to nothing. On a branch — a differential, the own estimate of a risk —, a write returns it too, on each node written and each ancestor (`NodesWritten`), judged on the presence of the node in what the branch is read against and on its own values alone: a task that differs by its content alone is `unchanged` in the answer of a write, the next read judging it (WF-REV-0110, WF-RIS-0030; #6406, #6458)."
         ),
     ] = None
     changes: Annotated[
         list[NodeChange] | None,
         Field(
             description="What changes of the node itself, in the order of `NodeChange`, returned with `difference`: empty for a node added, removed or unchanged, and for a task marked modified by its content alone — a line or a subordinate added, removed, modified or moved."
+        ),
+    ] = None
+    base: Annotated[
+        ComparedNodeBase | None,
+        Field(
+            description="On a branch — a differential, the own estimate of a risk —, the values that what it is read against carried, for a `modified` node, in the shape of `ComparedNodeBase`: its base, or, for a pruned own estimate, the main structure of the marked revision it names. Under the names of the node, only those that the read returns (`fields`, all of them without it) and whose value differs; empty for a task modified by its content alone. Returned with `difference`, on the read (`listNodes`) and on the nodes a write returns (`NodesWritten`), whether `fields` names it or not; null for a node added, removed or unchanged, and null — or omitted — on the main structure. A cell is marked when `base` carries its field, with the value of the base: the grid compares nothing (WF-REV-0110, WF-RIS-0030, WF-ARC-0020; #6407, #6457). The differences of the comparison of two revisions (`ComparedNodeRead.deltas`) are not served on a branch."
         ),
     ] = None
 
@@ -5168,7 +5202,7 @@ class NodesWritten(ContractModel):
     nodes: Annotated[
         list[Node],
         Field(
-            description="The nodes written, as they now are, in outline order; each node is returned once. Besides those the write names, they include the siblings whose rank it moved, at the version that advanced theirs (`moveNodes`, `createNode`; US-3910): a former ancestor of a node moved is returned in `ancestors` instead. After a deletion, only the provision lines it moves under their new task, empty when it moves none, and after the write of the structure itself (`updateCostStructure`), which writes no node."
+            description="The nodes written, as they now are, in outline order; each node is returned once. Besides those the write names, they include the siblings whose rank it moved, at the version that advanced theirs (`moveNodes`, `createNode`; US-3910): a former ancestor of a node moved is returned in `ancestors` instead. After a deletion, only the provision lines it moves under their new task, empty when it moves none, and after the write of the structure itself (`updateCostStructure`), which writes no node. On a branch, a deletion also returns the nodes of its base that it removes, at the place they had, `removed` and read-only (`editable_fields` empty), as the read of the branch returns them; a node the branch had added, and that its base does not carry, is not returned, gone (#6458)."
         ),
     ]
     ancestors: Annotated[
@@ -5235,6 +5269,19 @@ class ImportDifferenceField(StrEnum):
     planning_start_on = "planning_start_on"
 
 
+class ImportKeptValues(ContractModel):
+    branch: Annotated[
+        ComparedNodeBase,
+        Field(description="The values the branch carries, which the update keeps."),
+    ]
+    project: Annotated[
+        ComparedNodeBase,
+        Field(
+            description="The values the main structure carries now, which the update does not write into the branch."
+        ),
+    ]
+
+
 class Change(StrEnum):
     added = "added"
     removed = "removed"
@@ -5299,6 +5346,12 @@ class ImportDifference(ContractModel):
             description='The fields that an `updated` difference changes, or that a `kept` difference of an update keeps (`StructureRebaseReport`), empty for an addition, a removal or another kept object, named like the columns of their grid, which the front renders through its catalogue (WF-ARC-0110): a task, an estimate line or a link by `NodeColumn` — a link whose type or lag changed by `predecessors`, the column that presents it; an actual cost line by `ActualCostColumn`, a kept column of the file by `passthrough.<column>`. A task or a line moved under another parent — another summary task, another carrying task — names `parent`, which no column presents, like `NodeChange.parent`: "A task moved under another summary task is presented as modified" (WF-REV-0080, WF-REV-0050; #1194). Thus the provision line of a risk whose carrying task the import of a schedule or the merge removes: it moves to the parent task of that task, or, for a top-level task, to the first remaining top-level task, and "the confirmation or the report signals it" through this difference, next to the removal of the task (WF-RIS-0010; #789).'
         ),
     ] = None
+    values: Annotated[
+        ImportKeptValues | None,
+        Field(
+            description="For a `kept` difference of an update that names fields (`StructureRebaseReport`), the two values of each field kept: that of the branch, which the update keeps, and that of the main structure, which it does not take (`ImportKeptValues`), so that the screen says the conflict by its two values (WF-REV-0110, WF-RIS-0070; #6415, #6462). Null or absent for every other difference, a `kept` that names no field included."
+        ),
+    ] = None
 
 
 class ImportCompletedTask(ContractModel):
@@ -5334,6 +5387,12 @@ class StructureMergeReport(ContractModel):
         bool,
         Field(
             description='True when the project has no current revision: the differential is that of the last marked revision, and the merge first creates the current revision by copying it, priced at the kept rates, projected, its unit disbursements with them (`EstimateLineFacet.unit_disbursement`; US-4060), merges the copy of the differential into it and marks it, in the same background task — "When the project has no current revision, it first creates one" (WF-REV-0050, WF-REV-0010, WF-REV-0060; #790). Its differences and its refusal reasons are then judged on the main structure of the marked revision, which the copy takes over as is, and its counters are those of its structures, which the marking froze. False for a differential of the current revision.'
+        ),
+    ]
+    amount: Annotated[
+        AmendmentAmount | None,
+        Field(
+            description='The amount of the differential, the one its structure presents (`CostStructure.amount`): "The report of its merge presents the same amount" (WF-REV-0100; #6400, #6459). Null where that one is, and when `refusals` is not empty, as the severity of a refused update (`StructureRebaseReport.severity`): the merge records nothing, and a loop of links leaves the dates uncomputed.'
         ),
     ]
     differences: Annotated[
@@ -5500,13 +5559,19 @@ class NodeProjection(ContractModel):
     difference: Annotated[
         NodeDifference | None,
         Field(
-            description="The node's difference, which the server returns and the front does not compute: on the read of a differential, with its base (`NodeDifference`); on the read of the own estimate of a risk, with its base when it is whole, with the main structure of the marked revision it names when it is pruned (WF-RIS-0030); in a comparison of two revisions (`RevisionComparison`), with the base revision (WF-REV-0080, WF-REV-0100, C-361). Always returned on these reads, whether `fields` names it or not; null — or omitted — on the main structure, which is read relative to nothing."
+            description="The node's difference, which the server returns and the front does not compute: on the read of a differential, with its base (`NodeDifference`); on the read of the own estimate of a risk, with its base when it is whole, with the main structure of the marked revision it names when it is pruned (WF-RIS-0030); in a comparison of two revisions (`RevisionComparison`), with the base revision (WF-REV-0080, WF-REV-0100, C-361). Always returned on these reads, whether `fields` names it or not; null — or omitted — on the main structure, which is read relative to nothing. On a branch — a differential, the own estimate of a risk —, a write returns it too, on each node written and each ancestor (`NodesWritten`), judged on the presence of the node in what the branch is read against and on its own values alone: a task that differs by its content alone is `unchanged` in the answer of a write, the next read judging it (WF-REV-0110, WF-RIS-0030; #6406, #6458)."
         ),
     ] = None
     changes: Annotated[
         list[NodeChange] | None,
         Field(
             description="What changes of the node itself, in the order of `NodeChange`, returned with `difference`: empty for a node added, removed or unchanged, and for a task marked modified by its content alone — a line or a subordinate added, removed, modified or moved."
+        ),
+    ] = None
+    base: Annotated[
+        ComparedNodeBase | None,
+        Field(
+            description="On a branch — a differential, the own estimate of a risk —, the values that what it is read against carried, for a `modified` node, in the shape of `ComparedNodeBase`: its base, or, for a pruned own estimate, the main structure of the marked revision it names. Under the names of the node, only those that the read returns (`fields`, all of them without it) and whose value differs; empty for a task modified by its content alone. Returned with `difference`, on the read (`listNodes`) and on the nodes a write returns (`NodesWritten`), whether `fields` names it or not; null for a node added, removed or unchanged, and null — or omitted — on the main structure. A cell is marked when `base` carries its field, with the value of the base: the grid compares nothing (WF-REV-0110, WF-RIS-0030, WF-ARC-0020; #6407, #6457). The differences of the comparison of two revisions (`ComparedNodeRead.deltas`) are not served on a branch."
         ),
     ] = None
 
@@ -6977,6 +7042,21 @@ class ProvisionTotals(ContractModel):
     ]
 
 
+class RiskFirstLine(ContractModel):
+    task_node_id: Annotated[
+        Uuid | None,
+        Field(
+            description="The task that carries the line, by its node in the main structure of the current revision. Null or absent, the task that carries the provision (`provision_task_id`), failing that the first top-level task. A node that is not a task of that structure is refused with 422, `fields` designating `/first_line/task_node_id` with `UNKNOWN_TASK`."
+        ),
+    ] = None
+    estimate_line: Annotated[
+        EstimateLineWrite,
+        Field(
+            description="The facet of the line, as `createNode` receives it, under the same rules and the same refusals, each designated under `/first_line/estimate_line/…` — a role without a rate, an inactive category, a figure out of its bounds (`EstimateLineWrite`) — as a line entered is, a category of the provision-for-risks type is refused with `PROVISION_CATEGORY_RESERVED`: the provision line is the declaration's own."
+        ),
+    ]
+
+
 class Description15(RootModel[str]):
     root: Annotated[str, Field(description="Null or absent, the risk has none.", max_length=10000)]
 
@@ -7012,6 +7092,12 @@ class RiskWrite(ContractModel):
         Uuid | None,
         Field(
             description='The task of the main structure of the current revision that carries the provision line, optional: "failing a designation, it is carried by the first top-level task of the structure" (WF-RIS-0010, #786). A summary task carries it like a leaf; the line does not enter into the state of its task (WF-PLA-0040). A node that is not a task of this structure — a line, a task of another structure, an unknown identifier — is refused with 422, `UNKNOWN_TASK`. It is then changed through `updateRiskProvision`, like the category. Null or absent, the first top-level task carries the line.'
+        ),
+    ] = None
+    first_line: Annotated[
+        RiskFirstLine | None,
+        Field(
+            description="A cost line declared with the risk, optional, at the creation alone — `updateRisk` does not take it (`RiskUpdate`): the first line added to its own estimate, written in the same operation as the declaration, so that the severity and the provision are recorded with the risk (WF-RIS-0010, WF-RIS-0080; #6416, #6461). A line refused is refused by the rules of the creation of a line in the grid, under `/first_line/…`, and nothing is created: neither the risk, nor its own estimate. Null or absent, the declaration is that of a risk without a line: an own estimate that changes nothing, a zero severity."
         ),
     ] = None
 
@@ -7743,6 +7829,12 @@ class ImportReport(ContractModel):
             description="The format version carried by the header of an estimate or a remaining to commit (annex B); null for an MS Project schedule and an actual cost extraction, which carry none (WF-INTF-0070)."
         ),
     ]
+    filtered: Annotated[
+        bool | None,
+        Field(
+            description="True for an estimate exported filtered to what a differential designates, which carries the mention of scope at its presentation (`ExportRequest.filtered`), imported on a differential structure: it imports without removing anything — a line of the file updates the line of the same lineage or creates one, and a task or a line absent from the file is unchanged, never `removed` nor `kept`; a removal is made in the grid. The report says the file filtered and the absent lines kept. On any other structure, such a file is refused at the opening (`FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL`), before any analysis. Absent or false, the file is whole: the reports kept before this field do not carry it (WF-INTF-0100, WF-INTF-0080; #6460, #6766)."
+        ),
+    ] = None
     read_count: Annotated[
         int,
         Field(
@@ -8038,6 +8130,12 @@ class ExportRequest(ContractModel):
         PlanningDate | None,
         Field(
             description='For a remaining to commit (`remaining`), the review date that the file carries in "Synthèse", and that its import will use to complete a task all of whose lines carry a zero remainder (WF-INTF-0130, WF-INTF-0120, `ImportCompletedTask.completed_on`); the day of the request by default. Not applicable to another kind, which ignores it. Null or absent, the day of the request.'
+        ),
+    ] = None
+    filtered: Annotated[
+        bool | None,
+        Field(
+            description='For the estimate (`estimate`) of a differential structure alone, true to export it filtered to what the differential designates: the tasks and the lines it adds or modifies, under their parent tasks, a line modified with its values in the differential; what it removes is not in the file, whose presentation counts it, with the amount of the differential (`AmendmentAmount`). The format keeps its name and its version: "Présentation" carries, under them, a mention of scope that names the differential, which a whole file does not carry, and the file name takes it up; the import recognises it (`ImportReport.filtered`, `FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL`). Sent true for another kind, or for the estimate of another structure — the main structure, the own estimate of a risk —, it is refused with 422 `VALIDATION_FAILED`, `fields` designating `/filtered` with `VALIDATION_FAILED`, and nothing is queued. Null, absent or false, the whole export (WF-INTF-0110, WF-INTF-0100; #6400, #6460, #6766).'
         ),
     ] = None
 

@@ -62,6 +62,8 @@ def get_merge_report(
             "main_structure_lock_version": report.main_structure_lock_version,
             "amendment_lock_version": report.amendment_lock_version,
             "creates_current_revision": report.creates_current_revision,
+            # The amount of the differential, null until US-4940 computes it (#6459).
+            "amount": None,
             "differences": list(found.differences),
             "completed_tasks": list(found.completed_tasks),
             "refusals": list(found.refusals),

@@ -12,6 +12,7 @@
     "is_up_to_date": true,
     "out_of_date_since": null,
     "is_pruned": false,
+    "amount": null,
     "available_commands": [
       {"command":"edit_planning","is_available":true,"missing_conditions":[]},
       {"command":"edit_estimate","is_available":true,"missing_conditions":[]},
