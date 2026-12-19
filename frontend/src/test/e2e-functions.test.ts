@@ -213,7 +213,12 @@ describe("the functions of WF-INTF-0010-A played against the service [US-4740]",
     expect(counted([`test("plans ${cites}", { tag: ["@shared"] }, () => {});`])).toBe(true);
     // The fake back alone: no tag, outside `e2e/service/`, or a skip in service.
     expect(counted([`test("plans ${cites}", () => {});`])).toBe(false);
-    expect(counted([`test("plans ${cites}", () => {});`], "e2e/other/trial.spec.ts")).toBe(false);
+    expect(
+      counted(
+        [`test("plans ${cites}", () => { test.skip(inService, "fake back"); });`],
+        "e2e/service/trial.spec.ts",
+      ),
+    ).toBe(false);
     // A file that is not a `.spec.ts` is not read, even in `e2e/service/` and tagged.
     expect(counted([`test("plans @shared ${cites}", () => {});`], "e2e/service/trial.ts")).toBe(
       false,
