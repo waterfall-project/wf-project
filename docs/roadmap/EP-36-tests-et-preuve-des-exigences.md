@@ -505,6 +505,10 @@ fermé sans suite.
 #6732 (`aria-disabled` du test de l'envoi d'un rôle) est fermé sans suite ; #6723
 (`org-gestures.dom.test.tsx`, vu une fois en CI) est surveillé, un lot à la seconde (décision de
 l'auteur du 2026-12-19).
+#6861, #6878, #6879 — trois mineurs des revues d'US-4740b et d'US-3360b (le préambule d'un test de
+`risk-lifecycle.dom.test.tsx`, une ligne de 148 colonnes de `paths/risks.yaml`, le nom d'un test de
+`test_risks_computed_refused.py`), qu'aucun lot ouvert ne touche : un lot ajouté, US-3360c #6922,
+sonnet, sans dépendance, après les lots que débloque US-4740 (décision de l'auteur du 2026-12-19).
 
 ## Conception
 
