@@ -17,9 +17,12 @@
 # built for --optimized (#991): the administrator of the realm master may be that of a backup, its
 # password not the installation's. Restarting keycloak, then keycloak-realm, thus always gives back
 # the realm of the installation, a restoration interrupted included. The administrator of master,
-# KEYCLOAK_USER, gets back the password of the installation, KEYCLOAK_PASSWORD; then every temporary
-# administrator is removed, this one and any a run stopped midway left. Its secret is drawn here,
-# and goes to its commands by their environment, never a command line.
+# KEYCLOAK_USER, is made again when it is missing — removed in the console, absent from a backup —
+# and given its role, admin of master (US-5060): Keycloak makes it at its first start alone, and
+# without it the password below could not be set, and the service would stop at each start. It gets
+# back the password of the installation, KEYCLOAK_PASSWORD; then every temporary administrator is
+# removed, this one and any a run stopped midway left. Its secret is drawn here, and goes to its
+# commands by their environment, never a command line.
 #
 # At the first start on an empty database, keycloak passes its health check before it has
 # migrated its schema, which it only does at its first request; bootstrap-admin, in non-server
@@ -81,6 +84,22 @@ remove_temporaries() {
     return "$left"
 }
 
+# Makes the administrator of master, the account KEYCLOAK_USER names (admin, in the Compose and the
+# chart of Waterfall, and what their documentation calls it), when it is missing, and gives it its role, admin
+# of master, as the temporary administrator signed in to kcadm.
+held() {
+    local found
+    found=$("$KCADM" get users --config "$CONFIG" --target-realm master \
+        -q "username=$ADMINISTRATOR" -q exact=true --fields id --format csv --noquotes) || return 1
+    if [ -z "$found" ]; then
+        "$KCADM" create users --config "$CONFIG" --target-realm master \
+            -s "username=$ADMINISTRATOR" -s enabled=true || return 1
+        echo "realm-service: the administrator $ADMINISTRATOR of master is made again" >&2
+    fi
+    "$KCADM" add-roles --config "$CONFIG" --target-realm master --uusername "$ADMINISTRATOR" \
+        --rolename admin
+}
+
 # Makes the temporary administrator $1, of secret $2, trying again while Keycloak's schema is
 # still migrating (#1079). What bootstrap-admin writes is shown when it fails.
 bootstrapped() {
@@ -119,7 +138,7 @@ applied() {
             --server "$SERVER" --realm master --client "$client"
     then
         if [ "$outcome" = 0 ]; then
-            KC_CLI_PASSWORD=$KEYCLOAK_PASSWORD "$KCADM" set-password --config "$CONFIG" \
+            held && KC_CLI_PASSWORD=$KEYCLOAK_PASSWORD "$KCADM" set-password --config "$CONFIG" \
                 --target-realm master --username "$ADMINISTRATOR" || outcome=1
         fi
         remove_temporaries "$client" || {

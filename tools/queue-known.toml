@@ -967,3 +967,16 @@ message = 'paste\.spec\.ts:647\b|radio.*Insérer'
 runs = [48436406880]
 frequency = "1 passage, le 2026-12-10 (48436406880, file d'`epic/EP-43`, pr-6093)"
 cause = "hypothèse : le clic sur « Insérer » part pendant que l'aperçu du collage se refait, et l'état revient à « Remplacer »"
+
+# Le port 443 de l'hôte déjà pris quand la porte de la plateforme d'essai démarre
+# (`make production-trial`, job `production / trial`, #6768).
+[[known]]
+class = "infrastructure"
+family = "production / trial, le port 443 de l'hôte déjà pris"
+issue = "#6768"
+job = '^production / trial$'
+step = 'Run make check-production|production-trial'
+message = 'waterfall-production-trial-door-1[^\n]*failed to bind host port 0\.0\.0\.0:443/tcp: address already in use'
+runs = [50354504434, 50458617778]
+frequency = "2 passages : le 2026-12-18 (50354504434, job 155340843061, file d'`epic/EP-45`, pr-6765) ; le 2026-12-19 (50458617778, job 155693096595, file d'`epic/EP-39`, pr-6817)"
+cause = "hypothèse : un service de l'image du runner, ou un conteneur resté d'une étape précédente, tient le port 443 de l'hôte au démarrage de la porte"

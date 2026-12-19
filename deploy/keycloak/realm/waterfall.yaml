@@ -23,8 +23,11 @@ registrationEmailAsUsername: true
 loginWithEmailAllowed: true
 duplicateEmailsAllowed: false
 editUsernameAllowed: false
-# The password of a local account is set and reset by a link sent to its address (WF-ADM-0140).
-resetPasswordAllowed: true
+# The password of a local account is set and reset by a link sent to its address (WF-ADM-0140). The
+# page of a forgotten password mails such a link: the deployment offers it, true, once the realm has
+# a mail server, which the operator sets in the console; false, the login page carries no link to
+# that page, and a habilitated user obtains the link from Waterfall instead (WF-CMP-0030, US-5060).
+resetPasswordAllowed: $(env:WATERFALL_KEYCLOAK_RESET_PASSWORD)
 rememberMe: false
 
 # The pages of Keycloak and its mails speak French and English (WF-ADM-0140); to an account that

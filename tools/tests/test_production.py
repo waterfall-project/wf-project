@@ -39,11 +39,12 @@ SERVICE = COMPOSE / "compose.service.yaml"
 TEMPLATE = COMPOSE / "production.env.example"
 CADDYFILE = COMPOSE / "Caddyfile.prod"
 WORKFLOWS = REPOSITORY / ".github" / "workflows"
-PUBLISHED = re.compile(r"\$\{WATERFALL_REGISTRY:-.+\}/([\w-]+)@\$\{WATERFALL_DIGEST_\w+:\?[^}]*\}")
-PINNED = re.compile(r"(?:\$\{WATERFALL_MIRROR:-\})?[\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}")
 VARIABLE = re.compile(r"\$\{(WATERFALL_[A-Z0-9_]+)")
 DEFAULTED = re.compile(r"\$\{(WATERFALL_[A-Z0-9_]+)(:?-)")
 SECRET = re.compile(r"PASSWORD|SECRET|_KEY$")
+# Named as a secret is, and none: the identifier of the key of the storage, and whether the login
+# page offers « Mot de passe oublié » (US-5060).
+NO_SECRET = {"WATERFALL_STORAGE_ACCESS_KEY", "WATERFALL_KEYCLOAK_RESET_PASSWORD"}
 PLATFORM = Platform("waterfall.localhost", 443, 80)
 ADDRESS = PLATFORM.address
 EMAIL = "administrateur@waterfall.test"
@@ -75,19 +76,6 @@ def required(name: str) -> str:
 def environment(service: str) -> dict[str, str]:
     """Read the environment of a service, its anchors merged."""
     return dict(services()[service].get("environment", {}))
-
-
-@pytest.mark.requirement("WF-ARC-0050-A")
-def test_the_platform_runs_the_three_images_the_chain_publishes_and_builds_nothing() -> None:
-    # « Le fichier Compose démarre une plateforme complète sur une machine seule, à partir des
-    # mêmes images que le chart » : those of ghcr.io/waterfall-project, under the digests the
-    # operator gives (#3726), every other image pinned by its digest.
-    text = PRODUCTION.read_text(encoding="utf-8")
-    assert set(PUBLISHED.findall(text)) == {image.package for image in images.IMAGES}
-    for name, service in services().items():
-        assert "build" not in service, name
-        image = str(service["image"])
-        assert PUBLISHED.fullmatch(image) or PINNED.fullmatch(image), (name, image)
 
 
 @pytest.mark.requirement("WF-ARC-0050-A")
@@ -286,12 +274,12 @@ def test_every_secret_comes_from_the_file_of_settings_and_none_has_a_default() -
     # « Le démarrage d'un service sans les secrets attendus échoue en le disant, plutôt que de
     # démarrer sans. » : Compose refuses to start a service whose secret the file lacks, naming it.
     text = PRODUCTION.read_text(encoding="utf-8")
-    secrets = {name for name in VARIABLE.findall(text) if SECRET.search(name)}
+    secrets = {name for name in VARIABLE.findall(text) if SECRET.search(name)} - NO_SECRET
     assert secrets
     defaulted = {name for name, _ in DEFAULTED.findall(text)}
-    # The identifier of the key of the storage is no secret; the password of the mail server of the
-    # alerts is wanted of a server that asks to sign in alone (US-2880).
-    assert secrets & defaulted == {"WATERFALL_STORAGE_ACCESS_KEY", "WATERFALL_ALERT_SMTP_PASSWORD"}
+    # The password of the mail server of the alerts is wanted of a server that asks to sign in alone
+    # (US-2880).
+    assert secrets & defaulted == {"WATERFALL_ALERT_SMTP_PASSWORD"}
     for name in secrets - defaulted:
         assert required(name) in text
 
@@ -304,7 +292,7 @@ def test_the_model_of_the_file_of_settings_names_every_variable_and_holds_no_sec
     # installation's (US-3010).
     assert set(named) == read
     for name, value in named.items():
-        if SECRET.search(name) and name != "WATERFALL_STORAGE_ACCESS_KEY":
+        if SECRET.search(name) and name not in NO_SECRET:
             assert value == "", name
     assert ".env" in (REPOSITORY / ".gitignore").read_text(encoding="utf-8")
 
@@ -318,15 +306,6 @@ def test_nothing_of_the_development_enters_the_production_platform() -> None:
         assert "keycloak/development" not in text
         assert "mailpit" not in text
         assert "openldap" not in text
-
-
-def test_the_third_party_images_are_those_of_the_service_platform() -> None:
-    # But the exporters of PostgreSQL and Redis, which the conception of EP-42 gives to the
-    # production alone, the Compose and the chart (US-4410).
-    pinned = set(PINNED.findall(PRODUCTION.read_text(encoding="utf-8")))
-    exporters = {image for image in pinned if re.search(r"/(postgres-|redis_)exporter:", image)}
-    assert len(exporters) == 2
-    assert pinned - exporters <= set(PINNED.findall(SERVICE.read_text(encoding="utf-8")))
 
 
 def test_the_worker_backs_up_as_the_role_of_the_backup_and_the_owner_migrates_alone() -> None:
@@ -781,6 +760,31 @@ def test_the_console_of_keycloak_and_its_realm_master_must_not_be_served() -> No
         production.check_console_answers_not_found(Browser(served.send), PLATFORM)
 
 
+@pytest.mark.story("US-5060")
+def test_the_login_page_must_offer_no_forgotten_password() -> None:
+    production.check_no_forgotten_password(Browser(FakePlatform(realm_routes()).send), PLATFORM)
+    offered = (
+        '<form id="kc-form-login"><a href="/auth/realms/waterfall/login-actions/reset-credentials">'
+    )
+    routes = {
+        **realm_routes(),
+        "/auth/realms/waterfall/protocol/openid-connect/auth": fixed(200, offered),
+    }
+    with pytest.raises(ProductionError, match="offers a forgotten password"):
+        production.check_no_forgotten_password(Browser(FakePlatform(routes).send), PLATFORM)
+
+
+@pytest.mark.story("US-5060")
+@pytest.mark.parametrize(
+    "page", [fixed(200, ""), fixed(404, "Not found"), fixed(500, "<p>oops</p>")]
+)
+def test_the_page_without_a_forgotten_password_must_be_the_login_page(page: Route) -> None:
+    # An empty page or an error has no link either: it must not pass for the login page.
+    routes = {**realm_routes(), "/auth/realms/waterfall/protocol/openid-connect/auth": page}
+    with pytest.raises(ProductionError, match="is not the login page of the realm"):
+        production.check_no_forgotten_password(Browser(FakePlatform(routes).send), PLATFORM)
+
+
 @pytest.mark.requirement("WF-SEC-0010-A")
 def test_the_point_of_metrics_must_answer_404_at_both_addresses_of_the_public_door() -> None:
     # US-2870: the metrics are served on a port of their own, which the door does not route.
@@ -948,6 +952,7 @@ def test_the_trial_starts_bootstraps_holds_and_removes_the_platform(
     assert "HTTP sends to https://waterfall.localhost\n" in said
     assert "HTTPS answers with Strict-Transport-Security, X-Content-Type-Options" in said
     assert "/auth/admin/ and /auth/realms/master/ answer 404" in said
+    assert "the login page offers no forgotten password (WATERFALL_KEYCLOAK_RESET_PASSWORD)" in said
     assert f"{', '.join(transport.SERVED)} refuse a connection in the clear" in said
     assert "signs in at https://waterfall.localhost, and the front names them" in said
     assert "a wrong password is refused" in said

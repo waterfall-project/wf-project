@@ -235,6 +235,14 @@ tient tous les royaumes, ne sont pas servis par Caddy : `/auth/admin` et `/auth/
 répondent 404. Le royaume `waterfall` se règle par son fichier, que `keycloak-realm` applique à
 chaque démarrage ; un réglage fait à la main dans la console y revient.
 
+Le compte `admin` de `master` et son mot de passe sont tenus par la plateforme. Keycloak ne le crée
+qu'à son premier démarrage, sur une base vide ; ensuite, chaque fois qu'il applique le royaume — à
+son démarrage et après une restauration —, `keycloak-realm` recrée `admin` s'il manque, supprimé
+dans la console ou absent d'une sauvegarde, avec son rôle `admin` de `master`, puis lui redonne le
+mot de passe `WATERFALL_KEYCLOAK_ADMIN_PASSWORD` (US-5060). Un mot de passe changé dans la console
+revient donc à celui de `.env` : pour le changer, on le change dans `.env`, puis `docker compose -f
+compose.prod.yaml up --detach keycloak-realm`, qui applique de nouveau le royaume.
+
 Pour ouvrir la console quand même, le temps d'une intervention, une surcharge Compose locale
 publie Keycloak sur la seule boucle locale de la machine, et lui dit que sa console s'y trouve.
 Keycloak ne sert qu'en HTTPS, avec le certificat que l'autorité de la plateforme lui a émis, qui

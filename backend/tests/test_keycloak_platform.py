@@ -850,14 +850,30 @@ def front_login_page(browser: Browser) -> httpx2.Response:
     return page
 
 
+# The link of the login page to the page of a forgotten password.
+FORGOTTEN_LINK = re.compile(r'href="([^"]*login-actions/reset-credentials[^"]*)"')
+
+
 def ask_forgotten(browser: Browser, account: Account) -> None:
     """Ask the page of a forgotten password, from the login page of the front, to mail a link."""
     login = front_login_page(browser)
-    forgotten = re.search(r'href="([^"]*login-actions/reset-credentials[^"]*)"', login.text)
+    forgotten = FORGOTTEN_LINK.search(login.text)
     assert forgotten is not None, login.text
     asked = browser.get(urljoin(str(login.request.url), html.unescape(forgotten.group(1))))
     sent = browser.submit(asked, {"username": account.email})
     assert sent.status_code == 200, sent.text
+
+
+@pytest.mark.story("US-5060")
+def test_the_login_page_carries_the_link_to_a_forgotten_password_on_this_platform(
+    realm_admin: httpx2.Client,
+) -> None:
+    # The realm reads WATERFALL_KEYCLOAK_RESET_PASSWORD, true on this platform, whose realm has a
+    # mail server: the login page offers « Mot de passe oublié ». The same page without the
+    # variable is held by test_keycloak_reset_password.py.
+    assert realm_admin.get("").json()["resetPasswordAllowed"] is True
+    offered = front_login_page(Browser())
+    assert FORGOTTEN_LINK.search(offered.text), offered.text
 
 
 def test_an_account_of_a_provider_is_refused_a_password_by_a_forgotten_one(

@@ -450,6 +450,27 @@ def test_a_value_the_chart_cannot_do_without_stops_the_rendering_naming_it() -> 
         rendered({"platform": {"domain": ""}})
 
 
+@pytest.mark.story("US-5060")
+def test_the_realm_offers_a_forgotten_password_only_when_the_values_say_true(
+    objects: Objects,
+) -> None:
+    # « Mot de passe oublié » est une variable du déploiement, fausse par défaut dans les valeurs du
+    # chart : both applications of the realm, the Job and the one beside the restoration, read it.
+    def offered(found: Objects) -> list[str]:
+        applying = (of_kind(found, "Job")["realm"], of_kind(found, "Deployment")["restore"])
+        return [
+            environment(container)["WATERFALL_KEYCLOAK_RESET_PASSWORD"]
+            for item in applying
+            for container in containers(item)
+            if container["name"] == "realm"
+        ]
+
+    assert offered(objects) == ["false", "false"]
+    assert offered(rendered({"keycloak": {"resetPassword": True}})) == ["true", "true"]
+    with pytest.raises(ChartError, match=r"keycloak\.resetPassword: true or false, not \"yes\""):
+        rendered({"keycloak": {"resetPassword": "yes"}})
+
+
 @pytest.mark.requirement("WF-SEC-0010-A")
 def test_the_front_trusts_the_authority_it_is_given() -> None:
     # Its server reaches the API, Redis, and Keycloak through the ingress, trusting the root of

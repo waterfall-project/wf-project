@@ -506,6 +506,9 @@ services:
       # Where Keycloak reaches that front, on the back channel (#681): from its container, the
       # front started on the workstation is on the host.
       WATERFALL_FRONT_BACKCHANNEL: ${WATERFALL_FRONT_BACKCHANNEL:-http://host.docker.internal:3000}
+      # The realm of this platform has a mail server, Mailpit: the login page offers « Mot de passe
+      # oublié », whose mail its tests read (US-5060).
+      WATERFALL_KEYCLOAK_RESET_PASSWORD: "true"
       WATERFALL_FRONT_CLIENT_SECRET: ${WATERFALL_FRONT_CLIENT_SECRET:?export WATERFALL_FRONT_CLIENT_SECRET}
       WATERFALL_SERVICE_CLIENT_SECRET: ${WATERFALL_SERVICE_CLIENT_SECRET:?export WATERFALL_SERVICE_CLIENT_SECRET}
       WATERFALL_INSTALLATION_CLIENT_SECRET: ${WATERFALL_INSTALLATION_CLIENT_SECRET:?export WATERFALL_INSTALLATION_CLIENT_SECRET}

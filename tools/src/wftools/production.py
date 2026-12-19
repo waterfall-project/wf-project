@@ -29,6 +29,8 @@ gives them; no file holds them. Then it holds that:
   (WF-SEC-0010); in HTTPS, with the headers that keep the browser there and its pages to
   themselves, HSTS first, under the certificate given, if it was;
 - the console of Keycloak and its realm master are not served (404);
+- the login page offers no « Mot de passe oublié », whose mail could not leave: the Compose says
+  false unless the operator says otherwise (``WATERFALL_KEYCLOAK_RESET_PASSWORD``, US-5060);
 - the first administrator sets their password by the link, signs in through the front, at the root
   of the domain, and Keycloak under ``/auth``, and the front opens the session: its cookie set, a
   page of the front that names them;
@@ -82,7 +84,6 @@ from typing import cast
 from urllib.parse import urlencode, urljoin, urlsplit
 
 from wftools import REPOSITORY, bounded, egress, productionmetrics, transport, trialregistry
-from wftools.images import DIGEST, IMAGES, digest_variable
 from wftools.productionmetrics import (
     EXPORTERS,
     USER_EVENTS,
@@ -206,6 +207,10 @@ HIDDEN = ("/auth/admin/", "/auth/realms/master/")
 METRICS = ("/metrics", "/api/v1/metrics")
 """The point of metrics of the front, and `getMetrics` under the prefix of the API: the public door
 answers 404 to both, the metrics being served on a port of their own inside the network (TFX-09)."""
+FORGOTTEN = "login-actions/reset-credentials"
+"""Where the login page sends a forgotten password: hidden by a platform without a mail server."""
+LOGIN_FORM = 'id="kc-form-login"'
+"""What marks the login form of the realm in its page."""
 WRONG_GUESS = "not-the-password-of-the-trial"
 """The password a refused sign-in tries: Keycloak counts it as an event login in error."""
 TIMEOUT = 30.0
@@ -408,6 +413,21 @@ def check_metrics_hidden(browser: Browser, platform: Platform) -> None:
             raise ProductionError(message)
 
 
+def check_no_forgotten_password(browser: Browser, platform: Platform) -> None:
+    """Hold that the login page the front sends to offers no link to a forgotten password.
+
+    The page must be the login form of the realm: an empty page, an error or a 404 has no such link
+    for no good reason, and would pass.
+    """
+    page, url = browser.open(f"{platform.address}/login")
+    if LOGIN_FORM not in page.body:
+        message = f"the page {url} is not the login page of the realm, so it proves nothing"
+        raise ProductionError(message)
+    if FORGOTTEN in page.body:
+        message = f"the login page offers a forgotten password, which no mail would answer: {url}"
+        raise ProductionError(message)
+
+
 def set_password(browser: Browser, link: str, password: str) -> None:
     """Open the link of the bootstrap, confirm it, and set the password in the form it opens."""
     confirmation, url = browser.open(link)
@@ -539,6 +559,8 @@ def trial(
         print(f"  {' and '.join(HIDDEN)} answer {NOT_FOUND}")
         check_metrics_hidden(Browser(sent), platform)
         print(f"  {' and '.join(METRICS)} answer {NOT_FOUND}")
+        check_no_forgotten_password(Browser(sent), platform)
+        print("  the login page offers no forgotten password (WATERFALL_KEYCLOAK_RESET_PASSWORD)")
         browser = Browser(sent)
         password = f"Trial-{secrets.token_urlsafe(18)}"
         set_password(browser, link, password)
@@ -758,38 +780,17 @@ def door_certificate(folder: Path, domain: str) -> Path:
     return door
 
 
-def digests_of(environment: Mapping[str, str], pushed: Mapping[str, str]) -> dict[str, str]:
-    """Return the variable that designates each image by its digest: the three given, or none.
-
-    Given, they are the publication's; none given, those of the images the trial pushed to its own
-    registry, by name of image. Two of three would run images of two origins.
-    """
-    given = {digest_variable(image): environment.get(digest_variable(image)) for image in IMAGES}
-    if any(given.values()) and not all(given.values()):
-        message = f"give the digests of the three images, or none: {', '.join(given)}"
-        raise ProductionError(message)
-    found = {
-        variable: value or pushed.get(image.name, "")
-        for (variable, value), image in zip(given.items(), IMAGES, strict=True)
-    }
-    for variable, value in found.items():
-        if not DIGEST.fullmatch(value):
-            message = f"{variable} is not the digest of an image (sha256:…): {value!r}"
-            raise ProductionError(message)
-    return found
-
-
 def environment_of(
     environment: Mapping[str, str], platform: Platform, pushed: Mapping[str, str]
 ) -> dict[str, str]:
     """Return the environment Compose starts the platform with: what is given, and the defaults.
 
-    Each image by its digest, as given or as the trial pushed it (``digests_of``).
+    Each image by its digest, as given or as the trial pushed it (``trialregistry.digests_of``).
     """
     email = environment.get("WATERFALL_ADMIN_EMAIL") or ADMIN
     return {
         **environment,
-        **digests_of(environment, pushed),
+        **trialregistry.digests_of(environment, pushed),
         "WATERFALL_DOMAIN": platform.domain,
         "WATERFALL_ADMIN_EMAIL": email,
         "WATERFALL_ACME_EMAIL": environment.get("WATERFALL_ACME_EMAIL") or email,
@@ -800,30 +801,6 @@ def environment_of(
             for name in ("WATERFALL_DATABASE_CAPACITY_BYTES", "WATERFALL_STORAGE_CAPACITY_BYTES")
         },
     }
-
-
-def local_images(
-    given: Mapping[str, str],
-    tag: str,
-    run: Run,
-    read: Read,
-    project: str = trialregistry.PROJECT,
-) -> tuple[dict[str, str], dict[str, str]]:
-    """Return what the trial adds to its environment, and the digest of each image it pushed.
-
-    Digests given: nothing is added, they are those of ghcr.io's. None: the images of the tag,
-    built here, are pushed to a registry of the trial (``trialregistry``), under ``project``, which
-    Compose reads them from by the digests the pushes said.
-    """
-    if any(given.get(digest_variable(image)) for image in IMAGES):
-        return {}, {}
-    address = trialregistry.start(run, read, project)
-    try:
-        digests = trialregistry.publish(tag, address, read)
-    except RegistryError:
-        trialregistry.stop(run, project)
-        raise
-    return {"WATERFALL_REGISTRY": trialregistry.location(address)}, digests
 
 
 def main(
@@ -839,7 +816,9 @@ def main(
     try:
         platform = platform_of(given)
         tag = given.get("WATERFALL_IMAGE_TAG") or _head()
-        added, pushed = local_images(given, tag, run or runner(given), read or _reader(given))
+        added, pushed = trialregistry.local_images(
+            given, tag, run or runner(given), read or _reader(given)
+        )
         registry = list(added)
         started = environment_of({**given, **added}, platform, pushed)
         with tempfile.TemporaryDirectory(prefix="waterfall-production-") as folder:

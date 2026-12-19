@@ -63,7 +63,10 @@ spec:
           {{- include "waterfall.drain" . | nindent 10 }}
           env:
             {{- include "waterfall.keycloakDatabase" . | nindent 12 }}
-            # The administrator of the realm master, read at the first start alone.
+            # The administrator of the realm master, which Keycloak makes at its first start
+            # alone, on an empty database; the application of the realm beside the service of the
+            # restoration then holds it: made again with its role when it is missing, given this
+            # password back (realm-service, US-5060).
             - name: KC_BOOTSTRAP_ADMIN_USERNAME
               value: admin
             {{- include "waterfall.secretEnv" (list . "WATERFALL_KEYCLOAK_ADMIN_PASSWORD" "KC_BOOTSTRAP_ADMIN_PASSWORD") | nindent 12 }}
