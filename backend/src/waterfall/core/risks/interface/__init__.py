@@ -139,6 +139,9 @@ from waterfall.core.risks.interface.risks import (
     read_risk as read_risk,
 )
 from waterfall.core.risks.interface.risks import (
+    risk_counter_kept as risk_counter_kept,
+)
+from waterfall.core.risks.interface.risks import (
     risks_stamp as risks_stamp,
 )
 from waterfall.core.risks.interface.risks import (

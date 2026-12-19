@@ -39,7 +39,7 @@ from waterfall.core.planning.rescheduling import Holding, replayed
 from waterfall.core.planning.shaping import PARKED
 from waterfall.core.planning.tables import Node, TaskLink
 from waterfall.core.planning.tree import LINE, TASK
-from waterfall.core.revisions.interface import RevisionCopy
+from waterfall.core.revisions.interface import CopyImposed, RevisionCopy
 from waterfall.platform.database import among, copies, unnested
 
 if TYPE_CHECKING:
@@ -108,14 +108,18 @@ def _laid(composing: OwnEstimateComposing) -> _Laid:
     return held
 
 
-def _copy(composing: OwnEstimateComposing) -> None:
+def _copy(composing: OwnEstimateComposing, held: Collection[UUID]) -> None:
     """Copy the main structure of the marked revision named into the base and the structure.
 
     Into the base when it is born with the recomposition: another branch's is left as it is (EP-45).
     The base an own estimate pruned out of date kept, of its own revision, is copied into its
-    structure alone, its lines as they are, as a differential opened copies (US-4890).
+    structure alone, its lines as they are, as a differential opened copies (US-4890). The copy
+    into the structure takes the identifiers the witness imposes (``imposed``), but on the lineages
+    ``held``, which the nodes the own estimate holds bear already.
     """
     named, main_id = composing.source
+    nodes = {lineage: node for lineage, node in composing.imposed.items() if lineage not in held}
+    imposed = CopyImposed(nodes={composing.structure_id: nodes})
     for target in _born(composing, composing.base_id, composing.structure_id):
         copy = RevisionCopy(
             composing.session,
@@ -126,6 +130,7 @@ def _copy(composing: OwnEstimateComposing) -> None:
             composing.act.author,
             {main_id: target},
             within_revision=named == composing.revision_id,
+            imposed=imposed,
         )
         copy_structure_nodes(copy)
 
@@ -158,7 +163,7 @@ def compose_tasks(composing: OwnEstimateComposing) -> None:
             .values(rank=Node.rank + PARKED)
             .execution_options(synchronize_session=False)
         )
-    _copy(composing)
+    _copy(composing, {row.lineage_id for row in own.values()})
     rows = _rows(session, project_id, structure_id)
     copied = {row.lineage_id: node for node, row in rows.items() if node not in own}
     lineages = {node: row.lineage_id for node, row in rows.items()}

@@ -19,16 +19,22 @@ from (``declaring``, ``reading``); the conditions of its commands in ``commands`
 of its other operations judge their refusals by.
 
 Declared by US-2550/L1, the socle of EP-08; filled by US-2570/L1. ``load_risk`` declares a risk of
-the witness as ``create_risk`` does, under the identifiers the witness imposes (US-2650/L1).
+the witness as ``create_risk`` does, under the identifiers the witness imposes (US-2650/L1);
+``risk_counter_kept`` keeps its counter across a write the witness does not count (US-4890/L1).
 """
 
+from contextlib import contextmanager
 from typing import TYPE_CHECKING
+
+from sqlalchemy import select, update
 
 from waterfall.core.risks.declaring import change_identity, declare
 from waterfall.core.risks.reading import read_found, risk_view
 from waterfall.core.risks.stamping import stamp_of_risks
+from waterfall.core.risks.tables import Risk
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -63,6 +69,26 @@ def load_risk(
     instant and by the author of ``writer`` (US-2650/L1).
     """
     declare(session, project_id, load, writer, viewer)
+
+
+@contextmanager
+def risk_counter_kept(session: Session, project_id: UUID, risk_id: UUID) -> Iterator[None]:
+    """Give the counter of a risk of the witness back as it was before the block, for the loader.
+
+    The recomposition of an own estimate pruned against its base by the marking of a merge, which
+    the screen makes as it opens its grid, advances it; the examples, which tell the update that
+    follows and not the recomposition, do not count it (US-4890/L1).
+    """
+    where = (Risk.project_id == project_id, Risk.id == risk_id)
+    counter = session.scalar(select(Risk.lock_version).where(*where))
+    yield
+    if counter is not None:
+        session.execute(
+            update(Risk)
+            .where(*where)
+            .values(lock_version=counter)
+            .execution_options(synchronize_session=False)
+        )
 
 
 def read_risk(

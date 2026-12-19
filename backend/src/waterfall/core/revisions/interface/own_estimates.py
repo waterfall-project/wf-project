@@ -72,7 +72,7 @@ from waterfall.platform.errors import NOT_FOUND, NotFoundError
 from waterfall.platform.identifiers import new_id
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection
+    from collections.abc import Callable, Collection, Mapping
 
     from sqlalchemy import ColumnElement
     from sqlalchemy.orm import Session
@@ -464,8 +464,9 @@ class OwnEstimateComposing:
     same state, which they leave as it is (EP-45); ``source`` what it is exact against, which the
     parts copy: the marked revision it names and the main structure of that revision, or its own
     revision and the base it kept, pruned out of date (US-4890); ``abandoned`` what it abandons,
-    which leaves the copy. ``shared`` what a part computes once for those after it, under a key of
-    its own.
+    which leaves the copy. ``imposed`` the identifier the loader of the witness imposes on each node
+    the copy brings into the structure, by lineage, none for the service: the others are drawn.
+    ``shared`` what a part computes once for those after it, under a key of its own.
     """
 
     session: Session
@@ -477,6 +478,7 @@ class OwnEstimateComposing:
     abandoned: tuple[Abandonment, ...]
     act: Act
     base_born: bool = True
+    imposed: Mapping[UUID, UUID] = field(default_factory=dict[UUID, UUID])
     shared: dict[str, object] = field(default_factory=dict[str, object])
 
 

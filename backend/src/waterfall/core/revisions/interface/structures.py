@@ -48,6 +48,7 @@ Filled by US-0960. The witness loads no structure of its own: the main one is bo
 revision, the others are EP-06's and EP-07's.
 """
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -94,7 +95,7 @@ from waterfall.platform.errors import NOT_FOUND, NotFoundError
 from waterfall.platform.identifiers import new_id
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection
+    from collections.abc import Callable, Collection, Iterator
     from datetime import date, datetime
     from uuid import UUID
 
@@ -578,6 +579,29 @@ def structure_counters(
             .order_by(CostStructure.id)
         )
     )
+
+
+@contextmanager
+def structure_counter_kept(
+    session: Session, project_id: UUID, structure_id: UUID
+) -> Iterator[None]:
+    """Give the counter of a structure of the witness back as it was before the block (its loader).
+
+    The recomposition of an own estimate pruned against its base by the marking of a merge, which
+    the screen makes as it opens its grid, advances it; the examples, which tell the update that
+    follows and not the recomposition, do not count it (US-4890/L1).
+    """
+    where = (CostStructure.project_id == project_id, CostStructure.id == structure_id)
+    counter = session.scalar(select(CostStructure.lock_version).where(*where))
+    yield
+    if counter is not None:
+        session.execute(
+            update(CostStructure)
+            .where(*where)
+            .values(lock_version=counter)
+            .execution_options(synchronize_session=False)
+        )
+        session.expire_all()
 
 
 def _up_to_date(row: CostStructure, main_counter: int | None) -> bool | None:

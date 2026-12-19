@@ -901,7 +901,13 @@ propre élagué contre sa base ne bougent plus au rejeu de l'ouverture. La recom
 base gardée dans la structure, sans l'écrire : le chargeur du témoin en a besoin dès ce lot, la 102
 mettant à jour 751 et 752 après la fusion de l'avenant 1 ; ce que L2 éprouve du compte rendu reste
 à L2. Cinq tests d'US-4060 (`test_projected_disbursement_provisions.py`) lisent désormais, à
-l'ouverture de l'année suivante, la gravité gardée par la copie et non plus recalculée.
+l'ouverture de l'année suivante, la gravité gardée par la copie et non plus recalculée. Le
+chargeur recompose sous les identifiants que les exemples nomment (`load_recomposition`, ses nœuds
+imposés hors des lignées que le devis tient déjà) et rend au risque et à son devis propre le
+compteur d'avant la recomposition (`risk_counter_kept`, `structure_counter_kept`), que les exemples
+ne comptent pas (décision de l'auteur du 2026-12-19, option (a)) : seuls `is_pruned` et les
+commandes de 753 dans la 102, et de 751 à 753 dans la 101, changent dans `structures` et
+`structures_amendments`, deux exemples écrits à la main, corrigés à la main.
 
 **Hors périmètre.** L'avenant élagué. Le 503 du compte rendu de survenance (#5666, EP-40).
 

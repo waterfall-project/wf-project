@@ -55,6 +55,7 @@ from waterfall.core.revisions.interface import (
     OWN_ESTIMATE_WHOLE,
     aimed_structure,
     own_estimate_lacks,
+    structure_counter_kept,
 )
 from waterfall.core.risks.interface import (
     OccurrenceLoad,
@@ -65,6 +66,7 @@ from waterfall.core.risks.interface import (
     load_risk,
     read_risk,
     review_risk,
+    risk_counter_kept,
 )
 from waterfall.platform.logs import get_logger
 from waterfall.witness.estimate_lines import ENTERED, write_lines
@@ -272,11 +274,17 @@ def bring_up_to_date(session: Session, risk: RiskRow, made: RiskWrite) -> bool:
     if OWN_ESTIMATE_UP_TO_DATE not in lacks:
         return False
     place = Place(made.project_id, revision_id, structure_id)
+    named = risk.named_in(number)
     if OWN_ESTIMATE_WHOLE in lacks:
         # Pruned against its base by the marking of a merge (US-4890): recomposed first, as the
-        # screen does when it opens its grid.
-        load_recomposition(session, place, made.writer.act)
-    load_rebase(session, place, made.writer.act, risk.named_in(number))
+        # screen does when it opens its grid, the copy under the identifiers the examples name, the
+        # counters of the risk and of its own estimate as the examples count them, without it.
+        with (
+            risk_counter_kept(session, made.project_id, risk.risk_id),
+            structure_counter_kept(session, made.project_id, structure_id),
+        ):
+            load_recomposition(session, place, made.writer.act, named)
+    load_rebase(session, place, made.writer.act, named)
     # Counted: the record of the loading tells where the loader updated an own estimate.
     logger.info("witness.own_estimate_updated", risk=str(risk.risk_id), revision=number)
     return True
