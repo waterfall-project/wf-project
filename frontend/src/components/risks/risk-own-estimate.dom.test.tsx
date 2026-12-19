@@ -135,7 +135,9 @@ describe("« Réexaminer » devant un chiffrage du risque en retard [US-3140] [W
     render(detail(LATE));
     await reviewAndUpdate();
     const step = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
-    expect(step).toHaveTextContent(/garde une valeur contre le projet/);
+    expect(step).toHaveTextContent(
+      /garde des valeurs que vous avez changées et que le projet a changées aussi/,
+    );
     expect(step).toHaveTextContent(/Gravité recalculée : 1\s249\s880,00/);
     expect(client.calls.map((call) => call.route)).toEqual([REPORT]);
     await userEvent.click(
@@ -317,7 +319,7 @@ describe("« Déclarer survenu » devant un chiffrage du risque en retard [US-31
     render(detail(LATE));
     await userEvent.click(screen.getByRole("button", { name: "Déclarer survenu" }));
     const step = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
-    expect(step).toHaveTextContent(/garde une valeur/);
+    expect(step).toHaveTextContent(/garde des valeurs que vous avez changées/);
     expect(client.calls.map((call) => call.route)).toEqual([REPORT]);
     expect(screen.queryByRole("form", { name: "Déclarer survenu" })).toBeNull();
   });

@@ -772,7 +772,7 @@ describe("the own estimate of a risk on the grid of the planning [US-3140]", () 
   it("names the own estimate it reads, says it is late, offers its update and opens the grid to entry, the first one updating it [US-3140] [WF-IHM-0020-A] [WF-RIS-0070-A]", async () => {
     const page = await planning({ structure: LATE });
     expect(page).toContain(
-      "The risk estimate “Indisponibilité de l&#x27;automaticien” is out of date",
+      "the risk estimate “Indisponibilité de l&#x27;automaticien” is out of date",
     );
     expect(page).toContain("Update the risk estimate");
     expect(grid.given.at(-1)?.editable).toBe(true);

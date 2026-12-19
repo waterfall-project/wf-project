@@ -252,11 +252,20 @@ describe("an amendment in arrears", () => {
     expect(counts).toHaveTextContent("2 reportées comme modifications");
     expect(counts).toHaveTextContent("1 retirée par la mise à jour");
     expect(counts).toHaveTextContent("1 gardée par l’avenant");
-    const table = within(form).getByRole("table", { name: /écarts/i });
-    expect(within(table).getByText("Réception provisoire sur site")).toBeVisible();
-    // What the amendment keeps, with the field it keeps.
-    const kept = within(table).getByRole("row", { name: /Mise en service sur site/ });
-    expect(kept).toHaveTextContent("Conservé");
+    const received = within(form).getByRole("region", {
+      name: "Reçu du projet, et qui entre dans l’avenant (4)",
+    });
+    expect(within(received).getByText("Réception provisoire sur site")).toBeVisible();
+    // What the amendment keeps, with the field it keeps, by its two values [US-4980].
+    const keeps = within(form).getByRole("region", {
+      name: "Gardé par l’avenant contre le projet (1)",
+    });
+    expect(keeps).toHaveTextContent(
+      "Vous avez changé cette valeur, le projet aussi : la vôtre est gardée.",
+    );
+    const kept = within(keeps).getByRole("row", { name: /Mise en service sur site/ });
+    expect(kept).toHaveTextContent("120");
+    expect(kept).toHaveTextContent("96");
     expect(within(form).queryByRole("alert")).toBeNull();
     await expectAccessible(form);
 
@@ -351,7 +360,7 @@ describe("the contractualisation of an amendment in arrears", () => {
     await userEvent.click(screen.getByRole("button", { name: "Contractualiser l’avenant" }));
     const form = screen.getByRole("form", { name: "Contractualiser l’avenant" });
     expect(await within(form).findByRole("alert")).toHaveTextContent(
-      "La contractualisation n’aboutit pas : la mise à jour de l’avenant « Avenant 2 — reprise des essais » garde une valeur contre le projet",
+      "La contractualisation n’aboutit pas : le projet a changé depuis que vous avez préparé l’avenant « Avenant 2 — reprise des essais », et la mise à jour garde des valeurs que vous avez changées et que le projet a changées aussi",
     );
     expect(within(form).getByRole("list", { name: "Écarts par changement" })).toHaveTextContent(
       "1 gardée par l’avenant",
@@ -444,7 +453,7 @@ describe("the own estimate of a risk in arrears", () => {
     expect(late.is_up_to_date).toBe(false);
     commands(late, listedAvailable(late));
     expect(screen.getByRole("note")).toHaveTextContent(
-      "Le chiffrage du risque « Indisponibilité de l'automaticien » est à actualiser",
+      "le chiffrage du risque « Indisponibilité de l'automaticien » est à actualiser",
     );
     expect(
       screen.getByRole("button", { name: "Mettre à jour le chiffrage du risque" }),

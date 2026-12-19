@@ -111,18 +111,19 @@ function goesOn(update: UpdateFirst | undefined): boolean {
  */
 function UpdateFirstNotice({
   update,
-  label,
+  amendment,
   names,
   presentedAbove,
   onClear,
 }: {
   readonly update: UpdateFirst | undefined;
-  readonly label: string;
+  readonly amendment: MergedAmendment;
   readonly names: ObjectNames;
   readonly presentedAbove: boolean;
   readonly onClear: () => void;
 }) {
   const t = useTranslations("mergeReport");
+  const { label, projectId, revisionId, structureId } = amendment;
   if (update === undefined) {
     return null;
   }
@@ -137,7 +138,13 @@ function UpdateFirstNotice({
     return (
       <div className="space-y-2">
         <p role="alert">{t(refused ? "refusedFirst" : "keepsFirst", { label })}</p>
-        {presentedAbove ? null : <ReportBody report={update.report} nature="amendment" />}
+        {presentedAbove ? null : (
+          <ReportBody
+            report={update.report}
+            nature="amendment"
+            where={{ projectId, revisionId, structureId }}
+          />
+        )}
       </div>
     );
   }
@@ -287,7 +294,7 @@ function ReportPanel({
     <div className="space-y-3">
       <UpdateFirstNotice
         update={update}
-        label={amendment.label}
+        amendment={amendment}
         names={names}
         presentedAbove={presentedAbove}
         onClear={() => {

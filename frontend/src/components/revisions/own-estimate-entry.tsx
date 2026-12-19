@@ -16,11 +16,14 @@
  *   the field no longer accepted, nothing is written, and the refusal is told once, by the grid, as
  *   the service tells it (`notFound`, `notAccepted`). The report keeps a value against the project,
  *   it is presented to confirm, with the severity and the provision it recomputes; it refuses, the
- *   report says what is to correct in the own estimate; the entry is withheld in each case, and the
- *   user enters it anew. Entries made while the report is read share the one reading and the one
- *   update, then are written one after the other, each from the counter the one before answered; an
- *   entry made before the last of them is answered joins them, from those counters too, not from
- *   the grid's, which may not have taken them yet.
+ *   report says what is to correct in the own estimate; the entry is withheld in each case, and
+ *   kept (US-4980): once the update is confirmed, it is written again on the line read anew when
+ *   the report does not name its lineage, and is not when it does — the screen then says the
+ *   value that was entered, for the user to enter it again —; a refused update never writes it.
+ *   Entries made while the report is read share the one reading and the one update, then are
+ *   written one after the other, each from the counter the one before answered; an entry made
+ *   before the last of them is answered joins them, from those counters too, not from the grid's,
+ *   which may not have taken them yet.
  *
  * The gestures of structure — an insertion, an indentation, a move, a deletion — and the
  * sub-project of lines are passed as an `Entry` too, and replayed likewise: a gesture is written
@@ -75,6 +78,7 @@ import { recomposeStructure, rebaseStructure } from "@/api/actions/revisions";
 import type { components } from "@/api/generated/schema";
 import type { Outcome } from "@/api/problem";
 import { OutcomeNotice } from "@/components/commands/outcome-notice";
+import { useFieldName } from "@/components/exchanges/report-tables";
 import { DoneNotice } from "@/components/notices/done-notice";
 import { Button } from "@/components/ui/button";
 
@@ -98,6 +102,7 @@ import {
   upToDateAlready,
 } from "./own-estimate-settle";
 import { type RebaseNature, type Report, ReportBody } from "./rebase-report";
+import { namedLineages } from "./rebase-signals";
 import { StructureWritesProvider } from "./structure-writes";
 
 /** The own estimate of a risk, or the amendment, and where it is. */
@@ -180,6 +185,42 @@ function refusedAsLate(outcome: Outcome<unknown>): boolean {
   );
 }
 
+/** What the user entered, line by line, under what is said of it; nothing when none was kept. */
+function Lines({
+  said,
+  lines = [],
+}: {
+  readonly said?: string;
+  readonly lines?: readonly string[] | undefined;
+}) {
+  return lines.length === 0 ? null : (
+    <div>
+      {said === undefined ? null : <p>{said}</p>}
+      <ul className="list-inside list-disc">
+        {lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** What the prompt says of the entries kept: written again once confirmed, or never written. */
+function HeldLines({
+  nature,
+  refused,
+  lines,
+}: {
+  readonly nature: RebaseNature;
+  readonly refused: boolean;
+  readonly lines: readonly string[];
+}) {
+  const own = useTranslations("ownEstimateEntry");
+  const amendment = useTranslations("amendmentUpdate");
+  const t = nature === "risk" ? own : amendment;
+  return <Lines said={t(refused ? "lost" : "held")} lines={lines} />;
+}
+
 /** Guard the entries of an own estimate in arrears, and recompose one that is pruned. */
 export function OwnEstimateEntry({
   estimate,
@@ -197,7 +238,42 @@ export function OwnEstimateEntry({
   const [prompt, setPrompt] = useState<Prompt>();
   const [failed, setFailed] = useState<Outcome<unknown>>();
   const [working, setWorking] = useState<"recomposing" | "updating">();
-  const [done, setDone] = useState<{ readonly title: string }>();
+  const [done, setDone] = useState<{
+    readonly title: string;
+    readonly lines?: readonly string[];
+  }>();
+  // The entries the report presented to confirm withheld, kept to be written again once confirmed
+  // (US-4980): in a ref for the guard, which reads them at the time of the confirmation, and in a
+  // state for the prompt, which says what was entered.
+  const kept = useRef<readonly Entry<NodesWritten>[]>([]);
+  const [keptLines, setKeptLines] = useState<readonly string[]>([]);
+  const fieldName = useFieldName();
+  /** What an entry says of itself, line by line, for the screen to tell what was entered. */
+  const enteredLines = useCallback(
+    (entries: readonly Entry<NodesWritten>[]): string[] =>
+      entries.flatMap(({ entered }) => {
+        if (entered === undefined) {
+          return [t("enteredUnknown")];
+        }
+        return entered.values.map(({ field, value }) => {
+          const named = {
+            field: fieldName(entered.facet, field) ?? field,
+            label: entered.label ?? label,
+          };
+          return value === undefined || value === ""
+            ? t("enteredNoValue", named)
+            : t("entered", { ...named, value });
+        });
+      }),
+    [t, fieldName, label],
+  );
+  const keep = useCallback(
+    (entries: readonly Entry<NodesWritten>[]) => {
+      kept.current = entries;
+      setKeptLines(enteredLines(entries));
+    },
+    [enteredLines],
+  );
   const [busy, setBusy] = useState(false);
   // What the structure lists now, read by the guard at the time of the entry — a write held by the
   // grid before the page was read anew must not see the state of the page before (défaut n° 2):
@@ -418,6 +494,19 @@ export function OwnEstimateEntry({
     [holdBack, write],
   );
 
+  /** Keep an entry the report withholds; one into the same fields of the same nodes replaces it. */
+  const holdEntry = useCallback(
+    (entry: (() => Promise<Outcome<NodesWritten>>) | Entry<NodesWritten>) => {
+      if (typeof entry === "function" || !alive.current) {
+        return;
+      }
+      const same = (one: Entry<NodesWritten>) =>
+        one.nodes.join() === entry.nodes.join() && one.fields.join() === entry.fields.join();
+      keep([...kept.current.filter((one) => !same(one)), entry]);
+    },
+    [keep],
+  );
+
   /** The entry into an own estimate, which waits for its update when it is in arrears. */
   const guardOwn = useCallback(
     async (
@@ -452,6 +541,9 @@ export function OwnEstimateEntry({
       }
       if (settled.kind === "presented") {
         // The report is presented to confirm or to correct, beside the grid: nothing is updated.
+        // The entry is kept, to be written again once the update is confirmed (US-4980) — one that
+        // goes into the same fields of the same nodes replaces the one kept before it.
+        holdEntry(entry);
         return withheld();
       }
       if (typeof entry === "function") {
@@ -464,7 +556,7 @@ export function OwnEstimateEntry({
       }
       return write(entry, settled);
     },
-    [settleOnce, write, holdBack, t, label],
+    [settleOnce, write, holdBack, holdEntry, t, label],
   );
 
   // The writes of the structure the service accepted: what shows the amount of the amendment
@@ -543,6 +635,48 @@ export function OwnEstimateEntry({
     })();
   }, [update, runAhead, amendment, label]);
 
+  /**
+   * Once the update is confirmed, write again the entries kept, on the lines read anew: those the
+   * report does not name by their lineage; say the others, with what was entered (US-4980).
+   */
+  const replayKept = async (report: Report, settled: Updated) => {
+    const entries = kept.current;
+    keep([]);
+    if (entries.length === 0) {
+      setDone({
+        title: nature === "risk" ? own("confirmed", { label }) : amendment("confirmed", { label }),
+      });
+      return;
+    }
+    const fresh = await reread(settled);
+    const named = namedLineages(report);
+    const replayable = (entry: Entry<NodesWritten>): boolean =>
+      "nodes" in fresh &&
+      entry.nodes.length > 0 &&
+      entry.nodes.every((id) => {
+        const lineage = fresh.nodes.get(id)?.lineage_id;
+        return lineage !== undefined && !named.has(lineage);
+      });
+    const again = entries.filter(replayable);
+    const apart = entries.filter((entry) => !replayable(entry));
+    const outcomes = await Promise.all(again.map((entry) => write(entry, settled)));
+    if (!alive.current) {
+      return;
+    }
+    const refused = outcomes.find((outcome) => outcome.kind !== "done");
+    if (refused !== undefined) {
+      setFailed(refused);
+    }
+    if (apart.length > 0) {
+      setDone({
+        title: t("notReplayed", { count: apart.length, label }),
+        lines: enteredLines(apart),
+      });
+    } else {
+      setDone({ title: t("replayed", { count: again.length, label }) });
+    }
+  };
+
   const confirm = () => {
     if (prompt === undefined || busy) {
       return;
@@ -560,8 +694,9 @@ export function OwnEstimateEntry({
       if (outcome.kind === "done") {
         live.current.updated = true;
         setPrompt(undefined);
-        setDone({
-          title: nature === "risk" ? own("done", { label }) : amendment("confirmed", { label }),
+        void replayKept(report, {
+          kind: "updated",
+          structureLockVersion: outcome.data.lock_version,
         });
       } else {
         setPrompt({ report, outcome });
@@ -597,7 +732,16 @@ export function OwnEstimateEntry({
             >
               <h2 className="text-sm font-semibold">{t("title")}</h2>
               <p>{t(prompt.report.refusals.length === 0 ? "keeps" : "refused", { label })}</p>
-              <ReportBody report={prompt.report} nature={nature} />
+              <ReportBody
+                report={prompt.report}
+                nature={nature}
+                where={{ projectId, revisionId, structureId }}
+              />
+              <HeldLines
+                nature={nature}
+                refused={prompt.report.refusals.length > 0}
+                lines={keptLines}
+              />
               {prompt.outcome === undefined ? null : (
                 <OutcomeNotice
                   outcome={prompt.outcome}
@@ -624,6 +768,7 @@ export function OwnEstimateEntry({
                   variant="outline"
                   size="sm"
                   onClick={() => {
+                    keep([]);
                     setPrompt(undefined);
                   }}
                 >
@@ -632,7 +777,9 @@ export function OwnEstimateEntry({
               </div>
             </section>
           )}
-          <DoneNotice title={done?.title} of={done} subject={label} />
+          <DoneNotice title={done?.title} of={done} subject={label}>
+            <Lines lines={done?.lines} />
+          </DoneNotice>
           {children}
         </StructureWritesProvider>
       </StructureUpdateProvider>

@@ -2496,7 +2496,8 @@
     "done": "L’avenant « {label} » est abandonné."
   },
   "amendmentLate": {
-    "note": "L’avenant « {label} » est à actualiser : le projet a reçu des écritures depuis sa dernière mise à jour. Sa contractualisation le met à jour d’abord, sans rien demander si la mise à jour ne signale rien."
+    "note": "Le projet a changé depuis que vous avez préparé l’avenant « {label} » : il est à actualiser. Sa contractualisation le met à jour d’abord, sans rien demander si la mise à jour ne signale rien.",
+    "since": "À actualiser depuis le <time></time>."
   },
   "amendmentAmount": {
     "title": "Montant de l’avenant",
@@ -2509,40 +2510,56 @@
   "amendmentUpdate": {
     "updating": "Mise à jour de l’avenant « {label} »…",
     "title": "Mise à jour de l’avenant",
-    "keeps": "La mise à jour de l’avenant « {label} » garde une valeur contre le projet : elle n’est pas appliquée d’office, et l’avenant reste à actualiser. Confirmez-la pour l’appliquer.",
-    "refused": "La mise à jour de l’avenant « {label} » est refusée : l’avenant reste à actualiser. Corrigez-le, puis mettez-le à jour.",
+    "keeps": "Le projet a changé depuis que vous avez préparé l’avenant « {label} » : la mise à jour garde des valeurs que vous avez changées et que le projet a changées aussi. Elle n’est pas appliquée d’office, et l’avenant reste à actualiser : lisez le compte rendu, puis confirmez-la.",
+    "refused": "Le projet a changé depuis que vous avez préparé l’avenant « {label} » : la mise à jour est refusée, et l’avenant reste à actualiser. Corrigez-le, puis mettez-le à jour.",
     "confirm": "Confirmer la mise à jour de l’avenant",
     "close": "Fermer",
     "done": "L’avenant « {label} » a été mis à jour. Saisissez de nouveau.",
     "updated": "L’avenant « {label} » a été mis à jour.",
-    "opened": "L’avenant « {label} » était à actualiser : il a été mis à jour d’office, sans rien changer de ce qu’il désigne, et la grille présente ce que le projet a reçu.",
-    "confirmed": "L’avenant « {label} » est à jour."
+    "opened": "L’avenant « {label} » était à actualiser : il a été mis à jour d’office, sans rien changer de ce que vous y avez saisi, et la grille présente ce que le projet a reçu.",
+    "confirmed": "L’avenant « {label} » est à jour.",
+    "replayed": "{count, plural, one {L’avenant « {label} » est à jour, et votre saisie a été rejouée.} other {L’avenant « {label} » est à jour, et vos # saisies ont été rejouées.}}",
+    "notReplayed": "{count, plural, one {L’avenant « {label} » est à jour. Votre saisie n’a pas été rejouée : le compte rendu touche la ligne que vous aviez saisie. Saisissez-la de nouveau si vous la voulez toujours.} other {L’avenant « {label} » est à jour. Vos # saisies n’ont pas été rejouées : le compte rendu touche les lignes que vous aviez saisies. Saisissez-les de nouveau si vous les voulez toujours.}}",
+    "held": "Votre saisie est gardée : elle est rejouée après la confirmation, si le compte rendu ne touche pas sa ligne.",
+    "lost": "Votre saisie n’a pas été écrite. Corrigez ce qui refuse la mise à jour, puis saisissez-la de nouveau.",
+    "entered": "{field} de « {label} » : {value}",
+    "enteredNoValue": "{field} de « {label} »",
+    "enteredUnknown": "Une saisie dans la grille"
   },
   "ownEstimateLate": {
-    "note": "Le chiffrage du risque « {label} » est à actualiser : le projet a changé depuis sa dernière mise à jour. À la première saisie, il est mis à jour ; l’écran ne demande rien si la mise à jour ne signale rien."
+    "note": "Le projet a changé depuis que vous avez préparé le risque : le chiffrage du risque « {label} » est à actualiser. À la première saisie, il est mis à jour ; l’écran ne demande rien si la mise à jour ne signale rien.",
+    "since": "À actualiser depuis le <time></time>."
   },
   "ownEstimateEntry": {
     "recomposing": "Préparation du risque « {label} »…",
     "updating": "Mise à jour du chiffrage du risque « {label} »…",
     "title": "Mise à jour du chiffrage du risque",
-    "keeps": "La mise à jour du chiffrage du risque « {label} » garde une valeur contre le projet : confirmez-la, puis saisissez de nouveau.",
+    "keeps": "Le projet a changé depuis que vous avez préparé le risque : la mise à jour du chiffrage du risque « {label} » garde des valeurs que vous avez changées et que le projet a changées aussi. Lisez le compte rendu, puis confirmez-la.",
     "refused": "La mise à jour du chiffrage du risque « {label} » est refusée : corrigez le chiffrage du risque, puis saisissez de nouveau.",
     "confirm": "Confirmer la mise à jour du chiffrage du risque",
     "close": "Fermer",
     "done": "Le chiffrage du risque « {label} » est à jour. Saisissez de nouveau.",
-    "updated": "Le chiffrage du risque « {label} » a été mis à jour."
+    "updated": "Le chiffrage du risque « {label} » a été mis à jour.",
+    "confirmed": "Le chiffrage du risque « {label} » est à jour.",
+    "replayed": "{count, plural, one {Le chiffrage du risque « {label} » est à jour, et votre saisie a été rejouée.} other {Le chiffrage du risque « {label} » est à jour, et vos # saisies ont été rejouées.}}",
+    "notReplayed": "{count, plural, one {Le chiffrage du risque « {label} » est à jour. Votre saisie n’a pas été rejouée : le compte rendu touche la ligne que vous aviez saisie. Saisissez-la de nouveau si vous la voulez toujours.} other {Le chiffrage du risque « {label} » est à jour. Vos # saisies n’ont pas été rejouées : le compte rendu touche les lignes que vous aviez saisies. Saisissez-les de nouveau si vous les voulez toujours.}}",
+    "held": "Votre saisie est gardée : elle est rejouée après la confirmation, si le compte rendu ne touche pas sa ligne.",
+    "lost": "Votre saisie n’a pas été écrite. Corrigez le chiffrage du risque, puis saisissez-la de nouveau.",
+    "entered": "{field} de « {label} » : {value}",
+    "enteredNoValue": "{field} de « {label} »",
+    "enteredUnknown": "Une saisie dans la grille"
   },
   "ownEstimatesOutOfDate": {
     "title": "Chiffrages des risques à mettre à jour",
-    "statement": "{count, plural, one {Le chiffrage d’un risque garde une valeur contre le projet ou est refusé à la mise à jour : rien n’a été écrit.} other {Les chiffrages de # risques gardent une valeur contre le projet ou sont refusés à la mise à jour : rien n’a été écrit.}} Lisez le compte rendu de chacun, confirmez-le ou corrigez-le, puis recommencez.",
-    "read": "Lire le compte rendu",
-    "readOf": "Lire le compte rendu de « {label} »"
+    "statement": "{count, plural, one {La mise à jour du chiffrage d’un risque garde des valeurs que le projet a changées aussi, ou est refusée : rien n’a été écrit.} other {La mise à jour des chiffrages de # risques garde des valeurs que le projet a changées aussi, ou est refusée : rien n’a été écrit.}} Ouvrez chaque chiffrage, lisez son compte rendu, confirmez-le ou corrigez-le, puis recommencez.",
+    "read": "Ouvrir le chiffrage",
+    "readOf": "Ouvrir le chiffrage du risque « {label} »"
   },
   "ownEstimateFirst": {
     "recomposing": "Préparation du risque « {label} »…",
     "updating": "Mise à jour du chiffrage du risque « {label} »…",
     "title": "Mise à jour du chiffrage du risque",
-    "keeps": "La mise à jour du chiffrage du risque « {label} » garde une valeur contre le projet : confirmez-la pour poursuivre.",
+    "keeps": "Le projet a changé depuis que vous avez préparé le risque : la mise à jour du chiffrage du risque « {label} » garde des valeurs que vous avez changées et que le projet a changées aussi. Confirmez-la pour poursuivre.",
     "refused": "La mise à jour du chiffrage du risque « {label} » est refusée : corrigez le chiffrage du risque dans la grille, puis recommencez.",
     "confirm": "Confirmer la mise à jour du chiffrage du risque",
     "skip": "Écarter le risque sans mise à jour",
@@ -2554,7 +2571,7 @@
   },
   "rebaseReport": {
     "labelOwn": "Mettre à jour le chiffrage du risque",
-    "statementOwn": "La mise à jour reporte dans le chiffrage du risque ce que le projet a reçu depuis sa dernière mise à jour, sans rien changer de ce qu’il désigne, puis recalcule la gravité et la provision du risque. Abandonner ici ne change rien.",
+    "statementOwn": "La mise à jour reporte dans le chiffrage du risque ce que le projet a reçu depuis sa dernière mise à jour, sans rien changer de ce que vous y avez saisi, puis recalcule la gravité et la provision du risque. Abandonner ici ne change rien.",
     "keptOwn": "{count, plural, one {# gardée par le chiffrage du risque} other {# gardées par le chiffrage du risque}}",
     "recomputed": "Gravité et provision recalculées",
     "severity": "Gravité recalculée : {amount}",
@@ -2562,7 +2579,7 @@
     "correctOwn": "Corrigez le chiffrage du risque dans la grille, puis relisez le compte rendu.",
     "doneOwn": "Le chiffrage du risque « {label} » est à jour.",
     "label": "Mettre à jour l’avenant",
-    "statement": "La mise à jour reporte dans l’avenant ce que le projet a reçu depuis son ouverture, sans rien changer de ce que l’avenant désigne, puis fait du projet sa nouvelle base. Abandonner ici ne change rien.",
+    "statement": "La mise à jour reporte dans l’avenant ce que le projet a reçu depuis que vous l’avez préparé, sans rien changer de ce que vous y avez saisi, puis aligne l’avenant sur le projet tel qu’il est. Abandonner ici ne change rien.",
     "submit": "Confirmer la mise à jour",
     "title": "Compte rendu de la mise à jour",
     "reading": "Lecture du compte rendu…",
@@ -2573,7 +2590,20 @@
     "kept": "{count, plural, one {# gardée par l’avenant} other {# gardées par l’avenant}}",
     "refusals": "{count, plural, one {# motif refuse la mise à jour} other {# motifs refusent la mise à jour}}",
     "reread": "Relire le compte rendu",
-    "done": "L’avenant « {label} » est à jour."
+    "done": "L’avenant « {label} » est à jour.",
+    "receivedTitle": "Reçu du projet, et qui entre dans l’avenant ({count})",
+    "receivedTitleOwn": "Reçu du projet, et qui entre dans le chiffrage du risque ({count})",
+    "keptTitle": "Gardé par l’avenant contre le projet ({count})",
+    "keptTitleOwn": "Gardé par le chiffrage du risque contre le projet ({count})",
+    "rule": "Vous avez changé cette valeur, le projet aussi : la vôtre est gardée.",
+    "keptTable": "Valeurs gardées contre le projet",
+    "object": "Objet",
+    "field": "Valeur",
+    "ofBranch": "La vôtre",
+    "ofProject": "Celle du projet",
+    "unnamed": "Sans nom",
+    "none": "—",
+    "goTo": "Ouvrir « {label} » dans la grille"
   },
   "mergeReport": {
     "label": "Contractualiser l’avenant",
@@ -2602,8 +2632,8 @@
     "reference": "La fusion est terminée : « {version} » est la nouvelle révision de référence.",
     "seeRevisions": "Voir les révisions",
     "updating": "L’avenant « {label} » est à actualiser : mise à jour avant la fusion…",
-    "updatedFirst": "L’avenant « {label} » était à actualiser : il a été mis à jour d’office avant la fusion, sans rien changer de ce qu’il désigne.",
-    "keepsFirst": "La contractualisation n’aboutit pas : la mise à jour de l’avenant « {label} » garde une valeur contre le projet, et l’avenant reste à actualiser. Confirmez-la d’abord par « Mettre à jour l’avenant ».",
+    "updatedFirst": "L’avenant « {label} » était à actualiser : il a été mis à jour d’office avant la fusion, sans rien changer de ce que vous y avez saisi.",
+    "keepsFirst": "La contractualisation n’aboutit pas : le projet a changé depuis que vous avez préparé l’avenant « {label} », et la mise à jour garde des valeurs que vous avez changées et que le projet a changées aussi. L’avenant reste à actualiser. Confirmez-la d’abord par « Mettre à jour l’avenant ».",
     "refusedFirst": "La contractualisation n’aboutit pas : la mise à jour de l’avenant « {label} » est refusée, et l’avenant reste à actualiser. Corrigez-le, puis mettez-le à jour par « Mettre à jour l’avenant »."
   },
   "revisionCommands": {

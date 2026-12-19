@@ -44,6 +44,12 @@ export interface ListedStructure {
    */
   readonly is_pruned: boolean | null;
   /**
+   * For a structure out of date, the instant since which it is so
+   * (`CostStructure.out_of_date_since`, US-4230), which the note of the grid says; null for any
+   * other, and for one out of date before the instant was kept.
+   */
+  readonly out_of_date_since: components["schemas"]["Timestamp"] | null;
+  /**
    * For an amendment not merged, what it adds, modifies and removes, in total and by cost type
    * (`CostStructure.amount`, US-4940), as the service computed it; null for any other structure.
    */
@@ -64,10 +70,12 @@ export function listedStructure({
   is_merged,
   is_up_to_date,
   is_pruned,
+  out_of_date_since,
   amount,
-}: Omit<ListedStructure, "is_up_to_date" | "is_pruned" | "amount"> & {
+}: Omit<ListedStructure, "is_up_to_date" | "is_pruned" | "out_of_date_since" | "amount"> & {
   readonly is_up_to_date?: boolean | null | undefined;
   readonly is_pruned?: boolean | null | undefined;
+  readonly out_of_date_since?: components["schemas"]["Timestamp"] | null | undefined;
   readonly amount?: AmendmentAmount | null | undefined;
 }): ListedStructure {
   return {
@@ -77,6 +85,7 @@ export function listedStructure({
     is_merged,
     is_up_to_date: is_up_to_date ?? null,
     is_pruned: is_pruned ?? null,
+    out_of_date_since: out_of_date_since ?? null,
     amount: amount ?? null,
   };
 }

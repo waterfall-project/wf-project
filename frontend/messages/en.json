@@ -2496,7 +2496,8 @@
     "done": "The amendment “{label}” is abandoned."
   },
   "amendmentLate": {
-    "note": "The amendment “{label}” is out of date: the project has received writes since its last update. Contractualising it updates it first, asking nothing when the update signals nothing."
+    "note": "The project has changed since you prepared the amendment “{label}”: it is out of date. Contractualising it updates it first, asking nothing when the update signals nothing.",
+    "since": "Out of date since <time></time>."
   },
   "amendmentAmount": {
     "title": "Amount of the amendment",
@@ -2509,40 +2510,56 @@
   "amendmentUpdate": {
     "updating": "Updating the amendment “{label}”…",
     "title": "Update of the amendment",
-    "keeps": "The update of the amendment “{label}” keeps a value against the project: it is not applied automatically, and the amendment stays out of date. Confirm it to apply it.",
-    "refused": "The update of the amendment “{label}” is refused: the amendment stays out of date. Correct it, then update it.",
+    "keeps": "The project has changed since you prepared the amendment “{label}”: the update keeps values you changed and the project changed too. It is not applied automatically, and the amendment stays out of date: read the report, then confirm it.",
+    "refused": "The project has changed since you prepared the amendment “{label}”: the update is refused, and the amendment stays out of date. Correct it, then update it.",
     "confirm": "Confirm the update of the amendment",
     "close": "Close",
     "done": "The amendment “{label}” was updated. Enter again.",
     "updated": "The amendment “{label}” was updated.",
-    "opened": "The amendment “{label}” was out of date: it was updated automatically, without changing anything it designates, and the grid shows what the project received.",
-    "confirmed": "The amendment “{label}” is up to date."
+    "opened": "The amendment “{label}” was out of date: it was updated automatically, without changing anything you entered in it, and the grid shows what the project received.",
+    "confirmed": "The amendment “{label}” is up to date.",
+    "replayed": "{count, plural, one {The amendment “{label}” is up to date, and your entry was replayed.} other {The amendment “{label}” is up to date, and your # entries were replayed.}}",
+    "notReplayed": "{count, plural, one {The amendment “{label}” is up to date. Your entry was not replayed: the report touches the line you had entered. Enter it again if you still want it.} other {The amendment “{label}” is up to date. Your # entries were not replayed: the report touches the lines you had entered. Enter them again if you still want them.}}",
+    "held": "Your entry is kept: it is replayed after the confirmation, if the report does not touch its line.",
+    "lost": "Your entry was not written. Correct what refuses the update, then enter it again.",
+    "entered": "{field} of “{label}”: {value}",
+    "enteredNoValue": "{field} of “{label}”",
+    "enteredUnknown": "An entry in the grid"
   },
   "ownEstimateLate": {
-    "note": "The risk estimate “{label}” is out of date: the project has changed since its last update. At the first entry it is updated; the screen asks nothing when the update signals nothing."
+    "note": "The project has changed since you prepared the risk: the risk estimate “{label}” is out of date. At the first entry it is updated; the screen asks nothing when the update signals nothing.",
+    "since": "Out of date since <time></time>."
   },
   "ownEstimateEntry": {
     "recomposing": "Preparing the risk “{label}”…",
     "updating": "Updating the risk estimate “{label}”…",
     "title": "Update of the risk estimate",
-    "keeps": "The update of the risk estimate “{label}” keeps a value against the project: confirm it, then enter again.",
+    "keeps": "The project has changed since you prepared the risk: the update of the risk estimate “{label}” keeps values you changed and the project changed too. Read the report, then confirm it.",
     "refused": "The update of the risk estimate “{label}” is refused: correct the risk estimate, then enter again.",
     "confirm": "Confirm the update of the risk estimate",
     "close": "Close",
     "done": "The risk estimate “{label}” is up to date. Enter again.",
-    "updated": "The risk estimate “{label}” was updated."
+    "updated": "The risk estimate “{label}” was updated.",
+    "confirmed": "The risk estimate “{label}” is up to date.",
+    "replayed": "{count, plural, one {The risk estimate “{label}” is up to date, and your entry was replayed.} other {The risk estimate “{label}” is up to date, and your # entries were replayed.}}",
+    "notReplayed": "{count, plural, one {The risk estimate “{label}” is up to date. Your entry was not replayed: the report touches the line you had entered. Enter it again if you still want it.} other {The risk estimate “{label}” is up to date. Your # entries were not replayed: the report touches the lines you had entered. Enter them again if you still want them.}}",
+    "held": "Your entry is kept: it is replayed after the confirmation, if the report does not touch its line.",
+    "lost": "Your entry was not written. Correct the risk estimate, then enter it again.",
+    "entered": "{field} of “{label}”: {value}",
+    "enteredNoValue": "{field} of “{label}”",
+    "enteredUnknown": "An entry in the grid"
   },
   "ownEstimatesOutOfDate": {
     "title": "Risk estimates to update",
-    "statement": "{count, plural, one {The risk estimate keeps a value against the project or is refused its update: nothing was written.} other {The risk estimates of # risks keep a value against the project or are refused their update: nothing was written.}} Read the report of each, confirm or correct it, then start again.",
-    "read": "Read the report",
-    "readOf": "Read the report of “{label}”"
+    "statement": "{count, plural, one {The update of the risk estimate keeps values the project changed too, or is refused: nothing was written.} other {The update of the risk estimates of # risks keeps values the project changed too, or is refused: nothing was written.}} Open each risk estimate, read its report, confirm or correct it, then start again.",
+    "read": "Open the risk estimate",
+    "readOf": "Open the risk estimate of “{label}”"
   },
   "ownEstimateFirst": {
     "recomposing": "Preparing the risk “{label}”…",
     "updating": "Updating the risk estimate “{label}”…",
     "title": "Update of the risk estimate",
-    "keeps": "The update of the risk estimate “{label}” keeps a value against the project: confirm it to go on.",
+    "keeps": "The project has changed since you prepared the risk: the update of the risk estimate “{label}” keeps values you changed and the project changed too. Confirm it to go on.",
     "refused": "The update of the risk estimate “{label}” is refused: correct the risk estimate in the grid, then start again.",
     "confirm": "Confirm the update of the risk estimate",
     "skip": "Dismiss the risk without updating",
@@ -2554,7 +2571,7 @@
   },
   "rebaseReport": {
     "labelOwn": "Update the risk estimate",
-    "statementOwn": "The update carries into the risk estimate what the project has received since its last update, changing nothing of what it designates, then recomputes the severity and the provision of the risk. Abandoning here changes nothing.",
+    "statementOwn": "The update carries into the risk estimate what the project has received since its last update, changing nothing of what you entered in it, then recomputes the severity and the provision of the risk. Abandoning here changes nothing.",
     "keptOwn": "{count, plural, one {# kept by the risk estimate} other {# kept by the risk estimate}}",
     "recomputed": "Severity and provision recomputed",
     "severity": "Severity recomputed: {amount}",
@@ -2562,7 +2579,7 @@
     "correctOwn": "Correct the risk estimate in the grid, then read the report anew.",
     "doneOwn": "The risk estimate “{label}” is up to date.",
     "label": "Update the amendment",
-    "statement": "The update carries into the amendment what the project has received since it was opened, changing nothing of what the amendment designates, then makes the project its new base. Abandoning here changes nothing.",
+    "statement": "The update carries into the amendment what the project has received since you prepared it, changing nothing of what you entered in it, then brings the amendment in line with the project as it is. Abandoning here changes nothing.",
     "submit": "Confirm the update",
     "title": "Report of the update",
     "reading": "Reading the report…",
@@ -2573,7 +2590,20 @@
     "kept": "{count, plural, one {# kept by the amendment} other {# kept by the amendment}}",
     "refusals": "{count, plural, one {# reason refuses the update} other {# reasons refuse the update}}",
     "reread": "Read the report anew",
-    "done": "The amendment “{label}” is up to date."
+    "done": "The amendment “{label}” is up to date.",
+    "receivedTitle": "Received from the project, and entering the amendment ({count})",
+    "receivedTitleOwn": "Received from the project, and entering the risk estimate ({count})",
+    "keptTitle": "Kept by the amendment against the project ({count})",
+    "keptTitleOwn": "Kept by the risk estimate against the project ({count})",
+    "rule": "You changed this value, and so did the project: yours is kept.",
+    "keptTable": "Values kept against the project",
+    "object": "Object",
+    "field": "Value",
+    "ofBranch": "Yours",
+    "ofProject": "The project’s",
+    "unnamed": "Unnamed",
+    "none": "—",
+    "goTo": "Open “{label}” in the grid"
   },
   "mergeReport": {
     "label": "Contractualise the amendment",
@@ -2602,8 +2632,8 @@
     "reference": "The merge is done: “{version}” is the new reference revision.",
     "seeRevisions": "See the revisions",
     "updating": "The amendment “{label}” is out of date: updating it before the merge…",
-    "updatedFirst": "The amendment “{label}” was out of date: it was updated automatically before the merge, without changing anything it designates.",
-    "keepsFirst": "The contractualisation does not go through: the update of the amendment “{label}” keeps a value against the project, and the amendment stays out of date. Confirm it first with “Update the amendment”.",
+    "updatedFirst": "The amendment “{label}” was out of date: it was updated automatically before the merge, without changing anything you entered in it.",
+    "keepsFirst": "The contractualisation does not go through: the project has changed since you prepared the amendment “{label}”, and the update keeps values you changed and the project changed too. The amendment stays out of date. Confirm it first with “Update the amendment”.",
     "refusedFirst": "The contractualisation does not go through: the update of the amendment “{label}” is refused, and the amendment stays out of date. Correct it, then update it with “Update the amendment”."
   },
   "revisionCommands": {
