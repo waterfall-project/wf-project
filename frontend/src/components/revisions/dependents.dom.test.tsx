@@ -40,7 +40,38 @@ function named(label: string, from: readonly CostStructure[] = STRUCTURES): Cost
   }
   return found;
 }
-const OWN_LATE = named("Indisponibilité");
+/**
+ * The own estimate late of the example, made entire: the marking prunes every own estimate against
+ * the base it keeps, so no example of the contract lists one entire and late any more (US-4890).
+ * A counterfactual variant of the line of structure 206 of `structures` (US-4890, EP-14/L45a),
+ * passed to the panel as a prop and never served: `is_pruned` is false, and its commands are the
+ * ones the service listed before it was pruned — entry waiting for the update (`own_estimate_up_to_date`),
+ * the update offered (`rebase`), no recomposition.
+ */
+function entire(pruned: CostStructure): CostStructure {
+  return {
+    ...pruned,
+    is_pruned: false,
+    available_commands: pruned.available_commands
+      .filter(({ command }) => command !== "recompose")
+      .map((offer) => {
+        if (offer.command === "rebase") {
+          return { ...offer, is_available: true, missing_conditions: [] };
+        }
+        return {
+          ...offer,
+          missing_conditions: offer.missing_conditions.filter(
+            (condition) => condition !== "own_estimate_whole",
+          ),
+        };
+      }),
+  };
+}
+const OWN_LATE = entire(named("Indisponibilité"));
+/** The structures of the example, the own estimate late of the risk made entire. */
+const LISTED = STRUCTURES.map((structure) =>
+  structure.structure_id === OWN_LATE.structure_id ? OWN_LATE : structure,
+);
 const OWN_UP_TO_DATE = named("Risque de reprise");
 const AMENDMENT = named("Avenant 2");
 /** A value the example is known to carry. */
@@ -112,7 +143,7 @@ describe("the panel of what depends on the project", () => {
   });
 
   it("says each line up to date or out of date, and since when for one out of date with a date [US-4230]", () => {
-    panel(STRUCTURES);
+    panel(LISTED);
     expect(within(row(OWN_UP_TO_DATE.label)).getByText("À jour")).toBeTruthy();
     const late = row(OWN_LATE.label);
     expect(within(late).getByText(/À actualiser depuis le/)).toBeTruthy();
@@ -128,7 +159,7 @@ describe("the panel of what depends on the project", () => {
   });
 
   it("offers « Mettre à jour » available on a line out of date, and nothing on one up to date [US-4230]", () => {
-    panel(STRUCTURES);
+    panel(LISTED);
     const late = within(row(OWN_LATE.label)).getByRole("button", {
       name: /Mettre à jour le chiffrage du risque/,
     });
