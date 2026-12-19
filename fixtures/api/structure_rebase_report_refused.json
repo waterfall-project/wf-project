@@ -10,7 +10,7 @@
       {"change":"updated","target":"task","lineage_id":"01926f3a-7c00-7000-8000-000000000652","label":"Câblage et repérage des armoires","predecessor_label":null,"fields":["label"]},
       {"change":"updated","target":"estimate_line","lineage_id":"01926f3a-7c00-7000-8000-000000000653","label":"Raccordement des borniers","predecessor_label":null,"fields":["hours"]},
       {"change":"removed","target":"estimate_line","lineage_id":"01926f3a-7c00-7000-8000-000000000654","label":"Borniers","predecessor_label":null,"fields":[]},
-      {"change":"kept","target":"estimate_line","lineage_id":"01926f3a-7c00-7000-8000-000000000666","label":"Mise en service sur site","predecessor_label":null,"fields":["hours"]}
+      {"change":"kept","target":"estimate_line","lineage_id":"01926f3a-7c00-7000-8000-000000000666","label":"Mise en service sur site","predecessor_label":null,"fields":["hours"],"values":{"branch":{"estimate_line":{"hours":"120"}},"project":{"estimate_line":{"hours":"96"}}}}
     ],
     "refusals": [
       {"code":"LINK_CYCLE","params":{"cycle":[{"node_id":"01926f3a-7c00-7000-8000-000000001262","label":"Montage des armoires sur site"},{"node_id":"01926f3a-7c00-7000-8000-000000001292","label":"Reprise des essais de câblage"},{"node_id":"01926f3a-7c00-7000-8000-000000001265","label":"Mise en service"}]}}

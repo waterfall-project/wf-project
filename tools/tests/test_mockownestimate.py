@@ -67,11 +67,13 @@ def test_the_own_estimate_designates_an_addition_a_charge_and_an_abandonment() -
     marks = {_label(item): (item["difference"], item["changes"]) for item in items}
     assert marks["Reprise du câblage des armoires"] == ("added", [])
     assert marks["Recâblage des armoires"] == ("added", [])
-    assert marks["Raccordement des borniers"] == ("modified", ["reestimated_amount"])
+    # Its hours, which no other change names, are `other`, and the base gives them (#6457).
+    assert marks["Raccordement des borniers"] == ("modified", ["reestimated_amount", "other"])
     assert marks["Dossier de conception"] == ("removed", [])
     assert {mark for mark, _ in marks.values()} <= set(mockdiff.DIFFERENCES)
     # Its nodes have identifiers of their own and the lineages of the main structure (#421).
     [line] = [item for item in items if _label(item) == "Raccordement des borniers"]
+    assert line["base"]["estimate_line"]["hours"] == "12.5"
     assert line["node_id"] == mockownestimate.own_id(N.LABOUR) == universe(N.LABOUR + 1500)
     assert line["lineage_id"] == lineage_id(N.LABOUR)
     for item in items:

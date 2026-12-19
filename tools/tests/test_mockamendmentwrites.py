@@ -427,3 +427,23 @@ def test_the_label_composed_for_a_line_is_cut_at_the_length_of_a_label() -> None
     long = mockamendmentwrites.composed_label("T" * 250, "R" * 100)
     assert len(long) == mockamendmentwrites.LABEL_LENGTH == 300
     assert long == "T" * 250 + " — " + "R" * 47
+
+
+def test_a_line_of_the_base_deleted_on_the_amendment_comes_back_removed_and_read_only(
+    read: dict[str, Node], totals: dict[str, Any]
+) -> None:
+    # #6458: a deletion on a branch returns the node of its base that it removes, at the place it
+    # had, `removed` and with no field to edit; the main structure returns nothing (`NodesWritten`).
+    deleted = gesture("node_deleted_amendment")
+    [line] = deleted["nodes"]
+    was = read[own(N.BLOCKS)]
+    assert was["difference"] == "unchanged"
+    assert (line["node_id"], line["lock_version"]) == (was["node_id"], was["lock_version"])
+    assert (line["difference"], line["editable_fields"]) == ("removed", [])
+    parent = read[was["parent_id"]]
+    assert [node["node_id"] for node in deleted["ancestors"]] == [
+        parent["parent_id"],
+        parent["node_id"],
+    ]
+    assert Decimal(deleted["totals"]["base_amount"]) < Decimal(totals["base_amount"])
+    assert "supprimée de l'avenant" in _summary("node_deleted_amendment")

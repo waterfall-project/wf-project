@@ -277,6 +277,59 @@ Constats et question d'US-4880/L2, tranchés le 2026-12-18 (décision de l'auteu
   qui le passe `fini` ;
 - le refus de calendrier nomme la tâche dans une branche qui la porte, non dans chacune.
 
+Venu d'EP-39 le 2026-12-19 (décision de l'auteur) : #6753 — sous la charge d'US-5080, le marquage
+de la 102 du témoin tient les verrous des tâches 26,7 s, et des saisies reçoivent 503 au délai de
+verrou de 10 s. EP-45 réécrivant le marquage (US-4880, US-4890/L1), la mesure « après »
+(US-4870/L2 #6424) relève la plus longue tenue d'un verrou de ligne par le marquage ; si elle
+dépasse encore 10 s, un lot ciblé s'ouvre alors, comme pour les clés étrangères.
+
+Le 2026-12-19, encore (décision de l'auteur) :
+
+- US-4960 fusionné (#6813) : l'état vide de l'onglet « Avenants » n'est pas lisible au toucher, son
+  groupe est focalisable sans rôle, sa phrase écrite deux fois sous un id fixe (#6819) — un lot
+  ajouté, US-4960b #6820, sonnet, « Pas avec » US-4940/L2 : un bouton de basculement qui montre la
+  phrase ; le resserrement des bandeaux pour 360 px reste à voir à l'œil par l'auteur ;
+- US-4890/L1 #6432 — le témoin n'ayant plus de devis propre entier et en retard, un exemple ajouté
+  au contrat 1.8.0, `structures_own_estimate_late` (entier et à actualiser dans la révision en
+  cours, état atteignable avant le marquage), que lisent les tests de page des révisions
+  (US-4230), du devis et du planning ; les deux `structures*.json` corrigés à la main, faute de
+  générateur, sont acceptés.
+
+Le 2026-12-19 à midi (décision de l'auteur) :
+
+- #6814 — le fichier « Devis » filtré d'un avenant s'importe aussi sur un autre avenant de la même
+  structure, les lignées décidant (absente = inchangée), le compte rendu nommant l'avenant d'où il
+  vient ; le contrat 1.8.0 le permet déjà, US-4950/L1 #6448 le réalise et le teste, et clôt
+  l'entrée C5 de `docs/api/DECISIONS.md` ; la rédaction de #6766 le dira ;
+- #6822 et #6823 (C3) — la ligne de 129 colonnes de `paths/exchanges.yaml` et un test de contrat
+  de la suppression sur un avenant (`removed`, en lecture seule) vont à US-4910/L2 #6437 ; la part
+  C6 de #6823 est sans suite ;
+- #6824 — le test de la marque « Modifié » d'un nœud dont `changes` vaut `other`, sa citation et
+  son commentaire, repris par US-4920/L3 #6442 ;
+- #6827 — le critère d'US-4890 disait qu'aucune base n'est copiée pour un devis propre : la base
+  qu'un devis propre élagué garde est copiée, une fois, partagée ; le critère est corrigé, et
+  US-4890/L1 #6432 ajoute le test d'un seul devis propre élagué sans avenant ouvert ;
+- #6828 — le chargeur du témoin du portefeuille, qui recompose sans identifiants imposés : sans
+  suite, aucun cas du témoin ne l'exige.
+
+Questions des livreurs, tranchées le 2026-12-19 (décision de l'auteur) :
+
+- US-4910/L1 #6436 — C1 (#6456, `createRevision` en 202) passe à US-4910/L2 #6437, contrat et
+  service ensemble ; L1 se livre avec C2 à C7 ; L2 estimé ≈ 1 600 (« Modifications du contrat ») ;
+- US-4960 #6427 — « Nouvel avenant » est au bandeau un bouton à icône seule, nommé, et la phrase de
+  l'état vide vit dans l'infobulle de l'onglet : le bandeau tient sa ligne de 32 px d'US-4200 ; à
+  défaut de place sur le planning comparé, la commande n'est pas offerte quand une base est
+  comparée ;
+- US-4890/L1 #6432 — l'élagage contre la base change `is_pruned` et les commandes offertes dans
+  les réponses attendues du témoin, refaites par les générateurs ; le chargeur garde identifiants
+  et compteurs (« Les tests et le témoin ») ; sa pull request suit la fusion d'US-4910/L1, qui
+  refait aussi `fixtures/api/`.
+
+Mineurs d'US-4880/L2 (#6769), tranchés le 2026-12-19 (décision de l'auteur) : la docstring de
+`split_shared_bases`, la citation de WF-REV-0110-A et le test du redatage d'une base partagée —
+US-4890/L2 #6433. `core/revisions/interface/structures.py` compte 996 lignes pour un plafond de
+1 000 : tout lot qui doit y ajouter le scinde d'abord.
+
 ## Conception
 
 Écrite le 2026-12-13, contre `main` à 725e0f307 — contrat 1.5.0, dernière migration `0068`,
@@ -620,11 +673,14 @@ ne portent pas.
   largeurs du composant des grilles (`grid-table.ts`), sous la clé `revision_history` de
   `DisplayPreferences.grids`. Rien au contrat.
 - **L'onglet « Avenants » (US-4960).** La commande de création et l'état vide vivent au bandeau des
-  grilles ; la contractualisation y réemploie `merge-amendment-command.tsx`.
+  grilles ; la contractualisation y réemploie `merge-amendment-command.tsx`. La commande est une
+  icône seule, nommée, et la phrase de l'état vide est dans l'infobulle de l'onglet : le bandeau
+  tient sa ligne de 32 px à 1366 px (US-4200 ; décision de l'auteur du 2026-12-19).
 
 ### Modifications du contrat
 
-Un lot, sur le contrat 1.7.0 ; `info.version` passe à `1.8.0`. Chaque modification a son issue de
+Un lot, sur le contrat 1.7.0 ; `info.version` passe à `1.8.0`. C1 seule est posée par US-4910/L2,
+avec le service qui la tient (décision de l'auteur du 2026-12-19). Chaque modification a son issue de
 contrat, tranchée par l'auteur (« La règle d'après le gel »), et son entrée dans
 `docs/api/DECISIONS.md`.
 
@@ -674,17 +730,32 @@ révision 1.0.15 les écrit elle-même (2026-12-16), sans branche `roadmap/EP-45
 | le menu « Exporter » de l'avenant | US-4660, le bouton sans menu pour un seul format (`export-menu.tsx`) | l'avenant a deux entrées, le menu revient pour lui |
 | le titre de la section des avenants | US-4710 | US-4970 le réécrit |
 | `ListTable`, `grid-table.ts` | US-4620 (filtres des tables plates), US-4720 (`dense-grid.tsx`) | à relire contre `main` au lot d'US-5000 |
-| l'onglet « Avenants » du bandeau | `context-banner.tsx`, que `epic/EP-44` change (relevé le 2026-12-16) | à relire contre `main` au lot d'US-4960 |
+| l'onglet « Avenants » du bandeau | `context-banner.tsx`, que `epic/EP-44` change (relevé le 2026-12-16) | relu au lot d'US-4960 : le bandeau d'EP-44 reçoit la commande sans autre reprise |
 
 Ce qui attend EP-44 dans `main` (décision de l'auteur du 2026-12-16) : les lignes de ce tableau qui
 le nomment — le lot de contrat, sur le 1.7.0, et ce qui en dépend ; US-4950, US-4970, US-5000 et
 US-4960. Les deux migrations ne croisent qu'EP-38 et partent dès qu'il est dans `main`.
 
+**Ce qui croise EP-36** (décision de l'auteur du 2026-12-19) : EP-36 apporte à `main` le contrôle
+`check-fixtures`, qui veut un test citant la clé de chaque exemple numérique de la spécification.
+Sept exemples de la révision 1.0.15 sont ceux d'EP-45 — `WF-REV-0110-A#5fd3` (US-4880),
+`WF-REV-0100-A` ×3 (US-4890, US-4940), `WF-RIS-0030-A#16c9` (US-4920), `WF-INTF-0110-A#bd46`
+(US-4950), `WF-RIS-0010-A#777a` (US-4990) — et EP-36 les livre dans la liste « en attente » de
+`wftools.examples`, avec la raison « attend EP-45 ». Les lots de ces US écrivent un test qui cite
+la clé de leur exemple ; la reprise de `main` qui suit la livraison d'EP-36 retire ces entrées,
+puis la liste « en attente » et sa tolérance, une fois vide.
+
 ### Les tests et le témoin
 
 - Les réponses attendues des lectures et des écritures d'une branche du témoin (`fixtures/api/`)
-  changent une fois, au lot de contrat, pour porter `base` ; US-4880 et US-4890 ne les changent
-  plus : c'est leur critère.
+  changent au lot de contrat, pour porter `base`, et une seconde fois à US-4890/L1, pour le seul
+  effet voulu de l'élagage contre la base : `is_pruned` et les commandes offertes (`recompose` au
+  lieu de `rebase`), refaits par les générateurs. Les identifiants imposés et les compteurs du
+  témoin ne changent pas : le chargeur les garde (décision de l'auteur du 2026-12-19, qui amende
+  « US-4880 et US-4890 ne les changent plus »).
+- Un devis propre entier et à actualiser reste un état de la révision en cours, avant le marquage :
+  l'exemple `structures_own_estimate_late` le montre aux tests de page (décision de l'auteur du
+  2026-12-19).
 - Le projet à vingt risques d'US-4870 se prépare par le chargeur, par les interfaces, et ne fait
   pas partie du jeu de référence de WF-QUA-0040.
 - Les parcours de bout en bout des avenants et des risques se rejouent contre le service ; ceux qui
@@ -718,6 +789,10 @@ disent (décision de l'auteur du 2026-12-16) :
 
 | Décision | Option écartée, et pourquoi |
 |---|---|
+| Le fichier filtré d'un avenant s'importe sur un autre avenant de la même structure, les lignées décidant (auteur, 2026-12-19, #6814) | le refuser, comme le disait #6460 : le contrat 1.8.0 l'admet déjà, et l'import par lignée, absente = inchangée, ne retire rien de l'autre avenant |
+| C1 (`createRevision` en 202) posée par US-4910/L2 avec le service ; le client se régénère deux fois (auteur, 2026-12-19, #6456) | C1 dans L1, les tests qui attendent 201 mis à part : le service contredirait son contrat sur `epic/EP-45` jusqu'à L2 ; le minimum du service dans L1 : l'essentiel de L2 dans un lot de contrat |
+| « Nouvel avenant » en icône seule au bandeau, la phrase de l'état vide dans l'infobulle de l'onglet (auteur, 2026-12-19) | un bandeau sur deux lignes : US-4200 ; pas de commande quand une base est comparée : gardé en repli seulement |
+| US-4890/L1 change `is_pruned` et les commandes du témoin, refaits par les générateurs (auteur, 2026-12-19) | réunir L1 et L2 en une pull request : un lot trop gros à relire ; garder entier un devis à actualiser : contredit US-4890 |
 | Une base partagée par un avenant et un devis propre se scinde avant le rechiffrage de l'ouverture (auteur, 2026-12-18, #6737) | ne partager une base qu'entre branches de même sorte : l'index par compteur distinguerait deux sortes de base, et le gain baisserait pour un projet à risques et avenants mêlés ; rejouer aussi la base d'un devis propre : revient sur #5083, hors d'EP-45 |
 | Vingt tests d'EP-38 adaptés par US-4880/L1 à la migration 0077, sans reprise des données : trois tests d'aller-retour retirent d'abord les branches, dix-sept écrivent l'installation en SQL ; le code de production n'est pas touché (auteur, 2026-12-18, validé après coup) | une reprise des données dans 0077 pour garder ces tests tels quels : elle ne servirait qu'aux tests, la base partagée d'US-4880/L2 changeant de nouveau le lien |
 | Le modèle confirmé à l'arrêt ; la part des clés étrangères tranchée sur la mesure « après » (auteur, 2026-12-17) | une correction des clés étrangères à l'arrêt : leur part varie de 27 % à 81 % d'une prise à l'autre, et suit les lignes que le modèle cesse d'écrire |
@@ -873,7 +948,7 @@ et que le chiffrage d'un risque ne soit recomposé que lorsque j'y travaille (#6
 - écart : `WF-REV-0100-A` — « Un différentiel qui porte de 100 à 130 le montant réestimé d'une ligne existante présente un montant de 30. » : ajouté par la spécification 1.0.15 (#6400) ; US-4940 le réalise.
 - écart : `WF-REV-0100-A` — « Le montant d'un différentiel à actualiser est celui de sa dernière mise à jour ou de sa dernière saisie. » : ajouté par la spécification 1.0.15 (#6400) ; US-4940 le réalise.
 - écart : `WF-REV-0100-A` — « Le compte rendu de sa fusion présente le même montant. » : ajouté par la spécification 1.0.15 (#6400) ; US-4940 le réalise.
-- propre à l'US : après la fusion d'un avenant sur le témoin, qui laisse ses trois devis propres à actualiser, la révision ouverte ensuite ne porte aucun devis propre entier : chacun n'y a que ce qu'il désigne et ce qu'il abandonne, et aucune base n'y est copiée pour lui.
+- propre à l'US : après la fusion d'un avenant sur le témoin, qui laisse ses trois devis propres à actualiser, la révision ouverte ensuite ne porte aucun devis propre entier : chacun n'y a que ce qu'il désigne et ce qu'il abandonne, et la base qu'il garde y est copiée une fois, partagée.
 - propre à l'US : un devis propre repris ainsi reste à actualiser ; sa gravité et sa provision sont celles de sa dernière mise à jour ou de sa dernière saisie (WF-RIS-0070), inchangées par la copie.
 - propre à l'US : ouvert, il est recomposé, puis mis à jour ; ce qu'il désigne est inchangé, lignée par lignée et valeur par valeur, et le compte rendu de sa mise à jour présente ce qu'il aurait présenté resté entier — les mêmes différences, les mêmes valeurs gardées, les mêmes refus.
 - propre à l'US : une ligne que le devis propre porte à 130 heures et que le projet a réestimée à 110 avant la fusion de l'avenant garde 130 après la copie, la recomposition et la mise à jour, et le compte rendu la nomme.
@@ -968,7 +1043,7 @@ vingt risques après un avenant de 12 138 ms à 669 ms ; celle des clés étrang
 
 ## US-4910 — L'ouverture d'une révision se fait en tâche de fond, et montre sa progression
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-REV-0010-A`
 - **opérations** : `createRevision`, `getBackgroundTask`, `getBackgroundTaskResult`,
   `getRevision`, `listRevisions`
@@ -1178,7 +1253,7 @@ réimportation d'un fichier filtré.
 
 ## US-4960 — Un avenant se crée, se chiffre et se contractualise depuis son onglet
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — un geste d'écran sur une opération existante (parcours 4 de #6412)
 - **opérations** : `createCostStructure`, `listCostStructures`, `getStructureMergeReport`,
   `mergeCostStructure`
@@ -1199,6 +1274,16 @@ grille où je vais le chiffrer, **afin de** ne pas passer par l'écran des révi
 **Notes de réalisation.** Les onglets « Projet », « Avenants » et « Risques » existent au bandeau
 (`frontend/messages/fr.json`). Le reste de #6412 — la page unique des coûts — est en EP-46, qui
 reprendra cet onglet.
+
+**Réalisé.** `context-banner.tsx` offre « Nouvel avenant » (`PrepareAmendmentCommand`, avec `grid`)
+quand la révision, brouillon, liste `create_structure` : l'avenant s'ouvre dans la grille où l'on
+était, et sans avenant l'onglet reste offert avec sa phrase. La contractualisation depuis la grille
+d'un avenant est celle de l'écran (`StructureCommands`, `merge-amendment-command.tsx`) : montée au
+planning, elle l'est aussi à la page du devis (`estimate/page.tsx`, en tête de `OwnEstimateScope`, à
+la place de la seule note de retard, que `StructureCommands` porte). « Nouvel avenant » garde les
+autres paramètres de l'adresse (filtres, sous-projet), sauf la comparaison. Tests :
+`amendment-tab.dom.test.tsx`, `estimate/page.test.tsx`, `e2e/amendment.spec.ts` (la
+contractualisation y est éprouvée au planning ; au devis, par le test de page).
 
 **Hors périmètre.** La page unique des coûts. La création d'un risque depuis l'onglet « Risques ».
 

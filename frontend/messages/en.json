@@ -1108,6 +1108,7 @@
     "differencesOnly": "Differences only",
     "differences": "Differences: {values}",
     "computedOn": "Revision of the calculation",
+    "noAmendment": "An amendment prepares a change to the project apart from it, which you price before making it contractual.",
     "reads": "What the screen reads",
     "tabs": {
       "main": "Project",
@@ -2603,6 +2604,8 @@
     "createSubmit": "Open the revision",
     "createDone": "The current revision is opened.",
     "amendment": {
+      "newLabel": "New amendment",
+      "statementHere": "An amendment is created under the given label, apart from the project, and opens in this grid, where you add and change tasks and lines. Nothing is merged.",
       "label": "Prepare an amendment",
       "statement": "An amendment is created under the label given, apart from the project, and opens in the planning grid, where you add and modify tasks and lines. Nothing is merged.",
       "name": "Label of the amendment",
@@ -3800,6 +3803,7 @@
     "OWN_ESTIMATES_OUT_OF_DATE": "The risk estimate of some risks is out of date on the project and its update keeps a value or is refused: nothing was written. Update them from their risk estimate, then try again.",
     "PASTE_TOO_WIDE": "The pasted data has more columns than the grid.",
     "FILE_FORMAT_UNREADABLE": "The file format cannot be read.",
+    "FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL": "This estimate, exported filtered to what an amendment changes, imports on an amendment only: elsewhere, it would remove the lines absent from the file.",
     "TASK_WITHOUT_WORKING_HOURS": "A task would have no working hour left in the week.",
     "VALUE_REQUIRED": "A value is required.",
     "VALUE_TOO_LONG": "The value is too long.",

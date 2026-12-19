@@ -96,7 +96,10 @@ OPERATIONS = {
             "estimate_line_created_labelled",
         ],
     ),
-    "deleteNode": ("200", ["node_summary_deleted", "node_summary_emptied"]),
+    "deleteNode": (
+        "200",
+        ["node_deleted_amendment", "node_summary_deleted", "node_summary_emptied"],
+    ),
     "moveNodes": ("200", ["nodes_moved", "nodes_indented", "nodes_reordered"]),
     "setNodeTracking": ("200", ["node_tracked"]),
     "updateEstimateLine": (

@@ -15648,6 +15648,124 @@ d'un bloc copié d'un fichier exporté auparavant, et nomment les mêmes colonne
 écrit les en-têtes nouveaux depuis US-4660/L2, et la description, qui les nomme ici, a été accepté
 par l'auteur le 2026-12-12.
 
+### La version 1.8.0 : le contrat d'EP-45 (US-4910/L1, #6436)
+
+Les modifications de la conception d'EP-45 (« Modifications du contrat », C2 à C7), posées
+d'un bloc sur le 1.7.0 d'EP-44, chacune dans l'entrée qui suit et chacune tranchée par l'auteur le
+2026-12-13 sur son issue de contrat (#6457 à #6462), C5 amendée le 2026-12-18 (#6766). C1,
+`createRevision` en tâche de fond (#6456), n'est pas posée ici : seule cassante, elle ne se pose
+pas sans le service et l'écran qui la suivent (compte rendu du lot). **`info.version`
+passe de `1.7.0` à `1.8.0`** : des propriétés s'ajoutent — `Node.base` (C2), `CostStructure.amount`
+et `StructureMergeReport.amount`, exigées et nulles hors d'un avenant non fusionné (C4),
+`ExportRequest.filtered` et `ImportReport.filtered` (C5), `RiskWrite.first_line` (C6),
+`ImportDifference.values` (C7) —, un code d'erreur (`FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL`), et
+deux règles changent ce qu'un client lit sous les mêmes formes : `changes` d'une lecture de branche
+dit `other` (C2), et les nœuds qu'une écriture rend sur une branche portent leur différence (C3).
+Écartées : `1.7.0` inchangée, quand un client lirait d'autres règles sous le même numéro ;
+`2.0.0`, sur le précédent de `1.1.0`, de `1.6.0` et de `1.7.0` — le front et le service se livrent
+ensemble, et le contrat n'a aucun client extérieur. Le service ne tient pas ce lot, hors les
+champs exigés qu'il rend nuls (`amount`) : US-4920 tient C2 et C3, US-4940 C4, US-4950 C5, US-4990
+C6, US-4980 C7.
+
+### La valeur de la base d'une branche, et `other` à sa lecture (US-4910/L1, #6457)
+
+C2, sur la décision de l'auteur du 2026-12-13 (#6407, voie 1), qui **revient sur la décision
+d'EP-27** (« `changes` of a differential read never says `other` », #5794). La lecture d'une branche
+— un différentiel, le devis propre d'un risque — juge un nœud comme la comparaison de deux
+révisions, sur toute valeur qu'il porte : ce qu'aucun autre `NodeChange` ne nomme est `other`.
+`Node.base`, de la forme de `ComparedNodeBase`, rend pour un nœud `modified` les valeurs que portait
+ce contre quoi la branche se lit — sa base, ou, pour un devis propre élagué, la structure principale
+de la révision marquée qu'il nomme —, seulement celles qui diffèrent et que la lecture rend ; vide
+pour une tâche modifiée par son seul contenu ; nul pour un nœud ajouté, retiré ou inchangé, et nul
+ou omis sur la structure principale. Facultatif, comme `difference` : la structure principale ne le
+rend pas, et `NodeProjection` le reprend de `Node` par l'ancre. `ComparedNodeRead` garde le sien,
+et ses `deltas`, qu'une branche ne sert pas (« la valeur d'avant suffit », auteur, 2026-12-13).
+Les descriptions de `NodeDifference`, `NodeChange` et `ComparedNodeBase` sont réécrites. Écarté :
+`changes` complété seul, qui nomme sans dire la valeur d'avant. Les lectures engendrées d'une
+branche portent `base` (`wftools.mockdiff`, `wftools.mockamendment`) : `nodes_amendment`,
+`nodes_amendment_differences`, `nodes_risk_estimate`, `nodes_risk_estimate_pruned` et les réponses
+des écritures de l'avenant 2.
+
+### Les nœuds qu'une écriture rend sur une branche portent leur différence (US-4910/L1, #6458)
+
+C3, décision de l'auteur du 2026-12-13 (#6406). Sur une branche, chaque nœud de
+`NodesWritten.nodes` et de `ancestors` porte `difference`, `changes` et `base`, jugés comme la
+lecture de la branche les juge, mais sur la présence du nœud dans la base et sur ses propres
+valeurs, saisies ou calculées : une récapitulative porte la marque de ses montants et de ses dates.
+La marque « modifiée par son seul contenu » n'y est pas jugée — il faudrait parcourir le sous-arbre,
+la branche entière pour la racine — : un tel nœud est rendu `unchanged`, et la lecture suivante le
+juge pour le filtre. Une suppression rend, en plus, les nœuds de la base qu'elle retire, à leur
+place, `removed` et en lecture seule ; un nœud que la branche avait ajouté disparaît. Le collage,
+l'annulation et le rétablissement suivent. Écartée : la relecture de la branche après chaque série
+de saisies. `rescheduled` et `reinflated` restent des projections, sans marque : ce que la
+conception ne dit pas d'eux est relevé au compte rendu du lot. Les réponses engendrées des
+écritures de l'avenant 2 suivent (`wftools.mockamendmentwrites.judged`).
+
+### Le montant d'un avenant (US-4910/L1, #6459)
+
+C4, sur S1 (#6400). `AmendmentAmount` : `total`, signé, et `by_cost_type`, l'écart par nature de
+coût, chacune nommée par son libellé, une nature d'écart nul omise, dans l'ordre des codes des
+natures — l'écart net des montants réestimés, inflation comprise, du différentiel et de sa base,
+lignes de provision exclues, la règle de la gravité d'un risque (WF-RIS-0080). `CostStructure.amount`
+et `StructureMergeReport.amount` le portent, exigés et nuls hors d'un avenant non fusionné, selon
+la convention de #4467 : le service les rend nuls dès ce lot (`structure_body`,
+`get_merge_report`), et les calcule avec US-4940. Celui du compte rendu de fusion est nul aussi
+quand `refusals` n'est pas vide, comme la gravité d'une mise à jour refusée
+(`StructureRebaseReport.severity`) : la fusion n'enregistre rien, et une boucle laisse les dates
+incalculées — une précision du lot, que l'issue ne disait pas. Calculé à la lecture ; écarté : l'enregistrer à
+chaque écriture, comme la gravité. Exemples : l'avenant 2 de la révision courante, 3 180,00 de
+main-d'œuvre (`structures`, `structure_merge_report`, `wftools.mockamendment.amount`), le même
+dans la révision de référence, où il est à actualiser (`structures_amendments`), un avenant qui vient
+d'être créé, à montant zéro (`amendment_created`) ; nul pour toute autre structure. Les variantes déclarées
+du compte rendu de fusion, dont le témoin ne décrit pas le différentiel, déclarent le leur
+(`structure_merge_report_provision_moved`, −12 600,00 ; `structure_merge_report_started_task`,
+2 400,00) ; les quatre refusées le rendent nul.
+
+### Le devis d'un avenant exporté filtré, réimporté sur un avenant (US-4910/L1, #6460)
+
+C5, sur S1 (#6400) et la décision de l'auteur du 2026-12-18 (#6766), qui revient sur le refus
+partout du 2026-12-13. `ExportRequest.filtered`, admis pour le seul export « Devis »
+(`estimate`) d'une structure différentielle, refusé ailleurs par 422 sur `/filtered` ; le format
+garde son nom et sa version, « Présentation » porte la mention de périmètre. À l'import, le
+lecteur reconnaît la mention avec l'en-tête : sur une structure différentielle, le fichier
+s'analyse et s'applique sans rien retirer — une ligne présente mise à jour ou créée, une tâche ou
+une ligne absente inchangée —, et `ImportReport.filtered` le dit ; sur la structure principale et
+sur le devis propre d'un risque, l'ouverture le refuse avant toute analyse,
+`FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL` (422, sans paramètre : le code nomme la condition).
+`ImportReport.filtered` est facultatif, absent ou faux pour un fichier entier : les comptes rendus
+gardés avant lui ne le portent pas. Écartés (auteur, 2026-12-13) : un format « Devis d'avenant » ;
+un genre d'export de plus. Exemples : `export_estimate_filtered` (la demande),
+`export_filtered_refused`, `import_filtered_analysed` (variante déclarée d'`import_analysed`, la
+ligne absente gardée), `import_filtered_outside_differential`. Un fichier filtré importé sur un
+autre différentiel que celui qu'il nomme reste à trancher à la rédaction de la spécification
+(#6766) : le contrat dit « une structure différentielle », sans plus.
+
+### Une ligne de coût à la déclaration d'un risque (US-4910/L1, #6461)
+
+C6, sur S5 (#6466) et la décision de l'auteur du 2026-12-13 (#6416). `RiskWrite.first_line`,
+facultatif, un `RiskFirstLine` : `estimate_line`, la facette d'une ligne telle que `createNode` la
+reçoit (`EstimateLineWrite`), et `task_node_id`, la tâche par son nœud dans la structure
+principale, à défaut celle de la provision, à défaut la première tâche de premier niveau. Admis à
+la création seule : `RiskUpdate` ne le déclare pas. Les refus sont ceux de la création d'une ligne,
+sous `/first_line/…` — `/first_line/estimate_line/cost_category_id` comme `createNode` désigne
+`/estimate_line/cost_category_id` —, et rien n'est créé. La facette entière plutôt qu'une forme à
+part : les règles et les refus d'une ligne créée valent tels quels. Écartés : deux appels
+enchaînés par l'écran ; plusieurs lignes ; le retard seul. Exemple : `risk_first_line_refused`, une
+catégorie de provision donnée à la ligne (`PROVISION_CATEGORY_RESERVED`).
+
+### Les deux valeurs d'un champ gardé par une mise à jour (US-4910/L1, #6462)
+
+C7, écrit sur la forme qu'US-4550 (EP-38) laisse au compte rendu. `ImportDifference.values`, pour
+une différence `kept` d'une mise à jour qui nomme des champs : un `ImportKeptValues`, `branch` et
+`project`, chacun de la forme de `ComparedNodeBase` — sous les noms du nœud, les valeurs de la
+facette de la colonne que chaque champ nomme —, la valeur que la branche garde et celle de la
+structure principale ; nul ou absent pour toute autre différence. La forme du nœud plutôt qu'une
+liste de couples par colonne : la grille lit déjà la valeur d'une base sous ces noms
+(`ComparedNodeBase`), et une valeur garde son type. Exemples engendrés de nouveau :
+`structure_rebase_report` (les 120 heures de la mise en service gardées contre 96,
+`wftools.mockrebase.kept_hours`) et `structure_rebase_report_risk` (les 25 heures du raccordement
+des borniers gardées contre 14).
+
 ## Organisation des fichiers
 
 **Les schémas sont groupés par famille**, un fichier par famille, et non un fichier par schéma —

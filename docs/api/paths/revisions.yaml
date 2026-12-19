@@ -2096,6 +2096,7 @@
             schema: { $ref: ../components/schemas/revisions.yaml#/NodesWritten }
             examples:
               deleted: { $ref: ../../../fixtures/api/node_deleted.json }
+              deleted_amendment: { $ref: ../../../fixtures/api/node_deleted_amendment.json }
               provision_moved: { $ref: ../../../fixtures/api/node_deleted_provision_moved.json }
               summary_deleted: { $ref: ../../../fixtures/api/node_summary_deleted.json }
               summary_emptied: { $ref: ../../../fixtures/api/node_summary_emptied.json }

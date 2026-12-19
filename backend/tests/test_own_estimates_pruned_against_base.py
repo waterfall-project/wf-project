@@ -254,3 +254,38 @@ def test_the_grid_of_an_own_estimate_pruned_against_its_base_presents_what_it_de
     copied = on(Tree(api, project.stage, opened), copy)
     assert _marks(copied) == PRESENTED
     assert labelled(copied.items())[WIRING]["estimate_line"]["hours"] == "130"
+
+
+@pytest.mark.requirement("WF-REV-0100-A")
+def test_a_single_own_estimate_pruned_without_an_open_amendment_takes_its_base_up_once(
+    api: ContractClient, project: Costed, worker: Worker
+) -> None:
+    # « une révision créée à partir d'une révision marquée en reprend toutes les structures,
+    # différentielles et propres des risques comprises » : chaque devis propre est repris, réduit à
+    # ce qu'il désigne. [#6827] A single own estimate is out of date at the marking, and no
+    # amendment is left open: the marking prunes it against its base all the same, and the
+    # revision opened takes that base up once, for it alone, with no own estimate whole.
+    risks = Risks(api, project)
+    risk = risks.declared("0.5")
+    own_id = risk["structure_id"]
+    designated(project, on(project.tree, own_id))
+    amendment = opened_amendment(api, project)
+    on(project.tree, amendment).made(RECEIVED)
+    task = merged(api, project, worker, amendment)
+    assert task["status"] == "succeeded", task
+    state = _state(project, own_id)
+    assert (state.pruned, state.pruned_revision_id, state.up_to_date) == (True, None, False)
+    [base] = _bases(project, project.revision_id)
+    assert _base(project, own_id) == base
+    opened = risks.revision()
+    revision_id = opened["revision_id"]
+    [copy] = _copies(project, revision_id, own_id)
+    [copied_base] = _bases(project, revision_id)
+    assert _base(project, copy) == copied_base
+    assert copied_base != base
+    # No own estimate whole: the only one the revision holds is pruned, out of date as before.
+    listed = _listed(api, project, revision_id)
+    assert (listed[copy]["is_pruned"], listed[copy]["is_up_to_date"]) == (True, False)
+    assert held_tasks(project, UUID(copy)) == {STUDY, ADDED}
+    assert set(held_lines(project, UUID(copy))) == {WIRING}
+    assert RECEIVED not in held_tasks(project, copied_base)
