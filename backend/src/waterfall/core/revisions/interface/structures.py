@@ -430,7 +430,9 @@ def copy_structures(copy: RevisionCopy) -> None:
     The own estimate of a risk keeps its risk (``risk_id``, EP-08), which is not revised. A base
     that a branch copied names is copied once, before the branches, each naming its copy; that of
     a merged differential alone is not copied, as its differential is not (US-3050, WF-REV-0100,
-    EP-45). A differential's counter of the main
+    EP-45). An own estimate pruned is copied pruned, naming what it is exact against: the marked
+    revision, or the copy of its base, which its update reads (US-4890). A differential's counter
+    of the main
     structure is ``NEVER_BORNE`` here, the main structure of the copy never bearing it: the state of
     each differential is given once every table is copied and the main structure redated
     (``keep_differential_states``).
@@ -653,7 +655,7 @@ def list_cost_structures(
             lock_version=row.lock_version,
             risk_id=row.risk_id,
             is_up_to_date=_up_to_date(row, main_counter),
-            is_pruned=None if row.kind != RISK else row.pruned_revision_id is not None,
+            is_pruned=None if row.kind != RISK else row.pruned,
             out_of_date_since=_out_of_date_since(row, main_counter),
         )
         for row, born in rows

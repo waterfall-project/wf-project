@@ -80,8 +80,8 @@ def resolved(session: Session, place: Place, row_number: int, written: Written) 
 def _removed_holder(session: Session, place: Place) -> Place:
     """Give the structure the removed nodes of a structure read as a diff are read from.
 
-    The base of a differential, or of an own estimate whole; the main structure of the marked
-    revision an own estimate pruned names (EP-30, US-3070/L4).
+    The base of a differential, or of an own estimate whole or pruned against it (US-4890); the main
+    structure of the marked revision an own estimate pruned names (EP-30, US-3070/L4).
     """
     base_id = branch_base(session, place.project_id, place.structure_id)
     if base_id is not None:

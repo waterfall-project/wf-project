@@ -7,9 +7,10 @@ takes it up so (US-3070/L4). The recomposition makes it whole again in the curre
 "La recomposition, la mise à jour et l'élagage"; ``recomposeCostStructure``): its base and its
 structure are copied from the main structure of the marked revision it names, priced and dated
 again in the current revision; what it designates is laid on its structure by the lineage, and the
-engine replayed once. Its differences being exact against that main structure, it meets no
-conflict and changes nothing of what it designates; it enters neither the undoable history nor the
-journal.
+engine replayed once. One pruned against its base, out of date at the marking (US-4890), has its
+structure copied from that base, which it keeps. Its differences being exact against what it is
+copied from, it meets no conflict and changes nothing of what it designates; it enters neither the
+undoable history nor the journal.
 
 Here, what the revisions do of it — the rest being the parts of the planning and of the estimate
 (``register_compose``), which this module does not import:
@@ -36,7 +37,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import delete, select, update
 
 from waterfall.core.revisions.commands import recompose_conditions
-from waterfall.core.revisions.interface.base_sharing import BaseState, shared_base
+from waterfall.core.revisions.interface.base_sharing import BaseState, SharedBase, shared_base
 from waterfall.core.revisions.interface.own_estimates import (
     OwnEstimateComposing,
     abandonments_of,
@@ -81,7 +82,8 @@ def open_recomposition(
     To be called under the lock of the own estimate. The base is found, or created empty for the
     parts to copy into (``OwnEstimateComposing.base_born``); the own estimate no longer names the
     marked revision, and takes the start of the main structure of the current revision; what it
-    abandoned is handed to the parts, and deleted.
+    abandoned is handed to the parts, and deleted. Pruned against its base (US-4890), it keeps it,
+    which the parts copy into its structure and do not write.
     """
     project_id, revision_id, structure_id = structure
     recomposition_judged(session, structure, running)
@@ -97,10 +99,14 @@ def open_recomposition(
     # The start of the main structure as it reads, derived when its column is null: the own
     # estimate's, and its base's, as its birth writes them (``create_own_estimate``).
     start = structure_facts(session, project_id, main.id, lock=False).planning_start_on
-    counter = own.main_lock_version
-    # The base of the counter the own estimate retains, if another branch made it (EP-45).
-    state = BaseState(NEVER_BORNE if counter is None else counter, start, main.scheduled_at)
-    base = shared_base(session, (project_id, revision_id), state, (own.label, act))
+    if own.base_id is not None and source[1] == own.base_id:
+        # Pruned against its base, which it kept: the copy is of it, and it names it still.
+        base = SharedBase(own.base_id, born=False)
+    else:
+        counter = own.main_lock_version
+        # The base of the counter the own estimate retains, if another branch made it (EP-45).
+        state = BaseState(NEVER_BORNE if counter is None else counter, start, main.scheduled_at)
+        base = shared_base(session, (project_id, revision_id), state, (own.label, act))
     base_id = base.base_id
     session.execute(
         update(CostStructure)

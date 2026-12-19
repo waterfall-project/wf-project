@@ -21,7 +21,8 @@ structure by the lineage, the engine replayed once. Its parts of ``register_comp
   replayed once, every line priced again on the dates of its task, in the current revision.
 
 The base is that of the counter the own estimate retains if another branch made it, which the parts
-neither copy into nor replay (EP-45).
+neither copy into nor replay (EP-45); or, pruned out of date, the base it kept, which they copy from
+instead of the main structure of a marked revision, and neither write nor replay (US-4890).
 
 What the parts keep for those after them is under ``SHARED`` (``_Laid``).
 """
@@ -111,6 +112,8 @@ def _copy(composing: OwnEstimateComposing) -> None:
     """Copy the main structure of the marked revision named into the base and the structure.
 
     Into the base when it is born with the recomposition: another branch's is left as it is (EP-45).
+    The base an own estimate pruned out of date kept, of its own revision, is copied into its
+    structure alone, its lines as they are, as a differential opened copies (US-4890).
     """
     named, main_id = composing.source
     for target in _born(composing, composing.base_id, composing.structure_id):
@@ -122,6 +125,7 @@ def _copy(composing: OwnEstimateComposing) -> None:
             composing.act.at,
             composing.act.author,
             {main_id: target},
+            within_revision=named == composing.revision_id,
         )
         copy_structure_nodes(copy)
 

@@ -19,8 +19,8 @@ from waterfall.core.planning.interface import line_nodes_of, lines_of_structure
 from waterfall.core.projects.interface import project_facts
 from waterfall.core.revisions.interface import (
     aimed_structure,
-    branch_base,
     reference_at_marking,
+    whole_base,
 )
 
 if TYPE_CHECKING:
@@ -32,14 +32,16 @@ if TYPE_CHECKING:
 
 
 def own_estimate_gap(session: Session, project_id: UUID, structure_id: UUID) -> Decimal | None:
-    """Give the gap of the totals of an own estimate whole and of its base; none without a base.
+    """Give the gap of the totals of an own estimate whole and of its base; none unless whole.
 
     The severity of its risk, signed (EP-30, "La gravité et la provision"): the re-estimated amount
     of the project with the risk, the main structure as the own estimate carries it, less that of
     the project without it, its base; neither holds a provision line. An own estimate without a
-    base — pruned, or consumed and taken up empty — has none to give.
+    base — pruned against a marked revision, or consumed and taken up empty — has none to give, nor
+    one pruned against its base, which holds what it designates alone (US-4890): its severity stays
+    the one its last update or entry recorded, through the copy and the replay of its base.
     """
-    base_id = branch_base(session, project_id, structure_id)
+    base_id = whole_base(session, project_id, structure_id)
     if base_id is None:
         return None
     session.flush()

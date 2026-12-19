@@ -45,12 +45,14 @@ from waterfall.core.planning.interface import (
     delete_node,
     load_progress,
     load_rebase,
+    load_recomposition,
     nodes_of_lineages,
     set_predecessors,
     task_of_lineage,
 )
 from waterfall.core.revisions.interface import (
     OWN_ESTIMATE_UP_TO_DATE,
+    OWN_ESTIMATE_WHOLE,
     aimed_structure,
     own_estimate_lacks,
 )
@@ -266,9 +268,14 @@ def bring_up_to_date(session: Session, risk: RiskRow, made: RiskWrite) -> bool:
     structure_id = risk.structure_in(number)
     if structure_id is None:
         return False
-    if OWN_ESTIMATE_UP_TO_DATE not in own_estimate_lacks(session, made.project_id, structure_id):
+    lacks = own_estimate_lacks(session, made.project_id, structure_id)
+    if OWN_ESTIMATE_UP_TO_DATE not in lacks:
         return False
     place = Place(made.project_id, revision_id, structure_id)
+    if OWN_ESTIMATE_WHOLE in lacks:
+        # Pruned against its base by the marking of a merge (US-4890): recomposed first, as the
+        # screen does when it opens its grid.
+        load_recomposition(session, place, made.writer.act)
     load_rebase(session, place, made.writer.act, risk.named_in(number))
     # Counted: the record of the loading tells where the loader updated an own estimate.
     logger.info("witness.own_estimate_updated", risk=str(risk.risk_id), revision=number)

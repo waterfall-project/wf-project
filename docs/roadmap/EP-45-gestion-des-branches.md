@@ -851,7 +851,7 @@ sous son verrou (`reschedule_current_structures`). L'ordre des verrous reste en 
 
 ## US-4890 — La copie d'une révision ne reprend plus aucun devis propre entier
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-REV-0100-A`
 - **opérations** : `createRevision`, `markRevision`, `mergeCostStructure`,
   `recomposeCostStructure`, `getStructureRebaseReport`, `rebaseCostStructure`, `listNodes`,
@@ -890,6 +890,18 @@ pour le recomposer — sa base, partagée, ou la révision marquée où elle ét
 principale — et le moment de l'élagage, au marquage ou à la copie, sont à la conception, sur les
 mesures d'US-4870. Une mise à jour d'office après la fusion reste écartée (EP-30) : elle réglerait
 sans les présenter les écarts de risques identifiés.
+
+US-4890/L1 élague au marquage tout devis propre entier (`core/revisions/interface/pruning.py`) : à
+jour, contre la révision marquée ; à actualiser, contre sa base, qu'il garde (`pruned` vrai,
+`base_id` posé, `pruned_revision_id` nul). `pruned_against` rend ce contre quoi un devis propre
+élagué est exact — la structure principale de la révision marquée, ou sa base, dans sa révision —,
+que la lecture et la recomposition lisent ; `whole_base` ne rend la base que d'une branche entière,
+seule à donner un écart de gravité (`own_estimate_gap`) : la gravité et la provision d'un devis
+propre élagué contre sa base ne bougent plus au rejeu de l'ouverture. La recomposition copie déjà la
+base gardée dans la structure, sans l'écrire : le chargeur du témoin en a besoin dès ce lot, la 102
+mettant à jour 751 et 752 après la fusion de l'avenant 1 ; ce que L2 éprouve du compte rendu reste
+à L2. Cinq tests d'US-4060 (`test_projected_disbursement_provisions.py`) lisent désormais, à
+l'ouverture de l'année suivante, la gravité gardée par la copie et non plus recalculée.
 
 **Hors périmètre.** L'avenant élagué. Le 503 du compte rendu de survenance (#5666, EP-40).
 

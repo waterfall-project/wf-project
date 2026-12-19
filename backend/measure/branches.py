@@ -11,7 +11,8 @@ duration and the rows written — by table and by structure (``written.py``) —
 - **the recomposition** of an own estimate so pruned, in the revision just opened;
 - **the opening of a revision after the merge of an amendment**: a differential opened, a duration
   entered in it, merged by the loader's merge (``load_merge``), which marks the revision; the own
-  estimates out of date by the merge stay whole, and the copy takes each with its base (#6404);
+  estimates out of date by the merge are pruned against their base, which the copy takes up once
+  (US-4890, #6404);
 - **the update** of an own estimate whole, out of date by a duration entered in the main structure;
 - **the opening of the grid** of an own estimate whole, read as ``listNodes`` serves it.
 

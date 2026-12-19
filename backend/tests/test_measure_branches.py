@@ -172,10 +172,12 @@ def test_the_branches_measured_are_relayed_decomposed_and_leave_nothing_written(
     assert int(opening.facts["rows_in_risk_structures"]) > 0
     assert float(opening.facts["replay_main_median_ms"]) > 0
     merged = measures["open a revision after the merge of an amendment [P]"]
-    # The own estimate the merge put out of date is copied whole, with its base.
+    # The own estimates the merge put out of date are pruned against their base, which the copy
+    # takes up (US-4890): none is copied whole.
     assert int(merged.facts["rows_in_base_structures"]) > 0
-    assert int(merged.facts["own_estimates_whole"]) > 0
-    assert any("whole, not pruned" in note for note in merged.notes)
+    assert int(merged.facts["own_estimates_whole"]) == 0
+    assert int(merged.facts["own_estimates_pruned"]) > 0
+    assert not any("whole, not pruned" in note for note in merged.notes)
     counted = _own_estimates(project, target)
     for name in (
         "mark the current revision [P]",
