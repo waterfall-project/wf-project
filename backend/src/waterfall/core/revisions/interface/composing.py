@@ -54,7 +54,7 @@ from waterfall.core.revisions.tables import CostStructure, OwnEstimateAbandonmen
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -156,7 +156,7 @@ def _main_of(session: Session, project_id: UUID, revision_id: UUID) -> CostStruc
 @contextmanager
 def structure_counter_kept(
     session: Session, project_id: UUID, structure_id: UUID
-) -> Iterator[None]:
+) -> Generator[None]:
     """Give the counter of a structure of the witness back as it was before the block (its loader).
 
     The recomposition of an own estimate pruned against its base by the marking of a merge, which

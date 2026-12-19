@@ -34,7 +34,7 @@ from waterfall.core.risks.stamping import stamp_of_risks
 from waterfall.core.risks.tables import Risk
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -72,7 +72,7 @@ def load_risk(
 
 
 @contextmanager
-def risk_counter_kept(session: Session, project_id: UUID, risk_id: UUID) -> Iterator[None]:
+def risk_counter_kept(session: Session, project_id: UUID, risk_id: UUID) -> Generator[None]:
     """Give the counter of a risk of the witness back as it was before the block, for the loader.
 
     The recomposition of an own estimate pruned against its base by the marking of a merge, which
