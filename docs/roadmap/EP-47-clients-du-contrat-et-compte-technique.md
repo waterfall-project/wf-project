@@ -115,6 +115,14 @@ Validée par l'auteur le 2026-12-19, avec les US :
 - `make check` passe sur `epic/EP-47`, et `make requirements` cite chaque phrase des Vérif que la
   révision de la spécification aura écrits.
 
+## Constats reçus
+
+Ouvert au cadrage, le 2026-12-19, à trancher par l'auteur avant le lot du contrat ; il se
+rattachera à l'issue de l'EPIC à son ouverture :
+
+- #6815 — contrat : la version du contrat servie ne se lit par aucune opération, et l'en-tête de
+  corrélation qu'un client envoie n'est pas déclaré ; il relève d'US-5320.
+
 ## Décisions du cadrage
 
 Décidé par l'auteur le 2026-12-19, chacune avec son option écartée ; la conception les reprendra :
