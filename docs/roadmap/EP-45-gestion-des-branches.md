@@ -335,6 +335,20 @@ Le 2026-12-19 au soir (décision de l'auteur), les constats d'US-4940/L2 (#6887)
 - #6901 — les exemples du contrat ne portent qu'un montant positif sur un seul type de coût : sans
   suite, les autres cas sont prouvés au composant.
 
+Le 2026-12-19, tard (décision de l'auteur), les constats d'US-4890/L1, d'US-4940/L1, d'US-4980/L1 et
+d'US-4990/L1 :
+
+- #6865, #6866, #6880 — le contenu de `risks_own_estimate_late` éprouvé, le `summary` de
+  `structures_amendments.json` reformulé, et la copie de l'avenant 2 dans la 101 du témoin qui
+  porte son contenu (l'exemple fait foi) : US-4890/L2 #6433 ;
+- #6872 — le chargement du gabarit du témoin (574 s) relevé par la mesure « après », US-4870/L2 ;
+- #6910, #6912, #6914 — la phrase du contrat sur le rôle sans taux alignée sur `createNode`
+  (`missing_rates`), le témoin du test « structure sans tâche », `own_marks` indexé par nœud :
+  US-4990/L2 #6452 ;
+- #6906 — l'exemple `risks_own_estimate_late`, ajouté par US-4890/L1, retenu : l'option 1 le
+  couvre ;
+- #6868 à #6871, #6881 à #6884, #6911, #6913, #6915 : sans suite.
+
 Questions des livreurs, tranchées le 2026-12-19 (décision de l'auteur) :
 
 - US-4910/L1 #6436 — C1 (#6456, `createRevision` en 202) passe à US-4910/L2 #6437, contrat et
@@ -1427,7 +1441,7 @@ aussitôt au registre et à la provision, sans aller poser une ligne dans une gr
 - écart : `WF-RIS-0080-A` — « Une réestimation dans la structure principale ne change ni la gravité ni la provision d'un risque avant la mise à jour de son devis propre. » : constaté par EP-30, non touché.
 - propre à l'US : le formulaire de déclaration offre, sans l'exiger, une ligne de coût : sa catégorie, puis un débours, ou des heures et un rôle, et la tâche qui la porte — à défaut la tâche désignée pour la provision, à défaut la première tâche de premier niveau.
 - propre à l'US : le service l'écrit comme la première ligne ajoutée du chiffrage du risque, dans l'opération de la déclaration : la gravité et la provision sont enregistrées avec le risque, et rien n'est créé si la ligne est refusée.
-- propre à l'US : une ligne refusée l'est par les règles de la création d'une ligne dans la grille — un rôle sans taux, une catégorie inactive, une grandeur hors bornes —, le motif nommé sur le champ en cause.
+- propre à l'US : une ligne refusée l'est par les règles de la création d'une ligne dans la grille — un rôle sans taux, une catégorie inactive, une grandeur hors bornes —, le motif nommé sur le champ en cause, et le rôle sans taux par les rôles qu'il nomme (`missing_rates`), comme à la création d'une ligne dans la grille (#6910).
 - propre à l'US : la ligne est une ligne ordinaire du chiffrage : sa grille la présente ajoutée, sous sa tâche, et elle s'y modifie, s'y déplace et s'y supprime.
 - propre à l'US : sans ligne de coût, la déclaration est celle d'aujourd'hui : un chiffrage qui ne change rien, une gravité nulle.
 - `WF-RIS-0010-A` — « Un risque déclaré avec une ligne de coût de 200 et une probabilité de 30 % présente, dès sa déclaration, une gravité de 200 et une provision de 60, et son devis propre présente cette ligne ajoutée sous la tâche désignée. » : ajouté par la spécification 1.0.15 (#6466) ; réalisé ici.
