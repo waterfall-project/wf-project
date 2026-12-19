@@ -161,26 +161,79 @@ describe("« Nouvel avenant » of the tab « Avenants »", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("stays offered with no amendment at all, the tab saying in one sentence what an amendment is [US-4960]", async () => {
+  it("stays offered with no amendment at all, the tab a toggle that says in one sentence what an amendment is [US-4960b]", async () => {
     const { container } = banner(
       example("revision") as Revision,
       choices((structure) => structure.kind === "main"),
     );
-    const group = within(region()).getByRole("group", { name: "Avenants 0, 0 avenant" });
-    expect(group).toHaveTextContent("Avenants");
-    // The sentence is the description of the tab and its tooltip, not text of the banner.
-    expect(group).toHaveAccessibleDescription(SENTENCE);
-    expect(group).not.toHaveTextContent(SENTENCE);
-    await userEvent.hover(group);
-    expect(await screen.findByRole("tooltip")).toHaveTextContent(SENTENCE);
+    const toggle = within(region()).getByRole("button", { name: "Avenants 0, 0 avenant" });
+    expect(toggle).toHaveTextContent("Avenants");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    // The sentence is no text of the banner until the toggle is pressed.
+    expect(screen.queryByText(SENTENCE)).toBeNull();
     expect(command()).toHaveAttribute("aria-label", "Nouvel avenant");
     expect(command()).toHaveTextContent("");
     expect(command()).toBeVisible();
     await expectAccessible(container);
   });
 
+  it("opens the sentence at a tap, once in the DOM, under an identifier of its own, and closes it at the next tap [US-4960b]", async () => {
+    banner(
+      example("revision") as Revision,
+      choices((structure) => structure.kind === "main"),
+    );
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    const toggle = within(region()).getByRole("button", { name: "Avenants 0, 0 avenant" });
+    await user.pointer({ keys: "[TouchA]", target: toggle });
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const sentence = await screen.findByText(SENTENCE);
+    expect(screen.getAllByText(SENTENCE)).toHaveLength(1);
+    expect(sentence.id).not.toBe("");
+    expect(sentence.id).not.toBe("context-no-amendment");
+    expect(toggle).toHaveAccessibleDescription(SENTENCE);
+    expect(toggle).toHaveAttribute("aria-controls", sentence.id);
+    await expectAccessible(document.body);
+    await user.pointer({ keys: "[TouchA]", target: toggle });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText(SENTENCE)).toBeNull();
+  });
+
+  it("opens the sentence by Enter on the keyboard, and closes it by Escape, the focus staying on the toggle [US-4960b]", async () => {
+    banner(
+      example("revision") as Revision,
+      choices((structure) => structure.kind === "main"),
+    );
+    const user = userEvent.setup();
+    const toggle = within(region()).getByRole("button", { name: "Avenants 0, 0 avenant" });
+    await user.tab();
+    while (document.activeElement !== toggle) {
+      await user.tab();
+    }
+    await user.keyboard("{Enter}");
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(await screen.findByText(SENTENCE)).toBeVisible();
+    await user.keyboard("{Escape}");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText(SENTENCE)).toBeNull();
+    expect(toggle).toHaveFocus();
+  });
+
+  it("closes the sentence at a click outside [US-4960b]", async () => {
+    banner(
+      example("revision") as Revision,
+      choices((structure) => structure.kind === "main"),
+    );
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    const toggle = within(region()).getByRole("button", { name: "Avenants 0, 0 avenant" });
+    await user.click(toggle);
+    expect(await screen.findByText(SENTENCE)).toBeVisible();
+    await user.click(document.body);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText(SENTENCE)).toBeNull();
+  });
+
   it("says no sentence once there are amendments, the command staying [US-4960]", () => {
-    // (the sentence is no text of the banner at all: it stands in the tooltip of the empty tab)
+    // (the sentence is no text of the banner at all: it stands in the toggletip of the empty tab)
     banner(
       example("revision") as Revision,
       choices(() => true),

@@ -39,6 +39,7 @@ export const CLIENT_NAMESPACES = [
   "portfolio",
   "computedValue",
   "kanban",
+  "contextBanner",
   "indicator",
   "share",
   "chart",
