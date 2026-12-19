@@ -15,8 +15,10 @@ from typing import TYPE_CHECKING, Any, cast
 from uuid import UUID
 
 from redis.exceptions import RedisError
+from sqlalchemy import select
 
 from waterfall.platform.queue import FIELD
+from waterfall.platform.tasks import BackgroundTask
 from waterfall.worker.opening import open_revision
 from waterfall.worker.runner import Timing, Worker
 
@@ -30,6 +32,8 @@ if TYPE_CHECKING:
 # The kind of the task of an opening, as the contract names it (``BackgroundTaskRef.kind``).
 OPENING = "revision_open"
 TASKS = "/api/v1/tasks"
+# The tasks besides those that opened a revision: what a test that says no task was queued reads.
+OTHER_TASKS = select(BackgroundTask.id).where(BackgroundTask.kind != OPENING)
 
 
 def opening_worker(api: ContractClient) -> Worker:

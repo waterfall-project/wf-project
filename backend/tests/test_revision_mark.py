@@ -19,7 +19,7 @@ from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
-from opening_support import opened_revision
+from opening_support import OTHER_TASKS, opened_revision
 from planning_support import main_structure, node_row, task_row
 from projects_support import MANAGING, PROJECTS, READING, Scene, contribute, create, person
 from projects_support import scene as make_scene
@@ -323,13 +323,7 @@ def test_a_participant_does_not_mark_even_holding_the_permission(
         {"missing_condition": "is_project_manager"},
     )
     with database.transaction() as session:
-        # The task that opened the revision apart (US-4910).
-        assert (
-            session.scalars(
-                select(BackgroundTask.id).where(BackgroundTask.kind != "revision_open")
-            ).all()
-            == []
-        )
+        assert session.scalars(OTHER_TASKS).all() == []
 
 
 @pytest.mark.requirement("WF-REV-0020-A")
@@ -353,13 +347,7 @@ def test_a_marking_without_a_name_of_version_is_refused(
     assert refused.status_code == 422
     assert refused.json()["fields"] == [{"pointer": "/version_name", "code": "VALUE_REQUIRED"}]
     with database.transaction() as session:
-        # The task that opened the revision apart (US-4910).
-        assert (
-            session.scalars(
-                select(BackgroundTask.id).where(BackgroundTask.kind != "revision_open")
-            ).all()
-            == []
-        )
+        assert session.scalars(OTHER_TASKS).all() == []
 
 
 @pytest.mark.requirement("WF-REV-0020-A")

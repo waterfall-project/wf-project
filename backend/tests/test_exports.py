@@ -17,7 +17,7 @@ from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
-from opening_support import opened_revision
+from opening_support import OTHER_TASKS, opened_revision
 from projects_support import (
     PROJECTS,
     Scene,
@@ -28,7 +28,7 @@ from projects_support import (
     stripped_of,
 )
 from projects_support import scene as make_scene
-from sqlalchemy import delete, select
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 from starlette.requests import ClientDisconnect
 from support import ContractClient
@@ -890,13 +890,7 @@ def test_a_depth_below_the_first_level_is_refused_naming_the_bound(
         {"pointer": "/depth", "code": "VALUE_OUT_OF_RANGE", "params": {"minimum": 1}}
     ]
     with database.transaction() as session:
-        # The task that opened the revision apart (US-4910).
-        assert (
-            session.scalars(
-                select(BackgroundTask.id).where(BackgroundTask.kind != "revision_open")
-            ).all()
-            == []
-        )
+        assert session.scalars(OTHER_TASKS).all() == []
 
 
 @pytest.mark.story("US-4270")
@@ -920,13 +914,7 @@ def test_a_breakdown_without_its_reading_or_of_the_portfolio_is_refused_at_its_f
     assert answer.status_code == 422, answer.text
     assert [each["pointer"] for each in answer.json()["fields"]] == [pointer]
     with database.transaction() as session:
-        # The task that opened the revision apart (US-4910).
-        assert (
-            session.scalars(
-                select(BackgroundTask.id).where(BackgroundTask.kind != "revision_open")
-            ).all()
-            == []
-        )
+        assert session.scalars(OTHER_TASKS).all() == []
 
 
 @pytest.mark.requirement("WF-CYC-0110-A")

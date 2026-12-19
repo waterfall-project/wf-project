@@ -934,15 +934,7 @@ def test_a_participant_holding_the_permission_does_not_declare_the_occurrence_bu
         {"missing_condition": "is_project_manager"},
     )
     with stage.database.transaction() as session:
-        # The task that opened the revision apart (US-4910).
-        assert (
-            session.scalar(
-                select(func.count())
-                .select_from(BackgroundTask)
-                .where(BackgroundTask.kind != "revision_open")
-            )
-            == 0
-        )
+        assert set(session.scalars(select(BackgroundTask.kind))) <= {"revision_open"}
     assert counted(stage) == before
     seen = ready.api.get(ready.path, headers=participant.headers).json()
     listed = {each["command"]: each["missing_conditions"] for each in seen["available_commands"]}
@@ -974,15 +966,7 @@ def test_the_service_refuses_a_participant_by_itself_and_deposits_nothing(
         submit_occurrence(session, queue, request, Act(viewer.user_id, utc_now()), viewer)
     assert refused.value.code == "NOT_PROJECT_MANAGER"
     with stage.database.transaction() as session:
-        # The task that opened the revision apart (US-4910).
-        assert (
-            session.scalar(
-                select(func.count())
-                .select_from(BackgroundTask)
-                .where(BackgroundTask.kind != "revision_open")
-            )
-            == 0
-        )
+        assert set(session.scalars(select(BackgroundTask.kind))) <= {"revision_open"}
     assert ready.read()["state"] == "identified"
 
 
