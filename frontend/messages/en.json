@@ -2498,6 +2498,15 @@
   "amendmentLate": {
     "note": "The amendment “{label}” is out of date: the project has received writes since its last update. Contractualising it updates it first, asking nothing when the update signals nothing."
   },
+  "amendmentAmount": {
+    "title": "Amount of the amendment",
+    "lead": "Amount of the amendment:",
+    "byCostType": "By cost type",
+    "costType": "{label}",
+    "outOfDate": "To update: this amount is read against the project as it stood at the last update or the last entry of the amendment, not against today’s project.",
+    "outOfDateShort": "(to update)",
+    "behind": "The amount could not be read again after the last entry: it may be behind."
+  },
   "amendmentUpdate": {
     "updating": "Updating the amendment “{label}”…",
     "title": "Update of the amendment",
@@ -2873,6 +2882,7 @@
       "title": "Amendments and risk estimates of risks",
       "label": "Label",
       "kind": "Kind",
+      "amount": "Amount",
       "state": "State",
       "blocks": "What it prevents",
       "commands": "Commands",

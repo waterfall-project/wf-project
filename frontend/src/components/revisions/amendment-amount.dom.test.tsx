@@ -1,0 +1,299 @@
+// SPDX-FileCopyrightText: 2026 waterfall-project
+// SPDX-License-Identifier: AGPL-3.0-only
+/*
+ * The amount of an amendment (US-4940, WF-REV-0100): at the head of the grid of the amendment, in
+ * the list of the amendments of the screen of the revisions and in the report of its merge, as the
+ * service computed it — total and by cost type, signed —, read anew after a series of entries
+ * without reading the grid, and said to be read against the project of the last update when the
+ * amendment is to update. The service's side (the figures, the calculation) is tested at its own
+ * place; the amounts the examples of the contract carry are those served here, and a variant of one
+ * line of an example, passed as a prop, stands for the cases no example carries (a negative amount,
+ * several cost types, an amendment just created): each test says which.
+ */
+import { render, screen, waitFor, within } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { NextIntlClientProvider } from "next-intl";
+import { describe, expect, it, vi } from "vitest";
+
+import type { ApiClient } from "@/api/client";
+import type { components } from "@/api/generated/schema";
+import { findOffer } from "@/components/commands/offer";
+import type { Revision } from "@/components/context/read-only";
+import { listedStructure } from "@/components/context/structure";
+import { TaskTracker } from "@/components/tasks/task-tracker";
+import { CATALOGUES } from "@/i18n/catalogues";
+import { example, type FakeAnswers, type FakeClient, fakeClient } from "@/test/fixtures";
+
+import { dependentRows } from "./dependents";
+import { DependentsPanel } from "./dependents-panel";
+import { useEntryGuard } from "./entry-guard";
+import { MergeReportBody } from "./merge-amendment-command";
+import { OwnEstimateEntry } from "./own-estimate-entry";
+import { StructureCommands } from "./structure-commands";
+
+const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
+vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/projects/p/revisions/r/planning",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+type CostStructure = components["schemas"]["CostStructure"];
+type AmendmentAmount = components["schemas"]["AmendmentAmount"];
+type NodesWritten = components["schemas"]["NodesWritten"];
+type Report = components["schemas"]["StructureMergeReport"];
+type Problem = components["schemas"]["Problem"];
+
+const PROJECT = "01926f3a-7c00-7000-8000-000000000001";
+const REVISION = "01926f3a-7c00-7000-8000-000000000102";
+const STRUCTURES = "GET /projects/{project_id}/revisions/{revision_id}/structures" as const;
+const NODES =
+  "GET /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/nodes" as const;
+
+/** The amendment not merged of an example of the structures of a revision. */
+function amendment(name: "structures" | "structures_amendments"): CostStructure {
+  const found = (example(name) as CostStructure[]).find(
+    (structure) => structure.kind === "amendment" && !structure.is_merged,
+  );
+  if (found === undefined) {
+    throw new Error(`${name} lists no amendment not merged`);
+  }
+  return found;
+}
+
+/** An amount of a variant: the examples carry one cost type, positive. */
+const REMOVING: AmendmentAmount = {
+  total: "-250.00",
+  by_cost_type: [
+    {
+      cost_type_id: "01926f3a-7c00-7000-8000-000000000461",
+      label: "Main-d’œuvre",
+      amount: "-400.00",
+    },
+    { cost_type_id: "01926f3a-7c00-7000-8000-000000000462", label: "Matériel", amount: "150.00" },
+  ],
+};
+
+/** Serve the fake back, and give it back to read its calls. */
+function serve(answers: FakeAnswers): FakeClient {
+  const client = fakeClient(answers);
+  server.client = client;
+  return client;
+}
+
+/** A cell of a grid: one write, through the guard of the screen, answered as the example does. */
+function Cell() {
+  const guard = useEntryGuard();
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        void guard(() =>
+          Promise.resolve({
+            kind: "done" as const,
+            data: example("estimate_line_updated") as NodesWritten,
+          }),
+        );
+      }}
+    >
+      Saisir
+    </button>
+  );
+}
+
+/** The grid screen of an amendment: its commands at the head, and a cell under them. */
+function grid(structure: CostStructure) {
+  const revision = example("revision") as Revision;
+  const head = (
+    <StructureCommands
+      structure={listedStructure(structure)}
+      version={structure.lock_version}
+      commands={new Set()}
+      mergeOffer={findOffer(revision.available_commands, "merge_structure")}
+      revision={{ projectId: PROJECT, revisionId: REVISION }}
+    />
+  );
+  return render(
+    <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+      <TaskTracker>
+        <main>
+          <OwnEstimateEntry
+            estimate={{
+              projectId: PROJECT,
+              revisionId: REVISION,
+              structureId: structure.structure_id,
+              label: structure.label,
+              nature: "amendment",
+            }}
+            late={false}
+            recompose={false}
+            version={structure.lock_version}
+            head={head}
+          >
+            <Cell />
+          </OwnEstimateEntry>
+        </main>
+      </TaskTracker>
+    </NextIntlClientProvider>,
+  );
+}
+
+/** The block of the amount, at the head of the grid. */
+function block(): HTMLElement {
+  return screen.getByRole("region", { name: "Montant de l’avenant" });
+}
+
+describe("the amount at the head of the grid of an amendment", () => {
+  it("presents the amount the structure lists, in total and by cost type, signed [US-4940]", () => {
+    serve({});
+    grid(amendment("structures"));
+    expect(block()).toHaveTextContent("Montant de l’avenant : +3 180,00");
+    const kinds = within(block()).getByRole("list", { name: "Par nature de coût" });
+    expect(kinds).toHaveTextContent("Main-d'œuvre +3 180,00");
+    expect(screen.queryByText(/À actualiser/)).toBeNull();
+  });
+
+  it("presents a negative amount with its sign, and each cost type as received [US-4940]", () => {
+    // Variante : l'avenant de `structures`, dont le montant est celui d'un avenant qui retire plus
+    // qu'il n'ajoute, sur deux natures de coût.
+    serve({});
+    grid({ ...amendment("structures"), amount: REMOVING });
+    expect(block()).toHaveTextContent("Montant de l’avenant : -250,00");
+    const items = within(block()).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      expect.stringMatching(/^Main-d’œuvre -400,00/),
+      expect.stringMatching(/^Matériel \+150,00/),
+    ]);
+  });
+
+  it("presents the amount of an amendment just created as zero, without a list [WF-REV-0100-A]", () => {
+    // Variante : l'avenant de `structures`, dont le montant est celui d'un différentiel qui vient
+    // d'être créé.
+    serve({});
+    grid({ ...amendment("structures"), amount: { total: "0.00", by_cost_type: [] } });
+    expect(block()).toHaveTextContent("Montant de l’avenant : 0,00");
+    expect(within(block()).queryByRole("list")).toBeNull();
+  });
+
+  it("says the amount of an amendment to update is read against the project of its last update [WF-REV-0100-A]", () => {
+    serve({});
+    grid(amendment("structures_amendments"));
+    expect(block()).toHaveTextContent("Montant de l’avenant : +3 180,00");
+    expect(block()).toHaveTextContent(
+      "À actualiser : ce montant se lit contre le projet tel qu’il était à la dernière mise à jour ou à la dernière saisie de l’avenant, non contre le projet d’aujourd’hui.",
+    );
+  });
+
+  it("reads the amount anew from the structure after an entry, without reading the grid [US-4940]", async () => {
+    // Variante : l'avenant de `structures` tel que la page l'a lu avant la saisie, montant nul ;
+    // le service, relu, rend celui de l'exemple.
+    const client = serve({ [STRUCTURES]: "structures" });
+    grid({ ...amendment("structures"), amount: { total: "0.00", by_cost_type: [] } });
+    expect(block()).toHaveTextContent("Montant de l’avenant : 0,00");
+    await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
+    await waitFor(() => {
+      expect(block()).toHaveTextContent("Montant de l’avenant : +3 180,00");
+    });
+    expect(client.calls.map((call) => call.route)).toEqual([STRUCTURES]);
+    expect(client.calls.some((call) => call.route === NODES)).toBe(false);
+  });
+
+  it("keeps the amount in view and says it may be behind when it cannot be read anew [US-4940]", async () => {
+    // Le refus d'un exemple du contrat, d'un statut que l'opération déclare.
+    serve({
+      [STRUCTURES]: {
+        problem: { ...(example("structure_delete_main_refused") as Problem), status: 404 as const },
+      },
+    });
+    grid(amendment("structures"));
+    await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
+    expect(
+      await screen.findByText(
+        "Le montant n’a pas pu être relu après la dernière saisie : il peut être en retard.",
+      ),
+    ).toBeVisible();
+    expect(block()).toHaveTextContent("Montant de l’avenant : +3 180,00");
+  });
+
+  it("offers no amount on a structure that has none [US-4940]", () => {
+    serve({});
+    const risk = (example("structures") as CostStructure[]).find(({ kind }) => kind === "risk");
+    if (risk === undefined) {
+      throw new Error("no risk in the example");
+    }
+    grid(risk);
+    expect(screen.queryByRole("region", { name: "Montant de l’avenant" })).toBeNull();
+  });
+});
+
+describe("the amount in the list of the amendments of the revisions", () => {
+  /** The panel of the amendments, from the structures given, in French. */
+  function panel(structures: readonly CostStructure[]) {
+    return render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <TaskTracker>
+          <DependentsPanel
+            projectId={PROJECT}
+            revisionId={REVISION}
+            rows={dependentRows(structures, new Set(), new Map())}
+          />
+        </TaskTracker>
+      </NextIntlClientProvider>,
+    );
+  }
+
+  it("shows the amount of each amendment, signed, in total and by cost type [WF-REV-0100-A]", () => {
+    panel([amendment("structures")]);
+    const row = screen.getByRole("link", { name: /Avenant 2/ }).closest("tr") as HTMLElement;
+    expect(screen.getByRole("columnheader", { name: "Montant" })).toBeVisible();
+    expect(row).toHaveTextContent("+3 180,00");
+    expect(within(row).getByRole("list", { name: "Par nature de coût" })).toHaveTextContent(
+      "Main-d'œuvre +3 180,00",
+    );
+    expect(within(row).queryByText("(à actualiser)")).toBeNull();
+  });
+
+  it("presents a negative amount signed, and says an amount to update is read against its last update [US-4940]", () => {
+    // Variante : l'avenant de `structures_amendments`, en retard, d'un montant négatif.
+    panel([{ ...amendment("structures_amendments"), amount: REMOVING }]);
+    const row = screen.getByRole("link", { name: /Avenant 2/ }).closest("tr") as HTMLElement;
+    expect(row).toHaveTextContent("-250,00");
+    expect(within(row).getByText("(à actualiser)")).toBeVisible();
+  });
+});
+
+describe("the amount in the report of the merge", () => {
+  /** The report of the merge, in French. */
+  function report(read: Report) {
+    return render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
+        <MergeReportBody report={read} />
+      </NextIntlClientProvider>,
+    );
+  }
+
+  it("presents the same amount as the structure, total and by cost type [WF-REV-0100-A]", () => {
+    const read = example("structure_merge_report") as Report;
+    report(read);
+    expect(block()).toHaveTextContent("Montant de l’avenant : +3 180,00");
+    expect(within(block()).getByRole("list", { name: "Par nature de coût" })).toHaveTextContent(
+      "Main-d'œuvre +3 180,00",
+    );
+    expect(read.amount).toEqual(amendment("structures").amount);
+  });
+
+  it("presents a negative amount signed [US-4940]", () => {
+    // Variante : `structure_merge_report`, d'un avenant qui retire plus qu'il n'ajoute.
+    report({ ...(example("structure_merge_report") as Report), amount: REMOVING });
+    expect(block()).toHaveTextContent("Montant de l’avenant : -250,00");
+  });
+
+  it("presents no amount when the report carries none [US-4940]", () => {
+    // Variante : `structure_merge_report_refused`, refusé, dont le montant est nul.
+    report({ ...(example("structure_merge_report_refused") as Report), amount: null });
+    expect(screen.queryByRole("region", { name: "Montant de l’avenant" })).toBeNull();
+  });
+});

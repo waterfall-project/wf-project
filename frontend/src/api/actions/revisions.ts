@@ -5,7 +5,8 @@
  * (`createRevision`), its description written (`updateRevisionDescription`), abandoned
  * (`abandonRevision`), designated as the reference (`designateReferenceRevision`), their rates
  * proposed (`readRateUpdateProposal`) and updated (`applyRateUpdate`), an amendment prepared
- * (`prepareAmendment`), its merge read (`readMergeReport`) and confirmed (`mergeAmendment`), its
+ * (`prepareAmendment`), its amount read anew (`readAmendmentAmount`), its merge read
+ * (`readMergeReport`) and confirmed (`mergeAmendment`), its
  * update from the main structure read (`readRebaseReport`) and confirmed (`rebaseStructure`) —
  * the own estimate of a risk is updated and recomposed (`recomposeStructure`) likewise —, and
  * abandoned (`abandonAmendment`): the browser asks the
@@ -196,6 +197,29 @@ export async function readMergeReport(
       },
     ),
   );
+}
+
+/**
+ * Read anew the amount of an amendment (US-4940, WF-REV-0100): the structure the grid reads, as the
+ * service lists it, after a series of entries — the grid answers neither the amount nor a reading
+ * of itself, and the screen sums nothing (WF-ARC-0020). Null when the structure is no amendment
+ * not merged, or is no more listed. A read, which writes nothing.
+ */
+export async function readAmendmentAmount(
+  projectId: string,
+  revisionId: string,
+  structureId: string,
+): Promise<Outcome<Schemas["AmendmentAmount"] | null>> {
+  const outcome = await decode(() =>
+    serverClient().GET("/projects/{project_id}/revisions/{revision_id}/structures", {
+      params: { path: { project_id: projectId, revision_id: revisionId } },
+    }),
+  );
+  if (outcome.kind !== "done") {
+    return outcome;
+  }
+  const read = outcome.data.find((structure) => structure.structure_id === structureId);
+  return { kind: "done", data: read?.amount ?? null };
 }
 
 /**

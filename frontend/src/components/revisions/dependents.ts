@@ -43,6 +43,8 @@ export interface DependentRow {
   /** The instant since which the structure is out of date; null when none is kept. */
   readonly since: string | null;
   readonly prevents: Prevents | undefined;
+  /** The amount of an amendment (US-4940), as the structure lists it; null for a risk. */
+  readonly amount: CostStructure["amount"];
   /** The update, as the structure lists it; only on a structure out of date. */
   readonly rebase: CommandOffer | undefined;
 }
@@ -120,6 +122,7 @@ export function dependentRows(
         state,
         since: state === "outOfDate" ? (structure.out_of_date_since ?? null) : null,
         prevents,
+        amount: nature === "amendment" ? structure.amount : null,
         rebase:
           state === "outOfDate" ? findOffer(structure.available_commands, "rebase") : undefined,
       };
