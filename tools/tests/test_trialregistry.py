@@ -32,6 +32,10 @@ IMAGES_WORKFLOW = REPOSITORY / ".github" / "workflows" / "images.yml"
 RESTORE_TEST = REPOSITORY / "deploy" / "compose" / "compose.restore-test.yaml"
 COMPONENTS = {image.package: image.name for image in IMAGES}
 BUILT = {**GIVEN, **dict.fromkeys(GIVEN_DIGESTS, "")}
+PRODUCTION = REPOSITORY / "deploy" / "compose" / "compose.prod.yaml"
+SERVICE = REPOSITORY / "deploy" / "compose" / "compose.service.yaml"
+PUBLISHED = re.compile(r"\$\{WATERFALL_REGISTRY:-.+\}/([\w-]+)@\$\{WATERFALL_DIGEST_\w+:\?[^}]*\}")
+PINNED = re.compile(r"(?:\$\{WATERFALL_MIRROR:-\})?[\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}")
 
 
 class Registry(Docker):
@@ -68,6 +72,28 @@ class Registry(Docker):
             elif command[:2] in (["docker", "tag"], ["docker", "push"]):
                 found.append(command[1])
         return found
+
+
+@pytest.mark.requirement("WF-ARC-0050-A")
+def test_the_platform_runs_the_three_images_the_chain_publishes_and_builds_nothing() -> None:
+    # « Le fichier Compose démarre une plateforme complète sur une machine seule, à partir des
+    # mêmes images que le chart » : those of ghcr.io/waterfall-project, under the digests the
+    # operator gives (#3726), every other image pinned by its digest.
+    text = PRODUCTION.read_text(encoding="utf-8")
+    assert set(PUBLISHED.findall(text)) == {image.package for image in images.IMAGES}
+    for name, service in yaml.safe_load(text)["services"].items():
+        assert "build" not in service, name
+        image = str(service["image"])
+        assert PUBLISHED.fullmatch(image) or PINNED.fullmatch(image), (name, image)
+
+
+def test_the_third_party_images_are_those_of_the_service_platform() -> None:
+    # But the exporters of PostgreSQL and Redis, which the conception of EP-42 gives to the
+    # production alone, the Compose and the chart (US-4410).
+    pinned = set(PINNED.findall(PRODUCTION.read_text(encoding="utf-8")))
+    exporters = {image for image in pinned if re.search(r"/(postgres-|redis_)exporter:", image)}
+    assert len(exporters) == 2
+    assert pinned - exporters <= set(PINNED.findall(SERVICE.read_text(encoding="utf-8")))
 
 
 def test_the_registry_of_the_trial_is_a_service_reachable_from_the_machine_alone() -> None:
@@ -148,7 +174,7 @@ def test_the_registry_is_removed_with_what_it_holds() -> None:
 def test_the_compose_reads_the_images_from_the_registry_the_trial_names_by_their_digests() -> None:
     # The same file, the registry of the trial in place of ghcr.io, each image still by its digest.
     docker = Registry()
-    added, pushed = production.local_images(
+    added, pushed = trialregistry.local_images(
         {"WATERFALL_IMAGE_TAG": TAG}, TAG, docker.run, docker.read
     )
     assert added == {"WATERFALL_REGISTRY": LOCATION}
@@ -179,7 +205,7 @@ def test_the_compose_reads_the_images_from_the_registry_the_trial_names_by_their
 
 def test_digests_given_leave_the_trial_to_ghcr_and_start_no_registry() -> None:
     docker = Registry()
-    assert production.local_images(GIVEN, TAG, docker.run, docker.read) == ({}, {})
+    assert trialregistry.local_images(GIVEN, TAG, docker.run, docker.read) == ({}, {})
     assert docker.ran == []
 
 

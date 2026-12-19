@@ -82,7 +82,6 @@ from typing import cast
 from urllib.parse import urlencode, urljoin, urlsplit
 
 from wftools import REPOSITORY, bounded, egress, productionmetrics, transport, trialregistry
-from wftools.images import DIGEST, IMAGES, digest_variable
 from wftools.productionmetrics import (
     EXPORTERS,
     USER_EVENTS,
@@ -758,38 +757,17 @@ def door_certificate(folder: Path, domain: str) -> Path:
     return door
 
 
-def digests_of(environment: Mapping[str, str], pushed: Mapping[str, str]) -> dict[str, str]:
-    """Return the variable that designates each image by its digest: the three given, or none.
-
-    Given, they are the publication's; none given, those of the images the trial pushed to its own
-    registry, by name of image. Two of three would run images of two origins.
-    """
-    given = {digest_variable(image): environment.get(digest_variable(image)) for image in IMAGES}
-    if any(given.values()) and not all(given.values()):
-        message = f"give the digests of the three images, or none: {', '.join(given)}"
-        raise ProductionError(message)
-    found = {
-        variable: value or pushed.get(image.name, "")
-        for (variable, value), image in zip(given.items(), IMAGES, strict=True)
-    }
-    for variable, value in found.items():
-        if not DIGEST.fullmatch(value):
-            message = f"{variable} is not the digest of an image (sha256:…): {value!r}"
-            raise ProductionError(message)
-    return found
-
-
 def environment_of(
     environment: Mapping[str, str], platform: Platform, pushed: Mapping[str, str]
 ) -> dict[str, str]:
     """Return the environment Compose starts the platform with: what is given, and the defaults.
 
-    Each image by its digest, as given or as the trial pushed it (``digests_of``).
+    Each image by its digest, as given or as the trial pushed it (``trialregistry.digests_of``).
     """
     email = environment.get("WATERFALL_ADMIN_EMAIL") or ADMIN
     return {
         **environment,
-        **digests_of(environment, pushed),
+        **trialregistry.digests_of(environment, pushed),
         "WATERFALL_DOMAIN": platform.domain,
         "WATERFALL_ADMIN_EMAIL": email,
         "WATERFALL_ACME_EMAIL": environment.get("WATERFALL_ACME_EMAIL") or email,
@@ -800,30 +778,6 @@ def environment_of(
             for name in ("WATERFALL_DATABASE_CAPACITY_BYTES", "WATERFALL_STORAGE_CAPACITY_BYTES")
         },
     }
-
-
-def local_images(
-    given: Mapping[str, str],
-    tag: str,
-    run: Run,
-    read: Read,
-    project: str = trialregistry.PROJECT,
-) -> tuple[dict[str, str], dict[str, str]]:
-    """Return what the trial adds to its environment, and the digest of each image it pushed.
-
-    Digests given: nothing is added, they are those of ghcr.io's. None: the images of the tag,
-    built here, are pushed to a registry of the trial (``trialregistry``), under ``project``, which
-    Compose reads them from by the digests the pushes said.
-    """
-    if any(given.get(digest_variable(image)) for image in IMAGES):
-        return {}, {}
-    address = trialregistry.start(run, read, project)
-    try:
-        digests = trialregistry.publish(tag, address, read)
-    except RegistryError:
-        trialregistry.stop(run, project)
-        raise
-    return {"WATERFALL_REGISTRY": trialregistry.location(address)}, digests
 
 
 def main(
@@ -839,7 +793,9 @@ def main(
     try:
         platform = platform_of(given)
         tag = given.get("WATERFALL_IMAGE_TAG") or _head()
-        added, pushed = local_images(given, tag, run or runner(given), read or _reader(given))
+        added, pushed = trialregistry.local_images(
+            given, tag, run or runner(given), read or _reader(given)
+        )
         registry = list(added)
         started = environment_of({**given, **added}, platform, pushed)
         with tempfile.TemporaryDirectory(prefix="waterfall-production-") as folder:
