@@ -68,7 +68,7 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
 ACCESS_ROLE_IN_USE = "ACCESS_ROLE_IN_USE"
-# The event a reading of the catalogue writes when it leaves out codes its caller does not know.
+# The event a reading writes when it leaves out codes its caller does not know.
 UNKNOWN_PERMISSIONS = "access.permissions_unknown"
 
 logger = get_logger(__name__)

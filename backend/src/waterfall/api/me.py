@@ -12,10 +12,11 @@ from typing import Any
 
 from fastapi import APIRouter, Response
 
+from waterfall.api.access_roles import KNOWN_PERMISSIONS
 from waterfall.api.authentication import Caller, ServicesOf, Transaction
 from waterfall.api.contract.models import DisplayPreferences, GridPreferences, UserSelf
 from waterfall.api.users import account_fields
-from waterfall.core.access_roles.interface import HeldRole, holding
+from waterfall.core.access_roles.interface import HeldRole, holding, known_held
 from waterfall.core.users.interface import (
     Account,
     change_preferences,
@@ -82,7 +83,7 @@ def get_me(account: Caller, session: Transaction) -> UserSelf:
     Any account the API knows reads its own: the operation asks for no permission. The roles and
     the permissions they grant are read in one query, so that both say the same (#756).
     """
-    held = holding(session, account.user_id)
+    held = known_held(holding(session, account.user_id), KNOWN_PERMISSIONS, account.user_id)
     return user_self(account, held.roles, held.permissions)
 
 
