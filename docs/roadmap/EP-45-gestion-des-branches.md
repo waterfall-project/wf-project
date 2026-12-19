@@ -283,6 +283,18 @@ verrou de 10 s. EP-45 réécrivant le marquage (US-4880, US-4890/L1), la mesure 
 (US-4870/L2 #6424) relève la plus longue tenue d'un verrou de ligne par le marquage ; si elle
 dépasse encore 10 s, un lot ciblé s'ouvre alors, comme pour les clés étrangères.
 
+Le 2026-12-19, encore (décision de l'auteur) :
+
+- US-4960 fusionné (#6813) : l'état vide de l'onglet « Avenants » n'est pas lisible au toucher, son
+  groupe est focalisable sans rôle, sa phrase écrite deux fois sous un id fixe (#6819) — un lot
+  ajouté, US-4960b #6820, sonnet, « Pas avec » US-4940/L2 : un bouton de basculement qui montre la
+  phrase ; le resserrement des bandeaux pour 360 px reste à voir à l'œil par l'auteur ;
+- US-4890/L1 #6432 — le témoin n'ayant plus de devis propre entier et en retard, un exemple ajouté
+  au contrat 1.8.0, `structures_own_estimate_late` (entier et à actualiser dans la révision en
+  cours, état atteignable avant le marquage), que lisent les tests de page des révisions
+  (US-4230), du devis et du planning ; les deux `structures*.json` corrigés à la main, faute de
+  générateur, sont acceptés.
+
 Questions des livreurs, tranchées le 2026-12-19 (décision de l'auteur) :
 
 - US-4910/L1 #6436 — C1 (#6456, `createRevision` en 202) passe à US-4910/L2 #6437, contrat et
@@ -724,6 +736,9 @@ puis la liste « en attente » et sa tolérance, une fois vide.
   lieu de `rebase`), refaits par les générateurs. Les identifiants imposés et les compteurs du
   témoin ne changent pas : le chargeur les garde (décision de l'auteur du 2026-12-19, qui amende
   « US-4880 et US-4890 ne les changent plus »).
+- Un devis propre entier et à actualiser reste un état de la révision en cours, avant le marquage :
+  l'exemple `structures_own_estimate_late` le montre aux tests de page (décision de l'auteur du
+  2026-12-19).
 - Le projet à vingt risques d'US-4870 se prépare par le chargeur, par les interfaces, et ne fait
   pas partie du jeu de référence de WF-QUA-0040.
 - Les parcours de bout en bout des avenants et des risques se rejouent contre le service ; ceux qui
