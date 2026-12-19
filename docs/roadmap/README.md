@@ -191,6 +191,7 @@ closes. Four rules, which each slice follows:
 | [EP-44](EP-44-lisibilite-des-ecrans-et-des-graphiques.md) | Readability of the screens and charts, from the manual trials of mid-December | livré | EP-42, EP-43 |
 | [EP-45](EP-45-gestion-des-branches.md) | Management of the branches: amendments and own estimates of the risks | en cours | EP-30, EP-42, EP-38, EP-44 |
 | [EP-46](EP-46-page-des-couts.md) | A single costs page: the estimate and the remaining to commit brought together | prêt | EP-44, EP-45 |
+| [EP-47](EP-47-clients-du-contrat-et-compte-technique.md) | Clients of the contract and technical account | prêt | EP-39 |
 
 The distribution of 2026-11-14, at the delivery of EP-24, spread what remains by theme — that of
 the code touched — and no longer by date of deferral: EP-25 keeps only the ergonomic redesign and
