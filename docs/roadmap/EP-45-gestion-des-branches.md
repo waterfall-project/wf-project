@@ -277,6 +277,19 @@ Constats et question d'US-4880/L2, tranchés le 2026-12-18 (décision de l'auteu
   qui le passe `fini` ;
 - le refus de calendrier nomme la tâche dans une branche qui la porte, non dans chacune.
 
+Questions des livreurs, tranchées le 2026-12-19 (décision de l'auteur) :
+
+- US-4910/L1 #6436 — C1 (#6456, `createRevision` en 202) passe à US-4910/L2 #6437, contrat et
+  service ensemble ; L1 se livre avec C2 à C7 ; L2 estimé ≈ 1 600 (« Modifications du contrat ») ;
+- US-4960 #6427 — « Nouvel avenant » est au bandeau un bouton à icône seule, nommé, et la phrase de
+  l'état vide vit dans l'infobulle de l'onglet : le bandeau tient sa ligne de 32 px d'US-4200 ; à
+  défaut de place sur le planning comparé, la commande n'est pas offerte quand une base est
+  comparée ;
+- US-4890/L1 #6432 — l'élagage contre la base change `is_pruned` et les commandes offertes dans
+  les réponses attendues du témoin, refaites par les générateurs ; le chargeur garde identifiants
+  et compteurs (« Les tests et le témoin ») ; sa pull request suit la fusion d'US-4910/L1, qui
+  refait aussi `fixtures/api/`.
+
 ## Conception
 
 Écrite le 2026-12-13, contre `main` à 725e0f307 — contrat 1.5.0, dernière migration `0068`,
@@ -620,11 +633,14 @@ ne portent pas.
   largeurs du composant des grilles (`grid-table.ts`), sous la clé `revision_history` de
   `DisplayPreferences.grids`. Rien au contrat.
 - **L'onglet « Avenants » (US-4960).** La commande de création et l'état vide vivent au bandeau des
-  grilles ; la contractualisation y réemploie `merge-amendment-command.tsx`.
+  grilles ; la contractualisation y réemploie `merge-amendment-command.tsx`. La commande est une
+  icône seule, nommée, et la phrase de l'état vide est dans l'infobulle de l'onglet : le bandeau
+  tient sa ligne de 32 px à 1366 px (US-4200 ; décision de l'auteur du 2026-12-19).
 
 ### Modifications du contrat
 
-Un lot, sur le contrat 1.7.0 ; `info.version` passe à `1.8.0`. Chaque modification a son issue de
+Un lot, sur le contrat 1.7.0 ; `info.version` passe à `1.8.0`. C1 seule est posée par US-4910/L2,
+avec le service qui la tient (décision de l'auteur du 2026-12-19). Chaque modification a son issue de
 contrat, tranchée par l'auteur (« La règle d'après le gel »), et son entrée dans
 `docs/api/DECISIONS.md`.
 
@@ -683,8 +699,11 @@ US-4960. Les deux migrations ne croisent qu'EP-38 et partent dès qu'il est dans
 ### Les tests et le témoin
 
 - Les réponses attendues des lectures et des écritures d'une branche du témoin (`fixtures/api/`)
-  changent une fois, au lot de contrat, pour porter `base` ; US-4880 et US-4890 ne les changent
-  plus : c'est leur critère.
+  changent au lot de contrat, pour porter `base`, et une seconde fois à US-4890/L1, pour le seul
+  effet voulu de l'élagage contre la base : `is_pruned` et les commandes offertes (`recompose` au
+  lieu de `rebase`), refaits par les générateurs. Les identifiants imposés et les compteurs du
+  témoin ne changent pas : le chargeur les garde (décision de l'auteur du 2026-12-19, qui amende
+  « US-4880 et US-4890 ne les changent plus »).
 - Le projet à vingt risques d'US-4870 se prépare par le chargeur, par les interfaces, et ne fait
   pas partie du jeu de référence de WF-QUA-0040.
 - Les parcours de bout en bout des avenants et des risques se rejouent contre le service ; ceux qui
@@ -718,6 +737,9 @@ disent (décision de l'auteur du 2026-12-16) :
 
 | Décision | Option écartée, et pourquoi |
 |---|---|
+| C1 (`createRevision` en 202) posée par US-4910/L2 avec le service ; le client se régénère deux fois (auteur, 2026-12-19, #6456) | C1 dans L1, les tests qui attendent 201 mis à part : le service contredirait son contrat sur `epic/EP-45` jusqu'à L2 ; le minimum du service dans L1 : l'essentiel de L2 dans un lot de contrat |
+| « Nouvel avenant » en icône seule au bandeau, la phrase de l'état vide dans l'infobulle de l'onglet (auteur, 2026-12-19) | un bandeau sur deux lignes : US-4200 ; pas de commande quand une base est comparée : gardé en repli seulement |
+| US-4890/L1 change `is_pruned` et les commandes du témoin, refaits par les générateurs (auteur, 2026-12-19) | réunir L1 et L2 en une pull request : un lot trop gros à relire ; garder entier un devis à actualiser : contredit US-4890 |
 | Une base partagée par un avenant et un devis propre se scinde avant le rechiffrage de l'ouverture (auteur, 2026-12-18, #6737) | ne partager une base qu'entre branches de même sorte : l'index par compteur distinguerait deux sortes de base, et le gain baisserait pour un projet à risques et avenants mêlés ; rejouer aussi la base d'un devis propre : revient sur #5083, hors d'EP-45 |
 | Vingt tests d'EP-38 adaptés par US-4880/L1 à la migration 0077, sans reprise des données : trois tests d'aller-retour retirent d'abord les branches, dix-sept écrivent l'installation en SQL ; le code de production n'est pas touché (auteur, 2026-12-18, validé après coup) | une reprise des données dans 0077 pour garder ces tests tels quels : elle ne servirait qu'aux tests, la base partagée d'US-4880/L2 changeant de nouveau le lien |
 | Le modèle confirmé à l'arrêt ; la part des clés étrangères tranchée sur la mesure « après » (auteur, 2026-12-17) | une correction des clés étrangères à l'arrêt : leur part varie de 27 % à 81 % d'une prise à l'autre, et suit les lignes que le modèle cesse d'écrire |
