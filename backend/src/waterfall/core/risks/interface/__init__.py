@@ -206,6 +206,9 @@ from waterfall.core.risks.views import (
     Bounds as Bounds,
 )
 from waterfall.core.risks.views import (
+    FirstLine as FirstLine,
+)
+from waterfall.core.risks.views import (
     MatrixCell as MatrixCell,
 )
 from waterfall.core.risks.views import (
