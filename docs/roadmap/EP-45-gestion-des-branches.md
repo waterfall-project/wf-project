@@ -290,6 +290,11 @@ Questions des livreurs, tranchées le 2026-12-19 (décision de l'auteur) :
   et compteurs (« Les tests et le témoin ») ; sa pull request suit la fusion d'US-4910/L1, qui
   refait aussi `fixtures/api/`.
 
+Mineurs d'US-4880/L2 (#6769), tranchés le 2026-12-19 (décision de l'auteur) : la docstring de
+`split_shared_bases`, la citation de WF-REV-0110-A et le test du redatage d'une base partagée —
+US-4890/L2 #6433. `core/revisions/interface/structures.py` compte 996 lignes pour un plafond de
+1 000 : tout lot qui doit y ajouter le scinde d'abord.
+
 ## Conception
 
 Écrite le 2026-12-13, contre `main` à 725e0f307 — contrat 1.5.0, dernière migration `0068`,
