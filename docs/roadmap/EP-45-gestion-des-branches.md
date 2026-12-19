@@ -1392,7 +1392,7 @@ sans la présenter.
 
 ## US-4990 — Un risque simple se déclare avec une ligne de coût, et il est chiffré dès sa création
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-RIS-0010-A`, `WF-RIS-0080-A`
 - **opérations** : `createRisk`, `getRisk`, `listRisks`, `listNodes`
 - **issue** : #6450
