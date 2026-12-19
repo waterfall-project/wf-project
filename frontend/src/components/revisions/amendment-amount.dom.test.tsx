@@ -10,10 +10,10 @@
  * line of an example, passed as a prop, stands for the cases no example carries (a negative amount,
  * several cost types, an amendment just created): each test says which.
  */
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ApiClient } from "@/api/client";
 import type { components } from "@/api/generated/schema";
@@ -33,6 +33,22 @@ import { StructureCommands } from "./structure-commands";
 
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
+// A reading of the amount that a test holds back, to answer them in the order it chooses.
+const held = vi.hoisted((): { readings: ((outcome: unknown) => void)[] | undefined } => ({
+  readings: undefined,
+}));
+vi.mock("@/api/actions/revisions", async (original) => {
+  const real = await original<typeof import("@/api/actions/revisions")>();
+  return {
+    ...real,
+    readAmendmentAmount: (...args: Parameters<typeof real.readAmendmentAmount>) =>
+      held.readings === undefined
+        ? real.readAmendmentAmount(...args)
+        : new Promise((resolve) => {
+            held.readings?.push(resolve);
+          }),
+  };
+});
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("next/navigation", async (original) => ({
   ...(await original<typeof import("next/navigation")>()),
@@ -88,24 +104,34 @@ function serve(answers: FakeAnswers): FakeClient {
 function Cell() {
   const guard = useEntryGuard();
   return (
-    <button
-      type="button"
-      onClick={() => {
-        void guard(() =>
-          Promise.resolve({
-            kind: "done" as const,
-            data: example("estimate_line_updated") as NodesWritten,
-          }),
-        );
-      }}
-    >
-      Saisir
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          void guard(() =>
+            Promise.resolve({
+              kind: "done" as const,
+              data: example("estimate_line_updated") as NodesWritten,
+            }),
+          );
+        }}
+      >
+        Saisir
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          void guard(() => Promise.resolve({ kind: "unreachable" as const }));
+        }}
+      >
+        Échouer
+      </button>
+    </>
   );
 }
 
 /** The grid screen of an amendment: its commands at the head, and a cell under them. */
-function grid(structure: CostStructure) {
+function screenOf(structure: CostStructure) {
   const revision = example("revision") as Revision;
   const head = (
     <StructureCommands
@@ -116,7 +142,7 @@ function grid(structure: CostStructure) {
       revision={{ projectId: PROJECT, revisionId: REVISION }}
     />
   );
-  return render(
+  return (
     <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
       <TaskTracker>
         <main>
@@ -137,8 +163,13 @@ function grid(structure: CostStructure) {
           </OwnEstimateEntry>
         </main>
       </TaskTracker>
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
+}
+
+/** Render the grid screen of an amendment. */
+function grid(structure: CostStructure) {
+  return render(screenOf(structure));
 }
 
 /** The block of the amount, at the head of the grid. */
@@ -218,6 +249,16 @@ describe("the amount at the head of the grid of an amendment", () => {
     expect(block()).toHaveTextContent("Montant de l’avenant : +3 180,00");
   });
 
+  it("keeps the mention to update after the amount is read anew on an amendment in arrears [US-4940]", async () => {
+    serve({ [STRUCTURES]: "structures_amendments" });
+    grid({ ...amendment("structures_amendments"), amount: { total: "0.00", by_cost_type: [] } });
+    await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
+    await waitFor(() => {
+      expect(block()).toHaveTextContent("Montant de l’avenant : +3 180,00");
+    });
+    expect(block()).toHaveTextContent("À actualiser : ce montant se lit contre le projet");
+  });
+
   it("offers no amount on a structure that has none [US-4940]", () => {
     serve({});
     const risk = (example("structures") as CostStructure[]).find(({ kind }) => kind === "risk");
@@ -226,6 +267,136 @@ describe("the amount at the head of the grid of an amendment", () => {
     }
     grid(risk);
     expect(screen.queryByRole("region", { name: "Montant de l’avenant" })).toBeNull();
+  });
+});
+
+describe("the last reading of the amount, and the page that prevails", () => {
+  const ZERO: AmendmentAmount = { total: "0.00", by_cost_type: [] };
+  const BEHIND =
+    "Le montant n’a pas pu être relu après la dernière saisie : il peut être en retard.";
+
+  /** Readings held back; each test lets them go. */
+  function hold(): ((outcome: unknown) => void)[] {
+    const readings: ((outcome: unknown) => void)[] = [];
+    held.readings = readings;
+    return readings;
+  }
+  const done = (data: AmendmentAmount | null) => ({ kind: "done" as const, data });
+
+  afterEach(() => {
+    held.readings = undefined;
+  });
+
+  /** Two entries, the two readings they launch held. */
+  async function twoEntries(readings: ((outcome: unknown) => void)[]) {
+    const entry = screen.getByRole("button", { name: "Saisir" });
+    await userEvent.click(entry);
+    await waitFor(() => {
+      expect(readings).toHaveLength(1);
+    });
+    await userEvent.click(entry);
+    await waitFor(() => {
+      expect(readings).toHaveLength(2);
+    });
+  }
+
+  it("keeps the amount of the last reading when an earlier one answers after it [US-4940]", async () => {
+    serve({});
+    const readings = hold();
+    grid({ ...amendment("structures"), amount: ZERO });
+    await twoEntries(readings);
+    act(() => {
+      readings[1]?.(done(REMOVING));
+    });
+    await waitFor(() => {
+      expect(block()).toHaveTextContent("Montant de l’avenant : -250,00");
+    });
+    act(() => {
+      readings[0]?.(done(amendment("structures").amount ?? null));
+    });
+    await act(() => Promise.resolve());
+    expect(block()).toHaveTextContent("Montant de l’avenant : -250,00");
+  });
+
+  it("lets the amount the page brings prevail over one read before it [US-4940]", async () => {
+    serve({});
+    const readings = hold();
+    const structure = { ...amendment("structures"), amount: ZERO };
+    const { rerender } = grid(structure);
+    await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
+    await waitFor(() => {
+      expect(readings).toHaveLength(1);
+    });
+    act(() => {
+      readings[0]?.(done(REMOVING));
+    });
+    await waitFor(() => {
+      expect(block()).toHaveTextContent("Montant de l’avenant : -250,00");
+    });
+    rerender(screenOf({ ...structure, amount: { ...ZERO, total: "12.00" } }));
+    expect(block()).toHaveTextContent("Montant de l’avenant : +12,00");
+  });
+
+  it("lets the amount the page brings prevail over a reading still on its way [US-4940]", async () => {
+    serve({});
+    const readings = hold();
+    const structure = { ...amendment("structures"), amount: ZERO };
+    const { rerender } = grid(structure);
+    await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
+    await waitFor(() => {
+      expect(readings).toHaveLength(1);
+    });
+    rerender(screenOf({ ...structure, amount: { ...ZERO, total: "12.00" } }));
+    act(() => {
+      readings[0]?.(done(REMOVING));
+    });
+    await act(() => Promise.resolve());
+    expect(block()).toHaveTextContent("Montant de l’avenant : +12,00");
+  });
+
+  it("does nothing when the reading answers after the grid is gone [US-4940]", async () => {
+    serve({});
+    const readings = hold();
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { unmount } = grid({ ...amendment("structures"), amount: ZERO });
+    await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
+    await waitFor(() => {
+      expect(readings).toHaveLength(1);
+    });
+    unmount();
+    await act(async () => {
+      readings[0]?.(done(REMOVING));
+      await Promise.resolve();
+    });
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
+  it("reads nothing again after a write the service did not accept [US-4940]", async () => {
+    const client = serve({ [STRUCTURES]: "structures" });
+    grid({ ...amendment("structures"), amount: ZERO });
+    await userEvent.click(screen.getByRole("button", { name: "Échouer" }));
+    await act(() => Promise.resolve());
+    expect(client.calls).toHaveLength(0);
+    expect(block()).toHaveTextContent("Montant de l’avenant : 0,00");
+  });
+
+  it("clears the notice that the amount may be behind when the page brings another [US-4940]", async () => {
+    serve({});
+    const readings = hold();
+    const structure = amendment("structures");
+    const { rerender } = grid(structure);
+    await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
+    await waitFor(() => {
+      expect(readings).toHaveLength(1);
+    });
+    act(() => {
+      readings[0]?.({ kind: "failed", error: "gone" });
+    });
+    expect(await screen.findByText(BEHIND)).toBeVisible();
+    rerender(screenOf({ ...structure, amount: REMOVING }));
+    expect(screen.queryByText(BEHIND)).toBeNull();
+    expect(block()).toHaveTextContent("Montant de l’avenant : -250,00");
   });
 });
 

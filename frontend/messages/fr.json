@@ -2502,7 +2502,6 @@
     "title": "Montant de l’avenant",
     "lead": "Montant de l’avenant :",
     "byCostType": "Par nature de coût",
-    "costType": "{label}",
     "outOfDate": "À actualiser : ce montant se lit contre le projet tel qu’il était à la dernière mise à jour ou à la dernière saisie de l’avenant, non contre le projet d’aujourd’hui.",
     "outOfDateShort": "(à actualiser)",
     "behind": "Le montant n’a pas pu être relu après la dernière saisie : il peut être en retard."

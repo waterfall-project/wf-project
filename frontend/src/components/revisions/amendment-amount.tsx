@@ -39,7 +39,7 @@ export function AmendmentAmount({
       <ul aria-label={t("byCostType")} className="flex flex-wrap gap-x-3 text-muted-foreground">
         {amount.by_cost_type.map((kind) => (
           <li key={kind.cost_type_id} className="tabular-nums">
-            {t("costType", { label: kind.label })} <Amount value={kind.amount} signed />
+            {kind.label} <Amount value={kind.amount} signed />
           </li>
         ))}
       </ul>

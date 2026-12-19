@@ -7,14 +7,14 @@
  * reading the grid again, so that it follows a series of entries. The page read anew
  * (`router.refresh()` after an update, a creation) brings its own, which prevails over one read
  * before it. Only the last reading is kept (défaut n° 1 de `typescript.md`), and a reading that
- * fails leaves the amount in view, said to be perhaps behind.
+ * fails leaves the amount in view, said to be perhaps behind until the page brings another.
  *
  * Mounted for one amendment: its parent keys it by the structure.
  */
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { readAmendmentAmount } from "@/api/actions/revisions";
 import type { AmendmentAmount as Value } from "@/components/context/structure";
@@ -29,7 +29,7 @@ interface Fresh {
 }
 
 /** Where the amendment is. */
-export interface AmendmentAddress {
+export interface AmendmentLocation {
   readonly projectId: string;
   readonly revisionId: string;
   readonly structureId: string;
@@ -41,7 +41,7 @@ export function AmendmentAmountLive({
   amount,
   outOfDate,
 }: {
-  readonly amendment: AmendmentAddress;
+  readonly amendment: AmendmentLocation;
   /** The amount the page read with the structure. */
   readonly amount: Value | null;
   readonly outOfDate: boolean;
@@ -49,29 +49,35 @@ export function AmendmentAmountLive({
   const t = useTranslations("amendmentAmount");
   const writes = useStructureWrites();
   const [fresh, setFresh] = useState<Fresh>();
-  const [behind, setBehind] = useState(false);
+  // The amount of the page a failed reading came after: the notice goes with it, and is gone when
+  // the page brings another.
+  const [behindAfter, setBehindAfter] = useState<{ readonly after: Value | null }>();
   const latest = useRef(0);
-  // The amount of the page, as of the render: a reading is no reason to read again when it moves.
-  const page = useRef(amount);
-  useEffect(() => {
-    page.current = amount;
-  }, [amount]);
+  // The amount of the page as of the render the reading is launched in, not as of its answer: a
+  // page that has moved since prevails over the reading, with no reference to keep up in an effect.
+  const launch = useEffectEvent(
+    (mine: number, read: Promise<Awaited<ReturnType<typeof readAmendmentAmount>>>) => {
+      const after = amount;
+      void read.then((outcome) => {
+        if (latest.current !== mine) {
+          return;
+        }
+        if (outcome.kind === "done") {
+          setFresh({ read: outcome.data, after });
+          setBehindAfter(undefined);
+        } else {
+          setBehindAfter({ after });
+        }
+      });
+    },
+  );
   const { projectId, revisionId, structureId } = amendment;
   useEffect(() => {
     if (writes === 0) {
       return;
     }
     latest.current += 1;
-    const mine = latest.current;
-    void readAmendmentAmount(projectId, revisionId, structureId).then((outcome) => {
-      if (latest.current !== mine) {
-        return;
-      }
-      if (outcome.kind === "done") {
-        setFresh({ read: outcome.data, after: page.current });
-      }
-      setBehind(outcome.kind !== "done");
-    });
+    launch(latest.current, readAmendmentAmount(projectId, revisionId, structureId));
   }, [writes, projectId, revisionId, structureId]);
   useEffect(
     () => () => {
@@ -83,7 +89,7 @@ export function AmendmentAmountLive({
   return (
     <>
       <AmendmentAmount amount={shown} outOfDate={outOfDate} />
-      {behind && shown !== null ? <p role="status">{t("behind")}</p> : null}
+      {behindAfter?.after === amount && shown !== null ? <p role="status">{t("behind")}</p> : null}
     </>
   );
 }

@@ -202,8 +202,8 @@ export async function readMergeReport(
 /**
  * Read anew the amount of an amendment (US-4940, WF-REV-0100): the structure the grid reads, as the
  * service lists it, after a series of entries — the grid answers neither the amount nor a reading
- * of itself, and the screen sums nothing (WF-ARC-0020). Null when the structure is no amendment
- * not merged, or is no more listed. A read, which writes nothing.
+ * of itself, and the screen sums nothing (WF-ARC-0020). Null when the structure is not an unmerged
+ * amendment or is no longer listed. A read, which writes nothing.
  */
 export async function readAmendmentAmount(
   projectId: string,
