@@ -734,7 +734,9 @@ services:
     image: *keycloak-image
     environment:
       <<: *keycloak-database
-      # The administrator of the master realm, read at the first start alone.
+      # The administrator of the master realm, which Keycloak makes at its first start alone, on an
+      # empty database. keycloak-realm then holds it at each application of the realm: made again
+      # with its role when it is missing, given this password back (realm-service, US-5060).
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${WATERFALL_KEYCLOAK_ADMIN_PASSWORD:?set WATERFALL_KEYCLOAK_ADMIN_PASSWORD in .env}
       KC_HOSTNAME: *keycloak-address
@@ -786,6 +788,9 @@ services:
       KEYCLOAK_PASSWORD: ${WATERFALL_KEYCLOAK_ADMIN_PASSWORD:?set WATERFALL_KEYCLOAK_ADMIN_PASSWORD in .env}
       WATERFALL_FRONT_ADDRESS: *address
       WATERFALL_FRONT_BACKCHANNEL: https://front-proxy:3443
+      # « Mot de passe oublié » on the login page: false unless the operator says true, once the
+      # realm has a mail server, set in the console (docs/exploitation/reseau-isole.md, US-5060).
+      WATERFALL_KEYCLOAK_RESET_PASSWORD: ${WATERFALL_KEYCLOAK_RESET_PASSWORD:-false}
       WATERFALL_FRONT_CLIENT_SECRET: ${WATERFALL_FRONT_CLIENT_SECRET:?set WATERFALL_FRONT_CLIENT_SECRET in .env}
       WATERFALL_SERVICE_CLIENT_SECRET: ${WATERFALL_SERVICE_CLIENT_SECRET:?set WATERFALL_SERVICE_CLIENT_SECRET in .env}
       WATERFALL_INSTALLATION_CLIENT_SECRET: ${WATERFALL_INSTALLATION_CLIENT_SECRET:?set WATERFALL_INSTALLATION_CLIENT_SECRET in .env}

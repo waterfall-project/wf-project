@@ -668,6 +668,7 @@ test-keycloak: ## Start Keycloak on the service platform, apply its realm, and t
 	@$(COMPOSE_SERVICE) up --detach --wait --force-recreate --no-deps keycloak-realm
 	@cd $(BACK) && uv sync --frozen
 	@WATERFALL_TEST_KEYCLOAK_CONTAINER=$$($(COMPOSE_SERVICE) ps --quiet keycloak) && export WATERFALL_TEST_KEYCLOAK_CONTAINER && \
+		WATERFALL_TEST_KEYCLOAK_REALM_CONTAINER=$$($(COMPOSE_SERVICE) ps --quiet keycloak-realm) && export WATERFALL_TEST_KEYCLOAK_REALM_CONTAINER && \
 		cd $(BACK) && WATERFALL_TEST_KEYCLOAK_ADDRESS=$(KEYCLOAK_ADDRESS) \
 		WATERFALL_TEST_KEYCLOAK_BACKCHANNEL=https://127.0.0.1:$${WATERFALL_KEYCLOAK_PORT:-8443}/auth \
 		SSL_CERT_FILE=$(KEYCLOAK_AUTHORITY) \

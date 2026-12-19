@@ -145,6 +145,11 @@ bootstrap:
 # installation and each upgrade.
 keycloak:
   resources: {}
+  # « Mot de passe oublié » on the login page, WATERFALL_KEYCLOAK_RESET_PASSWORD of the Compose
+  # (US-5060): false, the page offers no link, whose mail could not leave; true once the mail server
+  # of the realm is set in the console of Keycloak (docs/exploitation/reseau-isole.md). Anything but
+  # true or false stops the rendering.
+  resetPassword: false
   realm:
     resources: {}
   # The Prometheus of the operator (prometheus.enabled false), as the peers of a NetworkPolicy — a

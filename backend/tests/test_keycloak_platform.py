@@ -850,14 +850,51 @@ def front_login_page(browser: Browser) -> httpx2.Response:
     return page
 
 
+# The link of the login page to the page of a forgotten password.
+FORGOTTEN_LINK = re.compile(r'href="([^"]*login-actions/reset-credentials[^"]*)"')
+
+
 def ask_forgotten(browser: Browser, account: Account) -> None:
     """Ask the page of a forgotten password, from the login page of the front, to mail a link."""
     login = front_login_page(browser)
-    forgotten = re.search(r'href="([^"]*login-actions/reset-credentials[^"]*)"', login.text)
+    forgotten = FORGOTTEN_LINK.search(login.text)
     assert forgotten is not None, login.text
     asked = browser.get(urljoin(str(login.request.url), html.unescape(forgotten.group(1))))
     sent = browser.submit(asked, {"username": account.email})
     assert sent.status_code == 200, sent.text
+
+
+@contextmanager
+def forgotten_password_withheld() -> Generator[None]:
+    """Have the realm offer no page of a forgotten password for a while, then as it was."""
+    with administering() as realm:
+
+        def offer(settings: dict[str, bool]) -> None:
+            response = realm.put("", json=settings)
+            assert response.status_code == 204, response.text
+
+        kept = {"resetPasswordAllowed": realm.get("").json()["resetPasswordAllowed"]}
+        offer({"resetPasswordAllowed": False})
+        try:
+            yield
+        finally:
+            offer(kept)
+
+
+@pytest.mark.story("US-5060")
+def test_the_login_page_carries_no_link_to_a_forgotten_password_unless_the_realm_offers_it(
+    realm_admin: httpx2.Client,
+) -> None:
+    # « Sans la variable, la page de connexion ne porte pas le lien de réinitialisation » : the
+    # realm reads WATERFALL_KEYCLOAK_RESET_PASSWORD, true on this platform, whose realm has a mail
+    # server, false in production unless the operator says otherwise; the login theme follows it.
+    assert realm_admin.get("").json()["resetPasswordAllowed"] is True
+    offered = front_login_page(Browser())
+    assert FORGOTTEN_LINK.search(offered.text), offered.text
+    with forgotten_password_withheld():
+        withheld = front_login_page(Browser())
+    assert 'id="kc-form-login"' in withheld.text, withheld.text
+    assert "reset-credentials" not in withheld.text
 
 
 def test_an_account_of_a_provider_is_refused_a_password_by_a_forgotten_one(

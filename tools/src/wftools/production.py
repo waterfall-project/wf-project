@@ -29,6 +29,8 @@ gives them; no file holds them. Then it holds that:
   (WF-SEC-0010); in HTTPS, with the headers that keep the browser there and its pages to
   themselves, HSTS first, under the certificate given, if it was;
 - the console of Keycloak and its realm master are not served (404);
+- the login page offers no « Mot de passe oublié », whose mail could not leave: the Compose says
+  false unless the operator says otherwise (``WATERFALL_KEYCLOAK_RESET_PASSWORD``, US-5060);
 - the first administrator sets their password by the link, signs in through the front, at the root
   of the domain, and Keycloak under ``/auth``, and the front opens the session: its cookie set, a
   page of the front that names them;
@@ -205,6 +207,8 @@ HIDDEN = ("/auth/admin/", "/auth/realms/master/")
 METRICS = ("/metrics", "/api/v1/metrics")
 """The point of metrics of the front, and `getMetrics` under the prefix of the API: the public door
 answers 404 to both, the metrics being served on a port of their own inside the network (TFX-09)."""
+FORGOTTEN = "login-actions/reset-credentials"
+"""Where the login page sends a forgotten password: hidden by a platform without a mail server."""
 WRONG_GUESS = "not-the-password-of-the-trial"
 """The password a refused sign-in tries: Keycloak counts it as an event login in error."""
 TIMEOUT = 30.0
@@ -407,6 +411,17 @@ def check_metrics_hidden(browser: Browser, platform: Platform) -> None:
             raise ProductionError(message)
 
 
+def check_no_forgotten_password(browser: Browser, platform: Platform) -> None:
+    """Hold that the login page the front sends to offers no link to a forgotten password.
+
+    That it is the login page of the realm, ``sign_in`` holds.
+    """
+    page, url = browser.open(f"{platform.address}/login")
+    if FORGOTTEN in page.body:
+        message = f"the login page offers a forgotten password, which no mail would answer: {url}"
+        raise ProductionError(message)
+
+
 def set_password(browser: Browser, link: str, password: str) -> None:
     """Open the link of the bootstrap, confirm it, and set the password in the form it opens."""
     confirmation, url = browser.open(link)
@@ -538,6 +553,8 @@ def trial(
         print(f"  {' and '.join(HIDDEN)} answer {NOT_FOUND}")
         check_metrics_hidden(Browser(sent), platform)
         print(f"  {' and '.join(METRICS)} answer {NOT_FOUND}")
+        check_no_forgotten_password(Browser(sent), platform)
+        print("  the login page offers no forgotten password (WATERFALL_KEYCLOAK_RESET_PASSWORD)")
         browser = Browser(sent)
         password = f"Trial-{secrets.token_urlsafe(18)}"
         set_password(browser, link, password)
