@@ -3898,6 +3898,7 @@
     "maximum": "Maximum value: {maximum}.",
     "pendingUploadsMaximum": "Maximum number of pending imports: {maximum}.",
     "component": "Unavailable component: {component}.",
+    "restore_test_reasons": "{count, plural, one {Reason} other {Reasons}}: {reasons}.",
     "expected_format": "Expected format: {format}.",
     "expected_version": "Expected version: {version}.",
     "columns": "{count, plural, one {Required column without a label} other {Required columns without a label}}: {columns}.",

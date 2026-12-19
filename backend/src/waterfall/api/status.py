@@ -174,9 +174,9 @@ def copy_outcome(session: Session) -> dict[str, Any] | None:
     return {"at": ended.at, "succeeded": ended.succeeded, "problem": None}
 
 
-# What a failed test of a restoration says, or one that did not take place: the catalogue of the
-# errors does not name the reasons of a test, which its row and its journal keep (US-2930/L2).
-RESTORE_TEST_FAILED = {"code": "INTERNAL_ERROR", "status": 500}
+# What a failed test of a restoration says, or one that did not take place: the code of the
+# contract that only this field carries, and the reasons of the test under ``params`` (US-5090).
+RESTORE_TEST_FAILED = {"code": "RESTORE_TEST_FAILED", "status": 500}
 
 
 def restore_test(session: Session, now: datetime, correlation_id: str) -> dict[str, Any] | None:
@@ -189,7 +189,13 @@ def restore_test(session: Session, now: datetime, correlation_id: str) -> dict[s
     if latest is None:
         return None
     problem = (
-        None if latest.succeeded else {**RESTORE_TEST_FAILED, "correlation_id": correlation_id}
+        None
+        if latest.succeeded
+        else {
+            **RESTORE_TEST_FAILED,
+            "params": {"reasons": list(latest.reasons)},
+            "correlation_id": correlation_id,
+        }
     )
     return {"at": latest.at, "succeeded": latest.succeeded, "problem": problem}
 
