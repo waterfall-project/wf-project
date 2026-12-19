@@ -8,19 +8,20 @@ deleted with it (``abandon_structure``), taken up with it by the copy of a revis
 (``copy_structures``) — all in ``structures``. A branch — a differential, the own estimate of a
 risk — names its base (``base_id``), which several may name (EP-45, "Le modèle des branches").
 This module gives what the other modules ask of it: the base of a branch, which its reading
-compares it to (``branch_base``, ``branch_bases`` for many), and the branches of a base, by which
-a refusal that concerns a task of the base names the task of a branch (``base_branches``, #4213);
-the conditions that a column of structures names no base (``not_a_base``, ``in_no_base`` across the
-projects), which what counts the nodes or the lines of a revision or of a project leaves out, and
-only structures that hold their lineages alone (``holds_its_lineages``), which a reading by lineage
-reads; whether a structure is read as a diff (``read_against_base``), a differential or the own
-estimate of a risk, whole or pruned (EP-30); whether a differential is up to date
-(``differential_up_to_date``), which the loader of the witness asks before a merge (US-2560/L2);
-and, at the end of the copy of a revision, the state of each differential it took up, up to date or
-out of date, as it was in the revision marked
+compares it to (``branch_base``, ``branch_bases`` for many), that of a branch whole alone
+(``whole_base``, US-4890), and the branches of a base, by which a refusal that concerns a task of
+the base names the task of a branch (``base_branches``, #4213); the conditions that a column of
+structures names no base (``not_a_base``, ``in_no_base`` across the projects), which what counts
+the nodes or the lines of a revision or of a project leaves out, and only structures that hold
+their lineages alone (``holds_its_lineages``), which a reading by lineage reads; whether a
+structure is read as a diff (``read_against_base``), a differential or the own estimate of a risk,
+whole or pruned (EP-30); whether a differential is up to date (``differential_up_to_date``), which
+the loader of the witness asks before a merge (US-2560/L2); and, at the end of the copy of a
+revision, the state of each differential it took up, up to date or out of date, as it was in the
+revision marked
 (``keep_differential_states``).
 
-Written by US-3050/L2; the link turned round by US-4880/L1.
+Written by US-3050/L2; the link turned round by US-4880/L1; ``whole_base`` by US-4890/L1.
 """
 
 from typing import TYPE_CHECKING
@@ -54,6 +55,23 @@ def branch_base(session: Session, project_id: UUID, structure_id: UUID) -> UUID 
             CostStructure.project_id == project_id,
             CostStructure.id == structure_id,
             CostStructure.kind.in_((AMENDMENT, RISK)),
+        )
+    )
+
+
+def whole_base(session: Session, project_id: UUID, structure_id: UUID) -> UUID | None:
+    """Give the base a branch whole names; ``None`` for one pruned, or a structure that names none.
+
+    An own estimate pruned against its base names it still, but holds what it designates alone
+    (US-4890): what compares a whole branch to its base — the gap its severity is — does not read
+    it.
+    """
+    return session.scalar(
+        select(CostStructure.base_id).where(
+            CostStructure.project_id == project_id,
+            CostStructure.id == structure_id,
+            CostStructure.kind.in_((AMENDMENT, RISK)),
+            CostStructure.pruned.is_(False),
         )
     )
 
@@ -157,9 +175,9 @@ def read_against_base(session: Session, project_id: UUID, facts: StructureFacts)
     """Tell whether a structure is read as a diff: a differential, an own estimate whole or pruned.
 
     The own estimate of a risk is read so while it is whole, against its base, as a differential is,
-    and once pruned, against the main structure of the marked revision it names (EP-30, "La
-    lecture", US-3070/L4); one that has neither — consumed and taken up empty by the next revision
-    — is read as it is.
+    and once pruned, against what it is exact against: the main structure of the marked revision it
+    names, or its base (EP-30, "La lecture", US-3070/L4, US-4890); one that has neither — consumed
+    and taken up empty by the next revision — is read as it is.
     """
     if facts.is_differential:
         return True

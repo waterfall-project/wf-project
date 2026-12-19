@@ -490,9 +490,9 @@ def compare_differential(
 class PrunedAsked:
     """What the reading of an own estimate pruned asks: what it is read against, and how.
 
-    ``against`` the marked revision it names and the main structure of it, against which its
-    differences are exact; ``presented`` what it presents there; ``filters`` and ``differences``
-    as for a differential.
+    ``against`` the revision and the structure its differences are exact against — the marked
+    revision it names and its main structure, or its own revision and its base (US-4890) —;
+    ``presented`` what it presents there; ``filters`` and ``differences`` as for a differential.
     """
 
     against: tuple[UUID, UUID]
@@ -504,12 +504,13 @@ class PrunedAsked:
 def compare_pruned(
     session: Session, place: Place, asked: PrunedAsked, written: Written
 ) -> Comparison:
-    """Read an own estimate pruned as a diff with the main structure it names (``listNodes``).
+    """Read an own estimate pruned as a diff with the structure it is exact against (``listNodes``).
 
-    Once pruned, the own estimate of a risk holds no base, and is read against the main structure
-    of the marked revision it names, against which its differences are exact (EP-30, "La lecture",
-    US-3070/L4): the nodes of its lineages and what it abandons are read there, each node it
-    designates presented added or modified, the values of the main structure in regard, what it
+    Once pruned, the own estimate of a risk holds what it designates alone, and is read against the
+    structure its differences are exact against: the main structure of the marked revision it names
+    (EP-30, "La lecture", US-3070/L4), or its base, pruned out of date (US-4890), in its revision as
+    in a marked one. The nodes of its lineages and what it abandons are read there, each node it
+    designates presented added or modified, the values of that structure in regard, what it
     abandons removed at its place, under its parent, its other nodes — the ancestors of what it
     designates, the ends of its links — unchanged. The totals are its own, the removed nodes left
     out of them.

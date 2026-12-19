@@ -208,9 +208,12 @@ def test_the_structures_say_the_state_of_each_own_estimate() -> None:
         True,
         {"edit_planning": [], "edit_estimate": [], "rebase": ["structure_out_of_date"]},
     )
+    # Out of date at the marking of the reference, pruned against its base (US-4890): its update
+    # waits for its recomposition, which is offered, its entry for both.
     pruned, up_to_date, commands = states[universe(206)]
-    assert (pruned, up_to_date, commands["rebase"]) == (False, False, [])
-    assert commands["edit_estimate"] == ["own_estimate_up_to_date"]
+    assert (pruned, up_to_date, commands["rebase"]) == (True, False, ["own_estimate_whole"])
+    assert commands["recompose"] == []
+    assert commands["edit_estimate"] == ["own_estimate_whole", "own_estimate_up_to_date"]
     # Consumed by its occurrence: pruned, its state null, no update.
     pruned, up_to_date, commands = states[universe(205)]
     assert (pruned, up_to_date, "rebase" in commands) == (True, None, False)
@@ -256,7 +259,11 @@ def test_the_recomposition_is_listed_on_a_pruned_own_estimate_not_consumed() -> 
     waiting = {"edit_planning", "edit_estimate", "rebase"}
     assert {name for name in waiting if _commands(own)[name] == ["own_estimate_whole"]} == waiting
     assert "recompose" not in _commands(structures[universe(210)])
-    assert all("recompose" not in _commands(each) for each in fixture("structures"))
+    # In the 102, the own estimate of 753 alone, pruned against its base and not consumed (US-4890).
+    listing = fixture("structures")
+    assert {each["structure_id"] for each in listing if "recompose" in _commands(each)} == {
+        universe(206)
+    }
 
 
 def test_the_planning_start_of_an_own_estimate_is_read_only_even_unchanged() -> None:
@@ -323,6 +330,7 @@ def test_every_example_of_the_module_is_cited_by_its_operation() -> None:
         *_cited("recomposeCostStructure", "200", "application/json"),
         *_cited("recomposeCostStructure", "409"),
         *_cited("listCostStructures", "200", "application/json"),
+        *_cited("listRisks", "200", "application/json"),
         *_cited("updateCostStructure", "422"),
     }
     assert {name.removesuffix(".json") for name in mockownestimate.examples()} <= cited

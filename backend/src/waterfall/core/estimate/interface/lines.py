@@ -9,14 +9,22 @@ in its transaction (``updateEstimateLine``, US-1490/L3); EP-09 extends it for th
 commit (``setLineRemaining``). ``revision_has_lines`` answers the designation of a reference,
 whether a revision bears a line (``register_tasks_and_lines``, ``lines``, WF-CYC-0030);
 ``load_lines`` writes the lines of a revision of the witness at the identifiers and the instant it
-imposes (US-1570).
+imposes (US-1570); ``create_declared_line`` the line a risk is declared with, under a task of its
+own estimate, as a line of the grid is created and outside the history (US-4990).
 """
 
 from typing import TYPE_CHECKING
 
 from waterfall.core.estimate import loading
 from waterfall.core.estimate.writing import change_line
-from waterfall.core.planning.interface import FacetChange, revision_bears, write_facet
+from waterfall.core.planning.interface import (
+    FacetChange,
+    NodeCreation,
+    Writer,
+    create_line_node,
+    revision_bears,
+    write_facet,
+)
 
 if TYPE_CHECKING:
     from uuid import UUID
@@ -25,7 +33,7 @@ if TYPE_CHECKING:
 
     from waterfall.core.estimate.entries import LineEntry
     from waterfall.core.estimate.loading import LineLoad
-    from waterfall.core.planning.interface import NodesWritten, Place, Writer
+    from waterfall.core.planning.interface import NodesWritten, Place
     from waterfall.platform.audit import Act
 
 LINE = "estimate_line"
@@ -52,6 +60,22 @@ def update_line(
         node_id, entry.lock_version, lambda write: change_line(write, entry), entry.sent, redating
     )
     return write_facet(session, place, change, writer)
+
+
+def create_declared_line(
+    session: Session, place: Place, task_id: UUID, entry: LineEntry, writer: Writer
+) -> UUID:
+    """Create the line a risk is declared with, last under a task of its own estimate; give it.
+
+    An ordinary line of the estimate (``createNode``): judged by the same rules, framed as a write
+    of the tree — the structure locked, redated, the lines of its task priced again — and refused
+    with the pointers of ``createNode`` (``/estimate_line/…``; ``/parent_id`` for the task, or a
+    year its column does not keep), nothing being written then. No entry of the history is kept:
+    the declaration of the risk keeps its own, whose undoing takes the line away (US-4990).
+    """
+    creation = NodeCreation(task_id, None, after_given=False, kind=LINE, facet=entry)
+    unrecorded = Writer(writer.act, None, writer.running)
+    return create_line_node(session, place, creation, unrecorded).nodes[0].node_id
 
 
 def revision_has_lines(session: Session, project_id: UUID, revision_id: UUID) -> bool:

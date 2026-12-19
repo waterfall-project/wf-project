@@ -363,8 +363,8 @@ def test_each_branch_of_the_witness_names_a_base_of_its_revision_one_by_state(
 ) -> None:
     # [US-4880] An amendment or a whole own estimate names its base, of its revision; the branches
     # born of one state share it — a revision holds one base by counter of its main structure —,
-    # and no base is left that none names. A pruned own estimate names none, and the marked
-    # revision it is exact against.
+    # and no base is left that none names. A pruned own estimate names what it is exact against:
+    # the marked revision, or its base, never both (US-4890).
     with witness.transaction() as session:
         rows = session.scalars(select(CostStructure).where(CostStructure.project_id == PRJ_001))
         held = {row.id: row for row in rows}
@@ -382,10 +382,35 @@ def test_each_branch_of_the_witness_names_a_base_of_its_revision_one_by_state(
         if row.base_id is not None:
             assert row.kind in {"amendment", "risk"}
             assert held[row.base_id].revision_id == row.revision_id
-            assert not row.pruned
         if row.pruned:
-            assert (row.kind, row.base_id) == ("risk", None)
-            assert row.pruned_revision_id is not None
+            assert row.kind == "risk"
+            assert (row.base_id is None) != (row.pruned_revision_id is None)
+
+
+@pytest.mark.story("US-4890")
+def test_the_merge_of_the_amendment_1_prunes_the_three_own_estimates_against_one_base(
+    witness: Database,
+) -> None:
+    # [US-4890] The merge of the amendment 1 leaves the three own estimates of the 101 out of date:
+    # its marking prunes each against the base they share, the project before the amendment, which
+    # the amendment 2 names too; the 102 takes them up pruned against the copy of that base — 753,
+    # dismissed, still so —, and holds no whole own estimate but the one the loader recomposed and
+    # updated before its review, as the screen does: 751.
+    with witness.transaction() as session:
+        rows = session.scalars(select(CostStructure).where(CostStructure.project_id == PRJ_001))
+        held = {row.id: row for row in rows}
+    in_101 = [OWN_101[REWORK], OWN_101[DELAY], UUID(f"{UNIVERSE}216")]
+    bases = {held[each].base_id for each in in_101}
+    assert len(bases) == 1
+    assert None not in bases
+    for each in in_101:
+        assert (held[each].pruned, held[each].pruned_revision_id) == (True, None)
+    assert held[AMENDMENT_2_IN_101].base_id in bases
+    automation = held[OWN_102[AUTOMATION]]
+    assert (automation.pruned, automation.pruned_revision_id) == (True, None)
+    assert automation.base_id is not None
+    assert held[automation.base_id].revision_id == REVISION_102
+    assert not held[OWN_102[REWORK]].pruned
 
 
 @pytest.mark.story("US-2650")

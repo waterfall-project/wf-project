@@ -40,7 +40,13 @@ function named(label: string, from: readonly CostStructure[] = STRUCTURES): Cost
   }
   return found;
 }
-const OWN_LATE = named("Indisponibilité");
+/**
+ * The structures of the current revision before its marking: the own estimate of the risk is entire
+ * and late there, as the contract's example lists it (the marking prunes every own estimate
+ * against its base, so `structures` lists it pruned; US-4890).
+ */
+const LISTED = example("structures_own_estimate_late") as CostStructure[];
+const OWN_LATE = named("Indisponibilité", LISTED);
 const OWN_UP_TO_DATE = named("Risque de reprise");
 const AMENDMENT = named("Avenant 2");
 /** A value the example is known to carry. */
@@ -112,7 +118,7 @@ describe("the panel of what depends on the project", () => {
   });
 
   it("says each line up to date or out of date, and since when for one out of date with a date [US-4230]", () => {
-    panel(STRUCTURES);
+    panel(LISTED);
     expect(within(row(OWN_UP_TO_DATE.label)).getByText("À jour")).toBeTruthy();
     const late = row(OWN_LATE.label);
     expect(within(late).getByText(/À actualiser depuis le/)).toBeTruthy();
@@ -128,7 +134,7 @@ describe("the panel of what depends on the project", () => {
   });
 
   it("offers « Mettre à jour » available on a line out of date, and nothing on one up to date [US-4230]", () => {
-    panel(STRUCTURES);
+    panel(LISTED);
     const late = within(row(OWN_LATE.label)).getByRole("button", {
       name: /Mettre à jour le chiffrage du risque/,
     });
