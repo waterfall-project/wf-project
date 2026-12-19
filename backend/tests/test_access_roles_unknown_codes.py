@@ -6,7 +6,9 @@ During an update, the instances of the version in place serve on the schema the 
 migrated: its catalogue may hold a code a migration of that version added, which the contract of
 the instance does not know (#5142). The catalogue is still served, without it. A code withdrawn from
 the catalogue (``RetiredPermissionCode``) is another matter, tried by
-``test_access_roles_withdrawn_codes``. Every answer is checked against the contract.
+``test_access_roles_withdrawn_codes``. The roles served, and ``GET /me`` for the holder of a role
+that grants such a code (#6786), leave it out and name it in the same way. Every answer is checked
+against the contract.
 """
 
 from typing import TYPE_CHECKING
@@ -277,6 +279,6 @@ def test_the_holder_of_a_role_that_grants_an_unknown_code_reads_its_account_with
     (warned,) = logs.named(UNKNOWN_PERMISSIONS)
     assert warned["codes"] == list(later_codes)
     assert warned["user_id"] == str(MANAGER)
-    # The evaluation grants nothing for the code and does not raise: it compares codes.
+    # The evaluation still reads the codes as strings and does not raise.
     with database.transaction() as session:
         assert set(later_codes) <= set(effective_permissions(session, MANAGER))
