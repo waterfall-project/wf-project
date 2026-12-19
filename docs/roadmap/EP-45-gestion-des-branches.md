@@ -1135,7 +1135,7 @@ de la base viennent de la lecture d'US-4920 : le Gantt ne calcule rien (WF-ARC-0
 
 ## US-4940 — Un avenant présente son montant avant sa fusion
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-REV-0100-A`
 - **opérations** : `listCostStructures`, `listNodes`, `getStructureMergeReport`
 - **issue** : #6444

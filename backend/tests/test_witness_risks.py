@@ -331,6 +331,7 @@ def test_the_reviews_and_the_coverage_read_are_the_examples(
 @pytest.mark.story("US-3150")
 @pytest.mark.story("US-4880")
 @pytest.mark.story("US-4230")
+@pytest.mark.story("US-4940")
 def test_the_structures_of_the_101_and_of_the_102_read_are_the_examples(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:
@@ -344,10 +345,16 @@ def test_the_structures_of_the_101_and_of_the_102_read_are_the_examples(
         assert body.keys() == expected.keys()
         # Their counters and the state of the own estimates too (US-3150/L1), and the instant
         # since which a structure is out of date (US-4230).
-        # But for the amount of the amendment 2, which the service renders null until US-4940
-        # computes it (#6459).
+        # But for the copy of the amendment 2 in the 101: the witness enters its content in the 102
+        # (``rows_of``), so the copy the 101 keeps changes nothing to its base, and its amount is
+        # nought where the example, written for the 102, reads 3180.00 (US-4940).
         for identifier, item in body.items():
-            assert item == without(expected[identifier], {"amount"}) | {"amount": None}, identifier
+            if identifier == str(AMENDMENT_2_IN_101) and revision == REVISION_101:
+                assert item["amount"] == {"total": "0.00", "by_cost_type": []}
+                apart = without(expected[identifier], {"amount"})
+                assert item == apart | {"amount": item["amount"]}
+            else:
+                assert item == expected[identifier], identifier
 
 
 @pytest.mark.story("US-4880")
@@ -384,6 +391,7 @@ def test_each_branch_of_the_witness_names_a_base_of_its_revision_one_by_state(
 @pytest.mark.story("US-2650")
 @pytest.mark.story("US-3150")
 @pytest.mark.story("US-4880")
+@pytest.mark.story("US-4940")
 def test_the_reports_of_the_merge_and_of_the_occurrence_read_are_the_examples(
     api: ContractClient, witness: Database, realm: TestRealm
 ) -> None:
@@ -391,9 +399,7 @@ def test_the_reports_of_the_merge_and_of_the_occurrence_read_are_the_examples(
     # reads them today: the differences in the order of the service, the counters.
     read = managing(api, witness, realm)
     merge = read(f"{BASE}/revisions/{REVISION_102}/structures/{AMENDMENT_2}/merge")
-    # The amount of the amendment 2, which the service renders null until US-4940 computes it
-    # (#6459).
-    expected = example("structure_merge_report") | {"amount": None}
+    expected = example("structure_merge_report")
     # The amendment 2 holds the nodes the occurrence of 752 merged under the lineages the main
     # structure holds them, which it does not designate (US-3150/L1).
     assert merge == expected
