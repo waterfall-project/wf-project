@@ -18,7 +18,7 @@ import pytest
 from wftools import heavyturns, mockdata, mockvolumes, productionport
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterator, Sequence
     from pathlib import Path
 
 # The modules of the tests that start the platform of the trial (``wftools.production``).
@@ -70,11 +70,12 @@ def no_workstation_locks(
     monkeypatch.setenv(heavyturns.RUNTIME_VARIABLE, str(tmp_path_factory.mktemp("runtime")))
 
 
-@pytest.fixture(autouse=True)
-def images_of_the_mirror(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.fixture(autouse=True, scope="session")
+def images_of_the_mirror() -> Iterator[None]:
     """Refuse, before it starts, a ``docker`` command that pulls an image outside the mirror.
 
-    Every test is watched, whatever file it is in: see ``imageguard`` (#6310). A test that replaces
+    Every test is watched, whatever file it is in, and the fixtures of module scope too (the build
+    of test_openldap_entrypoint): see ``imageguard`` (#6310). A test that replaces
     ``subprocess.run`` by its own mock starts nothing, and is not watched.
     """
     real: Any = subprocess.run
@@ -87,7 +88,9 @@ def images_of_the_mirror(monkeypatch: pytest.MonkeyPatch) -> None:
         built.update(imageguard.tagged(words))
         return real(command, *arguments, **options)
 
-    monkeypatch.setattr(subprocess, "run", guarded)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(subprocess, "run", guarded)
+        yield
 
 
 @pytest.fixture
