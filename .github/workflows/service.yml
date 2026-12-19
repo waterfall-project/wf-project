@@ -90,7 +90,11 @@ jobs:
     # (600 s in backups.spec.ts, no retry) in the fourth part: cancelled by GitHub before Playwright
     # ends, the job would skip its steps `if: failure()`, the logs of the platform among them. Not
     # for a path stuck.
-    timeout-minutes: 25
+    # In the merge queue, though, the setup alone (the platform and the witness loaded) takes 16
+    # to 18 minutes, and parts were cancelled at 25 without a failing test (#6487; #6792, run
+    # 50426226064: setup 16 minutes, 93 paths passed, cancelled at 25 min 17 s): 35 leaves the paths
+    # their time there. The value is the one epic/EP-45 gives (US-4840, EP-36, settles the final one).
+    timeout-minutes: 35
     # The work image of the paths is read from the registry, where it may be private.
     permissions:
       contents: read
