@@ -8,11 +8,10 @@ deleted with it (``abandon_structure``), taken up with it by the copy of a revis
 (``copy_structures``) — all in ``structures``. A branch — a differential, the own estimate of a
 risk — names its base (``base_id``), which several may name (EP-45, "Le modèle des branches").
 This module gives what the other modules ask of it: the base of a branch, which its reading
-compares it to (``branch_base``, ``branch_bases`` for many), and the branches of a base, by which a refusal that concerns a
-task of the base names the task of a branch (``base_branches``, #4213); the conditions that a
-column of structures names no
-base (``not_a_base``, ``in_no_base`` across the projects), which what counts the nodes or the
-lines of a revision or of a project leaves out, and only structures that hold their lineages alone
+compares it to (``branch_base``, ``branch_bases`` for many), and the branches of a base, by which
+a refusal that concerns a task of the base names the task of a branch (``base_branches``, #4213);
+the conditions that a column of structures names no base (``not_a_base``, ``in_no_base`` across
+the projects), which what counts the nodes or the lines of a revision or of a project leaves out, and only structures that hold their lineages alone
 (``holds_its_lineages``), which a reading by lineage reads; whether a structure is read as a
 diff (``read_against_base``), a differential or the own estimate of a risk, whole or pruned
 (EP-30); whether a differential is up to date (``differential_up_to_date``), which the loader of
