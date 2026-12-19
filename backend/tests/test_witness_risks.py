@@ -347,12 +347,12 @@ def test_the_structures_of_the_101_and_of_the_102_read_are_the_examples(
         # since which a structure is out of date (US-4230).
         # But for the copy of the amendment 2 in the 101: the witness enters its content in the 102
         # (``rows_of``), so the copy the 101 keeps changes nothing to its base, and its amount is
-        # nought where the example, written for the 102, reads 3180.00 (US-4940).
+        # nought where the example, written for the 102, reads 3180.00. A gap bounded to that
+        # amount alone, the rest of the structure being the example's (#6445, US-4940/L1).
         for identifier, item in body.items():
             if identifier == str(AMENDMENT_2_IN_101) and revision == REVISION_101:
-                assert item["amount"] == {"total": "0.00", "by_cost_type": []}
-                apart = without(expected[identifier], {"amount"})
-                assert item == apart | {"amount": item["amount"]}
+                nought = {"total": "0.00", "by_cost_type": []}
+                assert item == expected[identifier] | {"amount": nought}
             else:
                 assert item == expected[identifier], identifier
 

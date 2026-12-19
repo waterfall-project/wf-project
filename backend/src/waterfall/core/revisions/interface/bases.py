@@ -8,7 +8,7 @@ deleted with it (``abandon_structure``), taken up with it by the copy of a revis
 (``copy_structures``) — all in ``structures``. A branch — a differential, the own estimate of a
 risk — names its base (``base_id``), which several may name (EP-45, "Le modèle des branches").
 This module gives what the other modules ask of it: the base of a branch, which its reading
-compares it to (``branch_base``), and the branches of a base, by which a refusal that concerns a
+compares it to (``branch_base``, ``branch_bases`` for many), and the branches of a base, by which a refusal that concerns a
 task of the base names the task of a branch (``base_branches``, #4213); the conditions that a
 column of structures names no
 base (``not_a_base``, ``in_no_base`` across the projects), which what counts the nodes or the
@@ -33,6 +33,7 @@ from waterfall.core.revisions.interface.structures import AMENDMENT, BASE, RISK
 from waterfall.core.revisions.tables import CostStructure
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
     from uuid import UUID
 
     from sqlalchemy import ColumnElement, SQLColumnExpression
@@ -54,6 +55,28 @@ def branch_base(session: Session, project_id: UUID, structure_id: UUID) -> UUID 
             CostStructure.id == structure_id,
             CostStructure.kind.in_((AMENDMENT, RISK)),
         )
+    )
+
+
+def branch_bases(
+    session: Session, project_id: UUID, structure_ids: Collection[UUID]
+) -> dict[UUID, UUID]:
+    """Give the base of each branch named, in one statement; one that names none is left out.
+
+    ``branch_base`` for many: a reading of the differentials of a revision does not ask once for
+    each.
+    """
+    if not structure_ids:
+        return {}
+    return dict(
+        session.execute(
+            select(CostStructure.id, CostStructure.base_id).where(
+                CostStructure.project_id == project_id,
+                CostStructure.id.in_(structure_ids),
+                CostStructure.kind.in_((AMENDMENT, RISK)),
+                CostStructure.base_id.is_not(None),
+            )
+        ).all()
     )
 
 
