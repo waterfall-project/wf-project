@@ -123,6 +123,11 @@ def difference(
     }
 
 
+def bare(found: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Give the differences without the two values of a kept one (``test_rebases_values``)."""
+    return [{key: each[key] for key in each if key != "values"} for each in found]
+
+
 def linked(change: str, successor: tuple[str, str], predecessor: str) -> dict[str, Any]:
     """Write a difference of a link, named by its successor, its predecessor's label beside."""
     return {**difference(change, "link", successor), "predecessor_label": predecessor}
@@ -314,7 +319,7 @@ def test_a_value_both_change_keeps_the_differential_s_and_the_report_names_it(
     Lines(own).changed(node_labelled(own, "Plans"), label="Plans d'ensemble")
     Lines(main).changed(node_labelled(main, "Plans"), label="Plans d'ensemble")
     found = report(api, late)["differences"]
-    kept = [each for each in found if each["change"] == "kept"]
+    kept = bare([each for each in found if each["change"] == "kept"])
     assert kept == [
         difference("kept", "task", (lineage(own, OWN_RENAMED[1]), OWN_RENAMED[1]), ["label"]),
         difference(
@@ -585,7 +590,7 @@ def test_a_link_both_change_keeps_the_differential_s_and_one_it_changes_stays(
     lagged(main, "Essais", {})
     lagged(main, "Recette", {"Essais": "0", STUDY: "2"})
     found = report(api, OutOfDate(project, structure_id, own))["differences"]
-    assert sorted(found, key=lambda each: each["label"]) == [
+    assert sorted(bare(found), key=lambda each: each["label"]) == [
         linked("kept", (lineage(main, "Essais"), "Essais"), MAKING),
         {
             **linked("kept", (lineage(main, "Recette"), "Recette"), STUDY),
@@ -658,7 +663,7 @@ def test_a_move_of_the_main_that_would_close_a_loop_of_the_hierarchy_keeps_the_d
     placed_under(api, project, main, MAKING, OWN_RENAMED[0])
     found = report(api, late)["differences"]
     making = (lineage(own, MAKING), MAKING)
-    assert difference("kept", "task", making, ["parent"]) in found
+    assert difference("kept", "task", making, ["parent"]) in bare(found)
     assert difference("updated", "task", making, ["parent"]) not in found
     plan = planned(project, late.structure_id)
     assert plan.parents[UUID(making[0])] is None
@@ -679,7 +684,7 @@ def test_a_task_the_differential_moves_under_a_task_that_leaves_goes_to_its_near
     own = on(main, structure_id)
     placed_under(api, project, own, MAKING, "Montage")
     deleted(main, "Montage", project.stage.manager)
-    found = report(api, OutOfDate(project, structure_id, own))["differences"]
+    found = bare(report(api, OutOfDate(project, structure_id, own))["differences"])
     assert found == [
         difference("removed", "task", (lineage(own, "Montage"), "Montage")),
         difference("kept", "task", (lineage(own, MAKING), MAKING), ["parent"]),
@@ -702,7 +707,7 @@ def test_a_line_the_differential_moves_under_a_task_that_leaves_goes_to_its_near
     own = on(main, structure_id)
     placed_under(api, project, own, "Fabrication", "Montage")
     deleted(main, "Montage", project.stage.manager)
-    found = report(api, OutOfDate(project, structure_id, own))["differences"]
+    found = bare(report(api, OutOfDate(project, structure_id, own))["differences"])
     assert found == [
         difference("removed", "task", (lineage(own, "Montage"), "Montage")),
         difference(
@@ -729,7 +734,7 @@ def test_a_line_both_remove_that_the_differential_moved_under_a_task_that_leaves
     placed_under(api, project, own, "Fabrication", "Montage")
     deleted(main, "Fabrication", project.stage.manager)
     deleted(main, "Montage", project.stage.manager)
-    found = report(api, OutOfDate(project, structure_id, own))["differences"]
+    found = bare(report(api, OutOfDate(project, structure_id, own))["differences"])
     assert found == [
         difference("removed", "task", (lineage(own, "Montage"), "Montage")),
         difference(

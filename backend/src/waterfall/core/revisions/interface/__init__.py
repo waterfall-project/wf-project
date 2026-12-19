@@ -74,6 +74,7 @@ from waterfall.core.revisions.interface.base_sharing import (
 from waterfall.core.revisions.interface.bases import (
     base_branches,
     branch_base,
+    branch_bases,
     differential_up_to_date,
     holds_its_lineages,
     in_no_base,
@@ -403,6 +404,7 @@ __all__ = [
     "bases_to_split",
     "before_marking",
     "branch_base",
+    "branch_bases",
     "closers",
     "compose_parts",
     "compute_indicators",

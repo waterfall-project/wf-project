@@ -7,10 +7,13 @@ The gap of the totals of the own estimate of a risk and of its base, the severit
 relates a severity to (``risk_base``, WF-REF-0160).
 """
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from sqlalchemy import func, select
 
+from waterfall.core.cost_settings.interface import cost_type_codes
+from waterfall.core.estimate.indicating import PROVISION, Nature, natures_of
 from waterfall.core.estimate.provisioning import NOUGHT
 from waterfall.core.estimate.reading import budgeted_of, rows_of
 from waterfall.core.estimate.remaining.reviewing import provisions_of
@@ -19,42 +22,150 @@ from waterfall.core.planning.interface import line_nodes_of, lines_of_structure
 from waterfall.core.projects.interface import project_facts
 from waterfall.core.revisions.interface import (
     aimed_structure,
+    branch_bases,
+    read_revision_for,
     reference_at_marking,
+    structure_facts,
     whole_base,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import MutableMapping
+    from collections.abc import Collection, Mapping, MutableMapping
     from decimal import Decimal
     from uuid import UUID
 
     from sqlalchemy.orm import Session
 
 
-def own_estimate_gap(session: Session, project_id: UUID, structure_id: UUID) -> Decimal | None:
-    """Give the gap of the totals of an own estimate whole and of its base; none unless whole.
+@dataclass(frozen=True, slots=True)
+class TypeGap:
+    """The signed gap of one cost type: its identifier, its label, its amount (US-4940)."""
 
-    The severity of its risk, signed (EP-30, "La gravité et la provision"): the re-estimated amount
+    cost_type_id: UUID
+    label: str
+    amount: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class BranchAmount:
+    """The amount of a differential: the signed total, and its gap by cost type (US-4940)."""
+
+    total: Decimal
+    by_cost_type: tuple[TypeGap, ...]
+
+
+def _category_gaps(
+    session: Session, project_id: UUID, bases: Mapping[UUID, UUID]
+) -> dict[UUID, dict[UUID, Decimal]]:
+    """Give, of each structure named, its gap to its base by category: the two totals, one read.
+
+    The re-estimated amounts, inflation included, of the lines of the structure less those of the
+    lines of its base, the lines of a category summed; a category whose gap is nought is kept.
+    Every structure and every base of the call is read in one statement: the structures hold the
+    project several times over.
+    """
+    session.flush()
+    held = line_nodes_of(project_id, {*bases.keys(), *bases.values()})
+    rows = session.execute(
+        select(
+            held.c.structure_id,
+            EstimateLine.cost_category_id,
+            func.sum(EstimateLine.reestimated_amount),
+        )
+        .join(EstimateLine, EstimateLine.node_id == held.c.node_id)
+        .where(EstimateLine.project_id == project_id)
+        .group_by(held.c.structure_id, EstimateLine.cost_category_id)
+    )
+    totals: dict[UUID, dict[UUID, Decimal]] = {}
+    for structure_id, category_id, amount in rows:
+        totals.setdefault(structure_id, {})[category_id] = amount
+    gaps: dict[UUID, dict[UUID, Decimal]] = {}
+    for structure_id, base_id in bases.items():
+        own, base = totals.get(structure_id, {}), totals.get(base_id, {})
+        gaps[structure_id] = {
+            category: own.get(category, NOUGHT) - base.get(category, NOUGHT)
+            for category in own.keys() | base.keys()
+        }
+    return gaps
+
+
+def _counted_natures(
+    session: Session, project_id: UUID, revision_id: UUID, categories: Collection[UUID]
+) -> dict[UUID, Nature]:
+    """Give the nature of each category that counts in a gap: the one rule of both readings.
+
+    A category counts when it has a nature and that nature is not a provision, the nature read as
+    the indicators of the revision read it (the images of a marked revision, else the reference):
+    the severity of a risk and the amount of a differential leave out the same lines. A category
+    that has no nature — or none any longer — counts in neither.
+    """
+    read = read_revision_for(session, project_id, revision_id)
+    return {
+        category: nature
+        for category, nature in natures_of(session, project_id, read, categories).items()
+        if nature.kind != PROVISION
+    }
+
+
+def own_estimate_gap(session: Session, project_id: UUID, structure_id: UUID) -> Decimal | None:
+    """Give the gap of the totals of a branch whole and of its base; none without a base.
+
+    The severity of a risk, signed (EP-30, "La gravité et la provision"): the re-estimated amount
     of the project with the risk, the main structure as the own estimate carries it, less that of
-    the project without it, its base; neither holds a provision line. An own estimate without a
-    base — pruned against a marked revision, or consumed and taken up empty — has none to give, nor
-    one pruned against its base, which holds what it designates alone (US-4890): its severity stays
-    the one its last update or entry recorded, through the copy and the replay of its base.
+    the project without it, its base; the lines of a provision category left out, by the very rule
+    of the amount of a differential (``amendment_amounts``, EP-45, US-4940), the revision being
+    the structure's own. An own estimate without a base — pruned against a marked revision, or
+    consumed and taken up empty — has none to give, nor one pruned against its base, which holds
+    what it designates alone (US-4890): its severity stays the one its last update or entry
+    recorded, through the copy and the replay of its base.
     """
     base_id = whole_base(session, project_id, structure_id)
     if base_id is None:
         return None
-    session.flush()
-    held = line_nodes_of(project_id, (structure_id, base_id))
-    # The two totals in one statement: the two structures hold the project twice over.
-    rows = session.execute(
-        select(held.c.structure_id, func.sum(EstimateLine.reestimated_amount))
-        .join(EstimateLine, EstimateLine.node_id == held.c.node_id)
-        .where(EstimateLine.project_id == project_id)
-        .group_by(held.c.structure_id)
-    )
-    totals: dict[UUID, Decimal] = dict(rows.all())
-    return totals.get(structure_id, NOUGHT) - totals.get(base_id, NOUGHT)
+    gaps = _category_gaps(session, project_id, {structure_id: base_id})[structure_id]
+    revision_id = structure_facts(session, project_id, structure_id, lock=False).revision_id
+    counted = _counted_natures(session, project_id, revision_id, set(gaps))
+    return sum((gap for category, gap in gaps.items() if category in counted), NOUGHT)
+
+
+def amendment_amounts(
+    session: Session, project_id: UUID, revision_id: UUID, structure_ids: Collection[UUID]
+) -> dict[UUID, BranchAmount]:
+    """Give the amount of each differential named, against its base, by cost type (US-4940).
+
+    The gap of the re-estimated totals of the differential and of its base, provisions left out,
+    which is the gap the severity of a risk is, by the same rule (``_counted_natures``). A line
+    counts under the cost type of its category on each side; a cost type whose gap is nought is
+    left out; the types go in the order of their codes, then of their identifiers, a type whose
+    code is unknown last, named by their labels as the indicators of the revision name them.
+    A structure that names no base — a differential not merged always does — is left out: its
+    amount is null. Every differential of the call is read at once, whatever their number: a
+    constant number of statements, none per differential, none per line.
+    """
+    bases = branch_bases(session, project_id, structure_ids)
+    if not bases:
+        return {}
+    gaps = _category_gaps(session, project_id, bases)
+    categories = {category for each in gaps.values() for category in each}
+    natures = _counted_natures(session, project_id, revision_id, categories)
+    codes = cost_type_codes(session, {each.cost_type_id for each in natures.values()})
+    labels = {each.cost_type_id: each.label for each in natures.values()}
+    amounts: dict[UUID, BranchAmount] = {}
+    for structure_id, by_category in gaps.items():
+        by_type: dict[UUID, Decimal] = {}
+        for category, gap in by_category.items():
+            if (nature := natures.get(category)) is not None:
+                by_type[nature.cost_type_id] = by_type.get(nature.cost_type_id, NOUGHT) + gap
+        held = tuple(
+            TypeGap(type_id, labels[type_id], gap)
+            for type_id, gap in sorted(
+                by_type.items(),
+                key=lambda each: (each[0] not in codes, codes.get(each[0], ""), each[0]),
+            )
+            if gap != 0
+        )
+        amounts[structure_id] = BranchAmount(sum((each.amount for each in held), NOUGHT), held)
+    return amounts
 
 
 def risk_base(

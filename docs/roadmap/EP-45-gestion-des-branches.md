@@ -312,6 +312,21 @@ Le 2026-12-19 à midi (décision de l'auteur) :
 - #6828 — le chargeur du témoin du portefeuille, qui recompose sans identifiants imposés : sans
   suite, aucun cas du témoin ne l'exige.
 
+Le 2026-12-19 après-midi (décision de l'auteur), les restes d'US-5000 et d'US-4970 :
+
+- #6838, #6839 — le critère d'US-5000 précisé, sans code : la référence est le badge de la colonne
+  « version », « Consultation » et « Activité » sont visibles par défaut et masquables ;
+- #6840, #6841, #6842 — un lot ajouté, US-5000b #6858, sonnet, sans dépendance : la preuve contre
+  le service que chacun retrouve ses propres réglages de la table de l'historique
+  (`WF-IHM-0060-A`), la largeur d'une colonne épinglée hors de la préférence réécrite, la valeur
+  attendue du glissement calculée ;
+- #6843 — les textes de la mise à jour que le garde des mots tolère : US-4980/L2 #6455 les réécrit
+  et vide `UPDATE_NAMESPACES` et `UPDATE_HELP_FILES` ;
+- #6844, #6845, #6846 — « base » de la comparaison de révisions, les citations du glossaire, le
+  nom « Structure principale » donné par l'API : sans suite ;
+- #6847 — cinq échecs d'hydratation e2e vus en local seulement, sous charge : sans suite, rouvert
+  si l'un d'eux échoue en file.
+
 Questions des livreurs, tranchées le 2026-12-19 (décision de l'auteur) :
 
 - US-4910/L1 #6436 — C1 (#6456, `createRevision` en 202) passe à US-4910/L2 #6437, contrat et
@@ -1160,7 +1175,7 @@ de la base viennent de la lecture d'US-4920 : le Gantt ne calcule rien (WF-ARC-0
 
 ## US-4940 — Un avenant présente son montant avant sa fusion
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-REV-0100-A`
 - **opérations** : `listCostStructures`, `listNodes`, `getStructureMergeReport`
 - **issue** : #6444
@@ -1322,7 +1337,7 @@ qu'US-4980 réécrit avec son écran.
 
 ## US-4980 — La mise à jour d'une branche dit ce que le projet a reçu, ce qu'elle garde et ce qui l'empêche
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : aucune — la présentation de la mise à jour, dont les règles (WF-REV-0110,
   WF-RIS-0070) ne changent pas
 - **opérations** : `getStructureRebaseReport`, `rebaseCostStructure`, `recomposeCostStructure`,
@@ -1431,7 +1446,7 @@ je ne me sers pas et régler la largeur des autres, **afin de** lire le parcours
 - écart : `WF-IHM-0060-A` — « Le panneau des filtres d'une table plate, fermé par défaut, est retrouvé ouvert ou fermé comme l'utilisateur l'a laissé, sans changer celui des autres tables ; ses filtres actifs restent dits, panneau fermé, chacun ôtable. » : constaté par son EPIC d'origine ; l'historique ne se filtre pas.
 - propre à l'US : la table de l'historique offre le choix de ses colonnes, par le composant de choix des grilles, et le réglage de leur largeur, comme une grille ; l'un et l'autre sont conservés comme une préférence d'affichage du compte, sous une clé qui lui est propre.
 - propre à l'US (retenu le 2026-12-13) : trois colonnes ne se masquent pas : le graphe du parcours des avenants, dont les couloirs courent d'une révision à la suivante, la version, qui identifie la ligne, et les commandes.
-- propre à l'US (retenu le 2026-12-13) : sont visibles par défaut le graphe, la version, l'état, la référence, le marquage, la description, « Avenants » et les commandes ; sont masqués par défaut l'année de référence, la révision d'origine, le taux d'inflation et la probabilité de gain.
+- propre à l'US (retenu le 2026-12-13, précisé le 2026-12-19, #6838, #6839) : sont visibles par défaut le graphe, la version et son badge de référence, l'état, le marquage, la description, « Consultation », « Activité », « Avenants » et les commandes ; sont masqués par défaut l'année de référence, la révision d'origine, le taux d'inflation et la probabilité de gain.
 - propre à l'US : une préférence déjà enregistrée est gardée, et une colonne que la table reçoit plus tard suit la règle des grilles (`known_columns`).
 - propre à l'US : ni tri ni filtre ne sont offerts (US-4250).
 

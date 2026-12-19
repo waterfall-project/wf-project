@@ -153,8 +153,18 @@ def test_the_report_gives_the_differences_of_a_differential_and_writes_nothing(
         "main_structure_lock_version": held[project.tree.structure_id],
         "amendment_lock_version": held[amendment],
         "creates_current_revision": False,
-        # The amount of the differential, null until US-4940 computes it (#6459).
-        "amount": None,
+        # The amount of the differential (US-4940): +50 (the test line) +600 (Plans, to two) -400
+        # (Fabrication, removed), all of material.
+        "amount": {
+            "total": "250.00",
+            "by_cost_type": [
+                {
+                    "cost_type_id": found["amount"]["by_cost_type"][0]["cost_type_id"],
+                    "label": "Matériel",
+                    "amount": "250.00",
+                }
+            ],
+        },
         "differences": [
             difference("added", "task", (None, "Essais")),
             added_link,

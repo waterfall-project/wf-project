@@ -555,6 +555,17 @@ from waterfall.core.estimate.repricing import (
     reprice_after_rate as reprice_after_rate,
 )
 
+# ``severities`` (US-4940): the amount of a differential, by cost type, against its base.
+from waterfall.core.estimate.severities import (
+    BranchAmount as BranchAmount,
+)
+from waterfall.core.estimate.severities import (
+    TypeGap as TypeGap,
+)
+from waterfall.core.estimate.severities import (
+    amendment_amounts as amendment_amounts,
+)
+
 # ``severities`` (US-3070/L3): the gap of an own estimate to its base, the severity (EP-30).
 from waterfall.core.estimate.severities import (
     own_estimate_gap as own_estimate_gap,
