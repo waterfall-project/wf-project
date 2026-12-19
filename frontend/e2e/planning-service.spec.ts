@@ -170,7 +170,7 @@ test("draws the links and the hierarchy of the planning, the critical path the s
   expect(await bar(3, SEEDED[3]).getAttribute("aria-label")).not.toBe(barBefore);
 });
 
-test("enters a label, a duration and the predecessors of a task against the service, which redates the successor, and resolves a row number the search left out @shared [WF-PLA-0020-A] [WF-PLA-0030-A] [WF-PLA-0080-A]", async ({
+test("enters a label, a duration and the predecessors of a task against the service, which redates the successor, and resolves a row number the search left out (FBS-4.3) @shared [WF-INTF-0010-A] [WF-PLA-0020-A] [WF-PLA-0030-A] [WF-PLA-0080-A]", async ({
   page,
   browser,
   request,

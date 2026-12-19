@@ -52,6 +52,11 @@ export function lineOf(source: E2eSource, node: ts.Node): number {
   return source.tree.getLineAndCharacterOfPosition(node.getStart(source.tree)).line + 1;
 }
 
+/** An expression without the parentheses around it. */
+export function bare(node: ts.Expression): ts.Expression {
+  return ts.isParenthesizedExpression(node) ? bare(node.expression) : node;
+}
+
 /** The names of an access chain, `test.describe.skip` as ["test", "describe", "skip"], or none. */
 export function chain(node: ts.Expression): string[] | undefined {
   if (ts.isIdentifier(node)) {

@@ -5404,6 +5404,23 @@ crochet déclaré dans un module que les fichiers importent ne se déclare qu'un
 le premier de ses fichiers seul. Un parcours dont l'assertion diffère entre les deux — une écriture
 que le faux back ne garde pas — lit `inService`.
 
+**Les fonctions du chef de projet** (WF-INTF-0010-A, US-4740). Un parcours joué contre le service —
+de `frontend/e2e/service/`, ou étiqueté `@shared` sans qu'un `test.skip(inService, …)` le retienne
+au faux back — qui joue une des seize fonctions du Vérif, FBS-4.1 à FBS-4.9 et FLX-01 à FLX-07, la
+cite dans son titre : son code entre parenthèses, plusieurs séparés par une virgule, à côté de
+`[WF-INTF-0010-A]`, `test("… as the project manager of the run (FLX-01, FLX-02) @shared
+[WF-INTF-0010-A] …", …)`. Il la joue quand il la mène à son terme, comme son sujet : ce que la
+fonction produit écrit par le service et relu — le marquage d'une révision pour FBS-4.1, l'exclusion
+d'une ligne de coût pour FBS-4.7, la déclaration d'une sortie pour FBS-4.9, un import appliqué ou un
+export téléchargé pour un flux, les indicateurs lus pour FBS-4.8. Un parcours qui ne fait que
+l'atteindre, ou qui passe par son écran pour éprouver autre chose — un collage, une annulation, le
+clavier, le contexte —, ne la cite pas. `src/test/e2e-functions.test.ts`, un test `node` du front à
+côté de la garde des sauts (`e2e-skips.test.ts`), lit les titres des parcours par l'analyseur de
+TypeScript (`e2e-sources.ts`) et échoue en nommant chaque fonction qu'aucun parcours joué contre le
+service ne cite, et chaque titre qui cite une fonction sans l'exigence ; un code écrit hors des
+parenthèses ne cite rien. Une fonction qu'aucun parcours ne joue devient un constat : le contrôle ne
+connaît pas d'exemption.
+
 Un parcours de l'administration ou de l'état porte `@administration` à côté de `@shared`, dans son
 titre comme `@shared` : la fixture `administration` de `mode.ts` le connecte alors avec un compte de
 la course, un par worker, qui porte le rôle « Administrateur (parcours) » — `users.read`,

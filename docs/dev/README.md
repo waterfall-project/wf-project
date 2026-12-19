@@ -5341,6 +5341,23 @@ hooks: a hook declared in a module that the files import is declared once in a w
 first of its files alone. A path whose assertion differs between the two — a write the fake back
 does not keep — reads `inService`.
 
+**The functions of the project manager** (WF-INTF-0010-A, US-4740). A path played against the
+service — of `frontend/e2e/service/`, or tagged `@shared` with no `test.skip(inService, …)` holding
+it to the fake back — that plays one of the sixteen functions of the Verification, FBS-4.1 to
+FBS-4.9 and FLX-01 to FLX-07, cites it in its title: its code between parentheses, several
+separated by a comma, beside `[WF-INTF-0010-A]`, `test("… as the project manager of the run (FLX-01,
+FLX-02) @shared [WF-INTF-0010-A] …", …)`. It plays it when it carries it to its end, as its
+subject: what the function produces written by the service and read back — the marking of a
+revision for FBS-4.1, the exclusion of a cost line for FBS-4.7, the declaration of an exit for
+FBS-4.9, an import applied or an export downloaded for a flow, the indicators read for FBS-4.8. A
+path that only reaches it, or goes through its screen to prove something else — a paste, an undo,
+the keyboard, the context —, does not cite it. `src/test/e2e-functions.test.ts`, a `node` test of
+the front beside the guard of the skips (`e2e-skips.test.ts`), reads the titles of the paths by the
+parser of TypeScript (`e2e-sources.ts`) and fails naming each function no path played against the
+service cites, and each title that cites a function without the requirement; a code written outside
+the parentheses cites nothing. A function no path plays becomes a finding: the control knows no
+exemption.
+
 A path of the administration or of the state carries `@administration` beside `@shared`, in its
 title as `@shared`: the `administration` fixture of `mode.ts` then signs it in with an account of
 the run, one for each worker, that holds the role « Administrateur (parcours) » — `users.read`,

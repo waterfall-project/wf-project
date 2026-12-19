@@ -557,7 +557,7 @@ function revisionOf(own: OwnProject, opened: string): string {
   return `${own.path}/revisions/${revision}`;
 }
 
-test("shows a task once inscribed to a timeline the path made, and no longer once taken out, on a project the run creates @shared [WF-PLA-0060-A]", async ({
+test("shows a task once inscribed to a timeline the path made, and no longer once taken out, on a project the run creates (FBS-4.3) @shared [WF-INTF-0010-A] [WF-PLA-0060-A]", async ({
   page,
 }) => {
   // Une tâche inscrite apparaît dans la chronologie et disparaît lorsqu'elle est retirée.

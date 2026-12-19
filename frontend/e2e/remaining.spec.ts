@@ -494,7 +494,7 @@ test("carries a line to a sub-project from the menu of its cell, and takes it ou
   await expect(page.getByRole("alert")).toBeEmpty();
 });
 
-test("starts a task from the Kanban and completes a milestone, on a project the run creates: the lines of the task started appear in the grid, the tasks not started on demand, each as the service answers @shared [WF-RAE-0030-A] [WF-RAE-0040-A]", async ({
+test("starts a task from the Kanban and completes a milestone, on a project the run creates: the lines of the task started appear in the grid, the tasks not started on demand, each as the service answers (FBS-4.5) @shared [WF-INTF-0010-A] [WF-RAE-0030-A] [WF-RAE-0040-A]", async ({
   page,
   browser,
   playwright,
@@ -708,7 +708,7 @@ async function openOwnRemaining(
   return { seeded, reference, revision, grid, cell };
 }
 
-test("adds a task from the remaining to commit of a project in progress the run creates: it appears in the planning of the revision in progress @shared [WF-RAE-0040-A]", async ({
+test("adds a task from the remaining to commit of a project in progress the run creates: it appears in the planning of the revision in progress (FBS-4.5) @shared [WF-INTF-0010-A] [WF-RAE-0040-A]", async ({
   page,
   browser,
   playwright,
@@ -769,7 +769,7 @@ test("adds a task from the remaining to commit of a project in progress the run 
   }
 });
 
-test("inserts a line in the remaining to commit of a project in progress the run creates, named, of a category and of a quantity @shared [WF-RAE-0040-A]", async ({
+test("inserts a line in the remaining to commit of a project in progress the run creates, named, of a category and of a quantity (FBS-4.5) @shared [WF-INTF-0010-A] [WF-RAE-0040-A]", async ({
   page,
   browser,
   playwright,
