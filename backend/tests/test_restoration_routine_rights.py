@@ -186,9 +186,9 @@ def test_a_statement_that_names_a_colon_word_or_a_percent_is_replayed_as_written
     routine = f'public."{name}"'
     owner = create_database_engine(installation.owner["waterfall"])
     with owner.connect() as connection:
-        raw = connection.execution_options(no_parameters=True)
-        raw.exec_driver_sql(
-            f"CREATE FUNCTION {routine}(x integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'"
+        connection.exec_driver_sql(
+            f"CREATE FUNCTION {routine}(x integer) RETURNS integer LANGUAGE sql AS 'SELECT 1'",
+            execution_options={"no_parameters": True},
         )
         begin_keeping(connection)
         connection.execute(text(NEW_GRANTS))
@@ -206,3 +206,22 @@ def test_a_statement_that_names_a_colon_word_or_a_percent_is_replayed_as_written
         connection.rollback()
     owner.dispose()
     assert revoked is True
+
+
+def test_the_replay_leaves_no_execution_option_on_the_connection_of_the_caller(
+    installation: Installation,
+) -> None:
+    # [US-5020] (#6867) ``no_parameters`` is set for the call alone, not on the caller's connection.
+    owner = create_database_engine(installation.owner["waterfall"])
+    with owner.connect() as connection:
+        begin_keeping(connection)
+        connection.execute(text(NEW_GRANTS))
+        connection.execute(
+            text(KEEP),
+            {"statement": "CREATE TABLE public.wf_replayed (x int)", "routine": None},
+        )
+        end_keeping(connection)
+        options = dict(connection.get_execution_options())
+        connection.rollback()
+    owner.dispose()
+    assert "no_parameters" not in options
