@@ -10,6 +10,7 @@
       {"name":"project_manager_projection","points":[]}
     ],
     "steps": [],
-    "cash_out_by_month": []
+    "cash_out_by_month": [],
+    "indices": null
   }
 }

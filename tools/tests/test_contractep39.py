@@ -111,15 +111,25 @@ def _decision(title: str) -> str:
     return _flat(entry)
 
 
-def test_the_version_is_1_7_0_and_each_decision_has_its_entry() -> None:
-    # A minor version: a code, a parameter and an enumeration added, nothing withdrawn.
+def test_the_version_is_1_8_0_and_each_decision_has_its_entry() -> None:
+    # A minor version: a code, a parameter and an enumeration added, nothing withdrawn. The
+    # contract of EP-44 took main to 1.7.0 as well (#6322): the reprise of EP-44 in EP-39 gathers
+    # both under 1.8.0 (US-5070b, #6782).
     contract = yaml.safe_load((API / "openapi.yaml").read_text(encoding="utf-8"))
-    assert contract["info"]["version"] == "1.7.0"
+    assert contract["info"]["version"] == "1.8.0"
     version = _decision("La version 1.7.0 : le contrat d'EP-39")
     assert "`1.6.0` à `1.7.0`" in version
     assert "`1.6.0` inchangée" in version
     assert "`2.0.0`" in version
+    reprise = _decision("La version 1.8.0 : la reprise d'EP-44 dans EP-39")
+    assert "`1.8.0`" in reprise
+    assert "`1.7.0`" in reprise
+    assert "`2.0.0`" in reprise
+    # The general rule, kept here because the file of the EPIC will go.
+    assert "une version du contrat se fixe à l'entrée dans `main`" in reprise
+    assert "un EPIC renumérote la sienne à sa reprise de `main` si `main` a avancé" in reprise
     for title, issue in (
+        ("La version 1.8.0 : la reprise d'EP-44 dans EP-39", "#6782"),
         ("La version 1.7.0 : le contrat d'EP-39", "#6667"),
         ("`getReadiness` : le réseau interne seul", "#4478"),
         ("`ServiceUnavailable` : le verrou, la requête et la transaction bornés", "#4694"),

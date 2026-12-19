@@ -376,26 +376,29 @@ def test_the_index_of_the_day_is_the_indicators_of_the_day_of_each_mesh(
 
 
 @QUA
+@pytest.mark.story("US-4690")
 def test_the_time_time_diagram_is_the_example_its_points_those_of_the_revisions_marked_in_progress(
     api: ContractClient, witness: Database, realm: TestRealm, the_day: None
 ) -> None:
-    # The dates of the milestones are the example's. One point per revision marked In progress — the
-    # 101; the offer, marked in pricing, gives none — and a last at the day; the milestone completed
-    # on 24 April ends on the diagonal, none after; the other, at the day, a horizontal.
+    # The dates of the milestones are the example's. One point `marking` per revision marked In
+    # progress — the 101; the offer, marked in pricing, gives none —, none of the day; the milestone
+    # completed on 24 April ends on the diagonal by its `completion`, none after; the other, which
+    # the reference forecasts after its marking, has that point alone ([US-4690], #6349).
     del the_day
     body = read(api, witness, realm, f"{INDICATORS}/milestone-tracking")
     expected = example("milestone_tracking")
     assert deviations(body, expected) == set()
     assert body["context"] == expected["context"]
     completed, pending = body["milestones"]
-    assert [len(each["points"]) for each in body["milestones"]] == [2, 2]
+    assert [len(each["points"]) for each in body["milestones"]] == [2, 1]
+    assert [each["kind"] for each in completed["points"]] == ["marking", "completion"]
+    assert [each["kind"] for each in pending["points"]] == ["marking"]
     assert completed["points"][0]["marked_at"] == pending["points"][0]["marked_at"] == MARKED_AT
     assert completed["completed_on"] == "2026-04-24"
     last = completed["points"][-1]
     assert (last["marked_at"][:10], last["forecast_date"]) == ("2026-04-24", "2026-04-24")
     assert pending["completed_on"] is None
-    assert pending["points"][-1]["marked_at"] == body["context"]["computed_at"]
-    assert pending["points"][-1]["forecast_date"] == pending["points"][0]["forecast_date"]
+    assert pending["points"][0]["forecast_date"] == "2026-06-30"
 
 
 @QUA

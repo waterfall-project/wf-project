@@ -77,7 +77,7 @@ import { formatTimestamp } from "@/i18n/format";
 import { useChartPatterns } from "./patterns";
 import { monthTicks } from "./ticks";
 
-export { monthTicks } from "./ticks";
+export { monthTicks, planningInstant } from "./ticks";
 
 register([
   LabelLayout,
@@ -267,14 +267,6 @@ export function valueAxis(palette: ChartPalette, format: (value: number) => stri
     axisLabel: { color: palette.text, formatter: format },
     splitLine: { lineStyle: { color: palette.grid, type: "dashed" as const } },
   };
-}
-
-/**
- * A date of planning (`2026-04-24`) or a month (`2026-04`) as an instant of an axis of time: its
- * midnight in UTC, so that no time zone moves it a day — its axis is written in UTC (`timeAxis`).
- */
-export function planningInstant(date: string): string {
-  return date.length === 7 ? `${date}-01T00:00:00Z` : `${date}T00:00:00Z`;
 }
 
 /**
@@ -528,11 +520,37 @@ export function useProvenance(
   });
 }
 
-/** The size of an exported image, whatever the size of the screen. */
-const EXPORT_SIZE = { width: 1280, height: 720 } as const;
+/** The size of an image, in pixels. */
+export interface ExportSize {
+  readonly width: number;
+  readonly height: number;
+}
 
-/** The width the title and the provenance of an exported image take at most, in pixels. */
-const EXPORT_TEXT_WIDTH = EXPORT_SIZE.width - 32;
+/** The size of an exported image, unless the chart gives its own: that of bars and curves. */
+const EXPORT_SIZE: ExportSize = { width: 1280, height: 720 };
+
+/**
+ * The longest side of an image, in pixels (US-4640): the bound of a canvas in the browsers of
+ * WF-CMP-0010. An image that would pass it is not drawn, never shrunk to fit.
+ */
+export const EXPORT_SIDE_LIMIT = 16_384;
+
+/** The room the title and the provenance leave, on each side of an image, in pixels. */
+const EXPORT_SIDE_MARGIN = 16;
+
+/** The side of an image that passes `EXPORT_SIDE_LIMIT`, if any: its width first. */
+export function overSide(size: ExportSize): "width" | "height" | undefined {
+  if (size.width > EXPORT_SIDE_LIMIT) {
+    return "width";
+  }
+  return size.height > EXPORT_SIDE_LIMIT ? "height" : undefined;
+}
+
+/**
+ * The size an image is drawn at: given, or by the height of its head — its width does not depend
+ * on it — when the height of the image is that of its drawing under the head.
+ */
+export type ExportSizing = ExportSize | ((head: number) => ExportSize);
 
 /** The size of the letters of the title and of the provenance, and the height of their lines. */
 export const EXPORT_TITLE = { size: 18, line: 24 } as const;
@@ -600,15 +618,12 @@ function below<T>(component: T, header: number): T {
  * the image, and the height they take, which the chart is moved down by — the provenance stays
  * whole whatever the length of the name of the project.
  */
-function exportHead(image: ChartExport, palette: ChartPalette) {
-  const title = wrapLines(
-    image.title,
-    EXPORT_TEXT_WIDTH,
-    measureIn(palette.font, EXPORT_TITLE.size),
-  );
+function exportHead(image: ChartExport, palette: ChartPalette, width: number) {
+  const textWidth = width - 2 * EXPORT_SIDE_MARGIN;
+  const title = wrapLines(image.title, textWidth, measureIn(palette.font, EXPORT_TITLE.size));
   const subtitle = wrapLines(
     image.subtitle,
-    EXPORT_TEXT_WIDTH,
+    textWidth,
     measureIn(palette.font, EXPORT_SUBTITLE.size),
   );
   const height =
@@ -652,18 +667,33 @@ function drawsCharts(option: ChartOption): boolean {
  * screen, on a canvas, at the size of an image rather than of the screen, its title and its
  * provenance at its head, its legend and its series as on the screen — their patterns when the
  * palette says the account of who exports asks for them —, on the background of the charter; the
- * instance is released once the image is taken.
+ * instance is released once the image is taken. The image is 1280 × 720 unless the chart gives its
+ * size (`size`: the timeline, whose image is the width and the height it takes); one that passes
+ * `EXPORT_SIDE_LIMIT` is not drawn, and the side that passes it is returned.
  */
-export function exportPng(option: ChartOption, palette: ChartPalette, image: ChartExport) {
+export function exportPng(
+  option: ChartOption,
+  palette: ChartPalette,
+  image: ChartExport,
+  size: ExportSizing = EXPORT_SIZE,
+): "width" | "height" | undefined {
+  const width = typeof size === "function" ? size(0).width : size.width;
+  const head = exportHead(image, palette, width);
+  const { height } = typeof size === "function" ? size(head.height) : size;
+  const passed = overSide({ width, height });
+  if (passed !== undefined) {
+    return passed;
+  }
   const host = document.createElement("div");
   host.style.position = "fixed";
-  host.style.left = `-${String(EXPORT_SIZE.width * 2)}px`;
+  host.style.left = `-${String(width * 2)}px`;
   host.style.top = "0";
-  host.style.width = `${String(EXPORT_SIZE.width)}px`;
-  host.style.height = `${String(EXPORT_SIZE.height)}px`;
+  host.style.width = `${String(width)}px`;
+  host.style.height = `${String(height)}px`;
   document.body.append(host);
-  const chart = init(host, null, { renderer: "canvas", ...EXPORT_SIZE });
-  const head = exportHead(image, palette);
+  const chart = init(host, null, { renderer: "canvas", width, height });
+  // As dense as the screen asks (twice) when the canvas holds it, as the screen otherwise.
+  const ratio = overSide({ width: width * 2, height: height * 2 }) === undefined ? 2 : 1;
   // A drawing of its own marks — the frieze of a timeline — is exported as it is: the look of the
   // charts is that of bars and curves.
   const shown = drawsCharts(option) ? presented(option, palette) : option;
@@ -679,7 +709,7 @@ export function exportPng(option: ChartOption, palette: ChartPalette, image: Cha
     const link = document.createElement("a");
     link.href = chart.getDataURL({
       type: "png",
-      pixelRatio: 2,
+      pixelRatio: ratio,
       backgroundColor: palette.background,
     });
     link.download = image.fileName;
@@ -688,6 +718,7 @@ export function exportPng(option: ChartOption, palette: ChartPalette, image: Cha
     chart.dispose();
     host.remove();
   }
+  return undefined;
 }
 
 /**

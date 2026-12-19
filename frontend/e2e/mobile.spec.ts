@@ -33,7 +33,7 @@ const VIEWS: View[] = [
   {
     title: "Indicateurs projets",
     address: `${REVISION}/indicators`,
-    witness: image(/^Courbes de l’indice de coût du projet/),
+    witness: image(/^Courbe de l’indice de coût de la maille lue/),
   },
   {
     title: "Portefeuille de projets",

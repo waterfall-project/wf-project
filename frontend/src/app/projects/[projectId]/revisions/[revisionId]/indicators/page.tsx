@@ -15,8 +15,10 @@
  * a PNG image that names the project, the revision of its calculation and its date (WF-IHM-0130).
  *
  * When a date `as_of` computes the indicators on another revision than the one the address names,
- * the banner names the revision of the calculation (#363); the evolution of the indices, always
- * computed on the revision under way, is said at the head of the screen. The sub-project the
+ * the banner names the revision of the calculation (#363). The evolution of the indices — the
+ * curve and its table — is read with the earned value curves, for that same revision and date; only
+ * the marks of the marked revisions (`getIndexHistory`) are read up to the current day, on the
+ * revision under way, which the head of the screen says when it is another one. The sub-project the
  * address filters — the one the banner shows (WF-IHM-0020) — restricts what the API reads for it
  * (`scope`, WF-IND-0020): the indicators, the evolution of the indices, the cumulative costs and
  * the curves of earned value. The tracking of the milestones is computed for the project alone: it
@@ -64,6 +66,7 @@ import {
   PAYMENT_DELAYS,
   type ScreenAddress,
 } from "@/components/indicators/indicator-sections";
+import { drawnMarks } from "@/components/indicators/index-marks";
 import type { MilestoneTracking } from "@/components/indicators/milestone-chart";
 import { ProjectIndicatorCards } from "@/components/indicators/project-indicators";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
@@ -223,6 +226,7 @@ function IndicatorsOrWhy({
     <ProjectIndicatorCards
       indicators={read.indicators}
       history={read.history}
+      curves={read.earnedValue}
       currency={currency}
     />
   );
@@ -233,7 +237,7 @@ type Revision = components["schemas"]["Revision"];
 
 /**
  * The revisions the figures and the charts are computed on, when it is not the revision of the
- * address: the evolution of the indices, always computed today on the revision under way, and the
+ * address: the marks of the marked revisions, read today on the revision under way, and the
  * figures of the last marked revision before the date `as_of` asks; an exported chart names its
  * revision. Each is read once by its identifier
  * (`getRevision`), only then, for its version name; one the API does not find is said unnamed,
@@ -259,7 +263,7 @@ async function readRevisionsOf(
 }
 
 /**
- * What the screen says, at its head, when the evolution of the indices is computed on another
+ * What the screen says, at its head, when the marks of the marked revisions are read on another
  * revision than the indicators — always today, on the revision under way —: never in silence
  * (WF-IHM-0020). The revision of the indicators is the one the banner names: the revision of the
  * address, or the revision of the calculation a date `as_of` chose (`computedOn`, #363).
@@ -301,7 +305,10 @@ function parametersOf(search: PageSearchParams): ScreenAddress["parameters"] {
 /** The version name of a revision: `null` for the one under way, `undefined` when unnamed. */
 type RevisionName = (revisionId: string) => string | null | undefined;
 
-/** What the screen shows below the cards of the indicators, each chart with its provenance. */
+/**
+ * What the screen shows below the cards of the indicators, each chart with its provenance: the
+ * curves of earned value, the cumulative costs, then the tracking of the milestones (US-4680).
+ */
 function Sections({
   reading,
   figures,
@@ -336,25 +343,25 @@ function Sections({
   });
   return (
     <>
+      {figures === undefined ? null : (
+        <>
+          <EarnedValueSection
+            curves={figures.earnedValue}
+            provenance={provenance(figures.earnedValue.context.revision_id, true)}
+          />
+          <CostCurveSection
+            curves={figures.costs}
+            address={address}
+            provenance={provenance(figures.costs.context.revision_id, true)}
+          />
+        </>
+      )}
       {milestones === undefined ? null : (
         <MilestoneSection
           tracking={milestones}
           provenance={provenance(milestones.context.revision_id, false)}
           wholeProject={filtered !== undefined}
         />
-      )}
-      {figures === undefined ? null : (
-        <>
-          <CostCurveSection
-            curves={figures.costs}
-            address={address}
-            provenance={provenance(figures.costs.context.revision_id, true)}
-          />
-          <EarnedValueSection
-            curves={figures.earnedValue}
-            provenance={provenance(figures.earnedValue.context.revision_id, true)}
-          />
-        </>
       )}
     </>
   );
@@ -376,6 +383,21 @@ function chartedRevisions(milestones: MilestoneTracking | undefined, figures: Fi
       ? []
       : [figures.costs.context.revision_id, figures.earnedValue.context.revision_id]),
   ];
+}
+
+/**
+ * Whether the screen says its marks read on another revision: they are, and at least one is drawn
+ * — the notice would else speak of marks absent from the screen (#6717).
+ */
+function marksReadElsewhere(
+  figures: Figures | undefined,
+  shown: string | undefined,
+): string | undefined {
+  if (figures === undefined) return undefined;
+  const { revision_id: on } = figures.history.context;
+  return on !== shown && drawnMarks(figures.earnedValue, figures.history).length > 0
+    ? on
+    : undefined;
 }
 
 /** Render the indicators of a project, its curves and its milestones. */
@@ -407,24 +429,23 @@ export default async function IndicatorsPage({
     ...(history === undefined ? [] : [history]),
     ...charted,
   ]);
-  // The revision shown is not read again: the evolution computed on it names it too (FCO-07).
+  // The revision shown is not read again: the marks read on it name it too (FCO-07).
   const revisionOf = (id: string) => (id === shown?.revision_id ? shown : named.get(id));
   const nameOf: RevisionName = (id) =>
     id === shown?.revision_id ? shown.version_name : named.get(id)?.version_name;
   // The banner names the revision the indicators are computed on when it is not the one shown;
-  // the evolution of the indices, computed on its own, is said at the head of the screen.
+  // the marks of the marked revisions, read on their own, are said at the head of the screen.
   const indicatorsOn: ComputedRevision | undefined =
     computedOn === undefined
       ? undefined
       : { revisionId: computedOn, versionName: nameOf(computedOn) };
+  const elsewhere = marksReadElsewhere(figures, computedOn ?? shown?.revision_id);
   return (
     <>
       <ContextBanner reading={reading} computedOn={indicatorsOn} restricts={RESTRICTS} />
       <Screen density={FUNCTION_DENSITY.project_indicators}>
         <IndicatorsHeader />
-        {history === undefined || history === (computedOn ?? shown?.revision_id) ? null : (
-          <ComputedElsewhere history={revisionOf(history)} />
-        )}
+        {elsewhere === undefined ? null : <ComputedElsewhere history={revisionOf(elsewhere)} />}
         <IndicatorsOrWhy read={read} currency={currency} />
         <Sections
           reading={reading}

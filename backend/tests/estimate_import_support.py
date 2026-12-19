@@ -38,7 +38,7 @@ HEADERS = [
     "Débours unitaire",
     "Délai de paiement (j)",
     "Sous-projet",
-    "Montant Waterfall",
+    "Montant réestimé",
     "ID ligne",
 ]
 SHEET = "1 Études"

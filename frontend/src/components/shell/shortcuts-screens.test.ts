@@ -13,6 +13,7 @@ describe("the screens of the register an address stands for [US-4340]", () => {
     ["/projects/p/revisions/r/estimate", ["everywhere", "grids", "estimate"]],
     ["/projects/p/revisions/r/remaining", ["everywhere", "grids", "remaining"]],
     ["/projects/p/revisions/r/timelines", ["everywhere", "timelines"]],
+    ["/projects/p/revisions/r/task-tree", ["everywhere", "taskTree"]],
     ["/projects/p/settings", ["everywhere", "grids", "breakdown"]],
     ["/reference/resources", ["everywhere", "grids", "organisation"]],
     ["/admin/users", ["everywhere", "grids"]],
@@ -89,7 +90,7 @@ const PAGES: Readonly<Record<string, readonly ShortcutScreen[]>> = {
   [`${REVISION}/remaining`]: ["everywhere", "grids", "remaining"],
   [`${REVISION}/risks`]: GRID,
   [`${REVISION}/spending`]: GRID,
-  [`${REVISION}/task-tree`]: BARE,
+  [`${REVISION}/task-tree`]: ["everywhere", "taskTree"],
   [`${REVISION}/timelines`]: ["everywhere", "timelines"],
   // The detail of the workload is a grid.
   [`${REVISION}/workload`]: GRID,

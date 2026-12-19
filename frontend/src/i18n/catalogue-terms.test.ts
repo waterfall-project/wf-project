@@ -42,7 +42,7 @@ describe("the terms of the English catalogue", () => {
 
   it("keeps « schedule » to the indices and to the schedule of the backups, the planning being the planning [WF-QUA-0010]", () => {
     expect(
-      found(/\bschedule\b/i, /schedule (index|performance|variance)/gi, ".admin.schedule."),
+      found(/\bschedule\b/i, /schedule (index|indices|performance|variance)/gi, ".admin.schedule."),
     ).toEqual([]);
   });
 });

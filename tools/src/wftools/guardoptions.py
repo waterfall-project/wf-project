@@ -188,8 +188,14 @@ _PNPM_EXEC = Options(
 )
 # `uv run` (clap, which takes no abbreviation): the options that take the next word.
 _UV = _names(
-    "allow-insecure-host", "cache-dir", "color", "config-file", "directory", "project"
-) | _names("tls-ca-store")
+    "allow-insecure-host",
+    "cache-dir",
+    "color",
+    "config-file",
+    "directory",
+    "project",
+    "tls-ca-store",
+)
 # `-m <module>` and `-s <script>` run Python with no word `python`: their operand is taken as the
 # argument of the option, which `guard.py` judges as the module or the script of `python`.
 UV_PYTHON = frozenset({"-m", "--module", "-s", "--script"})

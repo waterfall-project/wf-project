@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { ChartPalette } from "@/components/chart/chart";
 import { example } from "@/test/fixtures";
@@ -103,5 +103,16 @@ describe("the tooltip of a month", () => {
         "<br/>",
       ),
     );
+  });
+
+  it("appends the lines a chart adds to its month, given the instant each series is read at [US-4700]", () => {
+    const more = vi.fn((read: ReadonlyMap<string, string>) => [`at ${read.get("Total") ?? "?"}`]);
+    const extended = monthTooltip(PALETTE, "en", (hours) => `${hours} h`, undefined, more) as {
+      formatter: (params: unknown) => string;
+    };
+    expect(extended.formatter([row("Total", "1650.00")])).toBe(
+      ["<b>December 2027</b>", "Total <b>1,650.00 h</b>", "at 2027-12-01T00:00:00Z"].join("<br/>"),
+    );
+    expect(more).toHaveBeenCalledTimes(1);
   });
 });

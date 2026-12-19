@@ -3,8 +3,8 @@
 """What the tests of the workbook of an estimate share (US-1550, US-3640, US-4020).
 
 The estimate of the prototype of the specification, a line and a task to build others from, the
-workbook read back with openpyxl, the checks of ``docs/spec/exemples/check_xlsx.py`` (declared
-totals, formulas that read their own cell), and a row read as a viewer that does not recalculate
+workbook read back with openpyxl, the checks that LibreOffice does not make (declared totals,
+formulas that read their own cell), and a row read as a viewer that does not recalculate
 shows it.
 """
 

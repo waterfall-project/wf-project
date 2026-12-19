@@ -32,7 +32,7 @@ Le contrat cite **204 des 227 exigences** de la spécification.
 |---|---|---|---|
 | GET | `/me` | My account and my preferences | WF-ADM-0040, WF-ADM-0050, WF-ADM-0060, WF-ADM-0110, WF-ADM-0180, WF-ARC-0030, WF-IHM-0090, WF-SEC-0020 |
 | DELETE | `/me/sessions` | Sign me out | WF-ARC-0030, WF-SEC-0020 |
-| PATCH | `/me/preferences` | Edit my display preferences | WF-ADM-0040, WF-IHM-0060, WF-IHM-0070, WF-INTF-0160, WF-PLA-0140 |
+| PATCH | `/me/preferences` | Edit my display preferences | WF-ADM-0040, WF-IHM-0060, WF-IHM-0070, WF-INTF-0160, WF-PLA-0110, WF-PLA-0120, WF-PLA-0140 |
 | PUT | `/me/avatar` | Upload or replace my avatar | WF-ADM-0080, WF-EXP-0020 |
 | DELETE | `/me/avatar` | Remove my avatar | WF-ADM-0080 |
 
@@ -217,8 +217,8 @@ Le contrat cite **204 des 227 exigences** de la spécification.
 | GET | `/projects/{project_id}/indicators` | Earned value indicators | WF-DAT-0040, WF-IND-0010, WF-IND-0080 |
 | GET | `/projects/{project_id}/indicators/milestone-tracking` | Time/time diagram | WF-IND-0010, WF-IND-0020, WF-IND-0090 |
 | GET | `/projects/{project_id}/indicators/cost-curve` | Cumulative cost curve | WF-DAT-0040, WF-IND-0010, WF-IND-0020, WF-IND-0100, WF-RAE-0040 |
-| GET | `/projects/{project_id}/indicators/earned-value-curves` | Earned value curves | WF-DAT-0040, WF-IND-0010, WF-IND-0110, WF-IND-0140 |
-| GET | `/projects/{project_id}/indicators/index-history` | Evolution of the indices | WF-DAT-0040, WF-IND-0010, WF-IND-0020, WF-IND-0130, WF-REF-0170 |
+| GET | `/projects/{project_id}/indicators/earned-value-curves` | Earned value curves | WF-DAT-0040, WF-IND-0010, WF-IND-0110, WF-IND-0130, WF-IND-0140 |
+| GET | `/projects/{project_id}/indicators/index-history` | Indices of the marked revisions and of the day | WF-DAT-0040, WF-IND-0010, WF-IND-0020, WF-IND-0130, WF-REF-0170 |
 
 ## Risques et provisions
 

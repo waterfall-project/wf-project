@@ -86,7 +86,9 @@ function row(label: string): HTMLElement {
 describe("the panel of what depends on the project", () => {
   it("lists a line per amendment not merged and per own estimate of a risk identified, with a link to its grid [US-4230]", () => {
     panel(STRUCTURES);
-    expect(screen.getByRole("table", { name: "Ce qui dépend du projet" })).toBeTruthy();
+    expect(
+      screen.getByRole("table", { name: "Avenants et devis propres des risques" }),
+    ).toBeTruthy();
     const link = screen.getByRole("link", { name: AMENDMENT.label });
     expect(link.getAttribute("href")).toBe(
       `/projects/${PROJECT}/revisions/${REVISION}/planning?structure=${AMENDMENT.structure_id}`,

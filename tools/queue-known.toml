@@ -614,8 +614,8 @@ family = "délai de back / tests"
 issue = "#6788"
 job = "^back / tests"
 message = 'The operation was canceled\.'
-runs = [42739027879, 43046175348, 46012877699, 46016622523, 46179239904, 47284741926, 50414464433]
-frequency = "7 passages : 2 du 2026-11-05 au 2026-11-12 (#2950), 2 le 2026-11-27 (`back / tests (3/6)` puis `(2/6)`, annulés à 98 % après 20 minutes), 1 le 2026-11-28 (`back / tests (5/6)`, 1237 passés en 19 min 33 s, annulé au délai, pr-5219), 1 le 2026-12-04 (47284741926, `back / tests (2/6)` annulé à 92 % au délai de 25 minutes, sans échec, pr-5683), 1 le 2026-12-19 (50414464433, file d'`epic/EP-39`, pr-6787, `back / tests (1/7)`, 1322 passés en 24 min 21 s, annulé au délai de 25 minutes, sans échec ; suivi par #6788, #5155 étant fermée)"
+runs = [42739027879, 43046175348, 46012877699, 46016622523, 46179239904, 47284741926, 50414464433, 50421934403]
+frequency = "8 passages : 2 du 2026-11-05 au 2026-11-12 (#2950), 2 le 2026-11-27 (`back / tests (3/6)` puis `(2/6)`, annulés à 98 % après 20 minutes), 1 le 2026-11-28 (`back / tests (5/6)`, 1237 passés en 19 min 33 s, annulé au délai, pr-5219), 1 le 2026-12-04 (47284741926, `back / tests (2/6)` annulé à 92 % au délai de 25 minutes, sans échec, pr-5683), 1 le 2026-12-19 (50414464433, file d'`epic/EP-39`, pr-6787, `back / tests (1/7)`, 1322 passés en 24 min 21 s, annulé au délai de 25 minutes, sans échec ; suivi par #6788, #5155 étant fermée), 1 le 2026-12-19 (50421934403, palier rapide de pr-6790, `back / tests (2/7)`, annulé à 96 % au délai de 25 minutes, sans échec, un écart de 5 min 36 s entre 16 % et 21 %)"
 cause = "hypothèse : le morceau dépasse son délai de 20 minutes, les tests passant ; US-1910/L2 (#2950) avait coupé `back / tests` en morceaux, l'écart revient (#5155)"
 
 # Le morceau 1/4 des parcours de service annulé à la borne de 25 min de son job, tous ses parcours

@@ -109,6 +109,11 @@ def points(milestone: dict[str, Any]) -> list[tuple[str, str]]:
     return [(each["marked_at"], each["forecast_date"]) for each in milestone["points"]]
 
 
+def kinds(milestone: dict[str, Any]) -> list[str]:
+    """Give the kind of each point of a milestone, which the service says."""
+    return [each["kind"] for each in milestone["points"]]
+
+
 def milestone(body: dict[str, Any], label: str) -> dict[str, Any]:
     """Give the milestone of a label of the diagram."""
     return next(each for each in body["milestones"] if each["label"] == label)
