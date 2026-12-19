@@ -48,7 +48,7 @@ from waterfall.api.nodes import (
 )
 from waterfall.api.projects import viewer_of
 from waterfall.api.queries import listed
-from waterfall.api.revisions import structure_body
+from waterfall.api.revisions import amounts_of, structure_body
 from waterfall.core.estimate.interface import Comparison, read_differential
 from waterfall.core.planning.interface import (
     NodeFilters,
@@ -110,7 +110,8 @@ def post_structure(
     project_id, revision_id = revision
     structure_id = open_differential(session, revision, body.label, writer)
     view = read_cost_structure(session, project_id, revision_id, structure_id, viewer_of(actor))
-    return structure_body(view)
+    amount = amounts_of(session, project_id, revision_id, [view]).get(view.structure_id)
+    return structure_body(view, amount)
 
 
 @router.delete(

@@ -20,7 +20,7 @@ action of its own (WF-ADM-0100). These keep ``CONSULT`` first: a reader of a gri
 consult the revisions is refused them as before, by a 404.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from typing import Annotated, Any
 from uuid import UUID
@@ -44,7 +44,13 @@ from waterfall.api.evaluation import Acting, RequiresProject
 from waterfall.api.queries import Offset, Search, listed
 from waterfall.api.tasks import task_ref
 from waterfall.api.wire import money_of
-from waterfall.core.estimate.interface import KeptReference, Stamp, kept_reference
+from waterfall.core.estimate.interface import (
+    BranchAmount,
+    KeptReference,
+    Stamp,
+    amendment_amounts,
+    kept_reference,
+)
 from waterfall.core.projects.interface import CommandAvailability, Viewer
 from waterfall.core.revisions.interface import (
     KEPT,
@@ -102,8 +108,40 @@ def _commands(commands: tuple[CommandAvailability, ...]) -> list[dict[str, Any]]
     ]
 
 
-def structure_body(view: StructureView) -> dict[str, Any]:
-    """Write a cost structure as the contract does (``CostStructure``), with its commands."""
+def amount_body(amount: BranchAmount | None) -> dict[str, Any] | None:
+    """Write the amount of a differential as the contract does (``AmendmentAmount``), signed."""
+    if amount is None:
+        return None
+    return {
+        "total": money_of(amount.total),
+        "by_cost_type": [
+            {
+                "cost_type_id": each.cost_type_id,
+                "label": each.label,
+                "amount": money_of(each.amount),
+            }
+            for each in amount.by_cost_type
+        ],
+    }
+
+
+def amounts_of(
+    session: Session, project_id: UUID, revision_id: UUID, views: Sequence[StructureView]
+) -> dict[UUID, BranchAmount]:
+    """Compute, by the service, the amount of each differential not merged among the views.
+
+    The amount of the other kinds is null (``CostStructure.amount``, US-4940): they are not asked.
+    """
+    asked = [view.structure_id for view in views if view.kind == "amendment" and not view.is_merged]
+    return amendment_amounts(session, project_id, revision_id, asked)
+
+
+def structure_body(view: StructureView, amount: BranchAmount | None = None) -> dict[str, Any]:
+    """Write a cost structure as the contract does (``CostStructure``), with its commands.
+
+    ``amount`` is that of a differential not merged, computed by the caller (``amounts_of``); the
+    other structures have none.
+    """
     return CostStructure.model_validate(
         {
             "structure_id": view.structure_id,
@@ -120,8 +158,8 @@ def structure_body(view: StructureView) -> dict[str, Any]:
             # for one out of date since before the service kept it (US-4230, #5975).
             "out_of_date_since": view.out_of_date_since,
             "is_pruned": view.is_pruned,
-            # The amount of a differential not merged, null until US-4940 computes it (#6459).
-            "amount": None,
+            # The amount of a differential not merged, null for any other structure (US-4940).
+            "amount": amount_body(amount),
             "available_commands": _commands(view.commands),
             "lock_version": view.lock_version,
             # The risk of an own estimate, null for the other kinds: always returned (#4467).
@@ -479,4 +517,5 @@ def get_structures(
 ) -> list[dict[str, Any]]:
     """Give the structures of a revision, the main one first, with their commands (WF-REV-0100)."""
     views = list_cost_structures(session, project_id, revision_id, viewer_of(actor))
-    return [structure_body(view) for view in views]
+    amounts = amounts_of(session, project_id, revision_id, views)
+    return [structure_body(view, amounts.get(view.structure_id)) for view in views]

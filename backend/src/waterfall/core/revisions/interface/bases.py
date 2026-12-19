@@ -8,16 +8,16 @@ deleted with it (``abandon_structure``), taken up with it by the copy of a revis
 (``copy_structures``) — all in ``structures``. A branch — a differential, the own estimate of a
 risk — names its base (``base_id``), which several may name (EP-45, "Le modèle des branches").
 This module gives what the other modules ask of it: the base of a branch, which its reading
-compares it to (``branch_base``), and the branches of a base, by which a refusal that concerns a
-task of the base names the task of a branch (``base_branches``, #4213); the conditions that a
-column of structures names no
-base (``not_a_base``, ``in_no_base`` across the projects), which what counts the nodes or the
-lines of a revision or of a project leaves out, and only structures that hold their lineages alone
-(``holds_its_lineages``), which a reading by lineage reads; whether a structure is read as a
-diff (``read_against_base``), a differential or the own estimate of a risk, whole or pruned
-(EP-30); whether a differential is up to date (``differential_up_to_date``), which the loader of
-the witness asks before a merge (US-2560/L2); and, at the end of the copy of a revision, the state
-of each differential it took up, up to date or out of date, as it was in the revision marked
+compares it to (``branch_base``, ``branch_bases`` for many), and the branches of a base, by which
+a refusal that concerns a task of the base names the task of a branch (``base_branches``, #4213);
+the conditions that a column of structures names no base (``not_a_base``, ``in_no_base`` across the
+projects), which what counts the nodes or the lines of a revision or of a project leaves out, and
+only structures that hold their lineages alone (``holds_its_lineages``), which a reading by lineage
+reads; whether a structure is read as a diff (``read_against_base``), a differential or the own
+estimate of a risk, whole or pruned (EP-30); whether a differential is up to date
+(``differential_up_to_date``), which the loader of the witness asks before a merge (US-2560/L2);
+and, at the end of the copy of a revision, the state of each differential it took up, up to date or
+out of date, as it was in the revision marked
 (``keep_differential_states``).
 
 Written by US-3050/L2; the link turned round by US-4880/L1.
@@ -33,6 +33,7 @@ from waterfall.core.revisions.interface.structures import AMENDMENT, BASE, RISK
 from waterfall.core.revisions.tables import CostStructure
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
     from uuid import UUID
 
     from sqlalchemy import ColumnElement, SQLColumnExpression
@@ -55,6 +56,27 @@ def branch_base(session: Session, project_id: UUID, structure_id: UUID) -> UUID 
             CostStructure.kind.in_((AMENDMENT, RISK)),
         )
     )
+
+
+def branch_bases(
+    session: Session, project_id: UUID, structure_ids: Collection[UUID]
+) -> dict[UUID, UUID]:
+    """Give the base of each branch named, in one statement; one that names none is left out.
+
+    ``branch_base`` for many: a reading of the differentials of a revision does not ask once for
+    each.
+    """
+    if not structure_ids:
+        return {}
+    rows = session.execute(
+        select(CostStructure.id, CostStructure.base_id).where(
+            CostStructure.project_id == project_id,
+            CostStructure.id.in_(structure_ids),
+            CostStructure.kind.in_((AMENDMENT, RISK)),
+            CostStructure.base_id.is_not(None),
+        )
+    )
+    return {structure_id: base_id for structure_id, base_id in rows if base_id is not None}
 
 
 def base_branches(session: Session, project_id: UUID, structure_id: UUID) -> tuple[UUID, ...]:
