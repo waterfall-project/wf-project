@@ -33,10 +33,15 @@ Not a pickle, which its unpickler builds memos of by the index it reads: nine by
 most — an object of one member nested in another, five bytes for 184 —, so a message read holds
 under the limit once built; a chunk of numbers is some 260 kB of it, and the process apart splits a
 chunk heavier, and refuses a row that is. Each message is read within its delay whole, not its
-first byte alone: a process apart that sends it a byte at a time is killed as a silent one.
+first byte alone: a process apart that sends it a byte at a time is killed as a silent one. And the
+reading whole, from the process apart ready to its peaks, within ``READING`` seconds: one that
+answers each message in time, by chunks of no rows or by an end of the rows where its peaks are
+asked, would otherwise hold the process that serves without end. Where its peaks are asked, any
+other message is no answer, and ends it.
 
 A ``MemoryError`` of the process apart, its end before it has answered, its silence past
-``SILENCE`` seconds once ready, a message past its share of the limit, or rows heavier than it, are
+``SILENCE`` seconds once ready, its reading past ``READING`` seconds, a message past its share of
+the limit, or rows heavier than it, are
 a ``WorkbookOutOfBoundsError``, which each reader turns into the refusal of its format
 (``DAMAGES``), and the process that serves goes on; the operator reads in its log the limit that
 refused it. A refusal of the bounds keeps its message; any other damage the process apart met is a
@@ -51,6 +56,7 @@ bounds change them in their own process, which a process apart would not see.
 """
 
 import json
+import math
 import os
 import resource
 import socket
@@ -88,6 +94,12 @@ READ_APART = True
 # opening of an extraction of 18 000 lines under one.
 STARTUP = 60.0
 SILENCE = 120.0
+# The seconds a reading may take whole once the process apart is ready, its rows given and its
+# peaks said. The longest of those the measure reads at the bounds, ten million numbers on 500
+# columns, takes some 28 s (``numbers-500-columns``), 46 s on a workstation loaded by other tests,
+# header and rows read together (measured on 2026-12-19); the others, 6 s at most. Ten times the
+# measure, six times the loaded workstation, as ``SILENCE`` is some eight times the judgment.
+READING = 300.0
 # The cells sent back at once, an empty row counted as one: the process apart holds no tab whole.
 CHUNK = 65_536
 # The part of the limit a message may weigh, at most.
@@ -111,6 +123,7 @@ _TOLD = 2_000
 _STATUS = Path("/proc/self/status")
 # Why a reading apart ended past its limit, as the refusal and the log say.
 _SILENT = "stayed silent"
+_LASTED = "lasted past its delay"
 _ENDED = "ended"
 _MEMORY = "needed more memory"
 _HEAVY = f"sent more at once than a {SHARE}th of the limit"
@@ -275,7 +288,7 @@ class _Apart:
 
     ``ready`` once it has set its limit, ``serving`` while it waits for what to read, ``over`` once
     it has said its last word, its peaks, or ended or stayed silent; ``held`` the bytes the rows it
-    gave weigh.
+    gave weigh; ``until`` the moment its reading must be over by, once ready.
     """
 
     def __init__(self, limit: int) -> None:
@@ -283,6 +296,7 @@ class _Apart:
         self.most = limit // SHARE
         self.held = 0
         self.peak: ReadingPeak | None = None
+        self.until = math.inf
         self.ready = self.serving = self.over = self.logged = False
         ours, theirs = socket.socketpair()
         try:
@@ -324,33 +338,45 @@ class _Apart:
         self.process.kill()
         return self._failed(why)
 
-    def _delay(self) -> float:
-        return SILENCE if self.ready else STARTUP
+    def _deadline(self) -> tuple[float, str]:
+        """Give the moment the next message must be through by, and why the reading ends past it.
+
+        Its delay, or the end of the reading whole if that comes first.
+        """
+        step = time.monotonic() + (SILENCE if self.ready else STARTUP)
+        if self.until < step:
+            return self.until, _LASTED
+        return step, _SILENT
+
+    def _left(self, deadline: float, why: str) -> float:
+        """Give the seconds left before ``deadline``; past it, end the process apart."""
+        left = deadline - time.monotonic()
+        if left <= 0:
+            raise self._ended(why)
+        return left
 
     def _send(self, data: bytes) -> None:
         """Send a message, within the delay: a process apart that reads none is a silent one."""
-        self.socket.settimeout(self._delay())
+        deadline, why = self._deadline()
+        self.socket.settimeout(self._left(deadline, why))
         try:
             self.socket.sendall(_framed(data))
         except TimeoutError:
-            raise self._ended(_SILENT) from None
+            raise self._ended(why) from None
         except OSError:
             raise self._ended(_ENDED) from None
 
-    def _exactly(self, size: int, deadline: float) -> bytearray:
+    def _exactly(self, size: int, deadline: float, why: str) -> bytearray:
         """Receive ``size`` bytes before ``deadline``, however the process apart sends them."""
         received = bytearray(size)
         got = 0
         with memoryview(received) as view:
             while got < size:
-                left = deadline - time.monotonic()
-                if left <= 0:
-                    raise self._ended(_SILENT)
-                self.socket.settimeout(left)
+                self.socket.settimeout(self._left(deadline, why))
                 try:
                     count = self.socket.recv_into(view[got:])
                 except TimeoutError:
-                    raise self._ended(_SILENT) from None
+                    raise self._ended(why) from None
                 except OSError:
                     raise self._ended(_ENDED) from None
                 if not count:
@@ -360,13 +386,13 @@ class _Apart:
 
     def _received(self) -> bytearray:
         """Receive the next message whole within the delay, refused past a share of the limit."""
-        deadline = time.monotonic() + self._delay()
-        (size,) = _LENGTH.unpack(self._exactly(_LENGTH.size, deadline))
+        deadline, why = self._deadline()
+        (size,) = _LENGTH.unpack(self._exactly(_LENGTH.size, deadline, why))
         if size == -1:
-            (size,) = _LONG_LENGTH.unpack(self._exactly(_LONG_LENGTH.size, deadline))
+            (size,) = _LONG_LENGTH.unpack(self._exactly(_LONG_LENGTH.size, deadline, why))
         if not 0 <= size <= self.most:
             raise self._ended(_HEAVY)
-        return self._exactly(size, deadline)
+        return self._exactly(size, deadline, why)
 
     def receive(self) -> list[object]:
         """Receive the next message, raising what the process apart refused or met."""
@@ -413,6 +439,7 @@ class _Apart:
             msg = "the process apart did not say it was ready"
             raise WorkbookReadingError(msg)
         self.ready = self.serving = True
+        self.until = time.monotonic() + READING
         self._send(content)
         match self.receive():
             case ["titles", titles] if (names := _texts(titles)) is not None:
@@ -453,8 +480,9 @@ class _Apart:
     def close(self) -> None:
         """End the process apart: let it close the workbook and give its peaks, or kill it.
 
-        One that never said it was ready is killed at once. Whatever ends this, even an
-        interruption, the process apart is killed if it still runs, and waited for.
+        One that never said it was ready is killed at once, and one that answers anything but its
+        peaks. Whatever ends this, even an interruption, the process apart is killed if it still
+        runs, and waited for.
         """
         try:
             with suppress(
@@ -467,8 +495,10 @@ class _Apart:
                 if self.ready:
                     if self.serving:
                         self._send(b"null")
-                    while not self.over:
-                        self.receive()
+                    if not self.over:
+                        answer = self.receive()
+                        if not self.over:
+                            raise self._unexpected(_shown(answer))
                     self.process.wait(STARTUP)
         finally:
             self.process.kill()

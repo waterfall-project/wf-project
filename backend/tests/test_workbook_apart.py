@@ -132,6 +132,18 @@ match behaviour:
         chunk = json.dumps(["rows", [[0.5] * 500] * 131]).encode()
         while True:
             connection.send_bytes(chunk)
+    case "gives-empty-rows-forever":
+        say("titles", ["Extraction"])
+        connection.recv_bytes()
+        while True:
+            say("rows", [])
+    case "says-end-forever":
+        say("titles", ["Extraction"])
+        connection.recv_bytes()
+        say("end")
+        connection.recv_bytes()
+        while True:
+            say("end")
 """
 
 
@@ -376,6 +388,43 @@ def test_a_process_apart_silent_is_killed_at_once_and_not_waited_for(
     with pytest.raises(raised, match="silent"), opened_workbook(b"PK" + bytes(16 * MEBIBYTE)):
         pass
     assert time.monotonic() - began < 10
+    assert [process.poll() is not None for process in processes] == [True]
+
+
+@pytest.mark.story("US-5100")
+def test_a_reading_past_its_delay_whole_is_refused_and_its_process_apart_killed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A process apart that answers each message in time, by chunks of no rows that weigh nothing,
+    # holds the process that serves no longer than the delay of the reading whole: refused then,
+    # as one silent, and killed.
+    processes = _stand_in(monkeypatch, "gives-empty-rows-forever")
+    monkeypatch.setattr(workbook_reading, "READING", 1.0)
+    began = time.monotonic()
+    with capture_logs() as logs, opened_workbook(b"PK") as opened:
+        rows = opened.worksheets[0].iter_rows(values_only=True)
+        with pytest.raises(WorkbookOutOfBoundsError, match="the reading lasted past its delay"):
+            opened.bounded_rows(rows)
+    assert time.monotonic() - began < 10
+    assert [entry["why"] for entry in logs if entry["log_level"] == "warning"] == [
+        "lasted past its delay"
+    ]
+    assert [process.poll() is not None for process in processes] == [True]
+
+
+@pytest.mark.story("US-5100")
+def test_a_process_apart_that_answers_no_peaks_when_closed_is_killed_at_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Asked its peaks, a process apart that says the end of rows again and again is answered by its
+    # end at the first: no peaks, and the process that serves is held no longer, whatever the delay.
+    processes = _stand_in(monkeypatch, "says-end-forever")
+    began = time.monotonic()
+    with opened_workbook(b"PK") as opened:
+        assert isinstance(opened, ApartWorkbook)
+        assert opened.bounded_rows(opened.worksheets[0].iter_rows(values_only=True)) == []
+    assert time.monotonic() - began < 10
+    assert opened.peak is None
     assert [process.poll() is not None for process in processes] == [True]
 
 
