@@ -29,8 +29,9 @@ if TYPE_CHECKING:
 class Chunks:
     """A stream of two chunks that counts its closings, as ``ObjectStream`` closes its body."""
 
-    def __init__(self, *, fail: bool = False) -> None:
+    def __init__(self, *, fail: bool = False, hold: threading.Event | None = None) -> None:
         self.fail = fail
+        self.hold = hold  # the pull of the end of the stream waits for it
         self.closed = 0
         self.pulled = 0
         self.closed_in: list[int] = []
@@ -41,6 +42,8 @@ class Chunks:
 
     def __next__(self) -> bytes:
         self.pulled += 1
+        if self.hold is not None and self.pulled == 3:
+            assert self.hold.wait(timeout=10)
         if self.fail:
             raise OSError
         return next(self._pieces)
@@ -114,20 +117,25 @@ def run_download(
     *,
     leaves_on: Callable[[Message], bool],
     while_sending: bool = False,
+    hold_the_end: bool = False,
 ) -> tuple[Chunks, list[int]]:
     """Run a download whose client leaves as soon as the message ``leaves_on`` is sent to it.
 
     The ``receive`` gives ``http.disconnect`` once that message was handed to ``send`` (with
     ``while_sending``, as it is handed: the send is then still pending). ``send`` does what
-    ``handed`` does (``at_once``: uvicorn does not wait on a client that has its bytes).
+    ``handed`` does (``at_once``: uvicorn does not wait on a client that has its bytes). With
+    ``hold_the_end``, the pull of the end of the stream waits until ``receive`` gave the disconnect.
     """
-    chunks = Chunks()
+    hold = threading.Event() if hold_the_end else None
+    chunks = Chunks(hold=hold)
     calls: list[int] = []
     response = DeliveredResponse(cast("ObjectStream", chunks), lambda: calls.append(1), 4)
     seen = asyncio.Event()
 
     async def receive() -> Message:
         await seen.wait()
+        if hold is not None:
+            hold.set()
         return {"type": "http.disconnect"}
 
     async def send(message: Message) -> None:
@@ -168,15 +176,18 @@ def test_a_client_that_leaves_at_the_last_byte_has_had_its_download_delivered() 
 def test_a_download_cancelled_before_its_end_was_pulled_is_whole_by_its_length() -> None:
     # [US-5130] #4995: the client leaves with the last byte, and the cancellation of the stream
     # comes before the thread that awaits its end ran: ``exhausted`` is never set, and only the
-    # length (4 bytes sent of 4) says the body is whole.
-    chunks, calls = run_download(at_once, leaves_on=lambda m: m.get("body") == b"cd")
-    assert chunks.pulled == 2
+    # length (4 bytes sent of 4) says the body is whole. The pull of the end waits for the
+    # disconnect, an event rather than a race (#4995).
+    _, calls = run_download(
+        at_once, leaves_on=lambda m: m.get("body") == b"cd", hold_the_end=True
+    )
     assert calls == [1]
 
 
 @pytest.mark.requirement("WF-DAT-0120-A")
 def test_a_client_that_leaves_before_the_last_piece_leaves_the_download_undelivered() -> None:
-    # The server drops what is sent to a client that left (uvicorn): the pieces after it are lost.
+    # Under ASGI 2.3 the disconnect cancels the stream: the pieces after the client left are not
+    # sent, ``size`` stays below ``length``, and the download is not whole.
     chunks, calls = run_download(at_once, leaves_on=lambda m: m.get("body") == b"ab")
     assert chunks.closed >= 1
     assert calls == []

@@ -39,9 +39,12 @@ from waterfall.platform.database import (
     engine_url,
     utc_now,
 )
+from waterfall.platform.errors import UnavailableError
+from waterfall.platform.keycloak import IdentityProviderError
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 from waterfall.platform.maintenance import Maintenance, Restoring
 from waterfall.platform.metrics import (
+    unread,
     COMPONENT_UP,
     COMPONENT_VERSION,
     LAST_RUN_SUCCESS,
@@ -559,6 +562,26 @@ def test_a_version_refused_by_keycloak_says_the_refusal_in_the_warning(
     assert warning["log_level"] == "warning"
     assert "403" in warning["fault"]
     assert warning["reason"] == "refused"
+
+
+@pytest.mark.story("US-5130")
+def test_a_version_not_given_or_out_of_reach_is_not_said_refused(
+    platform: MakePlatform, realm: TestRealm
+) -> None:
+    # [US-5130] #4997: ``refused`` is the refusal of the provider by a status; an answer without a
+    # version, or a provider out of reach as the version is read, are faults, not refusals.
+    realm.version_body = b'{"version": ""}'
+    with capture_logs() as records:
+        platform().collect()
+    [warning] = unread_warnings(records)
+    assert warning["reason"] == "failed"
+    assert "no version" in warning["fault"]
+    unreachable = unread(UnavailableError("keycloak.unavailable"))
+    assert unreachable["reason"] == "failed"
+    assert "UnavailableError" in unreachable["fault"]
+    assert "keycloak.unavailable" in unreachable["fault"]
+    assert unread(IdentityProviderError("GET /x answered 403"))["reason"] == "refused"
+    assert unread(RuntimeError("secret"))["fault"] == "RuntimeError"
 
 
 @pytest.mark.story("US-5130")

@@ -44,6 +44,7 @@ and the grid, names of an enumeration.
 """
 
 import os
+import re
 import shutil
 import tempfile
 import threading
@@ -443,18 +444,29 @@ def _health(component: str, answer: Future[Any], checked_at: datetime) -> Health
     return Health(component, is_available=True, version=answer.result(), checked_at=checked_at)
 
 
+# The message of ``expect`` for a status the realm does not promise.
+REFUSAL = re.compile(r" answered \d{3}$")
+
+
 def unread(fault: BaseException) -> dict[str, str]:
     """Say why the version of Keycloak was not read, for the journal (#4997).
 
-    The message of a refusal of the provider is written by the code — ``GET /… answered 403`` for a
-    service account without its role, the diagnostic #4641 aims at — and says it. A reading that
-    outlasted its budget says ``timed_out``; any other fault, its type alone.
+    ``refused`` is the refusal of the provider by its status, the message of ``expect`` written by
+    the code — ``GET /… answered 403`` for a service account without its role, the diagnostic
+    #4641 aims at. A reading that outlasted its budget says ``timed_out``, which also covers a
+    version the budget left no time at all, the keys having been served too late. Any other fault
+    — a provider out of reach, an answer without a version — says ``failed``, its type, and the
+    message when the fault is one of the code, which carries no secret.
     """
     if isinstance(fault, TimeoutError):
         return {"reason": "timed_out"}
+    message = str(fault)
+    if isinstance(fault, IdentityProviderError) and REFUSAL.search(message):
+        return {"reason": "refused", "fault": message}
+    said = type(fault).__name__
     if isinstance(fault, IdentityProviderError | UnavailableError):
-        return {"reason": "refused", "fault": str(fault)}
-    return {"reason": "failed", "fault": type(fault).__name__}
+        said = f"{said}: {message}"
+    return {"reason": "failed", "fault": said}
 
 
 def probes_of(

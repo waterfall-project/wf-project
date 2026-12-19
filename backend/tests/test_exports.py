@@ -231,8 +231,10 @@ async def pulled_then_dropped(
             received.append(message["body"])
         if by_disconnect:
             first_piece.set()
-            # Until the ``http.disconnect`` cancels the stream, which cancels this wait.
-            await asyncio.Event().wait()
+            # Until the ``http.disconnect`` cancels the stream, which cancels this wait; bounded,
+            # so that a disconnect that cancelled nothing fails the test at once.
+            async with asyncio.timeout(5):
+                await asyncio.Event().wait()
         elif (not at_the_end and message.get("body")) or (
             at_the_end and not message.get("more_body")
         ):
