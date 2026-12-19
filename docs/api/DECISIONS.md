@@ -15735,8 +15735,13 @@ autre différentiel que celui qu'il nomme s'importe aussi (décision de l'auteur
 #6814) : les lignées décident, comme sur son propre différentiel — une ligne de même lignée mise à
 jour, une ligne que l'autre ne connaît pas créée, une tâche ou une ligne absente inchangée —, et le
 contrat, qui dit « une structure différentielle », ne change pas. Le compte rendu n'a pas de champ
-pour le différentiel d'origine : l'import garde le nom du fichier déposé (`Import.filename`), que
-l'export forme sur le libellé du différentiel (US-4950/L1).
+pour le différentiel d'origine : le seul indice en est le nom du fichier déposé (`Import.filename`),
+que l'export forme sur le libellé du différentiel (`…-devis-filtre-Avenant_2.xlsx`, accents tombés,
+signes repliés en `_`). Il ne tient que tant que l'utilisateur garde ce nom : un fichier renommé
+s'importe de même, sans rien retirer, mais le compte rendu ne nomme plus l'avenant d'origine, et
+deux libellés qui ne diffèrent que par leurs signes (« Avenant 2 », « Avenant_2 ») donnent le même
+nom. Un champ du compte rendu — le différentiel que la mention du fichier désigne — le porterait
+sans dépendre du nom ; il n'est pas ajouté ici (US-4950/L1).
 
 ### Une ligne de coût à la déclaration d'un risque (US-4910/L1, #6461)
 

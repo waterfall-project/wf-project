@@ -101,6 +101,10 @@ def test_a_differential_exported_filtered_presents_the_line_added_and_the_line_c
     )
     parents = {tasks[label]: None for label in labels if label != data["removed"]}
     # Neither remaining task is added nor modified by the planning: none is designated of itself.
+    # The reading of the two structures, the count of the tasks removed and the amount come from the
+    # service (``estimate_of``): they are replayed on a database by ``test_estimate_filtered.py``
+    # (``test_the_estimate_of_a_differential_exported_filtered_carries_what_it_adds_and_modifies``,
+    # one task and one line removed, amount 250). Here the rule alone, on the example's figures.
     found = kept(parents, (held, own), designated=())
     assert found.removed_lines == 1
     written = [

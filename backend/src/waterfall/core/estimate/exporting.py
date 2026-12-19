@@ -25,8 +25,8 @@ writing nothing.
   only what it designates against its base (``filtering``): its tasks added or modified and its
   lines added or modified, under their parent tasks, numbered as in the differential whole; its
   presentation names it, counts what it removes and gives its amount (``Scope``, US-4940), and its
-  file is named after it (US-4950). A differential without a base any more — merged since the
-  request — is read against none: all it holds is added.
+  file is named after it (US-4950). A differential merged since the
+  request is refused, and the task fails: its base is gone, the file would be false.
 - **The header.** The company and the currency of the installation (WF-EXP-0020, WF-REF-0140), the
   client of the project (WF-PRJ-0080), its activity as « code label » (``activity_of``: the
   project's for a revision in progress, the one a marked revision keeps, no line without one;
@@ -91,6 +91,7 @@ from waterfall.core.revisions.interface import (
     structure_facts,
 )
 from waterfall.platform.database import utc_now
+from waterfall.platform.errors import VALIDATION_FAILED, FieldError, UnprocessableError
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Mapping
@@ -104,6 +105,7 @@ if TYPE_CHECKING:
     from waterfall.core.estimate.tables import EstimateLine
     from waterfall.core.exchanges.interface import ExportOrder
     from waterfall.core.planning.interface import NodeView
+    from waterfall.core.revisions.interface import StructureFacts
 
 TASK = "task"
 IN_PROGRESS_VERSION = "En cours"
@@ -481,9 +483,8 @@ def estimate_of(
     scope: Scope | None = None
     if order.filtered:
         sides = (items, bearing, written)
-        items, written, scope = _filtered(
-            session, order, structure.label, sides, (reference, codes)
-        )
+        named = (structure.label, _base_of(session, order, structure))
+        items, written, scope = _filtered(session, order, named, sides, (reference, codes, rows))
     tasks = {
         item.node_id: Task(
             lineage=str(item.lineage_id),
@@ -533,18 +534,27 @@ def estimate_of(
     return estimate, name
 
 
+def _base_of(session: Session, order: ExportOrder, structure: StructureFacts) -> UUID:
+    """Give the base a differential is exported filtered against; refuse one that has none.
+
+    A structure that is no differential, or one merged since the request (its base is gone, the
+    file would be false), fails the task with the refusal of the request (422 ``/filtered``).
+    """
+    base_id = branch_base(session, order.project_id, order.structure_id)
+    if not structure.is_differential or structure.is_merged or base_id is None:
+        raise UnprocessableError(
+            VALIDATION_FAILED, fields=(FieldError("/filtered", VALIDATION_FAILED),)
+        )
+    return base_id
+
+
 def _base_lines(
     session: Session,
     order: ExportOrder,
-    base_id: UUID | None,
+    base_id: UUID,
     held: tuple[Reference, dict[UUID, str]],
 ) -> dict[UUID, Borne]:
-    """Give the lines of the base of a differential, by lineage, as the workbook would write them.
-
-    None for a differential without a base: all it holds is then added.
-    """
-    if base_id is None:
-        return {}
+    """Give the lines of the base of a differential, by lineage, as the workbook writes them."""
     project_id = order.project_id
     reference, codes = held
     nodes = lines_of_structure(session, project_id, base_id)
@@ -563,40 +573,38 @@ def _base_lines(
 def _filtered(
     session: Session,
     order: ExportOrder,
-    label: str,
+    named: tuple[str, UUID],
     sides: tuple[list[NodeView], Mapping[UUID, tuple[UUID, ...]], dict[UUID, Line]],
-    held: tuple[Reference, dict[UUID, str]],
+    held: tuple[Reference, dict[UUID, str], Mapping[UUID, EstimateLine]],
 ) -> tuple[list[NodeView], dict[UUID, Line], Scope]:
     """Keep of a differential what it designates against its base; say its scope (US-4950).
 
-    ``sides`` the tasks of the differential in the order of its plan, the lines each bears and
-    each line as the workbook writes it; ``held`` the reference and the codes of the subprojects
-    the lines are written with. Its provision lines, which its base never holds (#4035), are no
-    change of its own. Gives the tasks and the lines the file carries, and its scope.
+    ``named`` its label and its base; ``sides`` the tasks of the differential in the order of its
+    plan, the lines each bears and each line as the workbook writes it; ``held`` the reference and
+    the codes of the subprojects the lines are written with, and the lines of the differential by
+    node, as read. Its provision lines, which its base never holds (#4035), are no change of its
+    own. Gives the tasks and the lines the file carries, and its scope.
     """
     project_id, structure_id = order.project_id, order.structure_id
     items, bearing, written = sides
-    base_id = branch_base(session, project_id, structure_id)
+    label, base_id = named
+    reference, codes, rows = held
     lineage_of = {item.node_id: item.lineage_id for item in items}
     parents = {
         item.lineage_id: None if item.parent_id is None else lineage_of.get(item.parent_id)
         for item in items
     }
-    rows = rows_of(session, project_id, list(written))
-    provisions = provisions_of(session, rows)
+    provisions = provisions_of(session, [rows[node] for node in written])
     own = {
         UUID(written[node].lineage): (lineage_of[task], written[node])
         for task, nodes in bearing.items()
         for node in nodes
         if node in written and node not in provisions
     }
-    if base_id is None:
-        changed: frozenset[UUID] = frozenset(parents)
-        removed = 0
-    else:
-        gap = designated(session, project_id, (base_id, structure_id))
-        changed, removed = frozenset({*gap.added, *gap.changed}), len(gap.removed)
-    found = kept(parents, (_base_lines(session, order, base_id, held), own), changed)
+    gap = designated(session, project_id, (base_id, structure_id))
+    changed, removed = frozenset({*gap.added, *gap.changed}), len(gap.removed)
+    base = _base_lines(session, order, base_id, (reference, codes))
+    found = kept(parents, (base, own), changed)
     amount = amendment_amounts(session, project_id, order.revision_id, [structure_id]).get(
         structure_id
     )

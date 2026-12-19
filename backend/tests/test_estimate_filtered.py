@@ -13,24 +13,29 @@ estimate of a risk before any analysis. The workbook without a database is
 ``examples/test_differential_filtered_examples.py``.
 """
 
+import re
 from decimal import Decimal
 from io import BytesIO
 from typing import TYPE_CHECKING, Any
+from uuid import UUID
 
 import pytest
-from amendments_support import deleted, listed, node_labelled, on, opened_amendment
+from amendments_support import deleted, listed, node_labelled, on, opened_amendment, out_of_date
 from estimate_support import Costing, Lines, costing
 from fastapi.testclient import TestClient
 from imports_trial import apply, path, read, refusal, run, upload
 from openpyxl import load_workbook
-from projects_support import PROJECTS, Scene
+from projects_support import PROJECTS, Scene, put_in_state
 from projects_support import scene as make_scene
 from risks_support import MAKING, STUDY, Costed, costed, declared, material
+from sqlalchemy import update
 from support import ContractClient
 
 from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
 from waterfall.core.estimate.excel.reader import read_workbook
+from waterfall.core.estimate.excel.scope import CONTENT, NOTHING, STATE, TO_UPDATE
+from waterfall.core.revisions.tables import CostStructure
 from waterfall.platform.keycloak_admin import KeycloakAdmin
 from waterfall.worker.exchanges import ExportTask, ImportTasks
 from waterfall.worker.runner import Timing, Worker
@@ -185,6 +190,13 @@ def amounts(tree: Tree) -> dict[str, Decimal]:
     }
 
 
+def file_name_of(download: Any) -> str:
+    """Read the name the export gives its file, in the header of its download."""
+    found = re.search(r'filename="([^"]+)"', download.headers["content-disposition"])
+    assert found is not None, download.headers
+    return found.group(1)
+
+
 def changes(report: dict[str, Any]) -> list[tuple[str, str]]:
     """Give the differences of a report, each by its change and its label."""
     return [(each["change"], each["label"]) for each in report["differences"]]
@@ -330,15 +342,18 @@ def test_a_filtered_file_of_a_differential_imports_on_another_the_lineages_decid
     # compte rendu nomme l'avenant d'où le fichier vient » : the line of the same lineage is
     # updated, the line the other does not know is created, the task it removes stays with its
     # line. The contract has no field of the report for the differential of origin: the import
-    # keeps the name of the file, which the export gives after it (``Import.filename``).
+    # keeps the name of the file deposited (``Import.filename``), which is the name the export
+    # gave it, and that names the differential. It holds while the user keeps that name.
     amendment = amended(api, project)
     other = on(project.tree, opened_amendment(api, project, "Avenant 3"))
     download = exported(api, project, worker, structure_id=amendment.structure_id, filtered=True)
-    name = "Modernisation_du_poste_de_commande-en-cours-devis-filtre-Avenant_2.xlsx"
+    name = file_name_of(download)
+    assert "Avenant_2" in name
     found = applied(
         api, project, worker, download.content, structure_id=other.structure_id, filename=name
     )
     assert found["filename"] == name
+    assert "Avenant_2" in found["filename"]
     assert found["report"]["filtered"] is True
     assert changes(found["report"]) == [("added", ADDED), ("updated", "Fabrication")]
     assert amounts(other) == {
@@ -348,3 +363,136 @@ def test_a_filtered_file_of_a_differential_imports_on_another_the_lineages_decid
         ADDED: Decimal("300.00"),
     }
     assert node_labelled(other, OPTION)["task"]["label"] == OPTION
+
+
+@pytest.mark.story("US-4950")
+@pytest.mark.requirement("WF-INTF-0100-A")
+def test_a_filtered_file_renamed_imports_all_the_same_but_no_longer_names_its_differential(
+    api: ContractClient, project: Costed, worker: Worker
+) -> None:
+    # The limit of #6814: the differential of origin is the name of the file, nothing else the
+    # report carries. Renamed by the user, the import records the new name — which no longer names
+    # « Avenant 2 » — and it still succeeds, removing nothing.
+    amendment = amended(api, project)
+    other = on(project.tree, opened_amendment(api, project, "Avenant 3"))
+    download = exported(api, project, worker, structure_id=amendment.structure_id, filtered=True)
+    found = applied(
+        api,
+        project,
+        worker,
+        download.content,
+        structure_id=other.structure_id,
+        filename="mon-devis.xlsx",
+    )
+    assert found["filename"] == "mon-devis.xlsx"
+    assert "Avenant_2" not in found["filename"]
+    assert found["report"]["filtered"] is True
+    assert changes(found["report"]) == [("added", ADDED), ("updated", "Fabrication")]
+    assert node_labelled(other, OPTION)["task"]["label"] == OPTION
+    assert set(amounts(other)) == {"Plans", "Fabrication", "Câble", ADDED}
+
+
+@pytest.mark.story("US-4950")
+@pytest.mark.requirement("WF-INTF-0110-A")
+def test_a_differential_merged_between_the_request_and_the_task_fails_the_export(
+    api: ContractClient, project: Costed, worker: Worker
+) -> None:
+    # The base of a merged differential is gone: read against none, every line would be exported
+    # as added, a false file. The task fails with the refusal of the request (422 ``/filtered``).
+    amendment = amended(api, project)
+    asked = ask(api, project, structure_id=amendment.structure_id, filtered=True)
+    assert asked.status_code == 202, asked.text
+    with project.stage.owner.begin() as connection:
+        connection.execute(
+            update(CostStructure)
+            .where(CostStructure.id == UUID(amendment.structure_id))
+            .values(is_merged=True)
+        )
+    assert worker.step()
+    task = api.get(f"{TASKS}/{asked.json()['task_id']}", headers=project.stage.manager.headers)
+    assert task.status_code == 200, task.text
+    body = task.json()
+    assert body["status"] == "failed", body
+    problem = body["problem"]
+    assert problem["status"] == 422
+    assert [(each["pointer"], each["code"]) for each in problem["fields"]] == [
+        ("/filtered", "VALIDATION_FAILED")
+    ]
+
+
+@pytest.mark.story("US-4950")
+@pytest.mark.requirement("WF-INTF-0110-A")
+def test_a_differential_that_changes_nothing_gives_a_file_without_line_that_says_so(
+    api: ContractClient, project: Costed, worker: Worker
+) -> None:
+    # « un avenant qui ne change rien donne un fichier sans ligne, qui le dit à sa présentation ».
+    structure_id = opened_amendment(api, project, "Avenant 2")
+    answer = exported(api, project, worker, structure_id=structure_id, filtered=True)
+    read = read_workbook(answer.content)
+    assert not read.lines
+    assert read.scope == MENTION
+    presentation = said(answer.content)
+    assert presentation[CONTENT] == NOTHING
+    assert (presentation["Tâches retirées"], presentation["Lignes retirées"]) == (0, 0)
+
+
+@pytest.mark.story("US-4950")
+@pytest.mark.requirement("WF-INTF-0110-A")
+def test_a_differential_to_update_is_exported_against_its_base_and_the_presentation_says_so(
+    api: ContractClient, project: Costed, worker: Worker
+) -> None:
+    # « un avenant à actualiser s'exporte contre sa base, et la présentation le dit à actualiser » :
+    # the main structure moved on after its opening; what the differential holds of its own is
+    # what the file carries, not what the main structure changed.
+    moved = out_of_date(api, project, "Avenant 2")
+    answer = exported(api, project, worker, structure_id=moved.structure_id, filtered=True)
+    presentation = said(answer.content)
+    assert presentation[STATE] == TO_UPDATE
+    assert read_workbook(answer.content).scope == MENTION
+    labels = {line.label for line in read_workbook(answer.content).lines}
+    held = {
+        each["estimate_line"]["label"]
+        for each in moved.amendment.items()
+        if each["estimate_line"] and each.get("difference") in ("added", "modified")
+    }
+    assert labels == held
+    whole = said(exported(api, project, worker, structure_id=moved.structure_id).content)
+    assert STATE not in whole
+
+
+@pytest.mark.story("US-4950")
+@pytest.mark.requirement("WF-INTF-0110-A")
+def test_the_lines_of_the_filtered_export_are_those_the_grid_of_the_differential_reads_changed(
+    api: ContractClient, project: Costed, worker: Worker
+) -> None:
+    # The rule of a line modified is written twice, by the grid (US-4920) and by the filter: both
+    # name the same lines, of a differential that adds one, modifies one and removes one.
+    amendment = amended(api, project)
+    answer = exported(api, project, worker, structure_id=amendment.structure_id, filtered=True)
+    read = {line.label for line in read_workbook(answer.content).lines}
+    grid = {
+        each["estimate_line"]["label"]
+        for each in amendment.items()
+        if each["estimate_line"] and each.get("difference") in ("modified", "added")
+    }
+    assert grid == {ADDED, "Fabrication"}
+    assert read == grid
+
+
+@pytest.mark.story("US-4950")
+@pytest.mark.requirement("WF-INTF-0100-A")
+def test_a_filtered_file_on_the_main_structure_is_refused_after_the_state_of_the_project(
+    api: ContractClient, project: Costed, worker: Worker
+) -> None:
+    # The order of the refusals of ``openImport``: the 409 ``project_before_in_progress`` of the
+    # main structure is judged before the 422 of the filtered file, which comes with the head.
+    amendment = amended(api, project)
+    content = exported(
+        api, project, worker, structure_id=amendment.structure_id, filtered=True
+    ).content
+    put_in_state(project.stage.owner, project.stage.project["project_id"], "in_progress")
+    assert refusal(opening(project, api, content)) == (
+        409,
+        "STATE_FORBIDS_OPERATION",
+        {"missing_condition": "project_before_in_progress"},
+    )

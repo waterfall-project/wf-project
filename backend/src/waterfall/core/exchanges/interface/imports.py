@@ -569,9 +569,11 @@ def open_import(
     revision the import would create (409), the conditions of the kind (409), then the head of the
     file, judged by the format on what it parsed: for the actual costs the mapping first (409
     ``actual_cost_mapping_complete``), then a head the format does not recognise (422
-    ``FILE_FORMAT_UNREADABLE``). The import is written ``analysing``, the task of its analysis
-    deposited in the transaction; it writes in the current revision, or in none yet
-    (``revision_id`` null), the application creating it (WF-INTF-0090).
+    ``FILE_FORMAT_UNREADABLE``, an estimate exported filtered aimed outside a differential 422
+    ``FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL``: after the conditions of the kind, so the 409
+    ``project_before_in_progress`` of the main structure comes first). The import is written
+    ``analysing``, the task of its analysis deposited in the transaction; it writes in the current
+    revision, or in none yet (``revision_id`` null), the application creating it (WF-INTF-0090).
     """
     act = confirmer.act
     form = _format_of(opening.kind)
