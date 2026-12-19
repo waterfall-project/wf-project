@@ -85,12 +85,17 @@ jobs:
     # Docker's filter of system calls lifted changed anything; 13.5 to 18.2, 14.2 in the median, with
     # the browser alone in the image (43338277921, 43341377423, 43346839952) — back to the median of
     # epic/EP-24, within the spread of its runners. The job as a whole takes 4 to 6 minutes more.
-    # In four parts, a part took 8.2 to 12.0 minutes (43511917976); 25 leaves room for a slow
+    # In four parts, a part took 8.2 to 12.0 minutes (43511917976); 25 left room for a slow
     # runner, whose paths took 1.3 times the median above, and for a restoration that expires
     # (600 s in backups.spec.ts, no retry) in the fourth part: cancelled by GitHub before Playwright
     # ends, the job would skip its steps `if: failure()`, the logs of the platform among them. Not
     # for a path stuck.
-    timeout-minutes: 25
+    # In the merge queue, though, the setup alone (the platform and the witness loaded) takes 16
+    # to 18 minutes, and parts were cancelled at 25 without a failing test (#6487; #6792, run
+    # 50426226064: setup 16 minutes, 93 paths passed, cancelled at 25 min 17 s): 35 leaves the
+    # paths their time there. The final value is for US-4840 (EP-36) to settle once it reaches
+    # main.
+    timeout-minutes: 35
     # The work image of the paths is read from the registry, where it may be private.
     permissions:
       contents: read

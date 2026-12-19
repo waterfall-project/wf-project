@@ -82,9 +82,12 @@ jobs:
     # 12.6 / 18.8 / 23.1 and 11.9 / 15.7 / 20.3: the slowest of every part but the last lay at 22
     # to 24 minutes under the delay of 25 (run 49272032797, where the part 4/6 took 24.4; run
     # 49440284830). Those tests now count as heavy, which puts them at the head of their slice. A
-    # seventh part lightens each of them by a seventh; the delay stays 25 minutes, the measure
-    # not asking for more.
-    timeout-minutes: 25
+    # seventh part lightens each of them by a seventh, and the parts are not cut again (US-3460b
+    # did it): in the queue of epic/EP-39, run 50414464433, `back / tests (1/7)` passed 1322
+    # tests in 24 min 21 s of pytest and was cancelled at 25 minutes without a failure, run
+    # 50421934403 `(2/7)` at 96 %, after eight such cancellations in all (#6788, #5155). The
+    # delay is 30 minutes.
+    timeout-minutes: 30
     services:
       postgres:
         # The version the platform targets (deploy/compose/compose.service.yaml), by its digest.
