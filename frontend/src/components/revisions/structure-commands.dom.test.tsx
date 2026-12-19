@@ -439,7 +439,9 @@ function ownEstimate(name: string, id: string): CostStructure {
 
 describe("the own estimate of a risk in arrears", () => {
   it("is named, says it is late and offers its update, without the merge or the abandon of an amendment [US-3140] [WF-IHM-0020-A]", () => {
-    const late = ownEstimate("structures", "206");
+    // The marking prunes every own estimate, so `structures` lists 206 pruned; the example of the
+    // structures before the marking lists it entire and late, its update offered (US-4890).
+    const late = ownEstimate("structures_own_estimate_late", "206");
     expect(late.kind).toBe("risk");
     expect(late.is_up_to_date).toBe(false);
     commands(late, listedAvailable(late));

@@ -69,8 +69,8 @@ from waterfall.core.revisions.interface.base_sharing import (
     split_base,
 )
 
-# ``bases`` (US-3050/L2, US-4880/L1): the base of a branch, the branches of a base; the bases
-# left out of a count, of a reading.
+# ``bases`` (US-3050/L2, US-4880/L1, US-4890/L1): the base of a branch, of a branch whole, the
+# branches of a base; the bases left out of a count, of a reading.
 from waterfall.core.revisions.interface.bases import (
     base_branches,
     branch_base,
@@ -80,6 +80,7 @@ from waterfall.core.revisions.interface.bases import (
     in_no_base,
     not_a_base,
     read_against_base,
+    whole_base,
 )
 
 # ``closing`` (US-1380/L1): what the later modules do before a revision is marked or abandoned.
@@ -96,6 +97,7 @@ from waterfall.core.revisions.interface.closing import (
 from waterfall.core.revisions.interface.composing import (
     open_recomposition,
     recomposition_judged,
+    structure_counter_kept,
 )
 
 # ``courses`` (US-4250/L1): the course of the differentials through the history.
@@ -517,6 +519,7 @@ __all__ = [
     "split_base",
     "structure_commands",
     "structure_counted",
+    "structure_counter_kept",
     "structure_counters",
     "structure_facts",
     "structure_in_revision",
@@ -526,5 +529,6 @@ __all__ = [
     "submit_merge",
     "update_rates",
     "update_revision_description",
+    "whole_base",
     "write_structure",
 ]

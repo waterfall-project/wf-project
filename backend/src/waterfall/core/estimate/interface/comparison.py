@@ -12,7 +12,8 @@ images it kept (US-1500), those of the current one as they are.
 
 ``read_differential`` (``listNodes`` of a differential, US-2550/L3) reads the same union between a
 differential and its base, the structure read being the differential (US-3050/L2); the own estimate
-of a risk pruned, against the main structure of the marked revision it names (US-3070/L4).
+of a risk pruned, against the main structure of the marked revision it names (US-3070/L4), or
+against its base, pruned out of date (US-4890/L1).
 ``differential_rows`` gives its numbering alone, the one calculation of the rows of a differential,
 removed nodes included, which every other operation that names a row of it takes
 (``resolveRowNumber``, the numbers of a write, the anchor of a paste).
@@ -64,8 +65,9 @@ def read_differential(
     ``differences`` the marks ``difference`` keeps, none to keep them all; ``written`` how the
     reader writes a node whole, whose values the union compares. The totals are the differential's,
     the nodes it removes counted in none (WF-REV-0100, C-361). The own estimate of a risk is read
-    so, against its base while it is whole, and once pruned against the main structure of the marked
-    revision it names, what it designates presented there (EP-30, US-3070/L4).
+    so, against its base while it is whole, and once pruned against what it is exact against — the
+    main structure of the marked revision it names, or its base —, what it designates presented
+    there (EP-30, US-3070/L4, US-4890/L1).
     """
     against = pruned_against(session, place.project_id, place.structure_id)
     if against is None:
@@ -75,9 +77,10 @@ def read_differential(
 
 
 def _presented(session: Session, place: Place, against: tuple[UUID, UUID]) -> Presented:
-    """Give what an own estimate pruned presents against the main structure it is exact against.
+    """Give what an own estimate pruned presents against the structure it is exact against.
 
-    ``against`` the marked revision it names and that main structure: the tasks and the links it
+    ``against`` the revision and the structure it is exact against — the main structure of the
+    marked revision it names, or its base —: the tasks and the links it
     designates there, by the rule of an update (``pruned_designations``), its lines likewise
     (``line_gap``), and what it abandons (``abandonments_of``).
     """

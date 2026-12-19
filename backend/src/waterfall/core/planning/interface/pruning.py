@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The part of the planning in the pruning of an own estimate, and in the reading of one pruned.
 
-At the marking, an own estimate whole and up to date keeps only what it designates against its
-base (EP-30, "L'élagage"; US-3070/L4), by the rule of ``designated`` (US-3050/L3), by lineage:
+At the marking, an own estimate whole keeps only what it designates against its base (EP-30,
+"L'élagage"; US-3070/L4; US-4890), by the rule of ``designated`` (US-3050/L3), by lineage:
 
 - ``prune_tasks``, its part of ``register_prune`` at the stage ``kept``: the tasks it adds, those
   whose fields it changes, the two tasks of each link it adds, changes or removes, and the task a
@@ -11,15 +11,17 @@ base (EP-30, "L'élagage"; US-3070/L4), by the rule of ``designated`` (US-3050/L
   removes, the tasks under it going with it, and a link whose two tasks it keeps; a link that goes
   with a task it removes is not;
 - ``prune_nodes``, at the stage ``pruned``: the ancestors of every node a part kept are kept with
-  it, and the rest of the structure deleted, its facets first; every node of the base goes.
+  it, and the rest of the structure deleted, its facets first; every node of the base goes, when
+  the base goes with the pruning — not the base an own estimate out of date keeps (US-4890).
 
 The estimate, whose part comes after, reads of the same structures read where each line stands
 (``pruning_lines``).
 
-The reading of an own estimate pruned (``listNodes``) compares it to the main structure of the
-marked revision it names, against which its differences are exact: ``pruned_designations`` gives
-what it designates there, by the same rule — the tasks it adds or changes, its links —, and where
-its lines and those of the main structure stand, for the estimate to tell the lines it designates.
+The reading of an own estimate pruned (``listNodes``) compares it to the structure its differences
+are exact against — the main structure of the marked revision it names, or its base, kept —:
+``pruned_designations`` gives what it designates there, by the same rule — the tasks it adds or
+changes, its links —, and where its lines and those of that structure stand, for the estimate to
+tell the lines it designates.
 """
 
 from dataclasses import dataclass
@@ -127,7 +129,7 @@ def prune_nodes(pruning: OwnEstimatePruning) -> None:
     """Delete what no part kept of an own estimate, the ancestors of what they kept staying.
 
     Its part of a pruning at the stage ``pruned``; the nodes of the base go, all of them, when the
-    own estimate was its last branch (EP-45).
+    base goes with the pruning (``base_left``, EP-45).
     """
     tree = _sides(pruning).structure.tree
     held: set[UUID] = set()

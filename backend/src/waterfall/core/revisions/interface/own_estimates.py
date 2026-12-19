@@ -4,12 +4,14 @@
 
 The own estimate of a risk is a differential of the main structure (EP-30, "Les états d'un devis
 propre"). **Whole** in the current revision: its structure holds every node of the project, copied
-under their lineages, with what it designates, and it has its base. **Pruned** by a marking: its
-structure holds only what it designates, without a base, and it names the marked revision against
-whose main structure its differences are exact (``CostStructure.pruned_revision_id``), until a
-recomposition makes it whole again. **Up to date or out of date** as a differential: up to date
-while the main structure of its revision bears the counter it retained (``main_lock_version``),
-the write of a provision line set apart (``provision_written``, ``shared``). **Consumed** once its
+under their lineages, with what it designates, and it has its base. **Pruned** by a marking
+(``CostStructure.pruned``): its structure holds only what it designates, and it names what its
+differences are exact against — the marked revision whose main structure it was compared to, up to
+date at the marking (``pruned_revision_id``), or its base, kept, out of date at the marking (EP-45,
+"Le modèle des branches") —, until a recomposition makes it whole again (``pruned_against``).
+**Up to date or out of date** as a differential: up to date while the main structure of its revision
+bears the counter it retained (``main_lock_version``), the write of a provision line set apart
+(``provision_written``, ``shared``). **Consumed** once its
 risk occurred (``is_merged``). ``own_estimate_state`` reads them for one, ``own_estimate_states``
 for every own estimate of a revision; ``own_estimate_state_of`` is the rule, on the columns read.
 
@@ -27,10 +29,11 @@ Three registries, filled by the modules above, which this one does not import (E
   nodes it holds replace or complete those of the copy, what it abandons leaves it —; then ``end``,
   what is done once on the structure all the parts leave: the engine of the dates replayed once, the
   lines priced again.
-- ``register_prune``: the pruning of an own estimate whole and up to date, at the marking. ``kept``,
-  where each module tells what it keeps of the structure — what it designates against its base, the
-  ancestors and the ends of its links — and what it abandons (``OwnEstimatePruning.abandoned``);
-  then ``pruned``, where the rest of the structure and the base are deleted.
+- ``register_prune``: the pruning of an own estimate whole, at the marking. ``kept``, where each
+  module tells what it keeps of the structure — what it designates against its base, the ancestors
+  and the ends of its links — and what it abandons (``OwnEstimatePruning.abandoned``); then
+  ``pruned``, where the rest of the structure is deleted, and the base when it goes
+  (``OwnEstimatePruning.base_left``).
 - ``register_before_marking``: what a module does before a marking, or the merge of an amendment,
   writes anything — the risks update their own estimates, or refuse —; called in the transaction of
   the task (the worker's, or the loader's of the witness), the project locked and the revision
@@ -42,11 +45,12 @@ Three registries, filled by the modules above, which this one does not import (E
 themselves, which frame them, are the stories' that serve them (US-3070). Declared by US-3070/L1,
 with nothing registered; the pruning at the marking framed by ``pruning``, the planning and the
 estimate registering their parts of it, and the marked revision an own estimate pruned names read
-with its main structure (``pruned_against``), by US-3070/L4.
+with its main structure (``pruned_against``), by US-3070/L4; pruned against its base, out of date
+at the marking, by US-4890/L1.
 """
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, cast
 from uuid import UUID
 
 from sqlalchemy import and_, insert, or_, select, update
@@ -68,7 +72,7 @@ from waterfall.platform.errors import NOT_FOUND, NotFoundError
 from waterfall.platform.identifiers import new_id
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection
+    from collections.abc import Callable, Collection, Mapping
 
     from sqlalchemy import ColumnElement
     from sqlalchemy.orm import Session
@@ -87,13 +91,15 @@ PRUNE_STAGES: tuple[PruneStage, ...] = ("kept", "pruned")
 class OwnEstimateState:
     """The state of the own estimate of a risk in its revision (EP-30).
 
-    ``pruned_revision_id`` the marked revision its differences are exact against, none while it is
-    whole; ``up_to_date`` whether the main structure of its revision bears the counter it retained;
-    ``consumed`` whether its risk occurred.
+    ``pruned`` whether it holds only what it designates; ``pruned_revision_id`` the marked revision
+    its differences are then exact against, none while it is whole or once pruned against its base
+    (EP-45); ``up_to_date`` whether the main structure of its revision bears the counter it
+    retained; ``consumed`` whether its risk occurred.
     """
 
     structure_id: UUID
     risk_id: UUID
+    pruned: bool
     pruned_revision_id: UUID | None
     up_to_date: bool
     consumed: bool
@@ -101,12 +107,7 @@ class OwnEstimateState:
     @property
     def whole(self) -> bool:
         """Tell whether it holds every node of the project, with its base."""
-        return self.pruned_revision_id is None
-
-    @property
-    def pruned(self) -> bool:
-        """Tell whether it holds only what it designates, without a base."""
-        return self.pruned_revision_id is not None
+        return not self.pruned
 
 
 def own_estimate_state_of(row: CostStructure, counter: int | None) -> OwnEstimateState:
@@ -120,6 +121,7 @@ def own_estimate_state_of(row: CostStructure, counter: int | None) -> OwnEstimat
     return OwnEstimateState(
         structure_id=row.id,
         risk_id=row.risk_id,
+        pruned=row.pruned,
         pruned_revision_id=row.pruned_revision_id,
         up_to_date=bears_main_counter(row, counter),
         consumed=row.is_merged,
@@ -193,21 +195,29 @@ def own_estimate_states(
 def pruned_against(
     session: Session, project_id: UUID, structure_id: UUID
 ) -> tuple[UUID, UUID] | None:
-    """Give the marked revision an own estimate pruned names, and its main structure; or none.
+    """Give what an own estimate pruned is exact against: a revision and a structure of it; or none.
 
-    What its reading compares it to: the main structure of that revision, against which its
-    differences are exact (EP-30, "La lecture"). None for a structure that is no own estimate
-    pruned.
+    What its reading compares it to, and its recomposition copies (EP-30, "La lecture"; EP-45): the
+    main structure of the marked revision it names, pruned up to date; its base, in its own
+    revision, pruned out of date — the base the marking kept. None for a structure that is no own
+    estimate pruned.
     """
-    named = session.scalar(
-        select(CostStructure.pruned_revision_id).where(
+    row = session.execute(
+        select(
+            CostStructure.revision_id, CostStructure.pruned_revision_id, CostStructure.base_id
+        ).where(
             CostStructure.project_id == project_id,
             CostStructure.id == structure_id,
             CostStructure.kind == RISK,
+            CostStructure.pruned.is_(True),
         )
-    )
-    if named is None:
+    ).first()
+    if row is None:
         return None
+    revision_id, named, base_id = row
+    if named is None:
+        # The constraint (pruned_revision_id IS NULL) <> (base_id IS NULL) allows no other case.
+        return revision_id, cast("UUID", base_id)
     main = session.scalar(
         select(CostStructure.id).where(
             CostStructure.project_id == project_id,
@@ -452,10 +462,12 @@ class OwnEstimateComposing:
 
     ``structure_id`` the own estimate, in ``revision_id``, the current revision; ``base_id`` its
     base, created empty when ``base_born``, the parts copying into it, else another branch's of the
-    same state, which they leave as it is (EP-45); ``source`` the marked revision it names and the
-    main structure of that revision, which the parts copy; ``abandoned`` what it abandons, which
-    leaves the copy. ``shared`` what a part computes once for those after it, under a key of its
-    own.
+    same state, which they leave as it is (EP-45); ``source`` what it is exact against, which the
+    parts copy: the marked revision it names and the main structure of that revision, or its own
+    revision and the base it kept, pruned out of date (US-4890); ``abandoned`` what it abandons,
+    which leaves the copy. ``imposed`` the identifier the loader of the witness imposes on each node
+    the copy brings into the structure, by lineage, none for the service: the others are drawn.
+    ``shared`` what a part computes once for those after it, under a key of its own.
     """
 
     session: Session
@@ -467,12 +479,13 @@ class OwnEstimateComposing:
     abandoned: tuple[Abandonment, ...]
     act: Act
     base_born: bool = True
+    imposed: Mapping[UUID, UUID] = field(default_factory=dict[UUID, UUID])
     shared: dict[str, object] = field(default_factory=dict[str, object])
 
 
 @dataclass(frozen=True, slots=True)
 class OwnEstimatePruning:
-    """The pruning of an own estimate whole and up to date, in the transaction of the marking.
+    """The pruning of an own estimate whole, in the transaction of the marking.
 
     ``structure_id`` the own estimate, ``base_id`` its base, in ``revision_id``, being marked. The
     parts of the stage ``kept`` add to ``kept`` the nodes of the structure each keeps — what it
@@ -488,7 +501,8 @@ class OwnEstimatePruning:
     structure_id: UUID
     base_id: UUID
     act: Act
-    # Whether the own estimate is the last branch that names its base, whose nodes go with it.
+    # Whether the base goes with the pruning, its nodes with it: the own estimate was its last
+    # branch, and the base was not kept for it, pruned out of date against it (EP-45).
     base_left: bool = True
     kept: set[UUID] = field(default_factory=set[UUID])
     abandoned: list[Abandonment] = field(default_factory=list[Abandonment])

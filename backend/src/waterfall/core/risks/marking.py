@@ -15,8 +15,9 @@ In the order of the list of the risks (their declaration), for each risk of the 
   signals nothing (``rebase_unless_signalled``); one whose update keeps a value against the project
   or is refused is named. One up to date, pruned or whole, is not touched.
 - **dismissed**: its own estimate whole and out of date is updated as a matter of course, what it
-  keeps not presented (``rebase_differential``); refused, it stays whole and out of date, which the
-  marking leaves so. A pruned one is not touched: its return to the state identified recomposes it.
+  keeps not presented (``rebase_differential``); refused, it stays out of date, and the marking
+  prunes it against its base, as any other out of date (US-4890). A pruned one is not touched: its
+  return to the state identified recomposes it.
 - **occurred**: its own estimate, consumed, does not count.
 
 Each risk in a savepoint of its own: what an update named, or refused for a dismissed risk, wrote is
