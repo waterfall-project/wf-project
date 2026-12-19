@@ -492,6 +492,17 @@ Constats et question du 2026-12-18 au soir (décision de l'auteur) :
 dès qu'EP-44 est fusionné dans `main` — et non avant, pour n'en faire qu'une —, par un lot de
 synchronisation lancé seul ; US-4820 #6376, qui attend EP-44, part ensuite.
 
+**Les sept exemples d'EP-45 arrivés par la reprise** (décision de l'auteur du 2026-12-19, question
+du pilote sur #4596, PR #6789) : la spécification 1.0.15, entrée dans `main`, porte sept exemples
+numériques dont le code n'est que sur `epic/EP-45` — `WF-REV-0110-A#5fd3` (US-4880),
+`WF-REV-0100-A` ×3 (US-4890, US-4940), `WF-RIS-0030-A#16c9` (US-4920), `WF-INTF-0110-A#bd46`
+(US-4950), `WF-RIS-0010-A#777a` (US-4990). La synchronisation les ajoute à la liste « en attente »
+et à son gel, chacune avec la raison « attend EP-45 (US-nnnn) », et porte la borne à 39 ; aucun lot
+d'EP-36 n'écrit leur test, qui n'aurait rien à éprouver. US-4730/L2 #6591 et US-4820 #6376 gardent
+ces sept entrées, la liste et sa tolérance ; EP-45 les retire à sa reprise de `main` après la
+livraison d'EP-36 (précédent : #6608). #6774, les mineurs de la seconde revue d'US-3460b, est
+fermé sans suite.
+
 ## Conception
 
 Écrite le 2026-11-21, après la validation des US par l'auteur le même jour, contre `main`
@@ -1405,8 +1416,9 @@ exemples du noyau calculés en SQL, par une extraction pure conçue d'abord — 
 `core/revisions`, et aussi `resource_settings`, `cost_settings` et `estimate.severities` (#6609) ;
 vide la liste « en attente » de ses entrées. Les deux exemples qui attendent une fonction
 qu'EP-44 livre (#6608) nomment EP-44 : US-4820 #6376, après la reprise de `main` qui suit EP-44,
-les retire avec la liste, et ferme le premier critère et l'US (décision de l'auteur du
-2026-12-17). Un exemple du noyau n'entre jamais dans la liste hors du harnais : la liste « en
+les retire, et ferme le premier critère et l'US (décision de l'auteur du 2026-12-17). La liste et
+sa tolérance restent pour les sept exemples qui attendent EP-45, arrivés par cette reprise ; EP-45
+les retire (décision de l'auteur du 2026-12-19). Un exemple du noyau n'entre jamais dans la liste hors du harnais : la liste « en
 attente » n'en est pas une.
 
 **Hors périmètre.** La reprise des doublons du noyau (US-2780/L4 d'EP-11, retiré : EP-35 et EP-34).
