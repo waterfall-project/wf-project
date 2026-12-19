@@ -71,6 +71,10 @@ from waterfall.platform.errors import UnprocessableError
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+# The bounds are judged in the process of the test, which changes them (US-5100).
+pytestmark = pytest.mark.usefixtures("read_here")
+
+
 PROTOTYPES = Path(__file__).parent / "workbooks"
 UNREADABLE = "FILE_FORMAT_UNREADABLE"
 

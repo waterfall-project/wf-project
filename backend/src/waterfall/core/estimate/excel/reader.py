@@ -30,7 +30,7 @@ from waterfall.core.exchanges.interface import DAMAGES, opened_workbook
 from waterfall.platform.errors import UnprocessableError
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterator, Mapping, Sequence
+    from collections.abc import Collection, Mapping, Sequence
 
 FILE_FORMAT_UNREADABLE = "FILE_FORMAT_UNREADABLE"
 NUMBER_INVALID = "NUMBER_INVALID"
@@ -229,8 +229,11 @@ def check_header_rows(
         raise unreadable(expected_format, version)
 
 
-def header_cells(sheet: Any) -> Iterator[tuple[Any, ...]]:
-    """Give the cells of the header of a tab, A1 to B2, whatever the width of the tab."""
+def header_cells(sheet: Any) -> Any:
+    """Give the cells of the header of a tab to read, A1 to B2, whatever the width of the tab.
+
+    The rows of a tab the workbook opened gives, which its ``bounded_rows`` reads (US-5100).
+    """
     return sheet.iter_rows(max_row=HEADER_ROWS, max_col=HEADER_COLUMNS, values_only=True)
 
 
