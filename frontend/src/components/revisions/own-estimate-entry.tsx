@@ -74,7 +74,7 @@ import {
 } from "react";
 
 import { readNodeCounters } from "@/api/actions/nodes";
-import { recomposeStructure, rebaseStructure } from "@/api/actions/revisions";
+import { readPageAnew, recomposeStructure, rebaseStructure } from "@/api/actions/revisions";
 import type { components } from "@/api/generated/schema";
 import type { Outcome } from "@/api/problem";
 import { OutcomeNotice } from "@/components/commands/outcome-notice";
@@ -126,6 +126,17 @@ interface Rewritten {
 interface Replay {
   readonly settled: Updated;
   pending: number;
+}
+
+/** What came of the entries written again: the answers, and the entries each is about. */
+interface Replayed {
+  readonly written: number;
+  /** Not written again: the report names their line. */
+  readonly apart: readonly Entry<NodesWritten>[];
+  /** Written again and not done: refused, or the write rejected. */
+  readonly unwritten: readonly Entry<NodesWritten>[];
+  /** The first refusal, told as the service tells it. */
+  readonly refused: Outcome<unknown> | undefined;
 }
 
 /** The own estimate, whether it is in arrears and whether it waits for its recomposition. */
@@ -197,8 +208,8 @@ function Lines({
     <div>
       {said === undefined ? null : <p>{said}</p>}
       <ul className="list-inside list-disc">
-        {lines.map((line) => (
-          <li key={line}>{line}</li>
+        {lines.map((line, index) => (
+          <li key={`${String(index)}-${line}`}>{line}</li>
         ))}
       </ul>
     </div>
@@ -248,24 +259,39 @@ export function OwnEstimateEntry({
   const kept = useRef<readonly Entry<NodesWritten>[]>([]);
   const [keptLines, setKeptLines] = useState<readonly string[]>([]);
   const fieldName = useFieldName();
-  /** What an entry says of itself, line by line, for the screen to tell what was entered. */
+  const lexicon = useTranslations();
+  /** A value entered, in the words of the screen: a mode and a yes or no are not said as coded. */
+  const valueText = useCallback(
+    (field: string, value: string): string => {
+      if (field === "scheduling_mode" && (value === "automatic" || value === "manual")) {
+        return lexicon(`enums.SchedulingMode.${value}`);
+      }
+      if (value === "true" || value === "false") {
+        return t(value === "true" ? "yes" : "no");
+      }
+      return value;
+    },
+    [lexicon, t],
+  );
+  /**
+   * What an entry says of itself, line by line, for the screen to tell what was entered. An entry
+   * that says nothing of itself — a gesture of structure, a block pasted — is not kept, and so
+   * not told (`holdEntry`).
+   */
   const enteredLines = useCallback(
     (entries: readonly Entry<NodesWritten>[]): string[] =>
-      entries.flatMap(({ entered }) => {
-        if (entered === undefined) {
-          return [t("enteredUnknown")];
-        }
-        return entered.values.map(({ field, value }) => {
+      entries.flatMap(({ entered }) =>
+        (entered?.values ?? []).map(({ field, value }) => {
           const named = {
-            field: fieldName(entered.facet, field) ?? field,
-            label: entered.label ?? label,
+            field: fieldName(entered?.facet ?? "task", field) ?? t("enteredAnyField"),
+            label: entered?.label ?? label,
           };
           return value === undefined || value === ""
             ? t("enteredNoValue", named)
-            : t("entered", { ...named, value });
-        });
-      }),
-    [t, fieldName, label],
+            : t("entered", { ...named, value: valueText(field, value) });
+        }),
+      ),
+    [t, fieldName, label, valueText],
   );
   const keep = useCallback(
     (entries: readonly Entry<NodesWritten>[]) => {
@@ -494,10 +520,14 @@ export function OwnEstimateEntry({
     [holdBack, write],
   );
 
-  /** Keep an entry the report withholds; one into the same fields of the same nodes replaces it. */
+  /**
+   * Keep an entry the report withholds; one into the same fields of the same nodes replaces it. A
+   * cell entered says what it entered (`entered`): a gesture of structure or a block pasted does
+   * not, and is no entry to keep — the grid tells it withheld, and it is made again.
+   */
   const holdEntry = useCallback(
     (entry: (() => Promise<Outcome<NodesWritten>>) | Entry<NodesWritten>) => {
-      if (typeof entry === "function" || !alive.current) {
+      if (typeof entry === "function" || entry.entered === undefined || !alive.current) {
         return;
       }
       const same = (one: Entry<NodesWritten>) =>
@@ -636,44 +666,101 @@ export function OwnEstimateEntry({
   }, [update, runAhead, amendment, label]);
 
   /**
-   * Once the update is confirmed, write again the entries kept, on the lines read anew: those the
-   * report does not name by their lineage; say the others, with what was entered (US-4980).
+   * Write again the entries kept, on the lines read anew: those the report does not name by their
+   * lineage, one after the other; the others are apart, and said (US-4980).
    */
-  const replayKept = async (report: Report, settled: Updated) => {
-    const entries = kept.current;
-    keep([]);
-    if (entries.length === 0) {
-      setDone({
-        title: nature === "risk" ? own("confirmed", { label }) : amendment("confirmed", { label }),
-      });
-      return;
-    }
+  const writeAgain = async (
+    entries: readonly Entry<NodesWritten>[],
+    report: Report,
+    settled: Updated,
+  ): Promise<Replayed> => {
     const fresh = await reread(settled);
+    if (!("nodes" in fresh)) {
+      // The nodes are not read: nothing is written, and what was entered is said, with the refusal.
+      return { written: 0, apart: [], unwritten: entries, refused: fresh };
+    }
     const named = namedLineages(report);
     const replayable = (entry: Entry<NodesWritten>): boolean =>
-      "nodes" in fresh &&
       entry.nodes.length > 0 &&
       entry.nodes.every((id) => {
         const lineage = fresh.nodes.get(id)?.lineage_id;
         return lineage !== undefined && !named.has(lineage);
       });
     const again = entries.filter(replayable);
-    const apart = entries.filter((entry) => !replayable(entry));
-    const outcomes = await Promise.all(again.map((entry) => write(entry, settled)));
-    if (!alive.current) {
-      return;
-    }
-    const refused = outcomes.find((outcome) => outcome.kind !== "done");
+    // A write that rejects is one the service may have done: said unreachable, like any other.
+    const outcomes = await Promise.all(
+      again.map((entry) =>
+        write(entry, settled).catch((): Outcome<NodesWritten> => ({
+          kind: "unreachable",
+          sent: true,
+        })),
+      ),
+    );
+    return {
+      written: outcomes.filter((outcome) => outcome.kind === "done").length,
+      apart: entries.filter((entry) => !replayable(entry)),
+      unwritten: again.filter((_, index) => outcomes[index]?.kind !== "done"),
+      refused: outcomes.find((outcome) => outcome.kind !== "done"),
+    };
+  };
+
+  /** Say what the replay did: what was written again, what was not, and with which refusal. */
+  const tellReplay = (confirmed: string, { written, apart, unwritten, refused }: Replayed) => {
     if (refused !== undefined) {
       setFailed(refused);
     }
-    if (apart.length > 0) {
-      setDone({
-        title: t("notReplayed", { count: apart.length, label }),
-        lines: enteredLines(apart),
-      });
-    } else {
-      setDone({ title: t("replayed", { count: again.length, label }) });
+    if (apart.length === 0 && unwritten.length === 0) {
+      setDone({ title: t("replayed", { count: written, label }) });
+      return;
+    }
+    const parts = [
+      written > 0 ? t("writtenPart", { count: written }) : undefined,
+      apart.length > 0 ? t("apartPart", { count: apart.length }) : undefined,
+      unwritten.length > 0 ? t("notWrittenPart", { count: unwritten.length }) : undefined,
+    ].filter((part) => part !== undefined);
+    setDone({
+      title: [confirmed, ...parts].join(" "),
+      lines: enteredLines([...apart, ...unwritten]),
+    });
+  };
+
+  /**
+   * Once the update is confirmed, write again the entries kept and say what came of them: written
+   * again, apart — the report names their line —, or not written, with what was entered (US-4980).
+   */
+  const replayKept = async (report: Report, settled: Updated) => {
+    const entries = kept.current;
+    keep([]);
+    const confirmed =
+      nature === "risk" ? own("confirmed", { label }) : amendment("confirmed", { label });
+    if (entries.length === 0) {
+      setDone({ title: confirmed });
+      return;
+    }
+    // The replay is under way from now: an entry made while the nodes are read anew joins it.
+    if (replay.current?.settled !== settled) {
+      replay.current = { settled, pending: 0 };
+    }
+    const replaying = replay.current;
+    replaying.pending += 1;
+    let replayed: Replayed;
+    try {
+      replayed = await writeAgain(entries, report, settled);
+      if (replayed.written > 0) {
+        // What the service accepted is counted, as any write of the structure: the amount of the
+        // amendment is read anew, and the page, its counters (`guardOwn`, #4879).
+        if (alive.current) {
+          setWritten((count) => count + replayed.written);
+        }
+        await readPageAnew().catch(() => undefined);
+      }
+    } catch {
+      replayed = { written: 0, apart: [], unwritten: entries, refused: { kind: "unreachable" } };
+    } finally {
+      replaying.pending -= 1;
+    }
+    if (alive.current) {
+      tellReplay(confirmed, replayed);
     }
   };
 

@@ -2519,12 +2519,16 @@
     "opened": "The amendment “{label}” was out of date: it was updated automatically, without changing anything you entered in it, and the grid shows what the project received.",
     "confirmed": "The amendment “{label}” is up to date.",
     "replayed": "{count, plural, one {The amendment “{label}” is up to date, and your entry was replayed.} other {The amendment “{label}” is up to date, and your # entries were replayed.}}",
-    "notReplayed": "{count, plural, one {The amendment “{label}” is up to date. Your entry was not replayed: the report touches the line you had entered. Enter it again if you still want it.} other {The amendment “{label}” is up to date. Your # entries were not replayed: the report touches the lines you had entered. Enter them again if you still want them.}}",
     "held": "Your entry is kept: it is replayed after the confirmation, if the report does not touch its line.",
     "lost": "Your entry was not written. Correct what refuses the update, then enter it again.",
     "entered": "{field} of “{label}”: {value}",
     "enteredNoValue": "{field} of “{label}”",
-    "enteredUnknown": "An entry in the grid"
+    "writtenPart": "{count, plural, one {Your entry was replayed.} other {# of your entries were replayed.}}",
+    "apartPart": "{count, plural, one {Your entry was not replayed: the report touches the line you entered. Enter it again if you still want it.} other {# of your entries were not replayed: the report touches the lines you entered. Enter them again if you still want them.}}",
+    "notWrittenPart": "{count, plural, one {Your entry was not written: the refusal is told above. Enter it again if you still want it.} other {# of your entries were not written: the refusal is told above. Enter them again if you still want them.}}",
+    "enteredAnyField": "a value",
+    "yes": "Yes",
+    "no": "No"
   },
   "ownEstimateLate": {
     "note": "The project has changed since you prepared the risk: the risk estimate “{label}” is out of date. At the first entry it is updated; the screen asks nothing when the update signals nothing.",
@@ -2535,32 +2539,36 @@
     "updating": "Updating the risk estimate “{label}”…",
     "title": "Update of the risk estimate",
     "keeps": "The project has changed since you prepared the risk: the update of the risk estimate “{label}” keeps values you changed and the project changed too. Read the report, then confirm it.",
-    "refused": "The update of the risk estimate “{label}” is refused: correct the risk estimate, then enter again.",
+    "refused": "The project has changed since you prepared the risk: the update of the risk estimate “{label}” is refused. Correct the risk estimate, then enter again.",
     "confirm": "Confirm the update of the risk estimate",
     "close": "Close",
     "done": "The risk estimate “{label}” is up to date. Enter again.",
     "updated": "The risk estimate “{label}” was updated.",
     "confirmed": "The risk estimate “{label}” is up to date.",
     "replayed": "{count, plural, one {The risk estimate “{label}” is up to date, and your entry was replayed.} other {The risk estimate “{label}” is up to date, and your # entries were replayed.}}",
-    "notReplayed": "{count, plural, one {The risk estimate “{label}” is up to date. Your entry was not replayed: the report touches the line you had entered. Enter it again if you still want it.} other {The risk estimate “{label}” is up to date. Your # entries were not replayed: the report touches the lines you had entered. Enter them again if you still want them.}}",
     "held": "Your entry is kept: it is replayed after the confirmation, if the report does not touch its line.",
     "lost": "Your entry was not written. Correct the risk estimate, then enter it again.",
     "entered": "{field} of “{label}”: {value}",
     "enteredNoValue": "{field} of “{label}”",
-    "enteredUnknown": "An entry in the grid"
+    "writtenPart": "{count, plural, one {Your entry was replayed.} other {# of your entries were replayed.}}",
+    "apartPart": "{count, plural, one {Your entry was not replayed: the report touches the line you entered. Enter it again if you still want it.} other {# of your entries were not replayed: the report touches the lines you entered. Enter them again if you still want them.}}",
+    "notWrittenPart": "{count, plural, one {Your entry was not written: the refusal is told above. Enter it again if you still want it.} other {# of your entries were not written: the refusal is told above. Enter them again if you still want them.}}",
+    "enteredAnyField": "a value",
+    "yes": "Yes",
+    "no": "No"
   },
   "ownEstimatesOutOfDate": {
     "title": "Risk estimates to update",
-    "statement": "{count, plural, one {The update of the risk estimate keeps values the project changed too, or is refused: nothing was written.} other {The update of the risk estimates of # risks keeps values the project changed too, or is refused: nothing was written.}} Open each risk estimate, read its report, confirm or correct it, then start again.",
-    "read": "Open the risk estimate",
-    "readOf": "Open the risk estimate of “{label}”"
+    "statement": "{count, plural, one {The update of the risk estimate keeps values the project changed too, or is refused: nothing was written.} other {The update of the risk estimates of # risks keeps values the project changed too, or is refused: nothing was written.}} Open each risk: the update of its estimate is read, confirmed or corrected there. Then start again.",
+    "read": "Open the risk",
+    "readOf": "Open the risk “{label}”"
   },
   "ownEstimateFirst": {
     "recomposing": "Preparing the risk “{label}”…",
     "updating": "Updating the risk estimate “{label}”…",
     "title": "Update of the risk estimate",
     "keeps": "The project has changed since you prepared the risk: the update of the risk estimate “{label}” keeps values you changed and the project changed too. Confirm it to go on.",
-    "refused": "The update of the risk estimate “{label}” is refused: correct the risk estimate in the grid, then start again.",
+    "refused": "The project has changed since you prepared the risk: the update of the risk estimate “{label}” is refused. Correct the risk estimate in the grid, then start again.",
     "confirm": "Confirm the update of the risk estimate",
     "skip": "Dismiss the risk without updating",
     "ask": "The risk estimate “{label}” is out of date on the project: update it to review the risk, or dismiss the risk without updating.",
@@ -2603,7 +2611,8 @@
     "ofProject": "The project’s",
     "unnamed": "Unnamed",
     "none": "—",
-    "goTo": "Open “{label}” in the grid"
+    "goTo": "Open “{label}” in the grid",
+    "goToMain": "Open “{label}” in the project: the task comes from it"
   },
   "mergeReport": {
     "label": "Contractualise the amendment",

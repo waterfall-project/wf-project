@@ -95,7 +95,7 @@ describe("le marquage dont la tâche échoue pour des chiffrages des risques [US
     expect(within(named).getByText(/Risque de reprise du câblage/)).toBeVisible();
     expect(named).toHaveTextContent(/rien n’a été écrit/);
     const link = within(named).getByRole("link", {
-      name: "Ouvrir le chiffrage du risque « Risque de reprise du câblage »",
+      name: "Ouvrir le risque « Risque de reprise du câblage »",
     });
     expect(link).toHaveAttribute(
       "href",
@@ -117,7 +117,7 @@ describe("le marquage dont la tâche échoue pour des chiffrages des risques [US
       await vi.advanceTimersByTimeAsync(POLL_INTERVAL);
     });
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.queryByRole("link", { name: /Ouvrir le chiffrage/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Ouvrir le risque/ })).toBeNull();
   });
 
   it("ne dit rien d'une tâche qui échoue pour un autre motif", async () => {
@@ -128,6 +128,6 @@ describe("le marquage dont la tâche échoue pour des chiffrages des risques [US
       await vi.advanceTimersByTimeAsync(POLL_INTERVAL);
     });
     await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL));
-    expect(screen.queryByRole("link", { name: /Ouvrir le chiffrage/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Ouvrir le risque/ })).toBeNull();
   });
 });

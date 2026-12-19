@@ -47,10 +47,23 @@ export interface RefusedTask {
   readonly label: string;
   /** `estimate` for a task without a worked hour, whose lines carry its roles; else `planning`. */
   readonly grid: "planning" | "estimate";
+  /**
+   * Where the task is: `branch`, the differential or the own estimate, which holds its node;
+   * `main`, the main structure, for a task it adds and that the branch does not hold yet — named by
+   * its lineage alone, with no node (`ProblemImportedTask`, `TASK_WITHOUT_WORKING_HOURS`; #4245).
+   */
+  readonly in: "branch" | "main";
+}
+
+/** An item of a parameter of a refusal that is named by a label, and by its node or its lineage. */
+interface NamedTask {
+  readonly label: string;
+  readonly node_id?: unknown;
+  readonly lineage_id?: unknown;
 }
 
 /** Whether a value is an object that a refusal names by its label. */
-function labelled(value: unknown): value is { readonly label: string } {
+function labelled(value: unknown): value is NamedTask {
   return (
     typeof value === "object" &&
     value !== null &&
@@ -61,7 +74,7 @@ function labelled(value: unknown): value is { readonly label: string } {
 }
 
 /** The items of a parameter of a refusal that are named by a label, one or several. */
-function labelledItems(value: unknown): { readonly label: string }[] {
+function labelledItems(value: unknown): NamedTask[] {
   return (Array.isArray(value) ? value : [value]).filter(labelled);
 }
 
@@ -69,11 +82,21 @@ function labelledItems(value: unknown): { readonly label: string }[] {
  * The tasks a refusal of the update names — the loop of links (`cycle`), the link a summary cannot
  * bear (`link`, by its two tasks), the task that carries the project past its horizon (`task`) and
  * the tasks left without a worked hour (`tasks`) —, each once, in the order the server names them:
- * the update is refused for them, and the grid of the branch is where they are corrected.
+ * the update is refused for them, and the grid is where they are corrected. A task named by its
+ * lineage alone, with no node, is one the main structure adds: it is in the main structure, whose
+ * grid the motive leads to, the branch's grid not holding it.
  */
 export function refusedTasks(refusal: Report["refusals"][number]): RefusedTask[] {
   const params: Record<string, unknown> = refusal.params ?? {};
   const grid = refusal.code === "TASK_WITHOUT_WORKING_HOURS" ? "estimate" : "planning";
   const named = [params.cycle, params.link, params.task, params.tasks].flatMap(labelledItems);
-  return [...new Set(named.map(({ label }) => label))].map((label) => ({ label, grid }));
+  const found = new Map<string, RefusedTask>();
+  for (const { label, node_id, lineage_id } of named) {
+    const main = typeof lineage_id === "string" && typeof node_id !== "string";
+    const key = `${main ? "main" : "branch"}/${label}`;
+    if (!found.has(key)) {
+      found.set(key, { label, grid, in: main ? "main" : "branch" });
+    }
+  }
+  return [...found.values()];
 }

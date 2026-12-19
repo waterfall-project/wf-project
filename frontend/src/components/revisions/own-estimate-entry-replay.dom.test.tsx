@@ -3,6 +3,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
+import { refresh } from "next/cache";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,13 +12,18 @@ import type { components } from "@/api/generated/schema";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { example, type FakeAnswers, fakeClient } from "@/test/fixtures";
 
-import { type Entry, type Fresh, useEntryGuard } from "./entry-guard";
+import { type Entry, type Fresh, notFound, useEntryGuard } from "./entry-guard";
 import { OwnEstimateEntry } from "./own-estimate-entry";
+import { useStructureWrites } from "./structure-writes";
 
 const server = vi.hoisted((): { client: ApiClient | undefined } => ({ client: undefined }));
 
 vi.mock("@/api/server", () => ({ serverClient: () => server.client }));
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
+}));
 
 type NodesWritten = components["schemas"]["NodesWritten"];
 
@@ -43,6 +49,7 @@ const CONFIRMABLE: FakeAnswers = {
 
 beforeEach(() => {
   server.client = undefined;
+  vi.mocked(refresh).mockClear();
 });
 
 /** What a write of a node answers. */
@@ -75,11 +82,19 @@ function entered(
 }
 
 /** A grid's cell, which enters the entry through the guard of the own estimate. */
-function Cell({ entry }: { readonly entry: Entry<NodesWritten> }) {
+function Cell({
+  entry,
+  name = "Saisir",
+}: {
+  readonly entry: Entry<NodesWritten>;
+  readonly name?: string;
+}) {
   const guard = useEntryGuard();
+  const writes = useStructureWrites();
   const [told, setTold] = useState<string>();
   return (
     <div>
+      <output aria-label="Écritures">{writes}</output>
       <button
         type="button"
         onClick={() => {
@@ -88,7 +103,7 @@ function Cell({ entry }: { readonly entry: Entry<NodesWritten> }) {
           });
         }}
       >
-        Saisir
+        {name}
       </button>
       <output aria-label="Réponse">{told}</output>
     </div>
@@ -96,7 +111,7 @@ function Cell({ entry }: { readonly entry: Entry<NodesWritten> }) {
 }
 
 /** Mount the own estimate in arrears, with the entry the user makes. */
-function mount(answers: FakeAnswers, entry: Entry<NodesWritten>) {
+function mount(answers: FakeAnswers, entry: Entry<NodesWritten>, ...others: Entry<NodesWritten>[]) {
   const client = fakeClient(answers);
   server.client = client;
   render(
@@ -114,6 +129,9 @@ function mount(answers: FakeAnswers, entry: Entry<NodesWritten>) {
         head={null}
       >
         <Cell entry={entry} />
+        {others.map((other, index) => (
+          <Cell key={other.fields.join()} entry={other} name={`Saisir ${String(index + 2)}`} />
+        ))}
       </OwnEstimateEntry>
     </NextIntlClientProvider>,
   );
@@ -184,5 +202,97 @@ describe("the entry the update presented to confirm withholds [US-4980]", () => 
     await userEvent.click(within(prompt).getByRole("button", { name: "Fermer" }));
     expect(sent).toEqual([]);
     expect(client.calls.map((call) => call.route)).toEqual([REPORT]);
+  });
+
+  it("reads the page anew and counts what it wrote again, as any write of the structure [US-4980] [WF-RIS-0070-A]", async () => {
+    const sent: (Fresh | undefined)[] = [];
+    mount(CONFIRMABLE, entered(sent, TASK, "task", "label", "Installation et essais"));
+    await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
+    const prompt = await screen.findByRole("region", { name: UPDATE_TITLE });
+    expect(screen.getByRole("status", { name: "Écritures" })).toHaveTextContent("0");
+    await userEvent.click(within(prompt).getByRole("button", { name: CONFIRM_UPDATE }));
+    await screen.findByText(/votre saisie a été rejouée/);
+    expect(screen.getByRole("status", { name: "Écritures" })).toHaveTextContent("1");
+    // Once for the update, once for the entry written again: the grid takes its counters.
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it("tells a write that rejects, with what was entered, instead of losing it silently [US-4980] [WF-RIS-0070-A]", async () => {
+    const entry: Entry<NodesWritten> = {
+      ...entered([], TASK, "task", "label", "Installation et essais"),
+      send: () => Promise.reject(new Error("réseau")),
+    };
+    mount(CONFIRMABLE, entry);
+    await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
+    const prompt = await screen.findByRole("region", { name: UPDATE_TITLE });
+    await userEvent.click(within(prompt).getByRole("button", { name: CONFIRM_UPDATE }));
+    expect(await screen.findByText(/Votre saisie n’a pas été écrite/)).toBeVisible();
+    expect(
+      screen.getByText(/Libellé de « Installation sur site » : Installation et essais/),
+    ).toBeVisible();
+    expect(screen.queryByText(/a été rejouée/)).toBeNull();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not say a refused entry replayed, and counts only the written ones, in a mixed case [US-4980] [WF-RIS-0070-A]", async () => {
+    const sent: (Fresh | undefined)[] = [];
+    const refused: Entry<NodesWritten> = {
+      ...entered([], TASK, "task", "description", "Texte"),
+      send: () => Promise.resolve(notFound()),
+    };
+    const client = mount(
+      CONFIRMABLE,
+      entered(sent, TASK, "task", "label", "Installation et essais"),
+      refused,
+    );
+    expect(client).toBeDefined();
+    await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
+    await userEvent.click(screen.getByRole("button", { name: "Saisir 2" }));
+    const prompt = await screen.findByRole("region", { name: UPDATE_TITLE });
+    await userEvent.click(within(prompt).getByRole("button", { name: CONFIRM_UPDATE }));
+    expect(await screen.findByText(/Votre saisie a été rejouée\./)).toBeVisible();
+    expect(screen.getByText(/Votre saisie n’a pas été écrite/)).toBeVisible();
+    expect(screen.queryByText(/et vos 2 saisies ont été rejouées/)).toBeNull();
+    expect(screen.getAllByRole("status", { name: "Écritures" })[0]).toHaveTextContent("1");
+  });
+
+  it("keeps neither a gesture of structure nor a block pasted, which say nothing they entered: they are not replayed [US-4980] [WF-RIS-0070-A]", async () => {
+    const send = vi.fn(() => Promise.resolve({ kind: "done" as const, data: written() }));
+    const gesture: Entry<NodesWritten> = { nodes: [], fields: [], send };
+    mount(CONFIRMABLE, gesture);
+    await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
+    const prompt = await screen.findByRole("region", { name: UPDATE_TITLE });
+    expect(prompt).not.toHaveTextContent("Votre saisie est gardée");
+    await userEvent.click(within(prompt).getByRole("button", { name: CONFIRM_UPDATE }));
+    expect(
+      await screen.findByText(
+        "Le chiffrage du risque « Indisponibilité de l’automaticien » est à jour.",
+      ),
+    ).toBeVisible();
+    expect(send).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Une saisie dans la grille/)).toBeNull();
+    expect(screen.queryByText(/touche la ligne/)).toBeNull();
+  });
+
+  it("says a mode and a yes or no in words, not as coded [US-4980]", async () => {
+    const entry = entered([], LINE, "estimate_line", "is_critical", "true");
+    mount(CONFIRMABLE, {
+      ...entry,
+      entered: {
+        facet: "task",
+        label: "Mise en service",
+        values: [
+          { field: "scheduling_mode", value: "manual" },
+          { field: "is_critical", value: "true" },
+        ],
+      },
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
+    const prompt = await screen.findByRole("region", { name: UPDATE_TITLE });
+    await userEvent.click(within(prompt).getByRole("button", { name: CONFIRM_UPDATE }));
+    expect(
+      await screen.findByText(/Mode de planification de « Mise en service » : Manuel/),
+    ).toBeVisible();
+    expect(screen.getByText(/Chemin critique de « Mise en service » : Oui/)).toBeVisible();
   });
 });

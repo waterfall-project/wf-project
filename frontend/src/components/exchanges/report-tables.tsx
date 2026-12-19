@@ -62,7 +62,8 @@ function RowsLeft({
   onAll,
   titleId,
 }: {
-  readonly titleId: string;
+  /** The heading the button names, none when the table is under a heading of its caller. */
+  readonly titleId: string | undefined;
   readonly total: number;
   readonly left: number;
   readonly all: boolean;
@@ -289,7 +290,7 @@ export function Differences({
         </ListTable>
       )}
       <RowsLeft
-        titleId={titleId}
+        titleId={heading ? titleId : undefined}
         total={differences.length}
         left={rows.left}
         all={rows.all}

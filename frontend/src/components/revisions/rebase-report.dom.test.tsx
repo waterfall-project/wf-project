@@ -175,4 +175,73 @@ describe("the report of the update in three packets [US-4980]", () => {
     show(example("structure_rebase_report_refused") as Report, "fr", "amendment", null);
     expect(within(screen.getByRole("alert")).queryByRole("link")).toBeNull();
   });
+
+  const NODE = "01926f3a-7c00-7000-8000-000000000778";
+  const LINEAGE = "01926f3a-7c00-7000-8000-000000000777";
+
+  /** The links the refusals of a code lead to, as an address read. */
+  function hrefsOf(code: Report["refusals"][number]["code"], params: Record<string, unknown>) {
+    const base = example("structure_rebase_report_refused") as Report;
+    show({ ...base, refusals: [{ code, params }] });
+    return within(screen.getByRole("alert"))
+      .getAllByRole("link")
+      .map((link) => ({
+        text: link.textContent,
+        url: new URL(link.getAttribute("href") ?? "", "http://waterfall.test"),
+      }));
+  }
+
+  it("leads a link a summary cannot bear, and a task past the horizon, to the planning of the branch [US-4980]", () => {
+    const [first, second] = hrefsOf("LINK_FORBIDDEN", {
+      link: [
+        { node_id: NODE, label: "Installation" },
+        { node_id: NODE, label: "Câblage" },
+      ],
+    });
+    expect(first?.url.pathname).toMatch(/\/planning$/);
+    expect(first?.url.searchParams.get("structure")).toBe(WHERE.structureId);
+    expect(second?.url.searchParams.get("search")).toBe("Câblage");
+    document.body.innerHTML = "";
+    const [horizon] = hrefsOf("PROJECT_HORIZON_EXCEEDED", {
+      task: { node_id: NODE, label: "Réception" },
+    });
+    expect(horizon?.url.pathname).toMatch(/\/planning$/);
+    expect(horizon?.url.searchParams.get("structure")).toBe(WHERE.structureId);
+  });
+
+  it("leads a task without a worked hour to the estimate of the branch, and one the main structure adds to the estimate of the main structure [US-4980]", () => {
+    const [own, imported] = hrefsOf("TASK_WITHOUT_WORKING_HOURS", {
+      tasks: [
+        { node_id: NODE, label: "Essais" },
+        { lineage_id: LINEAGE, label: "Recette" },
+      ],
+    });
+    expect(own?.url.pathname).toMatch(/\/estimate$/);
+    expect(own?.url.searchParams.get("structure")).toBe(WHERE.structureId);
+    expect(own?.text).toBe("Ouvrir « Essais » dans la grille");
+    // The branch holds no node for it: its grid would be empty of the task.
+    expect(imported?.url.pathname).toMatch(/\/estimate$/);
+    expect(imported?.url.searchParams.get("structure")).toBeNull();
+    expect(imported?.url.searchParams.get("search")).toBe("Recette");
+    expect(imported?.text).toBe("Ouvrir « Recette » dans le projet : la tâche vient de lui");
+  });
+
+  it("says a dash for a kept value no column shows, or that the base does not hold [US-4980]", () => {
+    const base = example("structure_rebase_report") as Report;
+    const [first] = base.differences.filter((one) => one.change === "kept");
+    if (first === undefined) {
+      throw new Error("the example keeps a value");
+    }
+    show({
+      ...base,
+      refusals: [],
+      differences: [{ ...first, fields: ["parent"] }],
+    });
+    const kept = screen.getByRole("region", { name: /^Gardé par/ });
+    const cells = within(kept)
+      .getAllByRole("cell")
+      .map((cell) => cell.textContent);
+    expect(cells[2]).toBe("—");
+    expect(cells[3]).toBe("—");
+  });
 });

@@ -410,19 +410,24 @@ export function KeptValue({
   field,
   target,
   values,
+  empty = null,
 }: {
   /** The field the difference names, by the key of its column. */
   readonly field: string;
   /** What the difference is about: a task or a link, which the task carries, or a line. */
   readonly target: "task" | "estimate_line" | "link";
   readonly values: components["schemas"]["ComparedNodeBase"];
+  /** What stands for a value the base does not hold, or that no column shows; nothing if none. */
+  readonly empty?: ReactNode;
 }) {
   const spec = Object.hasOwn(BASE_FIELDS, field) ? BASE_FIELDS[field] : undefined;
   const held =
     spec === undefined
       ? undefined
       : heldIn(spec, target === "estimate_line" ? "line" : "task", values);
-  return held === undefined ? null : (
+  return held === undefined ? (
+    <>{empty}</>
+  ) : (
     <BaseValue held={held} format={KEPT_FORMATS[field] ?? "text"} />
   );
 }

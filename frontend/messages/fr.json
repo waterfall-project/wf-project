@@ -2519,12 +2519,16 @@
     "opened": "L’avenant « {label} » était à actualiser : il a été mis à jour d’office, sans rien changer de ce que vous y avez saisi, et la grille présente ce que le projet a reçu.",
     "confirmed": "L’avenant « {label} » est à jour.",
     "replayed": "{count, plural, one {L’avenant « {label} » est à jour, et votre saisie a été rejouée.} other {L’avenant « {label} » est à jour, et vos # saisies ont été rejouées.}}",
-    "notReplayed": "{count, plural, one {L’avenant « {label} » est à jour. Votre saisie n’a pas été rejouée : le compte rendu touche la ligne que vous aviez saisie. Saisissez-la de nouveau si vous la voulez toujours.} other {L’avenant « {label} » est à jour. Vos # saisies n’ont pas été rejouées : le compte rendu touche les lignes que vous aviez saisies. Saisissez-les de nouveau si vous les voulez toujours.}}",
     "held": "Votre saisie est gardée : elle est rejouée après la confirmation, si le compte rendu ne touche pas sa ligne.",
     "lost": "Votre saisie n’a pas été écrite. Corrigez ce qui refuse la mise à jour, puis saisissez-la de nouveau.",
     "entered": "{field} de « {label} » : {value}",
     "enteredNoValue": "{field} de « {label} »",
-    "enteredUnknown": "Une saisie dans la grille"
+    "writtenPart": "{count, plural, one {Votre saisie a été rejouée.} other {# de vos saisies ont été rejouées.}}",
+    "apartPart": "{count, plural, one {Votre saisie n’a pas été rejouée : le compte rendu touche la ligne que vous aviez saisie. Saisissez-la de nouveau si vous la voulez toujours.} other {# de vos saisies n’ont pas été rejouées : le compte rendu touche les lignes que vous aviez saisies. Saisissez-les de nouveau si vous les voulez toujours.}}",
+    "notWrittenPart": "{count, plural, one {Votre saisie n’a pas été écrite : le refus est dit plus haut. Saisissez-la de nouveau si vous la voulez toujours.} other {# de vos saisies n’ont pas été écrites : le refus est dit plus haut. Saisissez-les de nouveau si vous les voulez toujours.}}",
+    "enteredAnyField": "une valeur",
+    "yes": "Oui",
+    "no": "Non"
   },
   "ownEstimateLate": {
     "note": "Le projet a changé depuis que vous avez préparé le risque : le chiffrage du risque « {label} » est à actualiser. À la première saisie, il est mis à jour ; l’écran ne demande rien si la mise à jour ne signale rien.",
@@ -2535,32 +2539,36 @@
     "updating": "Mise à jour du chiffrage du risque « {label} »…",
     "title": "Mise à jour du chiffrage du risque",
     "keeps": "Le projet a changé depuis que vous avez préparé le risque : la mise à jour du chiffrage du risque « {label} » garde des valeurs que vous avez changées et que le projet a changées aussi. Lisez le compte rendu, puis confirmez-la.",
-    "refused": "La mise à jour du chiffrage du risque « {label} » est refusée : corrigez le chiffrage du risque, puis saisissez de nouveau.",
+    "refused": "Le projet a changé depuis que vous avez préparé le risque : la mise à jour du chiffrage du risque « {label} » est refusée. Corrigez le chiffrage du risque, puis saisissez de nouveau.",
     "confirm": "Confirmer la mise à jour du chiffrage du risque",
     "close": "Fermer",
     "done": "Le chiffrage du risque « {label} » est à jour. Saisissez de nouveau.",
     "updated": "Le chiffrage du risque « {label} » a été mis à jour.",
     "confirmed": "Le chiffrage du risque « {label} » est à jour.",
     "replayed": "{count, plural, one {Le chiffrage du risque « {label} » est à jour, et votre saisie a été rejouée.} other {Le chiffrage du risque « {label} » est à jour, et vos # saisies ont été rejouées.}}",
-    "notReplayed": "{count, plural, one {Le chiffrage du risque « {label} » est à jour. Votre saisie n’a pas été rejouée : le compte rendu touche la ligne que vous aviez saisie. Saisissez-la de nouveau si vous la voulez toujours.} other {Le chiffrage du risque « {label} » est à jour. Vos # saisies n’ont pas été rejouées : le compte rendu touche les lignes que vous aviez saisies. Saisissez-les de nouveau si vous les voulez toujours.}}",
     "held": "Votre saisie est gardée : elle est rejouée après la confirmation, si le compte rendu ne touche pas sa ligne.",
     "lost": "Votre saisie n’a pas été écrite. Corrigez le chiffrage du risque, puis saisissez-la de nouveau.",
     "entered": "{field} de « {label} » : {value}",
     "enteredNoValue": "{field} de « {label} »",
-    "enteredUnknown": "Une saisie dans la grille"
+    "writtenPart": "{count, plural, one {Votre saisie a été rejouée.} other {# de vos saisies ont été rejouées.}}",
+    "apartPart": "{count, plural, one {Votre saisie n’a pas été rejouée : le compte rendu touche la ligne que vous aviez saisie. Saisissez-la de nouveau si vous la voulez toujours.} other {# de vos saisies n’ont pas été rejouées : le compte rendu touche les lignes que vous aviez saisies. Saisissez-les de nouveau si vous les voulez toujours.}}",
+    "notWrittenPart": "{count, plural, one {Votre saisie n’a pas été écrite : le refus est dit plus haut. Saisissez-la de nouveau si vous la voulez toujours.} other {# de vos saisies n’ont pas été écrites : le refus est dit plus haut. Saisissez-les de nouveau si vous les voulez toujours.}}",
+    "enteredAnyField": "une valeur",
+    "yes": "Oui",
+    "no": "Non"
   },
   "ownEstimatesOutOfDate": {
     "title": "Chiffrages des risques à mettre à jour",
-    "statement": "{count, plural, one {La mise à jour du chiffrage d’un risque garde des valeurs que le projet a changées aussi, ou est refusée : rien n’a été écrit.} other {La mise à jour des chiffrages de # risques garde des valeurs que le projet a changées aussi, ou est refusée : rien n’a été écrit.}} Ouvrez chaque chiffrage, lisez son compte rendu, confirmez-le ou corrigez-le, puis recommencez.",
-    "read": "Ouvrir le chiffrage",
-    "readOf": "Ouvrir le chiffrage du risque « {label} »"
+    "statement": "{count, plural, one {La mise à jour du chiffrage d’un risque garde des valeurs que le projet a changées aussi, ou est refusée : rien n’a été écrit.} other {La mise à jour des chiffrages de # risques garde des valeurs que le projet a changées aussi, ou est refusée : rien n’a été écrit.}} Ouvrez chaque risque : la mise à jour de son chiffrage s’y lit, se confirme ou se corrige. Puis recommencez.",
+    "read": "Ouvrir le risque",
+    "readOf": "Ouvrir le risque « {label} »"
   },
   "ownEstimateFirst": {
     "recomposing": "Préparation du risque « {label} »…",
     "updating": "Mise à jour du chiffrage du risque « {label} »…",
     "title": "Mise à jour du chiffrage du risque",
     "keeps": "Le projet a changé depuis que vous avez préparé le risque : la mise à jour du chiffrage du risque « {label} » garde des valeurs que vous avez changées et que le projet a changées aussi. Confirmez-la pour poursuivre.",
-    "refused": "La mise à jour du chiffrage du risque « {label} » est refusée : corrigez le chiffrage du risque dans la grille, puis recommencez.",
+    "refused": "Le projet a changé depuis que vous avez préparé le risque : la mise à jour du chiffrage du risque « {label} » est refusée. Corrigez le chiffrage du risque dans la grille, puis recommencez.",
     "confirm": "Confirmer la mise à jour du chiffrage du risque",
     "skip": "Écarter le risque sans mise à jour",
     "ask": "Le chiffrage du risque « {label} » est à actualiser sur le projet : mettez-le à jour pour réexaminer le risque, ou écartez le risque sans mise à jour.",
@@ -2603,7 +2611,8 @@
     "ofProject": "Celle du projet",
     "unnamed": "Sans nom",
     "none": "—",
-    "goTo": "Ouvrir « {label} » dans la grille"
+    "goTo": "Ouvrir « {label} » dans la grille",
+    "goToMain": "Ouvrir « {label} » dans le projet : la tâche vient de lui"
   },
   "mergeReport": {
     "label": "Contractualiser l’avenant",

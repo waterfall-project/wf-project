@@ -29,7 +29,7 @@ import { useCurrency } from "@/currency/context";
 import { formatMoney } from "@/i18n/format";
 import { problemMessage } from "@/i18n/problem";
 
-import { packetsOf, refusedTasks, signals } from "./rebase-signals";
+import { packetsOf, type RefusedTask, refusedTasks, signals } from "./rebase-signals";
 
 export { signals };
 
@@ -104,14 +104,24 @@ function Kept({
                 {field === undefined || difference.values == null ? (
                   t("none")
                 ) : (
-                  <KeptValue field={field} target={target} values={difference.values.branch} />
+                  <KeptValue
+                    field={field}
+                    target={target}
+                    values={difference.values.branch}
+                    empty={t("none")}
+                  />
                 )}
               </TableCell>
               <TableCell className={CELL}>
                 {field === undefined || difference.values == null ? (
                   t("none")
                 ) : (
-                  <KeptValue field={field} target={target} values={difference.values.project} />
+                  <KeptValue
+                    field={field}
+                    target={target}
+                    values={difference.values.project}
+                    empty={t("none")}
+                  />
                 )}
               </TableCell>
             </TableRow>
@@ -122,13 +132,18 @@ function Kept({
   );
 }
 
-/** The address of the grid of the branch on the task a motive names: its label is searched. */
-function taskHref(where: ReportWhere, nature: RebaseNature, grid: string, label: string): string {
+/**
+ * The address of the grid on the task a motive names: its label is searched. The grid reads no
+ * node in its address, so the search is the one way to the task: it may show others of the same
+ * label beside it. A task the main structure adds has no node in the branch, whose grid is empty
+ * of it: the main structure's grid is read instead.
+ */
+function taskHref(where: ReportWhere, nature: RebaseNature, task: RefusedTask): string {
   const { projectId, revisionId, structureId } = where;
-  const path = `/projects/${encodeURIComponent(projectId)}/revisions/${encodeURIComponent(revisionId)}/${grid}`;
-  return structureHref(path, new URLSearchParams([[SEARCH, label]]), {
+  const path = `/projects/${encodeURIComponent(projectId)}/revisions/${encodeURIComponent(revisionId)}/${task.grid}`;
+  return structureHref(path, new URLSearchParams([[SEARCH, task.label]]), {
     structure_id: structureId,
-    kind: nature === "risk" ? "risk" : "amendment",
+    kind: task.in === "main" ? "main" : nature === "risk" ? "risk" : "amendment",
   });
 }
 
@@ -191,11 +206,11 @@ export function ReportBody({
                 {problemMessage(refusal, { locale, messages })}
                 {where === undefined
                   ? null
-                  : refusedTasks(refusal).map(({ label, grid }) => (
-                      <span key={label}>
+                  : refusedTasks(refusal).map((task) => (
+                      <span key={`${task.in}/${task.label}`}>
                         {" "}
-                        <Link className="underline" href={taskHref(where, nature, grid, label)}>
-                          {t("goTo", { label })}
+                        <Link className="underline" href={taskHref(where, nature, task)}>
+                          {t(task.in === "main" ? "goToMain" : "goTo", { label: task.label })}
                         </Link>
                       </span>
                     ))}

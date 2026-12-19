@@ -596,7 +596,7 @@ describe("the first entry into an own estimate in arrears", () => {
     const write = entry();
     await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
     const prompt = await screen.findByRole("region", { name: UPDATE_TITLE });
-    expect(prompt).toHaveTextContent("est refusée : corrigez le chiffrage du risque");
+    expect(prompt).toHaveTextContent("est refusée. Corrigez le chiffrage du risque");
     expect(within(prompt).getByRole("alert")).toHaveTextContent("motif refuse la mise à jour");
     expect(within(prompt).queryByRole("button", { name: CONFIRM_UPDATE })).toBeNull();
     expect(write).not.toHaveBeenCalled();

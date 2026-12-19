@@ -155,7 +155,7 @@ describe("« Réexaminer » devant un chiffrage du risque en retard [US-3140] [W
     render(detail(LATE));
     await reviewAndUpdate();
     const step = await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" });
-    expect(step).toHaveTextContent(/est refusée : corrigez le chiffrage du risque/);
+    expect(step).toHaveTextContent(/est refusée\. Corrigez le chiffrage du risque/);
     expect(within(step).getByRole("alert")).toBeVisible();
     expect(within(step).queryByRole("button", { name: /Confirmer/ })).toBeNull();
     expect(client.calls.map((call) => call.route)).toEqual([REPORT]);
