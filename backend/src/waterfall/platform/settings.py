@@ -447,16 +447,18 @@ def read_external_locations(path: Path) -> ExternalLocations:
 MEBIBYTE = 1024 * 1024
 # The limit of the address space of the reading of a workbook deposited, by default (US-5100;
 # EP-39, "La lecture d'un classeur sous limite"): the highest peak of the process apart on the
-# workbooks at the bounds, its imports included, rounded up to a step of 64 MiB. Measured by
-# ``make measure-workbooks`` (``apart``) on 2026-12-19 as ``RLIMIT_AS`` counts, the peak address
-# space of the process apart (``VmPeak``), not its resident size: ``q1``, the lists of
-# ``styles.xml`` together at their bounds, the heaviest, 290.8 MiB, of which 83 to 85 the process
+# workbooks at the bounds, its imports included, and the heaviest rows it gives the process that
+# serves, which the same limit bounds there (``workbook_reading``), rounded up to a step of 64 MiB.
+# Measured by ``make measure-workbooks`` (``apart``) on 2026-12-19. The peak address space of the
+# process apart (``VmPeak``), as ``RLIMIT_AS`` counts, not its resident size: ``q1``, the lists of
+# ``styles.xml`` together at their bounds, the heaviest, 291.8 MiB, of which 83 to 85 the process
 # ready, its imports done, as it reads the smallest workbook; the ``dxfs`` alone at their bound 248,
-# the text 219; ten million cells of numbers 90, the rows going by chunks (520 held whole). 320 MiB,
-# the step above: some 10 % over ``q1``. Under 128 MiB, the process apart could read no workbook.
-# The rows it gives weigh as much at most in the process that serves (``workbook_reading``): those
-# ten million numbers 304.7 MiB (``rows``), under the same step.
-WORKBOOK_MEMORY = 320 * MEBIBYTE
+# the text 219; ten million cells of numbers 89, the rows going by chunks (520 held whole). The
+# rows, weighed at what they occupy (#6832): those ten million numbers, 390.4 MiB (``rows``), the
+# heaviest — 384.7 of resident size measured in the process that serves, as they are held. 448 MiB,
+# the step above them: some 15 % over the rows, 54 % over ``q1``. Under 128 MiB, the process apart
+# could read no workbook.
+WORKBOOK_MEMORY = 448 * MEBIBYTE
 LEAST_WORKBOOK_MEMORY = 128 * MEBIBYTE
 
 

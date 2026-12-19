@@ -13,6 +13,7 @@ ends a reading, its process apart is ended with it, and none reads the variables
 """
 
 import ast
+import json
 import subprocess
 import sys
 import time
@@ -35,6 +36,8 @@ from measure.workbooks import read_apart as read_apart_measured
 from waterfall.core.estimate.excel.reader import load_sheets
 from waterfall.core.exchanges.interface import (
     DAMAGES,
+    MOST_CELLS,
+    MOST_COLUMNS,
     MOST_STRINGS,
     ApartWorkbook,
     WorkbookOutOfBoundsError,
@@ -60,6 +63,15 @@ MEMORY = "WATERFALL_WORKBOOK_MEMORY"
 REFUSED_BY_THE_BOUNDS = frozenset({"b-of-52-attributes-in-a-font-28000", "combined"})
 # The vector whose rows weigh most in the process that serves, read by a test of its own.
 NUMBERS = "numbers-500-columns"
+# What its rows may still grow by under the default limit, explicit: half the step of 64 MiB the
+# default is rounded up by, some 3 bytes a cell of the ten million — a Python whose numbers, tuples
+# or blocks grew would add as much —, so that this test says so before a workbook at the bounds is
+# refused. 57.6 MiB on 2026-12-19, the rows weighing 390.4 under 448.
+MARGIN = 32 * MEBIBYTE
+# What the resident size of the process that serves may rise by past what its rows weigh: the
+# message in flight, built, and what the allocators keep of it. The rows weighed 5.7 MiB over their
+# rise on 2026-12-19, as a block counts its share of its pool to the byte above.
+IN_FLIGHT = 16 * MEBIBYTE
 # A process apart that stands in for the reader, on its socket as its standard input: it says it is
 # ready, takes the workbook, then does what its argument says.
 STAND_IN = """
@@ -190,6 +202,15 @@ def _stand_in(monkeypatch: pytest.MonkeyPatch, behaviour: str) -> list[subproces
     return _starting(monkeypatch, [sys.executable, "-c", STAND_IN, behaviour])
 
 
+def _resident() -> int:
+    """Give the resident size of this process, in bytes."""
+    for line in Path("/proc/self/status").read_text(encoding="ascii").splitlines():
+        if line.startswith("VmRSS:"):
+            return int(line.split()[1]) * 1024
+    msg = "no resident size in /proc/self/status"
+    raise AssertionError(msg)
+
+
 def _refusal(call: Callable[[bytes], Any], content: bytes) -> UnprocessableError:
     with pytest.raises(UnprocessableError) as raised:
         call(content)
@@ -263,23 +284,52 @@ def test_each_vector_the_measure_swells_at_its_bound_is_read_under_the_default_l
     assert found["address_space_mib"] * 1024 * 1024 < WORKBOOK_MEMORY
 
 
+@pytest.mark.heavy
 @pytest.mark.story("US-5100")
 def test_ten_million_numbers_are_read_under_the_limit_in_both_processes() -> None:
-    # The process apart sends ten million numbers by chunks, at the bound of the cells; the process
-    # that serves holds them whole, as the reader keeps its tabs, which ``RLIMIT_AS`` does not see:
-    # weighed as they come, 305 MiB, and the peak of the reading there under the limit too.
+    # The heaviest rows of the measure at the bounds of US-3190: numbers on their 500 columns, up to
+    # their ten million cells with those of the base. The process apart sends them by chunks; the
+    # process that serves holds them whole, as the reader keeps its tabs, which ``RLIMIT_AS`` does
+    # not see: weighed at what they occupy (#6832), 390.4 MiB, under the limit by ``MARGIN`` at
+    # least, and its resident size rises by no more than they weigh and ``IN_FLIGHT``. Some 45 s on
+    # a workstation beside the other tests of its file: heavy, so that it ends no part of the chain.
     content = VECTORS[NUMBERS](AT_THE_BOUNDS[NUMBERS])
-    tracemalloc.start()
-    try:
-        with capture_logs() as logs:
-            sheets = load_sheets(content)
-        peak = tracemalloc.get_traced_memory()[1]
-    finally:
-        tracemalloc.stop()
+    before = _resident()
+    with capture_logs() as logs:
+        sheets = load_sheets(content)
+    risen = _resident() - before
     (read,) = [entry for entry in logs if entry["event"] == "exchanges.workbook_read"]
     assert sum(len(row) for _, rows in sheets for row in rows) > AT_THE_BOUNDS[NUMBERS]
+    assert AT_THE_BOUNDS[NUMBERS] + 100 * MOST_COLUMNS == MOST_CELLS
     assert read["address_space"] < WORKBOOK_MEMORY
-    assert read["rows"] < peak < WORKBOOK_MEMORY
+    assert risen <= read["rows"] + IN_FLIGHT
+    assert read["rows"] + MARGIN <= WORKBOOK_MEMORY
+
+
+def _weighed(rows: list[list[object]]) -> int:
+    """Give the bytes the process that serves weighs ``rows`` at, read apart from a workbook."""
+    sheet = (book := Workbook()).active
+    assert sheet is not None
+    for row in rows:
+        sheet.append(row)
+    saved = BytesIO()
+    book.save(saved)
+    with capture_logs() as logs, opened_workbook(saved.getvalue()) as opened:
+        assert opened.bounded_rows(opened.worksheets[0].iter_rows(values_only=True))
+    (read,) = [entry for entry in logs if entry["event"] == "exchanges.workbook_read"]
+    return read["rows"]
+
+
+@pytest.mark.story("US-5100")
+def test_the_rows_given_are_weighed_at_what_they_occupy_not_what_they_ask() -> None:
+    # « son dépassement rend le refus du format » holds for the memory of the container only if
+    # the rows are weighed at what they occupy (#6832): a number asks 24 bytes and takes a block
+    # of 32; a row of 500, 4 048 bytes and a chunk of 4 064; a text past 128 KiB, 131 144 bytes
+    # for 32 767 characters past the first plane, and 33 pages, mapped. Weighed as asked, the
+    # numbers were 2.1 MB.
+    numbers = _weighed([[0.5 + column for column in range(500)] for _ in range(131)])
+    assert numbers >= 131 * 500 * 32 + 131 * 4064
+    assert _weighed([["😀" * 32_767]]) >= 33 * 4096
 
 
 @pytest.mark.story("US-5100")
@@ -322,6 +372,36 @@ def test_the_dates_times_and_durations_of_a_tab_come_back_as_they_were() -> None
     with opened_workbook(saved.getvalue()) as opened:
         rows = opened.bounded_rows(opened.worksheets[0].iter_rows(values_only=True))
     assert rows == [(*written, None, True, 2, 2.5, "a")]
+
+
+def _row_of_texts(characters: int) -> bytes:
+    """Give a workbook of one row, ``characters`` characters not ASCII in a hundred cells.
+
+    Each under the 32 767 characters a cell holds, past which openpyxl cuts the text it writes.
+    """
+    sheet = (book := Workbook()).active
+    assert sheet is not None
+    sheet.append(["漢" * (characters // 100)] * 100)
+    saved = BytesIO()
+    book.save(saved)
+    return saved.getvalue()
+
+
+@pytest.mark.story("US-5100")
+def test_a_row_of_texts_not_ascii_is_sent_in_utf_8_and_one_past_the_share_refused() -> None:
+    # The process apart sends its rows in UTF-8 (#6833): under the default limit, a 64th of it is
+    # 7 MiB, which 1.8 million characters not ASCII fit in at three bytes each, not at the six of
+    # their escape. A row that weighs more than the share is refused by the process apart, out of
+    # any use the formats read have.
+    share = WORKBOOK_MEMORY // workbook_reading.SHARE
+    with opened_workbook(_row_of_texts(share // 4)) as opened:
+        (row,) = opened.bounded_rows(opened.worksheets[0].iter_rows(values_only=True))
+    assert row == ("漢" * (share // 4 // 100),) * 100
+    assert len(json.dumps(row)) > share > len(json.dumps(row, ensure_ascii=False).encode())
+    with opened_workbook(_row_of_texts(share // 3 + 50_000)) as opened:
+        rows = opened.worksheets[0].iter_rows(values_only=True)
+        with pytest.raises(WorkbookOutOfBoundsError, match=f"a {workbook_reading.SHARE}th of"):
+            opened.bounded_rows(rows)
 
 
 @pytest.mark.story("US-5100")
@@ -534,7 +614,7 @@ def test_the_limit_is_a_setting_of_the_services_not_below_the_least(
 ) -> None:
     # « La limite est un réglage, `WATERFALL_WORKBOOK_MEMORY` » : its default the measured one, a
     # value below the least refused by name.
-    assert load_workbook_settings().workbook_memory == WORKBOOK_MEMORY == 320 * 1024 * 1024
+    assert load_workbook_settings().workbook_memory == WORKBOOK_MEMORY == 448 * MEBIBYTE
     monkeypatch.setenv(MEMORY, str(LEAST_WORKBOOK_MEMORY - 1))
     with pytest.raises(SettingsError, match=MEMORY):
         load_workbook_settings()

@@ -20,19 +20,28 @@ again, in each process it starts, the main module of the service, the API whole 
 
 The rows a reader asks are held by the process that serves, which ``RLIMIT_AS`` does not bound: a
 reader keeps them whole, as its contract gives them, a list. So that process weighs each value as it
-receives it, and refuses the reading once the rows given weigh more than the limit itself: ten
-million cells of numbers, at the bound of the cells, weigh 305 MiB, under the 320 of the default,
-as ``tracemalloc`` counts them (measured on 2026-12-19). A reading costs the service its limit
-twice at most, once in the process apart and once in its rows, and the message it reads.
+receives it, and refuses the reading once the rows given weigh more than the limit itself. Each at
+what it occupies, not the bytes ``getsizeof`` says it asks (#6832): its block of pymalloc, a
+multiple of 16 bytes, with its share of its pool, or its chunk of malloc; and the slots the list of
+the rows allocates ahead. Ten million cells of numbers, at the bound of the cells, weigh 390.4 MiB
+so, under the 448 of the default, and hold 384.7 MiB of resident size in the process that serves
+(measured on 2026-12-19): the bound holds for the memory of the container, not only as
+``tracemalloc`` counts, which sees what is asked, 305 MiB. A reading costs the service its limit
+twice at most, once in the process apart and once in its rows, and the message it reads: some
+11 MiB more of resident size for a chunk of dates, the heaviest measured.
 
-What the process apart sends back is JSON, each message a 64th of the limit at most, and the
+What the process apart sends back is JSON, in UTF-8 (#6833) — a character not ASCII two to four
+bytes, not the six to twelve of its escape —, each message a 64th of the limit at most, and the
 process that serves builds of it the values of a cell alone — numbers, texts, dates, times and
 durations —: a reading taken over by the file it reads reaches no further than its own process.
 Not a pickle, which its unpickler builds memos of by the index it reads: nine bytes, an index of
 2**28, ask four GiB of the process that serves. JSON builds some forty bytes a byte it reads at
 most — an object of one member nested in another, five bytes for 184 —, so a message read holds
 under the limit once built; a chunk of numbers is some 260 kB of it, and the process apart splits a
-chunk heavier, and refuses a row that is. Each message is read within its delay whole, not its
+chunk heavier, and refuses a row that is, 7 MiB at the default. Such a row is out of any use the
+bounds of US-3190 leave: they hold a row to 500 columns, but the texts of the shared strings to 32
+Mi characters, which one row could hold; the rows of the formats read are labels and figures, 449
+bytes at most in the workbooks of the witness. Each message is read within its delay whole, not its
 first byte alone: a process apart that sends it a byte at a time is killed as a silent one. And the
 reading whole, from the process apart ready to its peaks, within ``READING`` seconds: one that
 answers each message in time, by chunks of no rows or by an end of the rows where its peaks are
@@ -115,8 +124,19 @@ _LONG_LENGTH = struct.Struct("!Q")
 _LONGEST_SHORT = 0x7FFFFFFF
 # The types of the values of a cell JSON gives as they are; the others come tagged.
 _PLAIN = frozenset({str, int, float, bool, type(None)})
-# The bytes of the pointer a list holds each row by.
-_SLOT = 8
+# What an object occupies, not what it asks (``getsizeof``, #6832): pymalloc serves the requests of
+# ``_SMALL`` bytes and under in blocks of a multiple of ``_ALIGNMENT``, by pools of ``_POOL``
+# bytes, ``_POOL_HEADER`` of them its header; malloc the others, ``_CHUNK_HEADER`` bytes more a
+# chunk, a multiple of ``_ALIGNMENT`` too, by pages once mapped, past ``_MAPPED``, with twice the
+# header.
+_SMALL = 512
+_ALIGNMENT = 16
+_POOL = 16 * 1024
+_POOL_HEADER = 48
+_CHUNK_HEADER = 8
+_LEAST_CHUNK = 32
+_MAPPED = 128 * 1024
+_PAGE = 4096
 # The characters of a message, or of what is said of one, kept: a refusal is no place for a page.
 _SHOWN = 80
 _TOLD = 2_000
@@ -201,8 +221,12 @@ def _framed(data: bytes) -> bytes:
 
 
 def _encoded(message: object) -> bytes:
-    """Give a message as JSON, its dates, times and durations tagged."""
-    return json.dumps(message, default=_tagged, separators=(",", ":")).encode("ascii")
+    """Give a message as JSON in UTF-8, its dates, times and durations tagged.
+
+    A lone surrogate passes, as ``json.loads`` decodes it.
+    """
+    text = json.dumps(message, default=_tagged, ensure_ascii=False, separators=(",", ":"))
+    return text.encode("utf-8", "surrogatepass")
 
 
 def _tagged(value: object) -> dict[str, object]:
@@ -261,11 +285,37 @@ def _texts(value: object) -> list[str] | None:
     return texts if len(texts) == len(listed) else None
 
 
+def _rounded(size: int, step: int) -> int:
+    """Give ``size`` rounded up to a multiple of ``step``."""
+    return -(-size // step) * step
+
+
+def _occupied(size: int) -> int:
+    """Give the bytes an object that asks ``size`` occupies, its block or its chunk.
+
+    A block of pymalloc counts its share of its pool's header and of what the pool cannot cut, to
+    the byte above: a block of 32 bytes, a number's, 33 for some 32.1.
+    """
+    if size <= _SMALL:
+        block = _rounded(max(size, 1), _ALIGNMENT)
+        return -(-_POOL // ((_POOL - _POOL_HEADER) // block))
+    if size < _MAPPED:
+        return max(_LEAST_CHUNK, _rounded(size + _CHUNK_HEADER, _ALIGNMENT))
+    return _rounded(size + 2 * _CHUNK_HEADER, _PAGE)
+
+
+def _list_occupied(rows: list[tuple[Any, ...]]) -> int:
+    """Give the bytes a list occupies: its object, and the slots it has allocated, used or not."""
+    empty = sys.getsizeof([])
+    slots = sys.getsizeof(rows) - empty
+    return _occupied(empty) + (_occupied(slots) if slots else 0)
+
+
 def _cells(chunk: object) -> tuple[list[tuple[Any, ...]], int]:
-    """Give the rows of a chunk as tuples of values of cells, and the bytes they weigh held.
+    """Give the rows of a chunk as tuples of values of cells, and the bytes they occupy held.
 
     A value is weighed once in the chunk: ``None``, the booleans and the small integers are shared
-    by every row that holds them. As ``tracemalloc`` counts them, to the MiB.
+    by every row that holds them. Each at what it occupies (``_occupied``), not what it asks.
     """
     rows: list[tuple[Any, ...]] = []
     weight = 0
@@ -274,11 +324,11 @@ def _cells(chunk: object) -> tuple[list[tuple[Any, ...]], int]:
         values = tuple(
             [value if type(value) in _PLAIN else _value(value) for value in _listed(row)]
         )
-        weight += _SLOT + sys.getsizeof(values)
+        weight += _occupied(sys.getsizeof(values))
         for value in values:
             if id(value) not in weighed:
                 weighed.add(id(value))
-                weight += sys.getsizeof(value)
+                weight += _occupied(sys.getsizeof(value))
         rows.append(values)
     return rows, weight
 
@@ -460,6 +510,7 @@ class _Apart:
             _encoded([asked.tab, asked.min_row, asked.max_row, asked.min_col, asked.max_col])
         )
         rows: list[tuple[Any, ...]] = []
+        self.held += _list_occupied(rows)
         while True:
             match self.receive():
                 case ["rows", chunk]:
@@ -468,10 +519,12 @@ class _Apart:
                     except Exception as error:
                         # A value forged, or a date that is none: no value of a cell.
                         raise self._unexpected(_NO_CELL) from error
-                    self.held += weight
+                    # The slots the list of the rows allocates ahead, by an eighth, counted too.
+                    grown = -_list_occupied(rows)
+                    rows.extend(cells)
+                    self.held += weight + grown + _list_occupied(rows)
                     if self.held > self.limit:
                         raise self._ended(_ROWS)
-                    rows.extend(cells)
                 case ["end"]:
                     return rows
                 case unexpected:
@@ -587,7 +640,7 @@ def _say(connection: Connection, *message: object) -> None:
 def _sent(connection: Connection, rows: list[tuple[Any, ...]], most: int) -> None:
     """Send rows within ``most`` bytes a message, halved until they fit; refuse a row that does not.
 
-    The process that serves reads no message heavier: a row of text that heavy is past the limit.
+    The process that serves reads no message heavier: a row that heavy is out of use.
     """
     data = _encoded(["rows", rows])
     if len(data) <= most:
