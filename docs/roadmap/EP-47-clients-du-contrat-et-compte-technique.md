@@ -1,7 +1,7 @@
 ---
 id: EP-47
 titre: Employer Waterfall par son contrat depuis un autre programme que le front — au nom d'une personne qui y consent, ou sous un compte technique qui répond de ses actes
-statut: prêt
+statut: à planifier
 depend_de: EP-39
 famille: front, back
 issue:
@@ -21,10 +21,13 @@ consent, ou sous un compte technique qui ne désigne personne, et le journal dit
 chaque acte est passé.
 
 Il naît de cinq demandes de spécification du 2026-12-09 (#6014 à #6018), que l'auteur a sorties de
-la révision 1.0.14 le 2026-12-13 pour en faire un EPIC. Il est cadré le 2026-12-19 : ses six US et sa
-conception sont validées par l'auteur, son plan de lots reste à établir, et la rédaction de la
-spécification, par l'auteur, l'accompagne. Il vient après EP-39, qui modifie le même module des
-comptes et porte le contrat en 1.8.0.
+la révision 1.0.14 le 2026-12-13 pour en faire un EPIC. Son cadrage, commencé le 2026-12-19, n'est pas achevé : ses six
+US et sa conception disent qui a le droit d'employer le contrat, non par où un client joint le
+service, que seule l'installation atteint aujourd'hui. L'auteur le garde `à planifier` le même
+jour, le temps de relire la note d'analyse
+[`docs/reviews/2026-12-19-clients-du-contrat-securite.md`](../reviews/2026-12-19-clients-du-contrat-securite.md)
+et de choisir. Il vient après EP-39, qui modifie le même module des comptes et porte le contrat en
+1.8.0.
 
 ## Ce qui en fait partie
 
@@ -100,7 +103,7 @@ EP-39 livré, pour tirer `epic/EP-47` de `main`. La révision de la spécificati
 
 ## Définition de fini
 
-Validée par l'auteur le 2026-12-19, avec les US :
+Validée par l'auteur le 2026-12-19 avec les US, à revoir avec elles :
 
 - sur la plateforme de service, un client déclaré dans la console du fournisseur d'identité, et
   lui seul, obtient un jeton que le service accepte, au nom d'une personne qui y a consenti ; un
@@ -122,6 +125,18 @@ rattachera à l'issue de l'EPIC à son ouverture :
 
 - #6815 — contrat : la version du contrat servie ne se lit par aucune opération, et l'en-tête de
   corrélation qu'un client envoie n'est pas déclaré ; il relève d'US-5320.
+
+## Ce qui reste à trancher
+
+D'après la note d'analyse du 2026-12-19, avant que l'EPIC repasse `prêt` :
+
+- quels clients Waterfall reçoit — ceux de l'exploitant, déployés chez lui ; ceux de tiers,
+  hébergés ailleurs ; ceux que pilote un modèle de langage ;
+- pour chacun, par où il joint le service : de l'intérieur seulement, par l'entrée publique, par
+  une entrée distincte que l'exploitant restreint, ou derrière une façade ;
+- lesquelles des cinq mesures communes entrent ici, et lesquelles ailleurs ;
+- ce que la spécification en dit : un flux technique de plus, et ce que `WF-SEC-0010-A` permet ;
+- #6815, que la même lecture corrige sur ses deux points.
 
 ## Décisions du cadrage
 
@@ -152,7 +167,11 @@ Décidé par l'auteur le 2026-12-19, chacune avec son option écartée ; la conc
 
 ## Conception
 
-Écrite et validée par l'auteur le 2026-12-19, comme les six US.
+Écrite le 2026-12-19, et suspendue le même jour : elle ne dit pas par où un client joint le
+service, ni les cinq mesures que la note d'analyse relève — la limite de débit, le client sur toute
+écriture, l'annulation pour un compte sans session, le cloisonnement réseau, l'expiration du
+secret d'un compte technique. Ce qui suit vaut pour ce qu'il traite, et se reprendra une fois le
+chemin choisi.
 
 ### Ce que le service lit du jeton
 
