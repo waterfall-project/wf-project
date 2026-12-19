@@ -168,12 +168,19 @@ describe("« Nouvel avenant » of the tab « Avenants »", () => {
     );
     const group = within(region()).getByRole("group", { name: "Avenants 0, 0 avenant" });
     expect(group).toHaveTextContent("Avenants");
-    expect(group).toHaveTextContent(SENTENCE);
+    // The sentence is the description of the tab and its tooltip, not text of the banner.
+    expect(group).toHaveAccessibleDescription(SENTENCE);
+    expect(group).not.toHaveTextContent(SENTENCE);
+    await userEvent.hover(group);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(SENTENCE);
+    expect(command()).toHaveAttribute("aria-label", "Nouvel avenant");
+    expect(command()).toHaveTextContent("");
     expect(command()).toBeVisible();
     await expectAccessible(container);
   });
 
   it("says no sentence once there are amendments, the command staying [US-4960]", () => {
+    // (the sentence is no text of the banner at all: it stands in the tooltip of the empty tab)
     banner(
       example("revision") as Revision,
       choices(() => true),

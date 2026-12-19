@@ -203,6 +203,8 @@ export function PrepareAmendmentCommand({
       label={here ? t("newLabel") : t("label")}
       help={helps("revision.create_structure.help")}
       icon={commandIcon(REVISION_COMMAND_ICONS.create_structure)}
+      // On a grid the banner has no room for a name: the icon alone, named and described (US-4960).
+      iconOnly={here}
       statement={here ? t("statementHere") : t("statement")}
       submit={t("submit")}
       ready={label.trim() !== ""}

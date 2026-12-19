@@ -78,7 +78,7 @@ function StructureTabLink({
       onClick={onClick}
       selected={selected}
       aria-label={tab.label}
-      className="h-6 gap-1.5 px-2 text-xs"
+      className="h-6 gap-1.5 px-1.5 text-xs sm:px-2"
     >
       {tab.text}
       {tab.count === undefined ? null : " "}
