@@ -83,9 +83,11 @@ class TrialFormat:
         expected = {"expected_format": "remaining", "expected_version": "1"}
         return UnprocessableError(UNREADABLE, expected)
 
-    def judge_header(self, session: Session, parsed: UnprocessableError | None) -> None:
+    def judge_header(
+        self, session: Session, parsed: UnprocessableError | None, target: ImportTarget
+    ) -> None:
         """Refuse, under the lock of the project, a head the parse did not recognise."""
-        del session
+        del session, target
         if parsed is not None:
             raise parsed
 

@@ -8,10 +8,12 @@ empty lines and the line of total of the table are ignored, a number is read in 
 a number written as text is rejected (``NUMBER_INVALID``), each line read and each rejection named
 by its tab and its Excel row number (WF-INTF-0070, WF-INTF-0080, WF-INTF-0100); « Tâches » gives
 the lineage of the task each entry names, and the header alone is read at the opening of an import
-(``check_header``, US-1550/L3). The workbook is opened by the opener of the exchanges, which
-refuses an archive beyond its bounds before openpyxl reads it, read-only and by values; only the
-tabs the format reads are materialised, each within its bounds of rows and columns
-(``opened_workbook``, ``bounded_rows``; US-3190). Nothing here touches a database or a session.
+(``check_header``, US-1550/L3). Under the header, A3 and B3 say the mention of scope of an estimate
+exported filtered, which the opening and the analysis read (``scope_of``, US-4950). The workbook
+is opened by the opener of the exchanges, which refuses an archive beyond its bounds before
+openpyxl reads it, read-only and by values; only the tabs the format reads are materialised, each
+within its bounds of rows and columns (``opened_workbook``, ``bounded_rows``; US-3190). Nothing
+here touches a database or a session.
 """
 
 import math
@@ -20,6 +22,7 @@ from decimal import Decimal
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
+from waterfall.core.estimate.excel.scope import SCOPE_LABEL
 from waterfall.core.estimate.excel.writer import (
     FIXED_TABS,
     FORMAT_NAME,
@@ -45,8 +48,10 @@ VERSION_LABEL = "Version"
 # read as lines. Of them, the reading reads « Tâches » alone, and the header of the first tab.
 NOT_LINE_SHEETS = frozenset(FIXED_TABS)
 UNREAD_SHEETS = NOT_LINE_SHEETS - {TASKS}
-# The rows and the columns of the first tab its header is in: A1, B1, A2, B2.
-HEADER_ROWS = 2
+# The rows and the columns of the first tab its header is in: A1, B1, A2, B2, and the mention of
+# scope of a filtered export under them, A3 and B3 (US-4950).
+HEADER_ROWS = 3
+SCOPE_ROW = 2
 HEADER_COLUMNS = 2
 
 # The headers of the columns read; the other columns are written for the reader and ignored.
@@ -132,7 +137,9 @@ class WorkbookRead:
     read that the tab lacks, "Tâche" and "Rôle ou catégorie" included (US-3200b); the opening
     refuses the required ones, the rest is the analysis' policy.
     ``tasks`` gives, by the entry « Tâches » lists, the lineage of its task, as the workbook
-    writes them (US-1550/L3): the analysis designates the task of a line by it.
+    writes them (US-1550/L3): the analysis designates the task of a line by it. ``scope`` the
+    mention of scope of an estimate exported filtered, as B3 says it (``scope_of``), none for a
+    whole one (US-4950).
     """
 
     lines: tuple[ReadLine, ...]
@@ -140,6 +147,7 @@ class WorkbookRead:
     unread_sheets: tuple[str, ...] = ()
     missing_headers: Mapping[str, tuple[str, ...]] = MappingProxyType({})
     tasks: Mapping[str, str] = MappingProxyType({})
+    scope: str | None = None
 
 
 def unreadable(
@@ -229,8 +237,20 @@ def check_header_rows(
         raise unreadable(expected_format, version)
 
 
+def scope_of(rows: Sequence[Sequence[object]]) -> str | None:
+    """Read the mention of scope of a filtered estimate: B3 under « Périmètre » in A3 (US-4950).
+
+    None for a whole workbook, which leaves A3 empty; the text of B3, empty if it was erased, for
+    a filtered one: it is recognised by A3.
+    """
+    label, named = cells_of(rows, SCOPE_ROW)
+    if text(label) != SCOPE_LABEL:
+        return None
+    return text(named) or ""
+
+
 def header_cells(sheet: Any) -> Iterator[tuple[Any, ...]]:
-    """Give the cells of the header of a tab, A1 to B2, whatever the width of the tab."""
+    """Give the cells of the header of a tab, A1 to B3, whatever the width of the tab."""
     return sheet.iter_rows(max_row=HEADER_ROWS, max_col=HEADER_COLUMNS, values_only=True)
 
 
@@ -257,16 +277,17 @@ def check_header(
     check_header_rows(rows, format_name, version, expected_format)
 
 
-def check_workbook(content: bytes) -> None:
+def check_workbook(content: bytes) -> str | None:
     """Refuse a file that is no workbook of an estimate, or whose tab of lines lacks a column.
 
     What the opening of an import reads before any lock (US-3200): the header, then the headers of
     every tab of lines (``read_workbook``); the refusal names each column missing with its tab.
+    Gives the mention of scope of a filtered export, none for a whole one (US-4950).
     """
     check_header(content)
-    refuse_missing_columns(
-        read_workbook(content).missing_headers, _REQUIRED_HEADERS, FORMAT_KIND, FORMAT_VERSION
-    )
+    read = read_workbook(content)
+    refuse_missing_columns(read.missing_headers, _REQUIRED_HEADERS, FORMAT_KIND, FORMAT_VERSION)
+    return read.scope
 
 
 def task_entries(rows: Sequence[Sequence[object]]) -> dict[str, str]:
@@ -443,4 +464,5 @@ def read_workbook(content: bytes) -> WorkbookRead:
         tuple(unread),
         MappingProxyType(missing),
         MappingProxyType(tasks),
+        scope_of(sheets[0][1]),
     )

@@ -154,7 +154,8 @@ class Format[Prepared, Parsed](Protocol):
     holds ``Format[Any, Any]``, and erases it. ``judge_header`` judges that under the lock, at the
     place the contract gives the refusal in the order of ``openImport``, raising it then by a typed
     exception (422 ``FILE_FORMAT_UNREADABLE``, ``expected_format``, ``expected_version``) — and
-    judging what depends on the database, the mapping of the actual costs. ``judge`` refuses an
+    judging what depends on the database, the mapping of the actual costs, or on the structure
+    aimed at, the one an estimate exported filtered imports on (US-4950). ``judge`` refuses an
     import of the kind on the state of the project or of the structure aimed at, by the condition
     the contract names after those of the exchanges (409 ``project_before_in_progress`` for an
     estimate of the main structure, ``actual_cost_mapping_complete`` for the actual costs), or
@@ -191,7 +192,7 @@ class Format[Prepared, Parsed](Protocol):
         """Parse the head of a file, before any lock: a refusal is kept, never raised."""
         ...
 
-    def judge_header(self, session: Session, parsed: Parsed) -> None:
+    def judge_header(self, session: Session, parsed: Parsed, target: ImportTarget) -> None:
         """Refuse, under the lock of the project, a head the format does not recognise."""
         ...
 
@@ -592,7 +593,7 @@ def open_import(
     if head is None:
         # The storage lost the file of a deposit its row still names: it is no deposit any more.
         raise NotFoundError(NOT_FOUND)
-    form.judge_header(session, head.parsed)
+    form.judge_header(session, head.parsed, target)
     row = _inserted(session, _opened(opening, upload, target, standing, act.at))
     payload = {IMPORT_KEY: str(row.id)}
     if target.revision_id is not None:

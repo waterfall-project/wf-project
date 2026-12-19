@@ -21,6 +21,12 @@ writing nothing.
   re-estimated amount, inflation included (WF-DEV-0050). The designation is the label stored, so
   that the import finds the line as it was; the role of a line of labour, the category of any
   other.
+- **Filtered.** The estimate of a differential exported filtered (``ExportOrder.filtered``) carries
+  only what it designates against its base (``filtering``): its tasks added or modified and its
+  lines added or modified, under their parent tasks, numbered as in the differential whole; its
+  presentation names it, counts what it removes and gives its amount (``Scope``, US-4940), and its
+  file is named after it (US-4950). A differential without a base any more — merged since the
+  request — is read against none: all it holds is added.
 - **The header.** The company and the currency of the installation (WF-EXP-0020, WF-REF-0140), the
   client of the project (WF-PRJ-0080), its activity as « code label » (``activity_of``: the
   project's for a revision in progress, the one a marked revision keeps, no line without one;
@@ -43,19 +49,26 @@ from waterfall.core.estimate.excel.model import (
     Lot,
     Nature,
     Role,
+    Scope,
     Subproject,
     Tab,
     Task,
 )
 from waterfall.core.estimate.excel.writer import NO_LOT
+from waterfall.core.estimate.filtering import kept
 from waterfall.core.estimate.imaging import kept_reference
 from waterfall.core.estimate.importing import reference_of
 from waterfall.core.estimate.reading import rows_of
+from waterfall.core.estimate.remaining.reviewing import provisions_of
+from waterfall.core.estimate.severities import amendment_amounts
 from waterfall.core.planning.interface import (
     NodeFilters,
     Place,
+    bearers_of,
+    designated,
     lineages_of,
     lines_of,
+    lines_of_structure,
     list_nodes,
 )
 from waterfall.core.projects.interface import (
@@ -70,6 +83,8 @@ from waterfall.core.projects.interface import (
     work_breakdown_items,
 )
 from waterfall.core.revisions.interface import (
+    branch_base,
+    differential_up_to_date,
     kept_activity,
     named_activity,
     read_revision,
@@ -85,6 +100,7 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from waterfall.core.estimate.excel.model import NatureKind
+    from waterfall.core.estimate.filtering import Borne
     from waterfall.core.estimate.tables import EstimateLine
     from waterfall.core.exchanges.interface import ExportOrder
     from waterfall.core.planning.interface import NodeView
@@ -100,6 +116,8 @@ KINDS: Mapping[str, NatureKind] = {
 }
 KIND_ORDER = {"labour": 0, "disbursement": 1, "provision": 2}
 _NOT_IN_A_NAME = re.compile(r"[^A-Za-z0-9._-]+")
+# The kind of the file of an estimate exported filtered, followed by the differential it names.
+FILTERED_FILE = "devis-filtre"
 # What a task falls under: the order item or the work package it is read by, none outside any lot.
 POSTE = "poste"
 LOT = "lot"
@@ -459,6 +477,13 @@ def estimate_of(
     }
     lineages = lineages_of(session, project_id, list(rows))
     numbers = outline(items)
+    written = {node: _line(row, lineages[node], reference, codes) for node, row in rows.items()}
+    scope: Scope | None = None
+    if order.filtered:
+        sides = (items, bearing, written)
+        items, written, scope = _filtered(
+            session, order, structure.label, sides, (reference, codes)
+        )
     tasks = {
         item.node_id: Task(
             lineage=str(item.lineage_id),
@@ -467,11 +492,7 @@ def estimate_of(
             start=item.task.start.day,
             end=item.task.finish.day,
             description=item.task.description or "",
-            lines=tuple(
-                _line(rows[node], lineages[node], reference, codes)
-                for node in bearing.get(item.node_id, ())
-                if node in rows
-            ),
+            lines=tuple(written[node] for node in bearing.get(item.node_id, ()) if node in written),
         )
         for item in items
         if item.task is not None
@@ -485,7 +506,12 @@ def estimate_of(
     }
     lots, outside = _tabs(items, tasks, _numbering(session, project_id, borne))
     held = referential(reference, rows.values())
-    name = file_name(project.code, project.label, (revision.version_name, revision_id))
+    version = (revision.version_name, revision_id)
+    if scope is None:
+        name = file_name(project.code, project.label, version)
+    else:
+        kind = f"{FILTERED_FILE}-{_slug(structure.label) or structure_id}"
+        name = file_name(project.code, project.label, version, kind)
     estimate = Estimate(
         company=settings.company_name,
         client=project.client or "",
@@ -502,5 +528,87 @@ def estimate_of(
         subprojects=tuple(Subproject(each.code, each.label) for each in subprojects),
         lots=lots,
         outside_lot=outside,
+        scope=scope,
     )
     return estimate, name
+
+
+def _base_lines(
+    session: Session,
+    order: ExportOrder,
+    base_id: UUID | None,
+    held: tuple[Reference, dict[UUID, str]],
+) -> dict[UUID, Borne]:
+    """Give the lines of the base of a differential, by lineage, as the workbook would write them.
+
+    None for a differential without a base: all it holds is then added.
+    """
+    if base_id is None:
+        return {}
+    project_id = order.project_id
+    reference, codes = held
+    nodes = lines_of_structure(session, project_id, base_id)
+    bearers = bearers_of(session, project_id, nodes)
+    lineages = lineages_of(session, project_id, [*nodes, *bearers.values()])
+    return {
+        lineages[row.node_id]: (
+            lineages[bearers[row.node_id]],
+            _line(row, lineages[row.node_id], reference, codes),
+        )
+        for row in rows_of(session, project_id, nodes)
+        if row.node_id in bearers
+    }
+
+
+def _filtered(
+    session: Session,
+    order: ExportOrder,
+    label: str,
+    sides: tuple[list[NodeView], Mapping[UUID, tuple[UUID, ...]], dict[UUID, Line]],
+    held: tuple[Reference, dict[UUID, str]],
+) -> tuple[list[NodeView], dict[UUID, Line], Scope]:
+    """Keep of a differential what it designates against its base; say its scope (US-4950).
+
+    ``sides`` the tasks of the differential in the order of its plan, the lines each bears and
+    each line as the workbook writes it; ``held`` the reference and the codes of the subprojects
+    the lines are written with. Its provision lines, which its base never holds (#4035), are no
+    change of its own. Gives the tasks and the lines the file carries, and its scope.
+    """
+    project_id, structure_id = order.project_id, order.structure_id
+    items, bearing, written = sides
+    base_id = branch_base(session, project_id, structure_id)
+    lineage_of = {item.node_id: item.lineage_id for item in items}
+    parents = {
+        item.lineage_id: None if item.parent_id is None else lineage_of.get(item.parent_id)
+        for item in items
+    }
+    rows = rows_of(session, project_id, list(written))
+    provisions = provisions_of(session, rows)
+    own = {
+        UUID(written[node].lineage): (lineage_of[task], written[node])
+        for task, nodes in bearing.items()
+        for node in nodes
+        if node in written and node not in provisions
+    }
+    if base_id is None:
+        changed: frozenset[UUID] = frozenset(parents)
+        removed = 0
+    else:
+        gap = designated(session, project_id, (base_id, structure_id))
+        changed, removed = frozenset({*gap.added, *gap.changed}), len(gap.removed)
+    found = kept(parents, (_base_lines(session, order, base_id, held), own), changed)
+    amount = amendment_amounts(session, project_id, order.revision_id, [structure_id]).get(
+        structure_id
+    )
+    scope = Scope(
+        differential=label,
+        removed_tasks=removed,
+        removed_lines=found.removed_lines,
+        amount=None if amount is None else amount.total,
+        up_to_date=differential_up_to_date(session, project_id, structure_id),
+    )
+    return (
+        [item for item in items if item.lineage_id in found.tasks],
+        {node: line for node, line in written.items() if UUID(line.lineage) in found.lines},
+        scope,
+    )

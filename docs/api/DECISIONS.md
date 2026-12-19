@@ -15731,8 +15731,12 @@ gardés avant lui ne le portent pas. Écartés (auteur, 2026-12-13) : un format 
 un genre d'export de plus. Exemples : `export_estimate_filtered` (la demande),
 `export_filtered_refused`, `import_filtered_analysed` (variante déclarée d'`import_analysed`, la
 ligne absente gardée), `import_filtered_outside_differential`. Un fichier filtré importé sur un
-autre différentiel que celui qu'il nomme reste à trancher à la rédaction de la spécification
-(#6766) : le contrat dit « une structure différentielle », sans plus.
+autre différentiel que celui qu'il nomme s'importe aussi (décision de l'auteur du 2026-12-19,
+#6814) : les lignées décident, comme sur son propre différentiel — une ligne de même lignée mise à
+jour, une ligne que l'autre ne connaît pas créée, une tâche ou une ligne absente inchangée —, et le
+contrat, qui dit « une structure différentielle », ne change pas. Le compte rendu n'a pas de champ
+pour le différentiel d'origine : l'import garde le nom du fichier déposé (`Import.filename`), que
+l'export forme sur le libellé du différentiel (US-4950/L1).
 
 ### Une ligne de coût à la déclaration d'un risque (US-4910/L1, #6461)
 

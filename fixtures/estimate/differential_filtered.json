@@ -1,0 +1,21 @@
+{
+  "summary": "Le devis d'un différentiel exporté filtré (WF-INTF-0110) : la base porte trois tâches de premier niveau, « Câblage » et sa ligne « Pose » de 100 heures, « Essais » et sa ligne « Mesures » de 40 heures, « Option » et sa ligne « Câble » de 10 heures. Le différentiel « Avenant 2 » ajoute sous « Essais » la ligne « Raccordement » de 20 heures, porte « Pose » de 100 à 130 heures et retire « Option ». Le fichier filtré ne présente que « Raccordement » et « Pose » à 130 heures, sous leurs tâches, ni « Option » ni « Mesures », et sa présentation nomme « Avenant 2 ».",
+  "examples": ["WF-INTF-0110-A#bd469ac28825"],
+  "differential": "Avenant 2",
+  "base": {
+    "tasks": ["Câblage", "Essais", "Option"],
+    "lines": [
+      {"label": "Pose", "task": "Câblage", "hours": "100"},
+      {"label": "Mesures", "task": "Essais", "hours": "40"},
+      {"label": "Câble", "task": "Option", "hours": "10"}
+    ]
+  },
+  "added": {"label": "Raccordement", "task": "Essais", "hours": "20"},
+  "modified": {"label": "Pose", "hours": "130"},
+  "removed": "Option",
+  "presented": [
+    {"label": "Pose", "task": "Câblage", "hours": "130"},
+    {"label": "Raccordement", "task": "Essais", "hours": "20"}
+  ],
+  "absent": ["Option", "Mesures"]
+}
