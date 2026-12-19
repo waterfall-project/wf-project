@@ -24,10 +24,11 @@ from waterfall.api.actors import actor_ref
 from waterfall.api.authentication import Transaction
 from waterfall.api.contract.models import Risk, RiskUpdate, RiskWrite
 from waterfall.api.evaluation import Acting, RequiresProject
-from waterfall.api.nodes import Writing
+from waterfall.api.nodes import FIELD_NOT_ACCEPTED, Sent, Writing
 from waterfall.api.projects import viewer_of
 from waterfall.api.wire import money_of, text_of
 from waterfall.core.planning.interface import Writer
+from waterfall.core.projects.interface import Viewer
 from waterfall.core.risks.interface import (
     OMITTED,
     RiskEntry,
@@ -40,6 +41,7 @@ from waterfall.core.risks.interface import (
 from waterfall.core.users.interface import Author, read_authors
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
+from waterfall.platform.errors import VALIDATION_FAILED, FieldError, UnprocessableError
 
 router = APIRouter(tags=["risks"])
 
@@ -55,13 +57,46 @@ PROVISION_REFERENCE = {"field": "provision_amount", "dependencies": ["reference_
 OCCURRENCE_COST = {"field": "occurrence_cost", "dependencies": ["occurrence_estimate"]}
 
 
-def _computed(view: RiskView) -> list[dict[str, str | list[str]]]:
-    """Name the computed fields of a risk, by its state, in the order of the contract."""
-    if view.state == "identified":
+def computed_in(state: str) -> list[dict[str, str | list[str]]]:
+    """Name the computed fields of a risk in a state, in the order of the contract."""
+    if state == "identified":
         return [SEVERITY, PROVISION_IDENTIFIED]
-    if view.state == "occurred":
+    if state == "occurred":
         return [SEVERITY_OCCURRED, PROVISION_REFERENCE, OCCURRENCE_COST]
     return [SEVERITY, PROVISION_REFERENCE]
+
+
+def _computed(view: RiskView) -> list[dict[str, str | list[str]]]:
+    """Name the computed fields of a risk, by its state, in the order of the contract."""
+    return computed_in(view.state)
+
+
+def refuse_computed(sent: dict[str, object], state: str) -> None:
+    """Refuse a body that carries the severity or the provision, each naming what it depends on.
+
+    Neither is ever entered (WF-IHM-0030): the refusal is judged with the shape of the body, before
+    any state of the project, and nothing is written. ``depends_on`` is what ``computed_fields``
+    says of the field in the state of the risk.
+    """
+    faults = [
+        FieldError(f"/{each['field']}", FIELD_NOT_ACCEPTED, {"depends_on": each["dependencies"]})
+        for each in computed_in(state)
+        if each["field"] in ("severity", "provision_amount") and each["field"] in sent
+    ]
+    if faults:
+        raise UnprocessableError(VALIDATION_FAILED, fields=tuple(faults))
+
+
+def refuse_computed_of(
+    session: Session, project_id: UUID, risk_id: UUID, viewer: Viewer, sent: dict[str, object]
+) -> None:
+    """Refuse the severity and the provision a body of a risk already declared carries.
+
+    The risk is read, as its state tells what each depends on, only when the body carries one.
+    """
+    if "severity" in sent or "provision_amount" in sent:
+        view = read_risk(session, project_id, risk_id, None, viewer)
+        refuse_computed(sent, view.state)
 
 
 def authors_of(session: Session, views: Iterable[RiskView]) -> dict[UUID, Author]:
@@ -155,9 +190,15 @@ def id_of(value: object) -> UUID | None:
     response_model_exclude_unset=True,
 )
 def post_risk(
-    project_id: UUID, body: RiskWrite, actor: Acting, writer: Writing, session: Transaction
+    project_id: UUID,
+    body: RiskWrite,
+    sent: Sent,
+    actor: Acting,
+    writer: Writing,
+    session: Transaction,
 ) -> Risk:
     """Declare a risk in the current revision of a project, created if it has none."""
+    refuse_computed(sent, "identified")
     entry = RiskEntry(
         label=body.label,
         probability=Decimal(body.probability.root.root),
@@ -198,12 +239,19 @@ def get_risk(
     response_model_exclude_unset=True,
 )
 def patch_risk(
-    project_id: UUID, risk_id: UUID, body: RiskUpdate, actor: Acting, session: Transaction
+    project_id: UUID,
+    risk_id: UUID,
+    body: RiskUpdate,
+    sent_body: Sent,
+    actor: Acting,
+    session: Transaction,
 ) -> Risk:
     """Write the identity of a risk at the counter read, a datum of the project (H-02).
 
     Outside the history (#1783): the writer has no stack. A description or notes not sent stay.
+    The severity and the provision are refused, naming what they depend on (WF-IHM-0030).
     """
+    refuse_computed_of(session, project_id, risk_id, viewer_of(actor), sent_body)
     sent = body.model_fields_set
     description = None if body.description is None else body.description.root
     notes = None if body.mitigation_notes is None else body.mitigation_notes.root

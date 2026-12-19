@@ -828,7 +828,10 @@ ErrorCode:
     # (WF-DEV-0020), a field of another kind of line (`EstimateLineWrite`,
     # `EstimateLineUpdate`), the duration of a milestone (`TaskFacetUpdate`), and the reason for
     # a cell pasted on such a column (`PastePreview`; EP-14/L42s), except the subproject of a
-    # line that cannot leave it, refused with `SUBPROJECT_HAS_ACTUAL_COSTS`.
+    # line that cannot leave it, refused with `SUBPROJECT_HAS_ACTUAL_COSTS`; and the severity
+    # and the provision of a risk (`createRisk`, `updateRisk`, `updateRiskProvision`), which the
+    # server computes and no body carries: `fields[].params.depends_on` names what the value
+    # depends on, by the rules of `Risk.computed_fields` (WF-IHM-0030).
     - FIELD_NOT_ACCEPTED
     # A date of a manual task on a day with no working hour at all on the applicable calendar
     # of the task (WF-PLA-0020, WF-PLA-0010; #1271, #1289): refused at entry
