@@ -18,9 +18,8 @@ from sqlalchemy import event
 from measure.figures import ratio, summarise
 from measure.report import Measure, Scalar
 from measure.target import database_of
-from waterfall.api.amendments import differential_body
-from waterfall.api.nodes import node_body, nodes_body, read_body
-from waterfall.core.estimate.interface import read_differential
+from waterfall.api.amendments import differential_body, read_branch
+from waterfall.api.nodes import nodes_body, read_body
 from waterfall.core.planning.interface import NodeFilters, Place, list_records
 from waterfall.platform.installation import TIME_ZONE, stored_in
 
@@ -88,12 +87,12 @@ def read_branch_once(
     """Read a branch whole against what it is read against, and write its body as the API does.
 
     What ``get_nodes`` does for a differential or the own estimate of a risk (US-4920): the
-    comparison of the branch with its base (``read_differential``), then the body of its nodes,
+    comparison of the branch with its base (``read_branch``, which ``get_nodes`` calls), then the body of its nodes,
     each with its mark and its base (``differential_body``), rendered by ``read_body``.
     """
     started = perf_counter()
     with database.transaction() as session:
-        found = read_differential(session, place, NodeFilters(kinds=kinds), None, node_body)
+        found = read_branch(session, place, NodeFilters(kinds=kinds), None)
     read = perf_counter()
     body = differential_body(found, None)
     bodies = perf_counter()

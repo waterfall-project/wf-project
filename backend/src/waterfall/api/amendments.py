@@ -23,7 +23,7 @@ operation serves: named by its identifier, it is not found (404).
 Registered by the application from US-2550/L1; the opening served by US-2550/L3.
 """
 
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -70,6 +70,11 @@ from waterfall.platform.errors import (
     NotFoundError,
     UnprocessableError,
 )
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
+
+    from waterfall.core.planning.interface import Place
 
 router = APIRouter(tags=["revisions"])
 
@@ -140,6 +145,17 @@ def delete_structure(
     return Response(status_code=204)
 
 
+def read_branch(
+    session: Session, place: Place, filters: NodeFilters, kept: tuple[str, ...] | None
+) -> Comparison:
+    """Read a branch against its base, each node as ``node_body`` writes it (``listNodes``).
+
+    What ``get_nodes`` reads for a differential or the own estimate of a risk whole, and what the
+    measure of the branches reads: one path, so that the figure is the service's (US-4920).
+    """
+    return read_differential(session, place, filters, kept, node_body)
+
+
 def differential_body(found: Comparison, fields: frozenset[str] | None) -> dict[str, Any]:
     """Write the reading of a branch: each node with its mark, what changes, and its base.
 
@@ -192,7 +208,7 @@ def get_nodes(
         raise NotFoundError(NOT_FOUND)
     if read_against_base(session, place.project_id, facts):
         kept = None if marks is None else tuple(each.value for each in marks)
-        found = read_differential(session, place, filters, kept, node_body)
+        found = read_branch(session, place, filters, kept)
         return read_body(differential_body(found, fields))
     if filters == NodeFilters():
         return whole_nodes(session, place, fields)

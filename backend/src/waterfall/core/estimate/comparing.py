@@ -466,12 +466,11 @@ def compare_differential(
     of the differential that its base lacks is added, a node of the base that the differential
     lacks removed, at its place, read-only, and every other node unchanged or modified (C-361),
     with what its base carried of what differs and every change named, ``other`` included, as two
-    revisions are compared (``NodeChange``, US-4920; #6457, which revisits #5761). The base holds
-    no provision line, which
-    the differential does not present removed (#4035). A differential merged is read so in the
-    revision its merge marked, against the base it had. The totals are the differential's, the
-    removed nodes left out of them; ``differences`` the marks ``difference`` keeps, none to keep
-    them all.
+    revisions are compared (``NodeChange``, US-4920; #6457, which revisits #5761). The base holds no
+    provision line, which the differential does not present removed (#4035). A differential merged
+    is read so in the revision its merge marked, against the base it had. The totals are the
+    differential's, the removed nodes left out of them; ``differences`` the marks ``difference``
+    keeps, none to keep them all.
 
     The own estimate of a risk is read so while it is whole (EP-30); once pruned, by
     ``compare_pruned``.

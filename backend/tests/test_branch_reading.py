@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from amendments_support import on, opened_amendment
 from estimate_support import Costing, Lines, costing
-from history_support import link
+from history_support import delete, link
 from projects_support import Scene
 from projects_support import scene as make_scene
 from risks_support import MAKING, STUDY, Costed, Risks, costed
@@ -190,6 +190,41 @@ def test_the_base_of_a_branch_is_reduced_to_the_fields_read_and_kept_by_the_filt
     assert {MAKING, WIRING} <= set(kept)
     assert UNTOUCHED not in kept
     assert kept[WIRING]["base"]["estimate_line"]["hours"] == HOURS
+
+
+@pytest.mark.requirement("WF-REV-0110-A")
+@pytest.mark.story("US-4920")
+def test_the_filter_keeps_a_line_only_its_label_changes_and_its_ancestor(
+    api: ContractClient, project: Costed
+) -> None:
+    # [US-4920] « Écarts seulement » keeps every line the branch designates, those it does not
+    # mark included: a line whose label alone changes is ``other``, modified all the same, kept
+    # with its base and the summary above it. Whether the grid shows a mark on it is the front's
+    # rule (US-4920/L3), not the read's.
+    tree = on(project.tree, opened_amendment(api, project))
+    Lines(tree).changed(labelled(tree.items())[WIRING], label="Câblage des armoires")
+    kept = labelled(tree.items("?difference=modified"))
+    renamed = kept["Câblage des armoires"]
+    assert (renamed["difference"], renamed["changes"]) == ("modified", ["other"])
+    assert renamed["base"]["estimate_line"]["label"] == WIRING
+    assert kept[STUDY]["difference"] == "modified"
+    assert UNTOUCHED not in kept
+
+
+@pytest.mark.requirement("WF-REV-0110-A")
+@pytest.mark.story("US-4920")
+def test_a_node_added_or_removed_by_an_amendment_has_no_base(
+    api: ContractClient, project: Costed
+) -> None:
+    # [US-4920] The base values are those of a node the branch and its base both hold: a node
+    # added has none, and a node removed, read from its base, is itself the base.
+    tree = on(project.tree, opened_amendment(api, project))
+    tree.made("Essais")
+    answer = delete(tree, labelled(tree.items())[UNTOUCHED], project.stage.manager)
+    assert answer.status_code == 200, answer.text
+    read = labelled(tree.items())
+    assert (read["Essais"]["difference"], read["Essais"]["base"]) == ("added", None)
+    assert (read[UNTOUCHED]["difference"], read[UNTOUCHED]["base"]) == ("removed", None)
 
 
 def _finish(project: Costed) -> str:
