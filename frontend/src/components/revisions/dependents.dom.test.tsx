@@ -45,8 +45,8 @@ function named(label: string, from: readonly CostStructure[] = STRUCTURES): Cost
  * the base it keeps, so no example of the contract lists one entire and late any more (US-4890).
  * A counterfactual variant of the line of structure 206 of `structures` (US-4890, EP-14/L45a),
  * passed to the panel as a prop and never served: `is_pruned` is false, and its commands are the
- * ones the service listed before it was pruned — entry waiting for the update (`own_estimate_up_to_date`),
- * the update offered (`rebase`), no recomposition.
+ * ones the service listed before it was pruned — entry waiting for the update
+ * (`own_estimate_up_to_date`), the update offered (`rebase`), no recomposition.
  */
 function entire(pruned: CostStructure): CostStructure {
   return {
