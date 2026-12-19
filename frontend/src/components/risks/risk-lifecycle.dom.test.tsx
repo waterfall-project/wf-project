@@ -195,6 +195,11 @@ describe("le risque relu après une écriture dans son devis propre", () => {
   it("ne relit rien au montage du détail ouvert par un lien, qui vient de lire la page (#6756) [US-4360]", () => {
     vi.useFakeTimers();
     serve({});
+    // A note of traversal an earlier test left in the module of the reading on return is spent by
+    // a detail mounted and gone first: this one then depends on no other test.
+    render(detail(IDENTIFIED)).unmount();
+    vi.runOnlyPendingTimers();
+    router.refresh.mockClear();
     render(detail(IDENTIFIED));
     // The page the detail comes with was read by the link followed: the router of Next keeps no
     // dynamic page across a link, and a reading anew would read the whole project again.
@@ -218,7 +223,15 @@ describe("le risque relu après une écriture dans son devis propre", () => {
     vi.runOnlyPendingTimers();
     expect(router.refresh).toHaveBeenCalledOnce();
     expect(sentBefore).toEqual([0]);
+    // The reading is once: nothing more is sent when the timers run again.
+    vi.runOnlyPendingTimers();
+    expect(router.refresh).toHaveBeenCalledOnce();
     document.dispatchEvent(new Event("visibilitychange"));
+    expect(router.refresh).toHaveBeenCalledTimes(2);
+    // A page shown again without the memory of the browser having kept it reads nothing.
+    const notKept = new Event("pageshow");
+    Object.defineProperty(notKept, "persisted", { value: false });
+    window.dispatchEvent(notKept);
     expect(router.refresh).toHaveBeenCalledTimes(2);
     // The page shown again whole from the memory of the browser (back-forward cache).
     const shown = new Event("pageshow");

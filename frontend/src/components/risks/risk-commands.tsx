@@ -135,11 +135,11 @@ export function IdentifyRisk({
  * anew (WF-IHM-0110).
  *
  * A detail opened by a link reads nothing anew at its mount: the router of Next keeps no dynamic
- * page across a link (`staleTimes.dynamic`, 0 by default, and no link of the front prefetches a
- * page whole), so the page the detail comes with was just read. Read anew there, it read the whole
- * tree of the project a second time, the router dropped its cache and the links of the shell asked
- * their pages again, while the steps of the sheet went to the next risk: 10.6 s for the reading,
- * 7.6 s for the step behind it, in the queue of `epic/EP-36` (#6756).
+ * page across a link (`staleTimes.dynamic`, fixed at 0 in `next.config.ts`, and no link of the
+ * front prefetches a page whole), so the page the detail comes with was just read. Read anew
+ * there, it read the whole tree of the project a second time, the router dropped its cache and
+ * the links of the shell asked their pages again, while the steps of the sheet went on to the
+ * next risk; the measures are in #6756.
  */
 function useRereadWhenShown(): void {
   const router = useRouter();

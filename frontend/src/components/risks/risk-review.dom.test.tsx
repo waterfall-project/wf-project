@@ -139,6 +139,9 @@ describe("« Réexaminer » a risk after its own estimate was written [US-2640]"
     await vi.waitFor(() => {
       expect(sentBefore).toEqual([0]);
     });
+    // The reading is once: no second one follows.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(router.refresh).toHaveBeenCalledOnce();
     // The page read anew brings the risk whose own estimate was written meanwhile: its counter has
     // advanced (the answer of the review, the next version of the risk, stands for it).
     rerender(detail(REVIEWED));

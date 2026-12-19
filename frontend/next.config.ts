@@ -31,6 +31,10 @@ const config: NextConfig = {
   // import names them, so the trace of the standalone output is told to take them.
   outputFileTracingIncludes: { "/**": ["./help/**/*.md"] },
   experimental: {
+    // A link reuses no dynamic page: what the page of a detail shows was just read, which the
+    // commands of a risk rest on to read nothing anew at their mount (#1626, #6756). It is the
+    // default of Next 16; fixed here so that a change of default does not move it unseen.
+    staleTimes: { dynamic: 0 },
     serverActions: {
       // An avatar and the file of an import go from the browser to the server of Next by a server
       // action, whose body Next bounds to 1 MB by default: past it, the action fails before the
