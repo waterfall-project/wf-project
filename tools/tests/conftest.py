@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from wftools import heavyturns, mockdata, mockvolumes
+from wftools import heavyturns, mockdata, mockvolumes, productionport
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -33,6 +33,19 @@ def no_process_table(
     """
     empty = tmp_path_factory.mktemp("process-table")
     monkeypatch.setenv("WATERFALL_SLOTS_PROC", str(empty))
+
+
+@pytest.fixture(autouse=True)
+def door_ports_free(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Say 80 and 443 free whatever the host holds: a trial's address does not depend on the host.
+
+    ``productionport.is_held``, which asks the host, is tried by its own tests.
+    """
+
+    def free(port: int) -> bool:
+        return port > 0
+
+    monkeypatch.setattr(productionport, "is_free", free)
 
 
 @pytest.fixture(autouse=True)

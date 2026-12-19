@@ -875,7 +875,7 @@ class Docker:
         return self.up if "up" in command else 0
 
     def read(self, command: list[str]) -> tuple[int, str]:
-        self.ran.append(command)
+        self.ran += [] if command[0] == "ss" or command[1:2] == ["ps"] else [command]
         if self.failing:
             return 1, ""
         if "install" in command:

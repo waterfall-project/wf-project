@@ -83,7 +83,15 @@ from pathlib import Path
 from typing import cast
 from urllib.parse import urlencode, urljoin, urlsplit
 
-from wftools import REPOSITORY, bounded, egress, productionmetrics, transport, trialregistry
+from wftools import (
+    REPOSITORY,
+    bounded,
+    egress,
+    productionmetrics,
+    productionport,
+    transport,
+    trialregistry,
+)
 from wftools.productionmetrics import (
     EXPORTERS,
     USER_EVENTS,
@@ -788,8 +796,19 @@ def environment_of(
     Each image by its digest, as given or as the trial pushed it (``trialregistry.digests_of``).
     """
     email = environment.get("WATERFALL_ADMIN_EMAIL") or ADMIN
+    # A port the door does not publish by default is told to Compose; 443 is never written, or the
+    # addresses it builds would carry ":443" where the platform's do not.
+    ports = {
+        name: str(port)
+        for name, port, default in (
+            ("WATERFALL_HTTPS_PORT", platform.https_port, HTTPS_PORT),
+            ("WATERFALL_HTTP_PORT", platform.http_port, HTTP_PORT),
+        )
+        if port != default
+    }
     return {
         **environment,
+        **ports,
         **trialregistry.digests_of(environment, pushed),
         "WATERFALL_DOMAIN": platform.domain,
         "WATERFALL_ADMIN_EMAIL": email,
@@ -815,6 +834,8 @@ def main(
     registry: list[str] = []
     try:
         platform = platform_of(given)
+        ports = productionport.choose(given)
+        platform = replace(platform, https_port=ports[0], http_port=ports[1])
         tag = given.get("WATERFALL_IMAGE_TAG") or _head()
         added, pushed = trialregistry.local_images(
             given, tag, run or runner(given), read or _reader(given)
@@ -854,6 +875,8 @@ def hold(
     compose = compose_command(project, Path(given) if given else None, local=platform.local)
     up = [*compose, "up", "--detach", "--wait", "--quiet-pull"]
     print(f"  the images {tag}, at {platform.address}", flush=True)
+    # Who holds 80 and 443 of the host when the door starts: #6768 failed on a held 443.
+    print(productionport.holders(read, (platform.http_port, platform.https_port)), flush=True)
     failed = True
     try:
         if code := run(up):
