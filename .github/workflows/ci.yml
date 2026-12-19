@@ -108,7 +108,10 @@ jobs:
     uses: ./.github/workflows/repo.yml
 
   tools:
-    needs: changes
+    needs: [changes, mirror]
+    permissions:
+      contents: read
+      packages: read
     if: needs.changes.outputs.tools == 'true'
     uses: ./.github/workflows/tools.yml
 
@@ -138,6 +141,7 @@ jobs:
       needs.changes.outputs.back == 'true' || needs.changes.outputs.front == 'true' ||
       needs.changes.outputs.front-image == 'true' || needs.changes.outputs.keycloak == 'true' ||
       needs.changes.outputs.service == 'true' || needs.changes.outputs.chart == 'true' ||
+      needs.changes.outputs.tools == 'true' ||
       (needs.changes.outputs.production == 'true' && needs.changes.outputs.tier == 'full') ||
       (needs.changes.outputs.migrations == 'true' && needs.changes.outputs.tier == 'full')
     runs-on: ubuntu-26.04

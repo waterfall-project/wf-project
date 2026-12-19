@@ -417,6 +417,9 @@ cause = "établie : un 503 de GitHub Releases au téléchargement de pandoc ; US
 class = "infrastructure"
 family = "Docker Hub"
 issue = "#6310"
+# Pas `tools / check` : ses tests tirent leurs images du miroir depuis US-5160c ; un pull de Docker Hub
+# qui y échoue de nouveau est un défaut du miroir ou du test, « à classer ».
+job = '^(?!tools / check$)'
 message = 'registry-1\.docker\.io|cloudfront\.docker\.com|failed to fetch oauth token|toomanyrequests|failed to copy: read tcp .*connection reset by peer'
 runs = [48865881765, 50478558892]
 frequency = "4 passages du 2026-11-05 au 2026-11-12 : `production / trial` (1), le pull des images de `keycloak / check` (3) ; puis 1 le 2026-12-11 : l'image de Caddy des tests de `tools / check` (#6310) ; puis 1 le 2026-12-19 (50478558892, file d'`epic/EP-39`, pr-6835, `tools / check`, `tests/test_door.py`, `python:3.14-slim-trixie` : 502 Bad Gateway de `registry-1.docker.io`)"
