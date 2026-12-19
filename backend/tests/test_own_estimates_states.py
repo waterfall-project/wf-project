@@ -209,19 +209,21 @@ def test_the_copy_of_a_revision_keeps_the_state_of_an_own_estimate_and_what_it_a
     assert left == [project.revision_id]
 
 
-def test_the_copy_of_a_revision_keeps_an_own_estimate_whole_and_out_of_date(
+def test_the_copy_of_a_revision_keeps_an_own_estimate_pruned_against_its_base_out_of_date(
     api: ContractClient, project: Costed
 ) -> None:
-    # Out of date at the marking, the own estimate is not pruned (US-3070/L4): the copy takes it
-    # up whole, with its base, and out of date.
+    # Out of date at the marking, the own estimate is pruned against its base, which it keeps
+    # (US-4890): the copy takes it up pruned, naming the copy of its base, and out of date.
     risk = out_of_date_risk(project)
     mark(project.stage, {"revision_id": str(project.revision_id)})
     opened = Risks(api, project).revision()
     with project.stage.database.transaction() as session:
         [copied] = own_estimate_states(session, project.project_id, opened["revision_id"])
         base = branch_base(session, project.project_id, copied.structure_id)
-    assert (copied.risk_id, copied.whole, copied.up_to_date) == (risk.risk_id, True, False)
-    assert base is not None
+        held = session.scalar(select(CostStructure.revision_id).where(CostStructure.id == base))
+    assert (copied.risk_id, copied.pruned, copied.up_to_date) == (risk.risk_id, True, False)
+    assert copied.pruned_revision_id is None
+    assert held == UUID(opened["revision_id"])
 
 
 def test_the_copy_of_a_consumed_own_estimate_pruned_is_consumed_and_names_no_marked_revision(
