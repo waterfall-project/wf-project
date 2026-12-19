@@ -64,10 +64,10 @@ test("writes the risk after a cell of its own estimate was entered and the detai
     // risk, which advances the counter of the risk (#1626).
     await addOwnTask(page, grid, "Bâche");
     // Back to the detail in the same tab by the history, without reloading the document: the
-    // commands read the risk anew on the way back (#6756), and the second review is written from the counter the entry
-    // advanced (#1626). The browser of this run reads the page anew on the way back by itself: the
-    // case proves the journey holds, the unit tests (`risk-lifecycle.dom.test.tsx`) prove the
-    // reading.
+    // commands read the risk anew on the way back (#6756), and the second review is written from
+    // the counter the entry advanced (#1626). The browser of this run reads the page anew on the
+    // way back by itself: the case proves the journey holds, the unit tests
+    // (`risk-lifecycle.dom.test.tsx`) prove the reading.
     // Closing the sheet wrote the address: the way back goes to the one that names the risk.
     for (let back = 0; back < 4 && !page.url().includes("risk="); back += 1) {
       await page.goBack();

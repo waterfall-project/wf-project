@@ -208,8 +208,8 @@ describe("le risque relu après une écriture dans son devis propre", () => {
     // What the client had sent when the page was asked to be read anew: nothing yet.
     const sentBefore: number[] = [];
     router.refresh.mockImplementation(() => sentBefore.push(client.calls.length));
-    // The gesture is a navigation in the same tab (the own estimate, a cell entered, the way back by
-    // the history): no `visibilitychange` goes out, the detail is mounted again from the router
+    // The gesture is a navigation in the same tab (the own estimate, a cell entered, the way back
+    // by the history): no `visibilitychange` goes out, the detail is mounted again from the router
     // cache, and the reading is the one of the way back (#1626). The browser moves the address,
     // then tells the traversal.
     window.history.replaceState(null, "", window.location.href);
