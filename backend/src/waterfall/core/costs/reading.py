@@ -3,10 +3,11 @@
 """The reading of the lines of the actual costs of a project, private to the module (US-1620/L1).
 
 One query retains the lines — the subproject, the period on the date of the document, the scope
-tracked —, and serves the page, sorted and paginated, and the aggregates of the whole set retained:
-the three totals, the instant of the last import and the columns kept of the files (WF-CRE-0040,
-WF-CRE-0010). A filter the service cannot apply is refused on its parameter, never answered by an
-empty list (422).
+tracked, the document, the item, the amount, the reason of an exclusion and each column kept
+(WF-IHM-0130, US-4620/L1) —, and serves the page, sorted and paginated, and the aggregates of the
+whole set retained: the three totals, the instant of the last import and the columns kept of the
+files (WF-CRE-0040, WF-CRE-0010). A filter the service cannot apply is refused on its parameter,
+never answered by an empty list (422).
 """
 
 from dataclasses import dataclass, field
@@ -18,12 +19,12 @@ from sqlalchemy import ColumnElement, case, collate, func, select
 from waterfall.core.costs.tables import CostImport, CostLine
 from waterfall.core.projects.interface import subproject_labels
 from waterfall.core.users.interface import read_authors
-from waterfall.platform.database import CODE_POINTS
+from waterfall.platform.database import CODE_POINTS, contains
 from waterfall.platform.errors import VALIDATION_FAILED, FieldError, UnprocessableError
 from waterfall.platform.identifiers import read_identifier
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
     from datetime import date, datetime
     from uuid import UUID
 
@@ -52,18 +53,28 @@ ZERO = Decimal("0.00")
 
 @dataclass(frozen=True, slots=True)
 class CostLineFilters:
-    """What retains the lines: a subproject (or ``unassigned``), a period, the scope tracked.
+    """What retains the lines: a subproject, a period, the scope tracked, a filter per column.
 
     The subproject is the text the query carries: the identifier of a subproject of the project, or
     ``unassigned`` for the lines charged to the project alone. The period is on the date of the
     document, its ends included; ``in_tracked_scope`` true keeps the tracked lines, false the
-    excluded ones, none all of them.
+    excluded ones, none all of them. The document, the item and the reason are texts the line
+    contains, whatever their case and accents (a line without an item or a reason is not retained);
+    the amount is bounded, its two ends included; ``passthrough`` gives, by the name of a column
+    kept of the files, the text its value contains (a line without that column is not retained).
+    Every filter applies together with the others.
     """
 
     subproject: str | None = None
     since: date | None = None
     until: date | None = None
     in_tracked_scope: bool | None = None
+    document_number: str | None = None
+    document_item: str | None = None
+    excluded_reason: str | None = None
+    amount_min: Decimal | None = None
+    amount_max: Decimal | None = None
+    passthrough: Mapping[str, str] = field(default_factory=dict[str, str])
 
 
 @dataclass(frozen=True, slots=True)
@@ -168,6 +179,21 @@ def _retaining(
         conditions.append(CostLine.document_date <= filters.until)
     if filters.in_tracked_scope is not None:
         conditions.append(CostLine.is_in_tracked_scope == filters.in_tracked_scope)
+    for column, text in (
+        (CostLine.document_number, filters.document_number),
+        (CostLine.document_item, filters.document_item),
+        (CostLine.excluded_reason, filters.excluded_reason),
+    ):
+        if text is not None:
+            conditions.append(contains(column, text))
+    if filters.amount_min is not None:
+        conditions.append(CostLine.amount >= filters.amount_min)
+    if filters.amount_max is not None:
+        conditions.append(CostLine.amount <= filters.amount_max)
+    conditions.extend(
+        contains(func.jsonb_extract_path_text(CostLine.passthrough, name), text)
+        for name, text in filters.passthrough.items()
+    )
     return conditions
 
 

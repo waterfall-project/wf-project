@@ -161,7 +161,7 @@ class Project(Strict):
                 None if each.from_state is None else each.from_state.value,
                 each.to_state.value,
                 each.occurred_at.root,
-                each.reason,
+                None if each.reason is None else each.reason.root,
             )
             for each in self.transitions
         ]

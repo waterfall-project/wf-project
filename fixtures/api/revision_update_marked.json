@@ -1,0 +1,10 @@
+{
+  "summary": "La description de la révision « Référence », marquée, demandée modifiée : sa description est celle de son marquage, et ne change plus ; refusée par la condition qui manque, revision_draft ; rien n'est écrit (WF-REV-0020, WF-DAT-0020 ; #5182).",
+  "description": "Exemple engendré par `make mock-data` (`wftools.mockdata`) : il ne se retouche pas.",
+  "value": {
+    "code": "STATE_FORBIDS_OPERATION",
+    "status": 409,
+    "params": {"missing_condition":"revision_draft"},
+    "correlation_id": "01926f3a-7c00-7000-8000-20f8dec136fa"
+  }
+}

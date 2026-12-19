@@ -32,6 +32,7 @@ path = [
     "backend/src/waterfall/api/contract/models.py",
     "fixtures/**",
     "docs/spec/exemples/*.xlsx",
+    "backend/tests/workbooks/*.xlsx",
     "tools/src/wftools/py.typed",
     "tools/tests/queue/*.log",
     "tools/e2e-durations.json",

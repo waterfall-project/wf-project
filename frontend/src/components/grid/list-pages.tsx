@@ -112,7 +112,9 @@ function PageLink({
   const shown = useSearchParams();
   const reads = list.reads.filter((name) => name !== list.page);
   const { href, onClick } = usePendingLink((query) => {
-    const same = readingOf(query, reads) === readingOf(new URLSearchParams(shown), reads);
+    const same =
+      readingOf(query, reads, list.prefixes) ===
+      readingOf(new URLSearchParams(shown), reads, list.prefixes);
     const at = same ? offset : 0;
     return filterHref(pathname, query, list.page, at > 0 ? String(at) : undefined);
   });

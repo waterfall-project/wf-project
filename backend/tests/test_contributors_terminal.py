@@ -60,9 +60,9 @@ def test_a_participant_is_registered_on_a_terminal_project_who_consults_it_and_c
     put_in_state(stage.owner, stage.project["project_id"], state)
     newcomer = person(database, realm, *MANAGING, name="Nora")
     held = [(stage.manager.user_id, MANAGER), (stage.participant.user_id, CONTRIBUTOR)]
-    answer = write(api, stage, stage.manager, [*held, (newcomer.user_id, CONTRIBUTOR)], 0)
+    answer = write(api, stage, stage.manager, [*held, (newcomer.user_id, CONTRIBUTOR)], 1)
     assert answer.status_code == 200, answer.text
-    assert answer.json()["lock_version"] == 1
+    assert answer.json()["lock_version"] == 2
     assert kinds_of(stage)[newcomer.user_id] == CONTRIBUTOR
     assert {item["user_id"]: item["kind"] for item in answer.json()["items"]} == {
         str(user_id): kind for user_id, kind in [*held, (newcomer.user_id, CONTRIBUTOR)]
@@ -75,15 +75,15 @@ def test_a_participant_is_registered_on_a_terminal_project_who_consults_it_and_c
     assert [(each["command"], each["missing_conditions"]) for each in listed] == [
         ("manage_contributors", ["is_project_manager"])
     ]
-    assert read(api, stage, newcomer)["lock_version"] == 1
+    assert read(api, stage, newcomer)["lock_version"] == 2
     before = kinds_of(stage)
     not_manager = (403, "NOT_PROJECT_MANAGER", {"missing_condition": "is_project_manager"})
     terminal = (409, "STATE_FORBIDS_OPERATION", {"missing_condition": "project_not_terminal"})
     lines = [*held, (newcomer.user_id, CONTRIBUTOR)]
-    promoted = write(api, stage, newcomer, [*held, (newcomer.user_id, MANAGER)], 1)
+    promoted = write(api, stage, newcomer, [*held, (newcomer.user_id, MANAGER)], 2)
     assert refusal(promoted) == not_manager
     other = account(database, "Sacha", "Lefèvre")
-    registered = write(api, stage, newcomer, [*lines, (other, CONTRIBUTOR)], 1)
+    registered = write(api, stage, newcomer, [*lines, (other, CONTRIBUTOR)], 2)
     assert refusal(registered) == not_manager
     change = {"label": "X", "lock_version": opened.json()["lock_version"]}
     patched = api.patch(project, headers=newcomer.headers, json=change)
@@ -95,7 +95,7 @@ def test_a_participant_is_registered_on_a_terminal_project_who_consults_it_and_c
     )
     assert refusal(subproject) == not_manager
     assert kinds_of(stage) == before
-    assert read(api, stage, stage.manager)["lock_version"] == 1
+    assert read(api, stage, stage.manager)["lock_version"] == 2
 
 
 @pytest.mark.requirement("WF-CYC-0100-A")
@@ -108,9 +108,9 @@ def test_the_registration_on_a_terminal_project_is_judged_on_the_quality_of_its_
     newcomer = account(database, "Nora", "Blanc")
     held = [(stage.manager.user_id, MANAGER), (stage.participant.user_id, CONTRIBUTOR)]
     lines = [*held, (newcomer, CONTRIBUTOR)]
-    by_participant = write(api, stage, stage.participant, lines, 0)
+    by_participant = write(api, stage, stage.participant, lines, 1)
     assert refusal(by_participant)[:2] == (403, "NOT_PROJECT_MANAGER")
-    assert refusal(write(api, stage, stage.outsider, lines, 0)) == (404, "NOT_FOUND", {})
+    assert refusal(write(api, stage, stage.outsider, lines, 1)) == (404, "NOT_FOUND", {})
     assert newcomer not in kinds_of(stage)
 
 
@@ -145,14 +145,14 @@ def test_any_other_change_of_the_list_of_a_terminal_project_is_refused_and_write
     before = kinds_of(stage)
     auditor = person(stage.database, realm, "audit_log.read", name="Alix")
     journal = journal_of(api, auditor, stage)
-    refused = write(api, stage, stage.manager, lines, 0)
+    refused = write(api, stage, stage.manager, lines, 1)
     assert refusal(refused) == (
         409,
         "STATE_FORBIDS_OPERATION",
         {"missing_condition": "project_not_terminal"},
     )
     assert kinds_of(stage) == before
-    assert read(api, stage, stage.manager)["lock_version"] == 0
+    assert read(api, stage, stage.manager)["lock_version"] == 1
     assert journal_of(api, auditor, stage) == journal
 
 
@@ -164,7 +164,7 @@ def test_a_participant_registered_on_a_terminal_project_is_no_inscription_of_the
     put_in_state(stage.owner, stage.project["project_id"], "abandoned")
     newcomer = account(database, "Nora", "Blanc")
     lines = [(stage.manager.user_id, MANAGER), (stage.participant.user_id, CONTRIBUTOR)]
-    answer = write(api, stage, stage.manager, [*lines, (newcomer, CONTRIBUTOR)], 0)
+    answer = write(api, stage, stage.manager, [*lines, (newcomer, CONTRIBUTOR)], 1)
     assert answer.status_code == 200
     assert managers_inscribed(api, database, realm, stage) == []
 
@@ -177,9 +177,9 @@ def test_the_list_identical_to_the_one_read_is_accepted_on_a_terminal_project_an
     # the counter goes up like any write.
     put_in_state(stage.owner, stage.project["project_id"], "completed")
     held = [(stage.manager.user_id, MANAGER), (stage.participant.user_id, CONTRIBUTOR)]
-    answer = write(api, stage, stage.manager, held, 0)
+    answer = write(api, stage, stage.manager, held, 1)
     assert answer.status_code == 200, answer.text
-    assert answer.json()["lock_version"] == 1
+    assert answer.json()["lock_version"] == 2
     assert kinds_of(stage) == dict(held)
 
 
@@ -195,7 +195,7 @@ def test_the_rescue_does_not_reach_a_terminal_project_even_for_a_participant(
     newcomer = account(database, "Nora", "Blanc")
     held = [(stage.manager.user_id, MANAGER), (stage.participant.user_id, CONTRIBUTOR)]
     before = kinds_of(stage)
-    refused = write(api, stage, rescuer, [*held, (newcomer, CONTRIBUTOR)], 0)
+    refused = write(api, stage, rescuer, [*held, (newcomer, CONTRIBUTOR)], 1)
     assert refusal(refused) == (403, "NOT_CONTRIBUTOR", {"missing_condition": "is_contributor"})
     assert kinds_of(stage) == before
-    assert read(api, stage, rescuer)["lock_version"] == 0
+    assert read(api, stage, rescuer)["lock_version"] == 1

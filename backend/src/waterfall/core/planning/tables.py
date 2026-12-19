@@ -41,7 +41,15 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from waterfall.platform.database import CODE_POINTS, Base, UtcDateTime, bounded, counted
+from waterfall.platform.database import (
+    CODE_POINTS,
+    DESCRIPTION_LENGTH,
+    Base,
+    UtcDateTime,
+    at_most,
+    bounded,
+    counted,
+)
 
 # The kinds of a node (``NodeKind``), the modes, the units, the states and the types of the
 # contract (``SchedulingMode``, ``DurationUnit``, ``LagUnit``, ``TaskProgress``, ``LinkType``), and
@@ -135,6 +143,8 @@ class Node(Stamped):
         _in_structure("parent_id", first=True),
         CheckConstraint(_in("kind", NODE_KINDS), name="kind_known"),
         CheckConstraint("rank >= 1", name="rank_positive"),
+        # No node is its own parent (US-4570).
+        CheckConstraint("parent_id <> id", name="parent_not_self"),
         # What a facet names: the node with its kind; what a facet, a child and a link name: the
         # node with its structure.
         UniqueConstraint("project_id", "id", "kind"),
@@ -175,7 +185,7 @@ class Node(Stamped):
     parent_id: Mapped[UUID | None]
     rank: Mapped[int] = mapped_column(Integer)
     origin_risk_id: Mapped[UUID | None]
-    lock_version: Mapped[int] = mapped_column(Integer, server_default="0")
+    lock_version: Mapped[int] = mapped_column(Integer, server_default="1")
 
 
 class Task(Base):
@@ -196,6 +206,7 @@ class Task(Base):
         _in_structure("node_id"),
         CheckConstraint("kind = 'task'", name="kind_task"),
         *bounded("label", LABEL_LENGTH),
+        at_most("description", DESCRIPTION_LENGTH),
         CheckConstraint(_in("scheduling_mode", SCHEDULING_MODES), name="scheduling_mode_known"),
         CheckConstraint(_in("duration_unit", DURATION_UNITS), name="duration_unit_known"),
         CheckConstraint("duration_value >= 0", name="duration_value_not_negative"),

@@ -1,7 +1,7 @@
 ---
 id: EP-38
 titre: Resserrer le contrat et le schéma — bornes des entrées, refus déclarés, enveloppe d'erreur, descriptions, contraintes et clés — et les quatre fonctions qui attendaient le contrat
-statut: en cours
+statut: livré
 depend_de: EP-13, EP-11, EP-42, EP-43
 famille: front, back
 issue: 6228
@@ -274,6 +274,143 @@ une fois) échouent tous deux dans `service / paths (3/4)`. Le lot répartit mie
 entre les morceaux de `service / paths` (ou relève la borne du job), au vu des durées mesurées,
 plutôt que de chercher un parcours fautif.
 
+Relevé à la revue locale d'US-4490, le 2026-12-12 ; un lot ajouté, US-4490b #6360, sonnet, sans
+dépendance (décision de l'auteur du 2026-12-12) :
+
+- #6317 — back : l'image de l'arbre des tâches (export) récurse encore sur la profondeur de l'arbre
+  (`_cut` et `place` de `task_tree_image.py`, `_summaries` de `interface/task_tree.py`) ; un arbre
+  de 2 000 niveaux lève `RecursionError` avant le contrôle `MAX_PIXELS`. Les trois parcours se
+  déroulent ; l'export d'un tel arbre rend l'image ou le 422 `TASK_TREE_IMAGE_TOO_LARGE`, jamais
+  une 500. Aucune borne de `depth` (décision du 2026-12-11).
+
+Tri du 2026-12-13 (décisions de l'auteur) :
+
+- #6354 — back : la constante `ROOT` de `test_contract_body_bounds.py` est rangée au milieu du
+  module ; reçu d'EP-36 le 2026-12-12 — rattaché à US-4470/L1 #6249, dont ce test est le filet ;
+- #6359 — test : le commentaire du test des 2 000 niveaux cite des durées mesurées ; reçu d'EP-36
+  le 2026-12-12 — rattaché à US-4470/L1 #6249, US-4490b #6360 étant déjà fusionné ;
+- #4402 — contrat : citer WF-REV-0110 dans `getStructureRebaseReport` et `rebaseCostStructure`, et
+  retirer `REASONS["REV"]` de l'inventaire ; reçu d'EP-36 le 2026-12-12 — rattaché à US-4460/L2
+  #6247 ;
+- #4466, CTB-08 : le `revision_id` de `getEstimateIndicators`, `getMissingRates` et
+  `getRemainingIndicators` passe par un paramètre nouveau, `EstimateRevision`, et non par
+  `IndicatorsRevision`, qui déclare un 409 et un 422 `as_of` que ces opérations ne rendent pas
+  (question de #6246) ; le 422 de `getProjectWorkload` sur une révision inconnue reste, écrit comme
+  un choix.
+- #6389 — contrat : aucun exemple ne montre la liaison qu'une mise à jour retire ; relevé à la revue
+  d'US-4550 — l'exemple est ajouté par US-4460/L3 #6248 (modification 30), et le test du front de
+  l'écran du compte rendu le lit au lieu de construire la différence à la main.
+
+Mineurs des revues locales du 2026-12-12 et du 2026-12-13, tranchés le 2026-12-13 (décision de
+l'auteur) ; un lot ajouté, US-4510b #6468, sonnet, sans dépendance, pour ceux dont le lot est
+fusionné :
+
+- #6390 — test : la docstring de `same` et une comparaison en double dans
+  `test_estimate_indicators.py` (revue d'US-4510) — US-4510b #6468 ;
+- #6396 — test : un commentaire de `test_portfolio_pilot_health.py` sans espace avant les
+  deux-points (revue d'US-4530/L1) — US-4510b #6468 ;
+- #6385 — outil : le commentaire de tête de `service.yml` mêle deux durées et calque le français
+  (revue d'US-4490/L2) — US-4510b #6468 ;
+- #6419 — front : une conversion de type couvre tout le tableau du test des 503 hors contrat
+  (`problem.test.ts`, revue d'US-4460/L2) — US-4500 #6233 ;
+- #6420 — contrat : une ligne de la description de `getStructureRebaseReport` dépasse le repli
+  du bloc (revue d'US-4460/L2) — US-4460/L3 #6248 ;
+- #6402 — roadmap : le dernier critère d'US-4530 nommait `fromExample`, qui ne lit que des refus
+  (revue d'US-4530/L2) — critère reformulé ici, sans code.
+
+Constats des revues locales du 2026-12-13 et du 2026-12-14, tranchés le 2026-12-14 (décision de
+l'auteur) ; trois lots ajoutés, sonnet : US-4480b #6505 (deux refus du service corrigés), US-4520b
+#6506 (ménage du back, du contrat et des outils) et US-4610b #6507 (ménage du front), ces deux
+derniers après US-4610 :
+
+- #6479 — contrat : `max_length` déclaré dans `ProblemParams` — US-4470/L2 #6250 ;
+- #6480 — test : le balayage des `VALUE_TOO_LONG` — US-4470/L2 #6250 ;
+- #6491 — back : un `Content-Length` aux chiffres non ASCII lève dans `_bounded` et l'avatar —
+  US-4480b #6505 ;
+- #6481 — back : le pointeur du refus d'une propriété non déclarée de `CurrentRevisionFate` porte
+  le tag de la variante ; le service s'aligne sur le contrat — US-4480b #6505 ;
+- #6474, #6475, #6482, #6484, #6488, #6502, #6399 — mineurs du back, du contrat, des outils et de
+  la documentation — US-4520b #6506 ;
+- #6493, #6490, #6494, #6500, #6503, #6504 — mineurs du front, dont « Ré-empiler » offert pour une
+  disposition sans tâche inscrite — US-4610b #6507 ;
+- #6478 — performance : le déplacement d'un rôle de ressource recalcule toutes les révisions
+  courantes dans la requête (cause de #6309) — reporté → EP-40 ;
+- #6499 — front : l'en-tête du journal des imports de coûts sort de l'`aside` à 1280×720, filtres
+  ouverts — reporté → EP-46, qui refond la page des coûts ;
+- #6496 — back : `core/exchanges/interface/imports.py` à 976 lignes — fermé : la garde de
+  `make sources` fera découper le fichier par le prochain lot qui le touche ;
+- #6401, #6410 — les tests de v0.3.0 et les motifs de `tools/migrations-known.toml` : sans lot,
+  ils se ferment quand la dernière version publiée porte US-4560 ;
+- #6495 — les colonnes conservées que l'adresse nomme restent affichées quand un filtre ne retient
+  aucune ligne, sans changement du contrat (US-4620/L2) : décision du livreur confirmée.
+
+Blocage de la file d'`epic/EP-38` du 2026-12-14, relevé par US-4480b, tranché le même jour (décision
+de l'auteur) ; un lot ajouté, US-4580b #6517, sonnet, sans dépendance, lancé avant tout autre :
+
+- #6510 — outil : `timelines-revision-service.spec.ts`, ajouté par US-4580, n'a pas son entrée dans
+  `tools/e2e-service-durations.json` ; `tools / check` est rouge pour toute pull request qui le
+  fait tourner — US-4580b #6517. Le trou de la file (la famille `tools` ne se réveille pas sur
+  `frontend/e2e/`) est reporté à EP-36, #6518, US-4830/L2 ;
+- #6511 — back : `isdigit()` puis `int()` hors des en-têtes — US-4520b #6506 ;
+- #6512 — test : les routes d'appoint du test du `Content-Length` illisible recopient les chemins
+  du contrat — US-4520b #6506 ;
+- #6513 — test : le garde de `VARIANT_TAGS` ne voit pas une union discriminée sous le premier
+  niveau du corps — US-4520b #6506.
+
+Constats des revues locales du 2026-12-14 et du 2026-12-15, tranchés le 2026-12-15 (décision de
+l'auteur) ; un lot ajouté, US-4570b #6533, sonnet, sans dépendance :
+
+- #6530 — outil : les morceaux de `back / tests` sans marge sous 25 min, mesurés trois fois —
+  US-4570b #6533 ;
+- #6516 — back : `_ratio` écrit dans `projects` et dans `revisions` — US-4470/L2 #6250 ;
+- #6525 — back : une migration de bornes s'arrête sur une ligne existante hors borne — gardé et
+  écrit (« Les tables et les migrations ») ; la phrase pour l'exploitant, US-4470/L2 #6250 ;
+- #6526 — contrat : des listes d'écriture sans `maxItems` — aucune borne nouvelle (énumérations,
+  identifiants, 413 au-delà de 12 Mo) ; les tests des tailles fixes de `updateReferenceSettings`,
+  US-4470/L2 #6250 ;
+- #6514 — front : le garde du focus de la description n'est pas éprouvé — US-4590/L2 #6254 ;
+- #6529 — fermé, déjà corrigé par US-4480b (`api/lengths.py`) ;
+- #6528 — fermé sans règle de largeur pour `DECISIONS.md`.
+
+Constats des revues locales d'US-4470/L1 et d'US-4470/L2, tranchés le 2026-12-15 au soir (décision
+de l'auteur) ; un lot ajouté, US-4470b #6544, sonnet, après US-4470/L2, hors de la chaîne des
+migrations :
+
+- #6538 — back : la borne 0..1 des ratios écrite dans `_ratio_faults` et dans la contrainte —
+  `_ratio_faults` garde son jugement en service (le 422 parlant) et lit les constantes de
+  `bounds.py`, US-4470b #6544 ;
+- #6539 — back : le refus du libellé MS Project trop long porte `column`, comme la description et
+  l'import des coûts — US-4470b #6544 ;
+- #6536 — test : `NotARowError` éprouvé sur un nombre, une chaîne et `null` — US-4470b #6544 ;
+- #6540, #6541, #6542 — contrat, test et front, dans le périmètre d'US-4470/L2 : corrigés avant sa
+  fusion — US-4470/L2 #6250 ;
+- #6537 — fermé sans suite : jsonb ne produit pas d'exposant démesuré, et l'échec reste bruyant.
+
+Constat de la revue locale d'US-4470b, tranché le 2026-12-15 (décision de l'auteur) :
+
+- #6546 — back : le refus `VALUE_REQUIRED` du libellé vide à l'import MS Project porte `column`,
+  comme les autres refus d'une valeur à l'import — US-4600/L1 #6255 (US-4470b fusionné ; aucun
+  schéma touché).
+
+Constats des revues locales d'US-4590/L1 et d'US-4600, tranchés le 2026-12-16 (décision de
+l'auteur), tous les lots fusionnés ; un lot ajouté, US-4600b #6580, sonnet, avant la reprise de
+`main` et la pull request vers `main` :
+
+- #6568 — contrat : `getUserAvatar` déclare le 400 d'un `If-None-Match` trop long, que le service
+  sert déjà — US-4600b #6580 ;
+- #6576 — front : la route de l'avatar sert une adresse versionnée (`?v=`) sans revalidation
+  (`max-age`, `immutable`) ; le contrat de l'API ne change pas — US-4600b #6580 ;
+- #6577 — front : trois tests de l'avatar citent leur exigence — US-4600b #6580 ;
+- #6579 — front : trois `toPass()` des parcours bornés par `WORKING` — US-4600b #6580 ;
+- #6547 — back : le déclencheur du rang des nœuds reste, écrit, et une version ultérieure le
+  retire ; les aides de test posent le rang — US-4600b #6580 ;
+- #6575 — contrat : `ActorRef` porte l'avatar (option 1) — reporté hors d'EP-38, à un EPIC que
+  l'auteur désignera ;
+- #5182 — fermé, corrigé par US-4610 #6244.
+
+La ligne `org_node` de « Les tables et les migrations » suit le code : unique par parent, racines
+comprises (relevé du pilote à la définition de fini, approuvé à la revue).
+
 ## Conception
 
 Écrite au cadrage du 2026-12-11. EP-38 ne construit aucun module : il resserre le contrat, le schéma
@@ -297,7 +434,7 @@ entrée dans `docs/api/DECISIONS.md`.
 | 8 | `ProblemParams` déclare `missing_condition` (`CommandCondition`), `missing_permission` (`PermissionCode`), `expected_lock_version` (`LockVersion`), `component` | #4465 | US-4500 |
 | 9 | `Problem.required` reçoit `correlation_id` | #4465 | US-4500 |
 | 10 | `putMyAvatar` : le corps entier se désigne par `/body` ; le README et `FieldProblem.pointer` ne disent plus d'exception | #4465 | US-4500 |
-| 11 | Descriptions des refus : 404 d'une tâche d'autrui (`getBackgroundTask`, `getBackgroundTaskResult`), 404 de `setHourlyRate` sur une année sans taux, défaut et 404 de `revision_id` (`getEstimateIndicators`, `getMissingRates`, `getRemainingIndicators`, par le paramètre `IndicatorsRevision`) | #4466 | US-4510 |
+| 11 | Descriptions des refus : 404 d'une tâche d'autrui (`getBackgroundTask`, `getBackgroundTaskResult`), 404 de `setHourlyRate` sur une année sans taux, défaut et 404 de `revision_id` (`getEstimateIndicators`, `getMissingRates`, `getRemainingIndicators`, par le paramètre nouveau `EstimateRevision`) | #4466 | US-4510 |
 | 12 | `undoLastChange`, `redoLastUndo` : 422 `PROJECT_HORIZON_EXCEEDED` déclaré, un exemple chacun | #4466 | US-4510 |
 | 13 | Retrait de `Conflict`, `ActiveFlag`, `ProjectSummary` et de l'exemple `grid_write_marked_refused.json` | #4467 | US-4460, US-4520 |
 | 14 | Exigés et nuls : `ActualCostLine.subproject_id`, `CostStructure.risk_id`, `EstimateLineFacet.resource_role_id` et `subproject_id`, `RateUpdateProposal.target_year`, `MissingRate.label`, `SubprojectBalance.label` ; exemples régénérés | #4467 | US-4520 |
@@ -316,6 +453,7 @@ entrée dans `docs/api/DECISIONS.md`.
 | 27 | `avatar_version` (entier, 0 sans avatar) à côté de `has_avatar` dans `Me`, `UserAccount`, la liste des utilisateurs ; `has_avatar` et `avatar_version` dans le contributeur d'un projet ; `getUserAvatar` : en-tête `ETag`, paramètre `If-None-Match`, réponse 304 | #4322 | US-4600 |
 | 28 | `updateRevision`, `PATCH /projects/{project_id}/revisions/{revision_id}`, corps `RevisionUpdate { description, lock_version }` ; 403 sans `revisions.write`, 409 `STATE_FORBIDS_OPERATION` sur une révision marquée, 412 ; exemples | #5182 | US-4610 |
 | 29 | `listActualCosts` : `document_number`, `document_item`, `excluded_reason` (textes contenus), `amount_min`, `amount_max`, et un filtre de texte par colonne conservée ; `listCostImports` : `sort_by`, `sort_order`, `from`, `to` sur la date de l'import, `actor_id`, deux bornes par compte ; `listImports` : `sort_by`, `sort_order`, `kind`, `status`, `filename`, `from`, `to` | #4468 | US-4620 |
+| 30 | Exemple `structure_rebase_report_link_removed` : une liaison `removed` par la quatrième règle, cité par `getStructureRebaseReport` et `rebaseCostStructure` (décision de l'auteur du 2026-12-13) | #6389 | US-4550 |
 
 Les valeurs nouvelles suivent les conventions du README du contrat : deux bornes `_min` et `_max`,
 `from` et `to`, `sort_by` et `sort_order`, une recherche qui ignore la casse et les accents.
@@ -325,6 +463,9 @@ Les valeurs nouvelles suivent les conventions du README du contrat : deux bornes
 Les migrations partent de `0069`, après celles d'EP-43 (`0064` à `0067`) et d'EP-42 (`0068`) ; chaque
 lot prend le numéro suivant à sa fusion. Toute contrainte se pose `NOT VALID` puis se valide dans
 une seconde transaction (`docs/dev/sql.md`), et toute migration se défait.
+Une ligne existante hors d'une borne nouvelle n'est ni arrondie ni tronquée : la migration s'arrête
+en nommant la table, et l'exploitant corrige la ligne avant de relancer ; aucune installation ne
+garde encore de données (décision de l'auteur du 2026-12-15, #6525).
 
 | Table | Changement | US |
 |---|---|---|
@@ -334,13 +475,13 @@ une seconde transaction (`docs/dev/sql.md`), et toute migration se défait.
 | `estimate_line` | `payment_delay_days` entre 0 et 3 650 | US-4470 |
 | `project`, `revision`, `task`, `risk` | `description` et `mitigation_notes` bornées à 10 000, motifs à 1 000 | US-4470 |
 | toutes les tables qui portent un compteur | `lock_version`, `contributors_lock_version`, `work_breakdown_lock_version` : valeur par défaut `1` ; `counted()` reste `>= 0`, les lignes existantes ne changent pas | US-4560 |
-| `node` | une ligne de devis a un parent ; `parent_id <> id` | US-4570 |
+| `node` | `parent_id <> id` ; « une ligne de devis a un parent » abandonné (décision de l'auteur du 2026-12-14, #6240 : la fusion d'un différentiel crée ses nœuds sans parent puis les range, et une contrainte `CHECK` ne se diffère pas) | US-4570 |
 | `revision` | `is_reference` seulement sur une révision marquée ; `inflation_rate` et `win_probability` bornés comme au contrat | US-4570 |
 | `import_report` | `period_from <= period_to` | US-4570 |
 | `revision_rate` | clé étrangère `cost_category_id` vers `cost_category`, `RESTRICT` : une catégorie se désactive et ne se supprime pas (WF-REF-0010 ; aucune opération du contrat ni droit `DELETE` du rôle du service, vérifié au cadrage) | US-4570 |
 | `paste_plan` | clé `(project_id, structure_id)` vers la structure, `CASCADE`, sur le modèle d'`import_report` (`0041`) | US-4570 |
-| rôle du service | retrait de `UPDATE` sur `installation` | US-4570 |
-| `org_node` | `rank` entier, positif, unique par parent (un index pour les racines), initialisé par libellé puis identifiant | US-4590 |
+| rôle du service | `UPDATE` sur `installation` limité à la colonne `avatar_max_bytes`, que `set_avatar_max_bytes` écrit au démarrage et au chargement du témoin (décision de l'auteur du 2026-12-14, #6240) | US-4570 |
+| `org_node` | `rank` entier, positif, unique par parent, racines comprises (`UNIQUE NULLS NOT DISTINCT (parent_id, rank)`, `DEFERRABLE INITIALLY IMMEDIATE`), initialisé par libellé puis identifiant ; un déclencheur donne le rang après le dernier frère à la version en place pendant une mise à jour, retiré par une version ultérieure (#6547) | US-4590 |
 | `user_account` | `avatar_version` entier, 0 par défaut, avancé à chaque écriture et retrait de l'avatar | US-4600 |
 
 Sans clé étrangère, et la raison s'écrit dans la docstring de la table (DON-09) :
@@ -450,12 +591,18 @@ Toutes de l'auteur, au cadrage du 2026-12-11, sauf mention.
   2026-11-24, 2026-12-07), reprises telles quelles.
 - **#5526 sans sens nouveau** : `removed` existe dans `ImportDifference.change` ; constaté au
   cadrage, contre la proposition de l'issue.
+- **Une image figée garde ses valeurs, pas leur écriture** (décision de l'auteur du 2026-12-15,
+  question d'US-4470/L1, #6249) : `revision_role.headcount` passe en `numeric(12, 2)` comme
+  `resource_role`, et `1` s'y écrit `1.00` ; l'API le sert normalisé, donc inchangé. Le test des
+  révisions marquées de `test_earlier_backup.py` compare la valeur décimale de chaque nombre.
+  Écarté : laisser `revision_role` sans précision, contre la conception, pour garder une écriture
+  que rien ne lit.
 
 ---
 
 ## US-3470 — Les bornes des corps que le service redéclare sont tenues au contrat par un test
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — test de conformité au contrat
 - **opérations** : `createProject`, `updateProject`, `createSubproject`, `updateSubproject`,
   `updateReferenceSettings`, et les écritures des calendriers, des types de coût, des nœuds
@@ -491,7 +638,7 @@ voulu, pour rendre les trois codes du contrat là où le modèle engendré n'en 
 
 ## US-4460 — Le contrat d'EP-38, posé d'un bloc
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — modification du contrat, que les US suivantes tiennent au service
 - **opérations** : `updateRevision` (nouvelle), et toutes celles que « Opérations du contrat » nomme
 - **issue** : #6229
@@ -527,7 +674,7 @@ encore est tenu par l'US nommée dans « Opérations du contrat ».
 
 ## US-4470 — Le service refuse une entrée hors de ses bornes au lieu de l'écrire ou d'échouer
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — bornes des entrées, constats de la revue du 2026-11-14
 - **opérations** : `updateReferenceSettings`, `createResourceRole`, `updateResourceRole`,
   `setActualCostTrackedScope`, `createProject`, `updateProject`, `exitProject`, `createRevision`,
@@ -571,7 +718,7 @@ modèles locaux.
 
 ## US-4480 — Un corps JSON trop grand est refusé par 413
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — borne des entrées (CTC-03, #4464)
 - **opérations** : `previewPaste`, et toute écriture qui porte un corps JSON
 - **issue** : #6231
@@ -599,7 +746,7 @@ plateforme — EP-39.
 
 ## US-4490 — Les récursions du planning ne dépendent plus de la profondeur de l'arbre
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — robustesse du moteur (BPL-09, #4464)
 - **opérations** : aucune — le moteur de planification, la copie et la restauration
 - **issue** : #6232
@@ -625,7 +772,7 @@ spécification ne borne pas l'arbre des tâches.
 
 ## US-4500 — L'enveloppe d'erreur dit les mêmes paramètres et les mêmes pointeurs partout
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — enveloppe des refus (#4465)
 - **opérations** : `putMyAvatar`, `createTimeline`, et tout refus par `Problem`
 - **issue** : #6233
@@ -650,7 +797,7 @@ toujours les mêmes, **afin de** rendre un refus sans cas particulier.
 
 ## US-4510 — Chaque refus que le service rend est déclaré et décrit au contrat
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — conformité au contrat (#4466)
 - **opérations** : `getBackgroundTask`, `getBackgroundTaskResult`, `setHourlyRate`,
   `getEstimateIndicators`, `getMissingRates`, `getRemainingIndicators`, `undoLastChange`,
@@ -678,7 +825,7 @@ toujours les mêmes, **afin de** rendre un refus sans cas particulier.
 
 ## US-4520 — Les descriptions du contrat disent ce qui est servi, et un champ sans valeur est nul, jamais absent
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — descriptions et formes du contrat (#4467, #4669, #5839)
 - **opérations** : `listStartableTasks`, `getMissingRates`, `listTimelines`, `listCostStructures`,
   `getProjectWorkload`, `listActualCosts`, `getRateUpdateProposal`, `rebaseCostStructure`
@@ -712,7 +859,7 @@ l'auteur du 2026-12-11).
 
 ## US-4530 — Les lectures du portefeuille se rangent de la même façon, et les exemples qui manquaient existent
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — décisions de l'auteur reportées d'EP-11 et d'EP-33
 - **opérations** : `getPortfolioProjects`, `getPortfolioWorkload`, `getPortfolioRisks`,
   `getPortfolioPilotHealth`, `getImport`, `getBackgroundTask`
@@ -737,7 +884,8 @@ d'une vue à l'autre, **afin de** retrouver un projet ou un rôle à la même pl
   `completed` ; un parcours joué contre le service lit, sur `states=completed`, la note « Les
   projets terminés sont sans effet sur … » (#1714) ;
 - propre à l'US : un exemple d'un import `refused` et un d'une tâche d'application d'import échouée
-  existent, et `import-screen.dom.test.tsx` les lit par `fromExample` (#4904).
+  existent, et `import-screen.dom.test.tsx` les lit par leur nom (`example`) (#4904 ; #6402,
+  décision de l'auteur du 2026-12-13).
 
 **Hors périmètre.** L'ordre des rôles par nœud d'organisation — écarté (US-4590).
 
@@ -745,7 +893,7 @@ d'une vue à l'autre, **afin de** retrouver un projet ou un rôle à la même pl
 
 ## US-4540 — Les deux compositions de la sortie d'un projet ne sont plus ambiguës
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — forme du contrat (#3746)
 - **opérations** : `exitProject`
 - **issue** : #6237
@@ -767,7 +915,7 @@ s'applique.
 
 ## US-4550 — Une liaison que la mise à jour d'un différentiel retire est dite retirée
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — compte rendu de mise à jour (#5526)
 - **opérations** : `rebaseCostStructure`, `getStructureRebaseReport`
 - **issue** : #6238
@@ -791,7 +939,7 @@ cadrage, contre la proposition de l'issue).
 
 ## US-4560 — Toute ressource naît à `lock_version` 1
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — conformité au contrat (#4456, RMP-10)
 - **opérations** : toute création
 - **issue** : #6239
@@ -820,7 +968,7 @@ installation qui garde ses données.
 
 ## US-4570 — La base tient les invariants simples, et le rôle du service n'a que les droits qu'il emploie
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — schéma de la base (#4469)
 - **opérations** : aucune
 - **issue** : #6240
@@ -830,28 +978,29 @@ installation qui garde ses données.
 
 **Critères d'acceptation.**
 
-- propre à l'US : `node` exige un parent pour une ligne de devis et refuse d'être son propre
-  parent ; `revision` lie `is_reference` à son état et borne `inflation_rate` et
+- propre à l'US : `node` refuse d'être son propre parent ; `revision` lie `is_reference` à son état et borne `inflation_rate` et
   `win_probability` ; `import_report` ordonne sa période (DON-07) ;
 - propre à l'US : chaque colonne `_id` sans clé étrangère en reçoit une, ou sa raison écrite dans
   « Conception » : `revision_rate.cost_category_id`, `import_report.task_id` et `upload_id`,
   `paste_plan.structure_id` et `target_node_id`, les identifiants recopiés des images d'une
   révision (DON-09) ;
-- propre à l'US : le rôle du service n'a plus `UPDATE` sur `installation` ; le commentaire et la
-  docstring qui disaient cet usage sont corrigés (DON-14) ;
+- propre à l'US : le rôle du service n'a plus `UPDATE` sur `installation` que pour la colonne
+  `avatar_max_bytes` ; le commentaire et la docstring disent ce seul usage (DON-14) ;
 - propre à l'US : chaque contrainte se pose `NOT VALID` puis se valide, a un test qui la viole, et
   la migration se défait ;
 - propre à l'US : les migrations passent sur une base chargée du témoin.
 
 **Hors périmètre.** Les clés composites qui nomment le projet (DON-08, BPR-11) — abandonnées
-(décision de l'auteur du 2026-12-11). Le droit `DELETE` sur `import_report`, que la purge d'EP-13
+(décision de l'auteur du 2026-12-11). Le parent exigé d'une ligne de devis — abandonné : la fusion
+d'un différentiel crée ses nœuds sans parent avant de les ranger (décision de l'auteur du
+2026-12-14, #6240). Le droit `DELETE` sur `import_report`, que la purge d'EP-13
 emploie désormais. Les bornes de longueur, posées par US-4470.
 
 ---
 
 ## US-4580 — La disposition et les couleurs d'une chronologie survivent au marquage de la révision
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-PLA-0140-A`
 - **opérations** : `getMe`, `updateMyPreferences`, `listTimelines`
 - **issue** : #6241
@@ -886,7 +1035,7 @@ CTB-03).
 
 ## US-4590 — Un nœud d'organisation se place avant ou après un frère, et l'arbre se lit dans cet ordre
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-REF-0070-A`
 - **opérations** : `listOrgNodes`, `createOrgNode`, `updateOrgNode`
 - **issue** : #6242
@@ -930,7 +1079,7 @@ spécification 1.0.11).
 
 ## US-4600 — L'avatar d'un compte se voit partout où le compte est cité, et se rafraîchit quand il change
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-ADM-0080-A`
 - **opérations** : `getUserAvatar`, `putMyAvatar`, `deleteMyAvatar`, `getMe`, `getUser`,
   `listUsers`, `listContributors`
@@ -968,7 +1117,7 @@ spécification 1.0.11).
 
 ## US-4610 — La description d'une révision en cours se modifie avant son marquage
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-REV-0090-A`
 - **opérations** : `updateRevision` (nouvelle), `getRevision`, `listRevisions`, `markRevision`
 - **issue** : #6244
@@ -997,7 +1146,7 @@ du chiffrage, **afin de** ne pas attendre le marquage pour y consigner mes hypot
 
 ## US-4620 — Les coûts réels et les deux journaux d'import se filtrent et se trient sur chaque colonne
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0130-A`
 - **opérations** : `listActualCosts`, `listCostImports`, `listImports`
 - **issue** : #6245

@@ -172,7 +172,26 @@ describe("the screen of the task tree", () => {
 
   it("offers the export of the image at the level shown, the command the revision lists [WF-PLA-0120-A]", async () => {
     const page = await treeAt({ depth: "1" });
-    expect(text(page)).toContain("Export the task tree image");
+    expect(text(page)).toContain("Export as PNG");
+  });
+});
+
+/** The session the fake back answers `GET /me` with: the example of the contract with colours. */
+function keepColours(): void {
+  server.answers = { ...server.answers, "GET /me": "me_task_tree_colors" };
+}
+
+describe("the colours of the task tree, read from the session [US-4630]", () => {
+  it("reads them under the key of the project of the revision, and not under another project [WF-PLA-0110-A]", async () => {
+    keepColours();
+    expect(await treeAt()).toContain("background-color:#1f3a5f");
+    // The same account, read for a tree of another project: its colours are not that tree's.
+    server.clients = [];
+    const other = await TaskTreePage({
+      params: Promise.resolve({ projectId: SUBPROJECT, revisionId: REVISION }),
+      searchParams: Promise.resolve({}),
+    });
+    expect(html(other)).not.toContain("background-color");
   });
 });
 

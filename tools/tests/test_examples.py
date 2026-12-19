@@ -267,5 +267,7 @@ def test_the_pending_list_is_within_the_frozen_one_and_each_entry_names_us_4730_
 
 def test_the_frozen_list_holds_at_most_the_pending_examples_the_lot_left_and_only_shrinks() -> None:
     # Adding a key to PENDING and to FROZEN_PENDING at once is no way round the freeze: the size
-    # of the frozen list is pinned at the value US-4730/L1 reached.
-    assert len(examples.FROZEN_PENDING) <= 33
+    # of the frozen list is pinned at the value US-4730/L1 reached (33), plus the seven examples
+    # of EP-45 added when main was taken back into epic/EP-36 on 2026-12-19 (decision of the
+    # author on #4596): 39.
+    assert len(examples.FROZEN_PENDING) <= 39

@@ -1,0 +1,37 @@
+{
+  "summary": "Quatre mois de courbes de valeur acquise et un dernier point à la date de calcul : à la fin de février, une valeur acquise de 400 pour un coût réel de 500 et une valeur planifiée de 500 donnent 0,8 aux deux indices ; janvier, sans coût réel ni valeur planifiée, ne porte aucun indice, jamais zéro ; les zones sont classées sur les seuils 0,9 et 0,8 (WF-IND-0130).",
+  "examples": ["WF-IND-0130-A#d635bdef585d"],
+  "thresholds": { "watch": "0.9", "alert": "0.8" },
+  "planned_value": [
+    ["2026-01-31", "0.00"],
+    ["2026-02-28", "500.00"],
+    ["2026-03-31", "800.00"],
+    ["2026-04-30", "1000.00"],
+    ["2026-05-31", "1200.00"]
+  ],
+  "earned_value": [
+    ["2026-01-31", "0.00"],
+    ["2026-02-28", "400.00"],
+    ["2026-03-31", "700.00"],
+    ["2026-04-30", "900.00"],
+    ["2026-05-15", "950.00"]
+  ],
+  "actual_cost": [
+    ["2026-01-31", "0.00"],
+    ["2026-02-28", "500.00"],
+    ["2026-03-31", "800.00"],
+    ["2026-04-30", "1000.00"],
+    ["2026-05-15", "1050.00"]
+  ],
+  "planned_value_at_the_day": "1100.00",
+  "indices": [
+    { "date": "2026-01-31", "cost_index": null, "cost_zone": null, "schedule_index": null, "schedule_zone": null },
+    { "date": "2026-02-28", "cost_index": "0.8", "cost_zone": "watch", "schedule_index": "0.8", "schedule_zone": "watch" },
+    { "date": "2026-03-31", "cost_index": "0.875", "cost_zone": "watch", "schedule_index": "0.875", "schedule_zone": "watch" },
+    { "date": "2026-04-30", "cost_index": "0.9", "cost_zone": "nominal", "schedule_index": "0.9", "schedule_zone": "nominal" },
+    { "date": "2026-05-15", "cost_index": "0.9048", "cost_zone": "nominal", "schedule_index": "0.8636", "schedule_zone": "watch" }
+  ],
+  "not_computable": {
+    "2026-01-31": { "cost_index": "no_actual_cost", "schedule_index": "no_planned_value" }
+  }
+}

@@ -45,7 +45,15 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from waterfall.platform.database import CODE_POINTS, Base, UtcDateTime, bounded, counted
+from waterfall.platform.database import (
+    CODE_POINTS,
+    DESCRIPTION_LENGTH,
+    Base,
+    UtcDateTime,
+    at_most,
+    bounded,
+    counted,
+)
 
 # The states of a risk (``RiskState``); the bound the contract puts on its label.
 STATES = ("identified", "occurred", "dismissed")
@@ -115,6 +123,8 @@ class Risk(Stamped):
     __table_args__ = (
         UniqueConstraint("project_id", "id"),
         *bounded("label", LABEL_LENGTH),
+        at_most("description", DESCRIPTION_LENGTH),
+        at_most("mitigation_notes", DESCRIPTION_LENGTH),
         counted(),
     )
 
@@ -124,7 +134,7 @@ class Risk(Stamped):
     # Null when none is entered.
     description: Mapped[str | None] = mapped_column(Text)
     mitigation_notes: Mapped[str | None] = mapped_column(Text)
-    lock_version: Mapped[int] = mapped_column(Integer, server_default="0")
+    lock_version: Mapped[int] = mapped_column(Integer, server_default="1")
 
 
 class RiskEvaluation(Stamped):

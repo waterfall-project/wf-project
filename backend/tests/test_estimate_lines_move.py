@@ -418,7 +418,7 @@ def delete_subproject(api: ContractClient, stage: Scene, subproject_id: str) -> 
     return api.delete(
         f"{PROJECTS}/{stage.project['project_id']}/subprojects/{subproject_id}",
         headers=stage.manager.headers,
-        params={"lock_version": 0},
+        params={"lock_version": 1},
     )
 
 

@@ -141,8 +141,8 @@ const CASES: readonly Case[] = [
         offer={exportOffers(example("revision") as Revision).task_tree_image}
       />
     ),
-    button: button("Exporter l’image de l’arborescence de tâches"),
-    press: () => click("Exporter l’image de l’arborescence de tâches"),
+    button: button("Exporter en PNG"),
+    press: () => click("Exporter en PNG"),
     route: "POST /projects/{project_id}/exports",
     answers: {
       "POST /projects/{project_id}/exports": { example: "task_export_queued", status: 202 },

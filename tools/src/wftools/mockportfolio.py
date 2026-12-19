@@ -297,7 +297,7 @@ def universe_rows() -> list[JsonObject]:
         "can_open": True,
         "reference_budget": indicators["reference_budget"],
         "current_estimate": None,
-        "win_probability": project["win_probability"],
+        "win_probability": None,
         "project_manager_projection": indicators["projections"]["project_manager"],
         "delta_to_reference": indicators["projections"]["variance_project_manager"],
         "cost_index": indicators["cost_index"],
@@ -349,7 +349,7 @@ def _portfolio_row(n: int, label: str) -> JsonObject:
         "state": "in_progress",
         "reference_budget": money(amount),
         "current_estimate": None,
-        "win_probability": "1",
+        "win_probability": None,
         "project_manager_projection": money(projection),
         "delta_to_reference": money(projection - amount),
         "cost_index": _index(Decimal(draw(f"cost/{n}", 70, 120)) / 100),
@@ -850,6 +850,11 @@ def identified_risks(rows: list[JsonObject]) -> list[Risk]:
     return risks
 
 
+def risky_projects(rows: list[JsonObject]) -> set[str]:
+    """Return the identifiers of the projects in progress that have identified risks."""
+    return {cast("str", risk.row["project_id"]) for risk in identified_risks(rows)}
+
+
 def project_coverage(row: JsonObject) -> tuple[Decimal, Decimal]:
     """Return the reserve of reference of a project in progress or completed, and its occurred cost.
 
@@ -864,11 +869,18 @@ def project_coverage(row: JsonObject) -> tuple[Decimal, Decimal]:
     return reserve, (budget * draw(f"{key}/cost", 1, 15) / 1000).quantize(CENT)
 
 
+def by_label(entry: JsonObject) -> tuple[str, str]:
+    """Rank a project or a role by its label in code points, then its identifier (#4507)."""
+    return cast("str", entry["label"]), str(entry.get("project_id", entry.get("resource_role_id")))
+
+
 def portfolio_risks(rows: list[JsonObject]) -> JsonObject:
     """Return the answer of getPortfolioRisks over the projects in progress (WF-PTF-0090).
 
     The total, the heaviest and the matrix are those of the identified risks
-    (`identified_risks`), each a point of the matrix with its project (#1053); the risks that
+    (`identified_risks`), each a point of the matrix with its project (#1053), ranked by the label
+    of its project in code points, then by its identifier, the risks of a project in the order of
+    their declaration (#4507); the risks that
     occurred or were dismissed over the period are the witness project's and a drawn sum. The
     reserve and the coverage are summed over the projects in progress and completed (G-06): none
     of the list is completed, but one given counts in them.
@@ -945,7 +957,7 @@ def portfolio_risks(rows: list[JsonObject]) -> JsonObject:
                     "project_label": risk.row["label"],
                     "can_open": risk.row["can_open"],
                 }
-                for risk in risks
+                for risk in sorted(risks, key=lambda risk: by_label(risk.row))
             ],
             "totals": {
                 "identified": money(total),

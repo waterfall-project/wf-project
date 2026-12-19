@@ -45,6 +45,7 @@ from waterfall.core.projects.commands import (
     commands_of,
     state_conditions,
 )
+from waterfall.core.projects.interface.bounds import RATIO_MAXIMUM, RATIO_MINIMUM
 from waterfall.core.projects.interface.contributors import require_project_manager, rescued_projects
 from waterfall.core.projects.interface.estimate_facts import (
     ActivityShift,
@@ -834,8 +835,12 @@ def _ratio_faults(values: Mapping[str, object]) -> list[FieldError]:
         value = values.get(name)
         if not isinstance(value, Decimal):
             continue
-        if not Decimal(0) <= value <= Decimal(1):
-            bound = {"minimum": "0"} if value < 0 else {"maximum": "1"}
+        if not RATIO_MINIMUM <= value <= RATIO_MAXIMUM:
+            bound = (
+                {"minimum": str(RATIO_MINIMUM)}
+                if value < RATIO_MINIMUM
+                else {"maximum": str(RATIO_MAXIMUM)}
+            )
             faults.append(FieldError(f"/{name}", VALUE_OUT_OF_RANGE, bound))
         elif _decimals(value) > RATIO_DECIMALS:
             faults.append(FieldError(f"/{name}", VALIDATION_FAILED))

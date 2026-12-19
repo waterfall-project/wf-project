@@ -7,6 +7,7 @@
       "kind": "main",
       "label": "Structure principale",
       "planning_start_on": "2026-06-03",
+      "risk_id": null,
       "is_merged": false,
       "out_of_date_since": null,
       "available_commands": [

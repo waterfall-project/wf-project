@@ -212,7 +212,7 @@ SIXTEEN_REVISED = [
     "task_link",
     "task_link_conflict",
 ]
-EIGHTEEN_BOUND = [
+NINETEEN_BOUND = [
     "cost_category",
     "cost_structure",
     "estimate_line",
@@ -220,6 +220,7 @@ EIGHTEEN_BOUND = [
     "node",
     "order_item",
     "own_estimate_abandonment",
+    "paste_plan",
     "resource_role",
     "revision",
     "risk",
@@ -281,14 +282,14 @@ def test_the_revised_tables_the_catalogue_partitions_by_project_are_the_sixteen_
     # What the function reads at each call: a table partitioned by another column, or by range,
     # would not be one; a table an epic adds enters by itself, and this list with it — the
     # indicators of EP-10, the risks of EP-08, the conflicts of EP-32 and the abandonments of EP-30
-    # among them. The keys of the sixteen bind eighteen tables, the risks and their evaluations
+    # among them. The keys of the sixteen bind nineteen tables, the risks and their evaluations
     # among them, which it locks besides; a key an epic adds enters too, as the imports' to their
-    # structure did (US-3060, #4139).
+    # structure did (US-3060, #4139), and the plans' of a paste (US-4570).
     with owner.connect() as connection:
         assert connection.scalars(REVISED_TABLES).all() == SIXTEEN_REVISED
         bound = connection.scalars(BOUND_TABLES, {"revised": SIXTEEN_REVISED}).all()
-        assert bound == EIGHTEEN_BOUND
-        assert locked_tables(connection) == sorted({*SIXTEEN_REVISED, *EIGHTEEN_BOUND})
+        assert bound == NINETEEN_BOUND
+        assert locked_tables(connection) == sorted({*SIXTEEN_REVISED, *NINETEEN_BOUND})
 
 
 def test_the_creation_takes_the_advisory_lock_of_the_revisions_distinct_from_the_others(

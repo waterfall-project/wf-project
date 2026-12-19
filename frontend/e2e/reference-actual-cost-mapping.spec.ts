@@ -24,9 +24,7 @@ test("enters a label for the optional column of the extraction and saves the cor
   // A label no other holds, whatever the run left in the correspondence.
   const label = `Pos. pièce ${String(Date.now())}`;
   await page.goto("/reference/costs/actual-cost-mapping");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Correspondance des coûts réels",
-  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Paramètres de coûts réels");
   await expect(page.getByRole("note")).toHaveCount(0);
 
   const labels = page.getByRole("group", { name: new RegExp(`^${COLUMN}`) }).getByRole("textbox");
@@ -76,9 +74,7 @@ test("offers no deletion of an object on the correspondence of the extraction, w
   page,
 }) => {
   await page.goto("/reference/costs/actual-cost-mapping");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Correspondance des coûts réels",
-  );
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Paramètres de coûts réels");
   await expect(page.getByRole("button", { name: "Enregistrer la correspondance" })).toBeVisible();
   // The only removal is that of a label of a column, saved with the whole correspondence.
   const main = page.getByRole("main");

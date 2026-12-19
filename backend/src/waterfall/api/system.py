@@ -25,6 +25,7 @@ from waterfall.api.evaluation import Requires
 from waterfall.api.maintenance import holding
 from waterfall.api.status import StatusSources, system_status
 from waterfall.core.backups import interface as backups_interface
+from waterfall.platform.correlation import SCOPE_KEY
 from waterfall.platform.database import Database, create_observation_engine, utc_now
 from waterfall.platform.errors import UnavailableError
 from waterfall.platform.installation import read_settings
@@ -192,4 +193,4 @@ def get_system_status(request: Request, services: ServicesOf) -> SystemStatus:
     now = utc_now()
     observation = sources.observe()
     with services.database.transaction() as session:
-        return system_status(session, sources, observation, now)
+        return system_status(session, sources, observation, now, request.scope[SCOPE_KEY])

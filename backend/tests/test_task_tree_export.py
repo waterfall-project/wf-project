@@ -11,14 +11,15 @@ against the contract. The drawing itself is tested without a database in ``test_
 
 from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING, Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from nodes_support import Tree, opened, scheduled_at
+from planning_support import node_row, task_row
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
-from sqlalchemy import update
+from sqlalchemy import insert, update
 from sqlalchemy.orm import Session
 from support import ContractClient
 
@@ -26,6 +27,7 @@ from waterfall.api.app import create_app
 from waterfall.api.authentication import Services
 from waterfall.core.planning import task_tree_image
 from waterfall.core.planning.interface import task_tree
+from waterfall.core.planning.tables import Node, Task
 from waterfall.core.planning.task_tree_image import TreeNode, render_task_tree_image
 from waterfall.core.revisions.interface import mark_revision
 from waterfall.core.revisions.tables import CostStructure
@@ -101,7 +103,7 @@ def tree(api: ContractClient, stage: Scene) -> Tree:
     return Tree(api, stage, opened(api, stage))
 
 
-def four_levels(tree: Tree) -> None:
+def four_levels(tree: Tree) -> dict[str, dict[str, Any]]:
     """Make a plan of four levels with leaves and milestones among its summaries.
 
     Études (1) > Conception (2) > Schémas (3) > Relecture (4) > Relecture finale (a leaf), and a
@@ -125,6 +127,7 @@ def four_levels(tree: Tree) -> None:
     add("Essais")
     add("Livraison", task=MILESTONE)
     add("Jalon d'études", "Études", task=MILESTONE)
+    return made
 
 
 def speak(owner: Engine, user_id: UUID, language: str) -> None:
@@ -134,6 +137,23 @@ def speak(owner: Engine, user_id: UUID, language: str) -> None:
             update(UserAccount)
             .where(UserAccount.id == user_id)
             .values(display_preferences={"language": language})
+        )
+
+
+def keep_colors(
+    owner: Engine, user_id: UUID, project_id: str, colors: dict[str, str], language: str = "en"
+) -> None:
+    """Keep the colours of the tree of a project in the preferences of an account (US-4630)."""
+    with owner.begin() as connection:
+        connection.execute(
+            update(UserAccount)
+            .where(UserAccount.id == user_id)
+            .values(
+                display_preferences={
+                    "language": language,
+                    "task_trees": {project_id: {"colors": colors}},
+                }
+            )
         )
 
 
@@ -416,3 +436,138 @@ def test_the_ceiling_of_pixels_is_reached_without_failing_and_one_pixel_less_fai
     monkeypatch.setattr(task_tree_image, "MAX_PIXELS", pixels - 1)
     _, beyond = exported(tree.api, stage, worker, tree, depth=4)
     assert (beyond["status"], beyond["problem"]["code"]) == ("failed", TOO_LARGE)
+
+
+@pytest.mark.story("US-4490")
+def test_the_image_of_a_chain_of_two_thousand_summaries_is_drawn_or_refused_never_a_500(
+    stage: Scene, tree: Tree, worker: Worker
+) -> None:
+    # The image of the task tree no longer depends on the depth (#6317): the depth is not
+    # bounded and, null, is the whole of it. The image is not promised: 2 000 levels may pass the
+    # ceiling of pixels, which the contract refuses with its code. What must not happen is
+    # RecursionError, a failed task without a typed problem.
+    project_id = UUID(stage.project["project_id"])
+    revision_id, structure_id = UUID(tree.revision["revision_id"]), UUID(tree.structure_id)
+    nodes: list[dict[str, object]] = []
+    ids: list[UUID] = []
+    parent: UUID | None = None
+    for _ in range(2000 + 1):
+        row = node_row(project_id, revision_id, structure_id, parent_id=parent)
+        parent = uuid4()
+        row["id"] = row["lineage_id"] = parent
+        nodes.append(row)
+        ids.append(parent)
+    with stage.owner.begin() as connection:
+        connection.execute(insert(Node), nodes)
+        connection.execute(
+            insert(Task),
+            [task_row(project_id, each, structure_id) for each in ids],
+        )
+    task_id, done = exported(tree.api, stage, worker, tree)
+    if done["status"] == "failed":
+        assert (done["problem"]["code"], done["problem"]["status"]) == (TOO_LARGE, 422)
+    else:
+        assert done["status"] == "succeeded"
+        assert downloaded(tree.api, stage, task_id).content.startswith(b"\x89PNG")
+
+
+@pytest.mark.requirement("WF-PLA-0120-A")
+@pytest.mark.story("US-4630")
+def test_the_image_carries_the_colours_of_the_account_that_asks_by_lineage_and_not_another_s(
+    api: ContractClient, stage: Scene, tree: Tree, worker: Worker
+) -> None:
+    # « Une tâche colorée par un utilisateur porte sa couleur dans le fichier PNG qu'il exporte, et
+    # non dans celui d'un autre utilisateur »: the manager exports with his own colours, the node
+    # of the project under `project`; those another account kept for the same project are not read.
+    made = four_levels(tree)
+    project_id = stage.project["project_id"]
+    day = scheduled_at(tree).date()
+    keep_colors(
+        stage.owner,
+        stage.manager.user_id,
+        project_id,
+        {
+            "project": "#1e3a8a",
+            made["Études"]["lineage_id"]: "#facc15",
+            made["Pose"]["lineage_id"]: "#991b1b",
+            # A colour kept for a task that is no longer there, or that is no summary: ignored.
+            str(uuid4()): "#00ff00",
+            made["Câblage"]["lineage_id"]: "#00ff00",
+        },
+    )
+    keep_colors(
+        stage.owner, stage.outsider.user_id, project_id, {made["Chantier"]["lineage_id"]: "#ff0000"}
+    )
+    task_id, done = exported(api, stage, worker, tree, depth=2)
+    assert done["status"] == "succeeded"
+    columns = (
+        TreeNode("Études", (TreeNode("Conception"),), "#facc15"),
+        TreeNode("Chantier", (TreeNode("Pose", (), "#991b1b"),)),
+    )
+    content = downloaded(api, stage, task_id).content
+    assert content == render_task_tree_image(
+        project=TreeNode(PROJECT_LABEL, columns, "#1e3a8a"),
+        depth=2,
+        language="en",
+        revision=CURRENT["en"],
+        computed_on=day,
+    )
+    assert content != drawn((STUDIES, SITE), "en", day, 2)
+
+
+@pytest.mark.requirement("WF-PLA-0120-A")
+@pytest.mark.story("US-4630")
+def test_the_colours_of_another_project_and_the_image_of_an_account_without_colour_change_nothing(
+    api: ContractClient, stage: Scene, tree: Tree, worker: Worker
+) -> None:
+    # Colours kept for another project are not those of this tree; the image is then that of
+    # today, which depends on the depth alone (« Le contenu ne dépend que du niveau demandé »).
+    made = four_levels(tree)
+    keep_colors(
+        stage.owner,
+        stage.manager.user_id,
+        str(uuid4()),
+        {"project": "#1e3a8a", made["Études"]["lineage_id"]: "#facc15"},
+    )
+    task_id, _ = exported(api, stage, worker, tree)
+    plain = drawn((STUDIES, SITE), "en", scheduled_at(tree).date(), 4)
+    assert downloaded(api, stage, task_id).content == plain
+
+
+@pytest.mark.requirement("WF-PLA-0120-A")
+@pytest.mark.story("US-4630")
+def test_a_value_kept_that_is_not_a_colour_is_not_painted_and_does_not_fail_the_export(
+    api: ContractClient, stage: Scene, tree: Tree, worker: Worker
+) -> None:
+    # The preferences are written by the service, which refuses it; written outside of the API,
+    # a value the image cannot paint is left out, the export still succeeds.
+    made = four_levels(tree)
+    keep_colors(
+        stage.owner,
+        stage.manager.user_id,
+        stage.project["project_id"],
+        {"project": "red", made["Études"]["lineage_id"]: "#FACC15"},
+    )
+    task_id, done = exported(api, stage, worker, tree)
+    assert done["status"] == "succeeded"
+    assert downloaded(api, stage, task_id).content == drawn(
+        (STUDIES, SITE), "en", scheduled_at(tree).date(), 4
+    )
+    # A structure that is not the one of the contract, at each level, leaves every colour out.
+    faulty: list[dict[str, object]] = [
+        {"task_trees": []},
+        {"task_trees": {stage.project["project_id"]: []}},
+        {"task_trees": {stage.project["project_id"]: {"colors": ["x"]}}},
+        {"task_trees": {stage.project["project_id"]: {"colors": "#FACC15"}}},
+    ]
+    plain = drawn((STUDIES, SITE), "en", scheduled_at(tree).date(), 4)
+    for preferences in faulty:
+        with stage.owner.begin() as connection:
+            connection.execute(
+                update(UserAccount)
+                .where(UserAccount.id == stage.manager.user_id)
+                .values(display_preferences={"language": "en", **preferences})
+            )
+        task_id, done = exported(api, stage, worker, tree)
+        assert done["status"] == "succeeded", preferences
+        assert downloaded(api, stage, task_id).content == plain, preferences

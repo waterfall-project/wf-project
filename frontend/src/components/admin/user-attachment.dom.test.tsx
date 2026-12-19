@@ -118,6 +118,24 @@ describe("the attachment of an account, in its cell", () => {
     });
   });
 
+  it("lists the nodes in the rank the server gives, and does not sort them again by label [WF-REF-0070-A] [US-4590]", async () => {
+    serve();
+    const ranked = (example("org_nodes_ranked") as OrgNode[]).map((node) => ({
+      id: node.org_node_id,
+      code: node.code,
+      label: node.label,
+      level: node.level,
+    }));
+    render(accounts(true, users.items, undefined, ranked));
+    const list = await open("Lucas Petit");
+    const options = within(list).getAllByRole("option");
+    // The purchasing is placed before the electrical design office: it is listed first.
+    ranked.forEach((node, at) => {
+      expect(options[at + 1]).toHaveTextContent(node.label);
+    });
+    expect(ranked.map((node) => node.code)).toEqual(["DT", "ACHATS", "BE-ELEC", "AT-CABL"]);
+  });
+
   it("leaves the cell where it is when Tab or Escape is pressed in the list, Escape closing it [WF-IHM-0100-A] [US-3600]", async () => {
     render(accounts(true, users.items, undefined, active));
     const stops = () => [...grid().querySelectorAll("td[tabindex='0']")];

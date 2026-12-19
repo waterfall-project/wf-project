@@ -347,6 +347,21 @@ def test_a_deactivated_object_is_refused_to_an_entry_and_flagged_on_the_line_tha
     assert lines.change(node, quantity="2").status_code == 200
 
 
+@pytest.mark.story("US-4520")
+def test_a_facet_without_a_role_or_a_subproject_carries_both_null_and_never_omits_them(
+    tree: Tree, lines: Lines, costs: Costing
+) -> None:
+    # CTB-09 (US-4520): ``EstimateLineFacet.resource_role_id`` and ``subproject_id`` are required
+    # and null when the line has none — the role of a line that is not labour, the subproject of a
+    # line under none — and the service always returns them.
+    bought = facet(lines.made(tree.made("Achat"), **material(costs)))
+    worked = facet(lines.made(tree.made("Câblage"), **labour(costs)))
+    assert ("resource_role_id" in bought, bought["resource_role_id"]) == (True, None)
+    assert ("subproject_id" in bought, bought["subproject_id"]) == (True, None)
+    assert worked["resource_role_id"] == str(costs.role)
+    assert ("subproject_id" in worked, worked["subproject_id"]) == (True, None)
+
+
 @pytest.mark.requirement("WF-DEV-0020-A")
 def test_a_labour_line_two_years_after_the_reference_is_projected_by_the_inflation(
     api: ContractClient, stage: Scene, tree: Tree, lines: Lines, costs: Costing

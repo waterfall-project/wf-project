@@ -61,7 +61,12 @@ export async function pick(
  * the region of the one it means (`within`).
  */
 export async function openFilters(page: Page, within?: Locator): Promise<void> {
-  await setExpanded((within ?? page).getByRole("button", { name: /^Filtres( \(|$)/ }), true);
+  // A screen of several tables — the actual costs and the journal of their imports — gives the
+  // region of the one it means; without one, the first of them, the screen's own grid, is.
+  await setExpanded(
+    (within ?? page).getByRole("button", { name: /^Filtres( \(|$)/ }).first(),
+    true,
+  );
 }
 
 /** Open the section of the filters of audit of a panel, folded until opened. */

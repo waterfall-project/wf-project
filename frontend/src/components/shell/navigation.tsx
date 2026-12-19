@@ -53,15 +53,26 @@ import {
   diagnosticGroups,
   type FunctionGroup,
   functionHref,
+  linkedBasisOf,
+  linksRead,
   type NavigationFunction,
   readableGroups,
   type Scope,
 } from "@/navigation/functions";
+import { askedBasis } from "@/navigation/basis";
 import { HOME } from "@/navigation/home";
 
-import { FUNCTION_ICONS, GROUP_ICONS, LEAF_ICONS } from "./function-display";
+import { estimateBasis, onBasis } from "@/components/workload/workload-basis";
+
+import {
+  FUNCTION_ICONS,
+  FUNCTION_ICONS_BY_CODE,
+  GROUP_ICONS,
+  LEAF_ICONS,
+} from "./function-display";
 import { BarLogo } from "./logo";
 import { ProjectSwitcher } from "./project-switcher";
+import { type ShownProject, useShownProject } from "./shown-project";
 
 /** What the navigation offers, and where it leads back to. */
 export interface NavigationProps {
@@ -147,18 +158,58 @@ function Section({
 /** The name of a function, in the language of the page. */
 type Naming = (fn: NavigationFunction) => string;
 
+/** The icon of a function: its own when it shares a permission, else that of its permission. */
+function iconOf(fn: NavigationFunction): LucideIcon {
+  const own: Readonly<Record<string, LucideIcon>> = FUNCTION_ICONS_BY_CODE;
+  return own[fn.code] ?? FUNCTION_ICONS[fn.permission];
+}
+
 /** The icon of a leaf, by its code. */
 const LEAF_ICON_OF = new Map<string, LucideIcon>(Object.entries(LEAF_ICONS));
 
-/** The leaves of a function, as entries in the context of the page shown. */
+/** What the address shown says of the page: its path, and the basis it asks of a workload. */
+interface Shown {
+  readonly pathname: string;
+  /** The `basis` of the address: the base of the workload and the spending projection, or none. */
+  readonly basis: string | null;
+  readonly permissions: readonly components["schemas"]["PermissionCode"][];
+  /** The project the page reads in, as its screen handed it on, if it has. */
+  readonly project: ShownProject | undefined;
+}
+
+/**
+ * Whether the page shown is the leaf an entry leads to: its path is, and so is its basis when the
+ * leaf is also offered on one — the entry under the remaining is current on its basis, the leaf
+ * under the estimate on any other. The basis of the address is read as the screen reads it, an
+ * unknown one being the remaining; where the two entries lead to the same address — a project
+ * priced —, the entry under the remaining is the one current (US-4650).
+ */
+function isShown(shown: Shown, code: string, href: string, basis: string | undefined): boolean {
+  if (href.split("?")[0] !== shown.pathname) {
+    return false;
+  }
+  const linkedBasis = basis ?? linkedBasisOf(code);
+  if (linkedBasis === undefined) {
+    return true;
+  }
+  const asked = askedBasis(shown.basis);
+  return basis === undefined ? asked !== linkedBasis : asked === linkedBasis;
+}
+
+/**
+ * The leaves of a function, as entries in the context of the page shown: its leaves, then its
+ * links, which lead to the leaf of another function on the basis they name, and are current when
+ * the page shown is that leaf on that basis; the leaves of another function that are links of this
+ * one are current on any other basis.
+ */
 function leafEntries(
   fn: NavigationFunction,
   context: ProjectContext | undefined,
-  pathname: string,
+  shown: Shown,
   name: Naming,
 ): Entry[] {
-  return (fn.leaves ?? []).flatMap((leaf) => {
-    const href = functionHref(leaf, context);
+  const links = linksRead(fn, shown.permissions).flatMap(({ leaf, basis: linkBasis }): Entry[] => {
+    const href = onBasis(functionHref(leaf, context), linkBasis);
     const icon = LEAF_ICON_OF.get(leaf.code);
     if (icon === undefined) {
       throw new Error(`the leaf ${leaf.code} has no icon`);
@@ -171,10 +222,36 @@ function leafEntries(
             href,
             label: name(leaf),
             icon,
-            current: href.split("?")[0] === pathname ? ("page" as const) : false,
+            current: isShown(shown, leaf.code, href, linkBasis) ? ("page" as const) : false,
           },
         ];
   });
+  const leaves = (fn.leaves ?? []).flatMap((leaf): Entry[] => {
+    const plain = functionHref(leaf, context);
+    // A leaf the menu also offers under the remaining is opened on the basis the estimate gives it
+    // (`estimateBasis`), once the project it reads in is known; until the screen has handed its
+    // project on (`ShowProject`), the entry keeps the address without a basis (US-4650).
+    const href =
+      shown.project === undefined || linkedBasisOf(leaf.code) === undefined
+        ? plain
+        : onBasis(plain, estimateBasis(shown.project));
+    const icon = LEAF_ICON_OF.get(leaf.code);
+    if (icon === undefined) {
+      throw new Error(`the leaf ${leaf.code} has no icon`);
+    }
+    return href === undefined
+      ? []
+      : [
+          {
+            key: leaf.code,
+            href,
+            label: name(leaf),
+            icon,
+            current: isShown(shown, leaf.code, href, undefined) ? ("page" as const) : false,
+          },
+        ];
+  });
+  return [...leaves, ...links];
 }
 
 /** The functions of a scope among those given, as entries in the context of the page shown. */
@@ -182,7 +259,7 @@ function functionEntries(
   functions: readonly NavigationFunction[],
   scope: Scope,
   context: ProjectContext | undefined,
-  pathname: string,
+  shown: Shown,
   name: Naming,
 ): Entry[] {
   return functions
@@ -192,10 +269,10 @@ function functionEntries(
       if (href === undefined) {
         return [];
       }
-      const leaves = leafEntries(fn, context, pathname, name);
+      const leaves = leafEntries(fn, context, shown, name);
       // The page is the function's own, or one of its leaves, which the function is the path to.
       const current =
-        href.split("?")[0] === pathname
+        href.split("?")[0] === shown.pathname
           ? ("page" as const)
           : leaves.some((leaf) => leaf.current)
             ? ("true" as const)
@@ -205,7 +282,7 @@ function functionEntries(
           key: fn.code,
           href,
           label: name(fn),
-          icon: FUNCTION_ICONS[fn.permission],
+          icon: iconOf(fn),
           current,
           leaves,
         },
@@ -306,18 +383,18 @@ function PlatformBlock({
 /** The functions outside any project, by block of the FBS. */
 function PlatformSection({
   groups,
-  pathname,
+  shown,
   diagnostic,
 }: {
   readonly groups: readonly FunctionGroup[];
-  readonly pathname: string;
+  readonly shown: Shown;
   readonly diagnostic: boolean;
 }) {
   const t = useTranslations();
   const blocks = groups
     .map((group) => ({
       group,
-      entries: functionEntries(group.functions, "platform", undefined, pathname, (fn) =>
+      entries: functionEntries(group.functions, "platform", undefined, shown, (fn) =>
         t(fn.label satisfies NavigationFunction["label"]),
       ),
     }))
@@ -352,13 +429,21 @@ function useLastContext(here: string | undefined, remembered: string | undefined
 function NavigationGroups({ permissions, remembered }: NavigationProps) {
   const t = useTranslations();
   const pathname = usePathname();
-  const context = readContext(pathname, useSearchParams());
+  const search = useSearchParams();
+  const context = readContext(pathname, search);
   const last = useLastContext(
     context === undefined ? undefined : contextAddress(pathname, context),
     remembered,
   );
+  const shownProject = useShownProject(context?.projectId);
   const groups = permissions === "unreadable" ? diagnosticGroups() : readableGroups(permissions);
   const functions = groups.flatMap((group) => group.functions);
+  const shown: Shown = {
+    pathname,
+    basis: search.get("basis"),
+    project: shownProject,
+    permissions: permissions === "unreadable" ? [] : permissions,
+  };
   const name: Naming = (fn) => t(fn.label satisfies NavigationFunction["label"]);
   const projectEntries: Entry[] = [
     ...groups.flatMap((group): Entry[] =>
@@ -385,16 +470,12 @@ function NavigationGroups({ permissions, remembered }: NavigationProps) {
           },
         ] satisfies Entry[])
       : []),
-    ...functionEntries(functions, "project", context, pathname, name),
+    ...functionEntries(functions, "project", context, shown, name),
   ];
-  const revisionEntries = functionEntries(functions, "revision", context, pathname, name);
+  const revisionEntries = functionEntries(functions, "revision", context, shown, name);
   return (
     <nav aria-label={t("navigation.label")}>
-      <PlatformSection
-        groups={groups}
-        pathname={pathname}
-        diagnostic={permissions === "unreadable"}
-      />
+      <PlatformSection groups={groups} shown={shown} diagnostic={permissions === "unreadable"} />
       <Section label={t("navigation.scopes.project")} empty={projectEntries.length === 0}>
         <Entries entries={projectEntries} />
       </Section>

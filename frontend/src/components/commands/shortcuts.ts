@@ -38,6 +38,7 @@ export const SHORTCUT_SCREENS = [
   "estimate",
   "remaining",
   "timelines",
+  "taskTree",
   "breakdown",
   "organisation",
   "descriptions",
@@ -204,6 +205,18 @@ export const SHORTCUTS = {
     name: "names.putUnder",
     screens: ["organisation"],
   },
+  putBefore: {
+    keys: "Alt+Shift+B",
+    group: "structure",
+    name: "names.putBefore",
+    screens: ["organisation"],
+  },
+  putAfter: {
+    keys: "Alt+Shift+A",
+    group: "structure",
+    name: "names.putAfter",
+    screens: ["organisation"],
+  },
   putAtRoot: {
     keys: "Alt+Shift+R",
     group: "structure",
@@ -261,6 +274,19 @@ export const SHORTCUTS = {
     group: "selection",
     name: "names.selectAllItems",
     screens: ["timelines"],
+  },
+  // Selecting the tasks of the task tree, to colour them (`task-tree.tsx`, US-4630).
+  selectTreeItem: {
+    keys: "Space",
+    group: "selection",
+    name: "names.selectTreeItem",
+    screens: ["taskTree"],
+  },
+  extendTreeItems: {
+    keys: "Shift+ArrowUp Shift+ArrowDown",
+    group: "selection",
+    name: "names.extendTreeItems",
+    screens: ["taskTree"],
   },
   copy: { keys: "Control+C Meta+C", group: "selection", name: "names.copy", screens: ["grids"] },
 

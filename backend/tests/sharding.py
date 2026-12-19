@@ -41,11 +41,18 @@ if TYPE_CHECKING:
 
 # The fixtures whose tests are given a copy of the template.
 ON_THE_WITNESS = ("witness", "witness_logged")
+# The fixture whose tests load the witness in the test itself, over two minutes (#6530).
+LOADS_THE_WITNESS = "witness_loaded"
 
 
 def heavy(item: pytest.Item) -> bool:
-    """Tell whether a test is marked ``heavy``: it loads a platform of its own, over a minute."""
-    return item.get_closest_marker("heavy") is not None
+    """Tell whether a test is heavy: marked so, or loading the witness itself (``witness_loaded``).
+
+    It loads a platform of its own, over a minute. A test that asks for ``witness_loaded`` is heavy
+    marked or not: a migration test that forgot the mark ended a part past its delay (#6530).
+    """
+    names = cast("list[str]", getattr(item, "fixturenames", []))
+    return item.get_closest_marker("heavy") is not None or LOADS_THE_WITNESS in names
 
 
 def on_the_witness(item: pytest.Item) -> bool:

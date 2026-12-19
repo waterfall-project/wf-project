@@ -2,30 +2,30 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * The imports of the project, in progress and past, as `listImports` gives them (WF-INTF-0080,
- * WF-ARC-0100): of each, its file — a link to its report —, its kind, the status where it stopped
- * and when it was opened, in the local time of the workstation; in the order received, a page of
- * them, the way through the others under it. The list says that it is empty when no import was
- * ever opened, or none of the nature the address names. A section named by its label, as a
- * server component has no identifier to give.
+ * WF-ARC-0100): a page of them on the dense grid of the other flat tables (`ImportGrid`) — of each,
+ * its file, a link to its report, its kind, the status where it stopped and when it was opened, in
+ * the local time of the workstation —, sorted and filtered as the address asks (WF-IHM-0130,
+ * US-4620), the way through the others under it. The list says that it is empty when no import was
+ * ever opened, or none of the nature the address names, and not when a filter retains none. Filters
+ * the API refuses (422) are said in place of the grid, kept to be changed. A section named by its
+ * label, as a server component has no identifier to give.
  */
 import { History } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
-import type { components } from "@/api/generated/schema";
-import { LocalTime } from "@/components/local-time";
-import { CELL, ListTable } from "@/components/projects/project-tables";
+import type { GridQuery } from "@/components/grid/query";
+import type { GridPreferences } from "@/components/grid/settings";
 import { SectionCard } from "@/components/shell/section-card";
-import { TableCell, TableRow } from "@/components/ui/table";
 
-import { importHref } from "./offers";
+import type { ImportListFilters, ImportSortColumn } from "./import-address";
+import { ImportGrid } from "./import-grid";
+import type { Import } from "./import-columns";
 
-type Import = components["schemas"]["Import"];
-
-/** The imports of a page of the list, how many the project holds, the one shown, the pages. */
+/** The imports of a page of the list, how many the filters retain, the one shown, the pages. */
 export interface ImportListProps {
   readonly imports: readonly Import[];
+  /** How many imports the filters retain. */
   readonly total: number;
   /** The import whose report the screen shows, if any. */
   readonly current: string | undefined;
@@ -35,9 +35,27 @@ export interface ImportListProps {
   readonly purged?: boolean;
   /** Whether the address names a nature of file, which the list is then of. */
   readonly ofKind?: boolean;
+  /** What the address asked of the grid: its sort and the size of its pages. */
+  readonly query?: GridQuery<ImportSortColumn>;
+  /** What the account kept for the list, whose size of pages it records. */
+  readonly preferences?: GridPreferences | undefined;
+  /** What the address filters the list on, told as chips; none, no filter. */
+  readonly filters?: ImportListFilters | undefined;
+  /** The filters, which the bar of the grid folds into its panel; none, no panel. */
+  readonly panel?: ReactNode;
+  /** Whether a filter beyond the nature narrows the list: an empty one then says nothing of it. */
+  readonly narrowed?: boolean;
+  /** Whether the API refused the filters: the list is then unread, its filters kept. */
+  readonly refused?: boolean;
   /** The way through the pages of the list. */
   readonly children?: ReactNode;
 }
+
+const NO_QUERY: GridQuery<ImportSortColumn> = {
+  sort: undefined,
+  search: undefined,
+  size: undefined,
+};
 
 /**
  * What the screen says of an import its address names and the API no longer knows: the purge
@@ -61,56 +79,47 @@ export function ImportList({
   start,
   purged = false,
   ofKind = false,
+  query = NO_QUERY,
+  preferences,
+  filters,
+  panel,
+  narrowed = false,
+  refused = false,
   children,
 }: ImportListProps) {
-  const t = useTranslations();
-  const title = t("exchanges.list.title");
+  const t = useTranslations("exchanges.list");
+  let shown: ReactNode;
+  if (refused) {
+    shown = (
+      <>
+        {panel}
+        <p className="text-sm text-destructive">{t("refused")}</p>
+      </>
+    );
+  } else if ((total === 0 || imports.length === 0) && !narrowed) {
+    shown = <p className="text-sm text-muted-foreground">{t(ofKind ? "noneOfKind" : "none")}</p>;
+  } else {
+    shown = (
+      <>
+        <ImportGrid
+          imports={imports}
+          page={{ total, limit: query.size ?? imports.length, offset: 0 }}
+          query={query}
+          preferences={preferences}
+          start={start}
+          current={current}
+          filters={filters}
+          panel={panel}
+        />
+        {children}
+      </>
+    );
+  }
   return (
-    <SectionCard title={title} icon={History}>
+    <SectionCard title={t("title")} icon={History}>
       <div className="flex min-w-0 flex-col gap-2">
         {purged ? <PurgedImport listed /> : null}
-        {total === 0 || imports.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {t(ofKind ? "exchanges.list.noneOfKind" : "exchanges.list.none")}
-          </p>
-        ) : (
-          <ListTable
-            label={title}
-            columns={[
-              t("exchanges.list.file"),
-              t("exchanges.list.kind"),
-              t("exchanges.list.status"),
-              t("exchanges.list.openedAt"),
-            ]}
-          >
-            {imports.map((entry) => (
-              <TableRow key={entry.import_id}>
-                <TableCell className={CELL}>
-                  <Link
-                    href={importHref(start, entry.import_id)}
-                    aria-current={entry.import_id === current ? "page" : undefined}
-                    className="font-medium underline-offset-4 hover:underline aria-[current=page]:underline"
-                  >
-                    {entry.filename}
-                  </Link>
-                </TableCell>
-                <TableCell className={CELL}>{t(`enums.ExchangeKind.${entry.kind}`)}</TableCell>
-                <TableCell className={CELL}>
-                  {t(`enums.Import.status.${entry.status}`)}
-                  {entry.status === "refused" ? (
-                    <span className="block text-xs text-muted-foreground">
-                      {t("exchanges.refused")}
-                    </span>
-                  ) : null}
-                </TableCell>
-                <TableCell className={CELL}>
-                  <LocalTime value={entry.created_at} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </ListTable>
-        )}
-        {children}
+        {shown}
       </div>
     </SectionCard>
   );

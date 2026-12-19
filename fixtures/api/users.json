@@ -19,6 +19,7 @@
           "Manager"
         ],
         "has_avatar": false,
+        "avatar_version": 0,
         "available_commands": [
           {
             "command": "deactivate",
@@ -56,6 +57,7 @@
         "access_role_ids": [],
         "access_role_labels": [],
         "has_avatar": false,
+        "avatar_version": 0,
         "available_commands": [
           {
             "command": "deactivate",
@@ -97,6 +99,7 @@
           "Direction de projet"
         ],
         "has_avatar": false,
+        "avatar_version": 0,
         "available_commands": [
           {
             "command": "deactivate",
@@ -152,6 +155,7 @@
           "Chef de projet"
         ],
         "has_avatar": false,
+        "avatar_version": 0,
         "available_commands": [
           {
             "command": "reactivate",
@@ -216,6 +220,7 @@
           "Chiffreur"
         ],
         "has_avatar": false,
+        "avatar_version": 0,
         "available_commands": [
           {
             "command": "deactivate",
@@ -271,6 +276,7 @@
           "Pilotage de projet"
         ],
         "has_avatar": false,
+        "avatar_version": 0,
         "available_commands": [
           {
             "command": "deactivate",
@@ -326,6 +332,7 @@
           "Auditeur"
         ],
         "has_avatar": false,
+        "avatar_version": 0,
         "available_commands": [
           {
             "command": "deactivate",

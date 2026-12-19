@@ -113,7 +113,7 @@ def test_a_differential_is_born_the_copy_of_the_main_structure_planning_start_in
     assert created["label"] == "Avenant « reprise des essais »"
     assert created["planning_start_on"] == day.isoformat()
     assert (created["is_merged"], created["lock_version"]) == (False, 1)
-    assert "risk_id" not in created
+    assert created["risk_id"] is None
     assert rows_of(project, created["structure_id"]) == rows_of(project, project.tree.structure_id)
     with project.stage.database.transaction() as session:
         main = session.scalars(
@@ -341,7 +341,7 @@ def test_the_list_gives_the_main_structure_the_differentials_and_the_own_estimat
     own = by_id[str(risk.structure_id)]
     assert own["kind"] == "risk"
     assert own["risk_id"] == str(risk.risk_id)
-    assert all("risk_id" not in each for each in structures if each["kind"] != "risk")
+    assert all(each["risk_id"] is None for each in structures if each["kind"] != "risk")
     for each in structures:
         assert set(commands_of(each)) >= {"edit_planning", "edit_estimate"}
     # The remaining to commit is the main structure's alone.

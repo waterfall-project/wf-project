@@ -118,7 +118,7 @@ WRITE = "project_settings.write"
 CHANGED: dict[str, object] = {
     "label": "Pilote",
     "permissions": ["planning.read"],
-    "lock_version": 0,
+    "lock_version": 1,
 }
 
 
@@ -194,7 +194,7 @@ def test_the_effective_permissions_change_at_the_next_request_once_a_role_is_cha
     sent: dict[str, object] = {
         "label": "Chiffrage",
         "permissions": ["estimate.read", "estimate.write"],
-        "lock_version": 0,
+        "lock_version": 1,
     }
     response = api.patch(f"{ROLES}/{estimating}", headers=administrator, json=sent)
     assert response.status_code == 200
@@ -218,11 +218,11 @@ def test_a_permission_withdrawn_from_a_role_is_no_longer_effective_at_the_next_r
     withdrawn: dict[str, object] = {
         "label": "Habilitations",
         "permissions": [CONSULT, "users.write"],
-        "lock_version": 0,
+        "lock_version": 1,
     }
     assert api.patch(f"{ROLES}/{held}", headers=first, json=withdrawn).status_code == 200
     assert me(api, headers)["permissions"] == ["users.write", CONSULT]
-    response = api.patch(f"{ROLES}/{held}", headers=headers, json={**CHANGED, "lock_version": 1})
+    response = api.patch(f"{ROLES}/{held}", headers=headers, json={**CHANGED, "lock_version": 2})
     assert refusal(response) == (403, PERMISSION_MISSING, {"missing_permission": CHANGE})
 
 
@@ -239,7 +239,7 @@ def test_an_account_given_two_roles_holds_the_permissions_of_both(
     roles = role(database, "Lecture des rôles", permissions=(CONSULT,))
     headers = person()
     assert [api.get(path, headers=headers).status_code for path in (USERS, ROLES)] == [404, 404]
-    sent = {"access_role_ids": [str(accounts), str(roles)], "lock_version": 0}
+    sent = {"access_role_ids": [str(accounts), str(roles)], "lock_version": 1}
     path = f"{USERS}/{me(api, headers)['user_id']}/access-roles"
     assert api.request("PUT", path, headers=administrator, json=sent).status_code == 200
     assert me(api, headers)["permissions"] == ["users.read", CONSULT]
@@ -264,11 +264,11 @@ def test_a_role_composed_of_two_actors_gives_its_holder_the_permissions_of_both(
     created = api.post(ROLES, headers=administrator, json=sent)
     assert created.status_code == 201
     composed = created.json()["access_role_id"]
-    widened = {"label": label, "permissions": ["planning.write", "users.write"], "lock_version": 0}
+    widened = {"label": label, "permissions": ["planning.write", "users.write"], "lock_version": 1}
     assert api.patch(f"{ROLES}/{composed}", headers=administrator, json=widened).status_code == 200
     headers = person()
     assert me(api, headers)["permissions"] == []
-    given = {"access_role_ids": [composed], "lock_version": 0}
+    given = {"access_role_ids": [composed], "lock_version": 1}
     attribution = f"{USERS}/{me(api, headers)['user_id']}/access-roles"
     assert api.request("PUT", attribution, headers=administrator, json=given).status_code == 200
     account = me(api, headers)
@@ -291,11 +291,11 @@ def test_a_permission_withdrawn_from_a_role_deprives_each_of_its_holders_at_once
 
     def change_own_account(headers: dict[str, str]) -> tuple[int, str, dict[str, Any]]:
         own = f"{USERS}/{me(api, headers)['user_id']}"
-        return refusal(api.patch(own, headers=headers, json={"lock_version": 9}))
+        return refusal(api.patch(own, headers=headers, json={"lock_version": 10}))
 
-    stale = (412, "STALE_LOCK_VERSION", {"expected_lock_version": 0})
+    stale = (412, "STALE_LOCK_VERSION", {"expected_lock_version": 1})
     assert [change_own_account(headers) for headers in holders] == [stale, stale]
-    withdrawn = {"label": "Comptes", "permissions": ["users.read"], "lock_version": 0}
+    withdrawn = {"label": "Comptes", "permissions": ["users.read"], "lock_version": 1}
     assert api.patch(f"{ROLES}/{held}", headers=administrator, json=withdrawn).status_code == 200
     missing = (403, PERMISSION_MISSING, {"missing_permission": "users.write"})
     assert [change_own_account(headers) for headers in holders] == [missing, missing]
@@ -328,7 +328,7 @@ def test_an_administrator_deprived_of_a_permission_is_refused_its_action(
     headers = person(role(database, "Administrateur", permissions=kept, is_predefined=True))
     method, operation, sent = asked_for
     path = ROLES if operation is None else f"{USERS}/{me(api, headers)['user_id']}/{operation}"
-    response = api.request(method, path, headers=headers, json={**sent, "lock_version": 0})
+    response = api.request(method, path, headers=headers, json={**sent, "lock_version": 1})
     assert refusal(response) == (403, PERMISSION_MISSING, {"missing_permission": withdrawn})
     assert journal(database) == []
     # What she was not deprived of, she does.
@@ -419,7 +419,7 @@ def test_an_unknown_role_and_a_role_not_consultable_get_the_same_answer(
     hidden = role(database, "Chiffreur", permissions=("estimate.read",))
     may_not = person(hidden)
     sent = CHANGED if method == "PATCH" else None
-    version = {"lock_version": 0}
+    version = {"lock_version": 1}
     unknown = api.request(
         method, f"{ROLES}/{uuid4()}", headers=may_consult, json=sent, params=version
     )

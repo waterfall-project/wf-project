@@ -140,7 +140,7 @@ def test_a_user_changes_his_preferences_and_cannot_change_those_of_another(
     response = api.patch(
         f"/api/v1/users/{other}",
         headers=hers,
-        json={"display_preferences": {"theme": "dark"}, "lock_version": 0},
+        json={"display_preferences": {"theme": "dark"}, "lock_version": 1},
     )
     assert response.status_code == 200, response.text
     assert preferences_of(database, other) == {"theme": "light"}
@@ -906,11 +906,12 @@ def test_an_image_is_kept_with_the_type_its_content_shows_whatever_its_request_s
     assert served.headers["content-type"] == "image/jpeg"
 
 
-# An image an avatar cannot be, said to be of a type, and its refusal.
+# An image an avatar cannot be, said to be of a type, and its refusal: one whose content is no
+# image is refused on the whole body, `/body` (CTA-06).
 UNFIT: list[tuple[tuple[Any, str], tuple[int, str, list[dict[str, str]]]]] = [
     (
         (b"GIF89a" + b"\x00" * 10, "image/png"),
-        (422, "VALIDATION_FAILED", [{"pointer": "", "code": "VALIDATION_FAILED"}]),
+        (422, "VALIDATION_FAILED", [{"pointer": "/body", "code": "VALIDATION_FAILED"}]),
     ),
     ((PNG, "image/gif"), (400, "MALFORMED_REQUEST", [])),
     ((PNG, "application/octet-stream"), (400, "MALFORMED_REQUEST", [])),
@@ -921,6 +922,7 @@ UNFIT: list[tuple[tuple[Any, str], tuple[int, str, list[dict[str, str]]]]] = [
 ]
 
 
+@pytest.mark.story("US-4500")
 @pytest.mark.parametrize(("sent", "refused"), UNFIT)
 @pytest.mark.usefixtures("installation")
 def test_an_image_the_avatar_cannot_be_is_refused_and_the_avatar_kept(

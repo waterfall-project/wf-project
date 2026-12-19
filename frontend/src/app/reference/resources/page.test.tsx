@@ -286,6 +286,17 @@ describe("the settings of the resources", () => {
     expect(page).toContain('aria-label="Effectif, au"');
   });
 
+  it("offer the nodes to filter the roles in the rank the server gives them, not sorted again by label [WF-REF-0070-A] [US-4590]", async () => {
+    server.answers = { ...server.answers, "GET /reference/org-nodes": "org_nodes_ranked" };
+    const page = await resourcesAt();
+    expect(optionsOf(page, "Nœud d’organisation").map(([, label]) => label?.trim())).toEqual([
+      "DT · Direction technique",
+      "ACHATS · Service des achats",
+      "BE-ELEC · Bureau d'études électricité",
+      "AT-CABL · Atelier de câblage",
+    ]);
+  });
+
   it("present each calendar by its seven values of hours, the default one marked, sorted by each of its columns, and the units of duration [WF-IHM-0060-A]", async () => {
     const page = await resourcesAt();
     expect(rows(page, "Calendriers")).toEqual([
