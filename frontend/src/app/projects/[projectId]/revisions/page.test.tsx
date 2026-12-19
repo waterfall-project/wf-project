@@ -153,6 +153,12 @@ beforeEach(() => {
   };
 });
 
+/** The risks of the contract, all identified: the risk 753 of the own estimate late is one. */
+function identifiedRisks(): unknown {
+  const risks = example("risks") as { items: { state: string }[] };
+  return { ...risks, items: risks.items.map((risk) => ({ ...risk, state: "identified" })) };
+}
+
 describe("the screen of the revisions of a project", () => {
   it("shows, above the history, what depends on the project in its current revision, read of the structures and of the risks [US-4230]", async () => {
     const page = html(await RevisionsPage(at()));
@@ -211,7 +217,13 @@ describe("the screen of the revisions of a project", () => {
   it("says that what an own estimate out of date prevents could not be determined, when its report cannot be read [US-4230]", async () => {
     server.answers = {
       ...server.answers,
-      "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures_amendments",
+      "GET /projects/{project_id}/revisions/{revision_id}/structures": "structures_own_estimate_late",
+      // The risk 753, whose own estimate is late, is identified in the revision before its marking.
+      "GET /projects/{project_id}/risks": {
+        status: 200,
+        type: "application/json",
+        body: JSON.stringify(identifiedRisks()),
+      },
       "GET /projects/{project_id}/revisions/{revision_id}/structures/{structure_id}/rebase": {
         problem: { code: "INTERNAL_ERROR", status: 500 },
       },

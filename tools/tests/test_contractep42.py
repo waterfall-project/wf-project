@@ -174,7 +174,8 @@ def test_only_an_out_of_date_structure_of_the_examples_bears_a_date() -> None:
             if each["out_of_date_since"] is not None:
                 dated += 1
                 assert each["is_up_to_date"] is False, name
-    # `structures_amendments` (213 to 216), `structures` (206), `structures_own_estimate_late` (206).
+    # `structures_amendments` (213 to 216), `structures` (206), `structures_own_estimate_late`
+    # (206).
     assert dated == len((213, 214, 215, 216, 206, 206))
 
 
