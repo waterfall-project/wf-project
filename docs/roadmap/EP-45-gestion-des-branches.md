@@ -277,6 +277,12 @@ Constats et question d'US-4880/L2, tranchés le 2026-12-18 (décision de l'auteu
   qui le passe `fini` ;
 - le refus de calendrier nomme la tâche dans une branche qui la porte, non dans chacune.
 
+Venu d'EP-39 le 2026-12-19 (décision de l'auteur) : #6753 — sous la charge d'US-5080, le marquage
+de la 102 du témoin tient les verrous des tâches 26,7 s, et des saisies reçoivent 503 au délai de
+verrou de 10 s. EP-45 réécrivant le marquage (US-4880, US-4890/L1), la mesure « après »
+(US-4870/L2 #6424) relève la plus longue tenue d'un verrou de ligne par le marquage ; si elle
+dépasse encore 10 s, un lot ciblé s'ouvre alors, comme pour les clés étrangères.
+
 Questions des livreurs, tranchées le 2026-12-19 (décision de l'auteur) :
 
 - US-4910/L1 #6436 — C1 (#6456, `createRevision` en 202) passe à US-4910/L2 #6437, contrat et
