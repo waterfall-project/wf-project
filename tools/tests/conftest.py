@@ -83,7 +83,7 @@ def images_of_the_mirror() -> Iterator[None]:
 
     def guarded(command: Sequence[Any] | str, *arguments: Any, **options: Any) -> Any:
         words = [str(word) for word in command] if not isinstance(command, str) else []
-        why = imageguard.refused(words, built)
+        why = imageguard.refused(words, built, options.get("cwd"))
         assert why is None, why
         built.update(imageguard.tagged(words))
         return real(command, *arguments, **options)

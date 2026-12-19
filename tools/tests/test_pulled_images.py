@@ -122,3 +122,59 @@ def test_a_build_of_a_dockerfile_that_reads_the_mirror_passes_it_the_build_argum
     assert imageguard.refused(empty, set()) is None
     with pytest.raises(AssertionError, match="reads the mirror"):
         subprocess.run(["docker", "build", str(tmp_path)], check=False)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        ["docker", "image", "pull", "alpine:3"],
+        ["docker", "container", "run", "--rm", "alpine:3"],
+        ["docker", "container", "create", "alpine:3"],
+    ],
+)
+def test_the_long_forms_of_run_create_and_pull_are_watched_too(
+    command: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # #6918
+    monkeypatch.delenv("WATERFALL_MIRROR", raising=False)
+    why = imageguard.refused(command, set())
+    assert why is not None
+    assert "not an image pinned by its digest" in why
+    assert imageguard.refused(["docker", "image", "ls"], set()) is None
+    assert imageguard.refused(["docker", "container", "ls"], set()) is None
+
+
+@pytest.mark.parametrize(
+    "option",
+    [
+        ["--ipc", "host"],
+        ["--pull", "always"],
+        ["--device", "/dev/fuse"],
+        ["--sysctl", "a=1"],
+        ["--shm-size", "1g"],
+        ["--group-add", "1"],
+        ["--volumes-from", "c"],
+        ["--net", "host"],
+        ["--expose", "80"],
+        ["--pid", "host"],
+    ],
+)
+def test_the_value_of_the_remaining_options_is_not_taken_for_the_image(option: list[str]) -> None:
+    # #6919
+    image = "alpine:3"
+    assert imageguard.image_of(["docker", "run", *option, image]) == image
+    assert imageguard.image_of(["docker", "container", "run", *option, image]) == image
+
+
+def test_a_build_is_read_from_the_cwd_of_the_call(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # #6919
+    (tmp_path / "Dockerfile").write_text("ARG WATERFALL_MIRROR=\nFROM x\n", encoding="utf-8")
+    monkeypatch.setenv("WATERFALL_MIRROR", PREFIX)
+    why = imageguard.refused(["docker", "build", "."], set(), cwd=tmp_path)
+    assert why is not None
+    assert "pass --build-arg WATERFALL_MIRROR=" in why
+    assert imageguard.refused(["docker", "build", "."], set()) is None
+    with pytest.raises(AssertionError, match="reads the mirror"):
+        subprocess.run(["docker", "build", "."], cwd=tmp_path, check=False)

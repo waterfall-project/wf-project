@@ -8,6 +8,12 @@ digest, held by the manifest of the mirror and, where the chain poses ``WATERFAL
 by it, is refused before it starts; so is a ``docker build`` of a Dockerfile that reads the mirror
 (``ARG WATERFALL_MIRROR``) without the build argument. An image a test built itself, by
 ``--tag``, is its own. Nothing is listed by hand: a command added to a test is read at its call.
+
+What is not guarded: only ``subprocess.run`` is wrapped, so ``subprocess.Popen``, ``call`` and
+``check_call`` start unwatched; ``docker compose`` (``up`` pulls) is not read, the references of the
+Compose files being checked by ``mirror.drift()`` and not at run time; a command wrapped in
+``sh -c``, ``env`` or ``sudo`` is not seen, the program being no longer ``docker``; and a test that
+replaces ``subprocess.run`` by its own mock starts nothing, and is not watched.
 """
 
 import os
@@ -19,6 +25,16 @@ from wftools import mirror
 VALUED = frozenset(
     [
         "--add-host",
+        "--device",
+        "--expose",
+        "--group-add",
+        "--ipc",
+        "--net",
+        "--pid",
+        "--pull",
+        "--shm-size",
+        "--sysctl",
+        "--volumes-from",
         "--cap-add",
         "--cap-drop",
         "--cidfile",
@@ -65,11 +81,25 @@ BUILD_VALUED = frozenset(
     {"--build-arg", "--tag", "-t", "--file", "-f", "--output", "--target", "--secret"}
 )
 PULLING = ("run", "create", "pull")
+# ``docker image pull`` and ``docker container run|create`` are the same commands, said longer.
+LONG_FORMS = {"image": ("pull",), "container": ("run", "create")}
+
+
+def _skip(command: list[str]) -> int:
+    """Give the number of words before the options: ``docker run`` 2, ``docker image pull`` 3."""
+    return 3 if len(command) > 2 and command[2] in LONG_FORMS.get(command[1], ()) else 2
+
+
+def _pulling(command: list[str]) -> bool:
+    """Say whether a command is a ``docker run|create|pull``, in its short or long form."""
+    return _docker(command, PULLING) or (
+        _docker(command, tuple(LONG_FORMS)) and _skip(command) == 3
+    )
 
 
 def image_of(command: list[str]) -> str | None:
     """Give the image a ``docker run|create|pull`` names: the first word no option takes."""
-    words = iter(command[2:])
+    words = iter(command[_skip(command) :])
     for word in words:
         if word in VALUED:
             next(words, None)
@@ -78,8 +108,13 @@ def image_of(command: list[str]) -> str | None:
     return None
 
 
-def build_of(command: list[str]) -> tuple[Path, list[str]]:
-    """Give the Dockerfile of a ``docker build`` and the tags it gives."""
+def build_of(
+    command: list[str], cwd: str | os.PathLike[str] | None = None
+) -> tuple[Path, list[str]]:
+    """Give the Dockerfile of a ``docker build`` and the tags it gives.
+
+    The paths of the command are read from the ``cwd=`` of the call, as Docker does.
+    """
     tags: list[str] = []
     dockerfile: Path | None = None
     positional: list[str] = []
@@ -101,7 +136,8 @@ def build_of(command: list[str]) -> tuple[Path, list[str]]:
             positional.append(word)
         index += 1
     context = Path(positional[-1]) if positional else Path()
-    return (dockerfile or context / "Dockerfile"), tags
+    found = dockerfile or context / "Dockerfile"
+    return (Path(cwd) / found if cwd is not None else found), tags
 
 
 def _docker(command: list[str], verbs: tuple[str, ...]) -> bool:
@@ -129,9 +165,9 @@ def _unmirrored(image: str) -> str | None:
     return None
 
 
-def _unarged(command: list[str]) -> str | None:
+def _unarged(command: list[str], cwd: str | os.PathLike[str] | None) -> str | None:
     """Say why a ``docker build`` does not give the mirror to a Dockerfile that reads it."""
-    dockerfile = build_of(command)[0]
+    dockerfile = build_of(command, cwd)[0]
     wanted = f"WATERFALL_MIRROR={os.environ.get('WATERFALL_MIRROR', '')}"
     passed = any(word.removeprefix("--build-arg=") == wanted for word in command[2:])
     if "ARG WATERFALL_MIRROR" in _text(dockerfile) and not passed:
@@ -139,14 +175,16 @@ def _unarged(command: list[str]) -> str | None:
     return None
 
 
-def refused(command: list[str], built: set[str]) -> str | None:
+def refused(
+    command: list[str], built: set[str], cwd: str | os.PathLike[str] | None = None
+) -> str | None:
     """Say why a command is refused, or ``None``: the images it pulls are the mirror's."""
-    if _docker(command, PULLING):
+    if _pulling(command):
         image = image_of(command)
         if image is None:
-            return f"{' '.join(command[:2])}: no image found in the command"
+            return f"{' '.join(command[: _skip(command)])}: no image found in the command"
         return None if image in built else _unmirrored(image)
-    return _unarged(command) if _docker(command, ("build",)) else None
+    return _unarged(command, cwd) if _docker(command, ("build",)) else None
 
 
 def _text(path: Path) -> str:
