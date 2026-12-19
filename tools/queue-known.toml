@@ -631,6 +631,18 @@ runs = [49203707472]
 frequency = "1 passage, le 2026-12-14 (49203707472, file d'`epic/EP-38`, pr-6483, `service / paths (1/4)`, job 151367699403, annulé à 25 min 05 s, 110 passés et 6 sautés en 13,4 min, sans échec)"
 cause = "hypothèse : le morceau 1/4 (dont `e2e/undo.spec.ts`, 5 min) finit d'ordinaire en 20 à 21 min, près de sa borne de 25 min, que la charge de la file fait franchir"
 
+# Le morceau 2/4 des parcours de service annulé à la borne de 25 min de son job dans la file
+# d'`epic/EP-39`, 93 parcours passés sur 96 sans échec (#6792, même famille que #6487).
+[[known]]
+class = "known flakiness"
+family = "délai de service / paths, le morceau 2/4 à sa borne"
+issue = "#6792"
+job = '^service / paths \(2/4\)$'
+step = '^Run make check-service$'
+runs = [50426226064]
+frequency = "1 passage, le 2026-12-19 (50426226064, file d'`epic/EP-39`, pr-6791, `service / paths (2/4)`, job 155589100877, annulé à 25 min 17 s, mise en place de 16 min, 93 passés sur 96 sans échec)"
+cause = "hypothèse : la mise en place (plateforme et témoin) prend 16 à 18 min dans la file chargée, et la borne de 25 min qu'`epic/EP-39` garde ne laisse pas finir les parcours (#6487 : borne portée à 35 min par la reprise de `main` d'EP-45)"
+
 # Famille A, à défaut des entrées ci-dessus : tout autre parcours de ces 17 passages qui crée son
 # projet et échoue au même endroit. En dernier, pour que l'inventaire nomme d'abord ce qu'il a relevé.
 
