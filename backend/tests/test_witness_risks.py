@@ -419,9 +419,9 @@ OWN_ESTIMATE_APART = {
     "/items[]/estimate_line/previous_reestimated_amount",
     "/items[]/estimate_line/previous_unit_disbursement",
     "/totals/budgeted_amount",
-    # The values of its base and `other`, which the read of a branch renders with US-4920 (#6457).
+    # The values of its base, which the read of a branch renders with US-4920 (#6457): the test
+    # below fails as soon as the service renders one, to remove this deviation then.
     "/items[]/base",
-    "/items[]/changes[len]",
 }
 
 
@@ -546,7 +546,17 @@ def test_the_own_estimates_read_are_the_examples_but_for_their_budget(
     listed = {path.removeprefix("/items[]") for path in apart}
     for mine, theirs in zip(designated_items, expected["items"], strict=True):
         lineage = theirs["lineage_id"]
-        extra = deviations(mine, theirs) - listed - declared.get(lineage, set())
+        # US-4920 (#6457): the service renders `base` and `other` of a branch; until then the
+        # service reads none of them, and the example is compared without its `other` — the
+        # other changes, and their number, stay compared.
+        assert mine.get("base") is None, (
+            "the service renders `base`: remove '/items[]/base' (US-4920)"
+        )
+        changes: list[str] = theirs.get("changes") or []
+        named = [change for change in changes if change != "other"]
+        extra = (
+            deviations(mine, {**theirs, "changes": named}) - listed - declared.get(lineage, set())
+        )
         assert not extra, f"{lineage}: " + ", ".join(sorted(extra))
 
 

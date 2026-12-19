@@ -312,7 +312,9 @@
       `update` command, under `risks.write`, and not under risk entry in the revision
       (`edit_risks`): `may_create_revision` is never missing for it. The probability is not
       changed here: changing it is a dated review, which only `reviewRisk` writes and which the
-      history shows (`RiskUpdate`, WF-RIS-0010, WF-RIS-0040; H-04). The severity and the
+      history shows (`RiskUpdate`, WF-RIS-0010, WF-RIS-0040; H-04). The first cost line of a risk
+      (`RiskWrite.first_line`) is written at its declaration alone: a body that carries it is
+      refused here (#6461). The severity and the
       provision cannot be entered: they follow the own structure and the probability
       (WF-RIS-0010). The category, the subproject and the task of the provision, held by each
       revision, are changed through `updateRiskProvision` (author's decision of 2026-11-01, H-02,

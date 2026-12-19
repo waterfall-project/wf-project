@@ -44,7 +44,7 @@ from wftools.mockwitness import (
     N,
     Task,
 )
-from wftools.mockwrites import amended, known, node_columns, totals_said, written
+from wftools.mockwrites import BLOCKS, amended, known, node_columns, removed, totals_said, written
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -296,6 +296,23 @@ def nodes_reordered() -> JsonObject:
     """
     roots, sent, order, shifted = reordered_lines()
     return amendment_write(roots, [number for number in order if number in {*sent, *shifted}])
+
+
+def node_deleted_amendment() -> JsonObject:
+    """Return what deleteNode answers to a line of the base deleted on the amendment.
+
+    The line the branch deletes is a line its base carries: it is gone from the differential and
+    comes back, at the place it had, as the base's node it removes — `removed` and read-only —,
+    where a main structure returns nothing (`NodesWritten`, #6458).
+    """
+    node_id = mockamendment.own_id(BLOCKS)
+    roots = amended(mockamendment.amendment(), line=removed(BLOCKS))
+    version = cast("int", mockamendment.structure("amendment")["lock_version"]) + 1
+    answer = judged(
+        written(reading(), reading(roots), [], deleted=[node_id], structure_version=version)
+    )
+    items = cast("list[Node]", reading(roots)["items"])
+    return {**answer, "nodes": [node for node in items if node["node_id"] == node_id]}
 
 
 STALE_CORRELATION = universe(1194)
@@ -694,9 +711,27 @@ def examples() -> dict[str, JsonObject]:
             f"(#1187, #1188).",
             nodes_move_mixed(),
         ),
+        "node_deleted_amendment.json": _deleted_example(on),
         **_labelled_examples(open_),
         **edit_examples(),
     }
+
+
+def _deleted_example(on: str) -> JsonObject:
+    """Return the example of the line of the base deleted on the amendment (#6458)."""
+    deleted = node_deleted_amendment()
+    [gone] = _nodes(deleted)
+    rows = {row.number: row for row in mockamendment.rows()}
+    return mocktext.example(
+        f"{on}, la ligne de débours « {rows[BLOCKS].label} » de la structure principale supprimée "
+        f"de l'avenant : elle revient dans nodes à la place qu'elle avait, {gone['difference']} "
+        f"et en lecture seule (editable_fields vide), comme la lecture du différentiel la rend, "
+        f"où la structure principale n'en rendrait rien ; ses ancêtres, "
+        f"{tasks_said(deleted, 'ancestors')}, recalculés sans elle, {totals_said(deleted)}, et "
+        f"le compteur du différentiel passé à {deleted['structure_lock_version']} (WF-REV-0050, "
+        f"WF-REV-0080, #6458).",
+        deleted,
+    )
 
 
 def _labelled_examples(open_: str) -> dict[str, JsonObject]:

@@ -188,6 +188,30 @@ describe("the mark of a node modified by values the changes do not name", () => 
       expect(cell(row, "diff_mark").textContent).toBe("MModifié");
     }
   });
+
+  it("writes M for a node modified by `other` alone, the value no other change names [US-4910] [WF-REV-0080-A]", () => {
+    render(
+      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr} timeZone="UTC">
+        <EstimateGrid
+          nodes={ownEstimate}
+          structure={{ ...STRUCTURE, structure_id: "01926f3a-7c00-7000-8000-000000000209" }}
+          structureVersion={1}
+          reference={estimateReference()}
+          editable={false}
+          tasksEditable={false}
+          query={NO_QUERY}
+          filters={{}}
+          preferences={undefined}
+          differential
+        />
+      </NextIntlClientProvider>,
+    );
+    const row = ownEstimate.items.findIndex((node) => node.task?.label === "Mise en service");
+    expect(row).toBeGreaterThanOrEqual(0);
+    expect(ownEstimate.items[row]?.difference).toBe("modified");
+    expect(ownEstimate.items[row]?.changes).toEqual(["other"]);
+    expect(cell(row, "diff_mark").textContent).toBe("MModifié");
+  });
 });
 
 describe("the mark of a difference", () => {

@@ -429,7 +429,9 @@ RiskUpdate:
     `reviewRisk` writes and which the history shows (WF-RIS-0010, WF-RIS-0040; author's
     decision of 2026-10-28, H-04) —, nor the category, the subproject and the task of the
     provision, held by the revision, which `updateRiskProvision` writes
-    (`RiskProvisionUpdate`; H-02, #1782).
+    (`RiskProvisionUpdate`; H-02, #1782). Nor does it accept the first
+    cost line (`RiskWrite.first_line`), which only the declaration of a risk writes: a body that
+    carries it is refused (#6461).
   properties:
     label: { type: string, minLength: 1, pattern: '\S', maxLength: 300 }
     description:

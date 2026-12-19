@@ -15710,7 +15710,7 @@ incalculées — une précision du lot, que l'issue ne disait pas. Calculé à l
 chaque écriture, comme la gravité. Exemples : l'avenant 2 de la révision courante, 3 180,00 de
 main-d'œuvre (`structures`, `structure_merge_report`, `wftools.mockamendment.amount`), le même
 dans la révision de référence, où il est à actualiser (`structures_amendments`), un avenant qui vient
-d'être créé, nul (`amendment_created`) ; nul pour toute autre structure. Les variantes déclarées
+d'être créé, à montant zéro (`amendment_created`) ; nul pour toute autre structure. Les variantes déclarées
 du compte rendu de fusion, dont le témoin ne décrit pas le différentiel, déclarent le leur
 (`structure_merge_report_provision_moved`, −12 600,00 ; `structure_merge_report_started_task`,
 2 400,00) ; les quatre refusées le rendent nul.

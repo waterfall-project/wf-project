@@ -241,7 +241,11 @@ def test_the_three_monthly_breakdowns_are_kinds_of_export() -> None:
     request = _component("schemas/exchanges.yaml", "ExportRequest")
     assert request["required"] == ["kind", "revision_id"]
     assert "reading" in request["properties"]
-    assert _bodies("requestExport")[:2] == ["export_spending_detail", "export_workload_detail"]
+    assert _bodies("requestExport") == [
+        "export_spending_detail",
+        "export_workload_detail",
+        "export_estimate_filtered",
+    ]
     assert "`/reading`" in _answer("requestExport", "422")
     assert "`/kind`" in _answer("requestExport", "422")
     assert "`estimate.read` for the estimate and the two monthly breakdown tables" in _answer(

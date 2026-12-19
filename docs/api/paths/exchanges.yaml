@@ -411,8 +411,8 @@
       no line modified (WF-INTF-0100; #3338, US-4040). An estimate exported filtered to what a
       differential designates (`ExportRequest.filtered`) imports on a differential alone, without
       removing anything, and is refused before any analysis on any other structure
-      (`ImportReport.filtered`, `FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL`; #6460, #6766). A current revision the import creates is
-      opened as `createRevision` opens one, the unit disbursements of its non-labour lines
+      (`ImportReport.filtered`, `FILTERED_ESTIMATE_OUTSIDE_DIFFERENTIAL`; #6460, #6766). A
+      current revision the import creates is opened as `createRevision` opens one, the unit disbursements of its non-labour lines
       projected when its reference year changes (WF-REV-0060; US-4060).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
