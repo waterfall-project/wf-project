@@ -153,12 +153,22 @@ def written_main(project: Costed) -> dict[str, Any]:
 
 
 def pruned(project: Costed, risk: Declared) -> None:
-    """Prune an own estimate around the service, as a marking does: no base, a revision named."""
+    """Prune an own estimate around the service, as a marking does: no base, a revision named.
+
+    The base goes with it, its nodes too, if no other branch names it (EP-45).
+    """
     structure_id = UUID(risk.structure_id)
     with project.stage.owner.begin() as connection:
         base = connection.scalar(
             select(CostStructure.base_id).where(CostStructure.id == structure_id)
         )
+        connection.execute(
+            update(CostStructure)
+            .where(CostStructure.id == structure_id)
+            .values(pruned=True, pruned_revision_id=project.revision_id, base_id=None)
+        )
+        if connection.scalar(select(CostStructure.id).where(CostStructure.base_id == base)):
+            return
         nodes = select(Node.id).where(Node.structure_id == base)
         connection.execute(delete(EstimateLine).where(EstimateLine.node_id.in_(nodes)))
         connection.execute(delete(Task).where(Task.node_id.in_(nodes)))
@@ -166,11 +176,6 @@ def pruned(project: Costed, risk: Declared) -> None:
             delete(Node).where(Node.structure_id == base, Node.parent_id.is_not(None))
         )
         connection.execute(delete(Node).where(Node.structure_id == base))
-        connection.execute(
-            update(CostStructure)
-            .where(CostStructure.id == structure_id)
-            .values(pruned=True, pruned_revision_id=project.revision_id, base_id=None)
-        )
         connection.execute(delete(CostStructure).where(CostStructure.id == base))
 
 

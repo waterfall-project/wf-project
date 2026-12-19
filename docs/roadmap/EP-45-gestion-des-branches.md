@@ -277,6 +277,30 @@ Constats et question d'US-4880/L2, tranchés le 2026-12-18 (décision de l'auteu
   qui le passe `fini` ;
 - le refus de calendrier nomme la tâche dans une branche qui la porte, non dans chacune.
 
+Venu d'EP-39 le 2026-12-19 (décision de l'auteur) : #6753 — sous la charge d'US-5080, le marquage
+de la 102 du témoin tient les verrous des tâches 26,7 s, et des saisies reçoivent 503 au délai de
+verrou de 10 s. EP-45 réécrivant le marquage (US-4880, US-4890/L1), la mesure « après »
+(US-4870/L2 #6424) relève la plus longue tenue d'un verrou de ligne par le marquage ; si elle
+dépasse encore 10 s, un lot ciblé s'ouvre alors, comme pour les clés étrangères.
+
+Questions des livreurs, tranchées le 2026-12-19 (décision de l'auteur) :
+
+- US-4910/L1 #6436 — C1 (#6456, `createRevision` en 202) passe à US-4910/L2 #6437, contrat et
+  service ensemble ; L1 se livre avec C2 à C7 ; L2 estimé ≈ 1 600 (« Modifications du contrat ») ;
+- US-4960 #6427 — « Nouvel avenant » est au bandeau un bouton à icône seule, nommé, et la phrase de
+  l'état vide vit dans l'infobulle de l'onglet : le bandeau tient sa ligne de 32 px d'US-4200 ; à
+  défaut de place sur le planning comparé, la commande n'est pas offerte quand une base est
+  comparée ;
+- US-4890/L1 #6432 — l'élagage contre la base change `is_pruned` et les commandes offertes dans
+  les réponses attendues du témoin, refaites par les générateurs ; le chargeur garde identifiants
+  et compteurs (« Les tests et le témoin ») ; sa pull request suit la fusion d'US-4910/L1, qui
+  refait aussi `fixtures/api/`.
+
+Mineurs d'US-4880/L2 (#6769), tranchés le 2026-12-19 (décision de l'auteur) : la docstring de
+`split_shared_bases`, la citation de WF-REV-0110-A et le test du redatage d'une base partagée —
+US-4890/L2 #6433. `core/revisions/interface/structures.py` compte 996 lignes pour un plafond de
+1 000 : tout lot qui doit y ajouter le scinde d'abord.
+
 ## Conception
 
 Écrite le 2026-12-13, contre `main` à 725e0f307 — contrat 1.5.0, dernière migration `0068`,
@@ -620,11 +644,14 @@ ne portent pas.
   largeurs du composant des grilles (`grid-table.ts`), sous la clé `revision_history` de
   `DisplayPreferences.grids`. Rien au contrat.
 - **L'onglet « Avenants » (US-4960).** La commande de création et l'état vide vivent au bandeau des
-  grilles ; la contractualisation y réemploie `merge-amendment-command.tsx`.
+  grilles ; la contractualisation y réemploie `merge-amendment-command.tsx`. La commande est une
+  icône seule, nommée, et la phrase de l'état vide est dans l'infobulle de l'onglet : le bandeau
+  tient sa ligne de 32 px à 1366 px (US-4200 ; décision de l'auteur du 2026-12-19).
 
 ### Modifications du contrat
 
-Un lot, sur le contrat 1.7.0 ; `info.version` passe à `1.8.0`. Chaque modification a son issue de
+Un lot, sur le contrat 1.7.0 ; `info.version` passe à `1.8.0`. C1 seule est posée par US-4910/L2,
+avec le service qui la tient (décision de l'auteur du 2026-12-19). Chaque modification a son issue de
 contrat, tranchée par l'auteur (« La règle d'après le gel »), et son entrée dans
 `docs/api/DECISIONS.md`.
 
@@ -680,11 +707,23 @@ Ce qui attend EP-44 dans `main` (décision de l'auteur du 2026-12-16) : les lign
 le nomment — le lot de contrat, sur le 1.7.0, et ce qui en dépend ; US-4950, US-4970, US-5000 et
 US-4960. Les deux migrations ne croisent qu'EP-38 et partent dès qu'il est dans `main`.
 
+**Ce qui croise EP-36** (décision de l'auteur du 2026-12-19) : EP-36 apporte à `main` le contrôle
+`check-fixtures`, qui veut un test citant la clé de chaque exemple numérique de la spécification.
+Sept exemples de la révision 1.0.15 sont ceux d'EP-45 — `WF-REV-0110-A#5fd3` (US-4880),
+`WF-REV-0100-A` ×3 (US-4890, US-4940), `WF-RIS-0030-A#16c9` (US-4920), `WF-INTF-0110-A#bd46`
+(US-4950), `WF-RIS-0010-A#777a` (US-4990) — et EP-36 les livre dans la liste « en attente » de
+`wftools.examples`, avec la raison « attend EP-45 ». Les lots de ces US écrivent un test qui cite
+la clé de leur exemple ; la reprise de `main` qui suit la livraison d'EP-36 retire ces entrées,
+puis la liste « en attente » et sa tolérance, une fois vide.
+
 ### Les tests et le témoin
 
 - Les réponses attendues des lectures et des écritures d'une branche du témoin (`fixtures/api/`)
-  changent une fois, au lot de contrat, pour porter `base` ; US-4880 et US-4890 ne les changent
-  plus : c'est leur critère.
+  changent au lot de contrat, pour porter `base`, et une seconde fois à US-4890/L1, pour le seul
+  effet voulu de l'élagage contre la base : `is_pruned` et les commandes offertes (`recompose` au
+  lieu de `rebase`), refaits par les générateurs. Les identifiants imposés et les compteurs du
+  témoin ne changent pas : le chargeur les garde (décision de l'auteur du 2026-12-19, qui amende
+  « US-4880 et US-4890 ne les changent plus »).
 - Le projet à vingt risques d'US-4870 se prépare par le chargeur, par les interfaces, et ne fait
   pas partie du jeu de référence de WF-QUA-0040.
 - Les parcours de bout en bout des avenants et des risques se rejouent contre le service ; ceux qui
@@ -718,6 +757,9 @@ disent (décision de l'auteur du 2026-12-16) :
 
 | Décision | Option écartée, et pourquoi |
 |---|---|
+| C1 (`createRevision` en 202) posée par US-4910/L2 avec le service ; le client se régénère deux fois (auteur, 2026-12-19, #6456) | C1 dans L1, les tests qui attendent 201 mis à part : le service contredirait son contrat sur `epic/EP-45` jusqu'à L2 ; le minimum du service dans L1 : l'essentiel de L2 dans un lot de contrat |
+| « Nouvel avenant » en icône seule au bandeau, la phrase de l'état vide dans l'infobulle de l'onglet (auteur, 2026-12-19) | un bandeau sur deux lignes : US-4200 ; pas de commande quand une base est comparée : gardé en repli seulement |
+| US-4890/L1 change `is_pruned` et les commandes du témoin, refaits par les générateurs (auteur, 2026-12-19) | réunir L1 et L2 en une pull request : un lot trop gros à relire ; garder entier un devis à actualiser : contredit US-4890 |
 | Une base partagée par un avenant et un devis propre se scinde avant le rechiffrage de l'ouverture (auteur, 2026-12-18, #6737) | ne partager une base qu'entre branches de même sorte : l'index par compteur distinguerait deux sortes de base, et le gain baisserait pour un projet à risques et avenants mêlés ; rejouer aussi la base d'un devis propre : revient sur #5083, hors d'EP-45 |
 | Vingt tests d'EP-38 adaptés par US-4880/L1 à la migration 0077, sans reprise des données : trois tests d'aller-retour retirent d'abord les branches, dix-sept écrivent l'installation en SQL ; le code de production n'est pas touché (auteur, 2026-12-18, validé après coup) | une reprise des données dans 0077 pour garder ces tests tels quels : elle ne servirait qu'aux tests, la base partagée d'US-4880/L2 changeant de nouveau le lien |
 | Le modèle confirmé à l'arrêt ; la part des clés étrangères tranchée sur la mesure « après » (auteur, 2026-12-17) | une correction des clés étrangères à l'arrêt : leur part varie de 27 % à 81 % d'une prise à l'autre, et suit les lignes que le modèle cesse d'écrire |
@@ -823,6 +865,26 @@ le rechiffrage et le redatage de la révision et par la mise à jour (`finish`,
 `core/planning/rebasing_writing.py`). Aujourd'hui la base nomme sa branche (`differential_id`,
 `uq_cost_structure_base`, `core/revisions/tables.py`) : le lien s'inverse. La conception peut
 écarter cette US si la mesure d'US-4870 ne montre pas de gain ; elle l'écrit alors.
+
+Réalisée par la migration `0077` (US-4880/L1, le lien inversé à comportement constant) puis par
+`core/revisions/interface/base_sharing.py` et la migration `0078` (US-4880/L2). `shared_base` trouve
+la base du compteur de l'état (lue `FOR KEY SHARE`) ou la crée vide, que l'appelant remplit ; la
+naissance d'un avenant, d'un devis propre, sa mise à jour (`rebased_structure`, `finish` ne copie
+plus que dans une base née) et sa recomposition (au compteur que le devis propre retient) passent
+par elle. `release_base` supprime une base qu'aucune branche ne nomme plus ; le planning efface ses
+nœuds d'abord, quand la branche qui la quitte était la dernière (`base_left`, sous le verrou de la
+base). Une base d'aucun compteur que porte la structure principale (`0`, `NEVER_BORNE` : reprise en
+retard par la copie, née pour un devis propre recréé en retard par une annulation) n'est jamais
+partagée : l'index unique `uq_cost_structure_base_counter` la laisse hors de sa condition. La copie
+d'une révision donne le compteur de sa structure principale à la base de l'état de la source, et
+`NEVER_BORNE` aux autres. `0078` pose aussi `amendment_names_its_base` (un avenant non fusionné
+nomme sa base, #6709), et refuse de s'appliquer sur deux bases d'un même compteur ou un avenant sans
+base. La scission de la base partagée (#6737, « Le modèle des branches ») se fait par `split_base` et
+`split_shared_bases`, qui gardent au devis propre l'ancienne copie hors compteur et font nommer aux
+avenants une copie née au compteur qu'elle portait. Le rechiffrage la fait sous les verrous de
+toutes les structures de la révision (`reprice_revision`), le redatage, quand il atteint la base,
+sous son verrou (`reschedule_current_structures`). L'ordre des verrous reste en l'état (#6738,
+« L'ordre des verrous »).
 
 **Hors périmètre.** Une base partagée entre deux révisions : chaque révision possède ses lignes
 (§4.4.2). L'avenant élagué.

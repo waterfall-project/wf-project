@@ -297,7 +297,7 @@ def _declared(
     opening = OwnEstimateOpening(
         risk_id, entry.label, kept, None if imposed is None else imposed.nodes
     )
-    structure_id = open_own_estimate(session, place, opening, act)
+    structure_id = open_own_estimate(session, place, opening, act).structure_id
     provision = ProvisionEntry(entry.label, category, subproject, NOUGHT)
     if imposed is None:
         line = create_borne_line(session, place, task.node_id, provision, writer)

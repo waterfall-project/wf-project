@@ -16,9 +16,11 @@ Here, what the revisions do of it — the rest being the parts of the planning a
 
 - ``recomposition_judged``: the conditions of the command ``recompose``, in its order
   (``recompose_conditions``; 404, then 409), judged before the locks and again under them;
-- ``open_recomposition``: under the lock of the own estimate, its base created empty, of the start
-  and of the dates' instant of the main structure of the current revision, as its birth creates it
-  (``create_own_estimate``), and of the counter the own estimate retains; the own estimate whole
+- ``open_recomposition``: under the lock of the own estimate, its base: that of the counter the own
+  estimate retains — the counter of the opening of the revision, up to date at it — if another
+  branch made it, else created empty, of the start and of the dates' instant of the main structure
+  of the current revision, as its birth creates it (``create_own_estimate``, ``shared_base``,
+  EP-45); the own estimate whole
   again, naming its base — the marked revision it named cleared —,
   of the start of that main structure, which is its own (WF-RIS-0030); what it abandoned read and
   deleted, the copy leaving it. Its counter of the main structure is left as it is: up to date
@@ -34,17 +36,17 @@ from typing import TYPE_CHECKING
 from sqlalchemy import delete, select, update
 
 from waterfall.core.revisions.commands import recompose_conditions
+from waterfall.core.revisions.interface.base_sharing import BaseState, shared_base
 from waterfall.core.revisions.interface.own_estimates import (
     OwnEstimateComposing,
     abandonments_of,
     pruned_against,
 )
 from waterfall.core.revisions.interface.rebasing import judged_structure
-from waterfall.core.revisions.interface.shared import BASE, MAIN, refuse
-from waterfall.core.revisions.interface.structures import FIRST_VERSION, structure_facts
+from waterfall.core.revisions.interface.shared import MAIN, NEVER_BORNE, refuse
+from waterfall.core.revisions.interface.structures import structure_facts
 from waterfall.core.revisions.tables import CostStructure, OwnEstimateAbandonment
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
-from waterfall.platform.identifiers import new_id
 
 if TYPE_CHECKING:
     from uuid import UUID
@@ -74,11 +76,12 @@ def recomposition_judged(
 def open_recomposition(
     session: Session, structure: tuple[UUID, UUID, UUID], act: Act, running: UUID | None = None
 ) -> OwnEstimateComposing:
-    """Judge the recomposition again, create the base of the own estimate, make it whole; give it.
+    """Judge the recomposition again, give the own estimate its base, make it whole; give it.
 
-    To be called under the lock of the own estimate. The base is created empty, for the parts to
-    copy into; the own estimate no longer names the marked revision, and takes the start of the
-    main structure of the current revision; what it abandoned is handed to the parts, and deleted.
+    To be called under the lock of the own estimate. The base is found, or created empty for the
+    parts to copy into (``OwnEstimateComposing.base_born``); the own estimate no longer names the
+    marked revision, and takes the start of the main structure of the current revision; what it
+    abandoned is handed to the parts, and deleted.
     """
     project_id, revision_id, structure_id = structure
     recomposition_judged(session, structure, running)
@@ -94,28 +97,11 @@ def open_recomposition(
     # The start of the main structure as it reads, derived when its column is null: the own
     # estimate's, and its base's, as its birth writes them (``create_own_estimate``).
     start = structure_facts(session, project_id, main.id, lock=False).planning_start_on
-    base_id = new_id()
-    session.add(
-        CostStructure(
-            project_id=project_id,
-            id=base_id,
-            revision_id=revision_id,
-            kind=BASE,
-            label=own.label,
-            is_merged=False,
-            lineage_id=base_id,
-            risk_id=None,
-            main_lock_version=own.main_lock_version,
-            planning_start_on=start,
-            scheduled_at=main.scheduled_at,
-            lock_version=FIRST_VERSION,
-            created_at=act.at,
-            created_by=act.author,
-            updated_at=act.at,
-            updated_by=act.author,
-        )
-    )
-    session.flush()
+    counter = own.main_lock_version
+    # The base of the counter the own estimate retains, if another branch made it (EP-45).
+    state = BaseState(NEVER_BORNE if counter is None else counter, start, main.scheduled_at)
+    base = shared_base(session, (project_id, revision_id), state, (own.label, act))
+    base_id = base.base_id
     session.execute(
         update(CostStructure)
         .where(CostStructure.project_id == project_id, CostStructure.id == structure_id)
@@ -141,7 +127,7 @@ def open_recomposition(
     # The statements do not synchronize the session: the own estimate is read again, whole.
     session.expire(own)
     return OwnEstimateComposing(
-        session, project_id, revision_id, structure_id, base_id, source, abandoned, act
+        session, project_id, revision_id, structure_id, base_id, source, abandoned, act, base.born
     )
 
 
