@@ -190,6 +190,7 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-45](EP-45-gestion-des-branches.md) | Gestion des branches : avenants et devis propres des risques | en cours | EP-30, EP-42, EP-38, EP-44 |
 | [EP-46](EP-46-page-des-couts.md) | Une seule page des coûts : le devis et le reste à engager réunis | prêt | EP-44, EP-45 |
 | [EP-47](EP-47-clients-du-contrat-et-compte-technique.md) | Clients du contrat et compte technique | prêt | EP-39 |
+| [EP-48](EP-48-corrections-du-manuel-utilisateur.md) | Corrections relevées à la rédaction du manuel utilisateur | prêt | EP-45 |
 
 La ventilation du 2026-11-14, à la livraison d'EP-24, a réparti le reste à faire par thème — celui du
 code touché — et non plus par date de report : EP-25 ne garde que la refonte ergonomique et passe en

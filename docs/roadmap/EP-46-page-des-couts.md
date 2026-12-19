@@ -154,6 +154,13 @@ reprendre au cadrage, après la fusion d'EP-38 dans `main`, qui apporte le panne
   journal et de ses filtres (repliés, ou hauteur bornée). Gardé ici par l'auteur le 2026-12-18,
   comme correctif d'affichage : la page « Chiffrage » ne porte pas les coûts réels (US-5260).
 
+Reporté d'EP-48 le 2026-12-19 (décision de l'auteur), relevé à la rédaction du manuel utilisateur ;
+à reprendre au plan de lots, puisque cet EPIC réécrit la grille de devis en page « Chiffrage » :
+
+- #6891 — spec / front : `WF-DEV-0050-A` annonce un filtre de la grille de devis par nature de coût
+  et par sous-projet ; l'écran n'offre que « Lot ou poste », « Origine » et la recherche, le
+  sous-projet ne se filtrant que par le contexte de lecture porté par l'adresse (`subproject_id`).
+
 Décidé par l'auteur le 2026-12-18, sur les imports et les exports Excel que #6412 laissait « à
 trancher à la rédaction » ; le cadrage en tire les US, et la conception reprend chaque décision avec
 son option écartée :
