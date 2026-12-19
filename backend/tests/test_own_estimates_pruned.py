@@ -195,6 +195,7 @@ def test_a_marked_revision_keeps_of_an_own_estimate_only_what_it_designates(
 
 
 @pytest.mark.requirement("WF-RIS-0030-A")
+@pytest.mark.story("US-4920")
 def test_the_grid_of_a_marked_revision_presents_what_the_own_estimate_designated(
     api: ContractClient, project: Costed
 ) -> None:
@@ -214,6 +215,13 @@ def test_the_grid_of_a_marked_revision_presents_what_the_own_estimate_designated
     assert _marks(own) == PRESENTED
     assert "reestimated_amount" in read[WIRING]["changes"]
     assert read[WIRING]["estimate_line"]["hours"] == "130"
+    # [US-4920] « dans une révision marquée, la grille d'un devis propre présente ce qu'il
+    # désignait avec les mêmes marques de cellule, contre la structure principale de cette
+    # révision » : the value of the project in regard is its base, ``other`` naming the hours.
+    assert read[WIRING]["base"]["estimate_line"]["hours"] == HOURS
+    assert "other" in read[WIRING]["changes"]
+    assert all(read[each]["base"] is None for each in (STUDY, ADDED, MAKING, MAKING_LINE))
+    assert all("deltas" not in each for each in read.values())
     assert read[WIRING]["parent_id"] == read[STUDY]["node_id"]
     assert read[MAKING_LINE]["parent_id"] == read[MAKING]["node_id"]
     assert read[MAKING]["editable_fields"] == []
@@ -230,7 +238,9 @@ def test_the_grid_of_a_marked_revision_presents_what_the_own_estimate_designated
     # revision marked in regard.
     _, copy = _opened(api, project, own_id)
     assert _marks(copy) == PRESENTED
-    assert labelled(copy.items())[WIRING]["estimate_line"]["hours"] == "130"
+    copied = labelled(copy.items())[WIRING]
+    assert copied["estimate_line"]["hours"] == "130"
+    assert copied["base"]["estimate_line"]["hours"] == HOURS
 
 
 def test_abandon_revision_brings_back_the_own_estimate_of_the_last_marked_revision(

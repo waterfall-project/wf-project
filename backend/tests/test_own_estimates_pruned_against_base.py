@@ -221,6 +221,7 @@ def test_after_the_merge_of_an_amendment_no_own_estimate_is_taken_up_whole(
 
 
 @pytest.mark.requirement("WF-RIS-0030-A")
+@pytest.mark.story("US-4920")
 def test_the_grid_of_an_own_estimate_pruned_against_its_base_presents_what_it_designated(
     api: ContractClient, project: Costed, worker: Worker
 ) -> None:
@@ -244,6 +245,10 @@ def test_the_grid_of_an_own_estimate_pruned_against_its_base_presents_what_it_de
     assert _marks(own) == PRESENTED
     read = labelled(own.items())
     assert read[WIRING]["estimate_line"]["hours"] == "130"
+    # [US-4920] The value of its base in regard, ``other`` naming the hours; no other node a base.
+    assert read[WIRING]["base"]["estimate_line"]["hours"] == HOURS
+    assert "other" in read[WIRING]["changes"]
+    assert [label for label, each in read.items() if each["base"] is not None] == [WIRING]
     assert read[WIRING]["parent_id"] == read[STUDY]["node_id"]
     assert read[MAKING]["editable_fields"] == []
     assert [each["row_number"] for each in own.items()] == list(range(1, len(PRESENTED) + 1))
@@ -253,7 +258,11 @@ def test_the_grid_of_an_own_estimate_pruned_against_its_base_presents_what_it_de
     [copy] = _copies(project, opened["revision_id"], own_id)
     copied = on(Tree(api, project.stage, opened), copy)
     assert _marks(copied) == PRESENTED
-    assert labelled(copied.items())[WIRING]["estimate_line"]["hours"] == "130"
+    wiring = labelled(copied.items())[WIRING]
+    assert (wiring["estimate_line"]["hours"], wiring["base"]["estimate_line"]["hours"]) == (
+        "130",
+        HOURS,
+    )
 
 
 @pytest.mark.requirement("WF-REV-0100-A")

@@ -82,7 +82,7 @@ class DifferenceAsked(StrEnum):
     modified = "modified"
 
 
-def _base_body(
+def base_body(
     base: Mapping[str, Any] | None, fields: frozenset[str] | None
 ) -> dict[str, Any] | None:
     """Write what the base carried of a node (``ComparedNodeBase``), reduced to the fields read.
@@ -111,8 +111,8 @@ def _compared(node: ComparedNode, fields: frozenset[str] | None) -> dict[str, An
         **node_body(node.view, fields),
         "difference": node.difference,
         "changes": list(node.changes),
-        "base": _base_body(node.base, fields),
-        "deltas": _base_body(node.deltas, fields),
+        "base": base_body(node.base, fields),
+        "deltas": base_body(node.deltas, fields),
     }
 
 
@@ -185,8 +185,8 @@ def _placed(
     written = item if fields is None else projected(item, fields)
     written["difference"] = placed.difference
     written["changes"] = list(placed.changes)
-    written["base"] = _base_body(placed.base, fields)
-    written["deltas"] = _base_body(placed.deltas, fields)
+    written["base"] = base_body(placed.base, fields)
+    written["deltas"] = base_body(placed.deltas, fields)
     return written
 
 
