@@ -101,6 +101,9 @@ Every refusal raises ``WorkbookOutOfBoundsError``, which ``DAMAGES`` lists: each
 into the refusal of its format, ``FILE_FORMAT_UNREADABLE``, as it does a damaged file. A
 ``TypeError`` openpyxl raises at the opening or at the reading of the rows, for a part of the wrong
 kind, raises ``WorkbookDamagedError``, a ``ValueError`` that ``DAMAGES`` lists too (#4848).
+
+All of it runs in a process apart, under a limit of its memory, whatever the workbook holds: the
+readers reach this opener by ``opened_workbook`` (``workbook_reading``, US-5100), never directly.
 """
 
 import posixpath
@@ -158,13 +161,13 @@ LONGEST_TEXT = 32 * 1024 * 1024
 # (VmHWM, ``python -m measure.workbooks``); the combinations accepted go to some 205 MiB measured,
 # ``dxfs``, ``cellXfs`` and ``cellStyleXfs`` together, 220 at most. A bound counted ahead does not
 # hold a peak exact, which depends on what libxml2 and openpyxl build of each construction: these
-# bounds are a defence in depth, and the hard guarantee is left to EP-39 (#4946).
+# bounds are a defence in depth, the hard guarantee the limit of the reading apart (US-5100, #4946).
 #
 # The items of each list of ``styles.xml``: the limits of Excel, so that a workbook Excel writes is
 # never refused, but for the three lists whose items as Excel writes them would not hold in
 # ``LARGEST_TREES`` at that limit (US-3190/L3, #4914, decided by the author on 2026-11-25): each at
 # its limit lowered, a ``dxf`` some 310 bytes, a format of a cell 190, of a named style 130, and the
-# ``dxfs`` lowered further, to 22 000, 158 MiB (the prototypes of the specification hold 5 ``dxf``
+# ``dxfs`` lowered further, to 22 000, 161 MiB (the prototypes of the specification hold 5 ``dxf``
 # at most, 20 formats of a cell). ``colors``, the colours its lists hold, counted with them. The
 # defined names of ``workbook.xml``.
 STYLE_LISTS: Mapping[str, int] = MappingProxyType(
@@ -189,13 +192,13 @@ MOST_NAMES = 10_000
 # costs openpyxl grows with what it builds of it, measured by the peak of a fresh process (VmHWM,
 # US-3190/L3): an empty ``<b/>`` in a font some 125 bytes, an element of a ``dxf`` as Excel writes
 # it some 290, its attributes counted. This bound holds the small elements, which ``LARGEST_TREES``
-# does not see: 1 000 000 ``<b/>``, 4 MB, 120 MiB; the ``dxfs`` at their bound count 572 282.
+# does not see: 1 000 000 ``<b/>``, 4 MB, 124 MiB; the ``dxfs`` at their bound count 572 282.
 MOST_ELEMENTS = 1_100_000
 # The bytes inflated of the parts openpyxl holds whole — those it parses into a tree, and the theme
 # it keeps as bytes —, in all (US-3190/L3, #4914, decided by the author on 2026-11-25, option A):
 # what an element costs grows with the length of its attributes and of its text, which the bound of
 # the elements does not see. The heaviest a byte, the ``dxfs`` as Excel writes them, some 24 MiB a
-# MiB: 158 MiB at their bound of 22 000, 6.5 MiB. The workbooks of the witness hold some 41 kB.
+# MiB: 161 MiB at their bound of 22 000, 6.5 MiB. The workbooks of the witness hold some 41 kB.
 LARGEST_TREES = 15 * 1024 * 1024 // 2
 # The elements of the tabs out of their rows, and of the shared strings out of their strings, in all
 # (US-3190/L3, #4915, option F1): openpyxl's stream frees a row, a string, once read, and keeps all
@@ -292,6 +295,8 @@ class WorkbookOutOfBoundsError(ValueError):
 
 class WorkbookDamagedError(ValueError):
     """A workbook whose parts openpyxl rejects by a ``TypeError``: refused as a damaged one is.
+
+    Any other damage the process apart met is given back as one too, naming what it raised.
 
     openpyxl's descriptors raise it for an element of the wrong kind, a ``<fill/>`` that holds no
     pattern (#4848). It is caught at the opening and at the reading of the rows alone, so that an
@@ -967,9 +972,11 @@ class OpenedWorkbook:
 
 
 @contextmanager
-def opened_workbook(content: bytes) -> Generator[OpenedWorkbook]:
+def opened_here(content: bytes) -> Generator[OpenedWorkbook]:
     """Open a workbook deposited, read-only and by values, once its archive is judged; close it.
 
+    In the process that calls it: the process apart of ``workbook_reading`` does, under the limit
+    of its memory (US-5100), and the readers reach it through ``opened_workbook`` alone.
     Whatever the judgment or openpyxl raises is the caller's to turn into its refusal, by
     ``DAMAGES``: in read-only mode the XML of a tab is parsed while iterating, so the reading of the
     rows, by ``bounded_rows``, belongs inside the ``with``. A ``TypeError`` of openpyxl at the

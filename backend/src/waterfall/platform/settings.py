@@ -444,7 +444,35 @@ def read_external_locations(path: Path) -> ExternalLocations:
         raise ValueError(message) from None
 
 
-class ServiceSettings(Settings, KeycloakSettings, StorageSettings):
+MEBIBYTE = 1024 * 1024
+# The limit of the address space of the reading of a workbook deposited, by default (US-5100;
+# EP-39, "La lecture d'un classeur sous limite"): the peak of the reading of the workbooks at the
+# bounds, plus the address space of the interpreter that reads them, rounded up to a step of 64 MiB.
+# Measured by ``make measure-workbooks`` (``apart``) on 2026-12-19 as ``RLIMIT_AS`` counts, the peak
+# address space of the process apart (``VmPeak``), not its resident size: ``q1``, the lists of
+# ``styles.xml`` together at their bounds, the heaviest, 291.5 MiB, of which some 208 are its
+# reading and 83.3 the process ready, its imports done, which reads the smallest workbook in 83 to
+# 85; the ``dxfs`` alone at their bound 247, the text 219. 320 MiB, the step above: some 10 % over
+# ``q1``. Under 128 MiB, the process apart could read no workbook at all.
+WORKBOOK_MEMORY = 320 * MEBIBYTE
+LEAST_WORKBOOK_MEMORY = 128 * MEBIBYTE
+
+
+class WorkbookSettings(BaseSettings):
+    """What a process that reads a workbook deposited reads: the limit of that reading (US-5100).
+
+    ``workbook_memory`` is the most address space, in bytes, the process apart that reads a
+    workbook may take (``RLIMIT_AS``): past it, the workbook is refused as a damaged one is, and the
+    process that serves goes on. Its default is measured (``WORKBOOK_MEMORY``); it is not below
+    ``LEAST_WORKBOOK_MEMORY``.
+    """
+
+    model_config = SettingsConfigDict(env_prefix=ENV_PREFIX, frozen=True, extra="ignore")
+
+    workbook_memory: int = Field(default=WORKBOOK_MEMORY, ge=LEAST_WORKBOOK_MEMORY)
+
+
+class ServiceSettings(Settings, KeycloakSettings, StorageSettings, WorkbookSettings):
     """What a service that reaches Keycloak reads: the API, and the worker after it.
 
     ``background_task_retention_days`` is how long the result of a task ended is kept, thirty days
@@ -921,6 +949,11 @@ def load_reference_restore_settings() -> ReferenceRestoreSettings:
     return _load(ReferenceRestoreSettings)
 
 
+def load_workbook_settings() -> WorkbookSettings:
+    """Read the limit of the reading of a workbook, as ``load_settings`` does (US-5100)."""
+    return _load(WorkbookSettings)
+
+
 def _named(location: tuple[int | str, ...]) -> str:
     """Name the variable of a fault; a fault between several settings names them itself."""
     if not location:
@@ -928,7 +961,7 @@ def _named(location: tuple[int | str, ...]) -> str:
     return f"{ENV_PREFIX}{'_'.join(str(part) for part in location).upper()}: "
 
 
-def _load[Kind: PlatformSettings](kind: type[Kind]) -> Kind:
+def _load[Kind: BaseSettings](kind: type[Kind]) -> Kind:
     # The values come from the environment, which pydantic-settings reads itself.
     from_environment: dict[str, Any] = {}
     try:

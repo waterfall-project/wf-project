@@ -207,6 +207,8 @@ PLANNING_INTERFACES: dict[str, set[str]] = {
         "imports",
         "loading",
         "purge",
+        # The reading of a workbook in a process apart, under a limit of its memory (US-5100/L1).
+        "workbook_reading",
         "workbooks",
         "xml",
     },
