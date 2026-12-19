@@ -87,6 +87,18 @@ def refuse_computed(sent: dict[str, object], state: str) -> None:
         raise UnprocessableError(VALIDATION_FAILED, fields=tuple(faults))
 
 
+def computed_asked(sent: Sent) -> None:
+    """Refuse, before the body, a risk declared with its severity or its provision."""
+    refuse_computed(sent, "identified")
+
+
+def computed_asked_of(
+    project_id: UUID, risk_id: UUID, sent: Sent, actor: Acting, session: Transaction
+) -> None:
+    """Refuse, before the body, the severity and the provision of a risk already declared."""
+    refuse_computed_of(session, project_id, risk_id, viewer_of(actor), sent)
+
+
 def refuse_computed_of(
     session: Session, project_id: UUID, risk_id: UUID, viewer: Viewer, sent: dict[str, object]
 ) -> None:
@@ -184,7 +196,7 @@ def id_of(value: object) -> UUID | None:
 @router.post(
     "/projects/{project_id}/risks",
     operation_id="createRisk",
-    dependencies=[Depends(RequiresProject(CONSULT, CHANGE))],
+    dependencies=[Depends(RequiresProject(CONSULT, CHANGE)), Depends(computed_asked)],
     status_code=201,
     response_model=Risk,
     response_model_exclude_unset=True,
@@ -192,13 +204,11 @@ def id_of(value: object) -> UUID | None:
 def post_risk(
     project_id: UUID,
     body: RiskWrite,
-    sent: Sent,
     actor: Acting,
     writer: Writing,
     session: Transaction,
 ) -> Risk:
     """Declare a risk in the current revision of a project, created if it has none."""
-    refuse_computed(sent, "identified")
     entry = RiskEntry(
         label=body.label,
         probability=Decimal(body.probability.root.root),
@@ -234,7 +244,7 @@ def get_risk(
 @router.patch(
     "/projects/{project_id}/risks/{risk_id}",
     operation_id="updateRisk",
-    dependencies=[Depends(RequiresProject(CONSULT, CHANGE))],
+    dependencies=[Depends(RequiresProject(CONSULT, CHANGE)), Depends(computed_asked_of)],
     response_model=Risk,
     response_model_exclude_unset=True,
 )
@@ -242,7 +252,6 @@ def patch_risk(
     project_id: UUID,
     risk_id: UUID,
     body: RiskUpdate,
-    sent_body: Sent,
     actor: Acting,
     session: Transaction,
 ) -> Risk:
@@ -251,7 +260,6 @@ def patch_risk(
     Outside the history (#1783): the writer has no stack. A description or notes not sent stay.
     The severity and the provision are refused, naming what they depend on (WF-IHM-0030).
     """
-    refuse_computed_of(session, project_id, risk_id, viewer_of(actor), sent_body)
     sent = body.model_fields_set
     description = None if body.description is None else body.description.root
     notes = None if body.mitigation_notes is None else body.mitigation_notes.root

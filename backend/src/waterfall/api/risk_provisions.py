@@ -19,9 +19,9 @@ from fastapi import APIRouter, Depends
 from waterfall.api.authentication import Transaction
 from waterfall.api.contract.models import Risk, RiskProvisionUpdate
 from waterfall.api.evaluation import Acting, RequiresProject
-from waterfall.api.nodes import Sent, Writing
+from waterfall.api.nodes import Writing
 from waterfall.api.projects import viewer_of
-from waterfall.api.risks import CHANGE, CONSULT, described, id_of, refuse_computed_of
+from waterfall.api.risks import CHANGE, CONSULT, computed_asked_of, described, id_of
 from waterfall.core.planning.interface import Writer
 from waterfall.core.projects.interface import Viewer
 from waterfall.core.risks.interface import OMITTED, RiskProvisionChange, update_risk_provision
@@ -48,7 +48,7 @@ Entering = Annotated[Entry, Depends(entry_of)]
 @router.put(
     "/projects/{project_id}/risks/{risk_id}/provision",
     operation_id="updateRiskProvision",
-    dependencies=[Depends(RequiresProject(CONSULT, CHANGE))],
+    dependencies=[Depends(RequiresProject(CONSULT, CHANGE)), Depends(computed_asked_of)],
     response_model=Risk,
     response_model_exclude_unset=True,
 )
@@ -56,7 +56,6 @@ def put_risk_provision(
     project_id: UUID,
     risk_id: UUID,
     body: RiskProvisionUpdate,
-    sent_body: Sent,
     entering: Entering,
     session: Transaction,
 ) -> Risk:
@@ -67,7 +66,6 @@ def put_risk_provision(
     category not sent. The severity and the provision amount are refused, naming what they depend
     on (WF-IHM-0030).
     """
-    refuse_computed_of(session, project_id, risk_id, entering.viewer, sent_body)
     sent = body.model_fields_set
     category = id_of(body.provision_cost_category_id)
     change = RiskProvisionChange(

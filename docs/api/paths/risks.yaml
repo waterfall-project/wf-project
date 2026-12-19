@@ -308,9 +308,9 @@
       history shows (`RiskUpdate`, WF-RIS-0010, WF-RIS-0040; H-04). The severity and the
       provision cannot be entered: they follow the own structure and the probability
       (WF-RIS-0010); a body that carries one is refused with 422, `FIELD_NOT_ACCEPTED` on the
-      field, naming what its value depends on (WF-IHM-0030), and nothing is written. The category, the subproject and the task of the provision, held by each
-      revision, are changed through `updateRiskProvision` (author's decision of 2026-11-01, H-02,
-      #1782). Refused on an occurred risk, with 409 `STATE_FORBIDS_OPERATION`,
+      field, naming what its value depends on (WF-IHM-0030), and nothing is written. The
+      category, the subproject and the task of the provision, held by each revision, are changed
+      through `updateRiskProvision` (author's decision of 2026-11-01, H-02, #1782). Refused on an occurred risk, with 409 `STATE_FORBIDS_OPERATION`,
       `params.missing_condition` set to `risk_not_occurred` — the risk's `update` command already
       said it was unavailable. It carries the risk's lock version as read (`Risk.lock_version`),
       which it advances. A new label also renames, in the current revision when the project has

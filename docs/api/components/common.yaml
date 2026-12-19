@@ -464,7 +464,13 @@ Problem:
         `ImportRejection.params`, annex B); `start` and `finish`, the
         dates that an MS Project planning gives to a summary task in manual mode, imported in
         automatic mode (`SUMMARY_TASK_DERIVED`, `ImportSignal.params`, WF-INTF-0040);
-        `typed_amount` and `written_amount`, the amount a line of an imported remaining to commit
+        `depends_on`, in `fields[].params`, what the value of a computed field of a risk depends
+        on, as an array of the names that `Risk.computed_fields[].dependencies` gives for the
+        field in the state of the risk (`own_estimate`, `occurrence_estimate`,
+        `severity_and_probability`, `reference_provision`), which accompanies the
+        `FIELD_NOT_ACCEPTED` of the `severity` and of the `provision_amount` that `createRisk`,
+        `updateRisk` and `updateRiskProvision` refuse (WF-IHM-0030); `typed_amount` and
+        `written_amount`, the amount a line of an imported remaining to commit
         carries in the file and the amount its application writes, as strings (`Money`), when they
         differ (`AMOUNT_ROUNDED`, `ImportSignal.params`, WF-INTF-0120; #4428).
     fields:
