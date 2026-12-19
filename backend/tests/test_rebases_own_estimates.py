@@ -172,6 +172,7 @@ def test_the_report_announces_the_severity_and_the_provision_and_writes_nothing(
                 "branch": {
                     "estimate_line": {
                         "resource_role_id": None,
+                        "resource_role_label": None,
                         "hours": None,
                         "unit_disbursement": "700.00",
                     }
@@ -179,6 +180,7 @@ def test_the_report_announces_the_severity_and_the_provision_and_writes_nothing(
                 "project": {
                     "estimate_line": {
                         "resource_role_id": None,
+                        "resource_role_label": None,
                         "hours": None,
                         "unit_disbursement": "650.00",
                     }

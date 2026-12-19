@@ -4,10 +4,11 @@
 
 A ``kept`` difference that names fields says each by the value the differential keeps and by that
 of the main structure, in the shape of a node (``ComparedNodeBase``): a task by the names of its
-facet, a line by those of its own, the parent by the node of its task in the structure read, a link
-by its predecessor there. A ``kept`` without a field, and any other difference, says nothing of the
-kind. The values are those the grids read of the two structures. Every answer is checked against
-the contract (``ContractClient``).
+facet, a line by those of its own — a category, a role, a subproject by its identifier and its label
+—, the parent by the node of its task in the branch, a link by its predecessor there, at its row.
+A ``kept`` without a field, and any other difference, says nothing of the kind. The values are
+those the grids read of the two structures. Every answer is checked against the
+contract (``ContractClient``).
 """
 
 from datetime import date, timedelta
@@ -24,15 +25,23 @@ from amendments_support import (
     opened_amendment,
     out_of_date,
 )
+from day_indicators_support import subproject
 from estimate_support import Costing, Lines, add_role, costing
 from projects_support import Scene
 from projects_support import scene as make_scene
 from rebases_support import lagged, moved_under, read_report, rebased
 from risks_support import MAKING, STUDY, Costed, costed
+from sqlalchemy import select
 
 from waterfall.api.contract.models import ImportDifference
+from waterfall.core.cost_settings.interface import CostCategoryDraft, create_cost_category
+from waterfall.core.cost_settings.tables import CostCategory
+from waterfall.platform.audit import Act
+from waterfall.platform.database import utc_now
 
 if TYPE_CHECKING:
+    from uuid import UUID
+
     from realm import TestRealm
     from sqlalchemy import Engine
     from support import ContractClient
@@ -178,6 +187,7 @@ def test_the_coupled_columns_of_a_line_are_said_together_by_their_two_values(
         "branch": {
             "estimate_line": {
                 "resource_role_id": None,
+                "resource_role_label": None,
                 "hours": None,
                 "unit_disbursement": "300.00",
             }
@@ -185,6 +195,7 @@ def test_the_coupled_columns_of_a_line_are_said_together_by_their_two_values(
         "project": {
             "estimate_line": {
                 "resource_role_id": None,
+                "resource_role_label": None,
                 "hours": None,
                 "unit_disbursement": MAIN_REESTIMATED[1],
             }
@@ -207,10 +218,188 @@ def test_the_role_and_the_hours_of_a_labour_line_are_said_by_their_two_values(
     Lines(project.tree).changed(node_labelled(project.tree, "Ligne liée"), hours="8")
     held = kept_named(kept(api, late), "Ligne liée")
     assert held["fields"] == COUPLED
-    shared = {"resource_role_id": str(role), "unit_disbursement": None}
+    shared = {
+        "resource_role_id": str(role),
+        "resource_role_label": "Rôle SOUD",
+        "unit_disbursement": None,
+    }
     assert held["values"] == {
         "branch": {"estimate_line": {**shared, "hours": "6.5"}},
         "project": {"estimate_line": {**shared, "hours": "8"}},
+    }
+
+
+def category_apart(project: Costed, number: int = 2) -> UUID:
+    """Add a category of material beside that of the lines, the nth; give its identifier."""
+    with project.stage.database.transaction() as session:
+        nature = session.scalars(
+            select(CostCategory.cost_type_id).where(CostCategory.id == project.costs.material)
+        ).one()
+        draft = CostCategoryDraft(f"MAT-00{number}", f"Matériel {number}", f"60600{number}", nature)
+        return create_cost_category(session, draft, Act(None, utc_now())).cost_category_id
+
+
+@pytest.mark.requirement("WF-REV-0110-A")
+@pytest.mark.story("US-4980")
+def test_a_category_both_change_is_said_by_its_identifier_and_its_label_on_each_side(
+    api: ContractClient, project: Costed
+) -> None:
+    # [US-4980] « un libellé résolu à la lecture avec l'identifiant qu'il suit »: the category of
+    # a line both change keeps the differential's, and each side says it by the identifier and the
+    # label the grid reads of it.
+    other = category_apart(project)
+    main = project.tree
+    structure_id = opened_amendment(api, project)
+    own = on(main, structure_id)
+    Lines(own).changed(node_labelled(own, "Plans"), cost_category_id=str(other))
+    third = category_apart(project, 3)
+    Lines(main).changed(node_labelled(main, "Plans"), cost_category_id=str(third))
+    held = kept_named(kept(api, OutOfDate(project, structure_id, own)), "Plans")
+    assert held["fields"] == ["cost_category"]
+    assert held["values"]["branch"]["estimate_line"]["cost_category_label"] == "Matériel 2"
+    for side, tree in (("branch", own), ("project", main)):
+        line = node_labelled(tree, "Plans")["estimate_line"]
+        assert held["values"][side] == {
+            "estimate_line": {
+                "cost_category_id": line["cost_category_id"],
+                "cost_category_label": line["cost_category_label"],
+            }
+        }
+
+
+@pytest.mark.requirement("WF-REV-0110-A")
+@pytest.mark.story("US-4980")
+def test_a_role_both_change_is_said_by_its_identifier_and_its_label_on_each_side(
+    api: ContractClient, project: Costed
+) -> None:
+    # [US-4980] The role of a labour line both change: the coupled columns are kept, the role said
+    # by its identifier and its label on each side.
+    one, two = (
+        add_role(project.stage.database, "SOUD", WEEK),
+        add_role(project.stage.database, "FRAI", WEEK),
+    )
+    line = {"label": "Ligne liée", "quantity": "1", "resource_role_id": str(one), "hours": "4"}
+    Lines(project.tree).made(node_labelled(project.tree, STUDY), **line)
+    late = out_of_date(api, project)
+    Lines(late.amendment).changed(
+        node_labelled(late.amendment, "Ligne liée"), resource_role_id=str(two)
+    )
+    Lines(project.tree).changed(node_labelled(project.tree, "Ligne liée"), hours="8")
+    held = kept_named(kept(api, late), "Ligne liée")
+    assert held["fields"] == COUPLED
+    branch, main = held["values"]["branch"], held["values"]["project"]
+    ours, theirs = branch["estimate_line"], main["estimate_line"]
+    assert (ours["resource_role_id"], theirs["resource_role_id"]) == (str(two), str(one))
+    labels = (ours["resource_role_label"], theirs["resource_role_label"])
+    assert labels == ("Rôle FRAI", "Rôle SOUD")
+
+
+@pytest.mark.requirement("WF-REV-0110-A")
+@pytest.mark.story("US-4980")
+@pytest.mark.parametrize(
+    ("field", "facet", "ones"),
+    [
+        ("label", ["label"], ("Plans A", "Plans B")),
+        ("quantity", ["quantity"], ("2", "3")),
+        ("payment_delay_days", ["payment_delay_days"], (10, 20)),
+        ("cost_category", ["cost_category_id", "cost_category_label"], None),
+        ("subproject", ["subproject_id", "subproject_label"], None),
+    ],
+)
+def test_each_column_of_a_line_both_change_is_said_as_the_grid_reads_it_on_each_side(
+    api: ContractClient,
+    project: Costed,
+    field: str,
+    facet: list[str],
+    ones: tuple[Any, Any] | None,
+) -> None:
+    # [US-4980] Every column a kept difference of a line names — its label, its quantity, its
+    # payment delay, its category, its subproject — is said, on each side, as ``listNodes`` reads
+    # it of that structure.
+    main = project.tree
+    structure_id = opened_amendment(api, project)
+    own = on(main, structure_id)
+    held_nodes = {
+        "branch": node_labelled(own, "Plans")["node_id"],
+        "project": node_labelled(main, "Plans")["node_id"],
+    }
+    column = {
+        "cost_category": "cost_category_id",
+        "subproject": "subproject_id",
+    }.get(field, field)
+    if field == "cost_category":
+        ones = (str(category_apart(project)), str(category_apart(project, 3)))
+    elif field == "subproject":
+        ones = (
+            subproject(api, project.stage, "SP1", "Premier"),
+            subproject(api, project.stage, "SP2", "Second"),
+        )
+    assert ones is not None
+    Lines(own).changed(node_labelled(own, "Plans"), **{column: ones[0]})
+    Lines(main).changed(node_labelled(main, "Plans"), **{column: ones[1]})
+    # A label both change names the line by the branch's.
+    named = ones[0] if field == "label" else "Plans"
+    held = kept_named(kept(api, OutOfDate(project, structure_id, own)), named)
+    assert held["fields"] == [field]
+    for side, tree in (("branch", own), ("project", main)):
+        line = next(
+            each["estimate_line"]
+            for each in tree.items()
+            if each["estimate_line"] and each["node_id"] == held_nodes[side]
+        )
+        assert held["values"][side] == {"estimate_line": {key: line[key] for key in facet}}
+    assert held["values"]["branch"] != held["values"]["project"]
+
+
+@pytest.mark.requirement("WF-REV-0110-A")
+@pytest.mark.story("US-4980")
+@pytest.mark.parametrize("field", ["description", "start"])
+def test_each_column_of_a_task_both_change_is_said_as_the_grid_reads_it_on_each_side(
+    api: ContractClient, project: Costed, field: str
+) -> None:
+    # [US-4980] The description and the start of a task both change are said, on each side, as
+    # ``listNodes`` reads them of that structure (a scheduling mode has two values: both sides
+    # cannot designate it with different ones).
+    late, _ = manual(api, project)
+    own, main = late.amendment, project.tree
+    start = node_labelled(main, MAKING)["task"]["start"]
+    first, second = {"description": "Première"}, {"description": "Seconde"}
+    if field == "start":
+        day = date.fromisoformat(start["date"])
+        first = {"start": {**start, "date": (day - timedelta(days=7)).isoformat()}}
+        second = {"start": {**start, "date": (day - timedelta(days=14)).isoformat()}}
+    own.changed(node_labelled(own, MAKING), **first)
+    main.changed(node_labelled(main, MAKING), **second)
+    held = kept_named(kept(api, late), MAKING)
+    assert field in held["fields"]
+    for side, tree in (("branch", own), ("project", main)):
+        task = node_labelled(tree, MAKING)["task"]
+        assert held["values"][side]["task"][field] == task[field]
+    assert held["values"]["branch"]["task"][field] != held["values"]["project"]["task"][field]
+
+
+@pytest.mark.requirement("WF-REV-0110-A")
+@pytest.mark.story("US-4980")
+def test_a_line_whose_new_task_the_main_structure_added_says_the_main_node_of_that_task(
+    api: ContractClient, project: Costed
+) -> None:
+    # [US-4980] The differential attaches the line Fabrication to Montage, which the main structure
+    # deletes, and the main structure moves it under Essais, a task it adds and the branch does not
+    # hold: the project's parent has no node in the branch, and is said by its node in the main
+    # structure (fallback).
+    main = project.tree
+    main.made("Montage", parent_id=node_labelled(main, STUDY)["node_id"])
+    structure_id = opened_amendment(api, project)
+    own = on(main, structure_id)
+    moved_under(own, "Fabrication", "Montage")
+    main.made("Essais")
+    moved_under(main, "Fabrication", "Essais")
+    deleted(main, "Montage", project.stage.manager)
+    held = kept_named(kept(api, OutOfDate(project, structure_id, own)), "Fabrication")
+    assert held["fields"] == ["parent"]
+    assert held["values"] == {
+        "branch": {"parent_id": node_labelled(own, "Montage")["node_id"]},
+        "project": {"parent_id": node_labelled(main, "Essais")["node_id"]},
     }
 
 
@@ -221,7 +410,7 @@ def test_a_parent_the_move_of_the_main_would_loop_is_said_by_the_nodes_of_each_s
 ) -> None:
     # [US-4980] The differential moves Formation under Réalisation, the main structure Réalisation
     # under Formation: Réalisation keeps its parent, the first level, against the project's, which
-    # is Formation — each parent named by its node in its own structure.
+    # is Formation — named by its node in the branch, where it is renamed (#6462).
     late = out_of_date(api, project)
     own, main = late.amendment, project.tree
     moved_under(own, OWN_RENAMED[1], MAKING)
@@ -230,7 +419,7 @@ def test_a_parent_the_move_of_the_main_would_loop_is_said_by_the_nodes_of_each_s
     assert held["fields"] == ["parent"]
     assert held["values"] == {
         "branch": {"parent_id": None},
-        "project": {"parent_id": node_labelled(main, OWN_RENAMED[0])["node_id"]},
+        "project": {"parent_id": node_labelled(own, OWN_RENAMED[1])["node_id"]},
     }
 
 
@@ -263,7 +452,7 @@ def test_a_line_moved_under_a_task_that_leaves_is_said_by_its_task_in_each_struc
 ) -> None:
     # [US-4980] The differential attaches the line Fabrication to Montage, which the main structure
     # deletes: the parent of the line is its task, Montage in the differential, Réalisation in the
-    # main structure.
+    # main structure, named by its node in the branch.
     main = project.tree
     main.made("Montage", parent_id=node_labelled(main, STUDY)["node_id"])
     structure_id = opened_amendment(api, project)
@@ -274,7 +463,7 @@ def test_a_line_moved_under_a_task_that_leaves_is_said_by_its_task_in_each_struc
     assert held["fields"] == ["parent"]
     assert held["values"] == {
         "branch": {"parent_id": node_labelled(own, "Montage")["node_id"]},
-        "project": {"parent_id": node_labelled(main, MAKING)["node_id"]},
+        "project": {"parent_id": node_labelled(own, MAKING)["node_id"]},
     }
 
 
@@ -284,7 +473,7 @@ def test_a_link_both_change_is_said_by_its_predecessor_its_type_and_its_lag_in_e
     api: ContractClient, project: Costed
 ) -> None:
     # [US-4980] The lag of the link from Étude to Réalisation both change: the values say the link
-    # by its predecessor — its node, its row in the structure read, its type and its lag.
+    # by its predecessor — its node and its row in the branch, the type and the lag of each side.
     main = project.tree
     lagged(main, MAKING, {STUDY: "0"})
     structure_id = opened_amendment(api, project)
@@ -311,7 +500,7 @@ def test_a_link_both_change_is_said_by_its_predecessor_its_type_and_its_lag_in_e
 
     assert held["values"] == {
         "branch": link(own, "start_to_start", "2"),
-        "project": link(main, "finish_to_start", "3"),
+        "project": link(own, "finish_to_start", "3"),
     }
 
 

@@ -15,8 +15,11 @@ told by its predecessor — its node, its row in that structure, its type and it
 
 from typing import TYPE_CHECKING, Any
 
+from waterfall.core.planning.entries import decimal_text
+
 if TYPE_CHECKING:
     from collections.abc import Collection
+    from datetime import date
     from decimal import Decimal
     from uuid import UUID
 
@@ -27,41 +30,46 @@ type Json = dict[str, Any]
 PARENT = "parent"
 
 
-def _text(value: Decimal) -> str:
-    """Give a decimal as the contract writes it: without exponent nor trailing zeros."""
-    return format(value.normalize(), "f")
+def _instant(day: date, hours: Decimal) -> Json:
+    """Give an instant as the contract writes it: a date and its hours."""
+    return {"date": day.isoformat(), "hours": decimal_text(hours)}
 
 
 def _facet(task: TaskRow, name: str) -> Json:
     """Give a column of a task under the name of the facet, as the contract writes its value."""
     match name:
         case "duration":
-            return {"duration": {"value": _text(task.duration_value), "unit": task.duration_unit}}
+            return {
+                "duration": {"value": decimal_text(task.duration_value), "unit": task.duration_unit}
+            }
         case "start":
-            return {
-                "start": {"date": task.start_date.isoformat(), "hours": _text(task.start_hours)}
-            }
+            return {"start": _instant(task.start_date, task.start_hours)}
         case "finish":
-            return {
-                "finish": {"date": task.finish_date.isoformat(), "hours": _text(task.finish_hours)}
-            }
+            return {"finish": _instant(task.finish_date, task.finish_hours)}
         case _:
             return {name: getattr(task, name)}
 
 
-def _parent(side: Side, lineage: UUID) -> str | None:
-    """Give the node of the parent of a task in a structure, none at the first level."""
-    parent = side.tree.nodes[side.tasks[lineage]].parent_id
-    return None if parent is None else str(parent)
+def _named(branch: Side, side: Side, lineage: UUID) -> tuple[UUID, int]:
+    """Give the node of a task and its row, in the branch, or in the side read if it lacks it."""
+    held = branch if branch.has(lineage) else side
+    node = held.tasks[lineage]
+    return node, held.tree.row_number[node]
 
 
-def _node(side: Side, lineage: UUID, names: Collection[str]) -> Json:
-    """Give what a structure holds of a task for the fields named, in the shape of a node."""
+def _parent(branch: Side, side: Side, lineage: UUID) -> str | None:
+    """Give the node, in the branch, of the parent of a task in a side; none at the first level."""
+    parent = side.parent(lineage)
+    return None if parent is None else str(_named(branch, side, parent)[0])
+
+
+def _node(branch: Side, side: Side, lineage: UUID, names: Collection[str]) -> Json:
+    """Give what a side holds of a task for the fields named, in the shape of a node."""
     found: Json = {}
     facet: Json = {}
     for name in names:
         if name == PARENT:
-            found["parent_id"] = _parent(side, lineage)
+            found["parent_id"] = _parent(branch, side, lineage)
         else:
             facet.update(_facet(side.task(lineage), name))
     if facet:
@@ -74,21 +82,22 @@ def task_values(branch: Side, project: Side, lineage: UUID, names: Collection[st
     if not names or not (branch.has(lineage) and project.has(lineage)):
         return None
     return {
-        "branch": _node(branch, lineage, names),
-        "project": _node(project, lineage, names),
+        "branch": _node(branch, branch, lineage, names),
+        "project": _node(branch, project, lineage, names),
     }
 
 
-def _predecessor(side: Side, pair: Pair) -> Json:
-    """Give the link of a pair as a structure holds it, its predecessor at its row there."""
+def _predecessor(branch: Side, side: Side, pair: Pair) -> Json:
+    """Give the link of a pair as a side holds it, its predecessor by its node and row there."""
     link = side.links[pair]
+    node, row = _named(branch, side, pair[0])
     return {
         "predecessors": [
             {
-                "predecessor_node_id": str(link.predecessor_id),
-                "predecessor_row_number": side.tree.row_number[link.predecessor_id],
+                "predecessor_node_id": str(node),
+                "predecessor_row_number": row,
                 "link_type": link.link_type,
-                "lag": {"value": _text(link.lag_value), "unit": link.lag_unit},
+                "lag": {"value": decimal_text(link.lag_value), "unit": link.lag_unit},
             }
         ]
     }
@@ -98,4 +107,7 @@ def link_values(branch: Side, project: Side, pair: Pair) -> Json | None:
     """Give the two values of a link the update keeps; none when a side lacks the link."""
     if pair not in branch.links or pair not in project.links:
         return None
-    return {"branch": _predecessor(branch, pair), "project": _predecessor(project, pair)}
+    return {
+        "branch": _predecessor(branch, branch, pair),
+        "project": _predecessor(branch, project, pair),
+    }
