@@ -189,6 +189,7 @@ sommer (décision de l'auteur du 2026-11-17), les trois cents projets en EP-13, 
 | [EP-44](EP-44-lisibilite-des-ecrans-et-des-graphiques.md) | Lisibilité des écrans et des graphiques, d'après les essais manuels de mi-décembre | livré | EP-42, EP-43 |
 | [EP-45](EP-45-gestion-des-branches.md) | Gestion des branches : avenants et devis propres des risques | en cours | EP-30, EP-42, EP-38, EP-44 |
 | [EP-46](EP-46-page-des-couts.md) | Une seule page des coûts : le devis et le reste à engager réunis | prêt | EP-44, EP-45 |
+| [EP-47](EP-47-clients-du-contrat-et-compte-technique.md) | Clients du contrat et compte technique | à planifier | EP-39 |
 
 La ventilation du 2026-11-14, à la livraison d'EP-24, a réparti le reste à faire par thème — celui du
 code touché — et non plus par date de report : EP-25 ne garde que la refonte ergonomique et passe en
