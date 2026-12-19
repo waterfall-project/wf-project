@@ -329,6 +329,16 @@ export interface StructureRebase {
 }
 
 /**
+ * Read the page anew, for writes that went through other actions without reading it: the entries an
+ * own estimate writes again once its update is confirmed (US-4980), whose grid must take the
+ * counters they answered.
+ */
+export async function readPageAnew(): Promise<void> {
+  await Promise.resolve();
+  refresh();
+}
+
+/**
  * Update an amendment, or the own estimate of a risk, from the main structure (#4034): the API
  * writes into it what the report presented and makes the main structure its new base, answering the
  * structure, up to date. A report gone stale — a counter moved since it was read — is refused (412)

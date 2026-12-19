@@ -34,6 +34,7 @@ import type { Outcome } from "@/api/problem";
 import {
   counterOf,
   type EntryGuard,
+  enteredOf,
   fieldsOf,
   useEntryGuard,
 } from "@/components/revisions/entry-guard";
@@ -232,6 +233,7 @@ function structureWrites(
         await guard({
           nodes: [node.node_id],
           fields: fieldsOf("estimate_line", change),
+          entered: enteredOf(node, "estimate_line", change),
           send: (fresh) =>
             updateEstimateLine(structure, node.node_id, {
               ...change,
@@ -246,6 +248,7 @@ function structureWrites(
             await guard({
               nodes: [node.node_id],
               fields: ["task.label"],
+              entered: enteredOf(node, "task", { label }),
               send: (fresh) =>
                 updateTaskFacet(structure, node.node_id, {
                   label,

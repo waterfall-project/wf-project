@@ -62,7 +62,8 @@ function RowsLeft({
   onAll,
   titleId,
 }: {
-  readonly titleId: string;
+  /** The heading the button names, none when the table is under a heading of its caller. */
+  readonly titleId: string | undefined;
   readonly total: number;
   readonly left: number;
   readonly all: boolean;
@@ -128,6 +129,34 @@ function isNodeColumn(field: DifferenceField): field is NodeColumn {
   return (NODE_COLUMNS as readonly string[]).includes(field);
 }
 
+/**
+ * The name of a field a difference names, by the catalogue of the columns of its object: a line of
+ * actual cost by its own, a task, a line of the estimate or a link by the columns of the structure
+ * — `subproject` is a column of both; the parent of a node, which no column holds, by its own key
+ * (#1194). A field the object does not have is left unnamed, never guessed.
+ */
+export function useFieldName(): (
+  target: Difference["target"],
+  field: DifferenceField,
+) => string | undefined {
+  const t = useTranslations();
+  return (target, field) => {
+    if (target === "actual_cost_line") {
+      if (field.startsWith(PASSTHROUGH)) {
+        return field.slice(PASSTHROUGH.length);
+      }
+      return isActualCostColumn(field) ? t(`enums.ActualCostColumn.${field}`) : undefined;
+    }
+    if (field === "subproject") {
+      return t("enums.NodeColumn.subproject");
+    }
+    if (field === "parent" || field === "planning_start_on") {
+      return t(`enums.ImportDifferenceField.${field}`);
+    }
+    return isNodeColumn(field) ? t(`enums.NodeColumn.${field}`) : undefined;
+  };
+}
+
 /** The mark of a grid each change of a report bears; a task kept bears none. */
 const MARKED: Readonly<Record<Difference["change"], RowDifference | undefined>> = {
   added: "added",
@@ -188,6 +217,7 @@ export function Differences({
   differences,
   marks = false,
   limited = false,
+  heading = true,
 }: {
   readonly differences: Report["differences"];
   /**
@@ -198,37 +228,23 @@ export function Differences({
   readonly limited?: boolean;
   /** Whether each change bears the mark of the diff of a grid, `+`, `-`, `M` (US-0510). */
   readonly marks?: boolean;
+  /** Whether the table says its own count: a report that heads it with a heading of its own, no. */
+  readonly heading?: boolean;
 }) {
   const t = useTranslations();
   const format = useFormatter();
   const rows = useWindowed(differences, limited);
   const titleId = useId();
-  // A field is named by the catalogue of the columns of its object: a line of actual cost by its
-  // own, a task, a line of the estimate or a link by the columns of the structure — `subproject`
-  // is a column of both; the parent of a node, which no column holds, by its own key (#1194). A
-  // field the object does not have is left unnamed, never guessed.
-  const fieldName = (target: Difference["target"], field: DifferenceField) => {
-    if (target === "actual_cost_line") {
-      if (field.startsWith(PASSTHROUGH)) {
-        return field.slice(PASSTHROUGH.length);
-      }
-      return isActualCostColumn(field) ? t(`enums.ActualCostColumn.${field}`) : undefined;
-    }
-    if (field === "subproject") {
-      return t("enums.NodeColumn.subproject");
-    }
-    if (field === "parent" || field === "planning_start_on") {
-      return t(`enums.ImportDifferenceField.${field}`);
-    }
-    return isNodeColumn(field) ? t(`enums.NodeColumn.${field}`) : undefined;
-  };
+  const fieldName = useFieldName();
   const fieldsOf = (difference: Difference) =>
     (difference.fields ?? []).flatMap((field) => fieldName(difference.target, field) ?? []);
   return (
     <div className="space-y-1">
-      <h3 id={titleId} className={HEADING}>
-        {t("exchanges.report.differences", { count: differences.length })}
-      </h3>
+      {heading ? (
+        <h3 id={titleId} className={HEADING}>
+          {t("exchanges.report.differences", { count: differences.length })}
+        </h3>
+      ) : null}
       {differences.length === 0 ? null : (
         <ListTable
           label={t("exchanges.report.differencesTable")}
@@ -274,7 +290,7 @@ export function Differences({
         </ListTable>
       )}
       <RowsLeft
-        titleId={titleId}
+        titleId={heading ? titleId : undefined}
         total={differences.length}
         left={rows.left}
         all={rows.all}

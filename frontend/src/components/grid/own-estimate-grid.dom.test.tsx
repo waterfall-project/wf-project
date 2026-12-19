@@ -133,7 +133,7 @@ describe("the entry into the grid of an own estimate in arrears", () => {
     await enterRole();
     expect(
       await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" }),
-    ).toHaveTextContent("garde une valeur contre le projet");
+    ).toHaveTextContent("Le projet a changé depuis que vous avez préparé le risque");
     await waitFor(() => {
       expect(client.calls.map((call) => call.route)).toEqual([REPORT]);
     });
@@ -218,7 +218,10 @@ describe("the entry into the grid of an own estimate in arrears", () => {
     const prompt = await screen.findByRole("region", {
       name: "Mise à jour du chiffrage du risque",
     });
-    expect(prompt).toHaveTextContent("confirmez-la, puis saisissez de nouveau");
+    expect(prompt).toHaveTextContent("Lisez le compte rendu, puis confirmez-la");
+    // The entry is kept, said without the identifier of the role it chose [US-4980].
+    expect(prompt).toHaveTextContent("Votre saisie est gardée");
+    expect(prompt).toHaveTextContent(/Rôle de ressource de « Raccordement des borniers »/);
     expect(screen.queryByText(/est à jour/)).toBeNull();
     expect(screen.queryByText(/a été mis à jour/)).toBeNull();
     expect(client.calls.map((call) => call.route)).toEqual([REPORT]);
