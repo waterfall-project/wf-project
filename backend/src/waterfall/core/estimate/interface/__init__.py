@@ -302,6 +302,9 @@ from waterfall.core.estimate.interface.kanban import (
 
 # ``lines`` (US-1490/L1; US-1490/L3, US-1570): a line changed, the question of the designation.
 from waterfall.core.estimate.interface.lines import (
+    create_declared_line as create_declared_line,
+)
+from waterfall.core.estimate.interface.lines import (
     load_lines as load_lines,
 )
 from waterfall.core.estimate.interface.lines import (
