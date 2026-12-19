@@ -18,7 +18,8 @@
  * A restoration of the platform closes every session, and the API answers nothing but its probe
  * until it is done (WF-ADM-0160, #604): the screen asks the probe first, and says the maintenance —
  * every user signed out until it ends — in place of the failure, then the way to sign in again once
- * it is done. The sign-in a lost session leads to waits for the answer of the probe.
+ * it is done. The sign-in a lost session leads to waits for the answer of the probe; its link is
+ * shown at once, so that a probe which does not answer leaves no dead end (US-5030).
  *
  * A screen out of any function, in the airy column, its title at the size of the airy ones, the
  * offer to try again an outlined command of the screen: the filled button is for the principal
@@ -124,7 +125,9 @@ export function SystemFailure({ error, retry }: SystemFailureProps) {
         {reference === undefined ? null : (
           <p className="text-muted-foreground">{t("reference", { reference })}</p>
         )}
-        {failure.kind === "session_lost" && phase.kind === "asking" ? null : (
+        {failure.kind === "session_lost" && phase.kind === "asking" ? (
+          <SignIn />
+        ) : (
           <FailureWayOut kind={failure.kind} />
         )}
       </div>

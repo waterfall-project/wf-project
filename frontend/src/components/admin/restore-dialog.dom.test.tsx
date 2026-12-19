@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "@/api/client";
 import type { components } from "@/api/generated/schema";
 import { forgetMessages, readMessages } from "@/components/notices/message-history";
-import { RESTORATION_POLL } from "@/components/system/maintenance";
+import { RESTORATION_POLL, UNREAD_LIMIT } from "@/components/system/maintenance";
 import { expectAccessible } from "@/test/axe";
 import { backupList, backups, bodies, dated, KEPT, LAST_NIGHT, row } from "@/test/backups";
 import {
@@ -464,5 +464,19 @@ describe("the restoration of the platform", () => {
     expect(
       screen.getByRole("status", { name: "Restauration de la plateforme en cours" }),
     ).toHaveTextContent("Restauration terminée");
+  });
+
+  it("says the failure, not a wait for ever, of a restoration whose task is refused ten times in a row [US-5030]", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    serve({ [TASK]: { problem: { code: "NOT_FOUND", status: 404 } } }, { [HEALTH]: "liveness" });
+    render(backupList());
+    await confirmRestore(LAST_NIGHT);
+    expect(screen.queryByRole("alert")).toBeNull();
+    for (let read = 1; read < UNREAD_LIMIT; read += 1) {
+      await tick();
+    }
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Sauvegarder maintenant" })).toBeVisible();
+    expect(phases.shown).not.toContain("failed");
   });
 });
