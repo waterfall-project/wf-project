@@ -93,10 +93,10 @@ INSTALLATION_NOTE = " (installation administrator: waterfall-api install writes 
 # Why a copy whose installation administrator would not be kept is refused, and what to do.
 NOT_KEPT = (
     "waterfall-restore {command}: refused, nothing changed: the installation administrator is not "
-    "an active administrator of the copy, and would be anonymised, which waterfall-api install "
-    "refuses, leaving nobody a link to enter it; give this account its roles of administration "
-    "back, or activate it, in the source, or restore a backup where it holds them, then run it "
-    "again\n"
+    "an active administrator of the copy, or the copy holds none, and it would be anonymised, "
+    "which waterfall-api install refuses, leaving nobody a link to enter it; give this account its "
+    "roles of administration back, or activate it, in the source, or restore a backup where it "
+    "holds them, then run it again\n"
 )
 
 # What follows the address of an administrator kept that the realm does not hold.
@@ -341,8 +341,9 @@ def anonymize(settings: AnonymizationSettings, out: IO[str], err: IO[str]) -> in
     named (#5088), said on ``err`` — nothing changed in either database. The migrations are
     applied then, before the accounts of Waterfall are read. An installation administrator the
     copy would not keep stops it, said on ``err``, before any account is written: anonymised, the
-    bootstrap would refuse it, and the copy would have no way in (#4068). The administrators kept
-    are written on ``out`` once both are anonymised, with how many of them the realm holds, and
+    bootstrap would refuse it, and the copy would have no way in (#4068). So does a copy that holds
+    none — no installation row, or no account created at its instant (#5093). The administrators
+    kept are written on ``out`` once both are anonymised, with how many of them the realm holds, and
     those it lacks (#5089).
     """
     schema.declared()
@@ -366,7 +367,7 @@ def anonymize(settings: AnonymizationSettings, out: IO[str], err: IO[str]) -> in
             # Signed in or not: the anonymisation keeps every active holder of the administration.
             held = administrators(session, signed_in_only=False)
             installer = _installation_administrator(session)
-            if installer is not None and installer not in held:
+            if installer is None or installer not in held:
                 # Nothing is written yet: the transaction ends empty, the provider's not begun.
                 return _refuse(err)
             done = anonymize_every_account(session, utc_now(), held)
