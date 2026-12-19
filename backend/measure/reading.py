@@ -87,8 +87,9 @@ def read_branch_once(
     """Read a branch whole against what it is read against, and write its body as the API does.
 
     What ``get_nodes`` does for a differential or the own estimate of a risk (US-4920): the
-    comparison of the branch with its base (``read_branch``, which ``get_nodes`` calls), then the body of its nodes,
-    each with its mark and its base (``differential_body``), rendered by ``read_body``.
+    comparison of the branch with its base (``read_branch``, which ``get_nodes`` calls), then the
+    body of its nodes, each with its mark and its base (``differential_body``), rendered by
+    ``read_body``.
     """
     started = perf_counter()
     with database.transaction() as session:
