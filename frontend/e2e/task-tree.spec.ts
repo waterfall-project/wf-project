@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 waterfall-project
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Download } from "@playwright/test";
 import { expect } from "@playwright/test";
 
 import { MARKING, WORKING } from "./bounds";
@@ -71,7 +72,14 @@ test("leads from the planning to its task tree, read only, its depth in the addr
   // the service the worker draws it, and the browser downloads it once the task has succeeded, the
   // user still on the screen: the file is a PNG image of no empty size (WF-PLA-0120-A). The layout
   // of the levels is proved by the tests of the back.
-  const exported = inService ? page.waitForEvent("download", { timeout: MARKING }) : undefined;
+  // The download is kept by a listener set before the click, so that none is missed whatever the
+  // order of the waits below; each wait then names what failed.
+  const exported: { download?: Download } = {};
+  if (inService) {
+    page.on("download", (download) => {
+      exported.download = download;
+    });
+  }
   await page.getByRole("button", { name: "Exporter en PNG" }).click();
   await page.getByRole("button", { name: /^Tâches et messages\s:/ }).click();
   const tasks = page
@@ -82,9 +90,18 @@ test("leads from the planning to its task tree, read only, its depth in the addr
     .filter({ hasText: /Export/ })
     .first();
   await expect(task).toBeVisible();
-  if (exported !== undefined) {
-    await expect(task.getByText("Réussie")).toBeVisible({ timeout: MARKING });
-    const [width, height] = await pngSize(await exported);
+  if (inService) {
+    await expect(task.getByText("Réussie"), "the task of the export succeeded").toBeVisible({
+      timeout: MARKING,
+    });
+    await expect
+      .poll(() => exported.download, {
+        message: "the image downloaded once the task succeeded",
+        timeout: WORKING,
+      })
+      .toBeDefined();
+    if (exported.download === undefined) throw new Error("The image was not downloaded");
+    const [width, height] = await pngSize(exported.download);
     expect(width, "the width of the image").toBeGreaterThan(0);
     expect(height, "the height of the image").toBeGreaterThan(0);
   }

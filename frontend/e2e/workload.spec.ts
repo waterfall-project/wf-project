@@ -72,6 +72,9 @@ test("leads from the estimate to the workload on the reference budget, drawn in 
 test("reads the workload of the revision under way from its address, the context kept, the node of organisation chosen read again @shared [WF-DEV-0070-A]", async ({
   page,
 }) => {
+  // Against the service, a second node chosen and the table read again, each waiting for a screen
+  // of grid (`WORKING`, `bounds.ts`): more than the thirty seconds of a test.
+  test.slow();
   await openHydrated(page, `${SCREEN}?as_of=2026-03-16`);
   const region = page.getByRole("region", { name: "Plan de charge du projet" });
   await expect(page.getByRole("heading", { level: 1, name: "Plan de charge" })).toBeVisible({
@@ -99,14 +102,23 @@ test("reads the workload of the revision under way from its address, the context
     });
     await expect(region.getByLabel("Nœud d’organisation")).toHaveValue(WORKSHOP);
     const table = figure.getByRole("table");
-    if (!(await table.isVisible())) {
-      await figure.getByText("Valeurs du graphique").click();
-    }
     const fitter = table.getByRole("row", { name: /Monteur câbleur/ });
-    await expect(fitter.first()).toBeVisible({ timeout: WORKING });
+    // The reading filtered by the server replaces the figure: the table is opened, and the
+    // opening checked, until it holds, the rows of the cabling fitter only, so that a details
+    // drawn closed by the new reading is opened again and not waited for in vain.
+    await expect(async () => {
+      if (!(await table.isVisible())) {
+        await figure.getByText("Valeurs du graphique").click();
+      }
+      await expect(table).toBeVisible({ timeout: 2_000 });
+      await expect(fitter.first()).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: WORKING });
     await expect(table.getByRole("row", { name: /Ingénieur électricien/ })).toHaveCount(0);
     await expect(table.getByRole("row", { name: /Technicien de mise en service/ })).toHaveCount(0);
-    await expect(fitter.first()).toContainText(/693,33/);
+    // The capacity in its own cell, the column « Capacité (h par mois) » (third cell, the role being
+    // the header of the row), not anywhere in the row
+    // where a load of the same value would satisfy it.
+    await expect(fitter.first().getByRole("cell").nth(2)).toContainText(/693,33/);
   }
 });
 
