@@ -3,9 +3,9 @@
 """Tests of the contract of EP-45, posed before the code that serves it (US-4910/L1).
 
 Each test holds what the contract says of one of the modifications of the design of EP-45
-(« Modifications du contrat », C2 to C7; C1, the opening of a revision as a background task, is not
-posed yet), the service and the front following by the lots of their stories (US-4920, US-4940,
-US-4950, US-4980, US-4990). The examples are read as the
+(« Modifications du contrat », C1 to C7; C1, the opening of a revision as a background task, posed
+with the service that runs it, US-4910/L2), the service and the front following by the lots of their
+stories (US-4920, US-4940, US-4950, US-4980, US-4990). The examples are read as the
 fake back serves them. They try the contract and the rule of the fake back, not the Vérif of a
 requirement: the criterion they bear is the story's own (WF-QUA-0010).
 """
@@ -86,6 +86,28 @@ def test_the_version_is_1_8_0_and_each_modification_has_its_entry() -> None:
         assert issue in _decision(title), title
 
 
+def test_the_opening_of_a_revision_answers_its_task_whose_result_is_the_revision() -> None:
+    # C1 (#6456): `createRevision` answers 202 with a task `revision_open`; the task that succeeded
+    # designates the revision, read by `getRevision`; the refusal of its dating fails the task.
+    create = _paths("revisions.yaml")["/projects/{project_id}/revisions"]["post"]
+    assert "201" not in create["responses"]
+    accepted = create["responses"]["202"]["content"]["application/json"]
+    assert accepted["schema"] == {"$ref": "../components/common.yaml#/BackgroundTaskRef"}
+    assert _cited(create, "202") == {"task_open_queued"}
+    kinds = _component("common.yaml", "BackgroundTaskRef")["properties"]["kind"]["enum"]
+    assert kinds[-1] == "revision_open"
+    succeeded = _example("task_open_succeeded")
+    assert (succeeded["kind"], succeeded["status"]) == ("revision_open", "succeeded")
+    revision = _example("revision_created")
+    project, opened = succeeded["result_url"].rsplit("/", 3)[-3::2]
+    assert (project, opened) == (revision["project_id"], revision["revision_id"])
+    read = _paths("revisions.yaml")["/projects/{project_id}/revisions/{revision_id}"]["get"]
+    assert "revision_created" in _cited(read, "200")
+    failed = _example("task_open_horizon_exceeded")
+    assert (failed["status"], failed["problem"]["code"]) == ("failed", "PROJECT_HORIZON_EXCEEDED")
+    assert "#6456" in _decision("`createRevision` en tâche de fond")
+
+
 def test_a_node_of_a_branch_carries_the_values_of_its_base_and_says_other() -> None:
     # C2 (#6457): `Node.base`, of the shape of `ComparedNodeBase`, optional as `difference`; the
     # read of a branch says `other` and gives the value it had; no deltas on a branch.
@@ -134,6 +156,18 @@ def test_a_write_on_a_branch_returns_each_node_judged_on_its_own_values() -> Non
                 assert item["base"], name
             else:
                 assert item["base"] is None, name
+
+
+def test_a_node_deleted_on_a_branch_is_returned_removed_and_read_only() -> None:
+    # C3 (#6458, #6823): the deletion on a branch returns the node removed, no field of it to edit,
+    # without a base; the deletion cites the example, served as the fake back serves it.
+    structure = "/projects/{project_id}/revisions/{revision_id}/structures/{structure_id}"
+    node = f"{structure}/nodes/{{node_id}}"
+    assert "node_deleted_amendment" in _cited(_paths("revisions.yaml")[node]["delete"], "200")
+    [deleted] = _example("node_deleted_amendment")["nodes"]
+    assert deleted["difference"] == "removed"
+    assert deleted["editable_fields"] == []
+    assert deleted["base"] is None
 
 
 def test_the_amount_of_a_differential_is_its_net_gap_by_cost_type() -> None:

@@ -24,6 +24,7 @@ import pytest
 from fastapi.testclient import TestClient
 from imports_trial import TrialFormat, analysed, apply, import_worker, stand_in, stored
 from merges_support import AT_ONCE
+from opening_support import opened_revision
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 from psycopg.errors import LockNotAvailable
@@ -180,7 +181,7 @@ def created(api: ContractClient, stage: Scene, label: str = "Extension") -> Any:
 def marking_held(api: ContractClient, stage: Scene) -> None:
     """Open the current revision of the project of the stage and ask for its marking."""
     path = f"{PROJECTS}/{stage.project['project_id']}/revisions"
-    revision = api.post(path, headers=stage.manager.headers, json={}).json()
+    revision = opened_revision(api, path, stage.manager.headers)
     sent = {"version_name": "v1.0", "lock_version": revision["lock_version"]}
     marking = f"{path}/{revision['revision_id']}/mark"
     asked = api.post(marking, headers=stage.manager.headers, json=sent)

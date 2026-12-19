@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
 import pytest
+from opening_support import opened_revision
 from projects_support import PROJECTS, Person, Scene, person, put_in_state
 from projects_support import scene as make_scene
 from sqlalchemy import func, select
@@ -433,9 +434,8 @@ def test_a_terminal_project_refuses_the_writing(api: ContractClient, stage: Scen
 def pend_marking(api: ContractClient, stage: Scene) -> None:
     """Open the current revision and ask for its marking: a real task of the queue, pending."""
     base = f"{PROJECTS}/{stage.project['project_id']}/revisions"
-    opened = api.post(base, headers=stage.manager.headers, json={})
-    assert opened.status_code == 201, opened.text
-    revision = opened.json()
+    opened = opened_revision(api, base, stage.manager.headers)
+    revision = opened
     asked = api.post(
         f"{base}/{revision['revision_id']}/mark",
         headers=stage.manager.headers,

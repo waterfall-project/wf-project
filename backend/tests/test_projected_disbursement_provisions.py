@@ -34,6 +34,7 @@ from imports_trial import apply, run
 from merges_support import AT_ONCE, merged, project_of
 from nodes_support import mark
 from occurrence_support import Occurring, occurring
+from opening_support import opened_revision
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 from risks_support import Costed, Risks, costed, material
@@ -288,11 +289,8 @@ def test_a_revision_asked_the_next_year_records_the_provision_its_pricing_keeps(
     stage = project.stage
     risk = of_material(risks, project.revision_id)
     mark(stage, {"revision_id": str(project.revision_id)})
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
-    answer = api.post(
-        f"{PROJECTS}/{project.project_id}/revisions", headers=stage.manager.headers, json={}
-    )
-    assert answer.status_code == 201, answer.text
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: LATER)
+    opened_revision(api, f"{PROJECTS}/{project.project_id}/revisions", stage.manager.headers)
     opened_as_priced(stage, risk, opened_from(stage, project.revision_id), KEPT, LINE)
 
 
@@ -312,11 +310,8 @@ def test_an_own_estimate_of_labour_opened_the_next_year_is_priced_as_it_was_open
     risk = own_estimated(risks, project.revision_id, line)
     assert (risk["severity"], risk["provision_amount"]) == ("650.00", "195.00")
     mark(stage, {"revision_id": str(project.revision_id)})
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
-    answer = api.post(
-        f"{PROJECTS}/{project.project_id}/revisions", headers=stage.manager.headers, json={}
-    )
-    assert answer.status_code == 201, answer.text
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: LATER)
+    opened_revision(api, f"{PROJECTS}/{project.project_id}/revisions", stage.manager.headers)
     opened_as_priced(stage, risk, opened_from(stage, project.revision_id), LABOUR)
 
 
@@ -434,12 +429,11 @@ def test_a_merge_without_a_current_revision_opens_it_with_the_provision_kept(
     with stage.database.transaction() as session:
         assert recorded(session, risk, created) == PROJECTED
     # Marked, it is priced no more: the revision that copies it, the same year, is.
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
-    answer = api.post(
-        f"{PROJECTS}/{project.project_id}/revisions", headers=stage.manager.headers, json={}
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: LATER)
+    answer = opened_revision(
+        api, f"{PROJECTS}/{project.project_id}/revisions", stage.manager.headers
     )
-    assert answer.status_code == 201, answer.text
-    opened_as_priced(stage, risk, UUID(answer.json()["revision_id"]), PROJECTED)
+    opened_as_priced(stage, risk, UUID(answer["revision_id"]), PROJECTED)
 
 
 # --- An own estimate pruned -----------------------------------------------------------------------
@@ -462,11 +456,8 @@ def test_a_pruned_own_estimate_opened_the_next_year_keeps_its_provision_priced_a
     risk = risks.risk(risk)
     assert (risk["severity"], risk["provision_amount"]) == ("200.00", "60.00")
     mark(stage, {"revision_id": str(project.revision_id)})
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
-    answer = api.post(
-        f"{PROJECTS}/{project.project_id}/revisions", headers=stage.manager.headers, json={}
-    )
-    assert answer.status_code == 201, answer.text
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: LATER)
+    opened_revision(api, f"{PROJECTS}/{project.project_id}/revisions", stage.manager.headers)
     opened = opened_from(stage, project.revision_id)
     with stage.database.transaction() as session:
         pruned = session.scalars(

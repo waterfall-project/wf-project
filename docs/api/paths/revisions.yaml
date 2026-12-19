@@ -90,12 +90,27 @@
       without a current revision (`mergeCostStructure`). The description received is kept on the current
       revision, returned with it, and carried over at its marking
       (`RevisionCreate.description`, WF-REV-0090; #2171). The first revision of a Created
-      project moves it to Pricing (WF-CYC-0020): the 201 returns the revision, and the screen
-      reads the project again (`project_revision_opened`).
+      project, which copies nothing and is born with its main structure alone, opens the same
+      way, and moves the project to Pricing (WF-CYC-0020): once the task has succeeded, the
+      screen reads the project again (`project_revision_opened`).
+      The opening is a background task (WF-ARC-0090, EP-45, #6456): the request judges the
+      refusals below, nothing being written when it refuses, and returns 202 with the task,
+      `revision_open`, without waiting for the copy, the description and `apply_rate_update`
+      travelling with it. The worker copies in one transaction: interrupted, it leaves no
+      revision half copied and is taken up again from the start; refused there — the refusals
+      the request judged, judged again, or the dating of the copy (`PROJECT_HORIZON_EXCEEDED`,
+      `TASK_WITHOUT_WORKING_HOURS`, below) — the task fails with the code, nothing being
+      created, and the opening may be asked again. Its `progress` moves one step for each table
+      copied. While it is queued or running, the project names `no_background_task_running`, as
+      during a marking: its writes are refused, and so is a second opening; its readings serve
+      the last marked revision. Its `result_url`, once it has succeeded, designates the revision
+      opened, which `getRevision` reads (`task_open_succeeded`, `revision_created`). The ways
+      that open a revision within a task of their own — an import, an occurrence, a merge —
+      queue no second task.
       It is the first of the two writes of the planning skeleton on a project without a current
       revision, which the project states in advance (`ProjectCommand.generate_skeleton`): the
-      revision returned lists `generate_skeleton`, and `generatePlanningSkeleton` applies to it
-      (EP-15/US-0490/L4).
+      revision opened lists `generate_skeleton`, and `generatePlanningSkeleton` applies to it
+      once the task has succeeded (EP-15/US-0490/L4).
     parameters:
       - $ref: ../components/parameters.yaml#/ProjectId
     requestBody:
@@ -104,13 +119,13 @@
         application/json:
           schema: { $ref: ../components/schemas/revisions.yaml#/RevisionCreate }
     responses:
-      '201':
-        description: Current revision created.
+      '202':
+        description: Opening queued, `revision_open`.
         content:
           application/json:
-            schema: { $ref: ../components/schemas/revisions.yaml#/Revision }
+            schema: { $ref: ../components/common.yaml#/BackgroundTaskRef }
             examples:
-              created: { $ref: ../../../fixtures/api/revision_created.json }
+              queued: { $ref: ../../../fixtures/api/task_open_queued.json }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '403': { $ref: ../components/responses.yaml#/Forbidden }
@@ -127,7 +142,8 @@
           (EP-15/US-0490/L4) —; then to `no_background_task_running` while
           an import is being applied, an occurrence processed or a differential of the last
           marked revision merged, which themselves create the current revision (WF-REV-0010,
-          WF-INTF-0090; E-13, US-0702/L2). Nothing is written.
+          WF-INTF-0090; E-13, US-0702/L2), and while another opening of the project is queued
+          or running (`revision_open`, EP-45). Nothing is written, and no task queued.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
@@ -136,7 +152,10 @@
               background_task_running: { $ref: ../../../fixtures/api/revision_create_background_running.json }
       '422':
         description: >-
-          The copy of the last marked revision is dated with the duration units and the
+          A value outside the rules, `fields` locating it, as the common response
+          `UnprocessableEntity` says. The dating of the copy is judged by the task, which fails
+          with its code (`BackgroundTaskRef.problem`, `task_open_horizon_exceeded`): the copy of
+          the last marked revision is dated with the duration units and the
           calendars of the opening (WF-PLA-0160): when that would take the duration of the
           project beyond fifteen years, the opening is refused, nothing being created —
           `PROJECT_HORIZON_EXCEEDED`, without `fields`, `params.task` naming the task of the copy
@@ -151,13 +170,10 @@
           being created: `TASK_WITHOUT_WORKING_HOURS`, without `fields`, `params.resource_roles` and
           `params.tasks` naming the roles and the task, as an entry names them — the task of the
           copy by its project, its node and its label, as `PROJECT_HORIZON_EXCEEDED` names it; the
-          roles empty for a task without a labour line (WF-PLA-0010; #4413). Or a value outside the
-          rules, `fields` locating it, as the common response `UnprocessableEntity` says.
+          roles empty for a task without a labour line (WF-PLA-0010; #4413).
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }
-            examples:
-              horizon_exceeded: { $ref: ../../../fixtures/api/revision_create_horizon_exceeded.json }
       '500': { $ref: ../components/responses.yaml#/InternalError }
       '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
@@ -193,6 +209,7 @@
               merge_without_current_revision: { $ref: ../../../fixtures/api/revision_marked_merge_offered.json }
               rate_update_offered: { $ref: ../../../fixtures/api/revision_rate_update_offered.json }
               completed_project: { $ref: ../../../fixtures/api/revision_completed_project.json }
+              created: { $ref: ../../../fixtures/api/revision_created.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '500': { $ref: ../components/responses.yaml#/InternalError }

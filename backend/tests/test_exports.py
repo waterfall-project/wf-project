@@ -17,6 +17,7 @@ from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
+from opening_support import opened_revision
 from projects_support import (
     PROJECTS,
     Scene,
@@ -150,9 +151,8 @@ def refusal(response: Any) -> tuple[int, str, dict[str, Any]]:
 def opened(api: ContractClient, stage: Scene) -> tuple[str, str]:
     """Open the current revision of the project of the stage; give it and its main structure."""
     path = f"{PROJECTS}/{stage.project['project_id']}/revisions"
-    response = api.post(path, headers=stage.manager.headers, json={})
-    assert response.status_code == 201, response.text
-    revision_id = response.json()["revision_id"]
+    response = opened_revision(api, path, stage.manager.headers)
+    revision_id = response["revision_id"]
     listed = api.get(f"{path}/{revision_id}/structures", headers=stage.manager.headers).json()
     return revision_id, next(each["structure_id"] for each in listed if each["kind"] == "main")
 
@@ -857,7 +857,7 @@ def test_an_export_refuses_an_unknown_revision_or_structure_and_a_body_without_r
     revision_id, _ = opened(api, stage)
     elsewhere = create(api, stage.outsider, label="Autre projet")["project_id"]
     path = f"{PROJECTS}/{elsewhere}/revisions"
-    other = api.post(path, headers=stage.outsider.headers, json={}).json()["revision_id"]
+    other = opened_revision(api, path, stage.outsider.headers)["revision_id"]
     assert refusal(ask(api, stage, other))[:2] == (404, "NOT_FOUND")
     assert refusal(ask(api, stage, str(UUID(int=7))))[:2] == (404, "NOT_FOUND")
     assert refusal(ask(api, stage, revision_id, structure_id=str(UUID(int=7))))[:2] == (
@@ -890,7 +890,13 @@ def test_a_depth_below_the_first_level_is_refused_naming_the_bound(
         {"pointer": "/depth", "code": "VALUE_OUT_OF_RANGE", "params": {"minimum": 1}}
     ]
     with database.transaction() as session:
-        assert session.scalars(select(BackgroundTask.id)).all() == []
+        # The task that opened the revision apart (US-4910).
+        assert (
+            session.scalars(
+                select(BackgroundTask.id).where(BackgroundTask.kind != "revision_open")
+            ).all()
+            == []
+        )
 
 
 @pytest.mark.story("US-4270")
@@ -914,7 +920,13 @@ def test_a_breakdown_without_its_reading_or_of_the_portfolio_is_refused_at_its_f
     assert answer.status_code == 422, answer.text
     assert [each["pointer"] for each in answer.json()["fields"]] == [pointer]
     with database.transaction() as session:
-        assert session.scalars(select(BackgroundTask.id)).all() == []
+        # The task that opened the revision apart (US-4910).
+        assert (
+            session.scalars(
+                select(BackgroundTask.id).where(BackgroundTask.kind != "revision_open")
+            ).all()
+            == []
+        )
 
 
 @pytest.mark.requirement("WF-CYC-0110-A")

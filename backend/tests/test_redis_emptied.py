@@ -16,6 +16,7 @@ import pytest
 from degraded_platform import row_counts
 from fastapi.testclient import TestClient
 from imports_trial import TrialFormat, import_worker, opened, read, run, stand_in
+from opening_support import opened_revision
 from projects_support import MANAGING, PROJECTS, Scene, create, person
 from projects_support import scene as make_scene
 from realm import KEY
@@ -127,11 +128,10 @@ def held_in_redis(queue: TaskQueue) -> int:
 def ask_marking(api: ContractClient, stage: Scene, name: str, project_id: str | None = None) -> str:
     """Open the current revision of a project, the stage's by default, ask for its marking."""
     path = f"{PROJECTS}/{project_id or stage.project['project_id']}/revisions"
-    revision = api.post(path, headers=stage.manager.headers, json={})
-    assert revision.status_code == 201, revision.text
-    sent = {"version_name": name, "lock_version": revision.json()["lock_version"]}
+    revision = opened_revision(api, path, stage.manager.headers)
+    sent = {"version_name": name, "lock_version": revision["lock_version"]}
     asked = api.post(
-        f"{path}/{revision.json()['revision_id']}/mark", headers=stage.manager.headers, json=sent
+        f"{path}/{revision['revision_id']}/mark", headers=stage.manager.headers, json=sent
     )
     assert asked.status_code == 202, asked.text
     return asked.json()["task_id"]
@@ -176,7 +176,7 @@ def test_after_redis_is_emptied_the_platform_goes_on_users_sign_in_and_no_projec
     marked = ask_marking(api, stage, "v1.0")
     assert worker.step()
     path = f"{PROJECTS}/{stage.project['project_id']}/revisions"
-    assert api.post(path, headers=manager, json={}).status_code == 201
+    opened_revision(api, path, manager)
 
     def held() -> tuple[dict[str, int], list[tuple[str, str]], Any]:
         return (

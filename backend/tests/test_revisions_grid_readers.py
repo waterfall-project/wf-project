@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from estimate_support import Costing, Lines, costing
 from nodes_support import Tree, mark
+from opening_support import opened_revision
 from projects_support import PROJECTS, Person, Scene, contribute, person
 from projects_support import scene as make_scene
 
@@ -44,9 +45,7 @@ def stage(api: ContractClient, owner: Engine, database: Database, realm: TestRea
 
 def opened(api: ContractClient, stage: Scene) -> dict[str, Any]:
     """Open the current revision of the project of the stage, as its manager does."""
-    response = api.post(revisions_of(stage), headers=stage.manager.headers, json={})
-    assert response.status_code == 201, response.text
-    return response.json()
+    return opened_revision(api, revisions_of(stage), stage.manager.headers)
 
 
 def revisions_of(stage: Scene) -> str:

@@ -327,7 +327,13 @@ def test_the_export_of_a_table_is_refused_as_its_reading_to_who_cannot_read_it(
     assert answer.json()["code"] == "PERMISSION_MISSING"
     assert answer.json()["params"] == {"missing_permission": "estimate.read"}
     with database.transaction() as session:
-        assert session.scalars(select(BackgroundTask.id)).all() == []
+        # The task that opened the revision apart (US-4910).
+        assert (
+            session.scalars(
+                select(BackgroundTask.id).where(BackgroundTask.kind != "revision_open")
+            ).all()
+            == []
+        )
 
 
 @pytest.mark.story("US-4270")

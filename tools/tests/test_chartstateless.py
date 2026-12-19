@@ -21,6 +21,7 @@ PROJECT = "6d5f3b0e-0d5d-4f41-9a55-6b0d6d6a2c11"
 REVISION = "0b6a1e8c-3a0c-4e0b-9d3c-1c0b7f0d2a52"
 USER = "3f1c9d52-0c4e-4a43-8f55-0b7f1e5a8c70"
 TASK = "5c1a7a1e-8d3e-4c3a-bb0e-4d8c8f6a9e01"
+OPENING = "5c1a7a1e-8d3e-4c3a-bb0e-4d8c8f6a9e02"
 LISTED = {"project_id": PROJECT, "label": "Essai", "lock_version": 0}
 
 
@@ -146,7 +147,7 @@ class Platform:
             ("POST", "/reference/cost-types"): (201, {"cost_type_id": "t1"}),
             ("POST", "/reference/cost-categories"): (201, {"cost_category_id": "c1"}),
             ("POST", "/reference/resource-roles"): (201, {"resource_role_id": "q1"}),
-            ("POST", f"/projects/{PROJECT}/revisions"): (201, {"revision_id": REVISION}),
+            ("POST", f"/projects/{PROJECT}/revisions"): (202, {"task_id": OPENING}),
             ("POST", f"/projects/{PROJECT}/revisions/{REVISION}/mark"): (202, {"task_id": TASK}),
         }
         reads: dict[str, Any] = {
@@ -162,6 +163,9 @@ class Platform:
         }
         if (method, path) in created:
             return created[method, path]
+        if path == f"/tasks/{OPENING}":
+            opened = f"/api/v1/projects/{PROJECT}/revisions/{REVISION}"
+            return 200, {"task_id": OPENING, "status": "succeeded", "result_url": opened}
         if method == "PUT":
             return 200, {"user_id": USER}
         return 200, reads.get(path, {"revision_id": REVISION, "lock_version": 0})

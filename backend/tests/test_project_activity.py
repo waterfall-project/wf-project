@@ -20,6 +20,7 @@ import pytest
 from amendments_support import node_labelled, on, opened_amendment
 from estimate_support import YEAR, Costing, Lines, add_role, costing
 from nodes_support import Tree, faults, mark, opened, refusal
+from opening_support import opened_revision
 from paste_support import applied, planned
 from project_activity_support import (
     SetApart,
@@ -356,9 +357,8 @@ def test_a_revision_copied_the_same_year_from_a_project_of_a_keeps_the_120_of_it
     # 120 for a project of A, 100 for one without activity, as of the reference.
     for activity_id, amount in ((apart.a, "120.00"), (None, "100.00")):
         stage, _ = marked_of(api, apart, activity_id)
-        answer = api.post(revisions_of(stage), headers=stage.manager.headers, json={})
-        assert answer.status_code == 201, answer.text
-        assert kept_by(stage, answer.json()) == [(Decimal(amount), "reference")]
+        revision = opened_revision(api, revisions_of(stage), stage.manager.headers)
+        assert kept_by(stage, revision) == [(Decimal(amount), "reference")]
 
 
 @pytest.mark.requirement("WF-PRJ-0100-A")
@@ -379,13 +379,11 @@ def test_the_rates_of_the_next_year_proposed_and_accepted_are_those_of_the_activ
         for activity_id, amount in ((apart.a, "130.00"), (None, "110.00"))
         for accepted in (False, True)
     ]
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: LATER)
     monkeypatch.setattr("waterfall.api.rate_update.utc_now", lambda: LATER)
     for stage, amount, accepted in marked:
         sent = {"apply_rate_update": accepted}
-        answer = api.post(revisions_of(stage), headers=stage.manager.headers, json=sent)
-        assert answer.status_code == 201, answer.text
-        revision = answer.json()
+        revision = opened_revision(api, revisions_of(stage), stage.manager.headers, sent)
         if accepted:
             assert kept_by(stage, revision) == [(Decimal(amount), "reference")]
             continue

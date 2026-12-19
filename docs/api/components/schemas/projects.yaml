@@ -175,7 +175,9 @@ CommandCondition:
     declaration of loss (`lose`) of a Created project: a project is declared lost only from
     Pricing (WF-CYC-0060). `no_current_revision` is missing for opening a revision
     (`create_revision`) as long as the project holds a current one, the only one to receive
-    entries (WF-REV-0010); `createRevision` names it in its 409 (J-01, #1795).
+    entries (WF-REV-0010); `createRevision` names it in its 409 (J-01, #1795). It names
+    `no_background_task_running` after it while a task that writes in the project is queued or
+    running, the opening of a revision among them (`revision_open`; EP-45, #6456).
     `reference_revision_designated` is missing, as long as the project has no reference
     revision, for the declaration of an occurred risk (`declare_risk_occurrence`, WF-RIS-0060);
     and `reference_revision_designated`, `project_code_set`, as long as the project has no

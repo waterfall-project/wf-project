@@ -21,6 +21,7 @@ from amendments_support import on, opened_amendment
 from estimate_support import YEAR, Costing, Lines, add_role, costing
 from installed_reference import holding
 from nodes_support import mark
+from opening_support import opened_revision
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 from rebases_support import rebase_path
@@ -729,7 +730,7 @@ def test_the_acceptance_of_a_rate_proposal_prices_the_own_estimate_again_at_once
     assert figures(risk) == ("650.00", "195.00")
     mark(project.stage, {"revision_id": str(project.revision_id)})
     later = datetime(YEAR + 1, 1, 12, 10, tzinfo=UTC)
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: later)
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: later)
     monkeypatch.setattr("waterfall.api.rate_update.utc_now", lambda: later)
     with project.stage.database.transaction() as session:
         set_hourly_rate(
@@ -737,9 +738,8 @@ def test_the_acceptance_of_a_rate_proposal_prices_the_own_estimate_again_at_once
         )
     base = f"{PROJECTS}/{project.project_id}/revisions"
     headers = project.stage.manager.headers
-    opened = api.post(base, headers=headers, json={"apply_rate_update": False})
-    assert opened.status_code == 201, opened.text
-    revision = opened.json()
+    opened = opened_revision(api, base, headers, {"apply_rate_update": False})
+    revision = opened
     # The own estimate the marking pruned has no base to read a severity against: recomposed, as
     # the screen does when it opens its grid, it is whole again, and the acceptance prices it.
     recomposed_all(api, project, revision["revision_id"])
@@ -783,11 +783,10 @@ def test_the_recomposition_of_a_pruned_own_estimate_projects_its_disbursements_a
     assert figures(risk) == ("200.00", "60.00")
     mark(project.stage, {"revision_id": str(project.revision_id)})
     later = datetime(YEAR + 1, 1, 12, 10, tzinfo=UTC)
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: later)
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: later)
     base = f"{PROJECTS}/{project.project_id}/revisions"
-    opened = api.post(base, headers=project.stage.manager.headers, json={})
-    assert opened.status_code == 201, opened.text
-    revision = opened.json()["revision_id"]
+    opened = opened_revision(api, base, project.stage.manager.headers)
+    revision = opened["revision_id"]
     sent: list[str] = []
 
     def heard(*arguments: Any) -> None:

@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
 from access_rows import role
+from opening_support import opened_revision
 from planning_support import DAY
 from project_rows import STAMP, risk_row, structure_row
 from projects_support import MANAGING, PROJECTS, Person, Scene, contribute
@@ -130,9 +131,7 @@ def scheduled_at(tree: Tree) -> datetime:
 def opened(api: ContractClient, stage: Scene) -> dict[str, Any]:
     """Open the current revision of the project of the stage, as its manager does."""
     path = f"{PROJECTS}/{stage.project['project_id']}/revisions"
-    answer = api.post(path, headers=stage.manager.headers, json={})
-    assert answer.status_code == 201, answer.text
-    return answer.json()
+    return opened_revision(api, path, stage.manager.headers)
 
 
 def lotted(tree: Tree, *packages: tuple[str, list[tuple[str, list[str]]]]) -> None:

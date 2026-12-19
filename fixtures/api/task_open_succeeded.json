@@ -1,0 +1,13 @@
+{
+  "summary": "La suite de l'ouverture demandée à 14 h 05 sur le projet créé aujourd'hui (task_open_queued), aboutie à la même minute : son résultat est la révision 103 qu'elle a ouverte, que getRevision lit (revision_created) ; le projet passe en chiffrage (project_revision_opened) (WF-REV-0010, WF-ARC-0090, WF-CYC-0020 ; EP-45, #6456).",
+  "value": {
+    "task_id": "01926f3a-7c00-7000-8000-000000004002",
+    "kind": "revision_open",
+    "status": "succeeded",
+    "progress": 100,
+    "submitted_at": "2026-06-03T14:05:01Z",
+    "finished_at": "2026-06-03T14:05:02Z",
+    "problem": null,
+    "result_url": "/api/v1/projects/01926f3a-7c00-7000-8000-000000000003/revisions/01926f3a-7c00-7000-8000-000000000103"
+  }
+}

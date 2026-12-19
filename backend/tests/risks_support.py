@@ -32,6 +32,7 @@ from uuid import UUID, uuid4
 import pytest
 from estimate_support import YEAR, Costing, Lines
 from nodes_support import Tree, opened
+from opening_support import opened_revision
 from planning_support import insert_task, node_row
 from project_rows import AT, STAMP, base_row, risk_row, structure_row
 from projects_support import PROJECTS
@@ -545,9 +546,8 @@ class Risks:
         does when it opens their grids: for a parcours that writes them, reviews their risks or
         lets them occur after a marking.
         """
-        answer = self.api.post(f"{self.base}/revisions", headers=self.headers, json={})
-        assert answer.status_code == 201, answer.text
-        opened = answer.json()
+        answer = opened_revision(self.api, f"{self.base}/revisions", self.headers)
+        opened = answer
         if whole:
             recomposed_all(self.api, self.project, opened["revision_id"])
         return opened

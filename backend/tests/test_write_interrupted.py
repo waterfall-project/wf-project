@@ -159,7 +159,13 @@ def test_a_marking_deadlocked_with_a_designation_is_refused_by_name_and_goes_thr
     assert designation.references(stage) == ["v1.0"]
     assert designation.read(api, stage, current["revision_id"])["status"] == "draft"
     with stage.database.transaction() as session:
-        assert session.scalars(select(BackgroundTask.id)).all() == []
+        # The task that opened the revision apart (US-4910).
+        assert (
+            session.scalars(
+                select(BackgroundTask.id).where(BackgroundTask.kind != "revision_open")
+            ).all()
+            == []
+        )
     # Sent again, the same request goes through.
     assert ask_marking(api, stage, current, version_name=AMENDMENT).status_code == 202
 

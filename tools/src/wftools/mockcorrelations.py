@@ -310,7 +310,6 @@ NUMBERED = frozenset(
         "revision_abandon_marked",
         "revision_abandon_stale",
         "revision_create_background_running",
-        "revision_create_horizon_exceeded",
         "risk_category_inactive",
         "risk_category_required",
         "risk_delete_cited",
