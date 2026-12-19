@@ -13,10 +13,13 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from wftools import heavyturns, mockdata, mockvolumes
+from wftools import heavyturns, mockdata, mockvolumes, productionport
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+# The modules of the tests that start the platform of the trial (``wftools.production``).
+TRIAL_MODULES = ("test_production", "test_trialregistry")
 
 # A test that skips without declaring it by the mark ``unexecuted`` fails (US-2440); Pytester runs
 # the plugin on tests written for its own tests.
@@ -33,6 +36,23 @@ def no_process_table(
     """
     empty = tmp_path_factory.mktemp("process-table")
     monkeypatch.setenv("WATERFALL_SLOTS_PROC", str(empty))
+
+
+@pytest.fixture(autouse=True)
+def door_ports_free(
+    request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """In the tests of the trial of the production, the host listens on no port.
+
+    The trial replaces a port of its door that the host holds (``productionport.choose``): its
+    address would depend on the host. The tables of listening sockets it reads are pointed at an
+    empty one; a test that needs a held port writes its own table. The other tools are not touched.
+    """
+    if not request.path.name.startswith(TRIAL_MODULES):
+        return
+    empty = tmp_path / "tcp"
+    empty.write_text("  sl  local_address rem_address   st\n", encoding="ascii")
+    monkeypatch.setattr(productionport, "TABLES", (empty,))
 
 
 @pytest.fixture(autouse=True)

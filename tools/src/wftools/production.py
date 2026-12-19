@@ -83,7 +83,15 @@ from pathlib import Path
 from typing import cast
 from urllib.parse import urlencode, urljoin, urlsplit
 
-from wftools import REPOSITORY, bounded, egress, productionmetrics, transport, trialregistry
+from wftools import (
+    REPOSITORY,
+    bounded,
+    egress,
+    productionmetrics,
+    productionport,
+    transport,
+    trialregistry,
+)
 from wftools.productionmetrics import (
     EXPORTERS,
     USER_EVENTS,
@@ -780,6 +788,22 @@ def door_certificate(folder: Path, domain: str) -> Path:
     return door
 
 
+def port_settings(platform: Platform) -> dict[str, str]:
+    """Return the ports of the door that Compose is told: those it does not publish by default.
+
+    443 and 80 are never written, or the addresses Compose builds would carry them where the
+    platform's do not.
+    """
+    return {
+        name: str(port)
+        for name, port, default in (
+            ("WATERFALL_HTTPS_PORT", platform.https_port, HTTPS_PORT),
+            ("WATERFALL_HTTP_PORT", platform.http_port, HTTP_PORT),
+        )
+        if port != default
+    }
+
+
 def environment_of(
     environment: Mapping[str, str], platform: Platform, pushed: Mapping[str, str]
 ) -> dict[str, str]:
@@ -790,6 +814,7 @@ def environment_of(
     email = environment.get("WATERFALL_ADMIN_EMAIL") or ADMIN
     return {
         **environment,
+        **port_settings(platform),
         **trialregistry.digests_of(environment, pushed),
         "WATERFALL_DOMAIN": platform.domain,
         "WATERFALL_ADMIN_EMAIL": email,
@@ -825,7 +850,10 @@ def main(
             started = {**started, **bounded.environment(started.get(PARENT), Path(folder))}
             platform, door = given_door(platform, Path(folder))
             started = {**started, **door}
-            commands = (run or runner(started), read or _reader(started))
+
+            def commands(setting: Mapping[str, str]) -> tuple[Run, Read]:
+                return run or runner(setting), read or _reader(setting)
+
             return hold(started, tag, platform, commands, (send, ask))
     except (ProductionError, RegistryError, OSError, subprocess.CalledProcessError) as error:
         print(f"wftools.production: {error}", file=sys.stderr)
@@ -835,16 +863,38 @@ def main(
             trialregistry.stop(run or runner(given))
 
 
+def choose_ports(started: Mapping[str, str], platform: Platform) -> tuple[dict[str, str], Platform]:
+    """Give the door the ports it can bind: a default port the host holds is replaced (#6768).
+
+    Return the environment and the platform that carry them; the choice is written to the journal.
+    """
+    https_port, http_port = productionport.choose(started)
+    chosen = replace(platform, https_port=https_port, http_port=http_port)
+    for name, was, now in (
+        ("HTTPS", platform.https_port, https_port),
+        ("HTTP", platform.http_port, http_port),
+    ):
+        if was != now:
+            print(f"  the host holds {was}: the door publishes {name} on {now}", flush=True)
+    return {**started, **port_settings(chosen)}, chosen
+
+
 def hold(
     started: Mapping[str, str],
     tag: str,
     platform: Platform,
-    commands: tuple[Run, Read],
+    commands: Callable[[Mapping[str, str]], tuple[Run, Read]],
     extras: tuple[Callable[[Platform], Callable[[Path], Send]], Ask | None],
 ) -> int:
-    """Start the platform on the environment made, hold it, and remove it."""
-    run, read = commands
+    """Start the platform on the environment made, hold it, and remove it.
+
+    The ports of the door are chosen here, as late as can be, after the images are built and pushed
+    (minutes): ``commands`` makes the functions that run a command on the environment, which
+    carries the ports chosen.
+    """
     send, ask = extras
+    started, platform = choose_ports(started, platform)
+    run, read = commands(started)
     restoration = None
     if wanted(started):
         secret = started.get("WATERFALL_FRONT_CLIENT_SECRET", "")
@@ -854,6 +904,8 @@ def hold(
     compose = compose_command(project, Path(given) if given else None, local=platform.local)
     up = [*compose, "up", "--detach", "--wait", "--quiet-pull"]
     print(f"  the images {tag}, at {platform.address}", flush=True)
+    # Who holds 80 and 443 of the host when the door starts: #6768 failed on a held 443.
+    print(productionport.holders(read, (platform.http_port, platform.https_port)), flush=True)
     failed = True
     try:
         if code := run(up):

@@ -344,6 +344,7 @@ paths = [
     "tools/src/wftools/heavyturns.py",
     "tools/src/wftools/production.py",
     "tools/src/wftools/productionmetrics.py",
+    "tools/src/wftools/productionport.py",
     "tools/src/wftools/bounded.py",
     "tools/src/wftools/trialregistry.py",
     "tools/src/wftools/restoration_trial.py",
@@ -423,6 +424,7 @@ paths = [
     "tools/src/wftools/chartupgrade.py",
     "tools/src/wftools/production.py",
     "tools/src/wftools/productionmetrics.py",
+    "tools/src/wftools/productionport.py",
     # What production.py reads the sink of the names by (US-3010).
     "tools/src/wftools/egress.py",
     "tools/src/wftools/trialregistry.py",
