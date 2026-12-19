@@ -89,6 +89,7 @@ def risk_counter_kept(session: Session, project_id: UUID, risk_id: UUID) -> Iter
             .values(lock_version=counter)
             .execution_options(synchronize_session=False)
         )
+        session.expire_all()
 
 
 def read_risk(

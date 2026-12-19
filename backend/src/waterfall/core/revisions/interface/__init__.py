@@ -96,6 +96,7 @@ from waterfall.core.revisions.interface.closing import (
 from waterfall.core.revisions.interface.composing import (
     open_recomposition,
     recomposition_judged,
+    structure_counter_kept,
 )
 
 # ``courses`` (US-4250/L1): the course of the differentials through the history.
@@ -318,7 +319,6 @@ from waterfall.core.revisions.interface.structures import (
     revision_structures,
     structure_commands,
     structure_counted,
-    structure_counter_kept,
     structure_counters,
     structure_facts,
     structure_in_revision,

@@ -30,8 +30,12 @@ Here, what the revisions do of it — the rest being the parts of the planning a
 
 The locks are the caller's (``core/planning``), in the order of every write of the tree of an own
 estimate: the own estimate, then its base, then the main structure (``locking_order``).
+
+``structure_counter_kept`` gives the loader of the witness the counter of an own estimate back as
+it was before its recomposition, which the examples do not count (US-4890/L1).
 """
 
+from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
 from sqlalchemy import delete, select, update
@@ -50,6 +54,7 @@ from waterfall.core.revisions.tables import CostStructure, OwnEstimateAbandonmen
 from waterfall.platform.errors import NOT_FOUND, NotFoundError
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from uuid import UUID
 
     from sqlalchemy.orm import Session
@@ -146,3 +151,26 @@ def _main_of(session: Session, project_id: UUID, revision_id: UUID) -> CostStruc
             CostStructure.kind == MAIN,
         )
     ).first()
+
+
+@contextmanager
+def structure_counter_kept(
+    session: Session, project_id: UUID, structure_id: UUID
+) -> Iterator[None]:
+    """Give the counter of a structure of the witness back as it was before the block (its loader).
+
+    The recomposition of an own estimate pruned against its base by the marking of a merge, which
+    the screen makes as it opens its grid, advances it; the examples, which tell the update that
+    follows and not the recomposition, do not count it (US-4890/L1).
+    """
+    where = (CostStructure.project_id == project_id, CostStructure.id == structure_id)
+    counter = session.scalar(select(CostStructure.lock_version).where(*where))
+    yield
+    if counter is not None:
+        session.execute(
+            update(CostStructure)
+            .where(*where)
+            .values(lock_version=counter)
+            .execution_options(synchronize_session=False)
+        )
+        session.expire_all()
