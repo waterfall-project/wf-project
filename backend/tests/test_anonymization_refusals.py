@@ -242,9 +242,11 @@ def test_an_installation_administrator_the_copy_would_not_keep_stops_it_before_a
 
 
 @pytest.fixture(params=["no_installation_row", "no_account_at_installed_at"])
-def installer_lacking(request: pytest.FixtureRequest, copy: list[Person], owner: Engine) -> None:
-    """Take from the copy its installation row, or the account created at its instant."""
-    assert copy
+def installer_lacking(request: pytest.FixtureRequest, owner: Engine) -> None:
+    """Take from the copy its installation row, or the account created at its instant.
+
+    The copy is built first: a test that uses this fixture lists ``copy`` before it.
+    """
     with owner.begin() as connection:
         if request.param == "no_installation_row":
             connection.execute(delete(Installation).where(Installation.id == THE_ROW))
@@ -261,7 +263,7 @@ def installer_lacking(request: pytest.FixtureRequest, copy: list[Person], owner:
 
 @pytest.mark.requirement("WF-EXP-0010-A")
 @pytest.mark.story("US-5120")
-@pytest.mark.usefixtures("installer_lacking")
+@pytest.mark.usefixtures("copy", "installer_lacking")
 def test_a_copy_without_an_installation_administrator_is_refused_before_anything_changes(
     owner: Engine,
     database_url: str,
@@ -278,7 +280,8 @@ def test_a_copy_without_an_installation_administrator_is_refused_before_anything
     assert anonymize_copy(monkeypatch, database_url, provider) == 1
     captured = capsys.readouterr()
     assert "installation administrator" in captured.err
-    assert "restore a backup where it holds them" in captured.err
+    assert "holds no installation administrator" in captured.err
+    assert "restore a backup of an installation that was bootstrapped" in captured.err
     assert captured.out == ""
     assert (held_by_table(owner), held_by_table(provider)) == before
 

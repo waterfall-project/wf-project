@@ -98,6 +98,13 @@ NOT_KEPT = (
     "roles of administration back, or activate it, in the source, or restore a backup where it "
     "holds them, then run it again\n"
 )
+# Why a copy that holds no installation administrator at all is refused, and what to do.
+NO_INSTALLER = (
+    "waterfall-restore {command}: refused, nothing changed: the copy holds no installation "
+    "administrator (no installation row, or no account created at its instant), and nobody would "
+    "have a link to enter it once the accounts are anonymised; restore a backup of an installation "
+    "that was bootstrapped, then run it again\n"
+)
 
 # What follows the address of an administrator kept that the realm does not hold.
 ABSENT_NOTE = " (absent from the realm {realm} of Keycloak: it cannot sign in)"
@@ -369,7 +376,7 @@ def anonymize(settings: AnonymizationSettings, out: IO[str], err: IO[str]) -> in
             installer = _installation_administrator(session)
             if installer is None or installer not in held:
                 # Nothing is written yet: the transaction ends empty, the provider's not begun.
-                return _refuse(err)
+                return _refuse(err, installer)
             done = anonymize_every_account(session, utc_now(), held)
         with provider.begin() as connection:
             realm = anonymize_realm(connection, settings.keycloak_realm, done.administrators)
@@ -394,10 +401,10 @@ def anonymize(settings: AnonymizationSettings, out: IO[str], err: IO[str]) -> in
     return 0
 
 
-def _refuse(err: IO[str]) -> int:
-    """Say why a copy whose installation administrator would not be kept is refused; give 1."""
+def _refuse(err: IO[str], installer: UUID | None) -> int:
+    """Say why a copy whose installation administrator is absent or not kept is refused; give 1."""
     logger.error("anonymization.installation_administrator_not_kept")
-    err.write(NOT_KEPT.format(command=COMMAND))
+    err.write((NO_INSTALLER if installer is None else NOT_KEPT).format(command=COMMAND))
     return 1
 
 
