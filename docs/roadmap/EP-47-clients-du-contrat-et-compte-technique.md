@@ -21,10 +21,15 @@ consent, ou sous un compte technique qui ne désigne personne, et le journal dit
 chaque acte est passé.
 
 Il naît de cinq demandes de spécification du 2026-12-09 (#6014 à #6018), que l'auteur a sorties de
-la révision 1.0.14 le 2026-12-13 pour en faire un EPIC. Il est cadré le 2026-12-19 : ses six US et sa
-conception sont validées par l'auteur, son plan de lots reste à établir, et la rédaction de la
-spécification, par l'auteur, l'accompagne. Il vient après EP-39, qui modifie le même module des
-comptes et porte le contrat en 1.8.0.
+la révision 1.0.14 le 2026-12-13 pour en faire un EPIC. Il est cadré le 2026-12-19, en deux temps. Ses six
+premières US et une première conception disaient qui a le droit d'employer le contrat, non par où
+un client joint le service, que seule l'installation atteint ; une analyse de sécurité du même jour
+([`docs/reviews/2026-12-19-clients-du-contrat-securite.md`](../reviews/2026-12-19-clients-du-contrat-securite.md))
+a réuni les solutions et leurs risques, et l'auteur a tranché : un client du contrat est déployé
+dans l'installation, et le service reste hors de l'entrée publique. Ses sept US et sa conception
+sont validées, son plan de lots reste à établir, et la rédaction de la spécification, par l'auteur,
+l'accompagne. Il vient après EP-39, qui modifie le même module des comptes et porte le contrat en
+1.8.0.
 
 ## Ce qui en fait partie
 
@@ -40,7 +45,11 @@ comptes et porte le contrat en 1.8.0.
   administrateur ;
 - le client inscrit au journal d'audit (#6018), sa colonne et son filtre à l'écran du journal ;
 - l'emploi du contrat par un programme, qui n'est pas un échange hors liste (#6016), et la façon
-  d'obtenir un jeton, écrite au contrat et dans le guide d'installation.
+  d'obtenir un jeton, écrite au contrat et dans le guide d'installation ;
+- le chemin d'un client vers le service : déployé dans l'installation, par son réseau interne, le
+  service restant hors de l'entrée publique ; et le cloisonnement réseau qui le rend sûr ;
+- ce que tout client doit pouvoir lire et dire (#6815) : la version du contrat servie, sous
+  authentification, et sa propre référence d'un appel, gardée à part de la corrélation du service.
 
 ## Ce qui n'en fait pas partie
 
@@ -48,7 +57,16 @@ comptes et porte le contrat en 1.8.0.
 - la création d'un client ou d'un secret depuis un écran de Waterfall — écartée par l'auteur le
   2026-12-19 : elle se fait dans la console du fournisseur d'identité ;
 - une opération du contrat réservée à un client, ou un droit tiré du client — contre #6015 ;
-- l'extraction de l'ERP (FLX-08), qui reste hors de Waterfall (#6016).
+- l'extraction de l'ERP (FLX-08), qui reste hors de Waterfall (#6016) ;
+- le service d'API routé par l'entrée publique, et un client hébergé hors de l'installation —
+  écartés par l'auteur le 2026-12-19 ; pour une installation hébergée pour un seul client, la piste
+  est l'entrée restreinte aux adresses de ce client, que le chart permet déjà, sans décision ici ;
+- une limite de débit dans le service : un client déployé dans l'installation porte son propre
+  plafond ;
+- le client inscrit sur chaque écriture hors du journal d'audit : ce qu'un client a écrit se relit
+  par la comparaison de deux révisions ;
+- l'expiration imposée du secret d'un compte technique, et son annulation des saisies — admises
+  telles qu'elles sont, et écrites (US-5290).
 
 ## Exigences réalisées
 
@@ -58,7 +76,7 @@ révision de la spécification qui les reçoit. Aucune autre exigence n'est clos
 EP-35, EP-42 et EP-44 à EP-46, chaque US qui relève d'une exigence existante la cite avec tout son
 Vérif ; les phrases qu'elle ne touche pas sont des écarts qui disent qui les constate. Leur portée
 reste celle des EPIC qui les closent : `WF-ARC-0030-A`, `WF-SEC-0020-A`, `WF-SEC-0030-A`,
-`WF-INTF-0150-A`, `WF-ADM-0050-A` et `WF-ADM-0120-A`.
+`WF-INTF-0150-A`, `WF-ADM-0050-A`, `WF-ADM-0120-A` et `WF-SEC-0010-A`.
 
 Le cadrage précède la spécification (décision de l'auteur du 2026-12-13, comme pour EP-30, EP-44,
 EP-45 et EP-46) : les US ci-dessous portent, là où le texte manque, un « Vérif proposé », que son
@@ -73,6 +91,10 @@ proposition et, en commentaire du 2026-12-19, ce que le cadrage y ajoute :
 - #6016 — `WF-INTF-0150-A`, l'introduction du tableau 3 et le tableau 4 — US-5320 ;
 - #6017 — `WF-SEC-0020-A` — US-5280 ;
 - #6018 — `WF-SEC-0030-A` — US-5310.
+
+Le chemin d'un client vers le service demande en outre à la spécification un flux technique de plus,
+à côté de TFX-02 — un client du contrat vers le service d'API, par le réseau interne —, que #6015
+porte depuis le 2026-12-19 (US-5330).
 
 ## Opérations du contrat
 
@@ -91,7 +113,9 @@ Ce qui manque au contrat, donc le précède ; les noms et les formes s'arrêtent
 - le client d'une inscription du journal, son filtre dans `listAuditEvents` et sa facette dans
   `listAuditFacets` (US-5310) ;
 - la façon d'obtenir un jeton, déclarée au contrat pour qui s'y raccorde : le flux du code
-  d'autorisation avec preuve de possession, et les identifiants d'un compte technique (US-5320).
+  d'autorisation avec preuve de possession, et les identifiants d'un compte technique (US-5320) ;
+- la version du contrat servie, lue sous authentification, et la référence qu'un client donne à son
+  appel (#6815, US-5320).
 
 ## Préalables
 
@@ -112,6 +136,8 @@ Validée par l'auteur le 2026-12-19, avec les US :
   inscriptions que la colonne « Client » distingue et que son filtre sépare ;
 - un client déclaré survit à une nouvelle application de la configuration livrée du fournisseur
   d'identité ;
+- le service d'API ne répond pas par l'entrée publique, et, sur une installation par le chart, un
+  pod que l'exploitant n'a pas désigné ne joint ni le service, ni la base, ni Redis ;
 - `make check` passe sur `epic/EP-47`, et `make requirements` cite chaque phrase des Vérif que la
   révision de la spécification aura écrits.
 
@@ -147,12 +173,53 @@ Décidé par l'auteur le 2026-12-19, chacune avec son option écartée ; la conc
   d'identité, où le jeton déjà délivré vit encore cinq minutes au plus sans que Waterfall le sache.
 - **Le journal d'audit montre le client en colonne et le filtre.** Écarté : la colonne seule, qui
   oblige à parcourir le journal pour retrouver les actes d'un programme.
+- **Un client du contrat est déployé dans l'installation, et le service d'API reste hors de
+  l'entrée publique** (analyse du 2026-12-19, solution A). Rien n'est exposé de plus, et cela vaut
+  pour un programme qui agit au nom d'une personne comme pour une liaison sous un compte technique.
+  Écartés : router le service par l'entrée publique ; une entrée distincte que l'exploitant
+  restreint ; une part du contrat par client, contre #6015 ; un relais joint par une connexion
+  sortante. L'installation hébergée pour un client sans infrastructure reste ouverte.
+- **Le cloisonnement réseau entre dans cet EPIC** (US-5330) : c'est lui qui rend « déployé dans
+  l'installation » sûr pour un programme qui n'est pas Waterfall. Écartés : un constat reporté vers
+  EP-39 ; s'en remettre à la confiance de l'exploitant.
+- **Les deux ajouts de #6815 entrent, corrigés** : la version du contrat se lit sous
+  authentification, et le service tire toujours son identifiant de corrélation, la référence du
+  client gardée à part. Écartés : une opération publique, qui dirait à quiconque quelle version
+  tourne ; déclarer l'en-tête tel que le service le traite, qui laisse l'appelant choisir le lien
+  entre les inscriptions d'une action ; ne rien garder du client.
+- **Un compte technique n'a pas d'annulation des saisies, et son secret se renouvelle dans la
+  console** : admis et écrits. Écartée : une expiration du secret imposée par la configuration
+  livrée.
+- **Ni limite de débit dans le service, ni client inscrit sur chaque écriture, ni mode en lecture
+  seule, ni lecture nouvelle de retour d'expérience.** Un client porte son plafond ; la comparaison
+  de révisions montre ce qu'il a écrit ; il hérite des droits du compte, et « consulter tous les
+  projets » est un réglage de l'entreprise.
 - **EP-47 dépend d'EP-39.** Écartés : attendre aussi EP-36 ; ne dépendre de rien et régler le
   conflit sur le module des comptes à la reprise de `main`.
 
 ## Conception
 
-Écrite et validée par l'auteur le 2026-12-19, comme les six US.
+Écrite le 2026-12-19, suspendue le même jour par l'analyse de sécurité, puis reprise et validée
+par l'auteur avec ce qu'elle y ajoute : le chemin d'un client, le cloisonnement, #6815.
+
+### Par où un client joint le service
+
+Le service d'API n'est joignable que du réseau interne de l'installation ; l'entrée publique ne le
+route pas, et ne le routera pas (`deploy/compose/Caddyfile.prod`,
+`deploy/helm/waterfall/templates/ingress.yaml`). Un client du contrat est donc un programme que
+l'exploitant déploie dans l'installation : il joint le service par son nom interne, en HTTPS, et en
+vérifie le certificat par l'autorité de l'installation, comme le front. Il joint le fournisseur
+d'identité par son adresse publique ou interne, au choix de l'exploitant.
+
+Le chart reçoit des règles de réseau, de la forme de celles qu'il a déjà pour le fournisseur
+d'identité : le service d'API n'accepte que le front, la collecte des métriques et les pods qui
+portent une étiquette que l'exploitant donne à ses clients du contrat ; la base, Redis et le
+stockage objet n'acceptent que les composants de Waterfall qui les emploient, jamais un client. Le
+fichier Compose de production sépare de même, par ses réseaux, ce qu'un client joint de ce qu'il ne
+joint pas. Les règles sont des ressources standard de Kubernetes (`WF-CMP-0020-A`), et ne valent
+que sur un cluster qui les applique : le guide le dit.
+
+Un client porte son propre plafond de débit. Le service n'en a pas, et n'en reçoit pas ici.
 
 ### Ce que le service lit du jeton
 
@@ -219,6 +286,9 @@ fermeture ; une ligne par compte et par client, réécrite à chaque retrait. La
 **`audit_entry.client_id`**, texte, nul : l'identifiant du client tel qu'il était, sans clé
 étrangère. Un index sur la dernière inscription de chaque client, comme pour l'auteur et le projet,
 sert la facette. Les lignes existantes gardent le nul, que la base interdit d'ailleurs de changer.
+`audit_entry` reçoit aussi **`client_reference`**, texte, nul, de la forme de la corrélation : la
+référence que le client a donnée à son appel (#6815).
+
 **`background_task.requested_client`**, texte, nul : le client de la requête qui a demandé la
 tâche, à côté de son demandeur (`requested_by`), pour que l'inscription d'un acte servi après coup
 le porte (US-5310) ; nul pour une tâche que la plateforme demande.
@@ -247,6 +317,11 @@ le porte (US-5310) ; nul pour une tâche que la plateforme demande.
   technique. `CallingAccount` porte le client.
 - **`api/users.py`, `api/me.py`, `api/audit.py`** — les opérations ci-dessous.
 - **le worker** — une tâche relit le client de sa demande et le donne à ses inscriptions.
+- **`platform/correlation.py`, `api/middleware.py`** — la corrélation est toujours tirée par le
+  service ; la référence du client, lue à part, suit la requête dans ses journaux et ses
+  inscriptions.
+- **`deploy/helm`, `deploy/compose`** — les règles de réseau et les réseaux ci-dessus ; le guide
+  d'installation dit comment un client du contrat se déploie et s'étiquette.
 - **le front** — l'écran des comptes (le rattachement, le libellé, l'origine et son filtre, les
   commandes qu'un compte technique n'a pas), « Mon compte » (la carte des accords), l'écran du
   journal (la colonne, le filtre, sa place dans l'adresse), les messages des deux langues et les
@@ -276,6 +351,13 @@ d'EP-39). Rien n'est retiré ni renommé :
   accord, 503 sans le fournisseur, et rien d'écrit dans ce cas ;
 - `AuditEvent` reçoit `client`, nul sans client ; `listAuditEvents` reçoit le filtre `client`,
   répétable, et `listAuditFacets` la facette des clients ;
+- `getMe` rend `contract_version`, la version du contrat que l'installation sert (#6815) ;
+  `getInstallation`, publique, ne la rend pas ;
+- un en-tête de requête facultatif, `X-Client-Reference`, de la forme de `Problem.correlation_id` :
+  la référence qu'un client donne à son appel, inscrite dans les journaux et au journal d'audit à
+  côté de la corrélation, et rendue par `AuditEvent.client_reference` ; une valeur qui n'en a pas
+  la forme est ignorée. Le contrat déclare aussi `X-Correlation-ID` en réponse seule : le service le
+  tire toujours, et ne reprend plus celui d'un appelant (#6815) ;
 - le schéma de sécurité reste le jeton porteur, seul : sa description dit les deux façons de
   l'obtenir, et aucune opération ne déclare de sécurité propre, ce que le contrôle du contrat tient.
 
@@ -290,8 +372,9 @@ d'EP-39). Rien n'est retiré ni renommé :
 4. La fermeture par client et les accords (US-5280), qui demandent le client du jeton.
 5. Le client au journal (US-5310), qui le demande aussi, et la tâche de fond qui le porte.
 6. Les trois écrans, chacun après son service.
-7. Le parcours de preuve et les deux guides (US-5320), en dernier : ils éprouvent tout ce qui
-   précède.
+7. Le cloisonnement réseau (US-5330), que rien d'autre n'attend, à tout moment après le contrat.
+8. Le parcours de preuve et les deux guides (US-5320), en dernier : ils éprouvent tout ce qui
+   précède, joués depuis un client déployé dans l'installation.
 
 ### Décisions
 
@@ -363,6 +446,7 @@ d'aller plus loin :
 - propre à l'US (Vérif proposé, #6015, commentaire du 2026-12-19) : « À sa première connexion par un client déclaré autre que le front, la personne se voit demander son accord ; si elle le refuse, le client n'obtient aucun jeton. L'accord retiré, le client n'agit plus en son nom tant qu'elle ne l'a pas redonné. »
 - propre à l'US (#6015) : un client se déclare dans la console du fournisseur d'identité, par l'administrateur de l'installation, sans rien écrire dans Waterfall ni redéployer ; le guide d'installation dit comment, pour un client qui agit au nom d'une personne — le flux du code d'autorisation avec preuve de possession — et pour un compte technique (US-5290).
 - propre à l'US : un client déclaré survit à une nouvelle application de la configuration livrée du fournisseur d'identité, à une montée de version comme à une restauration.
+- propre à l'US (décision du 2026-12-19) : un client du contrat est déployé dans l'installation et joint le service par son réseau interne ; l'entrée publique ne route pas le service, et un client hébergé ailleurs ne l'atteint pas (US-5330).
 - propre à l'US : le consentement est demandé pour tout client déclaré qui agit au nom d'une personne, sans que celui qui le déclare ait à y penser ; il n'est pas demandé pour le front.
 
 **Notes de réalisation.** Le service n'accepte qu'un jeton d'audience `waterfall-api` (`platform/keycloak.py`), que seul `waterfall-front` reçoit aujourd'hui, par un mappeur qui lui est propre (`deploy/keycloak/realm/waterfall.yaml`) : « déclaré pour l'API » doit devenir quelque chose que l'administrateur donne à un client dans la console. La configuration livrée s'applique par `keycloak-config-cli`, qui supprime un client que ses fichiers ne déclarent pas (`deploy/keycloak/apply-realm.sh` ne garde que les composants et les fournisseurs d'identité) : sans correction, la première réapplication efface tout client déclaré à la main.
@@ -422,6 +506,8 @@ d'aller plus loin :
 - propre à l'US (#6014) : il se désactive et se réactive comme tout compte, et ses actes lui restent attribués ; l'anonymisation lui est refusée, et l'écran ne la propose pas ; aucun lien de fixation de mot de passe ne lui est proposé.
 - propre à l'US (#6014) : la lecture des comptes du fournisseur d'identité ne le crée pas, ne le modifie pas et ne le désactive pas.
 - propre à l'US (#6014) : il s'inscrit parmi les contributeurs d'un projet, et y est proposé, comme tout compte actif.
+- propre à l'US (décision du 2026-12-19) : ce qu'un compte technique écrit n'entre pas dans l'historique annulable, et l'annulation lui est refusée (`SESSION_ID_MISSING`), comme aujourd'hui pour tout appelant sans session de connexion (#2472) ; le guide du contrat le dit.
+- propre à l'US (décision du 2026-12-19) : le secret d'un compte technique se renouvelle dans la console du fournisseur d'identité, par l'exploitant ; rien dans Waterfall ne le fait expirer, et le guide d'installation dit de le renouveler et de ne donner au compte que les rôles de sa tâche.
 
 **Notes de réalisation.** L'admission refuse aujourd'hui un sujet que le royaume ne tient pas pour une personne (`ACCOUNT_NOT_ADMITTED`, `core/users/provider.py`), et la lecture des comptes laisse de côté les comptes de service du royaume (`platform/keycloak_admin.py`) : le rattachement est la seule voie d'entrée d'un compte technique. Le compte de service de Waterfall ne gère que les utilisateurs du royaume ; la liste des comptes déclarés doit se lire sans lui donner la gestion des clients (décision du 2026-12-19). `createUser` reste la création d'un compte local.
 
@@ -500,8 +586,37 @@ d'aller plus loin :
 - propre à l'US (#6015) : le contrat déclare les deux façons d'obtenir un jeton — au nom d'une personne, et pour un compte technique — et chaque opération les admet toutes deux ; le contrôle du contrat échoue sur une opération qui n'en admettrait qu'une.
 - propre à l'US (#6015) : aucune opération du contrat ne lit le client qui l'appelle pour décider de sa réponse ; un test parcourt les opérations pour le tenir.
 - propre à l'US : un parcours de preuve, joué par le contrat seul contre la plateforme de service, sous un compte technique puis au nom d'une personne : lire un projet, y déposer et appliquer un import de coûts réels, relire le compte rendu, et se voir refuser la même chose sur un projet dont le compte n'est pas contributeur.
-- propre à l'US : le guide d'installation décrit la déclaration d'un client et celle d'un compte technique, et le guide du contrat (`docs/api/README-fr.md` et sa traduction) la façon d'obtenir un jeton et de le renouveler.
+- propre à l'US (#6815, décision du 2026-12-19) : un client lit, une fois authentifié, la version du contrat que l'installation sert (`getMe`) ; aucune opération sans authentification ne la donne.
+- propre à l'US (#6815, décision du 2026-12-19) : le service tire toujours l'identifiant de corrélation d'une requête et le rend ; il ne reprend pas celui qu'un appelant envoie. Un client peut donner à son appel sa propre référence, que le service inscrit à côté, dans ses journaux et au journal d'audit, sans jamais la tenir pour le lien entre les inscriptions d'une action.
+- propre à l'US : le guide d'installation décrit la déclaration d'un client et celle d'un compte technique, son déploiement dans l'installation, et le guide du contrat (`docs/api/README-fr.md` et sa traduction) la façon d'obtenir un jeton et de le renouveler.
 
 **Notes de réalisation.** Le contrat ne déclare aujourd'hui que le jeton porté par l'en-tête ; il est publié sous Apache-2.0 pour qu'on s'y intègre. Le client engendré du front (`make generate-client`) ne doit pas changer de forme parce que le contrat déclare une seconde façon d'obtenir un jeton. Le parcours de preuve n'est pas un client livré : il vit avec les tests.
 
 **Hors périmètre.** Tout client livré avec la plateforme. L'extraction de l'ERP (FLX-08).
+
+---
+
+## US-5330 — Le service d'API reste hors de l'entrée publique, et un client du contrat ne joint que lui
+
+- **statut** : à faire
+- **exigences** : `WF-SEC-0010-A`
+- **opérations** : aucune
+- **issue** :
+
+**En tant qu'** exploitant, **je veux** déployer un client du contrat dans mon installation sans lui ouvrir la base ni Redis, et sans ouvrir le service à Internet, **afin qu'** un programme qui n'est pas Waterfall n'atteigne que ce que son jeton lui permet (analyse du 2026-12-19).
+
+**Critères d'acceptation.**
+
+- `WF-SEC-0010-A` — « Aucune connexion en clair n'est acceptée par un composant de la plateforme, hors les points de métriques, qui ne sont pas joignables hors du cluster. » : un client du contrat joint le service en HTTPS, et le certificat du service est vérifié par l'autorité de l'installation ; les points de métriques ne lui sont pas ouverts.
+- écart : `WF-SEC-0010-A` — « Une recherche des secrets connus dans le dépôt, les images publiées et les journaux ne les trouve pas. » : constaté par son EPIC d'origine, non touché.
+- écart : `WF-SEC-0010-A` — « Le démarrage d'un service sans les secrets attendus échoue en le disant, plutôt que de démarrer sans. » : constaté par son EPIC d'origine, non touché.
+- propre à l'US (Vérif proposé, #6015, commentaire du 2026-12-19, pour un flux technique nouveau) : « Un client du contrat déployé dans l'installation joint le service d'API par le réseau interne. Le service ne répond pas par l'entrée publique. »
+- propre à l'US : sur une installation par le chart, le service d'API n'accepte que le front, la collecte des métriques et les pods que l'exploitant a étiquetés comme clients du contrat ; un autre pod de l'installation ne le joint pas.
+- propre à l'US : la base, Redis et le stockage objet n'acceptent aucun client du contrat, étiqueté ou non.
+- propre à l'US : le fichier Compose de production sépare de même, par ses réseaux, le service de la base, de Redis et du stockage objet, pour un client qu'on y ajoute.
+- propre à l'US : un test de la chaîne constate, sur un cluster qui applique les règles de réseau, qu'un pod étiqueté joint le service et pas la base, et qu'un pod sans étiquette ne joint ni l'un ni l'autre ; il se déclare non exécuté là où le cluster ne les applique pas.
+- propre à l'US : le guide d'installation dit comment étiqueter un client, que les règles ne valent que sur un cluster qui les applique, et que l'entrée de l'installation peut être restreinte aux adresses d'un client par les annotations que le chart offre déjà.
+
+**Notes de réalisation.** Le chart ne cloisonne aujourd'hui que le fournisseur d'identité et le test de restauration (`deploy/helm/waterfall/templates/keycloak.yaml`, `restore-test.yaml`) ; leurs règles donnent la forme. Les métriques du service sont servies sur son port (`WATERFALL_METRICS_PORT`), sans jeton : une règle par pod ne les sépare pas du contrat, et c'est le service qui ne les sert qu'à la collecte, ou un port distinct ; le lot choisit, et le dit.
+
+**Hors périmètre.** Une limite de débit. Le routage du service par l'entrée publique, écarté. Le cloisonnement des composants d'observation.
