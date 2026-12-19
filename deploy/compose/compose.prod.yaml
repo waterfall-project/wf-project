@@ -494,6 +494,11 @@ services:
       <<: [*back-environment, *keycloak-client-environment, *storage-environment, *alert-thresholds, *external-locations]
       WATERFALL_INDICATORS_CACHE_TTL: ${WATERFALL_INDICATORS_CACHE_TTL:-600}
       WATERFALL_API_PROCESSES: *api-processes
+      # The bounds of the sessions of its requests, in seconds: a lock, a statement, a transaction
+      # idle (US-5080); 0 for none.
+      WATERFALL_DATABASE_LOCK_TIMEOUT: ${WATERFALL_DATABASE_LOCK_TIMEOUT:-10}
+      WATERFALL_DATABASE_STATEMENT_TIMEOUT: ${WATERFALL_DATABASE_STATEMENT_TIMEOUT:-30}
+      WATERFALL_DATABASE_IDLE_TRANSACTION_TIMEOUT: ${WATERFALL_DATABASE_IDLE_TRANSACTION_TIMEOUT:-60}
       # The capacities of the spaces, of which the metrics say what is left, and without which the
       # alert of a full storage could never appear (#4229).
       WATERFALL_DATABASE_CAPACITY_BYTES: ${WATERFALL_DATABASE_CAPACITY_BYTES:?set WATERFALL_DATABASE_CAPACITY_BYTES in .env}

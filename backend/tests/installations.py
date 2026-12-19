@@ -29,6 +29,7 @@ from waterfall.core.backups.interface import keep_for_restoration, write_back_af
 from waterfall.migrations.runner import upgrade
 from waterfall.platform.audit import AuditEntry, AuditObject, Inscription, record
 from waterfall.platform.database import Database, create_database_engine, engine_url, utc_now
+from waterfall.platform.keycloak import unavailable
 from waterfall.platform.logs import logging_context
 from waterfall.platform.tasks import BackgroundTask
 from waterfall.restore.provider import RealmNotAppliedError
@@ -272,18 +273,24 @@ class Provider:
     caches are cleared, Keycloak serves the realm of the backup: its service account and the
     client of the bootstrap are refused until the realm of the installation is applied again.
     ``answer_lost``, the caches are cleared once and their answer lost: the realm of the backup is
-    served, and the restoration is told it failed.
+    served, and the restoration is told it failed. ``unreachable`` closings of every session fail
+    first, as they do while Keycloak does not answer: with ``unreachable_error``, if one is given.
     """
 
     steps: list[str]
     failing: int = 0
+    unreachable: int = 0
+    unreachable_error: Exception | None = None
     removed: list[str] = field(default_factory=list[str])
     serving_backup: bool = False
     answer_lost: bool = False
 
     def close_sessions(self) -> None:
-        """Keep the closing of every session."""
+        """Keep the closing of every session, or fail ``unreachable`` times."""
         self.steps.append("close_sessions")
+        if self.unreachable:
+            self.unreachable -= 1
+            raise self.unreachable_error or unavailable()
         self.refuse()
 
     def prepare(self) -> None:

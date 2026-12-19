@@ -89,6 +89,12 @@ api:
   replicas: 1
   processes: 1
   indicatorsCacheTtl: 600
+  # The bounds of the sessions of its requests on the database, in seconds (US-5080): the wait for a
+  # lock, a statement, a transaction idle; beyond, the request is refused (503). 0 for none.
+  databaseTimeouts:
+    lock: 10
+    statement: 30
+    idleInTransaction: 60
   resources: {}
 
 # The worker, which runs the background tasks of the queue (WF-ARC-0090).

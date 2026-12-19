@@ -33,6 +33,7 @@ from structlog.contextvars import get_contextvars
 
 from waterfall.platform.database import Base, UtcDateTime, once_committed, utc_now
 from waterfall.platform.identifiers import new_id
+from waterfall.platform.locks import RESTORE_LOCK
 from waterfall.platform.logs import get_logger
 from waterfall.platform.restoration import keep, keep_more, overwrite, write_back
 
@@ -68,6 +69,8 @@ PLANNED_KINDS: tuple[str, ...] = ("identity_sync", "backup", *SCHEDULED_KINDS)
 FINISHED = ("succeeded", "failed")
 # The key of the payload of a task that names the project it aims at, which waits for it.
 PROJECT = "project_id"
+# The key of the payload of a restoration that names the deposit it restores (``startRestore``).
+UPLOAD = "upload_id"
 # Why a task that a restoration finds pending in the restored database fails (#892).
 INTERRUPTED = {"code": "TASK_INTERRUPTED_BY_RESTORE", "status": 409}
 
@@ -383,6 +386,34 @@ def projects_with_task_pending(session: Session, project_ids: Collection[UUID]) 
         select(named).where(BackgroundTask.status.in_(PENDING), named.in_(wanted)).distinct()
     )
     return frozenset(UUID(value) for value in rows)
+
+
+def uploads_restoring(session: Session) -> frozenset[UUID]:
+    """Give the deposits a restoration that is queued or running names under ``UPLOAD``.
+
+    Such a deposit is kept until the end of its task, even beyond its day (``startRestore``,
+    WF-DAT-0120): the purge spares it, and the pass that follows the end of the task deletes it.
+    Read without a lock: it is what the listing of the storage, which never holds one, filters its
+    candidates by; the decision reads them by ``uploads_restoring_locked``.
+    """
+    named = BackgroundTask.payload[UPLOAD].astext
+    rows = session.scalars(
+        select(named)
+        .where(BackgroundTask.kind == "restore", BackgroundTask.status.in_(PENDING))
+        .where(named.is_not(None))
+    )
+    return frozenset(UUID(value) for value in rows)
+
+
+def uploads_restoring_locked(session: Session) -> frozenset[UUID]:
+    """Give the same deposits as ``uploads_restoring``, read under ``RESTORE_LOCK`` taken shared.
+
+    Held to the end of the transaction: ``startRestore``, which reads the deposit and deposits its
+    task under that lock exclusive, is either before the purge, which then sees the task, or
+    after, and finds the deposit deleted (#4471).
+    """
+    session.execute(select(func.pg_advisory_xact_lock_shared(RESTORE_LOCK)))
+    return uploads_restoring(session)
 
 
 def read_task(session: Session, task_id: UUID, requested_by: UUID) -> BackgroundTask | None:

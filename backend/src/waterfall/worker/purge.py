@@ -84,8 +84,9 @@ class PurgeTask:
     def listed(self, session: Session, now: datetime) -> exchanges_interface.Stored:
         """List the old objects of the prefixes the purge sweeps; a storage out of reach lists none.
 
-        Read before anything is locked, those a row names left out of the listing (#2533). The
-        rows are purged all the same: what the storage keeps, the next pass sweeps.
+        Read before anything is locked, the restorations included, those a row names left out of the
+        listing (#2533). The rows are purged all the same: what the storage keeps, the next pass
+        sweeps.
         """
         try:
             return exchanges_interface.stored_before(self.bucket, now, session)
