@@ -142,7 +142,194 @@ Décidé par l'auteur le 2026-12-19, chacune avec son option écartée ; la conc
 
 ## Conception
 
-À établir au cadrage, après la validation des US.
+Écrite le 2026-12-19, à valider. Les six US sont validées par l'auteur le même jour.
+
+### Ce que le service lit du jeton
+
+`platform/keycloak.py` rend aujourd'hui le sujet, le moment de la connexion et la session. `Bearer`
+reçoit deux champs : le **client** (`azp`), et le **moment d'émission** (`iat`), déjà lu mais non
+rendu. Un jeton sans client est refusé comme un jeton sans sujet (`SESSION_REQUIRED`). Le client
+n'entre dans aucune décision de droit (`WF-ARC-0030-A`, #6015) : il sert à l'inscription au journal
+(US-5310) et à la fermeture par client (US-5280), et à rien d'autre ; un test parcourt les routes
+pour le tenir (US-5320).
+
+Un jeton obtenu par les identifiants d'un client ne vient d'aucune connexion : il n'a ni
+`auth_time` ni session. `Bearer` lui donne déjà son moment d'émission pour moment de connexion
+(#835), ce qui suffit : un compte technique n'a pas de session à fermer, sa désactivation est lue à
+chaque requête.
+
+### Le royaume livré
+
+Dans `deploy/keycloak/realm/waterfall.yaml`, la configuration que toute installation reçoit :
+
+- un **périmètre de client `waterfall-api`**, qui porte le mappeur d'audience `waterfall-api`.
+  « Déclaré pour l'API » veut dire : le client porte ce périmètre, que l'administrateur lui donne
+  dans la console. Le front garde son mappeur propre, et ne reçoit pas le périmètre ;
+- une **politique de client** du royaume qui impose le consentement à tout client porteur de ce
+  périmètre et ouvert au flux du code d'autorisation, et lui refuse le jeton hors ligne : celui qui
+  déclare un client n'a pas à y penser (US-5270), et le front, qui n'a pas le périmètre, n'est pas
+  concerné ;
+- les délais de session restent ceux du royaume, communs à tous les clients (`WF-SEC-0020-A`) ; un
+  client ne peut pas les allonger pour lui-même, la politique le refuse.
+
+`deploy/keycloak/apply-realm.sh` ne supprime plus un client que ses fichiers ne déclarent pas
+(`--import.managed.client=no-delete`), comme il le fait déjà pour les composants et les fournisseurs
+d'identité : un client déclaré à la main survit à une réapplication. Les clients livrés restent
+gérés, puisque les fichiers les déclarent.
+
+Le royaume de développement (`deploy/keycloak/development/waterfall.yaml`), et lui seul, déclare
+deux clients d'essai : l'un public, au flux du code d'autorisation avec preuve de possession,
+l'autre confidentiel avec son compte de service. Les tests contre Keycloak et le parcours de preuve
+s'en servent ; aucune installation ne les reçoit, comme `waterfall-test` aujourd'hui.
+
+### Tables et migrations
+
+Quatre migrations, une par table touchée, numérotées à la suite de celles de `main` au moment du
+lot ; aucune ne réécrit une ligne existante.
+
+**`user_account`.** Un compte technique est une ligne de cette table, et non d'une table à part :
+les contributeurs, l'auteur d'une révision, les colonnes d'audit et le journal désignent tous un
+compte par cette clé.
+
+- `origin` reçoit la valeur `technical` ;
+- une colonne `label`, texte de 1 à 100 caractères, non nulle pour un compte technique et pour lui
+  seul, unique parmi eux sans égard à la casse (index unique partiel, comme l'adresse) ;
+- la contrainte `identity_unless_anonymized` devient : le nom, le prénom et l'adresse sont nuls
+  pour un compte anonymisé ou technique, et pour eux seuls ;
+- trois contraintes de plus pour un compte technique : jamais anonymisé, sans avatar, sans nœud
+  d'organisation.
+
+`idp_subject` porte le sujet du compte de service du client, comme pour une personne.
+`first_signed_in_at` reste nul pour un compte technique.
+
+**`user_client_closure`**, régime plateforme : le compte, l'identifiant du client, le moment de la
+fermeture ; une ligne par compte et par client, réécrite à chaque retrait. La clé vers
+`user_account` est `RESTRICT`.
+
+**`audit_entry.client_id`**, texte, nul : l'identifiant du client tel qu'il était, sans clé
+étrangère. Un index sur la dernière inscription de chaque client, comme pour l'auteur et le projet,
+sert la facette. Les lignes existantes gardent le nul, que la base interdit d'ailleurs de changer.
+**`background_task.requested_client`**, texte, nul : le client de la requête qui a demandé la
+tâche, à côté de son demandeur (`requested_by`), pour que l'inscription d'un acte servi après coup
+le porte (US-5310) ; nul pour une tâche que la plateforme demande.
+
+### Modules touchés
+
+- **`platform/keycloak.py`** — `Bearer.client`, `Bearer.issued_at`.
+- **`platform/keycloak_admin.py`** — trois lectures et une écriture, toutes sous le droit que le
+  compte de service a déjà (`manage-users`) : les comptes de service du royaume, que `list_accounts`
+  écarte aujourd'hui, rendus à part avec leur client et hors des clients livrés ; les accords qu'un
+  compte a donnés ; le retrait d'un accord.
+- **`core/users`** — le rattachement d'un compte technique, son libellé, les gardes de son cycle de
+  vie (pas d'anonymisation, pas de lien de mot de passe, pas d'identité à modifier) ; la lecture des
+  comptes du fournisseur ne suit que les comptes de personnes, sans quoi elle désactiverait un
+  compte technique qu'elle ne retrouve pas dans sa liste ; les fermetures par client. Son interface
+  expose : rattacher, lire les fermetures d'un compte, en inscrire une. Le nom affiché d'un compte
+  se calcule en un seul endroit, qui rend le libellé pour un compte technique.
+- **`core/access_roles/administrators.py`** — `administrators` ne retient que les comptes dont
+  l'origine n'est pas `technical` ; `guard_last_administrator`, la lecture des comptes, la
+  restauration et l'installation passent déjà par lui.
+- **`platform/audit.py`** — l'inscription reçoit le client du contexte de l'appelant, nul pour la
+  plateforme ; la consultation le rend, le filtre, et en donne la facette.
+- **`api/authentication.py`** — `identify` refuse un jeton émis avant la fermeture de son client
+  pour ce compte (`SESSION_REVOKED`), refuse le compte de service d'un client non rattaché
+  (`ACCOUNT_NOT_ADMITTED`, comme aujourd'hui), et ne note pas de première connexion pour un compte
+  technique. `CallingAccount` porte le client.
+- **`api/users.py`, `api/me.py`, `api/audit.py`** — les opérations ci-dessous.
+- **le worker** — une tâche relit le client de sa demande et le donne à ses inscriptions.
+- **le front** — l'écran des comptes (le rattachement, le libellé, l'origine et son filtre, les
+  commandes qu'un compte technique n'a pas), « Mon compte » (la carte des accords), l'écran du
+  journal (la colonne, le filtre, sa place dans l'adresse), les messages des deux langues et les
+  aides en ligne des trois écrans. Le nom d'un compte s'y calcule déjà en un endroit
+  (`components/account/account-name.ts`).
+- **les données témoins** — un compte technique, rattaché, contributeur du projet témoin avec le
+  seul droit d'importer les coûts réels, et une inscription au journal sous son client ; les
+  inscriptions témoins des personnes portent le client du front, celles de la plateforme aucun.
+
+### Modifications du contrat
+
+Une issue « contrat », que l'auteur tranche avant le premier lot, et une entrée de
+`docs/api/DECISIONS.md` (« La version 1.9.0 : le contrat d'EP-47 », à la suite de la 1.8.0
+d'EP-39). Rien n'est retiré ni renommé :
+
+- `UserOrigin` reçoit `technical` ; le compte lu reçoit `label`, nul hors d'un compte technique, et
+  ses commandes disponibles n'offrent à un compte technique ni l'anonymisation, ni le lien de mot de
+  passe, ni le renvoi de l'invitation ; `updateUser` modifie le libellé d'un compte technique et
+  refuse d'y écrire un nom, une adresse ou un nœud ; `listUsers` filtre déjà par origine ;
+- deux opérations, sous la permission de modifier la gestion des utilisateurs :
+  `listDeclaredTechnicalAccounts`, les comptes techniques déclarés et non rattachés, chacun par
+  l'identifiant de son client et le nom que la console lui donne ; `attachTechnicalAccount`, qui en
+  rattache un avec son libellé — 409 s'il l'est déjà ou si le libellé est pris, 422 s'il n'est pas
+  déclaré, 503 sans le fournisseur ;
+- deux opérations du compte appelant, sans permission : `listMyClientGrants`, les clients auxquels
+  il a donné son accord, et `revokeMyClientGrant`, qui le retire à l'un — 404 pour un client sans
+  accord, 503 sans le fournisseur, et rien d'écrit dans ce cas ;
+- `AuditEvent` reçoit `client`, nul sans client ; `listAuditEvents` reçoit le filtre `client`,
+  répétable, et `listAuditFacets` la facette des clients ;
+- le schéma de sécurité reste le jeton porteur, seul : sa description dit les deux façons de
+  l'obtenir, et aucune opération ne déclare de sécurité propre, ce que le contrôle du contrat tient.
+
+### Ordre de construction
+
+1. Le contrat : l'issue tranchée, la version 1.9.0, les exemples témoins, le faux back et le client
+   engendré. Tout le reste le consomme.
+2. Le royaume livré et la lecture du jeton : le périmètre, la politique, la réapplication qui ne
+   supprime plus, les clients d'essai, `Bearer.client`. US-5270 se prouve ici, contre Keycloak.
+3. Le compte technique au service : la migration de `user_account`, le rattachement, l'admission,
+   la lecture des comptes, puis le décompte des administrateurs (US-5290, US-5300).
+4. La fermeture par client et les accords (US-5280), qui demandent le client du jeton.
+5. Le client au journal (US-5310), qui le demande aussi, et la tâche de fond qui le porte.
+6. Les trois écrans, chacun après son service.
+7. Le parcours de preuve et les deux guides (US-5320), en dernier : ils éprouvent tout ce qui
+   précède.
+
+### Décisions
+
+- **Un compte technique est une ligne de `user_account`.** Écartée : une table à part, qui
+  obligerait chaque référence à un compte — contributeur, auteur, journal — à connaître deux
+  tables.
+- **« Déclaré » se lit dans le jeton, par son audience, et non dans une liste que Waterfall
+  tiendrait.** Le service ne connaît pas les clients ; il refuse le jeton qui n'est pas pour lui.
+  Écartée : une table des clients admis dans Waterfall, qu'il faudrait tenir en accord avec la
+  console et qui ferait d'un écran de Waterfall un lieu de déclaration (contre la décision du
+  2026-12-19).
+- **Le consentement est imposé par une politique du royaume, non par la case que coche celui qui
+  déclare le client.** Écartées : la consigne du guide seule, qu'un oubli défait sans que rien le
+  dise ; un contrôle par le service, qui ne voit pas le consentement.
+- **La liste des comptes techniques à rattacher est celle des comptes de service du royaume, hors
+  des clients livrés.** Elle se lit avec le droit que le compte de service a déjà. Y figure donc
+  aussi le compte de service d'un client qui ne porte pas le périmètre de l'API : le rattacher est
+  sans effet, son jeton reste refusé. Écartée : ne lister que les clients porteurs du périmètre, qui
+  demande de lire les clients du royaume, donc un droit de plus (contre la décision du 2026-12-19).
+- **La fermeture par client se juge sur le moment d'émission du jeton, et non sur celui de la
+  connexion.** Un jeton émis avant le retrait est refusé ; la personne qui redonne son accord dans
+  la même session du fournisseur reçoit un jeton émis après, et il est admis. Écartée : le moment
+  de la connexion, comme pour la déconnexion, qui refuserait ce jeton tant qu'elle ne s'est pas
+  reconnectée. Le renouvellement d'un jeton après le retrait est empêché par le fournisseur, qui a
+  perdu l'accord : le lot l'éprouve contre Keycloak, et rend la main s'il ne le tient pas.
+- **Le retrait s'écrit d'abord chez le fournisseur, puis dans Waterfall.** Un retrait que le
+  fournisseur n'enregistre pas n'est pas dit fait (US-5280). Écarté : l'ordre inverse, qui
+  fermerait la session sans retirer l'accord, que le client retrouverait sans rien demander.
+- **Le client est inscrit par son identifiant seul.** Waterfall ne tient pas le libellé d'un
+  client. Écarté : lire son nom dans la console à chaque inscription, qui demande un droit de plus
+  et un appel au fournisseur dans chaque écriture auditée.
+- **Le schéma de sécurité du contrat reste le jeton porteur.** Écarté : déclarer les flux
+  OAuth 2 avec leurs adresses, qui dépendent de l'installation et changeraient le client engendré
+  et le faux back sans rien apporter au front.
+- **Les clients d'essai ne vivent que dans le royaume de développement.** Écarté : un client
+  d'exemple livré désactivé, qui serait un client livré (contre « aucun client », ci-dessus).
+
+### Ce que le premier lot du royaume doit éprouver
+
+Trois comportements du fournisseur que la conception suppose, et que rien dans `main` ne prouve
+encore ; chacun a son test contre Keycloak, et celui qui ne tient pas revient à l'auteur avant
+d'aller plus loin :
+
+- la politique de client impose bien le consentement à un client créé dans la console, et l'outil
+  qui applique la configuration sait l'écrire ;
+- le retrait d'un accord par l'API d'administration empêche le renouvellement du jeton de ce client
+  sans fermer la session du front ;
+- les comptes de service du royaume se lisent avec `manage-users` seul.
 
 ---
 
