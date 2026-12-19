@@ -111,7 +111,7 @@ test("offers « Engendrer le planning » on the work breakdown reached from the 
   const generate = section.getByRole("button", { name: "Engendrer le planning" });
   await expect(generate).toHaveAttribute("aria-disabled", "true");
   await expect(generate).toHaveAccessibleDescription(
-    /Condition non remplie\s: .*structure principale sans aucune tâche/,
+    /Condition non remplie\s: .*projet sans aucune tâche/,
   );
 
   // Pressed, from the keyboard as from the pointer, it asks nothing and leads nowhere.

@@ -136,7 +136,7 @@ test("declares a risk occurred against the service: the report, the task succeed
     // The success of the task itself, in its message (#1830): the detail says the occurrence done.
     await expect(
       detail.getByText(
-        "La survenance de « Grue indisponible » est terminée : son devis propre est fusionné dans la structure principale.",
+        "La survenance de « Grue indisponible » est terminée : son chiffrage est fusionné dans le projet.",
       ),
     ).toBeVisible({ timeout: MARKING });
     // The sheet is modal: closed, to reach the tracker of the shell under it.

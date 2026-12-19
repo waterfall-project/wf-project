@@ -2,7 +2,7 @@
 
 ## What the screen shows
 
-The grid of the screen of the [remaining to commit](FBS-4.5.md), on the main structure of the revision: the tasks in the order of the plan and their estimate lines, by default those of the started tasks alone. For each line, the budgeted amount, its quantities and its re-estimated at the previous review, then its current quantities and re-estimated: the review reads what was estimated the last time, and enters what it estimates today.
+The grid of the screen of the [remaining to commit](FBS-4.5.md), on the project of the revision: the tasks in the order of the plan and their estimate lines, by default those of the started tasks alone. For each line, the budgeted amount, its quantities and its re-estimated at the previous review, then its current quantities and re-estimated: the review reads what was estimated the last time, and enters what it estimates today.
 
 ## Its commands
 

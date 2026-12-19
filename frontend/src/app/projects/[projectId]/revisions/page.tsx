@@ -41,7 +41,11 @@ import { readDependents } from "@/components/revisions/dependents-read";
 import { DependentsPanel } from "@/components/revisions/dependents-panel";
 import { type LastMarked, lastMarkedOf } from "@/components/revisions/last-marked";
 import { isTerminalState } from "@/components/commands/exits";
-import { RevisionHistory, revisionCreation } from "@/components/revisions/revision-history";
+import {
+  REVISION_HISTORY_GRID,
+  RevisionHistory,
+  revisionCreation,
+} from "@/components/revisions/revision-history";
 import { FUNCTION_DENSITY, FUNCTION_ICONS } from "@/components/shell/function-display";
 import { PageHeader, Screen } from "@/components/shell/page-header";
 import { contextAddress, pageSearch, type ProjectContext } from "@/navigation/context";
@@ -155,6 +159,7 @@ export default async function RevisionsPage(props: ProjectPageProps) {
           permissions={session?.permissions ?? []}
           creation={revisionCreation(read.project)}
           closed={isTerminalState(read.project.state)}
+          preferences={session?.display_preferences?.grids?.[REVISION_HISTORY_GRID] ?? undefined}
         />
       </Screen>
     </PendingAddress>

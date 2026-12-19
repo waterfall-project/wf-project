@@ -18,7 +18,7 @@
 
 The work breakdown takes up the purchase order: it is entered in the [work breakdown of the project](../FBS-4.2.1.md), and its entry is optional. Without it, it is worth one work package and one order item that bear the label of the project, without a deliverable.
 
-In the main structure still empty, **Generate the planning** draws the skeleton from it: a summary task per work package, one per order item under that of its work package, both attached to what they represent; a one-day leaf task per deliverable, in automatic mode; an end milestone per order item, which follows its deliverables, and one per work package, which follows the milestones of its order items. The command is unavailable once the structure bears a task; the planning is then completed by hand.
+In the project still empty, **Generate the planning** draws the skeleton from it: a summary task per work package, one per order item under that of its work package, both attached to what they represent; a one-day leaf task per deliverable, in automatic mode; an end milestone per order item, which follows its deliverables, and one per work package, which follows the milestones of its order items. The command is unavailable once the structure bears a task; the planning is then completed by hand.
 
 A task is also attached by hand, from the [planning grid](../FBS-4.3.2.md). The filter **Work package or order item** of the [planning](../FBS-4.3.md), of the [estimate](../FBS-4.4.md) and of the [remaining to commit](../FBS-4.5.md) then keeps the task that bears the work package or the order item, with its subordinates and its ancestors, and the estimate is totalled by work package.
 

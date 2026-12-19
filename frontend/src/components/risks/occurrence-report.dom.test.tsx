@@ -89,7 +89,7 @@ describe("le compte rendu de la survenance", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(/1 motif refuse la survenance/);
   });
 
-  it("ne signale plus un devis propre qui commence avant le jour, ni les tâches que le moteur redate (#4133, #4134) [US-3100] [WF-RIS-0060-A]", () => {
+  it("ne signale plus un chiffrage du risque qui commence avant le jour, ni les tâches que le moteur redate (#4133, #4134) [US-3100] [WF-RIS-0060-A]", () => {
     shown(REPORT);
     expect(screen.queryByRole("note")).toBeNull();
     expect(screen.queryByText(/commence le/)).toBeNull();

@@ -824,6 +824,26 @@ le rechiffrage et le redatage de la révision et par la mise à jour (`finish`,
 `uq_cost_structure_base`, `core/revisions/tables.py`) : le lien s'inverse. La conception peut
 écarter cette US si la mesure d'US-4870 ne montre pas de gain ; elle l'écrit alors.
 
+Réalisée par la migration `0077` (US-4880/L1, le lien inversé à comportement constant) puis par
+`core/revisions/interface/base_sharing.py` et la migration `0078` (US-4880/L2). `shared_base` trouve
+la base du compteur de l'état (lue `FOR KEY SHARE`) ou la crée vide, que l'appelant remplit ; la
+naissance d'un avenant, d'un devis propre, sa mise à jour (`rebased_structure`, `finish` ne copie
+plus que dans une base née) et sa recomposition (au compteur que le devis propre retient) passent
+par elle. `release_base` supprime une base qu'aucune branche ne nomme plus ; le planning efface ses
+nœuds d'abord, quand la branche qui la quitte était la dernière (`base_left`, sous le verrou de la
+base). Une base d'aucun compteur que porte la structure principale (`0`, `NEVER_BORNE` : reprise en
+retard par la copie, née pour un devis propre recréé en retard par une annulation) n'est jamais
+partagée : l'index unique `uq_cost_structure_base_counter` la laisse hors de sa condition. La copie
+d'une révision donne le compteur de sa structure principale à la base de l'état de la source, et
+`NEVER_BORNE` aux autres. `0078` pose aussi `amendment_names_its_base` (un avenant non fusionné
+nomme sa base, #6709), et refuse de s'appliquer sur deux bases d'un même compteur ou un avenant sans
+base. La scission de la base partagée (#6737, « Le modèle des branches ») se fait par `split_base` et
+`split_shared_bases`, qui gardent au devis propre l'ancienne copie hors compteur et font nommer aux
+avenants une copie née au compteur qu'elle portait. Le rechiffrage la fait sous les verrous de
+toutes les structures de la révision (`reprice_revision`), le redatage, quand il atteint la base,
+sous son verrou (`reschedule_current_structures`). L'ordre des verrous reste en l'état (#6738,
+« L'ordre des verrous »).
+
 **Hors périmètre.** Une base partagée entre deux révisions : chaque révision possède ses lignes
 (§4.4.2). L'avenant élagué.
 
@@ -1161,7 +1181,7 @@ reprendra cet onglet.
 
 ## US-4970 — Les écrans d'une branche parlent de l'avenant, du risque et de ce qu'ils changent
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : aucune — les textes des écrans ; le glossaire et les exigences gardent leurs
   termes
 - **opérations** : aucune
@@ -1281,7 +1301,7 @@ modification du risque (`updateRisk`), qui ne saisit pas de ligne.
 
 ## US-5000 — La table de l'historique des révisions offre le choix de ses colonnes et de leur largeur
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0060-A`
 - **opérations** : `listRevisions`, `getMe`, `updateMyPreferences`
 - **issue** : #6426

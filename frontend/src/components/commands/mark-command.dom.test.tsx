@@ -799,7 +799,7 @@ describe("the marking whose task fails for own estimates out of date [US-3140] [
 
   /** The risks named, in the alert the command tells them in. */
   async function named() {
-    return screen.findByRole("alert", { name: "Devis propres à mettre à jour" });
+    return screen.findByRole("alert", { name: "Chiffrages des risques à mettre à jour" });
   }
 
   it("names the risks the task failed on and leads to the detail of each, beside the command that started it", async () => {
@@ -833,7 +833,9 @@ describe("the marking whose task fails for own estimates out of date [US-3140] [
     await tick();
     view.rerender(screenOf(false));
     view.rerender(screenOf(true));
-    expect(screen.queryByRole("alert", { name: "Devis propres à mettre à jour" })).toBeNull();
+    expect(
+      screen.queryByRole("alert", { name: "Chiffrages des risques à mettre à jour" }),
+    ).toBeNull();
     await tick();
     const alert = await named();
     expect(

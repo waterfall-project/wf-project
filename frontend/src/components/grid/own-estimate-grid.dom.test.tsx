@@ -132,7 +132,7 @@ describe("the entry into the grid of an own estimate in arrears", () => {
     render(tree(1));
     await enterRole();
     expect(
-      await screen.findByRole("region", { name: "Mise à jour du devis propre" }),
+      await screen.findByRole("region", { name: "Mise à jour du chiffrage du risque" }),
     ).toHaveTextContent("garde une valeur contre le projet");
     await waitFor(() => {
       expect(client.calls.map((call) => call.route)).toEqual([REPORT]);
@@ -162,7 +162,7 @@ describe("the entry into the grid of an own estimate in arrears", () => {
     expect(await screen.findByText(/a été mis à jour\./)).toBeVisible();
     expect(screen.queryByText(/Saisissez de nouveau/)).toBeNull();
     // No refusal of the service for the own estimate being out of date.
-    expect(screen.queryByText(/devis propre à jour de la structure principale/)).toBeNull();
+    expect(screen.queryByText(/chiffrage du risque à jour du projet/)).toBeNull();
   });
 
   it("writes nothing and says it once when the node is gone after the update [US-3140] [WF-RIS-0070-A]", async () => {
@@ -215,7 +215,9 @@ describe("the entry into the grid of an own estimate in arrears", () => {
     server.client = client;
     render(tree(5));
     await enterRole();
-    const prompt = await screen.findByRole("region", { name: "Mise à jour du devis propre" });
+    const prompt = await screen.findByRole("region", {
+      name: "Mise à jour du chiffrage du risque",
+    });
     expect(prompt).toHaveTextContent("confirmez-la, puis saisissez de nouveau");
     expect(screen.queryByText(/est à jour/)).toBeNull();
     expect(screen.queryByText(/a été mis à jour/)).toBeNull();

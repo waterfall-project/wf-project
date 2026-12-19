@@ -307,7 +307,7 @@ describe("the matrix of the permissions, where they are modified", () => {
     expect(cell("Modifier le chiffrage et le devis", "Chiffreur")).toBeChecked();
     const marking = cell("Marquer une révision", "Chiffreur");
     expect(marking).not.toBeChecked();
-    expect(cell("Fusionner un différentiel", "Chiffreur")).not.toBeChecked();
+    expect(cell("Contractualiser un avenant", "Chiffreur")).not.toBeChecked();
     expect(cell("Créer un projet", "Chiffreur")).not.toBeChecked();
 
     await userEvent.click(marking);
@@ -325,7 +325,7 @@ describe("the matrix of the permissions, where they are modified", () => {
     });
     expect(marking).toBeChecked();
     expect(cell("Modifier le chiffrage et le devis", "Chiffreur")).toBeChecked();
-    expect(cell("Fusionner un différentiel", "Chiffreur")).not.toBeChecked();
+    expect(cell("Contractualiser un avenant", "Chiffreur")).not.toBeChecked();
     expect(cell("Créer un projet", "Chiffreur")).not.toBeChecked();
   });
 

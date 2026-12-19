@@ -1,4 +1,4 @@
-# Amendment and differential
+# The amendment
 
 ## What the glossary says
 
@@ -12,11 +12,11 @@
 
 ## In Waterfall
 
-**Prepare an amendment**, on the screen of the [revisions](../FBS-4.1.md), creates a differential of the main structure, under the label given. It is entered in the [planning](../FBS-4.3.md) and in the [estimate](../FBS-4.4.md) as another structure, which the banner names; several may coexist, and each one is merged or abandoned separately. Nothing touches the main structure before the contractualisation. **Abandon the amendment** deletes it, as long as it is not merged, and returns to the main structure.
+**Prepare an amendment**, on the screen of the [revisions](../FBS-4.1.md), creates an amendment, under the label given. It is entered in the [planning](../FBS-4.3.md) and in the [estimate](../FBS-4.4.md) as another structure, which the banner names; several may coexist, and each one is merged or abandoned separately. Nothing touches the project before the contractualisation. **Abandon the amendment** deletes it, as long as it is not merged, and returns to the project.
 
-The project moves on while the amendment is negotiated: as soon as the main structure receives a write, the amendment is out of date, and the screen says so. **Update the amendment** first presents what the main structure has received and the amendment takes over, what it keeps, and the reasons that refuse; confirmed, it changes nothing of what the amendment designates. When it signals nothing — no value kept, no refusal —, it is done without asking at the opening of its grid, by whoever may update it, and before its contractualisation; a notice says so. It cannot be undone. Only an up-to-date amendment is made contractual.
+The project moves on while the amendment is negotiated: as soon as the project receives a write, the amendment is out of date, and the screen says so. **Update the amendment** first presents what the project has received and the amendment takes over, what it keeps, and the reasons that refuse; confirmed, it changes nothing to what the amendment changes. When it signals nothing — no value kept, no refusal —, it is done without asking at the opening of its grid, by whoever may update it, and before its contractualisation; a notice says so. It cannot be undone. Only an up-to-date amendment is made contractual.
 
-**Contractualise the amendment**, from the grid of the differential, first presents the report of the merge: the tasks, the lines and the links added, modified and removed, the started tasks that will be completed, and the reasons that refuse it. Confirmed, the merge applies to the current revision — created if need be — and marks it, under the version name asked for; the marked revision becomes the reference. The lines designated take the reference quantities of the differential, hence their budgeted amount; a started task is never removed: its remaining to commit is brought to zero, which completes it.
+**Contractualise the amendment**, from the grid of the amendment, first presents the report of the merge: the tasks, the lines and the links added, modified and removed, the started tasks that will be completed, and the reasons that refuse it. Confirmed, the merge applies to the current revision — created if need be — and marks it, under the version name asked for; the marked revision becomes the reference. The lines the amendment changes take the reference quantities of the amendment, hence their budgeted amount; a started task is never removed: its remaining to commit is brought to zero, which completes it.
 
 It is the only path that moves the [reference budget](budget-de-reference.md) once the designation of the reference has become final. The [planned value](valeur-planifiee.md) is then recalculated entirely on the new reference, and the curve of the cumulative budget marks a step at the date of the amendment.
 

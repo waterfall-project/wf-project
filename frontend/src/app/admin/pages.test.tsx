@@ -778,7 +778,7 @@ describe("the access roles", () => {
       "Action irréversible Marquer une révision Non accordée Non accordée Accordée Non accordée Accordée Non accordée Accordée",
       "Abandonner une révision en cours Non accordée Non accordée Accordée Non accordée Accordée Non accordée Accordée",
       "Désigner la révision de référence Non accordée Non accordée Accordée Non accordée Accordée Non accordée Accordée",
-      "Fusionner un différentiel Non accordée Non accordée Accordée Non accordée Accordée Non accordée Accordée",
+      "Contractualiser un avenant Non accordée Non accordée Accordée Non accordée Accordée Non accordée Accordée",
       "Clore un projet : terminé, perdu ou abandonné Non accordée Non accordée Accordée Non accordée Accordée Non accordée Accordée",
       "Déclarer la survenance d’un risque Non accordée Non accordée Accordée Non accordée Accordée Non accordée Accordée",
       "Exclure des lignes de coût réel Non accordée Non accordée Accordée Non accordée Accordée Non accordée Accordée",

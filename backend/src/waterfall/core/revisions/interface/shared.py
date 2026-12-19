@@ -88,6 +88,9 @@ MAIN, AMENDMENT, RISK, BASE = STRUCTURE_KINDS
 # a change of the reference puts out of date (``put_out_of_date``): below the first version of a
 # structure, the main structure never bears it (US-3050).
 NEVER_BORNE = 0
+# The counter of a structure at its creation, its own or a copy's: every resource is born at 1
+# (``LockVersion`` of the contract; E-16, #2542).
+FIRST_VERSION = 1
 # The key of the session telling that the writes of the main structure under way are those of a
 # provision line (``provision_written``).
 _PROVISION_WRITTEN = "waterfall.revisions.provision_written"

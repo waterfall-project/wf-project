@@ -19,7 +19,7 @@ The settings of the project are those of its project managers: each command foll
 
 - **Edit the project**, at the right of the title of the “Project” card, opens the form of the settings: the label, the project code, the client, the description, the date of receipt of the order, the inflation rate and the probability of winning, these last two in percent. The probability of winning is no longer modified from the state In progress on: the field is then shown frozen, with its condition. A code another project bears is refused at its field; a rate outside its bounds too, with the bound.
 - The commands of the work breakdown, of the subprojects and of the contributors are described in the help of each list.
-- **Generate the planning**, under the work breakdown, when the main structure of the current revision has no task yet: a summary task per work package and per order item, a task per deliverable and their end milestones. Generated, the screen leads to the planning grid.
+- **Generate the planning**, under the work breakdown, when the project of the current revision has no task yet: a summary task per work package and per order item, a task per deliverable and their end milestones. Generated, the screen leads to the planning grid.
 
 While a write is under way, the command that would open its form again waits, inactive, “Saving in progress…”: the form opens again on the version the answer brings. If the project has changed since its reading, the refusal offers to read the page again.
 

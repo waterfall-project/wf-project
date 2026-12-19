@@ -451,7 +451,7 @@ describe("the contractualisation of an amendment", () => {
     open(merging(false, "revision_marked_merge_offered"));
     const form = await openMerge();
     expect(await within(form).findByRole("alert")).toHaveTextContent(
-      "Condition non remplie : avenant à jour de la structure principale.",
+      "Condition non remplie : avenant à jour du projet.",
     );
     expect(within(form).queryByRole("list", { name: "Écarts par objet" })).toBeNull();
     await userEvent.type(within(form).getByRole("textbox", { name: "Nom de version" }), "V3");
@@ -542,7 +542,7 @@ describe("the merge whose task fails for own estimates out of date [US-3140] [WF
     await userEvent.click(within(form).getByRole("button", { name: "Confirmer la fusion" }));
     await tick();
     await tick();
-    const named = screen.getByRole("alert", { name: "Devis propres à mettre à jour" });
+    const named = screen.getByRole("alert", { name: "Chiffrages des risques à mettre à jour" });
     expect(named).toHaveTextContent(/rien n’a été écrit/);
     expect(
       within(named).getByRole("link", {

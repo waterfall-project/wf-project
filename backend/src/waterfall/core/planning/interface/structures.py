@@ -28,6 +28,8 @@ holds, read once under the lock (#2492), at the counter of its redating, not rea
 ``load_differential`` the same for the loader of the witness, under the identifiers it imposes on
 the differential and on the copies of its nodes, its base drawn (US-2650/L1). ``open_own_estimate``
 opens the own estimate of a risk declared the same way, whole with its base (EP-30, US-3070/L3).
+``split_shared_bases`` splits the bases an amendment and an own estimate share before a change of
+the reference replays them, the amendments naming a copy (#6737).
 
 ``hold_structure`` takes the lock of a structure as a write of its tree takes it, and
 ``unwritten_since_opening`` tells whether a structure of a revision opened is as its opening left
@@ -62,9 +64,11 @@ from waterfall.core.revisions.interface import (
     OwnEstimateKept,
     RevisionCopy,
     aimed_structure,
+    bases_to_split,
     create_differential,
     create_own_estimate,
     last_marked_revision,
+    split_base,
     structure_facts,
     write_structure,
 )
@@ -79,7 +83,7 @@ from waterfall.platform.errors import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Collection, Mapping
     from datetime import date, datetime
     from uuid import UUID
 
@@ -88,7 +92,7 @@ if TYPE_CHECKING:
     from waterfall.core.history.interface import JsonValue
     from waterfall.core.planning.rescheduling import Rescheduled
     from waterfall.core.planning.writing import NodesWritten, Writer
-    from waterfall.core.revisions.interface import StructureFacts
+    from waterfall.core.revisions.interface import OpenedDifferential, StructureFacts
     from waterfall.platform.audit import Act
 
 NON_WORKING_DAY = "NON_WORKING_DAY"
@@ -257,26 +261,29 @@ def _opened(
     imposed = None if load is None else load.structure_id
     opened = create_differential(session, revision, main, DifferentialName(label, imposed), act)
     nodes: Mapping[UUID, UUID] = {} if load is None else load.nodes
-    _copied(
-        session,
-        (project_id, revision_id, main_id),
-        (opened.structure_id, opened.base_id),
-        (nodes, act),
-    )
+    _copied(session, (project_id, revision_id, main_id), _targets(opened), (nodes, act))
     return opened.structure_id
+
+
+def _targets(opened: OpenedDifferential) -> tuple[UUID, ...]:
+    """Give the structures a branch opened copies the main into: it, and its base if born with it.
+
+    The base another branch born of the same state made holds the main structure already (EP-45).
+    """
+    return (opened.structure_id, opened.base_id) if opened.base_born else (opened.structure_id,)
 
 
 def _copied(
     session: Session,
     main: tuple[UUID, UUID, UUID],
-    targets: tuple[UUID, UUID],
+    targets: tuple[UUID, ...],
     imposed: tuple[Mapping[UUID, UUID], Act],
 ) -> None:
-    """Copy the main structure, locked, into a structure opened and into its base.
+    """Copy the main structure, locked, into a structure opened and into its base if born with it.
 
-    ``main`` the project, the revision and the main structure; ``targets`` the structure and its
-    base; ``imposed`` the identifiers the witness imposes on the copies of the nodes of the
-    structure, by lineage — those of the base drawn —, and the act of the opening.
+    ``main`` the project, the revision and the main structure; ``targets`` the structure, and its
+    base when it is to fill; ``imposed`` the identifiers the witness imposes on the copies of the
+    nodes of the structure, by lineage — those of the base drawn —, and the act of the opening.
     """
     project_id, revision_id, main_id = main
     nodes, act = imposed
@@ -312,8 +319,8 @@ class OwnEstimateOpening:
 
 def open_own_estimate(
     session: Session, place: Place, opening: OwnEstimateOpening, act: Act, *, copied: bool = True
-) -> UUID:
-    """Open the own estimate of a risk declared, whole, with its base; give it (EP-30).
+) -> OpenedDifferential:
+    """Open the own estimate of a risk declared, whole, with its base; give them (EP-30).
 
     ``place`` the main structure of the current revision, which the risks have judged: it is locked,
     as a write of its nodes does, and copied whole under the lock into the own estimate and into
@@ -321,8 +328,10 @@ def open_own_estimate(
     the figures they hold, each node under an identifier of its own and the lineage it has in the
     main structure, its tasks without an attachment to the work breakdown, the provision lines left
     out (WF-RIS-0030, WF-PLA-0170, #4008). The own estimate keeps the counter of the main structure:
-    born up to date, it designates nothing. ``copied`` false creates the two structures alone, for
-    an own estimate whose nodes the undoing writes back as an entry kept them (US-2590/L2).
+    born up to date, it designates nothing. Its base is that of the counter of the main structure if
+    another branch born of the same state made it, which is not copied into (EP-45). ``copied``
+    false creates the structures alone, for an own estimate whose nodes the undoing writes back as
+    an entry kept them, and those of its base if it is born (US-2590/L2).
     """
     project_id, revision_id = place.project_id, place.revision_id
     main = facts_of(session, place, lock=True)
@@ -331,14 +340,51 @@ def open_own_estimate(
         session, (project_id, revision_id), risk, (main, opening.kept), act
     )
     if copied:
-        targets = (opened.structure_id, opened.base_id)
         _copied(
             session,
             (project_id, revision_id, place.structure_id),
-            targets,
+            _targets(opened),
             (opening.nodes or {}, act),
         )
-    return opened.structure_id
+    return opened
+
+
+def split_shared_bases(
+    session: Session,
+    revision: tuple[UUID, UUID],
+    at: datetime,
+    among: Collection[UUID] | None = None,
+) -> tuple[UUID, ...]:
+    """Split the bases of a revision an amendment and an own estimate share; give the copies.
+
+    ``revision`` the project and the revision; ``among`` the bases to split, by default all those
+    of the revision an amendment and an own estimate share (``bases_to_split``). What a change of
+    the reference does before it replays the structures of a revision (#6737): it replays the
+    amendments and their base, and leaves the own estimates and theirs to their update (#5083). The
+    own estimates keep the base, the amendments name a copy of it, its nodes copied as they are —
+    the lineage, the figures of the lines, the dates as computed —, which the change replays with
+    them; the copy is the change's, of no author, at its instant ``at``. To be called under the lock
+    of each base split, which the caller replays no more: the copies, created here, are its own.
+    """
+    project_id = revision[0]
+    split = sorted(bases_to_split(session, revision) if among is None else among)
+    copies: list[UUID] = []
+    for base_id in split:
+        made = split_base(session, project_id, base_id, at)
+        _, revision_id = made.revision
+        copy = RevisionCopy(
+            session,
+            project_id,
+            revision_id,
+            revision_id,
+            at,
+            None,
+            {made.kept: made.copy},
+            within_revision=True,
+        )
+        copy_structure_nodes(copy)
+        copies.append(made.copy)
+    return tuple(copies)
 
 
 def hold_structure(session: Session, project_id: UUID, structure_id: UUID) -> None:

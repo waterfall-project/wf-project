@@ -70,7 +70,6 @@ export const CLIENT_NAMESPACES = [
   "riskOccurrenceReport",
   "projectForm",
   "projectLists",
-  "recomposeCommand",
   "revisionScreen",
   "exitProject",
   "failure",

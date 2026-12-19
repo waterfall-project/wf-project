@@ -92,9 +92,21 @@ def base_row(project_id: UUID, revision_id: UUID) -> dict[str, object]:
     """Give the columns of the base of a differential, empty, in its revision (US-3050).
 
     What the reading of a differential written around the service compares it to: every node it
-    holds is added. Written before its differential, which names it (``base_id``, EP-45).
+    holds is added. Written before its differential, which names it (``base_id``, EP-45), of no
+    counter the main structure bears (0): never shared, as one born by the service may be.
     """
-    return structure_row(project_id, revision_id, kind="base", label="Base")
+    return structure_row(project_id, revision_id, kind="base", label="Base", main_lock_version=0)
+
+
+def amendment_rows(project_id: UUID, revision_id: UUID, label: str) -> list[dict[str, object]]:
+    """Give a differential and its base, empty, in the order they are written (EP-45).
+
+    A differential not merged names its base (``amendment_names_its_base``): a test that writes one
+    around the service writes its base first.
+    """
+    base = base_row(project_id, revision_id)
+    row = structure_row(project_id, revision_id, kind="amendment", label=label, base_id=base["id"])
+    return [base, row]
 
 
 def risk_row(project_id: UUID, **overrides: object) -> dict[str, object]:
