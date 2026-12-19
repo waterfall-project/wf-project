@@ -438,7 +438,7 @@ def test_the_reports_of_the_merge_and_of_the_occurrence_read_are_the_examples(
 # figures the 101 gives the 102, which the examples do not; the instant the engine dated the
 # structure follows the writes of the loading, and the service names the default calendar the
 # examples leave out, as for the tasks of the main structure (``test_witness_tasks``).
-OWN_ESTIMATE_APART = {
+_READ_APART = {
     "/meta/scheduled_at",
     "/items[]/task/calendar_id",
     "/items[]/task/budgeted_amount",
@@ -453,9 +453,9 @@ OWN_ESTIMATE_APART = {
 }
 # The same values its base carried, which the read of a branch gives (``Node.base``; US-4920,
 # #6457): read on the base as on the own estimate, they differ from the examples alike.
-OWN_ESTIMATE_APART |= {
+OWN_ESTIMATE_APART = _READ_APART | {
     each.replace("/items[]/", "/items[]/base/", 1)
-    for each in OWN_ESTIMATE_APART
+    for each in _READ_APART
     if each.startswith(("/items[]/task/", "/items[]/estimate_line/"))
 }
 
