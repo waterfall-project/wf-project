@@ -10,8 +10,8 @@ fills it, but for those a caller relies on before (the purge), without effect un
 module imports them from here, never from the file. The formats and the exporters are registered
 by the modules that serve them, at the import of their interface (``register_format``,
 ``register_exporter``). The witness writes its imports as they ended (``load_import``, EP-09).
-A workbook deposited is opened by ``opened_workbook`` alone, its tabs read by the
-``bounded_rows`` of the ``OpenedWorkbook`` it gives.
+A workbook deposited is opened by ``opened_workbook`` alone, in a process apart under a limit of
+its memory (US-5100), its tabs read by the ``bounded_rows`` of the workbook it gives.
 """
 
 # ``abandoning`` (US-3250/L2b): the deposits of the imports a cascade takes away, expired first.
@@ -248,6 +248,24 @@ from waterfall.core.exchanges.interface.purge import (
     stored_before as stored_before,
 )
 
+# ``workbook_reading`` (US-5100/L1): the reading of a workbook in a process apart, under a limit of
+# its memory, the only way a reader opens one.
+from waterfall.core.exchanges.interface.workbook_reading import (
+    ApartWorkbook as ApartWorkbook,
+)
+from waterfall.core.exchanges.interface.workbook_reading import (
+    ReadingPeak as ReadingPeak,
+)
+from waterfall.core.exchanges.interface.workbook_reading import (
+    WorkbookReadingError as WorkbookReadingError,
+)
+from waterfall.core.exchanges.interface.workbook_reading import (
+    opened_workbook as opened_workbook,
+)
+from waterfall.core.exchanges.interface.workbook_reading import (
+    serve_reading as serve_reading,
+)
+
 # ``workbooks`` (US-3190/L1): the opener of a workbook deposited, bounded, for every reader of one;
 # (US-3190/L2b) the bounds of the other vectors, the cumul of the tabs read, a workbook openpyxl
 # rejects by a TypeError (#4848); (US-3190b) the elements of the parts openpyxl parses into a tree;
@@ -304,7 +322,7 @@ from waterfall.core.exchanges.interface.workbooks import (
     WorkbookOutOfBoundsError as WorkbookOutOfBoundsError,
 )
 from waterfall.core.exchanges.interface.workbooks import (
-    opened_workbook as opened_workbook,
+    opened_here as opened_here,
 )
 
 # ``xml`` (US-1380/L1): the hardened reader of an XML file deposited, for every XML format.

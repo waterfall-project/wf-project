@@ -5,15 +5,15 @@
 A part is the i-th of N of the tests, one in N in the order of their collection, each kind counted
 apart (``--shard i/N``, back.yml): the tests on the witness, and the heavy ones off it and on it,
 are spread over all the parts to within one. A test marked ``heavy`` loads a platform of its own,
-two to five minutes on a runner of the chain. pytest-xdist (``--dist worksteal``) hands each of its
-W processes a contiguous slice of the part, cut as it cuts them (``slices``), and steals from the
-tail of the longest, never its head. A heavy test off the witness takes the head of a slice, from
-the first: it starts at once, while the template of the witness loads. A heavy test on the witness
-takes the middle of a slice, from the last: it waits for the template before it loads its own
-platform, and its timeout counts the wait; at the middle, half a part in, the template has loaded
-(two to five minutes) and the test, early enough, leaves the other processes the tail of its slice
-to steal. So, with no more heavy tests than processes, each process holds one at most, and none of
-them ends a part.
+two to five minutes on a runner of the chain, or reads a workbook at the bounds whole, near a
+minute. pytest-xdist (``--dist worksteal``) hands each of its W processes a contiguous slice of the
+part, cut as it cuts them (``slices``), and steals from the tail of the longest, never its head. A
+heavy test off the witness takes the head of a slice, from the first: it starts at once, while the
+template of the witness loads. A heavy test on the witness takes the middle of a slice, from the
+last: it waits for the template before it loads its own platform, and its timeout counts the wait;
+at the middle, half a part in, the template has loaded (two to five minutes) and the test, early
+enough, leaves the other processes the tail of its slice to steal. So, with no more heavy tests than
+processes, each process holds one at most, and none of them ends a part.
 
 Placed at the heads, the heavy tests on the witness waited there for the template, loading beside
 the others: four of them passed their eight minutes in a run of the chain (run 46180950686). Left
@@ -39,8 +39,10 @@ LOADS_THE_WITNESS = "witness_loaded"
 def heavy(item: pytest.Item) -> bool:
     """Tell whether a test is heavy: marked so, or loading the witness itself (``witness_loaded``).
 
-    It loads a platform of its own, over a minute. A test that asks for ``witness_loaded`` is heavy
-    marked or not: a migration test that forgot the mark ended a part past its delay (#6530).
+    It loads a platform of its own, over a minute, or reads a workbook at the bounds whole, near a
+    minute (the two uses of the mark, as in pyproject.toml). A test that asks for
+    ``witness_loaded`` is heavy marked or not: a migration test that forgot the mark ended a part
+    past its delay (#6530).
     """
     names = cast("list[str]", getattr(item, "fixturenames", []))
     return item.get_closest_marker("heavy") is not None or LOADS_THE_WITNESS in names

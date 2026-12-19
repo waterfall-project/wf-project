@@ -6,7 +6,7 @@ The measure the bounds of the workbooks were set on (EP-33, "Les bornes des clas
 that a bound can be measured again. It reads workbooks it engenders alone, never a file deposited:
 the swollen ones of ``tests/workbook_bombs.py``, the exports of the writers and the extractions of
 the tests' support, and the prototypes of the specification, copied under ``tests/workbooks/``,
-that the tests read. Six commands, each printing a JSON line by point:
+that the tests read. Seven commands, each printing a JSON line by point:
 
 - ``books``: the vectors of the workbooks engendered — strings, elements of a string, text, the
   lists of ``styles.xml``, the defined names, rows and cells of the tabs —, against which the
@@ -27,7 +27,12 @@ that the tests read. Six commands, each printing a JSON line by point:
   members openpyxl holds whole and the bytes each declares, and the nodes of its tabs and of its
   shared strings by where they lie, those openpyxl's stream never frees among them;
 - ``peaks``: the peak resident size of a fresh process once it has imported the readers, once it
-  has read the base workbook of a format, and what reading each workbook engendered adds.
+  has read the base workbook of a format, and what reading each workbook engendered adds;
+- ``apart``: the peaks of the process apart that reads a workbook (US-5100), its address space
+  (``VmPeak``), which ``RLIMIT_AS`` bounds, its resident size (``VmHWM``), and the bytes the rows
+  it gives weigh in the process that serves, which the limit bounds too, for each workbook
+  engendered, each of ``CHECKED`` and each vector at its bound, by its reader, under no limit; and
+  the address space of a bare interpreter. ``WATERFALL_WORKBOOK_MEMORY`` is set on them.
 
 The peaks are those of the memory of the fresh process alone (``VmHWM``, ``high_water``), which the
 tests read too since US-3190/L3 (``resident``, #4935), beside the rise ``ru_maxrss`` gives: Linux
@@ -49,9 +54,11 @@ import argparse
 import gc
 import json
 import multiprocessing
+import os
 import posixpath
 import re
 import resource
+import subprocess
 import sys
 import time
 import zipfile
@@ -68,6 +75,7 @@ from estimate_import_support import workbook as estimate_workbook
 from lxml import etree
 from openpyxl import load_workbook
 from remaining_import_support import workbook as remaining_workbook
+from structlog.testing import capture_logs
 from workbook_bombs import (
     ATTRIBUTED,
     READERS,
@@ -75,6 +83,8 @@ from workbook_bombs import (
     STYLES,
     THEME,
     WORKBOOK,
+    Rows,
+    appended,
     edited,
     grown,
     high_water,
@@ -103,14 +113,18 @@ from waterfall.core.estimate.excel.model import (
 )
 from waterfall.core.estimate.excel.writer import write_workbook
 from waterfall.core.exchanges.interface import (
+    LONGEST_TEXT,
     MOST_CELLS,
     MOST_COLUMNS,
     MOST_ELEMENTS,
     MOST_NAMES,
+    MOST_ROWS,
+    MOST_STRING_ELEMENTS,
     MOST_STRINGS,
     STYLE_LISTS,
     hardened_parser,
     opened_workbook,
+    workbook_reading,
 )
 from waterfall.platform.errors import UnprocessableError
 
@@ -233,6 +247,9 @@ _ATTRIBUTE = b'<b a="' + b"a" * 190 + b'"/>'
 _TEXT = b"<b>" + b"a" * 190 + b"</b>"
 _LONG_TEXT = b"<b>" + b"a" * (8 * 1024 - 7) + b"</b>"
 _FOREIGN = b"<x/>"
+# A cell that holds a number (US-5100): each a float of its own to openpyxl, 32 bytes held in a row,
+# where an empty cell holds 8.
+_NUMBER = b"<c><v>0.5</v></c>"
 # The first tab of the base, which the reader of an estimate reads: its header.
 _READ_TAB = "xl/worksheets/sheet1.xml"
 
@@ -275,6 +292,11 @@ VECTORS: dict[str, Callable[[int], bytes]] = {
     "rows": lambda count: tabulated(_base(), tab(_base(), _SHEET), count, 1),
     "cells-500-columns": lambda count: tabulated(
         _base(), tab(_base(), _SHEET), max(1, count // 500), 500
+    ),
+    "numbers-500-columns": lambda count: appended(
+        _base(),
+        tab(_base(), _SHEET),
+        Rows(count=max(1, count // 500), cells=500, cell=_NUMBER, dimension=False),
     ),
     "combined": _combined,
     "font-empty-b": lambda count: stuffed(_base(), STYLES, b"</font>", b"<b/>", count),
@@ -429,7 +451,7 @@ def vectors(content: bytes) -> dict[str, int]:
     with opened_workbook(content) as opened:
         rows = cells = 0
         for sheet in opened.worksheets:
-            for row in sheet.iter_rows(values_only=True):
+            for row in opened.bounded_rows(sheet.iter_rows(values_only=True)):
                 rows += 1
                 cells += len(row)
         found.update(rows=rows, cells=cells)
@@ -475,7 +497,11 @@ _READERS: dict[str, Callable[[bytes], object]] = {**READERS, "openpyxl": _by_ope
 
 
 def _read_fresh(reader: str, base: bytes, content: bytes) -> dict[str, object]:
-    """Read ``base`` to warm ``reader``, then ``content``: the peaks, in the process spawned."""
+    """Read ``base`` to warm ``reader``, then ``content``: the peaks, in the process spawned.
+
+    The opener runs in that process, not apart (US-5100): what the bounds hold is measured there.
+    """
+    workbook_reading.READ_APART = False
     gc.collect()
     imported = high_water()
     _READERS[reader](base)
@@ -585,7 +611,7 @@ def _counts(arguments: argparse.Namespace) -> None:
 
 
 # The reader of each workbook engendered, and the base of its format it is warmed on.
-_READ_BY: dict[str, str] = {
+READ_BY: dict[str, str] = {
     "estimate-prototype": "estimate",
     "remaining-prototype": "remaining",
     "estimate-export-10-lines": "estimate",
@@ -601,8 +627,71 @@ _BASES: dict[str, Callable[[], bytes]] = {
 
 
 def _peaks(_: argparse.Namespace) -> None:
-    for name, reader in _READ_BY.items():
+    for name, reader in READ_BY.items():
         _write({"book": name, "reader": reader, **fresh(reader, _BASES[reader](), BOOKS[name]())})
+
+
+# Each vector at its bound, as ``sweep`` swells it (US-3190/L2b): the count it is given.
+AT_THE_BOUNDS: dict[str, int] = {
+    "strings": MOST_STRINGS,
+    "string-elements": MOST_STRING_ELEMENTS,
+    "text": LONGEST_TEXT,
+    "names": MOST_NAMES,
+    **{f"styles-{listing}": most for listing, most in STYLE_LISTS.items()},
+    "rows": MOST_ROWS - 100,
+    "cells-500-columns": MOST_CELLS - 100 * MOST_COLUMNS,
+    # The cells peopled with numbers, which the reading holds, unlike empty ones (US-5100).
+    "numbers-500-columns": MOST_CELLS - 100 * MOST_COLUMNS,
+    "combined": 0,
+}
+# The limit the readings apart are measured under: none that a workbook would reach.
+_UNBOUNDED = 64 * 1024 * _MEBIBYTE
+_READ_APART = "exchanges.workbook_read"
+
+
+def bare_address_space() -> int:
+    """Give the peak address space of a bare interpreter, this one run on nothing, in bytes."""
+    status = subprocess.run(
+        [sys.executable, "-c", "print(open('/proc/self/status').read())"],
+        capture_output=True,
+        check=True,
+        text=True,
+    ).stdout
+    (peak,) = (line.split()[1] for line in status.splitlines() if line.startswith("VmPeak:"))
+    return int(peak) * 1024
+
+
+def read_apart(reader: str, content: bytes) -> dict[str, object]:
+    """Read ``content`` by ``reader``, each workbook it opens apart: the outcome, and the peaks.
+
+    The peaks are the highest of the processes apart the reader started — the header, then the
+    whole —, as each logs them once closed, and so the rows each gave, as the process that serves
+    weighs them.
+    """
+    outcome = "read"
+    with capture_logs() as logs:
+        try:
+            _READERS[reader](content)
+        except UnprocessableError as error:
+            outcome = error.code
+    peaks = [entry for entry in logs if entry["event"] == _READ_APART]
+    found: dict[str, object] = {"outcome": outcome, "readings": len(peaks)}
+    for key in ("address_space", "resident", "rows"):
+        if peaks:
+            found[f"{key}_mib"] = round(max(entry[key] for entry in peaks) / _MEBIBYTE, 1)
+    return found
+
+
+def _apart(_: argparse.Namespace) -> None:
+    os.environ["WATERFALL_WORKBOOK_MEMORY"] = str(_UNBOUNDED)
+    _write({"bare_interpreter_mib": round(bare_address_space() / _MEBIBYTE, 1)})
+    for name, reader in READ_BY.items():
+        _write({"book": name, "reader": reader, **read_apart(reader, BOOKS[name]())})
+    for name, book in CHECKED.items():
+        _write({"workbook": name, **read_apart("estimate", book())})
+    for vector, count in AT_THE_BOUNDS.items():
+        content = VECTORS[vector](count)
+        _write({"vector": vector, "count": count, **read_apart("estimate", content)})
 
 
 def _best(call: Callable[[], object], runs: int) -> float:
@@ -624,6 +713,8 @@ def _loaded(content: bytes) -> None:
 
 
 def _preread(arguments: argparse.Namespace) -> None:
+    # The judgment alone, in this process: a process apart would add its start.
+    workbook_reading.READ_APART = False
     for name, reader in ((EXPORT, "estimate"), (EXTRACTION, "actual_costs")):
         content = BOOKS[name]()
         opened = _best(lambda content=content: _opened(content), arguments.runs)
@@ -681,6 +772,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     commands.add_parser(
         "peaks", help="the peak of a fresh process, and what each workbook engendered adds"
     ).set_defaults(run=_peaks)
+    commands.add_parser(
+        "apart", help="the peaks of the process apart that reads each workbook, under no limit"
+    ).set_defaults(run=_apart)
     arguments = parser.parse_args(argv)
     arguments.run(arguments)
 

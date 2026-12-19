@@ -94,6 +94,13 @@ ALLOWED = {
     "witness/reference_archive.py": "the archive of the reference set and its manifest, read from "
     "the bucket into the folder of the workstation the command is given, out of any platform",
 }
+# The modules that start a process, or read a pickle, and write nothing to the disk: what the
+# process apart that reads a workbook does (US-5100), from a socket and back to it.
+APART = {
+    "core/exchanges/interface/workbook_reading.py": "the process apart that reads a workbook, "
+    "started by ``subprocess``: it receives the file and sends back its rows by a socket, in JSON, "
+    "and writes nothing to the disk",
+}
 # What a ``with`` must wrap: a temporary folder that a ``finally`` or the end of a block removes.
 # ``worker/restore.py`` makes none and ``restore/provider.py`` neither: the first writes in the
 # folder of its caller, held below; the second in the folder of the chart, not of the code.
@@ -251,7 +258,9 @@ def test_what_the_control_does_not_see_is_named_too() -> None:
                     found.append(f"open:{node.lineno}")
         if found:
             unseen[module] = found
-    outside = {module: found for module, found in unseen.items() if module not in ALLOWED}
+    outside = {
+        module: found for module, found in unseen.items() if module not in ALLOWED | APART.keys()
+    }
     assert not outside, (
         f"a service starts a process or opens a file by what no call names: {outside}"
     )

@@ -69,6 +69,10 @@ from waterfall.platform.errors import UnprocessableError
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
+# The bounds are judged in the process of the test, which changes them (US-5100).
+pytestmark = pytest.mark.usefixtures("read_here")
+
+
 # The most the peak resident size of a fresh process (VmHWM) may rise to reading a workbook at a
 # bound, or past the cumul of the tabs read: the objective of the design, no workbook accepted past
 # 192 MiB for a reading (US-3190/L3). ``make measure-workbooks`` measured each vector at its bound
