@@ -29,7 +29,8 @@ that the tests read. Seven commands, each printing a JSON line by point:
 - ``peaks``: the peak resident size of a fresh process once it has imported the readers, once it
   has read the base workbook of a format, and what reading each workbook engendered adds;
 - ``apart``: the peaks of the process apart that reads a workbook (US-5100), its address space
-  (``VmPeak``), which ``RLIMIT_AS`` bounds, and its resident size (``VmHWM``), for each workbook
+  (``VmPeak``), which ``RLIMIT_AS`` bounds, its resident size (``VmHWM``), and the bytes the rows
+  it gives weigh in the process that serves, which the limit bounds too, for each workbook
   engendered, each of ``CHECKED`` and each vector at its bound, by its reader, under no limit; and
   the address space of a bare interpreter. ``WATERFALL_WORKBOOK_MEMORY`` is set on them.
 
@@ -664,7 +665,8 @@ def read_apart(reader: str, content: bytes) -> dict[str, object]:
     """Read ``content`` by ``reader``, each workbook it opens apart: the outcome, and the peaks.
 
     The peaks are the highest of the processes apart the reader started — the header, then the
-    whole —, as each logs them once closed.
+    whole —, as each logs them once closed, and so the rows each gave, as the process that serves
+    weighs them.
     """
     outcome = "read"
     with capture_logs() as logs:
@@ -674,7 +676,7 @@ def read_apart(reader: str, content: bytes) -> dict[str, object]:
             outcome = error.code
     peaks = [entry for entry in logs if entry["event"] == _READ_APART]
     found: dict[str, object] = {"outcome": outcome, "readings": len(peaks)}
-    for key in ("address_space", "resident"):
+    for key in ("address_space", "resident", "rows"):
         if peaks:
             found[f"{key}_mib"] = round(max(entry[key] for entry in peaks) / _MEBIBYTE, 1)
     return found

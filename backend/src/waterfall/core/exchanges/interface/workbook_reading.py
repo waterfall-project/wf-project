@@ -18,36 +18,53 @@ again, in each process it starts, the main module of the service, the API whole 
 ``waterfall-api`` — 1.6 s and 253 MiB of address space, the worker 1.0 s and 207, measured on
 2026-12-19, against 0.2 s and 83 MiB —, and the limit would hold that besides the reading.
 
-A ``MemoryError`` of the process apart, its end before it has answered, or its silence past
-``SILENCE`` seconds once ready, are a ``WorkbookOutOfBoundsError``, which each reader turns into
-the refusal of its format (``DAMAGES``), and the process that serves goes on; the operator reads
-in its log the limit that refused it. A refusal of the bounds keeps its message; any other damage
-the process apart met is a ``WorkbookDamagedError``, naming what was raised. An error of the code
-that reads, which no damage of a file raises, is a ``WorkbookReadingError``, which ``DAMAGES`` does
-not list, as it failed in the process that serves before; so is a process apart that cannot be
-started, or that ends or stays silent before it is ready: the reading never began. Whatever ends the
-reading, the process apart is killed if it still runs, and waited for: none outlives its reading.
+The rows a reader asks are held by the process that serves, which ``RLIMIT_AS`` does not bound: a
+reader keeps them whole, as its contract gives them, a list. So that process weighs each value as it
+receives it, and refuses the reading once the rows given weigh more than the limit itself: ten
+million cells of numbers, at the bound of the cells, weigh 305 MiB, under the 320 of the default,
+as ``tracemalloc`` counts them (measured on 2026-12-19). A reading costs the service its limit
+twice at most, once in the process apart and once in its rows, and the message it reads.
 
-What the process apart sends back is read by an unpickler that builds no object but the values of a
-cell openpyxl gives — numbers, texts, dates, times and durations —: a reading taken over by the
-file it reads reaches no further than its own process.
+What the process apart sends back is JSON, each message a 64th of the limit at most, and the
+process that serves builds of it the values of a cell alone — numbers, texts, dates, times and
+durations —: a reading taken over by the file it reads reaches no further than its own process.
+Not a pickle, which its unpickler builds memos of by the index it reads: nine bytes, an index of
+2**28, ask four GiB of the process that serves. JSON builds some forty bytes a byte it reads at
+most — an object of one member nested in another, five bytes for 184 —, so a message read holds
+under the limit once built; a chunk of numbers is some 260 kB of it, and the process apart splits a
+chunk heavier, and refuses a row that is. Each message is read within its delay whole, not its
+first byte alone: a process apart that sends it a byte at a time is killed as a silent one.
+
+A ``MemoryError`` of the process apart, its end before it has answered, its silence past
+``SILENCE`` seconds once ready, a message past its share of the limit, or rows heavier than it, are
+a ``WorkbookOutOfBoundsError``, which each reader turns into the refusal of its format
+(``DAMAGES``), and the process that serves goes on; the operator reads in its log the limit that
+refused it. A refusal of the bounds keeps its message; any other damage the process apart met is a
+``WorkbookDamagedError``, naming what was raised. An error of the code that reads, which no damage
+of a file raises, is a ``WorkbookReadingError``, which ``DAMAGES`` does not list, as it failed in
+the process that serves before; so is a process apart that cannot be started, or that ends or stays
+silent before it is ready: the reading never began. Whatever ends the reading, the process apart is
+killed if it still runs, and waited for: none outlives its reading.
 
 ``READ_APART`` false, the workbook is read by the process that calls instead: the tests of the
 bounds change them in their own process, which a process apart would not see.
 """
 
-import io
+import json
 import os
-import pickle
 import resource
 import socket
+import struct
 import subprocess
 import sys
+import time
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+from datetime import time as time_of_day
 from multiprocessing.connection import Connection
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from waterfall.core.exchanges.interface.damages import DAMAGES
 from waterfall.core.exchanges.interface.workbooks import (
@@ -66,26 +83,42 @@ logger = get_logger(__name__)
 
 READ_APART = True
 # The seconds a process apart has to start, import the opener and set its limit: some 0.2 s on a
-# workstation. And those it may stay silent once ready, at each step of its reading: the judgment
-# of a workbook at the bound of its sizes takes some fifteen seconds (``workbooks``), the opening of
-# an extraction of 18 000 lines under one.
+# workstation. And those it may take for each message once ready, at each step of its reading: the
+# judgment of a workbook at the bound of its sizes takes some fifteen seconds (``workbooks``), the
+# opening of an extraction of 18 000 lines under one.
 STARTUP = 60.0
 SILENCE = 120.0
-# The cells sent back at once, an empty row counted as one: the process apart holds no tab whole,
-# and the pickle of a chunk of numbers weighs some 600 kB.
+# The cells sent back at once, an empty row counted as one: the process apart holds no tab whole.
 CHUNK = 65_536
+# The part of the limit a message may weigh, at most.
+SHARE = 64
 # The variable the process apart reads its limit in, and the prefix of those of the measure of the
 # coverage, which runs it too: the only ones of its environment.
 MEMORY = "WATERFALL_WORKBOOK_MEMORY"
 _COVERAGE = "COVERAGE_"
-# The classes the values of a cell are built of, beyond the builtins pickle builds itself.
-_CELL_VALUES = frozenset({"date", "datetime", "time", "timedelta", "timezone"})
+# The length before each message, as the standard library's ``Connection`` frames it, which the
+# process apart speaks: four bytes, or ``-1`` and eight for a message past 2 GiB.
+_LENGTH = struct.Struct("!i")
+_LONG_LENGTH = struct.Struct("!Q")
+_LONGEST_SHORT = 0x7FFFFFFF
+# The types of the values of a cell JSON gives as they are; the others come tagged.
+_PLAIN = frozenset({str, int, float, bool, type(None)})
+# The bytes of the pointer a list holds each row by.
+_SLOT = 8
+# The characters of a message, or of what is said of one, kept: a refusal is no place for a page.
+_SHOWN = 80
+_TOLD = 2_000
 _STATUS = Path("/proc/self/status")
 # Why a reading apart ended past its limit, as the refusal and the log say.
 _SILENT = "stayed silent"
 _ENDED = "ended"
 _MEMORY = "needed more memory"
+_HEAVY = f"sent more at once than a {SHARE}th of the limit"
+_ROWS = "gave rows heavier than the limit"
 _KIBIBYTE = 1024
+# What a process apart sent that the process that serves does not read, as its failure says.
+_NO_MESSAGE = "what is no message"
+_NO_CELL = "a row that is no values of cells"
 
 
 class WorkbookReadingError(Exception):
@@ -147,25 +180,108 @@ def _environment(limit: int) -> dict[str, str]:
     return {**kept, MEMORY: str(limit)}
 
 
-class _CellValues(pickle.Unpickler):
-    """An unpickler that builds the values of a cell, and no other object."""
+def _framed(data: bytes) -> bytes:
+    """Give ``data`` after its length, as the ``Connection`` of the process apart reads one."""
+    if len(data) <= _LONGEST_SHORT:
+        return _LENGTH.pack(len(data)) + data
+    return _LENGTH.pack(-1) + _LONG_LENGTH.pack(len(data)) + data
 
-    def find_class(self, module: str, name: str) -> Any:
-        if module == "datetime" and name in _CELL_VALUES:
-            return super().find_class(module, name)
-        msg = f"the process apart sent a {module}.{name}"
-        raise WorkbookReadingError(msg)
+
+def _encoded(message: object) -> bytes:
+    """Give a message as JSON, its dates, times and durations tagged."""
+    return json.dumps(message, default=_tagged, separators=(",", ":")).encode("ascii")
+
+
+def _tagged(value: object) -> dict[str, object]:
+    """Give a value of a cell JSON does not hold as an object of one member, its type."""
+    if isinstance(value, datetime):
+        return {"datetime": value.isoformat()}
+    if isinstance(value, date):
+        return {"date": value.isoformat()}
+    if isinstance(value, time_of_day):
+        return {"time": value.isoformat()}
+    if isinstance(value, timedelta):
+        return {"timedelta": [value.days, value.seconds, value.microseconds]}
+    msg = f"a cell holds a {type(value).__name__}"
+    raise TypeError(msg)
+
+
+def _value(tagged: object) -> object:
+    """Give the date, time or duration a tagged value of a cell stands for; nothing else."""
+    members = cast("dict[object, object]", tagged) if isinstance(tagged, dict) else {}
+    if len(members) == 1:
+        ((kind, held),) = members.items()
+        match kind, held:
+            case "datetime", str(text):
+                return datetime.fromisoformat(text)
+            case "date", str(text):
+                return date.fromisoformat(text)
+            case "time", str(text):
+                return time_of_day.fromisoformat(text)
+            case "timedelta", [int(days), int(seconds), int(microseconds)]:
+                return timedelta(days, seconds, microseconds)
+            case _:
+                pass
+    msg = f"no value of a cell: {_shown(cast('object', tagged))}"
+    raise TypeError(msg)
+
+
+def _shown(message: object) -> str:
+    """Give what a message is, cut short: a process apart taken over may send anything."""
+    return repr(message)[:_SHOWN]
+
+
+def _listed(value: object) -> list[object]:
+    """Give a list JSON gave, or refuse what is none."""
+    if not isinstance(value, list):
+        msg = f"no list: {_shown(value)}"
+        raise TypeError(msg)
+    return cast("list[object]", value)
+
+
+def _texts(value: object) -> list[str] | None:
+    """Give the texts of a list JSON gave, or ``None`` if it is no list of texts."""
+    if not isinstance(value, list):
+        return None
+    listed = cast("list[object]", value)
+    texts = [text for text in listed if isinstance(text, str)]
+    return texts if len(texts) == len(listed) else None
+
+
+def _cells(chunk: object) -> tuple[list[tuple[Any, ...]], int]:
+    """Give the rows of a chunk as tuples of values of cells, and the bytes they weigh held.
+
+    A value is weighed once in the chunk: ``None``, the booleans and the small integers are shared
+    by every row that holds them. As ``tracemalloc`` counts them, to the MiB.
+    """
+    rows: list[tuple[Any, ...]] = []
+    weight = 0
+    weighed: set[int] = set()
+    for row in _listed(chunk):
+        values = tuple(
+            [value if type(value) in _PLAIN else _value(value) for value in _listed(row)]
+        )
+        weight += _SLOT + sys.getsizeof(values)
+        for value in values:
+            if id(value) not in weighed:
+                weighed.add(id(value))
+                weight += sys.getsizeof(value)
+        rows.append(values)
+    return rows, weight
 
 
 class _Apart:
     """The process apart that reads a workbook, from the side of the process that serves.
 
     ``ready`` once it has set its limit, ``serving`` while it waits for what to read, ``over`` once
-    it has said its last word, its peaks, or ended or stayed silent.
+    it has said its last word, its peaks, or ended or stayed silent; ``held`` the bytes the rows it
+    gave weigh.
     """
 
     def __init__(self, limit: int) -> None:
         self.limit = limit
+        self.most = limit // SHARE
+        self.held = 0
         self.peak: ReadingPeak | None = None
         self.ready = self.serving = self.over = self.logged = False
         ours, theirs = socket.socketpair()
@@ -184,7 +300,7 @@ class _Apart:
             ours.close()
             msg = f"the process apart cannot start: {error}"
             raise WorkbookReadingError(msg) from error
-        self.connection = Connection(ours.detach())
+        self.socket = ours
 
     def _failed(self, why: str) -> Exception:
         """Give the failure of a process apart that ended, stayed silent or lacked memory.
@@ -200,7 +316,7 @@ class _Apart:
         return WorkbookOutOfBoundsError(f"the reading {why}, under a limit of {self.limit} bytes")
 
     def _ended(self, why: str) -> Exception:
-        """Kill the process apart, which ended or stayed silent, and give its failure.
+        """Kill the process apart, which ended, stayed silent or went past the limit; its failure.
 
         A process silent may be looping on its workbook, which its limit does not bound.
         """
@@ -208,33 +324,75 @@ class _Apart:
         self.process.kill()
         return self._failed(why)
 
-    def receive(self) -> tuple[Any, ...]:
-        """Receive the next message, raising what the process apart refused or met."""
-        if not self.connection.poll(SILENCE if self.ready else STARTUP):
-            raise self._ended(_SILENT)
+    def _delay(self) -> float:
+        return SILENCE if self.ready else STARTUP
+
+    def _send(self, data: bytes) -> None:
+        """Send a message, within the delay: a process apart that reads none is a silent one."""
+        self.socket.settimeout(self._delay())
         try:
-            data = self.connection.recv_bytes()
-        except EOFError, OSError:
+            self.socket.sendall(_framed(data))
+        except TimeoutError:
+            raise self._ended(_SILENT) from None
+        except OSError:
             raise self._ended(_ENDED) from None
+
+    def _exactly(self, size: int, deadline: float) -> bytearray:
+        """Receive ``size`` bytes before ``deadline``, however the process apart sends them."""
+        received = bytearray(size)
+        got = 0
+        with memoryview(received) as view:
+            while got < size:
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    raise self._ended(_SILENT)
+                self.socket.settimeout(left)
+                try:
+                    count = self.socket.recv_into(view[got:])
+                except TimeoutError:
+                    raise self._ended(_SILENT) from None
+                except OSError:
+                    raise self._ended(_ENDED) from None
+                if not count:
+                    raise self._ended(_ENDED)
+                got += count
+        return received
+
+    def _received(self) -> bytearray:
+        """Receive the next message whole within the delay, refused past a share of the limit."""
+        deadline = time.monotonic() + self._delay()
+        (size,) = _LENGTH.unpack(self._exactly(_LENGTH.size, deadline))
+        if size == -1:
+            (size,) = _LONG_LENGTH.unpack(self._exactly(_LONG_LENGTH.size, deadline))
+        if not 0 <= size <= self.most:
+            raise self._ended(_HEAVY)
+        return self._exactly(size, deadline)
+
+    def receive(self) -> list[object]:
+        """Receive the next message, raising what the process apart refused or met."""
+        data = self._received()
         try:
-            message: tuple[Any, ...] = _CellValues(io.BytesIO(data)).load()
+            decoded: object = json.loads(data)
         except Exception as error:
-            # A pickle cut or forged raises what its opcodes meet: no value of a cell in any case.
-            raise self._unexpected() from error
+            # Whatever JSON cut or forged raises: no message in any case.
+            raise self._unexpected(_NO_MESSAGE) from error
+        if not isinstance(decoded, list):
+            raise self._unexpected(_shown(decoded))
+        message = cast("list[object]", decoded)
         match message:
-            case ("memory",):
+            case ["memory"]:
                 raise self._failed(_MEMORY)
-            case ("refused", str(text)):
+            case ["refused", str(text)]:
                 self.serving = False
                 raise WorkbookOutOfBoundsError(text)
-            case ("damaged", str(text)):
+            case ["damaged", str(text)]:
                 self.serving = False
                 raise WorkbookDamagedError(text)
-            case ("failed", str(text)):
+            case ["failed", str(text)]:
                 self.serving = False
                 self.over = True
                 raise WorkbookReadingError(text)
-            case ("closed", int(address_space), int(resident)):
+            case ["closed", int(address_space), int(resident)]:
                 self.serving = False
                 self.over = True
                 self.peak = ReadingPeak(address_space, resident)
@@ -242,56 +400,61 @@ class _Apart:
                 pass
         return message
 
-    def _unexpected(self, message: tuple[Any, ...] | None = None) -> WorkbookReadingError:
-        """Give the failure of a process apart that sent what was not asked, and end it."""
+    def _unexpected(self, what: str) -> WorkbookReadingError:
+        """Give the failure of a process apart that sent ``what``, which was not asked; end it."""
         self.serving = False
         self.over = True
         self.process.kill()
-        what = "an object that is no value of a cell" if message is None else repr(message[0])
         return WorkbookReadingError(f"the process apart sent {what}")
 
     def open(self, content: bytes) -> ApartWorkbook:
         """Wait for the process apart to be ready, give it the workbook, and its tabs."""
-        if self.receive() != ("ready",):
+        if self.receive() != ["ready"]:
             msg = "the process apart did not say it was ready"
             raise WorkbookReadingError(msg)
         self.ready = self.serving = True
-        try:
-            self.connection.send_bytes(content)
-        except OSError:
-            raise self._ended(_ENDED) from None
+        self._send(content)
         match self.receive():
-            case ("titles", titles):
-                return ApartWorkbook(self, [str(title) for title in titles])
+            case ["titles", titles] if (names := _texts(titles)) is not None:
+                return ApartWorkbook(self, names)
             case unexpected:
-                raise self._unexpected(unexpected)
+                raise self._unexpected(_shown(unexpected))
 
     def rows(self, asked: TabRows) -> list[tuple[Any, ...]]:
-        """Ask the rows of a tab, bounded by the process apart, and give them as they come."""
+        """Ask the rows of a tab, bounded by the process apart, and give them, weighed, whole.
+
+        Past the limit in all the rows given, the reading is refused, as the process apart would
+        refuse it past its own.
+        """
         if not self.serving:
             msg = "the process apart reads no more"
             raise WorkbookReadingError(msg)
-        try:
-            self.connection.send(
-                (asked.tab, asked.min_row, asked.max_row, asked.min_col, asked.max_col)
-            )
-        except OSError:
-            raise self._ended(_ENDED) from None
+        self._send(
+            _encoded([asked.tab, asked.min_row, asked.max_row, asked.min_col, asked.max_col])
+        )
         rows: list[tuple[Any, ...]] = []
         while True:
             match self.receive():
-                case ("rows", chunk):
-                    rows.extend(tuple(row) for row in chunk)
-                case ("end",):
+                case ["rows", chunk]:
+                    try:
+                        cells, weight = _cells(chunk)
+                    except Exception as error:
+                        # A value forged, or a date that is none: no value of a cell.
+                        raise self._unexpected(_NO_CELL) from error
+                    self.held += weight
+                    if self.held > self.limit:
+                        raise self._ended(_ROWS)
+                    rows.extend(cells)
+                case ["end"]:
                     return rows
                 case unexpected:
-                    raise self._unexpected(unexpected)
+                    raise self._unexpected(_shown(unexpected))
 
     def close(self) -> None:
         """End the process apart: let it close the workbook and give its peaks, or kill it.
 
-        Whatever ends this, even an interruption, the process apart is killed if it still runs, and
-        waited for.
+        One that never said it was ready is killed at once. Whatever ends this, even an
+        interruption, the process apart is killed if it still runs, and waited for.
         """
         try:
             with suppress(
@@ -301,20 +464,22 @@ class _Apart:
                 OSError,
                 subprocess.TimeoutExpired,
             ):
-                if self.serving:
-                    self.connection.send(None)
-                while self.ready and not self.over:
-                    self.receive()
-                self.process.wait(STARTUP)
+                if self.ready:
+                    if self.serving:
+                        self._send(b"null")
+                    while not self.over:
+                        self.receive()
+                    self.process.wait(STARTUP)
         finally:
             self.process.kill()
             self.process.wait()
-            self.connection.close()
+            self.socket.close()
         if self.peak is not None:
             logger.debug(
                 "exchanges.workbook_read",
                 address_space=self.peak.address_space,
                 resident=self.peak.resident,
+                rows=self.held,
                 limit=self.limit,
             )
 
@@ -343,7 +508,9 @@ class ApartWorkbook:
         """Give the rows a ``Tab`` of this workbook asks, bounded by the process apart.
 
         Past ``MOST_COLUMNS`` columns in a row, or ``MOST_ROWS`` rows or ``MOST_CELLS`` cells in the
-        tabs read in all, the process apart refuses them as the rows come (``OpenedWorkbook``).
+        tabs read in all, the process apart refuses them as the rows come (``OpenedWorkbook``);
+        past the limit of the reading in the bytes all the rows given weigh, the process that
+        serves refuses them.
         """
         if not isinstance(rows, TabRows):
             msg = "the rows of a workbook read apart are asked of one of its tabs"
@@ -383,7 +550,28 @@ def _peaks() -> tuple[int, int]:
     return found["VmPeak"], found["VmHWM"]
 
 
-def _read(connection: Connection, content: bytes) -> None:
+def _say(connection: Connection, *message: object) -> None:
+    connection.send_bytes(_encoded(list(message)))
+
+
+def _sent(connection: Connection, rows: list[tuple[Any, ...]], most: int) -> None:
+    """Send rows within ``most`` bytes a message, halved until they fit; refuse a row that does not.
+
+    The process that serves reads no message heavier: a row of text that heavy is past the limit.
+    """
+    data = _encoded(["rows", rows])
+    if len(data) <= most:
+        connection.send_bytes(data)
+    elif len(rows) == 1:
+        msg = f"a row weighs more than {most} bytes sent at once, a {SHARE}th of the limit"
+        raise WorkbookOutOfBoundsError(msg)
+    else:
+        half = len(rows) // 2
+        _sent(connection, rows[:half], most)
+        _sent(connection, rows[half:], most)
+
+
+def _read(connection: Connection, content: bytes, most: int) -> None:
     """Open the workbook, give its tabs, then the rows of each tab asked, until asked none.
 
     The rows go by chunks of ``CHUNK`` cells as openpyxl gives them, each refused as it comes: the
@@ -391,8 +579,8 @@ def _read(connection: Connection, content: bytes) -> None:
     """
     with opened_here(content) as opened:
         tabs = opened.worksheets
-        connection.send(("titles", [str(tab.title) for tab in tabs]))
-        while (asked := connection.recv()) is not None:
+        _say(connection, "titles", [str(tab.title) for tab in tabs])
+        while (asked := json.loads(connection.recv_bytes())) is not None:
             rank, min_row, max_row, min_col, max_col = asked
             rows = tabs[rank].iter_rows(
                 min_row=min_row, max_row=max_row, min_col=min_col, max_col=max_col, values_only=True
@@ -403,10 +591,11 @@ def _read(connection: Connection, content: bytes) -> None:
                 chunk.append(row)
                 cells += max(1, len(row))
                 if cells >= CHUNK:
-                    connection.send(("rows", chunk))
+                    _sent(connection, chunk, most)
                     chunk, cells = [], 0
-            connection.send(("rows", chunk))
-            connection.send(("end",))
+            if chunk:
+                _sent(connection, chunk, most)
+            _say(connection, "end")
 
 
 def serve_reading(descriptor: int, limit: int) -> None:
@@ -418,16 +607,16 @@ def serve_reading(descriptor: int, limit: int) -> None:
     """
     resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
     with Connection(descriptor) as connection:
-        connection.send(("ready",))
+        _say(connection, "ready")
         try:
-            _read(connection, connection.recv_bytes())
+            _read(connection, connection.recv_bytes(), limit // SHARE)
         except MemoryError:
-            connection.send(("memory",))
+            _say(connection, "memory")
         except WorkbookOutOfBoundsError as error:
-            connection.send(("refused", str(error)))
+            _say(connection, "refused", str(error)[:_TOLD])
         except DAMAGES as error:
-            connection.send(("damaged", f"{type(error).__name__}: {error}"))
+            _say(connection, "damaged", f"{type(error).__name__}: {error}"[:_TOLD])
         except Exception as error:
-            connection.send(("failed", f"{type(error).__name__}: {error}"))
+            _say(connection, "failed", f"{type(error).__name__}: {error}"[:_TOLD])
             raise
-        connection.send(("closed", *_peaks()))
+        _say(connection, "closed", *_peaks())

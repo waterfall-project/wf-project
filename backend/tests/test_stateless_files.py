@@ -98,7 +98,7 @@ ALLOWED = {
 # process apart that reads a workbook does (US-5100), from a socket and back to it.
 APART = {
     "core/exchanges/interface/workbook_reading.py": "the process apart that reads a workbook, "
-    "started by ``subprocess``: it receives the file and sends back its rows by a socket, pickled, "
+    "started by ``subprocess``: it receives the file and sends back its rows by a socket, in JSON, "
     "and writes nothing to the disk",
 }
 # What a ``with`` must wrap: a temporary folder that a ``finally`` or the end of a block removes.

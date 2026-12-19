@@ -454,6 +454,8 @@ MEBIBYTE = 1024 * 1024
 # ready, its imports done, as it reads the smallest workbook; the ``dxfs`` alone at their bound 248,
 # the text 219; ten million cells of numbers 90, the rows going by chunks (520 held whole). 320 MiB,
 # the step above: some 10 % over ``q1``. Under 128 MiB, the process apart could read no workbook.
+# The rows it gives weigh as much at most in the process that serves (``workbook_reading``): those
+# ten million numbers 304.7 MiB (``rows``), under the same step.
 WORKBOOK_MEMORY = 320 * MEBIBYTE
 LEAST_WORKBOOK_MEMORY = 128 * MEBIBYTE
 
