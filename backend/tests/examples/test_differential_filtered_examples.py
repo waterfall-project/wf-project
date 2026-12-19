@@ -129,8 +129,9 @@ def test_a_differential_exported_filtered_presents_the_line_added_and_the_line_c
         (each["label"], each["task"], Decimal(each["hours"]))
         for each in cast("list[dict[str, str]]", data["presented"])
     ]
+    absents = cast("list[str]", data["absent"])
     entries = " ".join(read.tasks)
-    assert all(absent not in entries for absent in cast("list[str]", data["absent"]))
-    assert all(each.label not in data["absent"] for each in read.lines)
+    assert all(absent not in entries for absent in absents)
+    assert all(each.label not in absents for each in read.lines)
     assert read.scope is not None
     assert str(data["differential"]) in read.scope

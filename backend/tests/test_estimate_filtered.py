@@ -264,19 +264,26 @@ def test_a_filtered_file_imports_on_its_differential_without_removing_anything(
         api, project, worker, structure_id=amendment.structure_id, filtered=True
     ).content
     book = load_workbook(BytesIO(content))
-    sheet = next(book[name] for name in book.sheetnames if name == "Hors lot")
+    sheet = book["Hors lot"]
     headers = [cell.value for cell in sheet[1]]
-    rows = list(sheet.iter_rows(min_row=2))
-    fabrication = next(
-        each for each in rows if each[headers.index("Désignation")].value == "Fabrication"
+    rows = list(sheet.iter_rows(min_row=2, values_only=True))
+
+    def column(header: str) -> int:
+        return headers.index(header) + 1
+
+    def put(row: int, header: str, value: str | int) -> None:
+        sheet.cell(row=row, column=column(header), value=value)
+
+    first = 2 + next(
+        rank for rank, each in enumerate(rows) if each[column("Désignation") - 1] == "Fabrication"
     )
-    fabrication[headers.index("Débours unitaire")].value = 480
-    blank = next(each for each in rows if each[headers.index("Tâche")].value is None)
+    put(first, "Débours unitaire", 480)
+    blank = 2 + next(rank for rank, each in enumerate(rows) if each[column("Tâche") - 1] is None)
     for header in ("Tâche", "Rôle ou catégorie"):
-        blank[headers.index(header)].value = fabrication[headers.index(header)].value
-    blank[headers.index("Désignation")].value = "Peinture"
-    blank[headers.index("Quantité")].value = 1
-    blank[headers.index("Débours unitaire")].value = 70
+        put(blank, header, str(sheet.cell(row=first, column=column(header)).value))
+    put(blank, "Désignation", "Peinture")
+    put(blank, "Quantité", 1)
+    put(blank, "Débours unitaire", 70)
     out = BytesIO()
     book.save(out)
     before = project.tree.read().json()

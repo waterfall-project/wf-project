@@ -147,3 +147,16 @@ def test_a_filtered_estimate_keeps_its_tabs_and_the_whole_one_is_as_it_was() -> 
         write_workbook(make_estimate(lots=(Lot("1", "Lot", ()),), outside_lot=tab))
     )
     assert filtered.sheetnames == whole.sheetnames
+
+
+@pytest.mark.story("US-4950")
+@pytest.mark.requirement("WF-INTF-0110-A")
+def test_a_filtered_estimate_carries_the_activity_as_a_whole_one_does() -> None:
+    # « Le devis exporté d'un projet de l'activité A porte, à sa présentation, le code et le libellé
+    # de l'activité A » : l'export filtré d'un avenant porte l'activité de même, à la même place.
+    sheet = open_workbook(write_workbook(make_estimate(activity="NUC Nucléaire", scope=AVENANT)))[
+        "Présentation"
+    ]
+    assert (sheet["A5"].value, sheet["B5"].value) == ("Activité", "NUC Nucléaire")
+    bare = open_workbook(write_workbook(make_estimate(scope=AVENANT)))["Présentation"]
+    assert (bare["A5"].value, bare["B5"].value) == (None, None)
