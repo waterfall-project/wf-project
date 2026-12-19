@@ -45,7 +45,7 @@ from waterfall.core.cost_settings.interface import (
 from waterfall.core.cost_settings.tables import CostCategory
 from waterfall.core.estimate.keeping import reprice_revision
 from waterfall.core.estimate.tables import EstimateLine
-from waterfall.core.planning.tables import Node
+from waterfall.core.planning.tables import Node, Task
 from waterfall.core.revisions.interface.shared import NEVER_BORNE
 from waterfall.core.revisions.tables import CostStructure
 from waterfall.platform.audit import Act
@@ -469,7 +469,6 @@ def base_amounts(project: Costed, base: UUID) -> dict[str, str]:
 
 
 @pytest.mark.requirement("WF-PRJ-0040-A")
-@pytest.mark.requirement("WF-REV-0110-A")
 @pytest.mark.story("US-4880")
 def test_a_base_an_amendment_and_an_own_estimate_share_is_split_by_a_rate_and_the_units(
     api: ContractClient, project: Costed, costs: Costing, realm: TestRealm
@@ -513,6 +512,51 @@ def test_a_base_an_amendment_and_an_own_estimate_share_is_split_by_a_rate_and_th
     units(api, settings_writer(project, realm), "4")
     assert base_of(project, amendment) == copy
     assert dated_at(project, shared) == kept
+    assert dated_at(project, copy)[0] == dated_at(project, amendment)[0]
+    assert {each["difference"] for each in on(project.tree, amendment).items()} == {"unchanged"}
+
+
+def finishes(project: Costed, structure_id: str | UUID) -> dict[str, tuple[Any, Any]]:
+    """Read the finish of each task of a structure, by its label, around the service."""
+    with project.stage.owner.connect() as connection:
+        rows = connection.execute(
+            select(Task.label, Task.finish_date, Task.finish_hours)
+            .join(Node, (Node.project_id == Task.project_id) & (Node.id == Task.node_id))
+            .where(Node.structure_id == UUID(str(structure_id)))
+        ).all()
+    return {row.label: (row.finish_date, row.finish_hours) for row in rows}
+
+
+@pytest.mark.requirement("WF-PRJ-0040-A")
+@pytest.mark.story("US-4880")
+def test_a_named_calendar_changed_redates_the_copy_of_a_shared_base_and_not_the_base_kept(
+    api: ContractClient, project: Costed, costs: Costing, realm: TestRealm
+) -> None:
+    # [US-4880] (#6769) An amendment and the own estimate of a risk born of one state share a base,
+    # which bears a task of sixteen hours with ten hours of labour of the role. The calendar of the
+    # role halved redates the main structure: the base is split before it is replayed, the copy
+    # the amendment names redated with it — the finish of the task moved, its instant the
+    # amendment's —; the base the own estimate keeps holds its dates and its instant (#5083).
+    task = project.tree.made("Montage", task={"duration": {"value": "16", "unit": "h"}})
+    labour = {"label": "Monteurs", "quantity": "1", "resource_role_id": str(costs.role)}
+    Lines(project.tree).made(task, **labour, hours="10")
+    risk = declared(api, project, "Renfort")
+    amendment = opened_amendment(api, project)
+    shared = base_of(project, risk.structure_id)
+    assert base_of(project, amendment) == shared
+    before = finishes(project, shared)
+    kept = dated_at(project, shared)
+    changing = settings_writer(project, realm)
+    halved(api, changing, calendar_of(api, changing, role=costs.role))
+    copy = base_of(project, amendment)
+    assert copy != shared
+    assert base_of(project, risk.structure_id) == shared
+    assert counter_of(project, shared) == NEVER_BORNE
+    assert finishes(project, shared) == before
+    assert dated_at(project, shared) == kept
+    redated = finishes(project, copy)
+    assert redated["Montage"] != before["Montage"]
+    assert redated["Montage"] == finishes(project, amendment)["Montage"]
     assert dated_at(project, copy)[0] == dated_at(project, amendment)[0]
     assert {each["difference"] for each in on(project.tree, amendment).items()} == {"unchanged"}
 
