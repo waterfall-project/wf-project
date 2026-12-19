@@ -416,18 +416,19 @@ def _lock_role(session: Session, role_id: UUID) -> AccessRole:
 
 
 def update_role(
-    session: Session,
-    role_id: UUID,
-    change: RoleWrite,
-    lock_version: int,
-    act: Act,
+    session: Session, role_id: UUID, change: RoleWrite, lock_version: int, act: Act
 ) -> RoleView:
     """Rename a role and set its permissions, if its version is the one read (412 otherwise).
 
     The change applies at once to every holder, whose permissions are read at each request
     (WF-ADM-0090); one that would leave no administrator is refused (WF-ADM-0120). The codes
-    the role grants and ``known`` does not hold, which the caller cannot send, are kept (#6735).
+    the role grants and ``known`` does not hold, which the caller cannot send, are kept (#6735);
+    a change that does not say what its writer knows is refused, as it would erase them.
     """
+    known = change.known
+    if known is None:
+        msg = "a change of a role names the codes its writer knows (RoleWrite.known)"
+        raise ValueError(msg)
     with guard_last_administrator(session):
         role = _lock_role(session, role_id)
         before, previous_label = read_role(session, role_id).permissions, role.label
@@ -446,8 +447,7 @@ def update_role(
             raise PreconditionFailedError(
                 STALE_LOCK_VERSION, {"expected_lock_version": role.lock_version}
             )
-        known = change.known
-        kept = [] if known is None else [code for code in before if code not in known]
+        kept = [code for code in before if code not in known]
         _grant(session, role_id, [*change.permissions, *kept])
     after = read_role(session, role_id)
     params: dict[str, AuditValue] = {

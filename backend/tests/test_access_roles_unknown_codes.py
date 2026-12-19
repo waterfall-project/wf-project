@@ -19,8 +19,11 @@ from sqlalchemy import delete, func, insert, select
 from support import ContractClient, Logs, bearer, raw_account
 
 from waterfall.api.contract.models import PermissionCode
+from waterfall.core.access_roles.roles import RoleWrite, update_role
 from waterfall.core.access_roles.tables import AccessRolePermission, Permission
 from waterfall.core.users.tables import UserAccount
+from waterfall.platform.audit import Act, AuditEntry
+from waterfall.platform.database import utc_now
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -191,6 +194,27 @@ def test_a_role_that_grants_a_code_the_contract_does_not_know_is_read_without_it
 
 
 @pytest.mark.story("US-5010")
+def test_each_role_that_grants_an_unknown_code_is_named_by_its_own_warning(
+    api: ContractClient,
+    database: Database,
+    managed: tuple[dict[str, str], UUID],
+    later_codes: tuple[str, ...],
+    logs: Logs,
+) -> None:
+    headers, first = managed
+    second = role(database, "Autre", permissions=("risks.read", later_codes[0]))
+    clean = role(database, "Propre", permissions=("risks.read",))
+    logs.clear()
+    assert api.get(ROLES, headers=headers).status_code == 200
+    warned = {each["access_role_id"]: each["codes"] for each in logs.named(UNKNOWN_PERMISSIONS)}
+    assert warned == {str(first): list(later_codes), str(second): [later_codes[0]]}
+    assert str(clean) not in warned
+    logs.clear()
+    assert api.get(f"{ROLES}/{clean}", headers=headers).status_code == 200
+    assert logs.named(UNKNOWN_PERMISSIONS) == []
+
+
+@pytest.mark.story("US-5010")
 def test_a_role_changed_by_the_instance_keeps_the_codes_it_does_not_know(
     api: ContractClient,
     database: Database,
@@ -207,3 +231,22 @@ def test_a_role_changed_by_the_instance_keeps_the_codes_it_does_not_know(
     assert response.status_code == 200
     assert response.json()["permissions"] == ["risks.read"]
     assert granted(database, role_id) == {"risks.read", *later_codes}
+    with database.transaction() as session:
+        (entry,) = session.scalars(
+            select(AuditEntry).where(AuditEntry.action == "access_role_update")
+        ).all()
+    # The kept codes are neither granted nor withdrawn: the change did not touch them.
+    assert entry.params["permissions_granted"] == ["risks.read"]
+    assert entry.params["permissions_withdrawn"] == ["planning.read"]
+
+
+@pytest.mark.story("US-5010")
+def test_a_change_that_does_not_name_the_codes_its_writer_knows_is_refused(
+    database: Database, managed: tuple[dict[str, str], UUID]
+) -> None:
+    # A writer that forgot `known` would erase the codes it cannot send (#6735): refused.
+    _, role_id = managed
+    change = RoleWrite("Prévision", ["risks.read"])
+    with pytest.raises(ValueError, match="known"), database.transaction() as session:
+        update_role(session, role_id, change, 1, Act(None, utc_now()))
+    assert "forecasts.read" in granted(database, role_id)
