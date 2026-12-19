@@ -864,37 +864,16 @@ def ask_forgotten(browser: Browser, account: Account) -> None:
     assert sent.status_code == 200, sent.text
 
 
-@contextmanager
-def forgotten_password_withheld() -> Generator[None]:
-    """Have the realm offer no page of a forgotten password for a while, then as it was."""
-    with administering() as realm:
-
-        def offer(settings: dict[str, bool]) -> None:
-            response = realm.put("", json=settings)
-            assert response.status_code == 204, response.text
-
-        kept = {"resetPasswordAllowed": realm.get("").json()["resetPasswordAllowed"]}
-        offer({"resetPasswordAllowed": False})
-        try:
-            yield
-        finally:
-            offer(kept)
-
-
 @pytest.mark.story("US-5060")
-def test_the_login_page_carries_no_link_to_a_forgotten_password_unless_the_realm_offers_it(
+def test_the_login_page_carries_the_link_to_a_forgotten_password_on_this_platform(
     realm_admin: httpx2.Client,
 ) -> None:
-    # « Sans la variable, la page de connexion ne porte pas le lien de réinitialisation » : the
-    # realm reads WATERFALL_KEYCLOAK_RESET_PASSWORD, true on this platform, whose realm has a mail
-    # server, false in production unless the operator says otherwise; the login theme follows it.
+    # The realm reads WATERFALL_KEYCLOAK_RESET_PASSWORD, true on this platform, whose realm has a
+    # mail server: the login page offers « Mot de passe oublié ». The same page without the
+    # variable is held by test_keycloak_reset_password.py.
     assert realm_admin.get("").json()["resetPasswordAllowed"] is True
     offered = front_login_page(Browser())
     assert FORGOTTEN_LINK.search(offered.text), offered.text
-    with forgotten_password_withheld():
-        withheld = front_login_page(Browser())
-    assert 'id="kc-form-login"' in withheld.text, withheld.text
-    assert "reset-credentials" not in withheld.text
 
 
 def test_an_account_of_a_provider_is_refused_a_password_by_a_forgotten_one(

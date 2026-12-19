@@ -774,6 +774,17 @@ def test_the_login_page_must_offer_no_forgotten_password() -> None:
         production.check_no_forgotten_password(Browser(FakePlatform(routes).send), PLATFORM)
 
 
+@pytest.mark.story("US-5060")
+@pytest.mark.parametrize(
+    "page", [fixed(200, ""), fixed(404, "Not found"), fixed(500, "<p>oops</p>")]
+)
+def test_the_page_without_a_forgotten_password_must_be_the_login_page(page: Route) -> None:
+    # An empty page or an error has no link either: it must not pass for the login page.
+    routes = {**realm_routes(), "/auth/realms/waterfall/protocol/openid-connect/auth": page}
+    with pytest.raises(ProductionError, match="is not the login page of the realm"):
+        production.check_no_forgotten_password(Browser(FakePlatform(routes).send), PLATFORM)
+
+
 @pytest.mark.requirement("WF-SEC-0010-A")
 def test_the_point_of_metrics_must_answer_404_at_both_addresses_of_the_public_door() -> None:
     # US-2870: the metrics are served on a port of their own, which the door does not route.

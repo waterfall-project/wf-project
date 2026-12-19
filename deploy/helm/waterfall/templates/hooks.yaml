@@ -284,7 +284,9 @@ spec:
 # The realm of the image applied to Keycloak, once it is ready — its realm master served at 8443, its
 # interface of management being Prometheus's alone (US-4410): a setting changed by hand in the
 # console comes back to what the realm says. As the administrator of master, whose password the
-# application beside the service of the restoration gives back after each restoration (#955).
+# application beside the service of the restoration gives back after each restoration (#955), and
+# which that application also makes again, with its role, when it is missing (US-5060): this Job
+# signs in as that administrator and does not make it (#6795).
 apiVersion: batch/v1
 kind: Job
 metadata:

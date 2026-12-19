@@ -84,7 +84,8 @@ remove_temporaries() {
     return "$left"
 }
 
-# Makes the administrator of master, KEYCLOAK_USER, when it is missing, and gives it its role, admin
+# Makes the administrator of master, the account KEYCLOAK_USER names (admin, in the Compose and the
+# chart of Waterfall, and what their documentation calls it), when it is missing, and gives it its role, admin
 # of master, as the temporary administrator signed in to kcadm.
 held() {
     local found

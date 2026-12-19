@@ -209,6 +209,8 @@ METRICS = ("/metrics", "/api/v1/metrics")
 answers 404 to both, the metrics being served on a port of their own inside the network (TFX-09)."""
 FORGOTTEN = "login-actions/reset-credentials"
 """Where the login page sends a forgotten password: hidden by a platform without a mail server."""
+LOGIN_FORM = 'id="kc-form-login"'
+"""What marks the login form of the realm in its page."""
 WRONG_GUESS = "not-the-password-of-the-trial"
 """The password a refused sign-in tries: Keycloak counts it as an event login in error."""
 TIMEOUT = 30.0
@@ -414,9 +416,13 @@ def check_metrics_hidden(browser: Browser, platform: Platform) -> None:
 def check_no_forgotten_password(browser: Browser, platform: Platform) -> None:
     """Hold that the login page the front sends to offers no link to a forgotten password.
 
-    That it is the login page of the realm, ``sign_in`` holds.
+    The page must be the login form of the realm: an empty page, an error or a 404 has no such link
+    for no good reason, and would pass.
     """
     page, url = browser.open(f"{platform.address}/login")
+    if LOGIN_FORM not in page.body:
+        message = f"the page {url} is not the login page of the realm, so it proves nothing"
+        raise ProductionError(message)
     if FORGOTTEN in page.body:
         message = f"the login page offers a forgotten password, which no mail would answer: {url}"
         raise ProductionError(message)
