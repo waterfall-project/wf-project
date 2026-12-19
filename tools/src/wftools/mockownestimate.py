@@ -571,6 +571,31 @@ def next_structures() -> list[JsonObject]:
     ]
 
 
+LATE_RISK_STRUCTURE = 206
+
+
+def late_structures() -> list[JsonObject]:
+    """Return the structures of the current revision before its marking, one own estimate late.
+
+    The own estimate of 753, the structure 206, is whole and out of date, as the main structure
+    re-estimated after it left it: its entry and its planning wait for its update, which is offered
+    — the state ``structures`` shows of it before the marking prunes it against its base
+    (US-4890). The other structures are those of ``structures``.
+    """
+    waiting: list[JsonValue] = ["own_estimate_up_to_date"]
+    commands: list[JsonValue] = [
+        {"command": name, "is_available": False, "missing_conditions": waiting}
+        for name in ("edit_planning", "edit_estimate")
+    ]
+    commands.append({"command": "rebase", "is_available": True, "missing_conditions": []})
+    return [
+        {**each, "is_pruned": False, "available_commands": commands}
+        if each["structure_id"] == universe(LATE_RISK_STRUCTURE)
+        else each
+        for each in cast("list[JsonObject]", fixture("structures"))
+    ]
+
+
 def start_read_only() -> JsonObject:
     """Return what updateCostStructure answers to a planning start sent on an own estimate."""
     return {
@@ -726,6 +751,16 @@ def examples() -> dict[str, JsonObject]:
             f"(recompose) est offerte : c'est la commande que l'écran lance à l'ouverture de la "
             f"grille (WF-RIS-0030, WF-RIS-0070, #4585).",
             cast("list[JsonValue]", next_structures()),
+        ),
+        "structures_own_estimate_late.json": mocktext.example(
+            f"Les structures de la révision courante {MARKED_REVISION} avant son marquage, après "
+            f"une réestimation de la structure principale : comme structures, sauf le devis "
+            f"propre de l'indisponibilité de l'automaticien, structure {LATE_RISK_STRUCTURE}, "
+            f"entier (is_pruned faux) et en retard (is_up_to_date faux). Sa saisie et son "
+            f"planning manquent de own_estimate_up_to_date, sa mise à jour (rebase) est offerte "
+            f"et l'écran la lance avant toute saisie : l'état que le marquage élague ensuite "
+            f"contre sa base (US-4890, WF-RIS-0070, WF-RIS-0030).",
+            cast("list[JsonValue]", late_structures()),
         ),
         "structure_update_own_start_read_only.json": mocktext.example(
             f"La date de début envoyée sur le devis propre de « {LABEL} », structure {STRUCTURE} : "

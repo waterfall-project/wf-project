@@ -13130,8 +13130,12 @@ valeur gardée, aucun refus — avec la gravité du registre et sa provision rec
 `structure_recomposed_late` (clé `recomposed_late`), la recomposition qui laisse le devis propre
 entier mais en retard, la principale de la révision 104 ayant changé depuis le marquage, sa mise à
 jour offerte. Dans `structures`, 204 est entier et à jour, 206, celui d'un risque
-écarté, entier et en retard, 205, consommé, élagué ; dans `structures_amendments`, que la fusion de
-l'avenant 1 a marquée, les trois sont entiers et en retard. `structures_next_revision` montre la
+écarté, en retard et élagué contre sa base (US-4890), 205, consommé, élagué ; dans
+`structures_amendments`, que la fusion de l'avenant 1 a marquée, les trois sont en retard et
+élagués de même. `structures_own_estimate_late` (clé `own_estimate_late`), engendré, montre la
+révision courante avant son marquage, après une réestimation de la principale : 206 y est entier
+et en retard, sa saisie et son planning manquent de `own_estimate_up_to_date`, sa mise à jour
+(`rebase`) est offerte. `structures_next_revision` montre la
 recomposition offerte (`recompose`) sur le devis propre élagué non consommé de la révision 104,
 209, dont la saisie et la mise à jour manquent de `own_estimate_whole`, et
 `structure_update_own_start_read_only` le refus `FIELD_READ_ONLY` de sa date de début, renvoyée

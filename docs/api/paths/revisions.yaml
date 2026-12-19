@@ -852,6 +852,7 @@
               without_tasks: { $ref: ../../../fixtures/api/structures_without_tasks.json }
               estimator: { $ref: ../../../fixtures/api/structures_estimator.json }
               next_revision: { $ref: ../../../fixtures/api/structures_next_revision.json }
+              own_estimate_late: { $ref: ../../../fixtures/api/structures_own_estimate_late.json }
       '401': { $ref: ../components/responses.yaml#/Unauthorized }
       '404': { $ref: ../components/responses.yaml#/NotFound }
       '500': { $ref: ../components/responses.yaml#/InternalError }
