@@ -47,6 +47,7 @@ from uuid import UUID
 from waterfall.core.estimate.costing import TASK_WITHOUT_WORKING_HOURS, hourless_tasks
 from waterfall.core.estimate.interface.merging import COLUMNS, LINE
 from waterfall.core.estimate.reading import line_rows, rows_of
+from waterfall.core.estimate.rebasing_values import PARENT, line_values
 from waterfall.core.estimate.tables import EstimateLine
 from waterfall.core.planning.interface import (
     LinesPlaced,
@@ -67,7 +68,6 @@ if TYPE_CHECKING:
     from waterfall.core.revisions.interface import StructureRebasing
 
 type Json = dict[str, Any]
-PARENT = "parent"
 # The fields of a line, as the differences name them: its columns, then its task.
 FIELDS = (*(name for name, _ in COLUMNS), PARENT)
 _COLUMN = dict(COLUMNS)
@@ -232,7 +232,14 @@ class _Update:
         if carried:
             self.differences.append(_difference("updated", named, _ordered(carried)))
         if kept:
-            self.differences.append(_difference("kept", named, _ordered(kept)))
+            found = _difference("kept", named, _ordered(kept))
+            sides = (
+                (own.row, self.where.structure_nodes.get(own.task)),
+                (new.row, self.where.main_nodes.get(new.task)),
+            )
+            if values := line_values(sides, _ordered(kept)):
+                found["values"] = values
+            self.differences.append(found)
 
 
 def _found(where: RebasedLines, lines: tuple[dict[UUID, _Line], ...]) -> _Update:

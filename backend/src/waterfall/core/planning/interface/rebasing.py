@@ -67,7 +67,9 @@ class RebasedLines:
 
     ``tasks`` the tasks the update leaves, by lineage, in the order of the plan; ``staying`` the
     nearest ancestor the update leaves of each other task of the three, none from the first level;
-    ``first`` the first task of the plan, where a line of the differential goes from there.
+    ``first`` the first task of the plan, where a line of the differential goes from there;
+    ``structure_nodes`` and ``main_nodes`` the node of each task of the differential and of the main
+    structure, by lineage, which the report names the parent of a line by (US-4980).
     """
 
     base: tuple[MergedLine, ...]
@@ -76,6 +78,8 @@ class RebasedLines:
     tasks: Mapping[UUID, RebasedTask]
     staying: Mapping[UUID, UUID | None]
     first: UUID | None
+    structure_nodes: Mapping[UUID, UUID]
+    main_nodes: Mapping[UUID, UUID]
 
 
 def designated(session: Session, project_id: UUID, structures: tuple[UUID, UUID]) -> Gap:
@@ -137,6 +141,8 @@ def rebased_lines(rebasing: StructureRebasing) -> RebasedLines:
         tasks,
         staying,
         plan.order[0] if plan.order else None,
+        plan.structure.tasks,
+        plan.main.tasks,
     )
 
 
