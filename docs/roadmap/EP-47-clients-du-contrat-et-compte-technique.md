@@ -1,7 +1,7 @@
 ---
 id: EP-47
 titre: Employer Waterfall par son contrat depuis un autre programme que le front — au nom d'une personne qui y consent, ou sous un compte technique qui répond de ses actes
-statut: à planifier
+statut: prêt
 depend_de: EP-39
 famille: front, back
 issue:
@@ -21,8 +21,10 @@ consent, ou sous un compte technique qui ne désigne personne, et le journal dit
 chaque acte est passé.
 
 Il naît de cinq demandes de spécification du 2026-12-09 (#6014 à #6018), que l'auteur a sorties de
-la révision 1.0.14 le 2026-12-13 pour en faire un EPIC. Son cadrage commence le 2026-12-19. Il
-vient après EP-39, qui modifie le même module des comptes et porte le contrat en 1.8.0.
+la révision 1.0.14 le 2026-12-13 pour en faire un EPIC. Il est cadré le 2026-12-19 : ses six US et sa
+conception sont validées par l'auteur, son plan de lots reste à établir, et la rédaction de la
+spécification, par l'auteur, l'accompagne. Il vient après EP-39, qui modifie le même module des
+comptes et porte le contrat en 1.8.0.
 
 ## Ce qui en fait partie
 
@@ -98,7 +100,7 @@ EP-39 livré, pour tirer `epic/EP-47` de `main`. La révision de la spécificati
 
 ## Définition de fini
 
-Proposée, à valider avec les US :
+Validée par l'auteur le 2026-12-19, avec les US :
 
 - sur la plateforme de service, un client déclaré dans la console du fournisseur d'identité, et
   lui seul, obtient un jeton que le service accepte, au nom d'une personne qui y a consenti ; un
@@ -142,7 +144,7 @@ Décidé par l'auteur le 2026-12-19, chacune avec son option écartée ; la conc
 
 ## Conception
 
-Écrite le 2026-12-19, à valider. Les six US sont validées par l'auteur le même jour.
+Écrite et validée par l'auteur le 2026-12-19, comme les six US.
 
 ### Ce que le service lit du jeton
 
