@@ -3,70 +3,122 @@
 """The images the tests of the tools pull are the mirror's, by digest (US-5160, #6310).
 
 A test that runs a container pulled Docker Hub's image, and ``tools / check`` failed when Docker
-Hub answered 502. The tests now pull through ``dockerdaemon.mirrored``, behind ``WATERFALL_MIRROR``
-where the chain poses it, and every image they run is one the manifest of the mirror holds.
+Hub answered 502. The conftest now watches every ``docker`` command a test starts
+(``imageguard``): its image is pinned, in the manifest of the mirror, and prefixed by
+``WATERFALL_MIRROR`` where the chain poses it; a build of a Dockerfile that reads the mirror
+passes it as a build argument (test_openldap_entrypoint). Nothing is listed here by hand.
+
+The files that mock ``docker`` (test_e2eimage, test_frontimage, test_retried, test_images,
+test_chartk3s, ...) start nothing: they take a runner or replace ``subprocess.run``, and their
+commands are read, not run; ``rancher/k3s`` is named by the mocked runner of test_chartk3s alone.
 """
 
-import re
+import subprocess
+from typing import TYPE_CHECKING
 
+import imageguard
 import pytest
 from dockerdaemon import MIRROR, mirrored
-from test_egress import ISOLATED, PRODUCTION, image_of, keycloak_stage
-from test_grafanalive import image as grafana_image
 
-from wftools import REPOSITORY, mirror
+from wftools import mirror
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 pytestmark = pytest.mark.story("US-5160")
 
-TESTS = REPOSITORY / "tools" / "tests"
-RUNNING = re.compile(r'"docker",\s*"(?:run|build)"|\*\("run",\s*"--rm"|\(\s*"run",\s*"--rm"')
-# What starts a container for real: the tests that only read a command they mock, or that run
-# ``make --dry-run``, pull nothing.
-MOCKED = {"test_e2eimage.py", "test_frontimage.py", "test_retried.py"}
+DIGEST = f"sha256:{'a' * 64}"
+PREFIX = "ghcr.io/waterfall-project/mirror/"
 
 
-def pulled() -> list[str]:
-    """Give the images the tests run, as they name them: the Compose's, the Dockerfile's."""
-    return [
-        image_of(PRODUCTION, "caddy"),
-        image_of(ISOLATED, "egress-sink"),
-        image_of(PRODUCTION, "storage-buckets"),
-        grafana_image(),
-        keycloak_stage()[0],
-    ]
+def held() -> str:
+    """Give an image the manifest of the mirror holds, as the manifest names it."""
+    manifest, wrong = mirror.manifest()
+    assert not wrong
+    return next(iter(manifest.values())).named
 
 
 def test_an_image_is_prefixed_by_the_mirror_when_the_chain_poses_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    image = f"{MIRROR}caddy:2.11@sha256:{'a' * 64}"
-    monkeypatch.setenv("WATERFALL_MIRROR", "ghcr.io/waterfall-project/mirror/")
-    assert mirrored(image) == f"ghcr.io/waterfall-project/mirror/caddy:2.11@sha256:{'a' * 64}"
+    image = f"{MIRROR}caddy:2.11@{DIGEST}"
+    monkeypatch.setenv("WATERFALL_MIRROR", PREFIX)
+    assert mirrored(image) == f"{PREFIX}caddy:2.11@{DIGEST}"
     monkeypatch.delenv("WATERFALL_MIRROR")
-    assert mirrored(image) == f"caddy:2.11@sha256:{'a' * 64}"
+    assert mirrored(image) == f"caddy:2.11@{DIGEST}"
 
 
-def test_no_image_a_test_of_the_tools_pulls_escapes_the_manifest_of_the_mirror() -> None:
-    held, wrong = mirror.manifest()
-    assert not wrong
-    images = pulled()
-    assert len(set(images)) >= 4
-    for image in images:
-        found = mirror.PINNED.fullmatch(image)
-        assert found is not None, f"{image} is not an image pinned by its digest"
-        assert held[found["path"]].named == f"{found['path']}:{found['tag']}@{found['digest']}"
+def test_no_image_the_files_the_tests_read_pin_escapes_the_manifest_of_the_mirror() -> None:
+    # Every reference of the Compose files and Dockerfiles a test reads is the manifest's.
+    assert mirror.drift() == []
 
 
-def test_a_test_that_runs_a_container_names_its_image_through_the_shared_function() -> None:
-    # Those that start a real container (subprocess), not those that read a command they mock.
-    running = [
-        path.name
-        for path in sorted(TESTS.glob("test_*.py"))
-        if "subprocess.run(" in (text := path.read_text(encoding="utf-8"))
-        and path.name not in MOCKED
-        and RUNNING.search(text)
-        and "mirrored(" not in text
-        and "image_of(" not in text
-        and "WATERFALL_MIRROR" not in text
-    ]
-    assert not running
+def test_the_image_of_the_manifest_is_let_pass(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("WATERFALL_MIRROR", raising=False)
+    image = held()
+    assert imageguard.refused(["docker", "run", "--rm", "--env", "A=1", image], set()) is None
+    monkeypatch.setenv("WATERFALL_MIRROR", PREFIX)
+    assert imageguard.refused(["docker", "run", f"{PREFIX}{image}", "true"], set()) is None
+
+
+@pytest.mark.parametrize("verb", ["run", "create", "pull"])
+def test_an_image_out_of_the_manifest_is_refused(
+    verb: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("WATERFALL_MIRROR", raising=False)
+    bare = imageguard.refused(["docker", verb, "alpine:3"], set())
+    assert bare is not None
+    assert "not an image pinned by its digest" in bare
+    pinned = imageguard.refused(["docker", verb, f"alpine:3@{DIGEST}"], set())
+    assert pinned is not None
+    assert "is not in deploy/images/Dockerfile" in pinned
+
+
+def test_a_value_of_an_option_is_not_taken_for_the_image() -> None:
+    command = ["docker", "run", "--rm", "--name", "x", "--volume", "a:b:ro", "alpine:3", "true"]
+    assert imageguard.image_of(command) == "alpine:3"
+
+
+def test_an_image_without_the_prefix_is_refused_where_the_chain_poses_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("WATERFALL_MIRROR", PREFIX)
+    why = imageguard.refused(["docker", "run", "--rm", held(), "true"], set())
+    assert why is not None
+    assert "is not prefixed by WATERFALL_MIRROR" in why
+
+
+def test_an_image_a_test_built_is_its_own() -> None:
+    command = ["docker", "build", "--tag", "waterfall-x", "."]
+    assert imageguard.tagged(command) == {"waterfall-x"}
+    assert imageguard.refused(["docker", "run", "waterfall-x"], {"waterfall-x"}) is None
+
+
+def test_a_command_that_pulls_nothing_is_let_pass() -> None:
+    assert imageguard.refused(["docker", "volume", "create", "v"], set()) is None
+    assert imageguard.refused(["git", "run", "alpine:3"], set()) is None
+
+
+def test_the_watch_of_the_conftest_refuses_the_command_before_it_starts() -> None:
+    # The fixture wraps ``subprocess.run`` for this very test: nothing reaches a daemon.
+    with pytest.raises(AssertionError, match="not an image pinned by its digest"):
+        subprocess.run(["docker", "run", "--rm", "alpine:3", "true"], check=False)
+    with pytest.raises(AssertionError, match="is not in deploy/images/Dockerfile"):
+        subprocess.run(["docker", "run", "--detach", f"alpine:3@{DIGEST}"], check=False)
+
+
+def test_a_build_of_a_dockerfile_that_reads_the_mirror_passes_it_the_build_argument(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "Dockerfile").write_text("ARG WATERFALL_MIRROR=\nFROM x\n", encoding="utf-8")
+    monkeypatch.setenv("WATERFALL_MIRROR", PREFIX)
+    bare = imageguard.refused(["docker", "build", "--tag", "t", str(tmp_path)], set())
+    assert bare is not None
+    assert "pass --build-arg WATERFALL_MIRROR=" in bare
+    given = ["docker", "build", "--build-arg", f"WATERFALL_MIRROR={PREFIX}", str(tmp_path)]
+    assert imageguard.refused(given, set()) is None
+    monkeypatch.delenv("WATERFALL_MIRROR")
+    empty = ["docker", "build", "--build-arg", "WATERFALL_MIRROR=", str(tmp_path)]
+    assert imageguard.refused(empty, set()) is None
+    with pytest.raises(AssertionError, match="reads the mirror"):
+        subprocess.run(["docker", "build", str(tmp_path)], check=False)
