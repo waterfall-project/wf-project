@@ -23,8 +23,8 @@ by its identifier (``US-1080``); the lots of a story of several are named ``US-1
 the rows from the story's own down to the next story's, the cells ``#``, ``US`` and « Statut »
 empty. A part cut off a lot is ``US-0820b`` (a row under ``US-0820``) or ``US-1270/L2b``, the
 letter running from ``b`` to ``z``; the cell « Lot » of a story of one lot may go on after
-``lot unique`` (``lot unique (#1840)``). A lot cut
-is added under the lot it is cut from, and a dependency moved from one lot to another.
+``lot unique`` (``lot unique (#1840)``). A lot cut is added under the lot it is cut from, and a
+dependency moved from one lot to another.
 A story that is new is added under the last row of the story it follows (``--add-us``): its row
 takes the rank of that story plus one, the ranks of the stories below go up by one, and its first
 lot is on the same row, ``lot unique`` or the label given by ``--first-lot``; the next lots
