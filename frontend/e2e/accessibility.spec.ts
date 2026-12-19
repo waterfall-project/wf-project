@@ -48,7 +48,7 @@ import { WORKING } from "./bounds";
 import { type AxeAudit, type AxeBreach, axeAudit } from "./axe";
 import { untilHydrated } from "./hydration";
 import { type AppScreen, DIFFERENTIAL_SCREENS, OTHER_SCREENS, tableScreens } from "./routes";
-import { checkOpened, openers } from "./opened";
+import { checkOpened, floorOf, OPENED_FLOOR, openers } from "./opened";
 import { faults, lost, NO_FAULTS, type Walk, walkByTab } from "./tab-walk";
 
 test.describe.configure({ mode: "parallel" });
@@ -189,6 +189,11 @@ test("walks the screen of reference, where the triggers of the shell are played"
     WALKED_SCREENS.some(({ code }) => code === SHELL_SCREEN),
     `${SHELL_SCREEN} is not among the screens walked: the shell would be played nowhere`,
   ).toBe(true);
+});
+
+// Guard of the harness, not a Verif: the table of the triggers names the screens walked, no other.
+test("holds a floor of triggers for each screen walked, and for no other", () => {
+  expect(Object.keys(OPENED_FLOOR).sort()).toEqual(WALKED_SCREENS.map(({ code }) => code).sort());
 });
 
 for (const screen of WALKED_SCREENS) {
@@ -572,6 +577,18 @@ for (const screen of WALKED_SCREENS) {
             ).toBe(true);
           }
           const opened = found.length === 0 ? "nothing" : found.map(({ said }) => said).join("; ");
+          // What the screen must offer, at least: a gesture that opens nothing where the table says
+          // it opens something is a screen that lost its triggers, not a screen with nothing to
+          // check, and one that offers none says so in the table (FTE-08).
+          const floor = floorOf(screen.code, size.width);
+          expect(
+            floor,
+            `${width}: the screen ${screen.code} is not in the table of the triggers (OPENED_FLOOR)`,
+          ).toBeDefined();
+          expect(
+            found.length,
+            `${width}: what a gesture opens on ${screen.code}, at least ${String(floor)}: ${opened}`,
+          ).toBeGreaterThanOrEqual(floor ?? 0);
           test.info().annotations.push({
             type: "opened by a gesture",
             description: `${width}: ${opened}`,

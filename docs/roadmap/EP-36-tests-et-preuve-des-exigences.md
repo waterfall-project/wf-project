@@ -904,7 +904,7 @@ de ses attendus de lecture, et c'est elle que le parcours de l'arborescence retr
 
 ## US-3380 — Des parcours qui remettent ce qu'ils écrivent, échouent tôt et ne passent pas à vide
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-IHM-0100-A`
 - **opérations** : `getReferenceSettings`, `updateReferenceSettings`, `getPortfolioRisks`
 - **issue** : #4608
