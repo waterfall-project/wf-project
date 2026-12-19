@@ -343,7 +343,8 @@ of the lots and the agents point to it, and none copies it.
 A lot carries the title `[US-nnnn/Ln] …`; `Ln` numbers the lots of the same story, in the order
 they are delivered, without reuse. The detached part of a lot cut in two, at the reviewer's request, takes the number of the
 lot followed by `b`: `[US-nnnn/Lnb]`, branch `lot/US-nnnn/Lnb`, or `[US-nnnnb]` for a story
-of a single lot. A story realised by a single lot has only one issue, `[US-nnnn]`,
+of a single lot. A lot added for a finding takes the next letter after the `b`, from `c` to `z`
+(`[US-nnnnc]`, `[US-nnnn/Lnd]`). A story realised by a single lot has only one issue, `[US-nnnn]`,
 which is also that of the lot, and its branch `lot/US-nnnn`. The lots live on GitHub and nowhere
 else: they are a way of doing the work, not its intention, and the epic's file
 does not copy them.

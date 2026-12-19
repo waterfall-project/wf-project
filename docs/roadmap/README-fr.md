@@ -340,7 +340,8 @@ des lots et les agents y renvoient, et aucun ne la recopie.
 Un lot porte le titre `[US-nnnn/Ln] …` ; `Ln` numérote les lots d'une même US, dans l'ordre
 où ils se livrent, sans réemploi. La part détachée d'un lot coupé en deux, à la demande du relecteur, prend le numéro du
 lot suivi de `b` : `[US-nnnn/Lnb]`, branche `lot/US-nnnn/Lnb`, ou `[US-nnnnb]` pour une US
-d'un seul lot. Une US réalisée par un seul lot n'a qu'une issue, `[US-nnnn]`,
+d'un seul lot. Un lot ajouté pour un constat prend la lettre suivante après le `b`, de `c` à `z`
+(`[US-nnnnc]`, `[US-nnnn/Lnd]`). Une US réalisée par un seul lot n'a qu'une issue, `[US-nnnn]`,
 qui est aussi celle du lot, et sa branche `lot/US-nnnn`. Les lots vivent sur GitHub et nulle
 part ailleurs : ils sont une façon de faire le travail, pas son intention, et le fichier de
 l'EPIC ne les recopie pas.
