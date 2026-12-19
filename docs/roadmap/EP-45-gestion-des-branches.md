@@ -963,7 +963,7 @@ sous son verrou (`reschedule_current_structures`). L'ordre des verrous reste en 
 
 ## US-4890 — La copie d'une révision ne reprend plus aucun devis propre entier
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-REV-0100-A`
 - **opérations** : `createRevision`, `markRevision`, `mergeCostStructure`,
   `recomposeCostStructure`, `getStructureRebaseReport`, `rebaseCostStructure`, `listNodes`,
@@ -1027,6 +1027,20 @@ pourtant avant son marquage, un exemple s'ajoute au contrat sans changer de sch�
 2026-12-19, option 1), avec son registre des risques, `risks_own_estimate_late`, où 753 est encore
 identifié : les trois tests de page qui les lisent sont `revisions/page.test.tsx`,
 `[revisionId]/estimate/page.test.tsx` et `[revisionId]/planning/page.test.tsx`.
+
+US-4890/L2 éprouve la recomposition depuis la base gardée et la mise à jour qui la suit, sans code de
+production nouveau dans le noyau : la recomposition copiait déjà la base gardée, et `core/risks`
+recompose puis met à jour, avant un marquage ou la fusion d'un avenant, tout devis propre élagué et
+en retard, contre une révision comme contre sa base. « Resté entier » s'éprouve sur un jumeau : un
+second risque, aux mêmes désignations et à la même probabilité, que le test laisse entier au
+marquage de la fusion, comme le faisait la règle d'EP-30 ; son compte rendu, dans la révision
+suivante, est celui du devis propre recomposé, aux lignées près des tâches que chacun ajoute et aux
+nœuds que nomment ses refus (`test_own_estimates_recomposed_against_base.py`). La ligne réestimée à
+110 heures l'est par l'avenant fusionné : réestimée dans la structure principale avant la fusion, la
+tâche de la fusion nommerait le risque, sa mise à jour gardant 130 (WF-RIS-0070). L'attente de la
+recomposition est celle qu'US-3140 dit déjà à l'écran (« Préparation du risque … »), la commande
+étant la même ; la mesure des branches relève la durée d'une recomposition contre la base, dans la
+révision ouverte après la fusion (« recompose an own estimate pruned against its base »).
 
 **Hors périmètre.** L'avenant élagué. Le 503 du compte rendu de survenance (#5666, EP-40).
 

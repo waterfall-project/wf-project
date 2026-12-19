@@ -30,7 +30,7 @@ describe("the wait of the recomposition of an own estimate", () => {
     ["fr", /^Préparation du risque « Indisponibilité »…$/],
     ["en", /^Preparing the risk “Indisponibilité”…$/],
   ] as const)(
-    "is told while the answer is held, in %s [US-3140] [WF-RIS-0030]",
+    "is told while the answer is held, in %s [US-3140] [US-4890] [WF-RIS-0030]",
     async (locale, said) => {
       const answer = held();
       server.client = fakeClient({ [RECOMPOSE]: "structure_recomposed_late" }, answer.timing);
