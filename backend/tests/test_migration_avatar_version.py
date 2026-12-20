@@ -117,7 +117,7 @@ def test_a_table_read_while_the_column_is_added_refuses_the_lock_and_the_step_is
     clock = RefusalClock(monkeypatch, ("0075_avatar_version.py",), stop_after=3)
     upgrade(empty_engine, "0074")
     caplog.set_level("WARNING")
-    with ThreadPoolExecutor(1) as pool:
+    with ThreadPoolExecutor(1) as pool, clock:
         with empty_engine.connect() as reading, reading.begin():
             reading.execute(select(UserAccount.id)).all()
             migrating = pool.submit(upgrade, empty_engine, "0075")

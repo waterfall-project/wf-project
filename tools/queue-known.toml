@@ -944,6 +944,19 @@ issue = "#6098"
 job = '^service / paths(?: \(\d+/\d+\))?$'
 test = 'e2e/paste\.spec\.ts:616\b'
 message = 'paste\.spec\.ts:647\b|radio.*Insérer'
-runs = [48436406880]
-frequency = "1 passage, le 2026-12-10 (48436406880, file d'`epic/EP-43`, pr-6093)"
+runs = [48436406880, 50645278471]
+frequency = "2 passages : le 2026-12-10 (48436406880, file d'`epic/EP-43`, pr-6093) ; le 2026-12-20 (50645278471, file d'`epic/EP-39`, pr-7001, `service / paths (2/4)`, paste.spec.ts:647, 23,8 s)"
 cause = "hypothèse : le clic sur « Insérer » part pendant que l'aperçu du collage se refait, et l'état revient à « Remplacer »"
+
+# Le contrecoup de #5141 dans la montée de v0.3.0 : une connexion de psycopg laissée ouverte par une
+# restauration échouée, ramassée dans un autre test ; il tombe sur un fichier que l'entrée de
+# tools/migrations-known.toml ne nomme pas encore (#7007).
+[[known]]
+class = "known flakiness"
+family = "le contrecoup de #5141 dans la montée de v0.3.0"
+issue = "#7007"
+job = '^migrations / trial \(\d+/3\)$'
+message = 'new failure: tests/test_users_password_link\.py::|Exception ignored while calling deallocator <function BaseConnection\.__del__'
+runs = [50628828264]
+frequency = "1 passage, le 2026-12-20 (50628828264, file d'`epic/EP-39`, pr-7001, `migrations / trial (2/3)`, job 156223044829, 13:05 à 13:12)"
+cause = "hypothèse : une connexion qu'une restauration échouée de v0.3.0 laisse ouverte, ramassée dans un test suivant du même processus"
