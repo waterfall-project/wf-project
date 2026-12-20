@@ -22,7 +22,8 @@ from wftools import chart, chartauthority, chartimages, chartk3s, charttrial, ku
 from wftools.chartrun import TrialError
 from wftools.charttrial import Tools, Trial
 from wftools.kubetools import Binary, ToolError
-from wftools.production import HIDDEN, Answer, Browser, Platform, ProductionError
+from wftools.production import Answer, Browser, Platform, ProductionError
+from wftools.productiondoor import DISGUISED, HIDDEN
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -171,7 +172,7 @@ def test_traefik_is_pulled_by_the_digest_of_its_artifact() -> None:
 def test_the_trial_holds_that_the_console_and_the_master_realm_are_not_served(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    seen: list[str] = []
+    seen: list[tuple[str, tuple[str, ...]]] = []
     metrics: list[str] = []
 
     def nothing(*_: object, **__: object) -> None:
@@ -186,8 +187,8 @@ def test_the_trial_holds_that_the_console_and_the_master_realm_are_not_served(
     def browser(sent: object) -> object:
         return sent
 
-    def hidden(_browser: object, platform: Platform) -> None:
-        seen.append(platform.domain)
+    def hidden(_browser: object, platform: Platform, paths: tuple[str, ...]) -> None:
+        seen.append((platform.domain, paths))
 
     def metrics_hidden(_browser: object, platform: Platform) -> None:
         metrics.append(platform.domain)
@@ -208,7 +209,7 @@ def test_the_trial_holds_that_the_console_and_the_master_realm_are_not_served(
         Tools(["kind"], ["kubectl"], ["helm"]), lambda _: 0, lambda _: (0, "x"), tmp_path, PLATFORM
     )
     trial.hold("a@b.test")
-    assert seen == ["waterfall.localhost"]
+    assert seen == [("waterfall.localhost", (*HIDDEN, *DISGUISED))]
     assert metrics == ["waterfall.localhost"]
 
 
@@ -225,10 +226,11 @@ CONSOLE = "/auth/admin/master/console/"
 
 
 def _answers(path: str, *steps: tuple[str, Answer]) -> dict[str, Answer]:
+    # The steps last: a path of the list another one is redirected to answers as the step says.
     base = PLATFORM.address
-    return {f"{base}{where}": answer for where, answer in steps} | {
-        f"{base}{other}": Answer(404, (), "") for other in HIDDEN if other != path
-    }
+    return {
+        f"{base}{other}": Answer(404, (), "") for other in (*HIDDEN, *DISGUISED) if other != path
+    } | {f"{base}{where}": answer for where, answer in steps}
 
 
 def _moved(to: str) -> Answer:
@@ -407,3 +409,141 @@ def test_the_images_are_loaded_by_the_tool_of_kind_and_by_none_on_k3s(
     )
     assert trial.load("cluster", "abc") == {"front": "sha256:x"}
     assert seen == [(kind, "cluster", "abc")]
+
+
+@pytest.mark.story("US-5060")
+@pytest.mark.parametrize(
+    ("path", "steps"),
+    [
+        ("//auth/admin/", [("//auth/admin/", _moved("/auth/admin")), ("/auth/admin", SOFT)]),
+        (
+            "/auth/realms/waterfall/%2e%2e/master/",
+            [
+                ("/auth/realms/waterfall/%2e%2e/master/", _moved("/auth/realms/master")),
+                ("/auth/realms/master", SOFT),
+            ],
+        ),
+        ("/auth/admin%3B/", [("/auth/admin%3B/", _moved("/auth/admin;")), ("/auth/admin;", SOFT)]),
+        ("/auth/realms/waterfall/..;/master/", [("/auth/realms/waterfall/..;/master/", 400)]),
+        ("/auth/resources/..\\admin/", [("/auth/resources/..\\admin/", 404)]),
+        (
+            "/auth/realms/waterfall/..;/master/",
+            [
+                ("/auth/realms/waterfall/..;/master/", _moved("/auth/realms/master")),
+                ("/auth/realms/master", SOFT),
+            ],
+        ),
+        (
+            "/auth/resources/..;/admin/master/console/",
+            [
+                ("/auth/resources/..;/admin/master/console/", _moved("/auth/admin/master/console")),
+                ("/auth/admin/master/console", SOFT),
+            ],
+        ),
+    ],
+    ids=[
+        "slashes resolved",
+        "dots escaped",
+        "escape decoded",
+        "refused by keycloak",
+        "404",
+        "dots with a parameter resolved by the controller",
+        "dots with a parameter before the console",
+    ],
+)
+def test_a_disguised_path_answered_by_the_front_or_refused_by_keycloak_is_not_served(
+    path: str, steps: list[tuple[str, Answer | int | str]]
+) -> None:
+    # « l'essai du chart le constate sur la console, le royaume master et leurs variantes » : the
+    # front reached by another spelling of the same path, or Keycloak refusing it (400 or 404).
+    filled = [(where, step if isinstance(step, Answer) else _ending(step)) for where, step in steps]
+    charttrial.check_console_not_served(_console_browser(_answers(path, *filled)), PLATFORM)
+
+
+def _ending(step: int | str) -> Answer:
+    return Answer(step, (), "") if isinstance(step, int) else Answer(200, (), step)
+
+
+@pytest.mark.story("US-5060")
+@pytest.mark.parametrize("path", DISGUISED)
+def test_a_disguised_path_served_or_sent_to_the_console_fails_the_trial(path: str) -> None:
+    # Served as it is, or sent on to the console: either is the console served, and named.
+    served = _answers(path, (path, Answer(200, (), "console")))
+    named = rf"^{re.escape(path)} ends on 200 at "
+    with pytest.raises(ProductionError, match=rf"{named}.*it is served$"):
+        charttrial.check_console_not_served(_console_browser(served), PLATFORM)
+    # The console as Keycloak serves it: "..;" is resolved, and only its marks tell it.
+    console = Answer(200, (("X-Robots-Tag", "none"),), SOFT)
+    moved = _answers(path, (path, _moved(CONSOLE)), (CONSOLE, console))
+    with pytest.raises(ProductionError, match=rf"{named}.*{CONSOLE}"):
+        charttrial.check_console_not_served(_console_browser(moved), PLATFORM)
+
+
+@pytest.mark.story("US-5060")
+@pytest.mark.parametrize(
+    ("path", "plain"),
+    [
+        ("/auth/realms/waterfall/..;/master/", "/auth/realms/master"),
+        ("/auth/realms/waterfall/..;x/master/", "/auth/realms/master"),
+        ("/auth/realms/waterfall/.;/x", "/auth/realms/waterfall/x"),
+        ("/auth/realms/waterfall/..;", "/auth/realms"),
+        ("/auth/realms/master;a/.well-known", "/auth/realms/master;a/.well-known"),
+        ("/auth/realms/waterfall/a..;/x", "/auth/realms/waterfall/a..;/x"),
+    ],
+    ids=["..;", "..;x", ".;", "..; last", "parameter of a name", "dots inside a name"],
+)
+def test_dots_with_a_parameter_resolve_as_the_controller_resolves_them(
+    path: str, plain: str
+) -> None:
+    # #7000: Traefik 3.7 takes "..;" for "..", as Tomcat does, and routes the path it resolves; a
+    # parameter after a name is no dot segment, and stays.
+    assert charttrial.resolved(path) == plain
+
+
+KEYCLOAK_PAGES = {
+    "header of keycloak": Answer(200, (("X-Robots-Tag", "none"),), SOFT),
+    "root of keycloak": Answer(
+        200, (), '<html class="login-pf" lang="en"><meta name="robots" content="noindex, nofollow">'
+    ),
+}
+
+
+@pytest.mark.story("US-5060")
+@pytest.mark.parametrize("page", KEYCLOAK_PAGES.values(), ids=KEYCLOAK_PAGES.keys())
+@pytest.mark.parametrize(
+    ("path", "reached"),
+    [
+        ("/auth/realms/master", "/auth/realms/master"),
+        ("/auth/realms/waterfall/..;/master/", "/auth/realms/master"),
+    ],
+    ids=["at the path asked", "after the controller resolved it"],
+)
+def test_a_page_of_keycloak_with_noindex_fails_the_trial_on_the_path_asked(
+    path: str, reached: str, page: Answer
+) -> None:
+    # Keycloak says noindex on its pages too, the sign-in of master included: a 200 that bears its
+    # marks is the realm master served, even on the path asked for, as resolved. This path alone is
+    # asked, the page it reaches being another path of the list.
+    steps = [(path, page)] if path == reached else [(path, _moved(reached)), (reached, page)]
+    answers = _answers(path, *steps)
+    named = rf"^{re.escape(path)} ends on 200 at "
+    with pytest.raises(ProductionError, match=rf"{named}.*it is served$"):
+        charttrial.check_console_not_served(_console_browser(answers), PLATFORM, (path,))
+
+
+@pytest.mark.story("US-5060")
+def test_a_chart_older_than_us5060_is_held_on_the_console_alone_its_root_leading_to_it() -> None:
+    # #7000: the ingress of a chart older than US-5060 sends all of /auth/ to Keycloak, whose root
+    # leads to the console; it promised the console alone, which the base of an upgrade is held on.
+    console = Answer(200, (("X-Robots-Tag", "none"),), SOFT)
+    older = _console_browser(_answers("/auth/", ("/auth/", _moved(CONSOLE)), (CONSOLE, console)))
+    charttrial.check_console_not_served(older, PLATFORM, HIDDEN)
+    named = rf"^/auth/ ends on 200 at {re.escape(PLATFORM.address)}{CONSOLE}, "
+    with pytest.raises(ProductionError, match=rf"{named}.*it is served$"):
+        charttrial.check_console_not_served(older, PLATFORM)
+    assert charttrial.console_said(HIDDEN) == (
+        "the console of Keycloak and its realm master are not served"
+    )
+    assert charttrial.console_said(charttrial.SPELT).endswith(
+        f", nor {len(DISGUISED)} spellings of them"
+    )

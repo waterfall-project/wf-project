@@ -7,9 +7,9 @@ from the root of the platform, a store PKCS12 that Java reads without a password
 keytool that a JDK 17 or later reads. A keytool that ignores them protects the root with the
 password drawn: the script must stop then, naming the cause, rather than let Keycloak's certificate
 be refused without a word. Played with the keytool of the workstation, as is, then wrapped so that
-it drops the options, as an older JDK would. ``apply-realm.sh`` alone — the Job of the hooks of the
-chart runs it so — makes the store too, which a run of the Compose by ``realm-service.sh`` makes
-once (US-2840).
+it drops the options, as an older JDK would. ``apply-realm.sh`` alone makes the store too, which a
+run by ``realm-service.sh`` — the Compose's, and the Job of the hooks of the chart's (#6795) —
+makes once (US-2840).
 """
 
 import os
@@ -63,7 +63,10 @@ def _root(folder: Path) -> Path:
 
 
 def _played(folder: Path, path: str) -> subprocess.CompletedProcess[str]:
-    """Run the script up to its first step after the store, which fails: kc.sh is not here."""
+    """Run the script once, up to its first step after the store, which fails: no kc.sh here.
+
+    Once, as the Job of the chart runs it: the service would try that failure again (#6796).
+    """
     environment = {
         "PATH": path,
         "HOME": str(folder),
@@ -73,10 +76,11 @@ def _played(folder: Path, path: str) -> subprocess.CompletedProcess[str]:
         "KEYCLOAK_URL": "https://keycloak:8443/auth",
         "KEYCLOAK_USER": "admin",
         "KEYCLOAK_PASSWORD": "unused",
+        "WATERFALL_KEYCLOAK_RESET_PASSWORD": "false",
         "WATERFALL_TLS_AUTHORITY": str(_root(folder)),
     }
     return subprocess.run(
-        ["bash", str(SCRIPT), "true"],
+        ["bash", str(SCRIPT), "--once", "true"],
         env=environment,
         capture_output=True,
         text=True,

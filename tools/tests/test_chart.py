@@ -222,7 +222,10 @@ def test_the_chart_describes_the_services_the_ingress_the_secrets_and_the_volume
     assert volumes == {"postgres": ["data"], "storage": ["data"], "prometheus": ["data"]}
 
 
-def test_the_ingress_serves_keycloak_under_auth_and_the_front_elsewhere(objects: Objects) -> None:
+@pytest.mark.story("US-5060")
+def test_the_ingress_serves_of_keycloak_its_realm_and_resources_alone_and_the_front_elsewhere(
+    objects: Objects,
+) -> None:
     # One Ingress for each server behind it, each in HTTPS (US-2840): the longest path wins
     # across them, as within one.
     ingresses = [item for item in objects if item["kind"] == "Ingress"]
@@ -236,15 +239,53 @@ def test_the_ingress_serves_keycloak_under_auth_and_the_front_elsewhere(objects:
     }
     assert routes == {
         ("/", "Prefix"): "waterfall-front",
-        ("/auth", "Prefix"): "waterfall-keycloak",
         # The dashboard of the operator, with an account of its own (US-2880, TFX-15).
         ("/grafana", "Prefix"): "waterfall-grafana",
         ("/auth/callback", "Exact"): "waterfall-front",
         ("/auth/sign-out", "Exact"): "waterfall-front",
-        # The console and the realm master, which the front has no page for, never Keycloak.
-        ("/auth/admin", "Prefix"): "waterfall-front",
-        ("/auth/realms/master", "Prefix"): "waterfall-front",
+        # Proper to US-5060: « Caddy et l'ingress ne relaient à Keycloak que les chemins du royaume
+        # de l'installation et de ses ressources » — every other path of /auth, its console and its
+        # realm master among them, goes to the front, which has no page there.
+        ("/auth/realms/waterfall", "Prefix"): "waterfall-keycloak",
+        ("/auth/resources", "Prefix"): "waterfall-keycloak",
+        # The back channel of the front, kept from the front behind the ingress (#731): Keycloak,
+        # which serves no such path, answers 404.
+        ("/auth/backchannel-logout", "Exact"): "waterfall-keycloak",
     }
+    # Each prefix of the list named with what a sign-in takes there, as in the Caddyfile.
+    template = REPOSITORY / "deploy" / "helm" / "waterfall" / "templates" / "ingress.yaml"
+    lines = template.read_text(encoding="utf-8").splitlines()
+    named = {line.split(",")[0][4:] for line in lines if line.startswith("# - /auth")}
+    assert named == {"/auth/realms/waterfall", "/auth/resources"}
+
+
+@pytest.mark.story("US-5060")
+def test_the_ingress_and_caddy_admit_the_same_prefixes_of_keycloak_bare_ones_included(
+    objects: Objects,
+) -> None:
+    # « Caddy et l'ingress ne relaient à Keycloak que les chemins du royaume de l'installation et
+    # de ses ressources » : the same list behind both doors. A Prefix of the ingress admits the
+    # prefix bare and whatever follows it; the expression of Caddy admits it bare, or followed by a
+    # slash (test_caddyfile.py tries both on Caddy).
+    prefixes = {
+        path["path"]
+        for item in objects
+        if item["kind"] == "Ingress"
+        for rule in item["spec"]["rules"]
+        for path in rule["http"]["paths"]
+        if path["backend"]["service"]["name"] == "waterfall-keycloak"
+        and path["pathType"] == "Prefix"
+    }
+    caddyfile = (COMPOSE / "Caddyfile.prod").read_text(encoding="utf-8")
+    admitted = re.search(r"path_regexp \^/auth/\(([^)]*)\)\(/[^)]*\)\?\$$", caddyfile, re.MULTILINE)
+    assert admitted is not None, (
+        "Caddyfile.prod, matcher @keycloak: expected a line `path_regexp "
+        "^/auth/(realms/waterfall|resources)(/[A-Za-z0-9._~/-]*)?$`; restore it, or fix this regex"
+    )
+    assert prefixes == {f"/auth/{prefix}" for prefix in admitted.group(1).split("|")}, (
+        "the Prefix paths of the ingress to waterfall-keycloak and the prefixes of the path_regexp "
+        "of @keycloak in Caddyfile.prod differ: align the chart or the Caddyfile"
+    )
 
 
 def test_the_realm_is_applied_by_a_hook_after_each_installation_and_upgrade(
@@ -270,10 +311,22 @@ def test_the_realm_is_applied_by_a_hook_after_each_installation_and_upgrade(
         "install": ("post-install", 10),
     }
     (realm,) = pod(jobs["realm"])["containers"]
-    assert realm["command"] == ["/opt/keycloak/bin/apply-realm"]
-    keycloak_realm = services()["keycloak-realm"]["environment"]
-    left = {"KC_DB_URL", "KC_DB_USERNAME", "KC_DB_PASSWORD"}
-    assert set(keycloak_realm) - left <= set(environment(realm))
+    # #6795: by the path of keycloak-realm, once — a temporary administrator made on the database
+    # of Keycloak, whose access the Job holds as the service does —, no account of master needed.
+    assert realm["command"] == [
+        "/opt/keycloak/bin/realm-service",
+        "--once",
+        "/opt/keycloak/bin/apply-realm",
+    ]
+    assert set(services()["keycloak-realm"]["environment"]) <= set(environment(realm))
+    # A realm refused (status 2) ends the Job at once; any other failure is tried again.
+    assert pod(jobs["realm"])["restartPolicy"] == "Never"
+    assert jobs["realm"]["spec"]["podFailurePolicy"]["rules"] == [
+        {
+            "action": "FailJob",
+            "onExitCodes": {"containerName": "realm", "operator": "In", "values": [2]},
+        }
+    ]
 
 
 def test_the_migrations_run_in_the_order_of_the_compose_as_the_roles_it_names(

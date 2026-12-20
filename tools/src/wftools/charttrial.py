@@ -65,6 +65,7 @@ credentials of Docker, as the chain logs in.
 
 import json
 import os
+import posixpath
 import re
 import secrets
 import socket
@@ -75,7 +76,7 @@ from base64 import b64encode
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from wftools import (
     REPOSITORY,
@@ -93,28 +94,26 @@ from wftools.chartauthority import issue, make_authority
 from wftools.chartrun import Ask, Read, Run, TrialError, must, output
 from wftools.images import image_of, reference
 from wftools.production import (
-    HIDDEN,
     LIVENESS,
-    METRICS,
-    NOT_FOUND,
     OK,
+    Answer,
     Browser,
     Platform,
     ProductionError,
     Send,
     check_liveness,
-    check_metrics_hidden,
     check_signed_in,
     installation_link,
     sender,
     set_password,
     sign_in,
 )
+from wftools.productiondoor import DISGUISED, HIDDEN, METRICS, NOT_FOUND, check_metrics_hidden
 from wftools.restoration_trial import access_token
 from wftools.transport import Plan, TransportError, check_clear_refused
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
 TOOL = "wftools.charttrial"
 NOINDEX = re.compile(
@@ -127,6 +126,8 @@ CLUSTER = "waterfall-chart"
 KIND = "kind"
 K3S = "k3s"
 DISTRIBUTIONS = (KIND, K3S)
+SPELT = (*HIDDEN, *DISGUISED)
+"""The paths of the console the trial holds not served: as they are, and spelt otherwise."""
 DOMAIN = "waterfall.localhost"
 NAMESPACE = "waterfall"
 ADMIN = "administrateur@waterfall.test"
@@ -149,31 +150,79 @@ WORKERS = 2
 """The instances of the worker the trial of the services without state holds."""
 
 
-def check_console_not_served(browser: Browser, platform: Platform) -> None:
-    """Hold that the console of Keycloak and its realm master are not served behind the front.
+REFUSED = frozenset({400, NOT_FOUND})
+"""What a server that refuses a path answers: Keycloak refuses ``..;``, a backslash or dots escaped
+with a 400, and so may the controller (``backend/tests/test_keycloak_door.py``)."""
 
-    Not ``wftools.production.check_console_answers_not_found``, which holds the 404 of Caddy at the
-    first request: the ingress sends these paths to the front, which answers as follows.
 
-    The ingress sends these paths to the front, which answers 308 to the address without its
-    slash, then shows its screen "not found" with the status 200 and `noindex` (a soft 404, as its
-    pages stream), where Caddy answers 404. Either is accepted, if the redirections end on the path
-    asked for, the slash apart, on the same host: a redirection to the console or to the sign-in
-    page of Keycloak, itself a 200, is the console served. The front renders no stable marker of
-    its screen (its texts are translated), so the path reached and `noindex` are what is held.
+DOTS_WITH_PARAMETERS = re.compile(r"(?<=/)(\.\.?);[^/]*(?=/|$)")
+"""A segment of dots with parameters, ``..;`` or ``.;x``: Traefik takes it for the dots alone, as
+Tomcat does, and routes the path it resolves (Traefik 3.7, the controller of the trial; #7000)."""
+
+KEYCLOAK_MARKS = re.compile(r'<html[^>]*\bclass="[^"]*\blogin-pf\b', re.IGNORECASE)
+"""The class Keycloak puts on the root of its pages, the sign-in of master included."""
+
+
+def resolved(path: str) -> str:
+    """Give a path as a server resolves it: decoded, its dots and repeated slashes resolved."""
+    plain = DOTS_WITH_PARAMETERS.sub(r"\1", re.sub(r"[/\\]+", "/", unquote(path)))
+    return posixpath.normpath(plain).rstrip("/")
+
+
+def of_keycloak(answer: Answer) -> bool:
+    """Tell a page of Keycloak: its header ``X-Robots-Tag``, or the class of its root."""
+    marked = KEYCLOAK_MARKS.search(answer.body) is not None
+    return marked or answer.header("X-Robots-Tag") is not None
+
+
+def check_console_not_served(
+    browser: Browser, platform: Platform, paths: Sequence[str] = SPELT
+) -> None:
+    """Hold that the console of Keycloak and its realm master are not served behind the ingress.
+
+    As they are and disguised (``wftools.productiondoor``, US-5060). Not
+    ``wftools.productiondoor.check_console_answers_not_found``, which holds the 404 of Caddy at the
+    first request: the ingress sends most of these paths to the front, and those under a prefix it
+    admits to Keycloak.
+
+    The front answers 308 to the address without its slash, then shows its screen "not found" with
+    the status 200 and `noindex` (a soft 404, as its pages stream); Keycloak, or the controller,
+    answers 404 or 400 to a spelling it refuses. Any is accepted, if the redirections end on the
+    path asked for, as a server resolves both, on the same host: a redirection to the console or to
+    the sign-in page of Keycloak, itself a 200, is the console served. The front renders no stable
+    marker of its screen (its texts are translated), so the path reached and `noindex` are what is
+    held — and no mark of Keycloak, whose pages say `noindex` too.
+
+    The controller resolves a path before routing it, ``..;`` as ``..``: Traefik sends
+    ``/auth/realms/waterfall/..;/master/`` to the front as ``/auth/realms/master/``, which it
+    redirects to ``/auth/realms/master`` and answers there with its screen (#7000).
+
+    ``paths``, :data:`SPELT` but for a chart older than US-5060, whose ingress sends all of
+    ``/auth/`` to Keycloak: its root leads to the console (``wftools.chartupgrade``).
     """
-    for path in HIDDEN:
+    for path in paths:
         url = f"{platform.address}{path}"
         answer, final = browser.follow(browser.request("GET", url), url)
         reached, asked = urlsplit(final), urlsplit(url)
-        same = reached.netloc == asked.netloc and reached.path.rstrip("/") == path.rstrip("/")
-        soft = answer.status == OK and NOINDEX.search(answer.body) is not None
-        if not same or (answer.status != NOT_FOUND and not soft):
+        same = reached.netloc == asked.netloc and resolved(reached.path) == resolved(path)
+        soft = (
+            answer.status == OK
+            and NOINDEX.search(answer.body) is not None
+            and not of_keycloak(answer)
+        )
+        if not same or (answer.status not in REFUSED and not soft):
             message = (
                 f"{path} ends on {answer.status} at {final}, "
-                f"not {NOT_FOUND} nor the screen of the front: it is served"
+                f"not {NOT_FOUND}, 400 nor the screen of the front: it is served"
             )
             raise ProductionError(message)
+
+
+def console_said(paths: Sequence[str]) -> str:
+    """Say which paths of the console ``check_console_not_served`` held."""
+    spellings = len([path for path in paths if path not in HIDDEN])
+    said = "the console of Keycloak and its realm master are not served"
+    return f"{said}, nor {spellings} spellings of them" if spellings else said
 
 
 @dataclass(frozen=True, slots=True)
@@ -561,10 +610,11 @@ class Trial:
             )
         print("  every deployment and statefulset is rolled out", flush=True)
 
-    def hold(self, email: str) -> Browser:
+    def hold(self, email: str, console: Sequence[str] = SPELT) -> Browser:
         """Hold the bootstrap, the liveness of the API, the sign-in of the first administrator.
 
         Return the browser, signed in, which holds the session the requests of an upgrade reuse.
+        ``console``: the paths of the console held not served (``check_console_not_served``).
         """
         logs = output(
             self.read,
@@ -582,8 +632,8 @@ class Trial:
         check_liveness(alive)
         print("  the API answers its liveness probe: ok", flush=True)
         browser = Browser(self.sender())
-        check_console_not_served(browser, self.platform)
-        print("  the console of Keycloak and its realm master are not served: ok", flush=True)
+        check_console_not_served(browser, self.platform, console)
+        print(f"  {console_said(console)}: ok", flush=True)
         check_metrics_hidden(browser, self.platform)
         print(f"  {' and '.join(METRICS)} answer {NOT_FOUND} at the ingress: ok", flush=True)
         password = f"Trial-{secrets.token_urlsafe(18)}"

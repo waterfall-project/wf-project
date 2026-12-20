@@ -28,7 +28,8 @@ gives them; no file holds them. Then it holds that:
 - the platform answers in HTTP by sending to the same page in HTTPS, at its published address
   (WF-SEC-0010); in HTTPS, with the headers that keep the browser there and its pages to
   themselves, HSTS first, under the certificate given, if it was;
-- the console of Keycloak and its realm master are not served (404);
+- the console of Keycloak and its realm master are not served (404), nor any other spelling of
+  them a server behind could read as them (``wftools.productiondoor``, US-5060);
 - the login page offers no « Mot de passe oublié », whose mail could not leave: the Compose says
   false unless the operator says otherwise (``WATERFALL_KEYCLOAK_RESET_PASSWORD``, US-5060);
 - the first administrator sets their password by the link, signs in through the front, at the root
@@ -91,6 +92,14 @@ from wftools import (
     productionport,
     transport,
     trialregistry,
+)
+from wftools.productiondoor import (
+    DISGUISED,
+    HIDDEN,
+    METRICS,
+    NOT_FOUND,
+    check_console_answers_not_found,
+    check_metrics_hidden,
 )
 from wftools.productionmetrics import (
     EXPORTERS,
@@ -201,8 +210,6 @@ OVERRIDE = "WATERFALL_PRODUCTION_OVERRIDE"
 REDIRECTIONS = frozenset({301, 302, 303, 307, 308})
 MOST_REDIRECTIONS = 20
 OK = 200
-NOT_FOUND = 404
-NOT_FOUND_CODE = "NOT_FOUND"
 SECURITY_HEADERS = {
     "Strict-Transport-Security": "max-age=31536000",
     "X-Content-Type-Options": "nosniff",
@@ -210,11 +217,6 @@ SECURITY_HEADERS = {
     "X-Frame-Options": "SAMEORIGIN",
 }
 """The headers Caddy sets on every answer in HTTPS (Caddyfile.prod)."""
-HIDDEN = ("/auth/admin/", "/auth/realms/master/")
-"""The console of Keycloak and its realm master, which Caddy does not serve."""
-METRICS = ("/metrics", "/api/v1/metrics")
-"""The point of metrics of the front, and `getMetrics` under the prefix of the API: the public door
-answers 404 to both, the metrics being served on a port of their own inside the network (TFX-09)."""
 FORGOTTEN = "login-actions/reset-credentials"
 """Where the login page sends a forgotten password: hidden by a platform without a mail server."""
 LOGIN_FORM = 'id="kc-form-login"'
@@ -385,42 +387,6 @@ def check_security_headers(browser: Browser, platform: Platform) -> None:
             raise ProductionError(message)
 
 
-def check_console_answers_not_found(browser: Browser, platform: Platform) -> None:
-    """Hold that Caddy answers 404, at the first request, to the console and the realm master.
-
-    Not ``wftools.charttrial.check_console_not_served``, which follows the redirection of the front
-    and admits its screen "not found": behind Caddy the front is never reached.
-    """
-    for path in HIDDEN:
-        answer = browser.request("GET", f"{platform.address}{path}")
-        if answer.status != NOT_FOUND:
-            message = f"{path} answered {answer.status}, not {NOT_FOUND}: it is served"
-            raise ProductionError(message)
-
-
-def _code(body: str) -> object:
-    """Return the ``code`` of the error envelope in a body, or None when it is not one."""
-    try:
-        envelope: object = json.loads(body)
-    except ValueError:
-        return None
-    if not isinstance(envelope, dict):
-        return None
-    return cast("dict[str, object]", envelope).get("code")
-
-
-def check_metrics_hidden(browser: Browser, platform: Platform) -> None:
-    """Hold that the public door answers 404 to the point of metrics, at both of its addresses."""
-    for path in METRICS:
-        answer = browser.request("GET", f"{platform.address}{path}")
-        if answer.status != NOT_FOUND:
-            message = f"{path} answered {answer.status}, not {NOT_FOUND}: the metrics are served"
-            raise ProductionError(message)
-        if _code(answer.body) != NOT_FOUND_CODE:
-            message = f"{path} answered {NOT_FOUND} without the NOT_FOUND of the contract"
-            raise ProductionError(message)
-
-
 def check_no_forgotten_password(browser: Browser, platform: Platform) -> None:
     """Hold that the login page the front sends to offers no link to a forgotten password.
 
@@ -564,7 +530,9 @@ def trial(
             # Made for this trial, the authority signed nothing else, and its key is no more.
             print(f"  the door presents the certificate given in {DOOR}, of an authority of test")
         check_console_answers_not_found(Browser(sent), platform)
-        print(f"  {' and '.join(HIDDEN)} answer {NOT_FOUND}")
+        print(
+            f"  {' and '.join(HIDDEN)} answer {NOT_FOUND}, and {len(DISGUISED)} spellings of them"
+        )
         check_metrics_hidden(Browser(sent), platform)
         print(f"  {' and '.join(METRICS)} answer {NOT_FOUND}")
         check_no_forgotten_password(Browser(sent), platform)
