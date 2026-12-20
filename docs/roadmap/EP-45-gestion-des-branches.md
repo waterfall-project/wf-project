@@ -1270,7 +1270,7 @@ risque, dont la gravité est déjà ce montant. L'écart de montant budgété, q
 
 ## US-4950 — Le devis d'un avenant s'exporte au format « Devis », filtré à ce qu'il change
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-INTF-0100-A`, `WF-INTF-0110-A`
 - **opérations** : `requestExport`, `getBackgroundTask`, `getBackgroundTaskResult`, `openImport`,
   `getImport`

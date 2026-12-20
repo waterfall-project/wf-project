@@ -1477,6 +1477,10 @@
       "help": "Asks for the file of the chosen kind; it downloads by itself once it is ready."
     },
     "exportMenu": {
+      "scope": {
+        "changes": "Estimate — what the amendment changes",
+        "whole": "Estimate — the whole project with the amendment"
+      },
       "helpOne": "Requests the “{format}” file; it downloads by itself once ready.",
       "nameOne": "Export: {format}",
       "help": "Offers the export formats of this grid; the file downloads by itself once it is ready.",
