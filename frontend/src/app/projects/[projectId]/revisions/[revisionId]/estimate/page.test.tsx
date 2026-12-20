@@ -462,6 +462,21 @@ describe("« Écarts seulement » on the grid of the estimate [WF-REV-0100-A]", 
   });
 });
 
+describe("the button « Export » of the grid by the structure it reads [US-4950]", () => {
+  const AMENDMENT = "01926f3a-7c00-7000-8000-000000000203";
+  const RISK = "01926f3a-7c00-7000-8000-000000000204";
+
+  it("has a menu of two entries on an amendment, and the one export on the main structure and a risk", async () => {
+    const amendment = await estimatePage("me", { structure: AMENDMENT });
+    expect(amendment).toContain('aria-haspopup="menu"');
+    expect(amendment).not.toContain("Export: Estimate");
+    for (const search of [{}, { structure: RISK }]) {
+      const page = await estimatePage("me", search);
+      expect(page).toContain("Export: Estimate");
+    }
+  });
+});
+
 describe("the estimate served by the service", () => {
   it("shows no note of the mock-up: what the grid writes is kept, and its reads are filtered by the server (US-1560)", async () => {
     const page = await estimatePage("me");

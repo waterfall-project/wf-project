@@ -18,7 +18,9 @@
  * it available, and can be dismissed.
  *
  * With one format the button has no menu (US-4660): it asks the format on the press, and its
- * name and tooltip say which; the wait and the refusal, told under it, are the same.
+ * name and tooltip say which; the wait and the refusal, told under it, are the same. The estimate
+ * of an amendment has two entries (US-4950), the whole project with the amendment and what the
+ * amendment changes (`filtered`), so its button has a menu; the two share the offer of the export.
  *
  * The formats are given, not deduced: the grid names its nature (`exportMenuView`). The monthly
  * breakdown tables — the spending projection and the workload of a project, the aggregated workload
@@ -57,6 +59,20 @@ import { type ExportTarget, useExportRequest } from "./use-export-request";
 export interface ExportFormat {
   readonly kind: ExportKind;
   readonly offer: CommandOffer;
+  /**
+   * What an export of the kind holds when it comes in two entries — the estimate of an amendment
+   * (US-4950): `whole`, the project with the amendment; `changes`, what the amendment changes,
+   * which asks the same export with `filtered`. None when the kind is the only entry of its format.
+   */
+  readonly scope?: ExportScope | undefined;
+}
+
+/** The two entries of the estimate of an amendment. */
+export type ExportScope = "whole" | "changes";
+
+/** The key of an entry: its kind, and its scope when it has one — two entries share a kind. */
+function entryKey(format: ExportFormat): string {
+  return format.scope === undefined ? format.kind : `${format.kind}:${format.scope}`;
 }
 
 /** What every button « Exporter » holds: the formats listed, and its classes. */
@@ -115,7 +131,7 @@ export function ExportMenu(props: ExportMenuProps) {
   const { target, more } = targetOf(props);
   const { ask, waiting, outcome, reading, clear } = useExportRequest(target);
   // The format pressed while it is unavailable, and how many times: each press says what it lacks.
-  const [pressed, setPressed] = useState<ExportKind>();
+  const [pressed, setPressed] = useState<string>();
   const [presses, setPresses] = useState(0);
   // The menu does not open while an export is awaited.
   const [open, setOpen] = useState(false);
@@ -123,16 +139,22 @@ export function ExportMenu(props: ExportMenuProps) {
     return null;
   }
   // The offer as it stands in the formats listed now, not as it was when pressed.
-  const refused = formats.find((format) => format.kind === pressed && !format.offer.is_available);
+  const refused = formats.find(
+    (format) => entryKey(format) === pressed && !format.offer.is_available,
+  );
   const choose = (format: ExportFormat) => {
     if (!format.offer.is_available) {
-      setPressed(format.kind);
+      setPressed(entryKey(format));
       setPresses((count) => count + 1);
       return;
     }
     setPressed(undefined);
-    ask(format.kind, more);
+    ask(format.kind, format.scope === "changes" ? { ...more, filtered: true } : more);
   };
+  const nameOf = (format: ExportFormat) =>
+    format.scope === undefined
+      ? t(`enums.ExportKind.${format.kind}`)
+      : t(`commands.exportMenu.scope.${format.scope}`);
   const [only] = formats;
   const single = formats.length === 1 && only !== undefined ? only : undefined;
   const singleName = single === undefined ? "" : t(`enums.ExportKind.${single.kind}`);
@@ -171,9 +193,9 @@ export function ExportMenu(props: ExportMenuProps) {
           <DropdownMenuContent align="end">
             {formats.map((format) => (
               <MenuCommand
-                key={format.kind}
+                key={entryKey(format)}
                 item={DropdownMenuItem}
-                label={t(`enums.ExportKind.${format.kind}`)}
+                label={nameOf(format)}
                 help={t("commands.exportRequest.help")}
                 unavailable={format.offer.is_available ? undefined : unmet(format.offer)}
                 onSelect={() => {

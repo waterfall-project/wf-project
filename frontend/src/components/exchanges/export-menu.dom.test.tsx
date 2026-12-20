@@ -46,8 +46,12 @@ function serve(answers: FakeAnswers) {
 type Nature = "ms_project_schedule" | "estimate";
 
 /** The shell around the menu of a nature on a revision. */
-function shell(kind: Nature, revision: Revision | undefined) {
-  const view = exportMenuView(revision, kind, STRUCTURE);
+function shell(
+  kind: Nature,
+  revision: Revision | undefined,
+  structureKind?: "main" | "amendment" | "risk",
+) {
+  const view = exportMenuView(revision, kind, STRUCTURE, structureKind);
   if (view === undefined) {
     throw new Error("no export listed");
   }
@@ -64,8 +68,12 @@ function shell(kind: Nature, revision: Revision | undefined) {
 }
 
 /** The menu of a nature on a revision, in the shell. */
-function open(kind: Nature, revision: Revision | undefined) {
-  return render(shell(kind, revision));
+function open(
+  kind: Nature,
+  revision: Revision | undefined,
+  structureKind?: "main" | "amendment" | "risk",
+) {
+  return render(shell(kind, revision, structureKind));
 }
 
 /** The revision, its export of the estimate listed unavailable for a condition. */
@@ -232,5 +240,79 @@ describe("the button « Exporter » of one format asks it without a menu [US-466
     await userEvent.click(screen.getByRole("button", { name: ESTIMATE }));
     expect(await screen.findByRole("alert")).toHaveTextContent("révision marquée");
     expect(client.calls).toEqual([]);
+  });
+});
+
+describe("the button « Exporter » of the grid of an amendment offers the estimate whole or filtered [US-4950]", () => {
+  const WHOLE = "Devis — tout le projet avec l’avenant";
+  const CHANGES = "Devis — ce que l’avenant change";
+
+  it("offers two entries in a menu, and asks the whole export without the option [US-4950] [WF-INTF-0110-A]", async () => {
+    const client = serve({ [EXPORT]: { example: "task_export_queued", status: 202 } });
+    open("estimate", example("revision") as Revision, "amendment");
+    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      WHOLE,
+      CHANGES,
+    ]);
+    await expectAccessible(document.body);
+    await userEvent.click(screen.getByRole("menuitem", { name: WHOLE }));
+    await waitFor(() => {
+      expect(client.calls.map((call) => call.body)).toEqual([
+        { kind: "estimate", revision_id: REVISION, structure_id: STRUCTURE },
+      ]);
+    });
+  });
+
+  it("asks what the amendment changes with `filtered`, as the same background export [US-4950] [WF-INTF-0110-A]", async () => {
+    const client = serve({
+      [EXPORT]: { example: "task_export_queued", status: 202 },
+      [TASK]: "task_export_succeeded",
+    });
+    open("estimate", example("revision") as Revision, "amendment");
+    await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: CHANGES }));
+    await waitFor(() => {
+      expect(client.calls.map((call) => call.body)).toEqual([
+        { kind: "estimate", revision_id: REVISION, structure_id: STRUCTURE, filtered: true },
+      ]);
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Exporter" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+    });
+    await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL * 2));
+    await waitFor(() => {
+      expect(frames).toHaveLength(1);
+    });
+  });
+
+  it("tells, for each entry, what the unavailable export lacks, and asks nothing [US-4950] [WF-IHM-0090]", async () => {
+    const client = serve({});
+    open("estimate", lacking(), "amendment");
+    for (const name of [CHANGES, WHOLE]) {
+      await userEvent.click(screen.getByRole("button", { name: "Exporter" }));
+      await userEvent.click(screen.getByRole("menuitem", { name }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("révision marquée");
+    }
+    expect(client.calls).toEqual([]);
+  });
+
+  it("keeps the one entry, with no menu and no option, on the main structure and on a risk [US-4950]", async () => {
+    for (const structureKind of ["main", "risk"] as const) {
+      const client = serve({ [EXPORT]: { example: "task_export_queued", status: 202 } });
+      const { unmount } = open("estimate", example("revision") as Revision, structureKind);
+      expect(screen.queryByRole("button", { name: "Exporter" })).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: ESTIMATE }));
+      await waitFor(() => {
+        expect(client.calls.map((call) => call.body)).toEqual([
+          { kind: "estimate", revision_id: REVISION, structure_id: STRUCTURE },
+        ]);
+      });
+      unmount();
+      window.sessionStorage.clear();
+    }
   });
 });
