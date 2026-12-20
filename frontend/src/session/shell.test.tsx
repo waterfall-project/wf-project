@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import HomePage from "@/app/(home)/page";
 import SignInUnavailablePage from "@/app/login/unavailable/page";
 import SystemStatusPage from "@/app/system/page";
-import { SESSION_LOST_DIGEST, SESSION_REQUIRED_DIGEST } from "@/components/system/failure";
+import { SESSION_LOST_DIGEST, SIGN_IN_REFUSED_DIGEST } from "@/components/system/failure";
 import { SystemFailure } from "@/components/system/system-failure";
 import { CATALOGUES } from "@/i18n/catalogues";
 import { requestConfig } from "@/i18n/request";
@@ -99,25 +99,29 @@ describe("the reads of the shell without any cookie (#2914, #687)", () => {
 });
 
 describe("the home after a sign-in the realm refused (#2914)", () => {
-  it("is refused by the API for want of a session, said « Session requise » with its link, and neither lost nor led to the sign-in page by itself [WF-SEC-0020-A]", async () => {
-    browser.cookies = { [SIGN_IN_REFUSED_COOKIE]: "1" };
-    const reached = stubNetwork(() =>
-      Response.json({ code: "SESSION_REQUIRED", status: 401 }, { status: 401 }),
-    );
-    const refused = await HomePage({ searchParams: Promise.resolve({}) }).then(
-      () => undefined,
-      (error: unknown) => error as Error & { digest?: string },
-    );
-    // The API was asked, without a token: the request left, and its 401 is what the screen says.
-    expect(reached.length).toBeGreaterThan(0);
-    expect(refused?.digest).toBe(SESSION_REQUIRED_DIGEST);
-    expect(refused?.digest).not.toBe(SESSION_LOST_DIGEST);
-    const html = renderToStaticMarkup(
-      <NextIntlClientProvider locale="fr" messages={CATALOGUES.fr}>
-        <SystemFailure error={refused as Error & { digest: string }} retry={vi.fn()} />
-      </NextIntlClientProvider>,
-    );
-    expect(html).toContain("Session requise");
-    expect(html).toContain('href="/login?next=%2F"');
-  });
+  it.each([
+    ["fr", "Connexion refusée", "Le fournisseur d’identité a refusé la connexion", "Se connecter"],
+    ["en", "Sign-in refused", "The identity provider refused the sign-in", "Sign in"],
+  ] as const)(
+    "says, in %s, that the identity provider refused the sign-in, in place of « Session requise », offers to sign in again by a link, and is neither lost nor led to the sign-in page by itself [WF-SEC-0020-A]",
+    async (locale, title, explanation, signIn) => {
+      browser.cookies = { [SIGN_IN_REFUSED_COOKIE]: "1" };
+      stubNetwork(() => Response.json({ code: "SESSION_REQUIRED", status: 401 }, { status: 401 }));
+      const refused = await HomePage({ searchParams: Promise.resolve({}) }).then(
+        () => undefined,
+        (error: unknown) => error as Error & { digest?: string },
+      );
+      expect(refused?.digest).toBe(SIGN_IN_REFUSED_DIGEST);
+      expect(refused?.digest).not.toBe(SESSION_LOST_DIGEST);
+      const html = renderToStaticMarkup(
+        <NextIntlClientProvider locale={locale} messages={CATALOGUES[locale]}>
+          <SystemFailure error={refused as Error & { digest: string }} retry={vi.fn()} />
+        </NextIntlClientProvider>,
+      );
+      expect(html).toContain(title);
+      expect(html).toContain(explanation);
+      expect(html).not.toContain(CATALOGUES[locale].failure.signedOut.title);
+      expect(html).toMatch(new RegExp(`<a[^>]*href="/login\\?next=%2F"[^>]*>.*${signIn}`));
+    },
+  );
 });

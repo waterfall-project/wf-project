@@ -12,6 +12,7 @@ import {
   componentDigest,
   SESSION_LOST_DIGEST,
   SESSION_REQUIRED_DIGEST,
+  SIGN_IN_REFUSED_DIGEST,
   UNREACHABLE_DIGEST,
 } from "@/components/system/failure";
 import { fakeClient } from "@/test/fixtures";
@@ -30,6 +31,9 @@ import {
   SIGN_IN_REFUSED_COOKIE,
   sessionCookie,
   sessionIdOf,
+  signInCookie,
+  signInCookieName,
+  spentSignInCookie,
 } from "./tokens";
 
 const state = vi.hoisted(() => ({
@@ -138,9 +142,12 @@ describe("the token of a request", () => {
     expect(realm.refreshes).toEqual([]);
   });
 
-  it("is none, the request leaving without a token, without the cookie of a session while a sign-in refused is remembered, so that nothing loops [WF-SEC-0020-A] (#2914)", async () => {
+  it("is the sign-in refused, the request not leaving, without the cookie of a session while a sign-in refused is remembered: the screen says it, and nothing loops [WF-SEC-0020-A] (#2914)", async () => {
     state.jar = cookieJar({ [SIGN_IN_REFUSED_COOKIE]: "1" });
-    expect(await requestBearer()).toBeUndefined();
+    await expect(requestBearer()).rejects.toMatchObject({ digest: SIGN_IN_REFUSED_DIGEST });
+    // A read of the shell still leaves without a token.
+    expect(await requestBearer(true)).toBeUndefined();
+    expect(realm.refreshes).toEqual([]);
   });
 
   it("is none, for a read of the shell, without a cookie, and still the session lost for a cookie that names a session gone [WF-SEC-0020-A] (#2914)", async () => {
@@ -314,6 +321,22 @@ describe("the token of a request", () => {
     expect(client.calls).toEqual([]);
   });
 
+  it("refuses a write without a session after a sign-in the realm refused as for want of one: it does not leave, and the screen offers the sign-in by a link [WF-SEC-0020-A]", async () => {
+    state.jar = cookieJar({ [SIGN_IN_REFUSED_COOKIE]: "1" });
+    const client = fakeClient({ [LINE]: SESSION_REQUIRED }, {}, requestBearer);
+    state.client = client;
+    const outcome = await updateEstimateLine(STRUCTURE, NODE, { hours: "15", lock_version: 3 });
+    expect(outcome).toMatchObject({ kind: "signed_out", problem: { code: "SESSION_REQUIRED" } });
+    expect(client.calls).toEqual([]);
+  });
+
+  it("says a page refused after a sign-in the realm refused, the read not leaving [WF-SEC-0020-A]", async () => {
+    state.jar = cookieJar({ [SIGN_IN_REFUSED_COOKIE]: "1" });
+    const client = fakeClient({ "GET /projects": SESSION_REQUIRED }, {}, requestBearer);
+    expect(await failureOfRead(client)).toMatchObject({ digest: SIGN_IN_REFUSED_DIGEST });
+    expect(client.calls).toEqual([]);
+  });
+
   it("leaves a page on its screen when the API refuses the token of a session that lives: the read fails as refused, and leads nowhere by itself", async () => {
     const id = await signedIn();
     const client = fakeClient({ "GET /projects": SESSION_REQUIRED }, {}, requestBearer);
@@ -338,10 +361,25 @@ describe("the cookie of the session", () => {
   );
 });
 
+describe("the cookie that binds a sign-in to its browser", () => {
+  it.each([
+    ["given", signInCookie("s"), "Max-Age=900"],
+    ["spent", spentSignInCookie("s"), "Max-Age=0"],
+  ])(
+    "is %s under the prefix __Host-, for the whole front, by its host alone: a neighbouring subdomain cannot set one for a return it holds [US-5040]",
+    (_, cookie, age) => {
+      const [pair = "", ...attributes] = cookie.split("; ");
+      expect(signInCookieName("s")).toBe("__Host-wf_sign_in_s");
+      expect(pair.startsWith("__Host-wf_sign_in_s=")).toBe(true);
+      expect(attributes).toEqual(["Path=/", "HttpOnly", "Secure", "SameSite=Lax", age]);
+    },
+  );
+});
+
 describe("the session a request to a route holds", () => {
   it.each([
     ["__Host-wf_session=abc", "abc"],
-    ["wf_sign_in_s=1; __Host-wf_session=abc; wf_last_project=p", "abc"],
+    ["__Host-wf_sign_in_s=1; __Host-wf_session=abc; wf_last_project=p", "abc"],
     ["not_wf_session=abc", undefined],
     // The name it had before its prefix (#887): a cookie of that name is anyone's to set.
     ["wf_session=abc", undefined],

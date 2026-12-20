@@ -11,9 +11,10 @@
  * refused by the realm, or over —, the request does not leave: it fails with `SessionLost`. A read
  * of a page leads to the sign-in page at once, without a click — the screen of failure does it —;
  * a write is not applied, and its screen says so before it leads there (`decode`,
- * `src/api/problem.ts`). A request without the cookie leaves without a token, and the API refuses
- * it (401) unless the operation is public: its screen offers the sign-in page, and goes nowhere by
- * itself — a sign-in the realm refused comes back without the cookie, and would loop.
+ * `src/api/problem.ts`). A request without the cookie does not leave either: its screen leads to
+ * the sign-in page at once — unless the realm has just refused a sign-in, which comes back without
+ * the cookie and would loop: the request fails with `SignInRefused`, and its screen says the
+ * refusal and offers the sign-in page, going nowhere by itself.
  *
  * The cookies of the browser are made here too: the identifier of its session, and the cookie
  * that binds a sign-in under way to the browser that asked for it.
@@ -27,10 +28,9 @@ import { cookies } from "next/headers";
 import { NextRequest } from "next/server";
 
 import { ComponentUnreachable, Unreachable } from "@/api/client";
-import { SESSION_LOST_DIGEST } from "@/components/system/failure";
+import { SESSION_LOST_DIGEST, SIGN_IN_REFUSED_DIGEST } from "@/components/system/failure";
 
 import { identityProvider, RealmUnreachable, REFRESH_TIMEOUT, type Tokens } from "./provider";
-import { CALLBACK_PATH } from "./settings";
 import {
   armSignOut,
   type FrontSession,
@@ -81,8 +81,8 @@ const SIGN_IN_REFUSED_ATTRIBUTES = "Path=/; HttpOnly; Secure; SameSite=Lax";
 /**
  * The cookie the return of a sign-in the realm refused gives the browser (WF-SEC-0020, #2914):
  * while it lives, a screen opened without a session does not lead to the sign-in page by itself,
- * which would refuse again and loop, but offers it by a link. Short, so that the next visit leads
- * there again.
+ * which would refuse again and loop, but says the refusal and offers it by a link (US-5040). Short,
+ * so that the next visit leads there again.
  */
 export function signInRefusedCookie(): string {
   return `${SIGN_IN_REFUSED_COOKIE}=1; ${SIGN_IN_REFUSED_ATTRIBUTES}; Max-Age=${String(SIGN_IN_REFUSED_LIFETIME)}`;
@@ -96,14 +96,18 @@ export function forgottenSignInRefusedCookie(): string {
 /**
  * The cookie that binds a sign-in under way to the browser that asked for it, one per state, so
  * that two tabs may sign in together: only the browser that went to `/login` may open the session
- * of its return — a return brought to another browser opens none (RFC 9700, §4.7). It is sent to
- * the return of the sign-in only, and lives as long as the sign-in may take.
+ * of its return — a return brought to another browser opens none (RFC 9700, §4.7). It lives as
+ * long as the sign-in may take. Its prefix, as that of the session (#887), has the browser take it
+ * from this host alone, over HTTPS and for the whole front: a neighbouring subdomain cannot set one
+ * of its own for the state of a return it holds, and bring the browser there to open its session —
+ * a sign-in of its own account (US-5040). The prefix demands `Path=/`: the cookie goes to every
+ * route of the front while the sign-in is under way, fifteen minutes at most.
  */
 export function signInCookieName(state: string): string {
-  return `wf_sign_in_${state}`;
+  return `__Host-wf_sign_in_${state}`;
 }
 
-const SIGN_IN_ATTRIBUTES = `Path=${CALLBACK_PATH}; HttpOnly; Secure; SameSite=Lax`;
+const SIGN_IN_ATTRIBUTES = "Path=/; HttpOnly; Secure; SameSite=Lax";
 
 /** The cookie `/login` gives the browser for a sign-in under way. */
 export function signInCookie(state: string): string {
@@ -125,7 +129,7 @@ export async function holdsSignIn(state: string): Promise<boolean> {
  * refresh refused, or over —, and the request does not leave for the API. Its digest, the one
  * thing of it Next forwards, has the screen of failure lead to the sign-in page at once: it cannot
  * loop, since the session a sign-in opens lives, and one it refuses leaves a short cookie that
- * keeps the next screen from leading there (`signInRefusedCookie`, #2914). A token
+ * keeps the next screen from leading there (`signInRefusedCookie`, #2914; `SignInRefused`). A token
  * that lives and that the API refuses is another failure, `SignedOut` (`src/api/problem.ts`),
  * whose screen leads to the sign-in page by a link only.
  */
@@ -137,6 +141,28 @@ export class SessionLost extends Error {
     super("the request holds no session that lives");
     this.name = "SessionLost";
   }
+}
+
+/**
+ * The request holds no cookie of a session, and the realm has just refused a sign-in of this
+ * browser (`signInRefusedCookie`): the request does not leave — the API would refuse it for want
+ * of a session —, and its digest has the screen say that the identity provider refused the
+ * sign-in and offer it again by a link, never leading there by itself, which would loop
+ * (WF-SEC-0020-A, US-5040). An action is refused as for want of a session (`decodeOrLost`).
+ */
+export class SignInRefused extends Error {
+  readonly digest = SIGN_IN_REFUSED_DIGEST;
+
+  /** The sign-in refused a moment ago: nothing more to say of it. */
+  constructor() {
+    super("the request holds no session, the realm having refused the sign-in");
+    this.name = "SignInRefused";
+  }
+}
+
+/** Whether the realm refused a sign-in of the browser of the request a moment ago. */
+export async function isSignInRefused(): Promise<boolean> {
+  return (await cookies()).get(SIGN_IN_REFUSED_COOKIE) !== undefined;
 }
 
 /** How long before its expiry an access token is refreshed, in milliseconds. */
@@ -256,9 +282,10 @@ export async function armRequestSignOut(): Promise<string | undefined> {
 
 /**
  * The access token of the session of the request; `SessionLost` without its cookie — none open,
- * the sign-in page being where it leads (#2914) — or when the session it names lives no more; none
- * (a request without a token) without its cookie when the read is `optional` (the reads of the
- * shell, `serverClient`), or just after a sign-in the realm refused. Redis out of reach is a
+ * the sign-in page being where it leads (#2914) — or when the session it names lives no more;
+ * `SignInRefused` without its cookie just after a sign-in the realm refused (US-5040); none (a
+ * request without a token) without its cookie when the read is `optional` (the reads of the
+ * shell, `serverClient`). Redis out of reach is a
  * component of the platform out of reach, as Keycloak is (WF-EXP-0040): the request is
  * `Unreachable`, never an unexpected error (#861), and its digest names the cache, which the
  * screen of failure says (tableau 12, WF-EXP-0040-A); an action it stops is refused naming it
@@ -271,11 +298,11 @@ export async function requestBearer(optional = false): Promise<string | undefine
   if (id === undefined || id === "") {
     // No cookie of session: the request does not leave, and the screen leads to the sign-in page
     // at once (WF-SEC-0020, #2914) — unless the realm just refused a sign-in, which would loop:
-    // the request leaves without a token, and the API's 401 offers the sign-in by a link.
-    if (optional || (await cookies()).get(SIGN_IN_REFUSED_COOKIE) !== undefined) {
+    // the screen says the refusal, and offers the sign-in by a link (US-5040).
+    if (optional) {
       return undefined;
     }
-    throw new SessionLost();
+    throw (await isSignInRefused()) ? new SignInRefused() : new SessionLost();
   }
   let token: string | undefined;
   try {

@@ -155,6 +155,23 @@ describe("the return of the sign-in", () => {
     expect(await readSession(sessionIdOf(own))).toMatchObject({ subject: "intruder" });
   });
 
+  it("opens no session for a return whose cookie of the sign-in lacks the prefix __Host-, which a neighbouring subdomain may set, and spends its own for the whole front [US-5040]", async () => {
+    const { address, cookie } = await start("/projects");
+    const [name = ""] = Object.keys(cookie);
+    expect(name.startsWith("__Host-wf_sign_in_")).toBe(true);
+    // An intruder's return, and the cookie a neighbouring subdomain set for its state, unprefixed.
+    const query = realm.signIn(address, "intruder");
+    const forged = { [name.slice("__Host-".length)]: "1" };
+    const response = await back(query, forged);
+    expect(response.headers.get("Location")).toBe("/login");
+    expect(sessionCookieOf(response)).toBeUndefined();
+    expect(realm.codes).toEqual([]);
+    const own = await back(query, cookie);
+    expect(own.headers.getSetCookie()).toContainEqual(
+      `${name}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`,
+    );
+  });
+
   it("opens no session for a state it does not know, or knows no more, and starts the sign-in again", async () => {
     const { query, cookie } = await signIn("/projects");
     const replayed = await back(query, cookie);

@@ -164,6 +164,14 @@ describe("the reading context", () => {
     expect(rememberedAddress(value)).toBeUndefined();
   });
 
+  it.each(["http:elsewhere.example/projects/1", "x/projects/1", "\\projects\\1"])(
+    "gives no link back to the project from a cookie that is no path of the front: %j [US-5040]",
+    (value) => {
+      expect(rememberedAddress(value)).toBeUndefined();
+      expect(rememberedAddress(`${value}?as_of=2026-05-31`)).toBeUndefined();
+    },
+  );
+
   it("reads the search parameters of a page as those of the browser, a repeated one once", () => {
     const search = pageSearch({ as_of: "2026-05-31", subproject_id: [SUBPROJECT, "unassigned"] });
     expect(search.get("as_of")).toBe("2026-05-31");

@@ -28,6 +28,7 @@ import {
   ACCOUNT_NOT_ADMITTED_DIGEST,
   SESSION_LOST_DIGEST,
   SESSION_REQUIRED_DIGEST,
+  SIGN_IN_REFUSED_DIGEST,
   SESSION_REVOKED_DIGEST,
   UNREACHABLE_DIGEST,
 } from "./failure";
@@ -205,6 +206,23 @@ describe("the screen of failure", () => {
     );
     expect(loadDocument).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).not.toHaveTextContent("Référence");
+    await expectAccessible(container);
+  });
+
+  it("says a read without a session after a sign-in the realm refused as that refusal, offers the sign-in page by a link, and goes nowhere by itself [WF-SEC-0020-A]", async () => {
+    const { container } = inLanguage(
+      <SystemFailure error={forwarded(SIGN_IN_REFUSED_DIGEST)} retry={vi.fn()} />,
+    );
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Connexion refusée");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Le fournisseur d’identité a refusé la connexion",
+    );
+    expect(screen.getByRole("link", { name: "Se connecter" })).toHaveAttribute(
+      "href",
+      `/login?next=${encodeURIComponent("/portfolio/projects?as_of=2026-05-31")}`,
+    );
+    expect(loadDocument).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Réessayer" })).toBeVisible();
     await expectAccessible(container);
   });
 

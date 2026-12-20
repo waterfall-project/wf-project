@@ -539,8 +539,10 @@ its own, which `/login` would read first (#887); the browser also takes it from 
 or `http://127.0.0.1`, where the paths and the workstation run, like any `Secure` cookie.
 `/login?next=…` draws a `state`, a nonce and a PKCE verifier (S256), keeps them in Redis with the
 target screen — already passed through `returnTarget` — for fifteen minutes at most, gives the
-browser a cookie bound to this `state` (`wf_sign_in_<state>`, limited to `/auth/callback`, fifteen
-minutes), and sends it to the sign-in page of Keycloak. `/auth/callback` requires this cookie — a
+browser a cookie bound to this `state` (`__Host-wf_sign_in_<state>`, with the `Path=/` its prefix
+demands, fifteen minutes: a neighbouring subdomain cannot set one for the `state` of a return it
+holds, US-5040), and sends it to the sign-in page of Keycloak. `/auth/callback` requires this
+cookie — a
 return carried to another browser opens no session there and starts the sign-in again, without
 touching the request (RFC 9700, §4.7) —, takes up the request by its `state`, once only, exchanges
 the code, checks the nonce of the identity token, opens the session — its tokens in Redis for the
@@ -574,10 +576,13 @@ longer lives — or when there is no cookie at all (WF-SEC-0020, #2914) —, the
 link (`decode`); it is `requestBearer` that decides, once for the screens, the reads of the shell —
 the account of the layout, the installation that decides the language — excepted: `serverClient({
 session: "optional" })` has them leave without a token, so that the page of a service out of reach
-(`/login/unavailable`) renders instead of leading to the sign-in, which would loop. Only with the
-`wf_sign_in_refused` cookie, left by a sign-in the realm refused, does a request without a session
-cookie leave without a token, and a 401 from the API (`SignedOut`), like the refusal of a living
-token, offers the sign-in by a link without leading there by itself: leading there would loop. On a
+(`/login/unavailable`) renders instead of leading to the sign-in, which would loop. Only the
+`wf_sign_in_refused` cookie, left by a sign-in the realm refused, changes the screen of a request
+without a session cookie, which does not leave either (`SignInRefused`): the screen says the
+identity provider refused the sign-in (`failure.signInRefused`, the failure screen as well as « not
+found ») and offers to start again by a link, without leading there by itself: leading there would
+loop; a write is `signed_out`, as the 401 of the API would say (US-5040). A 401 from the API
+(`SignedOut`), the refusal of a living token, likewise offers the sign-in by a link. On a
 401 `SESSION_REVOKED` only — a token of a sign-in earlier than the closing of the sessions of the
 account —, this link, the failure screen (`failure.revoked`) as well as the notice of an action,
 leads to `/login?next=…&reauthenticate=1`, which `/login` sends to the realm with `prompt=login`:
