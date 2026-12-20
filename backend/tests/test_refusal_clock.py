@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The retry clock of the migration tests counts only the files it names (US-5130)."""
 
+import re
 import time
 from pathlib import Path
 
@@ -49,5 +50,5 @@ def test_a_reading_from_another_file_of_the_same_name_is_not_counted(
 def test_a_name_found_in_no_migrations_directory_is_refused(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    with pytest.raises(ValueError, match="absent.py"):
+    with pytest.raises(ValueError, match=re.escape("absent.py")):
         RefusalClock(monkeypatch, ("absent.py",), stop_after=1)
