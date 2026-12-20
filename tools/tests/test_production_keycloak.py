@@ -25,7 +25,7 @@ import yaml
 from wftools import REPOSITORY
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
     from pathlib import Path
 
 pytestmark = pytest.mark.story("US-5060")
@@ -263,7 +263,7 @@ class Service:
         )
 
     @contextmanager
-    def started(self) -> Iterator[subprocess.Popen[bytes]]:
+    def started(self) -> Generator[subprocess.Popen[bytes]]:
         """Start it as the service keycloak-realm, its log in ``log``; stop it and its children."""
         with (self.here / "log").open("wb") as log:
             process = subprocess.Popen(
@@ -361,3 +361,52 @@ def test_once_the_realm_is_applied_one_time_and_the_status_tells_the_cause(
     assert done.returncode == status, done.stderr
     assert said in done.stderr
     assert service.runs() == 1
+
+
+def test_another_temporary_administrator_is_removed_once_stale_and_a_recent_one_left(
+    tmp_path: Path,
+) -> None:
+    # #6795: the Job of the chart and the service of the restoration apply the realm at once after
+    # an upgrade; neither removes the other's administrator while it may still be applying, and
+    # each removes what a run stopped midway left — one older than STALE, or of the identifier of
+    # before, which does not say when it was made.
+    script = (KEYCLOAK / "realm-service.sh").read_text(encoding="utf-8")
+    function = re.search(r"^remove_temporaries\(\) \{\n.*?^\}\n", script, re.MULTILINE | re.DOTALL)
+    stale = re.search(r"^STALE=(\d+)$", script, re.MULTILINE)
+    assert function is not None
+    assert stale is not None
+    now = int(time.time())
+    listed = {
+        "own-id": f"waterfall-realm-{now}-aaaaaaaaaaaa",
+        "beside-id": f"waterfall-realm-{now - 60}-bbbbbbbbbbbb",
+        "stale-id": f"waterfall-realm-{now - int(stale.group(1)) - 60}-cccccccccccc",
+        "before-id": "waterfall-realm-dddddddddddd",
+    }
+    (tmp_path / "clients").write_text(
+        "".join(f"{key},{value}\n" for key, value in listed.items()), encoding="utf-8"
+    )
+    kcadm = tmp_path / "kcadm"
+    kcadm.write_text(
+        '#!/bin/sh\n[ "$1" = get ] && cat "$HERE/clients"\n'
+        '[ "$1" = delete ] && echo "$2" >> "$HERE/deleted"\nexit 0\n',
+        encoding="utf-8",
+    )
+    kcadm.chmod(0o755)
+    environment = {
+        "PATH": os.environ["PATH"],
+        "HERE": str(tmp_path),
+        "KCADM": str(kcadm),
+        "CONFIG": str(tmp_path / "config"),
+        "TEMPORARY": "waterfall-realm-",
+        "STALE": stale.group(1),
+    }
+    done = subprocess.run(
+        ["bash", "-c", f"set -eu\n{function.group(0)}\nremove_temporaries {listed['own-id']}"],
+        capture_output=True,
+        text=True,
+        check=False,
+        env=environment,
+    )
+    assert done.returncode == 0, done.stderr
+    deleted = (tmp_path / "deleted").read_text(encoding="utf-8").splitlines()
+    assert deleted == ["clients/stale-id", "clients/before-id", "clients/own-id"]

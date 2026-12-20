@@ -37,7 +37,8 @@ pytestmark = pytest.mark.keycloak
 
 VARIABLE = "WATERFALL_KEYCLOAK_RESET_PASSWORD"
 # What the identifier of a temporary administrator begins with in realm-service.sh: the next
-# application removes every one it finds.
+# application removes every one it finds whose identifier does not say it was made in the last
+# fifteen minutes, as this one's does not.
 TEMPORARY = "waterfall-realm-"
 
 

@@ -200,7 +200,7 @@ class Door:
 
     def reached(self, paths: tuple[str, ...]) -> dict[str, str]:
         """Ask for each path as it is spelt; give who answered: the door, Keycloak or the front."""
-        statuses = {}
+        statuses: dict[str, int] = {}
         for path in paths:
             connection = http.client.HTTPSConnection("localhost", self.port, context=self.tls)
             try:

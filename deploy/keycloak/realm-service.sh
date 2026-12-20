@@ -22,9 +22,9 @@
 # KEYCLOAK_USER, is made again when it is missing — removed in the console, absent from a backup —
 # and given its role, admin of master (US-5060): Keycloak makes it at its first start alone, and
 # without it the password below could not be set, and the service would stop at each start. It gets
-# back the password of the installation, KEYCLOAK_PASSWORD; then every temporary administrator is
-# removed, this one and any a run stopped midway left. Its secret is drawn here, and goes to its
-# commands by their environment, never a command line.
+# back the password of the installation, KEYCLOAK_PASSWORD; then the temporary administrators are
+# removed, this one and any a run stopped midway left (below, STALE). Its secret is drawn here, and
+# goes to its commands by their environment, never a command line.
 #
 # At the first start on an empty database, keycloak passes its health check before it has
 # migrated its schema, which it only does at its first request; bootstrap-admin, in non-server
@@ -49,8 +49,13 @@ APPLIED=/tmp/realm-applied
 # Where kcadm keeps the session of the temporary administrator: removed after each application,
 # at the start, and when the service stops.
 CONFIG=${TMPDIR:-/tmp}/realm-service.kcadm
-# What the identifier of a temporary administrator begins with.
+# What the identifier of a temporary administrator begins with; then the second it was made at, and
+# a part drawn.
 TEMPORARY=waterfall-realm-
+# How old another temporary administrator must be to be removed, in seconds: younger, it may be that
+# of an application still running beside — the Job of the chart and the service of the restoration
+# apply the realm at once after an upgrade (#6795) —; older, a run stopped midway left it.
+STALE=900
 KC=/opt/keycloak/bin/kc.sh
 KCADM=/opt/keycloak/bin/kcadm.sh
 # What bootstrap-admin says while the schema is still migrating (#1079), and how long it is
@@ -89,10 +94,12 @@ if [ -n "$trusted" ]; then
     export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-}$trusted"
 fi
 
-# Removes from master every temporary administrator, as the one signed in to kcadm, $1: the others
-# first, then itself, after which kcadm is refused.
+# Removes from master the temporary administrator signed in to kcadm, $1, and every other one older
+# than STALE, or whose identifier does not say when it was made: the others first, then itself,
+# after which kcadm is refused.
 remove_temporaries() {
-    local own=$1 clients id client mine="" left=0
+    local own=$1 clients id client made mine="" left=0 now
+    now=$(date +%s)
     clients=$("$KCADM" get clients --config "$CONFIG" --target-realm master \
         -q "clientId=$TEMPORARY" -q search=true --fields id,clientId --format csv --noquotes) \
         || return 1
@@ -100,6 +107,11 @@ remove_temporaries() {
         case $client in
             "$own") mine=$id ;;
             "$TEMPORARY"*)
+                made=${client#"$TEMPORARY"}
+                made=${made%%-*}
+                if [[ $made =~ ^[0-9]{10}$ ]] && [ $((now - made)) -lt "$STALE" ]; then
+                    continue
+                fi
                 "$KCADM" delete "clients/$id" --config "$CONFIG" --target-realm master || left=1
                 ;;
         esac
@@ -158,7 +170,7 @@ settled() {
 # applied, 2 when the command said the realm refused, 1 for any other failure.
 applied() {
     local client secret outcome=0
-    client="$TEMPORARY$(drawn 6)"
+    client="$TEMPORARY$(date +%s)-$(drawn 6)"
     secret=$(drawn 32)
     rm -f "$CONFIG" "$OUTPUT"
     if ! bootstrapped "$client" "$secret"; then
