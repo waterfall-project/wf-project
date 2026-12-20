@@ -8,10 +8,14 @@ temporary folder, never on the ``.env`` of the repository.
 """
 
 import os
+import pty
 import re
+import select
 import shutil
+import signal
 import stat
 import subprocess
+import time
 from typing import TYPE_CHECKING
 
 import pytest
@@ -247,6 +251,197 @@ def test_the_secrets_alone_hold_the_keys_the_chart_attends(folder: Path) -> None
     first = target.read_bytes()
     assert run(folder, "-s", str(target), given={}).returncode == 0
     assert target.read_bytes() == first
+
+
+def test_a_last_line_without_a_line_break_is_kept_and_a_secret_is_not_drawn_again(
+    folder: Path,
+) -> None:
+    env = folder / ".env"
+    env.write_bytes(b"WATERFALL_POSTGRES_PASSWORD=keptvalue")
+    done = run(folder, "-d", str(folder / "digests.env"))
+    assert done.returncode == 0, done.stderr
+    assert values(env)["WATERFALL_POSTGRES_PASSWORD"] == "keptvalue"
+
+
+def test_a_digests_file_without_a_final_line_break_is_read_whole(folder: Path) -> None:
+    digests = folder / "digests.env"
+    digests.write_text(DIGESTS.rstrip("\n"), encoding="utf-8")
+    found = values(written(folder))
+    assert found["WATERFALL_DIGEST_KEYCLOAK"] == "sha256:" + "c" * 64
+
+
+def test_nothing_is_traced_so_that_no_secret_goes_out_under_sh_x(folder: Path) -> None:
+    environment = {k: v for k, v in os.environ.items() if not k.startswith("WATERFALL_")}
+    environment.update(ANSWERS)
+    done = subprocess.run(
+        ["sh", "-x", str(folder / "setenv.sh"), "-d", str(folder / "digests.env")],
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+        stdin=subprocess.DEVNULL,
+    )
+    assert done.returncode == 0, done.stderr
+    for name in secrets():
+        value = values(folder / ".env")[name]
+        assert value not in done.stdout + done.stderr, name
+
+
+def test_what_the_model_does_not_name_stays_at_the_end_and_a_pass_changes_no_byte(
+    folder: Path,
+) -> None:
+    env = written(folder)
+    kept = "# a note of the operator\nexport FOO=2\nlowercase=1\n\nWATERFALL_OF_THE_OPERATOR=kept\n"
+    env.write_text(env.read_text(encoding="utf-8") + kept, encoding="utf-8")
+    first_pass = run(folder, given={})
+    assert first_pass.returncode == 0, first_pass.stderr
+    once = env.read_text(encoding="utf-8")
+    assert once.endswith(kept)
+    assert run(folder, given={}).returncode == 0
+    assert env.read_text(encoding="utf-8") == once
+
+
+def test_a_value_with_a_line_break_is_refused_naming_the_variable_alone(folder: Path) -> None:
+    given = {**ANSWERS, "WATERFALL_DOMAIN": "a.example.org\nWATERFALL_INJECTED=1"}
+    done = run(folder, "-d", str(folder / "digests.env"), given=given)
+    assert done.returncode != 0
+    assert "WATERFALL_DOMAIN" in done.stderr
+    assert "INJECTED" not in done.stderr
+    assert not (folder / ".env").exists()
+    assert not list(folder.glob(".env.*"))
+
+
+@pytest.mark.parametrize("signum", [signal.SIGINT, signal.SIGTERM, signal.SIGHUP])
+def test_a_signal_leaves_no_temporary_file_and_a_status_that_is_not_zero(
+    folder: Path, signum: signal.Signals
+) -> None:
+    environment = {k: v for k, v in os.environ.items() if not k.startswith("WATERFALL_")}
+    environment.update(ANSWERS)
+    # A stand-in for openssl, that waits, so that the signal comes while the temporary file exists.
+    fake = folder / "bin"
+    fake.mkdir()
+    (fake / "openssl").write_text("#!/bin/sh\nsleep 30\n", encoding="utf-8")
+    (fake / "openssl").chmod(0o755)
+    environment["PATH"] = f"{fake}:{environment['PATH']}"
+    process = subprocess.Popen(  # noqa: S603
+        ["sh", str(folder / "setenv.sh"), "-d", str(folder / "digests.env")],
+        env=environment,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    try:
+        deadline = time.monotonic() + 20
+        while not list(folder.glob(".env.*")) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert list(folder.glob(".env.*"))
+        time.sleep(0.2)
+        os.kill(process.pid, signum)
+        assert process.wait(timeout=30) != 0
+    finally:
+        process.kill()
+        process.wait()
+    assert not list(folder.glob(".env.*"))
+    assert not (folder / ".env").exists()
+
+
+def test_an_extra_positional_argument_is_refused(folder: Path) -> None:
+    done = run(folder, "-d", str(folder / "digests.env"), "stray")
+    assert done.returncode != 0
+    assert "usage" in done.stderr
+    assert not (folder / ".env").exists()
+
+
+def test_a_variable_set_but_empty_in_the_environment_is_given_and_not_asked(folder: Path) -> None:
+    given = {**ANSWERS, "WATERFALL_ALERT_SMTP_HOST": ""}
+    done = run(folder, "-d", str(folder / "digests.env"), given=given)
+    assert done.returncode == 0, done.stderr
+    assert values(folder / ".env")["WATERFALL_ALERT_SMTP_HOST"] == ""
+
+
+class Terminal:
+    """What a script run on a pseudo-terminal showed, and how it ended."""
+
+    def __init__(self, shown: str, returncode: int) -> None:
+        self.shown = shown
+        self.returncode = returncode
+
+
+def run_on_terminal(
+    folder: Path,
+    *arguments: str,
+    given: dict[str, str],
+    replies: dict[str, str],
+) -> Terminal:
+    """Run the script with a terminal as input, answering each question by its variable name.
+
+    A question is ``NAME= `` at the end of what the script showed; a name without a reply gets an
+    empty answer.
+    """
+    environment = {k: v for k, v in os.environ.items() if not k.startswith("WATERFALL_")}
+    environment.update(given)
+    leader, follower = pty.openpty()
+    process = subprocess.Popen(  # noqa: S603
+        ["sh", str(folder / "setenv.sh"), *arguments],
+        env=environment,
+        stdin=follower,
+        stdout=follower,
+        stderr=follower,
+        start_new_session=True,
+    )
+    os.close(follower)
+    shown = ""
+    deadline = time.monotonic() + 30
+    try:
+        while time.monotonic() < deadline:
+            ready, _, _ = select.select([leader], [], [], 0.2)
+            if ready:
+                try:
+                    chunk = os.read(leader, 4096)
+                except OSError:
+                    break
+                if not chunk:
+                    break
+                shown += chunk.decode("utf-8", "replace").replace("\r", "")
+            asked = re.search(r"([A-Z][A-Z0-9_]*)= $", shown)
+            if asked:
+                os.write(leader, (replies.get(asked.group(1), "") + "\n").encode())
+                shown += "\n"
+            elif process.poll() is not None and not ready:
+                break
+    finally:
+        if process.poll() is None:
+            process.kill()
+        process.wait()
+        os.close(leader)
+    return Terminal(shown, process.returncode)
+
+
+def test_a_question_asked_on_a_terminal_shows_the_comment_and_writes_the_reply(
+    folder: Path,
+) -> None:
+    done = run_on_terminal(
+        folder,
+        "-d",
+        str(folder / "digests.env"),
+        given={},
+        replies=ANSWERS,
+    )
+    assert done.returncode == 0, done.shown
+    assert "WATERFALL_DOMAIN= " in done.shown
+    assert values(folder / ".env")["WATERFALL_DOMAIN"] == "waterfall.example.org"
+    assert values(folder / ".env")["WATERFALL_CURRENCY"] == "EUR"
+    # A variable the model comments out is not a comment of a question.
+    assert not re.search(r"^# [A-Z][A-Z0-9_]*=", done.shown, re.MULTILINE)
+    # The comment of the model stands above the question, as the model says it.
+    above = done.shown.split("WATERFALL_DOMAIN= ")[0]
+    model = model_text()
+    first = model.split("WATERFALL_DOMAIN=")[0].rstrip("\n").splitlines()[-1]
+    assert first in above
+    for secret in secrets():
+        assert values(folder / ".env")[secret] not in done.shown
 
 
 @pytest.mark.skipif(not answers(), reason="no docker daemon answers")

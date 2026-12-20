@@ -84,13 +84,14 @@ Puis :
    apparaître), le serveur de messagerie des alertes s'il y en a un (`WATERFALL_ALERT_SMTP_HOST` et
    les valeurs qui le suivent dans le modèle). Une réponse vide laisse la variable vide : Compose
    arrête ensuite la plateforme en la nommant, si elle est requise. Une variable déjà posée dans
-   l'environnement du script est prise sans question ; sans terminal, une valeur qui manque arrête le
+   l'environnement du script est prise sans question, même vide ; sans terminal, une valeur qui manque arrête le
    script, qui la nomme. Les variables que le modèle commente restent commentées : on les ajoute à
    `.env` à la main. Git ignore `.env` ; en garder une copie à part, avec les secrets.
 
    Relancé sur un `.env` existant, le script garde toute valeur présente, secrets compris — plusieurs
    ne sont lus qu'au premier démarrage, et un second tirage couperait une installation en service —,
-   n'ajoute que les variables que le modèle a gagnées, et dit lesquelles.
+   n'ajoute que les variables que le modèle a gagnées, et dit lesquelles ; ce que le fichier porte et que
+   le modèle ne nomme pas (commentaires, autres variables) reste, en fin de fichier.
 
    À la main, on copie le modèle (`cp production.env.example .env`, `chmod 600 .env`), on remplit chaque
    valeur, et on tire chaque secret comme l'annotation `#@ secret` au-dessus de lui le dit

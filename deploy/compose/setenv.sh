@@ -16,13 +16,18 @@
 # - An empty variable is taken, in this order, from digests.env (-d, as the chain published it), from
 #   the environment of the script, then asked, the comment of the model above the question; an empty
 #   answer leaves it empty. Without a terminal, a value that is missing stops the script, which names it.
+#   A variable set but empty in the environment counts as given: it is taken, empty, and not asked.
+#   A value that holds a line break is refused, naming the variable.
 # - Run again on a .env, it keeps every value present, the secrets too — some are read at the first
-#   start alone —, adds the variables the model gained, says which, and changes nothing else.
+#   start alone —, adds the variables the model gained, says which, and changes nothing else:
+#   what the file holds that the model does not name (comments, other variables) stays, at its end.
 # - -s FILE writes the secrets alone, in the format `kubectl create secret generic --from-env-file`
 #   reads, for the Secret that secrets.existingSecret of the chart names.
 #
 # The file is written 600, whole, by a temporary file and a renaming. It needs openssl, to draw.
 set -eu
+# Never trace: under `sh -x` the secrets would go out in clear on stderr.
+set +x
 
 here=$(cd "$(dirname "$0")" && pwd)
 model=$here/production.env.example
@@ -45,6 +50,8 @@ while getopts d:s: option; do
 	*) die "usage: setenv.sh [-d digests.env] [-s FILE]" ;;
 	esac
 done
+shift $((OPTIND - 1))
+[ $# -eq 0 ] || die "usage: setenv.sh [-d digests.env] [-s FILE] (no argument else)"
 [ -r "$model" ] || die "$model is not readable"
 [ -z "$digests" ] || [ -r "$digests" ] || die "$digests is not readable"
 
@@ -61,7 +68,7 @@ lookup() {
 	found=0
 	value=
 	[ -f "$1" ] || return 0
-	while IFS= read -r candidate; do
+	while IFS= read -r candidate || [ -n "$candidate" ]; do
 		case $candidate in
 		"$2="*)
 			found=1
@@ -72,9 +79,22 @@ lookup() {
 	done <"$1"
 }
 
+# put NAME VALUE: writes the line, unless the value would make two of them.
+put() {
+	case $2 in
+	*"$newline"*) die "$1: the value holds a line break" ;;
+	esac
+	printf '%s=%s\n' "$1" "$2" >>"$tmp"
+}
+
+newline='
+'
 umask 077
 tmp=$(mktemp "$out.XXXXXX")
 trap 'rm -f "$tmp"' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 existed=no
 [ ! -f "$out" ] || existed=yes
 names=
@@ -85,19 +105,32 @@ bad=
 drawn=0
 comment=
 form=
-newline='
-'
 
-printf '%s\n' "# Written by setenv.sh from production.env.example (README.md): keep it readable by its owner alone." >"$tmp"
+header="# Written by setenv.sh from production.env.example (README.md): keep it readable by its owner alone."
+printf '%s\n' "$header" >"$tmp"
 
-while IFS= read -r line <&3; do
+while IFS= read -r line <&3 || [ -n "$line" ]; do
 	case $line in
 	"")
 		comment=
 		form=
 		;;
 	"#@ secret "*) form=${line#"#@ secret "} ;;
-	"#"*) comment=$comment${comment:+$newline}$line ;;
+	"#"*)
+		# A variable the model comments out is not a comment of the next question.
+		commented=no
+		case $line in
+		"# "[A-Z]*=*)
+			word=${line#"# "}
+			word=${word%%=*}
+			case $word in
+			*[!A-Z0-9_]*) ;;
+			*) commented=yes ;;
+			esac
+			;;
+		esac
+		[ "$commented" = yes ] || comment=$comment${comment:+$newline}$line
+		;;
 	[A-Z]*=*)
 		name=${line%%=*}
 		default=${line#*=}
@@ -108,7 +141,7 @@ while IFS= read -r line <&3; do
 $name"
 		lookup "$out" "$name"
 		if [ "$found" = 1 ]; then
-			printf '%s=%s\n' "$name" "$value" >>"$tmp"
+			put "$name" "$value"
 		elif [ -n "$form" ]; then
 			case $form in
 			hex24) value=$(openssl rand -hex 24) || die "openssl could not draw $name" ;;
@@ -121,12 +154,12 @@ $name"
 			esac
 			drawn=$((drawn + 1))
 			added="$added $name"
-			printf '%s=%s\n' "$name" "$value" >>"$tmp"
+			put "$name" "$value"
 		elif [ "$secrets_only" = yes ] && { [ -n "$default" ] || ! is_secret_name "$name"; }; then
 			:
 		elif [ -n "$default" ]; then
 			added="$added $name"
-			printf '%s=%s\n' "$name" "$default" >>"$tmp"
+			put "$name" "$default"
 		else
 			lookup "${digests:-/nonexistent}" "$name"
 			given=$found
@@ -147,7 +180,7 @@ $name"
 				fi
 			fi
 			added="$added $name"
-			printf '%s=%s\n' "$name" "$value" >>"$tmp"
+			put "$name" "$value"
 		fi
 		comment=
 		form=
@@ -165,8 +198,9 @@ done 3<"$model"
 
 # What the .env holds that the model does not name stays, after the rest.
 if [ -f "$out" ]; then
-	while IFS= read -r candidate; do
+	while IFS= read -r candidate || [ -n "$candidate" ]; do
 		case $candidate in
+		"$header") ;;
 		[A-Z]*=*)
 			key=${candidate%%=*}
 			case "
@@ -178,6 +212,7 @@ $key
 			*) printf '%s\n' "$candidate" >>"$tmp" ;;
 			esac
 			;;
+		*) printf '%s\n' "$candidate" >>"$tmp" ;;
 		esac
 	done <"$out"
 fi
