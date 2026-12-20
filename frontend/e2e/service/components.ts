@@ -59,9 +59,10 @@ export function container(component: Stoppable): string {
  * What Docker says of a container: its health, `healthy` once its check passes — or, for one that
  * has no check, as the worker has none, `healthy` once it runs.
  *
- * That says only that the process of the worker runs, not that it takes tasks: the worker exposes
- * no port nor command that tells it is ready, and adding a check to its image is out of the scope
- * of the paths. The paths that need it wait for what the worker does (a marking run), not for it.
+ * That says only that the process of the worker runs, not that it takes tasks: the worker serves
+ * its metrics (`registry.serve`), but nothing that tells it is ready, and it has no health check of
+ * Docker — hence « healthy » as soon as it runs —; adding one to its image is out of the scope of
+ * the paths. The paths that need it wait for what the worker does (a marking run), not for it.
  */
 function health(id: string): string {
   const format =
@@ -139,33 +140,39 @@ function settledOnHost(name: string): boolean {
 }
 
 /**
- * Whether the container is healthy and its interfaces settled. A container that ended since it
- * started (the worker and the restoration have no health check: `health` says healthy while they
- * run) cannot be asked for its interfaces: that is not ready yet, and `untilReady` says so at its
- * bound, as for any container that is not healthy.
+ * What a container is not ready for, or nothing when it is: it is not healthy, or the host has not
+ * settled an interface of it, or the reading of its interfaces failed. A container that ended since
+ * it started (the worker and the restoration have no health check: `health` says healthy while they
+ * run) cannot be asked for its interfaces: that is not ready yet, and the reason says so. The
+ * reading that fails is said with its message, which `untilReady` gives at its bound: a programming
+ * error is never taken for a container that is slow to start.
  */
-function ready(id: string): boolean {
-  if (health(id) !== "healthy") {
-    return false;
-  }
+function notReadyBecause(id: string): string | undefined {
   try {
+    const status = health(id);
+    if (status !== "healthy") {
+      return `its health is « ${status} », not « healthy »`;
+    }
     // Read again at each try: a container that restarts is plugged into a new interface.
-    return hostInterfaces(id).every(settledOnHost);
-  } catch {
-    return false;
+    const unsettled = hostInterfaces(id).filter((name) => !settledOnHost(name));
+    return unsettled.length === 0
+      ? undefined
+      : `the host has not settled its interface ${unsettled.join(", ")}`;
+  } catch (error) {
+    return `its state could not be read: ${error instanceof Error ? error.message : String(error)}`;
   }
 }
 
 /**
  * Wait, up to a minute, for a container whose health check passes and whose interfaces the host has
  * settled: until then, the kernel still changes them, and a request Chromium opens at that moment
- * fails with `net::ERR_NETWORK_CHANGED` (#6145).
+ * fails with `net::ERR_NETWORK_CHANGED` (#6145). The failure says what the last try waited for.
  */
 async function untilReady(id: string): Promise<void> {
   const until = Date.now() + HEALTHY_WITHIN;
-  while (!ready(id)) {
+  for (let waiting = notReadyBecause(id); waiting !== undefined; waiting = notReadyBecause(id)) {
     if (Date.now() > until) {
-      throw new Error(`the container ${id} is not healthy a minute after it started`);
+      throw new Error(`the container ${id} is not ready a minute after it started: ${waiting}`);
     }
     await new Promise((resolve) => setTimeout(resolve, 200));
   }
@@ -232,8 +239,9 @@ async function startAgainWithTaken(component: Stoppable): Promise<void> {
 export async function whileStopped<T>(component: Stoppable, run: () => Promise<T>): Promise<T> {
   let result: T;
   try {
-    // A stop that fails leaves what was stopped before it stopped: it is started again below, in
-    // the reverse order, and `startAgain` leaves alone what runs.
+    // A stop that fails leaves what was stopped before it stopped: it is started again below, the
+    // component first, then what it took down in the order it was stopped, and `startAgain`
+    // leaves alone what runs.
     for (const taken of TAKEN_DOWN[component] ?? []) {
       stop(container(taken));
     }

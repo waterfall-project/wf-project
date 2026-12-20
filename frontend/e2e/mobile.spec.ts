@@ -76,8 +76,9 @@ const VIEWS: View[] = [
 /**
  * The commands of writing, by the verbs the French catalogue gives them: the texts at the keys that
  * name a command of writing (`save`, `create`, `add`, `delete`…), cut before their first
- * placeholder. A hand-written regular expression would drift from the catalogue; this one follows
- * it, and the test below fails if it comes up empty.
+ * placeholder, and kept only if a button's name can begin with them (`startsAButton`). A
+ * hand-written regular expression would drift from the catalogue; this one follows it, and the
+ * test below fails if it comes up empty.
  */
 const WRITING_KEYS = new Set([
   "save",
@@ -92,10 +93,22 @@ const WRITING_KEYS = new Set([
   "designate",
 ]);
 
+/**
+ * Whether a button can be named by the text, at its beginning: an infinitive (or « Nouveau » and
+ * « Nouvelle », which name those that create) and nothing of a sentence. A noun — « Import »,
+ * « Restauration » — heads a link of reading of the menu of the shell; a text cut inside a quote
+ * (« Désigner « ») or a sentence (« Abandonner la révision en cours : elle sera supprimée… ») is
+ * no name at all. None of them detects a command, and the nouns would fail a path wrongly (#5174).
+ */
+function startsAButton(text: string): boolean {
+  const first = text.split(" ")[0] ?? "";
+  return !/[:«]/.test(text) && (/(?:er|ir)$/.test(first) || /^Nouvel?(?:le)?$/.test(first));
+}
+
 function writingVerbs(node: unknown, key = "", found = new Set<string>()): Set<string> {
   if (typeof node === "string") {
     const verb = node.split("{")[0]?.trim() ?? "";
-    if (WRITING_KEYS.has(key) && verb.length >= 4) {
+    if (WRITING_KEYS.has(key) && verb.length >= 4 && startsAButton(verb)) {
       found.add(verb);
     }
   } else if (typeof node === "object" && node !== null) {
@@ -110,6 +123,10 @@ const VERBS = [...writingVerbs(catalogue)];
 
 test("knows the commands of writing from the catalogue @mobile [WF-CMP-0010-A]", () => {
   expect(VERBS).toEqual(expect.arrayContaining(["Enregistrer", "Supprimer", "Créer"]));
+  // The whole list, not three of its verbs: each can begin the name of a button, and none of the
+  // texts that cannot — a noun, a cut quote, a sentence — is there.
+  expect(VERBS.filter((verb) => !startsAButton(verb))).toEqual([]);
+  expect(VERBS.filter((verb) => /^(?:Import|Restauration)$|[:«]/.test(verb))).toEqual([]);
 });
 
 /**

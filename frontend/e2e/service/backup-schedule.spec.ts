@@ -236,6 +236,19 @@ async function listedOnceFilled(grid: Locator): Promise<string[]> {
   return listed(grid);
 }
 
+/**
+ * The backups a grid lists once it holds as many download links as the service answers for the
+ * filter: a count that only the filtered list satisfies, which neither the list before the filter
+ * (more links) nor a grid read before its rows (none) does (#5043).
+ */
+async function listedAs(grid: Locator, answered: number): Promise<string[]> {
+  await expect(grid.getByRole("link", { name: /^Télécharger la sauvegarde du / })).toHaveCount(
+    answered,
+    { timeout: WORKING },
+  );
+  return listed(grid);
+}
+
 /** The row of a backup in the grid, known by its download. */
 function rowOf(page: Page, id: string): Locator {
   return page
@@ -315,9 +328,8 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
     });
     await expect(page).toHaveURL(/is_retained=true/, { timeout: WORKING });
     await expect(rowOf(page, id)).toHaveCount(1);
-    expect(await listed(grid)).toEqual(
-      (await backups("?is_retained=true&limit=100")).map((one) => one.backup_id),
-    );
+    const retained = await backups("?is_retained=true&limit=100");
+    expect(await listedAs(grid, retained.length)).toEqual(retained.map((one) => one.backup_id));
     await page.getByRole("combobox", { name: "Conservation" }).selectOption({
       label: "Soumises à la rotation",
     });
@@ -332,10 +344,11 @@ test("a backup taken is listed, marked to keep and released, filtered and sorted
     await pick(page, "Filtrer par déclenchement", "Planifiée");
     await expect(page).toHaveURL(/origins=scheduled/, { timeout: WORKING });
     await expect(page.locator(`a[href^="${BACKUPS}/${id}/content"]`)).toHaveCount(0);
-    for (const one of await listed(grid)) {
-      expect((await backups("?origins=scheduled&limit=100")).map((b) => b.backup_id)).toContain(
-        one,
-      );
+    const scheduled = (await backups("?origins=scheduled&limit=100")).map((b) => b.backup_id);
+    const shown = await listedAs(grid, scheduled.length);
+    expect(shown).toHaveLength(scheduled.length);
+    for (const one of shown) {
+      expect(scheduled).toContain(one);
     }
     await pick(page, "Filtrer par déclenchement", "Planifiée");
     await pick(page, "Filtrer par déclenchement", "Manuelle");

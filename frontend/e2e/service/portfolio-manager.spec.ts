@@ -34,6 +34,19 @@ type Schemas = components["schemas"];
 heldToTheContract();
 
 const ACCOUNT = "/account";
+
+/**
+ * The count of projects a view says, as `messages/fr.json` (`portfolio.scope`) forms it: none, one
+ * in the singular, the others in the plural.
+ */
+function projects(count: number): string {
+  if (count === 0) {
+    return "aucun projet";
+  }
+  return new Intl.PluralRules("fr").select(count) === "one"
+    ? `${String(count)} projet`
+    : `${String(count)} projets`;
+}
 /** The date of calculation of the witness, which the service reads the portfolio at. */
 const AS_OF = "as_of=2026-06-03";
 /**
@@ -116,9 +129,12 @@ test("a holder of the role « Manager » alone opens each of the seven views of 
       // the reference set restored (`make e2e-release`), which holds the witness and its slice
       // among hundreds of projects, it holds them and others: at least as many as the witness
       // reads.
-      const perimeter = /\b(\d+) projets · .*calculé au 3 juin 2026/;
+      const perimeter = /\b(aucun|\d+) projets? · .*calculé au 3 juin 2026/;
       await expect(page.getByRole("main")).toContainText(perimeter, { timeout: WORKING });
-      const held = Number(perimeter.exec((await page.getByRole("main").textContent()) ?? "")?.[1]);
+      const read = perimeter.exec((await page.getByRole("main").textContent()) ?? "");
+      const held = read?.[1] === "aucun" ? 0 : Number(read?.[1]);
+      // Said as the plural rule of the catalogue says it, whatever the number a view holds.
+      expect(read?.[0]).toContain(`${projects(held)} · `);
       expect(held).toBeGreaterThanOrEqual(count);
       expect(held).toBeLessThanOrEqual(RESTORED ? Number.POSITIVE_INFINITY : count);
     }

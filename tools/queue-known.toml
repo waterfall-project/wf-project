@@ -847,7 +847,7 @@ step = 'e2e-service'
 test = 'e2e/copy-service\.spec\.ts:27\b'
 message = 'locator\.check: Clicking the checkbox did not change its state'
 runs = [48269464266, 48753699296]
-frequency = "2 passages (48269464266, file d'`epic/EP-42`, pr-6027 ; 48753699296, file d'`epic/EP-42`, pr-6223 ; `service / paths (3/4)`, `copy-service.spec.ts:27` à la ligne 152)"
+frequency = "2 passages (48269464266, file d'`epic/EP-42`, pr-6027 ; 48753699296, file d'`epic/EP-42`, pr-6223 ; `service / paths (3/4)`, `copy-service.spec.ts:27` à la ligne 152 de ces passages, avant US-3990b ; le `check()` est aujourd'hui à la ligne 160)"
 cause = "hypothèse : le plan du premier jugement arrive entre la vérification de stabilité et le clic, le dialogue centré grandit et les radios se déplacent, le clic tombe à côté ou sur « Insérer », que `onValueChange` ignore ; non mesurée faute de trace ; le parcours attend le plan rendu (US-3990b, #6273)"
 
 # Le clic sur « Créer » ne soumet pas le formulaire du premier parcours d'un worker froid (#6034).

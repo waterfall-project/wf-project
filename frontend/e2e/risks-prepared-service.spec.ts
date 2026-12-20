@@ -160,7 +160,7 @@ test("prepares a risk as a differential — a task added, a line modified, a tas
       reference: /Montant \(année de réf\.\)$/,
     });
     const modified = main.getByRole("row", { name: /Mise en service — Monteur câbleur/ });
-    await expect(modified.getByRole("gridcell").nth(received.effort)).toContainText("20", {
+    await expect(modified.getByRole("gridcell").nth(received.effort)).toHaveText(/^20(,00)?$/, {
       timeout: WORKING,
     });
     await expect(modified.getByRole("gridcell").nth(received.reference)).toHaveAccessibleName(
