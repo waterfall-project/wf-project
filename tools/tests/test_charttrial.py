@@ -18,7 +18,15 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from wftools import chart, chartauthority, chartimages, chartk3s, charttrial, kubetools
+from wftools import (
+    chart,
+    chartauthority,
+    chartconsole,
+    chartimages,
+    chartk3s,
+    charttrial,
+    kubetools,
+)
 from wftools.chartrun import TrialError
 from wftools.charttrial import Tools, Trial
 from wftools.kubetools import Binary, ToolError
@@ -259,7 +267,7 @@ def test_the_console_behind_the_front_is_hidden_once_its_redirection_is_followed
         (where.replace("{bare}", bare) or path, _fill(answer, bare)) for where, answer in steps
     ]
     answers = _answers(path, *filled)
-    charttrial.check_console_not_served(_console_browser(answers), PLATFORM)
+    chartconsole.check_console_not_served(_console_browser(answers), PLATFORM)
 
 
 def _fill(answer: Answer, bare: str) -> Answer:
@@ -317,7 +325,7 @@ def test_the_console_served_or_the_redirection_elsewhere_is_refused(
     filled = [(where or path, answer) for where, answer in steps]
     answers = _answers(path, *filled)
     with pytest.raises(ProductionError, match=rf"^{re.escape(path)} {ends}.*it is served$"):
-        charttrial.check_console_not_served(_console_browser(answers), PLATFORM)
+        chartconsole.check_console_not_served(_console_browser(answers), PLATFORM)
 
 
 @pytest.mark.parametrize("path", HIDDEN)
@@ -332,13 +340,13 @@ def test_a_redirection_to_another_host_is_refused_whatever_it_ends_on(
     answers = _answers(path, (path, _moved(other)))
     answers[other] = ending
     with pytest.raises(ProductionError, match=r"at https://elsewhere\.example.*it is served$"):
-        charttrial.check_console_not_served(_console_browser(answers), PLATFORM)
+        chartconsole.check_console_not_served(_console_browser(answers), PLATFORM)
 
 
 @pytest.mark.parametrize("path", HIDDEN)
 def test_a_soft_404_at_the_path_asked_is_accepted_without_any_redirection(path: str) -> None:
     answers = _answers(path, (path, Answer(200, (), SOFT)))
-    charttrial.check_console_not_served(_console_browser(answers), PLATFORM)
+    chartconsole.check_console_not_served(_console_browser(answers), PLATFORM)
 
 
 LABEL_AT = 2
@@ -457,7 +465,7 @@ def test_a_disguised_path_answered_by_the_front_or_refused_by_keycloak_is_not_se
     # « l'essai du chart le constate sur la console, le royaume master et leurs variantes » : the
     # front reached by another spelling of the same path, or Keycloak refusing it (400 or 404).
     filled = [(where, step if isinstance(step, Answer) else _ending(step)) for where, step in steps]
-    charttrial.check_console_not_served(_console_browser(_answers(path, *filled)), PLATFORM)
+    chartconsole.check_console_not_served(_console_browser(_answers(path, *filled)), PLATFORM)
 
 
 def _ending(step: int | str) -> Answer:
@@ -471,12 +479,12 @@ def test_a_disguised_path_served_or_sent_to_the_console_fails_the_trial(path: st
     served = _answers(path, (path, Answer(200, (), "console")))
     named = rf"^{re.escape(path)} ends on 200 at "
     with pytest.raises(ProductionError, match=rf"{named}.*it is served$"):
-        charttrial.check_console_not_served(_console_browser(served), PLATFORM)
+        chartconsole.check_console_not_served(_console_browser(served), PLATFORM)
     # The console as Keycloak serves it: "..;" is resolved, and only its marks tell it.
     console = Answer(200, (("X-Robots-Tag", "none"),), SOFT)
     moved = _answers(path, (path, _moved(CONSOLE)), (CONSOLE, console))
     with pytest.raises(ProductionError, match=rf"{named}.*{CONSOLE}"):
-        charttrial.check_console_not_served(_console_browser(moved), PLATFORM)
+        chartconsole.check_console_not_served(_console_browser(moved), PLATFORM)
 
 
 @pytest.mark.story("US-5060")
@@ -497,13 +505,16 @@ def test_dots_with_a_parameter_resolve_as_the_controller_resolves_them(
 ) -> None:
     # #7000: Traefik 3.7 takes "..;" for "..", as Tomcat does, and routes the path it resolves; a
     # parameter after a name is no dot segment, and stays.
-    assert charttrial.resolved(path) == plain
+    assert chartconsole.resolved(path) == plain
 
 
 KEYCLOAK_PAGES = {
     "header of keycloak": Answer(200, (("X-Robots-Tag", "none"),), SOFT),
     "root of keycloak": Answer(
         200, (), '<html class="login-pf" lang="en"><meta name="robots" content="noindex, nofollow">'
+    ),
+    "root of keycloak in single quotes": Answer(
+        200, (), "<html class='login-pf' lang='en'><meta name='robots' content='noindex'>"
     ),
 }
 
@@ -528,7 +539,27 @@ def test_a_page_of_keycloak_with_noindex_fails_the_trial_on_the_path_asked(
     answers = _answers(path, *steps)
     named = rf"^{re.escape(path)} ends on 200 at "
     with pytest.raises(ProductionError, match=rf"{named}.*it is served$"):
-        charttrial.check_console_not_served(_console_browser(answers), PLATFORM, (path,))
+        chartconsole.check_console_not_served(_console_browser(answers), PLATFORM, (path,))
+
+
+@pytest.mark.story("US-5060")
+@pytest.mark.parametrize(
+    ("path", "reached"),
+    [
+        ("/auth/realms/master", "/auth/realms/master"),
+        ("/auth/realms/waterfall/..;/master/", "/auth/realms/master"),
+    ],
+    ids=["at the path asked", "after the controller resolved it"],
+)
+def test_the_screen_not_found_of_the_front_without_header_nor_mark_is_accepted(
+    path: str, reached: str
+) -> None:
+    # #7013: the front may lose or never carry any `X-Robots-Tag` (an ingress strips it), and bears
+    # no class of Keycloak: its noindex screen alone is accepted, at the path resolved.
+    screen = Answer(200, (), SOFT)
+    steps = [(path, screen)] if path == reached else [(path, _moved(reached)), (reached, screen)]
+    browser = _console_browser(_answers(path, *steps))
+    chartconsole.check_console_not_served(browser, PLATFORM, (path,))
 
 
 @pytest.mark.story("US-5060")
@@ -537,13 +568,13 @@ def test_a_chart_older_than_us5060_is_held_on_the_console_alone_its_root_leading
     # leads to the console; it promised the console alone, which the base of an upgrade is held on.
     console = Answer(200, (("X-Robots-Tag", "none"),), SOFT)
     older = _console_browser(_answers("/auth/", ("/auth/", _moved(CONSOLE)), (CONSOLE, console)))
-    charttrial.check_console_not_served(older, PLATFORM, HIDDEN)
+    chartconsole.check_console_not_served(older, PLATFORM, HIDDEN)
     named = rf"^/auth/ ends on 200 at {re.escape(PLATFORM.address)}{CONSOLE}, "
     with pytest.raises(ProductionError, match=rf"{named}.*it is served$"):
-        charttrial.check_console_not_served(older, PLATFORM)
-    assert charttrial.console_said(HIDDEN) == (
+        chartconsole.check_console_not_served(older, PLATFORM)
+    assert chartconsole.console_said(HIDDEN) == (
         "the console of Keycloak and its realm master are not served"
     )
-    assert charttrial.console_said(charttrial.SPELT).endswith(
+    assert chartconsole.console_said(chartconsole.SPELT).endswith(
         f", nor {len(DISGUISED)} spellings of them"
     )
