@@ -267,8 +267,10 @@ describe("the amount at the head of the grid of an amendment", () => {
   });
 
   it("says the amount of an amendment to update is read against the project of its last update [WF-REV-0100-A]", () => {
+    // La copie de l'avenant dans la révision de référence, de `structures_amendments`, n'a rien
+    // changé à sa base : son montant est nul (#6880) ; une variante lui donne celui de la courante.
     serve({});
-    grid(amendment("structures_amendments"));
+    grid({ ...amendment("structures_amendments"), amount: amendment("structures").amount });
     expect(block()).toHaveTextContent("Montant de l’avenant : +3 180,00");
     expect(block()).toHaveTextContent(
       "À actualiser : ce montant se lit contre le projet tel qu’il était à la dernière mise à jour ou à la dernière saisie de l’avenant, non contre le projet d’aujourd’hui.",
@@ -307,11 +309,14 @@ describe("the amount at the head of the grid of an amendment", () => {
   });
 
   it("keeps the mention to update after the amount is read anew on an amendment in arrears [US-4940]", async () => {
+    // Le montant que la page a lu avant la saisie est celui d'une variante ; le service, relu, rend
+    // celui de l'exemple, nul pour cette copie (#6880).
     serve({ [STRUCTURES]: "structures_amendments" });
-    grid({ ...amendment("structures_amendments"), amount: { total: "0.00", by_cost_type: [] } });
+    grid({ ...amendment("structures_amendments"), amount: REMOVING });
+    expect(block()).toHaveTextContent("Montant de l’avenant : -250,00");
     await userEvent.click(screen.getByRole("button", { name: "Saisir" }));
     await waitFor(() => {
-      expect(block()).toHaveTextContent("Montant de l’avenant : +3 180,00");
+      expect(block()).toHaveTextContent("Montant de l’avenant : 0,00");
     });
     expect(block()).toHaveTextContent("À actualiser : ce montant se lit contre le projet");
   });
