@@ -643,8 +643,19 @@ test("a block from a spreadsheet whose columns are in another order than the gri
   // Ctrl+V opens on replacing, as MS Project does; the user chooses to insert, and the block is
   // judged again, nothing written.
   await expect(dialog.getByRole("radio", { name: /Remplacer/ })).toBeChecked();
-  await dialog.getByRole("radio", { name: /Insérer/ }).click();
-  await expect(dialog.getByRole("radio", { name: /Insérer/ })).toBeChecked();
+  // The choice is made once the report of the first judgement is shown: the dialog is centred and
+  // the radios are 16 px, so the report that comes in grows it and moves them, and a click made
+  // while it is read lands as a focus without the choice (#6098; the trace of the failed runs shows
+  // the radio focused, not checked, the report still « Lecture du compte rendu… » at the click).
+  // Then the click is made again until the radio is checked, the delay of the check unchanged.
+  await expect(dialog.getByRole("status")).not.toContainText("Lecture du compte rendu", {
+    timeout: WORKING,
+  });
+  const insert = dialog.getByRole("radio", { name: /Insérer/ });
+  await expect(async () => {
+    await insert.click();
+    await expect(insert).toBeChecked({ timeout: 2_000 });
+  }).toPass({ timeout: WORKING });
   await expect(dialog).toContainText("2 lignes seront créées après la ligne active.", {
     timeout: WORKING,
   });
