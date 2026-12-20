@@ -24,8 +24,11 @@ def test_image_built_by_a_module_fixture_stays_exempt_in_each_test(fake_docker: 
         subprocess.run([fake_docker, "run", "--rm", "waterfall-built-6310"], check=True)
 
 
-def test_bare_image_not_built_stays_refused(fake_docker: str) -> None:
+def test_bare_image_not_built_stays_refused(
+    fake_docker: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """#6310: an image nobody built is refused before it starts."""
+    monkeypatch.delenv("WATERFALL_MIRROR", raising=False)
     with pytest.raises(AssertionError, match="not an image pinned by its digest"):
         subprocess.run([fake_docker, "run", "--rm", "busybox"], check=False)
     assert Path(fake_docker).is_file()

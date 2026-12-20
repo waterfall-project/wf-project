@@ -190,7 +190,7 @@ def test_the_compose_reads_the_images_from_the_registry_the_trial_names_by_their
             *("docker", "compose", "-f", str(RESTORE_TEST), "--profile", "restore-test"),
             *("config", "--images"),
         ],
-        env={**os.environ, **found},
+        env={**{k: v for k, v in os.environ.items() if k != "WATERFALL_MIRROR"}, **found},
         capture_output=True,
         text=True,
         check=False,

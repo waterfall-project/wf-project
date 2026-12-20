@@ -81,13 +81,18 @@ MIRRORED = re.compile(r"^\$\{WATERFALL_MIRROR:-\}(\S+@sha256:[0-9a-f]{64})$")
 PINNED_LINE = re.compile(r"^[\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}$", re.MULTILINE)
 
 
+def _without_mirror() -> dict[str, str]:
+    return {name: value for name, value in os.environ.items() if name != "WATERFALL_MIRROR"}
+
+
 def compose(*files: Path, given: dict[str, str] | None = None, images: bool = False) -> Any:
     """Resolve Compose files as Compose reads them: the configuration, or the images it pulls."""
     command = ["docker", "compose", *(word for path in files for word in ("-f", str(path)))]
     asked = ["--images"] if images else ["--format", "json"]
     done = subprocess.run(
         [*command, "--profile", "install", "--profile", "restore-test", "config", *asked],
-        env={**os.environ, **STAND_IN, **(given or {})},
+        # A mirror of the shell is none of the stand-in: the images read here are the file's own.
+        env={**_without_mirror(), **STAND_IN, **(given or {})},
         capture_output=True,
         text=True,
         check=False,

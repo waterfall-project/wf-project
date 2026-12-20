@@ -99,7 +99,10 @@ def test_a_command_that_pulls_nothing_is_let_pass() -> None:
     assert imageguard.refused(["git", "run", "alpine:3"], set()) is None
 
 
-def test_the_watch_of_the_conftest_refuses_the_command_before_it_starts() -> None:
+def test_the_watch_of_the_conftest_refuses_the_command_before_it_starts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("WATERFALL_MIRROR", raising=False)
     # The fixture wraps ``subprocess.run`` for this very test: nothing reaches a daemon.
     with pytest.raises(AssertionError, match="not an image pinned by its digest"):
         subprocess.run(["docker", "run", "--rm", "alpine:3", "true"], check=False)
