@@ -45,8 +45,8 @@ const AMENDMENT = {
 // The own estimate of « Risque de reprise du câblage », a branch too.
 const OWN = { ...AMENDMENT, structure_id: "01926f3a-7c00-7000-8000-000000000209" };
 // The installation on site read on the amendment: « Mise en service » modified — moved, its dates,
-// its duration and a predecessor —, « Montage des armoires sur site » by its amounts alone, « Reprise
-// des essais de câblage » added.
+// its duration and a predecessor —, « Montage des armoires sur site » by its amounts alone,
+// « Reprise des essais de câblage » added.
 const amendment = example("nodes_amendment") as NodeList;
 const amendmentTasks: NodeList = {
   ...amendment,
@@ -241,9 +241,9 @@ describe("the grids of a branch", () => {
   it("keep their marks after an entry, take those of the tasks it redates, and read nothing anew [US-4920] [WF-REV-0110-A]", async () => {
     // Après la saisie d'une autre cellule de la même ligne, elle est toujours présentée modifiée:
     // the duration of « Reprise des essais de câblage », added, entered, the row keeps its `+`;
-    // « Mise en service », which it redates, keeps its `M` and shows the start and the finish of the
-    // base the answer gives, its duration of the base kept; neither `listNodes` nor a refresh of the
-    // page follows.
+    // « Mise en service », which it redates, keeps its `M` and shows the start and the finish of
+    // the base the answer gives, its duration of the base kept; neither `listNodes` nor a refresh
+    // of the page follows.
     const client = serve({ [TASK]: "task_duration_entered_amendment" });
     render(planning(amendmentTasks));
     const added = rowOf(amendmentTasks, "Reprise des essais de câblage");

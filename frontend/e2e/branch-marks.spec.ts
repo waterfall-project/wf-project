@@ -8,7 +8,8 @@ import { openHydrated } from "./hydration";
 
 // The grids of a branch (US-4920), against the fake back, which serves the installation on site of
 // the amendment 2 (`nodes_amendment`): each grid marks a task modified only where a value it shows
-// differs, and the cell that differs gives the value of the base, at the keyboard as at the pointer.
+// differs, and the cell that differs gives the value of the base, at the keyboard as at the
+// pointer.
 // The marks that hold after an entry are the service's, which keeps what is written
 // (`branch-marks.dom.test.tsx` proves them on the answers of the contract).
 const IN_REVISION =

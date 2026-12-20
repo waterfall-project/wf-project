@@ -397,12 +397,11 @@ describe("a task a write on a branch redates", () => {
     const { shown, laid } = redated(entered, commissioning?.node_id ?? "");
     expect(laid.difference).toBe("modified");
     expect(laid.task?.finish).toEqual(commissioning?.finish);
-    expect(laid.base?.task?.start).toEqual(commissioning?.base?.task?.start);
-    expect(laid.base?.task?.finish).toEqual(commissioning?.base?.task?.finish);
-    expect(laid.base?.task?.duration).toEqual(shown.base?.task?.duration);
-    expect(laid.base?.task?.base_amount).toEqual(shown.base?.task?.base_amount);
-    expect(laid.base?.predecessors).toEqual(shown.base?.predecessors);
-    expect(laid.base?.parent_id).toEqual(shown.base?.parent_id);
+    // The base read, its dates those of the answer, every other value kept.
+    expect(laid.base).toEqual({
+      ...shown.base,
+      task: { ...shown.base?.task, ...commissioning?.base?.task },
+    });
   });
 
   it("drops the dates of the base the answer no longer names, and keeps the values that differ besides [US-4920]", () => {

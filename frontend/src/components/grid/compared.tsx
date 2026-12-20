@@ -567,10 +567,7 @@ function moved(row: GridNode): boolean {
  * the values it draws, or, for the column of the label, which carries the tree, the place of the
  * node in it (`parent_id`). None for a column that shows nothing of the base.
  */
-function differsOf<Row extends GridNode>(
-  key: string,
-  labelled: boolean,
-): ((row: Row) => boolean) | undefined {
+function differsOf(key: string, labelled: boolean): ((row: GridNode) => boolean) | undefined {
   const own = BASE_FIELDS[key];
   const specs = [...(own === undefined ? [] : [own]), ...(DRAWN_FIELDS[key] ?? [])];
   if (specs.length === 0 && !labelled) {
@@ -591,7 +588,7 @@ export function comparedGrid<Row extends GridNode, Sort extends string, Totals>(
   const label = labelColumn(config)?.key;
   const columns = config.columns.flatMap((column) => {
     const spec = BASE_FIELDS[column.key];
-    const differs = differsOf<Row>(column.key, column.key === label);
+    const differs = differsOf(column.key, column.key === label);
     const marked = {
       ...column,
       ...(spec === undefined ? {} : { base: baseOf(spec, column.format) }),
