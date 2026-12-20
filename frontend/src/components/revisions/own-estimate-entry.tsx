@@ -592,6 +592,11 @@ export function OwnEstimateEntry({
   // The writes of the structure the service accepted: what shows the amount of the amendment
   // (US-4940) reads it anew when the count moves.
   const [written, setWritten] = useState(0);
+  const countWrite = useCallback(() => {
+    if (alive.current) {
+      setWritten((count) => count + 1);
+    }
+  }, []);
   const guard = useCallback(
     (
       entry: (() => Promise<Outcome<NodesWritten>>) | Entry<NodesWritten>,
@@ -600,15 +605,15 @@ export function OwnEstimateEntry({
       // A write that fails is the caller's to tell: only the count ignores it.
       void outcome.then(
         (answer) => {
-          if (answer.kind === "done" && alive.current) {
-            setWritten((count) => count + 1);
+          if (answer.kind === "done") {
+            countWrite();
           }
         },
         () => undefined,
       );
       return outcome;
     },
-    [behindUpdate, guardOwn],
+    [behindUpdate, guardOwn, countWrite],
   ) as EntryGuard;
 
   const opened = useRef(false);
@@ -795,7 +800,7 @@ export function OwnEstimateEntry({
   return (
     <EntryGuardProvider value={guard}>
       <StructureUpdateProvider value={nature === "amendment" ? updateFirst : undefined}>
-        <StructureWritesProvider value={written}>
+        <StructureWritesProvider count={written} onWrite={countWrite}>
           {head}
           {working === undefined ? null : (
             <p role="status">

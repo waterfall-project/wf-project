@@ -15737,8 +15737,17 @@ gardés avant lui ne le portent pas. Écartés (auteur, 2026-12-13) : un format 
 un genre d'export de plus. Exemples : `export_estimate_filtered` (la demande),
 `export_filtered_refused`, `import_filtered_analysed` (variante déclarée d'`import_analysed`, la
 ligne absente gardée), `import_filtered_outside_differential`. Un fichier filtré importé sur un
-autre différentiel que celui qu'il nomme reste à trancher à la rédaction de la spécification
-(#6766) : le contrat dit « une structure différentielle », sans plus.
+autre différentiel que celui qu'il nomme s'importe aussi (décision de l'auteur du 2026-12-19,
+#6814) : les lignées décident, comme sur son propre différentiel — une ligne de même lignée mise à
+jour, une ligne que l'autre ne connaît pas créée, une tâche ou une ligne absente inchangée —, et le
+contrat, qui dit « une structure différentielle », ne change pas. Le compte rendu n'a pas de champ
+pour le différentiel d'origine : le seul indice en est le nom du fichier déposé (`Import.filename`),
+que l'export forme sur le libellé du différentiel (`…-devis-filtre-Avenant_2.xlsx`, accents tombés,
+signes repliés en `_`). Il ne tient que tant que l'utilisateur garde ce nom : un fichier renommé
+s'importe de même, sans rien retirer, mais le compte rendu ne nomme plus l'avenant d'origine, et
+deux libellés qui ne diffèrent que par leurs signes (« Avenant 2 », « Avenant_2 ») donnent le même
+nom. Un champ du compte rendu — le différentiel que la mention du fichier désigne — le porterait
+sans dépendre du nom ; il n'est pas ajouté ici (US-4950/L1).
 
 ### Une ligne de coût à la déclaration d'un risque (US-4910/L1, #6461)
 
@@ -15748,7 +15757,9 @@ reçoit (`EstimateLineWrite`), et `task_node_id`, la tâche par son nœud dans l
 principale, à défaut celle de la provision, à défaut la première tâche de premier niveau. Admis à
 la création seule : `RiskUpdate` ne le déclare pas. Les refus sont ceux de la création d'une ligne,
 sous `/first_line/…` — `/first_line/estimate_line/cost_category_id` comme `createNode` désigne
-`/estimate_line/cost_category_id` —, et rien n'est créé. La facette entière plutôt qu'une forme à
+`/estimate_line/cost_category_id` —, et rien n'est créé. Un rôle sans taux n'est pas désigné sur un champ : il rend
+`HOURLY_RATE_MISSING` sans `fields`, `params.missing_rates` nommant les catégories de main-d'œuvre, comme
+`createNode` (#6910). La facette entière plutôt qu'une forme à
 part : les règles et les refus d'une ligne créée valent tels quels. Écartés : deux appels
 enchaînés par l'écran ; plusieurs lignes ; le retard seul. Exemple : `risk_first_line_refused`, une
 catégorie de provision donnée à la ligne (`PROVISION_CATEGORY_RESERVED`).

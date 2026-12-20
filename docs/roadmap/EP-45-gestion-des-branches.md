@@ -1131,7 +1131,7 @@ ce compte rendu est une lecture.
 
 ## US-4920 — Sur une branche, chaque grille montre ce qu'elle change, cellule par cellule, et la marque tient après une saisie
 
-- **statut** : à faire
+- **statut** : en cours
 - **exigences** : `WF-RIS-0030-A`
 - **opérations** : `listNodes`, `createNode`, `deleteNode`, `moveNodes`, `updateTaskFacet`,
   `updateEstimateLine`, `setPredecessors`, `previewPaste`, `applyPaste`, `undoLastChange`,
@@ -1172,6 +1172,29 @@ Aujourd'hui seule la lecture `listNodes` d'une branche calcule `Node.difference`
 écriture remplace la ligne lue (`frontend/src/components/grid/cell-writes.ts`) et n'a ni marque ni
 teinte (`diff-mark.tsx`, `base-mark.tsx`). Le service doit juger la marque des récapitulatives
 au-dessus de ce qui est écrit : la conception dit comment, sans comparer la branche entière.
+
+**Mesure de L1.** La partie branches de `make measure-core` ouvrait la grille d'un devis propre
+entier par la lecture d'une structure, sans comparaison (389 ms, `us-4900-after.json`) ; elle la lit
+désormais comme `listNodes` lit une branche, contre sa base, par la fonction même que `get_nodes`
+appelle (`read_branch`). Relevée avant (`us-4920-before.json`, `c2058bbf2`) puis après
+(`us-4920-after.json`, `a9ddcf8f9`), `ONLY=branches RUNS=3`, médianes, 6 001 nœuds : 1 146 ms puis
+997 ms sur PRJ-001, 1 013 ms puis 1 054 ms sur le projet à vingt risques (BRANCHES-20).
+
+- *Le lot ne dégrade pas le service.* Avant et après sont pris sur la même lecture comparée : la
+  base et `other` ne coûtent rien de mesurable, l'écart (−13 % et +4 %) est dans le bruit de trois
+  passages ; la comparaison elle-même, déjà là, fait le temps.
+- *Les 389 ms ne sont pas un point de départ.* L'écart avec `us-4900-after.json` est un changement
+  de ce qui est mesuré — la lecture d'une structure, puis la lecture comparée, sous un autre nom de
+  mesure —, non un ralentissement du service.
+- *Contre l'objectif.* Le critère dit « l'objectif d'ouverture d'une grille » (WF-QUA-0060) : c'est
+  celui de 1 s d'une grille de mille tâches (§4.6.2), non celui de 2 s d'une grille comparée à une
+  révision marquée, qu'une branche n'est pas. PRJ-001 y tient (997 ms, pire passage 1 048 ms) ;
+  BRANCHES-20 le dépasse (1 054 ms, +5 %). Le dépassement est signalé ici, comme WF-QUA-0060 le
+  demande ; le critère n'est donc pas tenu sans réserve, et la suite — accepter l'écart, ou
+  l'attaquer — est à trancher par l'auteur.
+- *Ce que la mesure n'est pas.* Elle est faite dans le processus seul, sans HTTP ni Next, et sans la
+  charge de cinquante utilisateurs que le §4.6.2 suppose ; trois passages (`RUNS=3`) : un ordre de
+  grandeur, non la preuve de l'objectif.
 
 **Hors périmètre.** Le devis propre qui s'ouvrirait sans marques, non reproduit. La comparaison de
 deux révisions, qui ne change pas. Les colonnes d'écart de montants de la grille comparée, que la
@@ -1261,7 +1284,7 @@ risque, dont la gravité est déjà ce montant. L'écart de montant budgété, q
 
 ## US-4950 — Le devis d'un avenant s'exporte au format « Devis », filtré à ce qu'il change
 
-- **statut** : à faire
+- **statut** : fini
 - **exigences** : `WF-INTF-0100-A`, `WF-INTF-0110-A`
 - **opérations** : `requestExport`, `getBackgroundTask`, `getBackgroundTaskResult`, `openImport`,
   `getImport`
@@ -1420,7 +1443,7 @@ sans la présenter.
 
 ## US-4990 — Un risque simple se déclare avec une ligne de coût, et il est chiffré dès sa création
 
-- **statut** : en cours
+- **statut** : fini
 - **exigences** : `WF-RIS-0010-A`, `WF-RIS-0080-A`
 - **opérations** : `createRisk`, `getRisk`, `listRisks`, `listNodes`
 - **issue** : #6450

@@ -16,7 +16,8 @@ duration and the rows written — by table and by structure (``written.py``) —
 - **the recomposition** of an own estimate so pruned against its base, in the revision just opened:
   the wait at the first opening of its grid (US-4890/L2);
 - **the update** of an own estimate whole, out of date by a duration entered in the main structure;
-- **the opening of the grid** of an own estimate whole, read as ``listNodes`` serves it.
+- **the opening of the grid** of an own estimate whole, read as ``listNodes`` serves a branch:
+  against its base, each node with its mark and its base (US-4920).
 
 Every duration is read on the path of the service: the operation runs in the transaction of the
 run as the service runs it, no savepoint around it. What each step wrote is counted in a pass of
@@ -58,7 +59,7 @@ from measure.explained import (
     owner_address_from_environment,
 )
 from measure.figures import summarise
-from measure.reading import measure_whole
+from measure.reading import measure_whole, read_branch_once
 from measure.report import Measure, Scalar
 from measure.target import PROJECT_CODE, MeasureError, database_of, locate
 from measure.writing import entered_leaf, entry
@@ -672,12 +673,15 @@ def measure_project(
 
 
 def _grid(database: Database, target: Target, code: str, runs: int) -> Measure:
-    """Measure the reading whole of the grid of an own estimate whole of the current revision."""
+    """Measure the reading whole of the grid of an own estimate whole of the current revision.
+
+    Read as ``listNodes`` serves a branch, against its base (``read_branch_once``, US-4920).
+    """
     with database.transaction() as session:
         states = _states(session, target, target.place.revision_id)
     whole = [each for each, (pruned, consumed) in states.items() if not pruned and not consumed]
-    name = f"open the grid of a whole own estimate [{code}]"
+    name = f"open the grid of a whole own estimate against its base [{code}]"
     if not whole:
         return Measure(name=name, notes=("no own estimate of the current revision is whole",))
     place = Place(target.place.project_id, target.place.revision_id, whole[0])
-    return replace(measure_whole(database, place, runs, None), name=name)
+    return replace(measure_whole(database, place, runs, None, read_branch_once), name=name)

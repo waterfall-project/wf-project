@@ -12,23 +12,25 @@ commands, at its first version.
 ``listNodes`` is served here (US-2550/L3): the tree of a structure, read by whoever may consult the
 planning, as ``nodes`` reads it for every structure but a differential. A differential is read as a
 diff with its base, the copy of the main structure it keeps (US-3050/L2), which the server
-computes: each node carries its difference — added, removed, modified, unchanged — and what changes
-about it (``NodeDifference``, ``NodeChange``), the nodes it removes returned at the place they had,
-read-only, and not counted in the totals; ``difference`` keeps the marks it names
+computes: each node carries its difference — added, removed, modified, unchanged —, what changes
+about it, ``other`` included, and what its base carried of what differs (``NodeDifference``,
+``NodeChange``, ``Node.base``; US-4920, as the comparison of two revisions gives them, but its
+differences, ``deltas``, which a branch does not serve), the nodes it removes returned at the place
+they had, read-only, and not counted in the totals; ``difference`` keeps the marks it names
 (``NodeDifferenceFilter``) and has no effect on another structure. A base is a structure no
 operation serves: named by its identifier, it is not found (404).
 
 Registered by the application from US-2550/L1; the opening served by US-2550/L3.
 """
 
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 
 from waterfall.api.authentication import Transaction
-from waterfall.api.comparison import DifferenceAsked
+from waterfall.api.comparison import DifferenceAsked, base_body
 from waterfall.api.contract.models import NodeListMeta, StructureCreate, StructureKind
 from waterfall.api.evaluation import Acting, RequiresProject
 from waterfall.api.nodes import (
@@ -68,6 +70,11 @@ from waterfall.platform.errors import (
     NotFoundError,
     UnprocessableError,
 )
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
+
+    from waterfall.core.planning.interface import Place
 
 router = APIRouter(tags=["revisions"])
 
@@ -138,8 +145,23 @@ def delete_structure(
     return Response(status_code=204)
 
 
+def read_branch(
+    session: Session, place: Place, filters: NodeFilters, kept: tuple[str, ...] | None
+) -> Comparison:
+    """Read a branch against its base, each node as ``node_body`` writes it (``listNodes``).
+
+    What ``get_nodes`` reads for a differential or the own estimate of a risk whole, and what the
+    measure of the branches reads: one path, so that the figure is the service's (US-4920).
+    """
+    return read_differential(session, place, filters, kept, node_body)
+
+
 def differential_body(found: Comparison, fields: frozenset[str] | None) -> dict[str, Any]:
-    """Write the reading of a differential: each node with its mark and what changes about it."""
+    """Write the reading of a branch: each node with its mark, what changes, and its base.
+
+    The base reduced to the fields read, as a comparison writes it; its differences (``deltas``)
+    are not served on a branch (US-4920).
+    """
     meta = NodeListMeta.model_validate(
         {"summary_depth": found.summary_depth, "scheduled_at": found.scheduled_at}
     )
@@ -149,6 +171,7 @@ def differential_body(found: Comparison, fields: frozenset[str] | None) -> dict[
                 **node_body(each.view, fields),
                 "difference": each.difference,
                 "changes": list(each.changes),
+                "base": base_body(each.base, fields),
             }
             for each in found.items
         ],
@@ -173,8 +196,10 @@ def get_nodes(
     """Give the nodes of a structure retained, depth first, their totals and its meta.
 
     A differential, and the own estimate of a risk whole, are read against their base, each node
-    marked (``NodeDifference``; US-3050, EP-30); an own estimate pruned, against the main structure
-    of the marked revision it names, what it designates under its tasks (US-3070/L4).
+    marked and given the values of its base (``NodeDifference``, ``Node.base``; US-3050, EP-30,
+    US-4920); an own estimate pruned, against what it is exact against — the main structure of the
+    marked revision it names, or its base —, what it designates under its tasks (US-3070/L4,
+    US-4890).
     """
     filters, fields = asked
     marks = listed("difference", difference, DifferenceAsked)
@@ -183,7 +208,7 @@ def get_nodes(
         raise NotFoundError(NOT_FOUND)
     if read_against_base(session, place.project_id, facts):
         kept = None if marks is None else tuple(each.value for each in marks)
-        found = read_differential(session, place, filters, kept, node_body)
+        found = read_branch(session, place, filters, kept)
         return read_body(differential_body(found, fields))
     if filters == NodeFilters():
         return whole_nodes(session, place, fields)

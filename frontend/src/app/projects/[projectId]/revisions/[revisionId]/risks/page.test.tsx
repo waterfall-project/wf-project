@@ -157,6 +157,7 @@ const COVERAGE = "GET /projects/{project_id}/risks/coverage";
 const RISK = "GET /projects/{project_id}/risks/{risk_id}";
 const REVIEWS = "GET /projects/{project_id}/risks/{risk_id}/reviews";
 const CATEGORIES = "GET /reference/cost-categories";
+const ROLES = "GET /reference/resource-roles";
 const SUBPROJECTS = "GET /projects/{project_id}/subprojects";
 const STRUCTURES = "GET /projects/{project_id}/revisions/{revision_id}/structures";
 const NODES = `${STRUCTURES}/{structure_id}/nodes` as const;
@@ -243,6 +244,7 @@ beforeEach(() => {
     [REVIEWS]: "risk_reviews",
     // What the form of a risk chooses its provision among, read while the declaration is available.
     [CATEGORIES]: "volume/cost_categories",
+    [ROLES]: "resource_roles",
     [SUBPROJECTS]: "subprojects",
     [STRUCTURES]: "structures",
     [NODES]: "nodes",
@@ -839,6 +841,7 @@ describe("the commands of the risks", () => {
     ["the sub-projects", SUBPROJECTS],
     ["the tasks of the main structure", NODES],
     ["the categories of cost", CATEGORIES],
+    ["the roles of the cost line", ROLES],
   ] as const)(
     "renders the screen and offers the command when the session may not read %s, the server judging the declaration",
     async (_listing, route) => {

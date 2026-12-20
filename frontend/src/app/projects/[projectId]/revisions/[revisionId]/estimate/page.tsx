@@ -307,6 +307,7 @@ export default async function EstimatePage({
                 screen.reading.revision,
                 "estimate",
                 screen.read.structure_id,
+                screen.read.kind,
               ),
             }}
           />

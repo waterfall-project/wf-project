@@ -237,10 +237,12 @@
           the risk (`first_line`) is refused by the rules of the creation of a line, under
           `/first_line/…`: `/first_line/task_node_id` that is not a task of the main structure,
           `UNKNOWN_TASK`; `/first_line/estimate_line/…` as `createNode` designates
-          `/estimate_line/…` — a role without a rate, an inactive category, a category of the
-          provision-for-risks type, `PROVISION_CATEGORY_RESERVED`, a figure out of its bounds,
+          `/estimate_line/…` — an inactive category, a category of the provision-for-risks type,
+          `PROVISION_CATEGORY_RESERVED`, a figure out of its bounds,
           `/first_line/estimate_line/payment_delay_days` below 0, `VALUE_OUT_OF_RANGE`, the bound
-          crossed in `params` (WF-RIS-0010; #6461). Nothing is written.
+          crossed in `params` (WF-RIS-0010; #6461). Or, without `fields`, a line of hours of a
+          role without a rate, `HOURLY_RATE_MISSING`, `params.missing_rates` naming the labour
+          categories, as `createNode` refuses it (#6910). Nothing is written.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }

@@ -68,6 +68,7 @@ if TYPE_CHECKING:
     from realm import TestRealm
     from sqlalchemy import Engine
 
+    from waterfall.core.exchanges.interface import ImportTarget
     from waterfall.platform.database import Database
     from waterfall.platform.keycloak import Keycloak
     from waterfall.platform.queue import TaskQueue
@@ -569,9 +570,9 @@ def test_the_head_is_parsed_before_the_opening_takes_the_lock_of_the_project_the
             assert release.wait(20)
             return super().parse_header(head)
 
-        def judge_header(self, session: Session, parsed: Any) -> None:
+        def judge_header(self, session: Session, parsed: Any, target: ImportTarget) -> None:
             judged_locked.append(_project_locked(database, project_id))
-            super().judge_header(session, parsed)
+            super().judge_header(session, parsed, target)
 
     stand_in(monkeypatch, "remaining", Slow())
     upload_id = deposited(api, stage.manager, trial_file(*ROWS))

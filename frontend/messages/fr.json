@@ -1477,6 +1477,10 @@
       "help": "Demande le fichier du type choisi ; il se télécharge de lui-même une fois prêt."
     },
     "exportMenu": {
+      "scope": {
+        "changes": "Devis — ce que l’avenant change",
+        "whole": "Devis — tout le projet avec l’avenant"
+      },
       "helpOne": "Demande le fichier « {format} » ; il se télécharge de lui-même une fois prêt.",
       "nameOne": "Exporter : {format}",
       "help": "Propose les formats d’export de cette grille ; le fichier se télécharge de lui-même une fois prêt.",
@@ -2732,6 +2736,20 @@
     "identify": "Identifier un risque",
     "identifyHint": "Le risque ouvre son chiffrage, où se chiffrent ses tâches et ses lignes ; sa provision, calculée, se range sur une tâche du projet.",
     "identified": "Risque « {name} » identifié.",
+    "identifiedWithLine": "Risque « {name} » identifié : gravité {severity}, provision {provision}.",
+    "identifiedReestimated": "Risque « {name} » identifié : gravité {severity}, provision {provision}. Le montant saisi, {entered}, est réestimé à l’année de la tâche, inflation comprise : la gravité est celle du montant réestimé.",
+    "line": {
+      "category": "Catégorie de la ligne de coût",
+      "categoryNote": "Facultative : une ligne de coût chiffre aussitôt le risque. Un débours, ou des heures et un rôle ; la gravité s’en calcule, elle ne se saisit pas.",
+      "noLine": "Aucune ligne de coût",
+      "disbursement": "Débours de la ligne",
+      "role": "Rôle de la ligne",
+      "noRole": "Aucun rôle",
+      "hours": "Heures de la ligne",
+      "task": "Tâche de la ligne de coût",
+      "taskNote": "À défaut, la tâche de la provision.",
+      "provisionTask": "La tâche de la provision"
+    },
     "modify": "Modifier",
     "modifyTitle": "Modifier « {name} »",
     "modifyHint": "La gravité et la provision se calculent à partir du chiffrage du risque et de la probabilité : elles ne se saisissent pas. La probabilité ne change que par un réexamen.",

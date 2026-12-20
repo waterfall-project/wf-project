@@ -160,7 +160,7 @@ def test_the_branches_measured_are_relayed_decomposed_and_leave_nothing_written(
         "open a revision after the merge of an amendment [P]",
         "recompose an own estimate pruned against its base [P]",
         "update an own estimate [P]",
-        "open the grid of a whole own estimate [P]",
+        "open the grid of a whole own estimate against its base [P]",
     ):
         summary = measures[name].summary
         assert summary is not None, name
@@ -260,7 +260,7 @@ def test_a_project_without_own_estimate_says_what_it_could_not_measure(
     assert measures["update an own estimate [P]"].notes == (
         "the project has no own estimate to update",
     )
-    assert measures["open the grid of a whole own estimate [P]"].notes == (
+    assert measures["open the grid of a whole own estimate against its base [P]"].notes == (
         "no own estimate of the current revision is whole",
     )
     opening = measures["open a revision after a marking [P]"].facts
