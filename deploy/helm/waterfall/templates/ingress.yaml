@@ -16,7 +16,9 @@
 # served through the ingress. A prefix matches whatever follows it, a ";", a backslash or an escape
 # included, which the controller may relay to Keycloak as sent; Keycloak refuses each itself, with a
 # 400 or a 404, and serves the console or the realm master by none (test_keycloak_door.py of the
-# back asks it directly; Caddy refuses them first). The longest path wins, whatever the order and
+# back asks it directly; Caddy refuses them first). A controller may resolve dots before routing,
+# as Traefik 3.7 does, "..;" taken for "..": /auth/realms/waterfall/..;/master/ then goes to the
+# front as /auth/realms/master/, outside the list. The longest path wins, whatever the order and
 # the Ingress that holds it (networking.k8s.io/v1).
 #
 # The back channel of the front alone, which Keycloak reaches inside the cluster, is kept from the

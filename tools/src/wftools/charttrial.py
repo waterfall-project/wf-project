@@ -96,6 +96,7 @@ from wftools.images import image_of, reference
 from wftools.production import (
     LIVENESS,
     OK,
+    Answer,
     Browser,
     Platform,
     ProductionError,
@@ -152,9 +153,24 @@ REFUSED = frozenset({400, NOT_FOUND})
 with a 400, and so may the controller (``backend/tests/test_keycloak_door.py``)."""
 
 
+DOTS_WITH_PARAMETERS = re.compile(r"(?<=/)(\.\.?);[^/]*(?=/|$)")
+"""A segment of dots with parameters, ``..;`` or ``.;x``: Traefik takes it for the dots alone, as
+Tomcat does, and routes the path it resolves (Traefik 3.7, the controller of the trial; #7000)."""
+
+KEYCLOAK_MARKS = re.compile(r'<html[^>]*\bclass="[^"]*\blogin-pf\b', re.IGNORECASE)
+"""The class Keycloak puts on the root of its pages, the sign-in of master included."""
+
+
 def resolved(path: str) -> str:
     """Give a path as a server resolves it: decoded, its dots and repeated slashes resolved."""
-    return posixpath.normpath(re.sub(r"[/\\]+", "/", unquote(path))).rstrip("/")
+    plain = DOTS_WITH_PARAMETERS.sub(r"\1", re.sub(r"[/\\]+", "/", unquote(path)))
+    return posixpath.normpath(plain).rstrip("/")
+
+
+def of_keycloak(answer: Answer) -> bool:
+    """Tell a page of Keycloak: its header ``X-Robots-Tag``, or the class of its root."""
+    marked = KEYCLOAK_MARKS.search(answer.body) is not None
+    return marked or answer.header("X-Robots-Tag") is not None
 
 
 def check_console_not_served(browser: Browser, platform: Platform) -> None:
@@ -171,14 +187,22 @@ def check_console_not_served(browser: Browser, platform: Platform) -> None:
     path asked for, as a server resolves both, on the same host: a redirection to the console or to
     the sign-in page of Keycloak, itself a 200, is the console served. The front renders no stable
     marker of its screen (its texts are translated), so the path reached and `noindex` are what is
-    held.
+    held — and no mark of Keycloak, whose pages say `noindex` too.
+
+    The controller resolves a path before routing it, ``..;`` as ``..``: Traefik sends
+    ``/auth/realms/waterfall/..;/master/`` to the front as ``/auth/realms/master/``, which it
+    redirects to ``/auth/realms/master`` and answers there with its screen (#7000).
     """
     for path in (*HIDDEN, *DISGUISED):
         url = f"{platform.address}{path}"
         answer, final = browser.follow(browser.request("GET", url), url)
         reached, asked = urlsplit(final), urlsplit(url)
         same = reached.netloc == asked.netloc and resolved(reached.path) == resolved(path)
-        soft = answer.status == OK and NOINDEX.search(answer.body) is not None
+        soft = (
+            answer.status == OK
+            and NOINDEX.search(answer.body) is not None
+            and not of_keycloak(answer)
+        )
         if not same or (answer.status not in REFUSED and not soft):
             message = (
                 f"{path} ends on {answer.status} at {final}, "
