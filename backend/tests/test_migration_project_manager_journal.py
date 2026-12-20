@@ -360,7 +360,9 @@ def test_the_second_step_lets_the_journal_be_written_behind_a_reading_taken_once
     # (its columns added): it is refused, its checks validated before it, without a reading of the
     # journal that would stop the first step. The reading taken, the contributors let go, the step
     # queues behind the reading alone; a write of the journal that comes after waits ``LOCK_WAIT``
-    # at most, not the end of the reading. Once the reading ends, the step runs again and ends.
+    # at most, not the end of the reading — whether the step has given way before the write is
+    # tried or after, the write ends within its bound while the reading holds.
+    # Once the reading ends, the step runs again and ends.
     upgrade(empty_engine, "0055")
     caplog.set_level("WARNING")
     with empty_engine.begin() as connection:
@@ -387,15 +389,16 @@ def test_the_second_step_lets_the_journal_be_written_behind_a_reading_taken_once
             "the second step queued behind the reading of the journal",
         )
         pool_write = pool.submit(write_the_journal, empty_engine)
-        # The write is seen waiting behind the demand of the step, which is then still queued and
-        # the upgrade not ended: the write has been tried by it, and it ends within its bound.
+        # The step may give way at any moment — it is normal, ``LOCK_WAIT`` bounds its demand — so
+        # the write may be seen waiting behind it or already ended; the readings of the catalogue
+        # are not atomic. What is required either way: the write ends within its bound while the
+        # reading holds and the upgrade is not ended, so it did not wait for the reading.
         until(
             empty_engine,
             lambda watching: (
-                watching.scalar(WRITE_WAITING_ON_THE_JOURNAL) == 1
-                and watching.scalar(QUEUED_FOR_THE_JOURNAL) == 1
+                pool_write.done() or watching.scalar(WRITE_WAITING_ON_THE_JOURNAL) >= 1
             ),
-            "a write of the journal waiting behind the second step",
+            "a write of the journal waiting behind the second step, or ended",
         )
         waited = pool_write.result(timeout=30)
         assert not migrating.done()
