@@ -376,6 +376,74 @@ def test_a_paste_gives_back_the_rows_it_writes_marked(api: ContractClient, proje
     assert (pasted["difference"], pasted["base"]) == ("modified", {"task": {"label": MAKING}})
 
 
+def _redated(answer: dict[str, Any], task: dict[str, Any]) -> dict[str, Any]:
+    """Give the schedule of a task a write gives back re-dated, not among its ancestors."""
+    assert task["node_id"] not in {each["node_id"] for each in answer["ancestors"]}
+    [schedule] = [each for each in answer["rescheduled"] if each["node_id"] == task["node_id"]]
+    return schedule
+
+
+@pytest.mark.requirement("WF-REV-0110-A")
+@pytest.mark.story("US-4920")
+def test_a_task_redated_alone_in_rescheduled_carries_its_mark_and_the_dates_of_its_base(
+    api: ContractClient, project: Costed
+) -> None:
+    # [US-4920] « les tâches redatées que l'écriture renvoie portent la leur » (#6985): a task the
+    # write re-dates without returning it whole, ``Réalisation`` after ``Étude``, is marked in
+    # ``rescheduled`` as the read that follows marks it, the dates of its base alone in regard;
+    # brought back to the dates of its base, it loses its mark.
+    manager = project.stage.manager
+    read = _main(project)
+    assert link(project.tree, read[MAKING], manager, read[STUDY]).status_code == 200
+    main = _main(project)
+    tree = _amendment(api, project)
+    making = labelled(tree.items())[MAKING]
+    pushed = _redated(tree.changed(labelled(tree.items())[STUDY], duration=BRANCH_DURATION), making)
+    assert pushed["difference"] == "modified"
+    assert pushed["start"] != main[MAKING]["task"]["start"]
+    dates = {key: main[MAKING]["task"][key] for key in ("start", "finish")}
+    assert pushed["base"] == {"task": dates}
+    after = labelled(tree.items())[MAKING]
+    assert after["difference"] == pushed["difference"]
+    assert {key: after["base"]["task"][key] for key in ("start", "finish")} == dates
+    back = tree.changed(labelled(tree.items())[STUDY], duration=main[STUDY]["task"]["duration"])
+    assert _marks(_redated(back, making)) == ("unchanged", None)
+
+
+@pytest.mark.requirement("WF-REV-0110-A")
+@pytest.mark.story("US-4920")
+def test_a_task_redated_back_to_its_dates_but_otherwise_modified_keeps_its_mark_without_dates(
+    api: ContractClient, project: Costed
+) -> None:
+    # [US-4920] A task re-dated is judged on all its own values (#6985): renamed on the branch, then
+    # pushed and brought back to the dates of its base, it stays modified, its base naming no date.
+    manager = project.stage.manager
+    read = _main(project)
+    assert link(project.tree, read[MAKING], manager, read[STUDY]).status_code == 200
+    main = _main(project)
+    tree = _amendment(api, project)
+    tree.changed(labelled(tree.items())[MAKING], label=RENAMED)
+    making = labelled(tree.items())[RENAMED]
+    tree.changed(labelled(tree.items())[STUDY], duration=BRANCH_DURATION)
+    back = tree.changed(labelled(tree.items())[STUDY], duration=main[STUDY]["task"]["duration"])
+    assert _marks(_redated(back, making)) == ("modified", {})
+
+
+@pytest.mark.requirement("WF-REV-0110-A")
+@pytest.mark.story("US-4920")
+def test_a_task_redated_on_the_main_structure_carries_no_mark(
+    api: ContractClient, project: Costed
+) -> None:
+    # [US-4920] Off a branch, ``rescheduled`` is a projection of the schedule alone.
+    manager = project.stage.manager
+    read = _main(project)
+    assert link(project.tree, read[MAKING], manager, read[STUDY]).status_code == 200
+    _amendment(api, project)
+    answer = project.tree.changed(_main(project)[STUDY], duration=BRANCH_DURATION)
+    pushed = _redated(answer, read[MAKING])
+    assert (pushed.get("difference"), pushed.get("base")) == (None, None)
+
+
 def _hours(answer: dict[str, Any]) -> dict[str, Any]:
     """Give the line of labour an undoing or a redoing writes."""
     return labelled(answer["written"]["nodes"])[WIRING]
@@ -398,10 +466,11 @@ def test_an_undoing_and_a_redoing_give_back_the_marks_of_what_they_write(
     assert again["base"]["estimate_line"]["hours"] == HOURS
 
 
-def _deleted_by(tree: Tree, who: Person) -> None:
-    """Delete ``Réalisation`` from a branch, as an account signed in."""
+def _deleted_by(tree: Tree, who: Person) -> dict[str, Any]:
+    """Delete ``Réalisation`` from a branch, as an account signed in; give the task removed."""
     answer = delete(tree, labelled(tree.items())[MAKING], who)
     assert answer.status_code == 200, answer.text
+    return labelled(answer.json()["nodes"])[MAKING]
 
 
 @pytest.mark.requirement("WF-REV-0110-A")
@@ -409,13 +478,18 @@ def _deleted_by(tree: Tree, who: Person) -> None:
 def test_a_deletion_undone_gives_back_the_task_and_redone_gives_it_back_removed(
     api: ContractClient, project: Costed, realm: TestRealm
 ) -> None:
-    # [US-4920] The undoing of the deletion brings the task of the project back, unchanged; its
-    # redoing removes it again: it is given back at its place, removed, as the read gives it.
+    # [US-4920] The undoing of the deletion brings the task of the project back, unchanged, under
+    # its identifier in the branch, not that of the node of the base the deletion gave back
+    # removed: the grid finds that row by its lineage (#6986, #6987). Its redoing removes it
+    # again: it is given back at its place, removed, as the read gives it.
     tree = _amendment(api, project)
     who = signed_in(project.stage, realm)
-    _deleted_by(tree, who)
+    branch_id = labelled(tree.items())[MAKING]["node_id"]
+    gone = _deleted_by(tree, who)
     back = labelled(undone(tree, who)["written"]["nodes"])
     assert _marks(back[MAKING]) == ("unchanged", None)
+    assert back[MAKING]["node_id"] == branch_id != gone["node_id"]
+    assert back[MAKING]["lineage_id"] == gone["lineage_id"]
     # The redoing writes the summary it leaves bare again, then gives back what it removes.
     written = redone(tree, who)["written"]["nodes"]
     labels = [(each["task"] or each["estimate_line"])["label"] for each in written]
