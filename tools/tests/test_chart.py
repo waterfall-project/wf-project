@@ -222,7 +222,10 @@ def test_the_chart_describes_the_services_the_ingress_the_secrets_and_the_volume
     assert volumes == {"postgres": ["data"], "storage": ["data"], "prometheus": ["data"]}
 
 
-def test_the_ingress_serves_keycloak_under_auth_and_the_front_elsewhere(objects: Objects) -> None:
+@pytest.mark.story("US-5060")
+def test_the_ingress_serves_of_keycloak_its_realm_and_resources_alone_and_the_front_elsewhere(
+    objects: Objects,
+) -> None:
     # One Ingress for each server behind it, each in HTTPS (US-2840): the longest path wins
     # across them, as within one.
     ingresses = [item for item in objects if item["kind"] == "Ingress"]
@@ -236,15 +239,24 @@ def test_the_ingress_serves_keycloak_under_auth_and_the_front_elsewhere(objects:
     }
     assert routes == {
         ("/", "Prefix"): "waterfall-front",
-        ("/auth", "Prefix"): "waterfall-keycloak",
         # The dashboard of the operator, with an account of its own (US-2880, TFX-15).
         ("/grafana", "Prefix"): "waterfall-grafana",
         ("/auth/callback", "Exact"): "waterfall-front",
         ("/auth/sign-out", "Exact"): "waterfall-front",
-        # The console and the realm master, which the front has no page for, never Keycloak.
-        ("/auth/admin", "Prefix"): "waterfall-front",
-        ("/auth/realms/master", "Prefix"): "waterfall-front",
+        # Proper to US-5060: « Caddy et l'ingress ne relaient à Keycloak que les chemins du royaume
+        # de l'installation et de ses ressources » — every other path of /auth, its console and its
+        # realm master among them, goes to the front, which has no page there.
+        ("/auth/realms/waterfall", "Prefix"): "waterfall-keycloak",
+        ("/auth/resources", "Prefix"): "waterfall-keycloak",
+        # The back channel of the front, kept from the front behind the ingress (#731): Keycloak,
+        # which serves no such path, answers 404.
+        ("/auth/backchannel-logout", "Exact"): "waterfall-keycloak",
     }
+    # Each prefix of the list named with what a sign-in takes there, as in the Caddyfile.
+    template = REPOSITORY / "deploy" / "helm" / "waterfall" / "templates" / "ingress.yaml"
+    lines = template.read_text(encoding="utf-8").splitlines()
+    named = {line.split(",")[0][4:] for line in lines if line.startswith("# - /auth")}
+    assert named == {"/auth/realms/waterfall", "/auth/resources"}
 
 
 def test_the_realm_is_applied_by_a_hook_after_each_installation_and_upgrade(

@@ -13,6 +13,7 @@ import re
 from typing import TYPE_CHECKING
 
 import pytest
+import yaml
 from test_production import (
     CADDYFILE,
     GIVEN,
@@ -27,11 +28,15 @@ from test_production import (
     services,
 )
 
-from wftools import REPOSITORY, production
+from wftools import REPOSITORY, production, productiondoor
 from wftools.production import Answer, Browser, Platform, ProductionError
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+
+REALM = REPOSITORY / "deploy" / "keycloak" / "realm" / "waterfall.yaml"
+ADMITTED = ("/auth/realms/waterfall/*", "/auth/resources/*")
+"""What Caddy relays to Keycloak: the realm of the installation, and what its pages load."""
 
 
 @pytest.mark.requirement("WF-ARC-0050-A")
@@ -45,7 +50,7 @@ def test_caddy_is_the_only_door_and_serves_the_front_at_the_root_and_keycloak_un
     caddyfile = CADDYFILE.read_text(encoding="utf-8")
     assert re.search(r"^\{\$WATERFALL_DOMAIN\} \{$", caddyfile, re.MULTILINE)
     assert "email {$WATERFALL_ACME_EMAIL}" in caddyfile
-    assert re.search(r"handle /auth/\* \{\s*reverse_proxy https://keycloak:8443 \{", caddyfile)
+    assert re.search(r"handle @keycloak \{\s*reverse_proxy https://keycloak:8443 \{", caddyfile)
     assert re.search(r"handle \{\s*import front\s*\}", caddyfile)
 
 
@@ -89,16 +94,40 @@ def test_http_sends_to_the_published_address_its_port_included() -> None:
     assert caddy["WATERFALL_ADDRESS"].endswith("${WATERFALL_HTTPS_PORT:+:${WATERFALL_HTTPS_PORT}}")
 
 
-def test_the_console_of_keycloak_and_its_realm_master_are_not_served() -> None:
-    # Their administrator holds every realm: reached on the machine alone (README.md). The 404 is
-    # handled before Keycloak's /auth/*, which would serve them.
+@pytest.mark.story("US-5060")
+def test_caddy_relays_to_keycloak_the_realm_of_the_installation_and_its_resources_alone() -> None:
+    # « Caddy et l'ingress ne relaient à Keycloak que les chemins du royaume de l'installation et de
+    # ses ressources ; tout autre chemin de /auth/ répond 404 » : one route reaches Keycloak, by the
+    # list of admission, a path with a ";" kept out; every other path of /auth is answered 404 after
+    # it, before the front takes what is left.
     served = site(CADDYFILE.read_text(encoding="utf-8"), "{$WATERFALL_DOMAIN}")
-    hidden = "/auth/admin /auth/admin/* /auth/realms/master /auth/realms/master/*"
-    assert f"@keycloak-admin path {hidden}" in served
-    refused = served.index("handle @keycloak-admin {\nrespond 404\n}")
-    assert refused < served.index("handle /auth/* {")
-    for path in production.HIDDEN:
-        assert any(path.rstrip("/") == kept.removesuffix("/*") for kept in hidden.split()), path
+    admitted = re.search(r"^@keycloak \{\n(.*?)\n\}$", served, re.MULTILINE | re.DOTALL)
+    assert admitted is not None
+    assert admitted.group(1).splitlines() == [f"path {' '.join(ADMITTED)}", "not path *;*"]
+    assert served.count("reverse_proxy https://keycloak:8443") == 1
+    assert re.search(
+        r"^handle @keycloak \{\nreverse_proxy https://keycloak:8443 \{$", served, re.MULTILINE
+    )
+    assert "@auth path /auth /auth/*" in served
+    refused = served.index("handle @auth {\nrespond 404\n}")
+    assert served.index("handle @keycloak {") < refused < served.index("handle {\nimport front\n}")
+    # The realm of the installation is the one the image applies.
+    realm = yaml.safe_load(REALM.read_text(encoding="utf-8"))["realm"]
+    assert ADMITTED[0] == f"/auth/realms/{realm}/*"
+
+
+@pytest.mark.story("US-5060")
+def test_each_prefix_relayed_to_keycloak_is_named_with_the_sign_in_that_asks_for_it() -> None:
+    # « Un préfixe ne s'ajoute à la liste que si un parcours de connexion le demande, et il est
+    # nommé » : each, in the list that comments the route, with what a sign-in takes there.
+    comments = [
+        line.strip().removeprefix("# - ")
+        for line in CADDYFILE.read_text(encoding="utf-8").splitlines()
+        if line.strip().startswith("# - /auth/")
+    ]
+    named = {comment.partition(", ")[0]: comment.partition(", ")[2] for comment in comments}
+    assert set(named) == {prefix.removesuffix("*") for prefix in ADMITTED}
+    assert all(named.values()), named
 
 
 def test_every_route_of_the_front_under_auth_is_served_to_it_or_kept_inside_the_platform() -> None:
@@ -170,22 +199,55 @@ def test_an_answer_in_https_without_hsts_or_a_header_of_caddy_fails(
 
 
 def test_the_console_of_keycloak_and_its_realm_master_must_not_be_served() -> None:
-    production.check_console_answers_not_found(Browser(FakePlatform({}).send), PLATFORM)
-    served = FakePlatform({path: fixed(200) for path in production.HIDDEN})
+    productiondoor.check_console_answers_not_found(Browser(FakePlatform({}).send), PLATFORM)
+    served = FakePlatform({path: fixed(200) for path in productiondoor.HIDDEN})
     with pytest.raises(ProductionError, match="/auth/admin/ answered 200, not 404"):
-        production.check_console_answers_not_found(Browser(served.send), PLATFORM)
+        productiondoor.check_console_answers_not_found(Browser(served.send), PLATFORM)
+
+
+@pytest.mark.story("US-5060")
+@pytest.mark.parametrize("path", productiondoor.DISGUISED)
+@pytest.mark.parametrize("status", [200, 400])
+def test_the_console_or_the_realm_master_disguised_must_answer_404_too(
+    path: str, status: int
+) -> None:
+    # « l'essai de production le constate sur la console, le royaume master et leurs variantes » :
+    # a spelling Caddy relays fails the trial, and names it — Keycloak served, or refused it itself
+    # (400): either way, the door did not answer.
+    relayed = FakePlatform({path: fixed(status)})
+    with pytest.raises(ProductionError, match=f"^{re.escape(path)} answered {status}, not 404"):
+        productiondoor.check_console_answers_not_found(Browser(relayed.send), PLATFORM)
+
+
+@pytest.mark.story("US-5060")
+def test_the_trial_asks_for_the_console_and_the_realm_master_in_each_spelling_named() -> None:
+    # « leurs variantes — ;, %3B, //, casse » : each of the two, in each, as the request sends it.
+    for hidden in productiondoor.HIDDEN:
+        segment = hidden.rstrip("/").rpartition("/")[2]
+        spelt = [path for path in productiondoor.DISGUISED if segment in path.lower()]
+        assert any(f"{segment};" in path for path in spelt), hidden
+        assert any(f"{segment}%3B" in path for path in spelt), hidden
+        assert any("//" in path for path in spelt), hidden
+        assert any(path.lower() == hidden and path != hidden for path in spelt), hidden
+    # And behind the prefixes the door admits, where a server could read "..;" or "%2e%2e" as "..".
+    behind = [
+        path
+        for path in productiondoor.DISGUISED
+        if path.startswith(("/auth/realms/w", "/auth/res"))
+    ]
+    assert {"..;", "%2e%2e"} <= {part for path in behind for part in path.split("/")}
 
 
 @pytest.mark.requirement("WF-SEC-0010-A")
 def test_the_point_of_metrics_must_answer_404_at_both_addresses_of_the_public_door() -> None:
     # US-2870: the metrics are served on a port of their own, which the door does not route.
-    production.check_metrics_hidden(Browser(FakePlatform({}).send), PLATFORM)
+    productiondoor.check_metrics_hidden(Browser(FakePlatform({}).send), PLATFORM)
     served = FakePlatform({"/metrics": fixed(200)})
     with pytest.raises(ProductionError, match="/metrics answered 200, not 404"):
-        production.check_metrics_hidden(Browser(served.send), PLATFORM)
+        productiondoor.check_metrics_hidden(Browser(served.send), PLATFORM)
     other = FakePlatform({"/api/v1/metrics": fixed(200)})
     with pytest.raises(ProductionError, match="/api/v1/metrics answered 200, not 404"):
-        production.check_metrics_hidden(Browser(other.send), PLATFORM)
+        productiondoor.check_metrics_hidden(Browser(other.send), PLATFORM)
 
 
 @pytest.mark.requirement("WF-SEC-0010-A")
@@ -195,9 +257,9 @@ def test_the_point_of_metrics_must_answer_404_at_both_addresses_of_the_public_do
     ids=["empty", "other-code", "html-with-the-word", "not-an-object"],
 )
 def test_a_404_without_the_not_found_code_is_not_the_door_of_the_platform(body: str) -> None:
-    bare = FakePlatform({path: fixed(404, body) for path in production.METRICS})
+    bare = FakePlatform({path: fixed(404, body) for path in productiondoor.METRICS})
     with pytest.raises(ProductionError, match="without the NOT_FOUND of the contract"):
-        production.check_metrics_hidden(Browser(bare.send), PLATFORM)
+        productiondoor.check_metrics_hidden(Browser(bare.send), PLATFORM)
 
 
 @pytest.mark.requirement("WF-SEC-0010-A")

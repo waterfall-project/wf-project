@@ -27,6 +27,7 @@ from wftools import (
     images,
     paths,
     production,
+    productiondoor,
     productionmetrics,
     restoration_trial,
     transport,
@@ -436,6 +437,8 @@ class Asked:
 
 
 type Route = Callable[[Asked], Answer]
+HIDDEN = {*productiondoor.HIDDEN, *productiondoor.DISGUISED, *productiondoor.METRICS}
+"""What the door of a fake platform answers 404 to, with the error of the contract."""
 
 
 def fixed(status: int, body: str = "", **headers: str | list[str]) -> Route:
@@ -451,7 +454,8 @@ class FakePlatform:
     """Caddy, the front and Keycloak as a test plays them, by path; it records each request.
 
     Caddy sends HTTP to the same page at ``address``, sets ``secured`` on every answer in HTTPS,
-    and answers 404 for the console of Keycloak and its realm master, unless a route serves them.
+    and answers 404 for the console of Keycloak and its realm master, as they are and disguised, and
+    for the point of metrics, unless a route serves them.
     """
 
     def __init__(
@@ -470,9 +474,7 @@ class FakePlatform:
         parts = urlsplit(url)
         if parts.scheme == "http":
             return answer(308, Location=f"{self.address}{parts.path}")
-        if (parts.path in production.HIDDEN or parts.path in production.METRICS) and (
-            parts.path not in self.routes
-        ):
+        if parts.path in HIDDEN and parts.path not in self.routes:
             return self.secure(answer(404, body='{"code":"NOT_FOUND","status":404}'))
         form = {key: values[0] for key, values in parse_qs((body or b"").decode()).items()}
         self.requests.append((method, parts.path, dict(headers)))

@@ -1,13 +1,20 @@
 # SPDX-FileCopyrightText: 2026 waterfall-project
 # SPDX-License-Identifier: AGPL-3.0-only
 
-# The only door (Caddyfile.prod, here as ingresses): Keycloak under /auth, Grafana, the dashboard of
-# the operator, under /grafana (US-2880), the front everywhere else and at its own routes under
-# /auth — the return from the realm and the end of its session. The console of Keycloak and its
-# realm master, whose administrator holds every realm, are sent to the front, which has no page
-# there: Keycloak never serves them through the ingress. The back channel of the front, which
-# Keycloak reaches inside the cluster, falls under /auth and is not served here either. The longest
-# path wins, whatever the order and the Ingress that holds it (networking.k8s.io/v1).
+# The only door (Caddyfile.prod, here as ingresses): of Keycloak under /auth only what a sign-in
+# needs, Grafana, the dashboard of the operator, under /grafana (US-2880), the front everywhere else
+# and at its own routes under /auth — the return from the realm and the end of its session. Keycloak
+# is behind a list of admission (US-5060), as behind Caddy; a prefix joins it only when a sign-in
+# asks for it, named here with it:
+# - /auth/realms/waterfall, the realm of the installation: its login page and its form, the code and
+#   the token the front asks for, the link of the first administrator, the end of a session;
+# - /auth/resources, what the pages of the realm load: the styles, the scripts, the images and the
+#   fonts of the theme waterfall.
+# Every other path of /auth goes to the front, which has no page there and answers « not found »:
+# the console of Keycloak and its realm master, whose administrator holds every realm, are never
+# served through the ingress. The back channel of the front alone, which Keycloak reaches inside the
+# cluster, is kept from the front here: it goes to Keycloak, which serves no such path and answers
+# 404. The longest path wins, whatever the order and the Ingress that holds it (networking.k8s.io/v1).
 #
 # Each of the three is reached in HTTPS alone, no port in the clear behind the ingress (US-2840,
 # WF-SEC-0010; the author's decision of 2026-11-22, #4087): an Ingress of its own for each, the
@@ -16,8 +23,8 @@
 # Services name their port https. No resource proper to a controller (WF-CMP-0020).
 {{- $domain := required "platform.domain: where the browser reaches the platform" .Values.platform.domain }}
 {{- $routes := list
-  (list "front" (list (list "/auth/callback" "Exact") (list "/auth/sign-out" "Exact") (list "/auth/admin" "Prefix") (list "/auth/realms/master" "Prefix") (list "/" "Prefix")))
-  (list "keycloak" (list (list "/auth" "Prefix")))
+  (list "front" (list (list "/auth/callback" "Exact") (list "/auth/sign-out" "Exact") (list "/" "Prefix")))
+  (list "keycloak" (list (list "/auth/realms/waterfall" "Prefix") (list "/auth/resources" "Prefix") (list "/auth/backchannel-logout" "Exact")))
   (list "grafana" (list (list "/grafana" "Prefix"))) }}
 {{- range $index, $route := $routes }}
 {{- $backend := index $route 0 }}
