@@ -10,9 +10,14 @@ that a change is checked before it is committed.
 Without ``--targets``, prints one ``family=true`` or ``family=false`` line per family: the
 form GitHub Actions reads from ``$GITHUB_OUTPUT``. With it, prints the Makefile targets of
 the touched families, one per line, for ``make check``.
+
+With ``--local`` (what ``make check`` passes unless ``CHECK_SHARED=all``), a path of
+``shared`` wakes the family of the tools only, not every family: the other families are left
+to the chain, which never passes it (US-5160d).
 """
 
 import argparse
+import dataclasses
 import subprocess
 import sys
 
@@ -42,6 +47,35 @@ def _git(*arguments: str) -> list[str]:
     return [line for line in output.splitlines() if line]
 
 
+TOOLS_TARGET = "check-repo-tools"
+
+
+def local_families(
+    declaration: paths.Declaration, changed: list[str]
+) -> tuple[tuple[paths.Family, ...], list[str]]:
+    """Return the families a local run checks, and the paths of `shared` it leaves to the chain.
+
+    A path of `shared` wakes the family of the tools only; every path, a shared one too, wakes
+    the families whose own `paths` it matches. Fails if no family has the tools' target: the
+    coupling by name would otherwise wake nothing, silently.
+    """
+    shared = [path for path in changed if paths.matches(path, declaration.shared)]
+    if not shared:
+        return declaration.touched(changed), []
+    if not any(family.target == TOOLS_TARGET for family in declaration.families):
+        message = f"no family has the target {TOOLS_TARGET}, which a local run needs"
+        raise paths.DeclarationError(message)
+    woken = dataclasses.replace(declaration, shared=()).touched(changed)
+    return (
+        tuple(
+            family
+            for family in declaration.families
+            if family in woken or family.target == TOOLS_TARGET
+        ),
+        shared,
+    )
+
+
 def main(arguments: list[str]) -> int:
     """Print the families or the targets a change touches."""
     parser = argparse.ArgumentParser(
@@ -50,15 +84,30 @@ def main(arguments: list[str]) -> int:
     parser.add_argument("base", help="the branch or commit the change is compared with")
     parser.add_argument("head", nargs="?", help="the tip of the change; the working tree if absent")
     parser.add_argument("--targets", action="store_true", help="print Makefile targets")
+    parser.add_argument(
+        "--local",
+        action="store_true",
+        help="a path of shared wakes the tools only; the other families are left to the chain",
+    )
     options = parser.parse_args(arguments)
     declaration = paths.read()
     # No base — a run by hand — means no change to compare: every family runs.
     everything = not options.base
-    touched = (
-        declaration.families
-        if everything
-        else declaration.touched(changed_paths(options.base, options.head))
-    )
+    left_to_chain: list[str] = []
+    if everything:
+        touched = declaration.families
+    elif options.local:
+        touched, left_to_chain = local_families(
+            declaration, changed_paths(options.base, options.head)
+        )
+    else:
+        touched = declaration.touched(changed_paths(options.base, options.head))
+    if left_to_chain:
+        print(
+            f"  shared paths touched: {', '.join(left_to_chain)}; the other families are left "
+            "to the CI (CHECK_SHARED=all runs them here)",
+            file=sys.stderr,
+        )
     if options.targets:
         for family in touched:
             print(family.target)

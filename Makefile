@@ -681,8 +681,9 @@ test-keycloak: ## Start Keycloak on the service platform, apply its realm, and t
 
 # --- The chain: one target per family of checks (tools/paths.toml) -----------------
 
-check: ## Run the checks of what the change touches (BASE=origin/main by default)
-	@targets=$$($(WFTOOLS).changes "$(BASE)" --targets) \
+# CHECK_SHARED=all: a path of tools/paths.toml `shared` wakes every family here too, as in the chain.
+check: ## Run the checks of what the change touches (BASE=origin/main; CHECK_SHARED=all for the chain's selection)
+	@targets=$$($(WFTOOLS).changes "$(BASE)" --targets $(if $(filter all,$(CHECK_SHARED)),,--local)) \
 		|| { echo "  the family selection failed: no check ran" >&2; exit 1; }; \
 	for target in $$targets; do \
 		echo "== $$target"; $(MAKE) --no-print-directory $$target || exit 1; \
