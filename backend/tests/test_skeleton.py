@@ -630,9 +630,12 @@ def test_the_project_names_the_background_task_before_the_tasks_of_the_revision_
 def test_the_skeleton_is_answered_as_every_write_of_the_grid_numbered_as_it_is_read(
     tree: Tree, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # [US-4920] The skeleton answers by the way every write of the grid answers (``written_in``,
-    # #6987), which numbers and marks the nodes of a branch: on the main structure, the only one it
-    # writes, its nodes are numbered as the read that follows numbers them, and carry no mark.
+    """The route writes on the main structure only, so no branch can carry a mark through it.
+
+    The spy on ``branch_written`` therefore guards the alignment of the route on ``written_in``
+    (#6987): a route answering by ``written_of`` would not call it. On the main structure the
+    nodes are numbered as the read that follows numbers them, and carry no mark.
+    """
     calls: list[object] = []
     numbered = node_routes.branch_written
 

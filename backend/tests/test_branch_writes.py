@@ -502,6 +502,23 @@ def test_a_deletion_undone_gives_back_the_task_and_redone_gives_it_back_removed(
 
 @pytest.mark.requirement("WF-REV-0110-A")
 @pytest.mark.story("US-4920")
+def test_the_undoing_of_the_deletion_of_a_node_the_branch_had_added_gives_it_back_added(
+    api: ContractClient, project: Costed, realm: TestRealm
+) -> None:
+    # [US-4920] The contract says the undoing gives `added` back for a node the branch had added.
+    tree = _amendment(api, project)
+    who = signed_in(project.stage, realm)
+    tests = tree.made("Essais")
+    answer = delete(tree, tests, who)
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["nodes"] == []
+    back = labelled(undone(tree, who)["written"]["nodes"])
+    assert _marks(back["Essais"]) == ("added", None)
+    assert labelled(tree.items())["Essais"]["difference"] == "added"
+
+
+@pytest.mark.requirement("WF-REV-0110-A")
+@pytest.mark.story("US-4920")
 def test_a_write_of_the_main_structure_carries_no_mark(
     api: ContractClient, project: Costed
 ) -> None:
