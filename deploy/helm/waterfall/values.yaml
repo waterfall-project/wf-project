@@ -100,7 +100,7 @@ api:
   # peak, 1,277.6 MB at one process, is that of docs/measures/processes.json (US-2230/L2): (1,278 +
   # 907) x 1.25 = 2,731 MiB, 3Gi. A ceiling the kernel enforces, not a reservation: the request is
   # the operator's. With n processes, n x (674 + 907) x 1.25 MiB; the method to measure again is
-  # that of the comment of "The memory of the API and of the worker" in compose.prod.yaml.
+  # in deploy/compose/README.md, "La mémoire de l'API et du worker".
   resources:
     limits:
       memory: 3Gi
@@ -121,7 +121,7 @@ worker:
   externalCopyTimeoutSeconds: 3600
   # The limit of memory of a pod, by the rule of api.resources for its one process, 3Gi (US-5100).
   # Its peak was never measured: it is estimated at that of one process of the API, and a ceiling
-  # to measure again (compose.prod.yaml, "The memory of the API and of the worker").
+  # to measure again (deploy/compose/README.md, "La mémoire de l'API et du worker").
   resources:
     limits:
       memory: 3Gi

@@ -70,6 +70,7 @@ def test_the_chart_limits_the_api_and_the_worker_for_one_process_each() -> None:
 def test_the_notice_says_the_source_the_estimate_and_how_to_measure_again() -> None:
     # [US-5100] « la documentation dit comment les régler ».
     notice = (COMPOSE / "README.md").read_text(encoding="utf-8")
-    section = notice.split("### La mémoire de l'API et du worker")[1].split("\n## ")[0]
-    for said in ("processes.json", "jamais été\nmesurée", "plafonds", "docker stats", "mem_limit"):
+    section = notice.split("### La mémoire de l'API et du worker")[1].split("\n#")[0]
+    section = " ".join(section.split())
+    for said in ("processes.json", "jamais été mesurée", "plafonds", "docker stats", "mem_limit"):
         assert said in section, said
