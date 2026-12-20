@@ -1288,7 +1288,22 @@ BackgroundTaskRef:
         and fails without creating anything with the code of what refuses the opening — the
         refusals of `createRevision`, judged again, or the dating of the copy
         (`PROJECT_HORIZON_EXCEEDED`, `TASK_WITHOUT_WORKING_HOURS`) (`createRevision`,
-        WF-REV-0010, WF-ARC-0090; EP-45, #6456).
+        WF-REV-0010, WF-ARC-0090; EP-45, #6456). The copy is dated with the duration units and
+        the calendars of the opening (WF-PLA-0160): when that would take the duration of the
+        project beyond fifteen years, the task fails with `PROJECT_HORIZON_EXCEEDED`, without
+        `fields`, `params.task` naming the task of the copy that finishes last, not a summary
+        task, the first in plan order in case of a tie, by its node and its label (WF-PLA-0150,
+        #2505) — a task of a base of a differential named as the differential holds it, or, a
+        task of a base that its differential no longer holds, by the label of the base, its node
+        null (#4669) (`task_open_horizon_exceeded`). When a task of the copy would have no
+        worked hour in the week — a calendar changed while the project had no current revision:
+        the calendars of the roles of its labour lines no longer overlap on any day, the
+        calendar of its only role, or the default calendar for a task without a labour line, no
+        longer has any hour —, it fails with `TASK_WITHOUT_WORKING_HOURS`, without `fields`,
+        `params.resource_roles` and `params.tasks` naming the roles and the task, the task of
+        the copy by its project, its node and its label, as `PROJECT_HORIZON_EXCEEDED` names
+        it; the roles empty for a task without a labour line (WF-PLA-0010; #4413). Both codes
+        are those of `problem`, never of a 422 of `createRevision`.
       enum:
         - import_analysis
         - import_apply

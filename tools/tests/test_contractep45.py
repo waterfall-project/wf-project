@@ -106,6 +106,36 @@ def test_the_opening_of_a_revision_answers_its_task_whose_result_is_the_revision
     failed = _example("task_open_horizon_exceeded")
     assert (failed["status"], failed["problem"]["code"]) == ("failed", "PROJECT_HORIZON_EXCEEDED")
     assert "#6456" in _decision("`createRevision` en tâche de fond")
+    # The dating refusals are the task's, not the request's: the 422 keeps the value outside the
+    # rules, and says that both codes are those of `problem`.
+    refusal = create["responses"]["422"]
+    assert "examples" not in refusal["content"]["application/problem+json"]
+    said = _flat(refusal["description"])
+    assert "`fields`" in said
+    assert "`BackgroundTaskRef.problem`" in said
+    assert "never those of a 422" in said
+    assert "the opening is refused" not in said
+    assert "never a 422 of this operation" in _flat(create["description"])
+    task = _component("common.yaml", "BackgroundTaskRef")
+    kind = _flat(task["properties"]["kind"]["description"])
+    for code in ("PROJECT_HORIZON_EXCEEDED", "TASK_WITHOUT_WORKING_HOURS"):
+        # Named only to be sent back to the task, never as a refusal of the request.
+        assert said.count(code) == 1
+        assert code in kind
+    assert "never of a 422 of `createRevision`" in kind
+
+
+def test_the_revision_opened_is_created_within_the_task_that_opens_it() -> None:
+    # C1 (#6456): the task is queued, then the revision is created by the worker, then the task
+    # ends: `submitted_at <= revision.created_at <= finished_at`, whichever example reads either.
+    succeeded = _example("task_open_succeeded")
+    for name in ("task_open_queued", "task_open_running"):
+        assert _example(name)["submitted_at"] == succeeded["submitted_at"]
+    for name in ("revision_created", "revision_without_tasks"):
+        created = _example(name)["audit"]["created_at"]
+        assert succeeded["submitted_at"] <= created <= succeeded["finished_at"], name
+    updated = _example("revision_updated")["audit"]
+    assert succeeded["finished_at"] <= updated["updated_at"]
 
 
 def test_a_node_of_a_branch_carries_the_values_of_its_base_and_says_other() -> None:

@@ -8,7 +8,7 @@ partial index on ``draft`` is the second rampart, which decides between two open
 would not have kept apart —, and on a terminal project (``project_not_terminal``). It retains the
 current year for its reference year — the year of the current day of the installation, in its time
 zone (``current_day``, US-4060) —, and is the copy of the last marked revision of the project
-(``copy_revision(session, source, target)``), which each epic extends table by table by
+(``_copy_revision(session, source, target)``), which each epic extends table by table by
 ``register_copy``: the structures here, EP-06 the tasks, EP-07 the lines and the images, EP-08 the
 structures it adds; the first revision of a project copies nothing, and is born with its main
 structure alone (WF-REV-0100). Its opening is the fact that moves the project from Created to
@@ -121,7 +121,7 @@ APPLY_RATE_UPDATE = "apply_rate_update"
 # What the result of an opening names: the revision opened, read by ``getRevision``.
 OPENED = "revision_id"
 
-# What a copy says of its progress: the steps done, of how many (``copy_revision``).
+# What a copy says of its progress: the steps done, of how many (``_copy_revision``).
 type CopyProgress = Callable[[int, int], None]
 
 
@@ -275,7 +275,7 @@ class RevisionCopy:
     (a differential opened, ``source`` and ``target`` then being that revision), the figures of the
     rows kept as they are and not drawn again from the reference. ``imposed`` the identifiers the
     loader of the witness imposes on the copies, none for the service. ``opening`` tells that the
-    copy opens ``target`` (``copy_revision``): the facet of the lines keeps then the rates its
+    copy opens ``target`` (``_copy_revision``): the facet of the lines keeps then the rates its
     source was priced at, before the planning redates the copy and prices every line once
     (US-3070/L6); a copy into a revision already open — a differential opened, an own estimate
     recomposed — keeps none.
@@ -663,7 +663,7 @@ def _open(session: Session, project_id: UUID, act: Act, opening: _Opening) -> Re
     if source is None:
         create_main_structure(session, project_id, revision_id, act)
     else:
-        copy_revision(session, source, opening)
+        _copy_revision(session, source, opening)
     set_current_revision(session, project_id, revision_id, act)
     advance(session, project_id, "first_revision_created", act)
     return revision
@@ -727,6 +727,9 @@ def run_opening(
     def progress(done: int, of: int) -> None:
         report_progress(session, task_id, done * 100 // (of + 1))
 
+    # A task taken up again starts its progress over, as its copy does: what the attempt that was
+    # interrupted had reported is not the progress of this one.
+    report_progress(session, task_id, 0)
     opening = _Opening(
         new_id(),
         payload.get(DESCRIPTION),
@@ -751,7 +754,7 @@ def open_revision_by_task(
     return _open(session, project_id, act, _Opening(new_id(), running=running)).id
 
 
-def copy_revision(session: Session, source: UUID, opening: _Opening) -> None:
+def _copy_revision(session: Session, source: UUID, opening: _Opening) -> None:
     """Copy what a marked revision holds into the new current one, table after table (WF-DAT-0010).
 
     The structures here, but the merged ones, each under an identifier of its own and the lineage

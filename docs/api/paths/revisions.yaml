@@ -99,8 +99,9 @@
       travelling with it. The worker copies in one transaction: interrupted, it leaves no
       revision half copied and is taken up again from the start; refused there — the refusals
       the request judged, judged again, or the dating of the copy (`PROJECT_HORIZON_EXCEEDED`,
-      `TASK_WITHOUT_WORKING_HOURS`, below) — the task fails with the code, nothing being
-      created, and the opening may be asked again. Its `progress` moves one step for each table
+      `TASK_WITHOUT_WORKING_HOURS`, which only the task says: `BackgroundTaskRef.problem`, never
+      a 422 of this operation) — the task fails with the code, nothing being created, and the
+      opening may be asked again. Its `progress` moves one step for each table
       copied. While it is queued or running, the project names `no_background_task_running`, as
       during a marking: its writes are refused, and so is a second opening; its readings serve
       the last marked revision. Its `result_url`, once it has succeeded, designates the revision
@@ -153,24 +154,11 @@
       '422':
         description: >-
           A value outside the rules, `fields` locating it, as the common response
-          `UnprocessableEntity` says. The dating of the copy is judged by the task, which fails
-          with its code (`BackgroundTaskRef.problem`, `task_open_horizon_exceeded`): the copy of
-          the last marked revision is dated with the duration units and the
-          calendars of the opening (WF-PLA-0160): when that would take the duration of the
-          project beyond fifteen years, the opening is refused, nothing being created —
-          `PROJECT_HORIZON_EXCEEDED`, without `fields`, `params.task` naming the task of the copy
-          that finishes last, not a summary task, the first in plan order in case of a tie, by
-          its node and its label (`horizon_exceeded`; WF-PLA-0150, #2505) — a task of a base of a
-          differential named as the differential holds it, or, a task of a base that its
-          differential no longer holds, by the label of the base, its node null (#4669). When a
-          task of the copy would have no worked hour in the week — a calendar changed while the
-          project had no current revision: the calendars of the roles of its labour lines no longer
-          overlap on any day, the calendar of its only role, or the default calendar for a task
-          without a labour line, no longer has any hour —, the opening is likewise refused, nothing
-          being created: `TASK_WITHOUT_WORKING_HOURS`, without `fields`, `params.resource_roles` and
-          `params.tasks` naming the roles and the task, as an entry names them — the task of the
-          copy by its project, its node and its label, as `PROJECT_HORIZON_EXCEEDED` names it; the
-          roles empty for a task without a labour line (WF-PLA-0010; #4413).
+          `UnprocessableEntity` says. The dating of the copy is not judged here: it is judged by
+          the task, which fails with its code (`BackgroundTaskRef.problem`, `kind:
+          revision_open`, `task_open_horizon_exceeded`). `PROJECT_HORIZON_EXCEEDED` and
+          `TASK_WITHOUT_WORKING_HOURS` are the codes of that `problem`, never those of a 422 of
+          this operation.
         content:
           application/problem+json:
             schema: { $ref: ../components/common.yaml#/Problem }

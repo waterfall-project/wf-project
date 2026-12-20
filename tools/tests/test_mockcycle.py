@@ -48,7 +48,11 @@ def test_the_revision_created_is_the_one_the_project_created_today_reads() -> No
     opened = mockwitness.fixture("project_revision_opened")
     assert opened["current_revision_id"] == created["revision_id"]
     assert created["project_id"] == mockwitness.fixture("project_created")["project_id"]
-    assert (created["audit"]["created_at"], created["audit"]["updated_at"]) == (_TODAY, _TODAY)
+    # Created by the worker, between the submission of the task and its end (task_open_succeeded).
+    task = mockwitness.fixture("task_open_succeeded")
+    stamp = created["audit"]["created_at"]
+    assert created["audit"]["updated_at"] == stamp
+    assert task["submitted_at"] <= stamp <= task["finished_at"]
     assert (created["status"], created["lock_version"]) == ("draft", 1)
 
 

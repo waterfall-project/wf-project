@@ -127,6 +127,26 @@ def test_the_opening_answers_its_task_at_once_and_the_first_revision_opens_by_it
     assert held(stage.database) == (1, 1, 1)
 
 
+@pytest.mark.requirement("WF-ARC-0090-A")
+def test_the_opening_after_a_marked_revision_copies_nothing_before_the_worker_runs(
+    api: ContractClient, stage: Scene
+) -> None:
+    # The same criterion on a revision that copies: the request writes the task alone, no
+    # structure of the marked revision is copied before the worker runs; the worker then copies.
+    marked = marked_first(api, stage)
+    before = held(stage.database)
+    assert before[:2] == (1, 1)
+    task = request_opening(api, revisions_of(stage), stage.manager.headers)
+    assert (task["finished_at"], task["problem"], task["result_url"]) == (None, None, None)
+    assert held(stage.database) == (before[0], before[1], before[2] + 1)
+    assert project_of(api, stage)["current_revision_id"] is None
+    ended = run_opening(api, task["task_id"], stage.manager.headers)
+    assert ended["status"] == "succeeded"
+    assert held(stage.database) == (before[0] + 1, before[1] + 1, before[2] + 1)
+    revision = api.get(ended["result_url"], headers=stage.manager.headers).json()
+    assert (revision["status"], revision["source_revision_id"]) == ("draft", marked)
+
+
 @pytest.mark.requirement("WF-REV-0010-A")
 def test_a_second_opening_and_the_writes_of_the_project_are_refused_while_the_task_runs(
     api: ContractClient, stage: Scene
@@ -176,7 +196,7 @@ def test_the_description_and_the_acceptance_of_the_rates_travel_with_the_task(
 
 @pytest.mark.requirement("WF-ARC-0090-A")
 def test_a_worker_stopped_during_the_opening_leaves_nothing_and_the_task_is_taken_up_again(
-    api: ContractClient, stage: Scene
+    api: ContractClient, stage: Scene, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # « L'arrêt du worker pendant une tâche laisse la base inchangée, et la tâche est reprise après
     # redémarrage. » : the copy of a marked revision, stopped once its tables are copied, is rolled
@@ -193,7 +213,20 @@ def test_a_worker_stopped_during_the_opening_leaves_nothing_and_the_task_is_take
         stopped(stage.database, attempt, before[0] + 1)
     assert held(stage.database) == (before[0], before[1], before[2] + 1)
     assert project_of(api, stage)["current_revision_id"] is None
+    # What the stopped attempt reported stays, beside its transaction; the one that takes up the
+    # task starts its progress over (``report_progress``).
+    path = f"/api/v1/tasks/{task['task_id']}"
+    left = api.get(path, headers=stage.manager.headers).json()["progress"]
+    assert 0 < left < 100
+    resumed: list[int] = []
+
+    def reported(session: Any, task_id: UUID, progress: int) -> None:
+        report_progress(session, task_id, progress)
+        resumed.append(api.get(path, headers=stage.manager.headers).json()["progress"])
+
+    monkeypatch.setattr("waterfall.core.revisions.interface.revisions.report_progress", reported)
     assert worker.run_task(UUID(task["task_id"]))
+    assert resumed[0] == 0
     with stage.database.transaction() as session:
         row = session.get_one(BackgroundTask, UUID(task["task_id"]))
         assert (row.status, row.attempts) == ("succeeded", 2)
@@ -221,14 +254,17 @@ def test_the_progress_moves_one_step_for_each_table_copied_and_is_read_while_it_
     task = request_opening(api, revisions_of(stage), stage.manager.headers)
     ended = run_opening(api, task["task_id"], stage.manager.headers)
     assert ended["status"] == "succeeded"
-    assert len(told) > 2
-    assert told == sorted(set(told))
-    assert all(0 < each < 100 for each in told)
+    # The attempt starts its progress over, then moves one step for each table.
+    assert told[0] == 0
+    steps = told[1:]
+    assert len(steps) > 2
+    assert steps == sorted(set(steps))
+    assert all(0 < each < 100 for each in steps)
     assert read == told
     assert ended["progress"] == 100
 
 
-@pytest.mark.requirement("WF-REV-0010-A")
+@pytest.mark.story("US-4910")
 def test_an_opening_the_worker_refuses_fails_its_task_creates_nothing_and_may_be_asked_again(
     api: ContractClient, stage: Scene
 ) -> None:

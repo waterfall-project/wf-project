@@ -130,14 +130,27 @@ _SEQUELS = {
     "audit_events_import_applied.json",
     "task_portfolio_export_queued.json",
     "revisions_amendment_merged.json",
+    "revision_created.json",
+    "project_revision_opened.json",
+    "revision_without_tasks.json",
+    "revision_updated.json",
+    "revisions_project_created.json",
 }
-_SEQUEL_KEYS = {"submitted_at", "finished_at", "occurred_at", "marked_at", "updated_at"}
+_SEQUEL_KEYS = {
+    "submitted_at",
+    "finished_at",
+    "occurred_at",
+    "marked_at",
+    "created_at",
+    "updated_at",
+}
 _SEQUEL_SPAN = timedelta(minutes=10)
 """The background tasks that follow a write made today, and their instants: the sequel of the
 write, at its own instant, within minutes after today (#287, EP-02/L25); the journal that
 inscribes the application of an import, at the instant its task succeeds (EP-02/L42d); and the
 history read once the merge of the amendment 2 has succeeded, the 102 marked at that instant
-(US-4250, #5976)."""
+(US-4250, #5976); and the revision 103 that the task of the opening of the project created today
+creates, between its submission and its end (``task_open_succeeded``; EP-45, US-4910/L2)."""
 
 _MARKED_BY_THE_MERGE = {"revisions_amendment_merged.json": mockhistory.CURRENT}
 """The examples read after a merge that succeeded today, and the revision it marked: unmarked in
