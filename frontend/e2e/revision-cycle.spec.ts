@@ -209,13 +209,14 @@ test("a project created, a revision opened, marked by the worker, the designatio
   // The tracker of the shell followed the task of the opening to its end, and keeps it
   // (WF-ARC-0090-A, US-4910).
   await page.getByRole("button", { name: /^Tâches et messages/ }).click();
-  const opening = page
-    .getByRole("dialog", { name: "Tâches et messages" })
+  const tracker = page.getByRole("dialog", { name: "Tâches et messages" });
+  const opening = tracker
     .getByRole("region", { name: "Tâches de fond" })
     .getByRole("listitem")
     .filter({ hasText: "Ouverture d’une révision" });
   await expect(opening.getByText("Réussie")).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(tracker).toHaveCount(0);
   await commands.getByRole("button", { name: "Abandonner la révision en cours" }).click();
   const abandon = commands.getByRole("form", { name: "Abandonner la révision en cours" });
   await abandon.getByRole("button", { name: "Confirmer l’abandon" }).click();

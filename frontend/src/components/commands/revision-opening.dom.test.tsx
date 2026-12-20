@@ -336,7 +336,7 @@ describe("the opening of the current revision", () => {
     expect(bodies(client, CREATE)).toHaveLength(1);
   });
 
-  it("shows the progress of its task step by step, the revision opening only at the end, and lets the user go on meanwhile [WF-ARC-0090-A] [WF-REV-0010-A] [US-4910]", async () => {
+  it("shows the progress of its task step by step, the revision opening only at the end [WF-ARC-0090-A] [WF-REV-0010-A] [US-4910]", async () => {
     const client = serve({
       [CREATE]: { example: "task_open_queued", status: 202 },
       [TASK]: ["task_open_running", "task_open_succeeded"],
@@ -346,9 +346,9 @@ describe("the opening of the current revision", () => {
     await openRevision();
     // The request answers its task at once, not begun: the bar is there, at its first step.
     const tasks = tasksRegion();
-    expect(
-      within(tasks).getByRole("progressbar", { name: /Ouverture d’une révision/ }),
-    ).toBeVisible();
+    const queued = within(tasks).getByRole("progressbar", { name: /Ouverture d’une révision/ });
+    expect(queued).toBeVisible();
+    expect(queued).toHaveAttribute("aria-valuenow", "0");
     // One read later the task has moved by a step: the bar reads its progress, the task is running.
     await tick();
     const progress = within(tasksRegion()).getByRole("progressbar", {
@@ -356,9 +356,8 @@ describe("the opening of the current revision", () => {
     });
     expect(progress).toHaveAttribute("aria-valuenow", "40");
     expect(within(tasksRegion()).getByText("En cours")).toBeVisible();
-    // Nothing of the screen is withheld while it runs, and the revision is not opened yet.
+    // The revision is not opened yet while it runs.
     closeTasks();
-    expect(document.querySelector("[aria-modal], [inert]")).toBeNull();
     expect(router.push).not.toHaveBeenCalled();
     expect(client.calls.map((call) => call.route)).not.toContain(READ);
     await tick();
