@@ -15,8 +15,8 @@ that sends no request has none), fewer than the ten seconds of the wait
 (``waterfall.drainSeconds`` in the chart) — and the server of the front, Node's ``fetch``
 (undici 8 in Node 26), closes its own sooner, idle for four seconds, its ``keepAliveTimeout`` by
 default when the server gives no ``Keep-Alive``.
-By the stop, none is left open that has served a response; the front opens none without a
-request, and the test of the chart (``tools/tests/test_chartdrain.py``) ties the wait to
+By the stop, none is left open that has served a response; the front is not known to open one
+without a request, and the test of the chart (``tools/tests/test_chartdrain.py``) ties the wait to
 ``IDLE_SECONDS``.
 
 Without it, the server closed at its stop every connection idle at that moment: a request sent on

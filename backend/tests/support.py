@@ -805,7 +805,9 @@ class RefusalClock:
     migration loaded by Alembic cannot be patched through): the others read the real time. The
     retry that follows the ``stop_after``-th refusal waits on ``gate`` until the test sets it, so
     that a test holds the lock for exactly that many refusals, whatever the machine's speed. The
-    files are named by their file name, ``env.py``, not by the end of their path.
+    files are named by their file name, ``env.py``, and found in the migrations of the package
+    (``migrations/`` or ``migrations/versions/``): a caller is counted by its full path, so the
+    ``env.py`` of a dependency, or a ``myenv.py``, reads the real time.
 
     Used as a context manager, entered after the pool that runs the migration (``with
     ThreadPoolExecutor(1) as pool, clock:``), it sets ``gate`` on leaving, the test failed or not:
@@ -822,15 +824,27 @@ class RefusalClock:
         self.gate = threading.Event()
         real_monotonic, real_sleep = time.monotonic, time.sleep
 
-        names = frozenset(files)
+        migrations = Path(__file__).resolve().parents[1] / "src" / "waterfall" / "migrations"
+        wanted = frozenset(
+            path.resolve()
+            for name in files
+            for path in (migrations / name, migrations / "versions" / name)
+            if path.exists()
+        )
+        known: dict[str, bool] = {}
 
         def ours() -> bool:
             # The frame of the caller of ``monotonic`` or ``sleep``, two above this one, named by
-            # the name of its file alone: no stack is built, and ``env.py`` is not ``myenv.py``.
+            # the full path of its file (resolved once a file): no stack is built.
             frame = inspect.currentframe()
             for _ in range(2):
                 frame = frame.f_back if frame else None
-            return frame is not None and Path(frame.f_code.co_filename).name in names
+            if frame is None:
+                return False
+            filename = frame.f_code.co_filename
+            if filename not in known:
+                known[filename] = Path(filename).resolve() in wanted
+            return known[filename]
 
         def monotonic() -> float:
             if not ours():
