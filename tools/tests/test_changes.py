@@ -160,3 +160,42 @@ def test_local_without_a_shared_path_is_silent_and_unchanged(
     captured = capsys.readouterr()
     assert captured.out == "check-repo\ncheck-spec\n"
     assert captured.err == ""
+
+
+def test_local_wakes_the_family_whose_paths_include_a_shared_path() -> None:
+    """[US-5160d] A shared path also listed by a family's paths wakes that family locally."""
+    declaration = paths.parse(
+        """
+shared = ["Makefile"]
+
+[families.tools]
+paths = ["tools/**"]
+target = "check-repo-tools"
+
+[families.build]
+paths = ["Makefile"]
+target = "check-build"
+
+[families.spec]
+paths = ["docs/spec/**"]
+target = "check-spec"
+"""
+    )
+    woken, shared = changes.local_families(declaration, ["Makefile"])
+    assert [family.target for family in woken] == ["check-repo-tools", "check-build"]
+    assert shared == ["Makefile"]
+
+
+def test_local_fails_when_no_family_has_the_tools_target() -> None:
+    """[US-5160d] A declaration without the tools' target is an error, not an empty run."""
+    declaration = paths.parse(
+        """
+shared = ["Makefile"]
+
+[families.spec]
+paths = ["docs/spec/**"]
+target = "check-spec"
+"""
+    )
+    with pytest.raises(paths.DeclarationError, match="check-repo-tools"):
+        changes.local_families(declaration, ["Makefile"])

@@ -17,6 +17,7 @@ to the chain, which never passes it (US-5160d).
 """
 
 import argparse
+import dataclasses
 import subprocess
 import sys
 
@@ -54,13 +55,17 @@ def local_families(
 ) -> tuple[tuple[paths.Family, ...], list[str]]:
     """Return the families a local run checks, and the paths of `shared` it leaves to the chain.
 
-    A path of `shared` wakes the family of the tools; the other paths wake theirs as usual.
+    A path of `shared` wakes the family of the tools only; every path, a shared one too, wakes
+    the families whose own `paths` it matches. Fails if no family has the tools' target: the
+    coupling by name would otherwise wake nothing, silently.
     """
     shared = [path for path in changed if paths.matches(path, declaration.shared)]
     if not shared:
         return declaration.touched(changed), []
-    others = [path for path in changed if path not in shared]
-    woken = declaration.touched(others)
+    if not any(family.target == TOOLS_TARGET for family in declaration.families):
+        message = f"no family has the target {TOOLS_TARGET}, which a local run needs"
+        raise paths.DeclarationError(message)
+    woken = dataclasses.replace(declaration, shared=()).touched(changed)
     return (
         tuple(
             family
