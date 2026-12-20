@@ -365,8 +365,7 @@ class Stateless:
         label = {"label": "Essai sans état"}
         made = self.expect(first, ("POST", "/projects", token), CREATED, label)
         project_id = str(as_object(made)["project_id"])
-        path = f"/projects/{project_id}/revisions"
-        opened = self.expect(first, ("POST", path, token), CREATED, {})
+        revision_id = self.open_revision(first, project_id, token)
         answers = {
             pod: self.api_on(pod).call("GET", f"/projects/{project_id}", token) for pod in pods
         }
@@ -376,7 +375,28 @@ class Stateless:
             "same: each reads the project the first made",
             flush=True,
         )
-        return project_id, str(as_object(opened)["revision_id"])
+        return project_id, revision_id
+
+    def open_revision(self, api: Api, project_id: str, token: str) -> str:
+        """Open the first revision of a project by its task, and give the revision it opened.
+
+        ``createRevision`` answers its task (``revision_open``, EP-45), which the worker runs; the
+        task that succeeded designates the revision (``result_url``), its identifier last.
+        """
+        path = f"/projects/{project_id}/revisions"
+        queued = self.expect(api, ("POST", path, token), ACCEPTED, {})
+        task_path = f"/tasks/{as_object(queued)['task_id']}"
+        deadline = self.clock.now() + PATIENCE
+        task: dict[str, Any] = {}
+        while self.clock.now() < deadline:
+            task = as_object(self.expect(api, ("GET", task_path, token), OK))
+            if task["status"] == "succeeded":
+                return str(task["result_url"]).rsplit("/", 1)[1]
+            if task["status"] == "failed":
+                break
+            self.clock.pause(PAUSE)
+        message = f"the opening of a revision did not succeed: {task!r}"
+        raise ProductionError(message)
 
     def entry_held(self) -> str:
         """Wait until a worker holds an entry its marking, held by the lock, cannot end.

@@ -22,6 +22,7 @@ import pytest
 from estimate_support import YEAR, Lines, add_role, costing
 from fastapi.testclient import TestClient
 from nodes_support import Tree, faults, mark, opened, refusal
+from opening_support import opened_revision
 from project_activity_support import (
     SetApart,
     activity,
@@ -527,11 +528,10 @@ def test_a_change_of_activity_while_an_update_of_the_year_is_proposed_gives_one_
         set_hourly_rate(session, key, Decimal("110.00"), None, Act(None, utc_now()))
     marked = priced(api, apart, apart.a)
     mark(marked.stage, marked.revision)
-    monkeypatch.setattr("waterfall.api.revisions.utc_now", lambda: LATER)
+    monkeypatch.setattr("waterfall.worker.opening.utc_now", lambda: LATER)
     path = f"{project_path(marked.stage)}/revisions"
-    opening = api.post(path, headers=marked.stage.manager.headers, json={})
-    assert opening.status_code == 201, opening.text
-    tree = Tree(api, marked.stage, opening.json())
+    opening = opened_revision(api, path, marked.stage.manager.headers)
+    tree = Tree(api, marked.stage, opening)
     [(label, projected, proposed, source)] = offered(api, tree)
     assert (label, proposed, source) == ("Ingénierie", "130.00", "reference_rate")
     changed(api, tree.stage, apart.b)
@@ -558,9 +558,8 @@ def test_without_a_current_revision_the_next_one_presents_the_change_at_its_crea
     changed(api, marked.stage, apart.b)
     path = f"{project_path(marked.stage)}/revisions"
     sent = {"apply_rate_update": accepted}
-    opening = api.post(path, headers=marked.stage.manager.headers, json=sent)
-    assert opening.status_code == 201, opening.text
-    tree = Tree(api, marked.stage, opening.json())
+    opening = opened_revision(api, path, marked.stage.manager.headers, sent)
+    tree = Tree(api, marked.stage, opening)
     if accepted:
         assert kept_by(tree.stage, tree.revision) == [(Decimal("100.00"), "reference")]
         assert proposal(api, tree) == {"target_year": YEAR, "categories": []}

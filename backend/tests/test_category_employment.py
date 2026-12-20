@@ -16,6 +16,7 @@ from uuid import UUID, uuid4
 import pytest
 from estimate_support import Bearer, LineReference, insert_line
 from nodes_support import mark
+from opening_support import opened_revision
 from planning_support import insert_task, main_structure
 from project_rows import base_row, structure_row
 from projects_support import PROJECTS, Scene
@@ -54,9 +55,7 @@ def stage(api: ContractClient, owner: Engine, database: Database, realm: TestRea
 
 def new_revision(api: ContractClient, stage: Scene, project_id: str) -> dict[str, str]:
     """Open the current revision of a project, as its manager does."""
-    answer = api.post(f"{PROJECTS}/{project_id}/revisions", headers=stage.manager.headers, json={})
-    assert answer.status_code == 201, answer.text
-    return answer.json()
+    return opened_revision(api, f"{PROJECTS}/{project_id}/revisions", stage.manager.headers)
 
 
 def new_category(stage: Scene, code: str) -> UUID:

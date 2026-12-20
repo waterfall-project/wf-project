@@ -32,6 +32,7 @@ from fastapi.testclient import TestClient
 from imports_trial import import_worker
 from indicators_support import clock_setter
 from nodes_support import faults, refusal
+from opening_support import opened_revision
 from planning_support import DAY
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
@@ -153,9 +154,7 @@ def project_path(stage: Scene) -> str:
 
 def reopened(api: ContractClient, stage: Scene) -> dict[str, Any]:
     """Open the revision that follows the one marked, as the manager does."""
-    answer = api.post(f"{project_path(stage)}/revisions", headers=stage.manager.headers, json={})
-    assert answer.status_code == 201, answer.text
-    return answer.json()
+    return opened_revision(api, f"{project_path(stage)}/revisions", stage.manager.headers)
 
 
 def thresholds(stage: Scene, watch: str, alert: str) -> None:

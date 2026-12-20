@@ -13,6 +13,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from opening_support import opened_revision
 from projects_support import PROJECTS, Scene, put_in_state
 from projects_support import scene as make_scene
 from sqlalchemy import select
@@ -77,9 +78,7 @@ def revisions_of(stage: Scene) -> str:
 
 def open_revision(api: ContractClient, stage: Scene, **body: Any) -> dict[str, Any]:
     """Open the current revision of the project of the stage, as its manager does."""
-    response = api.post(revisions_of(stage), headers=stage.manager.headers, json=body)
-    assert response.status_code == 201, response.text
-    return response.json()
+    return opened_revision(api, revisions_of(stage), stage.manager.headers, body)
 
 
 def read(api: ContractClient, stage: Scene, revision_id: str) -> dict[str, Any]:

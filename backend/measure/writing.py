@@ -24,9 +24,10 @@ from waterfall.core.planning.interface import (
     update_task_facet,
 )
 from waterfall.core.projects.interface import Viewer
-from waterfall.core.revisions.interface import RevisionToAbandon, abandon_revision, create_revision
+from waterfall.core.revisions.interface import RevisionToAbandon, abandon_revision, run_opening
 from waterfall.platform.audit import Act
 from waterfall.platform.database import utc_now
+from waterfall.platform.identifiers import new_id
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -190,13 +191,18 @@ def _open_revision(session: Session, target: Target, viewer: Viewer, act: Act) -
     )
     session.flush()
     started = perf_counter()
-    create_revision(session, target.place.project_id, act, viewer)
+    # As its task runs it (``revision_open``, US-4910): the copy and the progress it writes beside,
+    # one step for each table, on a task the measure does not queue — its progress written nowhere.
+    run_opening(session, {"project_id": str(target.place.project_id)}, act, new_id())
     session.flush()
     return perf_counter() - started
 
 
 def measure_opening(database: Database, target: Target, runs: int) -> Measure:
     """Measure the opening of a revision: a copy of the last marked one, structures and lines.
+
+    Timed as the task of the opening runs it in the worker (US-4910), its request apart: the
+    duration is the wait the requester reads in the progress of the task.
 
     The project has a current revision, which the opening refuses: it is abandoned first, inside
     the transaction, and everything is rolled back, the abandonment too. One opening warms the

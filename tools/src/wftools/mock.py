@@ -31,7 +31,13 @@ These differences, and only these, so that the fake back answers what the contra
   otherwise answer as the witness. Its reading, its next state, its revisions — none — and its
   work breakdown — the default — are repeated with its identifier written in, each leading with
   the example that describes it, so that the page offers to start its planning
-  (EP-15/US-0490/L4).
+  (EP-15/US-0490/L4); and the revision its opening opens, read where the task of the opening
+  points (``getRevision``, example ``created``);
+- the task of the opening of a revision is read at its own address: ``createRevision`` answers
+  it queued (``task_open_queued``), and the screen follows it by ``getBackgroundTask``, which
+  Prism would otherwise answer as the marking of the witness. Its path is repeated with its
+  identifier written in, leading with its example ``open_succeeded``, whose result is the
+  revision opened (EP-45, US-4910/L2).
 
 No response is written here: responses are the examples of the contract.
 
@@ -96,10 +102,18 @@ CREATED_PATHS = {
     "/projects/{project_id}": "created",
     "/projects/{project_id}/next-state": "created",
     "/projects/{project_id}/revisions": "empty",
+    "/projects/{project_id}/revisions/{revision_id}": "created",
     "/projects/{project_id}/work-breakdown": "default",
 }
 """The readings of the project created today served at its address, each with the example that
-describes it: no revision, the work breakdown by default (EP-15/US-0490/L4)."""
+describes it: no revision, the work breakdown by default (EP-15/US-0490/L4), and the revision its
+opening opens (EP-45)."""
+TASK_PATH = "/tasks/{task_id}"
+TASK_PARAMETER = "#/components/parameters/TaskId"
+OPENING_TASK = universe(4002)
+OPENING_EXAMPLE = "open_succeeded"
+"""The task of the opening of a revision (``task_open_queued``), read at its address as it ends:
+its result is the revision opened (EP-45, US-4910/L2)."""
 
 type Json = dict[str, Any]
 
@@ -108,7 +122,23 @@ def _with_literal_paths(contract: Json, paths: Json, prefix: str) -> Json:
     """Return the paths, plus those the fake back serves at a literal address (#1219, #1201)."""
     differentials = _with_amendment_nodes(contract, paths, prefix)
     served = _with_volume_comparison(_with_risk_nodes(contract, differentials, prefix), prefix)
-    return _with_created_project(served, prefix)
+    return _with_opening_task(_with_created_project(served, prefix), prefix)
+
+
+def _with_opening_task(paths: Json, prefix: str) -> Json:
+    """Return the paths, plus the reading of the task of an opening at its own address.
+
+    A reading of a task whose operation lists no example ``open_succeeded`` is an error: the fake
+    back would be asked for the opening and silently answer a marking.
+    """
+    item = paths.get(prefix + TASK_PATH)
+    if item is None:
+        return paths
+    literal = _at_a_literal(item, TASK_PARAMETER, OPENING_EXAMPLE)
+    if OPENING_EXAMPLE not in _examples(literal.get("get", {})):
+        message = f"{TASK_PATH} has no example {OPENING_EXAMPLE!r}: no opening to serve"
+        raise ValueError(message)
+    return {**paths, prefix + TASK_PATH.replace("{task_id}", OPENING_TASK): literal}
 
 
 def _with_created_project(paths: Json, prefix: str) -> Json:

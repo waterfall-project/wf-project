@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """The revisions of a project and their structures (FBS-4.1).
 
-``listRevisions``, ``createRevision``, ``getRevision`` — with, for a marked revision, what it keeps
-of the reference (``snapshot``, US-1500) —, ``abandonRevision`` and ``listCostStructures``
-(US-0960); ``markRevision``, which submits its task to the worker and
-answers 202 with it, which ``getBackgroundTask`` follows (US-0970, WF-ARC-0090).
+``listRevisions``, ``getRevision`` — with, for a marked revision, what it keeps of the reference
+(``snapshot``, US-1500) —, ``abandonRevision`` and ``listCostStructures`` (US-0960);
+``createRevision`` and ``markRevision``, which submit their task to the worker and answer 202
+with it, which ``getBackgroundTask`` follows (US-0970, EP-45 US-4910/L2, WF-ARC-0090).
 
 Each names the project and is judged by ``RequiresProject``: the permission of the function of
 the revisions and the quality of the caller on the project (WF-ADM-0110, WF-PRJ-0060). The
@@ -63,10 +63,10 @@ from waterfall.core.revisions.interface import (
     RevisionView,
     StructureView,
     abandon_revision,
-    create_revision,
     list_cost_structures,
     list_revisions,
     read_revision,
+    request_revision,
     submit_marking,
     update_revision_description,
 )
@@ -386,23 +386,29 @@ def get_revisions(
     REVISIONS,
     operation_id="createRevision",
     dependencies=[Depends(RequiresProject(CONSULT, MANAGE))],
-    status_code=201,
+    status_code=202,
     response_model_exclude_unset=True,
 )
 def post_revision(
-    project_id: UUID, body: RevisionCreate, actor: Acting, account: Caller, session: Transaction
-) -> Revision:
-    """Open the current revision of a project, a copy of its last marked one (WF-REV-0010).
+    project_id: UUID,
+    body: RevisionCreate,
+    account: Caller,
+    session: Transaction,
+    services: ServicesOf,
+) -> BackgroundTaskRef:
+    """Deposit the opening of the current revision of a project for the worker (WF-REV-0010).
 
-    The body's ``apply_rate_update`` accepts the update of the rates the proposal would present at
+    Judged under the lock of the project, nothing deposited if refused; the task is written in the
+    transaction of the request, and deposited once it is committed (WF-ARC-0090, US-4910/L2). The
+    body's ``apply_rate_update`` accepts the update of the rates the proposal would present at
     the rate of the reference (WF-REV-0060, #1764); its ``description`` is kept on the revision,
-    which its marking takes up (#2171).
+    which its marking takes up (#2171): both travel with the task.
     """
     act = Act(account.user_id, utc_now())
     description = None if body.description is None else body.description.root
     asked = RevisionAsked(description, apply_rate_update=bool(body.apply_rate_update))
-    opened = create_revision(session, project_id, act, viewer_of(actor), asked)
-    return described(session, [opened])[0]
+    task_id = request_revision(session, services.queue, project_id, act, asked)
+    return task_ref(session.get_one(BackgroundTask, task_id))
 
 
 @router.get(

@@ -14,6 +14,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from costs_support import cost, load_import
+from opening_support import opened_revision
 from projects_support import PROJECTS, Person, Scene, contribute, create, person, put_in_state
 from projects_support import scene as make_scene
 
@@ -146,8 +147,7 @@ def test_a_role_of_the_planning_alone_lists_and_opens_its_projects_and_reads_the
     assert timelines.status_code == 200, timelines.text
     # The estimate is read by its own permission: the manager, who holds it, reads that of the
     # revision it opens.
-    opening = api.post(path(stage.project, "/revisions"), headers=stage.manager.headers, json={})
-    assert opening.status_code == 201, opening.text
+    opened_revision(api, path(stage.project, "/revisions"), stage.manager.headers)
     estimate = path(stage.project, "/estimate-indicators")
     assert api.get(estimate, headers=stage.manager.headers).status_code == 200
     assert refused(api, planner, estimate) == (404, "NOT_FOUND")
@@ -259,9 +259,8 @@ class Prepared:
 
     def __init__(self, api: ContractClient, stage: Scene) -> None:
         self.address = path(stage.project)
-        opened = api.post(f"{self.address}/revisions", headers=stage.manager.headers, json={})
-        assert opened.status_code == 201, opened.text
-        self.revision_id = opened.json()["revision_id"]
+        opened = opened_revision(api, f"{self.address}/revisions", stage.manager.headers)
+        self.revision_id = opened["revision_id"]
         put_in_state(stage.owner, stage.project["project_id"], "in_progress")
         load_import(stage, UUID(stage.project["project_id"]), [cost("FA-1", None, "100.00", "10")])
         lines = api.get(f"{self.address}/actual-costs", headers=stage.manager.headers)

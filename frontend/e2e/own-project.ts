@@ -18,7 +18,7 @@ import {
   test,
 } from "@playwright/test";
 
-import { WORKING } from "./bounds";
+import { MARKING, WORKING } from "./bounds";
 import type { components } from "../src/api/generated/schema";
 import { openHydrated } from "./hydration";
 import { ADMINISTRATOR, API, frontToken, type LocalPerson } from "./service/realm";
@@ -183,7 +183,16 @@ export async function openRevision(page: Page, own: OwnProject): Promise<void> {
     .getByRole("button", { name: "Ouvrir une révision en cours" })
     .click();
   await page.getByRole("button", { name: "Ouvrir la révision" }).click();
-  await expect(page).toHaveURL(/\?revision_id=[0-9a-f-]{36}$/, { timeout: WORKING });
+  // The opening is a task of the worker (EP-45): the screen leads to the revision once it ends.
+  await expect(page).toHaveURL(/\?revision_id=[0-9a-f-]{36}$/, { timeout: MARKING });
+  // The task of the opening stays followed, ended, until the user takes it off, as any task does:
+  // taken off here, the paths that count the tasks followed after it (a marking is "1 tâche
+  // suivie") count their own alone.
+  await page.getByRole("button", { name: /^Tâches et messages/ }).click();
+  const panel = page.getByRole("dialog", { name: "Tâches et messages" });
+  await panel.getByRole("button", { name: /^Retirer du suivi : Ouverture d’une révision/ }).click();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
 }
 
 /**

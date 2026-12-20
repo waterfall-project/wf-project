@@ -40,6 +40,7 @@ from imports_trial import (
     trial_file,
     withdraw,
 )
+from opening_support import opened_revision
 from planning_support import give_a_task
 from projects_support import Scene, put_in_state
 from projects_support import scene as make_scene
@@ -134,13 +135,9 @@ def task_of(database: Database, import_id: str) -> BackgroundTask:
 
 def open_revision(api: ContractClient, stage: Scene) -> dict[str, Any]:
     """Open the current revision of the project as its manager does."""
-    response = api.post(
-        f"{PROJECTS}/{stage.project['project_id']}/revisions",
-        headers=stage.manager.headers,
-        json={},
+    return opened_revision(
+        api, f"{PROJECTS}/{stage.project['project_id']}/revisions", stage.manager.headers
     )
-    assert response.status_code == 201, response.text
-    return response.json()
 
 
 def marked(api: ContractClient, stage: Scene, worker: Worker, database: Database) -> UUID:

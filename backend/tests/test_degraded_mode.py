@@ -36,6 +36,7 @@ from imports_trial import (
 )
 from installed_reference import holding
 from metrics_reading import samples, value
+from opening_support import opened_revision
 from projects_support import PROJECTS, Scene
 from projects_support import scene as make_scene
 from prometheus_support import TestPrometheus
@@ -137,9 +138,7 @@ def refused_naming(response: Any, component: str) -> None:
 def open_revision(platform: Degradable, stage: Scene) -> dict[str, Any]:
     """Open the current revision of the project of the stage, as its manager does."""
     path = f"{PROJECTS}/{stage.project['project_id']}/revisions"
-    response = platform.api.post(path, headers=stage.manager.headers, json={})
-    assert response.status_code == 201, response.text
-    return response.json()
+    return opened_revision(platform.api, path, stage.manager.headers)
 
 
 def ask_marking(platform: Degradable, stage: Scene, revision: dict[str, Any]) -> Any:

@@ -177,9 +177,11 @@ def test_the_descriptions_say_what_is_served() -> None:
     # #4669: the node null of a task of a base its differential no longer holds, three times.
     common = _flat(_component("common.yaml", "Problem")["properties"]["params"]["description"])
     assert "a task of a base that its differential no longer holds" in common
-    for operation, status in (("createRevision", "422"), ("updateCostStructure", "422")):
-        said = _said(operation, status)
-        assert "a task of a base that its differential no longer holds" in said, operation
+    said = _said("updateCostStructure", "422")
+    assert "a task of a base that its differential no longer holds" in said
+    # The task of the opening of a revision says the dating of its copy (EP-45, US-4910/L2).
+    task = _component("common.yaml", "BackgroundTaskRef")["properties"]["kind"]["description"]
+    assert "a task of a base that its differential no longer holds" in _flat(task)
     # #5839: a recomputation advances the counter of the structure, of no node.
     lock = _flat(_component("common.yaml", "LockVersion")["description"])
     assert "does not advance the counter of any node" in lock

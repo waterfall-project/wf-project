@@ -55,7 +55,8 @@ const ENDING: Readonly<Record<TaskStatus, EndKind | undefined>> = {
 /**
  * Whether the result of a task is a file to download (`getBackgroundTaskResult`), for every kind of
  * the contract: an export's alone. Another gives its result to read where its object shows — the
- * report of a reading of the accounts on the screen of the accounts, a backup in their list —, and
+ * report of a reading of the accounts on the screen of the accounts, a backup in their list, the
+ * revision an opening opened on the screen of the revisions (`getRevision`) —, and
  * the entry offers to read the screen anew, never to download it. A kind the contract adds fails
  * the type check until it is classified here.
  */
@@ -69,6 +70,7 @@ const FILE_RESULT: Readonly<Record<TaskKind, boolean>> = {
   backup: false,
   restore: false,
   identity_sync: false,
+  revision_open: false,
 };
 
 /**
@@ -87,6 +89,7 @@ const FOLLOWED: Readonly<Record<TaskKind, boolean>> = {
   backup: true,
   restore: false,
   identity_sync: true,
+  revision_open: true,
 };
 
 /** Whether a task has succeeded with a file to download: the entry offers it. */

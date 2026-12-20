@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
 import pytest
+from opening_support import opened_revision
 from portfolio_support import OFFER, READ_ON, REVIEW, Portfolio, portfolio
 from projects_support import MANAGING, PROJECTS, Scene
 from projects_support import scene as make_scene
@@ -95,9 +96,8 @@ def stage(api: ContractClient, owner: Engine, database: Database, realm: TestRea
 def open_revision(api: ContractClient, stage: Scene) -> UUID:
     """Open the current revision of the project of the stage, as its manager does; give it."""
     path = f"{PROJECTS}/{stage.project['project_id']}/revisions"
-    response = api.post(path, headers=stage.manager.headers, json={})
-    assert response.status_code == 201, response.text
-    return UUID(response.json()["revision_id"])
+    response = opened_revision(api, path, stage.manager.headers)
+    return UUID(response["revision_id"])
 
 
 def marked_keeping(
