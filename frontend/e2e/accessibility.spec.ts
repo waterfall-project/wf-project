@@ -192,7 +192,7 @@ test("walks the screen of reference, where the triggers of the shell are played"
 });
 
 // Guard of the harness, not a Verif: the table of the triggers names the screens walked, no other.
-test("holds a floor of triggers for each screen walked, and for no other", () => {
+test("holds a floor of triggers for each screen walked, and for no other [US-3380]", () => {
   expect(Object.keys(OPENED_FLOOR).sort()).toEqual(WALKED_SCREENS.map(({ code }) => code).sort());
 });
 
@@ -554,7 +554,7 @@ for (const screen of WALKED_SCREENS) {
     test.describe(`a workstation in ${mode} mode, what a gesture opens`, () => {
       test.use({ colorScheme: mode });
 
-      test(`${screen.code} ${screen.route}, in ${mode} mode, what a gesture opens — each dialog and each menu by Enter on its trigger, the editor of a cell by F2 —: a dialog walked by Tab without a trap but its own, each control seen with its focus shown, the focus entering a menu or an editor, no contrast measured below AA nor any other breach of axe's rules for WCAG A and AA, and Escape closing it, the focus back on the trigger or the cell, at 1366 points and at 911 [WF-IHM-0100-A]`, async ({
+      test(`${screen.code} ${screen.route}, in ${mode} mode, what a gesture opens — each dialog and each menu by Enter on its trigger, the editor of a cell by F2 —: a dialog walked by Tab without a trap but its own, each control seen with its focus shown, the focus entering a menu or an editor, no contrast measured below AA nor any other breach of axe's rules for WCAG A and AA, and Escape closing it, the focus back on the trigger or the cell, at 1366 points and at 911 [WF-IHM-0100-A] [US-3380]`, async ({
         page,
         trace,
       }) => {
@@ -568,7 +568,20 @@ for (const screen of WALKED_SCREENS) {
             await resize(page, size);
           };
           await resize(page, size);
-          const found = await openers(page, screen.code === SHELL_SCREEN);
+          const floor = floorOf(screen.code, size.width);
+          let found = await openers(page, screen.code === SHELL_SCREEN);
+          // A trigger that appears once the screen is hydrated is waited for before the floor is
+          // judged; what is still missing at the bound is reported by the assertion below.
+          await expect
+            .poll(
+              async () => {
+                found = await openers(page, screen.code === SHELL_SCREEN);
+                return found.length;
+              },
+              { timeout: WORKING },
+            )
+            .toBeGreaterThanOrEqual(floor ?? 0)
+            .catch(() => undefined);
           if (screen.code === SHELL_SCREEN) {
             expect(
               found.some(({ shell }) => shell),
@@ -580,7 +593,6 @@ for (const screen of WALKED_SCREENS) {
           // What the screen must offer, at least: a gesture that opens nothing where the table says
           // it opens something is a screen that lost its triggers, not a screen with nothing to
           // check, and one that offers none says so in the table (FTE-08).
-          const floor = floorOf(screen.code, size.width);
           expect(
             floor,
             `${width}: the screen ${screen.code} is not in the table of the triggers (OPENED_FLOOR)`,

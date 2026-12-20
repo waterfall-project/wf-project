@@ -255,7 +255,7 @@ test("draws the aggregated workload in stacked bars with the dashed capacity of 
   expect(download?.suggestedFilename()).toBe("plan-de-charge-agrege-portefeuille-2026-06-03.png");
 });
 
-test("draws the risk matrix of the portfolio as a bubble chart in place of the table, and exports it as a PNG image @shared [WF-IHM-0130-A]", async ({
+test("draws the risk matrix of the portfolio as a bubble chart in place of the table, and exports it as a PNG image @shared [WF-IHM-0130-A] [US-3380]", async ({
   page,
 }) => {
   await page.goto(`${RISKS}?${AS_OF}`);
@@ -268,7 +268,10 @@ test("draws the risk matrix of the portfolio as a bubble chart in place of the t
   // service, the paths of the other workers marking revisions of their own projects beside them.
   // The count cannot be exact there: the perimeter of the risks is drawn by states, period and node
   // of organisation alone, none of which isolates the projects of the slice (no filter by project,
-  // WF-PTF-0020-A), and the other workers add risks of their own as they run. What the renderer of
+  // WF-PTF-0020-A), and the other workers add risks of their own as they run. Nor is it compared to
+  // `identified_total`, the only total the screen shows for them: that one is the sum of their
+  // provisions, an amount, not their number; and the page is rendered by the server, so that the
+  // response that carries the cells never crosses the browser. What the renderer of
   // the chart draws for a bubble is a detail of it that the path does not read.
   await figure.getByText("Valeurs du graphique").click();
   const counts = figure.getByRole("table", {

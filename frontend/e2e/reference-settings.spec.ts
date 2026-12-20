@@ -29,19 +29,40 @@ async function openForm(page: Page, form: Locator, command: string): Promise<voi
   }).toPass({ timeout: WORKING });
 }
 
-/** Play a restoration, keeping its failure aside: it never replaces the error of the path. */
+/**
+ * Play a restoration, keeping its failure aside: it never replaces the error of the path. The
+ * failure is also written to the console and to the annotations of the test, so that it shows
+ * even when the body of the path failed first and the final assertion is never reached.
+ */
 async function attempt(failures: unknown[], restoration: () => Promise<void>): Promise<void> {
   try {
     await restoration();
   } catch (error) {
     failures.push(error);
+    const said = error instanceof Error ? error.message : String(error);
+    console.error(`RESTORATION FAILED, the installation holds the written values: ${said}`);
+    test.info().annotations.push({ type: "restoration failed", description: said });
+  }
+}
+
+/** What the paths write: a witness that still holds them was left by a killed pass, not read. */
+const WRITTEN_BOUNDS = ["25", "55", "75"] as const;
+const WRITTEN_THRESHOLDS = ["0,95", "0,85", "0,95", "0,85"] as const;
+const WRITTEN_DELAY = "6";
+
+/** Refuse to read, as what to put back, the values the path itself writes. */
+function readNotWritten(read: readonly string[], written: readonly string[], what: string): void {
+  if (read.length === written.length && read.every((value, at) => value === written[at])) {
+    throw new Error(
+      `${what} already hold the values this path writes (${written.join(" ")}): a previous pass was killed before putting the witness back; restore it by hand`,
+    );
   }
 }
 
 /** The three bounds of probability of the form of the matrix. */
 const BOUNDS = ["Première borne", "Deuxième borne", "Troisième borne"] as const;
 
-test("modifies the risk matrix and the thresholds of the indices in their forms, a bound out of order refused before asking, no mock-up notice, the service alone proving it kept them (US-0810/L2) @shared @serial [WF-REF-0160-A] [WF-REF-0170-A] [WF-REF-0180-A]", async ({
+test("modifies the risk matrix and the thresholds of the indices in their forms, a bound out of order refused before asking, no mock-up notice, the service alone proving it kept them, what it read put back even after a failure (US-0810/L2) [US-3380] @shared @serial [WF-REF-0160-A] [WF-REF-0170-A] [WF-REF-0180-A]", async ({
   page,
 }) => {
   test.slow();
@@ -66,6 +87,7 @@ test("modifies the risk matrix and the thresholds of the indices in their forms,
       BOUNDS.map((name) => probabilities.getByRole("textbox", { name }).inputValue()),
     );
     foundZone = await zone.inputValue();
+    readNotWritten(foundBounds, WRITTEN_BOUNDS, "The bounds of the matrix");
     // Les six bornes sont saisissables et ordonnées : une borne sous la précédente est refusée.
     const second = probabilities.getByRole("textbox", { name: "Deuxième borne" });
     await second.fill("5");
@@ -139,6 +161,11 @@ test("modifies the risk matrix and the thresholds of the indices in their forms,
       INDICES.flatMap((index) => LEVELS.map((level) => field(index, level).inputValue())),
     );
     foundDelay = await delay.inputValue();
+    readNotWritten(
+      [...foundThresholds, foundDelay],
+      [...WRITTEN_THRESHOLDS, WRITTEN_DELAY],
+      "The thresholds and the delay",
+    );
     // Les quatre seuils sont saisissables ; le délai est saisissable en semaines.
     await field("Indice de coût", "Seuil de vigilance").fill("0,95");
     await field("Indice de coût", "Seuil d’alerte").fill("0,85");

@@ -61,7 +61,10 @@ export interface Opener {
  * the editors `openers` must find, which the test of what a gesture opens plays; it fails on fewer,
  * none included. A number holds at both widths of the window; the two widths are given when they
  * differ. A screen that offers no trigger says so by 0: a screen absent from the table fails, so
- * that a screen that gains triggers, or loses them, is noticed. Filled with what the path found on
+ * that a screen that loses triggers, or that nobody counted, is noticed. A screen that gains some
+ * is not: the floor is a lower bound, not an equality, because the triggers a session grants and
+ * the rows a grid shows vary with the data and the permissions of the run, and an equality would
+ * fail on a variation that is no regression. Filled with what the path found on
  * the fake back, whose session grants every command (2026-12-19): a count may rise, never fall
  * below this without the table saying why.
  */
