@@ -232,7 +232,7 @@ def test_caddy_loads_the_certificate_given_and_nothing_without_it() -> None:
 @NO_DOCKER
 @UNEXECUTED
 def test_the_service_of_the_roots_stops_on_a_root_that_is_no_certificate(tmp_path: Path) -> None:
-    found = compose(PRODUCTION, ISOLATED, given=GIVEN)["services"]["door-authority"]
+    found = compose(PRODUCTION, ISOLATED, given=GIVEN, mirror=True)["services"]["door-authority"]
     trusted, door, roots = tmp_path / "trust", tmp_path / "door", tmp_path / "roots"
     for folder in (trusted, door, roots):
         folder.mkdir()
