@@ -134,6 +134,23 @@ class Lot:
 
 
 @dataclass(frozen=True)
+class Scope:
+    """What an estimate exported filtered to what a differential designates says of it (US-4950).
+
+    ``differential`` the label of the differential, which the mention of scope names;
+    ``removed_tasks`` and ``removed_lines`` what it removes, which the file does not carry;
+    ``amount`` its net amount, inflation included (US-4940), none without a base; ``up_to_date``
+    false for a differential to update, exported against its base all the same.
+    """
+
+    differential: str
+    removed_tasks: int
+    removed_lines: int
+    amount: Decimal | None
+    up_to_date: bool = True
+
+
+@dataclass(frozen=True)
 class Estimate:
     """The estimate of a structure of a revision, as the workbook says it.
 
@@ -158,3 +175,5 @@ class Estimate:
     outside_lot: Tab | None = None
     # « code label » of the activity of the revision, none without one (US-4190).
     activity: str | None = None
+    # The scope of an export filtered to what a differential designates, none for a whole one.
+    scope: Scope | None = None
